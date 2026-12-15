@@ -1,11 +1,17 @@
 #!/usr/bin/env -S /usr/bin/python3 -I
-"""alta-google: Gmail and Google Calendar for every agent, whatever the model, on top of gogcli (`gog`, openclaw/gogcli).
+"""alta-google: Gmail and Google Calendar for every agent, whatever the model, on top of gogcli (`gog`, openclaw/gogcli),
+and, when the owner asks for them, Search Console and Google Analytics (GA4), read only.
 
-  alta-google connect [--email ADDR] [--client FILE] [--write] [--json] [--timeout S]
+  alta-google connect [--email ADDR] [--client FILE] [--write] [--search-console] [--analytics] [--json] [--timeout S]
   alta-google status  [--live] [--json]
   alta-google disconnect [--json]
   alta-google mail    [--query Q] [--max N] [--json]      read-only, for scripts (the briefing)
   alta-google events  [--days N] [--json]                 read-only, for scripts (the briefing)
+  alta-google searchconsole sites [--json]                read-only: the Search Console properties the account can read
+  alta-google searchconsole query --property P [--days N] [--end DATE] [--scope web|generative-ai]
+                                  [--dimensions query,page] [--max N] [--json]      read-only Search Analytics
+  alta-google analytics properties [--json]              read-only: the GA4 properties the account can read
+  alta-google analytics sources --property P [--days N] [--end DATE] [--json]       read-only: sessions by source
   alta-google mcp                                         gog's MCP server on stdio, read-only, never sends
   alta-google gog-args                                    that gog MCP command line as JSON, to register it elsewhere
 
@@ -18,18 +24,28 @@ Client (highest first): --client FILE, $ALTA_GOOGLE_CLIENT, <config>/client.json
 then Alta's Desktop client fetched once from $ALTA_GOOGLE_CLIENT_URL (default https://os.altasystem.ai/api/google-client,
 kept out of git) into <config>/client.json; handed to gog only when gog has no OAuth client yet (or with --client). Config dir: ${XDG_CONFIG_HOME:-~/.config}/alta/google.
 gog binary: $ALTA_GOG, then PATH, /opt/homebrew/bin, /usr/local/bin, /home/linuxbrew/.linuxbrew/bin.
-Exit: 0 ok, 1 failed, 2 bad usage, 3 not connected.
+Search Console and Analytics are opt-in services of the same connection: `connect --search-console` asks the scope
+webmasters.readonly, `connect --analytics` analytics.readonly, both read only whatever --write says; connect keeps the
+services asked before (account.json `extras`). No command here writes to them: no sitemap submit, no URL inspection.
+Exit: 0 ok, 1 failed, 2 bad usage, 3 not connected, 4 connected without that service (connect --search-console / --analytics).
 """
-import argparse, json, os, re, shutil, subprocess, sys, time
+import argparse, datetime, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 
-VERSION = "0.2.1"
+VERSION = "0.2.4"
 HERE = Path(__file__).resolve().parent
 CONF = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "alta" / "google"
 G = "https://www.googleapis.com/auth/"
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}")
 SERVICES = "gmail,calendar"
 MCP_TOOLS = "gmail.*,calendar.*"
+# Opt-in services of the one connection: the gog service name and the read-only scope it is granted with.
+EXTRAS = {"searchconsole": G + "webmasters.readonly", "analytics": G + "analytics.readonly"}
+PROPERTY = re.compile(r"(sc-domain:[a-z0-9.-]{1,253}|https?://[^\s\"'<>]{1,300})")
+GA_PROPERTY = re.compile(r"(properties/)?([0-9]{1,20})")
+DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+# Search Console figures settle in about two days: a window ends three days ago unless --end says otherwise.
+SC_LAG_DAYS = 3
 
 
 class Fail(Exception):
@@ -150,7 +166,9 @@ def services(scopes):
     return {"gmail": full or G + "gmail.readonly" in s or G + "gmail.modify" in s,
             "gmail_drafts": full or G + "gmail.compose" in s or G + "gmail.modify" in s,
             "calendar": G + "calendar.readonly" in s or G + "calendar.events" in s or G + "calendar" in s,
-            "calendar_write": G + "calendar.events" in s or G + "calendar" in s}
+            "calendar_write": G + "calendar.events" in s or G + "calendar" in s,
+            "search_console": G + "webmasters.readonly" in s or G + "webmasters" in s,
+            "analytics": G + "analytics.readonly" in s or G + "analytics" in s}
 
 
 def the_account(accounts):
@@ -163,11 +181,22 @@ def the_account(accounts):
     return good[0] if good else None
 
 
-def email_or_fail():
+def email_or_fail(service=None):
+    """The connected address; with a service (search_console, analytics), only when its scope was granted (else exit 4)."""
     a = the_account(gog_accounts())
     if not a:
         raise Fail("Google is not connected (alta-google connect --email you@gmail.com)", 3)
+    if service and not services(a.get("scopes")).get(service):
+        flag = {"search_console": "--search-console", "analytics": "--analytics"}[service]
+        raise Fail(f"Google is connected without {service.replace('_', ' ')}: alta-google connect {flag}", 4)
     return a["email"]
+
+
+def wanted_extras(o):
+    """The opt-in services to ask: those of this call, plus those asked before (kept in account.json)."""
+    have = [x for x in (account().get("extras") or []) if x in EXTRAS]
+    asked = [x for x, on in (("searchconsole", getattr(o, "search_console", False)), ("analytics", getattr(o, "analytics", False))) if on]
+    return sorted(set(have) | set(asked))
 
 
 # ---------------------------------------------------------------- connect / status / disconnect
@@ -177,9 +206,18 @@ def connect(o):
     if not EMAIL.fullmatch(email):
         raise Fail("which Google address? alta-google connect --email you@gmail.com", 2)
     ensure_client(o.client)
-    args = [gog_bin(), "--no-input", "--color", "never", "auth", "add", email, "--services", SERVICES,
-            "--timeout", f"{max(60, o.timeout)}s", "--force-consent"]
-    args += ["--gmail-scope", "full"] if o.write else ["--readonly"]
+    extras = wanted_extras(o)
+    svc = SERVICES
+    args = [gog_bin(), "--no-input", "--color", "never", "auth", "add", email]
+    if o.write:
+        # gog's --write scopes would give Search Console its full scope (sitemaps): ask only the read-only scopes.
+        args += ["--services", svc, "--gmail-scope", "full"]
+        if extras:
+            args += ["--extra-scopes", ",".join(EXTRAS[x] for x in extras)]
+    else:
+        # --readonly: gog asks gmail.readonly, calendar.readonly, webmasters.readonly and analytics.readonly.
+        args += ["--services", ",".join([svc] + extras), "--readonly"]
+    args += ["--timeout", f"{max(60, o.timeout)}s", "--force-consent"]
     p = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True)
     tail, opened = [], False
     for line in p.stdout:
@@ -194,7 +232,10 @@ def connect(o):
         if "mismatch" in msg:
             msg = f"you allowed another Google account than {email}; try again with that address"
         raise Fail(msg[:300])
-    write_private(CONF / "account.json", {"email": email, "backend": "gog", "connected_at": int(time.time()), "state": "ok"})
+    saved = {"email": email, "backend": "gog", "connected_at": int(time.time()), "state": "ok"}
+    if extras:
+        saved["extras"] = extras
+    write_private(CONF / "account.json", saved)
     st = status_dict(live=False)
     emit(o, dict(st, event="connected"), f"Connected {email}: " + ", ".join(k for k, v in st["services"].items() if v))
     return 0
@@ -220,7 +261,8 @@ def status_dict(live=False):
         if a.get("valid") is False:
             out.update(state="revoked", error=str(a.get("error") or "Google refused the saved token")[:200])
         else:
-            probes = {"gmail": ["gmail", "labels", "list"], "calendar": ["calendar", "calendars", "--max", "1"]}
+            probes = {"gmail": ["gmail", "labels", "list"], "calendar": ["calendar", "calendars", "--max", "1"],
+                      "search_console": ["searchconsole", "sites", "list"], "analytics": ["analytics", "accounts", "--max", "1"]}
             for name, cmd in probes.items():
                 if not out["services"].get(name):
                     continue
@@ -228,7 +270,8 @@ def status_dict(live=False):
                     gog(["-a", a["email"], "--readonly", "--json"] + cmd, timeout=30)
                 except Fail as e:
                     out["services"][name] = False
-                    out["services"][{"gmail": "gmail_drafts", "calendar": "calendar_write"}[name]] = False
+                    if name in ("gmail", "calendar"):
+                        out["services"][{"gmail": "gmail_drafts", "calendar": "calendar_write"}[name]] = False
                     msg = str(e)
                     hint = " (enable this API in the Google Cloud project of the OAuth client)" if "has not been used" in msg or "disabled" in msg else ""
                     out.setdefault("service_errors", {})[name] = msg[:160] + hint
@@ -287,6 +330,104 @@ def calendar_events(days=1, n=50):
     return out
 
 
+# ---------------------------------------------------------------- Search Console and Analytics, read only
+
+def window(days, end=None, lag=0):
+    """(from, to) as YYYY-MM-DD: `days` days ending on `end` (default: today, UTC, minus `lag` days), both included."""
+    days = int(days)
+    if not 1 <= days <= 480:
+        raise Fail("--days is 1 to 480 (Search Console keeps 16 months)", 2)
+    if end:
+        if not DATE.fullmatch(end):
+            raise Fail("--end is a date YYYY-MM-DD", 2)
+        last = datetime.date.fromisoformat(end)
+    else:
+        last = datetime.datetime.now(datetime.timezone.utc).date() - datetime.timedelta(days=lag)
+    return (last - datetime.timedelta(days=days - 1)).isoformat(), last.isoformat()
+
+
+def num(v, digits=None):
+    try:
+        x = float(v or 0)
+    except (TypeError, ValueError):
+        return 0
+    return round(x, digits) if digits is not None else (int(x) if x == int(x) else x)
+
+
+def sc_sites():
+    e = email_or_fail("search_console")
+    d = gog(["-a", e, "--readonly", "--json", "searchconsole", "sites", "list"])
+    return [{"property": x.get("siteUrl"), "permission": x.get("permissionLevel")}
+            for x in ((d.get("sites") if isinstance(d, dict) else None) or []) if isinstance(x, dict) and x.get("siteUrl")]
+
+
+SC_DIMENSIONS = ("query", "page", "country", "device", "date", "searchAppearance")
+
+
+def sc_query(prop, days=28, end=None, scope="web", dimensions="query", n=1000):
+    """One Search Analytics request (gog searchconsole query --request): the rows with their keys named."""
+    if not PROPERTY.fullmatch(prop or ""):
+        raise Fail("--property is a Search Console property: sc-domain:example.com or https://example.com/", 2)
+    dims = [x.strip() for x in (dimensions or "").split(",") if x.strip()]
+    if any(x not in SC_DIMENSIONS for x in dims) or len(dims) > 3:
+        raise Fail("--dimensions: up to 3 of " + ",".join(SC_DIMENSIONS), 2)
+    if scope not in ("web", "generative-ai"):
+        raise Fail("--scope is web or generative-ai", 2)
+    e = email_or_fail("search_console")
+    start, last = window(days, end, SC_LAG_DAYS)
+    req = {"startDate": start, "endDate": last, "type": "web", "dimensions": dims, "rowLimit": max(1, min(int(n), 25000))}
+    if scope == "generative-ai":
+        req["scope"] = "GENERATIVE_AI"
+    d = gog(["-a", e, "--readonly", "--json", "searchconsole", "query", prop, "--request", json.dumps(req)], timeout=120)
+    rows = []
+    for r in ((d.get("rows") if isinstance(d, dict) else None) or []):
+        if not isinstance(r, dict):
+            continue
+        keys = r.get("keys") or []
+        row = {k: (keys[i] if i < len(keys) else "") for i, k in enumerate(dims)}
+        row.update(clicks=num(r.get("clicks")), impressions=num(r.get("impressions")),
+                   ctr=num(r.get("ctr"), 4), position=num(r.get("position"), 2))
+        rows.append(row)
+    return {"property": prop, "from": start, "to": last, "scope": scope, "dimensions": dims, "rows": rows}
+
+
+# Referrers of AI assistants, as GA4 names them in sessionSource.
+AI_SOURCES = re.compile(r"(^|\.)(chatgpt\.com|chat\.openai\.com|openai\.com|perplexity\.ai|gemini\.google\.com|bard\.google\.com|"
+                        r"claude\.ai|copilot\.microsoft\.com|you\.com|meta\.ai|mistral\.ai|chat\.mistral\.ai|deepseek\.com)$", re.I)
+
+
+def ga_properties():
+    e = email_or_fail("analytics")
+    d = gog(["-a", e, "--readonly", "--json", "analytics", "accounts", "--all"])
+    out = []
+    for acc in ((d.get("account_summaries") if isinstance(d, dict) else None) or []):
+        for p in (acc.get("propertySummaries") or []) if isinstance(acc, dict) else []:
+            if isinstance(p, dict) and p.get("property"):
+                out.append({"property": p["property"], "name": p.get("displayName", ""), "account": acc.get("displayName", "")})
+    return out
+
+
+def ga_sources(prop, days=28, end=None, n=250):
+    """Sessions, engaged sessions and key events by source and medium (GA4 Data API); `ai` marks an AI assistant."""
+    m = GA_PROPERTY.fullmatch(prop or "")
+    if not m:
+        raise Fail("--property is a GA4 property: 123456789 or properties/123456789", 2)
+    e = email_or_fail("analytics")
+    start, last = window(days, end, 1)
+    d = gog(["-a", e, "--readonly", "--json", "analytics", "report", "properties/" + m.group(2), "--from", start, "--to", last,
+             "--dimensions", "sessionSource,sessionMedium", "--metrics", "sessions,engagedSessions,keyEvents",
+             "--max", str(max(1, min(int(n), 1000)))], timeout=120)
+    rows = []
+    for r in ((d.get("rows") if isinstance(d, dict) else None) or []):
+        if not isinstance(r, dict):
+            continue
+        dv = [x.get("value", "") if isinstance(x, dict) else "" for x in (r.get("dimensionValues") or [])] + ["", ""]
+        mv = [x.get("value", 0) if isinstance(x, dict) else 0 for x in (r.get("metricValues") or [])] + [0, 0, 0]
+        rows.append({"source": dv[0], "medium": dv[1], "sessions": num(mv[0]), "engaged_sessions": num(mv[1]),
+                     "key_events": num(mv[2]), "ai": bool(AI_SOURCES.search(dv[0] or ""))})
+    return {"property": "properties/" + m.group(2), "from": start, "to": last, "rows": rows}
+
+
 def mcp_args(email, write=False):
     """gog's MCP server: only Gmail and Calendar tools, fetched text marked untrusted, never sends mail.
     Read-only unless --write (then drafts and calendar events, still no send)."""
@@ -298,12 +439,22 @@ def main(argv):
     ap = argparse.ArgumentParser(prog="alta-google", description="Gmail and Google Calendar for Alta System (on gogcli).")
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("connect"); c.add_argument("--email"); c.add_argument("--client"); c.add_argument("--write", action="store_true")
+    c.add_argument("--search-console", action="store_true"); c.add_argument("--analytics", action="store_true")
     c.add_argument("--json", action="store_true"); c.add_argument("--timeout", type=int, default=300)
     st = sub.add_parser("status"); st.add_argument("--live", action="store_true"); st.add_argument("--json", action="store_true")
     d = sub.add_parser("disconnect"); d.add_argument("--json", action="store_true")
     m = sub.add_parser("mail"); m.add_argument("--query", default="is:unread newer_than:2d"); m.add_argument("--max", type=int, default=8)
     m.add_argument("--json", action="store_true")
     e = sub.add_parser("events"); e.add_argument("--days", type=int, default=1); e.add_argument("--json", action="store_true")
+    sc = sub.add_parser("searchconsole").add_subparsers(dest="sub", required=True)
+    s1 = sc.add_parser("sites"); s1.add_argument("--json", action="store_true")
+    s2 = sc.add_parser("query"); s2.add_argument("--property", required=True); s2.add_argument("--days", type=int, default=28)
+    s2.add_argument("--end"); s2.add_argument("--scope", default="web"); s2.add_argument("--dimensions", default="query")
+    s2.add_argument("--max", type=int, default=1000); s2.add_argument("--json", action="store_true")
+    an = sub.add_parser("analytics").add_subparsers(dest="sub", required=True)
+    a1 = an.add_parser("properties"); a1.add_argument("--json", action="store_true")
+    a2 = an.add_parser("sources"); a2.add_argument("--property", required=True); a2.add_argument("--days", type=int, default=28)
+    a2.add_argument("--end"); a2.add_argument("--max", type=int, default=250); a2.add_argument("--json", action="store_true")
     mc = sub.add_parser("mcp"); mc.add_argument("--write", action="store_true")
     ga = sub.add_parser("gog-args"); ga.add_argument("--write", action="store_true")
     sub.add_parser("version")
@@ -325,6 +476,22 @@ def main(argv):
         if o.cmd == "events":
             r = calendar_events(days=o.days)
             emit(o, r, "\n".join(f"{x['start']} {x['end']} {x['title']}" + (f" [{x['calendar']}]" if x['calendar'] else "") for x in r))
+            return 0
+        if o.cmd == "searchconsole" and o.sub == "sites":
+            r = sc_sites()
+            emit(o, r, "\n".join(f"{x['property']}\t{x['permission']}" for x in r))
+            return 0
+        if o.cmd == "searchconsole":
+            r = sc_query(o.property, o.days, o.end, o.scope, o.dimensions, o.max)
+            emit(o, r, "\n".join("\t".join(str(x.get(k, "")) for k in r["dimensions"] + ["clicks", "impressions", "ctr", "position"]) for x in r["rows"]))
+            return 0
+        if o.cmd == "analytics" and o.sub == "properties":
+            r = ga_properties()
+            emit(o, r, "\n".join(f"{x['property']}\t{x['name']}\t{x['account']}" for x in r))
+            return 0
+        if o.cmd == "analytics":
+            r = ga_sources(o.property, o.days, o.end, o.max)
+            emit(o, r, "\n".join(f"{x['source']}\t{x['medium']}\t{x['sessions']}" + ("\tAI" if x["ai"] else "") for x in r["rows"]))
             return 0
         if o.cmd in ("mcp", "gog-args"):
             args = mcp_args(email_or_fail(), o.write)

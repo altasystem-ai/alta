@@ -49,7 +49,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/knowledge/index.ts`](./knowledge-index) | 9 | The index of a space's documents (docs/standards/alta-knowledge-0.1.md §2, §5): |
 | [`core/knowledge/profile.ts`](./knowledge-profile) | 34 | alta.profile/0.1: |
 | [`core/knowledge/seal.ts`](./knowledge-seal) | 7 | The seal of what the owner confirmed (alta-knowledge-0.1 §6): |
-| [`core/knowledge/search.ts`](./knowledge-search) | 12 | Search by words in a space's documents (docs/standards/alta-knowledge-0.1.md §4): |
+| [`core/knowledge/search.ts`](./knowledge-search) | 19 | Search by words in a space's documents (docs/standards/alta-knowledge-0.1.md §4): |
 | [`core/os/extension.ts`](./os-extension) | 24 | Alta OS's extension of a chart (docs/standards/alta-os-extension-0.1.md): |
 | [`core/phones/phone.ts`](./phones-phone) | 31 | Phones (RFC 0036): |
 | [`core/platform/entities.ts`](./platform-entities) | 4 | What a machine has, by kind, and the roles of its agents: |
@@ -79,7 +79,8 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/steps/step.ts`](./steps-step) | 28 | Steps, what a chart's install plan, or any file that holds steps, asks of the owner, one at a time. |
 | [`core/steps/text.ts`](./steps-text) | 3 | The words of a step, a check or a chart, in the reader's language. |
 | [`core/system/connections.ts`](./system-connections) | 21 | The connections of a machine and its first setup, in alta.system/1 (docs/standards/alta-system-1.md §3b and §3c, RFC 0031 §4 and §5). |
-| [`core/system/document.ts`](./system-document) | 76 | The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): |
+| [`core/system/defaults.ts`](./system-defaults) | 16 | The machine's default provider of each kind of account, in alta.system/1 (docs/standards/alta-system-1.md §3d, RFC 0031 §6): |
+| [`core/system/document.ts`](./system-document) | 77 | The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): |
 | [`core/system/sync.ts`](./system-sync) | 10 | The sync axis of alta.system/1 (RFC 0004 §2, "Sync: |
 | [`core/system/titles.ts`](./system-titles) | 13 | Words, not ids (RFC 0004 §7): |
 | [`core/system/todo.ts`](./system-todo) | 7 | `todo` of the state document alta.system/1 (RFC 0004 §6, docs/standards/alta-system-1.md §6): |

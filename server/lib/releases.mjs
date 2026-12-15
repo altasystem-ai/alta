@@ -60,6 +60,7 @@ const L = await core("charts/listing.ts");
 const OS = await core("os/extension.ts");
 const SP = await core("spaces/spaces.ts");
 const FC = await core("charts/plan-uid.ts");
+const SV = await core("charts/semver.ts");
 /** The uid of an instance's generated quest (core/charts/plan-uid.ts planUid): its space outside default, its project. */
 const questOf = (id, scope, what = "install") => { const { space, project } = scopeParts(scope); return FC.planUid(id, space, what, "core", project); };
 
@@ -299,6 +300,14 @@ export function catalogFile(id, file) {
   return readFileSync(real);
 }
 
+/** The demo machine's owner setup, from its document: its defaults (and its channel) are the owner's answers, its connected providers connected. */
+function demoSetup(demo) {
+  const connected = (demo.connections ?? []).filter(c => c.status === "connected" && c.provider).map(c => c.provider);
+  // Its channel: the one it has connected (the owner's answer `channel`, on a real machine).
+  const channel = connected.find(p => N.provider(p)?.kind === "channel");
+  return { owner: { ...(channel ? { channel } : {}), ...Object.fromEntries((demo.defaults ?? []).filter(d => d.provider).map(d => [d.kind, d.provider])) }, connected };
+}
+
 /**
  * The catalog as the page reads it, for one space (`default` when none is named): `scope` where a chart would be
  * installed (`machine` or the space), `installed` its version there, `blocked` what its space lacks (RoleMissing,
@@ -325,6 +334,8 @@ export function catalog(host, space, demo) {
   const folders = [...catalogFolders()];
   const charts = Object.fromEntries(folders.map(([id, folder]) => [id, readJson(join(folder, "chart.json"))]));
   const everywhere = demo ? [...new Set(demo.releases.map(x => x.chart))] : [...new Set(instances().map(x => x.id))];
+  // The owner's choices and what is connected: this machine's, or the demo machine's (its defaults, its connections).
+  const setup = demo ? demoSetup(demo) : ownerSetup();
   return folders.map(([id, folder]) => {
     const c = charts[id];
     const perProject = SP.chartScope(c) === "project";
@@ -339,15 +350,18 @@ export function catalog(host, space, demo) {
       id, version: c.version, kind: c.kind, title: c.title, summary: c.summary, origin: c.origin ?? "community", price: c.price, scope: perProject ? "project" : scope,
       // A project chart: the projects of the space it is installed in, with the version there.
       ...(perProject ? { projects } : {}),
-      installable: P.installability(c, host, ownerSetup()), ...(have[id] && r ? { installed: have[id] } : {}), ...(r?.removing ? { removing: true } : {}),
+      installable: P.installability(c, host, setup), ...(have[id] && r ? { installed: have[id] } : {}), ...(r?.removing ? { removing: true } : {}),
       ...(here ? { installed: here.version, ...(here.removing ? { removing: true } : {}) } : {}),
+      // A newer version in the catalog than the one installed here (RFC 0031 §7): `pinned` while its automatic updates
+      // are off, `due` until the next automatic update takes it.
+      ...(r && have[id] && SV.isVersion(c.version) && SV.isVersion(r.version) && SV.compare(r.version, c.version) < 0 ? { update: r.pinned ? "pinned" : "due" } : {}),
       ...(blocked ? { blocked: { state: "Blocked", ...blocked } } : {}),
       // The roles its agents hold in their space (`space.roles`, alta-chart §3b): `lead` or the author's words; none, a member.
       ...(scope !== MACHINE && Object.keys(SP.chartRoles(c)).length ? { roles: SP.chartRoles(c) } : {}),
       ...(onMain.length ? { onMain } : {}),
-      values: c.values ?? {}, ...(c.needs ? { needs: N.bind(c, ownerSetup(), host) } : {}), agents: catalogAgents(c),
+      values: c.values ?? {}, ...(c.needs ? { needs: N.bind(c, setup, host) } : {}), agents: catalogAgents(c),
       // What a catalog shows before it is added (RFC 0019): the card, the previews, what comes with it, why not here.
-      ...L.listingOf(c, host, ownerSetup(), { charts, installed: everywhere }),
+      ...L.listingOf(c, host, setup, { charts, installed: everywhere }),
       // The tabs of the page of an instance (`extensions["alta.os"]`, alta-os-extension-0.1), once checked: those of the
       // installed release's kept chart.json when there is one, else the catalog's.
       ...viewsOf(c, r),
@@ -963,6 +977,22 @@ function writeOwner(fields) {
 }
 
 /**
+ * The machine's default provider of a kind (RFC 0031 §6): the owner's answer in the answers file (`ownerAnswer`), and the
+ * default space's binding of the kind when it keeps one (so that its instances follow too). Plain words only; true when
+ * something was written.
+ */
+export function writeDefault(kind, provider) {
+  const o = N.ownerAnswer(kind, provider);
+  if (!o) throw err(400, `${provider} is not a provider of ${kind}`);
+  const before = readJson(answersPath()) ?? {};
+  const same = Object.entries(o).every(([k, v]) => before[k] === v);
+  if (!same) writeOwner(o);
+  const def = readSpaces()?.spaces.find(x => x.id === DEFAULT_SPACE);
+  const space = def?.bindings?.[kind] !== undefined && def.bindings[kind] !== provider ? setSpaceBinding(DEFAULT_SPACE, kind, provider).written : false;
+  return !same || space;
+}
+
+/**
  * The answer of a value step or a need step of a chart's install (RFC 0003 §7), or its "change": written into the
  * current revision of the release, in place, until the release is Ready. After, 409 `Ready`: a value changes with an
  * upgrade, a need's provider with a new revision (changePlan, then change).
@@ -1175,6 +1205,22 @@ export function setUndone(id, step, { space, now = new Date().toISOString() } = 
   return now;
 }
 
+/** The instances that use the connector `id` installed in `scope`, as `usedBy` names them (`<space or machine>/<chart>[@<project>]`). */
+export function connectorUsers(id, scope) {
+  const mine = N.PROVIDERS.filter(p => p.chart === id).map(p => p.id);
+  const out = [];
+  for (const x of instances()) {
+    if (x.id === id || (scope !== MACHINE && spaceOfScope(x.scope) !== spaceOfScope(scope))) continue;
+    const u = release(x.id, x.scope);
+    if (!u || u.removing) continue;
+    const c = readJson(join(u.folder ?? "", "chart.json"));
+    const requires = (c?.requires?.charts ?? []).some(q => q?.id === id);
+    const bound = Object.values(u.bindings ?? {}).some(v => mine.includes(v));
+    if (requires || bound) { const { space, project } = scopeParts(x.scope); out.push(`${space}/${x.id}${project ? `@${project}` : ""}`); }
+  }
+  return [...new Set(out)].sort();
+}
+
 /** The owner asks to remove a chart: its remove quest appears. */
 export function markRemoving(id, space) {
   const scope = scopeOfInstalled(id, space);
@@ -1183,6 +1229,10 @@ export function markRemoving(id, space) {
   const c = readJson(join(r.folder ?? "", "chart.json"));
   const needed = c?.id === id ? SP.rolesNeeded(c, spaceCharts(scope, id)) : [];
   if (needed.length) throw err(409, needed.map(x => `${x.chart} requires the role ${x.role} this chart holds in ${scope}: remove ${x.chart} first`).join("\n"), { reason: "RoleNeeded", needed });
+  // A connector other instances use stays (RFC 0031 §6, 409 InUse): those that require it, or are bound to a provider it
+  // puts on the machine, in its space (anywhere for one of the machine scope).
+  const usedBy = c?.id === id && c.connects ? connectorUsers(id, scope) : [];
+  if (usedBy.length) throw err(409, `${id} is used by ${usedBy.join(", ")}: remove them first, or change what they use`, { reason: "InUse", usedBy });
   writePrivate(releasePath(id, scope), { ...r, removing: true });
   return { ok: true, chart: id, space: scope, quest: questOf(id, scope, "remove") };
 }

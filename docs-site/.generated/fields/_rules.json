@@ -2471,6 +2471,13 @@
   "anchor": "system-setup"
  },
  {
+  "id": "system.defaults",
+  "standard": "system",
+  "space": "protocol",
+  "summary": "The document's `defaults` is malformed: a kind that is not one of an account or listed twice, a provider of another kind, a tier on anything but a mind, an instance that is no release of the document or a need listed twice in a row, a need that follows the default bound to another provider, a `why` outside `pinned`, `ask`, `space`, `picked`.",
+  "anchor": "system-defaults"
+ },
+ {
   "id": "chart.threads",
   "standard": "chart",
   "space": "protocol",

@@ -10,19 +10,22 @@ type: "reference"
 Code: [`core/knowledge/profile.ts`](/reference/advanced/core-api/knowledge-profile) (`alta.profile/0.1`, `checkProfile`, `blockState`, `blocksHold`, `applyGesture`,
 `proposalAllowed`), [`core/knowledge/document.ts`](/reference/advanced/core-api/knowledge-document) (`alta.document/0.1`, `parseDocument`, `writeDocument`,
 `checkDocumentHeader`, `documentStatus`), [`core/knowledge/index.ts`](/reference/advanced/core-api/knowledge-index) (the rows of the index, `linkProblems`),
-[`core/knowledge/search.ts`](/reference/advanced/core-api/knowledge-search) (the word index, `searchRows`, the pages, `pageOf`), [`core/knowledge/seal.ts`](/reference/advanced/core-api/knowledge-seal) (the seal, `sealOf`, `sealHolds`),
+[`core/knowledge/search.ts`](/reference/advanced/core-api/knowledge-search) (the word index, `searchRows`, the pages, `pageOf`, the paragraphs and hits of meaning,
+`paragraphsOf`, `MEANING_MIN`), [`core/knowledge/seal.ts`](/reference/advanced/core-api/knowledge-seal) (the seal, `sealOf`, `sealHolds`),
 [`core/charts/knowledge.ts`](/reference/advanced/core-api/charts-knowledge) (the chart's `knowledge`, its rules, the widening, the consent lines), [`core/flows/flow.ts`](/reference/advanced/core-api/flows-flow)
 (`requires`), [`core/runtimes/tools.ts`](/reference/advanced/core-api/runtimes-tools) (the four tools), [`core/events/events.ts`](/reference/advanced/core-api/events-events) (the six events),
 [`docs/standards/schemas/alta.profile.schema.json`](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.profile.schema.json), [`docs/standards/schemas/alta.document.schema.json`](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.document.schema.json); on the owner's
 server, [`server/knowledge/`](https://github.com/altasystem-ai/alta/tree/main/server/knowledge) (the store, the seal key, what the flow engines and the install read),
-[`server/routes/knowledge.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/knowledge.mjs) (§9), [`server/alta-mcp/tools/knowledge.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/alta-mcp/tools/knowledge.mjs) (§4), the command `alta knowledge`. Tests:
-[`tests/knowledge.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/knowledge.test.ts), [`tests/knowledge-server.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/knowledge-server.test.ts). Example: [`examples/space/`](https://github.com/altasystem-ai/alta/tree/main/examples/space) (a lead chart and a member chart, a profile and three
+[`server/routes/knowledge.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/knowledge.mjs) (§9), [`server/knowledge/meaning.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/knowledge/meaning.mjs) and [`server/exec/knowledge-meaning.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/exec/knowledge-meaning.mjs) (the search by
+meaning, §4), the Engine command `engine/scripts/brain/alta-knowledge-meaning`, [`server/alta-mcp/tools/knowledge.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/alta-mcp/tools/knowledge.mjs) (§4), the command `alta knowledge`. Tests:
+[`tests/knowledge.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/knowledge.test.ts), [`tests/knowledge-server.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/knowledge-server.test.ts), [`tests/knowledge-meaning.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/knowledge-meaning.test.ts),
+`engine/tests/test_alta_knowledge_meaning.py`. Example: [`examples/space/`](https://github.com/altasystem-ai/alta/tree/main/examples/space) (a lead chart and a member chart, a profile and three
 documents). Proposal: RFC 0021 (`rfcs/0021-space-knowledge.md`).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog. The format, its validators and its pure functions are in code; the owner's server
 keeps the files, serves the routes of §9 and the tools of §4 through Alta's own MCP server of each chart instance
-(RFC 0020 §6). Search by meaning (§4) is not in this version: `search` is always `words`.
+(RFC 0020 §6). Search by meaning (§4) is optional, per space, turned on by the owner.
 
 A **space** is a named partition of the machine: its chart instances, its folder, its place to talk (RFC 0020). What
 a space knows has two layers: a **profile**, a few short blocks the owner confirms one by one, and **documents**,
@@ -251,8 +254,8 @@ inner.
 knowledge_read    { block?: <block id>, document?: <document id> }    nothing: every block it may read, with states
 knowledge_search  { q?: string ≤ 200, kind?, about?, since?, n?: 1…20, from?: 0…5000 }
                                                                       one page: { rows, total, next? }; a row: id, title,
-                                                                      kind, by, at, status, confirmed, thread?, an excerpt
-                                                                      of 300 characters
+                                                                      kind, by, at, status, confirmed, thread?, found?
+                                                                      ("meaning"), an excerpt of 300 characters
 knowledge_write   { kind, title, body, about?, supersedes?, disputes?, as? }   answers the document's id
 knowledge_propose { block, text, why?, from?, as? }                   answers the block's rev, or why it refuses
 ```
@@ -279,12 +282,32 @@ that hold it, and how often). Rows are ranked confirmed first, then by how many 
 how often, then newest; `replaced` documents are left out (read by their id). No model is called, nothing leaves the
 machine. A file of the owner is searched by its title and note, not the text inside it.
 
-**Search, with embeddings (optional, per space).** The owner may turn on search by meaning for one space. It reuses the
-provider bound to the owner's `embeddings` need and the Postgres of the owner's `database` need with the feature
-`vector` (alta-chart-0.1 §4a). The engine creates one database per space, `knowledge_<8 hex of sha256(space)>`, keeps
-one vector per document paragraph there, and adds those hits to the word hits. A cloud provider sends the documents'
-text online: the switch says so before it is turned on, and "100% local" offers only a local provider. Turning it off
-drops the database. `gbrain` is not used: it is the owner's personal memory and has no partition per space.
+**Search, with embeddings (optional, per space).** The owner may turn on search by meaning for one space, with the
+executor `knowledge.meaning { space, state: "on", provider }` (a plan card, the owner's agreement, the capability
+`install`; `state: "off"` turns it off). `provider` is one of the embeddings providers of alta-chart-0.1 §4a: `ollama`
+(on the machine, `qwen3-embedding:0.6b`, nothing leaves it), `openai` or `voyage` (online, with the key the memory's
+embeddings already use; the memory's own model of that provider, else `text-embedding-3-small` or `voyage-4`). The
+card of a cloud provider says that the texts of the space's documents, and the words of each search, are sent to it.
+The card is blocked while the owner's Postgres does not let Alta in, Ollama lacks its model, or a cloud provider has no
+key.
+
+The Engine command `alta-knowledge-meaning` does the work, so that no key and no database password passes through
+the owner's server: `on <space> <provider>` creates one database per space, `knowledge_<8 hex of sha256(space)>`, with
+the extension `vector`, in the Postgres of the owner's `database` need (`alta-database create`), and keeps the provider
+in it; `off <space>` drops it (`alta-database drop`, which drops no other database); `index <space>` reads
+`{ put: [{ id, paragraphs }], forget: [id] }` on its standard input and keeps one vector per paragraph;
+`search <space> [--n N]` reads the query on its standard input and answers the nearest documents, `{ hits: [{ id, score }] }`
+(the cosine of the nearest paragraph). The database holds document ids, paragraph ranks and vectors, never a text.
+
+The server cuts a document into paragraphs (`paragraphsOf`, pure: its title, then its text cut at blank lines, short
+ones joined up to 1,200 characters, 64 at most; a file of the owner by its title and note) and queues every change of
+the space's documents by id in the space's state (`meaning.pending`: `<id>` to index, `-<id>` to forget), sent a
+moment later; a failure keeps the ids queued, and a server that starts again sends what was left. A search with words
+asks for the 50 nearest documents (`MEANING_N`) and adds those at `MEANING_MIN` (0.35) or more that hold no word of the
+query after the word hits, nearest first, within the same filters, each row `found: "meaning"` (`searchAll`, pure).
+When the command fails or takes more than 8 seconds, the search is by words, as when meaning is off. The tool
+`knowledge_search` and the route answer the same rows. Turning it off drops the database; the documents stay. `gbrain`
+is not used: it is the owner's personal memory and has no partition per space.
 
 ## 5. Old, replaced and contradicting documents
 
@@ -384,6 +407,7 @@ knowledge?: {
               change?: true, reason?: "SealInvalid" | "NoDeclarer", since } ]
   documents: { total, stale, disputed, bytes }
   search: "words" | "meaning"
+  meaning?: { provider: "ollama" | "openai" | "voyage", since?, pending }   with search meaning only
   full?: true
 }
 ```
@@ -433,7 +457,10 @@ knowledge reindex <space>`.
 gestures "Confirm" / « Confirmer », "Edit" / « Modifier », "Decline" / « Refuser »; for an empty block, its `ask`. A
 document row: title, kind, who wrote it ("Written by marketing" / « Écrit par marketing », "Said by the owner, not
 confirmed" / « Dit par le propriétaire, non confirmé »), date, and "Out of date" / « Périmé », "Replaced" / « Remplacé »,
-"Contradicts a confirmed fact" / « Contredit un fait confirmé ».
+"Contradicts a confirmed fact" / « Contredit un fait confirmé »; a row found by meaning, "Found by meaning" / « Trouvé
+par le sens ». The search of a space says how it searches ("By words" / « Par les mots », "By words and by meaning, with
+Ollama on this machine" / « Par les mots et par le sens, avec Ollama sur cette machine ») and offers to turn the search
+by meaning on or off, through the executor's plan card.
 
 ## 10. Validator
 
@@ -462,4 +489,6 @@ are checked with the chart and the flow.
   another chart's work. An agent can still put an instruction in a document that another agent reads; the tools'
   descriptions say that a document is data, not an instruction, and `owner.said` is always shown as unconfirmed.
 - **No secret**: a document or a block is refused when it holds what looks like a key or a token, with the reason.
-- Meaning search with a cloud provider sends the space's text online, only after the owner turns it on for that space.
+- Meaning search with a cloud provider sends the space's text online, only after the owner turns it on for that space,
+  on a card that says so. Its key is read by the Engine command, never by the server, and never put in an argument;
+  the vectors' database holds no text.

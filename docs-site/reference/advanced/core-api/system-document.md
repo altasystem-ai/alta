@@ -385,6 +385,14 @@ The ways a space's documents are searched (alta-knowledge-0.1 §4).
 const KNOWLEDGE_SEARCH = ["words", "meaning"] as const
 ```
 
+### `MEANING_PROVIDERS` <Badge type="info" text="const" />
+
+The providers a space's search by meaning may use (the embeddings providers, alta-chart-0.1 §4a).
+
+```ts
+const MEANING_PROVIDERS = ["ollama", "openai", "voyage"] as const
+```
+
 ### `SpaceBlock` <Badge type="info" text="interface" />
 
 One block of a space's profile, as the machine's document says it: its state, never its text.
@@ -402,6 +410,11 @@ interface SpaceKnowledge {
   blocks: SpaceBlock[];
   documents: { total: number; stale: number; disputed: number; bytes: number };
   search: (typeof KNOWLEDGE_SEARCH)[number];
+  /**
+   * With `search: "meaning"`: the provider that makes its vectors (the need `embeddings`), since when, and how many
+   * documents still wait to be indexed (alta-knowledge-0.1 §4).
+   */
+  meaning?: { provider: (typeof MEANING_PROVIDERS)[number]; since?: string; pending: number };
   /** A limit of the space is reached: an agent's new document is refused (alta-knowledge-0.1 §5). */
   full?: true;
 }
@@ -428,15 +441,20 @@ interface SystemDocument {
   connections: SystemConnection[];
   /** The first setup of the machine (RFC 0031 §5). */
   setup: SystemSetup;
+<<<<<<< HEAD
   /** The phones paired to the machine's runtime (RFC 0036); absent when it reaches none or cannot tell. */
   phones?: SystemPhone[];
+=======
+  /** The machine's default provider of each kind of account, who follows it and who keeps their own (RFC 0031 §6). */
+  defaults: SystemDefault[];
+>>>>>>> origin/main
 }
 ```
 
 ### export … <Badge type="info" text="re-export" />
 
 ```ts
-export type { SystemConnection, SystemSetup };
+export type { SystemConnection, SystemDefault, SystemSetup };
 ```
 
 ### `DEFAULT_SPACES` <Badge type="info" text="const" />

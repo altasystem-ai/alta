@@ -635,5 +635,20 @@
    "id": "by-hand"
   }
  ],
- "phones": []
+ "phones": [],
+ "defaults": [
+  {
+   "kind": "mind",
+   "tier": "strong",
+   "follow": [
+    {
+     "instance": "default/morning-brief",
+     "need": "mind",
+     "provider": "claude",
+     "tier": "strong"
+    }
+   ],
+   "own": []
+  }
+ ]
 }

@@ -37,11 +37,12 @@ import { SEAL } from "../../../core/knowledge/seal";
 import { MAX_REQUIRED_BLOCKS, REQUIRED_BLOCK } from "../../../core/flows/flow";
 import { ENGINE_LIMITS as THREAD_ENGINE, TASK_NAME as THREAD_TASK, THREAD_AGENT, THREAD_CHART, THREAD_DURATION, THREAD_ID, THREAD_KINDS, THREAD_LIMITS, THREAD_RESULTS, THREAD_SCHEMA, THREAD_STATES } from "../../../core/threads/thread";
 import {
-  SYSTEM_FORMAT, KNOWLEDGE_SEARCH, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, TODO_OBJECTS_MAX, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
+  SYSTEM_FORMAT, KNOWLEDGE_SEARCH, MEANING_PROVIDERS, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, TODO_OBJECTS_MAX, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
 } from "../../../core/system/document";
 import { MAX_PROJECTS, PROJECT_TITLE_MAX } from "../../../core/projects/project";
 import { CONNECTION_FROM, CONNECTION_ID, CONNECTION_STATUSES, DETAIL_MAX, INSTANCE_REF } from "../../../core/system/connections";
-import { CHANNEL_LAYOUTS, CONNECTION_KINDS, DIRECTIONS, KIND_DIRECTIONS } from "../../../core/charts/needs";
+import { DEFAULT_KINDS, OWN_REASONS } from "../../../core/system/defaults";
+import { CHANNEL_LAYOUTS, CONNECTION_KINDS, DIRECTIONS, KIND_DIRECTIONS, MIND_TIERS, NEED_ID } from "../../../core/charts/needs";
 import { KIT_IDS } from "../../../core/projects/kits";
 import { MAX_CHANNELS, RESERVED_SPACE_IDS, MAX_SPACE_SITES, MAX_SPACES, MAX_TALK, SPACE_ID_PATTERN, SPACE_ROLE, SPACE_TITLE_MAX, SPACES_FORMAT, TALK_FOR, TALK_ID } from "../../../core/spaces/spaces";
 
@@ -329,6 +330,7 @@ const SYSTEM: Schema = obj({
       }, ["key", "title", "scope", "state", "since"], { additionalProperties: false })),
       documents: obj({ total: { type: "integer", minimum: 0 }, stale: { type: "integer", minimum: 0 }, disputed: { type: "integer", minimum: 0 }, bytes: { type: "integer", minimum: 0 } }, ["total", "stale", "disputed", "bytes"], { additionalProperties: false }),
       search: { enum: [...KNOWLEDGE_SEARCH] }, full: { const: true },
+      meaning: obj({ provider: { enum: [...MEANING_PROVIDERS] }, since: str({ pattern: SYS_DATE }), pending: { type: "integer", minimum: 0 } }, ["provider", "pending"], { additionalProperties: false }),
     }, ["blocks", "documents", "search"], { additionalProperties: false }),
     // Its channel groups as the spaces file names them (alta-system-1 §3a), never a group's address.
     talk: arr(obj({
@@ -385,9 +387,20 @@ const SYSTEM: Schema = obj({
   }, ["id", "kind", "title", "directions", "status", "usedBy"], { additionalProperties: false })),
   // The first setup of the machine (RFC 0031 §5).
   setup: obj({ done: { type: "boolean" }, at: str({ pattern: SYS_DATE }), steps: { type: "integer", minimum: 0 }, left: { type: "integer", minimum: 0 } }, ["done", "steps", "left"], { additionalProperties: false }),
+<<<<<<< HEAD
   // The phones of the machine's runtime (RFC 0036): never an address.
   phones: { ...arr(obj({ id: str({ maxLength: 128 }), name: str({ pattern: "\\S", maxLength: 64 }), model: str({ maxLength: 64 }), connected: { type: "boolean" }, accessibility: { type: "boolean" }, lastSeen: str({ pattern: SYS_DATE }) }, ["id", "name", "connected", "accessibility"], { additionalProperties: false })) },
 }, ["format", "at", "target", "repair", "alert", "spaces", "releases", "todo", "connections", "setup"], { additionalProperties: false });
+=======
+  // The machine's default of each kind of account (RFC 0031 §6): a provider of the row's kind, the instances listed once
+  // and naming releases of the document, are `checkSystem`'s.
+  defaults: arr(obj({
+    kind: { enum: [...DEFAULT_KINDS] }, provider: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), tier: { enum: [...MIND_TIERS] },
+    follow: arr(obj({ instance: str({ pattern: INSTANCE_REF.source }), need: str({ pattern: NEED_ID.source }), provider: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), tier: { enum: [...MIND_TIERS] } }, ["instance", "need", "provider"], { additionalProperties: false })),
+    own: arr(obj({ instance: str({ pattern: INSTANCE_REF.source }), need: str({ pattern: NEED_ID.source }), provider: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), tier: { enum: [...MIND_TIERS] }, why: { enum: [...OWN_REASONS] } }, ["instance", "need", "provider", "why"], { additionalProperties: false })),
+  }, ["kind", "follow", "own"], { additionalProperties: false })),
+}, ["format", "at", "target", "repair", "alert", "spaces", "releases", "todo", "connections", "setup", "defaults"], { additionalProperties: false });
+>>>>>>> origin/main
 
 // The spaces of a machine (alta.spaces/0.1, docs/standards/alta-spaces-0.1.md); `checkSpaces` is the reference: `default`
 // first, ids listed once, a binding's provider of its kind, a channel group's provider a channel are its own.

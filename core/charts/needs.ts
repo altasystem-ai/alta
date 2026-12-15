@@ -546,12 +546,15 @@ export function ownerFromAnswers(a: Record<string, unknown> | null | undefined):
   if (em) out.embeddings = em.id;
   const db = providersOf("database").find(p => p.word === a?.database);
   if (db) out.database = db.id;
+  // The voice and the transcription (RFC 0031 §6): the provider's word, as the machine's default of the kind.
+  for (const k of ["speech", "transcription"] as const) { const x = providersOf(k).find(p => p.word === a?.[k]); if (x) out[k] = x.id; }
   return out;
 }
 
 /**
  * The keys of the engine's answers file that keep the owner's default of a kind (the inverse of ownerFromAnswers):
- * what a `system` chart's need step writes. The browser has no key there.
+ * what a `system` chart's need step writes, and the machine's default when the owner changes it (RFC 0031 §6). The
+ * browser is kept by its provider id, the voice and the transcription by their provider's word.
  */
 export function ownerAnswer(kind: NeedKind, providerId: string): Record<string, string> | undefined {
   const p = provider(providerId);
@@ -560,6 +563,9 @@ export function ownerAnswer(kind: NeedKind, providerId: string): Record<string, 
   if (kind === "channel") return { channel: p.word };
   if (kind === "embeddings") return { embeddings: p.word };
   if (kind === "database") return { database: p.word };
+  if (kind === "browser") return { browser: p.id };
+  if (kind === "speech") return { speech: p.word };
+  if (kind === "transcription") return { transcription: p.word };
   return undefined;
 }
 

@@ -1,5 +1,5 @@
 #!/bin/zsh
-# tests/selftest.sh: alta-google (the Alta layer over gog) against a fake gog (tests/fake-gog), in a temp HOME:
+# tests/selftest.sh: alta-google (the Alta layer over gog, Gmail, Calendar, and opt-in Search Console and Analytics) against a fake gog (tests/fake-gog), in a temp HOME:
 # never touches the real gog config, Keychain or network.
 set -uo pipefail
 ROOT=${0:A:h:h}
@@ -36,6 +36,19 @@ t "events: every calendar, cancelled skipped, calendar named" zsh -c "$AG events
 t "events --days 3 asks a 3-day window" zsh -c "$AG events --days 3 >/dev/null && grep '\"events\"' $FAKE_GOG/log.jsonl | tail -1 | grep -q '\"--days\", \"3\"'"
 t "mcp: gog read-only, no send, untrusted marked, Gmail and Calendar only" zsh -c "$AG mcp > $T/m && for f in --readonly --gmail-no-send --wrap-untrusted 'gmail.\\*,calendar.\\*'; do grep -q -- \"\$f\" $T/m || exit 1; done; ! grep -q allow-write $T/m"
 t "gog-args: same command line as JSON" zsh -c "$AG gog-args | /usr/bin/python3 -I -c 'import json,sys; a=json.load(sys.stdin); assert a[0].endswith(\"fake-gog\") and \"mcp\" in a and \"--readonly\" in a'"
+# Search Console and Analytics: opt-in, read-only scopes, read-only commands
+t "searchconsole before --search-console: exit 4, says the flag" zsh -c "$AG searchconsole sites --json > $T/sc; [[ \$? == 4 ]] && grep -q 'connect --search-console' $T/sc"
+t "connect --search-console: services gain searchconsole, read only (webmasters.readonly)" zsh -c "$AG connect --email owner@example.com --search-console --json | tail -1 | grep -q '\"search_console\": true' && grep '\"add\"' $FAKE_GOG/log.jsonl | tail -1 | grep -q '\"gmail,calendar,searchconsole\", \"--readonly\"'"
+t "connect keeps the services asked before (account.json extras)" zsh -c "$AG connect --email owner@example.com --analytics --json >/dev/null && grep '\"add\"' $FAKE_GOG/log.jsonl | tail -1 | grep -q '\"gmail,calendar,analytics,searchconsole\"' && grep -q searchconsole $HOME/.config/alta/google/account.json"
+t "connect --write: Search Console still read only (extra scope, never webmasters)" zsh -c "$AG connect --email owner@example.com --write --json >/dev/null && grep '\"add\"' $FAKE_GOG/log.jsonl | tail -1 | grep -q 'webmasters.readonly' && ! grep '\"add\"' $FAKE_GOG/log.jsonl | tail -1 | grep -q 'auth/webmasters\"' && $AG connect --email owner@example.com --json >/dev/null"
+t "status: search_console and analytics" zsh -c "$AG status --live --json | grep -q '\"search_console\": true, \"analytics\": true'"
+t "searchconsole sites: the properties" zsh -c "$AG searchconsole sites --json | grep -q '\"property\": \"sc-domain:shop.example\"'"
+t "searchconsole query: rows with named keys, read only, window ends 3 days ago" zsh -c "$AG searchconsole query --property sc-domain:shop.example --dimensions query --json > $T/q && grep -q '\"query\": \"candle hotel\"' $T/q && grep '\"searchconsole\", \"query\"' $FAKE_GOG/log.jsonl | tail -1 | grep -q -- '--readonly' && /usr/bin/python3 -I -c 'import json,sys,datetime; d=json.load(open(sys.argv[1])); assert d[\"to\"]==(datetime.datetime.now(datetime.timezone.utc).date()-datetime.timedelta(days=3)).isoformat()' $T/q"
+t "searchconsole query --scope generative-ai asks scope GENERATIVE_AI" zsh -c "$AG searchconsole query --property sc-domain:shop.example --scope generative-ai --dimensions page --json >/dev/null && grep '\"query\"' $FAKE_GOG/log.jsonl | tail -1 | grep -q 'GENERATIVE_AI'"
+t "searchconsole query: a property not readable fails with Google's words" zsh -c "$AG searchconsole query --property sc-domain:other.example --json > $T/q; [[ \$? == 1 ]] && grep -q 'sufficient permission' $T/q"
+t "searchconsole query: a property that is not one is refused before gog" zsh -c "$AG searchconsole query --property 'evil --x' --json > $T/q; [[ \$? == 2 ]]"
+t "analytics sources: sessions by source, AI assistants marked" zsh -c "$AG analytics sources --property 123456789 --json | grep -q '\"source\": \"chatgpt.com\", \"medium\": \"referral\", \"sessions\": 37, \"engaged_sessions\": 29, \"key_events\": 2, \"ai\": true'"
+t "no write command of Search Console is ever called" zsh -c "! grep -E 'sitemaps|inspect|submit' $FAKE_GOG/log.jsonl"
 touch $FAKE_GOG/revoked
 t "revoked token: status --live says revoked, exit 3" zsh -c "$AG status --live --json | grep -q '\"state\": \"revoked\"'; [[ \${pipestatus[1]} == 3 ]]"
 t "revoked token: mail fails with exit 3" zsh -c "$AG mail >/dev/null 2>&1; [[ \$? == 3 ]]"

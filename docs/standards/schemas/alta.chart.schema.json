@@ -2710,6 +2710,7 @@
             "alta.disconnect",
             "service.restart",
             "database.create",
+            "knowledge.meaning",
             "model.pull",
             "signin.refresh",
             "channel.reconnect",

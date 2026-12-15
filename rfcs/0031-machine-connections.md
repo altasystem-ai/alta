@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | State | accepted |
-| Format | `alta.chart/0.1` (`connects`, new; a catalog row's `connects` and `uses`, new); the provider table (`directions`, `layouts`, the section of a need kind); `alta.spaces/0.1` (`channels` on a space, new); `alta.system/1` (`connections`, `setup`, `todo[].connection`, `spaces[].channels`, new); route `POST /api/spaces/<space>/channels/<provider>` and `alta space channel`, new; routes `POST /api/system/binding/plan` and `/binding`, specified, not implemented |
+| Format | `alta.chart/0.1` (`connects`, new; a catalog row's `connects` and `uses`, new); the provider table (`directions`, `layouts`, the section of a need kind); `alta.spaces/0.1` (`channels` on a space, new); `alta.system/1` (`connections`, `setup`, `todo[].connection`, `spaces[].channels`, `defaults`, new); route `POST /api/spaces/<space>/channels/<provider>` and `alta space channel`, new; routes `POST /api/system/binding/plan` and `/binding` and `alta system bind`, new; a catalog row's `update`, new |
 | Issue | none (asked by the owner on 2026-12-15) |
 | Authors | the maintainers |
 
@@ -172,7 +172,7 @@ setup: { done: boolean, at?: ISO date, steps: number, left: number }
 
 A menu hides Setup when `setup.done` is true, without computing anything.
 
-### 6. Changing the machine's default provider (specified here, lands with the accounts page)
+### 6. Changing the machine's default provider
 
 ```
 POST /api/system/binding/plan { kind, provider }
@@ -190,8 +190,8 @@ POST /api/system/binding { kind, provider, digest }      capability install
   when the digest of the plan no longer holds.
 
 **Removing a connector** goes through the chart's removal (`POST /api/charts/remove`), refused while its connection's
-`usedBy` is not empty (`409 InUse`, the instances listed). Both land with the pages of the connections; nothing of
-section 6 is implemented by this RFC.
+`usedBy` is not empty (`409 InUse`, the instances listed). Section 6 landed with the accounts page; its final shape is
+under "Changes during comment".
 
 ### 7. What a chart uses (`uses` on a catalog row)
 
@@ -277,4 +277,23 @@ health, and what it is used for (`directions.uses`, `spaces[].channels`); the me
 
 ## Changes during comment
 
-None yet.
+Section 6 as it landed with the accounts page ([alta-system-1](../docs/standards/alta-system-1.md) §3d,
+[runs-routes-checks](../docs/standards/runs-routes-checks.md), Routes):
+
+- **`defaults` in `alta.system/1`**: one row per kind of account (every need kind but `channel`, whose default is the
+  channel's own page) with its `provider` (the owner's answer, else the `default` space's binding), a mind's `tier`,
+  the needs that `follow` it and those that keep their `own` with `why` (`pinned`, `ask`, `space`, `picked`); rule
+  `system.defaults`. A page reads these rows; it computes nothing.
+- **The agreement carries `revisions`** (`{ <instance>: <revision> }` as the plan listed them) instead of a digest:
+  each instance's revision is what a per-chart change already checks (`409 Stale`), and the set of instances is
+  compared too. Simpler to state and to test than a hash of the plan.
+- **The plan answers more**: `choices` (what this host can take, the current one marked, those it cannot with why),
+  `signins` (the new provider's, when not connected yet), `refused`, `was` (what left the machine through the old
+  provider), `kept` with `unfit` and `refused` besides the document's reasons; `widens` is left out (each instance's
+  own plan says it).
+- **The answers file gains the keys** `browser`, `speech` and `transcription` (`ownerAnswer`, `ownerFromAnswers`), so a
+  default of every kind of account can be written.
+- **After the agreement**, the server plays each changed instance's steps the owner already agreed to; a sign-in left
+  is a todo of the document. A demo server plans from its document and refuses the agreement (`403 Demo`).
+- **`alta system bind <kind> <provider>`** says the plan and agrees (`--yes` without asking).
+- **A catalog row's `update`** (`due` or `pinned`) says a newer version waits, for the store's Updates tab.

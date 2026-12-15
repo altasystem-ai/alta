@@ -7,6 +7,7 @@
 //   el.shipped = ["my-chart"]     the charts the interface ships (their one agreement is the Install button)
 //   el.onboarding = guide         the guide, with `screens`
 //   el.begin()                    from `start` (the page shows its own welcome) to the first question
+//   el.uses = setupUses(chart)    what the chart uses, said before the agreement (a need asked: "Change" goes back to it)
 //   <div data-slot="made">        the page's own view on the left, in place of what is being made (given `answers`)
 //
 // It draws nothing in the phases `start` and `done`: the page has its own words there. `alta-setup-change` tells the
@@ -21,7 +22,7 @@ import { signinTool, splitHosts } from "../../../../core/runs/signin";
 import type { Choice } from "../../../../core/quests/standard";
 import {
   answersOf, cardOf, createJourneyStore, createRunStore, createSigninStore, failLines, fieldOf, fieldProblem, givenAnswer, journeyClient, nextOf, proposed,
-  questionsOf, refOfStep, releaseOf, rowsOf, runNow, screensOf, textOf, weightOf,
+  providerTitle, questionsOf, refOfStep, releaseOf, rowsOf, runNow, screensOf, textOf, weightOf, type SetupUse,
   type AltaClient, type Asked, type AskedScreen, type GuideScreens, type JourneyE, type JourneyS, type JourneyStep, type RowView, type RunE, type RunS,
   type SetupPhase, type SigninFlow, type SigninS, type SigninStores, type Store, type StringKey, type Text,
 } from "../../../ui-core/src/index";
@@ -41,6 +42,7 @@ export class AltaSetup extends AltaElement {
   static get observedAttributes() { return ["lang", "heading"]; }
   private _onboarding?: unknown;
   private _shipped?: readonly string[];
+  private _uses?: readonly SetupUse[];
   private _journey?: Store<JourneyS, JourneyE>;
   private offJourney?: () => void;
   private api?: AltaClient;
@@ -86,6 +88,9 @@ export class AltaSetup extends AltaElement {
   set onboarding(o: unknown) { this._onboarding = o; this.drop(); if (this.connected) this.attach(); }
   get shipped(): readonly string[] | undefined { return this._shipped; }
   set shipped(ids: readonly string[] | undefined) { this._shipped = ids; this.drop(); if (this.connected) this.attach(); }
+  /** What the charts added use (RFC 0031 §7), said on the list before the agreement; none: not said. */
+  get uses(): readonly SetupUse[] | undefined { return this._uses; }
+  set uses(u: readonly SetupUse[] | undefined) { this._uses = u; this.requestRender(); }
   /** The journey's store (the page may read it). */
   get journey(): Store<JourneyS, JourneyE> | undefined { return this._journey; }
   get setupPhase(): SetupPhase { return this.phase; }
@@ -654,7 +659,46 @@ export class AltaSetup extends AltaElement {
     const note = this.node("weight", "p", "weight"), w = weightOf(rows), time = this.guide?.time;
     const size = w.mb >= 950 ? this.t("setup.size.gb", { n: Math.round(w.mb / 1000) }) : w.mb ? this.t("setup.size.mb", { n: Math.round(w.mb / 50) * 50 }) : "";
     this.text(note, [size, time ? textOf(time, lang) : ""].filter(Boolean).join(", "));
-    return { screen: "review", title: this.t("setup.review.title"), lead: this.t("setup.review.lead"), body: [list, oh, ol, box, bad], foot: [go, note, this.backButton()] };
+    const uses = this.usesBox();
+    return { screen: "review", title: this.t("setup.review.title"), lead: this.t(uses ? "setup.uses.lead" : "setup.review.lead"), body: [uses, list, oh, ol, box, bad], foot: [go, note, this.backButton()] };
+  }
+
+  /** What the charts use, before the agreement: each with its provider (the answer given, for a need asked), connected or connected while adding; a need asked can be changed. */
+  private usesBox(): HTMLElement | null {
+    const uses = this._uses ?? [];
+    if (!uses.length) return null;
+    const lang = this.langOf, screens = this.screens;
+    const box = this.node("uses", "div", "uses");
+    const h = this.node("uses-title", "h3", "subhead"); this.text(h, this.t("setup.uses"));
+    const list = this.node("uses-list", "ul", "rows");
+    this.forget("u:", new Set(uses.flatMap(u => ["", "t", "w", "p", "s", "c", "x"].map(x => `u:${u.key}${x}`))));
+    this.kids(list, uses.map(u => {
+      const k = `u:${u.key}`;
+      const at = u.ask ? screens.findIndex(x => x.asks.some(a => a.shown && refOfStep(a.step) === u.ask)) : -1;
+      const asked = at >= 0 ? screens[at].asks.find(a => refOfStep(a.step) === u.ask) : undefined;
+      const pick = asked ? this.pickOf(asked) : undefined;
+      const provider = pick ?? u.provider;
+      const connected = pick && pick !== u.provider ? (u.connectedWith ?? []).includes(pick) : u.connected;
+      const li = this.node(k, "li", "row");
+      li.dataset.use = u.key;
+      this.data("connected", connected, li);
+      const words = this.node(`${k}w`, "span", "row-words"), title = this.node(`${k}t`, "span", "row-title");
+      this.text(title, textOf(u.title, lang));
+      const named = provider ? textOf(providerTitle(provider) ?? provider, lang) : "";
+      const sub = named || u.optional ? this.node(`${k}p`, "span", "row-why") : null;
+      if (sub) this.text(sub, [named, u.optional ? this.t("setup.uses.optional") : ""].filter(Boolean).join(" · "));
+      this.kids(words, [title, sub]);
+      const right = this.node(`${k}s`, "span", "row-state");
+      this.text(right, this.t(connected ? "setup.row.connected" : "setup.uses.toConnect"));
+      const change = asked ? this.button(`${k}c`, "change", () => { this.at = at; this.go("questions"); }) : null;
+      if (change) { this.text(change, this.t("setup.uses.change")); this.data("variant", "link", change); this.attr(change, "aria-label", `${this.t("setup.uses.change")} · ${textOf(u.title, lang)}`); }
+      const side = this.node(`${k}x`, "span", "use-side");
+      this.kids(side, [right, change]);
+      this.kids(li, [words, side]);
+      return li;
+    }));
+    this.kids(box, [h, list]);
+    return box;
   }
 
   private drawInstall(g: GuideScreens): Drawn {

@@ -145,14 +145,14 @@ alta search --kind agent --json
     {
       "repo": "modules",
       "chart": "marketing-machine",
-      "version": "0.1.4",
+      "version": "0.1.6",
       "kind": "agent",
       "summary": "A marketing member of a workspace: audits the site, drafts blog articles, follows the brand in AI answers, reviews and prepares Meta ads, reads the social media accounts, and hands its part of the week to the lead.",
       "title": "Marketing",
       "locality": "cloud",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.1.4"
+      "installableVersion": "0.1.6"
     },
     {
       "repo": "modules",

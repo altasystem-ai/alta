@@ -15,7 +15,7 @@ alta install modules/marketing-machine --space <space>   # the plan first; --yes
 |---|---|
 | `agents/marketer/` | the marketer (`SOUL.md`, `IDENTITY.md`, `AGENTS.md`): knowledge, thread and event tools, files of its workspace; no web, no command, no `channel.send` |
 | `skills/<mission>/` | how the agent does each mission's agent steps |
-| `flows/seo-audit/` | value `seo-audit` (on): once a month, the site's source and a Search Console export read, the audit written, fixes proposed; the owner keeps some (`ask: "pick"`), and only those are written on a new branch of the site's git folder, never pushed |
+| `flows/seo-audit/` | value `seo-audit` (on): once a month, the site's source and its Search Console figures read (through the machine's Google connection, read only, when Search Console is allowed on it: `alta-google connect --search-console --analytics`, chart `google-tools`; else an export the owner gives), the audit written, fixes proposed; the owner keeps some (`ask: "pick"`), and only those are written on a new branch of the site's git folder, never pushed |
 | `flows/blog-daily/` | value `blog-daily` (on): a draft with a search aim each working day; on Friday the owner keeps some drafts (`ask: "pick"`) and only those are written in the site's git folder, on a branch |
 | `flows/ai-visibility/` | value `ai-visibility` (on): a fixed list of questions sent each week to OpenAI, Anthropic and Perplexity through their APIs (paid by use, a key each), the answers that cite the brand counted |
 | `flows/ads-review/` | value `ads-review` (off): the spend and results of each Meta campaign over seven days, read, with an opinion on each |
@@ -31,9 +31,9 @@ The ids `team-lead` publishes, which `tests/marketing-machine.test.ts` keeps:
 - **Blocks it reads**, scope `space`: `offer`, `audience`, `positioning`, `goals`, `voice`, `material`. Its own blocks,
   scope `chart`: `marketing-machine/budget` (the monthly ad budget, the accounts, the competitors) and
   `marketing-machine/site` (the site's address, the git folder of its source, its articles' folder, the Search
-  Console property). A flow that needs a block waits for it (`requires.blocks`): proposed to start, confirmed before
+  Console property, the GA4 property id). A flow that needs a block waits for it (`requires.blocks`): proposed to start, confirmed before
   anything is written to the site.
-- **Documents** it writes: `marketing-machine.week`, `.seo-audit`, `.article`, `.ai-visibility`, `.ads-review`,
+- **Documents** it writes: `marketing-machine.week`, `.seo-audit`, `.article`, `.ai-visibility`, `.ai-measurement`, `.ads-review`,
   `.ad-draft`, `.social-performance`, `.social-watch`.
 - **Threads**: it answers `role:lead`, with the tasks `article`, `page-fix` and `ad` (a plain question is an ask), and
   may open an ask with `role:lead`.
@@ -47,6 +47,16 @@ step the owner answers: the fixes and the articles the owner keeps are written o
 worktree of its own, the owner's checkout untouched, never pushed), and an ad is created paused and put online only
 when the owner keeps it. The keys (Meta, the AI assistants' APIs) are secrets of the flows' services, typed in the
 app, never in a file of the chart.
+
+## Google's figures
+
+The step `read-google` of `seo-audit` runs `alta-google` (chart `google-tools`) with a constant argv, read only:
+`status`, `searchconsole sites`, `searchconsole query` (the last 28 days and the 28 before; the generative AI report
+with `--scope generative-ai`), `analytics sources`. It needs nothing from the chart's install: when the program is
+missing, Google is not connected, Search Console is not allowed on the connection (`alta-google connect
+--search-console --analytics` on the Mac), no property is named, or Google refuses the property, it says why in
+`source.json` and the audit works from the owner's export as before. Bing Webmaster Tools, Clarity and ChatGPT's
+business hub are not read: the owner gives an export (document kind `ai-measurement`).
 
 ## Limits of this version
 

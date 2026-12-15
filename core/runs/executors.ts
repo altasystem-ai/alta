@@ -385,6 +385,10 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   { id: "database.create", cap: "setup", os: MAC_LINUX, hosted: false, writes: true, undo: "none",
     args: { name: { kind: "text", pattern: "^[a-z][a-z0-9_]{0,30}$" }, database: { kind: "choice" as const, values: ["own", "existing"] },
       feature: { kind: "choice" as const, values: ["vector"], required: false } } },
+  // knowledge.meaning: the owner turns a space's search by meaning on or off (alta-knowledge-0.1 §4):
+  // `alta-knowledge-meaning on <space> <provider>` | `off <space>`. A cloud provider receives the texts: its card says so.
+  { id: "knowledge.meaning", cap: "install", os: MAC_LINUX, hosted: false, writes: true, net: "run", hosts: ["api.openai.com", "api.voyageai.com"], undo: "none",
+    args: { space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, state: { kind: "choice" as const, values: ["on", "off"] }, provider: { kind: "choice" as const, values: ["ollama", "openai", "voyage"], required: false } } },
   { id: "model.pull", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", hosts: ["registry.ollama.ai", "ollama.com"], undo: "none", progress: true, phases: MODEL_PULL_PHASES, job: true, repair: "auto", installs: { pkg: "ollama" },
     args: { model: { kind: "text", pattern: "^[a-z0-9][a-z0-9._/-]{0,80}(:[A-Za-z0-9._-]{1,40})?$" } } },
   // signin.refresh: the tool's own `refresh` command (core/runs/signin.ts), for tools that have one; no secret typed.

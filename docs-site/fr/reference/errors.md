@@ -1721,6 +1721,12 @@ The document's `setup` is malformed: `done` not a boolean, `steps` or `left` not
 
 **Réparer :** Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it.
 
+### `system.defaults` {#system-defaults}
+
+The document's `defaults` is malformed: a kind that is not one of an account or listed twice, a provider of another kind, a tier on anything but a mind, an instance that is no release of the document or a need listed twice in a row, a need that follows the default bound to another provider, a `why` outside `pinned`, `ask`, `space`, `picked`.
+
+**Réparer :** Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it.
+
 ## Espaces {#standard-spaces}
 
 Standard : [Espaces](/reference/advanced/specs/alta-spaces-0.1)
