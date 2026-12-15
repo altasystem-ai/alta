@@ -1,17 +1,21 @@
 ---
-title: "Une carte de plan en cinq minutes"
+title: "Démarrage rapide : une carte de plan"
 type: tutorial
-description: "Une page avec une carte de plan, son accord, le run et sa preuve, d'abord avec le faux client, puis avec le serveur de la personne."
+description: "Une page avec une carte de plan, son accord, le run et sa preuve, d'abord avec le faux client, puis avec le serveur du propriétaire."
 ---
 
-# Une carte de plan en cinq minutes
+# Démarrage rapide : une carte de plan
 
-Une page qui montre ce qu'un run installerait, demande le oui de la personne, suit le run et dit ce que la preuve a
-trouvé. D'abord avec le faux client de la bibliothèque (rien ne tourne nulle part), puis avec le serveur de la
-personne.
+À la fin de cette page, une page dans le navigateur montre ce qu'un run installerait, demande l'accord, suit le run
+et dit ce que la preuve a trouvé. Elle utilise d'abord le faux client de la bibliothèque, donc rien ne tourne nulle
+part ; la dernière étape branche la même page sur le serveur du propriétaire.
 
-Il te faut le dépôt et ses dépendances (`npm install`). Les paquets ne sont pas encore publiés : l'exemple les importe
-depuis `packages/`.
+<Prereqs time="5 minutes">
+
+- Une copie du [dépôt](https://github.com/altasystem-ai/alta), avec Node 22.18 ou plus récent et `npm install` fait.
+- Les paquets ne sont pas sur npm : l'exemple les importe depuis la copie du dépôt.
+
+</Prereqs>
 
 ## 1. La page
 
@@ -33,26 +37,32 @@ le clic.
 (tiré de l'exemple)
 ```
 
-## 3. Lance-le
+## 3. Le lancer
 
-```sh
+À la racine de la copie du dépôt :
+
+```sh [Terminal]
 npx vite examples/ui/plan-card
 ```
 
-Ouvre l'adresse que Vite affiche. La carte liste ce qu'elle installe et ce que ça coûte ; **Install** lance le faux run ;
-la progression arrive à **Done.** ; le badge dit **Proven by the machine**. La console montre `alta-plan`,
-`alta-run-done` et `alta-proof`. Avec `lang="fr"` sur le `<alta-provider>`, tout est dit en français.
+Ouvrir l'adresse que Vite affiche. Trois choses à regarder :
 
-## 4. Avec le serveur de la personne
+- La carte liste ce qu'elle installe et ce que cela coûte.
+- **Install** lance le faux run ; la progression arrive à **Done.** ; le badge dit **Proven by the machine**.
+- La console du navigateur montre quatre événements, dans l'ordre : `alta-plan`, `alta-agreed`, `alta-run-done` et `alta-proof`.
 
-Sur une page servie par le serveur de la personne, le client est `createAltaClient({ token })` : les routes de run du
-serveur (`/api/runs/plan`, `/api/runs/run`, `/api/runs/:id`), le jeton dans l'en-tête `X-Alta-Token`. Ouvre l'exemple
+Avec `lang="fr"` sur le `<alta-provider>`, la même page parle français.
+
+## 4. Avec le serveur du propriétaire
+
+Sur une page servie par le serveur du propriétaire, le client est `createAltaClient({ token })` : les routes de run du
+serveur (`/api/runs/plan`, `/api/runs/run`, `/api/runs/:id`), le jeton dans l'en-tête `X-Alta-Token`. Ouvrir l'exemple
 avec `?server=1&t=<jeton>` depuis une page de ce serveur. La cible est un exécuteur avec ses arguments, comme ici.
 
 Rien ne change dans la page : les mêmes éléments, les mêmes événements.
 
-## Pour la suite
-
-- [Thèmes](/fr/ui/theming) : la même carte à ton image.
-- [Secrets](/fr/ui/secrets) : une étape qui demande une clé.
-- [Tous les composants](/fr/ui/components/).
+<NextSteps :items="[
+  { title: 'Thèmes', text: 'La même carte avec une autre apparence : jetons, parties, classes.', link: '/fr/ui/theming', kind: 'guide' },
+  { title: 'Secrets', text: 'Une étape qui demande une clé : ce que garantit le champ secret.', link: '/fr/ui/secrets', kind: 'concept' },
+  { title: 'Tous les composants', text: 'Chaque élément, ses attributs, ses états, ses parties et ses événements.', link: '/fr/ui/components/', kind: 'reference' },
+]" />

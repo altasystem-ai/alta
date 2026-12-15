@@ -4,7 +4,7 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta chart: creates a chart from a skeleton (kinds: agent, team, module, skill, content), reads one without installing it, plans its install on a runtime, or pins a release at its version."
+description: "alta chart: creates a chart from a skeleton (kinds: agent, team, module, skill, content), reads one without installing it, plans its install on a runtime."
 ---
 
 

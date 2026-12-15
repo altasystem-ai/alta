@@ -1,7 +1,7 @@
 ---
 title: Locality and online services
 type: concept
-description: "One word says how much a chart needs the network once installed (local, local-first or cloud), and a list says which online services, why, and what leaves the machine. What lint checks, and what it cannot."
+description: "One word says how much a chart needs the network once installed, and a list says which online services, why, and what leaves the machine."
 ---
 
 # Locality and online services
@@ -18,7 +18,7 @@ A chart says how much it needs the network once installed, in one word, `localit
 
 The levels describe **run time**. Installing may still download something: that is a service with `"phase": ["install"]`, and it does not make a chart `cloud`.
 
-A chart that does not say is "not declared": it is shown that way, and it never matches a locality filter. A content chart holds data only: it is local by construction and says neither key.
+A chart that does not say is "not declared": it is shown that way, and it never matches a locality filter. Leaving `locality` out is an error on a community chart or a shareable one, and a warning otherwise (<ErrorRef id="chart.locality-required" />). A content chart holds data only: it is local by construction and says neither key (<ErrorRef id="chart.locality" />).
 
 ## A service
 
@@ -29,17 +29,18 @@ A chart that does not say is "not declared": it is shown that way, and it never 
 
 | Field | Says |
 |---|---|
-| `id`, `name` | the service, and its brand name |
+| `id`, `name` | the service, and its brand name (60 characters at most) |
 | `purpose` | why the chart talks to it, one sentence, in English and French: the owner reads it |
-| `hosts` | the host names it reaches (`api.telegram.org`); one leading `*.` allowed, no address, no port, no path |
+| `homepage` | optional: its https address |
+| `hosts` | the host names it reaches (`api.telegram.org`), 1 to 16; one leading `*.` allowed, no address, no port, no path |
 | `phase` | `run`, `install`, or both |
 | `required` | `false` for an optional extra; default `true` |
 | `account` | `none`, `free` or `paid`: does the owner need an account there |
 | `signin` | the chart's own sign-in that connects that account |
-| `data` | what leaves the machine at run time: `prompts`, `files`, `messages`, `contacts`, `calendar`, `audio`, `images`, `location`, `identifiers`, `usage`, or `none` |
+| `data` | what leaves the machine at run time: `prompts`, `files`, `messages`, `contacts`, `calendar`, `audio`, `images`, `location`, `identifiers`, `usage`, `browsing`, or `none` |
 | `when` | only when a value is one of a list (or a need is bound to one of a list of providers) |
 
-A key or a password never appears here: the list names an account, and a credential reaches the machine through a [sign-in](/charts/concepts/sign-ins).
+A chart lists 24 services at most. A key or a password never appears here: the list names an account, and a credential reaches the machine through a [sign-in](/charts/concepts/sign-ins).
 
 ## A mind and a channel are needs
 
@@ -57,8 +58,9 @@ Lint cannot read everything: a skill's text may tell an agent to open any web pa
 |---|---|
 | a part or a repair whose action reaches the network | `cloud` for a part, `local-first` for a repair; a service must cover its hosts |
 | a sign-in whose tool reaches the network | `cloud` if required, `local-first` if optional; a service must cover it |
-| an agent's model from a provider that is not local | `cloud`; a service must cover it |
-| a need whose providers are all online | `cloud` (`local-first` if optional); its service is generated |
+| an agent's model from a provider that is not local | `cloud` (`local-first` for a fallback model); a service must cover it |
+| a need whose providers are all online | `cloud`; an optional need counts for nothing until it is bound; its service is generated |
+| the `sites` of a browser need | `cloud` (`local-first` if the need is optional); a service per site is generated |
 | an agent's channel (Telegram, Slack…) | `cloud`; a service must cover its hosts |
 | a tool that reaches the network wherever the agent chooses (`web.browse`, `web.search`, `web.fetch`, `channel.send`, `media.make`) | at least `local-first`: the chart cannot be `local` |
 
@@ -70,7 +72,7 @@ Nothing enforces `locality` while the chart runs. It is a declaration checked ag
 
 ## Where people see it
 
-- In search: `alta search --locality local` lists what works offline.
+- In search: `alta search --locality local` lists what works offline ([Find and install a chart](/marketplace/find-and-install)).
 - At the consent step, the first step of every install, before anything changes. For the chart of [the guide](/charts/guides/declare-services), it reads:
 
 <!-- example: docs-site/.generated/services/consent.en.txt -->
@@ -83,6 +85,5 @@ A new version that adds a service, a host, a kind of data, makes a service requi
 <NextSteps :items="[
   { title: 'Needs', text: 'A mind, a channel: what the owner binds.', link: '/charts/concepts/needs', kind: 'concept' },
   { title: 'Declare online services', text: 'Declare a service, step by step, with lint telling you what is missing.', link: '/charts/guides/declare-services', kind: 'guide' },
-  { title: 'Find and install a chart', text: 'Filter a repository by locality.', link: '/marketplace/find-and-install', kind: 'guide' },
-  { title: 'Every field of chart.json', text: 'locality, external and their rules.', link: '/reference/standards/chart', kind: 'reference' },
+  { title: 'Every field of chart.json', text: 'locality, external and their rules.', link: '/reference/standards/chart#online-services', kind: 'reference' },
 ]" />

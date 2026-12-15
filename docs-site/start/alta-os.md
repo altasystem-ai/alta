@@ -6,9 +6,11 @@ description: "Install the Alta OS app on a Mac: download it, open it, run its Se
 
 # Install Alta OS
 
-Alta OS is the engine that installs, proves and repairs charts on a machine. On a Mac it is one desktop app, **Alta OS**: a window with its own server inside. The `alta` command talks to that server, so you need the app running before you can install a chart.
+By the end of this page, the Alta OS app runs on your Mac, its Setup is done, and the `alta` command finds it.
 
-<Prereqs time="10 minutes, then the Setup at your pace">
+Alta OS is the engine that installs, proves and repairs charts on a machine. On a Mac it is one desktop app, **Alta OS**: a window with its own server inside. The `alta` command talks to that server, so the app must be running before a chart is installed.
+
+<Prereqs time="10 minutes, then the Setup: 20 minutes to 1 hour">
 
 - A Mac with Apple silicon (M1 or later).
 - macOS 13 or later.
@@ -19,7 +21,16 @@ Alta OS is the engine that installs, proves and repairs charts on a machine. On 
 
 <Step title="Download it" id="download">
 
-Download `Alta-OS-0.2.17-arm64.dmg` from the [Alta OS 0.2.17 release](https://github.com/altasystem-ai/alta/releases/tag/v0.2.17) on GitHub. The app is signed with a Developer ID and notarized by Apple.
+Check first that the Mac can run it:
+
+```sh [Terminal]
+uname -m
+sw_vers -productVersion
+```
+
+The first line must say `arm64` (Apple silicon), the second 13 or later.
+
+Then download `Alta-OS-0.2.17-arm64.dmg` from the [Alta OS 0.2.17 release](https://github.com/altasystem-ai/alta/releases/tag/v0.2.17) on GitHub. The app is signed with a Developer ID and notarized by Apple.
 
 </Step>
 
@@ -55,15 +66,15 @@ If macOS still refuses to open it, open **System Settings > Privacy & Security**
 
 **Install** agrees to the whole list. The install then goes on by itself and shows how far it is. It stops only when something is needed, and says what: most often the password of the Mac, which macOS asks in its own window (the app never sees it). When the window is in the background, a notification says so.
 
-A step that fails is tried again by itself three times, then waits with a **Try again** button. **Show the details** gives what each program wrote. The app can be quit during the install: it goes on from the same place the next time.
+A step that fails is tried again by itself three times, then waits with a **Try now** button. **Show the details** gives what each program wrote. The app can be quit during the install: it goes on from the same place the next time.
 
-At the end, **Say hello** opens a conversation with the agent in the browser. The same page leads to Telegram, to write to the agent from a phone.
+At the end, the button **Say hello to**, followed by the agent's name, opens a conversation with the agent in the browser. On the same page, **Connect Telegram** leads to Telegram, to write to the agent from a phone.
 
 </Step>
 
 <Step title="Look at System" id="system">
 
-While the Setup is not finished, the menu holds only **Setup**, with how many of its steps are done. Once it is, Setup leaves the menu and the window opens on the agents' spaces. The menu then lists what is used (the spaces, **Charts**, **Flows**, **Apps**), then, apart, **System**: the settings of the Mac. Its badge counts what is left to do. **System** has five pages:
+While the Setup is not finished, the menu holds only **Setup**, with how many of its steps are done. Once it is, Setup leaves the menu and the window opens on **Workspaces**, the agents' spaces. The menu then lists what is used (**Workspaces**, **Charts**, **Flows**, **Apps**), then, apart, **System**: the settings of the Mac. Its badge counts what is left to do. **System** has five pages:
 
 | Page | What it shows |
 | --- | --- |
@@ -89,7 +100,13 @@ A chart you install with `alta install` appears here as a release. The **Flows**
 
 ## How the alta command finds it
 
-While its server runs, Alta OS writes its address and token to `~/.local/share/alta/server.json`, readable by your user only, and removes the file when it stops. `alta install`, `alta status` and the other commands that need a machine read that file: no `--server`, no token to copy. If the app is not running, they say they cannot reach a server: open Alta OS and run the command again.
+While its server runs, Alta OS writes its address and token to `~/.local/share/alta/server.json`, readable by your user only, and removes the file when it stops. `alta install`, `alta status` and the other commands that need a machine read that file: no `--server`, no token to copy. To check that `alta` finds the app:
+
+```sh [Terminal]
+alta status
+```
+
+The first line says when the machine was last read. If the app is not running, the command says `no server of this machine is running`: open Alta OS and run it again.
 
 ## Where it keeps things
 
@@ -151,7 +168,7 @@ npm run app -- --app=my-app
 The app appears on the **Apps** page; a click opens its page in the window. `--app` can be given more than once. The built Mac app reads only the apps built into it.
 
 <NextSteps :items="[
-  { title: 'Quickstart', text: 'Create a chart and install it on a Mac.', link: '/start/quickstart', kind: 'tutorial' },
-  { title: 'Install the CLI', text: 'The alta command, from npm.', link: '/start/install', kind: 'tutorial' },
+  { title: 'Quickstart', text: 'A first chart in 5 minutes, with the CLI alone.', link: '/start/quickstart', kind: 'tutorial' },
+  { title: 'Install a chart on a Mac', text: 'Install the chart of the Quickstart through the app.', link: '/start/first-install', kind: 'tutorial' },
   { title: 'How Alta works', text: 'From a folder on your disk to an agent on a machine.', link: '/start/how-it-works', kind: 'concept' },
 ]" />

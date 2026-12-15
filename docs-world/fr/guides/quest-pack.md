@@ -145,6 +145,6 @@ Ouvre l'adresse affichée : les quêtes du chart sont dans le journal, comme si 
 
 <NextSteps :items="[
   { title: 'Publier un chart', text: 'Épingle ton chart sur un commit et liste-le dans un dépôt.', link: 'https://docs.altasystem.ai/fr/marketplace/publish', kind: 'guide' },
-  { title: 'Un agent métier payant, de bout en bout', text: 'Un chart qui ajoute un agent et prouve son premier résultat.', link: 'https://docs.altasystem.ai/fr/charts/guides/business-agent', kind: 'guide' },
+  { title: 'Construire un agent métier', text: 'Un chart qui ajoute un agent et prouve son premier résultat.', link: 'https://docs.altasystem.ai/fr/charts/guides/business-agent', kind: 'guide' },
   { title: 'Agent Chart', text: 'Chaque champ d’un chart.', link: 'https://docs.altasystem.ai/fr/reference/standards/chart', kind: 'reference' },
 ]" />

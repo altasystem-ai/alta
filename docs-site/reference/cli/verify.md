@@ -4,7 +4,7 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta verify: recomputes the tree digest, checks it is the one an attestation signed and who signed it (offline); prints the chart's risk level; exit 1 if not verified."
+description: "alta verify: recomputes the tree digest, checks it is the one an attestation signed and who signed it (offline); prints the chart's risk level."
 ---
 
 

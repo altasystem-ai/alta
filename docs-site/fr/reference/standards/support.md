@@ -26,7 +26,7 @@ Un agent pour les Mac récents à puce Apple et pour Linux, `limited` sur une ma
 
 ## Champs
 
-<p class="alta-lang-note">Référence en anglais : les descriptions des champs sont celles du schéma JSON, que ton éditeur affiche aussi.</p>
+<p class="alta-lang-note">Référence en anglais : les descriptions des champs sont celles du schéma JSON, que l'éditeur affiche aussi.</p>
 
 ### Support {#support}
 
@@ -62,4 +62,4 @@ Chaque règle que `alta lint` applique à un bloc support, avec sa section sur l
 
 ## Guides qui l'utilisent
 
-- [Un agent métier payant, de bout en bout](/fr/charts/guides/business-agent)
+- [Construire un agent métier](/fr/charts/guides/business-agent)

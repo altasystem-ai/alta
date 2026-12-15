@@ -1,7 +1,7 @@
 ---
 title: "Les composants du jeu"
 type: "reference"
-description: "Les éléments de @altasystem/ui qui dessinent les parties propres au jeu : la ligne du guide, le panneau de quête, le parcours, ce qu'une quête débloque. Générés depuis le manifeste de la bibliothèque, comme ses autres composants."
+description: "Les éléments de @altasystem/ui qui dessinent les parties propres au jeu : la ligne du guide, le panneau de quête, le parcours, ce qu'une quête débloque."
 ---
 
 # Les composants du jeu

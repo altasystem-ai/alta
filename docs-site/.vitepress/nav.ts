@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 // Paths are written without the language prefix; the French site puts /fr/ in front of each.
 // The site is a list of SECTIONS (at the bottom): each one is a tab of the top bar and a sidebar for its pages. A new
 // top-level section is one more entry there, nothing else.
-// Five sections, each a tab of the top bar: Get started, Charts, Registry, Extend, Reference. A sidebar has two levels
+// Five sections, each a tab of the top bar: Get started, Charts, Store, Extend, Reference. A sidebar has two levels
 // (a group, then its pages) and a group holds at most seven pages; only the generated reference lists (the commands,
 // the components, the specifications, the core API) are longer, and those are collapsed. A page is named once in the
 // sidebar of its own section; a link to another section belongs in the page's text.
@@ -21,17 +21,18 @@ const START: Item[] = [
   {
     text: t("Get started", "Démarrer"), items: [
       { text: t("Quickstart", "Démarrage rapide"), link: "/start/quickstart" },
+      { text: t("Install a chart on a Mac", "Installer un chart sur un Mac"), link: "/start/first-install" },
       { text: t("Install Alta OS", "Installer Alta OS"), link: "/start/alta-os" },
       { text: t("Install the CLI", "Installer la CLI"), link: "/start/install" },
       { text: t("How Alta works", "Comment marche Alta"), link: "/start/how-it-works" },
-      { text: t("Use with an AI agent", "Avec un agent IA"), link: "/start/agents" },
+      { text: t("Use with an AI agent", "Utiliser avec un agent IA"), link: "/start/agents" },
     ],
   },
   {
     text: t("Resources", "Ressources"), items: [
       { text: t("Troubleshooting", "Dépannage"), link: "/troubleshooting" },
       { text: t("Changelog", "Journal des changements"), link: "/changelog" },
-      { text: t("If you know Kubernetes", "Si tu connais Kubernetes"), link: "/start/kubernetes" },
+      { text: t("If you know Kubernetes", "En venant de Kubernetes"), link: "/start/kubernetes" },
       { text: t("Contribute", "Contribuer"), link: "/contribute/" },
     ],
   },
@@ -71,31 +72,44 @@ const CHARTS: Item[] = [
     text: t("Package", "Empaqueter"), items: [
       { text: t("Package an agent", "Empaqueter un agent"), link: "/charts/guides/agent" },
       { text: t("Package a module", "Empaqueter un module"), link: "/charts/guides/module" },
-      { text: t("Build a paid business agent", "Construire un agent métier payant"), link: "/charts/guides/business-agent" },
+      { text: t("Build a business agent", "Construire un agent métier"), link: "/charts/guides/business-agent" },
+      { text: t("Bundle a whole service", "Réunir un service entier en un bundle"), link: "/charts/guides/bundle" },
       { text: t("Share an agent", "Partager un agent"), link: "/charts/guides/share" },
       { text: t("Migrate from Helm", "Venir de Helm"), link: "/charts/guides/from-helm" },
     ],
   },
   {
-    text: t("Add capabilities", "Ajouter des capacités"), items: [
+    text: t("Connect to services", "Relier à des services"), items: [
       { text: t("Declare online services", "Déclarer les services en ligne"), link: "/charts/guides/declare-services" },
       { text: t("Sign an agent in to a site", "Connecter un agent à un site"), link: "/charts/guides/browser-signin" },
-      { text: t("Declare repairs", "Déclarer les réparations"), link: "/charts/guides/repairs" },
       { text: t("Install MCP servers", "Installer des serveurs MCP"), link: "/charts/guides/mcp-servers" },
-      { text: t("Install an agent in a space", "Installer un agent dans un espace"), link: "/charts/guides/spaces" },
-      { text: t("Emit events", "Émettre des événements"), link: "/charts/guides/emit-events" },
-      { text: t("Share what a space knows", "Partager ce que sait un espace"), link: "/charts/guides/space-knowledge" },
-      { text: t("Agents that talk to each other", "Des agents qui se parlent"), link: "/charts/guides/agent-threads" },
-      { text: t("Ship flows and triggers", "Livrer des flows et des déclencheurs"), link: "/charts/guides/ship-flows" },
-      { text: t("Give the page of an agent its own tabs", "Donner des onglets à la page d'un agent"), link: "/charts/guides/instance-views" },
-      { text: t("Port a flow built with Claude agents", "Porter un flow fait avec des agents Claude"), link: "/charts/guides/flow-from-claude-agents" },
-      { text: t("Give an agent a skill learned from books", "Donner à un agent un skill appris dans les livres"), link: "/charts/guides/learn-from-books" },
       { text: t("Own a database", "Posséder une base de données"), link: "/charts/guides/own-database" },
       { text: t("Make a connector chart", "Faire un chart de connexion"), link: "/charts/guides/connector" },
     ],
   },
   {
     text: t("Automate", "Automatiser"), items: [
+      { text: t("Ship flows and triggers", "Livrer des flows et des déclencheurs"), link: "/charts/guides/ship-flows" },
+      { text: t("Emit events", "Émettre des événements"), link: "/charts/guides/emit-events" },
+      { text: t("Port a flow built with Claude agents", "Porter un flow fait avec des agents Claude"), link: "/charts/guides/flow-from-claude-agents" },
+      { text: t("Give an agent a skill learned from books", "Donner à un agent un skill appris dans les livres"), link: "/charts/guides/learn-from-books" },
+    ],
+  },
+  {
+    text: t("Work in a space", "Travailler dans un espace"), items: [
+      { text: t("Install an agent in a space", "Installer un agent dans un espace"), link: "/charts/guides/spaces" },
+      { text: t("Share what a space knows", "Partager ce que sait un espace"), link: "/charts/guides/space-knowledge" },
+      { text: t("Agents that talk to each other", "Des agents qui se parlent"), link: "/charts/guides/agent-threads" },
+      { text: t("Give the page of an agent its own tabs", "Donner des onglets à la page d'un agent"), link: "/charts/guides/instance-views" },
+    ],
+  },
+  {
+    text: t("Keep it working", "Garder en marche"), items: [
+      { text: t("Declare repairs", "Déclarer les réparations"), link: "/charts/guides/repairs" },
+    ],
+  },
+  {
+    text: t("Recipes", "Recettes"), items: [
       { text: t("All recipes", "Toutes les recettes"), link: "/recipes/" },
       { text: t("Get autocomplete in an editor", "Autocomplétion dans un éditeur"), link: "/recipes/editor-schemas" },
       { text: t("Check a repository in GitHub Actions", "Vérifier un dépôt dans GitHub Actions"), link: "/recipes/ci-github-actions" },
@@ -107,11 +121,11 @@ const CHARTS: Item[] = [
   { text: t("Reference", "Référence"), items: [{ text: t("Chart reference", "Référence des charts"), link: "/charts/reference" }] },
 ];
 
-// ---------------------------------------------------------------- Registry
+// ---------------------------------------------------------------- Store
 
-/** The registry: publish (and later sell) a chart in a charts repository, and where charts come from that are not on the machine. */
+/** The store: publish (and later sell) a chart in a charts repository, and where charts come from that are not on the machine. */
 const MARKETPLACE: Item[] = [
-  { text: t("Registry", "Registre"), items: [{ text: t("How the registry works", "Comment marche le registre"), link: "/marketplace/" }] },
+  { text: t("Store", "Store"), items: [{ text: t("How the store works", "Comment marche le store"), link: "/marketplace/" }] },
   {
     text: t("Install", "Installer"), items: [
       { text: t("Find and install a chart", "Trouver et installer un chart"), link: "/marketplace/find-and-install" },
@@ -133,9 +147,14 @@ const MARKETPLACE: Item[] = [
 
 /** Extend Alta OS: plug in a runtime behind its adapter (docs/standards/alta-runtime-0.1.md), or show the engine's
  *  plans and proofs in an app with the UI components (@altasystem/ui; their reference is generated by gen-ui.mjs). */
-const UI_COMPONENTS = ["provider", "plan-card", "agreement", "run-progress", "proof-badge", "condition", "secret-field", "choice-group", "resource-gate",
+const UI_ORDER = ["provider", "plan-card", "agreement", "run-progress", "proof-badge", "condition", "secret-field", "choice-group", "resource-gate",
   "values-form", "signin", "step-chain", "setup", "terminal", "system-list", "system-drawer", "connection-list", "flow-list", "run-list", "flow-header", "run-header", "flow-step",
-  "flow-start"];
+  "flow-start", "chart-catalog", "chart-preview", "chart-detail"];
+/** The generated pages of the components, read from their folder so a new component is never an orphan: the order
+ *  above first, then a page it does not name yet, by name. */
+const UI_PAGES = readdirSync(fileURLToPath(new URL("../ui/components/", import.meta.url)))
+  .filter(f => f.endsWith(".md") && f !== "index.md").map(f => f.slice(0, -3)).sort();
+const UI_COMPONENTS = [...UI_ORDER.filter(c => UI_PAGES.includes(c)), ...UI_PAGES.filter(c => !UI_ORDER.includes(c))];
 const EXTEND: Item[] = [
   {
     text: t("Runtimes", "Runtimes"), items: [
@@ -167,16 +186,37 @@ const EXTEND: Item[] = [
 const CORE_API = readdirSync(fileURLToPath(new URL("../reference/advanced/core-api/", import.meta.url)))
   .filter(f => f.endsWith(".md") && f !== "index.md").map(f => f.slice(0, -3)).sort();
 
-/** The specifications, in English, generated from docs/standards/. */
-const SPECS: [string, string][] = [["alta-chart-0.1", "alta.chart/0.1"], ["alta-runtime-0.1", "alta.runtime/0.1"], ["alta-index-0.1", "alta.index/0.1"], ["alta-attestation-0.1", "alta.attestation/0.1"], ["alta-system-1", "alta.system/1"], ["alta-spaces-0.1", "alta.spaces/0.1"], ["alta-flow-0.1", "alta.flow/0.1"], ["alta-skill-0.1", "alta.skill/0.1"], ["alta-event-0.1", "alta.event/0.1"], ["alta-knowledge-0.1", "alta.knowledge/0.1"], ["alta-decisions-0.1", "alta.decisions/0.1"], ["alta-activity-0.1", "alta.activity/0.1"], ["alta-app-0.1", "alta.app/0.1"], ["alta-os-extension-0.1", "alta.os extension 0.1"], ["platform", "platform"], ["resources", "resources"],
+/** The specifications, in English, generated from docs/standards/: the pages named here in this order, then a page of
+ *  the folder this list does not name yet, under its file name, so a new specification is never an orphan. */
+const SPEC_NAMES: [string, string][] = [["alta-chart-0.1", "alta.chart/0.1"], ["alta-runtime-0.1", "alta.runtime/0.1"], ["alta-index-0.1", "alta.index/0.1"], ["alta-attestation-0.1", "alta.attestation/0.1"], ["alta-system-1", "alta.system/1"], ["alta-spaces-0.1", "alta.spaces/0.1"], ["alta-flow-0.1", "alta.flow/0.1"], ["alta-skill-0.1", "alta.skill/0.1"], ["alta-event-0.1", "alta.event/0.1"], ["alta-knowledge-0.1", "alta.knowledge/0.1"], ["alta-decisions-0.1", "alta.decisions/0.1"], ["alta-thread-0.1", "alta.thread/0.1"], ["alta-activity-0.1", "alta.activity/0.1"], ["alta-app-0.1", "alta.app/0.1"], ["alta-os-extension-0.1", "alta.os extension 0.1"], ["platform", "platform"], ["resources", "resources"],
   ["runs-routes-checks", "runs, routes, checks"], ["hosted-mode", "hosted mode"],
   ["alta-control-0.1", "alta.control/0.1"], ["alta-install-0.1", "alta.install/0.1"], ["alta-server-0.1", "alta.server/0.1"], ["test-fakes", "test fakes"]];
+const SPEC_PAGES = readdirSync(fileURLToPath(new URL("../reference/advanced/specs/", import.meta.url)))
+  .filter(f => f.endsWith(".md") && f !== "index.md").map(f => f.slice(0, -3)).sort();
+const SPECS: [string, string][] = [...SPEC_NAMES.filter(([f]) => SPEC_PAGES.includes(f)), ...SPEC_PAGES.filter(f => !SPEC_NAMES.some(([n]) => n === f)).map((f): [string, string] => [f, f])];
 
-const CLI_VERBS = ["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "repairs", "flow", "runtime", "publish", "verify", "attest", "schemas", "telemetry"];
+/** The generated pages of the CLI reference (one per command), read from their folder so a new command is never an orphan. */
+const CLI_PAGES = readdirSync(fileURLToPath(new URL("../reference/cli/", import.meta.url)))
+  .filter(f => f.endsWith(".md") && f !== "index.md").map(f => f.slice(0, -3)).sort();
+/** Their order in the sidebar: what an author runs, what acts on a machine, what the store needs, then the rest. A
+ *  command page this list does not name yet follows them, by name. */
+const CLI_ORDER = [
+  "chart", "lint", "template", "package", "schemas",
+  "install", "upgrade", "rollback", "uninstall", "status", "repairs", "flow", "space", "project", "knowledge", "decisions", "agreements", "system",
+  "repo", "search", "pull", "publish", "verify", "attest",
+  "runtime", "telemetry",
+];
+const CLI_VERBS = [...CLI_ORDER.filter(v => CLI_PAGES.includes(v)), ...CLI_PAGES.filter(v => !CLI_ORDER.includes(v))];
 const CLI_COMMANDS: Item[] = CLI_VERBS.map(v => ({ text: t(`alta ${v}`, `alta ${v}`), link: `/reference/cli/${v}` }));
 
 const REFERENCE: Item[] = [
-  { text: t("Reference", "Référence"), items: [{ text: t("Overview", "Vue d'ensemble"), link: "/reference/" }, { text: t("Errors", "Erreurs"), link: "/reference/errors" }] },
+  {
+    text: t("Reference", "Référence"), items: [
+      { text: t("Overview", "Vue d'ensemble"), link: "/reference/" },
+      { text: t("Errors", "Erreurs"), link: "/reference/errors" },
+      { text: t("Glossary", "Glossaire"), link: "/reference/glossary" },
+    ],
+  },
   { text: t("CLI", "CLI"), collapsed: false, items: [{ text: t("Overview", "Vue d'ensemble"), link: "/reference/cli/" }, ...CLI_COMMANDS] },
   {
     text: t("Chart format", "Format des charts"), items: [

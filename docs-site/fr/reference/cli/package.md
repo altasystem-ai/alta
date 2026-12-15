@@ -147,7 +147,7 @@ alta package my-agent --json
 </template>
 <template #sdk>
 
-<p class="alta-api-caption">La même chose en TypeScript, avec <code>pack</code> de <code>@altasystem/sdk</code> ; lance-le avec <code>node example.mjs</code>.</p>
+<p class="alta-api-caption">La même chose en TypeScript, avec <code>pack</code> de <code>@altasystem/sdk</code> ; à lancer avec <code>node example.mjs</code>.</p>
 
 <!-- example: examples/sdk/pack.mjs -->
 ```js [example.mjs]

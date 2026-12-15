@@ -1,30 +1,39 @@
 ---
 title: Trouver et installer un chart
 type: tutorial
-description: "Ajoute un dépôt de charts, cherche dedans hors ligne, récupère un chart avec son empreinte vérifiée, et lis son plan d'installation avant de dire oui."
+description: "Récupérer l'index d'un dépôt de charts, y chercher hors ligne, récupérer un chart avec son empreinte vérifiée, et lire son plan avant tout changement."
 ---
 
 # Trouver et installer un chart
 
-Tu ajoutes un dépôt de charts à ta machine, tu y trouves un chart, tu le télécharges avec son empreinte vérifiée, et tu lis ce que ferait son installation. Rien n'est installé tant que tu ne relances pas l'installation avec `--yes`.
+À la fin de cette page, un chart venu d'un dépôt de charts est sur la machine, son empreinte vérifiée, et son plan d'installation a été lu. Rien n'est installé tant que la dernière commande n'est pas relancée avec `--yes`.
 
-> **Alpha.** La marketplace est en alpha : les dépôts, le format de l'index et la relecture peuvent encore changer.
+> **Alpha.** Le store est en alpha : les dépôts de charts, le format de l'index et la relecture peuvent encore changer.
 
 <Prereqs time="5 minutes">
 
-- La commande `alta` : [installe la CLI](/fr/start/install).
-- L'adresse du `index.json` d'un dépôt de charts. Ici : `https://charts.example.org/index.json`, un dépôt d'exemple avec trois charts.
-- Pour la dernière étape, le serveur d'Alta OS qui tourne sur ce Mac : `alta install` le trouve tout seul (ou une autre machine qui fait tourner Alta OS, son jeton dans `ALTA_TOKEN`).
+- La commande `alta`, sur Node 20 ou plus récent : [installer la CLI](/fr/start/install).
+- Pour la dernière étape, Alta OS qui tourne sur la machine : `alta install` passe par son serveur ([Installer un chart sur un Mac](/fr/start/first-install)).
 
 </Prereqs>
 
+## Avec le store, commencer à l'étape 2
+
+Les étapes ci-dessous utilisent un dépôt d'exemple de trois charts, `https://charts.example.org/index.json`, pour que chaque lecteur voie les mêmes sorties. C'est une adresse d'exemple, pas un dépôt en service. Pour dérouler les étapes en vrai, utiliser le store : `alta` le connaît déjà sous le nom de dépôt `alta`, avec sa clé.
+
+| Étape | Sur cette page | Avec le store |
+|---|---|---|
+| 1 | `alta repo add community … --key community.pub` | rien à faire |
+| 2 | `alta repo update community` | `alta repo update alta` |
+| 3 | `alta search notes` | la même |
+| 4 | `alta pull sky-notes` | `alta pull note-keeper` |
+| 5 | `alta install sky-notes` | `alta install note-keeper` |
+
 <Steps>
 
-<Step title="Ajoute le dépôt" id="add">
+<Step title="Ajouter le dépôt" id="add">
 
-Enregistre d'abord la clé publique du dépôt : ceux qui le tiennent la publient à côté de l'index (ici `https://charts.example.org/repo-key.pub`) ou sur la page du dépôt. Garde-la sous le nom `community.pub` dans le dossier d'où tu lances les commandes.
-
-`alta repo add` donne au dépôt un nom sur cette machine et retient son adresse et sa clé. Il ne télécharge rien.
+Enregistrer d'abord la clé publique du dépôt. Ceux qui le tiennent la publient à côté de l'index (ici `https://charts.example.org/repo-key.pub`) ou sur la page du dépôt. La garder sous le nom `community.pub` dans le dossier d'où partent les commandes.
 
 ```sh [Terminal]
 alta repo add community https://charts.example.org/index.json --key community.pub
@@ -35,11 +44,13 @@ alta repo add community https://charts.example.org/index.json --key community.pu
 (drawn from the CLI)
 ```
 
+`nothing was downloaded` : la commande retient seulement le nom, l'adresse et la clé. Chaque index de ce dépôt est désormais vérifié avec cette clé.
+
 </Step>
 
-<Step title="Récupère son index" id="update">
+<Step title="Récupérer son index" id="update">
 
-`alta repo update` télécharge l'index et la signature que le dépôt sert à côté, et vérifie la signature avec la clé que tu as donnée. Cette commande et `alta pull` sont les deux seules qui utilisent le réseau.
+`alta repo update` télécharge l'index et la signature servie à côté, puis vérifie la signature avec la clé du dépôt. Cette commande et `alta pull` sont les deux seules qui utilisent le réseau.
 
 ```sh [Terminal]
 alta repo update community
@@ -50,13 +61,13 @@ alta repo update community
 (drawn from the CLI)
 ```
 
-Une signature fausse, faite avec une autre clé, ou absente : l'index est refusé et celui récupéré avant est gardé.
+`signature verified` veut dire que l'index est bien celui que le dépôt a signé. Avec une signature fausse, faite avec une autre clé, ou absente, l'index est refusé et celui récupéré avant est gardé.
 
 </Step>
 
-<Step title="Cherche" id="search">
+<Step title="Chercher" id="search">
 
-`alta search` lit les index que tu as récupérés, hors ligne. Les mots sont cherchés dans l'id, le titre, le résumé et les mots-clés.
+`alta search` lit les index déjà récupérés, hors ligne. Chaque mot doit se trouver dans l'id, le titre, le résumé ou les mots-clés.
 
 ```sh [Terminal]
 alta search notes
@@ -67,7 +78,7 @@ alta search notes
 (drawn from the CLI)
 ```
 
-**LOCALITY** dit à quel point le chart a besoin du réseau une fois installé : `local` marche réseau coupé, `local-first` ne s'en sert que pour des extras, `cloud` a besoin des services qu'il liste. Pour ne voir que ce qui marche hors ligne :
+À regarder : la colonne **LOCALITY**. Elle dit à quel point le chart a besoin du réseau une fois installé : `local` marche réseau coupé, `local-first` ne s'en sert que pour des extras, `cloud` a besoin des services qu'il liste. Pour ne voir que ce qui marche hors ligne :
 
 ```sh [Terminal]
 alta search --locality local
@@ -78,13 +89,21 @@ alta search --locality local
 (drawn from the CLI)
 ```
 
-Autres filtres : `--kind agent`, `--tier verified`, `--free`, `--fits` (les charts qui supportent cette machine), `--repo community`. Ajoute `--json` pour un script : il donne aussi le niveau de l'éditeur et pourquoi une version n'est pas installable. Vois [Localité et services en ligne](/fr/charts/concepts/locality).
+| Filtre | Garde |
+|---|---|
+| `--kind agent` | un seul genre de chart |
+| `--tier verified` | les charts des éditeurs de ce niveau : `official`, `verified` ou `community` |
+| `--free` | les charts gratuits |
+| `--fits` | les charts qui supportent cette machine |
+| `--repo community` | un seul dépôt |
+
+Ajouter `--json` pour un script : la sortie donne aussi le niveau de l'éditeur et pourquoi une version n'est pas installable. Voir [Localité et services en ligne](/fr/charts/concepts/locality).
 
 </Step>
 
-<Step title="Récupère le chart" id="pull">
+<Step title="Récupérer le chart" id="pull">
 
-`alta pull` télécharge l'archive du chart, vérifie son sha256 et l'empreinte de ses fichiers d'après l'index, passe les mêmes vérifications que `alta lint`, et garde le dossier pour `alta install`. Si une vérification échoue, rien n'est gardé.
+`alta pull` télécharge l'archive du chart, vérifie son sha256 et l'empreinte de ses fichiers d'après l'index, applique les vérifications de `alta lint`, et garde le dossier pour `alta install`.
 
 ```sh [Terminal]
 alta pull sky-notes
@@ -95,6 +114,8 @@ alta pull sky-notes
 (drawn from the CLI)
 ```
 
+La deuxième ligne est la preuve que les fichiers sont ceux qui ont été relus : les empreintes sont celles de l'index. Si une vérification échoue, rien n'est gardé. Pour lire un chart récupéré avant de l'installer, lancer `alta chart inspect sky-notes` : la commande affiche l'éditeur, la licence, le niveau de risque et ce que chaque agent peut faire.
+
 Une version dont la relecture n'est pas finie ne peut pas être récupérée. Récupérer `tea-timer` du même dépôt affiche :
 
 <!-- example: docs-site/.generated/marketplace/pull-pending.txt -->
@@ -104,9 +125,9 @@ Une version dont la relecture n'est pas finie ne peut pas être récupérée. R�
 
 </Step>
 
-<Step title="Lis le plan, puis installe" id="install">
+<Step title="Lire le plan, puis installer" id="install">
 
-`alta install` demande le plan au serveur de ta machine : les valeurs, les connexions, chaque changement avec la façon de l'annuler, et les preuves. Sans `--yes`, il ne change rien.
+`alta install` demande le plan au serveur d'Alta OS : ce dont le chart a besoin, son niveau de risque avec les raisons, ce qui part en ligne, ses connexions, chaque partie avec la façon de l'annuler, ses preuves et ses réparations.
 
 ```sh [Terminal]
 alta install sky-notes
@@ -117,20 +138,32 @@ alta install sky-notes
 (drawn from the CLI)
 ```
 
-Quand le plan est celui que tu attends, relance avec `--yes`. Dans une app construite sur Alta OS, ce même plan s'affiche en étapes : la première dit ce dont le chart a besoin en ligne, et tu l'acceptes.
+La dernière ligne dit `Nothing changed` : sans `--yes`, la commande affiche seulement le plan. Lire d'abord `risk:` et `network:`. Quand le plan est celui attendu, lancer `alta install sky-notes --yes` : chaque partie s'exécute dans l'ordre, puis ses preuves s'affichent.
 
 </Step>
 
 </Steps>
 
-## Ce que tu as fait
+## Si quelque chose échoue
 
-- Tu as ajouté un dépôt, et récupéré son index une fois.
-- Tu as trouvé un chart hors ligne, par mots et par ce dont il a besoin en ligne.
-- Tu as téléchargé exactement les fichiers qui ont été relus, vérifiés sur ta machine.
+| Message | Cause | Correction |
+|---|---|---|
+| `--key: community.pub is not an Ed25519 public key` | Le fichier de clé manque, ou n'est pas la clé publique du dépôt. | Enregistrer la clé publiée par ceux qui tiennent le dépôt, puis relancer la commande. |
+| `not updated: … no signature; an unsigned index is refused` | Le dépôt ne sert pas de `index.json.sig`. | Demander à ceux qui le tiennent de signer l'index. |
+| `not updated: … the signature does not hold` | L'index n'a pas été signé avec la clé donnée. | Obtenir la bonne clé, retirer le dépôt et l'ajouter à nouveau. |
+| `no chart <id> in the cached indexes` | L'index n'a jamais été récupéré, ou l'id est faux. | Lancer `alta repo update`, puis `alta search <id>`. |
+| `<id> is in <one> and <other>: say which with --repo` | Deux dépôts listent le même id. | Ajouter `--repo <nom>`. |
+| `is not installable: its review is not finished` | Le statut de relecture de la version est `pending`. | Attendre la relecture, ou récupérer une version antérieure : `alta pull <id>@<version>`. |
+| `no server of this machine is running` | Alta OS ne tourne pas. | Ouvrir Alta OS, puis relancer `alta install`. |
+
+## Ce qui a été fait
+
+- L'index d'un dépôt de charts a été récupéré une fois, sa signature vérifiée.
+- Un chart a été trouvé hors ligne, par mots et par ce dont il a besoin en ligne.
+- Les fichiers téléchargés sont exactement ceux qui ont été relus, vérifiés sur la machine, et leur plan a été lu.
 
 <NextSteps :items="[
+  { title: 'Badges', text: 'Ce que disent officiel, vérifié et communauté.', link: '/fr/marketplace/badges', kind: 'concept' },
   { title: 'Ajouter un dépôt', text: 'Lister, mettre à jour et retirer les dépôts de cette machine.', link: '/fr/marketplace/add-a-repository', kind: 'guide' },
-  { title: 'Badges', text: 'Ce que promettent officiel, vérifié et communauté.', link: '/fr/marketplace/badges', kind: 'concept' },
   { title: 'alta install', text: 'Chaque option, et les codes de sortie.', link: '/fr/reference/cli/install', kind: 'reference' },
 ]" />

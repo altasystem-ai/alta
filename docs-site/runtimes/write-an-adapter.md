@@ -1,16 +1,18 @@
 ---
 title: Write an adapter
 type: guide
-description: "Add a runtime to Alta: alta runtime new writes a skeleton adapter, you fill its manifest honestly and write its verbs, and alta runtime test runs the conformance charts against it."
+description: "Add a runtime to Alta OS: alta runtime new writes a skeleton adapter, you fill its manifest and write its verbs, and alta runtime test checks it."
 ---
 
 # Write an adapter
 
-An adapter lets every chart run on one more runtime, with no change to any chart. It is code of the Alta OS repository, reviewed like every closed list: you write it in a checkout, in a pull request.
+By the end of this page, a skeleton adapter for your runtime passes the conformance charts, and you know what to write next: its manifest, its verbs, its chart. An adapter lets every chart run on one more runtime, with no change to any chart.
+
+An adapter is code of the Alta OS repository, reviewed like every closed list: you write it in a checkout and send it as a pull request.
 
 <Prereqs time="30 minutes">
 
-- A checkout of the Alta OS repository, with `npm install` done; run the commands below at its root.
+- A checkout of the [Alta OS repository](https://github.com/altasystem-ai/alta), with Node 22.18 or later and `npm install` done; run the commands below at its root ([Open a first pull request](/contribute/pull-request)).
 - The words of [Runtimes](/runtimes/), and the [reference](/runtimes/reference) open next to you.
 
 </Prereqs>
@@ -28,7 +30,7 @@ alta runtime new my-runtime
 (drawn from the CLI)
 ```
 
-An id already in the registry, or a folder that already exists, is refused: nothing is overwritten.
+Look at the first line: the four files written. An id already in the registry, or a folder that already exists, is refused: nothing is overwritten. The last line names a file of the registry: do not edit it by hand, the last step writes it for you.
 
 </Step>
 
@@ -43,7 +45,18 @@ The skeleton's manifest says the runtime can do nothing: every capability is `no
 
 Set each capability to the level the runtime really has: `native` when it does it itself, `assisted` when your adapter does it for it, `none` when it cannot. A capability your runtime cannot **enforce** stays `none`: an agent's denied tools (`permissions.tools`) and its list of programs (`exec.allowlist`) are never degraded, so a runtime that cannot refuse a tool is refused for every chart with an agent. Then fill `runtime` (the versions you tested), `hosts`, `local`, `provides` and `repairs`.
 
-Last, the tools. A chart's permissions name [Alta tools](/runtimes/reference#tools) (`fs.read`, `shell.run`, `web.browse`…), never your runtime's own. In `tools.map`, give each Alta tool the units of your runtime that give it: one tool, or a toolset that gives several. Leave out a tool your runtime does not have. List in `tools.always` the inner tools your runtime gives every agent and cannot take away, and in `tools.mcp` how it names an MCP tool (with `{server}` and `{tool}`). If your runtime installs programs in a folder of its own, name it in `bin`. Say in `home` where your runtime keeps its state (`~/.my-runtime`), and in `profile` how it keeps a named second install, if it can ([where the runtime lives](/runtimes/reference#home)); build every path of that state from `runtimeHome` (`runtimes/lib/home.mjs`), never from the folder's name.
+Last, the tools and the folders. A chart's permissions name [Alta tools](/runtimes/reference#tools) (`fs.read`, `shell.run`, `web.browse`…), never your runtime's own.
+
+| Field | What to write |
+|---|---|
+| `tools.map` | For each Alta tool, the units of your runtime that give it: one tool, or a toolset that gives several. Leave out a tool your runtime does not have. |
+| `tools.always` | The inner tools your runtime gives every agent and cannot take away. |
+| `tools.mcp` | How it names an MCP tool, with `{server}` and `{tool}`. |
+| `bin` | The folder where your runtime installs programs, if it has one of its own. |
+| `home` | Where your runtime keeps its state (`~/.my-runtime`). |
+| `profile` | How it keeps a named second install, if it can ([where the runtime lives](/runtimes/reference#home)). |
+
+Build every path of that state from `runtimeHome` (`runtimes/lib/home.mjs`), never from the folder's name.
 
 ```json [runtimes/my-runtime/runtime.json: tools]
 {
@@ -70,9 +83,18 @@ alta runtime test my-runtime
 (drawn from the CLI)
 ```
 
-Three charts, `hello` (one agent with its files), `clock` (an agent and an optional daily automation) and `drill` (two agents, a required automation, a channel), are linted, then bound to your manifest. Each result must be the one its levels promise: with every capability `none`, every chart is blocked, and the skeleton is conformant. As you raise a level, the result moves: `clock` is installed without its automation on a runtime with no `schedule`, `drill` is blocked there.
+Look at the last line: `conformant: 0 failed`. Four sets of conformance charts are linted, then bound to your manifest:
 
-The same test on the adapter that ships today:
+| Charts | What they hold |
+|---|---|
+| `hello` | One agent with its files |
+| `clock` | An agent and an optional daily automation |
+| `drill` | Two agents, a required automation, a channel |
+| `threads` | Two charts, `threads-lead` and `threads-member`: the first opens a thread with the second (`thread.open`, `thread.read`) |
+
+Each result must be the one the manifest's levels promise: with every capability `none`, every chart is blocked, and the skeleton is conformant. As you raise a level, the result moves: `clock` is installed without its automation on a runtime with no `schedule`, `drill` is blocked there.
+
+The same test on the adapter `openclaw`:
 
 ```sh [Terminal]
 alta runtime test openclaw
@@ -103,7 +125,9 @@ Write `detect` first: read only, the runtime's version and whether it answers, n
 
 With the sandbox on, `alta runtime test` also loads your code: it checks the verbs, that `describe` answers the manifest, and calls `detect` on the fake programs only. Run it with `ALTA_SANDBOX=1`, a temporary `ALTA_USER_HOME` and the fakes of the repository on `ALTA_BIN_PATH`; the skeleton's own test runs with `node --test runtimes/my-runtime/`.
 
-When the verbs are written, `alta runtime test my-runtime --live` drives them through the server on the runtime itself: for each conformance chart it can run, it renders each agent, checks it, locates its files, turns its automations on and off, then removes it. It writes to the runtime in the home `ALTA_USER_HOME` names, so run it in a test machine (a virtual machine), or with the sandbox on and the fakes.
+When the verbs are written, `alta runtime test my-runtime --live` drives them through the server on the runtime itself: for each conformance chart it can run, it renders each agent, checks it, locates its files, turns its automations on and off, then removes it. It also checks that two instances of one space are kept apart.
+
+The live test writes to the runtime in the home `ALTA_USER_HOME` names, so run it in a test machine (a virtual machine), or with the sandbox on and the fakes.
 
 </Step>
 
@@ -116,7 +140,9 @@ The skeleton wrote the runtime chart, `runtime-my-runtime`, the chart of kind `r
 (drawn from the CLI)
 ```
 
-Add its repairs, its online services and its support notes. When `alta runtime test my-runtime` passes, run `npm run runtimes:gen`. It writes the registry again from every `runtimes/*/runtime.json`, so you never edit the core by hand; a test fails while the registry is stale. From then on `alta runtime list` shows it, `alta lint` says which charts run on it, and the engine can bind a machine to it.
+Add its repairs, its online services and its support notes. When `alta runtime test my-runtime` passes, run `npm run runtimes:gen`. It writes the registry again from every `runtimes/*/runtime.json`, so you never edit it by hand; a test fails while the registry is stale.
+
+From then on `alta runtime list` shows the adapter, `alta lint` says which charts run on it, and the engine can bind a machine to it.
 
 </Step>
 

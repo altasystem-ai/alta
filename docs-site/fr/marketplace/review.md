@@ -1,54 +1,66 @@
 ---
 title: Comment les charts sont relus
 type: concept
-description: "Ce qui se passe entre ta pull request et la première installation : les vérifications automatiques, le statut de relecture de chaque version, et pourquoi une relecture en attente bloque toute installation."
+description: "Entre une pull request sur le registre communautaire et la première installation : les vérifications, le statut de chaque version, et qui le fixe."
 ---
 
 # Comment les charts sont relus
 
-Chaque version d'un chart dans un dépôt porte un statut de relecture. Tant qu'une relecture ne l'a pas fixé, la version est listée mais personne ne peut la récupérer. La relecture est un signal pour qui choisit un chart ; la protection sur sa machine reste la même pour tous les charts : des listes fermées d'actions, un plan avant tout changement, et son oui.
+À la fin de cette page, le statut de relecture d'une version du store se lit d'un coup d'œil : quelles vérifications le fixent, et qui décide. Chaque version d'un chart dans un dépôt de charts porte un statut ; trois d'entre eux laissent installer, trois bloquent.
 
-> **Alpha.** La marketplace est en alpha : les dépôts, le format de l'index et la relecture peuvent encore changer.
+La relecture est un signal pour qui choisit un chart. Ce qui protège une machine est le même pour tous les charts : des listes fermées d'actions, et un plan que le propriétaire accepte avant tout changement.
+
+> **Alpha.** Le store est en alpha : les dépôts de charts, le format de l'index et la relecture peuvent encore changer.
 
 ## De la pull request à l'installable
 
-1. **Tu ouvres une pull request** qui ajoute `sources/<id du chart>.json` (ou le dossier du chart sous `charts/`), comme dans [Publier un chart](/fr/marketplace/publish).
-2. **Des vérifications automatiques tournent dessus**, sans secret et sans autre réseau que le clonage de ton commit :
-   - `alta lint --strict` : le schéma, les listes fermées, les règles d'un chart partageable, et le [plancher de localité](/fr/charts/concepts/locality#what-lint-can-prove) ;
-   - l'empreinte : ton commit est cloné, l'empreinte du dossier est recalculée et doit être celle du pointeur ;
-   - les fichiers : seulement du texte, du JSON et des images des types permis ; pas d'exécutable, pas d'archive, pas de binaire ;
-   - le texte : caractères cachés ou bidirectionnels, longs blocs encodés, `curl … | sh`, consignes d'ignorer les règles ou d'envoyer des données ailleurs, adresses d'hôtes que le chart ne déclare pas comme services ;
-   - pour un chart qui se dit `local` ou `local-first`, une installation contre des programmes factices, réseau coupé, dont les preuves `ready` doivent tenir (écrite, pas encore lancée).
+Voici le chemin d'un chart dans le store. Les règles vivent dans le registre communautaire, à côté des charts.
 
-   Un constat nomme le fichier, la ligne et la règle, jamais le texte. Seul un fichier d'un type refusé fait échouer la pull request ; un constat dans le texte met la version en `pending` jusqu'à ce qu'un modérateur tranche.
-3. **Un modérateur le lit et fusionne.** Après la première fusion, tes versions suivantes passent par le même chemin.
-4. **L'index est reconstruit** depuis la branche par défaut seulement, par la tâche propre au dépôt, et signé. Une pull request ne modifie jamais `index.json`.
+1. **Un éditeur ouvre une pull request** qui ajoute `sources/<id du chart>.json` (ou le dossier du chart sous `charts/`), comme dans [Publier un chart](/fr/marketplace/publish).
+2. **Des vérifications automatiques tournent dessus**, sans aucun secret. Elles utilisent les outils de la branche principale du registre : une pull request ne change donc jamais les règles qui la vérifient :
+   - ce qui peut changer : seulement les charts et le fichier d'éditeur de l'auteur, jamais l'index, le chart d'un autre éditeur ou une version déjà publiée ;
+   - `alta lint --strict` : le schéma, les listes fermées, les règles d'un chart partageable, et le [plancher de localité](/fr/charts/concepts/locality#what-lint-can-prove) ;
+   - l'empreinte : le commit de l'éditeur est récupéré, l'empreinte du dossier est recalculée et doit être celle du pointeur ;
+   - les fichiers : seulement du texte, du JSON et des images des types permis ; pas d'exécutable, pas d'archive, pas de lien, pas de fichier caché ;
+   - le texte : caractères cachés ou bidirectionnels, longues suites encodées, téléchargement envoyé dans un shell, consignes d'ignorer les règles ou d'envoyer des données ailleurs, mention d'un coffre d'identifiants, adresses d'hôtes que le chart ne déclare pas comme services.
+
+   Un constat nomme le fichier, la ligne et la règle, jamais le texte. Un fichier d'un type refusé fait échouer la pull request ; un constat dans le texte donne plutôt un statut à la version.
+3. **Un modérateur le lit et fusionne.** Le modérateur ouvre les fichiers que les constats nomment, et compare ce que le chart demande (capacités, permissions, connexions, services en ligne) avec ce que dit son résumé. Personne ne relit un chart qu'il a publié.
+4. **L'index est reconstruit** sur la branche principale, par la tâche propre au registre : chaque pointeur est récupéré à son commit, chaque version qu'aucun modérateur n'a tranchée est auditée à nouveau, puis l'index est construit avec `alta repo index`, signé, et servi sur `registry.altasystem.ai`. Une pull request ne modifie jamais l'index, et quand la tâche échoue, l'index précédent reste.
 
 ## Les statuts {#the-statuses}
 
-| Statut | Installable | Veut dire |
+| Statut | Installable | Fixé par |
 |---|---|---|
-| `pass` | oui | les vérifications sont passées et un modérateur est d'accord |
-| `review` | oui, affiché à côté de la version | passé, avec quelque chose qu'une personne devrait lire |
-| `warn` | oui, affiché à côté de la version | passé, avec un avertissement que le dépôt veut te montrer |
-| `pending` | **non** | la relecture n'est pas finie |
-| `error` | **non** | la relecture n'a pas pu tourner ; bloqué jusqu'à ce qu'une relecture passe |
-| `malicious` | **non** | la relecture l'a trouvé dangereux |
+| `pass` | Oui | Les vérifications automatiques, quand elles ne trouvent rien, ou un modérateur |
+| `warn` | Oui, affiché avec une note | Les vérifications automatiques, pour un constat léger (un hôte non déclaré, une longue suite encodée), ou un modérateur |
+| `review` | Oui, affiché avec une note | Un modérateur qui a lu la version et garde une réserve |
+| `pending` | **Non** | Les vérifications automatiques, tant qu'un constat attend un modérateur |
+| `error` | **Non** | Les vérifications automatiques, quand les fichiers ne peuvent pas être audités |
+| `malicious` | **Non** | Un modérateur |
 
-`alta search` dit pourquoi une version ne peut pas être installée, et `alta pull` la refuse avec la même phrase. Une version peut aussi être **retirée** plus tard, avec une raison : elle reste dans l'index pour que les machines l'apprennent, et personne ne peut la récupérer.
+La décision d'un modérateur l'emporte toujours sur le statut automatique. Un constat qui demande une lecture (caractères cachés, téléchargement envoyé dans un shell) garde la version en `pending` jusqu'à ce qu'un modérateur inscrive `pass`, `warn`, `review` ou `malicious`.
+
+`alta search` dit pourquoi une version ne peut pas être installée, et `alta pull` la refuse avec la même phrase. Sous une version installable, la commande ajoute `the review left a warning` pour `warn` et `a maintainer has yet to read it` pour `review`.
+
+Une version peut aussi être **retirée** plus tard, avec une raison : elle reste dans l'index pour que les machines l'apprennent, et personne ne peut la récupérer. Le store cesse aussi de servir son archive.
 
 ## Ce qu'une relecture ne fait pas
 
 - Ce n'est pas elle qui protège une machine : un chart ne lance rien. Il nomme des actions qu'Alta OS connaît déjà, et le propriétaire voit chacune d'abord.
-- Elle ne remplace pas ton jugement : le badge, les services et le plan sont devant toi avant que tu dises oui. Vois [Badges](/fr/marketplace/badges).
-- Elle ne surveille pas un chart après l'installation : ce qu'un agent fait en tournant est borné par ses permissions et par le bac à sable d'OpenClaw.
+- Elle ne remplace pas le jugement de chacun : le badge, les services et le plan sont affichés avant tout accord. Voir [Badges](/fr/marketplace/badges).
+- Elle ne voit pas tout : l'audit du texte est un ensemble d'heuristiques. Il manque ce qu'un auteur soigneux cache, et il signale des phrases honnêtes.
+- Elle ne surveille pas un chart après l'installation : ce qu'un agent fait en tournant est borné par ses permissions, que son runtime applique.
 
-## Où on en est
+## Où en est la relecture
 
-Les vérifications ci-dessus sont la façon dont un dépôt de charts relit. Le dépôt public de charts n'est pas encore ouvert ; un dépôt que tu [tiens toi-même](/fr/marketplace/run-a-repository) fixe les statuts dans son `moderation.json`, et tout ce que tu listes reste `pending` tant qu'il ne l'a pas fait.
+- Le store relit chaque version de cette façon aujourd'hui. Les étapes des modérateurs sont dans le [REVIEWING.md](https://github.com/altasystem-ai/registry/blob/main/REVIEWING.md) du registre (en anglais).
+- Une vérification est écrite et pas lancée : une installation contre des programmes factices, réseau coupé, pour un chart qui se dit `local` ou `local-first`.
+- Une relecture n'est pas signée aujourd'hui : l'index nomme qui a décidé (`audit.by`), et ne porte aucune signature du relecteur.
+- Un dépôt de charts [tenu par soi-même](/fr/marketplace/run-a-repository) fixe les statuts dans son `moderation.json` ; tout ce qu'il liste reste `pending` tant que ce n'est pas fait.
 
 <NextSteps :items="[
   { title: 'Badges', text: 'Officiel, vérifié, communauté : qui a vérifié quoi.', link: '/fr/marketplace/badges', kind: 'concept' },
   { title: 'Signaler un chart', text: 'Quand un chart est faux ou dangereux.', link: '/fr/marketplace/report', kind: 'guide' },
-  { title: 'Tenir un dépôt de charts', text: 'Fixer les statuts de ton propre index.', link: '/fr/marketplace/run-a-repository', kind: 'guide' },
+  { title: 'Tenir un dépôt de charts', text: 'Fixer les statuts de son propre index.', link: '/fr/marketplace/run-a-repository', kind: 'guide' },
 ]" />

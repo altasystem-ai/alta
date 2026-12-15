@@ -1,34 +1,60 @@
 ---
 title: Agent Charts
 type: index
-description: "The package format for personal agents. One folder says what an agent needs; Alta OS installs it, proves that each part works, and repairs what breaks."
+description: "An Agent Chart is one folder that says what an agent needs. The kinds of chart, what a chart declares, and the page to start with for each task."
 ---
 
 # Agent Charts
 
-**Package an agent once. It runs anywhere, and keeps running.**
+An Agent Chart is one folder with a `chart.json` that says what an agent needs: a mind to think with, accounts, a schedule, a machine big enough. Alta OS reads it, installs it part by part, proves that each part works, and repairs what breaks.
 
-An Agent Chart is one folder that says what your agent needs: a model, accounts, memory, a machine big enough. Alta OS installs it, proves that each part works, and repairs what breaks.
+A chart is data. It names actions, checks and repairs from closed lists that ship with the engine, and cannot add one. The format is an open standard, `alta.chart/0.1` (Apache-2.0), in alpha.
 
 ```sh [Terminal]
 alta chart new morning-brief --kind agent
 alta lint morning-brief
-alta install ./morning-brief
+alta template morning-brief
 ```
 
-## A package, your values, a running agent
+The first command writes the folder, the second checks it with the rules of the engine, the third prints what installing it would do. None of them changes the machine or needs Alta OS: the [Quickstart](/start/quickstart) runs them in five minutes.
 
-A package plus your values gives a running system: package managers made that ordinary. Agent Charts bring it to agents that live on a person's own machine, and change two things.
+## Where to start
 
-| | |
+| You want to… | Start with |
 |---|---|
-| **No templates** | A chart is typed data. Values are referenced by name (`"$hour"`), never pasted into text. There are no loops and no conditions to debug. |
-| **It repairs itself** | When a proof fails, the engine fixes what the chart declared as repairable, and reports it. |
-| **Proof, not promises** | A step is done when a read-only check passes. "Installed", "ready" and "still alive" are three different proofs. |
+| Write a first chart and check it, on any machine with Node 20 | [Quickstart](/start/quickstart) |
+| Install a chart on a Mac and see it work | [Install a chart on a Mac](/start/first-install) |
+| See how charts, agents, skills, automations and flows fit | [How it fits together](/charts/concepts/overview) |
+| Read `chart.json` section by section | [Anatomy of a chart](/charts/concepts/anatomy) |
+| Package one agent, with a sign-in and a schedule | [Package an agent](/charts/guides/agent) |
+| Build a team with MCP tools, events and flows | [Deploy a team chart](/charts/tour) |
+| Come from Helm | [Migrate from Helm](/charts/guides/from-helm) |
+| Find a chart someone published | [Find and install a chart](/marketplace/find-and-install) |
+| Publish a chart | [Publish a chart](/marketplace/publish) |
+| Look up a field, a command or a lint rule | [Chart reference](/charts/reference) |
+| Look up a word | [Glossary](/reference/glossary) |
+
+## The kinds of chart
+
+`kind` is a closed list of nine values. `alta chart new --kind` writes a skeleton for five of them.
+
+| `kind` | What it installs | Skeleton |
+|---|---|---|
+| `agent` | one agent | yes (the default) |
+| `team` | several agents that work together | yes |
+| `module` | a capability around the agents: skills, commands, automations | yes |
+| `skill` | one skill or a few | yes |
+| `content` | data for an app and nothing else: no part, nothing run on the machine | yes |
+| `bundle` | several published charts in one install, each as its own instance: a whole service | no |
+| `package` | a standalone tool a module uses: a command or an MCP server | no |
+| `system` | a layer of Alta OS itself; Alta's own charts only | no |
+| `runtime` | the runtime agents run on, and its adapter; Alta's own charts only | no |
+
+What each kind must and must not hold: [Anatomy of a chart](/charts/concepts/anatomy#kinds). A bundle, step by step: [Bundle a whole service](/charts/guides/bundle).
 
 ## One file to read
 
-This is a whole chart, as `alta chart new` writes it. It asks for one choice, connects one account, and creates one agent.
+This is the whole `chart.json` that `alta chart new` writes. It declares one need (a mind), one agent and the tools it may use, the part that creates the agent, and the proofs that the agent is there.
 
 <!-- example: docs-site/.generated/chart-quickstart/chart.json -->
 ```json [morning-brief/chart.json]
@@ -41,27 +67,31 @@ This is a whole chart, as `alta chart new` writes it. It asks for one choice, co
 
 | Section | What it is |
 |---|---|
-| [Values](/charts/concepts/values) | What the owner chooses: a model, an hour, a folder. Never a secret. |
-| [Sign-ins](/charts/concepts/sign-ins) | Accounts to connect, in the owner's own browser. Works on a server with no screen. |
-| [Parts](/charts/concepts/parts) | The changes, in order. Each names an action from a closed list, and waits for a yes. |
-| [Proofs](/charts/concepts/proofs) | Installed, ready, alive. Read only; they never return a secret. |
-| [Repairs](/charts/concepts/repairs) | Fixes the owner may allow in advance, one by one. Everything else asks. |
+| [Values](/charts/concepts/values) | What the owner chooses: an hour, a folder. Never a secret, never a provider. |
+| [Needs](/charts/concepts/needs) | A mind, a channel, a browser: the chart names the kind, the owner binds the provider once. |
+| [Sign-ins](/charts/concepts/sign-ins) | The accounts that are the chart's own, connected in the owner's browser. |
+| [Parts](/charts/concepts/parts) | The changes, in order. Each names an action from a closed list and has a plan card. |
 | [Dependencies](/charts/concepts/dependencies) | The charts it builds on, and the services it owns. |
+| [Locality](/charts/concepts/locality) | How much it needs the network once installed, and which online services. |
 
-## Safe to install from a stranger
+## How a chart stays working
 
-- **No code from a file.** A chart names actions from a closed list that ships with Alta OS. It cannot add one.
-- **Pinned.** A community chart points at one full commit and its digest. Never a moving branch.
-- **Everything it asks for is on the first screen.** Accounts, what each agent may do, what the server must allow.
+| Page | What it explains |
+|---|---|
+| [Proofs](/charts/concepts/proofs) | Installed, ready, alive: read-only checks that never return a secret. |
+| [Repairs and standing grants](/charts/concepts/repairs) | The fixes a chart may offer, which run without asking and which are asked. |
+| [Conditions](/charts/concepts/conditions) | The ten states of a part, a proof and a release. |
+| [Trust](/charts/concepts/trust) | What a chart may ask of a machine, and what it never can. |
+
+## What a chart may do on a machine
+
+- **Actions come from a closed list.** A chart names actions that ship with Alta OS and cannot add one. The only code it may carry is the scripts of a flow, which run once the owner approved them, file by file.
+- **A plan before each change.** `alta install` prints the plan and installs nothing; with `--yes`, each part runs in order, then its proof is read.
+- **Pinned.** A community chart points at one full commit and the digest of its folder.
+- **Everything it asks for is on the first step.** The accounts, what each agent may do, the online services and the computed risk level.
 - **A new version that asks for more asks again.** It is never applied in the background.
-- **Secrets stay on the owner's machine.** A chart names accounts, never values.
+- **Secrets stay on the owner's machine.** A chart names accounts, never their keys.
 
 [How trust works →](/charts/concepts/trust)
-
-## Start here
-
-- [Quickstart](/start/quickstart): create a chart, lint it, install it on a Mac.
-- [Package an agent](/charts/guides/agent): end to end, with a sign-in and a schedule.
-- [Migrate from Helm](/charts/guides/from-helm): the same ideas, side by side.
 
 Reference: [chart reference](/charts/reference) · [every field of chart.json](/reference/standards/chart) · [errors](/reference/errors) · [specification](/reference/advanced/specs/alta-chart-0.1) · [the `alta` commands](/reference/cli/)

@@ -1,12 +1,14 @@
 ---
-title: Réparations et autorisations permanentes
+title: Réparations et accords permanents
 type: concept
-description: "Les corrections qu'un chart peut proposer dans une liste fermée, le oui permanent du propriétaire pour chacune, et comment la boucle de garde les essaie, attend et abandonne."
+description: "Les corrections qu'un chart peut proposer dans une liste fermée, le oui donné d'avance par le propriétaire, et comment la boucle de garde les essaie."
 ---
 
-# Réparations et autorisations permanentes
+# Réparations et accords permanents
 
-Quand une preuve `alive` échoue, un chart peut proposer des réparations d'une liste fermée. Avec la politique `auto` de la machine (par défaut, `alta repairs policy`), la garde répare toute seule, puis signale, une réparation de la classe `safe` ; toute autre réparation est demandée. Avec `ask`, chaque réparation est demandée, tant que le propriétaire ne l'a pas autorisée d'avance. Ce oui permanent est une **autorisation**.
+Une réparation est une correction nommée qu'un chart propose pour le jour où l'une de ses preuves `alive` échoue : relancer un service, télécharger de nouveau un modèle. Les réparations existent pour qu'une machine remette en place ce qui a cassé sans attendre son propriétaire, et sans qu'un chart puisse faire plus que ce que la liste fermée permet.
+
+Avec la politique `auto` de la machine (par défaut, `alta repairs policy`), la garde répare toute seule, puis signale, une réparation de la classe `safe` ; toute autre réparation est demandée. Avec `ask`, chaque réparation est demandée, tant que le propriétaire ne l'a pas permise d'avance. Ce oui donné d'avance est un **accord permanent**.
 
 <!-- example: docs-site/.generated/charts/alta-os.json#/repairs -->
 ```json [chart.json d'alta-os : repairs]
@@ -17,35 +19,43 @@ Quand une preuve `alive` échoue, un chart peut proposer des réparations d'une 
 
 <!--@include: @/.generated/charts/repair-kinds.fr.txt-->
 
-Se reconnecter, appairer un appareil, rappliquer une partie ou tout ce qui demande plus de droits ne peut jamais être autorisé d'avance.
+Se reconnecter, appairer un appareil, appliquer de nouveau une partie ou tout ce qui demande plus de droits ne peut jamais être permis d'avance.
 
-## Une autorisation
+## Un accord permanent
 
 - **Explicite.** Une case par réparation, décochée, sur le plan d'installation ou plus tard avec `alta repairs grant <chart> <repair>`. Toutes les cases partent décochées, y compris pour les charts d'Alta. Le `suggest` d'un chart ajoute seulement les mots « suggérée par l'auteur ».
-- **Limitée.** Une réparation d'un chart. Si une nouvelle version change cette réparation ou sa cible, l'autorisation tombe et le propriétaire est prévenu.
-- **N'expire jamais** tant que le propriétaire ne la retire pas : `alta repairs revoke <chart> <repair>`. `alta repairs pause` arrête toutes les réparations automatiques d'un coup ; `alta repairs resume` les relance.
-- **Journalisée.** Chaque usage et chaque refus est une ligne du journal du Gardien (`alta repairs log`) : aucune valeur, aucune sortie du programme.
+- **Limité.** Une réparation d'un chart. Si une nouvelle version change cette réparation ou sa cible, l'accord tombe et le propriétaire est prévenu.
+- **Seulement les sortes sûres.** Seule une réparation de la classe `safe` peut recevoir un accord permanent. Avec `auto`, elle tourne déjà toute seule : un accord compte donc avec `ask`.
+- **N'expire jamais** tant que le propriétaire ne le retire pas : `alta repairs revoke <chart> <repair>`. `alta repairs pause` arrête toutes les réparations automatiques d'un coup ; `alta repairs resume` les relance.
+- **Journalisé.** Chaque usage et chaque refus est une ligne du journal du Gardien (`alta repairs log`) : aucune valeur, aucune sortie du programme.
 - **Interrupteur de la machine.** La garde ne lance une réparation que si `~/.config/alta/system.toml` dit `allow_repair = true`. L'installeur l'écrit, sur un Mac comme sur une machine hébergée ; `allow_repair = false` éteint chaque réparation automatique et n'est jamais écrasé. `alta repairs policy` le montre, lu dans ce fichier. Sans lui, chaque réparation est demandée.
 
 ## Un incident
 
 1. La preuve échoue `grace` fois de suite : un incident s'ouvre.
-2. La première réparation permise de la liste de la preuve (sûre avec `auto`, autorisée avec `ask`) tourne tout de suite ; si la preuve échoue encore, à nouveau 1 minute plus tard, puis 5 minutes après.
+2. La première réparation permise de la liste de la preuve (sûre avec `auto`, couverte par un accord avec `ask`) tourne tout de suite ; si la preuve échoue encore, à nouveau 1 minute plus tard, puis 5 minutes après.
 3. Puis la réparation suivante de la liste, de la même façon.
 4. La preuve passe : l'incident se ferme. Seule la preuve décide, jamais le code de sortie du programme.
-5. Plus rien à essayer : la release est `Drifted` avec la raison `RepairGaveUp`, et on demande une fois au propriétaire.
+5. Plus rien à essayer : la garde abandonne. Le journal dit `gave-up`, la preuve est montrée dégradée avec la raison `RepairGaveUp`, et la question est posée une fois au propriétaire. Rien d'autre n'est essayé pendant cet incident.
 
-Des plafonds par jour et une preuve qui clignote (trois incidents dans la journée), comptés tous deux par instance de chart, et un disjoncteur pour toute la machine arrêtent les réparations automatiques jusqu'à ce que le propriétaire regarde.
+Trois limites arrêtent les réparations automatiques jusqu'à ce que le propriétaire regarde :
+
+| Limite | Valeur |
+|---|---|
+| Plafond par jour | 6 lancements d'une réparation d'un chart en 24 heures ; 1 pour `automation.rerun` |
+| Preuve qui clignote | 3 incidents de la même preuve en 24 heures : cette preuve n'est plus réparée automatiquement (`RepairFlapping`) |
+| Disjoncteur | 10 lancements automatiques sur la machine en 24 heures : chaque réparation automatique est mise en pause (`RepairsPaused`) |
 
 ## Qui fait quoi
 
 | Qui | Fait |
 |---|---|
 | La boucle de garde | Lit les preuves, décide, ne lance que les réparations permises, écrit le journal. Un script, sans modèle ; elle marche quand les agents sont à l'arrêt. |
-| Le Gardien | Dit au propriétaire ce qui a été réparé, demande pour le reste, peut suggérer une autorisation. Il n'en donne jamais et ne lance jamais de réparation. |
-| Le propriétaire | Donne, voit et retire chaque autorisation. |
+| Le Gardien | Dit au propriétaire ce qui a été réparé, demande pour le reste, peut suggérer un accord permanent. Il n'en donne jamais et ne lance jamais de réparation. |
+| Le propriétaire | Donne, voit et retire chaque accord permanent. |
 
 <NextSteps :items="[
-  { title: 'Dire comment ton chart se répare', text: 'Ajouter une preuve alive et une réparation à un chart.', link: '/fr/charts/guides/repairs', kind: 'guide' },
+  { title: 'Déclarer les réparations', text: 'Ajouter une preuve alive et une réparation à un chart.', link: '/fr/charts/guides/repairs', kind: 'guide' },
+  { title: 'États', text: 'Les états où une partie, une preuve et une release peuvent être.', link: '/fr/charts/concepts/conditions', kind: 'concept' },
   { title: 'alta repairs', text: 'La commande, ses sous-commandes et ses options.', link: '/fr/reference/cli/repairs', kind: 'reference' },
 ]" />

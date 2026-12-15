@@ -6,18 +6,29 @@ description: "The charts a chart builds on, with version ranges; one version ins
 
 # Dependencies
 
-`requires.charts` lists the charts that must be installed first, each with a version range.
+A dependency is a chart that must be on the machine before this one: the base system, a module an agent uses. A chart lists them in `requires` with version ranges, so an install knows what to put in place first and what it must not replace.
 
 <!-- example: examples/chart-agent/morning-brief/chart.json#/requires -->
 ```json [chart.json: requires]
 (drawn from the example)
 ```
 
-- **Ranges** are semver ranges: `>=0.1.0 <1.0.0`, `^0.5.0`. A missing or too old chart stops the install before anything is written; `alta install` says which one to install first.
-- **One version at a time.** A machine holds one release of a chart. `alta upgrade` makes a new revision of it; the previous one is archived.
-- **No cycles.** `alta lint --repo` refuses a chart that requires itself through others.
+## The rules of `requires`
+
+- **A range** is one comparator or several separated by a space, and all must hold: `>=0.1.0 <1.0.0`, `^0.5.0` (same major), `~0.5.0` (same minor). There is no `||`, no `*` and no `x` (<ErrorRef id="chart.range" />).
+- **What is installed is kept.** An installed version that satisfies the range stays. Otherwise the highest version of the catalog that satisfies it is proposed first, as its own install with its own plan.
+- **No version satisfies the range**: the release is `Blocked` with the reason `RequiresMissing`, which names the chart. Nothing is written.
+- **One version at a time.** A machine holds one release of a chart, never two side by side. `alta upgrade` makes a new revision of it, and `alta rollback` goes back to an earlier one.
+- **No cycles.** A chart that requires itself, directly or through others, is refused (<ErrorRef id="chart.requires-cycle" />).
 - **Optional** requirements (`"optional": true`) are offered, never forced.
-- **The runtime's version** is `requires.runtime`: one range per runtime the chart works with, such as `"requires": { "runtime": { "openclaw": ">=2026.11.0" } }`. A runtime outside its range is never a candidate ([how the runtime is chosen](/runtimes/#how-the-runtime-is-chosen)).
+- **A required chart cannot be removed** while a chart that requires it is installed.
+
+`requires` has two other keys:
+
+| Key | What it constrains |
+|---|---|
+| `requires.alta` | The version of Alta OS |
+| `requires.runtime` | One range per runtime the chart works with, such as `{ "openclaw": ">=2026.11.0" }`. It does not choose the runtime: a runtime outside its range is never a candidate ([how the runtime is chosen](/runtimes/#how-the-runtime-is-chosen)) |
 
 ## One owner per service
 
@@ -28,7 +39,10 @@ A service is a long-running program on a port (a local model server, for example
 (drawn from the CLI)
 ```
 
+A part that would start a service another chart owns is `Blocked` with the reason `ServiceOwned`, which names the owner.
+
 <NextSteps :items="[
   { title: 'Trust', text: 'What a chart may ask for, and what it never can.', link: '/charts/concepts/trust', kind: 'concept' },
+  { title: 'Conditions', text: 'Blocked, Ready, Drifted: the states and their reasons.', link: '/charts/concepts/conditions', kind: 'concept' },
   { title: 'alta upgrade', text: 'A new revision of an installed release.', link: '/reference/cli/upgrade', kind: 'reference' },
 ]" />

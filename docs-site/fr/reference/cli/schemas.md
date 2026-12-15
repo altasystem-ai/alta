@@ -72,7 +72,7 @@ wrote 23 schemas to schemas
 </template>
 <template #sdk>
 
-<p class="alta-api-caption">La même chose en TypeScript, avec <code>schemas</code> de <code>@altasystem/sdk</code> ; lance-le avec <code>node example.mjs</code>.</p>
+<p class="alta-api-caption">La même chose en TypeScript, avec <code>schemas</code> de <code>@altasystem/sdk</code> ; à lancer avec <code>node example.mjs</code>.</p>
 
 <!-- example: examples/sdk/schemas.mjs -->
 ```js [example.mjs]
@@ -92,5 +92,5 @@ wrote 23 schemas to schemas
 
 ## Voir aussi
 
-- [Autocomplétion dans ton éditeur](/fr/recipes/editor-schemas)
+- [Autocomplétion dans un éditeur](/fr/recipes/editor-schemas)
 - [`schemas` (SDK)](/fr/reference/sdk/schemas)

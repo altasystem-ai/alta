@@ -10,17 +10,17 @@ Un problème, une solution à copier. Chaque recette est courte : la solution d'
 
 ## Écrire et vérifier
 
-| Recette | Ce que tu obtiens |
+| Recette | Résultat |
 |---|---|
-| [Autocomplétion dans ton éditeur](/fr/recipes/editor-schemas) | Les noms de champs et les valeurs permises pendant que tu tapes, depuis les schémas JSON |
+| [Autocomplétion dans un éditeur](/fr/recipes/editor-schemas) | Les noms de champs et les valeurs permises pendant la saisie, depuis les schémas JSON |
 | [Vérifier un dépôt dans GitHub Actions](/fr/recipes/ci-github-actions) | `alta lint` à chaque push et chaque pull request |
-| [Vérifier un fichier depuis un script Node](/fr/recipes/validate-from-node) | `validate` du SDK dans ton propre outil |
+| [Vérifier un fichier depuis un script Node](/fr/recipes/validate-from-node) | `validate` du SDK dans un outil à soi |
 
 ## Charts
 
-| Recette | Ce que tu obtiens |
+| Recette | Résultat |
 |---|---|
-| [Calculer l'empreinte d'un chart](/fr/recipes/chart-digest) | Le `source.sha256` qu'un dépôt recalcule |
+| [Calculer l'empreinte d'un chart](/fr/recipes/chart-digest) | Le `source.sha256` qu'un dépôt de charts recalcule |
 | [Épingler un commit et remplir source](/fr/recipes/pin-commit) | Le bloc `source` d'un chart de la communauté, depuis git |
 
-Quelque chose ne marche pas ? Vois [Dépannage](/fr/troubleshooting).
+Quelque chose ne marche pas ? Voir [Dépannage](/fr/troubleshooting).

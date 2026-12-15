@@ -32,7 +32,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 ## Événements
 
-Émis sur l'élément, ils remontent. Écoute-les avec `addEventListener`.
+Émis sur l'élément, ils remontent. À écouter avec `addEventListener`.
 
 - <span id="event-alta-secret-change"></span>`alta-secret-change`
 - <span id="event-alta-secret-enter"></span>`alta-secret-enter`

@@ -1,27 +1,33 @@
 ---
-title: "Un agent métier payant, de bout en bout"
+title: "Construire un agent métier"
 type: guide
 split: true
 aside: false
-description: "L'exemple du monteur vidéo : un chart d'agent payant qui ajoute un agent et son automatisation, prouve chaque part et porte des données pour les apps qui le montrent."
+description: "Lire l'exemple du monteur vidéo champ par champ : où il marche, son agent, ses parties et ses preuves, ses données pour les apps. La vente n'est pas ouverte."
 ---
 
-# Un agent métier payant, de bout en bout
+# Construire un agent métier
 
-Tu suis un chart payant complet, le monteur vidéo : une personne dépose des rushes dans un dossier et récupère un teaser monté. Le chart ajoute un agent, allume une automatisation qui surveille le dossier, prouve chaque part en lisant la machine, et porte des données pour les apps qui le montrent. Chaque partie est un champ du standard : ton propre agent s'écrit de la même façon.
+À la fin de cette page, un chart d'agent métier complet, le monteur vidéo, a été lu champ par champ et vérifié avec `alta lint`. Une personne dépose des rushes dans un dossier et récupère un teaser monté. Chacun de ses éléments est un champ du standard : un autre agent s'écrit de la même façon.
+
+<Callout type="soon">
+
+**Les charts payants ne sont pas encore ouverts.** L'exemple dit `"price": "paid"` : le standard a ce champ, et `alta lint` l'accepte. Vendre un chart n'est pas possible. Chaque chart du store est gratuit, et un dépôt communautaire refuse une version payante (<ErrorRef id="index.price" />). Voir [ce qui marche aujourd'hui](#today).
+
+</Callout>
 
 <Prereqs time="25 minutes">
 
-- [Démarrage rapide](/fr/start/quickstart) : `alta chart new`, `alta lint` et `alta template`.
-- Le dépôt cloné (voir [Installer la CLI](/fr/start/install)) : l'exemple est dans `examples/chart-agent/teaser-editor/`.
+- Le [Démarrage rapide](/fr/start/quickstart) : `alta chart new`, `alta lint` et `alta template`.
+- Un clone du dépôt (`git clone https://github.com/altasystem-ai/alta.git`) : l'exemple est dans `examples/chart-agent/teaser-editor/`, et les commandes de cette page se lancent depuis le dossier du dépôt.
 
 </Prereqs>
 
 <Steps>
 
-<Step title="Dis où elle marche" id="support">
+<Step title="Dire où il marche" id="support">
 
-Cet agent marche sur les Mac récents à puce Apple et sur Linux. Sur une machine hébergée, il est `limited` : la note dit ce qui change, avec des mots que le propriétaire lit avant de donner son accord.
+Cet agent marche sur un Mac à puce Apple, macOS 14 ou plus récent, et sur Linux. Sur une machine hébergée, il est `limited` : la note dit ce qui change, avec des mots que le propriétaire lit à l'étape d'accord.
 
 <template #code>
 
@@ -33,9 +39,11 @@ Cet agent marche sur les Mac récents à puce Apple et sur Linux. Sur une machin
 </template>
 </Step>
 
-<Step title="Déclare l'agent et son automatisation" id="agent">
+<Step title="Déclarer l'agent et son automatisation" id="agent">
 
-`agents` déclare l'agent lui-même : son nom, les fichiers de son dossier (`agents/editor/`), son modèle et les outils qu'il peut ou ne peut pas utiliser. `automations` déclare ce qui le réveille : ici, toutes les 15 minutes, un message tiré d'un fichier du chart. Rien n'est encore créé ; ce sont des déclarations que les parts utilisent.
+`agents` déclare l'agent lui-même : son nom, les fichiers de son dossier (`agents/editor/`), son esprit (un besoin que le propriétaire lie) et les outils qu'il peut ou ne peut pas utiliser. `automations` déclare ce qui le réveille : ici, toutes les 15 minutes, un message tiré d'un fichier du chart.
+
+Rien n'est encore créé : ce sont des déclarations dont les parties se servent.
 
 <template #code>
 
@@ -52,9 +60,11 @@ Cet agent marche sur les Mac récents à puce Apple et sur Linux. Sur une machin
 </template>
 </Step>
 
-<Step title="Parts, retour en arrière, preuve" id="parts">
+<Step title="Donner à chaque partie une annulation et une preuve" id="parts">
 
-`parts` liste les étapes du plan, chacune un exécuteur de la liste fermée, lancé après l'accord du propriétaire : créer l'agent, puis allumer l'automatisation. Chaque part dit comment elle se défait (`archive` garde le dossier de l'agent ; rien n'est supprimé) et les vérifications en lecture seule qui prouvent qu'elle tient. `proofs` dit quand le chart est installé, prêt et toujours en vie.
+`parts` liste les étapes du plan, chacune un exécuteur de la [liste fermée](/fr/reference/standards/executors) : créer l'agent, puis allumer l'automatisation. Chaque partie dit comment elle s'annule (`archive` déplace l'agent dans l'archive ; rien n'est supprimé) et les vérifications en lecture seule qui prouvent qu'elle tient.
+
+`proofs` dit quand le chart est installé, prêt et toujours en vie. Voir [Preuves](/fr/charts/concepts/proofs).
 
 <template #code>
 
@@ -71,9 +81,11 @@ Cet agent marche sur les Mac récents à puce Apple et sur Linux. Sur une machin
 </template>
 </Step>
 
-<Step title="Porte des données pour une app" id="extensions">
+<Step title="Porter des données pour une app" id="extensions">
 
-`extensions` contient des données pour les apps qui les lisent, sous l'id de chaque app : ici, ce qu'une app montre du monteur une fois le chart installé, et les étapes qui mènent une personne à un premier teaser. Le protocole ne vérifie que leur enveloppe ; l'app qui les lit dit ce qu'elles contiennent et les vérifie. Ce sont des données : rien n'y est exécuté, et elles ne changent jamais ce que le chart fait sur la machine.
+`extensions` contient des données pour les apps qui les lisent, sous l'id de chaque app : ici, ce qu'une app montre du monteur une fois le chart installé. Le protocole ne vérifie que leur enveloppe ; l'app qui les lit dit ce qu'elles contiennent et les vérifie.
+
+Ce sont des données : rien n'y est exécuté, et elles ne changent jamais ce que le chart fait sur la machine.
 
 <template #code>
 
@@ -85,9 +97,11 @@ Cet agent marche sur les Mac récents à puce Apple et sur Linux. Sur une machin
 </template>
 </Step>
 
-<Step title="Vérifie-la" id="verify">
+<Step title="Le vérifier" id="verify">
 
-Lance la vérification depuis le dossier du dépôt. Elle vérifie les fichiers du dossier, les parts contre la liste fermée, les preuves, et chaque extension contre les vérifications de l'app qui la lit.
+Lancer la vérification depuis le dossier du dépôt. Elle vérifie les fichiers du dossier, les parties contre la liste fermée, les preuves, et chaque extension contre les vérifications de l'app qui la lit.
+
+La première ligne commence par `ok`, et la dernière ne compte ni erreur ni avertissement. Un chart qui échoue affiche `FAIL`, puis une ligne par problème avec sa règle et sa correction : [Erreurs](/fr/reference/errors#standard-chart).
 
 <template #code>
 
@@ -108,9 +122,20 @@ ok   examples/chart-agent/teaser-editor (chart)
 
 <TryIt cmd="alta template examples/chart-agent/teaser-editor">
 
-Il affiche le plan qu'un propriétaire accepte : le runtime, les valeurs, la connexion, les trois parts avec leur annulation, et les preuves. Rien ne s'installe sur ta machine.
+La commande affiche le plan qu'un propriétaire lit avant d'installer : le runtime, le besoin et sa connexion, la valeur `rushes`, trois parties et la façon d'annuler chacune, et les preuves. Rien n'est installé.
 
 </TryIt>
+
+## Ce qui marche aujourd'hui, et ce qui ne marche pas {#today}
+
+| Aujourd'hui | Pas encore ouvert |
+|---|---|
+| Écrire un chart comme celui-ci et le vérifier avec `alta lint` | Vendre un chart : aucun paiement n'existe pour les charts |
+| Lire son plan avec `alta template` | Une version payante dans le store : chaque chart y est gratuit |
+| L'empaqueter avec `alta package`, et [le partager](/fr/charts/guides/share) | Une version payante dans un dépôt communautaire : son index la refuse |
+| [Le publier](/fr/marketplace/publish) avec `"price": "free"` | |
+
+Pour publier un chart aujourd'hui, écrire `"price": "free"`. Le champ prend `free` ou `paid`, jamais un montant : un montant relève d'un catalogue. Ce qu'un propriétaire voit de la provenance d'un chart : [Badges](/fr/marketplace/badges).
 
 ## Pièges
 
@@ -118,17 +143,11 @@ Il affiche le plan qu'un propriétaire accepte : le runtime, les valeurs, la con
 |---|---|
 | Une preuve qui lit un résultat que la machine montre | Une preuve qui croit ce que l'agent dit avoir fait |
 | Un `support` qui dit `limited`, avec une note, là où un chemin diffère | Un chart qui annonce tous les systèmes et échoue sur l'un |
-| Une preuve pour chaque part qui écrit | Une part sans preuve : refusée |
-| Le prix en `free` ou `paid` | Un montant dans le chart : c'est le catalogue qui le porte |
-
-## Aller plus loin
-
-- [Agent Chart](/fr/reference/standards/chart) : chaque champ, les parts et les preuves.
-- [Badges](/fr/marketplace/badges) : d'où vient un chart, et ce que le propriétaire voit.
-- [Erreurs](/fr/reference/errors#standard-chart) : chaque règle de `alta lint` pour un chart.
+| Une preuve pour chaque partie qui écrit | Une partie sans preuve : refusée (<ErrorRef id="chart.part-proof" />) |
+| Le prix en `free` ou `paid` | Un montant dans le chart (<ErrorRef id="chart.price" />) |
 
 <NextSteps :items="[
-  { title: 'Dire comment ton chart se répare', text: 'Une preuve alive, et ce qui peut être réparé sans demander.', link: '/fr/charts/guides/repairs', kind: 'guide' },
-  { title: 'Publier un chart', text: 'Partage un chart depuis ton propre dépôt.', link: '/fr/marketplace/publish', kind: 'guide' },
-  { title: 'Exécuteurs', text: 'Ce qu’une étape et un chart peuvent lancer.', link: '/fr/reference/standards/executors', kind: 'reference' },
+  { title: 'Déclarer les réparations', text: 'Une preuve alive, et ce qui peut être réparé sans demander.', link: '/fr/charts/guides/repairs', kind: 'guide' },
+  { title: 'Publier un chart', text: 'Lister un chart gratuit dans un dépôt de charts.', link: '/fr/marketplace/publish', kind: 'guide' },
+  { title: 'Agent Chart', text: 'Chaque champ, les parties et les preuves.', link: '/fr/reference/standards/chart', kind: 'reference' },
 ]" />

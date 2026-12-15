@@ -2,18 +2,18 @@
 title: "Dépannage"
 type: reference
 outline: [2, 2]
-description: "Trouve ton symptôme ou ton message d'erreur, et comment réparer : les erreurs les plus courantes dans un chart, avant et après."
+description: "Trouver un symptôme ou un message d'erreur, et comment réparer : les erreurs les plus courantes dans un chart, avant et après."
 ---
 
 # Dépannage
 
-Deux entrées. **Par message** : cherche la règle affichée entre crochets, `[chart.kind]` ; chaque règle a sa section sur la [page des erreurs](/fr/reference/errors), et les plus courantes sont ci-dessous, avant et après. **Par symptôme** : quelque chose ne se passe pas et rien ne dit pourquoi. Un problème avec les fichiers propres à une app est sur la page de dépannage de cette app.
+Deux entrées. **Par message** : chercher la règle affichée entre crochets, `[chart.kind]` ; chaque règle a sa section sur la [page des erreurs](/fr/reference/errors), et les plus courantes sont ci-dessous, avant et après. **Par symptôme** : quelque chose ne se passe pas et rien ne dit pourquoi. Un problème avec les fichiers propres à une app est sur la page de dépannage de cette app.
 
 ## Par symptôme
 
 ### `alta: command not found` {#command-not-found}
 
-`alta` n'est pas dans ton chemin. Relance la dernière ligne de [Installer la CLI](/fr/start/install), ou lance chaque commande par npm depuis le dossier du dépôt : `npm run alta -- lint my-agent`.
+`alta` n'est pas dans le chemin du terminal. Relancer la dernière ligne de [Installer la CLI](/fr/start/install), ou lancer chaque commande par npm depuis le dossier du dépôt : `npm run alta -- lint my-agent`.
 
 ### Mon fichier n'est pas vérifié {#skipped}
 
@@ -24,11 +24,11 @@ no content file found (a content file is a .json with a `schema` field, or a fol
 0 checked, 0 errors, 0 warnings, 1 skipped (no schema)
 ```
 
-Écris le schéma comme `alta chart new`, par exemple `"schema": "alta.chart/0.1"`. Les [standards](/fr/reference/standards/) donnent chaque nom de schéma.
+Écrire le schéma comme `alta chart new`, par exemple `"schema": "alta.chart/0.1"`. Les [standards](/fr/reference/standards/) donnent chaque nom de schéma.
 
 ### `alta template` dit que le chart n'est pas installable {#not-installable}
 
-`alta template` planifie l'installation sur une machine, en lecture seule, et dit pourquoi une étape ne peut pas y tourner : un système que ses parties laissent de côté, un runtime à qui manque ce qu'il demande, un besoin qu'aucun fournisseur de cette machine ne remplit. Essaie une autre machine avec `--host` ou un autre runtime avec `--runtime` ([alta template](/fr/reference/cli/template)), ou change le `support` et les `needs` du chart.
+`alta template` planifie l'installation sur une machine, en lecture seule, et dit pourquoi une étape ne peut pas y tourner : un système que ses parties laissent de côté, un runtime à qui manque ce qu'il demande, un besoin qu'aucun fournisseur de cette machine ne remplit. Essayer une autre machine avec `--host` ou un autre runtime avec `--runtime` ([alta template](/fr/reference/cli/template)), ou changer le `support` et les `needs` du chart.
 
 ### `alta publish` dit que le dossier n'est pas dans un dépôt git {#publish-not-git}
 
@@ -40,11 +40,11 @@ not ready (dry run: nothing sent)
   1. Nothing was sent. Fix the problems above, then run `alta publish` again.
 ```
 
-Mets le dossier dans un dépôt git avec un dépôt distant en https, fais un commit, pousse, et relance. Vois [Épingler un commit et remplir source](/fr/recipes/pin-commit).
+Mettre le dossier dans un dépôt git avec un dépôt distant en https, faire un commit, pousser, et relancer. Voir [Épingler un commit et remplir source](/fr/recipes/pin-commit).
 
 ## Par message : les plus courants {#by-message}
 
-Chaque cas part du chart de `alta chart new my-agent`, casse une chose, et montre ce qu'affiche `alta lint my-agent`. Passe de **avant** à **après** et la vérification passe (l'avertissement sur `source` reste jusqu'à la publication).
+Chaque cas part du chart de `alta chart new my-agent`, casse une chose, et montre ce qu'affiche `alta lint my-agent`. Passer de **avant** à **après** et la vérification passe (l'avertissement sur `source` reste jusqu'à la publication).
 
 ### Une virgule de trop {#file-json}
 
@@ -282,7 +282,7 @@ FAIL my-agent (chart)
 
 ### Une partie qui attend un besoin absent du chart {#chart-part-requires}
 
-Règle <ErrorRef id="chart.part-requires" />. Déclare le besoin dans `needs`, ou attends-en un que le chart a.
+Règle <ErrorRef id="chart.part-requires" />. Déclarer le besoin dans `needs`, ou en attendre un que le chart a.
 
 <BeforeAfter>
 <template #before>

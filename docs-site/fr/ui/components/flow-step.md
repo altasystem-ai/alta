@@ -43,7 +43,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 ## Événements
 
-Émis sur l'élément, ils remontent. Écoute-les avec `addEventListener`.
+Émis sur l'élément, ils remontent. À écouter avec `addEventListener`.
 
 - <span id="event-alta-flow-answer"></span>`alta-flow-answer`
 - <span id="event-alta-flow-step-close"></span>`alta-flow-step-close`

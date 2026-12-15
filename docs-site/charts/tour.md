@@ -1,17 +1,50 @@
 ---
 title: Deploy a team chart
 type: tutorial
-description: "A real team chart, end to end: two agents, MCP tools, events, two flows (one that starts by itself), the pace of the starts, the consent step, then lint, template, package and install."
+description: "A real team chart, end to end: two agents, MCP tools, events and two flows. Check it, read its install plan, package it, then install it and run it."
 ---
 
 # Deploy a team chart
 
-The [Quickstart](/start/quickstart) shows the shape of a chart. Here you build a chart that does real work: a **support desk**. Every hour, an agent reads the new tickets in Linear through its MCP server and sorts them. Each sorted ticket becomes an event. A flow starts on every urgent ticket: an agent drafts the reply, a script checks it, the owner approves it. On Fridays, a second flow sums up the week.
+By the end of this page, a real team chart is on your disk, `alta lint` passes it, and you have read its install plan and packaged it. With a machine that runs Alta OS, it is installed and one of its flows has run.
 
-The whole folder is in the repository's examples, under `examples/chart-team/support-desk/`, and passes `alta lint`.
+The chart is a **support desk**. Every hour, an agent reads the new tickets in Linear through its MCP server and sorts them. Each sorted ticket becomes an event. A flow starts on every urgent ticket: an agent drafts the reply, a script checks it, the owner approves it. On Fridays, a second flow sums up the week.
+
+<Prereqs time="30 minutes">
+
+- Node 20 or later, and the `alta` command: [install the CLI](/start/install).
+- `git`, to copy the example folder.
+- To read, check and package (steps 1 to 11): nothing else. `alta lint` and `alta template` write nothing; `alta package` writes one archive next to the folder.
+- To install and run (steps 12 and 13): a Mac where Alta OS runs ([Install a chart on a Mac](/start/first-install)) with the OpenClaw runtime, and the `flows-inngest` module installed on it. The module starts flows on events and at times, and runs on macOS only for now.
+
+</Prereqs>
+
+## 1. Get the folder and check it
+
+The finished chart is in the repository's examples. Copy it, then check it:
+
+```sh [Terminal]
+git clone https://github.com/altasystem-ai/alta.git
+cp -r alta/examples/chart-team/support-desk .
+alta lint support-desk
+```
+
+```text [Output]
+ok   support-desk (chart)
+     runs on: openclaw
+     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
+       fix: Replace them with the commit git prints and the digest alta package prints.
+       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
+ok   support-desk/flows/answer-ticket/flow.json (flow)
+ok   support-desk/flows/weekly-digest/flow.json (flow)
+3 checked, 0 errors, 1 warning
+```
+
+`alta lint` reads the chart and its two flows. The warning is expected: the example's `source` holds zeros until the chart is published from git ([Publish a chart](/marketplace/publish)).
 
 ```text [support-desk/]
 chart.json                                  what it is, asks for, does
+README.md                                   for people; never parsed
 agents/triage/SOUL.md, AGENTS.md            the triage agent
 agents/writer/SOUL.md, AGENTS.md            the agent that drafts the replies
 automations/triage-hourly.message.md        the hourly instruction
@@ -22,148 +55,86 @@ flows/weekly-digest/flow.json               the Friday flow
 flows/weekly-digest/briefs/sum-up.md
 ```
 
-<Prereqs time="30 minutes">
-
-- Node 20 or later, and the `alta` command: [install the CLI](/start/install).
-- To write and check: nothing else. `alta lint`, `alta template` and `alta package` change nothing on your machine.
-- To install and run: a machine with Alta OS ([install the app](/start/alta-os) and run its Setup), the OpenClaw runtime (this chart has two agents that talk to each other), and the `flows-inngest` module, which starts flows on events and at times.
-
-</Prereqs>
+To start a team of your own instead, `alta chart new <name> --kind team` writes a skeleton with two sample agents. The steps below are the sections to fill in.
 
 ## What a chart does with MCP
 
 A chart **declares** its MCP servers, and **allows** their tools to its agents. A server installs like any other part.
 
-- A server is declared in the chart's `mcp` field: where it comes from (an npm or PyPI package at an exact version, an online address, or a server of Alta itself), its configuration, and the secrets the owner must type. See [MCP servers](/charts/guides/mcp-servers).
+- A server is declared in the chart's `mcp` field: where it comes from (an npm or PyPI package at an exact version, or an online address), its configuration, and the secrets the owner must type. See [Install MCP servers](/charts/guides/mcp-servers).
 - Each server becomes a part `mcp-<server>`: a plan card, the owner's agreement, a proof that the runtime knows it, a repair, an undo. A secret goes from the page to the runtime's secret store, never in a command line or a file of the chart.
 - An MCP tool is written `mcp.<server>.<tool>` in an agent's `permissions.tools.allow`, like any Alta tool: `mcp.linear.list_issues`. The runtime turns it into its own name (OpenClaw: `linear__list_issues`). A tool that is not listed is refused, and `alta lint` checks that the server is declared.
 - What the server sends off the machine is declared in `external.services`: the consent step shows it, and `alta lint` checks it against `locality`.
-- `mcp.alta.event_emit` is a tool of Alta itself: the machine's events server. The `flows-inngest` module (0.3.0 and later) declares it under the name `alta`, so it installs with the module. It lets an agent say an event without `shell.run`.
+- `mcp.alta.event_emit` is a tool of Alta's own MCP server, which no chart declares. A chart whose agents allow one of its tools gets a generated part, `alta`, placed before every other part: it connects that server to the chart's agents. The tool lets an agent say an event without `shell.run`.
 
 The limits are at the end of the page, in [What is missing today](#what-is-missing-today).
 
-## 1. Start from the skeleton
-
-```sh [Terminal]
-alta chart new support-desk --kind team
-```
-
-The command writes `chart.json`, a README and two sample agents. The rest of the page replaces their content.
-
 ## 2. What it needs
 
-```json [chart.json]
-"requires": { "charts": [
-  { "id": "alta-os", "version": ">=0.1.0 <1.0.0" },
-  { "id": "flows-inngest", "version": ">=0.3.0" }
-] },
-"mcp": {
-  "linear": {
-    "title": { "en": "The tickets in Linear", "fr": "Les tickets dans Linear" },
-    "from": { "url": "https://mcp.linear.app/mcp" },
-    "headers": { "Authorization": "Bearer secret:key" },
-    "secrets": { "key": {
-      "label": { "en": "A Linear API key", "fr": "Une clé d'API Linear" },
-      "hint": { "en": "Linear, Settings, Security & access, Personal API keys.", "fr": "Linear, Settings, Security & access, Personal API keys." }
-    } }
-  }
-},
-"capabilities": ["ask", "install"],
-"locality": "cloud",
-"needs": {
-  "mind": {},
-  "channel": { "features": ["push"] }
-},
-"external": { "services": [
-  { "id": "linear", "name": "Linear",
-    "purpose": { "en": "Reads the new tickets through its MCP server.", "fr": "Lit les nouveaux tickets par son serveur MCP." },
-    "homepage": "https://linear.app", "hosts": ["mcp.linear.app"],
-    "phase": ["run"], "account": "paid", "data": ["messages", "identifiers"] }
-] }
+Open `support-desk/chart.json`. Five sections say what the chart needs before it does anything.
+
+<!-- example: examples/chart-team/support-desk/chart.json#/requires -->
+```json [chart.json: requires]
+(drawn from the example)
 ```
 
-- **`needs`**: a mind to think with, a channel that can write first. You name neither Claude nor Telegram: the owner's choice is reused, and the sign-ins come with it. See [Needs](/charts/concepts/needs).
-- **`requires`**: `flows-inngest` is the engine that listens to events and times. Without it, a flow starts only by hand. From 0.3.0, it also brings the `alta` MCP server.
-- **`mcp`**: Linear's MCP server, online. Its key is a secret: the header says where it goes (`Bearer secret:key`), the install step asks for it.
-- **`external`**: Linear, what leaves the machine (messages, identifiers), and that a paid account is needed. The chart does not work without it, so `locality` is `cloud`.
-- **`capabilities`**: what the machine's server must be allowed to do. `alta lint` asks for the exact list your parts and repairs need.
+`alta-os` is the base system. `flows-inngest` is the engine that listens to events and times: without it, a flow starts only by hand.
+
+<!-- example: examples/chart-team/support-desk/chart.json#/mcp -->
+```json [chart.json: mcp]
+(drawn from the example)
+```
+
+Linear's MCP server, online. Its key is a secret: the header says where it goes (`Bearer secret:key`), and the install step asks for it.
+
+<!-- example: examples/chart-team/support-desk/chart.json#/needs -->
+```json [chart.json: needs]
+(drawn from the example)
+```
+
+A mind to think with, and a channel that can write first. The chart names neither Claude nor Telegram: the owner's choice is reused, and the sign-ins come with it. See [Needs](/charts/concepts/needs).
+
+<!-- example: examples/chart-team/support-desk/chart.json#/external -->
+```json [chart.json: external]
+(drawn from the example)
+```
+
+Linear, what leaves the machine (messages, identifiers), and that a paid account is needed. The chart does not work without it, so it says `"locality": "cloud"`.
+
+The fifth section is one line: `"capabilities": ["ask", "install"]`, what the machine's server must be allowed to do. `alta lint` asks for the exact list the parts and the repairs need (<ErrorRef id="chart.capabilities" />).
 
 ## 3. The agents and their tools, MCP included
 
+<!-- example: examples/chart-team/support-desk/chart.json#/agents -->
 ```json [chart.json: agents]
-"agents": [
-  { "id": "triage",
-    "name": { "en": "Triage", "fr": "Tri" },
-    "summary": { "en": "Reads the new tickets and says which ones are urgent.", "fr": "Lit les nouveaux tickets et dit lesquels sont urgents." },
-    "files": ["SOUL.md", "AGENTS.md"],
-    "model": "need:mind",
-    "channel": "need:channel",
-    "permissions": {
-      "tools": {
-        "allow": ["mcp.linear.list_issues", "mcp.linear.get_issue", "mcp.alta.event_emit", "channel.send"],
-        "deny": ["fs.write", "fs.edit", "shell.run", "web.browse"]
-      },
-      "channels": ["need:channel"]
-    },
-    "wake": ["triage-hourly"] },
-  { "id": "writer",
-    "name": { "en": "Writer", "fr": "Rédacteur" },
-    "summary": { "en": "Drafts a reply to a ticket, never sends it.", "fr": "Prépare une réponse à un ticket, sans jamais l'envoyer." },
-    "files": ["SOUL.md", "AGENTS.md"],
-    "model": "need:mind",
-    "permissions": {
-      "tools": {
-        "allow": ["fs.read", "fs.write", "mcp.linear.get_issue"],
-        "deny": ["shell.run", "web.browse", "channel.send"]
-      }
-    } }
-]
+(drawn from the example)
 ```
 
 The triage agent reads Linear and says events, but writes no file. The writer reads a ticket and writes a draft, but writes to nobody. `deny` always wins over `allow`.
 
 What the agent does with its tools is in its own files, as text:
 
+<!-- example: examples/chart-team/support-desk/agents/triage/AGENTS.md -->
 ```md [agents/triage/AGENTS.md]
-# How Triage works
-
-1. List the tickets created since your last run with `list_issues` of the `linear` server.
-2. For each one, decide its priority: `urgent`, `normal` or `low`.
-3. For each ticket, call `event_emit` of the `alta` server with the name `chart.support-desk.ticket.triaged`
-   and the facts `ticket` (its id), `priority` and `customer` (the customer's id, never their name or email).
-4. When a ticket is urgent, write one line to the owner on the channel.
-
-An event holds ids, never the words of a ticket.
+(drawn from the example)
 ```
 
-`{{owner_display}}` and `{{language}}` in `SOUL.md` are replaced at install (a closed list of names, no logic).
+`{{owner_display}}` in `SOUL.md` is replaced at install: a mark from a closed list of names, with no logic.
 
 ## 4. The hourly wake-up
 
+<!-- example: examples/chart-team/support-desk/chart.json#/automations -->
 ```json [chart.json: automations]
-"automations": [
-  { "key": "triage-hourly",
-    "title": { "en": "Hourly triage", "fr": "Tri de l'heure" },
-    "agent": "triage",
-    "schedule": { "every": "1h" },
-    "message": "automations/triage-hourly.message.md",
-    "spends": "model" }
-]
+(drawn from the example)
 ```
 
 An automation is created off. A part turns it on, after the owner's yes (step 8). `spends: "model"` says a run may cost a model call: running it again is always asked.
 
 ## 5. The events the chart says
 
+<!-- example: examples/chart-team/support-desk/chart.json#/events -->
 ```json [chart.json: events]
-"events": [
-  { "name": "ticket.triaged",
-    "title": { "en": "A ticket was sorted", "fr": "Un ticket a été trié" },
-    "needs": ["ticket", "priority"], "may": ["customer"] },
-  { "name": "reply.approved",
-    "title": { "en": "A reply was approved", "fr": "Une réponse a été validée" },
-    "needs": ["ticket"] }
-]
+(drawn from the example)
 ```
 
 On the machine, their name carries the chart's id: `chart.support-desk.ticket.triaged`. The machine refuses an event no installed chart declares, and a fact the chart does not list. An event holds facts (an id, a priority), never the text of a ticket or a secret.
@@ -177,45 +148,15 @@ Four ways to say it, all checked the same way:
 | Your Node code | `emit("ticket.triaged", { ticket: "SUP-42", priority: "urgent" }, { chart: "support-desk" })` from `@altasystem/sdk/node` |
 | A terminal or another language | `flows-inngest event emit …`, or `POST /api/events` on the machine's server |
 
-The details are in [Say what happens with events](/charts/guides/emit-events).
+The details are in [Emit events](/charts/guides/emit-events).
 
 ## 6. The flow that reacts to urgent tickets
 
 A flow is work in steps done by agents, scripts and people. This one lives in the chart's folder:
 
+<!-- example: examples/chart-team/support-desk/flows/answer-ticket/flow.json -->
 ```json [flows/answer-ticket/flow.json]
-{
-  "schema": "alta.flow/0.1",
-  "id": "answer-ticket",
-  "version": "0.1.0",
-  "title": { "en": "Answer an urgent ticket", "fr": "Répondre à un ticket urgent" },
-  "chart": "support-desk",
-  "inputs": {
-    "ticket": { "kind": "text", "label": { "en": "The ticket id", "fr": "L'identifiant du ticket" } }
-  },
-  "on": [
-    { "event": "chart.support-desk.ticket.triaged",
-      "when": { "priority": "urgent" },
-      "inputs": { "ticket": { "from": "ticket" } },
-      "key": "ticket",
-      "quiet": "2m",
-      "limit": { "runs": 20, "per": "1h" } }
-  ],
-  "steps": [
-    { "id": "draft", "title": { "en": "Draft the reply", "fr": "Préparer la réponse" },
-      "by": "agent", "agent": "writer", "brief": "briefs/draft.md",
-      "writes": ["reply"], "tools": ["fs.read", "fs.write", "mcp.linear.get_issue"],
-      "spends": "model", "timeout": "15m", "retry": { "times": 1, "wait": "30s" } },
-    { "id": "check", "title": { "en": "Check the reply", "fr": "Vérifier la réponse" },
-      "by": "script", "run": "scripts/check-reply.mjs", "after": ["draft"], "reads": ["reply"],
-      "verdict": { "back": "draft", "max": 2 }, "timeout": "1m" },
-    { "id": "approve", "title": { "en": "Approve the reply", "fr": "Valider la réponse" },
-      "by": "human", "ask": "review", "to": { "en": "the owner", "fr": "le propriétaire" },
-      "after": ["check"], "reads": ["reply"], "verdict": { "back": "draft", "max": 3 }, "timeout": "2d",
-      "emits": [{ "event": "chart.support-desk.reply.approved", "data": { "ticket": { "from": "ticket" } } }] }
-  ],
-  "outputs": ["reply"]
-}
+(drawn from the example)
 ```
 
 **The trigger (`on`).** The flow starts on every `ticket.triaged` whose priority is `urgent`, with the ticket's id as its input. The pace settings become Inngest's:
@@ -226,119 +167,103 @@ A flow is work in steps done by agents, scripts and people. This one lives in th
 | `"key": "ticket"` | one count per ticket: each has its own `quiet` and its own limit | `key: event.data.ticket` |
 | `"quiet": "2m"` | a ticket sorted three times in a minute starts one run, with the last event | `debounce` |
 | `"limit": { "runs": 20, "per": "1h" }` | at most 20 starts per hour; the rest wait. `"over": "drop"` drops them | `throttle` (or `rateLimit`) |
-| `"batch": { "max": 10, "wait": "60s" }` | one run for several events (never with `quiet`) | `batchEvents` |
+| `"batch": { "max": 10, "wait": "60s" }` | one run for several events (never with `quiet`); not used here | `batchEvents` |
 
 **The three steps.** The `writer` agent writes `reply`. The script reads the draft and gives a verdict: on a no, the `draft` step runs again with the comment (twice at most). The owner approves; their no also sends the run back to the draft. When they say yes, the step says `reply.approved`. A step that fails says nothing, and an event of a run never starts again the flow that said it.
 
 The script gets a JSON document on its input and ends with a verdict line:
 
+<!-- example: examples/chart-team/support-desk/flows/answer-ticket/scripts/check-reply.mjs -->
 ```js [flows/answer-ticket/scripts/check-reply.mjs]
-// Reads the step's JSON on stdin, checks the draft, and ends with a verdict line.
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
-
-const step = JSON.parse(readFileSync(0, "utf8"));
-const folder = step.reads.reply;
-const file = readdirSync(folder).find(f => f.endsWith(".md"));
-const text = file ? readFileSync(join(folder, file), "utf8") : "";
-
-const problems = [];
-if (!text.trim()) problems.push("the reply is empty");
-if (text.length > 1500) problems.push("the reply is longer than 1500 characters");
-if (/\b(api[_-]?key|password|token)\b/i.test(text)) problems.push("the reply names a secret");
-
-console.log(JSON.stringify(problems.length
-  ? { verdict: "no", comment: problems.join("; ") }
-  : { verdict: "yes", note: `${text.length} characters` }));
+(drawn from the example)
 ```
 
-It runs with a constant argv (`node scripts/check-reply.mjs`), in the run's folder, without the rest of the engine's environment. A script is code: the owner approves it at install, file by file (step 10).
+It runs with a constant argv (`node scripts/check-reply.mjs`), in the run's folder, without the rest of the engine's environment. A script is code: the owner approves it at install, file by file (step 12).
 
 ## 7. A flow at a set time
 
 A trigger takes a schedule instead of an event:
 
-```json [flows/weekly-digest/flow.json : on and steps]
-"on": [
-  { "schedule": "0 17 * * 5", "tz": "Europe/Paris", "inputs": { "period": "the last 7 days" } }
-],
-"steps": [
-  { "id": "sum-up", "title": { "en": "Sum up the week", "fr": "Résumer la semaine" },
-    "by": "agent", "agent": "triage", "brief": "briefs/sum-up.md",
-    "writes": ["digest"], "tools": ["mcp.linear.list_issues"], "spends": "model", "timeout": "20m" }
-]
+<!-- example: examples/chart-team/support-desk/flows/weekly-digest/flow.json#/on -->
+```json [flows/weekly-digest/flow.json: on]
+(drawn from the example)
+```
+
+<!-- example: examples/chart-team/support-desk/flows/weekly-digest/flow.json#/steps -->
+```json [flows/weekly-digest/flow.json: steps]
+(drawn from the example)
 ```
 
 Every Friday at 17:00, Paris time, the triage agent sums up the week. The inputs of a schedule are written in the flow: a flow that asks for a file does not start at a time. On Inngest, it is a `cron` trigger.
 
 ## 8. The parts, the proofs, a repair
 
-```json [chart.json]
-"flows": ["flows/answer-ticket", "flows/weekly-digest"],
-"parts": [
-  { "id": "triage", "do": "agent.create", "args": { "agent": "triage" }, "requires": ["need:mind", "need:channel"],
-    "undo": "archive", "proof": [{ "type": "agent", "id": "triage" }] },
-  { "id": "writer", "do": "agent.create", "args": { "agent": "writer" }, "requires": ["need:mind"],
-    "undo": "archive", "proof": [{ "type": "agent", "id": "writer" }] },
-  { "id": "hourly", "do": "automation.enable", "args": { "key": "triage-hourly" }, "requires": ["triage"],
-    "undo": "auto", "proof": [{ "type": "automation", "key": "triage-hourly", "enabled": true }] },
-  { "id": "answer-flow", "do": "flow.add", "args": { "flow": "answer-ticket" }, "requires": ["writer"],
-    "undo": "auto", "proof": [{ "type": "flow", "id": "answer-ticket" }] },
-  { "id": "digest-flow", "do": "flow.add", "args": { "flow": "weekly-digest" }, "requires": ["triage"],
-    "undo": "auto", "proof": [{ "type": "flow", "id": "weekly-digest" }] }
-],
-"proofs": {
-  "ready": [
-    { "type": "need", "id": "channel" },
-    { "type": "automation", "key": "triage-hourly", "enabled": true },
-    { "type": "flow", "id": "answer-ticket" }
-  ],
-  "alive": [
-    { "id": "sorted", "title": { "en": "The triage ran this morning", "fr": "Le tri a tourné ce matin" },
-      "check": { "type": "automation", "key": "triage-hourly", "ranWithinHours": 3 },
-      "every": "1h", "repair": ["rerun"], "part": "hourly" }
-  ]
-},
-"repairs": [
-  { "id": "rerun", "kind": "automation.rerun", "args": { "key": "triage-hourly" } }
-]
+The chart lists its two flows in one line, `"flows": ["flows/answer-ticket", "flows/weekly-digest"]`, then says what changes on the machine:
+
+<!-- example: examples/chart-team/support-desk/chart.json#/parts -->
+```json [chart.json: parts]
+(drawn from the example)
 ```
 
 - Each part names an action from a [closed list](/reference/standards/executors) and says how to undo it. A chart cannot add one.
 - `flow.add` comes after the parts that create the agents the flow needs. Each flow listed in `flows` has its part.
-- The `flow` proof holds while the flow is on the machine, valid and approved as it is. If a file changes, it fails and the agreement is asked again.
-- `alive` checks every hour that the triage ran in the last three hours, and offers to run it again. See [Declare repairs](/charts/guides/repairs).
 
-## 9. Check it
+<!-- example: examples/chart-team/support-desk/chart.json#/proofs -->
+```json [chart.json: proofs]
+(drawn from the example)
+```
+
+- The `flow` proof holds while the flow is on the machine, valid and approved as it is. If a file changes, it fails and the agreement is asked again.
+- `alive` checks every hour that the triage ran in the last three hours, and names the repair to offer.
+
+<!-- example: examples/chart-team/support-desk/chart.json#/repairs -->
+```json [chart.json: repairs]
+(drawn from the example)
+```
+
+Running the triage again may cost a model call, so this repair is always asked. See [Declare repairs](/charts/guides/repairs).
+
+## 9. Break it to see what lint says
+
+`alta lint` already passed in step 1. Two mistakes show what it catches. First, in `chart.json`, write a tool of the triage agent the way OpenClaw names it: `linear__get_issue` in place of `mcp.linear.get_issue`.
 
 ```sh [Terminal]
 alta lint support-desk
 ```
 
 ```text [Output]
-ok   support-desk (chart)
-     runs on: openclaw
+FAIL support-desk (chart)
+     runs on: openclaw (without agents[0].permissions.tools.allow[1])
+     error: agents[0].permissions.tools.allow[1]: permissions.tools names a tool that is not an Alta tool (a runtime's own name, such as read or exec), or names a knowledge tool or thread.open or thread.read by its MCP name (mcp.alta.knowledge_read, mcp.alta.thread_open). [chart.tool]
+       detail: agents[0].permissions.tools.allow[1]: linear__get_issue is not an Alta tool: write mcp.linear.get_issue (chart.tool)
+       fix: Write the Alta tool: fs.read, fs.write, shell.run, web.browse, channel.send, agent.send, knowledge.read, thread.open, mcp.<server>.<tool>… (alta-runtime §6); never mcp.alta.knowledge_read or mcp.alta.thread_open, which are the Alta tools knowledge.read and thread.open. The message names the one to write.
+       docs: https://docs.altasystem.ai/reference/errors#chart-tool
      warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
+       fix: Replace them with the commit git prints and the digest alta package prints.
+       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
 ok   support-desk/flows/answer-ticket/flow.json (flow)
 ok   support-desk/flows/weekly-digest/flow.json (flow)
-3 checked, 0 errors, 1 warning
+3 checked, 1 error, 1 warning
 ```
 
-`alta lint` reads the flows too: each flow is valid, has its `flow.add` part, names agents of the chart and events the chart declares. The warning goes away when you [publish from git](/marketplace/publish).
-
-Break it to see. Write the tool the way OpenClaw names it, `linear__list_issues`:
+The `detail` line names the tool to write. Put `mcp.linear.get_issue` back, then have the last step of `flows/answer-ticket/flow.json` say an event the chart does not declare: `chart.support-desk.reply.sent`.
 
 ```text [Output]
-error: agents[0].permissions.tools.allow[0]: permissions.tools names a tool that is not an Alta tool (a runtime's own name, such as read or exec). [chart.tool]
-  detail: agents[0].permissions.tools.allow[0]: linear__list_issues is not an Alta tool: write mcp.linear.list_issues (chart.tool)
+FAIL support-desk (chart)
+     runs on: openclaw
+     error: flows[0]: A flow the chart ships is malformed: its folder is not flows/<flow id>, its flow.json is missing or not valid, it names another chart, no part flow.add adds it, it names an event of the chart that events does not declare, or an agent step needs a tool its agent's permissions.tools refuses. [chart.flows]
+       detail: flows[0]: the flow names the event chart.support-desk.reply.sent, which this chart does not declare in events (chart.flows)
+       fix: List the folder in flows, keep a valid flow.json in it, add a part { "do": "flow.add", "args": { "flow": "<flow id>" } }, and give each agent the tools its steps need.
+       docs: https://docs.altasystem.ai/reference/errors#chart-flows
+     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
+       fix: Replace them with the commit git prints and the digest alta package prints.
+       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
+ok   support-desk/flows/answer-ticket/flow.json (flow)
+ok   support-desk/flows/weekly-digest/flow.json (flow)
+3 checked, 1 error, 1 warning
 ```
 
-Or have the flow say an event the chart does not declare (`reply.sent`):
-
-```text [Output]
-error: flows[0]: … [chart.flows]
-  detail: flows[0]: the flow names the event chart.support-desk.reply.sent, which this chart does not declare in events (chart.flows)
-```
+Put `chart.support-desk.reply.approved` back: `alta lint support-desk` ends again with `0 errors`.
 
 ## 10. See what installing does
 
@@ -351,10 +276,12 @@ alta template support-desk --consent
 
 `--consent` prints the consent step, the one an app shows first. The risk level is computed from what the chart asks for, never declared:
 
-```text [The consent step]
+```text [Output]
+What this asks for
+
 Asked by Support desk: 2 agents: Triage, Writer; 3 sign-ins; 1 MCP server. Each change shows its own card before it runs.
 
-- Thinking with the Claude subscription · change
+- Thinking with the Claude subscription, a strong model · change
 - Messages sent on Telegram
 
 Risk: high. It can change this machine or act on its own. The reasons are below.
@@ -381,16 +308,18 @@ Always asked:
 - Pair Telegram again: a person must act.
 ```
 
-The risk is high because the triage agent runs by itself every hour with an online model, and messages leave the machine. Without the automation, it drops to medium.
+The risk is high because the triage agent runs by itself every hour with an online model, and more than prompts leaves the machine. With no machine to read, `alta template` shows each need with the first provider that fits: Claude for the mind, and Telegram, the only channel that can write first.
 
-To see which runtime it runs on, `alta chart plan` tries another one:
+To see which runtime it runs on, `alta chart plan` tries another one. Its first three lines say it:
 
 ```sh [Terminal]
-alta chart plan support-desk --runtime hermes
+alta chart plan support-desk --runtime hermes | head -3
 ```
 
 ```text [Output]
+support-desk 0.1.0 (team) on local: installable
 runtime: none — Needs agents that talk to each other; Hermes Agent cannot connect them. (RuntimeLacks)
+  requires: agent.persistent, agent.files, schedule, channel, mcp, multi-agent, permissions.tools
 ```
 
 ## 11. Package it
@@ -400,25 +329,35 @@ alta package support-desk
 ```
 
 ```text [Output]
-packaged 12 files into support-desk.alta.tar
-  archive sha256: …
-  tree digest (the source.sha256 of a chart): …
+packaged 12 files into ./support-desk.alta.tar (24064 bytes)
+  archive sha256: 20a4b102659419893e70acfb6d540c05fa8d228dd4393e4ee47989943563a8fa
+  tree digest (the source.sha256 of a chart): 01a693d6df9d0187796b5a53981bf592166731cd638821ba9488d4c45c6af980
+  source block (the commit and the address come from `alta publish`):
+    {
+      "git": "https://<your repository>",
+      "commit": "<full commit of the push>",
+      "sha256": "01a693d6df9d0187796b5a53981bf592166731cd638821ba9488d4c45c6af980"
+    }
 ```
 
-The tree digest is what a published chart pins in `source.sha256`, with a full commit.
+The tree digest is what a published chart pins in `source.sha256`, with a full commit. It depends only on the files of the folder: an unchanged copy of the example gives the same one. The command prints the archive's full path; it is shortened to `./` here.
 
 ## 12. Install it
 
-On the machine that runs Alta OS:
+On the Mac that runs Alta OS:
 
 **a. Read the plan, then run it.**
 
 ```sh [Terminal]
-alta install support-desk            # prints the plan, changes nothing
-alta install support-desk --yes      # runs each part, in order
+alta install ./support-desk          # copies the folder for the server, prints the plan, installs nothing
+alta install ./support-desk --yes    # runs each part, in order
 ```
 
-The `alta` MCP server comes with the `flows-inngest` module. Then the sign-ins (Claude, Telegram), the `linear` MCP server, whose step asks for the Linear API key in a password field, the agents, the automation and the two flows. The card of each `flow.add` part lists every file of the flow with its digest, and says what starts it (the event, the schedule). Agreeing approves those files: the script and the triggers then run without a second question.
+Write `./support-desk`: a bare `support-desk` is read as the id of a chart in a catalog, not as this folder.
+
+The plan lists the charts it requires, the sign-ins of the providers bound (Claude, Telegram), then the parts: `alta`, which connects Alta's own MCP server, the `linear` MCP server, the agents, the automation and the two flows. The card of each `flow.add` part lists every file of the flow with its digest, and says what starts it (the event, the schedule). Agreeing approves those files: the script and the triggers then run without a second question.
+
+The command does not take a secret or a code. At a step that asks for one (here the Linear API key of the `linear` server, and a provider's sign-in when it is not connected yet), it stops and says to give it in the app. Type it in the app's password field, then run the command again: the steps already done answer `already there`.
 
 **b. Look at the state.**
 
@@ -438,9 +377,9 @@ flows-inngest event emit chart.support-desk.ticket.triaged ticket=SUP-42 priorit
 Two minutes later (`quiet`), a run of `answer-ticket` starts. Follow it, then answer the owner's step:
 
 ```sh [Terminal]
-alta flow runs                                # the runs, and the one waiting for a person
-alta flow answer <run> approve yes    # or: no "Too long, get to the point."
-flows-inngest event list chart.support-desk    # ticket.triaged, puis reply.approved
+alta flow runs                                 # the runs, and the one waiting for a person
+alta flow answer <run> approve yes             # or: no "Too long, get to the point."
+flows-inngest event list chart.support-desk    # ticket.triaged, then reply.approved
 flows-inngest dashboard                        # the address of Inngest's interface, run by run
 ```
 
@@ -450,19 +389,27 @@ To remove the chart: `alta uninstall support-desk` undoes each part in reverse o
 
 ## Write the chart with your coding agent
 
-`alta mcp --author --root <folder>` runs an MCP server for your coding agent (Claude Code, Cursor…): it creates, writes and checks charts in that folder, without running a command, without the network and without writing anywhere else. See [MCP](/reference/mcp/).
+`alta mcp --author --root <folder>` runs an MCP server for your coding agent (Claude Code, Cursor…): it creates, writes and checks charts in that folder, without running a command, without the network and without writing anywhere else. It is not in the npm package yet: it runs from a clone of the repository. See [Use with an AI agent](/start/agents).
+
+## If something fails
+
+| What you see | Why | What to do |
+|---|---|---|
+| `[chart.tool]` | a tool is written with the runtime's own name | write `mcp.<server>.<tool>` (<ErrorRef id="chart.tool" />) |
+| `[chart.flows]` | a flow names an event the chart does not declare, or has no `flow.add` part | read the `detail` line (<ErrorRef id="chart.flows" />) |
+| `runtime: none` … `(RuntimeLacks)` | the runtime cannot connect two agents | install it on a machine whose runtime is OpenClaw |
+| `alta install` stops at a required chart | `flows-inngest` is not on the machine | install the module first, then run the command again |
+| the event is said and no run starts | no engine listens: the local engine starts a flow only by hand | `flows-inngest status` |
 
 ## What is missing today
 
 - **An MCP server that signs in with OAuth** is not covered: the chart gives a key (a header or a variable). A server whose only sign-in is in a browser is still registered by hand.
-- **Only OpenClaw installs MCP servers.** Hermes Agent does not offer the `mcp` capability yet.
-- **`alta lint` knows the tools of an MCP server only when the chart lists them.** With `tools` in the server's entry, a mistyped name (`mcp.linear.list_issue`) is an error; without it, any well-formed `mcp.<server>.<tool>` passes and the mistake is found when the agent runs.
-- **A flow starts by itself only with Inngest.** The local engine runs the same steps, but only when a person starts the run.
-- **`alta template` prints "no undo" for `flow.add`**, while the standard says the undo removes the flow. To check before relying on it.
+- **`alta lint` knows the tools of an MCP server only when the chart lists them.** With `tools` in the server's entry, a mistyped name (`mcp.linear.list_issue`) is an error (<ErrorRef id="chart.mcp-tool" />); without it, any well-formed `mcp.<server>.<tool>` passes and the mistake is found when the agent runs.
+- **A flow starts by itself only with Inngest.** The local engine runs the same steps, but only when a person starts the run. The `flows-inngest` module runs on macOS only for now.
+- **A team needs a runtime that connects its agents.** Today that is OpenClaw: `alta lint` says `runs on: openclaw` for this chart.
 
 <NextSteps :items="[
-  { title: 'Say what happens with events', text: 'Declare, say from an agent, a flow or code, and set the pace of the starts.', link: '/charts/guides/emit-events', kind: 'guide' },
+  { title: 'Emit events', text: 'Declare an event, say it from an agent, a flow or code, and set the pace of the starts.', link: '/charts/guides/emit-events', kind: 'guide' },
   { title: 'Ship flows and triggers', text: 'The flow in the folder, its part, its agreement.', link: '/charts/guides/ship-flows', kind: 'guide' },
-  { title: 'Say what your chart uses online', text: 'Declare a service, with lint telling you what is missing.', link: '/charts/guides/declare-services', kind: 'guide' },
   { title: 'Publish a chart', text: 'Pin a commit, list it in a chart repository.', link: '/marketplace/publish', kind: 'guide' },
 ]" />

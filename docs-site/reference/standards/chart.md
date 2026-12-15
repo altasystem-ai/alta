@@ -2,12 +2,12 @@
 title: "Agent Chart"
 type: reference
 outline: [2, 3]
-description: "The Agent Chart standard: what a chart is, who made it, what it adds to a machine, how each part is proven and undone; the catalog and the right of use; every field, rule and version."
+description: "The Agent Chart standard: what a chart says, what it adds to a machine, how each part is proven and undone. Every field, rule and version."
 ---
 
 # Agent Chart {#top}
 
-An Agent Chart is what a person adds to their machine, from their own folder or from a charts repository: an agent, a team, a module, a skill, or content for an app. A chart is a folder: `chart.json` and the files it names. It says what it is and who made it, where it runs, the parts it adds (each one an executor from a closed list, run after the owner agrees, with the read-only check that proves it), how each part is undone, and how the engine sees that it is alive. It never holds code that runs.
+An Agent Chart is what a person adds to their machine, from their own folder or from a charts repository: an agent, a team, a module, a skill, content for an app, or a bundle of several charts. A chart is a folder: `chart.json` and the files it names. It says what it is and who made it, where it runs, the parts it adds (each one an executor from a closed list, run after the owner agrees, with the read-only check that proves it), how each part is undone, and how the engine sees that it is alive. A chart is data: a community chart never ships a script that runs at install. What it brings that runs afterwards (the scripts of a flow, an MCP server it names) is on the plan the owner agrees to.
 
 | | |
 |---|---|
@@ -21,7 +21,7 @@ An Agent Chart is what a person adds to their machine, from their own folder or 
 
 ## Minimal example
 
-The chart `alta chart new morning-brief --kind agent` writes: one agent, the mind it needs, two parts, their proofs. It passes `alta lint`.
+The chart `alta chart new morning-brief --kind agent` writes: one agent, the mind it needs, the part that creates it, its proofs. It passes `alta lint`.
 
 <!-- example: docs-site/.generated/chart-quickstart/chart.json -->
 ```json [morning-brief/chart.json]
@@ -32,7 +32,7 @@ The chart `alta chart new morning-brief --kind agent` writes: one agent, the min
 
 ### Chart {#chart}
 
-`kind` and `package` go together: a `content` chart is data for an app, everything in its `extensions` (no part, no capability, `package` absent or `{ "type": "data" }`); an `agent`, a `team`, a `module` or a `skill` adds things to the machine through its parts. An `origin: "community"` chart comes from any git repository, needs its `source`, and is never `verified`.
+`kind` and `package` go together: a `content` chart is data for an app, everything in its `extensions` (no part, no capability, `package` absent or `{ "type": "data" }`); an `agent`, a `team`, a `module` or a `skill` adds things to the machine through its parts; a `bundle` has no part of its own, only the published charts it installs together (`requires.charts`, 2 to 12). An `origin: "community"` chart comes from any git repository, needs its `source`, and is never `verified`.
 
 <FieldTable schema="alta.chart" object="chart" />
 
@@ -197,6 +197,7 @@ Each rule `alta lint` applies to charts, with its section on the [errors page](/
 ## Guides that use it
 
 - [Quickstart](/start/quickstart)
-- [Build a paid business agent](/charts/guides/business-agent)
+- [Build a business agent](/charts/guides/business-agent)
+- [Bundle a whole service](/charts/guides/bundle)
 - [Declare online services](/charts/guides/declare-services)
 - [Publish a chart](/marketplace/publish)

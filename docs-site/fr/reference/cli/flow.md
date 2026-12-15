@@ -4,7 +4,7 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta flow: the flows of this machine and their runs, through its server: start a run, follow it step by step, answer the step that waits for a person, take a failed run up again, cancel it."
+description: "alta flow: the flows of this machine and their runs, through its server: start a run, follow it step by step, answer the step that waits for a person."
 ---
 
 
@@ -154,4 +154,4 @@ alta flow runs --json
 
 ## Voir aussi
 
-- [Livrer un flow avec ton chart](/fr/charts/guides/ship-flows)
+- [Livrer des flows et des déclencheurs](/fr/charts/guides/ship-flows)

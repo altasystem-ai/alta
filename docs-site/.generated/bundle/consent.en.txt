@@ -1,0 +1,6 @@
+Space starter installs 3 charts, each as its own instance of this space:
+- space-lead: nothing on this machine
+- social-posts: nothing on this machine
+- morning-brief: nothing on this machine
+
+Each change shows its own card before it runs.

@@ -1,91 +1,78 @@
 ---
 title: Connexions
 type: concept
-description: "Les comptes qu'un chart connecte : chacun est une action d'une liste fermée, prouvée par une vérification en lecture seule, et son secret ne va qu'au programme qui en a besoin."
+description: "Les comptes qu'un chart connecte : chacun est une action d'une liste fermée, prouvée par une vérification en lecture seule ; son secret ne va qu'au programme."
 ---
 
 # Connexions
 
-Une connexion est un compte que le chart relie. Chacune nomme l'action qui la connecte et la vérification qui la prouve.
+Une connexion est un compte ou un appareil que le chart relie. Elle existe pour que le propriétaire voie, avant toute chose, quels comptes un chart demande, et pour que « connecté » soit une vérification que la machine lit, jamais une case que le propriétaire coche. Chaque connexion nomme l'action qui relie le compte et la vérification qui le prouve.
 
-Les comptes d'un esprit ou d'un canal (Claude, ChatGPT, Telegram) ne s'écrivent pas dans un chart : ils viennent avec le fournisseur que le propriétaire lie à un [besoin](/fr/charts/concepts/needs), et le moteur n'ajoute leurs étapes que si ce fournisseur n'est pas encore connecté. `signins` sert aux comptes propres à ton chart. Ici, un chart qui nomme lui-même ses fournisseurs (la forme épinglée) :
+Les comptes d'un esprit ou d'un canal (Claude, ChatGPT, Telegram) ne s'écrivent pas dans un chart : ils viennent avec le fournisseur que le propriétaire lie à un [besoin](/fr/charts/concepts/needs), et le moteur n'ajoute leurs étapes que si ce fournisseur n'est pas encore connecté. `signins` sert aux comptes propres au chart : un agenda, un dépôt. Ici, un agent qui lit les tickets GitHub de son propriétaire :
 
-```json [chart.json: signins]
-{
-  "claude": {
+```json [chart.json : signins]
+"signins": {
+  "github": {
     "use": "signin.cli",
-    "args": {
-      "tool": "claude",
-      "flow": "link-code",
-      "hosts": "claude.ai"
-    },
-    "proof": {
-      "type": "signin",
-      "tool": "claude"
-    },
+    "args": { "tool": "gh", "flow": "device-code", "hosts": "github.com" },
+    "proof": { "type": "signin", "tool": "gh" },
     "why": {
-      "en": "The agent thinks with the owner's Claude subscription.",
-      "fr": "L'agent pense avec l'abonnement Claude du propriétaire."
-    },
-    "when": {
-      "value": "mind",
-      "is": [
-        "claude"
-      ]
+      "en": "The agent reads the issues of the repositories of its owner.",
+      "fr": "L'agent lit les tickets des dépôts de son propriétaire."
     }
-  },
-  "telegram": {
-    "use": "channel.connect",
-    "args": {
-      "channel": "telegram"
-    },
-    "proof": {
-      "type": "channel",
-      "id": "telegram"
-    },
-    "why": {
-      "en": "The agent writes on Telegram.",
-      "fr": "L'agent écrit sur Telegram."
-    }
-  },
-  "telegram-pairing": {
-    "use": "channel.pair-approve",
-    "args": {
-      "channel": "telegram"
-    },
-    "proof": {
-      "type": "channel",
-      "id": "telegram",
-      "state": "paired"
-    },
-    "why": {
-      "en": "Only the owner's phone may talk to the agent.",
-      "fr": "Seul le téléphone du propriétaire peut parler à l'agent."
-    },
-    "requires": [
-      "signin:telegram"
-    ]
   }
 }
 ```
+
+Une partie qui a besoin du compte l'attend : `"requires": ["signin:github"]`.
 
 ## Ce que fait chaque champ
 
 | Champ | Sens |
 |---|---|
-| `use` | L'action qui connecte le compte, dans la [liste fermée](/fr/reference/standards/executors) : `signin.cli`, `channel.connect`, `channel.pair-approve`… |
-| `args` | Ses arguments : l'outil, le parcours (`link-code`, un code d'appareil, un jeton), les hôtes qu'il peut ouvrir |
-| `proof` | La vérification qui montre que le compte est connecté |
+| `use` | L'action qui relie le compte. Une liste fermée de six : `signin.cli`, `setup.other-signin`, `channel.connect`, `channel.pair-approve`, `connector.connect`, `tablet.pair` |
+| `args` | Ses arguments, jamais un secret. Pour `signin.cli` : le `tool`, le `flow` et les `hosts` vers lesquels un lien peut pointer |
+| `proof` | La vérification en lecture seule qui montre que le compte est connecté. Pour `signin.cli`, toujours `{ "type": "signin", "tool": "<le même outil>" }` |
 | `why` | Une phrase que le propriétaire lit, en anglais et en français |
-| `when` | Demandée seulement pour certaines réponses à une valeur |
-| `requires` | Une autre connexion qui vient avant (l'appairage vient après le canal) |
+| `optional` | `true` quand le chart marche sans ce compte |
+| `when` | Demandée seulement pour certaines réponses à une valeur, ou certains fournisseurs d'un besoin |
+| `requires` | Une autre connexion qui passe avant (`"signin:<id>"` : l'appairage vient après le canal) |
+
+Les outils de `signin.cli`, avec les flux et les hôtes de chacun, forment une [table fermée](/fr/reference/standards/executors#signin-tools).
+
+## Les flux de `signin.cli`
+
+| `flow` | Ce que fait le propriétaire | Marche sans écran |
+|---|---|---|
+| `link-code` | ouvre le lien dans son propre navigateur, colle le code dans la page | oui |
+| `page-code` | ouvre la page du fournisseur, s'y connecte, colle le code à usage unique qu'elle affiche | oui |
+| `device-code` | tape un code court sur la page du fournisseur | oui |
+| `email-link` | clique sur le lien reçu | oui |
+| `secret` | colle une clé dans un champ de mot de passe | oui |
+| `tool-browser` | suit le parcours propre à l'outil dans une fenêtre de Terminal | non |
+
+`hosts` est obligatoire pour les quatre flux qui montrent un lien. Un flux qui marche sans écran marche aussi sur un serveur : le serveur montre le lien, le propriétaire l'ouvre dans son propre navigateur.
+
+## Ce qu'une connexion oblige le chart à déclarer
+
+Une connexion touche un compte en ligne : trois autres sections doivent donc le dire. Sinon, `alta lint` refuse le chart.
+
+| Le chart doit | Sinon |
+|---|---|
+| lister la capacité `setup` dans `capabilities` | <ErrorRef id="chart.capabilities" /> |
+| déclarer un service en ligne qui couvre les hôtes de la connexion, avec `"signin": "<id>"` | <ErrorRef id="external.signin" /> |
+| dire une localité `cloud`, ou `local-first` quand la connexion est optionnelle | <ErrorRef id="chart.locality-floor" /> |
+
+Un chart ne donne jamais d'argument secret (`token`, `key`, `code`, `password`) : l'étape ajoute elle-même le champ secret (<ErrorRef id="chart.signin-secret" />).
 
 ## Où va le secret
 
-Un jeton ou un code est demandé à sa propre étape, jamais comme valeur. Il va de la page au serveur du propriétaire, puis directement au programme (son entrée standard ou son propre coffre à secrets). Il n'est jamais écrit dans la release, un journal, une URL ou le chart, et n'est jamais réaffiché.
+Un jeton ou un code est demandé à sa propre étape, jamais comme une valeur. Il va de la page au serveur du propriétaire, puis directement au programme (son entrée standard ou son propre coffre de secrets). Il n'est jamais écrit dans la release, un journal, une URL ou le chart, et jamais montré de nouveau.
 
-Les parcours par lien s'ouvrent dans le navigateur du propriétaire et marchent sur un serveur sans écran : le serveur montre le lien, le propriétaire recolle le code.
+Avec `device-code`, `email-link` et `tool-browser`, rien de secret ne passe par Alta OS : le propriétaire se connecte sur la page du fournisseur ou dans l'outil.
 
 <NextSteps :items="[
   { title: 'Parties', text: 'Les changements qui attendent les connexions.', link: '/fr/charts/concepts/parts', kind: 'concept' },
+  { title: 'Localité et services en ligne', text: 'Déclarer le service qu\'une connexion touche.', link: '/fr/charts/concepts/locality', kind: 'concept' },
+  { title: 'Connecter un agent à un site', text: 'Un besoin de navigateur, pour un site sans outil à lui.', link: '/fr/charts/guides/browser-signin', kind: 'guide' },
 ]" />

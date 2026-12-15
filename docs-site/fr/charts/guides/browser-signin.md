@@ -1,25 +1,27 @@
 ---
-title: Connecter ton agent à un site
+title: Connecter un agent à un site
 type: guide
-description: "Donne à ton agent un navigateur connecté aux sites où il travaille : déclare un besoin de navigateur avec ses sites, vérifie-le avec alta lint, et lis les étapes de connexion que reçoit le propriétaire."
+description: "Déclarer un besoin de navigateur avec ses sites, le vérifier avec alta lint, et lire les étapes de connexion que reçoit le propriétaire pour chaque site."
 ---
 
-# Connecter ton agent à un site
+# Connecter un agent à un site
 
-Certains travaux se font sur un site sans API : un webmail, le cloud d'une tablette, le portail d'un fournisseur. Ton agent peut les faire dans un navigateur connecté à ce site. Tu ne choisis pas le navigateur et tu ne vois jamais de mot de passe : tu nommes les sites, le moteur donne à l'agent un navigateur qui va avec la machine du propriétaire, et le propriétaire se connecte lui-même à chaque site, une fois.
+À la fin de cette page, le chart `morning-brief` demande un navigateur connecté à deux sites, `alta lint` l'accepte, et les étapes de connexion que reçoit son propriétaire ont été lues.
+
+Certains travaux se font sur un site sans API : un webmail, le cloud d'une tablette, le portail d'un fournisseur. Un agent peut les faire dans un navigateur connecté à ce site. L'auteur nomme les sites. Le moteur choisit un navigateur qui va avec la machine du propriétaire, et le propriétaire se connecte à chaque site une fois, dans le vrai site : le chart ne contient jamais de mot de passe.
 
 <Prereqs time="5 minutes">
 
-- Le chart `morning-brief` de [ton premier chart](/fr/start/quickstart), ou n'importe quel chart d'agent fait avec `alta chart new --kind agent`.
+- Le chart `morning-brief` du [Démarrage rapide](/fr/start/quickstart), ou n'importe quel chart d'agent fait avec `alta chart new --kind agent`.
 - [Les besoins](/fr/charts/concepts/needs) : un navigateur est un besoin, comme un esprit.
 
 </Prereqs>
 
 <Steps>
 
-<Step title="Demande un navigateur" id="need">
+<Step title="Demander un navigateur" id="need">
 
-Ajoute un besoin de navigateur dans `needs`, vide pour l'instant :
+Ajouter un besoin de navigateur dans `needs`, vide pour l'instant :
 
 ```json [morning-brief/chart.json : needs.browser]
 "browser": {}
@@ -34,13 +36,15 @@ alta lint morning-brief
 (drawn from the CLI)
 ```
 
-Valide, mais lint t'avertit : un navigateur connecté nulle part sert rarement, et le propriétaire ne verrait pas où il va.
+La première ligne commence par `ok` : le chart est valide. Lint ajoute un avertissement (<ErrorRef id="chart.need-sites" />) : un navigateur connecté nulle part sert rarement, et l'étape d'accord ne pourrait pas dire où il va.
 
 </Step>
 
-<Step title="Nomme les sites" id="sites">
+<Step title="Nommer les sites" id="sites">
 
-`sites` liste où l'agent doit être connecté. Un site est un nom d'hôte : pas de `https://`, pas de chemin. Écris une adresse à la place et lint la refuse :
+`sites` liste où l'agent doit être connecté. Les sites sont en ligne : régler d'abord le niveau du chart, en changeant `"locality"` de `"local-first"` à `"cloud"` dans `chart.json`. Le navigateur tourne toujours sur la machine du propriétaire. Si `local-first` reste en place, lint ajoute <ErrorRef id="chart.locality-floor" /> aux deux résultats ci-dessous.
+
+Un site est un nom d'hôte : pas de `https://`, pas de chemin. Avec une adresse à la place, lint refuse :
 
 ```json [morning-brief/chart.json : needs.browser]
 "browser": { "sites": ["https://mail.google.com/mail"] }
@@ -55,7 +59,7 @@ alta lint morning-brief
 (drawn from the CLI)
 ```
 
-Écris les noms d'hôte, et mets `"locality": "cloud"` : le navigateur tourne sur la machine du propriétaire, mais les sites sont en ligne.
+La première ligne commence par `FAIL` et le code de sortie est 1 : la même règle est maintenant une erreur. Écrire les noms d'hôte, en minuscules, de 1 à 8. Les deux champs se lisent alors :
 
 <!-- example: docs-site/.generated/browser/needs.json -->
 ```json [morning-brief/chart.json : locality, needs]
@@ -71,13 +75,13 @@ alta lint morning-brief
 (drawn from the CLI)
 ```
 
-L'avertissement qui reste est la source à compléter, remplie quand tu [publies](/fr/marketplace/publish).
+La dernière ligne compte `0 errors`. L'avertissement qui reste est la source à compléter, remplie à la [publication](/fr/marketplace/publish).
 
 </Step>
 
-<Step title="Lis ce que reçoit le propriétaire" id="owner">
+<Step title="Lire ce que reçoit le propriétaire" id="owner">
 
-Sur un Mac, l'agent a un profil Chrome à lui, à part de celui du propriétaire : pas de fenêtre surgissante, et la navigation du propriétaire reste hors de portée. Chaque site est une étape de connexion, faite par le propriétaire :
+`alta template` affiche le plan que le propriétaire lit avant d'installer. La commande n'écrit rien. Sur un Mac, l'agent a un profil Chrome à lui, à part de celui du propriétaire : pas de fenêtre surgissante, et la navigation du propriétaire reste hors de portée. Chaque site est une étape de connexion, faite par le propriétaire :
 
 ```sh [Terminal]
 alta template morning-brief
@@ -88,7 +92,9 @@ alta template morning-brief
 (drawn from the CLI)
 ```
 
-Sur une machine hébergée, le navigateur de l'agent est celui du serveur du propriétaire. Le propriétaire s'y connecte par une vue en direct, dans une fenêtre de l'app :
+Trois sections du plan sont montrées ici. Sous `needs`, la ligne du navigateur nomme les deux sites. Sous `network`, chaque site est un service en ligne, avec ce qui sort de la machine. Sous `sign-ins`, `need-browser-site-1` et `need-browser-site-2` sont les deux étapes que fait le propriétaire.
+
+Sur une machine hébergée, le navigateur de l'agent est celui du serveur du propriétaire, et le plan le dit :
 
 ```sh [Terminal]
 alta template morning-brief --host hosted-paid
@@ -99,7 +105,13 @@ alta template morning-brief --host hosted-paid
 (drawn from the CLI)
 ```
 
-Le propriétaire tape son mot de passe dans le vrai site. Le moteur ne voit pas la session : l'étape d'un site est faite quand le propriétaire le dit.
+<Callout type="soon">
+
+La vue en direct que nomment ces étapes de connexion est conçue, pas encore construite. `--host hosted-paid` affiche déjà le plan d'une machine hébergée : un chart peut être vérifié contre lui dès aujourd'hui.
+
+</Callout>
+
+Sur l'une comme sur l'autre, le propriétaire tape son mot de passe dans le vrai site. Le moteur ne voit pas la session : l'étape d'un site est faite quand le propriétaire le dit.
 
 </Step>
 
@@ -107,13 +119,14 @@ Le propriétaire tape son mot de passe dans le vrai site. Le moteur ne voit pas 
 
 ## Bon à savoir
 
-- Chaque site est un service en ligne sur l'étape de consentement, avec ce qui sort de la machine : ce que l'agent fait sur le site, au nom du propriétaire. Une nouvelle version qui ajoute un site redemande son accord.
-- `"optional": true` quand le chart marche sans le navigateur : l'exemple du point du matin lit la boîte mail seulement si le propriétaire l'y connecte. Une machine sans navigateur pour l'agent (un serveur Linux) installe alors le chart sans lui.
-- Fonctions : `downloads`, `uploads`, `headful` (une fenêtre sur l'écran du propriétaire ; pas sur une machine hébergée).
-- Un propriétaire peut activer, pour toute sa machine, l'extension qui pilote son propre Chrome. Ce n'est jamais le choix par défaut, elle touche chaque site où il est connecté, et l'étape de consentement le dit à chaque fois. Ton chart ne la demande jamais, sauf si tu écris `"accept": ["owner-chrome"]`, ce qui fait monter son risque à élevé.
+- Chaque site est un service en ligne sur l'étape d'accord, avec ce qui sort de la machine : ce que l'agent fait sur le site, au nom du propriétaire. Une nouvelle version qui ajoute un site repasse par l'étape d'accord.
+- Écrire `"optional": true` quand le chart marche sans le navigateur : le chart peut alors rester `local-first`. Un propriétaire qui a choisi 100 % local, ou une machine sans navigateur pour l'agent (un serveur Linux), installe le chart sans lui.
+- Fonctions : `downloads`, `uploads`, `headful` (une fenêtre sur l'écran du propriétaire). Une machine hébergée n'a pas `headful` : un chart qui l'exige ne peut pas y être installé.
+- Un propriétaire peut activer, pour toute sa machine, l'extension qui pilote son propre Chrome. Ce n'est jamais le choix par défaut, elle touche chaque site où il est connecté, et l'étape d'accord le dit à chaque fois.
+- Un chart nomme cette extension seulement avec `"accept": ["owner-chrome"]` : son risque devient élevé et, avec ce seul fournisseur dans `accept`, une machine où l'extension est éteinte ne peut pas installer le chart.
 
 <NextSteps :items="[
   { title: 'Besoins', text: 'Un esprit, un canal, un navigateur : ce que le propriétaire lie.', link: '/fr/charts/concepts/needs', kind: 'concept' },
-  { title: 'Dire ce que ton chart utilise en ligne', text: 'La localité et les services que tu déclares.', link: '/fr/charts/guides/declare-services', kind: 'guide' },
+  { title: 'Déclarer les services en ligne', text: 'La localité et les services que déclare un chart.', link: '/fr/charts/guides/declare-services', kind: 'guide' },
   { title: 'Erreurs de alta lint', text: 'chart.need-sites et les autres.', link: '/fr/reference/errors#chart-need-sites', kind: 'reference' },
 ]" />

@@ -1,7 +1,7 @@
 ---
 title: "alta-quest-rail"
 type: "reference"
-description: "Le panneau qui tient une quête à côté de la page : normal, large, plein écran ou replié ; une feuille du bas sur téléphone ; à la demande, il ne s'ouvre que quand une étape a besoin de toi."
+description: "Le panneau qui tient une quête à côté de la page : normal, large, plein écran ou replié ; une feuille du bas sur téléphone."
 ---
 
 

@@ -1,7 +1,7 @@
 ---
 title: "alta-system-list"
 type: "reference"
-description: "What runs on this machine (provisional): tabs by kind with their counts, rows grouped to do, installed, available and outside any chart, each with its sync and health; one drawer on a click."
+description: "What runs on this machine (provisional): tabs by kind with their counts, rows grouped to do, installed, available and outside any chart."
 ---
 
 

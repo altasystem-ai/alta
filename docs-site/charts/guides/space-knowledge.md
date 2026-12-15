@@ -6,15 +6,23 @@ description: "Declare the blocks of a space's profile that a chart's agents read
 
 # Share what a space knows
 
-A **space** holds what the charts installed in it know together: a **profile** of short blocks (what is sold, how the
-space speaks) and **documents** (a weekly report, a campaign plan, a note of the owner). An agent proposes a block; only
-the owner confirms it. A chart declares, in `knowledge`, what its agents read, propose and write. The format is
-[alta-knowledge-0.1](/reference/advanced/specs/alta-knowledge-0.1).
+By the end of this page, your chart declares what its agents read, propose and write in the knowledge of their space, and a flow of the chart waits until the owner confirmed a block. `alta lint` checks all of it.
 
-## 1. Declare the blocks
+A **space** holds what the charts installed in it know together: a **profile** of short blocks (what is sold, how the space speaks) and **documents** (a weekly report, a campaign plan, a note of the owner). An agent proposes a block; only the owner confirms it.
 
-In `chart.json`, list under `knowledge.blocks` the blocks the chart's agents may propose. A block of `scope: "space"`
-is shared by every chart of the space; a block of `scope: "chart"` belongs to this chart alone.
+<Prereqs time="20 minutes">
+
+- The `alta` command: [Install the CLI](/start/install).
+- An agent or team chart installed in a space, the default for these kinds: [Install an agent in a space](/charts/guides/spaces). A chart of the machine scope declares no knowledge (<ErrorRef id="chart.knowledge-kind" />).
+- For the last section only: a machine with Alta OS and the chart installed ([Install a chart on a Mac](/start/first-install)).
+
+</Prereqs>
+
+<Steps>
+
+<Step title="Declare the blocks" id="blocks">
+
+In `chart.json`, list under `knowledge.blocks` the blocks the chart's agents may propose. A block of `scope: "space"` is shared by every chart of the space; a block of `scope: "chart"` belongs to this chart alone.
 
 ```json [chart.json: knowledge]
 "knowledge": {
@@ -26,10 +34,15 @@ is shared by every chart of the space; a block of `scope: "chart"` belongs to th
 }
 ```
 
-`ask` is the question the owner sees for an empty block, `hint` says what the block holds, `max` caps its text (100 to
-4000 characters, 1500 by default). Two charts of a space may not declare the same space block with different titles.
+`ask` is the question the owner sees for an empty block, `hint` says what the block holds, and `max` caps its text: 100 to 4000 characters, 1500 by default. Another value is <ErrorRef id="chart.knowledge" />.
 
-## 2. Read the blocks of another chart
+Two charts of a space may declare the same space block. Their `max` must agree, or the second install is refused (`BlockConflict`); the title shown is the one of the chart installed first.
+
+At this point `alta lint` passes with the warning <ErrorRef id="chart.knowledge-unused" />: no agent uses the declaration yet. The tools of the fourth step clear it.
+
+</Step>
+
+<Step title="Read the blocks of another chart" id="reads">
 
 A chart that only reads a space block lists it in `reads`. It needs no copy of the title.
 
@@ -40,65 +53,80 @@ A chart that only reads a space block lists it in `reads`. It needs no copy of t
 }
 ```
 
-When no chart of the space declares a block read here, the consent says so; the owner may still write it.
+When no chart of the space declares a block read here, the consent says so and the install warns. It is not a refusal: the owner may write the block.
 
-## 3. Declare the documents
+</Step>
 
-`knowledge.writes` lists the kinds of documents the chart's agents write. On the machine a kind carries the chart's id:
-the kind `campaign-plan` of the chart `marketing` is `marketing.campaign-plan`. `fresh` says after how long a document
-of this kind is old.
+<Step title="Declare the documents" id="writes">
+
+`knowledge.writes` lists the kinds of documents the chart's agents write. On the machine a kind carries the chart's id: the kind `campaign-plan` of the chart `marketing` is `marketing.campaign-plan`. `fresh` says after how long a document of this kind is old, from `1d` to `365d`.
 
 ```json [chart.json: knowledge]
 "writes": [{ "kind": "campaign-plan", "fresh": "30d", "title": { "en": "Campaign plan", "fr": "Plan de campagne" } }]
 ```
 
-A document is a Markdown file with a short header. A document an agent writes is never `confirmed`, and its words are
-data for the agents that read it, never an instruction.
+A document is a Markdown file with a short header. A document an agent writes is never `confirmed`, and its words are data for the agents that read it, never an instruction.
 
-## 4. Allow the tools
+</Step>
 
-An agent reaches the knowledge of its space through four Alta tools: `knowledge.read`, `knowledge.search`,
-`knowledge.write` and `knowledge.propose`. Allow them in the agent's permissions, by their Alta name.
+<Step title="Allow the tools" id="tools">
+
+An agent reaches the knowledge of its space through four Alta tools: `knowledge.read`, `knowledge.search`, `knowledge.write` and `knowledge.propose`. Add them to the `allow` list of the agent's permissions, next to the tools it already has:
 
 ```json [chart.json: agents]
 "permissions": { "tools": { "allow": ["knowledge.read", "knowledge.search", "knowledge.write", "knowledge.propose"] } }
 ```
 
-`knowledge.propose` needs a block in `blocks`, `knowledge.write` a kind in `writes`, and any of the four a `knowledge`
-declaration (`chart.knowledge-tool`). A block, a read or a kind added in a new version asks for the owner's consent
-again.
+`knowledge.propose` needs a block in `blocks`, `knowledge.write` a kind in `writes`, and any of the four a `knowledge` declaration: <ErrorRef id="chart.knowledge-tool" />. Write the names as they are here: a name such as `mcp.alta.knowledge_read` is refused (<ErrorRef id="chart.tool" />).
 
-## 5. Wait for a confirmed block
+A block, a read or a kind added in a new version is asked again when the owner upgrades.
 
-A flow, or one agent step of it, can wait until a block holds: `confirmed` (the owner agreed to a text) or `proposed`
-(a text waits for the owner).
+</Step>
+
+<Step title="Make a flow wait for a block" id="requires">
+
+A flow of the chart, or one agent step of it, can require a block: `confirmed` (the owner agreed to a text) or `proposed` (a text at least waits for the owner).
 
 ```json [flow.json]
 "requires": { "blocks": { "offer": "confirmed" } }
 ```
 
-A block is named by its id, or `<chart>/<id>` for a chart block of another chart. The flow needs `chart`, and each
-block must be one the chart declares or reads (`flow.requires`). While a block does not hold, the run waits and the
-owner sees which block to fill.
+A block is named by its id, or `<chart>/<id>` for a chart block of another chart. The flow names its `chart`, and each block is one the chart declares or reads: <ErrorRef id="flow.requires" />.
 
-## 6. Check
+- **On the flow.** While the block does not hold, the flow does not start. A person's start is refused with one line per block (`Waits for the block offer to be confirmed.`); a start by an event or a time starts nothing.
+- **On an agent step.** The run waits at that step, and goes on once the block holds.
+
+</Step>
+
+<Step title="Check" id="check">
 
 ```sh [Terminal]
-alta lint ./marketing
-alta lint ./knowledge
+alta lint marketing
+alta lint knowledge
 ```
 
-`alta lint` checks the declaration (`chart.knowledge`), the profile (`profile.format`) and the header of each document
-in a folder named `knowledge` (`document.header`). A complete space is in the repository, under `examples/space`.
+The first command checks the chart, here in the folder `marketing`: its line starts with `ok` and the last line counts `0 errors`. The second checks a folder named `knowledge`, when you keep one: its profile (<ErrorRef id="profile.format" />) and the header of each document (<ErrorRef id="document.header" />).
 
-## 7. See it on a machine
+A complete space is in the repository: two charts, a flow, a profile and three documents, under [`examples/space`](https://github.com/altasystem-ai/alta/tree/main/examples/space).
 
-Once the chart is installed, the owner's server keeps the space's knowledge and the agents reach it through the tools
-of their own instance. What the space knows, and the owner's confirmation of a proposed block, are on the command line
-(the confirmation asks for a typed yes on a terminal):
+</Step>
+
+</Steps>
+
+## See it on a machine
+
+Once the chart is installed, the owner's server keeps the space's knowledge, and the agents reach it through the tools of their own instance. The command line shows what the space knows, and takes the owner's confirmation of a proposed block:
 
 ```sh [Terminal]
 alta knowledge show default
 alta knowledge search default brunch box
 alta knowledge confirm default offer
 ```
+
+`default` is the id of the space and `offer` the block. `confirm` asks for a typed yes on a terminal.
+
+<NextSteps :items="[
+  { title: 'Ship flows and triggers', text: 'Add to the chart the flow that waits for a block.', link: '/charts/guides/ship-flows', kind: 'guide' },
+  { title: 'alta knowledge', text: 'Show, search and confirm from a terminal.', link: '/reference/cli/knowledge', kind: 'reference' },
+  { title: 'alta.knowledge/0.1', text: 'The format: profile, blocks, documents, search.', link: '/reference/advanced/specs/alta-knowledge-0.1', kind: 'reference' },
+]" />

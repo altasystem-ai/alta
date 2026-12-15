@@ -6,7 +6,9 @@ description: "Qui décide quoi dans Alta OS, comment un désaccord se règle, et
 
 # Comment les décisions se prennent
 
-La plupart des changements avancent par consensus tacite : un mainteneur propose, et si aucun mainteneur ne s'y oppose, ça arrive. Cette page dit qui a quel rôle, ce qui se passe en cas de désaccord, et comment tu peux devenir mainteneur. Alta OS est un projet jeune, porté par une entreprise ; les règles le disent simplement et laissent de la place pour grandir.
+À la fin de cette page, trois choses sont claires : qui a quel rôle, ce qui se passe en cas de désaccord, et comment devenir mainteneur. La plupart des changements avancent par consensus tacite : un mainteneur propose, et si aucun mainteneur ne s'y oppose, le changement arrive.
+
+Alta OS est un projet jeune, porté par une entreprise ; les règles le disent simplement et laissent de la place pour grandir.
 
 ## Rôles
 
@@ -15,8 +17,8 @@ La plupart des changements avancent par consensus tacite : un mainteneur propose
 | **Propriétaire** | Alta System, l'entreprise qui a lancé le projet | Nomme les premiers mainteneurs, tranche les égalités, décide des questions de licence et de marque, tient le catalogue officiel |
 | **Mainteneurs** | Listés par domaine dans [MAINTAINERS.md](https://github.com/altasystem-ai/alta/blob/main/MAINTAINERS.md) | Relisent et fusionnent dans leur domaine, trient les issues, sortent les versions, accompagnent les RFC |
 | **Contributeurs** | Toute personne qui ouvre une issue, une pull request ou une RFC | Proposent des changements |
-| **Éditeurs** | Les auteurs de charts dans un dépôt de charts | Possèdent leurs charts : les mettent à jour, les retirent, font appel d'une décision de modération |
-| **Modérateurs** | Les mainteneurs d'un dépôt de charts | Relisent les charts proposés, fixent leur état d'audit, retirent un chart, traitent les signalements |
+| **Éditeurs** | Les auteurs de charts listés dans le store ou dans un autre dépôt de charts | Possèdent leurs charts : les mettent à jour, les retirent, font appel d'une décision de modération |
+| **Modérateurs** | Les mainteneurs du registre communautaire, le dépôt de charts derrière le store | Relisent les charts proposés, fixent leur statut d'audit, retirent un chart, traitent les signalements |
 
 ## Comment une décision se prend
 
@@ -34,14 +36,14 @@ Un mainteneur du domaine relit chaque pull request. Un changement du code sensib
 ## Devenir mainteneur
 
 - Toute personne qui contribue bien et durablement dans un domaine peut être proposée par un mainteneur, ou demander. Les relectures comptent autant que le code.
-- Les mainteneurs du domaine en discutent ; sans objection après une semaine, le propriétaire t'ajoute aux mainteneurs et aux propriétaires du code du domaine.
-- Après six mois sans activité, on demande à un mainteneur s'il veut rester. Chacun peut se retirer à tout moment, et figure alors parmi les anciens mainteneurs.
+- Les mainteneurs du domaine en discutent ; sans objection après une semaine, le propriétaire ajoute la personne aux mainteneurs et aux propriétaires du code du domaine.
+- Après six mois sans activité, un mainteneur est invité à dire s'il veut rester. Chacun peut se retirer à tout moment, et figure alors parmi les anciens mainteneurs.
 - Un mainteneur peut être retiré pour un manquement au [code de conduite](https://github.com/altasystem-ai/alta/blob/main/CODE_OF_CONDUCT.md) ou un abus répété du droit de fusion, par le propriétaire, après l'avoir entendu.
 
 Les règles complètes, et comment elles changent : [GOVERNANCE.md](https://github.com/altasystem-ai/alta/blob/main/GOVERNANCE.md) (en anglais). Les changer demande une pull request, deux semaines de commentaires et l'accord du propriétaire.
 
 <NextSteps :items="[
-  { title: 'Ta première pull request', text: 'D’une branche à un changement fusionné.', link: '/fr/contribute/pull-request', kind: 'guide' },
+  { title: 'Ouvrir une première pull request', text: 'D’une branche à un changement fusionné.', link: '/fr/contribute/pull-request', kind: 'guide' },
   { title: 'Proposer un changement de standard', text: 'Le processus des RFC, étape par étape.', link: '/fr/contribute/standards', kind: 'guide' },
   { title: 'Comment les charts sont relus', text: 'Ce que vérifient les modérateurs avant qu’un chart soit installable.', link: '/fr/marketplace/review', kind: 'concept' },
 ]" />

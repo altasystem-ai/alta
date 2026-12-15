@@ -4,7 +4,7 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta chart: creates a chart from a skeleton (kinds: agent, team, module, skill, content), reads one without installing it, plans its install on a runtime, or pins a release at its version."
+description: "alta chart: creates a chart from a skeleton (kinds: agent, team, module, skill, content), reads one without installing it, plans its install on a runtime."
 ---
 
 
@@ -214,7 +214,7 @@ alta chart pin morning-brief --reason "waiting for my review of 1.2"
 </template>
 <template #sdk>
 
-<p class="alta-api-caption">La même chose en TypeScript, avec <code>scaffold</code> de <code>@altasystem/sdk</code> ; lance-le avec <code>node example.mjs</code>.</p>
+<p class="alta-api-caption">La même chose en TypeScript, avec <code>scaffold</code> de <code>@altasystem/sdk</code> ; à lancer avec <code>node example.mjs</code>.</p>
 
 <!-- example: examples/sdk/scaffold.mjs -->
 ```js [example.mjs]

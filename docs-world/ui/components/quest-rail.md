@@ -1,7 +1,7 @@
 ---
 title: "alta-quest-rail"
 type: "reference"
-description: "The panel that holds a quest beside the page: normal, wide, full screen or folded; a bottom sheet on a phone; on demand, it opens only when a step needs the person."
+description: "The panel that holds a quest beside the page: normal, wide, full screen or folded; a bottom sheet on a phone."
 ---
 
 

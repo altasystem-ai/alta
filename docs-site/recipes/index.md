@@ -20,7 +20,7 @@ One problem, one solution you can copy. Each recipe is short: the solution first
 
 | Recipe | You get |
 |---|---|
-| [Compute a chart's digest](/recipes/chart-digest) | The `source.sha256` a repository recomputes |
+| [Compute a chart's digest](/recipes/chart-digest) | The `source.sha256` a charts repository computes again |
 | [Pin a commit and fill source](/recipes/pin-commit) | The `source` block of a community chart, from git |
 
 Something does not work? See [Troubleshooting](/troubleshooting).

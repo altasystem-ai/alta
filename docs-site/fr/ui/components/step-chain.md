@@ -1,7 +1,7 @@
 ---
 title: "alta-step-chain"
 type: "reference"
-description: "Les étapes d'une liste dans l'ordre (un plan d'installation, un flow) : celle à faire ouverte, celles faites repliées, celles à venir visibles mais fermées. La ligne de l'étape est dite par quelqu'un, avec un nom et une image (`<alta-narrator-line>`) ; `line=\"plain\"` la dit en simple phrase."
+description: "Les étapes d'une liste dans l'ordre (un plan d'installation, un flow) : celle à faire ouverte, celles faites repliées, celles à venir visibles mais fermées."
 ---
 
 
@@ -40,7 +40,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 ## Événements
 
-Émis sur l'élément, ils remontent. Écoute-les avec `addEventListener`.
+Émis sur l'élément, ils remontent. À écouter avec `addEventListener`.
 
 - <span id="event-alta-step-open"></span>`alta-step-open`
 - <span id="event-alta-step-done"></span>`alta-step-done`
