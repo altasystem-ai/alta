@@ -9,15 +9,19 @@
 //                while it is still the kit's template byte for byte; after that the file is the project's own
 //   4. generate  the kit's adapter, then its check
 //
+// A program of the kit that fails: the run's `error` is its own first `ERROR` line and the files it lists after it (the
+// adapter prints them on standard output), each shown relative to the project's folder, never a path outside it;
+// `message` says it in English and French (kitFailure).
+//
 // Nothing to undo (`undo: none`): the team's files stay in the folder, they are the project's history. The folder is
 // named on the card by the project's title, never by its path. Proof: the check `project-kit { kit }`.
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { bin } from "../lib/bins.mjs";
 import { projectOf } from "../spaces/store.mjs";
-import { fetchKit, kitDir, kitFetched, kitMarker, kitOf, K, projectFile } from "../projects/kits.mjs";
-import { runProgram } from "./proc.mjs";
+import { fetchKit, kitDir, kitFetched, kitGenerated, kitMarker, kitOf, K, projectFile } from "../projects/kits.mjs";
+import { cleanLine, runProgram } from "./proc.mjs";
 
 const say = (en, fr) => ({ en, fr });
 const ARGS = ["kit", "minds", "chart", "space", "project"];
@@ -39,6 +43,47 @@ export function seededTools(kit, path, dir, providers) {
   return { file, text: JSON.stringify({ ...doc, tools }, null, 2) + "\n", tools };
 }
 
+const MAX_FILES = 5;
+/** A line of a kit's program as the owner may read it: the project's folder taken out, any other absolute path hidden. */
+function shown(line, path) {
+  let s = String(line).split(path + sep).join("").split(path).join(".");
+  s = s.replace(/(^|[\s"'(=:])(?:~\/|\/)[^\s"',)]*/g, "$1…");
+  return cleanLine(s);
+}
+
+/**
+ * Why a program of the kit failed, from what it printed (`r`: runProgram's answer): its first `ERROR` line (standard
+ * output first, where the kit's adapter prints it, then standard error), the indented lines after it (the files it
+ * names, at most 5), else the last line of standard error. `{ error, message: { en, fr } }`; `what` names the program.
+ */
+export function kitFailure(r, path, title, what) {
+  const raw = String(r?.stdout ?? "").split(/\r?\n/);
+  const out = raw.map(l => ({ indented: /^\s+\S/.test(l), text: shown(l, path) }));
+  const err = (r?.stderrTail ?? []).map(l => ({ indented: false, text: shown(l, path) }));
+  const lines = [...out, ...err];
+  const at = lines.findIndex(l => l.text && /^ERROR\b:?/i.test(l.text));
+  let msg = null, files = [];
+  if (at >= 0) {
+    msg = lines[at].text.replace(/^ERROR\b:?\s*/i, "") || null;
+    for (let i = at + 1; i < lines.length && lines[i].indented; i++) if (lines[i].text) files.push(lines[i].text);
+  }
+  msg ??= err.map(l => l.text).filter(Boolean).at(-1) ?? null;
+  const more = files.length > MAX_FILES ? files.length - MAX_FILES : 0;
+  files = files.slice(0, MAX_FILES);
+  const list = files.length ? `${files.join(", ")}${more ? ` (+${more})` : ""}` : "";
+  const ended = r?.timedOut ? "took too long" : `ended with ${r?.code}`;
+  const error = `${what.en}: ${msg ?? ended}${list ? ` (${list})` : ""}`.slice(0, 300);
+  const message = files.length && at >= 0
+    ? say(`Files of ${title} not written by the team are in the way: ${list}. Nothing was replaced. Move their content into the team's sources (agents-structure/), set them aside, then run the install again.`,
+      `Des fichiers de ${title} qui ne viennent pas de l'équipe bloquent : ${list}. Rien n'a été remplacé. Reporter leur contenu dans les sources de l'équipe (agents-structure/), les mettre de côté, puis relancer l'installation.`)
+    : say(`${what.en.charAt(0).toUpperCase()}${what.en.slice(1)} failed in ${title}${msg ? `: ${msg}` : ` (${ended})`}.`,
+      `${what.fr.charAt(0).toUpperCase()}${what.fr.slice(1)} a échoué dans ${title}${msg ? ` : ${msg}` : ` (${r?.timedOut ? "trop long" : `code ${r?.code}`})`}.`);
+  return { error, message: { en: message.en.slice(0, 500), fr: message.fr.slice(0, 500) } };
+}
+const INSTALLER = say("the kit's installer", "l'installateur du kit");
+const ADAPTER = say("the kit's adapter", "la génération des fichiers de l'équipe");
+const CHECK = say("the kit's check", "la vérification du kit");
+
 export default {
   id: "project.kit",
   validate(a) {
@@ -51,7 +96,9 @@ export default {
   async probe(a) {
     const kit = kitOf(a.kit), proj = projectOfArgs(a);
     const marker = proj && existsSync(proj.path) ? kitMarker(proj.path, kit) : null;
-    return { fetched: kitFetched(kit), there: !!marker, ...(marker ? { version: marker.version } : {}), folder: !!proj && existsSync(proj.path) };
+    // There: installed and generated (a marker alone is an install whose generation was refused: it runs again).
+    const there = !!marker && kitGenerated(proj.path, kit);
+    return { fetched: kitFetched(kit), there, ...(marker ? { version: marker.version } : {}), folder: !!proj && existsSync(proj.path) };
   },
   plan(a, probe) {
     const kit = kitOf(a.kit), proj = projectOfArgs(a);
@@ -89,7 +136,7 @@ export default {
     const [prog, ...args] = K.kitArgv(kit.install, { kit: dir, path: proj.path });
     log?.(`installing ${a.kit} ${kit.version} in ${proj.id}`);
     let r = await runProgram(bin(prog), args, { cwd: proj.path, signal, timeoutMs: 10 * 60 * 1000 });
-    if (r.code !== 0) return { ok: false, error: r.stderrTail.at(-1) ?? `the kit's installer ended with ${r.code}` };
+    if (r.code !== 0) return { ok: false, ...kitFailure(r, proj.path, proj.title, INSTALLER) };
     if (kit.hooks && existsSync(join(proj.path, kit.hooks))) {
       r = await runProgram(bin("git"), ["-C", proj.path, "config", "core.hooksPath", kit.hooks], { signal, timeoutMs: 30000 });
       if (r.code !== 0) return { ok: false, error: r.stderrTail.at(-1) ?? "the hooks path could not be set" };
@@ -99,11 +146,11 @@ export default {
     if (kit.generate) {
       const [g, ...ga] = kit.generate;
       r = await runProgram(bin(g), ga, { cwd: proj.path, signal, timeoutMs: 5 * 60 * 1000 });
-      if (r.code !== 0) return { ok: false, error: r.stderrTail.at(-1) ?? `the kit's adapter ended with ${r.code}` };
+      if (r.code !== 0) return { ok: false, ...kitFailure(r, proj.path, proj.title, ADAPTER) };
     }
     const [c, ...ca] = kit.check;
     r = await runProgram(bin(c), ca, { cwd: proj.path, signal, timeoutMs: 120000 });
-    if (r.code !== 0) return { ok: false, error: r.stderrTail.at(-1) ?? "the kit's check does not pass" };
+    if (r.code !== 0) return { ok: false, ...kitFailure(r, proj.path, proj.title, CHECK) };
     return { ok: true, kit: a.kit, version: kitMarker(proj.path, kit)?.version ?? kit.version, ...(seed ? { tools: seed.tools } : {}) };
   },
 };

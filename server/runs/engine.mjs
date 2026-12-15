@@ -10,7 +10,8 @@
 //   planStep(step, …)     the same from a quest step: the step's inputs and answers become the arguments through the
 //                         core's own resolveArgs (core/runs/inputs.ts), on this host's system.
 //   run(planId, agree)    the agreement must be explicit (with the secrets typed in the card, if any); one run at a
-//                         time; a structured journal (no argument values: an instruction to an agent may be private);
+//                         time; a structured journal (no argument values: an instruction to an agent may be private;
+//                         a failed run's `error`, one cleaned line);
 //                         cancel through an AbortSignal; live `progress` for an executor that declares it: the phase
 //                         going (an id of the card's `phases`, from the core's table) and the percentage of the whole
 //                         run, counted here from the phases' weights (core/runs/card.ts phasePercent), never going back.
@@ -49,6 +50,7 @@ import { EXECUTORS, executorInfo, unsupported } from "./registry.mjs";
 import { discard } from "../lib/audio.mjs";
 import { SecretHolder, takeSecrets } from "../lib/secrets.mjs";
 import { windowOpen } from "../exec/terminal.mjs";
+import { cleanLine } from "../exec/proc.mjs";
 import { jobState } from "../lib/jobs.mjs";
 import { count, RUN_EVENTS } from "../lib/telemetry.mjs";
 import { turnedOff } from "../lib/caps.mjs";
@@ -361,7 +363,10 @@ export function createEngine(env) {
         if (r.state === "ok" && info.progress && last && !going) r.progress = { phase: last, percent: 100, at: iso() };
         if (r.state === "ok" && !of && Object.hasOwn(RUN_EVENTS, r.executor)) count(RUN_EVENTS[r.executor]);
         current = null;
-        await journal({ at: r.endedAt, run: r.id, executor: r.executor, event: of ? "undo-end" : "end", state: r.state });
+        // A failed run's reason (its result's `error`, scrubbed, one cleaned line of 300 characters at most): what an
+        // owner reads afterwards to know why it stopped.
+        const why = r.state === "failed" && typeof r.result?.error === "string" ? cleanLine(r.result.error) : null;
+        await journal({ at: r.endedAt, run: r.id, executor: r.executor, event: of ? "undo-end" : "end", state: r.state, ...(why ? { error: why } : {}) });
         // What the server does once a run ended (the machine's document computed again): it never fails the run.
         // `tag`: what the caller attached to the plan (a chart's part step), with the run's result (scrubbed) when it
         // ended well; `job`: the job the run left going, if any.

@@ -22,7 +22,7 @@ Goes back to an earlier revision of a release (the one before by default): a new
 <div class="alta-usage">
 
 ```text
-alta rollback <chart> [<revision>] [--yes] [--replace-edited] [--server <url>] [--timeout <s>]
+alta rollback <chart> [<revision>] [--space <id>] [--project <id>] [--yes] [--replace-edited] [--server <url>] [--timeout <s>]
 ```
 
 </div>
@@ -44,6 +44,8 @@ alta rollback <chart> [<revision>] [--yes] [--replace-edited] [--server <url>] [
 
 | Nom | Type | Défaut | Description |
 |---|---|---|---|
+| `--space` | *string* |  | The space of the release to roll back (its id). Absent: the chart installed once per machine, else the one of default. |
+| `--project` | *string* |  | The project of the release to roll back, for a chart installed once per project. |
 | `--yes` | *flag* |  | The owner's yes: run the changes planned. Without it, nothing changes. |
 | `--replace-edited` | *flag* |  | Go on when files of its agents were edited since they were installed: they go to the archive, then this version's files are written. |
 | `--server` | *string* |  | The machine's server. By default the one this Mac runs, found by itself; for another, its token comes from the ALTA_TOKEN environment variable, never from an argument. |
