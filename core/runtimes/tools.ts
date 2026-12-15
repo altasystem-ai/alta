@@ -41,6 +41,8 @@ export const TOOLS: readonly AltaTool[] = [
   { id: "memory.use", inner: true }, { id: "todo.use", inner: true }, { id: "owner.ask", inner: true }, { id: "skills.read", inner: true },
   // The knowledge of the agent's space (alta-knowledge-0.1 §4), served by its instance's Alta server.
   { id: "knowledge.read" }, { id: "knowledge.search" }, { id: "knowledge.write" }, { id: "knowledge.propose" },
+  // The projects of the agent's space (RFC 0029 §6), read only, served by its instance's Alta server.
+  { id: "project.list" }, { id: "project.read" },
 ];
 
 /** An MCP tool: `mcp.<server>.<tool>`. */
@@ -172,6 +174,7 @@ export const ALTA_SERVER_WORD = "alta";
 export const ALTA_SERVED: Readonly<Record<string, string>> = Object.freeze({
   "knowledge.read": "knowledge_read", "knowledge.search": "knowledge_search", "knowledge.write": "knowledge_write", "knowledge.propose": "knowledge_propose",
   "thread.open": "thread_open", "thread.read": "thread_read",
+  "project.list": "project_list", "project.read": "project_read",
 });
 
 /**

@@ -274,7 +274,7 @@ export function systemLines(doc: Json, o: { chart?: string; todo?: boolean; spac
   const head = `${doc.target}: read at ${utc(String(doc.at))} (${ageWords(String(doc.at), now)}); repairs: ${doc.repair}`;
   if (o.todo) {
     const list = todo.filter(t => !o.chart || t.chart === o.chart);
-    return [head, ...(list.length ? columns([["CHART", "TO DO", "WHY"], ...list.map(t => [String(t.chart), en(t.title), `${reasonWord(String(t.why))} (${NEEDS_WORDS[t.needs] ?? t.needs})`])]) : ["nothing to do"])];
+    return [head, ...(list.length ? columns([["CHART", "TO DO", "WHY"], ...list.map(t => [t.project ? `${t.chart}@${t.project}` : String(t.chart), en(t.title), `${reasonWord(String(t.why))} (${NEEDS_WORDS[t.needs] ?? t.needs})`])]) : ["nothing to do"])];
   }
   const rev = (r: Json) => `${r.revision}${r.observedRevision ? ` (objects at ${r.observedRevision})` : ""}`;
   if (o.chart) {
@@ -286,7 +286,8 @@ export function systemLines(doc: Json, o: { chart?: string; todo?: boolean; spac
         ...objects.map(x => [String(x.kind), en(x.title), x.sync ? statusWord("sync", x.sync) : "-", statusWord("health", x.health), utc(String(x.since)), differs(x)])]) : ["no object read yet"]),
       ...(todo.some(t => t.chart === o.chart) ? [`${todo.filter(t => t.chart === o.chart).length} to do: alta status ${o.chart} --todo`] : [])];
   }
-  const row = (r: Json) => [String(r.chart), String(r.version), rev(r), statusWord("sync", r.sync), statusWord("health", r.health), r.pinned ? "pinned" : ""];
+  // A project instance says its project (RFC 0029 §3): `<chart>@<project>`.
+  const row = (r: Json) => [r.project ? `${r.chart}@${r.project}` : String(r.chart), String(r.version), rev(r), statusWord("sync", r.sync), statusWord("health", r.health), r.pinned ? "pinned" : ""];
   // Grouped by space (RFC 0020 §11, "How it is shown"): with `default` alone, nothing says "space".
   const spaces = (doc.spaces ?? []) as Json[];
   if (spaces.length > 1 || o.space) {
@@ -403,15 +404,18 @@ const pause = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 /** The instance whose generated install quest a uid names (`core.<chart>.install`, or `core.<space>.<chart>.install` in
  *  a space other than default, as `<space>/<chart>`): the server serves it when asked. */
-const askedChart = (uid: string) => { const m = /^core\.(?:([a-z][a-z0-9-]{1,31})\.)?([a-z0-9][a-z0-9-]{0,63})\.install$/.exec(uid); return m ? (m[1] ? `${m[1]}/${m[2]}` : m[2]) : undefined; };
+const askedChart = (uid: string) => { const m = /^core\.(?:([a-z][a-z0-9-]{1,31})\.)?([a-z0-9][a-z0-9-]{0,63})(?:@([a-z][a-z0-9-]{1,31}))?\.install$/.exec(uid); return m ? (m[3] && m[1] ? `${m[1]}/${m[2]}@${m[3]}` : m[1] ? `${m[1]}/${m[2]}` : m[2]) : undefined; };
 const SPACE_ID = /^[a-z][a-z0-9-]{1,31}$/;
-/** `--space <id>`: the body field every chart route takes (RFC 0020 §3), or a usage problem. */
-function spaceField(space: string | undefined, io: ChartIO): { space?: string } | null {
-  if (space === undefined) return {};
+/** `--space <id>` and `--project <id>`: the body fields every chart route takes (RFC 0020 §3, RFC 0029 §3), or a usage problem. */
+function spaceField(space: string | undefined, io: ChartIO, project?: string): { space?: string; project?: string } | null {
+  if (project !== undefined && !SPACE_ID.test(project)) { io.err(`--project ${project}: a project id (alta project list --space <id>)`); return null; }
+  if (space === undefined) return project !== undefined ? { project } : {};
   if (!SPACE_ID.test(space)) { io.err(`--space ${space}: a space id, or machine`); return null; }
-  return { space };
+  return { space, ...(project !== undefined ? { project } : {}) };
 }
-const inSpace = (sp: { space?: string }) => (sp.space ? ` --space ${sp.space}` : "");
+const inSpace = (sp: { space?: string; project?: string }) => (sp.space ? ` --space ${sp.space}` : "") + (sp.project ? ` --project ${sp.project}` : "");
+/** Where an instance is, in words: ` in <space>`, ` in <space>, project <project>`, or nothing for default or the machine. */
+const whereOf = (b: Json, word = "in") => (b.project ? ` ${word} ${b.space ?? "default"}, project ${b.project}` : b.space && b.space !== "machine" && b.space !== "default" ? ` ${word} ${b.space}` : "");
 
 /** The served game, its checks read again; `uid`: the quest to drive, asked by its chart when it is an install quest
  *  (a chart a `from` quest plays, such as one the setup installed, has it served only when asked). */
@@ -506,8 +510,8 @@ function editedLines(e: Json | undefined, verb: string, id: string, replace: boo
 
 /** `alta install|upgrade <chart | folder> [--values FILE] [--yes] [--replace-edited] [--server URL] [--timeout S]`.
  *  A folder is linted and copied to ~/.local/share/alta/charts/local/<id>/ first (local.ts). */
-export async function install(arg: string, o: { values?: string; yes?: boolean; server?: string; timeout?: number; upgrade?: boolean; replaceEdited?: boolean; bind?: string[] | string; localOnly?: boolean; space?: string }, io: ChartIO): Promise<number> {
-  const sp = spaceField(o.space, io);
+export async function install(arg: string, o: { values?: string; yes?: boolean; server?: string; timeout?: number; upgrade?: boolean; replaceEdited?: boolean; bind?: string[] | string; localOnly?: boolean; space?: string; project?: string }, io: ChartIO): Promise<number> {
+  const sp = spaceField(o.space, io, o.project);
   if (!sp) return 2;
   const s = server(o.server);
   if (typeof s === "string") { io.err(s); return 2; }
@@ -525,7 +529,7 @@ export async function install(arg: string, o: { values?: string; yes?: boolean; 
   if (t.status !== 200) { io.err(`${id}: ${why(t.body)}${t.status === 404 && !copied ? folderHint(id, io.cwd, verb) : ""}`); return 1; }
   if (copied) { const w = copyProblem(id, copied, t.body); if (w) { io.err(w); return 1; } }
   const rel = t.body.release as Json | undefined;
-  const where = t.body.space && t.body.space !== "machine" && t.body.space !== "default" ? ` in ${t.body.space}` : "";
+  const where = whereOf(t.body);
   if (rel?.removing) { io.err(`${id} is being uninstalled${where}: finish with \`alta uninstall ${id}${inSpace(sp)} --yes\``); return 1; }
   if (!o.upgrade && rel) { io.err(`${id} ${rel.version} is installed${where || " here"} (revision ${rel.revision}): \`alta upgrade ${id}${inSpace(sp)}\` makes a new revision`); return 1; }
   if (o.upgrade && !rel) { io.err(`${id} is not installed${where || " here"}: \`alta install ${id}${inSpace(sp)}\``); return 1; }
@@ -553,7 +557,7 @@ export async function install(arg: string, o: { values?: string; yes?: boolean; 
   if (!o.yes) { io.out(`\n${copied ? "Nothing installed (only the copy above was made)" : "Nothing changed"}. Run it again with --yes to ${o.upgrade ? "upgrade" : "install"}: each part runs as planned above, nothing else.`); return 0; }
   const a = await s.post("/api/charts/install", { id, values, ...need, ...sp, ...(o.replaceEdited ? { replaceEdited: true } : {}) });
   if (a.status !== 200) { io.err(`${id}: ${why(a.body)}`); return 1; }
-  io.out(`\nrelease ${id} ${a.body.version}, revision ${a.body.revision}${a.body.space && a.body.space !== "machine" && a.body.space !== "default" ? ` in ${a.body.space}` : ""}: recorded`);
+  io.out(`\nrelease ${id} ${a.body.version}, revision ${a.body.revision}${whereOf(a.body)}: recorded`);
   return drive(s, a.body.quest, io, (o.timeout ?? 600) * 1000, rewrite);
 }
 
@@ -596,21 +600,21 @@ export async function pinRelease(id: string, o: { pin: boolean; reason?: string;
 
 /** `alta uninstall <chart | folder> [--yes] [--server URL]`: each part's undo, then the release goes to the archive.
  *  A folder gives the id its chart.json says; nothing is copied. */
-export async function uninstall(arg: string, o: { yes?: boolean; server?: string; timeout?: number; space?: string }, io: ChartIO): Promise<number> {
+export async function uninstall(arg: string, o: { yes?: boolean; server?: string; timeout?: number; space?: string; project?: string }, io: ChartIO): Promise<number> {
   const id = chartIdOf(arg, io);
   if (!id) return 2;
-  const sp = spaceField(o.space, io);
+  const sp = spaceField(o.space, io, o.project);
   if (!sp) return 2;
   const s = server(o.server);
   if (typeof s === "string") { io.err(s); return 2; }
   let t;
   try { t = await s.post("/api/charts/template", { id, ...sp }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
   if (t.status !== 200) { io.err(`${id}: ${why(t.body)}`); return 1; }
-  if (!t.body.release) { io.err(`${id} is not installed${sp.space ? ` in ${sp.space}` : " here"}`); return 1; }
+  if (!t.body.release) { io.err(`${id} is not installed${sp.space || sp.project ? whereOf({ space: sp.space, project: sp.project }) || ` in ${sp.space}` : " here"}`); return 1; }
   const undo = ((t.body.plan?.remove?.steps ?? []) as Json[]);
   // What another installed chart declares too stays in place: the plan leaves its undo out (core/charts/owners.ts).
   const kept = ((t.body.kept ?? []) as Json[]).map(k => `  kept: the ${k.kind === "mcp" ? "MCP server" : k.kind} ${k.id}, the chart ${k.owner} declares it too`);
-  io.out([`uninstall ${id}${t.body.space && t.body.space !== "machine" && t.body.space !== "default" ? ` from ${t.body.space}` : ""}:`, ...(undo.length ? undo.map(u => `  ${String(u.id).slice(5).padEnd(20)} ${u.run?.do}${argsText(u.run?.args)}`) : ["  nothing to undo"]), ...kept, "  then the release record goes to the archive (nothing is deleted)"].join("\n"));
+  io.out([`uninstall ${id}${whereOf(t.body, "from")}:`, ...(undo.length ? undo.map(u => `  ${String(u.id).slice(5).padEnd(20)} ${u.run?.do}${argsText(u.run?.args)}`) : ["  nothing to undo"]), ...kept, "  then the release record goes to the archive (nothing is deleted)"].join("\n"));
   if (!o.yes) { io.out("\nNothing changed. Run it again with --yes to uninstall."); return 0; }
   const m = await s.post("/api/charts/remove", { id, ...sp });
   if (m.status !== 200) { io.err(`${id}: ${why(m.body)}`); return 1; }
