@@ -37,7 +37,7 @@ const CONTRACT = {
     id: "marketing-machine", agent: "marketer", requires: ["lead"],
     reads: ["offer", "audience", "positioning", "goals", "voice", "material"],
     chartBlocks: ["budget"],
-    kinds: ["week", "seo-audit", "article", "ai-visibility", "ads-review", "ad-draft", "social-performance", "social-watch"],
+    kinds: ["week", "seo-audit", "article", "ai-visibility", "ai-measurement", "ads-review", "ad-draft", "social-performance", "social-watch"],
     tasks: ["article", "page-fix", "ad"],
     events: { "report.ready": ["week", "file"], "audit.ready": [], "article.drafted": [], "article.published": [], "ads.review-ready": [], "ad.drafted": [], "watch.ready": [] } as Record<string, string[]>,
     weekFlow: { id: "week", on: "chart.team-lead.report.requested" },
