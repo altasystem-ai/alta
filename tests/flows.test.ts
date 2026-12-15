@@ -50,6 +50,10 @@ describe("checkFlow", () => {
     expect(rules(flowOf({ steps: [{ id: "a", title: { en: "A" }, by: "script", run: "a.sh", service: "nope" }] }))).toContain("flow.service");
     expect(rules(flowOf({ services: [{ id: "s", title: { en: "S" }, hosts: ["https://x.com"], data: ["files"], secret: "sk-123" }] as any, steps: [{ id: "a", title: { en: "A" }, by: "script", run: "a.sh" }] })))
       .toEqual(expect.arrayContaining(["flow.service-hosts", "flow.service-secret"]));
+    // The engine's own variables (its token, the host's key, the Inngest keys) are never a step's secret.
+    const named = (secret: string) => rules(flowOf({ services: [{ id: "s", title: { en: "S" }, hosts: ["x.com"], data: ["files"], secret }] as any, steps: [{ id: "a", title: { en: "A" }, by: "script", run: "a.sh", service: "s" }] }));
+    for (const k of ["ALTA_HOST_SECRET", "ALTA_TOKEN", "INNGEST_EVENT_KEY"]) expect(named(k), k).toContain("flow.service-secret");
+    expect(named("HEYGEN_API_KEY")).not.toContain("flow.service-secret");
     const limited = (limit: unknown) => rules(flowOf({ services: [{ id: "s", title: { en: "S" }, hosts: ["x.com"], data: ["files"], limit }] as any, steps: [{ id: "a", title: { en: "A" }, by: "script", run: "a.sh", service: "s" }] }));
     for (const bad of [{ atOnce: 0 }, { atOnce: 65 }, { atOnce: 1.5 }, { atOnce: "2" }, {}, 2, { atOnce: 2, perMinute: 9 }]) expect(limited(bad), JSON.stringify(bad)).toContain("flow.service-limit");
     expect(limited({ atOnce: 1 })).not.toContain("flow.service-limit");

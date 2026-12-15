@@ -30,7 +30,9 @@ export function interpreter(path) {
 
 /** The value of a secret a service names: the runner's environment, else `<flows home>/secrets.env` (NAME=value lines, 0600). */
 export function secretValue(name) {
-  if (!name) return undefined;
+  // The engine's own variables (ALTA_*, INNGEST_*: the page's token, the host's key) never go to a step, whatever the
+  // flow says (core/flows/flow.ts `engineSecret`; the check refuses such a flow before it runs).
+  if (!name || /^(ALTA_|INNGEST_)/.test(name)) return undefined;
   if (process.env[name]) return process.env[name];
   const file = join(flowsHome(), "secrets.env");
   if (!existsSync(file)) return undefined;

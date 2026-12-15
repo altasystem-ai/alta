@@ -233,6 +233,9 @@ export const SERVICE_DATA = ["prompts", "files", "messages", "media"] as const;
 export const SCRIPT = /^[a-z0-9][a-z0-9._/-]{0,120}\.(mjs|js|py|sh)$/;
 const HOST = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 const SECRET = /^[A-Z][A-Z0-9_]{1,63}$/;
+/** The engine's own variables (its token, the host's key, the Inngest keys): a flow never names one as its secret. */
+export const ENGINE_SECRET_PREFIXES = ["ALTA_", "INNGEST_"] as const;
+export const engineSecret = (name: string): boolean => ENGINE_SECRET_PREFIXES.some(p => name.startsWith(p));
 const SERVICE_KEYS = new Set(["$comment", "id", "title", "hosts", "data", "secret", "spends", "limit"]);
 /** The most steps a service may let run together (`limit.atOnce`). */
 export const MAX_AT_ONCE = 64;
@@ -534,6 +537,7 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
     if (!strings(sv.hosts) || !sv.hosts.length || sv.hosts.some(h => !HOST.test(h))) p.push(`${at}: hosts lists host names, no scheme, port or path (flow.service-hosts)`);
     if (!strings(sv.data) || sv.data.some(d => !(SERVICE_DATA as readonly string[]).includes(d))) p.push(`${at}: data lists what leaves the machine: ${SERVICE_DATA.join(", ")} (flow.service)`);
     if (sv.secret !== undefined && (typeof sv.secret !== "string" || !SECRET.test(sv.secret))) p.push(`${at}: secret is the NAME of an environment variable (upper case), never its value (flow.service-secret)`);
+    else if (typeof sv.secret === "string" && engineSecret(sv.secret)) p.push(`${at}: secret ${sv.secret} is a variable of the engine itself (${ENGINE_SECRET_PREFIXES.map(x => `${x}*`).join(", ")}): a flow's step never gets one (flow.service-secret)`);
     if (sv.spends !== undefined && !(STEP_SPENDS as readonly string[]).includes(sv.spends)) p.push(`${at}: spends must be one of ${STEP_SPENDS.join(", ")} (flow.spends)`);
     if (sv.limit !== undefined) {
       const l = sv.limit as unknown;
