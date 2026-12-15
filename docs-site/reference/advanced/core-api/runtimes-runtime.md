@@ -107,12 +107,6 @@ interface RuntimeManifest {
   installHosts?: string[];
   /** The runtime settings a step may change (`runtime.config-set`); never a credential. */
   settings?: string[];
-  /**
-   * The settings that keep the agents of one space from another's where the runtime has no per-agent switch for it
-   * (alta-runtime §2, RFC 0020 §6): `{ <path of settings>: <value> }`. The plan of an instance of a space other than
-   * `default` sets each one with `runtime.config-set` (its own card), and skips it once set.
-   */
-  separation?: Record<string, string>;
   /** The key of its private block in a chart (alta-runtime §7); default `x-<id>`. */
   extension?: string;
 }

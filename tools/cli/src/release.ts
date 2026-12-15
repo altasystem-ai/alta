@@ -478,8 +478,8 @@ export async function drive(s: Server, uid: string, io: ChartIO, timeoutMs: numb
       if (String(step.id).startsWith("requires-") && !passes(step.check)) { io.err(`  ${step.id}: install ${step.check?.id ?? "it"} first`); return 1; }
       continue;
     }
-    // A step's notice (its hint: a setting global to the runtime, what it changes for the other agents) is printed
-    // even when the step is already there: the setting stays and still applies.
+    // A step's notice (its hint, the words its card has the owner read before it) is printed even when the step is
+    // already there: what it says still holds.
     if (passes(step.check) && !rewrite.includes(String(step.id))) { io.out(`  ${step.id}: already there${notice(step)}`); continue; }
     if ((step.inputs ?? []).some((i: Json) => i.required !== false)) {
       io.err(`  ${step.id}: it asks ${(step.inputs as Json[]).map(i => i.id).join(", ")}, which this command does not take in this version; give it in the app, then run the command again`);

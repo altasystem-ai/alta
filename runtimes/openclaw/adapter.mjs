@@ -20,7 +20,6 @@
 //   repair            runtime.recover                            exec/recover.mjs
 //   send              agent.message                              exec/agent-message.mjs
 //   config.set        runtime.config-set (a `settings` path)     exec/config-set.mjs
-//                     runtime.config-unset (`unset: true`)       exec/config-set.mjs
 //   mcp.set           mcp.add | mcp.remove (an MCP server)       exec/mcp-set.mjs
 //   read              runtime.read                               exec/read.mjs
 //   locate            { agent }                                  exec/agent-chart.mjs (one folder: home = work)
@@ -46,7 +45,7 @@ import toggle from "./exec/automation-toggle.mjs";
 import channelConnect, { botToken } from "./exec/channel-connect.mjs";
 import channelGroup from "./exec/channel-group.mjs";
 import channelPair from "./exec/channel-pair.mjs";
-import configSet, { unset as configUnset } from "./exec/config-set.mjs";
+import configSet from "./exec/config-set.mjs";
 import mainName from "./exec/main-name.mjs";
 import mcpSet, { remove as mcpRemove } from "./exec/mcp-set.mjs";
 import mindBind from "./exec/mind-bind.mjs";
@@ -85,7 +84,7 @@ const EXECUTORS = {
   "channel.connect": channelConnect, "channel.pair-approve": channelPair, "channel.group": channelGroup,
   "runtime.bind": mindBind,
   "runtime.recover": recover, "agent.message": agentMessage,
-  "runtime.config-set": configSet, "runtime.config-unset": configUnset, "runtime.read": read, "transcription.connect": transcriptionConnect,
+  "runtime.config-set": configSet, "runtime.read": read, "transcription.connect": transcriptionConnect,
   "mcp.add": mcpSet, "mcp.remove": mcpRemove,
 };
 
@@ -249,8 +248,7 @@ const verbs = {
   send: verb(["agent.message"], i => ["agent.message", { agent: i.agent, text: i.text, ...(typeof i.session === "string" && i.session ? { session: i.session } : {}), ...(Number.isFinite(i.timeoutMs) && i.timeoutMs > 0 ? { timeoutMs: i.timeoutMs } : {}) }]),
   // McpInput (§3): one MCP server of an installed chart, resolved by the server; its secrets only in ctx.secrets.
   "mcp.set": verb(["mcp.add", "mcp.remove"], i => [i.state === "off" ? "mcp.remove" : "mcp.add", { chart: i.chart, server: i.server }]),
-  // `unset: true` in place of a value: the setting taken out (runtime.config-unset).
-  "config.set": verb(["runtime.config-set", "runtime.config-unset"], i => (i.unset === true ? ["runtime.config-unset", { path: i.path }] : ["runtime.config-set", { path: i.path, value: i.value }])),
+  "config.set": verb(["runtime.config-set"], i => ["runtime.config-set", { path: i.path, value: i.value }]),
   read: verb(["runtime.read"], i => ["runtime.read", { what: i.what }]),
   locate: (i, ctx) => locate(i, ctx),
   check,

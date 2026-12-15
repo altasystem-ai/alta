@@ -63,11 +63,11 @@ Read in OpenClaw's source and docs (2026.11.1 to 2026.12.10):
   `agents.entries.<id>.subagents.allowAgents`. A unit whose server part is over 30 characters or whose name is over 64
   is refused (OpenClaw would cut it).
 - **MCP servers**: 30 characters at most; `codex.agents` lists the instance's agents that allow one of its tools.
-- **Reads of other sessions**: only the machine-wide `tools.sessions.visibility` holds them ("Gateway-wide and cannot be
-  set per agent", OpenClaw's docs/tools/multi-agent-sandbox-tools.md); the manifest's `separation` makes the plan of an
-  instance of a second space set it to `agent` with `runtime.config-set` (its own card, which says it is global to
-  OpenClaw). The release keeps the value before; the removal of the last instance that needs it puts it back
-  (`runtime.config-set`, or `runtime.config-unset` when it was not set).
+- **Reads of other sessions**: not narrowed. An agent of a space keeps OpenClaw's session tools (`group:sessions`,
+  docs/gateway/config-tools/tool-policy.md, "Tool groups"): it can list, read and write the sessions of the owner's
+  other agents and of other spaces' agents, unless its chart's own policy denies them. Alta adds no deny of its own.
+  The Gateway-wide `tools.sessions.visibility` ("cannot be set per agent", docs/tools/multi-agent-sandbox-tools.md) is
+  never written, and a value already there is left as it is: the owner's other agents keep OpenClaw's defaults.
 - **`agents delete`** deletes the agent's workspace, its state and its conversations (to the Trash when there is one):
   `agent.archive` copies the workspace into the archive of the removed instance first, and removes
   `~/.openclaw/agents/<id>/` only when OpenClaw left it empty.
