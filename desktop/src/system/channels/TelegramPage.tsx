@@ -12,7 +12,7 @@
 //      card, never here), then the agent's topic in the group (channel.group: the group found from a /start).
 // The demo shows the steps and connects nothing.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { spaceCatalogSource, spaceClient, spaceTalk, textOf, type SpaceCatalogSource, type SpaceChart } from "@altasystem/ui-core";
+import { AltaError, spaceCatalogSource, spaceClient, spaceTalk, textOf, type AltaClient, type SpaceCatalogSource, type SpaceChart } from "@altasystem/ui-core";
 import { spaceCatalogDemo } from "@altasystem/ui-core/testing";
 import { planUid } from "@alta/core/charts/plan-uid";
 import type { Lang } from "../../i18n/strings";
@@ -63,6 +63,27 @@ export function talkersOf(charts: readonly SpaceChart[], lang: Lang, space: stri
   });
 }
 
+/** The server's refusal word of an error (`Ready`, `NotReady`, …), if any. */
+const reasonOf = (e: unknown): string | undefined => (e instanceof AltaError ? e.reason : undefined);
+
+/**
+ * Binds an instance's need to another provider: a new revision once its release is Ready (`change/plan` then
+ * `change`), else the need's answer on the current revision (`answer`). Whether a release is Ready is read again by
+ * each request, and moving one agent can change another's (they share the bot): a `change` refused `NotReady` is
+ * answered in place instead, an `answer` refused `Ready` goes through a new revision.
+ */
+export async function moveNeed(client: AltaClient, a: { id: string; need: string; provider: string }): Promise<void> {
+  const viaChange = async () => {
+    const p = await client.chartChangePlan(a);
+    if (p.same) return;
+    if (p.inPlace) { await client.chartAnswer(a); return; }
+    try { await client.chartChange({ ...a, revision: p.from.revision }); }
+    catch (e) { if (reasonOf(e) !== "NotReady") throw e; await client.chartAnswer(a); }
+  };
+  try { await viaChange(); }
+  catch (e) { if (reasonOf(e) !== "Ready") throw e; await viaChange(); }
+}
+
 type JourneyEl = HTMLElement & { onboarding?: unknown; view?: { complete?: boolean } };
 
 export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPageProps) {
@@ -76,6 +97,7 @@ export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPa
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [going, setGoing] = useState(false);
+  const [moving, setMoving] = useState<{ agent: string; n: number }>();
   const [refused, setRefused] = useState<string[]>([]);
   const [moved, setMoved] = useState<string[]>([]);
   const [done, setDone] = useState(false);
@@ -114,14 +136,13 @@ export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPa
       for (const x of chosen) {
         try {
           const a = { id: x.chart, need: x.need, provider: TELEGRAM };
-          const p = await client.chartChangePlan(a);
-          if (p.inPlace) await client.chartAnswer(a);
-          else if (!p.same) await client.chartChange({ ...a, revision: p.from.revision });
+          setMoving({ agent: x.title, n: ok.length + said.length + 1 });
+          await moveNeed(client, a);
           ok.push(x.chart);
         } catch (e) { said.push(t(lang, "tg.bot.refused", { agent: x.title, error: refusalOf(e, lang) })); }
       }
     } catch (e) { said.push(refusalOf(e, lang)); }
-    setRefused(said); setMoved(ok); setGoing(false);
+    setRefused(said); setMoved(ok); setGoing(false); setMoving(undefined);
     if (ok.length) { setStep(3); reload(); }
   };
 
@@ -189,7 +210,7 @@ export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPa
                   ))}
                 </ol>
                 {refused.map((r, i) => <p key={i} className="notice" role="alert">{r}</p>)}
-                <p><button type="button" className="setup-button" disabled={off || going} onClick={() => void go()}>{going ? t(lang, "tg.bot.going") : t(lang, "tg.bot.go")}</button></p>
+                <p><button type="button" className="setup-button" disabled={off || going} onClick={() => void go()}>{going ? (moving ? t(lang, "tg.bot.goingOne", { agent: moving.agent, n: moving.n, of: chosen.length }) : t(lang, "tg.bot.going")) : t(lang, "tg.bot.go")}</button></p>
               </>
             )}
           </section>
