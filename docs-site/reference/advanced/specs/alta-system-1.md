@@ -94,6 +94,7 @@ With `--demo`, the route serves the demo document [`content/demo/system.demo.jso
 | `setup` | yes | how far the machine's first setup is, and whether it was ever done (section 3c) |
 | `outside` | no | what the runtime holds with no owner label (section 7) |
 | `todo` | yes | what is left to do (section 6), possibly empty |
+| `phones` | no | the phones paired to the machine's runtime (section 3d); absent when it reaches none or cannot tell |
 
 `alert` is read from the owner's alert file (`~/.config/alta/alert.json`, [alta-chart-0.1](alta-chart-0.1) §13
 "Telling"), its channel only, never the destination nor where the token is kept:
@@ -380,6 +381,31 @@ The server keeps the moment in its own state, `~/.local/state/alta/setup.json` (
 the first time it writes a document whose setup is done, and never rewritten (`setupState`, `readSetupDone`). A menu
 hides the first setup when `setup.done` is true, without computing anything. Every problem is `system.setup`.
 
+## 3d. Phones
+
+Proposal: RFC 0036 (`rfcs/0036-phones.md`). Code: [`core/phones/phone.ts`](/reference/advanced/core-api/phones-phone) (`phoneRows`, `phonesProblems`),
+[`server/system/document.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/system/document.mjs) (`observePhones`).
+
+The devices paired to the machine's runtime whose screen an agent of a step may drive (alta-flow-0.1 §4.1), for a
+settings page that lists them. The server reads them through the adapter's verb `phones`
+([alta-runtime-0.1](alta-runtime-0.1) §3.3, read only) at each round; a page never asks the runtime.
+
+```
+phones: [ { id, name, model?, connected: boolean, accessibility: boolean, lastSeen?: ISO date } ]
+```
+
+| Field | Rule |
+|---|---|
+| `id` | the runtime's id of the device, 128 characters at most, each once |
+| `name` | its name, as the owner gave it on the device or the runtime, 64 characters at most |
+| `model` | its model, as the device says it |
+| `connected` | reachable now |
+| `accessibility` | it can be seen and acted on: the owner turned its screen control on (OpenClaw: the Android app's Accessibility Control) |
+| `lastSeen` | when it was last connected or seen |
+
+Absent when the runtime has no verb `phones`, fails, or cannot tell; `[]` when it answers none. Never an address, an
+account or what the screen shows. Every problem is `system.phone`, an unknown key `system.key`.
+
 ## 4. Objects
 
 | Field | Required | Rule |
@@ -522,6 +548,7 @@ document by its `format` and checks it with the same function.
 | `system.todo-step` | a `step` that is not a generated step id, or one space, chart and step listed twice |
 | `system.diff` | a `synced` object whose `wanted` and `seen` differ |
 | `system.connection` | the document's `connections` (section 3b): an id that does not follow the grammar or is listed twice, a `provider`, `chart` or `space` the id does not name, a provider's kind or `can` that is not its row's, a direction its kind does not have or listed twice, `uses` outside `can`, `health`, `reason`, `from`, `uses` or `usedBy` on a row that is not connected, `from` missing on one that is, an instance that is no release of the document, a `detail` too long or that looks like an address or a token; a todo's `connection` that is no id of `connections` |
+| `system.phone` | the document's `phones` (section 3d): not a list, an id missing or listed twice, a name or a model too long, `connected` or `accessibility` not a boolean, `lastSeen` not a date |
 | `system.setup` | the document's `setup` (section 3c): `done` not a boolean, `steps` or `left` not a whole number, `left` above `steps`, `at` missing when done or given when not |
 
 Each rule has its fix and its section on the errors page of the docs (`packages/sdk/src/rules.ts`).

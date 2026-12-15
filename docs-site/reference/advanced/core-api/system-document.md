@@ -428,6 +428,8 @@ interface SystemDocument {
   connections: SystemConnection[];
   /** The first setup of the machine (RFC 0031 §5). */
   setup: SystemSetup;
+  /** The phones paired to the machine's runtime (RFC 0036); absent when it reaches none or cannot tell. */
+  phones?: SystemPhone[];
 }
 ```
 
