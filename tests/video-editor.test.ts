@@ -209,7 +209,7 @@ if (!FFMPEG) console.warn("video-editor: ffmpeg is not installed, the renders ar
 describe.skipIf(!FFMPEG)("real conditions: index, render from the rushes, motion design, delivery and the event", { timeout: 180_000 }, () => {
   const HOME = mkdtempSync(join(tmpdir(), "alta-video-"));
   const RUSHES = join(HOME, "Movies/Rushes");
-  const PATH = [join(ROOT, "tests/fakes/bin"), dirname(process.execPath), dirname(FFMPEG!), "/usr/bin", "/bin"].join(":");
+  const PATH = [join(ROOT, "tests/fakes/bin"), dirname(process.execPath), dirname(FFMPEG ?? "/usr/bin/ffmpeg"), "/usr/bin", "/bin"].join(":");
   const said: any[] = [];
   const server = createServer((req, res) => {
     let body = "";
