@@ -9,6 +9,7 @@ import { CHART_ID } from "../charts/catalog";
 import { CONDITION_REASONS, type ConditionReason, type ConditionState } from "../charts/conditions";
 import { REPAIR_KIND_IDS, type RepairKind } from "../charts/repairs";
 import { isVersion } from "../charts/semver";
+import { chartSegment, isProjectId, PROJECT_TITLE_MAX } from "../projects/project";
 import { chartRequires, chartRoles, chartScope, DEFAULT_SPACE, DEFAULT_SPACE_TITLE, isOneLine, isRole, isScope, isSpaceId, MACHINE_SCOPE, MAX_TALK, SPACE_TITLE_MAX, TALK_FOR, TALK_ID, type Talk } from "../spaces/spaces";
 import { BLOCK_KEY, BLOCK_REASONS, BLOCK_STATES, type BlockReason, type BlockState } from "../knowledge/profile";
 
@@ -124,6 +125,8 @@ export interface SystemRelease {
   chart: string;
   /** The space of the instance, or `machine` (RFC 0020 §3). */
   space: string;
+  /** The project of a project instance (RFC 0029 §8): a project of its space; never its path. */
+  project?: string;
   version: string;
   revision: number;
   pinned?: true;
@@ -139,7 +142,10 @@ export interface SystemRelease {
 
 export interface OutsideObject { kind: OutsideKind; id: string; name?: string }
 
-export interface Todo { chart: string; space: string; step: string; title: Text; why: Reason; needs: TodoNeed }
+export interface Todo { chart: string; space: string; project?: string; step: string; title: Text; why: Reason; needs: TodoNeed }
+
+/** A project of a space, as the machine's document says it (RFC 0029 §8): its id, its title, the worst of its instances'; never its path. */
+export interface SystemProject { id: string; title: string; sync: SyncStatus; health: HealthStatus }
 
 /** Who holds a role in a space: an agent of a release of that space. */
 export interface RoleHolder { chart: string; agent: string }
@@ -157,6 +163,8 @@ export interface SystemSpace {
   knowledge?: SpaceKnowledge;
   /** Its channel groups as the spaces file names them (alta-spaces-0.1 §3): never a group's address. */
   talk?: Talk[];
+  /** Its projects (RFC 0029 §8): each one's axes the worst of its project instances' (`unknown` with none). */
+  projects?: SystemProject[];
 }
 
 /** The ways a space's documents are searched (alta-knowledge-0.1 §4). */
@@ -212,21 +220,26 @@ export function releaseScope(chart: { kind?: unknown; space?: unknown } | null |
  * instance of it declares (the first, in the order of the releases), and `missing` each role an instance requires and
  * no other instance of the space holds.
  */
+type SpaceIn = { id: string; title: string; talk?: readonly Talk[]; projects?: readonly { id: string; title: string }[] };
 export function spaceRows(
-  spaces: readonly { id: string; title: string; talk?: readonly Talk[] }[],
-  releases: readonly Pick<SystemRelease, "chart" | "space" | "sync" | "health">[],
+  spaces: readonly SpaceIn[],
+  releases: readonly (Pick<SystemRelease, "chart" | "space" | "sync" | "health"> & { project?: string })[],
   charts: readonly { id: string; space?: unknown }[],
 ): SystemSpace[] {
-  const list: readonly { id: string; title: string; talk?: readonly Talk[] }[] = spaces.some(x => x.id === DEFAULT_SPACE) ? spaces : [...DEFAULT_SPACES, ...spaces];
+  const list: readonly SpaceIn[] = spaces.some(x => x.id === DEFAULT_SPACE) ? spaces : [...DEFAULT_SPACES, ...spaces];
   const ordered = [...list.filter(x => x.id === DEFAULT_SPACE), ...list.filter(x => x.id !== DEFAULT_SPACE)];
   const chartOf = (id: string) => charts.find(c => c.id === id);
-  return ordered.map(({ id, title, talk }) => {
+  return ordered.map(({ id, title, talk, projects }) => {
     const mine = releases.filter(r => r.space === id);
     const roles: Record<string, RoleHolder> = {};
     for (const r of mine) for (const [role, agent] of Object.entries(chartRoles(chartOf(r.chart) ?? {}))) if (!Object.hasOwn(roles, role)) roles[role] = { chart: r.chart, agent };
-    const missing = mine.flatMap(r => chartRequires(chartOf(r.chart) ?? {}).filter(role => !Object.hasOwn(roles, role) || roles[role].chart === r.chart).map(role => ({ chart: r.chart, role })));
+    // A chart installed in several projects of the space says a missing role once.
+    const missing = mine.flatMap(r => chartRequires(chartOf(r.chart) ?? {}).filter(role => !Object.hasOwn(roles, role) || roles[role].chart === r.chart).map(role => ({ chart: r.chart, role })))
+      .filter((m, i, all) => all.findIndex(x => x.chart === m.chart && x.role === m.role) === i);
     return { id, title, sync: worstSync(mine.map(r => r.sync)), health: worstHealth(mine.map(r => r.health)), roles, ...(missing.length ? { missing } : {}),
-      ...(talk?.length ? { talk: talk.map(g => ({ id: g.id, title: g.title, provider: g.provider, for: g.for })) } : {}) };
+      ...(talk?.length ? { talk: talk.map(g => ({ id: g.id, title: g.title, provider: g.provider, for: g.for })) } : {}),
+      // Its projects (RFC 0029 §8): the id and title only, never the path; the axes the worst of their instances'.
+      ...(projects?.length ? { projects: projects.map(p => { const of = mine.filter(r => r.project === p.id); return { id: p.id, title: p.title, sync: worstSync(of.map(r => r.sync)), health: worstHealth(of.map(r => r.health)) }; }) } : {}) };
   });
 }
 
@@ -303,28 +316,35 @@ export const TARGET_ID = /^[a-z][a-z0-9-]{0,31}$/;
 /** One segment of a local id: an agent id, an automation key, a skill id, a need id, a proof id or number. */
 const LOCAL_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
 
-/** `<target>/<space or machine>/<chart>/<kind>/<local id>`. A proof's local id is `<role>/<id>` (`proofLocalId`). */
-export function objectId(target: string, scope: string, chart: string, kind: ObjectKind, local: string): string {
-  return `${target}/${scope}/${chart}/${kind}/${local}`;
+/**
+ * `<target>/<space or machine>/<chart>/<kind>/<local id>`; a project instance's: `<target>/<space>/<chart>@<project>/
+ * <kind>/<local id>` (RFC 0029 §8). A proof's local id is `<role>/<id>` (`proofLocalId`).
+ */
+export function objectId(target: string, scope: string, chart: string, kind: ObjectKind, local: string, project?: string): string {
+  return `${target}/${scope}/${project ? `${chart}@${project}` : chart}/${kind}/${local}`;
 }
 /** The local id of a proof object: `alive/<id>`, `ready/<n>`, `installed/<n>` (n from 1) or `part/<part id>`. */
 export const proofLocalId = (role: ProofRole, id: string | number) => `${role}/${id}`;
 
-export interface ObjectIdParts { target: string; scope: string; chart: string; kind: ObjectKind; local: string; role?: ProofRole }
+export interface ObjectIdParts { target: string; scope: string; chart: string; kind: ObjectKind; local: string; role?: ProofRole; project?: string }
 
 /** The parts of an object id, or null when it does not follow the grammar. */
 export function parseObjectId(id: unknown): ObjectIdParts | null {
   if (typeof id !== "string") return null;
-  const [target, scope, chart, kind, ...rest] = id.split("/");
-  if (!TARGET_ID.test(target ?? "") || !isScope(scope) || !CHART_ID.test(chart ?? "") || !(OBJECT_KINDS as readonly string[]).includes(kind ?? "")) return null;
+  const [target, scope, seg, kind, ...rest] = id.split("/");
+  const cs = chartSegment(seg);
+  if (!TARGET_ID.test(target ?? "") || !isScope(scope) || !cs || !CHART_ID.test(cs.chart) || !(OBJECT_KINDS as readonly string[]).includes(kind ?? "")) return null;
+  // A project instance is in a space, never in the machine scope.
+  if (cs.project !== undefined && scope === MACHINE_SCOPE) return null;
+  const { chart } = cs, project = cs.project !== undefined ? { project: cs.project } : {};
   if (!rest.length || !rest.every(s => LOCAL_SEGMENT.test(s))) return null;
   if (kind === "proof") {
     if (rest.length !== 2 || !(PROOF_ROLES as readonly string[]).includes(rest[0])) return null;
     if ((rest[0] === "ready" || rest[0] === "installed") && !/^[1-9][0-9]{0,3}$/.test(rest[1])) return null;
-    return { target, scope, chart, kind, local: rest.join("/"), role: rest[0] as ProofRole };
+    return { target, scope, chart, kind, local: rest.join("/"), role: rest[0] as ProofRole, ...project };
   }
   if (rest.length !== 1) return null;
-  return { target, scope, chart, kind: kind as ObjectKind, local: rest[0] };
+  return { target, scope, chart, kind: kind as ObjectKind, local: rest[0], ...project };
 }
 
 /** Whether an object has a sync axis: every kind, except a proof that is not a part's (`alive`, `ready`, `installed`). */
@@ -336,20 +356,21 @@ export const hasSync = (kind: ObjectKind, role?: ProofRole) => kind !== "proof" 
  * A step id of the install plan (`installPlan`, core/charts/plan.ts) a todo may name (RFC 0004 §6): `need-<id>`, `value-<id>`, `part-<id>` (with
  * `part-bind-need-<id>` and `part-main`), `signin-<sign-in id>` and `ready-<n>`.
  */
-export const TODO_STEP = /^(?:(?:need|value|part|signin)-[a-z0-9][a-z0-9-]{0,63}|ready-[1-9][0-9]{0,3})$/;
+export const TODO_STEP = /^(?:(?:need|value|part|signin)-[a-z0-9][a-z0-9-]{0,63}|ready-[1-9][0-9]{0,3}|project)$/;
 export const isTodoStep = (s: unknown): s is string => typeof s === "string" && TODO_STEP.test(s);
 
 // ---------------------------------------------------------------- checkSystem
 
 /** One problem of a document; `rule` is a rule id `system.*` (RFC 0004, "Rules"). */
 export interface SystemProblem { rule: SystemRule; field: string; msg: string }
-export const SYSTEM_RULES = ["system.format", "system.key", "system.status", "system.id", "system.todo-step", "system.diff", "system.space"] as const;
+export const SYSTEM_RULES = ["system.format", "system.key", "system.status", "system.id", "system.todo-step", "system.diff", "system.space", "system.project"] as const;
 export type SystemRule = (typeof SYSTEM_RULES)[number];
 export const formatSystemProblem = (p: SystemProblem) => `${p.field || "document"}: ${p.msg} (${p.rule})`;
 
 const KEYS = {
   document: ["format", "at", "target", "repair", "alert", "spaces", "releases", "outside", "todo"],
-  space: ["id", "title", "sync", "health", "roles", "missing", "knowledge", "talk"],
+  space: ["id", "title", "sync", "health", "roles", "missing", "knowledge", "talk", "projects"],
+  project: ["id", "title", "sync", "health"],
   talk: ["id", "title", "provider", "for"],
   knowledge: ["blocks", "documents", "search", "full"],
   block: ["key", "title", "scope", "state", "change", "reason", "since"],
@@ -357,12 +378,12 @@ const KEYS = {
   holder: ["chart", "agent"],
   missing: ["chart", "role"],
   alert: ["status", "provider"],
-  release: ["chart", "space", "version", "revision", "pinned", "observedRevision", "target", "sync", "health", "objects"],
+  release: ["chart", "space", "project", "version", "revision", "pinned", "observedRevision", "target", "sync", "health", "objects"],
   object: ["kind", "id", "title", "summary", "sync", "health", "reason", "message", "since", "wanted", "seen", "lastRun", "readAt", "repairs", "lastRepair"],
   lastRun: ["at", "ok"],
   lastRepair: ["at", "repair", "kind", "result"],
   outside: ["kind", "id", "name"],
-  todo: ["chart", "space", "step", "title", "why", "needs"],
+  todo: ["chart", "space", "project", "step", "title", "why", "needs"],
   text: ["en", "fr"],
 } as const;
 
@@ -497,8 +518,32 @@ export function systemProblems(doc: unknown): SystemProblem[] {
           });
         }
       }
+      // Its projects (RFC 0029 §8): id, title and axes, never a path.
+      if (x.projects !== undefined) {
+        if (!Array.isArray(x.projects) || !x.projects.length || x.projects.length > 32) say("system.project", `${at}.projects`, "a list of 1 to 32 projects { id, title, sync, health }, or left out");
+        else {
+          const seen = new Set<string>();
+          x.projects.forEach((p, j) => {
+            const pat = `${at}.projects[${j}]`;
+            if (!isObj(p)) { say("system.project", pat, "{ id, title, sync, health }"); return; }
+            if (p.path !== undefined) say("system.project", `${pat}.path`, "the machine's document never holds a project's path");
+            for (const k of Object.keys(p)) if (k !== "path" && !(KEYS.project as readonly string[]).includes(k)) say("system.project", `${pat}.${k}`, "unknown key; a project here is { id, title, sync, health }");
+            if (!isProjectId(p.id)) say("system.project", `${pat}.id`, "a project id");
+            else if (seen.has(p.id)) say("system.project", `${pat}.id`, `${p.id} is listed twice`);
+            else seen.add(p.id);
+            if (!isOneLine(p.title, PROJECT_TITLE_MAX)) say("system.project", `${pat}.title`, `the owner's title: one line, 1 to ${PROJECT_TITLE_MAX} characters`);
+            if (!inList(SYNC_STATUSES, p.sync)) say("system.status", `${pat}.sync`, SYNC_STATUSES.join(", "));
+            if (!inList(HEALTH_STATUSES, p.health)) say("system.status", `${pat}.health`, HEALTH_STATUSES.join(", "));
+          });
+        }
+      }
     });
   }
+  /** The projects of a space of the document. */
+  const projectsOf = (space: unknown) => {
+    const sp = Array.isArray(doc.spaces) ? (doc.spaces as unknown[]).find(x => isObj(x) && x.id === space) as Record<string, unknown> | undefined : undefined;
+    return new Set(Array.isArray(sp?.projects) ? (sp!.projects as unknown[]).filter(isObj).map(p => p.id) : []);
+  };
 
   const ids = new Set<string>();
   const charts = new Set<string>();
@@ -516,9 +561,14 @@ export function systemProblems(doc: unknown): SystemProblem[] {
     const scopeOk = isScope(r.space);
     if (!scopeOk) say("system.space", `${at}.space`, "the space of the instance (a space id), or machine");
     else if (r.space !== MACHINE_SCOPE && !spaceIds.has(r.space as string)) say("system.space", `${at}.space`, `${String(r.space)} is not a space of the document`);
+    // A project instance (RFC 0029 §8): a project of its space, never in the machine scope.
+    if (r.project !== undefined) {
+      if (!isProjectId(r.project)) say("system.project", `${at}.project`, "a project id");
+      else if (scopeOk && (r.space === MACHINE_SCOPE || !projectsOf(r.space).has(r.project))) say("system.project", `${at}.project`, `${String(r.project)} is not a project of ${String(r.space)}`);
+    }
     if (chartOk && targetOk && scopeOk) {
-      const key = `${r.target}/${r.space}/${r.chart}`;
-      if (charts.has(key)) say("system.id", `${at}.chart`, `${r.chart} is listed twice in ${r.space} on ${r.target}`);
+      const key = `${r.target}/${r.space}/${r.chart}${r.project !== undefined ? `@${String(r.project)}` : ""}`;
+      if (charts.has(key)) say("system.id", `${at}.chart`, `${r.chart} is listed twice in ${r.space}${r.project !== undefined ? ` (project ${String(r.project)})` : ""} on ${r.target}`);
       charts.add(key);
     }
     if (!isVersion(r.version)) say("system.format", `${at}.version`, "a version (semver)");
@@ -544,7 +594,7 @@ export function systemProblems(doc: unknown): SystemProblem[] {
       const parts = parseObjectId(o.id);
       if (!parts) say("system.id", `${oat}.id`, "<target>/<space or machine>/<chart>/<kind>/<local id> (a proof: <kind>/<alive|ready|installed|part>/<id>)");
       else {
-        if (parts.target !== r.target || parts.scope !== r.space || parts.chart !== r.chart) say("system.id", `${oat}.id`, `starts with its release's ${String(r.target)}/${String(r.space)}/${String(r.chart)}`);
+        if (parts.target !== r.target || parts.scope !== r.space || parts.chart !== r.chart || parts.project !== r.project) say("system.id", `${oat}.id`, `starts with its release's ${String(r.target)}/${String(r.space)}/${String(r.chart)}${r.project !== undefined ? `@${String(r.project)}` : ""}`);
         if (kindOk && parts.kind !== o.kind) say("system.id", `${oat}.id`, `names the kind ${parts.kind}, the object is ${String(o.kind)}`);
         if (ids.has(String(o.id))) say("system.id", `${oat}.id`, `${String(o.id)} appears twice`);
         ids.add(String(o.id));
@@ -607,6 +657,13 @@ export function systemProblems(doc: unknown): SystemProblem[] {
       const want = worstHealth(mine.map(r => r.health as HealthStatus));
       if (want !== x.health) say("system.space", `${at}.health`, `the worst of its releases': ${want}`);
     }
+    // Each project's axes are the roll-up of its instances' (RFC 0029 §8).
+    if (fine && Array.isArray(x.projects)) (x.projects as unknown[]).forEach((p, j) => {
+      if (!isObj(p)) return;
+      const of = mine.filter(r => r.project === p.id);
+      if (inList(SYNC_STATUSES, p.sync) && worstSync(of.map(r => r.sync as SyncStatus)) !== p.sync) say("system.project", `${at}.projects[${j}].sync`, `the worst of its instances': ${worstSync(of.map(r => r.sync as SyncStatus))}`);
+      if (inList(HEALTH_STATUSES, p.health) && worstHealth(of.map(r => r.health as HealthStatus)) !== p.health) say("system.project", `${at}.projects[${j}].health`, `the worst of its instances': ${worstHealth(of.map(r => r.health as HealthStatus))}`);
+    });
     for (const [role, h] of Object.entries(isObj(x.roles) ? x.roles : {})) if (isObj(h) && typeof h.chart === "string" && !has(h.chart)) say("system.space", `${at}.roles.${role}`, `${h.chart} is not a release of ${String(x.id)}`);
     if (Array.isArray(x.missing)) x.missing.forEach((m, j) => { if (isObj(m) && typeof m.chart === "string" && !has(m.chart)) say("system.space", `${at}.missing[${j}]`, `${m.chart} is not a release of ${String(x.id)}`); });
   });
@@ -632,9 +689,10 @@ export function systemProblems(doc: unknown): SystemProblem[] {
     if (typeof t.chart !== "string" || !CHART_ID.test(t.chart)) say("system.format", `${at}.chart`, "a chart id");
     if (!isScope(t.space)) say("system.space", `${at}.space`, "the space of the instance (a space id), or machine");
     else if (t.space !== MACHINE_SCOPE && !spaceIds.has(t.space as string)) say("system.space", `${at}.space`, `${String(t.space)} is not a space of the document`);
-    if (!isTodoStep(t.step)) say("system.todo-step", `${at}.step`, "a step of the chart's install plan: need-, value-, part-, signin-<id> or ready-<n>");
+    if (t.project !== undefined && (!isProjectId(t.project) || !projectsOf(t.space).has(t.project))) say("system.project", `${at}.project`, `${String(t.project)} is not a project of ${String(t.space)}`);
+    if (!isTodoStep(t.step)) say("system.todo-step", `${at}.step`, "a step of the chart's install plan: need-, value-, part-, signin-<id>, project or ready-<n>");
     else {
-      const key = `${String(t.space)}/${String(t.chart)}/${t.step}`;
+      const key = `${String(t.space)}/${String(t.chart)}${t.project !== undefined ? `@${String(t.project)}` : ""}/${t.step}`;
       if (steps.has(key)) say("system.todo-step", `${at}.step`, `${key} is listed twice: one todo per instance and step`);
       steps.add(key);
     }

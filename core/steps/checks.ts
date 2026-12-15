@@ -11,6 +11,7 @@ import { SIGNIN_TOOL_IDS } from "../runs/signin";
 import { isRange } from "../charts/semver";
 import { ALERT_PROVIDERS } from "../charts/needs";
 import { EXTENSION_ID } from "../charts/extensions";
+import { KIT_IDS } from "../projects/kits";
 
 export interface Check { type: string; [k: string]: unknown }
 // 0.1 types: config, file, answer, skill, automation, service, script, identity, module.
@@ -89,6 +90,8 @@ export const CHECK_TYPE_IDS = [
   "database",
   // An instance's Alta server: the runtime holds it, the owner's server holds a token for the instance (RFC 0020 §6).
   "alta-mcp",
+  // A project instance's folder (RFC 0029 §4): it still exists and is a git work tree; its kit is in place and consistent.
+  "project", "project-kit",
 ] as const;
 
 /** Result of one check, as the server returns it. Never carries a value read from the machine. */
@@ -135,6 +138,8 @@ export function checkFix(c: Check, r: Pick<CheckResult, "status" | "detail" | "r
     case "skill": return fx(`The assistant does not have the ${name} skill yet. Run the install step above again,`, `L'assistant n'a pas encore la compétence ${name}. Relancer l'étape d'installation au-dessus,`);
     case "mcp": return fx(`The MCP server ${String(c.server ?? "")} is not connected to the runtime. Run the step that connects it again,`, `Le serveur MCP ${String(c.server ?? "")} n'est pas branché au runtime. Relancer l'étape qui le branche,`);
     case "alta-mcp": return fx("Alta's tools are not connected for this chart. Run the step that connects them again,", "Les outils d'Alta ne sont pas branchés pour ce chart. Relancer l'étape qui les branche,");
+    case "project": return fx("The project's folder is missing, or is not a git work tree any more. Put it back where it was registered (or register it again),", "Le dossier du projet manque, ou n'est plus un dépôt git. Le remettre là où il a été enregistré (ou l'enregistrer à nouveau),");
+    case "project-kit": return fx("The kit is not in place in the project's folder, or its files are not consistent. Run the step that installs it again,", "Le kit n'est pas en place dans le dossier du projet, ou ses fichiers ne sont pas cohérents. Relancer l'étape qui l'installe,");
     case "flow": return fx(`The flow ${name} is not on this machine, or its files changed since they were approved. Run the step that adds it again,`, `Le flow ${name} n'est pas sur cette machine, ou ses fichiers ont changé depuis leur approbation. Relancer l'étape qui l'ajoute,`);
     case "database": return fx("The database does not answer, or does not let Alta in. Run the step that sets it up again,", "La base de données ne répond pas, ou ne laisse pas entrer Alta. Relancer l'étape qui la met en place,");
     case "agent": return fx(`The ${name} agent is not in the assistant yet. Run the step that creates it again,`, `L'agent ${name} n'est pas encore dans l'assistant. Relancer l'étape qui le crée,`);
@@ -299,6 +304,16 @@ export function checkProblems(at: string, c: Check): string[] {
   // The space of the instance a check reads (RFC 0020 §5): the engine sets it on the steps of an instance of a space
   // other than default; a space id, never `machine` (a check with no space reads the machine scope, then default).
   if ((c.type === "chart" || c.type === "need" || c.type === "alta-mcp") && c.space !== undefined && (typeof c.space !== "string" || !/^[a-z][a-z0-9-]{1,31}$/.test(c.space) || c.space.includes("--") || c.space === "machine")) p.push(`${at}: a check's space is a space id`);
+  // The project of a project instance a check reads (RFC 0029 §3): a project id, always with the instance's space.
+  if ((c.type === "chart" || c.type === "need") && c.project !== undefined && (typeof c.project !== "string" || !/^[a-z][a-z0-9-]{1,31}$/.test(c.project) || c.project.includes("--") || c.space === undefined)) p.push(`${at}: a check's project is a project id of its space (with space)`);
+  // A project instance (RFC 0029 §3, §4): the engine sets its space and project on the checks of its steps.
+  if (c.type === "project" || c.type === "project-kit") {
+    const allowed = c.type === "project" ? ["type", "space", "project"] : ["type", "kit", "space", "project"];
+    const word = (x: unknown) => typeof x === "string" && /^[a-z][a-z0-9-]{1,31}$/.test(x) && !x.includes("--") && x !== "machine";
+    if (Object.keys(c).some(k => !allowed.includes(k)) || (c.space !== undefined && !word(c.space)) || (c.project !== undefined && !word(c.project)) || (c.project !== undefined) !== (c.space !== undefined))
+      p.push(`${at}: ${c.type} check takes ${c.type === "project" ? "nothing" : "kit"}, and the space and project of the instance (set by the engine), both or neither`);
+    if (c.type === "project-kit" && !(KIT_IDS as readonly unknown[]).includes(c.kit)) p.push(`${at}: project-kit check needs kit ${KIT_IDS.join(", ")}`);
+  }
   if (c.type === "flow" && !/^([a-z][a-z0-9-]{1,31}--)?[a-z][a-z0-9-]{1,40}$/.test(String(c.id ?? ""))) p.push(`${at}: flow check needs a flow id`);
   // An agent id, or its runtime name in a space other than default (`<space>--<id>`, 64 characters at most; RFC 0020 §5).
   if (c.type === "agent" && !/^[a-z][a-z0-9-]{0,63}$/.test(String(c.id ?? ""))) p.push(`${at}: agent check needs an agent id`);

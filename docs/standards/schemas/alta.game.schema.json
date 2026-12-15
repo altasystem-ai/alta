@@ -321,6 +321,8 @@
                     "embeddings",
                     "database",
                     "alta-mcp",
+                    "project",
+                    "project-kit",
                     "entity",
                     "world",
                     "mission",
@@ -831,6 +833,30 @@
                   "if": {
                     "properties": {
                       "type": {
+                        "const": "project-kit"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "kit"
+                    ],
+                    "properties": {
+                      "kit": {
+                        "enum": [
+                          "alta-architecture"
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
                         "const": "all"
                       }
                     },
@@ -1155,6 +1181,7 @@
                         "automation.disable",
                         "skill.install",
                         "skill.give",
+                        "project.kit",
                         "setup.base",
                         "setup.brew",
                         "setup.alta-os",
@@ -1241,6 +1268,7 @@
                                 "automation.disable",
                                 "skill.install",
                                 "skill.give",
+                                "project.kit",
                                 "setup.base",
                                 "setup.brew",
                                 "setup.alta-os",
@@ -1325,6 +1353,7 @@
                                 "automation.disable",
                                 "skill.install",
                                 "skill.give",
+                                "project.kit",
                                 "setup.base",
                                 "setup.brew",
                                 "setup.alta-os",
@@ -1409,6 +1438,7 @@
                                 "automation.disable",
                                 "skill.install",
                                 "skill.give",
+                                "project.kit",
                                 "setup.base",
                                 "setup.brew",
                                 "setup.alta-os",

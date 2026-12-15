@@ -433,11 +433,19 @@ export const RULES: RuleInfo[] = [
     ["chart.space-cross", "A chart of space scope names an MCP server the machine registers for every agent (`gbrain`), or a chart of the machine scope says `share` on a server.", "Use the space's own knowledge tools in a chart of space scope; write `share` only in a chart of space scope."],
     ["chart.name-dash", "An agent id, an automation key, an MCP server id, a role or a flow id holds `--`.", "Write one dash: `--` separates a space from a name in the runtime."],
   ]),
+  // Projects (RFC 0029): the folders a space works on, and the charts installed once per project.
+  ...rows("chart", [
+    ["chart.project-scope", "A chart of scope `project` declares `agents`, `automations`, `mcp`, `flows`, `services`, `hooks`, `space.roles` or `space.uses`, or a part whose executor does not act in a project (only `project.kit` does); or a chart of space or machine scope names `project.kit`.", "Put the agents in a chart of space scope; a project chart only installs a kit (`\"do\": \"project.kit\"`)."],
+    ["chart.project-kit", "A part `project.kit` names a kit that is not in the engine's list, or its `minds` is not a list of 1 to 4 `need:<id>` of mind needs of the chart, each once.", "Name a kit of the list (`alta-architecture`); write `\"minds\": [\"need:mind\"]` with the chart's mind needs."],
+    ["chart.project-mark", "`{{project_path}}` is written in a text the chart ships (an agent's file, a README): the path is given to executors only; or `{{project}}` or `{{project_title}}` in a chart that is not of scope project.", "Show `{{project_title}}` instead of the path; use the project marks only in a chart of scope project."],
+  ]),
   ...rows("spaces", [
     ["spaces.format", "The spaces file is malformed: its `format`, a title (one line, 1 to 60 characters), a date, `bindings` (a need kind and a provider of that kind), `talk` (1 to 4 channel groups), `sites`, more than 16 spaces, or `default` missing or not first.", "Let the server write the file: `alta space add`, `alta space rename` and `alta space remove` change it."],
     ["spaces.id", "A space id outside the grammar (a lower-case letter, then 1 to 31 lower-case letters, digits or dashes), ending with a dash, holding `--`, reserved (machine, all, any, spaces, charts, member), or listed twice.", "Choose another id, such as `atelier-nord`."],
+    ["spaces.projects", "A project of a space is malformed: its id (the grammar of a space id, reserved, listed twice in its space), its title (one line, 1 to 60 characters), its date, its path (not absolute, not normal, outside the home, the home itself or a hidden folder of it, a link, or the path of another project or inside or around one), or more than 32 projects in a space.", "Let the server write the file: `alta project add`, `alta project rename` and `alta project remove` change it."],
   ]),
   ...rows("system", [
+    ["system.project", "The document's `spaces[].projects` is malformed (a project listed twice, a title, axes that are not the worst of its instances'), a release or todo names a project that is not one of its space, an object id whose `<chart>@<project>` is not its release's, or a project's path is in the document.", "Fix the server that wrote it: the machine's document carries a project's id and title, never its path."],
     ["system.space", "The document's `spaces` or a `space`: its shape, a space listed twice, `default` missing or not first, a release or todo of a space not listed, a role whose holder is not a release of that space, one agent holding two roles, a missing role that is held, or a space whose axes are not the worst of its releases'.", "Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it."],
   ]),
   // Threads between agents of one space (RFC 0023): the field `agents[].threads` of a chart (core/charts/threads.ts),

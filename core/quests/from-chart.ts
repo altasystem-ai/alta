@@ -66,11 +66,12 @@ export const chartWords = (chart: Chart | undefined): Readonly<Record<string, St
  * An install plan as the game's quests: install, then rollback when the plan has one, then remove when asked. `words`:
  * the game's words for its generated steps, by id (chartWords).
  */
-export function planToQuests(plan: InstallPlan, o: Pick<ChartQuestsOptions, "branch" | "act" | "removing" | "space"> = {}, words: Readonly<Record<string, StepWords>> = {}): QuestFragment {
+export function planToQuests(plan: InstallPlan, o: Pick<ChartQuestsOptions, "branch" | "act" | "removing" | "space" | "project"> = {}, words: Readonly<Record<string, StepWords>> = {}): QuestFragment {
   const branch = o.branch ?? "core";
-  // An instance of a space other than `default` gets uids that name its space (chartQuestUid).
-  const uid = (what: "install" | "remove" | "rollback") => chartQuestUid(plan.chart, o.space, what, branch);
-  const qid = (what: string) => (o.space && o.space !== "default" ? `${o.space}--${plan.chart}-${what}` : `${plan.chart}-${what}`);
+  // An instance of a space other than `default` gets uids that name its space (chartQuestUid); a project instance's
+  // name its space and its project (RFC 0029 §3).
+  const uid = (what: "install" | "remove" | "rollback") => chartQuestUid(plan.chart, o.space, what, branch, o.project);
+  const qid = (what: string) => (o.project ? `${o.space ?? "default"}--${plan.chart}--${o.project}-${what}` : o.space && o.space !== "default" ? `${o.space}--${plan.chart}-${what}` : `${plan.chart}-${what}`);
   const worded = (steps: Step[]) => steps.map(s => withWords(s, words[s.id] as Words | undefined));
 
   const install: QuestDef = {

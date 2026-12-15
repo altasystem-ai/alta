@@ -3,6 +3,7 @@
 // from its row of the closed table (core/charts/needs.ts), never from the chart; a chart that names "need:mind" never
 // learns which provider it is. Pure: no disk, no network.
 
+import { isProjectChart } from "../projects/chart";
 import type { Check } from "../steps/checks";
 import type { AliveProof, Chart, ChartAgent, ChartPart, Signin } from "./chart";
 import { bindingValues, bindsRuntime, needRefOf, needsOf, provider, resolveCheckNeeds, type Binding, type Provider } from "./needs";
@@ -155,7 +156,8 @@ export function expandChart(c: Chart, bindings: Record<string, Binding>, o: Expa
     return (first?.requires ?? []).filter(r => needRefOf(r) === undefined);
   };
   for (const b of Object.values(bindings)) {
-    const bp = needs[b.need] ? bindPart(b, runtime, lastSignin[b.need], waitsOf(b.need), c.kind === "system") : undefined;
+    // A project chart's minds are the coding tool's own sign-ins (RFC 0029 §5): nothing is bound into the runtime.
+    const bp = needs[b.need] && !isProjectChart(c) ? bindPart(b, runtime, lastSignin[b.need], waitsOf(b.need), c.kind === "system") : undefined;
     if (bp && !(c.parts ?? []).some(x => x.id === bp.id)) binds[b.need] = bp;
   }
   const own = withMainPart(c);

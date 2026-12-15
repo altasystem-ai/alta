@@ -38,6 +38,17 @@ import { threadsConsentLines, type ThreadsConsentOptions } from "./threads";
 import { ownedByPart, ownedKey } from "./owners";
 import { holds, prefilled, fromsOf, refOf, resolveRefs, suggested, valueInput, valueSource, withDefaults, type ValueSources } from "./values";
 import { runtimeCheck, runtimeName } from "../spaces/spaces";
+import { kitById } from "../projects/kits";
+
+/** The checks that read one instance: in a project instance (RFC 0029 §3) they name its space and project. */
+const INSTANCE_CHECKS = ["chart", "need", "alta-mcp", "project", "project-kit"];
+/** A check of a project instance: `space` and `project` on each check that reads the instance (an `all`, each of its). */
+export function projectCheck<K extends { type?: unknown }>(space: string | undefined, project: string | undefined, k: K): K {
+  if (!project || !k || typeof k !== "object") return k;
+  const x = k as K & { of?: unknown; space?: unknown; project?: unknown };
+  if (x.type === "all" && Array.isArray(x.of)) return { ...x, of: x.of.map(c => projectCheck(space, project, c)) };
+  return INSTANCE_CHECKS.includes(String(x.type)) && x.project === undefined ? { ...x, space: space ?? "default", project } : k;
+}
 import { runtimeById } from "../runtimes/registry";
 
 type T2 = { en: string; fr: string };
@@ -85,6 +96,10 @@ export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = fa
     case "workflow.install": return t(`Install ${x}`, `Installer ${x}`);
     case "skill.install": return t(`Add the skill ${x}`, `Ajouter la compétence ${x}`);
     case "skill.give": return t(`Give the skill ${x}`, `Donner la compétence ${x}`);
+    case "project.kit": {
+      const k = kitById(args.kit);
+      return k ? t(k.does.en, k.does.fr) : t("Install the kit in the project", "Installer le kit dans le projet");
+    }
     case "flow.add": return t(`Add the flow ${x}`, `Ajouter le flow ${x}`);
     case "flow.remove": return t(`Take the flow ${x} off this machine`, `Retirer le flow ${x} de cette machine`);
     case "mcp.add": return t(`Connect the MCP server ${x}`, `Brancher le serveur MCP ${x}`);
@@ -256,6 +271,9 @@ export interface PlanOptions {
   /** The space the chart is installed in (RFC 0020): the consent names it in what the chart reads of its knowledge; a
    *  space other than `default` goes in the `space` argument of the steps of its parts (their runtime names, §5). */
   space?: string;
+  /** The project of a project instance (RFC 0029 §3): its checks read that instance (`space` and `project`), its part
+   *  `project.kit` acts in that project's folder, and a generated step `project` proves the folder first. */
+  project?: string;
   /** The parts of the revision this one replaces (an upgrade, a rollback) that this chart no longer has, generated
    *  parts included (an MCP server's `mcp-<id>`), with that revision's arguments: each one whose executor has an inverse
    *  becomes a step `retire-<id>` that takes away what it made (alta-chart §15, "An upgrade takes away a removed part"). */
@@ -539,6 +557,8 @@ function installSteps(chart: Chart, o: PlanOptions) {
     // The release is written at the consent (RFC 0003 §7): its record is the proof the owner agreed.
     check: { type: "chart", id: c.id },
   } as Step);
+  // A project instance (RFC 0029 §4): its folder still exists and is a git work tree, proven first.
+  if (o.project) push({ id: "project", kind: "check", title: t("The project's folder is there, under git", "Le dossier du projet est là, sous git"), check: { type: "project" } } as Step);
 
   // 2. Charts required first.
   for (const r of c.requires?.charts ?? []) {
@@ -560,6 +580,13 @@ function installSteps(chart: Chart, o: PlanOptions) {
     if (p.do === "agent.create" || p.do === "agent.archive" || p.do === "skill.install" || p.do === "flow.add" || p.do === "mcp.add" || p.do === "alta.connect") args.chart = c.id;
     // An instance of a space other than default: its executors name its runtime objects `<space>--<id>` (RFC 0020 §5).
     if (args.chart && o.space && o.space !== "default") args.space = o.space;
+    // A project's kit (RFC 0029 §4): the instance it acts for, and the providers of the minds it names.
+    if (p.do === "project.kit") {
+      Object.assign(args, { chart: c.id, space: o.space ?? "default", ...(o.project ? { project: o.project } : {}) });
+      const named = Array.isArray(p.args?.minds) ? (p.args!.minds as unknown[]) : [];
+      const providers = [...new Set(named.map(m => resolveRefs({ m }, chosen).m).filter((w): w is string => typeof w === "string" && w !== "" && w !== "none"))];
+      if (providers.length) args.minds = providers.join(","); else delete args.minds;
+    }
     // An automation's step names it by its key, which is the runtime's own name there: `<space>--<key>`.
     spacedKey(o.space, p.do, args);
     // The secrets an MCP server asks are typed at its step (§10a): one input each, feeding secret1 … secret4.
@@ -577,8 +604,9 @@ function installSteps(chart: Chart, o: PlanOptions) {
   };
   // A part of the chart: its first proof and those that name a need; a generated part (bind, main): its proof.
   const ownParts = new Map(withMainPart(chart).map(x => [x.id, x]));
-  // In a space other than default, a proof names the runtime names of the instance's objects (RFC 0020 §5).
-  const inSpace = (k: Check | undefined): Check | undefined => (k ? runtimeCheck(o.space, k) : k);
+  // In a space other than default, a proof names the runtime names of the instance's objects (RFC 0020 §5); in a
+  // project instance, each check that reads the instance names its space and project (RFC 0029 §3).
+  const inSpace = (k: Check | undefined): Check | undefined => (k ? projectCheck(o.space, o.project, runtimeCheck(o.project ? undefined : o.space, k)) : k);
   const checkOf = (p: ChartPart): Check | undefined => inSpace(stepCheck(ownParts.get(p.id)?.proof ?? p.proof, k => boundProof(chart, bindings, k)));
   const ownSignins = new Map(signins);
   const chartSignins = new Set(Object.keys(chart.signins ?? {}));
@@ -690,7 +718,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     push({ id: `ready-${i + 1}`, kind: "check", title: readyTitle(title, i + 1, proofs.length), check: inSpace(k as Check) } as Step));
   // In a space other than default, every check of the plan reads that space's instance (the consent's record, a value
   // or need answered, the charts it requires there): `runtimeCheck` adds `space` (RFC 0020 §5).
-  return { c, chosen, title, steps: o.space && o.space !== "default" ? steps.map(s => (s.check ? { ...s, check: inSpace(s.check as Check) } as Step : s)) : steps };
+  return { c, chosen, title, steps: (o.space && o.space !== "default") || o.project ? steps.map(s => (s.check ? { ...s, check: inSpace(s.check as Check) } as Step : s)) : steps };
 }
 
 /** The install plan of a chart (alta-chart §15): install, remove and, after `alta rollback`, rollback. */
@@ -699,7 +727,7 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
 
   // The removal: each part's inverse, in reverse order. A step is proven by its own run: the release being removed
   // notes each step that ran and ended well (`chart { id, undone }`, alta-chart §15).
-  const undone = (step: string) => ({ type: "chart", id: c.id, undone: step, ...(o.space && o.space !== "default" ? { space: o.space } : {}) });
+  const undone = (step: string) => ({ type: "chart", id: c.id, undone: step, ...(o.project ? { space: o.space ?? "default", project: o.project } : o.space && o.space !== "default" ? { space: o.space } : {}) });
   const undo: Step[] = [];
   for (const p of [...partOrder(c, chosen, o.host)].reverse()) {
     const inv = INVERSE[p.do];

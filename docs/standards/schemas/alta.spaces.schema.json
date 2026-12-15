@@ -114,6 +114,46 @@
             },
             "maxItems": 64,
             "description": "The sites signed in to in the space's own browser: a site step is done once per space."
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^(?!(?:machine|all|any|spaces|charts|member)$)(?!.*--)[a-z][a-z0-9-]{0,30}[a-z0-9]$",
+                  "description": "The project's id in its space: the grammar and reserved words of a space id. A project instance is `<space>/<chart>@<project>`."
+                },
+                "title": {
+                  "type": "string",
+                  "pattern": "^[^\\u0000-\\u001f]*\\S[^\\u0000-\\u001f]*$",
+                  "maxLength": 60,
+                  "description": "The owner's own name for it: one line, 1 to 60 characters, shown as written."
+                },
+                "path": {
+                  "type": "string",
+                  "pattern": "^/",
+                  "maxLength": 1024,
+                  "description": "The folder: absolute, real (no link), inside the owner's home but not a hidden folder of it, the top of a git work tree. It never leaves the owner's page."
+                },
+                "createdAt": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T",
+                  "description": "When the project was registered (ISO 8601)."
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "path",
+                "createdAt"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 32,
+            "description": "The folders of the owner's, under git, the space works on: 1 to 32. Written by the server only (`alta project`); a path belongs to one project of one space."
           }
         },
         "required": [

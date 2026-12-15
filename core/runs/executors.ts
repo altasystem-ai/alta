@@ -177,6 +177,11 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   { id: "automation.disable", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", args: { key: { kind: "text", pattern: KEY } } },
   { id: "skill.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", undo: "none", repair: "auto", args: { ref: { kind: "text", pattern: "^@[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,63}$" }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   { id: "skill.give", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none", args: { skill: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,39}$" }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" }, revision: { kind: "text", pattern: "^[1-9][0-9]{0,5}$", required: false } } },
+  // A project's kit (RFC 0029 §4): the kit's pinned source fetched once (git, its host only), its installer run in the
+  // project's folder, the folder's hooks path set to the kit's, the tools of the bound minds seeded once, then its
+  // generate and check. `minds`: the providers of the needs the part names, filled by the install plan; `chart`,
+  // `space` and `project`: the instance's, filled by the install plan too. Undone `none`: the team's files stay.
+  { id: "project.kit", cap: "install", os: MAC_LINUX, hosted: false, writes: true, net: "install", hosts: ["github.com"], undo: "none", args: { kit: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" }, minds: { kind: "text", pattern: "^(claude|codex|gemini)(,(claude|codex|gemini)){0,3}$", required: false }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   // The machine's base (engine/install-alta-os.sh). setup.base runs it from the Mac app (server/exec/setup-base.mjs):
   // the Mac password is typed in macOS's own dialog (sudo's askpass), never in the page. The other three, with no
   // screen needed (no GUI session, as over SSH): the Mac password typed in the card (sudo -A through a private
