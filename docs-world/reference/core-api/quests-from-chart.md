@@ -66,7 +66,7 @@ An install plan as the game's quests: install, then rollback when the plan has o
 the game's words for its generated steps, by id (chartWords).
 
 ```ts
-function planToQuests(plan: InstallPlan, o: Pick<ChartQuestsOptions, "branch" | "act" | "removing" | "space"> = {}, words: Readonly<Record<string, StepWords>> = {}): QuestFragment
+function planToQuests(plan: InstallPlan, o: Pick<ChartQuestsOptions, "branch" | "act" | "removing" | "space" | "project"> = {}, words: Readonly<Record<string, StepWords>> = {}): QuestFragment
 ```
 
 ### `fromSelectors` <Badge type="info" text="function" />
