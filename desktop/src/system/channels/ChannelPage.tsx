@@ -3,11 +3,13 @@
 // registered in ../connection-pages.ts (`#system/channels/provider/<id>[/<space>]`). It reads the document the window
 // read (alta.system/1: `spaces`, `connections`); it computes nothing of the machine's state. Three steps, as Telegram's:
 //   1. a workspace (`spaces` of the document) and its agents that talk on a channel (talkersOf);
-//   2. how to make the app, the bot or the link in the service, then one gesture: the workspace says it talks on the
-//      channel (`POST /api/spaces/<space>/channels/<id>`), and each agent's channel need moves to it
-//      (moveNeed, as Telegram's);
-//   3. the install of each agent moved, played in <alta-journey>: the channel's card (channel.connect: the tokens typed
-//      in the card, never here; WhatsApp: a QR code in a Terminal window), then the pairing code (channel.pair-approve).
+//   2. how to make the app, the bot or the link in the service, then the channel's own card (ConnectCard:
+//      channel.connect, the tokens typed in the card, never here; WhatsApp: a QR code in a Terminal window). Only once
+//      it is connected, one gesture moves the agents: the workspace says it talks on the channel
+//      (`POST /api/spaces/<space>/channels/<id>`), and each agent's channel need moves to it (moveNeed, as Telegram's).
+//      Leaving before that changes no agent;
+//   3. the install of each agent moved, played in <alta-journey>, only what the channel adds to it: its connection,
+//      already in place, then the pairing code (channel.pair-approve).
 // No group and no topic: one account of the channel for the machine. The demo shows the steps and connects nothing.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { spaceCatalogSource, spaceClient, type SpaceCatalogSource } from "@altasystem/ui-core";
@@ -18,11 +20,17 @@ import { refusalOf } from "../../spaces/SpacesPage";
 import { spacesSourceOf } from "../../spaces/source";
 import type { ConnectionPageProps } from "../connection-pages";
 import { moveNeed, talkersOf, useInstallOn } from "./TelegramPage";
+import { ConnectCard, type ConnectInput } from "./ConnectCard";
 import { t, type Key } from "./strings";
 import "./channels.css";
 
-/** A channel of this page: its words' prefix, its how-to steps, a link for the first, and a block to copy. */
-interface Channel { name: string; words: "slack" | "discord" | "wa"; steps: readonly string[]; link?: string; copy?: string }
+/**
+ * A channel of this page: its words' prefix, its how-to steps (`before` its card, the others after), a link for the
+ * first, a block to copy, and the secret fields of its card.
+ */
+interface Channel { name: string; words: "slack" | "discord" | "wa"; steps: readonly string[]; before: number; link?: string; copy?: string; inputs: readonly ConnectInput[] }
+
+const BOT_TOKEN: ConnectInput = { id: "token", label: { en: "The bot's token", fr: "Le jeton du bot" } };
 
 // Slack's "Minimal" manifest of OpenClaw 2026.12.12 (docs/channels/slack/setup.md, Socket Mode): direct messages,
 // channels and groups the app is in, mentions, its slash command. Named Alta.
@@ -38,15 +46,18 @@ const SLACK_MANIFEST = JSON.stringify({
 }, null, 2);
 
 export const CHANNEL_PAGES: Readonly<Record<string, Channel>> = {
-  slack: { name: "Slack", words: "slack", steps: ["s1", "s2", "s3", "s4", "s5"], link: "https://api.slack.com/apps/new", copy: SLACK_MANIFEST },
-  discord: { name: "Discord", words: "discord", steps: ["s1", "s2", "s3", "s4", "s5"], link: "https://discord.com/developers/applications" },
-  whatsapp: { name: "WhatsApp", words: "wa", steps: ["s1", "s2", "s3"] },
+  slack: { name: "Slack", words: "slack", steps: ["s1", "s2", "s3", "s4", "s5"], before: 4, link: "https://api.slack.com/apps/new", copy: SLACK_MANIFEST,
+    inputs: [{ id: "token", label: { en: "The bot token (xoxb-…)", fr: "Le jeton du bot (xoxb-…)" } }, { id: "app_token", label: { en: "The app-level token (xapp-…)", fr: "Le jeton d'app (xapp-…)" } }] },
+  discord: { name: "Discord", words: "discord", steps: ["s1", "s2", "s3", "s4", "s5"], before: 4, link: "https://discord.com/developers/applications", inputs: [BOT_TOKEN] },
+  whatsapp: { name: "WhatsApp", words: "wa", steps: ["s1", "s2", "s3"], before: 2, inputs: [] },
 };
 /** The connections this page serves: `provider/<id>`. */
 export const channelOf = (connection: string): string | undefined => {
   const id = connection.startsWith("provider/") ? connection.slice(9) : "";
   return Object.hasOwn(CHANNEL_PAGES, id) ? id : undefined;
 };
+/** The steps of an install that a channel adds for a channel need (core/charts/plan.ts): its connection, the pairing. */
+export const channelSteps = (id: string): string[] => [`signin-need-${id}`, `signin-need-${id}-pair`];
 /** The address of a channel's page, for a workspace or not. */
 export const channelHash = (id: string, space?: string): string =>
   systemHash({ view: "channels", connection: `provider/${id}`, ...(space ? { tail: [space] } : {}) });
@@ -70,6 +81,7 @@ export function ChannelPage({ session, lang, route, doc, reload }: ConnectionPag
   const [refused, setRefused] = useState<string[]>([]);
   const [moved, setMoved] = useState<string[]>([]);
   const [done, setDone] = useState(false);
+  const [ready, setReady] = useState(false);
   const installOn = useInstallOn(session, demo);
   const box = useRef<HTMLDivElement>(null);
 
@@ -86,11 +98,10 @@ export function ChannelPage({ session, lang, route, doc, reload }: ConnectionPag
     return () => { gone = true; };
   }, [catalog, space, lang]);
 
-  const connected = doc.connections.find(c => c.id === route.connection)?.status === "connected" && !(doc.todo ?? []).some(x => x.connection === route.connection);
   const chosen = (talkers ?? []).filter(x => picked.has(x.chart));
 
   const go = async () => {
-    if (!space) return;
+    if (!space || !ready) return;
     setGoing(true); setRefused([]);
     const said: string[] = [], ok: string[] = [];
     try {
@@ -114,12 +125,26 @@ export function ChannelPage({ session, lang, route, doc, reload }: ConnectionPag
     const j = document.createElement("alta-journey") as JourneyEl;
     j.setAttribute("play", ""); j.setAttribute("hide-skipped", "");
     j.addEventListener("alta-journey-change", () => { if (j.view?.complete) setDone(true); });
-    j.onboarding = { schema: "alta.onboarding/0.3", beats: moved.map(chart => ({ id: chart, kind: "quest", quest: planUid(chart, space) })) };
+    // Only what the channel adds to each install (alta.onboarding/0.3 `only`): its connection, then the pairing code.
+    j.onboarding = { schema: "alta.onboarding/0.3", beats: moved.map(chart => ({ id: chart, kind: "quest", quest: planUid(chart, space), only: channelSteps(id) })) };
     box.current?.append(j);
     return () => j.remove();
-  }, [step, space, moved]);
+  }, [step, space, moved, id]);
 
   const off = demo || installOn === false;
+  const how = (s: string) => (
+    <li key={s} data-howto={s}>
+      <p className="channels-howto-do">{w(`how.${s}`)}</p>
+      <p className="spaces-hint">{w(`how.${s}.more`)}</p>
+      {s === "s1" && ch.link && <a className="link" href={ch.link} target="_blank" rel="noreferrer">{w("how.s1.link")}</a>}
+      {s === "s1" && ch.copy && (
+        <details className="channels-copy">
+          <summary>{w("manifest")}</summary>
+          <pre tabIndex={0}>{ch.copy}</pre>
+        </details>
+      )}
+    </li>
+  );
   return (
     <div data-channel={id}>
       <p className="eyebrow"><a className="link" href={systemHash({ view: "channels" })}>{t(lang, "tg.eyebrow")}</a></p>
@@ -160,24 +185,13 @@ export function ChannelPage({ session, lang, route, doc, reload }: ConnectionPag
             <p className="spaces-label">{t(lang, "ch.step", { n: 2 })} · {w("how.title")}</p>
             {step === 2 && (
               <>
-                {connected && <p className="notice" role="note">{t(lang, "ch.done", named)}</p>}
-                <ol className="channels-howto">
-                  {ch.steps.map(s => (
-                    <li key={s} data-howto={s}>
-                      <p className="channels-howto-do">{w(`how.${s}`)}</p>
-                      <p className="spaces-hint">{w(`how.${s}.more`)}</p>
-                      {s === "s1" && ch.link && <a className="link" href={ch.link} target="_blank" rel="noreferrer">{w("how.s1.link")}</a>}
-                      {s === "s1" && ch.copy && (
-                        <details className="channels-copy">
-                          <summary>{w("manifest")}</summary>
-                          <pre tabIndex={0}>{ch.copy}</pre>
-                        </details>
-                      )}
-                    </li>
-                  ))}
-                </ol>
+                {ready && <p className="notice" role="note">{t(lang, "ch.done", named)}</p>}
+                {!ready && <ol className="channels-howto">{ch.steps.slice(0, ch.before).map(how)}</ol>}
+                <ConnectCard client={session.client} lang={lang} args={{ channel: id }} inputs={ch.inputs} onReady={setReady} />
+                {!ready && <p className="spaces-hint" data-part="wait-bot">{t(lang, "ch.first", named)}</p>}
+                <ol className="channels-howto" start={ch.before + 1}>{ch.steps.slice(ch.before).map(how)}</ol>
                 {refused.map((r, i) => <p key={i} className="notice" role="alert">{r}</p>)}
-                <p><button type="button" className="setup-button" disabled={off || going || !chosen.length} onClick={() => void go()}>{going ? t(lang, "ch.going", named) : t(lang, "ch.go", named)}</button></p>
+                <p><button type="button" className="setup-button" disabled={off || going || !ready || !chosen.length} onClick={() => void go()}>{going ? t(lang, "ch.going", named) : t(lang, "ch.go", named)}</button></p>
               </>
             )}
           </section>

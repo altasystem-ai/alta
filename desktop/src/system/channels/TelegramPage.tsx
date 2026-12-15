@@ -4,12 +4,14 @@
 // (alta.system/1: `spaces`, `connections`); it computes nothing of the machine's state. Three steps:
 //   1. a workspace (`spaces` of the document) and its agents that talk on a channel: the instances of its catalog
 //      (`GET /api/charts?space=`) whose `uses` has a need of kind `channel`;
-//   2. how to make the bot with BotFather and the group, then one gesture: the workspace gets a Telegram group if it has
-//      none (`POST /api/spaces/<space>/talk`), says it talks on Telegram (`POST /api/spaces/<space>/channels/telegram`),
-//      and each agent's channel need moves to Telegram (`/api/charts/change/plan` then `/api/charts/change`, or
-//      `/api/charts/answer` before its release is Ready);
-//   3. the install of each agent moved, played in <alta-journey>: the bot's token card (channel.connect, typed in the
-//      card, never here), then the agent's topic in the group (channel.group: the group found from a /start).
+//   2. how to make the bot with BotFather, then the bot's own card (ConnectCard: channel.connect for the workspace's
+//      group, the token typed in the card, never here). Only once the bot is connected, one gesture moves the agents:
+//      the workspace says it talks on Telegram (`POST /api/spaces/<space>/channels/telegram`) and each agent's channel
+//      need moves to Telegram (`/api/charts/change/plan` then `/api/charts/change`, or `/api/charts/answer` before its
+//      release is Ready). Leaving before that changes no agent. The workspace's group (`POST /api/spaces/<space>/talk`)
+//      is made when the card opens: the bot connects for it, and it is no agent's channel until one moves;
+//   3. the install of each agent moved, played in <alta-journey>: the bot's step, already in place, then the agent's
+//      topic in the group (channel.group: the group found from a /start).
 // The demo shows the steps and connects nothing.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AltaError, spaceCatalogSource, spaceClient, spaceTalk, textOf, type AltaClient, type SpaceCatalogSource, type SpaceChart } from "@altasystem/ui-core";
@@ -21,6 +23,7 @@ import { systemHash } from "../../chrome/pages";
 import { refusalOf } from "../../spaces/SpacesPage";
 import { spacesSourceOf } from "../../spaces/source";
 import type { ConnectionPageProps } from "../connection-pages";
+import { ConnectCard, type ConnectInput } from "./ConnectCard";
 import { t, type Key } from "./strings";
 import "./channels.css";
 
@@ -84,6 +87,9 @@ export async function moveNeed(client: AltaClient, a: { id: string; need: string
   catch (e) { if (reasonOf(e) !== "Ready") throw e; await viaChange(); }
 }
 
+/** The bot's token, typed in its card. */
+const TOKEN: readonly ConnectInput[] = [{ id: "token", label: { en: "The bot's token", fr: "Le jeton du bot" } }];
+
 /** The steps of an install that Telegram adds for a channel need (core/charts/plan.ts): the bot's connection, the topic. */
 export const telegramSteps = (need: string): string[] => ["signin-need-telegram", `need-${need}-group`];
 
@@ -104,6 +110,8 @@ export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPa
   const [refused, setRefused] = useState<string[]>([]);
   const [moved, setMoved] = useState<string[]>([]);
   const [done, setDone] = useState(false);
+  const [group, setGroup] = useState<string>();
+  const [botReady, setBotReady] = useState(false);
   const installOn = useInstallOn(session, demo);
   const box = useRef<HTMLDivElement>(null);
 
@@ -120,23 +128,32 @@ export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPa
     return () => { gone = true; };
   }, [catalog, space, lang]);
 
-  // Connected and nothing left to do for it (alta-system-1 §6 `connection`): a bot bound by the setup whose sign-in is
-  // missing (SigninMissing) still needs its token, so its card is not skipped.
-  const bot = doc.connections.find(c => c.id === TELEGRAM_CONNECTION)?.status === "connected" && !(doc.todo ?? []).some(x => x.connection === TELEGRAM_CONNECTION);
   const chosen = (talkers ?? []).filter(x => picked.has(x.chart));
+  const off = demo || installOn === false;
+
+  // Step 2: the workspace's Telegram group, for the bot's card to connect for (made once; no agent moves with it).
+  const known = space ? spaceTalk(doc, space, TELEGRAM)[0]?.id : undefined;
+  useEffect(() => {
+    if (step !== 2 || !space) return;
+    setBotReady(false); setGroup(undefined);
+    if (known || off) { setGroup(known ?? TELEGRAM); return; }
+    let gone = false;
+    spacesSourceOf(session).talk(space, { id: TELEGRAM, title: "Telegram", provider: TELEGRAM, for: "all" })
+      .then(() => { if (!gone) { setGroup(TELEGRAM); reload(); } }, e => { if (!gone) setRefused([refusalOf(e, lang)]); });
+    return () => { gone = true; };
+  }, [step, space, known, off, session, lang, reload]);
 
   const go = async () => {
-    if (!space) return;
+    if (!space || !group || !botReady) return;
     setGoing(true); setRefused([]);
     const said: string[] = [];
     const ok: string[] = [];
     try {
       const spaces = spacesSourceOf(session);
-      const group = spaceTalk(doc, space, TELEGRAM)[0] ?? await spaces.talk(space, { id: TELEGRAM, title: "Telegram", provider: TELEGRAM, for: "all" }).then(() => ({ id: TELEGRAM }));
       await spaces.channel(space, TELEGRAM, { uses: ["talk"] });
       const client = spaceClient(session.client, space, {
         token: () => session.token ?? "",
-        talk: () => chosen.map(x => ({ chart: x.chart, need: x.need, talk: group.id, provider: TELEGRAM })),
+        talk: () => chosen.map(x => ({ chart: x.chart, need: x.need, talk: group, provider: TELEGRAM })),
       });
       for (const x of chosen) {
         try {
@@ -165,7 +182,6 @@ export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPa
     return () => j.remove();
   }, [step, space, moved, talkers]);
 
-  const off = demo || installOn === false;
   return (
     <>
       <p className="eyebrow"><a className="link" href={systemHash({ view: "channels" })}>{t(lang, "tg.eyebrow")}</a></p>
@@ -207,9 +223,9 @@ export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPa
             {step === 2 && (
               <>
                 <p className="spaces-hint">{t(lang, "tg.bot.lead")}</p>
-                {bot && <p className="notice" role="note">{t(lang, "tg.bot.done")}</p>}
+                {botReady && <p className="notice" role="note">{t(lang, "tg.bot.done")}</p>}
                 <ol className="channels-howto">
-                  {(["s1", "s2", "s3", "s4", "s5"] as const).filter(s => !bot || s === "s4" || s === "s5").map(s => (
+                  {(["s1", "s2", "s3"] as const).filter(() => !botReady).map(s => (
                     <li key={s} data-howto={s}>
                       <p className="channels-howto-do">{t(lang, `tg.bot.${s}` as Key)}</p>
                       <p className="spaces-hint">{t(lang, `tg.bot.${s}.more` as Key)}</p>
@@ -217,8 +233,18 @@ export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPa
                     </li>
                   ))}
                 </ol>
+                {group && <ConnectCard client={session.client} lang={lang} args={{ channel: TELEGRAM, space, talk: group }} inputs={TOKEN} onReady={setBotReady} />}
+                {!botReady && <p className="spaces-hint" data-part="wait-bot">{t(lang, "tg.bot.first")}</p>}
+                <ol className="channels-howto" start={4}>
+                  {(["s4", "s5"] as const).map(s => (
+                    <li key={s} data-howto={s}>
+                      <p className="channels-howto-do">{t(lang, `tg.bot.${s}` as Key)}</p>
+                      <p className="spaces-hint">{t(lang, `tg.bot.${s}.more` as Key)}</p>
+                    </li>
+                  ))}
+                </ol>
                 {refused.map((r, i) => <p key={i} className="notice" role="alert">{r}</p>)}
-                <p><button type="button" className="setup-button" disabled={off || going} onClick={() => void go()}>{going ? (moving ? t(lang, "tg.bot.goingOne", { agent: moving.agent, n: moving.n, of: chosen.length }) : t(lang, "tg.bot.going")) : t(lang, "tg.bot.go")}</button></p>
+                <p><button type="button" className="setup-button" disabled={off || going || !botReady || !group} onClick={() => void go()}>{going ? (moving ? t(lang, "tg.bot.goingOne", { agent: moving.agent, n: moving.n, of: chosen.length }) : t(lang, "tg.bot.going")) : t(lang, "tg.bot.go")}</button></p>
               </>
             )}
           </section>
