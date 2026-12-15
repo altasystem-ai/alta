@@ -1,4 +1,4 @@
-# RFC 0033: A chart ships up to 16 flows; an MCP server under a value reaches the network only then; its tools by the space's name
+# RFC 0035: A chart ships up to 16 flows; an MCP server under a value reaches the network only then; its tools by the space's name
 
 | | |
 |---|---|

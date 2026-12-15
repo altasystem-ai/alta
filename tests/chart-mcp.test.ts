@@ -58,7 +58,7 @@ describe("the validator", () => {
     const n = scout(); n.external.services = n.external.services.filter((s: any) => s.id !== "npm");
     expect(rules(n)).toContain("external.undeclared");
   });
-  it("a server under a value reaches the network only for the choices where it holds (RFC 0033)", () => {
+  it("a server under a value reaches the network only for the choices where it holds (RFC 0035)", () => {
     const c = scout();
     c.values = { ...(c.values ?? {}), linear: { kind: "boolean", label: { en: "Linear", fr: "Linear" }, default: false } };
     c.mcp.linear = { from: { url: "https://mcp.linear.app/mcp" }, headers: { Authorization: "Bearer secret:key" }, secrets: { key: { label: { en: "A Linear key", fr: "Une clé Linear" } } }, when: { value: "linear", is: [true] } };
