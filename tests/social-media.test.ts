@@ -489,7 +489,8 @@ describe("performance: read only, a token in a header, the own videos from the r
     writeFileSync(join(HOME, "Movies", "day-one.mp4"), "fake video");
     const none = runStep("performance", "hooks.mjs", { reads: { videos }, writes: ["hooks"], env: { PATH: "/usr/bin:/bin" } });
     expect(none.code, none.last).toBe(0);
-    expect(json(join(none.writes.hooks, "hooks.json"))).toMatchObject({ available: false, why: expect.stringMatching(/whisper-cli, the whisper model/) });
+    expect(json(join(none.writes.hooks, "hooks.json"))).toMatchObject({ available: false, why: expect.stringMatching(/the whisper model/) });
+    // whisper-cli is also looked for in Homebrew's folders: on a machine that has it there, only the model is missing.
     // A fake ffmpeg of this test only (it writes the file it is asked for), the fake whisper-cli of tests/fakes, the model.
     const bin = join(HOME, "bin");
     mkdirSync(bin, { recursive: true });

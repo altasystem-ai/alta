@@ -13,9 +13,10 @@ const videos = (readJson(fileIn(input.reads.videos, "videos.json") ?? fail("vide
 const HOME = process.env.HOME ?? "";
 const MODEL = join(HOME, ".local/share/alta/models/whisper/ggml-large-v3-turbo-q5_0.bin");
 
-/** A program on the PATH, else in ~/.local/bin, else null. */
+/** A program on the PATH, else in ~/.local/bin or Homebrew's, else null; Homebrew's ffmpeg-full comes first. */
 function program(name) {
-  for (const d of [...String(process.env.PATH ?? "").split(delimiter), join(HOME, ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin"].filter(Boolean)) {
+  const full = name === "ffmpeg" ? ["/opt/homebrew/opt/ffmpeg-full/bin", "/usr/local/opt/ffmpeg-full/bin"] : [];
+  for (const d of [...full, ...String(process.env.PATH ?? "").split(delimiter), join(HOME, ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin"].filter(Boolean)) {
     const p = join(d, name);
     try { accessSync(p, constants.X_OK); return p; } catch {}
   }
