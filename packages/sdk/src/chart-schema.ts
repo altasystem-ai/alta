@@ -318,7 +318,7 @@ export const CHART_ROOT: Schema = {
     main: d("A system chart only: the runtime's own main agent, which the runtime already has; the chart never creates nor removes it.", obj({
       name: d("Its name: a reference \"$<id>\" to a text value, or a name in English and French.", { anyOf: [str({ pattern: "^\\$[a-z][a-z0-9-]{0,31}$" }), ref("text2")] }),
       requires: d("What its generated part `main` comes after, as a part's `requires`: ids of this chart's parts (the part that sets the main agent up), \"signin:<id>\", \"need:<id>\".", arr(str())),
-      roles: d("The role the main agent holds in the space `default`: one entry, `{ \"default\": \"lead\" }`. A chart of `default` that requires that role is satisfied by the main agent.", { type: "object", minProperties: 1, maxProperties: 1, properties: { default: str({ pattern: SPACE_ROLE.source }) }, additionalProperties: false }),
+      roles: d("The role the main agent holds in the space `default`: one entry, `{ \"default\": \"lead\" }`. A chart of `default` that requires that role is satisfied by the main agent.", { type: "object", minProperties: 1, maxProperties: 1, properties: { default: d("The role the main agent holds in `default`, such as `lead`.", str({ pattern: SPACE_ROLE.source })) }, additionalProperties: false }),
     })),
     parts: d("Its units of work, each with plan, apply and check.", arr(ref("part"))),
     proofs: d("How it is proven: installed, ready, alive.", obj({

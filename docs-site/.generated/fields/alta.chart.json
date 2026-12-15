@@ -3064,7 +3064,7 @@
      "depth": 2,
      "type": "string",
      "required": false,
-     "description": "",
+     "description": "The role the main agent holds in `default`, such as `lead`.",
      "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`"
     },
     {

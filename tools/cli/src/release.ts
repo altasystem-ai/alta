@@ -268,6 +268,10 @@ function differs(o: Json): string {
 }
 
 /** The lines of a document: one per release, or one per object of one release, or the todos. */
+/** The lead of a space in `alta status`: the chart that holds it, or the machine's main agent and its directing (RFC 0031). */
+const leadWords = (h: Json | undefined): string =>
+  !h ? "" : h.agent === "main" ? `; lead the main agent (${h.chart}), directing ${h.through ? `on (${h.through})` : "off"}` : `; lead ${h.chart}`;
+
 export function systemLines(doc: Json, o: { chart?: string; todo?: boolean; space?: string }, now = Date.now()): string[] {
   const inSpace = (x: Json) => !o.space || x.space === o.space;
   const releases = ((doc.releases ?? []) as Json[]).filter(inSpace), todo = ((doc.todo ?? []) as Json[]).filter(inSpace), outside = (doc.outside ?? []) as Json[];
@@ -298,7 +302,7 @@ export function systemLines(doc: Json, o: { chart?: string; todo?: boolean; spac
   const spaces = (doc.spaces ?? []) as Json[];
   if (spaces.length > 1 || o.space) {
     // The space rows are named by their `id` (a release and a todo by their `space`).
-    const groups = [...spaces.filter(x => !o.space || x.id === o.space).map(x => ({ id: String(x.id), head: `${x.title} (${x.id}): ${statusWord("sync", x.sync)}, ${statusWord("health", x.health)}${x.roles?.lead ? `; lead ${x.roles.lead.chart}` : ""}${(x.missing ?? []).length ? `; missing ${(x.missing as Json[]).map(m => `${m.role} (${m.chart})`).join(", ")}` : ""}` })),
+    const groups = [...spaces.filter(x => !o.space || x.id === o.space).map(x => ({ id: String(x.id), head: `${x.title} (${x.id}): ${statusWord("sync", x.sync)}, ${statusWord("health", x.health)}${leadWords(x.roles?.lead)}${(x.missing ?? []).length ? `; missing ${(x.missing as Json[]).map(m => `${m.role} (${m.chart})`).join(", ")}` : ""}${(x.idle ?? []).length ? `; directing off, needed by ${(x.idle as Json[]).map(m => String(m.chart)).join(", ")}` : ""}` })),
       ...(o.space && o.space !== "machine" ? [] : [{ id: "machine", head: "machine" }])];
     const lines = [head];
     for (const g of groups) {

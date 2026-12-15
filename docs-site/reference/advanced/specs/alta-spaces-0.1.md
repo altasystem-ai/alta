@@ -131,7 +131,7 @@ A chart says its scope and the roles of its agents in its field `space` ([alta-c
   says `main.roles: { "default": "<role>" }`, the functions below read the instances of `default` with the main agent
   first, as the holder of that role (`mainHolder`: `{ chart: <machine chart>, agent: "main" }`). A member chart that
   requires it is satisfied; a chart that gives that role to an agent of its own is refused (`RoleTaken`, said "the role
-  lead of default is held by the main agent of <chart>"), unless its `space.main` names that role: then its agent of
+  lead of default is held by the main agent of `<chart>`"), unless its `space.main` names that role: then its agent of
   that role is the main agent there (`onMainAgents`). The server records such agents at the consent in the release's
   `main` (`["<agent id>"]`), and later plans, the guard, the threads and the flows read the record: the part
   `agent.create` and its undo run with `main: true`, the proofs `agent { id }` and `skill { agent }` read `main`

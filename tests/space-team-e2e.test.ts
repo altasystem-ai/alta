@@ -571,6 +571,8 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     for (const k of Object.keys(oc())) if (k.startsWith("agents.entries.main")) expect(JSON.stringify(oc()[k]), k).toBe(JSON.stringify(JSON.parse(configBefore)[k]));
     d = await docWhen(x => x.spaces[0].roles.lead?.through === "team-lead");
     expect(d.spaces[0].roles.lead).toEqual({ chart: "alta-os", agent: "main", through: "team-lead" });
+    const { systemLines } = await import("../tools/cli/src/release");
+    expect(systemLines(d, { space: D }).join("\n")).toContain("lead the main agent (alta-os), directing on (team-lead)");
     expect(d.spaces[0].idle).toBeUndefined();
     expect(d.releases.find((r: any) => r.space === D && r.chart === "team-lead").objects.some((o: any) => o.kind === "agent")).toBe(false);
     // Directing on: the member's thread to the lead reaches the main agent.

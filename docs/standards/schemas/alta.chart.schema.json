@@ -968,7 +968,8 @@
           "properties": {
             "default": {
               "type": "string",
-              "pattern": "^[a-z][a-z0-9-]{1,31}$"
+              "pattern": "^[a-z][a-z0-9-]{1,31}$",
+              "description": "The role the main agent holds in `default`, such as `lead`."
             }
           },
           "additionalProperties": false,
