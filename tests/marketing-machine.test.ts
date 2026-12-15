@@ -464,6 +464,28 @@ describe("blog-daily: only the kept articles go to the site's folder, on a branc
     expect(git(site, "show", `${out.branch}:content/blog/candle-hotel.md`).stdout).toMatch(/draft: false/);
     expect(existsSync(join(site, "content/blog/candle-hotel.md"))).toBe(false);
   });
+
+  it("an article written in several languages is one item: its languages go together, or none does", () => {
+    const site = makeSite();
+    writeFileSync(join(site, "content/blog/taken-fr.md"), "---\ntitle: pris\n---\n");
+    git(site, "add", "."); git(site, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "taken");
+    const drafts = folderWith("drafts", {
+      "candle-hotel.md": "---\ntitle: Which candle for a hotel room?\nlang: en\ntranslation: candle-hotel\ndraft: true\n---\nText.\n",
+      "candle-hotel.fr.md": "---\ntitle: Quelle bougie pour une chambre ?\nslug: bougie-hotel\nlang: fr\ntranslation: candle-hotel\ndraft: true\n---\nTexte.\n",
+      "candle-hotel-rooms.fr.md": "---\ntitle: another article\ndraft: true\n---\n",
+      "taken.md": "---\ntitle: taken\ndraft: true\n---\n",
+      "taken.fr.md": "---\ntitle: pris\ndraft: true\n---\n",
+    });
+    const kept = folderWith("kept", { "picked.json": { picked: [{ id: "candle-hotel", title: "c" }, { id: "taken", title: "t" }], left: [] } });
+    const target = folderWith("target", { "target.json": { folder: site, articles: "content/blog" } });
+    const r = runStep("blog-daily", "publish.mjs", { reads: { drafts, kept, target }, writes: ["published"] });
+    expect(r.code, r.last).toBe(0);
+    const out = JSON.parse(readFileSync(join(r.writes.published, "published.json"), "utf8"));
+    expect(out.written).toEqual([{ id: "candle-hotel", file: "content/blog/candle-hotel.md" }, { id: "candle-hotel", file: "content/blog/candle-hotel-fr.md" }]);
+    expect(out.left).toEqual([{ id: "taken", why: "content/blog/taken-fr.md is already there" }]);
+    expect(git(site, "show", `${out.branch}:content/blog/candle-hotel-fr.md`).stdout).toMatch(/lang: fr[\s\S]*draft: false/);
+    expect(git(site, "show", `${out.branch}:content/blog/taken.md`).status).not.toBe(0);
+  });
 });
 
 /** A site whose git folder has a remote origin (a bare repository, as GitHub would hold a Lovable project's source). */

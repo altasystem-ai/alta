@@ -2,7 +2,7 @@
   "$comment": "The marketing member of a space: one agent, one recipe per mission (a skill, a flow, a source, an event, a switch). Every write to the site and every spend is a script step after a step the owner answers; the agent itself has no tool that reaches the network.",
   "schema": "alta.chart/0.1",
   "id": "marketing-machine",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "kind": "agent",
   "title": {
     "en": "Marketing",
@@ -303,8 +303,8 @@
         "fr": "Articles de blog : un brouillon chaque jour ouvré"
       },
       "hint": {
-        "en": "One draft a day with a search aim, from a queue of subjects; the drafts of the week are reviewed together on Friday, and only the ones kept go to the site's git folder (and to the synced branch of a Lovable site).",
-        "fr": "Un brouillon par jour avec une requête visée, pris dans une file de sujets ; les brouillons de la semaine se relisent ensemble le vendredi, et seuls ceux gardés vont dans le dossier git du site (et sur la branche synchronisée d'un site Lovable)."
+        "en": "One draft a day with a search aim, from a queue of subjects; written in every language of the site; each working day the owner keeps or leaves the drafts not yet reviewed, and only the ones kept go to the site's git folder (and to the synced branch of a Lovable site).",
+        "fr": "Un brouillon par jour avec une requête visée, pris dans une file de sujets ; écrit dans chaque langue du site ; chaque jour ouvré le propriétaire garde ou laisse les brouillons pas encore relus, et seuls ceux gardés vont dans le dossier git du site (et sur la branche synchronisée d'un site Lovable)."
       },
       "default": true
     },
@@ -551,8 +551,8 @@
           "fr": "Le site"
         },
         "hint": {
-          "en": "The address of the site, the absolute path of the git folder that holds its source, the folder of its articles in it, the Search Console property (sc-domain:example.com) and the id of its Google Analytics property. For a Lovable site: the branch it syncs with GitHub (usually main) and the id of the Lovable project.",
-          "fr": "L'adresse du site, le chemin absolu du dossier git qui tient sa source, le dossier de ses articles dedans, la propriété Search Console (sc-domain:example.com) et l'identifiant de sa propriété Google Analytics. Pour un site Lovable : la branche synchronisée avec GitHub (souvent main) et l'identifiant du projet Lovable."
+          "en": "The address of the site, the absolute path of the git folder that holds its source, the folder of its articles in it, its languages (languages: en, fr), the Search Console property (sc-domain:example.com) and the id of its Google Analytics property. For a Lovable site: the branch it syncs with GitHub (usually main) and the id of the Lovable project.",
+          "fr": "L'adresse du site, le chemin absolu du dossier git qui tient sa source, le dossier de ses articles dedans, ses langues (languages: en, fr), la propriété Search Console (sc-domain:example.com) et l'identifiant de sa propriété Google Analytics. Pour un site Lovable : la branche synchronisée avec GitHub (souvent main) et l'identifiant du projet Lovable."
         },
         "ask": {
           "en": "Where is the source of the site kept (a git folder on this machine), where do its articles go, and is it a Lovable project (which branch, which project)?",
@@ -638,8 +638,8 @@
       "slug": "blog-daily",
       "path": "skills/blog-daily",
       "title": {
-        "en": "Blog articles: the daily draft and the weekly review",
-        "fr": "Articles de blog : le brouillon du jour et la relecture de la semaine"
+        "en": "Blog articles: the daily draft and its review",
+        "fr": "Articles de blog : le brouillon du jour et sa relecture"
       },
       "when": {
         "value": "blog-daily",

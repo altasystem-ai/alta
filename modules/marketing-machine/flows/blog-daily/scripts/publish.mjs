@@ -1,9 +1,10 @@
 // Writes the articles the owner kept, and only those, into the articles folder of the site's git folder, on a new
 // branch made in a worktree of its own (the owner's checkout stays as it is). The header's `draft: true` becomes
-// `draft: false`. It never overwrites an article already there. When the block site names the branch a site builder
+// `draft: false`. An article written in several languages is one item: `<id>.md` and each `<id>.<lang>.md` of the
+// drafts go together, as `<id>.md` and `<id>-<lang>.md`. It never overwrites an article already there. When the block site names the branch a site builder
 // syncs with (Lovable, through the site's GitHub repository), the branch starts from that branch as the remote has it
 // and the commit is pushed to it, never by force; else nothing is pushed.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { done, fail, fileIn, folder, git, inside, pushTo, readJson, siteFolder, startPoint, step, syncBranch, today, writeJson } from "./lib.mjs";
 
@@ -34,13 +35,18 @@ try {
   for (const id of kept) {
     const from = fileIn(input.reads.drafts, `${id}.md`);
     if (!from) { left.push({ id, why: "no draft file" }); continue; }
-    const rel = `${articles}/${id}.md`;
-    const to = inside(tree, rel);
-    if (!to) { left.push({ id, why: "not a name the articles folder can hold" }); continue; }
-    if (existsSync(to)) { left.push({ id, why: `${rel} is already there` }); continue; }
-    folder(dirname(to));
-    writeFileSync(to, readFileSync(from, "utf8").replace(/^(---[\s\S]*?)\bdraft:\s*true\b/, "$1draft: false"));
-    written.push({ id, file: rel });
+    // The article and its other languages: all of them are written, or none.
+    const others = readdirSync(dirname(from)).filter(n => n.startsWith(`${id}.`) && /^\.[a-z]{2}\.md$/.test(n.slice(id.length))).sort();
+    const files = [{ from, rel: `${articles}/${id}.md` }, ...others.map(n => ({ from: join(dirname(from), n), rel: `${articles}/${id}-${n.slice(id.length + 1, -3)}.md` }))];
+    if (files.some(f => !inside(tree, f.rel))) { left.push({ id, why: "not a name the articles folder can hold" }); continue; }
+    const there = files.find(f => existsSync(inside(tree, f.rel)));
+    if (there) { left.push({ id, why: `${there.rel} is already there` }); continue; }
+    for (const f of files) {
+      const to = inside(tree, f.rel);
+      folder(dirname(to));
+      writeFileSync(to, readFileSync(f.from, "utf8").replace(/^(---[\s\S]*?)\bdraft:\s*true\b/, "$1draft: false"));
+      written.push({ id, file: f.rel });
+    }
   }
   if (written.length) {
     const add = git(tree, "add", "--", ...written.map(w => w.file));

@@ -262,7 +262,7 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     const lines = systemLines(d, { space: A });
     expect(lines.join("\n")).toMatch(/Maison Lune \(maison-lune\)/);
     expect(lines.some(l => /^ +team-lead +0\.2\.0/.test(l))).toBe(true);
-    expect(lines.some(l => /^ +marketing-machine +0\.2\.0/.test(l))).toBe(true);
+    expect(lines.some(l => /^ +marketing-machine +0\.2\.1/.test(l))).toBe(true);
 
     // A skill taken out of the director's folder: missing, and a todo of the step that creates the agent names it.
     const ws = added()[`${A}--director`].workspace;
@@ -291,7 +291,7 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
   it("4. the director proposes blocks over MCP with its token; they are decisions of its space; the owner confirms them; a flow held for them goes on", async () => {
     const lead = tokenOf(A, "team-lead"), member = tokenOf(A, "marketing-machine");
     // A flow that requires blocks does not start before they are proposed.
-    const before = await post(`/api/flows/${A}--blog-daily/runs`, { inputs: { review: "week" }, engine: "local" });
+    const before = await post(`/api/flows/${A}--blog-daily/runs`, { inputs: { review: "drafts" }, engine: "local" });
     expect(before.status).toBe(409);
     expect(before.body.reason).toBe("BlocksWaiting");
     for (const [block, text] of [["offer", "Scented candles poured by hand in Lyon, 18 to 40 euros."], ["audience", "Shops and hotels of the region."], ["goals", "Double the online sales in 90 days."], ["voice", "Short, warm, no superlatives."], ["positioning", "Natural wax, local."]]) {
@@ -310,7 +310,7 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     expect(blocksOf(dB)).not.toContain("Scented candles");
     expect(JSON.stringify(dB.body).includes(A)).toBe(false);
     // The flow starts now (proposed is enough to start), and its step that requires confirmed blocks is held.
-    const started = await post(`/api/flows/${A}--blog-daily/runs`, { inputs: { review: "week" }, engine: "local" });
+    const started = await post(`/api/flows/${A}--blog-daily/runs`, { inputs: { review: "drafts" }, engine: "local" });
     expect(started.status, JSON.stringify(started.body)).toBe(201);
     const runId = started.body.run?.id ?? started.body.id;
     let run: any;
