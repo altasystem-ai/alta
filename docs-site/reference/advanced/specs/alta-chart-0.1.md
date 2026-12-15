@@ -1507,7 +1507,7 @@ that writes its own part `mcp-<server>` or its own proof of that id keeps its ow
 value, as in a part's arguments; the value steps it names come right before the server's step.
 
 **What `env` never sets** (`envDenied`, `chart.mcp`): what changes how the program is found, downloaded, loaded or
-trusted, so that the consent's "runs <package>@<version> from npm" stays true. Every name that starts with
+trusted, so that the consent's `runs <package>@<version> from npm` stays true. Every name that starts with
 `NPM_CONFIG_`, `UV_`, `PIP_`, `PYTHON`, `LD_`, `DYLD_`, `COREPACK_`, `BUN_` or `DENO_` (but `PYTHONUNBUFFERED`,
 `PYTHONIOENCODING`, `PYTHONDONTWRITEBYTECODE`, `PYTHONUTF8`), and `PATH`, `HOME`, `NODE_OPTIONS`, `NODE_PATH`,
 `NODE_EXTRA_CA_CERTS`, `NODE_TLS_REJECT_UNAUTHORIZED`, `NODE_REPL_EXTERNAL_MODULE`, `SSL_CERT_FILE`, `SSL_CERT_DIR`,

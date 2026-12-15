@@ -40,7 +40,7 @@ const SECRET_REF = /^secret:([a-z][a-z0-9-]{0,31})$/;
 const BEARER_REF = /^Bearer secret:([a-z][a-z0-9-]{0,31})$/;
 /**
  * Environment variables a server never sets: what changes how a program is found, downloaded, loaded or trusted. A
- * chart's consent says "runs <package>@<version> from npm (or PyPI)": a variable that points npx or uvx at another
+ * chart's consent says `runs <package>@<version> from npm` (or PyPI): a variable that points npx or uvx at another
  * registry, adds an index, loads code before the package's own, or trusts another certificate authority would make
  * that line untrue. Whole families by prefix (every setting of npm, uv and pip, every loader variable), then names.
  */
