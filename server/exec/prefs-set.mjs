@@ -16,7 +16,7 @@ import { runProgram } from "./proc.mjs";
 import { engineEnv } from "../lib/alta-os.mjs";
 
 const t = (en, fr) => ({ en, fr });
-const WHY = "set from the game, by the owner";
+const WHY = "set from Alta, by the owner";
 
 export const program = () => { const p = bin("alta-prefs"); return p.includes("/") ? p : null; };
 /** The JSON the engine gets: the value as JSON when it reads as JSON, else a JSON string. */

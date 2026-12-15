@@ -161,7 +161,7 @@ describe("missions over HTTP, with the fake openclaw", () => {
     s.stop();
     await new Promise(x => setTimeout(x, 300));
     const s2 = await server(["--allow-ask"], {}, home);
-    expect((await api(s2, "GET", `/api/missions/${r.body.id}`)).body).toMatchObject({ state: "failed", error: "the game stopped during the mission" });
+    expect((await api(s2, "GET", `/api/missions/${r.body.id}`)).body).toMatchObject({ state: "failed", error: "Alta stopped during the mission" });
     expect((await api(s2, "POST", "/api/missions", { agent: "operator", text: "again" })).status).toBe(200);
   });
 

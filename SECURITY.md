@@ -9,7 +9,7 @@ would rather hear about a problem twice than not at all.
 
 - Preferred: a private report through the repository host's security advisories ("Report a vulnerability" on the
   Security tab of this repository).
-- Or by e-mail: `security@…` (TODO(owner): the address is not set yet).
+- Or by e-mail: [security@altasystem.ai](mailto:security@altasystem.ai).
 
 Write in English or French. Please include:
 

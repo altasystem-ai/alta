@@ -14,7 +14,7 @@
 //   `SUDO_ASKPASS=<helper> ALTA_ASKPASS_FIFO=<pipe> NONINTERACTIVE=1 install-alta-os.sh`, every sudo is `sudo -A`, the
 //   Command Line Tools come from `softwareupdate -i` (no GUI prompt). Its report streams into the run's journal as it
 //   comes, with its progress as the phases of the table (core/runs/phases.ts BASE_PHASES): preflight, packages, Alta OS. The Buffer is zeroed when the run ends, whatever happens.
-// - `terminal` (the fallback): a Terminal window runs the same script and sudo asks the password there; the game
+// - `terminal` (the fallback): a Terminal window runs the same script and sudo asks the password there; Alta
 //   never sees it.
 //
 // Each of the four executors runs the same script: it does what is missing and skips the rest. Their cards differ
@@ -150,10 +150,10 @@ export const make = id => ({
       writes: ["Apple's Command Line Tools, Homebrew in /opt/homebrew, git, python@3.13, node, the PATH block of ~/.zprofile, and Alta OS"],
       hosts: ["brew.sh", "github.com", "swscan.apple.com"],
       reversible: false,
-      undo: { how: "none", text: t("Nothing is removed by the game; Homebrew and its packages stay.", "Le jeu ne retire rien ; Homebrew et ses paquets restent.") },
+      undo: { how: "none", text: t("Nothing is removed by Alta; Homebrew and its packages stay.", "Alta ne retire rien ; Homebrew et ses paquets restent.") },
     };
-    if (!probe.script) card.blocked = t("The base install script is not shipped with this copy of the game.", "Le script d'installation de base n'est pas fourni avec cette copie du jeu.");
-    else if (!probe.askpass && !term) card.blocked = t("The password helper of the engine is missing from this copy of the game.", "L'aide au mot de passe du moteur manque dans cette copie du jeu.");
+    if (!probe.script) card.blocked = t("The base install script is not shipped with this copy of Alta.", "Le script d'installation de base n'est pas fourni avec cette copie d'Alta.");
+    else if (!probe.askpass && !term) card.blocked = t("The password helper of the engine is missing from this copy of Alta.", "L'aide au mot de passe du moteur manque dans cette copie d'Alta.");
     return card;
   },
   async run(a, ctx = {}) {
