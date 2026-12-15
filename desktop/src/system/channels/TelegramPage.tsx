@@ -84,6 +84,9 @@ export async function moveNeed(client: AltaClient, a: { id: string; need: string
   catch (e) { if (reasonOf(e) !== "Ready") throw e; await viaChange(); }
 }
 
+/** The steps of an install that Telegram adds for a channel need (core/charts/plan.ts): the bot's connection, the topic. */
+export const telegramSteps = (need: string): string[] => ["signin-need-telegram", `need-${need}-group`];
+
 type JourneyEl = HTMLElement & { onboarding?: unknown; view?: { complete?: boolean } };
 
 export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPageProps) {
@@ -152,10 +155,13 @@ export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPa
     const j = document.createElement("alta-journey") as JourneyEl;
     j.setAttribute("play", ""); j.setAttribute("hide-skipped", "");
     j.addEventListener("alta-journey-change", () => { if (j.view?.complete) setDone(true); });
-    j.onboarding = { schema: "alta.onboarding/0.3", beats: moved.map(chart => ({ id: chart, kind: "quest", quest: planUid(chart, space) })) };
+    // Only what Telegram adds to each install (alta.onboarding/0.3 `only`): the bot's connection, then the agent's topic
+    // in the group; the rest of the install is not shown here.
+    const needOf = new Map((talkers ?? []).map(x => [x.chart, x.need]));
+    j.onboarding = { schema: "alta.onboarding/0.3", beats: moved.map(chart => ({ id: chart, kind: "quest", quest: planUid(chart, space), only: telegramSteps(needOf.get(chart) ?? "channel") })) };
     box.current?.append(j);
     return () => j.remove();
-  }, [step, space, moved]);
+  }, [step, space, moved, talkers]);
 
   const off = demo || installOn === false;
   return (

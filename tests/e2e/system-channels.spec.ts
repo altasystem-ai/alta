@@ -95,6 +95,10 @@ test.describe("on a server of its own", () => {
     // Step 3: the lead's install, with the bot's connection then its topic in the group.
     const journey = page.locator("alta-journey");
     await expect(journey).toContainText("Give Ada a topic in the Telegram group", { timeout: 20_000 });
+    // Only what Telegram adds: the bot's connection and the topic, not the rest of the install.
+    await expect(journey).toContainText("Connect the Telegram bot");
+    await expect(journey).not.toContainText("Create the agent director");
+    await expect(journey).not.toContainText("The mind it thinks with");
     const space = read(".config/alta/spaces.json").spaces.find((s: { id: string }) => s.id === "atelier");
     expect(space).toMatchObject({ talk: [{ id: "telegram", provider: "telegram", for: "all" }], channels: [{ provider: "telegram", uses: ["talk"] }] });
     expect(read(".local/state/alta/spaces/atelier/charts/team-lead/release.json")).toMatchObject({ bindings: { channel: "telegram" }, talk: { channel: "telegram" } });
