@@ -78,13 +78,15 @@ export function createMissions(env) {
   async function finish(m, patch) {
     const backAt = now();
     const done = { ...m, ...patch, backAt: new Date(backAt).toISOString(), durationMs: Math.max(0, backAt - Date.parse(m.sentAt)) };
+    // The event says who and how long, never the words (alta-event-0.1). It is written before the mission reads as
+    // back: whoever sees the mission's end finds its event in the journal.
+    const who = { agent: agentArg(m.agent), via: "mission", mission: m.id, ms: done.durationMs };
+    if (env.events !== false) {
+      if (done.state === "ok") emit("agent.answered", who, { source: "missions", id: `mission-${m.id}.answered` });
+      else emit("agent.failed", { ...who, error: String(done.error ?? "").slice(0, 300) }, { source: "missions", id: `mission-${m.id}.failed` });
+    }
     await store.put(done);
     rev++;
-    // The event says who and how long, never the words (alta-event-0.1).
-    const who = { agent: agentArg(m.agent), via: "mission", mission: m.id, ms: done.durationMs };
-    if (env.events === false) return done;
-    if (done.state === "ok") emit("agent.answered", who, { source: "missions", id: `mission-${m.id}.answered` });
-    else emit("agent.failed", { ...who, error: String(done.error ?? "").slice(0, 300) }, { source: "missions", id: `mission-${m.id}.failed` });
     return done;
   }
 
