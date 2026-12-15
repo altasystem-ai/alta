@@ -103,6 +103,23 @@ test.describe("on the demo machine", () => {
   });
 });
 
+test.describe("a page that meets an error", () => {
+  test("stops alone: the left bar stays, a notice names the page and leads back; another address clears it", async ({ page }) => {
+    // A machine's document the page cannot read (no spaces): the page of spaces throws while it renders.
+    await page.route("**/api/system", r => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+    await page.goto(demo("#spaces"));
+    const stopped = page.locator('[data-part="page-stopped"]');
+    await expect(stopped.locator("strong")).toHaveText("The page Spaces stopped on an error");
+    await expect(stopped.locator('[data-part="error"]')).not.toBeEmpty();
+    await expect(page.locator(".shell > aside.sidebar")).toBeVisible();
+    await expect(stopped.locator('[data-part="back"]')).toHaveText("Back to System");
+    await page.unroute("**/api/system");
+    await page.goto(demo("#decisions"));
+    await expect(page.locator("#decisions h1")).toHaveText("Decisions");
+    await expect(stopped).toHaveCount(0);
+  });
+});
+
 // A flow of ideas (a script), a pick of 1 to 2, drafts (a script reading picked.json) and an agreeable review.
 const FLOW = {
   schema: "alta.flow/0.1", id: "weekly-posts", version: "0.1.0", chart: "social-posts",
@@ -180,6 +197,21 @@ test.describe("on a machine of its own", () => {
     expect((await post("/api/flows/weekly-posts/approve", { files: d.files })).status).toBe(200);
   });
   test.afterAll(() => { server?.kill(); rmSync(home, { recursive: true, force: true }); });
+
+  test("all decisions read even when the file was written without waiting (an earlier version): the server builds it again", async ({ page }) => {
+    const errors = errorsOf(page);
+    const file = join(home, ".local/state/alta/decisions.json");
+    await until(async () => { try { return JSON.parse(readFileSync(file, "utf8")); } catch { return null; } }, q => !!q?.waiting);
+    const old = JSON.parse(readFileSync(file, "utf8"));
+    delete old.waiting;
+    writeFileSync(file, JSON.stringify(old));
+    await page.goto(`${base}/?t=${TOKEN}#decisions`);
+    await expect(page.locator("#decisions h1")).toHaveText("Decisions");
+    await expect(page.locator('[data-part="count"]')).toHaveText("Nothing waits.");
+    await expect(page.locator('[data-part="page-stopped"]')).toHaveCount(0);
+    expect(JSON.parse(readFileSync(file, "utf8")).waiting).toEqual({ total: 0, spaces: {} });
+    expect(errors).toEqual([]);
+  });
 
   test("a pick answered within its bounds, the run going on; the review read, put aside, then answered yes", async ({ page }) => {
     test.setTimeout(90_000);

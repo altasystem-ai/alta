@@ -2,7 +2,10 @@
 // Behind the server's token and exact Host and Origin checks like every route (http.mjs).
 //
 //   GET  /api/decisions[?space=<id>]           the queue as last written (server/decisions/build.mjs), filtered by
-//                                              space by the server; 404 { reason: "NoQueue" } before the first build
+//                                              space by the server; 404 { reason: "NoQueue" } before the first build.
+//                                              A file that fails the standard (written by an earlier version, or
+//                                              damaged) is never served: the queue is built again now and that build
+//                                              served; 503 { reason: "QueueInvalid", problems } when no build makes one
 //   POST /api/decisions/later { id, until }    puts an open item aside, 7 days at most; 404 for an item not open
 //   POST /api/decisions/notify { perDay?, quiet?, gap? }   writes [notify] of system.toml, nothing else of the file
 //   GET  /api/agreements                       { paused, agreements: [{ …Agreement, used, void?, ended? }], problems? }
@@ -19,7 +22,7 @@ import { readBody, send } from "../http.mjs";
 import { DEMO } from "../lib/args.mjs";
 import { ROOT } from "../lib/paths.mjs";
 import { core } from "../lib/core.mjs";
-import { exclusive, queueSoon, readQueue, Q } from "../decisions/build.mjs";
+import { buildNow, exclusive, queueSoon, readQueue, Q } from "../decisions/build.mjs";
 import { agreementsView, give, offerOf, revoke, setPaused } from "../decisions/agreements.mjs";
 import { writeNotify } from "../decisions/notify.mjs";
 import { queuePath, writePrivate } from "../decisions/store.mjs";
@@ -31,10 +34,30 @@ const off = res => send(res, 403, { error: "turned off", demo: true });
 const bad = (res, problems) => send(res, 400, { error: "bad input", problems });
 const demoQueue = () => { try { return JSON.parse(readFileSync(DEMO_DECISIONS, "utf8")); } catch { return null; } };
 
+/**
+ * The queue to serve: the file as written when it passes the standard (alta-decisions-0.1 §8). One that does not (a
+ * queue an earlier version wrote, without `waiting`; a damaged file) is built again now, once per 10 seconds at most.
+ * Returns { q } (null before the first build) or { problems } when no valid queue can be served.
+ */
+let rebuiltAt = 0;
+async function servedQueue() {
+  if (DEMO) return { q: demoQueue() };
+  let q = readQueue();
+  if (!q) return { q: null };
+  let problems = Q.checkDecisions(q);
+  if (problems.length && Date.now() - rebuiltAt > 10_000) {
+    rebuiltAt = Date.now();
+    const built = await buildNow();
+    if (built) { q = built; problems = Q.checkDecisions(q); }
+  }
+  return problems.length ? { problems: problems.slice(0, 5) } : { q };
+}
+
 async function decisions(res, url) {
   const space = url.searchParams.get("space");
   if (space !== null && !SID.isSpaceId(space)) return bad(res, ["space: a space id"]);
-  const q = DEMO ? demoQueue() : readQueue();
+  const { q, problems } = await servedQueue();
+  if (problems) return send(res, 503, { error: "the queue of decisions could not be built", reason: "QueueInvalid", problems });
   if (!q) return send(res, 404, { error: "no queue yet", reason: "NoQueue" });
   return send(res, 200, space === null ? q : Q.queueOfSpace(q, space));
 }

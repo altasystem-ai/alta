@@ -119,6 +119,7 @@
             "id": "seo-audit",
             "version": "0.1.0"
           },
+          "space": "bakery",
           "state": "asking",
           "engine": "local",
           "startedAt": "2026-12-14T07:40:00.000Z",
@@ -166,6 +167,7 @@
             "id": "ads-create",
             "version": "0.1.0"
           },
+          "space": "bakery",
           "state": "asking",
           "engine": "local",
           "startedAt": "2026-12-14T08:35:00.000Z",
@@ -1541,6 +1543,7 @@
             "id": "seo-audit",
             "version": "0.1.0"
           },
+          "space": "bakery",
           "state": "asking",
           "engine": "local",
           "startedAt": "2026-12-14T07:40:00.000Z",
@@ -1796,6 +1799,7 @@
             "id": "ads-create",
             "version": "0.1.0"
           },
+          "space": "bakery",
           "state": "asking",
           "engine": "local",
           "startedAt": "2026-12-14T08:35:00.000Z",
@@ -2246,6 +2250,7 @@
           "id": "ads-create",
           "version": "0.1.0"
         },
+        "space": "bakery",
         "state": "asking",
         "engine": "local",
         "startedAt": "2026-12-14T08:35:00.000Z",
@@ -2601,6 +2606,7 @@
           "id": "seo-audit",
           "version": "0.1.0"
         },
+        "space": "bakery",
         "state": "asking",
         "engine": "local",
         "startedAt": "2026-12-14T07:40:00.000Z",

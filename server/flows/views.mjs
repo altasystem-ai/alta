@@ -10,6 +10,7 @@ export function runSummary(run) {
   const all = Object.values(run.steps ?? {});
   return {
     id: run.id, ...(run.title ? { title: run.title } : {}), flow: { id: run.flow.id, version: run.flow.version },
+    ...(typeof run.space === "string" && run.space !== "default" ? { space: run.space } : {}),
     state: run.state, ...(run.engine ? { engine: run.engine } : {}), ...(run.error ? { error: run.error } : {}),
     startedAt: run.startedAt, ...(run.endedAt ? { endedAt: run.endedAt } : {}),
     progress: { done: all.filter(x => x.state === "done" || x.state === "skipped").length, total: all.length },

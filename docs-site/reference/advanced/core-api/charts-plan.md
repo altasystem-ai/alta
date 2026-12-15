@@ -47,10 +47,11 @@ const inverseOf = (executor: string): string | undefined => …
 
 ### `partTitle` <Badge type="info" text="function" />
 
-A step title for a part, from its own title or from what its executor does.
+A step title for a part, from its own title or from what its executor does. An automation is named by the title the
+chart declares for it (`automations[].title`, found by the part's own `args.key`; `c`: the chart), its key otherwise.
 
 ```ts
-function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false): T2
+function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false, c?: Pick<Chart, "automations">): T2
 ```
 
 ### `signinTitle` <Badge type="info" text="function" />
