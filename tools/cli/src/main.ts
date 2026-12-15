@@ -604,7 +604,9 @@ export function parseArgs(argv: string[], flags: string[]): { pos: string[]; opt
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (!a.startsWith("--")) { pos.push(a); continue; }
-    const [k, v] = a.slice(2).split("=", 2);
+    // Split on the first `=` only: a value may hold `=` (`--bind=mind=claude`).
+    const eq = a.indexOf("=");
+    const k = eq < 0 ? a.slice(2) : a.slice(2, eq), v = eq < 0 ? undefined : a.slice(eq + 1);
     if (v !== undefined) opt[k] = v;
     else if (flags.includes(k)) opt[k] = true;
     else if (i + 1 < argv.length && !argv[i + 1].startsWith("--")) opt[k] = argv[++i];

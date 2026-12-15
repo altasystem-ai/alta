@@ -10,7 +10,7 @@ import net from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { main, VERBS, ALIASES, RESERVED_VERBS, EXIT, COMMANDS } from "../tools/cli/src/world/cli";
+import { main, parseArgs, VERBS, ALIASES, RESERVED_VERBS, EXIT, COMMANDS } from "../tools/cli/src/world/cli";
 import { publish, httpsOf, GIT_READ_ONLY, type Git } from "../tools/cli/src/publish";
 import { prepare, buildStage, stageEnv, freePort, portFree } from "../tools/cli/src/world/dev";
 import { RULES, treeDigest, unpack } from "../packages/sdk/src/index";
@@ -454,5 +454,13 @@ describe("alta.game/0.3 for authors", () => {
     expect(h.standards).toContainEqual({ kind: "chart", schemas: ["alta.chart/0.1"], current: "alta.chart/0.1" });
     expect(h.reserved).toEqual([]);
     expect((await alta(["help"])).out).toContain("alta.chart/0.1");
+  });
+});
+
+describe("parseArgs", () => {
+  it("keeps every `=` after the first one in --name=value", () => {
+    expect(parseArgs(["--bind=mind=claude", "--json"], ["json"])).toEqual({ pos: [], opt: { bind: "mind=claude", json: true } });
+    expect(parseArgs(["x", "--values=a=b.json"], [])).toEqual({ pos: ["x"], opt: { values: "a=b.json" } });
+    expect(parseArgs(["--title="], [])).toEqual({ pos: [], opt: { title: "" } });
   });
 });
