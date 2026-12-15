@@ -2,7 +2,7 @@
 // the list shows it, the machine's document as last read. A part written apart (the tabs Knowledge, Decisions and
 // Threads, the page of one instance, adding a chart) takes these props and nothing else from the shell, so that it
 // never needs to edit App.tsx, chrome/pages.ts, chrome/Sidebar.tsx or i18n/strings.ts.
-import type { InstanceRow, SpaceRow, SpacesSource, SystemDocument } from "@altasystem/ui-core";
+import type { InstanceRow, ProjectRow, SpaceRow, SpacesSource, SystemDocument } from "@altasystem/ui-core";
 import type { Lang } from "../i18n/strings";
 import type { Session } from "../journey/session";
 
@@ -31,4 +31,8 @@ export interface InstanceProps extends SpaceProps {
 
 /** Adding a chart to a space (`#spaces/<space>/add`, `#spaces/<space>/add/<chart>`): the session, for the charts'
  *  catalog and the setup drawer (as ChartsPage uses them). */
-export interface AddChartProps extends SpaceProps { session: Session; chart?: string }
+export interface AddChartProps extends SpaceProps { session: Session; chart?: string; /** Installing in this project (`#spaces/<space>/projects/<project>/add…`, RFC 0029 §3). */ project?: ProjectRow }
+
+/** The page of one project (`#spaces/<space>/projects/<project>`, RFC 0029). `project` is undefined when the space has
+ *  no such project; the session, for the catalog of the project. */
+export interface ProjectProps extends SpaceProps { session: Session; projectId: string; project?: ProjectRow }

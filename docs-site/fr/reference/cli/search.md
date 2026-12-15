@@ -94,7 +94,7 @@ alta search --locality local
 
 ```text [Sortie]
 CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
-cto                      0.1.0      agent       local           modules        The technical lead of a space: keeps the picture of its software projects and the decisions that cross them, answers the lead, and writes the requests each project's development team works on.
+cto                      0.2.0      agent       local           modules        The technical lead of a space: keeps the picture of its software projects and the decisions that cross them, answers the lead, and writes the requests each project's development team works on.
 external-drive-ingest    0.2.3      module      local           modules        Import photos, video and audio from mounted external drives into the owner's library.
 flows-inngest            0.5.0      module      local           modules        Runs the flows of this machine on Inngest, hosted here: a run survives a restart, waits days for a person, and shows each step in a dashboard.
 local-transcription      0.1.2      module      local           modules        Voice notes turned into text on this machine (whisper, local): nothing said leaves it.
@@ -121,14 +121,14 @@ alta search --kind agent --json
     {
       "repo": "modules",
       "chart": "cto",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "kind": "agent",
       "summary": "The technical lead of a space: keeps the picture of its software projects and the decisions that cross them, answers the lead, and writes the requests each project's development team works on.",
       "title": "CTO",
       "locality": "local",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.1.0"
+      "installableVersion": "0.2.0"
     },
     {
       "repo": "modules",

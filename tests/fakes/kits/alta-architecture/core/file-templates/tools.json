@@ -1,0 +1,6 @@
+{
+  "_readme": "The tools this project's team is generated for. Known: claude-code, codex, qwen-code, gemini-cli, opencode. The skills (.agents/skills/) are generated for every tool whatever this list says; the list decides which tools also get the rules (agents-structure/AGENTS.md) and the agents. After a change: python3 agents-structure/adapters/generate.py",
+  "tools": [
+    "claude-code"
+  ]
+}

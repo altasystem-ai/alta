@@ -160,6 +160,9 @@ describe("the refused examples", () => {
     "space-malformed": "chart.space", "space-machine-roles": "chart.space", "space-cross": "chart.space-cross", "name-dash": "chart.name-dash",
     "mcp-alta-instance": "chart.mcp-alta", "spaces.reserved-id.json": "spaces.id", "spaces.default-not-first.json": "spaces.format",
     "system.space-not-listed.json": "system.space",
+    // Projects (RFC 0029).
+    "project-agents": "chart.project-scope", "project-kit-unknown": "chart.project-kit", "project-mark": "chart.project-mark",
+    "spaces.project-path.json": "spaces.projects", "system.project-path.json": "system.project",
   };
   it("each new rule refuses its example, and only its rule", () => {
     expect(readdirSync(join(ROOT, DIR)).sort()).toEqual(Object.keys(want).sort());
@@ -173,7 +176,7 @@ describe("the refused examples", () => {
     }
   });
   it("the schema refuses the spaces files the core refuses for their shape", () => {
-    for (const f of ["spaces.reserved-id.json"]) expect(validateSchema(SCHEMAS["alta.spaces"], json(`${DIR}/${f}`)).length, f).toBeGreaterThan(0);
+    for (const f of ["spaces.reserved-id.json", "spaces.project-path.json"]) expect(validateSchema(SCHEMAS["alta.spaces"], json(`${DIR}/${f}`)).length, f).toBeGreaterThan(0);
   });
 });
 
@@ -228,7 +231,7 @@ describe("the roles of a space", () => {
     expect(scopeChanged({ kind: "agent" }, { kind: "agent", space: { scope: "machine" } })).toBe(true);
     expect(scopeChanged({ kind: "agent" }, { kind: "agent", space: { roles: { lead: "x1" } } })).toBe(false);
     for (const r of ["RoleMissing", "RoleTaken", "ConnectionMissing"]) expect(CONDITION_REASONS as readonly string[]).toContain(r);
-    expect(SPACE_REFUSALS).toEqual(["SpaceMissing", "SpaceExists", "SpacesFull", "RoleTaken", "RoleNeeded", "ConnectionDiffers", "ScopeChanged", "InstancesLeft", "DefaultSpace", "NameTooLong", "TalkExists", "TalkFull", "TalkUnsupported"]);
+    expect(SPACE_REFUSALS).toEqual(["SpaceMissing", "SpaceExists", "SpacesFull", "RoleTaken", "RoleNeeded", "ConnectionDiffers", "ScopeChanged", "InstancesLeft", "DefaultSpace", "NameTooLong", "TalkExists", "TalkFull", "TalkUnsupported", "ProjectExists", "ProjectsFull", "ProjectPathTaken", "ProjectPathRefused", "ProjectMissing"]);
   });
 });
 
@@ -285,6 +288,24 @@ describe("the spaces of the machine's document", () => {
     });
     expect(checkSystem(two)).toEqual([]);
   });
+  it("a space's projects (RFC 0029 §8): id, title and axes, never a path; a project instance names a project of its space", () => {
+    const withProjects = edit(DOC(), d => { d.spaces[1].projects = [{ id: "site", title: "Site", sync: "unknown", health: "unknown" }]; });
+    expect(checkSystem(withProjects)).toEqual([]);
+    expect(sysRules(edit(withProjects, d => { d.spaces[1].projects[0].path = "/Users/me/code/site"; }))).toEqual(["system.project"]);
+    expect(sysRules(edit(withProjects, d => { d.spaces[1].projects.push({ ...d.spaces[1].projects[0] }); }))).toEqual(["system.project"]);
+    expect(sysRules(edit(withProjects, d => { d.spaces[1].projects[0].id = "Site"; }))).toEqual(["system.project"]);
+    // The same chart in its space and in one of its projects is two instances; a project not of its space is refused.
+    const inProject = edit(withProjects, d => {
+      const r = structuredClone(d.releases[1]); r.project = "site";
+      r.objects = r.objects.map((o: { id: string }) => ({ ...o, id: o.id.replace(`/${r.chart}/`, `/${r.chart}@site/`) }));
+      d.releases.push(r);
+      d.spaces[1].projects[0] = { ...d.spaces[1].projects[0], sync: r.sync, health: r.health };
+    });
+    expect(checkSystem(inProject)).toEqual([]);
+    expect(sysRules(edit(inProject, d => { d.releases[d.releases.length - 1].project = "app"; }))).toContain("system.project");
+    expect(sysRules(edit(inProject, d => { d.todo[0].project = "app"; }))).toContain("system.project");
+    expect(sysRules(edit(inProject, d => { const r = d.releases[d.releases.length - 1]; r.objects[0].id = r.objects[0].id.replace("@site/", "/"); }))).toContain("system.id");
+  });
   it("spaceRows: the axes of its releases, its roles, what is missing; releaseScope reads a record before spaces", () => {
     const releases = [{ chart: "social-posts", space: "atelier-nord", sync: "synced" as const, health: "healthy" as const }];
     const rows = spaceRows([{ id: "atelier-nord", title: "Atelier Nord" }], releases, [SOCIAL()]);
@@ -303,6 +324,6 @@ describe("the rules for humans", () => {
       expect(r, id).toBeTruthy();
       expect(r!.fix, id).toMatch(/\.$/);
     }
-    expect(RULES.filter(r => r.standard === "spaces").map(r => r.id)).toEqual(["spaces.format", "spaces.id"]);
+    expect(RULES.filter(r => r.standard === "spaces").map(r => r.id)).toEqual(["spaces.format", "spaces.id", "spaces.projects"]);
   });
 });

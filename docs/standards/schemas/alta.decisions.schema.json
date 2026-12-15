@@ -161,7 +161,7 @@
                   },
                   "step": {
                     "type": "string",
-                    "pattern": "^(?:(?:need|value|part|signin)-[a-z0-9][a-z0-9-]{0,63}|ready-[1-9][0-9]{0,3})$",
+                    "pattern": "^(?:(?:need|value|part|signin)-[a-z0-9][a-z0-9-]{0,63}|ready-[1-9][0-9]{0,3}|project)$",
                     "description": "A todo: the step id of the chart's install plan."
                   }
                 },

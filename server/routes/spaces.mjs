@@ -17,10 +17,22 @@
 //                                                                           its threads stop before its folders go;
 //                                                                           then its agreements end and its open
 //                                                                           decisions close as `gone`
+//
+// Its projects (RFC 0029 §2, §7): the folders of the owner's the space works on. The path is shown on the owner's page
+// only, never in the machine's document.
+//   GET  /api/spaces/<space>/projects                     200 { projects }  [{ id, title, path, createdAt, instances }]
+//   POST /api/spaces/<space>/projects     { id, title, path }
+//                                                         201 { project }   capability install; 409 ProjectExists,
+//                                                                           ProjectsFull, ProjectPathTaken; 400
+//                                                                           ProjectPathRefused
+//   POST /api/spaces/<space>/projects/<project>/title  { title }  200 { project }  capability install
+//   POST /api/spaces/<space>/projects/<project>/remove/plan  {}  200 { plan }  read only: its instances to remove first
+//   POST /api/spaces/<space>/projects/<project>/remove  { digest }  200 { removed }  capability install; 409 Stale,
+//                                                                           409 InstancesLeft; the folder is kept
 
 import { readBody, send } from "../http.mjs";
 import { DEMO } from "../lib/args.mjs";
-import { addSpace, addTalk, removePlan, removeSpace, renameSpace } from "../spaces/store.mjs";
+import { addProject, addSpace, addTalk, listProjects, projectRemovePlan, removePlan, removeProject, removeSpace, renameProject, renameSpace } from "../spaces/store.mjs";
 import { answers, call, machineRuntime } from "../runtimes/index.mjs";
 import { refreshSoon, refreshSystem } from "../system/refresh.mjs";
 import { threads } from "../threads/index.mjs";
@@ -57,7 +69,7 @@ export function keepsSeveral(provider) {
 }
 
 const reply = async (res, fn, status = 200) => {
-  if (DEMO) return send(res, 403, { error: "the demo machine has no spaces to change" });
+  if (DEMO) return send(res, 403, { error: "the demo machine has no spaces or projects to change" });
   try { return send(res, status, await fn()); } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: e.status ? e.message : "server error" }); }
 };
 /** After the spaces file changed: the machine's document again (its `spaces`). */
@@ -69,4 +81,9 @@ export default [
   { method: "POST", path: "/api/spaces/:space/talk", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = addTalk(p.space, { id: b?.id, title: b?.title, provider: b?.provider, for: b?.for }, { several: keepsSeveral }); changed(); return r; }, 201) },
   { method: "POST", path: "/api/spaces/:space/remove/plan", handler: (req, res, url, p) => reply(res, async () => { await readBody(req); return removePlan(p.space); }) },
   { method: "POST", path: "/api/spaces/:space/remove", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = await remove(p.space, b?.digest); changed(); return r; }) },
+  { method: "GET", path: "/api/spaces/:space/projects", handler: (req, res, url, p) => reply(res, async () => listProjects(p.space)) },
+  { method: "POST", path: "/api/spaces/:space/projects", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = addProject(p.space, { id: b?.id, title: b?.title, path: b?.path }); changed(); return r; }, 201) },
+  { method: "POST", path: "/api/spaces/:space/projects/:project/title", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = renameProject(p.space, p.project, b?.title); changed(); return r; }) },
+  { method: "POST", path: "/api/spaces/:space/projects/:project/remove/plan", handler: (req, res, url, p) => reply(res, async () => { await readBody(req); return projectRemovePlan(p.space, p.project); }) },
+  { method: "POST", path: "/api/spaces/:space/projects/:project/remove", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = removeProject(p.space, p.project, b?.digest); changed(); return r; }) },
 ];

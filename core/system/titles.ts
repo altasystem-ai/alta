@@ -32,6 +32,7 @@ export const CHECK_SENTENCES: Readonly<Record<string, readonly string[]>> = {
   embeddings: [""],
   database: ["", "feature"],
   "alta-mcp": [""],
+  project: [""], "project-kit": [""],
 };
 
 type CheckLike = { type?: unknown; [field: string]: unknown };

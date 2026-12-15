@@ -26,6 +26,8 @@ What a step can prove: `check.type` names one of these. A check only reads the m
 | [`agent`](#agent) | that agent is in the runtime's list of agents (and, with `server`, reaches that server). | the owner's server, by reading the machine | 0.3 |
 | [`mcp`](#mcp) | that MCP server is registered in the runtime and on, and saved at `url` when given. It reads the runtime's config only: it never starts the server. | the owner's server, by reading the machine | 0.3 |
 | [`alta-mcp`](#alta-mcp) | the runtime holds the chart's own Alta server (its tools: events, knowledge, threads) and the owner's server holds a token for it. It reads the runtime's config and the token's record only: never the token. | the owner's server, by reading the machine | 0.3 |
+| [`project`](#project) | the project's folder still exists and is the top of a git work tree. Generated first for every project instance; it never reads a file of the project. | the owner's server, by reading the machine | 0.3 |
+| [`project-kit`](#project-kit) | the kit's marker is in the project's folder and names a version, and the kit's own read-only check exits 0. | the owner's server, by reading the machine | 0.3 |
 | [`flow`](#flow) | that flow is among the flows of the machine, valid, and approved as its files are now. | the owner's server, by reading the machine | 0.3 |
 | [`chart`](#chart) | that Agent Chart is installed on this machine (at a version in the range, when given). | the owner's server, by reading the machine | 0.3 |
 | [`need`](#need) | the provider the need is bound to answers its own proof (signed in, paired, the local model there); a provider with no proof, such as the local inbox (`inbox`), always passes. | the owner's server, by reading the machine | 0.3 |
@@ -38,7 +40,7 @@ What a step can prove: `check.type` names one of these. A check only reads the m
 | [`model`](#model) | the runtime can think with that mind (with `primary`: its default model thinks with it). | the owner's server, by reading the machine | 0.2 |
 | [`bin`](#bin) | the program is installed (and, for a known one, its version command answers). | the owner's server, by reading the machine | 0.3 |
 | [`permission`](#permission) | the runtime's app on this Mac has that permission. | the owner's server, by reading the machine | 0.3 |
-| [`channel`](#channel) | the channel has an account (`configured`), and no pairing request waits (`paired`); with `group`, for that group of the space. | the owner's server, by reading the machine | 0.3 |
+| [`channel`](#channel) | the channel has an account (`configured`), and no pairing request waits (`paired`); with `group`, that group of the space is found; with `agent`, that agent's route in it (its topic, or the whole group) is in place. | the owner's server, by reading the machine | 0.3 |
 | [`account`](#account) | the account is connected (with that scope). | the owner's server, by reading the machine | 0.3 |
 | [`backup`](#backup) | a backup younger than `maxAgeHours` exists (and its restore test passed). | the owner's server, by reading the machine | 0.3 |
 | [`part`](#part) | the install engine says that part is done (its marker), applied with these `inputs` when given: a part applied with another provider is to apply again. | the owner's server, by reading the machine | 0.3 |
@@ -219,6 +221,37 @@ Passes when: the runtime holds the chart's own Alta server (its tools: events, k
 "check": { "type": "alta-mcp" }
 ```
 
+## `project` {#project}
+
+Passes when: the project's folder still exists and is the top of a git work tree. Generated first for every project instance; it never reads a file of the project.
+
+| Field | What it is | Required |
+|---|---|---|
+| `space` | the space of the project instance; set by the engine | no |
+| `project` | the project of the instance; set by the engine | no |
+
+**Answered by** the owner's server, by reading the machine · **Since** 0.3
+
+```json
+"check": { "type": "project" }
+```
+
+## `project-kit` {#project-kit}
+
+Passes when: the kit's marker is in the project's folder and names a version, and the kit's own read-only check exits 0.
+
+| Field | What it is | Required |
+|---|---|---|
+| `kit` | a kit of the engine's list, e.g. `alta-architecture` | yes |
+| `space` | the space of the project instance; set by the engine | no |
+| `project` | the project of the instance; set by the engine | no |
+
+**Answered by** the owner's server, by reading the machine · **Since** 0.3
+
+```json
+"check": { "type": "project-kit", "kit": "alta-architecture" }
+```
+
 ## `flow` {#flow}
 
 Passes when: that flow is among the flows of the machine, valid, and approved as its files are now.
@@ -397,13 +430,14 @@ Passes when: the runtime's app on this Mac has that permission.
 
 ## `channel` {#channel}
 
-Passes when: the channel has an account (`configured`), and no pairing request waits (`paired`); with `group`, for that group of the space.
+Passes when: the channel has an account (`configured`), and no pairing request waits (`paired`); with `group`, that group of the space is found; with `agent`, that agent's route in it (its topic, or the whole group) is in place.
 
 | Field | What it is | Required |
 |---|---|---|
 | `id` | a chat channel, e.g. `telegram` | yes |
 | `state` | `configured` (default) or `paired` | no |
 | `group` | a channel group of a space, by its runtime name (`<space>--<talk id>`; set by the engine) | no |
+| `agent` | with `group`: an agent's runtime name, whose route in the group is read (set by the engine) | no |
 
 **Answered by** the owner's server, by reading the machine · **Since** 0.3
 

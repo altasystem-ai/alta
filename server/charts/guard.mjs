@@ -59,6 +59,8 @@ import { setPartCondition } from "../lib/releases.mjs";
 import { core } from "../lib/core.mjs";
 import { runCheck } from "../checks/index.mjs";
 import { executorInfo } from "../runs/registry.mjs";
+import { instanceCheck, instanceScope, scopeWhere } from "../projects/scope.mjs";
+import { isProjectScope, scopeFields, scopeOfRecord, spaceOfScope } from "../spaces/paths.mjs";
 import { readGrants, readPolicy, repairDigest, setPaused } from "./grants.mjs";
 import { installedReleases, objectStates, writeSystem } from "../system/document.mjs";
 import { ensureTarget } from "../lib/target.mjs";
@@ -166,7 +168,7 @@ async function readParts(st, now, read) {
   const at = new Date(now).toISOString();
   for (const { record, chart, raw, chosen } of guardedReleases()) {
     if (!chart) continue;
-    const scope = S.releaseScope(raw ?? chart, record);
+    const scope = instanceScope(raw ?? chart, record);
     for (const p of B.withMainPart(chart)) {
       if (!V.holds(p.when, chosen) || !Array.isArray(p.proof) || !p.proof.length) continue;
       const step = `part-${p.id}`;
@@ -179,7 +181,7 @@ async function readParts(st, now, read) {
       const checks = [];
       for (const c of p.proof) {
         let r;
-        try { r = await read(SP.runtimeCheck(scope, c), record.chart, scope); } catch { r = { status: "unverifiable" }; }
+        try { r = await read(instanceCheck(scope, c), record.chart, scope); } catch { r = { status: "unverifiable" }; }
         checks.push(r?.status === "pass" ? "pass" : r?.status === "fail" ? "fail" : "unverifiable");
       }
       const status = checks.includes("fail") ? "drift" : checks.every(x => x === "pass") ? "ok" : "unknown";
@@ -188,7 +190,7 @@ async function readParts(st, now, read) {
       kept[key] = { status, lastAt: now, checks };
       if (!settling) continue;
       const revision = { revision: record.revision ?? 1, now: at };
-      const where = { ...revision, ...(record.space ? { space: record.space } : {}) };
+      const where = { ...revision, ...(record.space ? { space: scopeOfRecord(record) } : {}) };
       if (status === "ok") setPartCondition(record.chart, step, { state: "Ready" }, where);
       else if (status === "drift" && cond.state !== "Failed") setPartCondition(record.chart, step, { state: "Failed", reason: "ProofFails" }, where);
     }
@@ -206,7 +208,7 @@ const VALUE_REF = /^\$[a-z][a-z0-9_]*$/;
 const guardedReleases = () => installedReleases();
 
 /** What a step of an instance's part runs with, in its space: `space` for an executor that takes it (§5). */
-const inSpace = (args, executor, scope) => (scope !== MACHINE && scope !== SP.DEFAULT_SPACE && executorInfo(executor)?.args?.space && args.space === undefined ? { ...args, space: scope } : args);
+const inSpace = (args, executor, scope) => (scope !== MACHINE && scope !== SP.DEFAULT_SPACE && executorInfo(executor)?.args?.space && args.space === undefined ? { ...args, ...(isProjectScope(scope) && executorInfo(executor)?.args?.project ? scopeFields(scope) : { space: spaceOfScope(scope) }) } : args);
 /** A repair of an instance of a space other than `default`: an automation it reruns is named by its runtime name. */
 const repairInSpace = (repair, scope) => (repair?.kind === "automation.rerun" && typeof repair.args?.key === "string" ? { ...repair, args: { ...repair.args, key: SP.runtimeName(scope, repair.args.key) } } : repair);
 
@@ -223,12 +225,12 @@ async function reapplyMissing(st, { caps, now, run, paused, policy, runs, about 
   const state = { capOn: !!caps.repair, paused, policy, recentRuns: runs.filter(r => r.at > day).length, busy: busy(now) };
   for (const { record, chart, raw, chosen } of guardedReleases()) {
     if (!chart) continue;
-    const scope = S.releaseScope(raw ?? chart, record);
+    const scope = instanceScope(raw ?? chart, record);
     const partOf = new Map();
     for (const p of B.withMainPart(chart)) if (V.holds(p.when, chosen)) for (const k of T.createdBy(p, chart)) if (!partOf.has(k)) partOf.set(k, p);
     for (const [oid, o] of Object.entries(st.objects ?? {})) {
       const at = S.parseObjectId(oid);
-      if (!at || at.chart !== record.chart || at.scope !== S.releaseScope(chart, record) || at.kind === "connection" || o?.sync !== "out-of-sync" || o?.reason !== "ObjectMissing") continue;
+      if (!at || at.chart !== record.chart || at.scope !== spaceOfScope(scope) || at.project !== record.project || at.kind === "connection" || o?.sync !== "out-of-sync" || o?.reason !== "ObjectMissing") continue;
       const p = partOf.get(`${at.kind}/${at.local}`);
       if (!p) continue;
       const spends = p.do === "automation.enable" && (chart.automations ?? []).some(a => a.key === p.args?.key && a.spends === "model");
@@ -243,7 +245,7 @@ async function reapplyMissing(st, { caps, now, run, paused, policy, runs, about 
         const t0 = Date.now();
         const r = await run({ id: repair, kind: "part.reapply", executor: p.do, args: inSpace(args, p.do, scope) });
         tried[oid] = now;
-        runs.push({ at: now, chart: record.chart, repair, kind: "part.reapply", ...(scope !== MACHINE && scope !== SP.DEFAULT_SPACE ? { space: scope } : {}) });
+        runs.push({ at: now, chart: record.chart, repair, kind: "part.reapply", ...scopeWhere(scope) });
         state.recentRuns += 1;
         ledger({ marker: r?.ok ? "DONE" : "FAIL", chart: record.chart, repair, kind: "part.reapply", part: String(p.id), attempt: 1, result: r?.ok ? "ran" : "failed", ms: Date.now() - t0, class: d.class, ...tags }, now);
       } else if (d.do === "ask") {
@@ -275,7 +277,7 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
   if (policyProblem) st.policyProblem = policyProblem; else delete st.policyProblem;
   // The fields every journal line of a proof carries (RFC 0004 §5g): its object, the policy that applied, the machine.
   const about = (chart, proof, policy, record) => ({
-    ...(target ? { object: S.objectId(target, S.releaseScope(chart, record), chart.id, "proof", S.proofLocalId("alive", proof.id)), target } : {}), policy,
+    ...(target ? { object: S.objectId(target, spaceOfScope(instanceScope(chart, record)), chart.id, "proof", S.proofLocalId("alive", proof.id), record?.project), target } : {}), policy,
   });
   const runs = ledgerLines(500).filter(l => l.result === "ran" || l.result === "failed").map(l => ({ at: Date.parse(l.at), chart: l.chart, repair: l.repair, kind: l.kind, ...(typeof l.space === "string" ? { space: l.space } : {}) }));
   const env = { home: HOME, map: readJson(MAP), bridges: null };
@@ -285,8 +287,8 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
     const ic = installedChart(id, scope);
     if (!ic || ic.release?.removing) continue;
     // The instance's space (RFC 0020): its keys, its proofs' runtime names, its rows (`space` outside default).
-    const at = S.releaseScope(ic.raw ?? ic.chart, ic.release);
-    const where = at !== MACHINE && at !== SP.DEFAULT_SPACE ? { space: at } : {};
+    const at = instanceScope(ic.raw ?? ic.chart, ic.release);
+    const where = scopeWhere(at);
     const digests = Object.fromEntries((ic.chart.repairs ?? []).map(r => [r.id, repairDigest(ic.chart, r.id)]));
     // A proof whose `when` names a value is read only while the release holds one of its answers (alta-chart §12):
     // the service of one runtime is not restarted where another agent was chosen.
@@ -297,7 +299,7 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
       const ps = st.proofs[key] ?? { failures: 0, incident: null, lastAt: 0 };
       const every = (C.durationS(proof.every) ?? DEFAULT_EVERY_S) * 1000;
       if (ps.lastAt && now - ps.lastAt < every - 30_000 && !ps.incident) { out.push({ chart: id, ...where, proof: proof.id, status: "not-due" }); continue; }
-      const k = SP.runtimeCheck(at, proof.check);
+      const k = instanceCheck(at, proof.check);
       const res = check ? await check(k) : await runCheck(k, { ...env, chart: id, ...where });
       ps.lastAt = now;
       // Unverifiable (alta-chart §13): no failure counted, no incident opened or closed, no repair run. The series' first
@@ -315,7 +317,7 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
         continue;
       }
       if (inc.failures === (proof.grace ?? R.REPAIR_RULES.grace) && !inc.counted) { st.incidents.push({ at: now, chart: id, proof: proof.id, ...where }); inc.counted = true; }
-      const decision = R.decideRepair(inc, ic.chart, R.grantsOfScope(grants, S.releaseScope(ic.raw ?? ic.chart, ic.release)), { runs, incidents: st.incidents }, { capOn: !!caps.repair, paused: pausedNow, busy: busy(now), digests, policy: machinePolicy, ...where }, now);
+      const decision = R.decideRepair(inc, ic.chart, R.grantsOfScope(grants, at), { runs, incidents: st.incidents }, { capOn: !!caps.repair, paused: pausedNow, busy: busy(now), digests, policy: machinePolicy, ...where }, now);
       const row = { chart: id, ...where, proof: proof.id, status: res.status, decision: decision.do };
       // A stop sets the object's reason until the incident closes; a run or another request clears it, a wait keeps it.
       const stop = R.stopReason(decision);

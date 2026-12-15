@@ -27,6 +27,8 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`agent`](#agent) | that agent is in the runtime's list of agents (and, with `server`, reaches that server). | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`mcp`](#mcp) | that MCP server is registered in the runtime and on, and saved at `url` when given. It reads the runtime's config only: it never starts the server. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`alta-mcp`](#alta-mcp) | the runtime holds the chart's own Alta server (its tools: events, knowledge, threads) and the owner's server holds a token for it. It reads the runtime's config and the token's record only: never the token. | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`project`](#project) | the project's folder still exists and is the top of a git work tree. Generated first for every project instance; it never reads a file of the project. | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`project-kit`](#project-kit) | the kit's marker is in the project's folder and names a version, and the kit's own read-only check exits 0. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`flow`](#flow) | that flow is among the flows of the machine, valid, and approved as its files are now. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`chart`](#chart) | that Agent Chart is installed on this machine (at a version in the range, when given). | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`need`](#need) | the provider the need is bound to answers its own proof (signed in, paired, the local model there); a provider with no proof, such as the local inbox (`inbox`), always passes. | le serveur du propriétaire, en lisant la machine | 0.3 |
@@ -39,7 +41,7 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`model`](#model) | the runtime can think with that mind (with `primary`: its default model thinks with it). | le serveur du propriétaire, en lisant la machine | 0.2 |
 | [`bin`](#bin) | the program is installed (and, for a known one, its version command answers). | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`permission`](#permission) | the runtime's app on this Mac has that permission. | le serveur du propriétaire, en lisant la machine | 0.3 |
-| [`channel`](#channel) | the channel has an account (`configured`), and no pairing request waits (`paired`); with `group`, for that group of the space. | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`channel`](#channel) | the channel has an account (`configured`), and no pairing request waits (`paired`); with `group`, that group of the space is found; with `agent`, that agent's route in it (its topic, or the whole group) is in place. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`account`](#account) | the account is connected (with that scope). | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`backup`](#backup) | a backup younger than `maxAgeHours` exists (and its restore test passed). | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`part`](#part) | the install engine says that part is done (its marker), applied with these `inputs` when given: a part applied with another provider is to apply again. | le serveur du propriétaire, en lisant la machine | 0.3 |
@@ -220,6 +222,37 @@ Passe quand : the runtime holds the chart's own Alta server (its tools: events, 
 "check": { "type": "alta-mcp" }
 ```
 
+## `project` {#project}
+
+Passe quand : the project's folder still exists and is the top of a git work tree. Generated first for every project instance; it never reads a file of the project.
+
+| Champ | Ce que c'est | Requis |
+|---|---|---|
+| `space` | the space of the project instance; set by the engine | non |
+| `project` | the project of the instance; set by the engine | non |
+
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
+
+```json
+"check": { "type": "project" }
+```
+
+## `project-kit` {#project-kit}
+
+Passe quand : the kit's marker is in the project's folder and names a version, and the kit's own read-only check exits 0.
+
+| Champ | Ce que c'est | Requis |
+|---|---|---|
+| `kit` | a kit of the engine's list, e.g. `alta-architecture` | oui |
+| `space` | the space of the project instance; set by the engine | non |
+| `project` | the project of the instance; set by the engine | non |
+
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
+
+```json
+"check": { "type": "project-kit", "kit": "alta-architecture" }
+```
+
 ## `flow` {#flow}
 
 Passe quand : that flow is among the flows of the machine, valid, and approved as its files are now.
@@ -398,13 +431,14 @@ Passe quand : the runtime's app on this Mac has that permission.
 
 ## `channel` {#channel}
 
-Passe quand : the channel has an account (`configured`), and no pairing request waits (`paired`); with `group`, for that group of the space.
+Passe quand : the channel has an account (`configured`), and no pairing request waits (`paired`); with `group`, that group of the space is found; with `agent`, that agent's route in it (its topic, or the whole group) is in place.
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
 | `id` | a chat channel, e.g. `telegram` | oui |
 | `state` | `configured` (default) or `paired` | non |
 | `group` | a channel group of a space, by its runtime name (`<space>--<talk id>`; set by the engine) | non |
+| `agent` | with `group`: an agent's runtime name, whose route in the group is read (set by the engine) | non |
 
 **Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 

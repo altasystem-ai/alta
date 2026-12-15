@@ -217,6 +217,7 @@ reason of a difference has English and French words in `content/copy/<lang>/syst
 |---|---|---|
 | `chart` | yes | the chart's id |
 | `space` | yes | the instance's scope: a space id of `spaces`, or `machine` for a chart of the machine scope ([alta-chart-0.1](alta-chart-0.1.md) §3b) |
+| `project` | no | a project instance's project (scope `project`, [alta-spaces-0.1](alta-spaces-0.1.md) §9): a project of its space's `projects`; never a path |
 | `version` | yes | the installed version (semver), from the release record |
 | `revision` | yes | the release record's revision, an integer from 1 |
 | `pinned` | no | `true` when the release is pinned; absent otherwise |
@@ -225,8 +226,8 @@ reason of a difference has English and French words in `content/copy/<lang>/syst
 | `sync`, `health` | yes | the roll-up of its objects (below) |
 | `objects` | yes | what the release put on the machine (section 4), possibly empty |
 
-A chart is listed once per space and once in the machine scope: two releases with the same `chart`, `space` and
-`target` are refused (`system.id`). A
+A chart is listed once per space, once per project of a space and once in the machine scope: two releases with the
+same `chart`, `space`, `project` and `target` are refused (`system.id`). A
 release's `target` is the document's today; it is not required to be, so that documents of several machines can be
 put side by side.
 
@@ -248,7 +249,7 @@ A release whose `sync` or `health` is not its roll-up is refused (`system.status
 
 ```
 spaces: [ { id, title, sync, health, roles: { <role>: { chart, agent } }, missing?: [ { chart, role } ], knowledge?,
-            talk?: [ { id, title, provider, for } ] } ]
+            talk?: [ { id, title, provider, for } ], projects?: [ { id, title, sync, health } ] } ]
 ```
 
 | Field | Required | Rule |
@@ -260,6 +261,7 @@ spaces: [ { id, title, sync, health, roles: { <role>: { chart, agent } }, missin
 | `missing` | no | a role an instance of the space requires (`space.requires`) and no instance holds; absent when none |
 | `knowledge` | no | what the space knows ([alta-knowledge-0.1](alta-knowledge-0.1.md) §9): the states of its blocks and counts of its documents, never a text; absent when no chart of the space declares knowledge and the space keeps no block or document |
 | `talk` | no | its channel groups, as the spaces file names them ([alta-spaces-0.1](alta-spaces-0.1.md) §3): 1 to 4, each `{ id, title, provider, for }` (`for`: `lead`, `members` or `all`), never a group's address; absent when the space has none. A page offers them where a channel need of an instance of the space goes to a group |
+| `projects` | no | its projects ([alta-spaces-0.1](alta-spaces-0.1.md) §9), in the spaces file's order: 1 to 32, each `{ id, title, sync, health }`, the axes the worst of its project instances' (`unknown` with none); **never a path**; absent when the space has none. A project's instances count in its space's axes too |
 
 A release, a todo or an object of a space that is not listed, a holder or a missing role whose chart is no release
 of that space, one agent holding two roles, or a space whose axes are not the roll-up of its releases is refused
@@ -329,7 +331,9 @@ owner may rename it, and a value that is there, valid or not, is never rewritten
 
 **An object id** (`objectId`, `parseObjectId`) is `<target>/<space or machine>/<chart>/<kind>/<local id>`: unique per
 machine, scope, chart and object, so two documents can be put side by side with no clash. The second segment is the
-release's `space`: a space id, or `machine` for a chart of the machine scope.
+release's `space`: a space id, or `machine` for a chart of the machine scope. An object of a project instance names its
+project in the chart's segment: `<target>/<space>/<chart>@<project>/<kind>/<local id>`
+(`mac-mini/atelier-nord/alta-architecture@site/proof/part/kit`); never in the machine scope.
 
 | Kind | Local id | Example |
 |---|---|---|
@@ -346,7 +350,7 @@ object's own `kind`, and appear once in the document (`system.id`).
 ## 6. `todo`
 
 ```
-todo: [ { chart, space, step, title: Text, why: Reason, needs: "person" | "money" | "data", objects?: [ <object id> ] } ]
+todo: [ { chart, space, project?, step, title: Text, why: Reason, needs: "person" | "money" | "data", objects?: [ <object id> ] } ]
 ```
 
 A todo is a step of the chart's install plan to do again (`installPlan`, [alta-chart-0.1](alta-chart-0.1.md)
@@ -356,7 +360,8 @@ A todo is a step of the chart's install plan to do again (`installPlan`, [alta-c
 |---|---|
 | `chart` | the chart's id |
 | `space` | the release's `space`: a space id, or `machine` |
-| `step` | a step id of the chart's install plan (`TODO_STEP`, `isTodoStep`): `need-<id>`, `value-<id>`, `part-<id>` (with `part-bind-need-<id>` and `part-main`), `signin-<sign-in id>` (such as `signin-need-telegram`) or `ready-<n>` |
+| `project` | the release's `project`, for a project instance; absent otherwise |
+| `step` | a step id of the chart's install plan (`TODO_STEP`, `isTodoStep`): `need-<id>`, `value-<id>`, `part-<id>` (with `part-bind-need-<id>` and `part-main`), `signin-<sign-in id>` (such as `signin-need-telegram`), `ready-<n>`, or `project` (a project instance's folder) |
 | `title` | what to do, in words, in English and French; it addresses nobody ("Relier la tablette", not "Relier ta tablette") |
 | `why` | a reason (section 2) |
 | `needs` | why it is not done by itself: a `person` must act, it costs `money`, or it touches `data` |
@@ -414,6 +419,7 @@ document by its `format` and checks it with the same function.
 | `system.status` | a value outside its closed list: `repair`, a `sync` or `health`, a `reason` or a todo's `why`, an object's `kind`, `lastRun.ok`, `lastRepair.kind` or `result`, an `outside` kind, a todo's `needs`; a `sync` missing on an object that has one, or given on a proof that has none; a release's `sync` or `health` that is not its roll-up |
 | `system.id` | the document's or a release's `target` that is not a machine's name; an object id that does not follow the grammar, does not start with its release's target, space and chart, names another kind, or appears twice; one chart listed twice in one space (or in the machine scope) on one target; a todo's `objects` entry that is not an object of its release, or is listed twice |
 | `system.space` | the document's `spaces`: their shape, a space listed twice, `default` missing or not first; a release's or a todo's `space` that is not `machine` nor a listed space; a holder or a missing role that names no release of that space, one agent holding two roles, a missing role that is held; a space's `sync` or `health` that is not the roll-up of its releases |
+| `system.project` | a space's `projects`: their shape, a key other than `id`, `title`, `sync`, `health` (a `path` above all), an id twice, a title, a status, axes that are not the roll-up of its instances; a release's or a todo's `project` that is no project of its space; an object id whose project is not its release's |
 | `system.todo-step` | a `step` that is not a generated step id, or one space, chart and step listed twice |
 | `system.diff` | a `synced` object whose `wanted` and `seen` differ |
 

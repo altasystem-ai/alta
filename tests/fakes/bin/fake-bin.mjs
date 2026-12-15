@@ -23,9 +23,15 @@
 //   gh auth login … --web         "First copy your one-time code: WXYZ-1234", "Open this URL to continue in your web
 //                                 browser: https://github.com/login/device", waits FAKE_GH_DEVICE_MS, signs in
 //   gh auth login … --with-token  reads the token on stdin: one starting "gho_fake_good" signs in, else exit 1
+//   git clone … <src> <dst>       copies <src> when it is a local folder (the fake kit), else "repository not found":
+//                                 no fake ever reaches the network
+//   git -C <dir> checkout … <c>   notes <c> as <dir>'s head (.fake-git-head); `rev-parse HEAD` prints it
+//   git -C <dir> config core.hooksPath <v>   writes <v> into <dir>/.git/fake-hooksPath
+//   git -C <dir> rev-parse --abbrev-ref HEAD | log … | status --porcelain   "main", the lines of <dir>/.git/fake-log,
+//                                 the lines of <dir>/.git/fake-status
 // Every call is logged with its argv, never what came on stdin.
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { delayOf, fails, logCall, readStdin, sleep } from "../lib/fake.mjs";
@@ -57,6 +63,27 @@ async function claudePaste() {
   process.exit(1);
 }
 
+/** The few git commands the kits of projects use (server/projects/kits.mjs, server/alta-mcp/tools/projects.mjs). */
+function fakeGit(argv) {
+  const read = f => { try { return readFileSync(f, "utf8"); } catch { return ""; } };
+  if (argv[0] === "clone") {
+    const [src, dst] = argv.filter(a => !a.startsWith("-")).slice(-2);
+    let dir = false;
+    try { dir = statSync(src).isDirectory(); } catch {}
+    if (!dir) { err(`fatal: repository '${src}' not found\n`); process.exit(128); }
+    cpSync(src, dst, { recursive: true });
+    process.exit(0);
+  }
+  if (argv[0] !== "-C") return;
+  const [, dir, cmd, ...rest] = argv;
+  if (cmd === "checkout") { writeFileSync(join(dir, ".fake-git-head"), rest.at(-1) + "\n"); process.exit(0); }
+  if (cmd === "rev-parse" && rest[0] === "HEAD") { out((read(join(dir, ".fake-git-head")).trim() || "0".repeat(40)) + "\n"); process.exit(0); }
+  if (cmd === "rev-parse" && rest.includes("--abbrev-ref")) { out("main\n"); process.exit(0); }
+  if (cmd === "config" && rest[0] === "core.hooksPath" && rest[1]) { writeFileSync(join(dir, ".git", "fake-hooksPath"), rest[1] + "\n"); process.exit(0); }
+  if (cmd === "log") { out(read(join(dir, ".git", "fake-log"))); process.exit(0); }
+  if (cmd === "status") { out(read(join(dir, ".git", "fake-status"))); process.exit(0); }
+}
+
 export async function main(bin) {
   const argv = process.argv.slice(2);
   logCall(bin, argv);
@@ -64,6 +91,7 @@ export async function main(bin) {
   if (fails(bin, argv[0] ?? "")) process.exit(1);
   if (argv.includes("--version") || argv[0] === "version") out(`${bin} 0.0.0-fake\n`);
   const file = state(bin);
+  if (bin === "git") fakeGit(argv);
   if (bin === "claude" && argv[0] === "auth") {
     if (argv[1] === "status") {
       const loggedIn = !!file && existsSync(file);

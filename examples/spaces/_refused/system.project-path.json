@@ -1,0 +1,119 @@
+{
+  "format": "alta.system/1",
+  "at": "2026-12-14T11:00:00Z",
+  "target": "mac-mini",
+  "repair": "auto",
+  "alert": {
+    "status": "ready",
+    "provider": "telegram"
+  },
+  "spaces": [
+    {
+      "id": "default",
+      "title": "This machine",
+      "sync": "unknown",
+      "health": "unknown",
+      "roles": {}
+    },
+    {
+      "id": "atelier-nord",
+      "title": "Atelier Nord",
+      "sync": "unknown",
+      "health": "progressing",
+      "roles": {
+        "lead": {
+          "chart": "space-lead",
+          "agent": "director"
+        },
+        "marketing": {
+          "chart": "social-posts",
+          "agent": "writer"
+        }
+      },
+      "projects": [
+        {
+          "id": "site",
+          "title": "Site",
+          "sync": "unknown",
+          "health": "unknown",
+          "path": "/Users/me/code/atelier-site"
+        }
+      ]
+    }
+  ],
+  "releases": [
+    {
+      "chart": "social-posts",
+      "space": "atelier-nord",
+      "version": "0.1.0",
+      "revision": 1,
+      "target": "mac-mini",
+      "sync": "unknown",
+      "health": "progressing",
+      "objects": [
+        {
+          "kind": "agent",
+          "id": "mac-mini/atelier-nord/social-posts/agent/writer",
+          "title": {
+            "en": "Posts writer",
+            "fr": "Rédaction des publications"
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-12-14T10:50:00Z"
+        },
+        {
+          "kind": "proof",
+          "id": "mac-mini/atelier-nord/social-posts/proof/part/writer",
+          "title": {
+            "en": "The agent exists",
+            "fr": "L'agent existe"
+          },
+          "sync": "unknown",
+          "health": "progressing",
+          "reason": "NeedsMissing",
+          "since": "2026-12-14T10:50:00Z"
+        }
+      ]
+    },
+    {
+      "chart": "space-lead",
+      "space": "atelier-nord",
+      "version": "0.1.0",
+      "revision": 1,
+      "target": "mac-mini",
+      "sync": "synced",
+      "health": "healthy",
+      "objects": [
+        {
+          "kind": "agent",
+          "id": "mac-mini/atelier-nord/space-lead/agent/director",
+          "title": {
+            "en": "Director",
+            "fr": "Direction"
+          },
+          "summary": {
+            "en": "Reports to the owner for the space.",
+            "fr": "Rend compte au propriétaire pour l'espace."
+          },
+          "sync": "synced",
+          "health": "healthy",
+          "since": "2026-12-14T10:30:00Z"
+        }
+      ]
+    }
+  ],
+  "todo": [
+    {
+      "chart": "social-posts",
+      "space": "atelier-nord",
+      "step": "signin-need-browser-site-1",
+      "title": {
+        "en": "Sign in to www.instagram.com",
+        "fr": "Se connecter à www.instagram.com"
+      },
+      "why": "SigninMissing",
+      "needs": "person"
+    }
+  ]
+}

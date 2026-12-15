@@ -29,7 +29,7 @@ const { answeredBy } = await core("steps/checks.ts");
 function chartFragment({ chart, options, removing = false }, { install = true, only = false } = {}) {
   const f = FC.chartToQuests(chart, { ...options, removing });
   // Its install quest names the instance's space outside the machine scope and `default` (RFC 0020 §3).
-  const own = q => q.uid === FC.chartQuestUid(chart.id, options?.space, "install", f.branch);
+  const own = q => q.uid === FC.chartQuestUid(chart.id, options?.space, "install", f.branch, options?.project);
   return only ? { ...f, quests: f.quests.filter(own) } : install ? f : { ...f, quests: f.quests.filter(q => !own(q)) };
 }
 
@@ -124,12 +124,17 @@ export async function quests({ install = [] } = {}) {
   // `install` names an instance as `<chart>` (the machine scope or `default`) or `<space>/<chart>`. A `from` quest
   // plays a chart of the machine scope or of `default` only: an instance of another space always has its install quest.
   const played = new Set(F.fromQuests(g).keys());
-  const keyOf = x => (x.options?.space && x.options.space !== "default" ? `${x.options.space}/${x.chart.id}` : x.chart.id);
+  // A project instance is `<space>/<chart>@<project>` (RFC 0029 §3).
+  const keyOf = x => (x.options?.project ? `${x.options.space ?? "default"}/${x.chart.id}@${x.options.project}` : x.options?.space && x.options.space !== "default" ? `${x.options.space}/${x.chart.id}` : x.chart.id);
   const charts = DEMO ? { list: [], have: {} } : { list: installedCharts(host).map(x => chartFragment(x, { install: keyOf(x) !== x.chart.id || !played.has(x.chart.id) || install.includes(keyOf(x)) })), have: installed() };
   if (charts.list.length) g = mergeFragments(g, charts.list);
   // The install of a chart of the catalog a guide plays (`core.<chart>.install`, alta-onboarding-0.3 "A chart's
   // install"), served before its release, consent first; once installed, installedCharts above serves it.
-  const asked = DEMO ? [] : install.map(k => { const [space, id] = k.includes("/") ? k.split("/") : [undefined, k]; return catalogInstall(id, host, space); }).filter(Boolean).map(x => chartFragment(x, { only: true }));
+  const asked = DEMO ? [] : install.map(k => {
+    const [space, idAt] = k.includes("/") ? k.split("/") : [undefined, k];
+    const [id, project] = idAt.split("@");
+    return catalogInstall(id, host, project ? `${space}@${project}` : space);
+  }).filter(Boolean).map(x => chartFragment(x, { only: true }));
   if (asked.length) g = mergeFragments(g, asked);
   // Quests with `from` (RFC 0003 §4): their steps are the chart's generated install steps, rendered for this machine.
   // The demo reads no release of yours, unless this server may write one (--allow-install): the consent, need and
@@ -149,7 +154,14 @@ export const askedBy = uid => { const c = FC.installQuestChart(uid); return c ? 
  * `default`), so that a client can drive it step by step: its generated install quest, asked. A release is never
  * recorded when it is not (the install and rollback routes check it first).
  */
-export async function servesPlan(id, space) {
+export async function servesPlan(id, space0) {
+  // A project instance's scope is `<space>@<project>` (server/spaces/paths.mjs).
+  const [space, project] = typeof space0 === "string" ? space0.split("@") : [space0];
+  if (project) {
+    const { g } = await quests({ install: [`${space}/${id}@${project}`] });
+    const uid = FC.chartQuestUid(id, space, "install", "core", project);
+    return (g.branches ?? []).some(b => (b.quests ?? []).some(q => q.uid === uid && (q.steps ?? []).length));
+  }
   const at = space && space !== "default" && space !== "machine" ? space : undefined;
   const { g } = await quests({ install: [at ? `${at}/${id}` : id] });
   const uid = FC.chartQuestUid(id, at);

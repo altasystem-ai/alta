@@ -15,6 +15,7 @@
 // revision the run was planned for; then the machine's document is computed again (server/system/refresh.mjs).
 // Never a value, an argument or a program's line.
 
+import { scopeOfRecord } from "../spaces/paths.mjs";
 import { readFileSync } from "node:fs";
 import { HOME, MAP } from "../lib/paths.mjs";
 import { core } from "../lib/core.mjs";
@@ -35,9 +36,11 @@ export function partTag(quest, step) {
   const sid = String(step?.id ?? "");
   // A step of a chart's own remove quest: its run, ended well, is noted in the release being removed (`undoEnded`).
   const rm = FC.planUidOf(quest?.uid);
+  // A project instance's scope word is `<space>@<project>` (server/spaces/paths.mjs).
+  const scopeOf = q => (q?.project ? `${q.space}@${q.project}` : q?.space);
   if (rm?.what === "remove" && /^undo-[a-z0-9][a-z0-9-]{0,63}$/.test(sid) && step?.run) {
-    const ic = installedChart(rm.chart, rm.space);
-    return ic?.release.removing ? { undo: { chart: rm.chart, ...(rm.space ? { space: rm.space } : {}), step: sid } } : null;
+    const ic = installedChart(rm.chart, scopeOf(rm));
+    return ic?.release.removing ? { undo: { chart: rm.chart, ...(rm.space ? { space: scopeOf(rm) } : {}), step: sid } } : null;
   }
   if (!CONDS.PART_CONDITION_KEY.test(sid) || !step?.run) return null;
   // A chart's own install or rollback quest names its instance (`<branch>.<chart>.install`, or
@@ -46,9 +49,9 @@ export function partTag(quest, step) {
   const own = FC.planUidOf(quest?.uid);
   const fromChart = typeof quest?.from?.chart === "string" ? quest.from.chart : undefined;
   const chart = fromChart ?? (own && own.what !== "remove" ? own.chart : undefined);
-  const space = fromChart ? undefined : own?.space;
+  const space = fromChart ? undefined : scopeOf(own);
   const ic = chart && installedChart(chart, space);
-  if (!ic || ic.release.removing || (space && ic.release.space !== space)) return null;
+  if (!ic || ic.release.removing || (space && scopeOfRecord(ic.release) !== space)) return null;
   if (!B.withMainPart(ic.chart).some(p => CONDS.partConditionKey(String(p.id)) === sid)) return null;
   return { chart, ...(space ? { space } : {}), step: sid, revision: ic.release.revision ?? 1, ...(step.check ? { check: step.check } : {}) };
 }

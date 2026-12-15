@@ -279,6 +279,51 @@
      "required": true,
      "description": "When the owner said it was signed in (ISO 8601).",
      "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+    },
+    {
+     "name": "spaces.projects",
+     "anchor": "spaces-spaces-projects",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "The folders of the owner's, under git, the space works on: 1 to 32. Written by the server only (`alta project`); a path belongs to one project of one space.",
+     "bounds": "1 to 32 items"
+    },
+    {
+     "name": "spaces.projects.id",
+     "anchor": "spaces-spaces-projects-id",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The project's id in its space: the grammar and reserved words of a space id. A project instance is `<space>/<chart>@<project>`.",
+     "bounds": "matches `^(?!(?:machine|all|any|spaces|charts|member)$)(?!.*--)[a-z][a-z0-9-]{0,30}[a-z0-9]$`"
+    },
+    {
+     "name": "spaces.projects.title",
+     "anchor": "spaces-spaces-projects-title",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The owner's own name for it: one line, 1 to 60 characters, shown as written.",
+     "bounds": "at most 60 characters, matches `^[^\\u0000-\\u001f]*\\S[^\\u0000-\\u001f]*$`"
+    },
+    {
+     "name": "spaces.projects.path",
+     "anchor": "spaces-spaces-projects-path",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The folder: absolute, real (no link), inside the owner's home but not a hidden folder of it, the top of a git work tree. It never leaves the owner's page.",
+     "bounds": "at most 1024 characters, matches `^/`"
+    },
+    {
+     "name": "spaces.projects.createdAt",
+     "anchor": "spaces-spaces-projects-createdat",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "When the project was registered (ISO 8601).",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
     }
    ]
   }

@@ -8,6 +8,7 @@ import { hostProblems } from "../charts/external";
 import { NEED_KINDS, provider, type NeedKind } from "../charts/needs";
 import { sha256 } from "../platform/sha256";
 import { DEFAULT_SPACE, isSpaceId, RESERVED_SPACE_IDS, SPACE_ID } from "./space-id";
+import { projectsProblems, type Project } from "../projects/project";
 
 export { DEFAULT_SPACE, isSpaceId, RESERVED_SPACE_IDS, SPACE_ID };
 
@@ -41,6 +42,8 @@ export interface Space {
   bindings?: Partial<Record<NeedKind, string>>;
   talk?: Talk[];
   sites?: SpaceSite[];
+  /** The folders of the owner's, under git, the space works on (RFC 0029 §2): written by the server only. */
+  projects?: Project[];
 }
 export interface Spaces { format: typeof SPACES_FORMAT; spaces: Space[] }
 
@@ -70,13 +73,13 @@ export const defaultSpaces = (createdAt: string, title: string = DEFAULT_SPACE_T
 
 /** One problem of a spaces file; `rule` is `spaces.format` or `spaces.id`. */
 export interface SpacesProblem { rule: SpacesRule; field: string; msg: string }
-export const SPACES_RULES = ["spaces.format", "spaces.id"] as const;
+export const SPACES_RULES = ["spaces.format", "spaces.id", "spaces.projects"] as const;
 export type SpacesRule = (typeof SPACES_RULES)[number];
 export const formatSpacesProblem = (p: SpacesProblem) => `${p.field || "document"}: ${p.msg} (${p.rule})`;
 
 const KEYS = {
   file: ["format", "spaces"],
-  space: ["id", "title", "createdAt", "bindings", "talk", "sites"],
+  space: ["id", "title", "createdAt", "bindings", "talk", "sites", "projects"],
   talk: ["id", "title", "provider", "for"],
   site: ["host", "at"],
 } as const;
@@ -96,8 +99,11 @@ export function spaceIdProblem(id: unknown): string | undefined {
   return isSpaceId(id) ? undefined : `${id}: not a space id`;
 }
 
-/** Every problem of a spaces file (empty = valid). */
-export function spacesProblems(doc: unknown): SpacesProblem[] {
+/**
+ * Every problem of a spaces file (empty = valid). `home`: the owner's home folder, when known (the server's): a
+ * project's path is then checked to be inside it and not in a hidden folder of it.
+ */
+export function spacesProblems(doc: unknown, { home }: { home?: string } = {}): SpacesProblem[] {
   const out: SpacesProblem[] = [];
   const say = (rule: SpacesRule, field: string, msg: string) => out.push({ rule, field, msg });
   const keys = (o: Record<string, unknown>, allowed: readonly string[], at: string) => {
@@ -113,7 +119,7 @@ export function spacesProblems(doc: unknown): SpacesProblem[] {
   const ids = new Set<string>();
   doc.spaces.forEach((s, i) => {
     const at = `spaces[${i}]`;
-    if (!isObj(s)) { say("spaces.format", at, "a space { id, title, createdAt, bindings?, talk?, sites? }"); return; }
+    if (!isObj(s)) { say("spaces.format", at, "a space { id, title, createdAt, bindings?, talk?, sites?, projects? }"); return; }
     keys(s, KEYS.space, at);
     const bad = spaceIdProblem(s.id);
     if (bad) say("spaces.id", `${at}.id`, bad);
@@ -165,12 +171,14 @@ export function spacesProblems(doc: unknown): SpacesProblem[] {
       }
     }
   });
+  // Its projects (RFC 0029 §2): their ids, titles and paths, and no path of the machine twice or one inside another.
+  for (const p of projectsProblems(doc.spaces, { home })) say("spaces.projects", p.field, p.msg);
   return out;
 }
 
 /** Problems of a spaces file, one line each (empty = valid): `<field>: <message> (<rule>)`. */
-export function checkSpaces(doc: unknown): string[] {
-  return spacesProblems(doc).map(formatSpacesProblem);
+export function checkSpaces(doc: unknown, o: { home?: string } = {}): string[] {
+  return spacesProblems(doc, o).map(formatSpacesProblem);
 }
 
 // ---------------------------------------------------------------- scopes and instances
@@ -190,7 +198,9 @@ export function parseInstanceId(id: unknown): { scope: string; chart: string } |
 export const MACHINE_KINDS = ["system", "runtime", "package", "skill"] as const;
 /** The kinds whose default scope is a space. */
 export const SPACE_KINDS = ["agent", "team"] as const;
-export const SCOPES = ["space", "machine"] as const;
+export const SCOPES = ["space", "machine", "project"] as const;
+/** The kinds that may say the scope `project` (RFC 0029 §3): installed once per project of a space. */
+export const PROJECT_KINDS = ["module", "content"] as const;
 export type ChartScope = (typeof SCOPES)[number];
 
 /** A chart's `space` field (alta-chart-0.1 §3b). */
@@ -239,6 +249,7 @@ export function chartScope(c: { kind?: unknown; space?: unknown; services?: unkn
   const said = isObj(c?.space) ? c.space.scope : undefined;
   if ((MACHINE_KINDS as readonly unknown[]).includes(c?.kind)) return "machine";
   if (said === "space" || said === "machine") return said;
+  if (said === "project" && (PROJECT_KINDS as readonly unknown[]).includes(c?.kind)) return "project";
   const listed = (x: unknown) => (Array.isArray(x) ? x.length > 0 : isObj(x) && Object.keys(x).some(k => k !== "$comment"));
   return (SPACE_KINDS as readonly unknown[]).includes(c?.kind) && !listed(c?.services) && !listed(c?.hooks) && machineMcpNamed(c).length === 0 ? "space" : "machine";
 }
@@ -273,7 +284,8 @@ export function chartSpaceProblems(c: {
     if (!isObj(s)) say("chart.space", "space", "{ scope?, roles?, requires?, uses? }");
     else {
       for (const k of Object.keys(s)) if (!(SPACE_KEYS as readonly string[]).includes(k)) say("chart.space", `space.${k}`, `unknown key ${k}; this object accepts ${SPACE_KEYS.filter(x => x !== "$comment").join(", ")}`);
-      if (s.scope !== undefined && !(SCOPES as readonly unknown[]).includes(s.scope)) say("chart.space", "space.scope", `${String(s.scope)} is not a scope (space or machine)`);
+      if (s.scope !== undefined && !(SCOPES as readonly unknown[]).includes(s.scope)) say("chart.space", "space.scope", `${String(s.scope)} is not a scope (space, machine or project)`);
+      else if (s.scope === "project" && !(PROJECT_KINDS as readonly unknown[]).includes(c.kind)) say("chart.space", "space.scope", `a ${String(c.kind)} chart has no project scope: only a ${PROJECT_KINDS.join(" or ")} chart is installed once per project`);
       else if (s.scope === "space") {
         if (machineOnly) say("chart.space", "space.scope", `a ${String(c.kind)} chart is installed once per machine: it has no space scope`);
         if (hasList(c.services)) say("chart.space", "space.scope", "a chart with services is installed once per machine (one owner per port and label)");
@@ -431,7 +443,10 @@ export function altaServerName(scope: string, chart: string): string {
  * declared another way, a scope changed by an upgrade; a machine of 16 spaces, a space whose instances are not removed
  * yet, a removal of `default`; a runtime name of the instance too long for the runtime (`runtimeNamesTooLong`).
  */
-export const SPACE_REFUSALS = ["SpaceMissing", "SpaceExists", "SpacesFull", "RoleTaken", "RoleNeeded", "ConnectionDiffers", "ScopeChanged", "InstancesLeft", "DefaultSpace", "NameTooLong", "TalkExists", "TalkFull", "TalkUnsupported"] as const;
+export const SPACE_REFUSALS = ["SpaceMissing", "SpaceExists", "SpacesFull", "RoleTaken", "RoleNeeded", "ConnectionDiffers", "ScopeChanged", "InstancesLeft", "DefaultSpace", "NameTooLong", "TalkExists", "TalkFull", "TalkUnsupported",
+  // A space's projects (RFC 0029 §2, §3): a project id taken, 32 projects, a path registered (or inside or around one),
+  // a path refused (the home, a hidden folder of it, a link, outside the home, no .git), a project chart without its project.
+  "ProjectExists", "ProjectsFull", "ProjectPathTaken", "ProjectPathRefused", "ProjectMissing"] as const;
 export type SpaceRefusal = (typeof SPACE_REFUSALS)[number];
 
 /** What these functions read of a chart. */

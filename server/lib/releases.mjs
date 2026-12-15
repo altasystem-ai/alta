@@ -35,8 +35,8 @@ import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync,
 import { basename, dirname, join, relative, sep } from "node:path";
 import { HOME, ROOT } from "./paths.mjs";
 import { answersPath, archiveSlot, carriesFor, CHART_ID, chartsDir, installedChart, instances, MACHINE, release, releaseBindings, releaseArchiveSub, releasePath, releaseScope, sources, ownerSetup, STATE } from "./charts.mjs";
-import { DEFAULT_SPACE, listSpaces } from "../spaces/paths.mjs";
-import { readSpaces, setSpaceBinding } from "../spaces/store.mjs";
+import { DEFAULT_SPACE, isProjectScope, listSpaces, projectScope, scopeFields, scopeOfRecord, scopeParts, spaceOfScope } from "../spaces/paths.mjs";
+import { projectOf, readSpaces, setSpaceBinding } from "../spaces/store.mjs";
 import { core } from "./core.mjs";
 import { dropChart, grantRepair, readPolicy } from "../charts/grants.mjs";
 import { pulledRoots } from "./market.mjs";
@@ -60,8 +60,8 @@ const L = await core("charts/listing.ts");
 const OS = await core("os/extension.ts");
 const SP = await core("spaces/spaces.ts");
 const FC = await core("charts/plan-uid.ts");
-/** The uid of an instance's generated quest (core/charts/plan-uid.ts planUid): its space outside default. */
-const questOf = (id, scope, what = "install") => FC.planUid(id, scope, what);
+/** The uid of an instance's generated quest (core/charts/plan-uid.ts planUid): its space outside default, its project. */
+const questOf = (id, scope, what = "install") => { const { space, project } = scopeParts(scope); return FC.planUid(id, space, what, "core", project); };
 
 const err = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
 const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
@@ -146,7 +146,9 @@ export const catalogFrom = id => catalogEntries().get(id)?.from;
  */
 export function installed(space = DEFAULT_SPACE) {
   const out = {};
-  for (const x of instances()) if (x.scope === MACHINE || x.scope === space) { const r = release(x.id, x.scope); if (r && !(x.id in out)) out[x.id] = r.version; }
+  // A project instance sees its project's instances, then its space's, then the machine's (RFC 0029 §3).
+  const sees = [space, ...(isProjectScope(space) ? [spaceOfScope(space)] : []), MACHINE];
+  for (const at of sees) for (const x of instances()) if (x.scope === at) { const r = release(x.id, x.scope); if (r && !(x.id in out)) out[x.id] = r.version; }
   return out;
 }
 
@@ -161,6 +163,15 @@ const spaceIds = () => listSpaces(HOME).map(x => x.id);
  */
 export function scopeFor(c, space, { strict = false } = {}) {
   if (SP.chartScope(c) === "machine") return MACHINE;
+  // A project chart (RFC 0029 §3): installed in one project of a space, `<space>@<project>`; 400 ProjectMissing without one.
+  const { space: sp, project } = scopeParts(space);
+  if (SP.chartScope(c) === "project") {
+    if (!project) throw err(400, `${c.id} is installed in one project of a space: name it (project)`, { reason: "ProjectMissing" });
+    const at = scopeFor({ ...c, space: { scope: "space" } }, sp, { strict });
+    if (!projectOf(at, project)) throw err(404, `no project ${project} in the space ${at}`);
+    return projectScope(at, project);
+  }
+  if (project) throw err(400, `${c.id} is not installed per project: leave project out`, { reason: "ProjectMissing" });
   if (space === undefined || space === null || space === "") {
     if (strict && spaceIds().length > 1) throw err(400, `${c.id} is installed in one space: name it (space)`, { reason: "SpaceMissing", spaces: spaceIds() });
     return DEFAULT_SPACE;
@@ -172,7 +183,7 @@ export function scopeFor(c, space, { strict = false } = {}) {
 /** A space a request names: undefined when none, else a scope word or 400. */
 const spaceArg = space => {
   if (space === undefined || space === null || space === "") return undefined;
-  if (!SP.isScope(space)) throw err(400, "space: a space id, or machine");
+  if (!SP.isScope(space) && !isProjectScope(space)) throw err(400, "space: a space id, or machine");
   return space;
 };
 /** The scope of an installed chart a request names (`space` or as the release is found), or 404. */
@@ -186,9 +197,13 @@ const archSub = releaseArchiveSub;
 /** Today's folder of the archive of an instance, as the owner reads it (relative to the home): what its removal's
  *  summary names (core/charts/plan.ts `PlanOptions.archive`). */
 const archiveShown = (id, scope) => `~/${join(".local/share/archive", new Date().toISOString().slice(0, 10), archSub(id, scope))}`;
-/** The charts (their kept chart.json) of the instances of one space, `c`'s own excluded. */
-function spaceCharts(scope, except) {
-  if (scope === MACHINE) return [];
+/**
+ * The charts (their kept chart.json) of the instances of one space, `c`'s own excluded. A project instance's roles
+ * and connections are resolved in its space (RFC 0029 §3): its space's instances.
+ */
+function spaceCharts(scope0, except) {
+  if (scope0 === MACHINE) return [];
+  const scope = spaceOfScope(scope0);
   return instances().filter(x => x.scope === scope && x.id !== except).map(x => {
     const r = release(x.id, scope);
     const c = r && typeof r.folder === "string" ? readJson(join(r.folder, "chart.json")) : null;
@@ -207,7 +222,7 @@ function refuseInSpace(c, scope) {
   const blocked = spaceBlock(c, scope);
   if (blocked) throw err(409, blocked.detail, blocked);
   // A runtime name the runtime cannot hold (RFC 0020 §5): `<space>--<id>` over 64 characters, a server's over 30.
-  const long = SP.runtimeNamesTooLong(scope, c);
+  const long = SP.runtimeNamesTooLong(spaceOfScope(scope), c);
   if (long.length) throw err(409, long.map(x => `${x.name} is ${x.name.length} characters: the runtime takes ${x.max} at most for ${x.kind === "mcp" ? "an MCP server" : x.kind === "agent" ? "an agent" : "an automation"}; install it in a space with a shorter id`).join("\n"), { reason: "NameTooLong", names: long });
   const others = spaceCharts(scope, c.id);
   const taken = SP.rolesTaken(c, others);
@@ -265,21 +280,35 @@ export function catalogFile(id, file) {
  * machine's document, whose spaces and releases are read in place of this machine's (a demo server, a space named).
  */
 export function catalog(host, space, demo) {
-  const want = spaceArg(space);
+  // Asked for one project (`<space>@<project>`): the space's catalog, a project chart said installed there or not.
+  const { space: inSpace, project: only } = isProjectScope(space) ? scopeParts(space) : { space, project: undefined };
+  const want = spaceArg(inSpace);
   if (want && want !== MACHINE && !(demo ? demo.spaces.map(x => x.id) : spaceIds()).includes(want)) throw err(404, `no space ${want} on this machine`);
   const sp = want && want !== MACHINE ? want : DEFAULT_SPACE;
   // The demo machine (`demo`: its document, content/demo/system.demo.json): its spaces and its releases, never a file of
   // this machine; nothing is blocked there, nothing is added.
-  const have = demo ? Object.fromEntries(demo.releases.filter(x => x.space === sp || x.space === MACHINE).map(x => [x.chart, x.version])) : installed(sp);
-  const releaseOf = (id, scope) => (demo ? demo.releases.find(x => x.chart === id && x.space === scope) : release(id, scope));
+  const have = demo ? Object.fromEntries(demo.releases.filter(x => (x.space === sp || x.space === MACHINE) && x.project === undefined).map(x => [x.chart, x.version])) : installed(sp);
+  const releaseOf = (id, scope) => (demo ? demo.releases.find(x => x.chart === id && x.space === scope && x.project === undefined) : release(id, scope));
+  // The projects of the space (RFC 0029 §3): a project chart is installed once per project, never in the space itself.
+  const projectIds = demo ? (demo.spaces.find(x => x.id === sp)?.projects ?? []).map(x => x.id) : (readSpaces()?.spaces.find(x => x.id === sp)?.projects ?? []).map(x => x.id);
+  const inProjects = id => projectIds.flatMap(p => {
+    const r = demo ? demo.releases.find(x => x.chart === id && x.space === sp && x.project === p) : release(id, projectScope(sp, p));
+    return r && (demo || r.project === p) ? [{ project: p, version: r.version, ...(r.removing ? { removing: true } : {}) }] : [];
+  });
   return [...catalogFolders()].map(([id, folder]) => {
     const c = readJson(join(folder, "chart.json"));
+    const perProject = SP.chartScope(c) === "project";
     const scope = SP.chartScope(c) === "machine" ? MACHINE : sp;
-    const r = releaseOf(id, scope);
+    const r = perProject ? null : releaseOf(id, scope);
+    const projects = perProject ? inProjects(id) : [];
+    const here = only !== undefined && perProject ? projects.find(x => x.project === only) : undefined;
     const blocked = r || demo ? null : spaceBlock(c, scope);
     return {
-      id, version: c.version, kind: c.kind, title: c.title, summary: c.summary, origin: c.origin ?? "community", price: c.price, scope,
+      id, version: c.version, kind: c.kind, title: c.title, summary: c.summary, origin: c.origin ?? "community", price: c.price, scope: perProject ? "project" : scope,
+      // A project chart: the projects of the space it is installed in, with the version there.
+      ...(perProject ? { projects } : {}),
       installable: P.installability(c, host, ownerSetup()), ...(have[id] && r ? { installed: have[id] } : {}), ...(r?.removing ? { removing: true } : {}),
+      ...(here ? { installed: here.version, ...(here.removing ? { removing: true } : {}) } : {}),
       ...(blocked ? { blocked: { state: "Blocked", ...blocked } } : {}),
       // The roles its agents hold in their space (`space.roles`, alta-chart §3b): `lead` or the author's words; none, a member.
       ...(scope !== MACHINE && Object.keys(SP.chartRoles(c)).length ? { roles: SP.chartRoles(c) } : {}),
@@ -420,7 +449,7 @@ function archivePath(path, sub) {
 /** The records of a release's revisions, oldest first (older installs are read from release.json and the archive). */
 export function history(id, space) {
   if (!CHART_ID.test(String(id ?? ""))) return [];
-  const scope = releaseScope(id, spaceArg(space)) ?? (SP.isScope(space) ? space : DEFAULT_SPACE);
+  const scope = releaseScope(id, spaceArg(space)) ?? (SP.isScope(space) || isProjectScope(space) ? space : DEFAULT_SPACE);
   const dir = historyDir(id, scope);
   const records = existsSync(dir) ? readdirSync(dir).filter(f => /^\d+\.json$/.test(f)).map(f => readJson(join(dir, f))) : [];
   const archived = [];
@@ -488,7 +517,7 @@ export function editedFiles(r) {
   const render = { home: HOME, ...(r.render ?? {}) };
   const files = [];
   for (const a of c?.agents ?? []) {
-    const at = locatedFiles(SP.runtimeName(SP.isScope(r.space) ? r.space : MACHINE, a.id), r.chart);
+    const at = locatedFiles(SP.runtimeName(SP.isScope(r.space) ? spaceOfScope(scopeOfRecord(r)) : MACHINE, a.id), r.chart);
     if (!at) continue;
     for (const [rel, want] of Object.entries(agentTexts(src, a, render))) {
       const p = at.get(rel);
@@ -519,7 +548,7 @@ function rewrittenAgents(before, c, folder, values) {
   const old = src ? readJson(join(src, "chart.json")) : null;
   // The installed files with the render values they were written with; the new ones with this machine's values now,
   // which the new revision keeps (a changed name, language or zone writes the files again).
-  const render = { home: HOME, ...(before.render ?? {}) }, next = renderValues(SP.isScope(before.space) ? before.space : releaseScope(before.chart) ?? MACHINE);
+  const render = { home: HOME, ...(before.render ?? {}) }, next = renderValues(SP.isScope(before.space) ? scopeOfRecord(before) : releaseScope(before.chart) ?? MACHINE);
   const was = chosenOf(old, before, before.values), now = chosenOf(c, before, values ?? before.values);
   const same = a => { const o = (old?.agents ?? []).find(x => x.id === a.id); return !!o && K.canonicalJson(agentTexts(src, o, render)) === K.canonicalJson(agentTexts(folder, a, next)) && skillsDigest(src, old, o, was) === skillsDigest(folder, c, a, now); };
   return new Set((c.agents ?? []).filter(a => !same(a)).map(a => a.id));
@@ -649,7 +678,7 @@ function record(id, scope, before, fields) {
   const kept = existsSync(dir) ? readdirSync(dir).filter(f => /^\d+\.json$/.test(f)).map(f => Number(f.slice(0, -5))) : [];
   const last = Math.max(before?.revision ?? 0, ...kept);
   const now = new Date().toISOString();
-  const rec = { chart: id, space: scope, revision: last + 1, installedAt: now, conditions: {}, render: renderValues(scope), valuesDigest: valuesDigest(fields.values), ...fields,
+  const rec = { chart: id, ...scopeFields(scope), revision: last + 1, installedAt: now, conditions: {}, render: renderValues(scope), valuesDigest: valuesDigest(fields.values), ...fields,
     ...(before ? { replaced: { revision: before.revision ?? 1, version: before.version } } : {}) };
   const file = join(historyDir(id, scope), `${rec.revision}.json`);
   if (existsSync(file)) archivePath(file, `${archSub(id, scope)}/releases`);   // a record is never overwritten
@@ -712,7 +741,7 @@ function withRemoval(plan, r, scope, host) {
 }
 
 /** The space of a scope for the knowledge of an install: null for the machine scope. */
-const spaceOf = scope => (scope === MACHINE ? null : scope);
+const spaceOf = scope => (scope === MACHINE ? null : spaceOfScope(scope));
 /**
  * What the install plan's consent knows of the space an instance goes to (core/charts/plan.ts `PlanOptions`): the
  * space and the blocks a chart of it fills (alta-knowledge-0.1 §3), the agents the chart's threads reach there now
@@ -720,6 +749,8 @@ const spaceOf = scope => (scope === MACHINE ? null : scope);
  */
 function spacePlanOptions(c, scope, bindings) {
   if (scope === MACHINE) return {};
+  // A project instance (RFC 0029 §3): its space and project; it owns no object of the runtime, talks to no one.
+  if (isProjectScope(scope)) return scopeFields(scope);
   const held = OWN.sharedHeld(c, otherReleases(c.id, scope, { before: true }));
   const talk = talkOf(c, scope, bindings);
   // An installed instance that is the last to use a server of the space takes it away at its removal (RFC 0020 §9).
@@ -732,7 +763,7 @@ function spacePlanOptions(c, scope, bindings) {
  * has one, else from the space's groups and the needs' bindings. {} in the machine scope or a space with no group.
  */
 function talkOf(c, scope, bindings) {
-  if (scope === MACHINE) return {};
+  if (scope === MACHINE || isProjectScope(scope)) return {};
   const kept = release(c.id, scope)?.talk;
   if (kept && typeof kept === "object") return kept;
   if (!bindings) return {};
@@ -861,7 +892,8 @@ async function isReady(id, scope) {
   const proofs = (ic.chart.proofs?.ready ?? []).filter(k => !k?.when || V.holds(k.when, chosen));
   if (!proofs.length) return false;
   const { runCheck } = await import("../checks/index.mjs");
-  for (const k of proofs) if ((await runCheck(k, { home: HOME }))?.status !== "pass") return false;
+  const { space, project } = scopeParts(scope);
+  for (const k of proofs) if ((await runCheck(P.projectCheck(space, project, k), { home: HOME }))?.status !== "pass") return false;
   return true;
 }
 
@@ -1054,7 +1086,7 @@ export function unpin(id, space) {
  * removed, or no longer the revision the run was planned for (`revision`). Returns the condition written, or null.
  */
 export function setPartCondition(id, step, { state, reason }, { revision, now = new Date().toISOString(), space } = {}) {
-  const scope = releaseScope(id, SP.isScope(space) ? space : undefined);
+  const scope = releaseScope(id, SP.isScope(space) || isProjectScope(space) ? space : undefined);
   const r = scope ? release(id, scope) : null;
   if (!r || r.removing || !CONDS.PART_CONDITION_KEY.test(String(step)) || !CONDS.CONDITION_STATES.includes(state)) return null;
   if (revision !== undefined && (r.revision ?? 1) !== revision) return null;
@@ -1069,7 +1101,7 @@ export function setPartCondition(id, step, { state, reason }, { revision, now = 
  * is what proves that step (`chart { id, undone }`). Nothing when the release is gone or is not being removed.
  */
 export function setUndone(id, step, { space, now = new Date().toISOString() } = {}) {
-  const scope = releaseScope(id, SP.isScope(space) ? space : undefined);
+  const scope = releaseScope(id, SP.isScope(space) || isProjectScope(space) ? space : undefined);
   const r = scope ? release(id, scope) : null;
   if (!r || !r.removing || !/^undo-[a-z0-9][a-z0-9-]{0,63}$/.test(String(step))) return null;
   const all = r.undone && typeof r.undone === "object" && !Array.isArray(r.undone) ? r.undone : {};

@@ -32,9 +32,10 @@ export function cleanLine(line, hide = []) {
 
 /**
  * Runs `path` with `args`. Resolves { code, stdout, stderrTail[], timedOut, aborted } and never rejects.
- * `stdin`: a Buffer or a string written once, then closed (the caller zeroes its Buffer afterwards).
+ * `stdin`: a Buffer or a string written once, then closed (the caller zeroes its Buffer afterwards). `cwd`: the folder
+ * it runs in (a project's folder, for a kit's installer), else the server's.
  */
-export function runProgram(path, args, { stdin = null, noStdin = false, timeoutMs = 30 * 60 * 1000, signal, onLine, hide = [], env = {}, maxOut = 8 * 1024 * 1024, lines = "stderr" } = {}) {
+export function runProgram(path, args, { stdin = null, noStdin = false, timeoutMs = 30 * 60 * 1000, signal, onLine, hide = [], env = {}, maxOut = 8 * 1024 * 1024, lines = "stderr", cwd } = {}) {
   return new Promise(resolve => {
     let out = "", size = 0, buf = "", obuf = "", settled = false, timedOut = false;
     const tail = [];
@@ -43,7 +44,7 @@ export function runProgram(path, args, { stdin = null, noStdin = false, timeoutM
     let child;
     try {
       // noStdin: /dev/null on standard input (macOS `script` refuses a pipe there: "tcgetattr/ioctl").
-      child = spawn(path, args, { env: childEnv(env), stdio: [noStdin ? "ignore" : "pipe", "pipe", "pipe"], detached: false });
+      child = spawn(path, args, { env: childEnv(env), stdio: [noStdin ? "ignore" : "pipe", "pipe", "pipe"], detached: false, ...(cwd ? { cwd } : {}) });
     } catch (e) {
       resolve({ code: -1, stdout: "", stderrTail: [cleanLine(String(e?.message ?? e)) ?? "could not start"], timedOut: false, aborted: false });
       return;

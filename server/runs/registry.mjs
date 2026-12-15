@@ -44,6 +44,8 @@ export const EXECUTORS = [
   { id: "automation.disable", file: "automation-toggle.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "auto", args: { key: { kind: "text", pattern: KEY } } },
   { id: "skill.install", file: "skill-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "none", repair: "auto", args: { ref: { kind: "text", pattern: "^@[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,63}$" }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   { id: "skill.give", file: "skill-give.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "none", args: { skill: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,39}$" }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" }, revision: { kind: "text", pattern: "^[1-9][0-9]{0,5}$", required: false } } },
+  // A project's kit (RFC 0029 §4; core/runs/executors.ts).
+  { id: "project.kit", file: "project-kit.mjs", cap: "install", os: MAC_LINUX, hosted: false, writes: true, lot: "C", undo: "none", args: { kit: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" }, minds: { kind: "text", pattern: "^(claude|codex|gemini)(,(claude|codex|gemini)){0,3}$", required: false }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   // The machine's base (engine/install-alta-os.sh). setup.base runs it from the Mac app (server/exec/setup-base.mjs):
   // the Mac password is typed in macOS's own dialog (sudo's askpass), never in the game. The other three, with no
   // screen needed (no GUI session, as over SSH): the Mac password typed in the card (sudo -A through a pipe the
@@ -113,7 +115,8 @@ export const EXECUTORS = [
     args: { channel: CHANNELS, code: { kind: "text", max: 16, pattern: "^[A-Za-z0-9][A-Za-z0-9-]{0,15}$" }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, talk: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$", required: false } } },
   { id: "channel.group", file: "channel-group.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "RT", undo: "auto",
     args: { channel: ["telegram"], group: { kind: "text", max: 64, pattern: "^[a-z][a-z0-9-]{0,63}$" }, agent: { kind: "text", max: 64, pattern: "^[a-z][a-z0-9-]{0,63}$" },
-      chat: { kind: "text", max: 24, pattern: "^-[1-9][0-9]{4,20}$", required: false }, topic: { kind: "text", max: 10, pattern: "^[1-9][0-9]{0,9}$", required: false } } },
+      chat: { kind: "text", max: 24, pattern: "^-[1-9][0-9]{4,20}$", required: false }, topic: { kind: "text", max: 10, pattern: "^(new|[1-9][0-9]{0,9})$", required: false },
+      name: { kind: "text", max: 64, required: false } } },
   // The owner's alert channel, from the provider a need is bound to: any provider id; the executor's own table says
   // which have an alert form (the others: its card is unsupported, never a failure).
   { id: "alert.connect", file: "alert-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "RT", undo: "auto", args: { provider: { kind: "text", max: 32, pattern: "^[a-z][a-z0-9-]{0,31}$" } } },

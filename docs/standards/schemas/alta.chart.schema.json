@@ -881,9 +881,10 @@
         "scope": {
           "enum": [
             "space",
-            "machine"
+            "machine",
+            "project"
           ],
-          "description": "`space` (default for an agent or a team chart with no services and no hooks): one instance per space; `machine` (default otherwise): one install per machine."
+          "description": "`space` (default for an agent or a team chart with no services and no hooks): one instance per space; `machine` (default otherwise): one install per machine; `project` (a module or content chart only): one instance per project of a space, its parts acting in the project's folder."
         },
         "roles": {
           "type": "object",
@@ -1966,7 +1967,9 @@
                           "knowledge.read",
                           "knowledge.search",
                           "knowledge.write",
-                          "knowledge.propose"
+                          "knowledge.propose",
+                          "project.list",
+                          "project.read"
                         ]
                       },
                       {
@@ -2027,7 +2030,9 @@
                           "knowledge.read",
                           "knowledge.search",
                           "knowledge.write",
-                          "knowledge.propose"
+                          "knowledge.propose",
+                          "project.list",
+                          "project.read"
                         ]
                       },
                       {
@@ -2601,6 +2606,7 @@
             "automation.disable",
             "skill.install",
             "skill.give",
+            "project.kit",
             "setup.base",
             "setup.brew",
             "setup.alta-os",

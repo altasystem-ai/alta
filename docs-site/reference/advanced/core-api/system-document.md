@@ -301,6 +301,8 @@ interface SystemRelease {
   chart: string;
   /** The space of the instance, or `machine` (RFC 0020 §3). */
   space: string;
+  /** The project of a project instance (RFC 0029 §8): a project of its space; never its path. */
+  project?: string;
   version: string;
   revision: number;
   pinned?: true;
@@ -327,7 +329,15 @@ One thing left to do (section 6). `objects`: the ids of the release's objects th
 modified or failing), in the document's order; absent when no object does (a value, an unfinished step).
 
 ```ts
-interface Todo { chart: string; space: string; step: string; title: Text; why: Reason; needs: TodoNeed; objects?: string[] }
+interface Todo { chart: string; space: string; project?: string; step: string; title: Text; why: Reason; needs: TodoNeed; objects?: string[] }
+```
+
+### `SystemProject` <Badge type="info" text="interface" />
+
+A project of a space, as the machine's document says it (RFC 0029 §8): its id, its title, the worst of its instances'; never its path.
+
+```ts
+interface SystemProject { id: string; title: string; sync: SyncStatus; health: HealthStatus }
 ```
 
 ### `RoleHolder` <Badge type="info" text="interface" />
@@ -356,6 +366,8 @@ interface SystemSpace {
   knowledge?: SpaceKnowledge;
   /** Its channel groups as the spaces file names them (alta-spaces-0.1 §3): never a group's address. */
   talk?: Talk[];
+  /** Its projects (RFC 0029 §8): each one's axes the worst of its project instances' (`unknown` with none). */
+  projects?: SystemProject[];
 }
 ```
 
@@ -436,15 +448,10 @@ function releaseScope(chart: { kind?: unknown; space?: unknown } | null | undefi
 
 ### `spaceRows` <Badge type="info" text="function" />
 
-The document's `spaces`, from the spaces file (ids and titles, in its order, `default` first) and the releases with
-their charts: each space's axes are the worst of its releases' (`unknown` with none), its roles who holds each role an
-instance of it declares (the first, in the order of the releases), and `missing` each role an instance requires and
-no other instance of the space holds.
-
 ```ts
 function spaceRows(
-  spaces: readonly { id: string; title: string; talk?: readonly Talk[] }[],
-  releases: readonly Pick<SystemRelease, "chart" | "space" | "sync" | "health">[],
+  spaces: readonly SpaceIn[],
+  releases: readonly (Pick<SystemRelease, "chart" | "space" | "sync" | "health"> & { project?: string })[],
   charts: readonly { id: string; space?: unknown }[],
 ): SystemSpace[]
 ```
@@ -532,10 +539,11 @@ const TARGET_ID = /^[a-z][a-z0-9-]{0,31}$/
 
 ### `objectId` <Badge type="info" text="function" />
 
-`<target>/<space or machine>/<chart>/<kind>/<local id>`. A proof's local id is `<role>/<id>` (`proofLocalId`).
+`<target>/<space or machine>/<chart>/<kind>/<local id>`; a project instance's names its project in the chart's
+segment, `<chart>@<project>` (RFC 0029 §8). A proof's local id is `<role>/<id>` (`proofLocalId`).
 
 ```ts
-function objectId(target: string, scope: string, chart: string, kind: ObjectKind, local: string): string
+function objectId(target: string, scope: string, chart: string, kind: ObjectKind, local: string, project?: string): string
 ```
 
 ### `proofLocalId` <Badge type="info" text="const" />
@@ -549,7 +557,7 @@ const proofLocalId = (role: ProofRole, id: string | number) => …
 ### `ObjectIdParts` <Badge type="info" text="interface" />
 
 ```ts
-interface ObjectIdParts { target: string; scope: string; chart: string; kind: ObjectKind; local: string; role?: ProofRole }
+interface ObjectIdParts { target: string; scope: string; chart: string; kind: ObjectKind; local: string; role?: ProofRole; project?: string }
 ```
 
 ### `parseObjectId` <Badge type="info" text="function" />
@@ -574,7 +582,7 @@ A step id of the install plan (`installPlan`, core/charts/plan.ts) a todo may na
 `part-bind-need-<id>` and `part-main`), `signin-<sign-in id>` and `ready-<n>`.
 
 ```ts
-const TODO_STEP = /^(?:(?:need|value|part|signin)-[a-z0-9][a-z0-9-]{0,63}|ready-[1-9][0-9]{0,3})$/
+const TODO_STEP = /^(?:(?:need|value|part|signin)-[a-z0-9][a-z0-9-]{0,63}|ready-[1-9][0-9]{0,3}|project)$/
 ```
 
 ### `isTodoStep` <Badge type="info" text="const" />
@@ -602,7 +610,7 @@ const TODO_OBJECTS_MAX = 64
 ### `SYSTEM_RULES` <Badge type="info" text="const" />
 
 ```ts
-const SYSTEM_RULES = ["system.format", "system.key", "system.status", "system.id", "system.todo-step", "system.diff", "system.space"] as const
+const SYSTEM_RULES = ["system.format", "system.key", "system.status", "system.id", "system.todo-step", "system.diff", "system.space", "system.project"] as const
 ```
 
 ### `SystemRule` <Badge type="info" text="type" />

@@ -37,6 +37,8 @@ import { ENGINE_LIMITS as THREAD_ENGINE, TASK_NAME as THREAD_TASK, THREAD_AGENT,
 import {
   SYSTEM_FORMAT, KNOWLEDGE_SEARCH, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, TODO_OBJECTS_MAX, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
 } from "../../../core/system/document";
+import { MAX_PROJECTS, PROJECT_TITLE_MAX } from "../../../core/projects/project";
+import { KIT_IDS } from "../../../core/projects/kits";
 import { RESERVED_SPACE_IDS, MAX_SPACE_SITES, MAX_SPACES, MAX_TALK, SPACE_ID_PATTERN, SPACE_ROLE, SPACE_TITLE_MAX, SPACES_FORMAT, TALK_FOR, TALK_ID } from "../../../core/spaces/spaces";
 
 export type Schema = { [k: string]: unknown };
@@ -120,6 +122,8 @@ export const stepDefs = (app: AppStepsSchema = {}): Record<string, Schema> => ({
           when(isType("database"), { required: ["provider"], properties: { provider: { enum: [...DATABASE_PROVIDERS] }, feature: { enum: [...DATABASE_FEATURES] }, name: str({ pattern: DATABASE_NAME.source }) } }),
           when(isType("transcription"), { required: ["local"], properties: { local: { const: true } } }),
           when(isType("alert"), { properties: { provider: { enum: [...ALERT_PROVIDERS] } } }),
+          // project-kit { kit }: a kit of the engine's list (RFC 0029 §4).
+          when(isType("project-kit"), { required: ["kit"], properties: { kit: { enum: [...KIT_IDS] } } }),
           // all { of }: every check of one list passes (never nested: `check.all`).
           when(isType("all"), { required: ["of"], properties: { of: { type: "array", minItems: 1, maxItems: 16, items: { type: "object", required: ["type"], not: { properties: { type: { const: "all" } }, required: ["type"] } } } } }),
           ...(app.when ?? []),
@@ -295,7 +299,8 @@ const SYS_SEGMENT = "[A-Za-z0-9][A-Za-z0-9._:-]{0,63}";
 // A scope: a space id, or `machine` (RFC 0020).
 const scopeUntil = (end: string) => `(?:machine|(?!(?:${RESERVED_SPACE_IDS.join("|")})${end})(?![^/]*--)[a-z][a-z0-9-]{0,30}[a-z0-9])`;
 const SYS_SCOPE = scopeUntil("/");
-const SYS_OBJECT_ID = `^[a-z][a-z0-9-]{0,31}/${SYS_SCOPE}/[a-z][a-z0-9-]{1,40}/(?:(?:${OBJECT_KINDS.filter(k => k !== "proof").join("|")})/${SYS_SEGMENT}|proof/(?:(?:alive|part)/${SYS_SEGMENT}|(?:ready|installed)/[1-9][0-9]{0,3}))$`;
+// A project instance's chart segment is `<chart>@<project>` (RFC 0029 §8).
+const SYS_OBJECT_ID = `^[a-z][a-z0-9-]{0,31}/${SYS_SCOPE}/[a-z][a-z0-9-]{1,40}(?:@[a-z][a-z0-9-]{1,31})?/(?:(?:${OBJECT_KINDS.filter(k => k !== "proof").join("|")})/${SYS_SEGMENT}|proof/(?:(?:alive|part)/${SYS_SEGMENT}|(?:ready|installed)/[1-9][0-9]{0,3}))$`;
 const SYS_TEXT = (): Schema => obj({ en: str({ pattern: "\\S" }), fr: str({ pattern: "\\S" }) }, ["en", "fr"], { additionalProperties: false });
 const SYS_REPAIR_ID = "^[a-z][a-z0-9-]{0,40}$";
 const SYS_COMPARED = (): Schema => ({ anyOf: [{ type: "boolean" }, str({ pattern: "^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$" })] });
@@ -320,9 +325,14 @@ const SYSTEM: Schema = obj({
       id: str({ pattern: TALK_ID.source }), title: str({ pattern: "^[^\\u0000-\\u001f]*\\S[^\\u0000-\\u001f]*$", maxLength: SPACE_TITLE_MAX }),
       provider: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), for: { enum: [...TALK_FOR] },
     }, ["id", "title", "provider", "for"], { additionalProperties: false }), { minItems: 1, maxItems: MAX_TALK }),
+    // Its projects (RFC 0029 §8): id, title and the axes of its instances; never a path.
+    projects: arr(obj({
+      id: str({ pattern: SPACE_ID_PATTERN }), title: str({ pattern: "^[^\\u0000-\\u001f]*\\S[^\\u0000-\\u001f]*$", maxLength: PROJECT_TITLE_MAX }),
+      sync: { enum: [...SYNC_STATUSES] }, health: { enum: [...HEALTH_STATUSES] },
+    }, ["id", "title", "sync", "health"], { additionalProperties: false }), { minItems: 1, maxItems: MAX_PROJECTS }),
   }, ["id", "title", "sync", "health", "roles"], { additionalProperties: false }), { minItems: 1 }),
   releases: arr(obj({
-    chart: str({ pattern: CHART_ID }), space: str({ pattern: `^${scopeUntil("$")}$` }), version: str({ pattern: VERSION }), revision: { type: "integer", minimum: 1 }, pinned: { const: true },
+    chart: str({ pattern: CHART_ID }), space: str({ pattern: `^${scopeUntil("$")}$` }), project: str({ pattern: SPACE_ID_PATTERN }), version: str({ pattern: VERSION }), revision: { type: "integer", minimum: 1 }, pinned: { const: true },
     observedRevision: { type: "integer", minimum: 1 }, target: str({ pattern: TARGET_ID.source }),
     sync: { enum: [...SYNC_STATUSES] }, health: { enum: [...HEALTH_STATUSES] },
     objects: arr({
@@ -346,7 +356,7 @@ const SYSTEM: Schema = obj({
   }, ["chart", "space", "version", "revision", "target", "sync", "health", "objects"], { additionalProperties: false })),
   outside: arr(obj({ kind: { enum: [...OUTSIDE_KINDS] }, id: str({ pattern: "\\S", maxLength: 128 }), name: str({ pattern: "\\S", maxLength: 128 }) }, ["kind", "id"], { additionalProperties: false })),
   todo: arr(obj({
-    chart: str({ pattern: CHART_ID }), space: str({ pattern: `^${scopeUntil("$")}$` }), step: str({ pattern: TODO_STEP.source }), title: SYS_TEXT(), why: { enum: [...SYSTEM_REASONS] }, needs: { enum: [...TODO_NEEDS] },
+    chart: str({ pattern: CHART_ID }), space: str({ pattern: `^${scopeUntil("$")}$` }), project: str({ pattern: SPACE_ID_PATTERN }), step: str({ pattern: TODO_STEP.source }), title: SYS_TEXT(), why: { enum: [...SYSTEM_REASONS] }, needs: { enum: [...TODO_NEEDS] },
     objects: { ...arr(str({ pattern: SYS_OBJECT_ID })), minItems: 1, maxItems: TODO_OBJECTS_MAX, uniqueItems: true },
   }, ["chart", "space", "step", "title", "why", "needs"], { additionalProperties: false })),
 }, ["format", "at", "target", "repair", "alert", "spaces", "releases", "todo"], { additionalProperties: false });
@@ -362,6 +372,8 @@ const SPACES: Schema = obj({
     bindings: { type: "object", propertyNames: { enum: [...NEED_KINDS] }, additionalProperties: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }) },
     talk: arr(obj({ id: str({ pattern: TALK_ID.source }), title: SPACES_TITLE(), provider: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), for: { enum: [...TALK_FOR] } }, ["id", "title", "provider", "for"], { additionalProperties: false }), { minItems: 1, maxItems: MAX_TALK }),
     sites: arr(obj({ host: str({ pattern: "^[a-z0-9.-]+\\.[a-z0-9-]{2,63}$" }), at: str({ pattern: SPACES_DATE }) }, ["host", "at"], { additionalProperties: false }), { maxItems: MAX_SPACE_SITES }),
+    // Its projects (RFC 0029 §2): written by the server only; the path absolute, real, inside the home.
+    projects: arr(obj({ id: str({ pattern: SPACE_ID_PATTERN }), title: SPACES_TITLE(), path: str({ pattern: "^/", maxLength: 1024 }), createdAt: str({ pattern: SPACES_DATE }) }, ["id", "title", "path", "createdAt"], { additionalProperties: false }), { minItems: 1, maxItems: MAX_PROJECTS }),
   }, ["id", "title", "createdAt"], { additionalProperties: false }), { minItems: 1, maxItems: MAX_SPACES }),
 }, ["format", "spaces"], { additionalProperties: false });
 

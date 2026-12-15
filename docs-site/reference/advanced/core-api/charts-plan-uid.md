@@ -22,16 +22,16 @@ instance of the machine scope or of the space `default` (their objects keep bare
 number of segments tells the two apart.
 
 ```ts
-function planUid(chart: string, space?: string, what: "install" | "remove" | "rollback" = "install", branch = "core"): string
+function planUid(chart: string, space?: string, what: "install" | "remove" | "rollback" = "install", branch = "core", project?: string): string
 ```
 
 ### `planUidOf` <Badge type="info" text="function" />
 
-The instance a generated uid names, with its branch and what it does: `{ branch, chart, space?, what }`, or
-undefined. `space` is absent for the machine scope and `default` (planUid).
+The instance a generated uid names, with its branch and what it does: `{ branch, chart, space?, project?, what }`,
+or undefined. `space` is absent for the machine scope and `default` (planUid), except for a project instance.
 
 ```ts
-function planUidOf(uid: unknown): { branch: string; chart: string; space?: string; what: "install" | "remove" | "rollback" } | undefined
+function planUidOf(uid: unknown): { branch: string; chart: string; space?: string; project?: string; what: "install" | "remove" | "rollback" } | undefined
 ```
 
 ### `installUidChart` <Badge type="info" text="function" />

@@ -41,6 +41,8 @@ interface TodoRelease {
   record: { values?: Record<string, unknown>; bindings?: Record<string, unknown>; conditions?: unknown; space?: unknown };
   /** The space of the instance, or `machine` (RFC 0020): `releaseScope` of the chart and record when absent. */
   space?: string;
+  /** The project of a project instance (RFC 0029 §8), in its space. */
+  project?: string;
   /** The chosen values with the bindings (what a reference `$<id>` reads); the record's values when absent. */
   chosen?: Record<string, unknown>;
   /** The release's objects in the document. */

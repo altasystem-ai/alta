@@ -79,7 +79,9 @@ TOOLS = (
        _tool("media.see"), _tool("media.make", net=1), _tool("speech.say"),
        _tool("memory.use", inner=1), _tool("todo.use", inner=1), _tool("owner.ask", inner=1), _tool("skills.read", inner=1),
        # The knowledge of the agent's space (alta-knowledge-0.1 §4), served by its instance's Alta server.
-       _tool("knowledge.read"), _tool("knowledge.search"), _tool("knowledge.write"), _tool("knowledge.propose")])
+       _tool("knowledge.read"), _tool("knowledge.search"), _tool("knowledge.write"), _tool("knowledge.propose"),
+       # The projects of the agent's space (RFC 0029 §6), read only, served by its instance's Alta server.
+       _tool("project.list"), _tool("project.read")])
 TOOL_IDS = tuple(x["id"] for x in TOOLS)
 MCP_TOOL = re.compile(r"^mcp\.([a-z0-9][a-z0-9_-]*)\.([a-z0-9][a-z0-9_-]*)$")
 UNIT = re.compile(r"^[a-z][a-z0-9_.-]*$")
@@ -101,7 +103,8 @@ DEFAULT_TOOLS = {"map": {
     "devices.use": "nodes", "canvas.draw": "canvas", "secrets.use": "secrets", "computer.use": "computer",
     "knowledge.read": "alta__knowledge_read", "knowledge.search": "alta__knowledge_search",
     "knowledge.write": "alta__knowledge_write", "knowledge.propose": "alta__knowledge_propose",
-    "thread.open": "alta__thread_open", "thread.read": "alta__thread_read"
+    "thread.open": "alta__thread_open", "thread.read": "alta__thread_read",
+    "project.list": "alta__project_list", "project.read": "alta__project_read"
 }, "mcp": "{server}__{tool}"}
 
 

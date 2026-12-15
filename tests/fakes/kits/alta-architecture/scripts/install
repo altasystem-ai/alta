@@ -1,0 +1,2 @@
+A fake kit's installer: tests/fakes/bin/python3 plays it (it writes the kit's marker, its tool list from the template,
+its adapter, its hooks, its model catalogue and its workspace in the project). Nothing here is run.

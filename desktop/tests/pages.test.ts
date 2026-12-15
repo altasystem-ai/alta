@@ -139,6 +139,10 @@ it("#spaces…: the list, a space on a tab with maybe one item open, an instance
     ["#spaces/bakery/agents/marketing-machine/ads", { view: "instance", space: "bakery", chart: "marketing-machine", tab: "ads" }],
     ["#spaces/bakery/add", { view: "add", space: "bakery" }],
     ["#spaces/bakery/add/marketing-machine", { view: "add", space: "bakery", chart: "marketing-machine" }],
+    ["#spaces/bakery/projects", { view: "space", space: "bakery", tab: "projects" }],
+    ["#spaces/bakery/projects/site", { view: "project", space: "bakery", project: "site" }],
+    ["#spaces/bakery/projects/site/add", { view: "add", space: "bakery", project: "site" }],
+    ["#spaces/bakery/projects/site/add/alta-architecture", { view: "add", space: "bakery", project: "site", chart: "alta-architecture" }],
   ];
   for (const [hash, route] of cases) {
     expect(spacesRouteOf(hash), hash).toEqual(route);
@@ -149,6 +153,8 @@ it("#spaces…: the list, a space on a tab with maybe one item open, an instance
   expect(spacesRouteOf("#spaces/bakery/team")).toEqual({ view: "space", space: "bakery", tab: "team" });
   expect(spacesRouteOf("#spaces/Bakery")).toEqual({ view: "list" });
   expect(spacesRouteOf("#spaces/bakery/other")).toEqual({ view: "list" });
+  expect(spacesRouteOf("#spaces/bakery/projects/")).toEqual({ view: "space", space: "bakery", tab: "projects" });
+  expect(spacesRouteOf("#spaces/bakery/projects/Site")).toEqual({ view: "list" });
   expect(spacesRouteOf("#spaces/bakery/agents/marketing-machine/Ads")).toEqual({ view: "list" });
   expect(spacesRouteOf("#spaces/bakery/agents/marketing-machine/ads/more")).toEqual({ view: "list" });
   expect(spacesRouteOf("#spaces/bakery/decisions/%E0%A4%A")).toEqual({ view: "space", space: "bakery", tab: "decisions" });

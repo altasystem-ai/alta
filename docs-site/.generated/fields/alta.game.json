@@ -304,6 +304,8 @@
       "embeddings",
       "database",
       "alta-mcp",
+      "project",
+      "project-kit",
       "entity",
       "world",
       "mission",
@@ -578,6 +580,18 @@
      "when": "when `type` is `transcription`"
     },
     {
+     "name": "check.kit",
+     "anchor": "step-check-kit",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The kit that must be in place in the project's folder (`project-kit`), from the closed list (`alta-architecture`): its marker is there with a version and its own check passes.",
+     "values": [
+      "alta-architecture"
+     ],
+     "when": "when `type` is `project-kit`"
+    },
+    {
      "name": "check.of",
      "anchor": "step-check-of",
      "depth": 1,
@@ -805,6 +819,7 @@
       "automation.disable",
       "skill.install",
       "skill.give",
+      "project.kit",
       "setup.base",
       "setup.brew",
       "setup.alta-os",

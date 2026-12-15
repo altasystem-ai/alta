@@ -244,7 +244,7 @@ their space, in one optional top-level field:
 
 ```
 space?: {
-  scope?: "space" | "machine"      default: "space" for kinds agent and team (see Scope), "machine" for every other kind
+  scope?: "space" | "machine" | "project"   default: "space" for kinds agent and team (see Scope), "machine" for every other kind
   roles?: { <role>: <agent id> }   1 to 4; a role is ^[a-z][a-z0-9-]{1,31}$, no "--", never "member"
   requires?: <role>[]              roles another instance of the same space holds before this one installs
   uses?: "mcp:<server>"[]          shared MCP servers of the space another instance declares (section 10a)
@@ -259,6 +259,17 @@ space?: {
   what it would read was written by agents of every space.
 - **An instance** is one install of a chart in one space, written `<space>/<chart>` (`atelier-nord/social-posts`); a
   chart of the machine scope is `machine/<chart>`. A space holds one instance of a chart id at most.
+- **The scope `project`** (RFC 0029, [alta-spaces-0.1](alta-spaces-0.1) §9): a `module` or `content` chart may say
+  `"scope": "project"`; every other kind is refused (`chart.space`). It is installed once per project of a space, the
+  instance `<space>/<chart>@<project>` (`atelier-nord/alta-architecture@site`). Such a chart may hold values, needs,
+  sign-ins, `external`, `proofs`, `requires.charts` and `parts` whose executors act in the project's folder
+  (`project.kit`); it declares no `agents`, `automations`, `mcp`, `flows`, `services`, `hooks`, `space.roles` or
+  `space.uses`, and a chart of another scope never names `project.kit` (`chart.project-scope`). `space.requires` is
+  resolved in the project's space. The part `project.kit { kit, minds? }` names a kit of the engine's closed list, and
+  `minds` lists 1 to 4 needs of kind mind as `need:<id>`, each once (`chart.project-kit`); the plan gives the step the
+  providers of those needs, the instance's `chart`, `space` and `project`, and adds the generated step `project`
+  (check `project`, the folder is still a git work tree) right after the consent. A project chart binds no runtime: its
+  minds are the coding tools' own sign-ins.
 - **Roles.** A role is held by one agent of a space at most, and one agent holds one role at most. `lead` is the only
   word with a meaning: the agent that speaks for the space to the owner. Every other agent of the space is a
   **member**. The other words are the author's: they name an agent so that another chart can address it by role.
@@ -277,8 +288,14 @@ space?: {
 "space": { "roles": { "marketing": "writer" }, "requires": ["lead"], "uses": ["mcp:posts"] }
 ```
 
+```json
+"space": { "scope": "project", "requires": ["cto"] },
+"parts": [{ "id": "kit", "do": "project.kit", "args": { "kit": "alta-architecture", "minds": ["need:mind", "need:mind-second"] },
+            "undo": "none", "proof": [{ "type": "project-kit", "kit": "alta-architecture" }] }]
+```
+
 Examples: [`examples/chart-agent/space-lead`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-agent/space-lead) (the lead, which declares a shared server), [`examples/chart-agent/social-posts`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-agent/social-posts)
-(a member that requires a lead and uses the shared server).
+(a member that requires a lead and uses the shared server), [`examples/chart-module/alta-architecture`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-module/alta-architecture) (a project chart).
 
 ## 4. Values
 
@@ -1296,6 +1313,9 @@ gets readable text:
 | `home` | the owner's home folder | (always known) |
 | `space` | the id of the instance's space (section 3b); `machine` for a chart of the machine scope | (always known) |
 | `space_title` | the title of the instance's space when the revision is recorded; `This machine` for the machine scope | (always known) |
+| `project` | the id of the instance's project (section 3b, scope `project`); refused in any other chart (`chart.project-mark`) | (always known) |
+| `project_title` | the owner's title of the instance's project; refused in any other chart (`chart.project-mark`) | (always known) |
+| `project_path` | the project's real path, given to an executor only: refused in any text a chart ships, an agent's file or a README included (`chart.project-mark`) | (always known) |
 
 **An engine mark gets a value only on a machine the engine set up**; otherwise it is left out of `render` and the
 mark stays as written in the agent's file. A community chart that uses one gets a warning from `alta lint`
@@ -2024,6 +2044,14 @@ so the steps of its install plan run with the owner's earlier yes: each step tha
 whose proof fails, one after the other, until one does not succeed; that step then waits for the owner. Pinning a release turns its automatic updates off (a chart's
 page has the switch, which pins with a reason or unpins).
 
+**An install goes on without its page.** The owner's yes at the `consent` step (the Add button) covers the whole
+install, and the install screen says the computer stays usable meanwhile. The client drives the steps while its page
+is open; when that page goes away before the end of the install, it asks the server to carry on (`POST
+/api/charts/drive { id, space? }`, capability `install`, answered 202 at once, 404 `NotInstalled` when the instance
+has no release). The server then runs the steps left the same way as for an automatic update: each step that has a
+`run`, needs no input and whose proof fails, one after the other, after the run going ends, until one does not
+succeed; that step, and every step that asks for an input, waits for the owner as a card.
+
 **Written at the consent.** A chart installed through a renderer of its plan (its generated steps, or an app's steps that render them) gets its release
 record when the owner agrees at the `consent` step (`POST /api/charts/consent`), before any part runs: revision 1,
 reason `install`, with the values `from` fills and the bindings answered with no question (rules 0, 3 and 4 of
@@ -2319,9 +2347,12 @@ object accepts.
 | `chart.mcp-alta` | a server that names Alta's own (`from: { alta }`, or the id `alta`: the engine registers it per instance); a server id that starts with `alta-`; an agent that names `mcp.alta-<…>.<tool>` |
 | `chart.mcp-secret` | a secret written in the chart (a literal that looks like a key, a secret in the arguments or the address), a secret named and not declared, or declared and never used |
 | `chart.mcp-tool` | an agent names `mcp.<server>.<tool>` with a server the chart does not declare nor uses (`space.uses`, warning), or a tool its server does not list in `tools` (error) |
-| `chart.space` | `space` malformed (section 3b): an unknown key or scope, `space` scope on a system, runtime, package or skill chart or with `services` or `hooks`, a role that is not a word or is `member`, more than 4 roles, a role naming an unknown agent, one agent with two roles, `requires` naming a role the chart holds, `roles`, `requires` or `uses` on a chart of the machine scope, a `uses` that is not `mcp:<server>`, a `share` that is not `space` |
+| `chart.space` | `space` malformed (section 3b): an unknown key or scope, `space` scope on a system, runtime, package or skill chart or with `services` or `hooks`, a role that is not a word or is `member`, more than 4 roles, a role naming an unknown agent, one agent with two roles, `requires` naming a role the chart holds, `roles`, `requires` or `uses` on a chart of the machine scope, a `uses` that is not `mcp:<server>`, a `share` that is not `space`, the scope `project` on a kind other than module or content |
 | `chart.space-cross` | a chart of space scope names a server the machine registers for every agent (`gbrain`); a chart of the machine scope says `share` |
 | `chart.name-dash` | an agent id, automation key, MCP server id, role or flow id holds `--` |
+| `chart.project-scope` | a project chart (section 3b) declares `agents`, `automations`, `mcp`, `flows`, `services`, `hooks`, `space.roles` or `space.uses`, or a part whose executor does not act in a project; or a chart of another scope names `project.kit` |
+| `chart.project-kit` | `project.kit` names a kit that is not in the engine's list, or `minds` is not 1 to 4 `need:<id>` of kind mind, each once |
+| `chart.project-mark` | <code v-pre>{{project_path}}</code> in a text the chart ships (an agent's file, a README); <code v-pre>{{project}}</code> or <code v-pre>{{project_title}}</code> in a chart that is not of scope project |
 | `chart.flows` | a flow that is not a folder `flows/<flow id>` with a valid `flow.json`, that names another chart, that no `flow.add` part adds, that names an event of the chart `events` does not declare, or whose agent step needs a tool its agent's `permissions.tools` refuses |
 | `chart.owner-channel` | a warning: in a chart of space scope that gives roles (`space.roles`), an agent that does not hold `lead` may write to the owner on a channel (`channel.send`, a `channel`, `permissions.channels`), outside the budget of messages about decisions ([alta-decisions-0.1](alta-decisions-0.1) §4) |
 | `chart.automation` | bad key, schedule, or an agent that is not in the chart |

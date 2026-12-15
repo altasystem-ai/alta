@@ -20,6 +20,7 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 | [`automation.disable`](#automation-disable) | Turns an automation off, through the runtime; undone by turning it on. | plan card | macos, linux | yes |
 | [`skill.install`](#skill-install) | Installs a skill by its `@owner/name` from the runtime's skill registry, through the runtime. | plan card | macos, linux | yes |
 | [`skill.give`](#skill-give) | Gives an agent a skill made on this machine (a flow's `skills`), by its name and a revision, through the runtime. | plan card | macos, linux | yes |
+| [`project.kit`](#project-kit) | Installs a kit of the engine's list into a project's folder (a project chart's part): fetches its pinned source once, runs its installer (it never replaces a file the project changed and deletes nothing), sets the repository's hooks path to the kit's, writes the tools of the bound minds into its tool list once, then runs its generate and its check. Undone `none`: the kit's files stay, they are the project's history. | plan card | macos, linux | no |
 | [`setup.base`](#setup-base) | Installs the base programs of the machine, in a Terminal window the owner watches. | plan card | macos | no |
 | [`setup.brew`](#setup-brew) | Installs Homebrew, in a Terminal window the owner watches (it asks for the Mac's password once). | plan card | macos | no |
 | [`setup.alta-os`](#setup-alta-os) | Runs the Alta OS installer, in a Terminal window the owner watches. | plan card | macos, linux | no |
@@ -39,7 +40,7 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 | [`app.open`](#app-open) | Opens an app (the runtime's, Alta). Changes nothing: no card. | none (one click) | macos | no |
 | [`channel.connect`](#channel-connect) | Connects a chat channel (Telegram, WhatsApp): the bot token typed in the card, or the channel's own login. | plan card | macos, linux | yes |
 | [`channel.pair-approve`](#channel-pair-approve) | Approves the pairing code a chat channel sent, through the runtime. | plan card | macos, linux | yes |
-| [`channel.group`](#channel-group) | Routes a space's chat group to one agent, on the bot already connected: the whole group or one forum topic. The owner creates the group and adds the bot (a bot cannot create one); the card waits for the group's id until it is given. Undone by putting the routes before back. | plan card | macos, linux | yes |
+| [`channel.group`](#channel-group) | Routes a space's chat group to one agent, on the bot already connected: the whole group, one forum topic, or a topic the bot makes for the agent (`topic: "new"`, named `name`). The owner creates the group, adds the bot and sends /start in it (a bot cannot create one); the run finds the group from that /start, no id to copy, and lets its sender write there. Undone by putting the routes and senders before back. | plan card | macos, linux | yes |
 | [`alert.connect`](#alert-connect) | Sets the owner's alert channel (`~/.config/alta/alert.json`, mode 600) from the provider a need is bound to (`provider`, any provider id, such as `need:alert`): the guard then tells the owner there by itself, even when the runtime is down. For Telegram: the owner's group the install recorded, and a reference to where Alta keeps the bot token, never the token. A provider with no alert form: the card says so and the step is Unsupported, not a failure. Undone by putting the file before back. | plan card | macos, linux | yes |
 | [`transcription.connect`](#transcription-connect) | Lets the runtime transcribe voice notes on this machine, with whisper-cli and the voice model the module `local-transcription` installs. Keeps an audio model or a Talk voice already set; undone by putting the settings before back. | plan card | macos, linux | no |
 | [`connector.connect`](#connector-connect) | Connects a Google account: Google's page opens in the browser, the token goes to the Keychain. | plan card | macos | no |
@@ -149,6 +150,24 @@ Gives an agent a skill made on this machine (a flow's `skills`), by its name and
 
 ```json
 "run":  { "do": "skill.give", "args": { "skill": { "input": "skill" }, "agent": { "input": "agent" }} }
+```
+
+## `project.kit` {#project-kit}
+
+Installs a kit of the engine's list into a project's folder (a project chart's part): fetches its pinned source once, runs its installer (it never replaces a file the project changed and deletes nothing), sets the repository's hooks path to the kit's, writes the tools of the bound minds into its tool list once, then runs its generate and its check. Undone `none`: the kit's files stay, they are the project's history.
+
+| Argument | Kind | Values or bounds | Required |
+|---|---|---|---|
+| `kit` | text | `^[a-z][a-z0-9-]{1,40}$` | yes |
+| `minds` | text | `^(claude\|codex\|gemini)(,(claude\|codex\|gemini)){0,3}$` | no |
+| `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | no |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
+| `project` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
+
+**Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux
+
+```json
+"run":  { "do": "project.kit", "args": { "kit": { "input": "kit" }} }
 ```
 
 ## `setup.base` {#setup-base}
@@ -488,7 +507,7 @@ Approves the pairing code a chat channel sent, through the runtime.
 
 ## `channel.group` {#channel-group}
 
-Routes a space's chat group to one agent, on the bot already connected: the whole group or one forum topic. The owner creates the group and adds the bot (a bot cannot create one); the card waits for the group's id until it is given. Undone by putting the routes before back.
+Routes a space's chat group to one agent, on the bot already connected: the whole group, one forum topic, or a topic the bot makes for the agent (`topic: "new"`, named `name`). The owner creates the group, adds the bot and sends /start in it (a bot cannot create one); the run finds the group from that /start, no id to copy, and lets its sender write there. Undone by putting the routes and senders before back.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
@@ -496,7 +515,8 @@ Routes a space's chat group to one agent, on the bot already connected: the whol
 | `group` | text | at most 64 characters, `^[a-z][a-z0-9-]{0,63}$` | yes |
 | `agent` | text | at most 64 characters, `^[a-z][a-z0-9-]{0,63}$` | yes |
 | `chat` | text | at most 24 characters, `^-[1-9][0-9]{4,20}$` | no |
-| `topic` | text | at most 10 characters, `^[1-9][0-9]{0,9}$` | no |
+| `topic` | text | at most 10 characters, `^(new\|[1-9][0-9]{0,9})$` | no |
+| `name` | text | at most 64 characters | no |
 
 **Card** plan card · **Writes** yes · **Undo** by the engine · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
 

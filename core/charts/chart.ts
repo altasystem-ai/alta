@@ -30,6 +30,7 @@ import { RUNTIME_NEED_KEYS } from "../runtimes/select";
 import { extensionProblems, type ExtensionValidator } from "./extensions";
 import { altaPart, mcpParts, mcpProblems, mcpWidenings, type McpServers } from "./mcp";
 import { chartRequires, chartRoles, chartSpaceProblems, chartUses, type ChartSpace } from "../spaces/spaces";
+import { chartProjectProblems, isProjectChart, projectMarkProblems, PROJECT_RENDER_NAMES } from "../projects/chart";
 import { knowledgeProblems, knowledgeToolFor, knowledgeWidenings, requirableBlocks, type Knowledge } from "./knowledge";
 import { THREAD_MCP_NAMES, threadsProblems, threadsWidenings } from "./threads";
 import type { AgentThreads } from "../threads/thread";
@@ -77,7 +78,9 @@ export const MAX_CHART_FLOWS = 8;
  */
 export const OWNER_RENDER_NAMES = ["owner_slug", "owner_display", "language", "timezone", "home", "space", "space_title"] as const;
 export const ENGINE_RENDER_NAMES = ["agents", "engine", "os_repo", "model_primary", "template_ref", "telegram_group", "telegram_topic"] as const;
-export const RENDER_NAMES = [...OWNER_RENDER_NAMES, ...ENGINE_RENDER_NAMES] as const;
+/** The marks of a project instance (RFC 0029 §3): `project`, `project_title`; `project_path` only for executors (`chart.project-mark`). */
+export { PROJECT_RENDER_NAMES };
+export const RENDER_NAMES = [...OWNER_RENDER_NAMES, ...ENGINE_RENDER_NAMES, ...PROJECT_RENDER_NAMES] as const;
 export const HOOK_KINDS = ["value", "section", "record", "addendum", "extend"] as const;
 /**
  * Check types of the protocol a chart's proof may not name: `answer` is the owner's answer, held by the renderer, not
@@ -89,7 +92,7 @@ export const NOT_A_PROOF = ["answer"];
  * Check types that cost nothing (an `alive` proof may only use these): no model call, no network beyond 127.0.0.1 and
  * the tools' own status commands.
  */
-export const CHEAP_CHECKS = ["identity", "module", "automation", "config", "file", "skill", "mcp", "service", "bin", "signin", "model", "permission", "channel", "account", "backup", "part", "host", "agent", "chart", "need", "runtime", "alert", "embeddings", "database"];
+export const CHEAP_CHECKS = ["identity", "module", "automation", "config", "file", "skill", "mcp", "service", "bin", "signin", "model", "permission", "channel", "account", "backup", "part", "host", "agent", "chart", "need", "runtime", "alert", "embeddings", "database", "project"];
 
 export type Duration = string;
 const DURATION = /^(\d{1,4})(s|m|h|d)$/;
@@ -583,8 +586,10 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
           if (!(RENDER_NAMES as readonly string[]).includes(m[1])) say("chart.render-name", "", `${p}: {{${m[1]}}} is not a render name (${RENDER_NAMES.join(", ")})`);
           else if (c.origin !== "alta" && (ENGINE_RENDER_NAMES as readonly string[]).includes(m[1])) engineMarks.add(m[1]);
         }
+        for (const x of projectMarkProblems(p, f.text, isProjectChart(c))) say(x.rule, x.field, x.msg);
         if (engineMarks.size) warn("chart.render-engine", "", `${p}: ${[...engineMarks].map(n => `{{${n}}}`).join(", ")} only get a value on a machine the engine set up; elsewhere the mark stays as written (always filled: ${OWNER_RENDER_NAMES.join(", ")})`);
       }
+      if (!p.startsWith("agents/") && f.text && /\.(md|txt)$/i.test(p)) for (const x of projectMarkProblems(p, f.text, isProjectChart(c))) if (/project_path/.test(x.msg)) say(x.rule, x.field, x.msg);
       if (p.startsWith("scripts/") && c.origin !== "alta") say("chart.scripts-alta", "", `${p}: a community chart never ships a script that is run`);
     }
     if (total > SIZE.total) say("chart.size", "", "the chart folder is larger than 20 MB");
@@ -787,6 +792,8 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     const spec = exInfo(exId)?.args ?? {};
     const forCheck: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(a)) {
+      // The minds of a kit (RFC 0029 §4): a list of `need:<id>`, checked by chart.project-kit; the plan gives the providers.
+      if (exId === "project.kit" && k === "minds" && Array.isArray(v)) { forCheck[k] = { input: "minds" }; continue; }
       if (spec[k] && paramKind(spec[k]) === "secret" || SECRET_ARG.test(k) && !spec[k]) { say(secretRule, `${field}.args.${k}`, `${k} is a secret: the generated step asks it in a password field, a chart never writes it`); continue; }
       if (isNeedRef(v)) {
         if (!refsAllowed) { say("repair.args", `${field}.args.${k}`, "a repair takes literals only, never a need"); continue; }
@@ -1342,6 +1349,8 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   if (c.review?.guardian && !Array.isArray(c.review.guardian.touches)) say("chart.kind", "review.guardian.touches", "a list");
   // ---- space: the scope, the roles, what a space bounds, the names (§3b)
   for (const x of chartSpaceProblems(c)) say(x.rule, x.field, x.msg);
+  // ---- projects: what a chart of scope project may hold, its kit (RFC 0029 §3, §4)
+  for (const x of chartProjectProblems(c as never)) say(x.rule, x.field, x.msg);
   return out;
 }
 
