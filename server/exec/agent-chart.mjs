@@ -23,8 +23,8 @@ const runtimeAgent = a => (a.main === true ? SP.MAIN_AGENT : SP.isSpaceId(a.spac
 const fields = a => { const archive = releaseArchive(a.chart, SP.isSpaceId(a.space) ? a.space : undefined); return { chart: a.chart, agent: runtimeAgent(a), ...(a.main === true ? { main: true, skills: mainSkills(a), automations: mainAutomations(a) } : {}), ...(archive ? { archive } : {}) }; };
 const render = a => ({ chart: a.chart, agent: runtimeAgent(a), ...renderInput({ chart: a.chart, agent: a.agent, space: a.space }) });
 // What agent.remove takes back from the main agent (RFC 0032): the skill ids and automation keys of the agent's entry.
-const mainSkills = a => (renderInput({ chart: a.chart, agent: a.agent, space: a.space }).skills ?? []).map(k => k.id);
-const mainAutomations = a => (renderInput({ chart: a.chart, agent: a.agent, space: a.space }).automations ?? []).map(k => k.key);
+const mainSkills = a => (/** @type {{ skills?: { id: string }[] }} */ (renderInput({ chart: a.chart, agent: a.agent, space: a.space })).skills ?? []).map(k => k.id);
+const mainAutomations = a => (/** @type {{ automations?: { key: string }[] }} */ (renderInput({ chart: a.chart, agent: a.agent, space: a.space })).automations ?? []).map(k => k.key);
 
 /** What the bound runtime's `agent.render` receives for a step `agent.create` (its runtime name, owner label, alta). */
 export const renderOf = render;

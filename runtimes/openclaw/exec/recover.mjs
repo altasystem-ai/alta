@@ -43,6 +43,10 @@ export default {
         : !probe?.python ? { blocked: say("Python 3.13 is missing.", "Python 3.13 manque.") } : {}),
     };
   },
+  /**
+   * @param {any} _a
+   * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+   */
   async run(_a, { signal, log } = {}) {
     const script = pulseScript();
     if (!script) return { ok: false, error: "the engine is not on this machine" };

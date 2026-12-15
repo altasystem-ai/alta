@@ -72,7 +72,7 @@ export default [
     const store = storeOf(space);
     if (!store) return noSpace(res, space);
     if (url.searchParams.get("file") === "1") {
-      const f = readFile(store, id);
+      const f = /** @type {{ ok: boolean, bytes?: Buffer, type?: string }} */ (readFile(store, id));
       return f.ok ? send(res, 200, f.bytes, f.type) : answer(res, f);
     }
     return answer(res, readDocument(store, id));

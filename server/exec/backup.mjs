@@ -75,6 +75,10 @@ function validate(id, a) {
   return p;
 }
 
+/**
+ * @param {string[]} args
+ * @param {{ signal?: AbortSignal, log?: (msg: string, data?: any) => void, timeoutMs?: number, stdin?: string | Buffer | null }} [opts]
+ */
 async function ab(args, { signal, log, timeoutMs = HEAVY_MS, stdin = null } = {}) {
   const p = program();
   if (!p) return { ok: false, error: "the backup module is not installed" };

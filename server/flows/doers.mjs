@@ -74,7 +74,7 @@ export function secretProblems(flow) {
 export function runChild(argv, { cwd, env, stdin, timeoutMs, log, signal }) {
   return new Promise(resolve => {
     let out = "", err = "", done = false;
-    const finish = r => { if (done) return; done = true; clearTimeout(timer); if (log) { try { writeFileSync(log, `$ ${argv.join(" ")}\n--- message\n${stdin ?? ""}\n--- stdout\n${out}\n--- stderr\n${err}\n--- ${JSON.stringify(r)}\n`, { mode: 0o600 }); } catch {} } resolve(r); };
+    const finish = r => { if (done) return; done = true; clearTimeout(timer); if (log) { try { writeFileSync(log, `$ ${argv.join(" ")}\n--- message\n${stdin ?? ""}\n--- stdout\n${out}\n--- stderr\n${err}\n--- ${JSON.stringify(r)}\n`, { mode: 0o600 }); } catch { /* the log is best effort */ } } resolve(r); };
     let child;
     try { child = spawn(argv[0], argv.slice(1), { cwd, env, stdio: ["pipe", "pipe", "pipe"], signal }); }
     catch (e) { return finish({ code: -1, out, err: String(e?.message ?? e) }); }
@@ -142,7 +142,7 @@ const modelOf = (chart, agent) => typeof agent?.model === "string" ? (agent.mode
 export function claudeProblems(folder, flow) {
   const from = chartFolder(folder, flow);
   let chart = null;
-  try { chart = from ? JSON.parse(readFileSync(join(from, "chart.json"), "utf8")) : null; } catch {}
+  try { chart = from ? JSON.parse(readFileSync(join(from, "chart.json"), "utf8")) : null; } catch { /* no readable chart: no agent pinned */ }
   const p = [];
   for (const s of flow?.steps ?? []) {
     if (s?.by !== "agent") continue;
@@ -154,6 +154,12 @@ export function claudeProblems(folder, flow) {
   return [...new Set(p)];
 }
 
+/**
+ * The preamble (and the model, when pinned) of a chart's agent for Claude Code, or why Claude Code cannot be it.
+ * @param {string} flowDir
+ * @param {string} id
+ * @returns {{ preamble?: string, model?: string, error?: string }}
+ */
 export function claudeAgent(flowDir, id) {
   const chart = chartCopy(flowDir);
   const agent = chart?.agents?.find(a => a?.id === id);
@@ -194,6 +200,8 @@ export function claudeEnv(from = process.env) {
  * - "claude": Claude Code on this machine (`claude -p`), the message on standard input, its tools limited to the
  *   step's `tools` translated, working in the run's folder;
  * - a function `(agent, text, ctx) => Promise<{ ok, reply?, error? }>`, for tests and for other engines.
+ * @param {{ via?: string | ((agent: string, text: string, ctx: any) => Promise<any>), chart?: any, flowDir?: string,
+ *   step: any, input: any, text: string, session?: string, timeoutMs?: number, parse?: any, signal?: AbortSignal }} opts
  */
 export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime", chart, flowDir, step, input, text, session, timeoutMs, parse, signal }) {
   makeWrites(input);
@@ -233,7 +241,7 @@ export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime",
   if (!log) {
     log = logFile(input.dir, input, "agent");
     const said = r?.ok ? `--- reply\n${String(r.reply ?? "")}` : `--- error\n${String(r?.error ?? "the agent did not answer")}`;
-    try { writeFileSync(log, `agent ${step.agent}${session ? ` · session ${session}` : ""}\n--- message\n${text}\n${said}\n`, { mode: 0o600 }); } catch {}
+    try { writeFileSync(log, `agent ${step.agent}${session ? ` · session ${session}` : ""}\n--- message\n${text}\n${said}\n`, { mode: 0o600 }); } catch { /* the log is best effort */ }
   }
   if (!r?.ok) return { ok: false, error: r?.error ?? "the agent did not answer" };
   const outcome = parse(String(r.reply ?? ""));

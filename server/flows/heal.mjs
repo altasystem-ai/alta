@@ -23,6 +23,7 @@ export const engineStopped = run => run.state === "failed" && /^the engine stopp
  * Takes up again the runs of `served` flows that Inngest lost. `graceMs`: how long a start may take before a run with
  * no Inngest run at all counts as lost, and how long an answer may wait before it is told again. Returns what it did,
  * one line per run.
+ * @param {{ served?: string[], graceMs?: number, now?: number, runsOf?: typeof inngestRunsOf, send?: typeof sendEvent }} [opts]
  */
 export async function healRuns({ served, graceMs = 3 * 60_000, now = Date.now(), runsOf = inngestRunsOf, send = sendEvent } = {}) {
   const said = [];
@@ -33,13 +34,13 @@ export async function healRuns({ served, graceMs = 3 * 60_000, now = Date.now(),
     const ref = loadEngineRef(run.id);
     // when the run was last sent to Inngest: its engine.json, else its start
     let since = Date.parse(run.startedAt) || 0;
-    try { since = statSync(engineRefPath(run.id)).mtimeMs; } catch {}
+    try { since = statSync(engineRefPath(run.id)).mtimeMs; } catch { /* no engine.json: since its start */ }
     const runs = ref?.event ? await runsOf(ref.event) : [];
     if (runs === null) continue;                       // Inngest does not answer: nothing can be said
     if (runs.some(r => ALIVE(r.status))) {             // its function goes on: an answer it never heard of is told again
       if (stoppedOnly) continue;
       const late = waitingAnswers(run.id).filter(a => now - a.at >= graceMs);
-      for (const a of late) { try { await send("alta/flow.answer", { run: run.id, key: a.key }); } catch {} }
+      for (const a of late) { try { await send("alta/flow.answer", { run: run.id, key: a.key }); } catch { /* Inngest down: told again next time */ } }
       if (late.length) said.push(`${run.id}: ${late.map(a => a.key).join(", ")} told again to its function`);
       continue;
     }

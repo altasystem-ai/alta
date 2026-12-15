@@ -27,7 +27,7 @@ export default async function account(k, env, via = "") {
   // Exit 3 means "not connected": the JSON is on standard output all the same.
   const r = await run(p, k.live === true ? ["status", "--live", "--json"] : ["status", "--json"], 70000);
   let j = null;
-  try { j = JSON.parse(r.out.trim().split("\n").at(-1) ?? ""); } catch {}
+  try { j = JSON.parse(r.out.trim().split("\n").at(-1) ?? ""); } catch { /* not JSON: no answer */ }
   const v = verdict(k, j);
   return { ...v, detail: v.detail + via };
 }

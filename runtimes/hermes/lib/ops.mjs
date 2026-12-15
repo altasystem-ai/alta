@@ -100,6 +100,7 @@ export function bindPlan(i) {
   };
 }
 
+/** @param {any} i @param {import("../../lib/home.mjs").RunCtx} [ctx] */
 export async function bindApply(i, { secrets = {}, signal, log } = {}) {
   const w = bindWrites(i);
   if (!existsSync(join(agentHome(w.agent), "config.yaml"))) return { ok: false, error: `the agent ${w.agent} is not on Hermes` };
@@ -227,6 +228,7 @@ export function autoPlan(i, p) {
     ...(!j ? { blocked: say(`No job for ${i.key}: create the agent first.`, `Pas de tâche pour ${i.key} : crée d'abord l'agent.`) } : {}),
   };
 }
+/** @param {any} i @param {import("../../lib/home.mjs").RunCtx} [ctx] */
 export async function autoApply(i, { signal, log } = {}) {
   const p = autoValidate(i);
   if (p.length) return { ok: false, error: p.join("; ") };
@@ -283,6 +285,7 @@ export async function repairProbe(i) {
   if (i?.kind === "automation.rerun") return autoProbe({ ...(i.args ?? {}) });
   return { gateway: await gatewayState() };
 }
+/** @param {any} i @param {import("../../lib/home.mjs").RunCtx} [ctx] */
 export async function repairApply(i, { signal, log } = {}) {
   if (i.kind === "automation.rerun") return autoApply({ ...(i.args ?? {}), state: "once" }, { signal, log });
   const no = refusal(await gatewayState());

@@ -38,7 +38,7 @@ export default async function backup(k, env, via = "") {
   const max = typeof k.maxAgeHours === "number" ? k.maxAgeHours : 26;
   const r = await run(p, ["status", "--all", "--max-age-hours", String(max)], 60000);
   let j = null;
-  try { j = JSON.parse(r.out.trim().split("\n").at(-1) ?? ""); } catch {}
+  try { j = JSON.parse(r.out.trim().split("\n").at(-1) ?? ""); } catch { /* not JSON: no answer */ }
   const v = verdict(k, j);
   return { ...v, detail: v.detail + via };
 }

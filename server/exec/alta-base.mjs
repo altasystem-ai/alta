@@ -74,6 +74,7 @@ function takePassword(ctx) {
 
 // The script's own step lines ("==> [02] Packages") start a phase; Apple's Command Line Tools and Homebrew's lines move
 // the packages phase along (the share of it done when one is seen).
+/** @type {[RegExp, string, number][]} */
 const STEPS = [[/==> \[01\] Preflight/, "preflight", 0], [/==> \[02\] Packages/, "packages", 0], [/Command Line Tools/, "packages", 30],
   [/Homebrew|==> (Downloading|Installing|Pouring)/, "packages", 60], [/==> \[03\] Alta OS/, "engine", 0]];
 const ORDER = ["preflight", "packages", "engine"];
@@ -88,7 +89,11 @@ export function basePhaseOf(line, at = { phase: null, within: 0 }) {
   return out;
 }
 
-/** Runs the script here, sudo fed through the askpass pipe. */
+/**
+ * Runs the script here, sudo fed through the askpass pipe.
+ * @param {Buffer} buf
+ * @param {import("./proc.mjs").RunCtx} ctx
+ */
 async function runFromPage(buf, { signal, log, progress }) {
   const path = basePath(), helper = askpassPath();
   if (!path) return { ok: false, error: "install-alta-os.sh is not here" };
@@ -136,6 +141,7 @@ export const make = id => ({
     const term = probe?.terminal ?? terminalHere(env);
     const have = [probe.brew && "Homebrew", probe.git && "git", probe.python && "Python 3.13", probe.engine && "Alta OS"].filter(Boolean);
     const already = { en: `Already here: ${have.join(", ") || "nothing yet"}.`, fr: `Déjà là : ${have.join(", ") || "rien pour l'instant"}.` };
+    /** @type {import("./proc.mjs").PlanCard} */
     const card = {
       summary: "Run the base install of Alta OS (install-alta-os.sh), the Mac password given once",
       title: t("Prepare the ground", "Préparer le terrain"),
@@ -156,6 +162,7 @@ export const make = id => ({
     else if (!probe.askpass && !term) card.blocked = t("The password helper of the engine is missing from this copy of Alta.", "L'aide au mot de passe du moteur manque dans cette copie d'Alta.");
     return card;
   },
+  /** @param {any} a @param {import("./proc.mjs").RunCtx} [ctx] */
   async run(a, ctx = {}) {
     const { log, env } = ctx;
     const pw = takePassword(ctx);

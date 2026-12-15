@@ -43,7 +43,7 @@ export const NOTE_MAX = 2000;
 
 const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
 const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
-const refuse = (status, code, message, extra = {}) => ({ ok: false, status, code, message, ...extra });
+const refuse = (status, code, message, extra = {}) => ({ ok: /** @type {const} */ (false), status, code, message, ...extra });
 const iso = now => (typeof now === "string" ? now : new Date(now ?? Date.now()).toISOString());
 
 /** Writes a file whole and atomically, mode 600, its folder 700. */
@@ -62,7 +62,7 @@ export function onBlockChange(fn) { listeners.add(fn); return () => listeners.de
 const docListeners = new Set();
 /** Hears every change of a space's documents: `fn(store, { put: [id], forget: [id] })` (the search by meaning). */
 export function onDocumentsChange(fn) { docListeners.add(fn); return () => docListeners.delete(fn); }
-function documentsChanged(store, change) { for (const fn of docListeners) { try { fn(store, change); } catch {} } }
+function documentsChanged(store, change) { for (const fn of docListeners) { try { fn(store, change); } catch { /* a listener's failure never stops the change */ } } }
 function changed(store, key, event) {
   for (const fn of listeners) { try { fn({ space: store.space, key, event }); } catch { /* a listener never stops a gesture */ } }
 }
@@ -221,7 +221,13 @@ export function profileView(store) {
   return { space: store.space, blocks: views };
 }
 
-/** One of the owner's four gestures on a block (§1, §6): `{ do, rev, text? }`, from a page or the command line. */
+/**
+ * One of the owner's four gestures on a block (§1, §6): `{ do, rev, text? }`, from a page or the command line.
+ * @param {any} store
+ * @param {string} key
+ * @param {any} body
+ * @param {{ now?: string | number | Date }} [opts]
+ */
 export function ownerGesture(store, key, body, { now } = {}) {
   if (store.readOnly) return refuse(403, "Demo", "a demo keeps nothing");
   if (!isObj(body)) return refuse(400, "BadInput", "an object: { do, rev, text? }");
@@ -263,6 +269,9 @@ export function ownerGesture(store, key, body, { now } = {}) {
 /**
  * An agent proposes a text for a block its chart declares (tool knowledge.propose). `chart` and `space` come from the
  * caller's token, `agent` from its checked `as`. Answers `{ ok, block, rev }`.
+ * @param {any} store
+ * @param {{ chart: string, agent?: string, block: string, text: string, why?: string, from?: string[] }} input
+ * @param {{ now?: string | number | Date }} [opts]
  */
 export function propose(store, { chart, agent, block, text, why, from }, { now } = {}) {
   if (store.readOnly) return refuse(403, "Demo", "a demo keeps nothing");
@@ -291,7 +300,12 @@ export function propose(store, { chart, agent, block, text, why, from }, { now }
   return { ok: true, block: key, rev: r.block.rev };
 }
 
-/** What an agent of `chart` reads of the profile (tool knowledge.read): the blocks its chart declares or reads. */
+/**
+ * What an agent of `chart` reads of the profile (tool knowledge.read): the blocks its chart declares or reads.
+ * @param {any} store
+ * @param {string} chart
+ * @param {{ block?: string }} [opts]
+ */
 export function agentBlocks(store, chart, { block } = {}) {
   const decls = store.decls();
   const mine = decls.charts.get(chart);
@@ -399,7 +413,11 @@ function sealedDocs(store, rows) {
   return out;
 }
 
-/** The rows of the index with their status (§5), newest first; a confirmed document whose seal does not hold is not confirmed. */
+/**
+ * The rows of the index with their status (§5), newest first; a confirmed document whose seal does not hold is not confirmed.
+ * @param {any} store
+ * @param {{ decls?: any, profile?: any, state?: any, now?: string | number | Date, rows?: any[] }} [opts]
+ */
 export function indexedRows(store, { decls = store.decls(), profile = readProfile(store), state = readState(store), now, rows = rowsAndWords(store).rows } = {}) {
   const seal = sealCheck(store);
   const sealed = sealedDocs(store, rows);
@@ -418,6 +436,9 @@ const shownRow = ({ path: _p, ...r }) => r;
  * (`by`, `thread`, `status`: the route's). One page: `{ ok, rows, total, next? }`; `next` is the `from` of the next page.
  * `choices: true` (the route) adds the kinds and the authors of every document of the space, for a page's filters.
  * `meaning`: the hits by meaning of the same query (server/knowledge/meaning.mjs), added after the word hits.
+ * @param {any} store
+ * @param {Record<string, any>} [q]
+ * @param {{ now?: string | number | Date, choices?: boolean, meaning?: any[] }} [opts]
  */
 export function searchDocuments(store, q = {}, { now, choices = false, meaning = [] } = {}) {
   const query = { ...(q.q ? { q: q.q } : {}), ...(q.kind ? { kind: q.kind } : {}), ...(q.about ? { about: q.about } : {}), ...(q.since ? { since: q.since } : {}),
@@ -436,7 +457,12 @@ export function searchDocuments(store, q = {}, { now, choices = false, meaning =
     ...(choices ? { choices: { kinds: sorted(all.map(r => r.kind)), by: sorted(all.map(r => r.by)) } } : {}) };
 }
 
-/** One document: its header, its status, its text (`{ ok, header, status, body }`), or 404. */
+/**
+ * One document: its header, its status, its text (`{ ok, header, status, body }`), or 404.
+ * @param {any} store
+ * @param {string} id
+ * @param {{ now?: string | number | Date }} [opts]
+ */
 export function readDocument(store, id, { now } = {}) {
   if (typeof id !== "string" || !D.DOCUMENT_ID.test(id) || !store.dir) return refuse(404, "NoDocument", `no document ${id}`);
   let text;
@@ -445,7 +471,7 @@ export function readDocument(store, id, { now } = {}) {
   if (!d.header) return refuse(404, "NoDocument", `no document ${id}`);
   const row = indexedRows(store, { now }).find(r => r.id === id);
   const { seal: _s, ...header } = d.header;
-  return { ok: true, header: { ...header, confirmed: !!row?.confirmed }, status: row?.status ?? "current", body: d.body };
+  return { ok: /** @type {const} */ (true), header: { ...header, confirmed: !!row?.confirmed }, status: row?.status ?? "current", body: d.body };
 }
 
 /** The file of an owner's document (`{ ok, bytes, type, name }`), or 404. */
@@ -472,6 +498,10 @@ function newId(store, at) {
  * id, at and confirmed (the server makes them); `max`: the kind's max; `file`: { bytes, ext } for an owner's file.
  * Checks the header, the text, the links and the limits; writes the file, the index and the word index; says
  * `knowledge.document.added`. Answers `{ ok, id }`.
+ * @param {any} store
+ * @param {Record<string, any>} h
+ * @param {any} body
+ * @param {{ now?: string | number | Date, max?: number, file?: { bytes: Buffer, ext: string } }} [opts]
  */
 export function addDocument(store, h, body, { now, max = D.BODY_MAX.default, file } = {}) {
   if (store.readOnly) return refuse(403, "Demo", "a demo keeps nothing");
@@ -518,6 +548,9 @@ export function addDocument(store, h, body, { now, max = D.BODY_MAX.default, fil
 /**
  * What an agent of `chart` writes (tool knowledge.write): a kind its chart declares (`campaign-plan` or
  * `<chart>.campaign-plan`), or `owner.said`. A block named by its id is the chart's own block when it declares one.
+ * @param {any} store
+ * @param {{ chart: string, agent?: string, kind: string, title: string, body: string, about?: string[], supersedes?: string, disputes?: string, run?: string }} input
+ * @param {{ now?: string | number | Date }} [opts]
  */
 export function agentWrite(store, { chart, agent, kind, title, body, about, supersedes, disputes, run }, { now } = {}) {
   if (store.readOnly) return refuse(403, "Demo", "a demo keeps nothing");
@@ -540,7 +573,12 @@ export function agentWrite(store, { chart, agent, kind, title, body, about, supe
   }, body, { now, max: kindDecl?.max ?? D.BODY_MAX.default });
 }
 
-/** The owner writes a note (POST …/documents { kind: "owner.note", title, body }). */
+/**
+ * The owner writes a note (POST …/documents { kind: "owner.note", title, body }).
+ * @param {any} store
+ * @param {any} body
+ * @param {{ now?: string | number | Date }} [opts]
+ */
 export function ownerNote(store, body, { now } = {}) {
   if (!isObj(body)) return refuse(400, "BadInput", "an object: { kind: \"owner.note\", title, body }");
   const extra = Object.keys(body).filter(k => !["kind", "title", "body", "about"].includes(k));
@@ -549,7 +587,12 @@ export function ownerNote(store, body, { now } = {}) {
   return addDocument(store, { title: body.title, kind: "owner.note", source: "owner", by: "owner", ...(Array.isArray(body.about) && body.about.length ? { about: body.about } : {}) }, body.body, { now, max: D.BODY_MAX.max });
 }
 
-/** The owner adds a file (PUT …/files/<name>?title=&note=): its header is a document whose text is the note. */
+/**
+ * The owner adds a file (PUT …/files/<name>?title=&note=): its header is a document whose text is the note.
+ * @param {any} store
+ * @param {{ name: string, title?: string, note?: string, bytes: any }} input
+ * @param {{ now?: string | number | Date }} [opts]
+ */
 export function ownerFile(store, { name, title, note = "", bytes }, { now } = {}) {
   const ext = /\.([A-Za-z0-9]{1,5})$/.exec(String(name ?? ""))?.[1]?.toLowerCase();
   if (!ext || !D.FILE_EXTENSIONS.includes(ext)) return refuse(400, "BadInput", `a file of the owner is one of ${D.FILE_EXTENSIONS.join(", ")}`);
@@ -563,12 +606,21 @@ export function ownerFile(store, { name, title, note = "", bytes }, { now } = {}
  * The writer the threads are given (server/threads/index.mjs `setDocumentWriter`): `(space, { title, thread, body },
  * { home, now })`, answers `{ ok, id }` or a refusal `{ ok: false, … }`. Only `title`, `thread` and `body` are read: the
  * kind, the source and the author are the engine's, whatever the caller says.
+ * @param {string} space
+ * @param {{ thread?: string, title?: string, body?: string }} [result]
+ * @param {{ home?: string, now?: string | number | Date }} [opts]
  */
 export function writeThreadResult(space, { thread, title, body } = {}, { home = HOME, now } = {}) {
   return addDocument(openSpace(space, { home }), { title, kind: "thread.result", source: "thread", by: "engine", thread }, body, { now, max: D.BODY_MAX.max });
 }
 
-/** One of the owner's gestures on a document (§5): confirm, unconfirm, stale, remove. */
+/**
+ * One of the owner's gestures on a document (§5): confirm, unconfirm, stale, remove.
+ * @param {any} store
+ * @param {string} id
+ * @param {any} body
+ * @param {{ now?: string | number | Date }} [opts]
+ */
 export function documentGesture(store, id, body, { now } = {}) {
   if (store.readOnly) return refuse(403, "Demo", "a demo keeps nothing");
   if (!isObj(body) || Object.keys(body).some(k => k !== "do") || !["confirm", "unconfirm", "stale", "remove"].includes(body.do)) return refuse(400, "BadInput", "{ do: confirm, unconfirm, stale or remove }");
@@ -600,8 +652,8 @@ export function documentGesture(store, id, body, { now } = {}) {
     const gone = join(store.dir, "removed");
     mkdirSync(gone, { recursive: true, mode: 0o700 });
     renameSync(file, join(gone, `${id}.md`));
-    if (typeof h.file === "string") { try { renameSync(join(store.dir, h.file), join(gone, h.file.slice(6))); } catch {} }
-    for (const n of readdirSync(gone)) { try { if (Date.now() - statSync(join(gone, n)).mtimeMs > REMOVED_KEEP_MS) rmSync(join(gone, n), { force: true }); } catch {} }
+    if (typeof h.file === "string") { try { renameSync(join(store.dir, h.file), join(gone, h.file.slice(6))); } catch { /* no attached file: nothing to move */ } }
+    for (const n of readdirSync(gone)) { try { if (Date.now() - statSync(join(gone, n)).mtimeMs > REMOVED_KEEP_MS) rmSync(join(gone, n), { force: true }); } catch { /* gone already: nothing to remove */ } }
     writeState(store, { ...state, stale: state.stale.filter(x => x !== id), gestures: settle });
     reindex(store);
     documentsChanged(store, { put: [], forget: [id] });
@@ -615,6 +667,7 @@ export function documentGesture(store, id, body, { now } = {}) {
  * The profile blocks that wait for the owner, every space of `home` together, as the queue of decisions reads them
  * (`BlockSource`, core/decisions/queue.ts): a block with a proposal (a first text or a change), or a confirmed block a
  * current document disputes. `{ space, key, title, chart?, since }`; `chart` the chart of a chart's own block.
+ * @param {{ home?: string, now?: string | number | Date }} [opts]
  */
 export function waitingBlockSources({ home = HOME, now } = {}) {
   const out = [];
@@ -640,6 +693,8 @@ export function waitingBlockSources({ home = HOME, now } = {}) {
 /**
  * The `knowledge` of a space in the machine's document: the states of its blocks, counts of its documents, never a
  * text. Undefined when no chart of the space declares knowledge and the space keeps no block nor document.
+ * @param {any} store
+ * @param {{ now?: string | number | Date }} [opts]
  */
 export function spaceSummary(store, { now } = {}) {
   const decls = store.decls();
@@ -663,7 +718,11 @@ function searchSummary(store, state) {
   return m ? { search: "meaning", meaning: { provider: m.provider, ...(m.since ? { since: m.since } : {}), pending: Array.isArray(m.pending) ? m.pending.length : 0 } } : { search: "words" };
 }
 
-/** The machine's document with each space's `knowledge` (never in a demo: the demo document is the demo's). */
+/**
+ * The machine's document with each space's `knowledge` (never in a demo: the demo document is the demo's).
+ * @param {any} doc
+ * @param {{ home?: string, now?: string | number | Date }} [opts]
+ */
 export function withKnowledge(doc, { home = HOME, now } = {}) {
   if (!doc || !Array.isArray(doc.spaces)) return doc;
   return { ...doc, spaces: doc.spaces.map(s => {

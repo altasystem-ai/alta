@@ -124,11 +124,12 @@ export const scriptTarget = p => join(HOME, p.script.dest, p.bin);
 
 // Homebrew's step lines and the share of the work done when one is seen.
 // Homebrew's own lines and the phase they move the run to (core/runs/phases.ts PKG_PHASES), with the share of it done.
+/** @type {[RegExp, string, number][]} */
 const STAGES = [[/^==> (Fetching|Downloading)/, "download", 0], [/^==> (Pouring|Installing|Linking|Moving|Artifacts)/, "install", 0], [/^==> (Caveats|Summary)/, "install", 70], [/^🍺/, "install", 90]];
 /** The rank of a stage (phase, share): a later one moves the run, an earlier one never. */
 const rank = (phase, within) => (phase === "install" ? 100 : 0) + within;
 const SHOWN_LINE = /^(==> |🍺|Error:|Warning:)/;
-const clean = l => l.replace(/\x1b\[[0-9;]*m/g, "").replace(/[^\x20-\x7e -￿]/g, "").slice(0, 200);
+const clean = l => l.replace(/\x1b\[[0-9;]*m/g, "").replace(/[^\x20-\x7e\u00a0-\uffff]/g, "").slice(0, 200);
 
 /** The card of a maker's installer (Claude Code, Codex): no Homebrew, nothing in /opt/homebrew, no admin password. */
 function planScript(p, probe) {
@@ -177,7 +178,13 @@ function planRelease(p, probe) {
   };
 }
 
-/** Runs a program, its lines (cleaned) to `line`; resolves with its exit code (-1 when it could not start). */
+/**
+ * Runs a program, its lines (cleaned) to `line`; resolves with its exit code (-1 when it could not start).
+ * @param {string} file
+ * @param {string[]} args
+ * @param {{ env: NodeJS.ProcessEnv, cwd?: string, signal?: AbortSignal, timeoutMs: number, line: (l: string) => void }} opts
+ * @returns {Promise<number>}
+ */
 function spawnLines(file, args, { env, cwd, signal, timeoutMs, line }) {
   return new Promise(resolve => {
     let tail = "", child;
@@ -200,6 +207,7 @@ function spawnLines(file, args, { env, cwd, signal, timeoutMs, line }) {
 // The installer's own lines (Anthropic's: "Setting up Claude Code...", "✔ Claude Code successfully installed!",
 // "Version: …", "Location: …") and the share of the work done when one is seen.
 // (OpenAI's: "==> Installing Codex CLI", "==> Downloading Codex CLI", "Codex CLI … installed successfully.")
+/** @type {[RegExp, number][]} */
 const SCRIPT_STAGES = [[/setting up|installing|downloading/i, 30], [/successfully installed|installed successfully|installation complete/i, 90]];
 
 /** The maker's installer: download the script to a private file, then bash runs that file. */
@@ -217,7 +225,7 @@ async function runScript(a, p, { signal, log, progress }) {
     const got = await spawnLines(tools.curl, argv.download(p, file), { env, cwd: dir, signal, timeoutMs: 6 * 60 * 1000, line: l => log(l) });
     if (signal?.aborted) return { ok: false, error: "cancelled" };
     let text = "";
-    try { if (statSync(file).size <= 1024 * 1024) text = readFileSync(file, "utf8"); } catch {}
+    try { if (statSync(file).size <= 1024 * 1024) text = readFileSync(file, "utf8"); } catch { /* unreadable: not a script, refused below */ }
     if (got !== 0 || !text.startsWith("#!")) return { ok: false, error: `the installer of ${p.label} could not be downloaded from ${new URL(p.script.url).host}`, pkg: a.pkg };
     progress("install");
     log(`running ${p.script.maker}'s installer`);
@@ -251,7 +259,7 @@ async function runRelease(a, p, { signal, log, progress }) {
     if (signal?.aborted) return { ok: false, error: "cancelled" };
     if (got !== 0) return { ok: false, error: `${p.label} could not be downloaded from github.com`, pkg: a.pkg };
     let sum = "";
-    try { sum = createHash("sha256").update(readFileSync(file)).digest("hex"); } catch {}
+    try { sum = createHash("sha256").update(readFileSync(file)).digest("hex"); } catch { /* unreadable: the check below refuses it */ }
     if (sum !== asset.sha256) {
       log(`the file's SHA-256 is ${sum || "unreadable"}, not ${asset.sha256}`);
       return { ok: false, error: `the downloaded ${asset.name} is not the expected file: nothing was installed`, pkg: a.pkg };
@@ -263,7 +271,7 @@ async function runRelease(a, p, { signal, log, progress }) {
     if (signal?.aborted) return { ok: false, error: "cancelled" };
     const got2 = join(out, p.bin);
     let names = [];
-    try { names = readdirSync(out); } catch {}
+    try { names = readdirSync(out); } catch { /* nothing unpacked: refused below */ }
     if (code !== 0 || !names.includes(p.bin) || !statSync(got2).isFile()) return { ok: false, error: `${asset.name} could not be unpacked`, pkg: a.pkg };
     mkdirSync(join(HOME, p.release.dest), { recursive: true });
     copyFileSync(got2, releaseTarget(p));
@@ -294,12 +302,12 @@ export default {
     if (p.kind === "script") {
       // Nothing downloaded to plan: only whether curl and bash are there, and whether the program already is.
       let tools = false;
-      try { const t = scriptPrograms(); tools = executable(t.curl) && executable(t.bash); } catch {}
+      try { const t = scriptPrograms(); tools = executable(t.curl) && executable(t.bash); } catch { /* a program is missing: the card says so */ }
       return { brew: !!programPath("brew"), tools, installed: !!programPath(p.bin) || executable(scriptTarget(p)), version: null };
     }
     if (p.kind === "release") {
       let tools = false;
-      try { const t = releasePrograms(); tools = executable(t.curl) && executable(t.ditto); } catch {}
+      try { const t = releasePrograms(); tools = executable(t.curl) && executable(t.ditto); } catch { /* a program is missing: the card says so */ }
       return { brew: !!programPath("brew"), tools, installed: !!programPath(p.bin) || executable(releaseTarget(p)), version: p.release.tag };
     }
     const brew = programPath("brew");
@@ -307,7 +315,7 @@ export default {
     let version = null;
     if (brew && viaBrew(p)) {
       const r = await read(brew, argv.info(p), 20000);
-      try { const d = JSON.parse(r.out); version = (p.kind === "cask" ? d.casks?.[0]?.version : d.formulae?.[0]?.versions?.stable) ?? null; } catch {}
+      try { const d = JSON.parse(r.out); version = (p.kind === "cask" ? d.casks?.[0]?.version : d.formulae?.[0]?.versions?.stable) ?? null; } catch { /* not JSON: the version stays unknown */ }
       if (typeof version !== "string" || !/^[0-9A-Za-z.,_+-]{1,40}$/.test(version)) version = null;
     }
     return { brew: !!brew, installed, version };

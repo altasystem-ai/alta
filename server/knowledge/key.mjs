@@ -50,7 +50,7 @@ function fromFile(home, create) {
   const tmp = `${f}.${randomBytes(3).toString("hex")}`;
   writeFileSync(tmp, `${v}\n`, { mode: 0o600 });
   // Two servers making the key at once: the first one kept wins, both read it back.
-  if (existsSync(f)) { try { const there = readFileSync(f, "utf8").trim(); if (SHAPE.test(there)) return there; } catch {} }
+  if (existsSync(f)) { try { const there = readFileSync(f, "utf8").trim(); if (SHAPE.test(there)) return there; } catch { /* unreadable: the key made here */ } }
   renameSync(tmp, f);
   return v;
 }

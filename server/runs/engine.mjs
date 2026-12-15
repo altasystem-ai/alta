@@ -72,7 +72,7 @@ if (typeof nodeModule.registerHooks === "function" && !globalThis.__worldCoreHoo
   nodeModule.registerHooks({
     resolve(spec, ctx, next) {
       if (spec.startsWith(".") && !/\.[cm]?[jt]s$/.test(spec) && ctx.parentURL?.startsWith(CORE_URL) && ctx.parentURL.endsWith(".ts")) {
-        try { return next(spec + ".ts", ctx); } catch {}
+        try { return next(spec + ".ts", ctx); } catch { /* no such .ts file: resolved as written below */ }
       }
       return next(spec, ctx);
     },
@@ -161,6 +161,16 @@ function missingOf(info, args) {
  * here, handed back as its run starts (`onStart`, only for a tagged plan) and ends; `job` is the id of the job a run
  * that ended well left going.
  */
+/**
+ * A run in memory. `args`, `kept` and `secrets` never reach the view or the journal.
+ * @typedef {{
+ *   id: string, executor: string, state: string, startedAt: string, endedAt?: string, log: any[], ac: AbortController,
+ *   args: any, targets: string[], undoOf?: string, undo?: { how: string, can: boolean, by?: string },
+ *   result?: any, once?: any, progress?: { phase: string, percent: number, at: string }, live?: any, kept?: any,
+ *   onInput?: ((buf: Buffer) => any) | null, secrets?: SecretHolder,
+ * }} Run
+ */
+
 export function createEngine(env) {
   const now = () => (env.now ? env.now() : Date.now());
   const iso = () => new Date(now()).toISOString();
@@ -193,7 +203,7 @@ export function createEngine(env) {
 
   async function journal(entry) {
     if (!env.journal) return;
-    try { await mkdir(dirname(env.journal), { recursive: true, mode: 0o700 }); await appendFile(env.journal, JSON.stringify(entry) + "\n", { mode: 0o600 }); } catch {}
+    try { await mkdir(dirname(env.journal), { recursive: true, mode: 0o700 }); await appendFile(env.journal, JSON.stringify(entry) + "\n", { mode: 0o600 }); } catch { /* the journal is best effort: a run never fails for it */ }
   }
 
   /** The executors of this build and whether they are active here. */
@@ -270,6 +280,12 @@ export function createEngine(env) {
     return { planId: String(planId), executor: p.id, recorded: { seconds: capture.seconds, bytes: capture.bytes } };
   }
 
+  /**
+   * @param {string} id
+   * @param {any} [args]
+   * @param {object} [extra] fields added to the answer
+   * @param {{ secretInputs?: any, tag?: any }} [opts]
+   */
   async function plan(id, args = {}, extra = {}, { secretInputs = null, tag = null } = {}) {
     sweep();
     const { info, ex } = await admit(id, args);
@@ -305,6 +321,10 @@ export function createEngine(env) {
   /**
    * The plan of a quest step (alta.game/0.3): `values` are what the player typed in the step's form (by input id),
    * `answers` the save's answers. A secret input's value never comes here: it goes with the agreement.
+   * @param {any} step
+   * @param {any} [values]
+   * @param {any} [answers]
+   * @param {{ tag?: any }} [opts]
    */
   async function planStep(step, values = {}, answers = {}, { tag = null } = {}) {
     if (!plain(values)) throw err(400, "bad inputs", { problems: ["values must be an object"] });
@@ -352,7 +372,15 @@ export function createEngine(env) {
     ...(r.undo ? { undo: { how: r.undo.how, available: (r.undo.how === "auto" || r.undo.how === "archive") && r.state === "ok" && !!r.undo.can && !undone(r), ...(r.undo.by ? { by: r.undo.by } : {}) } } : {}),
   });
 
-  /** Starts a run record and its work; `work(ctx)` returns the result. */
+  /**
+   * Starts a run record and its work; `work(ctx)` returns the result.
+   * @param {import("./registry.mjs").ExecutorInfo} info
+   * @param {any} ex
+   * @param {any} args
+   * @param {(ctx: any) => any} work
+   * @param {{ wait?: boolean, undoOf?: string, secrets?: SecretHolder, way?: string, card?: any, tag?: any }} [opts]
+   * @returns {Promise<{ r: Run, done: Promise<void> }>}
+   */
   async function start(info, ex, args, work, { wait, undoOf: of, secrets = new SecretHolder(), way, card, tag = null } = {}) {
     // Where it acted (ids only) and what it holds while it goes: checked and taken with no wait in between.
     const where = whereOf(ex, args);
@@ -361,6 +389,7 @@ export function createEngine(env) {
     if (h) { secrets.zero(); throw busy(h); }
     const ac = new AbortController();
     // `args` and `kept` stay in memory for the undo: never in the view or the journal.
+    /** @type {Run} */
     const r = { id: randomBytes(12).toString("base64url"), executor: info.id, state: "running", startedAt: iso(), log: [], ac, args, targets,
       ...(of ? { undoOf: of } : { undo: { how: info.undo ?? "none", can: typeof ex.undo === "function" } }) };
     runs.set(r.id, r);
@@ -390,7 +419,7 @@ export function createEngine(env) {
       way,
     };
     await journal({ at: r.startedAt, run: r.id, executor: r.executor, ...where, event: of ? "undo-start" : "start" });
-    try { if (tag) env.onStart?.({ executor: r.executor, tag }); } catch {}
+    try { if (tag) env.onStart?.({ executor: r.executor, tag }); } catch { /* the caller's hook never stops a run */ }
     const done = (async () => {
       try {
         r.result = secrets.scrub(await work(ctx));
@@ -419,7 +448,7 @@ export function createEngine(env) {
         // What the server does once a run ended (the machine's document computed again): it never fails the run.
         // `tag`: what the caller attached to the plan (a chart's part step), with the run's result (scrubbed) when it
         // ended well; `job`: the job the run left going, if any.
-        try { env.onEnd?.({ executor: r.executor, state: r.state, writes: !!info.writes, ...(tag ? { tag, ...(r.state === "ok" ? { result: r.result } : {}) } : {}), ...(r.state === "ok" && r.result?.job ? { job: r.result.job } : {}) }); } catch {}
+        try { env.onEnd?.({ executor: r.executor, state: r.state, writes: !!info.writes, ...(tag ? { tag, ...(r.state === "ok" ? { result: r.result } : {}) } : {}), ...(r.state === "ok" && r.result?.job ? { job: r.result.job } : {}) }); } catch { /* the caller's hook never fails a run */ }
         for (const k of [...runs.keys()].slice(0, Math.max(0, runs.size - KEEP_RUNS))) runs.delete(k);
       }
     })();
@@ -427,7 +456,11 @@ export function createEngine(env) {
     return { r, done };
   }
 
-  /** Starts the run of a plan. `wait`: resolve with the finished run (used by /api/ask). */
+  /**
+   * Starts the run of a plan. `wait`: resolve with the finished run (used by /api/ask).
+   * @param {string} planId
+   * @param {{ agree?: boolean, executor?: string, wait?: boolean, secrets?: any, way?: string | null }} [opts]
+   */
   async function run(planId, { agree, executor, wait = false, secrets, way } = {}) {
     const p = plans.get(String(planId));
     if (!p) throw err(404, "unknown plan");
@@ -484,7 +517,11 @@ export function createEngine(env) {
     return { ...view(r), accepted: res?.ok !== false, ...(res?.ok === false && res.error ? { error: r.secrets.scrub(String(res.error)).slice(0, 200) } : {}) };
   }
 
-  /** Undoes a finished run of an executor with `undo: "auto"`, with what its run kept. */
+  /**
+   * Undoes a finished run of an executor with `undo: "auto"`, with what its run kept.
+   * @param {string} id
+   * @param {{ wait?: boolean }} [opts]
+   */
   async function undo(id, { wait = false } = {}) {
     const r = runs.get(String(id));
     if (!r || r.undoOf) throw err(404, "unknown run");
@@ -510,6 +547,9 @@ export function createEngine(env) {
    * Plan then run at once. For an executor with `card: "none"` (it writes nothing: one click, Alta says what it
    * opened), or one whose caller shows what goes out and takes the click as the agreement (POST /api/ask: the owner
    * clicked "Send" under the shown text). The page's one click passes `click: true`: card "none" only.
+   * @param {string} id
+   * @param {any} [args]
+   * @param {{ step?: any, values?: any, answers?: any, click?: boolean }} [opts]
    */
   async function direct(id, args, { step, values, answers, click = false } = {}) {
     const info = executorInfo(step ? pick(step.run ?? null, env.host.os)?.do : id);

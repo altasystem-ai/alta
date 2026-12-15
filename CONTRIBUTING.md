@@ -57,7 +57,7 @@ nothing. With a few pages of the docs and one file of their theme changed, it pr
 
 ```text
 Changed since HEAD: 5 file(s). Lanes: code, docs.
-  - types: npx tsc --noEmit
+  - types: npm run typecheck
   - unit (related): npx vitest related --run --passWithNoTests docs-site/.vitepress/nav.ts
   - docs: npm run docs:build
   - docs vocabulary: npx vitest run tests/docs-no-game.test.ts
@@ -69,7 +69,8 @@ The short loop does not replace the full checks: CI runs all of them on every pu
 
 ```sh
 npm run build
-npx tsc --noEmit
+npm run typecheck              # tsc: the page, core/, the packages, and the server (tsconfig.server.json)
+npm run lint                   # ESLint: server/ and runtimes/
 npx vitest run
 npm run check:content          # alta lint on all the content of the repository
 npm run docs:build             # fails on a dead link or a stale generated page

@@ -25,7 +25,7 @@ export function trim(list) {
 export function createStore(file) {
   let list = [];
   if (existsSync(file)) {
-    try { const j = JSON.parse(readFileSync(file, "utf8")); if (Array.isArray(j?.missions)) list = j.missions.filter(m => m && typeof m.id === "string" && typeof m.sentAt === "string"); } catch {}
+    try { const j = JSON.parse(readFileSync(file, "utf8")); if (Array.isArray(j?.missions)) list = j.missions.filter(m => m && typeof m.id === "string" && typeof m.sentAt === "string"); } catch { /* not JSON: no missions */ }
   }
   let writing = Promise.resolve();
   function flush() {

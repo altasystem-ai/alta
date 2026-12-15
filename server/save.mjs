@@ -39,7 +39,7 @@ export function cleanSave(b) {
   if (Array.isArray(b?.redo)) out.redo = [...new Set(b.redo.filter(k => typeof k === "string" && !k.startsWith("answers.") && KEY.test(k)))].slice(0, 50);
   if (obj(b?.onb)) {
     out.onb = {};
-    if (typeof b.onb.at === "string" && /^[a-z0-9\-]{1,40}$/.test(b.onb.at)) out.onb.at = b.onb.at;
+    if (typeof b.onb.at === "string" && /^[a-z0-9-]{1,40}$/.test(b.onb.at)) out.onb.at = b.onb.at;
     if (typeof b.onb.done === "boolean") out.onb.done = b.onb.done;
   }
   if (Array.isArray(b?.tracked)) out.tracked = b.tracked.filter(x => typeof x === "string" && /^[a-z0-9_][a-z0-9.\-_]{0,79}$/.test(x)).slice(0, 8);

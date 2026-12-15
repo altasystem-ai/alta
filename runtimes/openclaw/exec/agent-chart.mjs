@@ -131,7 +131,7 @@ async function archiveWorkspace(dir, agent) {
 export function countFiles(dir) {
   let n = 0;
   const walk = d => {
-    let names = [];
+    let names;
     try { names = readdirSync(d); } catch { return; }
     for (const name of names) {
       const p = join(d, name);
@@ -246,6 +246,7 @@ export function agentConfig(a) {
   const allowed = a.tools ? new Set((Array.isArray(a.tools.allow) ? a.tools.allow : []).filter(t => !denied.has(t))) : null;
   const may = t => (allowed ? allowed.has(t) : true);
   const multi = allowed ? [...allowed].some(t => MULTI.has(t)) : true;
+  /** @type {{ allow?: string[], deny?: string[] }} */
   const lists = a.tools ? toolsOf(a.tools, a.alta) : {};
   const quiet = typeof a.owner?.space === "string" && a.owner.space && may("channel.send");
   return {
@@ -267,7 +268,7 @@ export function locate(i, ctx = {}) {
   const dir = agent === "main" ? join(runtime.home, "workspace") : join(runtime.home, `workspace-${agent}`);
   const files = [];
   const walk = (d, depth) => {
-    let names = [];
+    let names;
     try { names = readdirSync(d).sort(); } catch { return; }
     for (const n of names) {
       if (files.length >= 2000) return;
@@ -286,6 +287,8 @@ export function locate(i, ctx = {}) {
  * The undo of agent.create, and agent.archive: the workspace copied into the archive (`a.archive.dir`, else the
  * runtime's own folder of today's archive), then the agent deleted by OpenClaw, then its folder of state removed when
  * OpenClaw left it empty. Ends well only when the copy holds the workspace and OpenClaw no longer lists the agent.
+ * @param {any} a
+ * @param {import("../../lib/home.mjs").RunCtx} [ctx]
  */
 async function remove(a, { signal, log } = {}) {
   const dir = workspace(a.agent);
@@ -326,7 +329,11 @@ async function jobsByKey(signal) {
   return r.ok && jobs ? new Map(jobs.filter(j => typeof j?.declarationKey === "string").map(j => [j.declarationKey, j])) : null;
 }
 
-/** Gives the main agent the skills and automations of the input; nothing else of it is written. */
+/**
+ * Gives the main agent the skills and automations of the input; nothing else of it is written.
+ * @param {any} a
+ * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+ */
 async function giveMain(a, { signal, log, keep } = {}) {
   const moved = [];
   for (const k of skillsOf(a)) {
@@ -348,7 +355,11 @@ async function giveMain(a, { signal, log, keep } = {}) {
   return { ok: true };
 }
 
-/** Takes back from the main agent the skills (to the archive) and automations of the input; the main agent stays. */
+/**
+ * Takes back from the main agent the skills (to the archive) and automations of the input; the main agent stays.
+ * @param {any} a
+ * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+ */
 async function takeMain(a, { signal, log } = {}) {
   const folder = a.archive?.dir ?? archiveSlot().dir;
   const archived = [];
@@ -431,6 +442,10 @@ const create = {
       ...(probe?.listed && !probe?.error ? { note: say(`${name} is already in OpenClaw: its files are written again.`, `${name} est déjà dans OpenClaw : ses fichiers sont réécrits.`) } : {}),
     };
   },
+  /**
+   * @param {any} a
+   * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+   */
   async run(a, { signal, log, keep } = {}) {
     const error = errorOf(a);
     if (error) return { ok: false, error };

@@ -24,6 +24,9 @@ export const shown = args => ["openclaw", ...args].join(" ");
 /**
  * Runs `openclaw <args>`. `stdin`: a Buffer or string written then closed (none: closed at once, so nothing waits on a
  * prompt). `quiet`: the output is dropped. Resolves { ok, code, out, err, aborted }; never throws.
+ * @param {string[]} args
+ * @param {{ stdin?: string | Buffer | null, signal?: AbortSignal, timeout?: number, quiet?: boolean }} [opts]
+ * @returns {Promise<{ ok: boolean, code: number, out: string, err: string, aborted: boolean }>}
  */
 export function oc(args, { stdin, signal, timeout = 60000, quiet = false } = {}) {
   return new Promise(resolve => {
@@ -73,6 +76,6 @@ export async function controlUi() {
     const r = await oc(["config", "get", "gateway.port"], { timeout: 8000 });
     const n = Number(r.out.trim().replace(/^"|"$/g, ""));
     if (r.ok && Number.isInteger(n) && n > 0 && n < 65536) port = n;
-  } catch {}
+  } catch { /* not answered: the default port */ }
   return `http://127.0.0.1:${port}`;
 }

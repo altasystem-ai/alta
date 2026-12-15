@@ -108,7 +108,7 @@ if (main) {
     // The guard loop: read the alive proofs, run only what the owner granted (with --allow-repair), write the ledger.
     const { guardOnce } = await import("./charts/guard.mjs");
     const rows = await guardOnce({ caps: CAPS });
-    for (const r of rows) if (r.status !== "not-due") console.log(`${r.status === "pass" ? "ok  " : "fail"} ${r.chart} ${r.proof}${r.decision ? ` → ${r.decision}${r.result ? ` (${r.result})` : ""}` : ""}`);
+    for (const r of /** @type {Array<{ status: string, chart: string, proof: string, decision?: string, result?: string }>} */ (rows)) if (r.status !== "not-due") console.log(`${r.status === "pass" ? "ok  " : "fail"} ${r.chart} ${r.proof}${r.decision ? ` → ${r.decision}${r.result ? ` (${r.result})` : ""}` : ""}`);
     console.log(`guard: ${rows.length} proof(s), automatic repairs ${CAPS.repair ? "on" : "off (--allow-repair)"}`);
     process.exit(0);
   }
@@ -126,12 +126,13 @@ if (main) {
 function listening() {
   void refreshFound();   // what is already on this machine (a Postgres), read once now: lib/found.mjs
   // `--port 0`: the system picked a free port; Host checks and the link use the real one.
-  const port = server.address().port;
+  const port = /** @type {import("node:net").AddressInfo} */ (server.address()).port;
   setListenPort(port);
   const link = HOSTED ? PUBLIC_ORIGIN : `http://127.0.0.1:${port}/?t=${TOKEN}`;
   // The Mac app started this server as its child: it gets the address over IPC, and the link (with its token) is not
   // printed, so no log keeps it.
-  const ipc = process.send ? m => process.send(m) : process.parentPort ? m => process.parentPort.postMessage(m) : null;
+  const proc = /** @type {NodeJS.Process & { parentPort?: { postMessage(m: any): void } }} */ (process);   // parentPort: Electron's utility process
+  const ipc = proc.send ? m => proc.send(m) : proc.parentPort ? m => proc.parentPort.postMessage(m) : null;
   if (ipc) ipc({ type: "server-ready", port, url: link });
   // The app is told when macOS's password dialog of a background install opens or closes, to step aside (sysdialog).
   if (ipc && !HOSTED) setShell(ipc);

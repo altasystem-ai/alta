@@ -44,7 +44,7 @@ export default {
     const lv = programPath("local-voice");
     if (!lv) return { ok: false, error: "the voice workflow is not installed" };
     if (!existsSync(join(voiceDir(), "voice.json"))) return { ok: false, error: "there is no voice yet" };
-    const lang = (await readSave().catch(() => ({}))).lang === "fr" ? "fr" : "en";
+    const lang = /** @type {{ lang?: string }} */ (await readSave().catch(() => ({}))).lang === "fr" ? "fr" : "en";
     const words = LINES[a.line][lang];
     const out = saidFile();
     const ok = await new Promise(resolve => execFile(lv, ["say", words, out.file, "--lang", lang], { timeout: 5 * 60 * 1000, signal, env: childEnv({ NO_COLOR: "1" }) }, e => resolve(!e)));

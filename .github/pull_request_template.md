@@ -22,7 +22,8 @@ sees. For anything the docs tell a person to do, say that you ran it as they wou
 
 ```
 npm run build
-npx tsc --noEmit
+npm run typecheck              # tsc: the page, core/, the packages, and the server (tsconfig.server.json)
+npm run lint                   # ESLint: server/ and runtimes/
 npx vitest run
 npm run check:content
 npm run docs:build

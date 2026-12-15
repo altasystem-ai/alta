@@ -103,7 +103,7 @@ export function ensureAltaOs({ root = ROOT, dir = altaOsDir(), now = () => new D
     try {
       const m = JSON.parse(readFileSync(marker, "utf8"));
       if (m.engine === engine && m.files === files) return { dir, state: "ours" };
-    } catch {}
+    } catch { /* an unreadable marker: the copy is made again */ }
     state = "updated";
   }
   mkdirSync(dir, { recursive: true, mode: 0o755 });
@@ -131,18 +131,18 @@ export function repointToCopy({ root = ROOT, dir = altaOsDir(), home = HOME } = 
   const changed = [];
   const bin = join(home, ".local", "bin");
   let names = [];
-  try { names = readdirSync(bin); } catch {}
+  try { names = readdirSync(bin); } catch { /* no ~/.local/bin: no link to repoint */ }
   for (const name of names) {
     const link = join(bin, name);
     let to;
     try { if (!lstatSync(link).isSymbolicLink()) continue; to = resolve(bin, readlinkSync(link)); } catch { continue; }
     const rel = inApp(to);
     if (rel === null || !existsSync(join(dir, rel))) continue;
-    try { unlinkSync(link); symlinkSync(join(dir, rel), link); changed.push(`${short(link)} -> ${short(join(dir, rel))}`); } catch {}
+    try { unlinkSync(link); symlinkSync(join(dir, rel), link); changed.push(`${short(link)} -> ${short(join(dir, rel))}`); } catch { /* best effort: only what changed is reported */ }
   }
   const toml = systemTomlPath(home);
   let text = null;
-  try { text = readFileSync(toml, "utf8"); } catch {}
+  try { text = readFileSync(toml, "utf8"); } catch { /* no system.toml: nothing to repoint there */ }
   const engine = text === null ? undefined : parseTopString(text, "engine");
   if (typeof engine === "string" && inApp(withHome(engine, home)) !== null) {
     const want = join(dir, "engine");

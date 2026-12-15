@@ -138,7 +138,7 @@ switch (cmd) {
         const differ = changedSince(folder, next, lastApproval(was, served));
         if (todo.length) fail(`${next.id}: the machine serves an approved copy; ${folder} is not approved as it is now (${differ.length ? `${differ.length} file(s) differ from the served copy: ${differ.slice(0, 3).join(", ")}${differ.length > 3 ? ", …" : ""}` : "the same files, never approved in this folder"}). Approve it first, then add: npx alta-flow approve ${folder} && npx alta-flow add ${folder}`);
       }
-    } catch {}
+    } catch { /* a folder that cannot be read: addFlow below says why */ }
     let added;
     try { added = addFlow(folder); } catch (e) { fail(String(e.message)); }
     const { flow, files } = readFlowFolder(added.dir);
@@ -185,6 +185,7 @@ switch (cmd) {
     if (todo.length) out(`approve  ${prior ? `version ${flow.version} is new, ${shown.length} file(s) changed since ${prior.version}` : `${todo.length} file(s) ${everApproved(flow, folder) ? "changed since the owner approved this flow's scripts" : "not approved yet"}`}${shown.length ? `: ${shown.slice(0, 3).join(", ")}${shown.length > 3 ? ", …" : ""}` : ""} (${approveHint(folder, flow)})`);
     if (!p.length) out(`${flow.id} ${flow.version}: ${flow.steps.length} steps, valid`);
     process.exit(p.length ? 1 : 0);
+    break;
   }
   case "approve": {
     const folder = folderOf(rest[0] ?? fail("approve <folder | id>", 2));

@@ -49,14 +49,14 @@ export async function servePassword(buf, { maxReads = 200, everyMs = 50 } = {}) 
   } catch (e) {
     buf.fill(0);
     await rm(dir, { recursive: true, force: true });
-    throw new Error("could not make the password pipe");
+    throw new Error("could not make the password pipe", { cause: e });
   }
   let reads = 0, stopped = false;
   const tick = () => {
     if (stopped || reads >= maxReads) return;
     let fd;
     try { fd = openSync(fifo, constants.O_WRONLY | constants.O_NONBLOCK); } catch { return; }   // ENXIO: nobody reads yet
-    try { writeSync(fd, buf); writeSync(fd, NL); reads++; } catch {} finally { closeSync(fd); }
+    try { writeSync(fd, buf); writeSync(fd, NL); reads++; } catch { /* the reader left: the next tick tries again */ } finally { closeSync(fd); }
   };
   const timer = setInterval(tick, everyMs);
   return {
@@ -67,7 +67,7 @@ export async function servePassword(buf, { maxReads = 200, everyMs = 50 } = {}) 
       stopped = true;
       clearInterval(timer);
       // A reader still blocked on the pipe gets an empty answer (sudo then fails) instead of waiting forever.
-      try { const fd = openSync(fifo, constants.O_WRONLY | constants.O_NONBLOCK); closeSync(fd); } catch {}
+      try { const fd = openSync(fifo, constants.O_WRONLY | constants.O_NONBLOCK); closeSync(fd); } catch { /* no reader blocked: nothing to release */ }
       buf.fill(0);
       await rm(dir, { recursive: true, force: true });
     },

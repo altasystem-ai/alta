@@ -53,6 +53,7 @@ export default {
       ...(probe?.error ? { blocked: say(`Not possible: ${probe.error}.`, `Pas possible : ${probe.error}.`) } : {}),
     };
   },
+  /** @param {any} a @param {import("./proc.mjs").RunCtx} [ctx] */
   async run(a, { signal, log } = {}) {
     const t = target(a);
     if (t.error) return { ok: false, error: t.error };

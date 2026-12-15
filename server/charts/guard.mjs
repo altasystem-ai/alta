@@ -54,7 +54,7 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { randomBytes } from "node:crypto";
 import { HOME, MAP } from "../lib/paths.mjs";
-import { installedChart, instances, MACHINE, release, releaseBindings } from "../lib/charts.mjs";
+import { installedChart, instances, MACHINE, releaseBindings } from "../lib/charts.mjs";
 import { setPartCondition } from "../lib/releases.mjs";
 import { core } from "../lib/core.mjs";
 import { runCheck } from "../checks/index.mjs";
@@ -98,7 +98,7 @@ export function ledger(entry, now = Date.now()) {
 
 /** The ledger's repair lines, newest last (the last `max`). */
 export function ledgerLines(max = 200) {
-  let text = "";
+  let text;
   try { text = readFileSync(ledgerPath(), "utf8"); } catch { return []; }
   return text.split("\n").filter(Boolean).slice(-2000).map(l => { try { return JSON.parse(l); } catch { return null; } })
     .filter(l => l && l.verb === "repair").slice(-max);
@@ -117,7 +117,7 @@ function busy(now) {
       const j = readJson(join(dir, f));
       if (j?.state === "running" && now - Date.parse(j.startedAt) < 2 * 3600 * 1000) return "job";
     }
-  } catch {}
+  } catch { /* no jobs folder: nothing runs */ }
   return null;
 }
 
@@ -262,6 +262,7 @@ async function reapplyMissing(st, { caps, now, run, paused, policy, runs, about 
 /**
  * One round. `opts`: { caps, now?, run?(repair) → {ok}, check?(check) → {status}, send?(text) → {ok, where?} (tell.mjs),
  * observe?(runtime) }. Returns what it did, per proof: [{ chart, proof, status, decision? , result? }].
+ * @param {{ caps?: Record<string, any>, now?: number, run?: (repair: any) => Promise<{ ok: boolean, error?: any }>, check?: (check: any) => any, send?: (text: string) => any, observe?: (runtime: string) => any }} [opts]
  */
 export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, check, send, observe } = {}) {
   const st = readJson(statePath()) ?? { proofs: {}, incidents: [], objects: {} };
@@ -319,6 +320,7 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
       }
       if (inc.failures === (proof.grace ?? R.REPAIR_RULES.grace) && !inc.counted) { st.incidents.push({ at: now, chart: id, proof: proof.id, ...where }); inc.counted = true; }
       const decision = R.decideRepair(inc, ic.chart, R.grantsOfScope(grants, at), { runs, incidents: st.incidents }, { capOn: !!caps.repair, paused: pausedNow, busy: busy(now), digests, policy: machinePolicy, ...where }, now);
+      /** @type {Record<string, any>} */
       const row = { chart: id, ...where, proof: proof.id, status: res.status, decision: decision.do };
       // A stop sets the object's reason until the incident closes; a run or another request clears it, a wait keeps it.
       const stop = R.stopReason(decision);
@@ -348,9 +350,9 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
     }
   }
   // The sync repair (RFC 0004 lot 4e): what the last document showed missing, put back once when it is `safe`.
-  try { await reapplyMissing(st, { caps, now, run, paused: pausedNow, policy: machinePolicy, runs, about: tags => ({ ...(target ? { target } : {}), ...tags }) }); } catch {}
+  try { await reapplyMissing(st, { caps, now, run, paused: pausedNow, policy: machinePolicy, runs, about: tags => ({ ...(target ? { target } : {}), ...tags }) }); } catch (e) { console.error(`guard: the sync repair failed: ${e.message}`); }
   // The parts' `check`, read only (RFC 0004 §2): a drift is a difference, shown by the document.
-  try { await readParts(st, now, (c, chart, scope) => (check ? check(c) : runCheck(c, { ...env, chart, ...(scope !== MACHINE && scope !== SP.DEFAULT_SPACE ? { space: scope } : {}) }))); } catch {}
+  try { await readParts(st, now, (c, chart, scope) => (check ? check(c) : runCheck(c, { ...env, chart, ...(scope !== MACHINE && scope !== SP.DEFAULT_SPACE ? { space: scope } : {}) }))); } catch (e) { console.error(`guard: the parts were not read: ${e.message}`); }
   // The document is what the round saw; a document that cannot be built or checked is not written, the round stands.
   // Its objects' states become the guard's `objects`: the next round keeps `since` while nothing changed.
   try {
@@ -360,6 +362,6 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
   } catch (e) { console.error(`guard: the system document was not written: ${e.message}`); }
   writePrivate(statePath(), st);
   // Telling (RFC 0004 §5h, server/charts/tell.mjs): the round's lines to the owner; a failure never stops the round.
-  try { await (await import("./tell.mjs")).tellRound({ now, guard: st, ...(send !== undefined ? { send } : {}) }); } catch {}
+  try { await (await import("./tell.mjs")).tellRound({ now, guard: st, ...(send !== undefined ? { send } : {}) }); } catch (e) { console.error(`guard: the round was not told: ${e.message}`); }
   return out;
 }

@@ -66,7 +66,7 @@ export async function detect(manifest) {
   const version = await installedVersion();
   if (!version) return { present: false, detail: "Hermes' install says no version" };
   let inRange = false;
-  try { inRange = SV.satisfies(version, String(manifest?.runtime ?? "*")); } catch {}
+  try { inRange = SV.satisfies(version, String(manifest?.runtime ?? "*")); } catch { /* not a version the range reads: out of range */ }
   const healthy = (await gatewayState()).running;
   return { present: true, version, inRange, healthy,
     detail: `Hermes Agent ${version}${inRange ? "" : `, outside ${manifest?.runtime}`}${healthy ? ", its gateway runs" : ", its gateway does not run"}` };
@@ -92,6 +92,11 @@ async function installer() {
   return { file: "/bin/bash", argv: [file, ...INSTALLER.argv] };
 }
 
+/**
+ * @param {string} file
+ * @param {string[]} argv
+ * @param {{ signal?: AbortSignal, log?: (line: string) => void, timeout?: number }} [opts]
+ */
 function run(file, argv, { signal, log, timeout = 30 * 60000 } = {}) {
   return new Promise(resolve => {
     const child = execFile(file, argv, { env: childEnv({ NO_COLOR: "1", HOME }), timeout, maxBuffer: 32 * 1024 * 1024, signal, encoding: "utf8" },
@@ -129,6 +134,7 @@ export const make = (manifest, update) => {
           ? say(`Hermes Agent ${d.version} is outside ${manifest.runtime}: its installer brings it to the version this adapter knows.`, `Hermes Agent ${d.version} est hors de ${manifest.runtime} : son installeur l'amène à la version que cet adaptateur connaît.`)
           : say("Hermes Agent is not on this machine: its own installer puts it in ~/.hermes, with no account and no model, then its gateway starts.", "Hermes Agent n'est pas sur cette machine : son propre installeur le met dans ~/.hermes, sans compte ni modèle, puis sa gateway démarre.") };
     },
+    /** @param {any} a @param {import("../../lib/home.mjs").RunCtx} [ctx] */
     async run(a, { log, host, progress } = {}) {
       const start = host?.jobs?.start ?? startJob;
       if (update) return { ok: false, error: "not yet" };

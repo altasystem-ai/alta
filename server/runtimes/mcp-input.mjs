@@ -51,6 +51,9 @@ function retiredServer(c, server, scope) {
   return def && typeof def === "object" ? { chart: old, def } : null;
 }
 
+/**
+ * @param {{ chart?: string, server?: string, space?: string, state?: string }} [args]
+ */
 export function mcpInput({ chart, server, space, state } = {}) {
   if (!chart) return { chart, server, error: "no chart named" };
   if (typeof server !== "string" || !SERVER_ID.test(server)) return { chart, server, error: "no server named" };

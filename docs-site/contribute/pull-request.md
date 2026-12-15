@@ -62,7 +62,8 @@ These are the checks CI runs on every pull request. Run them before you push: a 
 
 ```sh [Terminal]
 npm run build
-npx tsc --noEmit
+npm run typecheck              # tsc: the page, core/, the packages, and the server (tsconfig.server.json)
+npm run lint                   # ESLint: server/ and runtimes/
 npx vitest run
 npm run check:content
 npm run docs:build

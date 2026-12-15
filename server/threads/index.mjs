@@ -46,8 +46,10 @@ export function instanceOf(chart, runtime = null, main = []) {
 /**
  * The instances installed in a space, from the release records of `home` kept under that space (server/lib/charts.mjs
  * `instances`, `instanceFile`): each chart of space scope, its record not being removed.
+ * @param {string} [home]
+ * @param {(chart: string) => string | null} [boundRuntime]
  */
-export function releaseInstances(home, boundRuntime = () => null) {
+export function releaseInstances(home = HOME, boundRuntime = () => null) {
   return space => {
     if (!SP.isSpaceId(space)) return [];
     const out = [];
@@ -88,7 +90,7 @@ export function threadsFor(home = HOME) {
     send: async ({ runtime, ...input }, { signal }) => R.call(runtime ?? R.machineRuntime(), "send", input, "apply", { signal }),
     locate: ({ runtime, agent }) => R.locate(runtime ?? R.machineRuntime(), agent),
     // A demo says no event, like a mission: nothing of a demo reaches the machine's journal.
-    emit: (name, data, { space }) => { if (!DEMO) try { emit(name, data, { source: "threads", space }); } catch {} },
+    emit: (name, data, { space }) => { if (!DEMO) try { emit(name, data, { source: "threads", space }); } catch { /* an event never stops the thread */ } },
     writeDocument: (space, doc) => (writeDocument ? writeDocument(space, doc, { home }) : null),
     // The cap of messages of the day (alta-activity-0.1 §3): a demo moves nothing, so holds nothing.
     hold: (space, agent, thread) => (DEMO ? null : holdBack({ space, agent, via: "thread", thread, home })),

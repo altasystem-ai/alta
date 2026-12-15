@@ -129,6 +129,7 @@ export default {
       ...(probe?.there ? { already: say(`The team is already in ${t} (version ${probe.version}): it is brought up to date, and what the project changed is kept.`, `L'équipe est déjà dans ${t} (version ${probe.version}) : elle est mise à jour, et ce que le projet a changé est gardé.`) } : {}),
     };
   },
+  /** @param {any} a @param {import("./proc.mjs").RunCtx} [ctx] */
   async run(a, { signal, log } = {}) {
     const kit = kitOf(a.kit), proj = projectOfArgs(a);
     if (!proj) return { ok: false, error: `no project ${String(a.project)} in ${a.space ?? "default"}` };

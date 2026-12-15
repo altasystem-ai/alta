@@ -101,7 +101,7 @@ export function createMissions(env) {
         if (r.state === "ok") return finish(m, { state: "ok", reply: String(r.result?.reply ?? "").slice(0, MAX_REPLY) });
         if (r.state === "failed") return finish(m, { state: "failed", error: String(r.result?.error ?? "the agent did not answer").slice(0, 300) });
         if (r.state === "cancelled") return finish(m, { state: "failed", error: "the agent did not come back in time" });
-        if (now() > deadline) { try { engine.cancel(runId); } catch {} }
+        if (now() > deadline) { try { engine.cancel(runId); } catch { /* the run already ended */ } }
       }
     })();
     running.add(p);

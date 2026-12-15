@@ -43,6 +43,7 @@ export function languageOf(locale) {
  *   home      the home folder
  *   tzFile    the text of ~/.config/alta/timezone, when there is one
  *   locale    the process's locale (Intl), zone the process's time zone (Intl)
+ * @param {{ profile?: Record<string, any>, toml?: Record<string, any>, env?: Record<string, string | undefined>, home?: string, tzFile?: string, locale?: string, zone?: string }} [given]
  */
 export function renderValuesOf({ profile = {}, toml = {}, env = {}, home = HOME, tzFile, locale, zone } = {}) {
   const slug = [env.ALTA_OWNER, toml.owner, profile.slug].map(str).find(v => v && SLUG.test(v)) ?? "owner";
@@ -83,8 +84,8 @@ export function renderValues(scope = "machine") {
 
 function machineRenderValues() {
   let tzFile, intl = {};
-  try { tzFile = readFileSync(join(HOME, ".config/alta/timezone"), "utf8"); } catch {}
-  try { intl = Intl.DateTimeFormat().resolvedOptions(); } catch {}
+  try { tzFile = readFileSync(join(HOME, ".config/alta/timezone"), "utf8"); } catch { /* no such file: other sources decide */ }
+  try { intl = Intl.DateTimeFormat().resolvedOptions(); } catch { /* no Intl data: other sources decide */ }
   const s = sources();
   return renderValuesOf({ profile: { ...s.owner, ...(str(s.answers?.default_model) ? { default_model: s.answers.default_model } : {}) }, toml: machineKeys(),
     env: process.env, home: HOME, tzFile, locale: intl.locale, zone: intl.timeZone });

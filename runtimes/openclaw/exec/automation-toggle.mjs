@@ -54,6 +54,10 @@ const make = (id, on) => {
         ...(probe?.error ? { blocked: say(`Not found: ${probe.error}.`, `Introuvable : ${probe.error}.`) } : {}),
       };
     },
+    /**
+     * @param {any} a
+     * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+     */
     async run(a, { signal, log } = {}) {
       const f = await findJob(a.key, signal);
       if (!f?.job) return { ok: false, error: f?.error ?? "openclaw cron list did not answer" };
@@ -63,6 +67,10 @@ const make = (id, on) => {
       return r.ok ? { ok: true, id: f.job.id, was: f.job.enabled, changed: true } : { ok: false, error: why(r, `openclaw cron ${verb} failed`) };
     },
     async verify(a) { const f = await findJob(a.key); return { ok: !!f?.job && f.job.enabled === on }; },
+    /**
+     * @param {any} a
+     * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+     */
     async undo(a, { result, signal, log } = {}) {
       if (!result?.ok || !result.id) return { ok: false, error: "nothing to undo" };
       if (!result.changed) return { ok: true, changed: false };

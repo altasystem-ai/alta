@@ -94,6 +94,10 @@ export default {
       ...(before === null ? { blocked: say("OpenClaw does not answer: is it installed and started?", "OpenClaw ne répond pas : est-il installé et lancé ?") } : {}),
     };
   },
+  /**
+   * @param {any} a
+   * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+   */
   async run(a, { signal, log } = {}) {
     let error = "openclaw agents list did not answer";
     const before = await nameNow(signal, r => { error = failed(r, error, log); });
@@ -107,6 +111,10 @@ export default {
     return { ok: true, before, ...(identityMd ? { identityMd } : {}) };
   },
   async verify(a) { return { ok: (await nameNow()) === clean(a) }; },
+  /**
+   * @param {any} a
+   * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+   */
   async undo(a, { result, signal, log } = {}) {
     if (!result?.ok || typeof result.before !== "string") return { ok: false, error: "nothing to undo" };
     const args = result.before ? setArgs(result.before) : ["config", "unset", "agents.entries.main.identity.name"];

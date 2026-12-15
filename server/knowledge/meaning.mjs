@@ -50,6 +50,8 @@ function schedule(space, home) {
 /**
  * Sends what a space has queued to the command, BATCH documents a call; answers `{ ok, indexed, left }`. One flush per
  * space at a time; a failure keeps the ids queued.
+ * @param {string} space
+ * @param {{ home?: string }} [opts]
  */
 export async function flush(space, { home } = {}) {
   if (running.has(space)) return running.get(space);
@@ -85,7 +87,12 @@ export async function flush(space, { home } = {}) {
   } finally { running.delete(space); }
 }
 
-/** Turned on: the provider kept, and every document of the space queued. */
+/**
+ * Turned on: the provider kept, and every document of the space queued.
+ * @param {any} store
+ * @param {any} provider
+ * @param {{ now?: string | number | Date }} [opts]
+ */
 export function turnedOn(store, provider, { now } = {}) {
   writeMeaning(store, { provider, since: new Date(now ?? Date.now()).toISOString(), pending: documentIds(store) });
   schedule(store.space, store.home);
@@ -112,9 +119,13 @@ export async function meaningHits(store, q) {
 // Every change of a space's documents, heard once this module is loaded (by the routes and the tools of knowledge).
 onDocumentsChange((store, change) => queue(store, change));
 
-/** At start: a space whose queue was left (the server stopped before it was sent) is sent again. */
+/**
+ * At start: a space whose queue was left (the server stopped before it was sent) is sent again.
+ * @param {string[]} spaces
+ * @param {{ home?: string }} [opts]
+ */
 export function resume(spaces, { home } = {}) {
   for (const space of spaces) {
-    try { const m = readMeaning(openSpace(space, home ? { home } : {})); if (m?.pending.length) schedule(space, home); } catch {}
+    try { const m = readMeaning(openSpace(space, home ? { home } : {})); if (m?.pending.length) schedule(space, home); } catch { /* a space that cannot be opened waits for the next start */ }
   }
 }

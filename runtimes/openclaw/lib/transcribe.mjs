@@ -58,19 +58,23 @@ export async function transcribeProviders() {
   if (!program().includes("/")) return null;
   const r = await oc(argv.providers, { timeout: 30000 });
   let list = null;
-  try { list = JSON.parse(r.out.slice(r.out.indexOf("["))); } catch {}
+  try { list = JSON.parse(r.out.slice(r.out.indexOf("["))); } catch { /* not JSON: providers unknown */ }
   const cloud = cloudProviders(list, await readExplicitAudio());
   if (cloud === null) return null;
   return cloud.length ? { local: false, cloud } : { local: true };
 }
 
-/** The text heard in a recording, or null when the transcription did not work. */
+/**
+ * The text heard in a recording, or null when the transcription did not work.
+ * @param {string} file
+ * @param {{ signal?: AbortSignal }} [opts]
+ */
 export async function transcribe(file, { signal } = {}) {
   const r = await oc(argv.infer(file), { timeout: 120000, signal });
   try {
     const d = JSON.parse(r.out.slice(r.out.indexOf("{")));
     if (d?.ok) return (d.outputs ?? []).filter(o => o?.kind === "audio.transcription" || typeof o?.text === "string").map(o => o.text).join(" ");
-  } catch {}
+  } catch { /* not JSON: no text heard */ }
   return null;
 }
 

@@ -43,7 +43,7 @@ export function stepSources(runs = listRuns()) {
     const step = flow.steps.find(s => s.id === row.step);
     const note = run.steps[row.key]?.note;
     return {
-      run: row.run, key: row.key, flow: row.flow, step: row.step, title: row.title, ask: row.ask, since: row.since,
+      run: row.run, key: row.key, flow: row.flow, step: row.step, title: row.title, ask: /** @type {{ ask?: string }} */ (row).ask, since: row.since,
       ...(row.runTitle ? { runTitle: row.runTitle } : {}), ...(flow.chart ? { chart: flow.chart } : {}), ...(row.space ? { space: row.space } : {}),
       ...(row.count !== undefined ? { count: row.count } : {}), ...(step?.agreeable === true ? { agreeable: true } : {}),
       ...(typeof note === "string" && note.startsWith("block:") ? { waitsForBlock: note.slice(6) } : {}),
@@ -117,7 +117,7 @@ export async function buildOnce(deps = {}, now = new Date().toISOString(), home 
   const steps = stepSources().filter(onMachine);
   const todos = todoSources().filter(onMachine);
   let blocks = [];
-  try { blocks = ((await deps.blocks?.()) ?? []).filter(onMachine); } catch {}
+  try { blocks = ((await deps.blocks?.()) ?? []).filter(onMachine); } catch { /* the blocks cannot be read: none listed this time */ }
   const { settings } = readNotify(home);
   const blank = { perDay: settings.perDay, quiet: settings.quiet, gap: settings.gap, used: 0 };
 
@@ -141,7 +141,7 @@ export async function buildOnce(deps = {}, now = new Date().toISOString(), home 
   if (problems.length) { console.error(`decisions: the queue was not written: ${problems.slice(0, 3).join("; ")}`); return null; }
   writePrivate(queuePath(home), queue);
   const say = deps.say ?? (e => emit(e.name, e.data, { source: e.source, ...(e.space ? { space: e.space } : {}) }));
-  for (const e of [...first.events, ...second.events]) { try { say(e); } catch {} }
+  for (const e of [...first.events, ...second.events]) { try { say(e); } catch { /* an event is best effort: the build stands */ } }
   return queue;
 }
 
@@ -149,7 +149,11 @@ export async function buildOnce(deps = {}, now = new Date().toISOString(), home 
 
 let deps = {};
 let chain = Promise.resolve();
-/** Runs `f` alone: no build and no change of the queue at the same time (a later put aside never lost). */
+/**
+ * Runs `f` alone: no build and no change of the queue at the same time (a later put aside never lost).
+ * @param {() => any} f
+ * @returns {Promise<any>}
+ */
 export function exclusive(f) {
   const p = chain.then(f, f);
   chain = p.catch(() => {});

@@ -60,9 +60,11 @@ export function refreshSystem(now, { cached = false } = {}) {
   return promise;
 }
 
+/** @type {NodeJS.Timeout | null} */
+let soonTimer = null;
 /** A fresh write in the background, once for a burst: calls within `ms` of the first are coalesced into one. */
 export function refreshSoon(ms = 1000) {
-  if (refreshSoon.timer) return;
-  refreshSoon.timer = setTimeout(() => { refreshSoon.timer = null; refreshSystem(); }, ms);
-  refreshSoon.timer.unref?.();
+  if (soonTimer) return;
+  soonTimer = setTimeout(() => { soonTimer = null; refreshSystem(); }, ms);
+  soonTimer.unref?.();
 }

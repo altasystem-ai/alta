@@ -48,7 +48,7 @@ export function readSkill(slug) {
 
 /** The skills of the store, by name. */
 export function listSkills() {
-  let names = [];
+  let names;
   try { names = readdirSync(skillsRoot()).sort(); } catch { return []; }
   return names.map(readSkill).filter(Boolean);
 }
@@ -64,6 +64,8 @@ function writeDoc(doc) {
 /**
  * Keeps the skill folder `from` as a new revision: { ok: true, slug, revision, added } or { ok: false, error }. The
  * skill's name is the `name` of its SKILL.md. The same run never adds two revisions (`added: false` the second time).
+ * @param {string} from
+ * @param {{ flow?: string, run?: string, at?: string }} [opts]
  */
 export function keepSkill(from, { flow, run, at = new Date().toISOString() } = {}) {
   let entries, text;

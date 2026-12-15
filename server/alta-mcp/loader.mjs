@@ -46,7 +46,7 @@ export function toolProblems(t, at = "tool") {
 
 /** Loads the tools of a folder: [{ …tool, file }], or throws with every problem found. */
 export async function loadTools(dir = TOOLS_DIR) {
-  let files = [];
+  let files;
   try { files = readdirSync(dir).filter(f => f.endsWith(".mjs")).sort(); } catch { return []; }
   const out = [], problems = [];
   for (const f of files) {

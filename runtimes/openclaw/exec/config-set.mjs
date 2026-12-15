@@ -74,6 +74,10 @@ export default {
       ...(probe?.dryRun && !probe.dryRun.ok ? { blocked: say(`OpenClaw refuses this value: ${probe.dryRun.error}`, `OpenClaw refuse cette valeur : ${probe.dryRun.error}`) } : {}),
     };
   },
+  /**
+   * @param {any} a
+   * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+   */
   async run(a, { signal, log } = {}) {
     const before = await current(a.path, signal);
     if (!before) return { ok: false, error: "openclaw config get did not answer" };
@@ -85,7 +89,11 @@ export default {
     const now = await current(a.path);
     return { ok: !!now?.set && JSON.stringify(now.value) === JSON.stringify(valueOf(a)) };
   },
-  /** Puts the value before back. `ctx.result` is the result of the run being undone. */
+  /**
+   * Puts the value before back. `ctx.result` is the result of the run being undone.
+   * @param {any} a
+   * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+   */
   async undo(a, { result, signal, log } = {}) {
     if (!result?.ok || !result.before) return { ok: false, error: "nothing to undo" };
     const r = await oc(undoArgs(a.path, result.before), { signal, timeout: 30000 });

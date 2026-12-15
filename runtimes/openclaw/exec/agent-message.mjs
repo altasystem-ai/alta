@@ -39,7 +39,7 @@ export function parse(stdout) {
     const payloads = [j.result?.payloads, j.payloads].find(Array.isArray);
     const said = payloads?.map(p => (typeof p?.text === "string" ? p.text.trim() : "")).filter(Boolean).join("\n\n");
     reply = said || (j.reply ?? j.text ?? j.message ?? j.result?.text ?? reply);
-  } catch {}
+  } catch { /* not JSON: the output is the reply */ }
   return String(typeof reply === "string" ? reply : JSON.stringify(reply)).slice(0, MAX_REPLY);
 }
 
@@ -51,7 +51,7 @@ const SILENT = "the agent did not answer";
  */
 export function whyNot(stdout, stderr) {
   let why = "";
-  try { const j = JSON.parse(String(stdout).trim()); why = j?.error?.message ?? (typeof j?.error === "string" ? j.error : ""); } catch {}
+  try { const j = JSON.parse(String(stdout).trim()); why = j?.error?.message ?? (typeof j?.error === "string" ? j.error : ""); } catch { /* not JSON: no reason given */ }
   if (!why) why = String(stderr).trim().split("\n").filter(l => l.trim()).pop() ?? "";
   why = String(why).replace(/\s+/g, " ").trim().slice(0, 300);
   return why ? `${SILENT}: ${why}` : SILENT;

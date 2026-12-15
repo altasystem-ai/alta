@@ -35,6 +35,9 @@ export function scrub(value, secret) {
 
 const problemText = p => (p.field && !p.message.startsWith(p.field) ? `${p.field}: ${p.message}` : p.message);
 
+/**
+ * @param {{ dir?: string, env?: NodeJS.ProcessEnv, fetchFn?: typeof fetch }} [opts]
+ */
 export function createUniverses({ dir = join(SAVE_DIR, "universes"), env = process.env, fetchFn } = {}) {
   let baseEnvP;
   const key = () => env.ANTHROPIC_API_KEY ?? "";

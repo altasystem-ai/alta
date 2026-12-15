@@ -76,6 +76,7 @@ export function agreementsView(now = new Date().toISOString(), home = HOME) {
 /**
  * What an agreement on this step would be (`GET /api/agreements/offer`): the digest a give sends back, and why it may
  * not be given (agreementProblems at the give).
+ * @param {{ space?: string, chart: string, flow: string, step: string }} at
  */
 export function offerOf({ space, chart, flow, step }) {
   const here = flowOf(space, chart, flow);

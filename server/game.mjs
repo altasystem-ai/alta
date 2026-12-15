@@ -226,7 +226,7 @@ export async function servesPlan(id, space0) {
 }
 
 export async function game({ install = [] } = {}) {
-  const { w, g, gameSource, frags, charts, asked } = await quests({ install });
+  const { w, g, gameSource, frags, charts } = await quests({ install });
   const bridges = await readJson(BRIDGES);
   const seen = new Map();
   for (const b of g.branches ?? []) for (const q of b.quests ?? []) for (const st of q.steps ?? []) if (st.check && answeredBy(st.check.type) !== "renderer") {

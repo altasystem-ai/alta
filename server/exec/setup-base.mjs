@@ -50,6 +50,7 @@ let current = null; // { child, lines, code } while the install runs, and after 
 
 // The installer's lines that start a phase of the run (core/runs/phases.ts BASE_MAC_PHASES), never going back: its
 // step lines, then Homebrew's own once Apple's Command Line Tools are behind.
+/** @type {[RegExp, string][]} */
 const PHASES = [[/==> \[01\]/, "preflight"], [/==> \[02\]/, "clt"], [/Homebrew/, "brew"], [/==> \[03\]/, "engine"]];
 const ORDER = PHASES.map(([, p]) => p);
 /** The phase a line of the installer moves the run to (never back), or the one it was in. */
@@ -144,6 +145,7 @@ export default {
     // No terminal window: sudo uses SUDO_ASKPASS. Homebrew's installer uses it too (sudo -A). The helper's folder
     // (private, empty) says when its dialog is open; in the sandbox its dialog is the fake osascript.
     const dir = mkdtempSync(join(tmpdir(), "alta-dialog-"));
+    /** @type {Record<string, string>} */
     const extra = { ...(await engineEnv()), SUDO_ASKPASS: ASKPASS, ALTA_ASKPASS_DIR: dir, NO_COLOR: "1", HOMEBREW_NO_ANALYTICS: "1", ALTA_OS_DIR: altaOsDir() };
     if (SANDBOX) { const osa = bin("osascript"); assertSandbox({ home: HOME, programs: [osa] }); extra.ALTA_FAKE_OSASCRIPT = osa; }
     const env = childEnv(extra);

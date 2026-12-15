@@ -10,6 +10,10 @@ import { executorInfo } from "../runs/registry.mjs";
  * An executor object (server/runs/engine.mjs) whose every method is the verb `verb` of the bound runtime. `fields(args)`
  * gives the verb's abstract input (§3); the step itself always goes with it (`step: { do, args }`). `runtimeOf(args)`
  * picks the runtime when the step names one (runtime.install).
+ * @param {string} id
+ * @param {string} verb
+ * @param {(args: any) => object} [fields]
+ * @param {(args: any) => string} [runtimeOf]
  */
 export function routed(id, verb, fields = () => ({}), runtimeOf = a => boundRuntime(a?.chart, a?.space)) {
   const info = executorInfo(id);

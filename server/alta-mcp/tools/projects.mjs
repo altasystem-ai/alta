@@ -52,7 +52,7 @@ function readText(file, name) {
 function reports(root, rel) {
   const dir = inside(root, rel, { dir: true });
   if (!dir) return [];
-  let names = [];
+  let names;
   try { names = readdirSync(dir).filter(n => REPORT.test(n) && !secretish(n)); } catch { return []; }
   return names.flatMap(name => {
     const file = inside(root, join(rel, name));
@@ -76,7 +76,7 @@ async function gitOf(path) {
 /** The instances of a project as the machine's last document says them: [{ chart, version, sync, health }]. */
 function instancesOf(ctx, space, project) {
   let doc = null;
-  try { doc = JSON.parse(readFileSync(join(ctx.home, ".local/state/alta/system.json"), "utf8")); } catch {}
+  try { doc = JSON.parse(readFileSync(join(ctx.home, ".local/state/alta/system.json"), "utf8")); } catch { /* no system document yet */ }
   return (doc?.releases ?? []).filter(r => r.space === space && r.project === project)
     .map(r => ({ chart: r.chart, version: r.version, sync: r.sync?.status ?? r.sync, health: r.health?.status ?? r.health }));
 }
@@ -89,7 +89,7 @@ export default [
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     async handler(ctx) {
       const space = spaceOf(ctx);
-      let list = [];
+      let list;
       try { list = listProjects(space, ctx.home).projects; } catch { list = []; }
       return {
         projects: list.map(p => {

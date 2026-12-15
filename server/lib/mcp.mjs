@@ -158,6 +158,7 @@ export function createServer(profile) {
   /** Legacy (initialize) state: the negotiated version, scoped to this process. */
   let legacy;
   /** Tool calls run one after the other. */
+  /** @type {Promise<unknown>} */
   let queue = Promise.resolve();
 
   const toolList = () => [...tools.values()].map(({ handler, ...t }) => t);
@@ -226,6 +227,7 @@ export function createServer(profile) {
     const meta = params && typeof params === "object" ? params._meta : undefined;
     const modernVersion = meta && typeof meta === "object" ? meta[META_VERSION] : undefined;
     try {
+      /** @type {Record<string, any>} */
       let result;
       if (msg.method === "initialize") {
         const asked = params?.protocolVersion;

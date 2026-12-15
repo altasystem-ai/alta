@@ -89,7 +89,7 @@ export function keep(lease, { home = HOME } = {}) {
 export function takeBack(lease, { home = HOME } = {}) {
   const f = leaseFile(lease, home);
   if (!f) return null;
-  let now = null;
+  let now;
   try { now = JSON.parse(readFileSync(f, "utf8")); } catch { return null; }
   if (now.run !== lease.run || now.step !== lease.step || now.startedAt !== lease.startedAt) return null;
   rmSync(f, { force: true });
@@ -101,5 +101,5 @@ export function journal(lease, line) {
   try {
     mkdirSync(dirname(lease.journal), { recursive: true });
     writeFileSync(lease.journal, JSON.stringify({ at: new Date().toISOString(), ...line }) + "\n", { flag: "a", mode: 0o600 });
-  } catch {}
+  } catch { /* the journal is best effort: never throws */ }
 }

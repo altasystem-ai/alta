@@ -85,7 +85,10 @@ export function stepArgs(mode, a, answersFile = null, secrets = false) {
   return v;
 }
 
-/** Secret argument → the engine's name for it, and the part that takes it. */
+/**
+ * Secret argument → the engine's name for it, and the part that takes it.
+ * @type {Record<string, { part: string, name: (a?: any) => string }>}
+ */
 export const SECRET_ARGS = {
   telegram_token: { part: "agents", name: () => "TELEGRAM_BOT_TOKEN" },
 };
@@ -173,6 +176,11 @@ export function embeddingsWords(a) {
     `${again.fr} Avec ${p.service.name}, le texte de ses pages part chez ${p.service.name} et l'indexation coûte de l'argent, payée par le compte de la clé.`);
 }
 /** Runs alta-step once and gives its alta.step/1 answer (or a made-up `engine` one when it said nothing). */
+/**
+ * @param {string} mode
+ * @param {any} a
+ * @param {{ signal?: AbortSignal, onLine?: (line: string) => void, timeoutMs?: number, stdin?: string | Buffer | null }} [opts]
+ */
 async function step(mode, a, { signal, onLine, timeoutMs, stdin = null } = {}) {
   const s = altaStep();
   if (!s || !s.cmd) return { status: "engine", exit: 2, steps: [], needs: [], missing: [], summary: {}, error: s ? `${s.missing} is missing` : "alta-step was not found" };
@@ -211,9 +219,10 @@ const make = id => {
   const ex = {
     id,
     validate(a) { return validate(id, a ?? {}); },
-    probe() { const s = altaStep(); return { found: !!s?.cmd, missing: s?.missing ?? (s ? null : "alta-step") }; },
+    probe(_a) { const s = altaStep(); return { found: !!s?.cmd, missing: s?.missing ?? (s ? null : "alta-step") }; },
     async plan(a, probe) {
       const w = PART_WORDS[a.part];
+      /** @type {import("./proc.mjs").PlanCard} */
       const card = {
         summary: `${mode === "apply" ? "Install" : mode === "check" ? "Check" : "Read the plan of"} the part ${a.part} of Alta`,
         title: w.title,
@@ -239,6 +248,7 @@ const make = id => {
         en: `${v.words.en} It installs ${w.what.en}. ${v.counts.todo} thing(s) to do, ${v.counts.done} already in place.`,
         fr: `${v.words.fr} Elle installe ${w.what.fr}. ${v.counts.todo} chose(s) à faire, ${v.counts.done} déjà en place.`,
       });
+      /** @type {import("./proc.mjs").PlanCard} */
       const out = { ...card, body, items: partItems(a.part, v.steps, a.part === "machine" ? appsOf(a) : undefined), status: v.status, steps: v.steps, counts: v.counts, needs: v.needs, ask: v.ask, missing: v.missing };
       // A secret the part needs: a password field of the card, its value sent with the agreement only.
       // The engine asks the bot token only at apply (O8 creates the topics then): its plan shows the topics to create.
@@ -252,6 +262,7 @@ const make = id => {
       }
       return out;
     },
+    /** @param {any} a @param {import("./proc.mjs").RunCtx} [ctx] */
     async run(a, ctx = {}) {
       const { signal, log, progress } = ctx;
       const sec = mode === "apply" ? secretLines(a, ctx) : { taken: [], stdin: null };

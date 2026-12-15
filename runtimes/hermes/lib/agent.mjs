@@ -46,7 +46,7 @@ const hubName = id => id.split("/").pop();
 function skillAt(agent, name) {
   const root = join(agentHome(agent), "skills");
   if (existsSync(join(root, name, "SKILL.md"))) return join(root, name);
-  try { for (const c of readdirSync(root)) if (existsSync(join(root, c, name, "SKILL.md"))) return join(root, c, name); } catch {}
+  try { for (const c of readdirSync(root)) if (existsSync(join(root, c, name, "SKILL.md"))) return join(root, c, name); } catch { /* no skills folder: not found */ }
   return null;
 }
 
@@ -195,7 +195,7 @@ function yamlLite(f) {
   const m = block("model"), t = block("terminal"), a = block("agent");
   out.model = { default: scalar(m, "default"), provider: scalar(m, "provider"), base_url: scalar(m, "base_url") };
   out.terminal = { cwd: scalar(t, "cwd") };
-  const dl = /^  disabled_toolsets:[ ]*(\[.*\])?\n?((?:[ ]{2,}- .*\n?)*)/m.exec(a);
+  const dl = /^ {2}disabled_toolsets:[ ]*(\[.*\])?\n?((?:[ ]{2,}- .*\n?)*)/m.exec(a);
   const unq = x => x.trim().replace(/^['"]|['"]$/g, "");
   out.agent = { disabled_toolsets: dl ? (dl[1] ? dl[1].slice(1, -1).split(",").map(unq).filter(Boolean) : dl[2].split("\n").map(l => unq(l.replace(/^\s*- /, ""))).filter(Boolean)) : [] };
   return out;
@@ -244,6 +244,7 @@ export function plan(i, p) {
 }
 const shownHome = agent => (agent === "main" ? "~/.hermes" : `~/.hermes/profiles/${agent}`);
 
+/** @param {string} agent @param {any[]} skills @param {import("../../lib/home.mjs").RunCtx} [ctx] */
 async function copySkills(agent, skills, { log, signal } = {}) {
   const dir = join(agentHome(agent), "skills");
   await mkdir(dir, { recursive: true, mode: 0o700 });
@@ -266,7 +267,12 @@ async function copySkills(agent, skills, { log, signal } = {}) {
   return { ok: true };
 }
 
-/** agent.render: the whole RenderInput, or skills only. Idempotent: a second apply changes nothing. */
+/**
+ * agent.render: the whole RenderInput, or skills only. Idempotent: a second apply changes nothing.
+ * @param {any} i
+ * @param {any} manifest
+ * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+ */
 export async function render(i, manifest, { signal, log, keep } = {}) {
   const p = validate(i);
   if (p.length) return { ok: false, error: p.join("; ") };
@@ -349,7 +355,11 @@ export function locate(i) {
   return { runtime, home, work, files: (Array.isArray(paths) ? paths : []).filter(text).map(path => ({ path, at: where(agent, path) })).filter(f => f.at && existsSync(f.at)) };
 }
 
-/** agent.remove: the profile's folder goes to the archive. */
+/**
+ * agent.remove: the profile's folder goes to the archive.
+ * @param {any} i
+ * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+ */
 export async function remove(i, { log } = {}) {
   if (!AGENT.test(String(i?.agent ?? "")) || i.agent === "main") return { ok: false, error: "agent: a lowercase id, not main" };
   const home = profileHome(i.agent);

@@ -43,7 +43,7 @@ export default async function channel(k, env, via = "") {
   if (state === "configured") return { status: "pass", detail: `${id} is connected to OpenClaw${via}` };
   const p = await run(env.openclaw, ["pairing", "list", id, "--json"], 20000);
   let requests = null;
-  try { requests = p.ok ? JSON.parse(p.out).requests : null; } catch {}
+  try { requests = p.ok ? JSON.parse(p.out).requests : null; } catch { /* not JSON: no requests read */ }
   if (!Array.isArray(requests)) return { status: "unverifiable", detail: `openclaw pairing list did not answer${via}` };
   return requests.length
     ? { status: "fail", detail: `${id}: a pairing request still waits for approval${via}` }

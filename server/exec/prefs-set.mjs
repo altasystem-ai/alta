@@ -53,6 +53,7 @@ export default {
     const r = await runProgram(p, ["set", `${a.tool}.${a.key}`, asJson(a.value), "--why", WHY], { signal, timeoutMs: 30_000, onLine: l => log?.(l), env: await engineEnv() });
     return r.code === 0 ? { ok: true } : { ok: false, error: r.code === 2 ? "this preference does not exist, or the value has the wrong type" : (r.stderrTail.at(-1) ?? "alta-prefs failed") };
   },
+  /** @param {any} a @param {import("./proc.mjs").RunCtx} [ctx] */
   async undo(a, { signal } = {}) {
     const p = program();
     if (!p) return { ok: false, error: "alta-prefs is not installed" };

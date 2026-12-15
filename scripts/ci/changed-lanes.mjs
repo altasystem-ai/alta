@@ -25,7 +25,7 @@ export const LANES = {
 };
 
 // Files that change every lane: the toolchain itself.
-const EVERYTHING = new Set(["package.json", "package-lock.json", "tsconfig.json", ".github/workflows/ci.yml", "scripts/ci/changed-lanes.mjs"]);
+const EVERYTHING = new Set(["package.json", "package-lock.json", "tsconfig.json", "tsconfig.server.json", "eslint.config.mjs", ".github/workflows/ci.yml", "scripts/ci/changed-lanes.mjs"]);
 
 function isProse(f) {
   if (/^(docs|rfcs|marketing)\//.test(f) && !/^docs\/standards\//.test(f)) return true;

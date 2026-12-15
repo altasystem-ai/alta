@@ -50,7 +50,7 @@ export const chartsDir = (scope, home = HOME) => {
  */
 export function scopes(home = HOME) {
   let dirs = [];
-  try { dirs = readdirSync(join(home, ".local/state/alta/spaces")).filter(SP.isSpaceId).sort((a, b) => (a === DEFAULT_SPACE ? -1 : b === DEFAULT_SPACE ? 1 : a < b ? -1 : 1)); } catch {}
+  try { dirs = readdirSync(join(home, ".local/state/alta/spaces")).filter(SP.isSpaceId).sort((a, b) => (a === DEFAULT_SPACE ? -1 : b === DEFAULT_SPACE ? 1 : a < b ? -1 : 1)); } catch { /* no spaces yet */ }
   const projects = space => { try { return readdirSync(join(spaceState(space, home), "projects")).filter(SP.isSpaceId).sort().map(p => projectScope(space, p)); } catch { return []; } };
   return [MACHINE, ...(dirs.includes(DEFAULT_SPACE) ? [] : [DEFAULT_SPACE]), ...dirs.flatMap(d => [d, ...projects(d)])];
 }
@@ -88,7 +88,7 @@ export function instances(home = HOME) {
   const out = [];
   for (const scope of scopes(home)) {
     let ids = [];
-    try { ids = readdirSync(chartsDir(scope, home)).filter(id => readRecord(id, scope, home)); } catch {}
+    try { ids = readdirSync(chartsDir(scope, home)).filter(id => readRecord(id, scope, home)); } catch { /* no charts in this scope */ }
     for (const id of ids.sort()) out.push({ scope, id });
   }
   return out;
@@ -135,6 +135,7 @@ function releaseIds() {
  * engine's onboarding answers `default_model` and `channel`, ~/.config/alta/onboarding.json), the providers the
  * installed releases are bound to (connected), and what the request adds (`picked`: "change"; `localOnly`). `space`:
  * the scope of the instance; in a space, its `bindings` come before the owner's defaults (rule 4, RFC 0020 §9).
+ * @param {{ picked?: any, localOnly?: boolean, except?: string, space?: string }} [opts]
  */
 export function ownerSetup({ picked, localOnly, except, space } = {}) {
   const answers = readJson(answersPath()) ?? {};
@@ -198,7 +199,7 @@ function machineOwn() {
 /** The top-level string (and integer, as a string) keys of ~/.config/alta/system.toml (before any [table]); {} when it
  *  cannot be read. */
 export function machineKeys() {
-  let text = "";
+  let text;
   try { text = readFileSync(join(HOME, ".config/alta/system.toml"), "utf8"); } catch { return {}; }
   const out = {};
   for (const line of text.split("\n")) {

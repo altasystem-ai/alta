@@ -19,10 +19,10 @@ export function registryOrder() {
   if (cache) return cache.order;
   const folders = existsSync(DIR) ? readdirSync(DIR).filter(id => ID.test(id) && existsSync(join(DIR, id, "runtime.json"))).sort() : [];
   let listed = [];
-  try { listed = [...readFileSync(GEN, "utf8").matchAll(/runtimes\/([a-z][a-z0-9-]{1,31})\/runtime\.json/g)].map(m => m[1]); } catch {}
+  try { listed = [...readFileSync(GEN, "utf8").matchAll(/runtimes\/([a-z][a-z0-9-]{1,31})\/runtime\.json/g)].map(m => m[1]); } catch { /* no generated list: the folders' order */ }
   const order = [...new Set([...listed.filter(id => folders.includes(id)), ...folders])];
   const manifests = new Map();
-  for (const id of order) { try { const m = JSON.parse(readFileSync(join(DIR, id, "runtime.json"), "utf8")); if (m?.id === id) manifests.set(id, m); } catch {} }
+  for (const id of order) { try { const m = JSON.parse(readFileSync(join(DIR, id, "runtime.json"), "utf8")); if (m?.id === id) manifests.set(id, m); } catch { /* no or bad manifest: the runtime is not listed */ } }
   cache = { order: order.filter(id => manifests.has(id)), manifests };
   return cache.order;
 }

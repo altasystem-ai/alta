@@ -32,7 +32,7 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; ch
 export function frameOrigins(bases = [inngestBase()]) {
   const out = [];
   for (const b of bases) {
-    try { const u = new URL(b); if ((u.protocol === "http:" || u.protocol === "https:") && !out.includes(u.origin)) out.push(u.origin); } catch {}
+    try { const u = new URL(b); if ((u.protocol === "http:" || u.protocol === "https:") && !out.includes(u.origin)) out.push(u.origin); } catch { /* not a URL: left out */ }
   }
   return out;
 }
@@ -41,6 +41,13 @@ export const cspOf = (frames = frameOrigins()) =>
   `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; connect-src 'self'; font-src 'self'; frame-src ${["'self'", ...frames].join(" ")}; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`;
 const CSP = cspOf();
 
+/**
+ * Answers `code` with `body`: a Buffer or a string as is, any other value as JSON.
+ * @param {import("node:http").ServerResponse} res
+ * @param {number} code
+ * @param {unknown} [body]
+ * @param {string} [type]
+ */
 export function send(res, code, body = "", type = "application/json") {
   const buf = Buffer.isBuffer(body) ? body : Buffer.from(typeof body === "string" ? body : JSON.stringify(body));
   res.writeHead(code, {

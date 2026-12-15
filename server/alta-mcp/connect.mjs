@@ -22,7 +22,6 @@ import { ownerLabel } from "../runtimes/render-input.mjs";
 import { listSpaces } from "../spaces/paths.mjs";
 import { agentRuntimeName } from "../lib/charts.mjs";
 import { CHART_ID, MACHINE, SCOPE, scopeOf, serverName } from "./instance.mjs";
-const SP = await core("spaces/spaces.ts");
 import { dropToken, keepToken, newToken } from "./tokens.mjs";
 import { altaPort, altaUrl } from "./check.mjs";
 
@@ -64,7 +63,10 @@ export function altaInput(a, { off = false, home = HOME, port = altaPort(home) }
   };
 }
 
-/** The verb's input without the server's own field `scope`. */
+/**
+ * The verb's input without the server's own field `scope`.
+ * @param {{ scope?: string, [field: string]: any }} input
+ */
 const verbInput = ({ scope: _scope, ...rest }) => rest;
 const titleOf = (found, chart) => (found?.chart?.title && typeof found.chart.title === "object" ? found.chart.title : say(chart, chart));
 const spaceTitle = (scope, home) => (scope === MACHINE ? null : listSpaces(home).find(s => s.id === scope)?.title || null);

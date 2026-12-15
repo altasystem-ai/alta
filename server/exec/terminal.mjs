@@ -44,8 +44,8 @@ export function windowOpen(id, now = Date.now()) {
   try { process.kill(pid, 0); return true; } catch (e) { return e?.code === "EPERM"; }
 }
 
-const PLAIN_PATH = /^\/[A-Za-z0-9._\/ -]{1,300}$/;
-const PLAIN_ARG = /^[A-Za-z0-9._\/=-]{1,80}$/;
+const PLAIN_PATH = /^\/[A-Za-z0-9._/ -]{1,300}$/;
+const PLAIN_ARG = /^[A-Za-z0-9._/=-]{1,80}$/;
 
 /** The words of a command, as the player reads them ("claude auth login"). */
 export const shown = (name, args) => [name, ...args].join(" ");
@@ -77,6 +77,8 @@ export function script(path, args, banner, pidFile, { before = [], after = [] } 
 /**
  * Opens the command in a new Terminal window (macOS). Returns { ok, opened, command } where command is what the
  * player can type themselves when nothing opened.
+ * @param {{ name: string, path?: string, args: string[], before?: string[][], after?: string[][], banner: string,
+ *   os?: string, log?: (msg: string, data?: any) => void }} opts
  */
 export async function openInTerminal({ name, path: given, args, before, after, banner, os = PLATFORM, log }) {
   const command = shown(name, args);

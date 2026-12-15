@@ -61,6 +61,7 @@ export default {
   probe: ready,
   plan(a, pr) {
     const s = a.space;
+    /** @type {import("./proc.mjs").PlanCard} */
     const card = a.state === "on"
       ? {
         summary: `Turn on the search by meaning in ${s}, with ${a.provider}`,
@@ -93,6 +94,7 @@ export default {
     if (pr?.why) card.blocked = say(`Not possible: ${pr.why.en}.`, `Pas possible : ${pr.why.fr}.`);
     return card;
   },
+  /** @param {any} a @param {import("./proc.mjs").RunCtx} [ctx] */
   async run(a, { signal, log } = {}) {
     const pr = await ready(a);
     if (pr.why) return { ok: false, error: pr.why.en, message: pr.why };

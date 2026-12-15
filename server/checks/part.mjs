@@ -17,7 +17,7 @@ export default async function part(k, env, via = "") {
   const id = String(k.id ?? "");
   if (!PARTS.includes(id)) return { status: "unverifiable", detail: `part: unknown part ${id.slice(0, 20)}` };
   let m = null;
-  try { m = JSON.parse(readFileSync(join(env?.home ?? HOME, ".local", "state", "alta", "steps", `${id}.json`), "utf8")); } catch {}
+  try { m = JSON.parse(readFileSync(join(env?.home ?? HOME, ".local", "state", "alta", "steps", `${id}.json`), "utf8")); } catch { /* no mark of the step yet */ }
   if (m?.status !== "ok") return { status: "fail", detail: `the part ${id} is not installed yet${via}` };
   // Each input in the engine's words: the same words the run passes to `alta-step` (resolveRefs, providerWord).
   const kept = m.inputs && typeof m.inputs === "object" ? m.inputs : {};

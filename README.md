@@ -192,7 +192,7 @@ Working on the repository needs Node 22.18 or later (the published `alta` comman
 npm ci
 npm run app -- --demo        # the Mac app on demo data; it reads nothing of this Mac
 npm run check:changed        # the short loop: the checks of CI, on the files you touched
-npm run build && npx tsc --noEmit && npx vitest run && npm run check:content && npm run docs:build
+npm run build && npm run lint && npx vitest run && npm run check:content && npm run docs:build
 npx playwright test --trace off
 ```
 

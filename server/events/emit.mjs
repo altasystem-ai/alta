@@ -57,7 +57,7 @@ export function declaredEvents() {
       try { chart = JSON.parse(readFileSync(join(r.folder, "chart.json"), "utf8")); } catch { continue; }
       if (chart?.id === id) Object.assign(out, E.declaredBy(chart));
     }
-  } catch {}
+  } catch { /* the instances cannot be read: no chart declares */ }
   return out;
 }
 
@@ -76,6 +76,11 @@ export function eventScope() {
   return { spaces: listSpaces().map(x => x.id), instances: instances().filter(x => x.scope !== MACHINE).map(x => `${x.scope}/${x.id}`) };
 }
 
+/**
+ * @param {string} name
+ * @param {object} [data]
+ * @param {{ source?: string, id?: string, at?: string, space?: string }} [opts]
+ */
 export function emit(name, data = {}, { source = "alta", id, at, space } = {}) {
   // `space`: the space it happened in (RFC 0020 §7), set by the emitter from the run, the token or the caller; absent:
   // the machine scope. Never a fact of `data`.
@@ -87,7 +92,7 @@ export function emit(name, data = {}, { source = "alta", id, at, space } = {}) {
   try {
     mkdirSync(eventsHome(), { recursive: true, mode: 0o700 });
     const journal = journalPath();
-    try { if (statSync(journal).size > MAX_JOURNAL) renameSync(journal, join(eventsHome(), "events.1.jsonl")); } catch {}
+    try { if (statSync(journal).size > MAX_JOURNAL) renameSync(journal, join(eventsHome(), "events.1.jsonl")); } catch { /* no journal yet: nothing to rotate */ }
     appendFileSync(journal, JSON.stringify(event) + "\n", { mode: 0o600 });
     if (toInngest()) {
       mkdirSync(outboxDir(), { recursive: true, mode: 0o700 });
@@ -98,9 +103,14 @@ export function emit(name, data = {}, { source = "alta", id, at, space } = {}) {
   return { ok: true, event, kept: true };
 }
 
-/** Says several events of one source; never throws (the engine's own events: a run never waits on them). */
+/**
+ * Says several events of one source; never throws (the engine's own events: a run never waits on them).
+ * @param {any[]} events
+ * @param {string} source
+ * @param {{ space?: string }} [opts]
+ */
 export function emitAll(events, source, { space } = {}) {
-  for (const e of events) try { emit(e.name, e.data, { source, id: e.id, at: e.at, space: e.space ?? space }); } catch {}
+  for (const e of events) try { emit(e.name, e.data, { source, id: e.id, at: e.at, space: e.space ?? space }); } catch { /* an event never stops its source */ }
 }
 
 let flushing = null;
@@ -132,13 +142,16 @@ export function flush() {
           sent++;
         } catch { down = true; left++; }
       }
-    } catch {}
+    } catch { /* no outbox yet: nothing to send */ }
     return { sent, left };
   })().finally(() => { flushing = null; });
   return flushing;
 }
 
-/** The latest events of the journal, newest last: `{ name?, limit?, space? }` (`space`: of that space only). */
+/**
+ * The latest events of the journal, newest last: `{ name?, limit?, space? }` (`space`: of that space only).
+ * @param {{ name?: string, limit?: number, space?: string }} [opts]
+ */
 export function recent({ name, limit = 50, space } = {}) {
   const out = [];
   for (const file of [join(eventsHome(), "events.1.jsonl"), journalPath()]) {
@@ -146,7 +159,7 @@ export function recent({ name, limit = 50, space } = {}) {
     try { text = readFileSync(file, "utf8"); } catch { continue; }
     for (const line of text.split("\n")) {
       if (!line) continue;
-      try { const e = JSON.parse(line); if ((!name || e.name === name || e.name.startsWith(`${name}.`)) && (!space || e.space === space)) out.push(e); } catch {}
+      try { const e = JSON.parse(line); if ((!name || e.name === name || e.name.startsWith(`${name}.`)) && (!space || e.space === space)) out.push(e); } catch { /* a line that is not JSON is skipped */ }
     }
   }
   return out.slice(-Math.max(1, Math.min(1000, limit)));

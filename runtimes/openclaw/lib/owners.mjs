@@ -31,7 +31,7 @@ import { ocJson } from "./oc.mjs";
 const CHART_ID = /^[a-z][a-z0-9-]{1,40}$/;
 const SPACE_ID = /^[a-z][a-z0-9-]{1,31}$/;
 /** A runtime's own name for an object (core/runtimes/observe.ts OBJECT_NAME). */
-const NAME = /^[A-Za-z0-9][A-Za-z0-9._:@\/-]{0,127}$/;
+const NAME = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
 const VERSION = /^[A-Za-z0-9][A-Za-z0-9.+_-]{0,63}$/;
 const KINDS = ["agents", "automations", "skills"];
 const UNKNOWN = "unknown";
