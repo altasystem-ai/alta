@@ -17,7 +17,7 @@ import { DEMO } from "../lib/args.mjs";
 import { answersPath, ownerSetup } from "../lib/charts.mjs";
 import { ROOT } from "../lib/paths.mjs";
 import { core } from "../lib/core.mjs";
-import { answer, change, changePlan, writeDefault } from "../lib/releases.mjs";
+import { answer, change, changePlan, warmReady, writeDefault } from "../lib/releases.mjs";
 import { projectScope } from "../spaces/paths.mjs";
 import { spacesOfDocument } from "../spaces/store.mjs";
 import { installedReleases } from "./document.mjs";
@@ -81,7 +81,7 @@ function demoPlan(kind) {
  * new provider's sign-ins when it is not connected yet, `refused` when this host cannot take it, `same` when nothing
  * changes.
  */
-export async function bindingPlan(body, host) {
+export async function bindingPlan(body, host, { kept: keepReady = true } = {}) {
   const { kind, provider, row: p } = asked(body ?? {});
   let def, connected, follow = [], kept = [];
   if (DEMO) {
@@ -94,11 +94,14 @@ export async function bindingPlan(body, host) {
     def = live.rows.find(r => r.kind === kind) ?? { kind, follow: [], own: [] };
     connected = [...new Set([...ownerSetup().connected, ...Object.values(live.owner)])];
     kept = def.own.map(o => ({ instance: o.instance, need: o.need, provider: o.provider, why: o.why }));
+    // The drawer opens on the current provider: whether each agent that follows is Ready starts being read now, for
+    // the plan of the provider picked next.
+    if (keepReady) warmReady(def.follow.map(f => { const i = instanceOf(f.instance); return { id: i.chart, space: i.scope }; }));
     // The plans are read together (each one only reads), and said in the document's order.
     const read = await Promise.all(def.follow.filter(f => f.provider !== provider).map(async f => {
       const i = instanceOf(f.instance);
       try {
-        const r = await changePlan({ id: i.chart, need: f.need, provider, space: i.scope }, host);
+        const r = await changePlan({ id: i.chart, need: f.need, provider, space: i.scope }, host, { kept: keepReady });
         if (r.same) return {};
         return { follow: { instance: f.instance, chart: i.chart, space: i.space, ...(i.project ? { project: i.project } : {}), need: f.need, from: f.provider, revision: r.from.revision,
           ...(r.inPlace ? { inPlace: true } : { plan: r.plan }) } };
@@ -132,7 +135,7 @@ export async function bind(body, host) {
   const { kind, provider } = asked(body ?? {});
   const revisions = body?.revisions && typeof body.revisions === "object" && !Array.isArray(body.revisions) ? body.revisions : null;
   if (!revisions) throw err(400, "revisions: { <instance>: <revision> } as the plan listed them");
-  const plan = await bindingPlan({ kind, provider }, host);
+  const plan = await bindingPlan({ kind, provider }, host, { kept: false });
   if (plan.refused) throw err(409, `${provider} cannot be taken on this machine`, { reason: "Refused", refused: plan.refused });
   const want = Object.keys(revisions).sort().join(), now = plan.follow.map(f => f.instance).sort().join();
   if (want !== now || plan.follow.some(f => revisions[f.instance] !== f.revision)) throw err(409, "the machine changed since the plan: look at it again", { reason: "Stale" });
