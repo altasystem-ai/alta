@@ -120,7 +120,9 @@ export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPa
     return () => { gone = true; };
   }, [catalog, space, lang]);
 
-  const bot = doc.connections.find(c => c.id === TELEGRAM_CONNECTION)?.status === "connected";
+  // Connected and nothing left to do for it (alta-system-1 §6 `connection`): a bot bound by the setup whose sign-in is
+  // missing (SigninMissing) still needs its token, so its card is not skipped.
+  const bot = doc.connections.find(c => c.id === TELEGRAM_CONNECTION)?.status === "connected" && !(doc.todo ?? []).some(x => x.connection === TELEGRAM_CONNECTION);
   const chosen = (talkers ?? []).filter(x => picked.has(x.chart));
 
   const go = async () => {

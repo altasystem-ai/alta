@@ -35,6 +35,28 @@ test.describe("on the demo machine", () => {
     await expect(page.locator("#system h1")).toHaveText("Connect Telegram");
     expect(errors).toEqual([]);
   });
+  test("a bot bound by the setup but not signed in is not said connected: its token card stays", async ({ page }) => {
+    const errors = errorsOf(page);
+    let signedIn = false;
+    await page.route("**/api/system", async route => {
+      const doc = await (await route.fetch()).json();
+      const c = doc.connections.find((x: { id: string }) => x.id === "provider/telegram");
+      c.status = "connected"; c.usedBy = c.usedBy?.length ? c.usedBy : ["machine/alta-os"];
+      if (!signedIn) doc.todo.push({ chart: "alta-os", space: "machine", step: "signin-need-telegram", title: { en: "Connect the Telegram bot.", fr: "Connecter le bot Telegram." }, why: "SigninMissing", needs: "person", connection: "provider/telegram" });
+      await route.fulfill({ json: doc });
+    });
+    const step2 = async () => {
+      await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#system/channels/provider/telegram`);
+      await page.getByRole("button", { name: "Continue" }).click();
+      await expect(page.getByText("Make the group, with Topics on")).toBeVisible();
+    };
+    await step2();
+    await expect(page.getByText("The bot is already connected on this machine")).toHaveCount(0);
+    signedIn = true;
+    await step2();
+    await expect(page.getByText("The bot is already connected on this machine")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
   test("WhatsApp, Slack and Discord each have a page: Slack's guide carries the app's manifest", async ({ page }) => {
     const errors = errorsOf(page);
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#system/channels`);
