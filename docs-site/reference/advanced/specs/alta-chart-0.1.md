@@ -1175,6 +1175,11 @@ Rules:
   text given to the agent, never run, like its files: a new revision that changes one writes the agent again, and a
   skill can grow between versions (a skill made from reading notes replaces the one before under the same slug)
   without the agent's entry changing.
+- **A skill of the chart goes to an agent.** In a chart with `agents`, each of its own skills (`{ slug, path }`) is
+  listed by at least one agent's `skills`, unless a part `workflow.install` installs it (a module of the engine, whose
+  modules part puts its skills on the runtime). A skill no agent lists and no part installs reaches no agent, while
+  the state document wants it ([alta-system-1](alta-system-1) §2): it is refused (`chart.skill-unlisted`). The step
+  of the part `agent.create` is proven only when the agent has each skill its entry lists (section 11, "Parts").
 - `model: "need:<id>"` names a mind need, `channel: "need:<id>"` a channel need (section 4a): the agent never names its
   provider. The agent is given the model of the provider its need is bound to, at the need's tier (`strong` by
   default; a pinned need's `model`), so each agent of a team may think with its own mind: `mind-architect` on Claude,
@@ -1438,7 +1443,9 @@ one of its tools (`mcp.alta.<tool>`, such as `mcp.alta.event_emit`, or an Alta t
 `thread.open`, `thread.read`) gets a generated part `alta` (step `part-alta`), placed before every other part:
 executor `alta.connect` (capability `install`; the install plan adds `chart`), proven by `alta-mcp { chart }`, undone
 by the runtime; the removal plan runs `alta.disconnect`, and an `alive` proof `alta` (every hour) watches it. It
-registers, for this instance only, the owner's server at `http://127.0.0.1:<its port>/mcp` (streamable HTTP) under
+registers, for this instance only, the owner's server at `http://127.0.0.1:<its port>/mcp` (streamable HTTP; the port
+the machine keeps from launch to launch, [alta-server-0.1](alta-server-0.1); the proof fails when the runtime holds
+another address) under
 the instance's runtime name `alta-<10 hex>`, with a token made for the instance and kept in the runtime's secret store
 (the owner's server keeps only its digest). The token tells the server the space and the chart of each call: no tool
 takes either. At `agent.render` the adapter writes the units of the server `alta` with that name (`RenderInput.alta`,
@@ -1492,6 +1499,11 @@ Rules:
   (`chart.part-os`): on none of them, an error; on some only, a warning, and the part is left out on the others (its
   step is not generated there). On a hosted machine the executor must be hosted if `support.hosted` is `ok`, unless the
   part says `"host": "local"`.
+- A part's step is titled by its `title`, else from what its executor does ("Create the agent director"). A part
+  `automation.enable` or `automation.disable` without a `title` names the automation by the `title` the chart declares
+  for it (`automations[]`, found by the part's `args.key`): "Turn on: Weekly report" / « Activer : Rapport de la
+  semaine », its key only when the chart declares none. A todo of the machine's document and an item of the queue of
+  decisions carry the same words ([alta-system-1](alta-system-1) §6, [alta-decisions-0.1](alta-decisions-0.1)).
 - `host` is the type of a step's and a choice's `host` (`HostCond` of [platform](platform)): the part exists only on
   those hosts. It is a host condition, and a host the chart supports: a part `"host": "hosted"` on a chart that does
   not run hosted exists nowhere (`chart.part-host`). The part `base` of `alta-os` (the base programs of the Mac) is
@@ -1506,7 +1518,10 @@ Rules:
   a proof that names the need: `{ "type": "model", "mind": "need:mind" }` (section 4a, "References"). Its step is
   proven by its first proof and by each proof that names a need: the engine builds `all { of: [ … ] }` when that makes
   more than one (section 12; an `all` among them gives its own checks, so the list is never nested). A new provider
-  then reopens the step even when its first proof (the engine's marker of an earlier apply) still holds.
+  then reopens the step even when its first proof (the engine's marker of an earlier apply) still holds. The step of a
+  part `agent.create` is also proven by `skill { name, agent }` for each skill its agent's entry lists (section 9),
+  unless the part's proofs already check it (`agentSkillChecks`, [`core/charts/plan.ts`](/reference/advanced/core-api/charts-plan)): an agent created without one
+  of its skills is not done.
 - **A part is applied with inputs; when they change, it is no longer up to date.** A part proven by `part { id }` (the
   engine's marker) lists in that proof the needs it is applied with: `"inputs": { "<argument>": "need:<id>" }`, one
   entry per argument of its `args` whose value is `"need:<id>"`, under that argument's name and with the same value
@@ -2103,7 +2118,13 @@ Uninstall runs each part's `undo` in reverse order; a part with `undo: "none"` s
 removal (`undo-<part id>`, and `undo-uses-<server>` for a server of a space its last user takes away) is proven by its
 own run: when the run ends well, the release being removed notes the step (`undone["<step id>"]`: when), and the step's
 proof `chart { id, undone: "<step id>" }` passes; a step is never done by a tick. Once every step is proven the release
-is forgotten (archived). An upgrade shows
+is forgotten (archived) to `~/.local/share/archive/<date>/alta-charts/<chart>/` (`…/spaces/<space>/alta-charts/<chart>/`
+outside `default`): **the archive of the removed instance**. The removal of an agent (`agent.archive`) copies what the
+agent wrote (its working folder: notes, memory, files) into that same folder (`workspace-<agent>.<time>/`) before the
+runtime deletes the agent, and ends well only once the copy holds every file and the runtime no longer lists the agent;
+its card says where the copy goes and what the runtime then deletes (alta-runtime §4, "Nothing is lost"). The last
+instance that needed a setting global to the runtime puts its value before back, last (`undo-separate-<path>`,
+alta-runtime §2.2a). An upgrade shows
 the difference between the two plans and, when `widens()` is true, the consent again: each part of the new chart is
 `kept`, `changed` (the part differs, an agent's files or a shipped flow's files differ) or `new` against the installed
 revision, and each part of the installed revision the new chart no longer has is `removed` (`changes` in the answer of
@@ -2211,6 +2232,7 @@ object accepts.
 | `chart.soon` | a chart that is `soon` has no `icon` |
 | `chart.previews` | `previews` is empty or holds more than 6, or a file is not a picture or a sound of the chart folder, or too large |
 | `chart.texts` | `title` or `summary` without English and French (the chart's, an agent's `name` and `summary`, a skill's or a proof's `title`) |
+| `chart.skill-unlisted` | in a chart with `agents`, a skill of its own (`{ slug, path }`) that no agent lists in its `skills` and no part `workflow.install` installs (section 9) |
 | `chart.texts-address` | a Text that says tu or vous in French (an error), or you or your in English (a warning): a chart's text addresses nobody ([Texts address nobody](#texts-address-nobody)) |
 | `chart.author`, `chart.license`, `chart.price` | missing, or an amount in the chart |
 | `chart.origin` | not `alta` or `community` |
@@ -2339,7 +2361,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 | List | Addition |
 |---|---|
 | executors | `mcp.add { server, secret1…4 }`, `mcp.remove { server }` (section 10a) |
-| checks | `mcp { server }`: an MCP server is registered in the runtime, on (section 10a) |
+| checks | `mcp { server, url? }`: an MCP server is registered in the runtime, on, and saved at `url` when given (https, or http on 127.0.0.1) (section 10a) |
 | executors | `flow.add { flow }`, `flow.remove { flow }`, `agent.create { agent }`, `agent.archive { agent }`, `service.restart { id }`, `model.pull { model }`, `signin.refresh { tool }`, `channel.reconnect { channel }` |
 | executor fields | `job?: boolean`, `repair?: "auto"` (may run under a grant; refused with `secret`, `sudo`, `pay`, `forge`) |
 | checks | `agent { id }`, `chart { id, version? }` (and `chart { id, value }`, `chart { id, need }`: an answer of the install is in the release record), `service { id }` (by the registry, next to `service { url }`), `embeddings { provider }` (the memory's embeddings model is on the machine), `automation { key, ranWithinHours? }`, a `cheap` flag per type |

@@ -132,7 +132,9 @@ export function checkFix(c: Check, r: Pick<CheckResult, "status" | "detail" | "r
     case "bin": return fx(`${name} is not installed on this machine. Run the install step above again,`, `${name} n'est pas installé sur cette machine. Relancer l'étape d'installation au-dessus,`);
     case "module": return fx(`The ${name} module is not running. Run its install step above again,`, `Le module ${name} ne tourne pas. Relancer son étape d'installation au-dessus,`);
     case "part": return fx("This part of the install is not applied yet. Run its step above again,", "Cette partie de l'installation n'est pas encore appliquée. Relancer son étape au-dessus,");
-    case "skill": return fx(`The assistant does not have the ${name} skill yet. Run the install step above again,`, `L'assistant n'a pas encore la compétence ${name}. Relancer l'étape d'installation au-dessus,`);
+    case "skill": return c.agent !== undefined
+      ? fx(`The agent ${word(c.agent)} does not have the ${name} skill yet. Run the step that creates the agent again,`, `L'agent ${word(c.agent)} n'a pas encore la compétence ${name}. Relancer l'étape qui crée l'agent,`)
+      : fx(`The assistant does not have the ${name} skill yet. Run the install step above again,`, `L'assistant n'a pas encore la compétence ${name}. Relancer l'étape d'installation au-dessus,`);
     case "mcp": return fx(`The MCP server ${String(c.server ?? "")} is not connected to the runtime. Run the step that connects it again,`, `Le serveur MCP ${String(c.server ?? "")} n'est pas branché au runtime. Relancer l'étape qui le branche,`);
     case "alta-mcp": return fx("Alta's tools are not connected for this chart. Run the step that connects them again,", "Les outils d'Alta ne sont pas branchés pour ce chart. Relancer l'étape qui les branche,");
     case "flow": return fx(`The flow ${name} is not on this machine, or its files changed since they were approved. Run the step that adds it again,`, `Le flow ${name} n'est pas sur cette machine, ou ses fichiers ont changé depuis leur approbation. Relancer l'étape qui l'ajoute,`);
@@ -254,6 +256,15 @@ export function checkKey(c: Check): string {
   return JSON.stringify(Object.keys(c).sort().reduce((o, k) => ({ ...o, [k]: c[k] }), {} as Record<string, unknown>));
 }
 
+/** An address an `mcp` check compares with the runtime's: https, or http on this machine's loopback; no user name. */
+function mcpUrlOk(v: unknown): boolean {
+  if (typeof v !== "string" || v.length > 512) return false;
+  try {
+    const u = new URL(v);
+    return !u.username && !u.password && (u.protocol === "https:" || (u.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(u.hostname)));
+  } catch { return false; }
+}
+
 /**
  * Problems of one check against the closed list of check types (the protocol's and the registered apps') and the
  * fields each type takes (rule `check.*`). Used by any file that holds steps and by the proofs of a chart
@@ -295,6 +306,7 @@ export function checkProblems(at: string, c: Check): string[] {
     if (!ok) p.push(`${at}: part check takes inputs { ${PART_INPUTS.join(" | ")}: a word or "need:<id>" }, at least one`);
   }
   if (c.type === "mcp" && !/^[a-z0-9][a-z0-9_-]{0,31}$/.test(String(c.server ?? ""))) p.push(`${at}: mcp check needs a server name`);
+  if (c.type === "mcp" && c.url !== undefined && !mcpUrlOk(c.url)) p.push(`${at}: mcp check takes url: the address the server is saved at (https, or http on 127.0.0.1)`);
   if (c.type === "alta-mcp" && (Object.keys(c).some(k => k !== "type" && k !== "chart" && k !== "space") || (c.chart !== undefined && !/^[a-z][a-z0-9-]{1,40}$/.test(String(c.chart))))) p.push(`${at}: alta-mcp check takes nothing, or the chart id when it is not the chart's own proof (and the space of the instance)`);
   // The space of the instance a check reads (RFC 0020 §5): the engine sets it on the steps of an instance of a space
   // other than default; a space id, never `machine` (a check with no space reads the machine scope, then default).

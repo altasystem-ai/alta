@@ -18,7 +18,8 @@ import {
   appRouteOf, chartOf, chartsRouteOf, decisionsRouteOf, flowsRouteOf, pageOf, spacesRouteOf, stepOf,
   type AppRoute, type ChartsRoute, type DecisionsRoute, type FlowsRoute, type Page, type SpacesRoute,
 } from "./chrome/pages";
-import { firstLang, type Lang } from "./i18n/strings";
+import { firstLang, tr, type Key, type Lang } from "./i18n/strings";
+import { PageBoundary } from "./chrome/PageBoundary";
 import type { Session } from "./journey/session";
 
 declare module "react" {
@@ -33,6 +34,12 @@ declare module "react" {
 /** The language the page starts in: the one picked in this tab, else the system's. */
 export const startLang = (): Lang => (sessionStorage.getItem("alta-os.lang") as Lang | null) ?? firstLang();
 
+/** The name of a page, in words, as the left bar says it (an app's page: its own title). */
+const PAGE_NAME: Record<Page, Key> = {
+  setup: "nav.setup", system: "nav.system", charts: "nav.charts", flows: "nav.flows", spaces: "nav.spaces",
+  decisions: "nav.decisions", apps: "nav.apps", app: "nav.apps",
+};
+
 export function App({ session }: { session: Session }) {
   const [lang, setLang] = useState<Lang>(startLang);
   const [page, setPage] = useState<Page>(() => pageOf(location.hash));
@@ -44,6 +51,7 @@ export function App({ session }: { session: Session }) {
   const [decisions, setDecisions] = useState<DecisionsRoute>(() => decisionsRouteOf(location.hash) ?? {});
   const [appRoute, setAppRoute] = useState<AppRoute | undefined>(() => appRouteOf(location.hash));
   const [shownNav, setShownNav] = useState<string | undefined>();
+  const [hash, setHash] = useState(() => location.hash);
   const [apps, setApps] = useState<AltaApp[]>([]);
   useEffect(() => { loadApps(session.token).then(setApps); }, [session]);
   // The routes of spaces, decisions, knowledge and threads (or the demo's), and what waits as the queue counts it.
@@ -56,7 +64,7 @@ export function App({ session }: { session: Session }) {
       setCharts(chartsRouteOf(location.hash));
       setSpaces(spacesRouteOf(location.hash) ?? { view: "list" });
       setDecisions(decisionsRouteOf(location.hash) ?? {});
-      setAppRoute(appRouteOf(location.hash)); setShownNav(undefined);
+      setAppRoute(appRouteOf(location.hash)); setShownNav(undefined); setHash(location.hash);
     };
     addEventListener("hashchange", on);
     return () => removeEventListener("hashchange", on);
@@ -75,6 +83,7 @@ export function App({ session }: { session: Session }) {
     <alta-provider theme="alta" scheme="auto" register="impersonal" words="neutral" motion={motion}>
       <div className="shell">
         <Sidebar lang={lang} setLang={setLang} demo={session.demo} page={page} apps={apps} current={current} token={session.token} waiting={waiting} />
+        <PageBoundary lang={lang} page={page === "app" && app ? app.name[lang] : tr(lang, PAGE_NAME[page])} at={hash}>
         {page === "app" && appRoute ? <AppPage app={app} route={appRoute} lang={lang} token={session.token} onNav={onNav} />
           : page === "system" ? <SystemPage session={session} lang={lang} go={go} />
           : page === "charts" ? <ChartsPage key={charts.chart ? `${charts.chart}/${charts.act ?? ""}` : ""} session={session} lang={lang} route={charts} />
@@ -83,6 +92,7 @@ export function App({ session }: { session: Session }) {
           : page === "decisions" ? <DecisionsPage lang={lang} source={spacesSource} route={decisions} example={spacesSource.mode() === "demo"} go={hash => { location.hash = hash; }} />
           : page === "apps" ? <AppsPage lang={lang} apps={apps} />
           : <SetupPage key={`${chart ?? ""}/${step ?? ""}`} session={session} lang={lang} chart={chart} step={step} go={go} />}
+        </PageBoundary>
       </div>
     </alta-provider>
   );

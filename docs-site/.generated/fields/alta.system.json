@@ -1120,6 +1120,15 @@
       "money",
       "data"
      ]
+    },
+    {
+     "name": "todo.objects",
+     "anchor": "system-todo-objects",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "What the todo is about: the ids of its release's objects that make it one (missing, changed or failing), 1 to 64. Absent when no object does.",
+     "bounds": "1 to 64 items"
     }
    ]
   }

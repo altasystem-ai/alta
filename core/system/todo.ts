@@ -30,7 +30,7 @@ import { decideReapply, reapplyClass, repairClass, type ReapplyState, type StopR
 import { EXECUTORS } from "../runs/executors";
 import { withMainPart } from "../charts/bindings";
 import { resolveRefs, withDefaults, type Value } from "../charts/values";
-import { isTodoStep, parseObjectId, releaseScope, SYSTEM_REASONS, type Reason, type SystemObject, type Text, type Todo, type TodoNeed } from "./document";
+import { isTodoStep, parseObjectId, releaseScope, SYSTEM_REASONS, TODO_OBJECTS_MAX, type Reason, type SystemObject, type Text, type Todo, type TodoNeed } from "./document";
 
 /** The guard's open incident of one alive proof, as its state keeps it (server/charts/guard.mjs): only what a todo reads. */
 export interface TodoIncident {
@@ -72,10 +72,22 @@ const t = (en: string, fr: string): Text => ({ en, fr });
 const isText = (x: unknown): x is Text => !!x && typeof x === "object" && typeof (x as Text).en === "string" && typeof (x as Text).fr === "string";
 const plain = (v: unknown): v is string => typeof v === "string" && !v.startsWith("$") && !v.startsWith("need:");
 
-/** What a part creates, as `<kind>/<local id>` of the document's objects. */
-export function createdBy(p: Pick<ChartPart, "id" | "do" | "args">): string[] {
+/**
+ * What a part creates, as `<kind>/<local id>` of the document's objects. `chart`: the skills it gives, for a part
+ * `agent.create` (the chart's own skills its agent's entry lists, RFC 0027) and for a part `workflow.install` (the
+ * chart's own skills no agent lists: the engine's modules part installs them).
+ */
+export function createdBy(p: Pick<ChartPart, "id" | "do" | "args">, chart: Pick<Chart, "agents" | "skills"> = {}): string[] {
   const a = p.args ?? {};
-  if (p.do === "agent.create" && plain(a.agent)) return [`agent/${a.agent}`];
+  const own = (chart.skills ?? []).flatMap(s => (typeof (s as { slug?: unknown }).slug === "string" ? [(s as { slug: string }).slug] : []));
+  if (p.do === "agent.create" && plain(a.agent)) {
+    const listed = (chart.agents ?? []).find(x => x.id === a.agent)?.skills ?? [];
+    return [`agent/${a.agent}`, ...listed.filter(k => own.includes(k)).map(k => `skill/${k}`)];
+  }
+  if (p.do === "workflow.install") {
+    const listed = new Set((chart.agents ?? []).flatMap(x => x.skills ?? []));
+    return own.filter(k => !listed.has(k)).map(k => `skill/${k}`);
+  }
   if (p.do === "agent.render-main") return ["agent/main"];
   if (p.do === "automation.enable" && plain(a.key)) return [`automation/${a.key}`];
   if (p.do === "skill.install" && plain(a.ref)) return [`skill/${a.ref.split("/").pop()}`];
@@ -129,7 +141,7 @@ export function stepTitle(r: Pick<TodoRelease, "chart" | "raw" | "record" | "cho
   const [, kind, id] = /^([a-z]+)-(.*)$/.exec(step) ?? [];
   if (kind === "part") {
     const p = withMainPart(chart).find(x => x.id === id);
-    if (p) return partTitle(p, resolveRefs(p.args as Record<string, unknown>, chosen));
+    if (p) return partTitle(p, resolveRefs(p.args as Record<string, unknown>, chosen), false, chart);
   }
   if (kind === "need") {
     const n = needsOf(r.raw ?? chart)[id];
@@ -168,14 +180,17 @@ export function releaseTodos(r: TodoRelease): Todo[] {
   const { chart } = r;
   const space = r.space ?? releaseScope(r.raw as { kind?: unknown } | null ?? chart, r.record);
   const out = new Map<string, Todo>();
-  const add = (step: string | undefined, why: unknown, needs: TodoNeed) => {
-    if (step === undefined || out.has(step) || !hasStep(r, step)) return;
+  // `object`: the id of the object that makes it a todo; a later cause of the same step adds its object to the list.
+  const add = (step: string | undefined, why: unknown, needs: TodoNeed, object?: string) => {
+    if (step === undefined || !hasStep(r, step)) return;
+    const had = out.get(step);
+    if (had) { if (object && !had.objects?.includes(object) && (had.objects?.length ?? 0) < TODO_OBJECTS_MAX) had.objects = [...(had.objects ?? []), object]; return; }
     const reason = (SYSTEM_REASONS as readonly unknown[]).includes(why) ? (why as Reason) : "ProofFails";
-    out.set(step, { chart: chart.id, space, step, title: stepTitle(r, step), why: reason, needs });
+    out.set(step, { chart: chart.id, space, step, title: stepTitle(r, step), why: reason, needs, ...(object ? { objects: [object] } : {}) });
   };
   const parts = withMainPart(chart);
   const partOf = new Map<string, ChartPart>();
-  for (const p of parts) { for (const k of createdBy(p)) if (!partOf.has(k)) partOf.set(k, p); partOf.set(`proof/part/${p.id}`, p); }
+  for (const p of parts) { for (const k of createdBy(p, chart)) if (!partOf.has(k)) partOf.set(k, p); partOf.set(`proof/part/${p.id}`, p); }
   const objects = r.objects.map(o => ({ o, at: parseObjectId(o.id) })).filter(x => x.at && x.at.chart === chart.id && x.at.scope === space);
 
   // 1. What the guard stopped on or asks for.
@@ -186,16 +201,16 @@ export function releaseTodos(r: TodoRelease): Todo[] {
     const stop = STOPS.includes(String(o.reason)) ? String(o.reason) : inc?.stop;
     if (!stop && !inc?.asked) continue;
     const step = proofStep(r, proofId);
-    add(step, stop ?? (step?.startsWith("signin-") ? "SigninMissing" : o.reason), stop ? "person" : askedNeeds(chart, proofId));
+    add(step, stop ?? (step?.startsWith("signin-") ? "SigninMissing" : o.reason), stop ? "person" : askedNeeds(chart, proofId), o.id);
   }
 
   // 2. A difference: the part that creates the object, or the need of a connection with no provider.
   for (const { o, at } of objects) {
     if (o.sync !== "out-of-sync" || !SYNC_TODO.includes(String(o.reason))) continue;
-    if (at!.kind === "connection" && o.reason === "ObjectMissing" && r.record.bindings?.[at!.local] === undefined) { add(`need-${at!.local}`, "NeedUnmet", "person"); continue; }
+    if (at!.kind === "connection" && o.reason === "ObjectMissing" && r.record.bindings?.[at!.local] === undefined) { add(`need-${at!.local}`, "NeedUnmet", "person", o.id); continue; }
     const p = partOf.get(`${at!.kind}/${at!.local}`);
     if (p && o.reason === "ObjectMissing" && guardPutsBack(r, p, o.id)) continue;
-    if (p) add(`part-${p.id}`, o.reason, o.reason === "ObjectMissing" ? partNeeds(chart, p) : "person");
+    if (p) add(`part-${p.id}`, o.reason, o.reason === "ObjectMissing" ? partNeeds(chart, p) : "person", o.id);
   }
 
   // 3. The install is not finished: its parts' conditions (the only keys of `conditions`), then the required values

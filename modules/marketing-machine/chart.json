@@ -2,7 +2,7 @@
   "$comment": "The marketing member of a space: one agent, one recipe per mission (a skill, a flow, a source, an event, a switch). Every write to the site and every spend is a script step after a step the owner answers; the agent itself has no tool that reaches the network.",
   "schema": "alta.chart/0.1",
   "id": "marketing-machine",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "agent",
   "title": {
     "en": "Marketing",
@@ -409,6 +409,15 @@
           ]
         }
       },
+      "skills": [
+        "seo-audit",
+        "blog-daily",
+        "ai-visibility",
+        "ads-review",
+        "ads-create",
+        "social-performance",
+        "social-watch"
+      ],
       "threads": {
         "answer": [
           {

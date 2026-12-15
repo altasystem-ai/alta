@@ -4,7 +4,7 @@
 // checks like every route (http.mjs).
 //
 //   GET  /api/flows                          FlowsIndex: the flows added (alta-flow add), the engines, who is asked
-//   GET  /api/flows/runs?flow=<id>           RunsIndex, newest first
+//   GET  /api/flows/runs?flow=<key>          RunsIndex, newest first (a flow's key: `<space>--<id>` for a space's)
 //   GET  /api/flows/runs/<run>               RunDetail (the run, its copy of the flow, its files, the engine's page)
 //   GET  /api/flows/runs/<run>/file?path=    FileView of flow/…, work/… or inputs/… of the run's folder
 //   GET  /api/flows/runs/<run>/pick?key=     PickView { key, folder, items, min, max, verdict }: what a pick instance
@@ -42,7 +42,7 @@ import { queueSoon } from "../decisions/build.mjs";
 import { createLocalEngine } from "../flows/local.mjs";
 import { flowSecrets, secretProblems, secretsPlace } from "../flows/doers.mjs";
 import { defaultEngine, inngestAvailable, inngestDashboard, inngestRunOf, inngestRunPage, notServed, sendEvent } from "../flows/inngest.mjs";
-import { approve, flowKey, libraryDir, listFiles, listLibrary, listRuns, loadEngineRef, loadRun, newRunId, prepareRun, readFlowFolder, runDir, saveEngineRef, saveRun, scriptDigests, unapproved, uploadsHome, writeAnswer, writeRetry } from "../flows/store.mjs";
+import { approve, flowKey, keyOf, libraryDir, listFiles, listLibrary, listRuns, loadEngineRef, loadRun, newRunId, prepareRun, readFlowFolder, runDir, saveEngineRef, saveRun, scriptDigests, unapproved, uploadsHome, writeAnswer, writeRetry } from "../flows/store.mjs";
 import { askingRows, fileView, flowSummary, MAX_FILE_VIEW, newestFirst, runSummary } from "../flows/views.mjs";
 import { flowWaitLines } from "../knowledge/requires.mjs";
 import { flowSpace } from "../lib/charts.mjs";
@@ -156,7 +156,7 @@ function flowDetail(id) {
   return {
     flow: entry.flow, files: entry.files, problems: entry.problems, warnings: F.flowWarnings(entry.flow, { files: entry.files }), unapproved: entry.unapproved,
     secrets: flowSecrets(entry.flow), secretsPlace: secretsPlace(),
-    summary: flowSummary({ flow: entry.flow, problems: entry.problems, unapproved: entry.unapproved, runs }),
+    summary: flowSummary({ flow: entry.flow, problems: entry.problems, unapproved: entry.unapproved, runs, key: id, space: keyOf(id).space }),
   };
 }
 
@@ -407,7 +407,8 @@ export default [
     const flow = url.searchParams.get("flow");
     if (flow !== null && !okId(res, flow)) return;
     const all = DEMO ? Object.values(demo().runs).map(d => d.summary) : listRuns().map(runSummary);
-    return send(res, 200, { runs: newestFirst(all.filter(r => flow === null || r.flow.id === flow)) });
+    // `flow`: a flow's key, `<space>--<id>` for a flow of a space other than default (FlowSummary.key).
+    return send(res, 200, { runs: newestFirst(all.filter(r => flow === null || flowKey(r.flow.id, r.space) === flow)) });
   } },
   { method: "GET", path: "/api/flows/runs/:run", handler: async (req, res, url, { run }) => {
     if (!okRun(res, run)) return;

@@ -92,6 +92,11 @@ describe("the generated part alta (core)", () => {
     expect(checkProblems("p", { type: "alta-mcp", space: "machine" })).toHaveLength(1);
     expect(checkProblems("p", { type: "alta-mcp", space: "Not--One" })).toHaveLength(1);
     expect(checkProblems("p", { type: "alta-mcp", server: "x" })).toHaveLength(1);
+    // the runtime's check `mcp` may name the address the server is saved at (what alta-mcp compares): https, or loopback http
+    expect(checkProblems("p", { type: "mcp", server: "alta-0123456789", url: "http://127.0.0.1:8790/mcp" })).toEqual([]);
+    expect(checkProblems("p", { type: "mcp", server: "linear", url: "https://mcp.linear.app/mcp" })).toEqual([]);
+    expect(checkProblems("p", { type: "mcp", server: "linear", url: "http://example.com/mcp" })).toHaveLength(1);
+    expect(checkProblems("p", { type: "mcp", server: "linear", url: "https://u:p@example.com/mcp" })).toHaveLength(1);
   });
   it("an agent's units name its own instance's server: alta__<tool> becomes alta-<10 hex>__<tool>, the same in core and for adapters", () => {
     const alta = altaServerName("atelier-nord", "desk");
@@ -207,6 +212,15 @@ describe("the server over HTTP, on the loopback", () => {
     expect(init.json.result.serverInfo.name).toBe("alta");
     expect((await post({ jsonrpc: "2.0", method: "notifications/initialized" }, as(spaceToken))).status).toBe(202);
     const list = await post(rpc(2, "tools/list"), as(spaceToken));
+    expect(list.json.result.tools.map((t: any) => t.name)).toEqual(["event_emit", "event_names", "knowledge_write", "knowledge_read"]);
+  });
+  it("a stateless client (2026-07-28): discover and the list say for how long and for whom they hold", async () => {
+    const _meta = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {}, "io.modelcontextprotocol/clientInfo": { name: "t", version: "0" } };
+    const d = await post(rpc(1, "server/discover", { _meta }), as(spaceToken));
+    expect(d.json.result).toMatchObject({ resultType: "complete", ttlMs: 0, cacheScope: "private" });
+    expect(d.json.result.supportedVersions).toContain("2026-07-28");
+    const list = await post(rpc(2, "tools/list", { _meta }), as(spaceToken));
+    expect(list.json.result).toMatchObject({ resultType: "complete", ttlMs: 0, cacheScope: "private" });
     expect(list.json.result.tools.map((t: any) => t.name)).toEqual(["event_emit", "event_names", "knowledge_write", "knowledge_read"]);
   });
   it("an event carries the space of the token, never one an argument names", async () => {

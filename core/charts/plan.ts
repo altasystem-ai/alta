@@ -73,10 +73,17 @@ export function installability(c: Chart, host: Host, setup?: Setup): { ok: true 
 export const inverseOf = (executor: string): string | undefined => INVERSE[executor];
 const INVERSE: Record<string, string> = { "agent.create": "agent.archive", "flow.add": "flow.remove", "mcp.add": "mcp.remove", "alta.connect": "alta.disconnect", "automation.enable": "automation.disable", "automation.disable": "automation.enable" };
 
-/** A step title for a part, from its own title or from what its executor does. */
-export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false): T2 {
+/**
+ * A step title for a part, from its own title or from what its executor does. An automation is named by the title the
+ * chart declares for it (`automations[].title`, found by the part's own `args.key`; `c`: the chart), its key otherwise.
+ */
+export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false, c?: Pick<Chart, "automations">): T2 {
   if (p.title && !undo) return p.title as T2;
   const x = String(args.agent ?? args.flow ?? args.server ?? args.key ?? args.id ?? args.model ?? args.ref ?? args.pkg ?? "");
+  const auto = (c?.automations ?? []).find(a => a?.key === (p.args as Record<string, unknown> | undefined)?.key)?.title as T2 | undefined;
+  if (auto && (p.do === "automation.enable" || p.do === "automation.disable")) {
+    return (undo ? INVERSE[p.do] : p.do) === "automation.enable" ? t(`Turn on: ${auto.en}`, `Activer : ${auto.fr ?? auto.en}`) : t(`Turn off: ${auto.en}`, `Désactiver : ${auto.fr ?? auto.en}`);
+  }
   switch (undo ? INVERSE[p.do] : p.do) {
     case "agent.create": return t(`Create the agent ${x}`, `Créer l'agent ${x}`);
     case "agent.archive": return t(`Put the agent ${x} away`, `Ranger l'agent ${x}`);
@@ -214,8 +221,23 @@ export function networkLines(c: Chart, chosen: Record<string, unknown>): { en: s
  * (the engine's marker of an earlier apply) still holds. `raw`: the part's proofs as the chart writes them; `bound`:
  * resolves one with the release's bindings.
  */
-function stepCheck(raw: Check[] | undefined, bound: (k: Check) => Check | undefined): Check | undefined {
-  return allOf((raw ?? []).filter((k, i) => i === 0 || checkNeedRefs(k).length > 0).map(bound).filter((k): k is Check => !!k));
+function stepCheck(raw: Check[] | undefined, bound: (k: Check) => Check | undefined, extra: Check[] = []): Check | undefined {
+  return allOf([...(raw ?? []).filter((k, i) => i === 0 || checkNeedRefs(k).length > 0).map(bound).filter((k): k is Check => !!k), ...extra]);
+}
+
+/**
+ * The skills a part gives to an agent, as checks (alta-chart §9, RFC 0027): for a part `agent.create`, one `skill {
+ * name, agent }` per skill its agent's entry lists, unless the part's proofs already check it. They join the check of
+ * the part's step: a part that creates an agent is done only when the agent has every skill its chart lists.
+ */
+export function agentSkillChecks(chart: Pick<Chart, "agents">, p: Pick<ChartPart, "do" | "args" | "proof">): Check[] {
+  if (p.do !== "agent.create") return [];
+  const agent = (p.args as { agent?: unknown } | undefined)?.agent;
+  const entry = (chart.agents ?? []).find(a => a.id === agent);
+  const flat = (p.proof ?? []).flatMap(k => (k?.type === "all" ? ((k as { of?: Check[] }).of ?? []) : [k])) as { type?: unknown; name?: unknown; agent?: unknown }[];
+  return (Array.isArray(entry?.skills) ? entry!.skills : [])
+    .filter(slug => !flat.some(k => k?.type === "skill" && k.name === slug && k.agent === agent))
+    .map(slug => ({ type: "skill", name: slug, agent }) as unknown as Check);
 }
 
 /** What the plan is computed for: the release, the machine, the owner's choices. */
@@ -266,6 +288,10 @@ export interface PlanOptions {
   /** The shared servers of its space this chart uses that no other instance declares or uses any more (RFC 0020 §9,
    *  core/charts/owners.ts `usedLast`): its removal takes each away (a step `undo-uses-<server>`, `mcp.remove`). */
   usedLast?: readonly string[];
+  /** The settings of the runtime's `separation` this instance changed at its install, with their value before
+   *  (`{ set: false }`: not set), when no other installed instance still needs them (alta-runtime §2.2a): its removal
+   *  puts each back last (a step `undo-separate-<path>`: `runtime.config-set`, or `runtime.config-unset` when it was not set). */
+  restore?: Readonly<Record<string, SettingBefore>>;
   /** The channel group of its space each channel need goes to (RFC 0020 §8, the release's `talk`): the provider's
    *  connection steps run for that group (`space`, `talk`), each proven by `channel { id, group }`. */
   talk?: Readonly<Record<string, string>>;
@@ -506,6 +532,11 @@ export function planConsent(chart: Chart, o: PlanOptions = {}): PlanConsent {
 
 /** The install steps of a chart in the order of RFC 0003 §3 (each with its selector), and what the rest of the plan reads. */
 /** An automation's step names it by its key, the runtime's own name: `<space>--<key>` in a space other than default (RFC 0020 §5). */
+/** The value a setting of the runtime had before an instance changed it (alta-runtime §2.2a); never a secret. */
+export interface SettingBefore { set: boolean; value?: unknown }
+/** The install step that sets one setting of the runtime's `separation`: `separate-<path, its other characters as ->`. */
+export const separateStepId = (path: string) => `separate-${path.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`;
+
 function spacedKey(space: string | undefined, d: string, args: Record<string, unknown>) {
   if (space && space !== "default" && (d === "automation.enable" || d === "automation.disable" || d === "automation.run") && typeof args.key === "string") args.key = runtimeName(space, args.key);
 }
@@ -571,7 +602,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     // With no host known, a part that exists only on some hosts or systems says so on its step.
     const exOs = EXECUTORS.find(e => e.id === p.do)?.os ?? [];
     const narrower = !o.host && platforms.length > 0 && platforms.some(x => !exOs.includes(x));
-    return { id: `part-${p.id}`, kind: "action", title: partTitle(p, args), ...(p.host && !o.host ? { host: p.host } : {}), ...(narrower ? { os: platforms.filter(x => exOs.includes(x)) } : {}),
+    return { id: `part-${p.id}`, kind: "action", title: partTitle(p, args, false, c), ...(p.host && !o.host ? { host: p.host } : {}), ...(narrower ? { os: platforms.filter(x => exOs.includes(x)) } : {}),
       ...(inputs.length ? { inputs } : {}),
       run: { do: p.do, args }, ...(checkOf(p) ? { check: checkOf(p) } : {}) } as Step;
   };
@@ -579,7 +610,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const ownParts = new Map(withMainPart(chart).map(x => [x.id, x]));
   // In a space other than default, a proof names the runtime names of the instance's objects (RFC 0020 §5).
   const inSpace = (k: Check | undefined): Check | undefined => (k ? runtimeCheck(o.space, k) : k);
-  const checkOf = (p: ChartPart): Check | undefined => inSpace(stepCheck(ownParts.get(p.id)?.proof ?? p.proof, k => boundProof(chart, bindings, k)));
+  const checkOf = (p: ChartPart): Check | undefined => inSpace(stepCheck(ownParts.get(p.id)?.proof ?? p.proof, k => boundProof(chart, bindings, k), agentSkillChecks(chart, p)));
   const ownSignins = new Map(signins);
   const chartSignins = new Set(Object.keys(chart.signins ?? {}));
   const placeSignin = (id: string, group?: string) => {
@@ -649,10 +680,10 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const separation = o.space && o.space !== "default" && o.runtime && applied.some(p => expanded.get(p.id)?.do === "agent.create") ? runtimeById(o.runtime)?.separation ?? {} : {};
   for (const [path, value] of Object.entries(separation)) {
     owner = "consent";
-    push({ id: `separate-${path.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`, kind: "action",
+    push({ id: separateStepId(path), kind: "action",
       title: t("Keep the agents of each space apart", "Garder les agents de chaque espace à part"),
-      hint: t("A setting of the runtime for the whole machine: each agent reads only its own conversations, so one space's agents never read another's.",
-        "Un réglage du runtime pour toute la machine : chaque agent ne lit que ses propres conversations, donc les agents d'un espace ne lisent jamais celles d'un autre."),
+      hint: t(`A setting global to the runtime (${path}), for every agent of the machine, not only this space's: each agent, the owner's other agents included, then reads only its own conversations, so one space's agents never read another's. Its value before is kept with this instance; removing the last instance that needs it puts it back.`,
+        `Un réglage global au runtime (${path}), pour tous les agents de la machine, pas seulement ceux de cet espace : chaque agent, les autres agents du propriétaire compris, ne lit alors que ses propres conversations, donc les agents d'un espace ne lisent jamais celles d'un autre. Sa valeur d'avant est gardée avec cette instance ; retirer la dernière instance qui en a besoin la remet.`),
       run: { do: "runtime.config-set", args: { path, value } }, check: { type: "config", path, equals: value } } as Step);
   }
   // The generated part `main` takes its place among the chart's parts, its value step right before it (RFC 0003 §8).
@@ -678,7 +709,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove" || inv === "alta.disconnect") args.chart = c.id;
     if (args.chart && o.space && o.space !== "default") args.space = o.space;
     spacedKey(o.space, inv, args);
-    push({ id: `retire-${p.id}`, kind: "action", title: partTitle(p, args, true), run: { do: inv, args } } as Step);
+    push({ id: `retire-${p.id}`, kind: "action", title: partTitle(p, args, true, c), run: { do: inv, args } } as Step);
   }
 
   // 5. Ready: one check per proof; a chart with none is ready once installed.
@@ -710,19 +741,31 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
     if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove" || inv === "alta.disconnect") args.chart = c.id;
     if (args.chart && o.space && o.space !== "default") args.space = o.space;
     spacedKey(o.space, inv, args);
-    undo.push({ id: `undo-${p.id}`, kind: "action", title: partTitle(p, args, true), run: { do: inv, args }, check: undone(`undo-${p.id}`) } as Step);
+    undo.push({ id: `undo-${p.id}`, kind: "action", title: partTitle(p, args, true, c), run: { do: inv, args }, check: undone(`undo-${p.id}`) } as Step);
   }
   // The last instance that uses a server of the space takes it away (RFC 0020 §9): its declarer was removed before it.
   for (const server of o.usedLast ?? []) {
     const args: Record<string, unknown> = { chart: c.id, server, ...(o.space && o.space !== "default" ? { space: o.space } : {}) };
     undo.push({ id: `undo-uses-${server}`, kind: "action", title: t(`Take the space's MCP server ${server} away`, `Retirer le serveur MCP ${server} de l'espace`), run: { do: "mcp.remove", args }, check: undone(`undo-uses-${server}`) } as Step);
   }
+  // The last instance that needed a setting of the runtime's `separation` puts its value before back, once its agents
+  // are gone (alta-runtime §2.2a).
+  for (const [path, before] of Object.entries(o.restore ?? {})) {
+    const id = `undo-${separateStepId(path)}`;
+    const run = before.set ? { do: "runtime.config-set", args: { path, value: typeof before.value === "string" ? before.value : JSON.stringify(before.value) } }
+      : { do: "runtime.config-unset", args: { path } };
+    undo.push({ id, kind: "action", title: t(`Put the runtime's setting ${path} back as it was`, `Remettre le réglage ${path} du runtime comme avant`),
+      hint: t("A setting global to the runtime, for every agent of the machine: no other instance of a space needs it any more.",
+        "Un réglage global au runtime, pour tous les agents de la machine : plus aucune instance d'un espace n'en a besoin."),
+      run, check: undone(id) } as Step);
+  }
   return {
     chart: c.id, version: c.version, title, ...(c.summary ? { summary: c.summary as T2 } : {}),
     install: { title: t(`Install ${title.en}`, `Installer ${title.fr}`), summary: c.summary as T2, steps },
     remove: {
       title: t(`Remove ${title.en}`, `Retirer ${title.fr}`),
-      summary: t("Each change is undone, the newest first. What it made goes to the archive, never deleted.", "Chaque changement est défait, le plus récent d'abord. Ce qu'il a créé part aux archives, jamais effacé."),
+      summary: t("Each change is undone, the newest first. What an agent wrote is copied to the archive before the runtime deletes the agent; each card says what goes to the archive and what the runtime deletes.",
+        "Chaque changement est défait, le plus récent d'abord. Ce qu'un agent a écrit est copié aux archives avant que le runtime efface l'agent ; chaque carte dit ce qui part aux archives et ce que le runtime efface."),
       steps: undo,
     },
     ...(o.rollback ? { rollback: {

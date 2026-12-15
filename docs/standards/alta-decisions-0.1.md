@@ -298,7 +298,8 @@ as usual.
 All behind the server's token and exact Host and Origin checks (`server/routes/decisions.mjs`).
 
 ```
-GET  /api/decisions[?space=<id>]                    the queue as last written; 404 { reason: "NoQueue" } before the first build
+GET  /api/decisions[?space=<id>]                    the queue as last written; 404 { reason: "NoQueue" } before the first build;
+                                                    503 { reason: "QueueInvalid", problems } when no valid queue can be served
 POST /api/decisions/later { id, until }             puts an open item aside, 7 days at most; 404 for an item not open
 POST /api/decisions/notify { perDay?, quiet?, gap? } writes [notify] of system.toml, nothing else of the file
 GET  /api/agreements                                { paused, agreements: [{ …Agreement, used, void?, ended? }], problems? }
@@ -309,6 +310,11 @@ POST /api/agreements/give { space?, chart, flow, step, limits, until, digest }  
                                                     flow's approval changed since it was shown
 POST /api/agreements/revoke { id } | /pause | /resume   never a capability
 ```
+
+Both forms carry the whole document, `waiting` included (with `?space=`, the open items and the count of that space).
+The server never serves a file that fails `decisionsProblems` (§8): a queue an earlier version wrote (without
+`waiting`, say) or a damaged file is built again at once, and that build is served; when no build makes a valid
+queue, the answer is 503 `QueueInvalid` with the first problems, and a page says the queue cannot be read.
 
 Answers keep their own routes: the flows API (`POST /api/flows/runs/<run>/answer`, `by` set by the server; what a
 pick offers is read from `GET /api/flows/runs/<run>/pick?key=`, [alta-flow-0.1](alta-flow-0.1.md) §12), the plan cards, the profile of a space. A file of agreements that fails

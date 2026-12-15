@@ -274,7 +274,13 @@ export function systemLines(doc: Json, o: { chart?: string; todo?: boolean; spac
   const head = `${doc.target}: read at ${utc(String(doc.at))} (${ageWords(String(doc.at), now)}); repairs: ${doc.repair}`;
   if (o.todo) {
     const list = todo.filter(t => !o.chart || t.chart === o.chart);
-    return [head, ...(list.length ? columns([["CHART", "TO DO", "WHY"], ...list.map(t => [String(t.chart), en(t.title), `${reasonWord(String(t.why))} (${NEEDS_WORDS[t.needs] ?? t.needs})`])]) : ["nothing to do"])];
+    // What each todo is about: the titles of the objects that make it one (the document's words).
+    const titles = new Map(((doc.releases ?? []) as Json[]).flatMap(r => ((r.objects ?? []) as Json[]).map(x => [String(x.id), en(x.title)] as const)));
+    const about = (t: Json) => ((t.objects ?? []) as string[]).map(id => titles.get(id) ?? id.split("/").pop()).join(", ");
+    const where = (t: Json) => (t.space && t.space !== "machine" && t.space !== "default" ? `${t.chart} (${t.space})` : String(t.chart));
+    const withAbout = list.some(t => about(t));
+    return [head, ...(list.length ? columns([["CHART", "TO DO", "WHY", ...(withAbout ? ["ABOUT"] : [])],
+      ...list.map(t => [where(t), en(t.title), `${reasonWord(String(t.why))} (${NEEDS_WORDS[t.needs] ?? t.needs})`, ...(withAbout ? [about(t) || "-"] : [])])]) : ["nothing to do"])];
   }
   const rev = (r: Json) => `${r.revision}${r.observedRevision ? ` (objects at ${r.observedRevision})` : ""}`;
   if (o.chart) {
@@ -290,7 +296,8 @@ export function systemLines(doc: Json, o: { chart?: string; todo?: boolean; spac
   // Grouped by space (RFC 0020 §11, "How it is shown"): with `default` alone, nothing says "space".
   const spaces = (doc.spaces ?? []) as Json[];
   if (spaces.length > 1 || o.space) {
-    const groups = [...spaces.filter(inSpace).map(x => ({ id: String(x.id), head: `${x.title} (${x.id}): ${statusWord("sync", x.sync)}, ${statusWord("health", x.health)}${x.roles?.lead ? `; lead ${x.roles.lead.chart}` : ""}${(x.missing ?? []).length ? `; missing ${(x.missing as Json[]).map(m => `${m.role} (${m.chart})`).join(", ")}` : ""}` })),
+    // The space rows are named by their `id` (a release and a todo by their `space`).
+    const groups = [...spaces.filter(x => !o.space || x.id === o.space).map(x => ({ id: String(x.id), head: `${x.title} (${x.id}): ${statusWord("sync", x.sync)}, ${statusWord("health", x.health)}${x.roles?.lead ? `; lead ${x.roles.lead.chart}` : ""}${(x.missing ?? []).length ? `; missing ${(x.missing as Json[]).map(m => `${m.role} (${m.chart})`).join(", ")}` : ""}` })),
       ...(o.space && o.space !== "machine" ? [] : [{ id: "machine", head: "machine" }])];
     const lines = [head];
     for (const g of groups) {
@@ -610,7 +617,7 @@ export async function uninstall(arg: string, o: { yes?: boolean; server?: string
   const undo = ((t.body.plan?.remove?.steps ?? []) as Json[]);
   // What another installed chart declares too stays in place: the plan leaves its undo out (core/charts/owners.ts).
   const kept = ((t.body.kept ?? []) as Json[]).map(k => `  kept: the ${k.kind === "mcp" ? "MCP server" : k.kind} ${k.id}, the chart ${k.owner} declares it too`);
-  io.out([`uninstall ${id}${t.body.space && t.body.space !== "machine" && t.body.space !== "default" ? ` from ${t.body.space}` : ""}:`, ...(undo.length ? undo.map(u => `  ${String(u.id).slice(5).padEnd(20)} ${u.run?.do}${argsText(u.run?.args)}`) : ["  nothing to undo"]), ...kept, "  then the release record goes to the archive (nothing is deleted)"].join("\n"));
+  io.out([`uninstall ${id}${t.body.space && t.body.space !== "machine" && t.body.space !== "default" ? ` from ${t.body.space}` : ""}:`, ...(undo.length ? undo.map(u => `  ${String(u.id).slice(5).padEnd(20)} ${u.run?.do}${argsText(u.run?.args)}`) : ["  nothing to undo"]), ...kept, "  an agent's workspace is copied to the archive before the runtime deletes the agent; then the release record goes to the archive"].join("\n"));
   if (!o.yes) { io.out("\nNothing changed. Run it again with --yes to uninstall."); return 0; }
   const m = await s.post("/api/charts/remove", { id, ...sp });
   if (m.status !== 200) { io.err(`${id}: ${why(m.body)}`); return 1; }

@@ -127,9 +127,28 @@ The adapter `hermes` says `home: "~/.hermes"` (its `HERMES_HOME`) and has no `pr
 What a runtime cannot hold per agent and a second space needs held (alta-spaces-0.1), the manifest says in
 `separation`: `{ <path of settings>: <value> }`, each path one of its `settings`. The install plan of an instance of a
 space other than `default` whose parts create agents sets each one with `runtime.config-set { path, value }` before
-the first agent: a step with its own card, the proof `config { path, equals: value }`, so it is skipped once set. It
-changes the whole machine (the owner's own agents too), and its card says so. Absent: the runtime holds everything
-per agent. The rule `runtime.schema` refuses a path that is not in `settings`, or a value that is not a text of 1 to
+the first agent: a step `separate-<path>` with its own card, the proof `config { path, equals: value }`, so it is
+skipped once set. It is global to the runtime: it changes every agent of the runtime, the owner's other agents
+included (other spaces, and the agents outside any space such as the main agent), and its card says so in plain words
+and says what it changes for them. Absent: the runtime holds everything per agent.
+
+A separation setting is put back once nothing needs it:
+
+- **The value before is kept in the release.** When that step's run ends well and the setting held another value
+  (or none), the instance's release keeps it: `separation: { "<path>": { set: true, value } | { set: false } }` (a
+  setting's value, never a secret). An instance that found the setting already set keeps nothing.
+- **The removal of the last instance that needs it puts it back.** An instance needs it when it is installed in a
+  space other than `default`, not being removed, bound to the same runtime, and its chart creates agents. The remove
+  plan of an instance that kept a value before, when no other instance needs it, ends with a step
+  `undo-separate-<path>`: `runtime.config-set { path, value }` with the value before, or `runtime.config-unset { path }`
+  when it was not set, its card saying the setting is global to the runtime; proven as every step of a removal
+  (`chart { id, undone }`, alta-chart §15).
+- **While another instance needs it, it stays**, and when the instance that kept the value is forgotten, the value
+  before goes to the release of one instance that still needs it, so that the last one to go puts it back.
+
+OpenClaw's `tools.sessions.visibility` is such a setting: its documentation says it "is Gateway-wide and cannot be set
+per agent" (docs/tools/multi-agent-sandbox-tools.md); the per-agent `agents.entries.<id>.tools.agentToAgent.send` only
+narrows sending, not reading. The rule `runtime.schema` refuses a path that is not in `settings`, or a value that is not a text of 1 to
 500 characters.
 
 ### 2.3 Where the runtime lives: `home` and `profile`
@@ -179,7 +198,7 @@ has three modes, as a part has (alta-chart §11): `plan` (reads the live state, 
 | `runtime.install` | yes | `{ version?: Range }` | plan: `PlanCard`; apply: `Result`; check: `Proof[]` |
 | `runtime.update` | yes | `{ version: Range }` | same |
 | `agent.render` | yes | `RenderInput` (below) | same |
-| `agent.remove` | yes | `{ chart, agent }` (moves the workspace to the archive) | same |
+| `agent.remove` | yes | `{ chart, agent, archive? }`: `archive` `{ dir, shown }`, the folder of today's archive of the instance being removed (absolute, and as a card shows it: `~/.local/share/archive/<date>/alta-charts/<chart>`, or `…/spaces/<space>/alta-charts/<chart>` outside `default`), given by the server. The adapter copies the agent's working folder there before the runtime deletes the agent (below, "Nothing is lost") | same |
 | `locate` | no | `{ agent? }` | `{ runtime: { home, profile? }, home?, work?, files?: { path, at }[] }`: where the runtime keeps its state (`runtime`, section 2.3) and, with an agent, where the agent's own folder (`home`), its working folder (`work`) and each of its chart files are, absolute; one folder on a runtime that has one |
 | `bind` | yes | `{ kind: "mind" \| "channel" \| "browser" \| "transcription", provider, primary?, agent?, args? }`; a secret only in `ctx.secrets`; `primary` (a mind, default `false`, below). A channel group of a space (alta-spaces-0.1 §3): `args.group`, its runtime name (`<space>--<talk id>`, the talk id alone in `default`), kept as its own group; the check `channel { id, group }` reads that group. An adapter that cannot keep several groups of one provider answers `unsupported` | same |
 | `automation.set` | yes | `{ chart, agent, key, state: "on" \| "off" \| "once", owner?: Owner }` | same |
@@ -285,8 +304,9 @@ writes it to the runtime's own secret store and gives the runtime a reference to
 an argv or a log. A secret not given keeps the one the adapter wrote before; none at all refuses the apply. The adapter
 keeps which servers it registered for which chart: a server of the same name it did not register is replaced only once
 the card says so, and put back by the undo; `state: "off"` never takes away a server another chart or the owner
-registered. The proof is the check `mcp { server }`: the server is saved in the runtime's config and on, read from the
-config only (the server is never started by a check). OpenClaw: `openclaw mcp set <name> <json>` (a name of 30
+registered. The proof is the check `mcp { server, url? }`: the server is saved in the runtime's config and on, and,
+with `url`, saved at that address; read from the config only (the server is never started by a check). OpenClaw reads
+`url` with `openclaw mcp show <name> --json` (headers and env values hidden by OpenClaw). OpenClaw: `openclaw mcp set <name> <json>` (a name of 30
 characters at most: OpenClaw cuts a server's part of a tool's name to 30 and the whole name to 64; `codex.agents` from
 `agents`) with `${ALTA_MCP_…}` references, the secrets in `~/.openclaw/.env` (0600; the Gateway restarts once to read them), `openclaw mcp unset`,
 `openclaw mcp status --json`; its record is `~/.openclaw/alta-mcp.json`.
@@ -295,7 +315,8 @@ characters at most: OpenClaw cuts a server's part of a tool's name to 30 and the
 `mcp.set` the step `mcp.add { chart, server: "alta" }` with `name: "alta-<10 hex>"`, `http: { url:
 "http://127.0.0.1:<port>/mcp", transport: "streamable-http", headers: { Authorization: { secret: "secret1", prefix:
 "Bearer " } } }` and the instance's token in `ctx.secrets.secret1`; `alta.disconnect` the step `mcp.remove` with
-`state: "off"`. Its proof is the check `alta-mcp`, which reads the adapter's `mcp { server }` with that name.
+`state: "off"`. Its proof is the check `alta-mcp`, which reads the adapter's `mcp { server, url }` with that name and
+the address of the owner's server now (the port the machine keeps, alta-server-0.1): an entry at an older port fails.
 
 The server builds it ([`server/runtimes/render-input.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/runtimes/render-input.mjs), `renderInput({ chart, agent })`) when a step `agent.create
 { chart, agent }` runs. When it cannot (the chart is not installed, has no such agent), the verb gets `{ chart, agent,
@@ -361,7 +382,10 @@ Owner { chart: "<chart id>", revision: number, space?: "<space id>" }
 - **A closed answer.** These keys and no other (`OBSERVE_KINDS`, [`core/runtimes/observe.ts`](/reference/advanced/core-api/runtimes-observe)). A runtime that cannot
   tell answers `"unknown"`, for a list or for a field typed so; it invents nothing. `agent`, `key` and `id` are the
   runtime's own names, one word each (`OBJECT_NAME`); dates are ISO 8601 with their zone; one entry per object (an
-  automation's or a skill's `agent` and its name; an agent's name).
+  automation's or a skill's `agent` and its name; an agent's name). A skill with no `agent` is one the runtime's main
+  agent holds (installed for every agent); a skill an agent can use, its own folder's included (one a chart gave it,
+  [alta-chart-0.1](alta-chart-0.1) §9, RFC 0027), is listed with that `agent`, its runtime name. An adapter that
+  cannot read one agent's skills answers `"unknown"` for the whole list.
 - **Everything the runtime holds.** It lists every agent, automation and skill on its target, from a chart or not. The
   input is always `{}`: the answer is never filtered by chart. The adapter does not know what a chart contains and
   never reads a release record: the server compares.
@@ -411,7 +435,13 @@ The conformance charts say what `observe` shows once their agents are rendered (
 Rules, for every adapter:
 
 - **Idempotent.** `apply` twice is `apply` once. `plan` after `apply` says there is nothing to do.
-- **Nothing is deleted.** What an adapter takes away moves to `~/.local/share/archive/<date>/<runtime id>/`.
+- **Nothing is lost.** What an adapter takes away moves to `~/.local/share/archive/<date>/<runtime id>/`. When the
+  runtime's own command deletes something along (OpenClaw's `agents delete` deletes the agent's workspace, its state
+  and its conversations), the adapter copies what the agent wrote (its working folder) into the archive first: into
+  `agent.remove`'s `archive` when given, else its runtime's folder of the archive; the run fails, and nothing is
+  deleted, when the copy does not hold every file. Its card names the copy's place and what the runtime then deletes.
+  `agent.remove` ends well only once the copy is there and the runtime no longer lists the agent. A folder of the
+  runtime's own that the delete leaves empty may be removed when it is empty; one that is not empty stays.
 - **No secret, no account, no model name** in any answer, any `detail`, any card. A secret never travels in a verb's
   JSON input: the dispatcher hands it in `ctx.secrets` (`{ <name>: value }`, the run's secrets), and the adapter writes
   it to the program's standard input or the runtime's own secret store (a file of mode 0600), never argv, never a log
@@ -447,7 +477,7 @@ written in the dispatcher).
 | `transcription.connect` | `bind { kind: "transcription", provider: "local" }`: the server adds where the program and the model are (`program`, `model`) and the owner's speech locale (`locale`), so the adapter reads no file of Alta |
 | `agent.message` | `send` |
 | `mcp.add`, `mcp.remove` | `mcp.set` with the McpInput of the chart's server (`state: "off"` for the removal) |
-| `runtime.config-set`, `runtime.read` | `bind`-free helpers of the adapter: `settings` of its manifest; read only |
+| `runtime.config-set`, `runtime.config-unset`, `runtime.read` | `bind`-free helpers of the adapter: `config.set { path, value }`, or `{ path, unset: true }` (the setting taken out, the runtime's default applies again), a path of `settings` of its manifest; read only |
 | repairs `service.restart` of the runtime, `runtime.recover`, `channel.reconnect` | `repair` |
 | checks `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity`, `transcription`, `mcp` | `check` |
 | checks `file-exists`, `file-contains` on an agent's files (`agent:<id>/<path>`) | `locate`, then the server reads the file |

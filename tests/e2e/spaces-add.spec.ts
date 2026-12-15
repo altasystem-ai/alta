@@ -32,7 +32,7 @@ test.describe("on the demo machine", () => {
     await expect(page.locator('[data-part="shown"]')).toBeVisible();
     const lead = card(page, "team-lead");
     await expect(lead.locator('[data-part="role"]')).toHaveText("Lead");
-    await expect(lead.locator('[data-part="not"]')).toHaveText("Already in this company (version 0.1.0).");
+    await expect(lead.locator('[data-part="not"]')).toHaveText("Already in this company (version 0.1.1).");
     await expect(card(page, "marketing-machine").locator('[data-part="role"]')).toHaveText("Member");
     // Shown only: no Add anywhere, a link to see each.
     await expect(page.locator(".space-add-open")).toHaveCount(0);
