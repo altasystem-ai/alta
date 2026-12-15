@@ -610,7 +610,7 @@ export async function uninstall(arg: string, o: { yes?: boolean; server?: string
   const undo = ((t.body.plan?.remove?.steps ?? []) as Json[]);
   // What another installed chart declares too stays in place: the plan leaves its undo out (core/charts/owners.ts).
   const kept = ((t.body.kept ?? []) as Json[]).map(k => `  kept: the ${k.kind === "mcp" ? "MCP server" : k.kind} ${k.id}, the chart ${k.owner} declares it too`);
-  io.out([`uninstall ${id}${t.body.space && t.body.space !== "machine" && t.body.space !== "default" ? ` from ${t.body.space}` : ""}:`, ...(undo.length ? undo.map(u => `  ${String(u.id).slice(5).padEnd(20)} ${u.run?.do}${argsText(u.run?.args)}`) : ["  nothing to undo"]), ...kept, "  then the release record goes to the archive (nothing is deleted)"].join("\n"));
+  io.out([`uninstall ${id}${t.body.space && t.body.space !== "machine" && t.body.space !== "default" ? ` from ${t.body.space}` : ""}:`, ...(undo.length ? undo.map(u => `  ${String(u.id).slice(5).padEnd(20)} ${u.run?.do}${argsText(u.run?.args)}`) : ["  nothing to undo"]), ...kept, "  an agent's workspace is copied to the archive before the runtime deletes the agent; then the release record goes to the archive"].join("\n"));
   if (!o.yes) { io.out("\nNothing changed. Run it again with --yes to uninstall."); return 0; }
   const m = await s.post("/api/charts/remove", { id, ...sp });
   if (m.status !== 200) { io.err(`${id}: ${why(m.body)}`); return 1; }

@@ -2110,7 +2110,13 @@ Uninstall runs each part's `undo` in reverse order; a part with `undo: "none"` s
 removal (`undo-<part id>`, and `undo-uses-<server>` for a server of a space its last user takes away) is proven by its
 own run: when the run ends well, the release being removed notes the step (`undone["<step id>"]`: when), and the step's
 proof `chart { id, undone: "<step id>" }` passes; a step is never done by a tick. Once every step is proven the release
-is forgotten (archived). An upgrade shows
+is forgotten (archived) to `~/.local/share/archive/<date>/alta-charts/<chart>/` (`…/spaces/<space>/alta-charts/<chart>/`
+outside `default`): **the archive of the removed instance**. The removal of an agent (`agent.archive`) copies what the
+agent wrote (its working folder: notes, memory, files) into that same folder (`workspace-<agent>.<time>/`) before the
+runtime deletes the agent, and ends well only once the copy holds every file and the runtime no longer lists the agent;
+its card says where the copy goes and what the runtime then deletes (alta-runtime §4, "Nothing is lost"). The last
+instance that needed a setting global to the runtime puts its value before back, last (`undo-separate-<path>`,
+alta-runtime §2.2a). An upgrade shows
 the difference between the two plans and, when `widens()` is true, the consent again: each part of the new chart is
 `kept`, `changed` (the part differs, an agent's files or a shipped flow's files differ) or `new` against the installed
 revision, and each part of the installed revision the new chart no longer has is `removed` (`changes` in the answer of

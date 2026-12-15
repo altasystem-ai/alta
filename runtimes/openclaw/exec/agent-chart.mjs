@@ -24,8 +24,16 @@
 //               cron add --name <title> --declaration-key <key> --agent <agent> (--cron <expr> [--tz <zone>] | --every
 //               <duration>) --message <its text> --session isolated --no-deliver --disabled --json (a second add with
 //               the same key reconciles the job: never two)
-//   undo     (archive) the workspace moves to ~/.local/share/archive/<date>/openclaw/, then
-//            openclaw agents delete <agent> --force --json
+//   undo     (archive) 1. the workspace is copied (plain fs code, links kept as links) into the folder of the archive
+//               the input names (RemoveInput.archive: the archive of the instance being removed), else
+//               ~/.local/share/archive/<date>/openclaw/, as workspace-<agent>.<time>/; the copy must hold every file
+//               of the workspace, or nothing else runs
+//            2. openclaw agents delete <agent> --force --json: OpenClaw takes the agent out of its config and itself
+//               deletes the workspace, the agent's state and its conversations (<home>/agents/<agent>/), moving them to
+//               the system Trash when there is one (docs/cli/agents.md of OpenClaw); it may leave
+//               <home>/agents/<agent>/ empty
+//            3. that folder is removed only when it is a folder of <home>/agents/ and empty; anything else stays
+//            The run ends well only when the copy is in the archive and OpenClaw no longer lists the agent.
 //   archive  the same as the undo of create, as a step of its own (a chart's removal)
 //   locate   runtime: { home, profile? }; with an agent, home = work = <home>/workspace-<agent>/ (main:
 //            <home>/workspace/); files: the files present in it
@@ -42,7 +50,7 @@
 
 import { randomBytes } from "node:crypto";
 import { existsSync, lstatSync, readdirSync, statSync } from "node:fs";
-import { cp, mkdir, rename, writeFile } from "node:fs/promises";
+import { cp, mkdir, rename, rmdir, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { HOME } from "../../../server/lib/paths.mjs";
 import { altaUnits, multiTools, nativeLists } from "../../lib/tools.mjs";
@@ -61,6 +69,9 @@ const MARK = /\{\{([a-z_]+)\}\}/g;
 export const workspace = agent => join(runtimeHome(manifest).home, `workspace-${agent}`);
 /** The workspace as a plan card shows it (`~/…`). */
 const shownWorkspace = agent => `${runtimeHome(manifest).shown}/workspace-${agent}`;
+/** OpenClaw's own folder of an agent (its state, its conversations): <home>/agents/<agent>/. */
+export const agentFolder = agent => join(runtimeHome(manifest).home, "agents", agent);
+const shownAgentFolder = agent => `${runtimeHome(manifest).shown}/agents/${agent}`;
 const addArgs = (agent, dir, model) => ["agents", "add", agent, "--workspace", dir, ...(model ? ["--model", model] : []), "--non-interactive", "--json"];
 const identityArgs = (agent, name) => ["agents", "set-identity", "--agent", agent, "--name", name, "--json"];
 const toolsArgs = (agent, tools) => ["config", "set", `agents.entries.${agent}.tools`, JSON.stringify(tools), "--strict-json"];
@@ -106,6 +117,46 @@ async function archiveWorkspace(dir, agent) {
   const to = join(slot.dir, `workspace-${agent}.${slot.stamp}`);
   try { await rename(dir, to); } catch { await cp(dir, to, { recursive: true, errorOnExist: true }); await rename(dir, `${to}.moved`); }
   return to;
+}
+
+/** The number of files under `dir` (links counted as files, never followed). */
+export function countFiles(dir) {
+  let n = 0;
+  const walk = d => {
+    let names = [];
+    try { names = readdirSync(d); } catch { return; }
+    for (const name of names) {
+      const p = join(d, name);
+      let st;
+      try { st = lstatSync(p); } catch { continue; }
+      if (st.isDirectory()) walk(p); else n++;
+    }
+  };
+  walk(dir);
+  return n;
+}
+
+/**
+ * Copies a workspace into `folder` (absolute) as workspace-<agent>.<time>/, links kept as links: { to, files } once
+ * the copy holds as many files as the workspace, else { error }. The workspace itself is left as it is.
+ */
+async function copyWorkspace(dir, agent, folder) {
+  const files = countFiles(dir);
+  await mkdir(folder, { recursive: true, mode: 0o700 });
+  const to = join(folder, `workspace-${agent}.${archiveSlot().stamp}`);
+  await cp(dir, to, { recursive: true, errorOnExist: true, force: false, verbatimSymlinks: true });
+  const got = countFiles(to);
+  return got >= files ? { to, files: got } : { error: `the copy in the archive holds ${got} of the workspace's ${files} files` };
+}
+
+/** Removes <home>/agents/<agent>/ when it and <home>/agents/ are folders (not links) and it is empty: "removed", "kept" or "none". */
+async function dropEmptyAgentFolder(agent) {
+  const d = agentFolder(agent), root = dirname(d);
+  let st;
+  try { st = lstatSync(d); } catch { return "none"; }
+  if (!st.isDirectory()) return "kept";
+  try { if (!lstatSync(root).isDirectory()) return "kept"; } catch { return "kept"; }   // <home>/agents itself, never through a link
+  try { if (readdirSync(d).length) return "kept"; await rmdir(d); return "removed"; } catch { return "kept"; }
 }
 
 /** Writes the agent's text files into `dir`; the names of the render marks left in them (no value for them). */
@@ -223,15 +274,33 @@ export function locate(i, ctx = {}) {
   return { runtime, home: dir, work: dir, files };
 }
 
+/**
+ * The undo of agent.create, and agent.archive: the workspace copied into the archive (`a.archive.dir`, else the
+ * runtime's own folder of today's archive), then the agent deleted by OpenClaw, then its folder of state removed when
+ * OpenClaw left it empty. Ends well only when the copy holds the workspace and OpenClaw no longer lists the agent.
+ */
 async function remove(a, { signal, log } = {}) {
   const dir = workspace(a.agent);
-  const kept = existsSync(dir) ? await archiveWorkspace(dir, a.agent) : null;
-  if (kept) log?.("workspace moved to the archive");
-  if (await agentListed(a.agent, signal)) {
-    const r = await oc(deleteArgs(a.agent), { signal, timeout: 60000 });
-    if (!r.ok) return { ok: false, error: why(r, "openclaw agents delete failed") };
+  let archived = null;
+  if (existsSync(dir)) {
+    const c = await copyWorkspace(dir, a.agent, a.archive?.dir ?? archiveSlot().dir);
+    if (c.error) return { ok: false, error: `${c.error}: the agent was not deleted` };
+    archived = c.to;
+    log?.(`workspace copied to the archive (${c.files} files)`);
   }
-  return { ok: true, ...(kept ? { archived: kept } : {}) };
+  const listed = await agentListed(a.agent, signal);
+  if (listed === null) return { ok: false, error: "openclaw agents list did not answer: the agent was not deleted", ...(archived ? { archived } : {}) };
+  if (listed) {
+    const r = await oc(deleteArgs(a.agent), { signal, timeout: 60000 });
+    if (!r.ok) return { ok: false, error: why(r, "openclaw agents delete failed"), ...(archived ? { archived } : {}) };
+    if ((await agentListed(a.agent, signal)) !== false) return { ok: false, error: "OpenClaw still lists the agent", ...(archived ? { archived } : {}) };
+    log?.(`agent ${a.agent} deleted by OpenClaw`);
+  }
+  if (existsSync(dir)) log?.("OpenClaw left the workspace where it was: it stays there, and its copy is in the archive");
+  const folder = await dropEmptyAgentFolder(a.agent);
+  if (folder === "removed") log?.("the agent's empty folder of OpenClaw's state was removed");
+  if (folder === "kept") log?.("the agent's folder of OpenClaw's state is not empty: it stays");
+  return { ok: true, ...(archived ? { archived } : {}) };
 }
 
 const create = {
@@ -254,7 +323,7 @@ const create = {
       command: shown(addArgs(a.agent, shownWorkspace(a.agent), probe?.model)),
       writes: [`${shownWorkspace(a.agent)}/`, "OpenClaw's list of agents"],
       reversible: true,
-      undo: { how: "archive", text: say("Removing it moves its folder to the archive and takes it out of OpenClaw's list.", "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw.") },
+      undo: { how: "archive", text: say("Removing it copies its folder to the archive, then OpenClaw deletes the agent, its folder and its conversations.", "Le retirer copie son dossier aux archives, puis OpenClaw efface l'agent, son dossier et ses conversations.") },
       ...(probe?.error ? { blocked: say(`Not possible: ${probe.error}.`, `Pas possible : ${probe.error}.`) } : {}),
       ...(probe?.listed && !probe?.error ? { note: say(`${name} is already in OpenClaw: its files are written again.`, `${name} est déjà dans OpenClaw : ses fichiers sont réécrits.`) } : {}),
     };
@@ -304,18 +373,27 @@ const create = {
 const archive = {
   id: "agent.archive",
   validate,
-  async probe(a) { return { listed: await agentListed(a.agent), workspace: existsSync(workspace(a.agent)) }; },
+  async probe(a) {
+    const dir = workspace(a.agent), here = existsSync(dir);
+    return { listed: await agentListed(a.agent), workspace: here, ...(here ? { files: countFiles(dir) } : {}), folder: existsSync(agentFolder(a.agent)) };
+  },
   plan(a, probe) {
+    const to = `${a.archive?.shown ?? `~/.local/share/archive/<date>/openclaw`}/workspace-${a.agent}.<time>/`;
+    const ws = `${shownWorkspace(a.agent)}/`, state = `${shownAgentFolder(a.agent)}/`;
+    const copy = probe?.workspace === false
+      ? say(`It has no folder here (${ws}): nothing is copied.`, `Il n'a pas de dossier ici (${ws}) : rien n'est copié.`)
+      : say(`1. Its folder ${ws} (${probe?.files ?? "its"} files: what the agent wrote there, notes, memory, files) is copied to ${to}`,
+        `1. Son dossier ${ws} (${probe?.files ?? "ses"} fichiers : ce que l'agent y a écrit, notes, mémoire, fichiers) est copié dans ${to}`);
     return {
       summary: `Archive the agent ${a.agent}`,
       title: say(`Put the agent ${a.agent} away`, `Ranger l'agent ${a.agent}`),
       body: say(
-        "Its folder moves to the archive (~/.local/share/archive/), nothing is deleted, and OpenClaw no longer lists it.",
-        "Son dossier part aux archives (~/.local/share/archive/), rien n'est effacé, et OpenClaw ne le liste plus."),
+        `${copy.en} 2. Then OpenClaw deletes the agent: it leaves OpenClaw's list, and OpenClaw deletes its folder ${ws}, its state and its conversations (${state}), moving them to the system Trash when there is one. 3. The folder ${state}, if OpenClaw leaves it empty, is removed; if anything is left in it, it stays. The step ends well only once the copy is in the archive and OpenClaw no longer lists the agent.`,
+        `${copy.fr} 2. Puis OpenClaw efface l'agent : il sort de la liste d'OpenClaw, et OpenClaw efface son dossier ${ws}, son état et ses conversations (${state}), en les mettant à la corbeille du système quand il y en a une. 3. Le dossier ${state}, si OpenClaw le laisse vide, est retiré ; s'il y reste quelque chose, il est gardé. L'étape ne se finit bien qu'une fois la copie aux archives et l'agent absent de la liste d'OpenClaw.`),
       command: shown(deleteArgs(a.agent)),
-      writes: [`${shownWorkspace(a.agent)}/`, "OpenClaw's list of agents"],
+      writes: [to, ws, state, "OpenClaw's list of agents"],
       reversible: false,
-      undo: { how: "none", text: say("Its folder stays in the archive: installing the chart again brings the agent back.", "Son dossier reste aux archives : réinstaller le chart ramène l'agent.") },
+      undo: { how: "none", text: say("The copy stays in the archive. Installing the chart again creates the agent anew with its chart's files; what it wrote is in the copy.", "La copie reste aux archives. Réinstaller le chart recrée l'agent avec les fichiers de son chart ; ce qu'il a écrit est dans la copie.") },
       ...(probe && !probe.listed && !probe.workspace ? { note: say("This agent is not here: nothing to do.", "Cet agent n'est pas là : rien à faire.") } : {}),
     };
   },

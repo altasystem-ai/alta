@@ -273,6 +273,10 @@ export interface PlanOptions {
   /** The shared servers of its space this chart uses that no other instance declares or uses any more (RFC 0020 §9,
    *  core/charts/owners.ts `usedLast`): its removal takes each away (a step `undo-uses-<server>`, `mcp.remove`). */
   usedLast?: readonly string[];
+  /** The settings of the runtime's `separation` this instance changed at its install, with their value before
+   *  (`{ set: false }`: not set), when no other installed instance still needs them (alta-runtime §2.2a): its removal
+   *  puts each back last (a step `undo-separate-<path>`: `runtime.config-set`, or `runtime.config-unset` when it was not set). */
+  restore?: Readonly<Record<string, SettingBefore>>;
   /** The channel group of its space each channel need goes to (RFC 0020 §8, the release's `talk`): the provider's
    *  connection steps run for that group (`space`, `talk`), each proven by `channel { id, group }`. */
   talk?: Readonly<Record<string, string>>;
@@ -513,6 +517,11 @@ export function planConsent(chart: Chart, o: PlanOptions = {}): PlanConsent {
 
 /** The install steps of a chart in the order of RFC 0003 §3 (each with its selector), and what the rest of the plan reads. */
 /** An automation's step names it by its key, the runtime's own name: `<space>--<key>` in a space other than default (RFC 0020 §5). */
+/** The value a setting of the runtime had before an instance changed it (alta-runtime §2.2a); never a secret. */
+export interface SettingBefore { set: boolean; value?: unknown }
+/** The install step that sets one setting of the runtime's `separation`: `separate-<path, its other characters as ->`. */
+export const separateStepId = (path: string) => `separate-${path.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`;
+
 function spacedKey(space: string | undefined, d: string, args: Record<string, unknown>) {
   if (space && space !== "default" && (d === "automation.enable" || d === "automation.disable" || d === "automation.run") && typeof args.key === "string") args.key = runtimeName(space, args.key);
 }
@@ -656,10 +665,10 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const separation = o.space && o.space !== "default" && o.runtime && applied.some(p => expanded.get(p.id)?.do === "agent.create") ? runtimeById(o.runtime)?.separation ?? {} : {};
   for (const [path, value] of Object.entries(separation)) {
     owner = "consent";
-    push({ id: `separate-${path.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`, kind: "action",
+    push({ id: separateStepId(path), kind: "action",
       title: t("Keep the agents of each space apart", "Garder les agents de chaque espace à part"),
-      hint: t("A setting of the runtime for the whole machine: each agent reads only its own conversations, so one space's agents never read another's.",
-        "Un réglage du runtime pour toute la machine : chaque agent ne lit que ses propres conversations, donc les agents d'un espace ne lisent jamais celles d'un autre."),
+      hint: t(`A setting global to the runtime (${path}), for every agent of the machine, not only this space's: each agent, the owner's other agents included, then reads only its own conversations, so one space's agents never read another's. Its value before is kept with this instance; removing the last instance that needs it puts it back.`,
+        `Un réglage global au runtime (${path}), pour tous les agents de la machine, pas seulement ceux de cet espace : chaque agent, les autres agents du propriétaire compris, ne lit alors que ses propres conversations, donc les agents d'un espace ne lisent jamais celles d'un autre. Sa valeur d'avant est gardée avec cette instance ; retirer la dernière instance qui en a besoin la remet.`),
       run: { do: "runtime.config-set", args: { path, value } }, check: { type: "config", path, equals: value } } as Step);
   }
   // The generated part `main` takes its place among the chart's parts, its value step right before it (RFC 0003 §8).
@@ -724,12 +733,24 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
     const args: Record<string, unknown> = { chart: c.id, server, ...(o.space && o.space !== "default" ? { space: o.space } : {}) };
     undo.push({ id: `undo-uses-${server}`, kind: "action", title: t(`Take the space's MCP server ${server} away`, `Retirer le serveur MCP ${server} de l'espace`), run: { do: "mcp.remove", args }, check: undone(`undo-uses-${server}`) } as Step);
   }
+  // The last instance that needed a setting of the runtime's `separation` puts its value before back, once its agents
+  // are gone (alta-runtime §2.2a).
+  for (const [path, before] of Object.entries(o.restore ?? {})) {
+    const id = `undo-${separateStepId(path)}`;
+    const run = before.set ? { do: "runtime.config-set", args: { path, value: typeof before.value === "string" ? before.value : JSON.stringify(before.value) } }
+      : { do: "runtime.config-unset", args: { path } };
+    undo.push({ id, kind: "action", title: t(`Put the runtime's setting ${path} back as it was`, `Remettre le réglage ${path} du runtime comme avant`),
+      hint: t("A setting global to the runtime, for every agent of the machine: no other instance of a space needs it any more.",
+        "Un réglage global au runtime, pour tous les agents de la machine : plus aucune instance d'un espace n'en a besoin."),
+      run, check: undone(id) } as Step);
+  }
   return {
     chart: c.id, version: c.version, title, ...(c.summary ? { summary: c.summary as T2 } : {}),
     install: { title: t(`Install ${title.en}`, `Installer ${title.fr}`), summary: c.summary as T2, steps },
     remove: {
       title: t(`Remove ${title.en}`, `Retirer ${title.fr}`),
-      summary: t("Each change is undone, the newest first. What it made goes to the archive, never deleted.", "Chaque changement est défait, le plus récent d'abord. Ce qu'il a créé part aux archives, jamais effacé."),
+      summary: t("Each change is undone, the newest first. What an agent wrote is copied to the archive before the runtime deletes the agent; each card says what goes to the archive and what the runtime deletes.",
+        "Chaque changement est défait, le plus récent d'abord. Ce qu'un agent a écrit est copié aux archives avant que le runtime efface l'agent ; chaque carte dit ce qui part aux archives et ce que le runtime efface."),
       steps: undo,
     },
     ...(o.rollback ? { rollback: {

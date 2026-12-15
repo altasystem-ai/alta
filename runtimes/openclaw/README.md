@@ -63,8 +63,14 @@ Read in OpenClaw's source and docs (2026.11.1 to 2026.12.10):
   `agents.entries.<id>.subagents.allowAgents`. A unit whose server part is over 30 characters or whose name is over 64
   is refused (OpenClaw would cut it).
 - **MCP servers**: 30 characters at most; `codex.agents` lists the instance's agents that allow one of its tools.
-- **Reads of other sessions**: only the machine-wide `tools.sessions.visibility` holds them; the manifest's `separation`
-  makes the plan of an instance of a second space set it to `agent` with `runtime.config-set` (its own card).
+- **Reads of other sessions**: only the machine-wide `tools.sessions.visibility` holds them ("Gateway-wide and cannot be
+  set per agent", OpenClaw's docs/tools/multi-agent-sandbox-tools.md); the manifest's `separation` makes the plan of an
+  instance of a second space set it to `agent` with `runtime.config-set` (its own card, which says it is global to
+  OpenClaw). The release keeps the value before; the removal of the last instance that needs it puts it back
+  (`runtime.config-set`, or `runtime.config-unset` when it was not set).
+- **`agents delete`** deletes the agent's workspace, its state and its conversations (to the Trash when there is one):
+  `agent.archive` copies the workspace into the archive of the removed instance first, and removes
+  `~/.openclaw/agents/<id>/` only when OpenClaw left it empty.
 - **`send`**: any agent of the grammar, 16000 characters, a lower-case session (`alta-thread-<id>`), `--timeout`, exit 75
   answered `running: true`, 8000 characters kept of an answer (the adapter's rule).
 - **A step of a space**: `agent.create`, `agent.archive`, `skill.install`, `mcp.add`, `mcp.remove`, `channel.connect` and
