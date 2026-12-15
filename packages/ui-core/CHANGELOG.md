@@ -1,5 +1,19 @@
 # @altasystem/ui-core
 
+## 0.5.0
+
+### Minor Changes
+
+- d8b47a0: `activitySource` and `activityDemo`: the activity of a space and the cap of messages to its agents (GET /api/activity, GET and POST /api/activity/cap), with `agentTitle`, `dayShift`, `capShare` and `eventTitle`.
+- bc87e68: A bundle chart (`"kind": "bundle"`, RFC 0037) installs a whole service in one go: its members, published charts listed in `requires.charts`, each as its own instance after one consent. New rules `chart.bundle` and `chart.bundle-roles`; `alta.system/1` lists a bundle's `members`; the store card says "Pack · N charts in one install".
+- bd7d92d: A space's search by meaning (alta-knowledge-0.1 §4): the executor `knowledge.meaning { space, state, provider? }`, the machine's document's `knowledge.meaning { provider, since?, pending }` with its JSON Schema, and a document row's `found: "meaning"` (`DocumentRow`).
+- 8db91dd: The documents of a space are read page by page, past 20: `GET /api/spaces/<space>/documents` and the tool `knowledge_search` take `from` and answer `total` and `next` (alta-knowledge-0.1 §4). `SpacesSource.documentPage` gives one page with the filters' choices; `alta knowledge search --from <n>` shows the next 20.
+- a63c91c: `<alta-connection-list>`: the connections of a machine of one kind (its channels, sources or accounts, alta.system/1
+  `connections`), connected then available, each with what it is used for, its state, who set it up, who uses it and its
+  one action (`alta-connection-action`). ui-core reads them with `connectionGroups`, `connectionRow`, `connectionById`
+  and `loadConnections`, and has their words (`connection.*`) in English and French.
+- 84a711d: The machine's default provider of each kind of account: `defaults` in `alta.system/1` (§3d, rule `system.defaults`), the routes `POST /api/system/binding/plan` and `POST /api/system/binding` (one agreement changes every agent that follows the default) and `alta system bind <kind> <provider>`. `accountsView`, `SystemSource.bindingPlan`/`bind` in ui-core. A catalog row says when a newer version waits (`update`); `<alta-chart-catalog>` has three tabs (Discover, Added, Updates) and a "Uses" line on each card (`useChips`); `<alta-setup>` says what a chart uses before its agreement (`uses`, `setupUses`). Removing a connector other charts use is refused (`409 InUse`).
+
 ## 0.4.0
 
 ### Minor Changes

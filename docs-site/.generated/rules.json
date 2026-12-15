@@ -575,6 +575,11 @@
   "summary": "An agent file of a community chart holds an engine render mark (agents, engine, os_repo, model_primary, template_ref, telegram_group, telegram_topic): only a machine the engine set up gives it a value, elsewhere the mark stays as written (a warning)."
  },
  {
+  "id": "chart.render-skill",
+  "space": "protocol",
+  "summary": "A skill file of the chart holds a render mark (owner_display, language…): a skill is copied as it is, so the mark reaches the agent as written (a warning)."
+ },
+ {
   "id": "chart.value-kind",
   "space": "protocol",
   "summary": "A value has an unknown kind, is a secret, or is malformed."
@@ -823,6 +828,16 @@
   "id": "chart.data-only",
   "space": "protocol",
   "summary": "A content chart has parts, agents, sign-ins, needs or another section that acts on the machine, asks for a capability, or has a package other than data."
+ },
+ {
+  "id": "chart.bundle",
+  "space": "protocol",
+  "summary": "A bundle chart lists fewer than 2 or more than 12 charts, lists one twice or only optional ones, has a section of its own (parts, agents, needs, values, proofs...), asks for a capability, or lists a chart of a kind a bundle cannot hold (system, runtime, package, bundle) or of a space scope in a bundle of the machine scope."
+ },
+ {
+  "id": "chart.bundle-roles",
+  "space": "protocol",
+  "summary": "Two members of a bundle give the same role in the space (one would be refused at its install, RoleTaken), or (a warning) a member requires a role a member listed after it gives."
  },
  {
   "id": "chart.extension",

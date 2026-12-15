@@ -32,6 +32,7 @@ import { altaPart, mcpParts, mcpProblems, mcpWidenings, type McpServers } from "
 import { chartRequires, chartRoles, chartSpaceProblems, chartUses, DEFAULT_SPACE, isRole, type ChartSpace } from "../spaces/spaces";
 import { chartProjectProblems, isProjectChart, projectMarkProblems, PROJECT_RENDER_NAMES } from "../projects/chart";
 import { connectsProblems, type Connects } from "./connects";
+import { bundleProblems, isBundle } from "./bundle";
 import { knowledgeProblems, knowledgeToolFor, knowledgeWidenings, requirableBlocks, type Knowledge } from "./knowledge";
 import { THREAD_MCP_NAMES, threadsProblems, threadsWidenings } from "./threads";
 import type { AgentThreads } from "../threads/thread";
@@ -53,8 +54,8 @@ export function agentSkills(chart: { agents?: unknown; skills?: unknown }, agent
   });
 }
 
-export type ChartKind = "agent" | "team" | "module" | "package" | "skill" | "system" | "runtime" | "content";
-export const CHART_KINDS: readonly ChartKind[] = ["agent", "team", "module", "package", "skill", "system", "runtime", "content"];
+export type ChartKind = "agent" | "team" | "module" | "package" | "skill" | "system" | "runtime" | "content" | "bundle";
+export const CHART_KINDS: readonly ChartKind[] = ["agent", "team", "module", "package", "skill", "system", "runtime", "content", "bundle"];
 /**
  * A content chart (kind `content`) is data for an app and nothing else: its extensions (§3a). It has no part, agent,
  * sign-in or need, asks for no capability, writes nothing on the machine, and is local by construction.
@@ -351,7 +352,7 @@ export interface ChartEnv {
   /** The name of the folder that holds chart.json (must equal the id). */
   folder?: string;
   /** Other charts known (installed, or of the same catalog): for cycles of `requires.charts` and services. */
-  others?: readonly Pick<Chart, "id" | "requires" | "services">[];
+  others?: readonly (Pick<Chart, "id" | "requires" | "services"> & Partial<Pick<Chart, "kind" | "version" | "space" | "hooks" | "agents">>)[];
   /** The owner's private keyword list (one expression per line of their local file), applied to a shareable chart. */
   privacyKeywords?: readonly RegExp[];
 }
@@ -593,6 +594,11 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
         }
         for (const x of projectMarkProblems(p, f.text, isProjectChart(c))) say(x.rule, x.field, x.msg);
         if (engineMarks.size) warn("chart.render-engine", "", `${p}: ${[...engineMarks].map(n => `{{${n}}}`).join(", ")} only get a value on a machine the engine set up; elsewhere the mark stays as written (always filled: ${OWNER_RENDER_NAMES.join(", ")})`);
+      }
+      // A chart's skills are copied as they are (alta-skill-0.1): a render mark there is never replaced.
+      if (p.startsWith("skills/") && f.text) {
+        const marks = new Set([...f.text.matchAll(/\{\{\s*([a-z_]+)\s*\}\}/g)].map(m => m[1]).filter(n => (RENDER_NAMES as readonly string[]).includes(n)));
+        if (marks.size) warn("chart.render-skill", "", `${p}: ${[...marks].map(n => `{{${n}}}`).join(", ")} stays as written: a skill is copied as it is, only an agent's files are rendered`);
       }
       if (!p.startsWith("agents/") && f.text && /\.(md|txt)$/i.test(p)) for (const x of projectMarkProblems(p, f.text, isProjectChart(c))) if (/project_path/.test(x.msg)) say(x.rule, x.field, x.msg);
       if (p.startsWith("scripts/") && c.origin !== "alta") say("chart.scripts-alta", "", `${p}: a community chart never ships a script that is run`);
@@ -1250,7 +1256,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
 
   // ---- proofs
   const pr = c.proofs;
-  if (!isObj(pr)) { if (!soon) say("chart.proof-ready", "proofs", "proofs with at least ready"); }
+  if (!isObj(pr)) { if (!soon && !isBundle(c)) say("chart.proof-ready", "proofs", "proofs with at least ready"); }
   else {
     unknownKeys(pr, "proofs", "proofs");
     for (const role of ["installed", "ready"] as const) {
@@ -1354,18 +1360,22 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
         must(Array.isArray(pr?.alive) && pr.alive.some(a => isRt(a?.check, "alive")), "proofs.alive", `a runtime chart is kept alive by { "type": "runtime", "id": "${String(id)}", "state": "alive" }`);
         break;
       }
+      case "bundle": break;   // its own rules below (core/charts/bundle.ts, chart.bundle)
       case "content": must(isObj(c.extensions) && Object.keys(c.extensions).some(k => k !== "$comment"), "extensions", "a content chart carries its data in one extension at least (\"extensions\": { \"<app id>\": { … } })"); break;
     }
     if (c.kind === "runtime" && c.runtime === undefined) say("chart.runtime", "runtime", "a runtime chart names the runtime it installs: \"runtime\": \"<id>\"");
     if (dataKind) for (const k of ["agents", "automations", "events", "flows", "services", "signins", "skills", "needs", "hooks", "repairs", "models", "uses", "runtime", "main"] as const) if (has(k)) say("chart.data-only", k, `a content chart is data for an app: it has no ${k} and writes nothing on the machine`);
   }
 
+  // ---- a bundle: its members and nothing of its own (RFC 0037); its members too when the reader knows them
+  if (kindOk && isBundle(c)) for (const x of bundleProblems(c as unknown as Record<string, unknown>, env.others?.some(o => o.kind !== undefined) ? env.others as never : undefined)) (x.level === "warning" ? warn : say)(x.rule, x.field, x.msg);
+
   // ---- extensions: the envelope here, what is inside by the app that registered it (never widens the chart)
   out.push(...extensionProblems(c as unknown as Record<string, unknown>, { known: env.extensions, files: env.files, apps: env.apps }));
 
   // ---- locality and online services
   for (const x of mcpProblems(c, { values: (isObj(c.values) ? c.values : {}) as Record<string, Value>, needs: needs as never })) (x.level === "warning" ? warn : say)(x.rule, x.field, x.msg);
-  for (const x of externalProblems(c, { dataKind, mustDeclare: c.privacy === "shareable" || c.origin === "community", executors })) (x.level === "warning" ? warn : say)(x.rule, x.field, x.msg);
+  for (const x of externalProblems(c, { dataKind: dataKind || isBundle(c), mustDeclare: c.privacy === "shareable" || c.origin === "community", executors })) (x.level === "warning" ? warn : say)(x.rule, x.field, x.msg);
   if (c.review?.guardian && !Array.isArray(c.review.guardian.touches)) say("chart.kind", "review.guardian.touches", "a list");
   // ---- space: the scope, the roles, what a space bounds, the names (§3b)
   for (const x of chartSpaceProblems(c)) say(x.rule, x.field, x.msg);

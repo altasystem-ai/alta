@@ -9,6 +9,7 @@ import {
   kindProviders, planRevisions, providerTitle, tierWords, type AltaError, type BindingPlan, type BindingResult, type CatalogChart,
   type SystemDocument, type SystemSource,
 } from "@altasystem/ui-core";
+import { setupHash } from "../chrome/pages";
 import { textIn, type Lang } from "../i18n/strings";
 import { Drawer } from "./Drawer";
 import { t, type Key } from "./strings-accounts";
@@ -80,7 +81,8 @@ export function ChangeDrawer({ kind, to, lang, source, doc, catalog, onClose, on
   let foot: React.ReactNode;
   if (state.at === "done") {
     const r = state.result;
-    const next = r.signins[0] && r.changed[0] ? `#setup/${r.changed[0].instance.split("/")[1].split("@")[0]}/signin-${r.signins[0].id}` : undefined;
+    const [inSpace, inChart] = (r.changed[0]?.instance ?? "").split("/");
+    const next = r.signins[0] && inChart ? setupHash(inChart.split("@")[0], `signin-${r.signins[0].id}`, inSpace) : undefined;
     foot = (
       <>
         {next ? <a className="sys-primary" href={next}>{t(lang, "change.next", { provider: title(r.provider) })}</a> : <button type="button" className="sys-primary" onClick={onClose}>{t(lang, "change.close")}</button>}

@@ -16,7 +16,7 @@ import { SpacesPage } from "./spaces/SpacesPage";
 import { DecisionsPage } from "./spaces/DecisionsPage";
 import { spacesSourceOf, useWaiting } from "./spaces/source";
 import {
-  appRouteOf, chartOf, chartsRouteOf, decisionsRouteOf, flowsRouteOf, pageOf, setupSpaceOf, spacesRouteOf, stepOf, systemRouteOf,
+  appRouteOf, chartOf, chartsRouteOf, decisionsRouteOf, flowsRouteOf, pageOf, spacesRouteOf, stepOf, setupSpaceOf, systemRouteOf,
   type AppRoute, type ChartsRoute, type DecisionsRoute, type FlowsRoute, type Page, type SpacesRoute, type SystemRoute,
 } from "./chrome/pages";
 import { firstLang, tr, type Key, type Lang } from "./i18n/strings";
@@ -113,7 +113,7 @@ export function App({ session }: { session: Session }) {
           : page === "spaces" ? <SpacesPage session={session} lang={lang} route={spaces} source={spacesSource} />
           : page === "decisions" ? <DecisionsPage lang={lang} source={spacesSource} route={decisions} example={spacesSource.mode() === "demo"} go={hash => { location.hash = hash; }} />
           : page === "apps" ? <AppsPage lang={lang} apps={apps} />
-          : <SetupPage key={`${chart ?? ""}/${step ?? ""}/${setupSpace ?? ""}`} session={session} lang={lang} chart={chart} step={step} space={setupSpace} go={go} />}
+          : <SetupPage key={`${setupSpace ?? ""}/${chart ?? ""}/${step ?? ""}`} session={session} lang={lang} chart={chart} step={step} space={setupSpace} go={go} />}
         </PageBoundary>
       </div>
     </alta-provider>

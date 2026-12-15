@@ -94,7 +94,8 @@ export const isStale = (at: string, now: number = Date.now()): boolean => {
 // ------------------------------------------------------------------ the view
 
 /** What a row's action does: do a step of the chart's install quest again (a todo), or open the install plan. */
-export interface SystemAction { chart: string; do: "step" | "install"; step?: string; label?: Text; /** The todo's space (a space other than default: its instance's own install). */ space?: string }
+/** `space`: the space of the instance a step belongs to, when it is not `default` nor the machine scope. */
+export interface SystemAction { chart: string; do: "step" | "install"; step?: string; space?: string; label?: Text }
 
 export interface SystemItem {
   /** `chart:<id>`, an object's own id, or `outside/<kind>/<id>`. */
@@ -148,7 +149,7 @@ export function todoObject(step: string): { kind: ObjectKind; local: string } | 
   if (!m) return undefined;
   return m[1] === "need" ? { kind: "connection", local: m[2] } : { kind: "proof", local: `${m[1]}/${m[2]}` };
 }
-const stepAction = (chart: string, t: Todo): SystemAction => ({ chart, do: "step", step: t.step, label: t.title, ...(t.space && t.space !== "default" && t.space !== "machine" ? { space: t.space } : {}) });
+const stepAction = (chart: string, t: Todo): SystemAction => ({ chart, do: "step", step: t.step, ...(t.space && t.space !== "default" && t.space !== "machine" ? { space: t.space } : {}), label: t.title });
 
 /**
  * The view of a document and the catalog: one item per chart (installed or available) and per object, each in its

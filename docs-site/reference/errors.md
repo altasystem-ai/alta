@@ -459,7 +459,7 @@ The version is not semver.
 
 The kind is unknown, or the chart lacks a section its kind must have (or has one it must not).
 
-**Fix:** Use agent, team, module, package, skill, system, runtime or content, with the sections the message names (a content chart carries one extension at least).
+**Fix:** Use agent, team, module, package, skill, system, runtime, content or bundle, with the sections the message names (a content chart carries one extension at least).
 
 ### `chart.status` {#chart-status}
 
@@ -724,6 +724,12 @@ An agent file holds a render mark (a name between double braces) that is not a r
 An agent file of a community chart holds an engine render mark (agents, engine, os_repo, model_primary, template_ref, telegram_group, telegram_topic): only a machine the engine set up gives it a value, elsewhere the mark stays as written (a warning).
 
 **Fix:** Use the owner marks, which every machine fills (owner_slug, owner_display, language, timezone, home), or write the text without the mark.
+
+### `chart.render-skill` {#chart-render-skill}
+
+A skill file of the chart holds a render mark (owner_display, language…): a skill is copied as it is, so the mark reaches the agent as written (a warning).
+
+**Fix:** Write the words instead of the mark, such as "the owner"; a mark is replaced only in the files of an agent, under agents/.
 
 ### `chart.value-kind` {#chart-value-kind}
 
@@ -1024,6 +1030,18 @@ Scripts that are run, outside Alta's own charts.
 A content chart has parts, agents, sign-ins, needs or another section that acts on the machine, asks for a capability, or has a package other than data.
 
 **Fix:** Keep its data in `extensions`, with `"capabilities": []` and `"parts": []`; leave `package` out, or write `{ "type": "data" }`.
+
+### `chart.bundle` {#chart-bundle}
+
+A bundle chart lists fewer than 2 or more than 12 charts, lists one twice or only optional ones, has a section of its own (parts, agents, needs, values, proofs...), asks for a capability, or lists a chart of a kind a bundle cannot hold (system, runtime, package, bundle) or of a space scope in a bundle of the machine scope.
+
+**Fix:** Keep only `requires.charts` (2 to 12 published charts of kind agent, team, module, skill or content), with `"parts": []` and `"capabilities": []`; leave `proofs` out: one chart check per member is generated.
+
+### `chart.bundle-roles` {#chart-bundle-roles}
+
+Two members of a bundle give the same role in the space (one would be refused at its install, RoleTaken), or (a warning) a member requires a role a member listed after it gives.
+
+**Fix:** Keep one member per role; list the member that gives a role (the lead first) before those that require it.
 
 ### `chart.extension` {#chart-extension}
 

@@ -61,6 +61,7 @@ const OS = await core("os/extension.ts");
 const SP = await core("spaces/spaces.ts");
 const FC = await core("charts/plan-uid.ts");
 const SV = await core("charts/semver.ts");
+const BU = await core("charts/bundle.ts");
 /** The uid of an instance's generated quest (core/charts/plan-uid.ts planUid): its space outside default, its project. */
 const questOf = (id, scope, what = "install") => { const { space, project } = scopeParts(scope); return FC.planUid(id, space, what, "core", project); };
 
@@ -760,8 +761,8 @@ function refuseScopeChange(before, c) {
 // ---------------------------------------------------------------- install, upgrade, rollback
 
 /** What installing does, read only: the chart, its values with defaults, and its install plan. */
-export function template({ id, values = {}, bindings: picked, localOnly, space }, host) {
-  const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly, space }, host);
+export function template({ id, values = {}, bindings: picked, localOnly, space, partial = false }, host) {
+  const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly, space, partial }, host);
   const all = V.withDefaults(c.values, values);
   const scope = scopeFor(c, spaceArg(space));
   const r = release(id, scope);
@@ -780,7 +781,8 @@ export function template({ id, values = {}, bindings: picked, localOnly, space }
   return { chart: c, space: scope, values: all, digest: digest(folder), from: catalogFrom(id) ?? null, installable: P.installability(c, host, ownerSetup({ picked, localOnly })),
     ...(blocked ? { blocked: { state: "Blocked", ...blocked } } : {}),
     ...(c.needs ? { bindings } : {}),
-    plan: withRemoval(P.installPlan(c, { values: all, installed: installed(scope), bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy, keep, ...spacePlanOptions(c, scope, bindings), ...(r ? { retired: retiredParts(r, c) } : {}) }), r, scope, host),
+    ...(BU.isBundle(c) ? { members: bundleRows(c, scope, host) } : {}),
+    plan: withRemoval(P.installPlan(c, { ...(BU.isBundle(c) ? { members: memberPlans(c, scope, host) } : {}), values: all, installed: installed(scope), bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy, keep, ...spacePlanOptions(c, scope, bindings), ...(r ? { retired: retiredParts(r, c) } : {}) }), r, scope, host),
     ...(Object.keys(keep).length ? { kept: Object.entries(keep).map(([k, owner]) => ({ kind: k.slice(0, k.indexOf(":")), id: k.slice(k.indexOf(":") + 1), owner })) } : {}),
     ...(refusal && !r ? { refused: refusal } : {}),
     repairPolicy, repairs: repairChoices(B.expandChart(c, bindings, { carries }), repairPolicy),
@@ -789,6 +791,84 @@ export function template({ id, values = {}, bindings: picked, localOnly, space }
       ...(refusal ? { refused: refusal } : {}),
       edited: editedFiles(r), rewrite: rewriteSteps(r, c, folder, all), changes: partChanges(r, c, folder, all),
     } : {}) };
+}
+
+// ---- a bundle (RFC 0037): its members, each installed as its own instance after the bundle's one consent
+
+/** The members of a bundle the catalog has, with the consent of each one's own install in the scope (P.PlanMember). */
+function memberPlans(c, scope, host) {
+  const out = [];
+  for (const m of BU.bundleMembers(c)) {
+    try {
+      const v = vet({ id: m.id, values: {}, partial: true, space: scope === MACHINE ? undefined : scope }, host);
+      const at = scopeFor(v.c, spaceArg(scope === MACHINE ? undefined : scope));
+      out.push({ chart: v.c, consent: P.planConsent(v.c, { values: V.prefilled(v.c.values, sources()), installed: installed(at), bindings: v.bindings, carries: carriesFor(v.c), sources: sources(), host, repairPolicy: readPolicy().policy, ...spacePlanOptions(v.c, at, v.bindings) }) });
+    } catch { /* a member this machine cannot take is said by its row (bundleRows) */ }
+  }
+  return out;
+}
+
+/**
+ * What the store shows of each member of a bundle here (RFC 0037 §3.3): its id, title, kind, the role it holds in the
+ * space, whether it is optional, and its state: `here` (installed at a version in its range), `install` (installed by
+ * the bundle) or `blocked` with the reason this machine or this space refuses it.
+ */
+export function bundleRows(c, scope, host) {
+  const given = new Set();   // the roles the members before this one give, or hold here already
+  return BU.bundleMembers(c).map(m => {
+    const row = bundleRow(m, scope, host, given);
+    if (row.state !== "blocked") for (const r of row.roles ?? []) given.add(r);
+    return row;
+  });
+}
+
+function bundleRow(m, scope, host, given) {
+  {
+    const folder = catalogFolders().get(m.id);
+    const mc = folder ? readJson(join(folder, "chart.json")) : null;
+    const row = { chart: m.id, ...(m.version ? { version: m.version } : {}), ...(m.optional ? { optional: true } : {}), title: mc?.title ?? { en: m.id, fr: m.id }, ...(mc ? { kind: mc.kind, roles: Object.keys(SP.chartRoles(mc)) } : {}) };
+    if (!mc) return { ...row, state: "blocked", reason: "RequiresMissing" };
+    const at = scopeFor(mc, spaceArg(scope === MACHINE ? undefined : scope));
+    const have = release(m.id, at);
+    if (have && SV.satisfies(have.version, m.version ?? ">=0.0.0")) return { ...row, state: "here", installed: have.version };
+    if (m.version && !SV.satisfies(mc.version, m.version)) return { ...row, state: "blocked", reason: "RequiresMissing" };
+    try { vet({ id: m.id, values: {}, partial: true, space: scope === MACHINE ? undefined : scope }, host); if (!have) refuseInSpace(mc, at); }
+    catch (e) {
+      // A role a member listed before it gives is held once that one is recorded: the bundle installs them in order.
+      if (e.body?.reason === "RoleMissing" && (e.body.roles ?? []).every(r => given.has(r))) return { ...row, state: "install" };
+      return { ...row, state: "blocked", reason: e.body?.reason ?? "Blocked" };
+    }
+    return { ...row, state: "install" };
+  }
+}
+
+/** The optional members a request leaves out: a list of member ids, each optional (else 400). */
+function withoutOf(c, without) {
+  if (without === undefined) return [];
+  if (!Array.isArray(without) || without.some(x => typeof x !== "string")) throw err(400, "without: a list of chart ids");
+  const members = BU.bundleMembers(c);
+  for (const id of without) {
+    const m = members.find(x => x.id === id);
+    if (!m) throw err(400, `without: ${id} is not a member of ${c.id}`);
+    if (!m.optional) throw err(400, `without: ${id} is not optional in ${c.id}: the bundle installs it`);
+  }
+  return without;
+}
+
+/**
+ * After a bundle's release is written: the release of each member to install, as if its own consent were given
+ * (`consent`). A member already installed at a version in its range is left as it is; one that cannot be recorded here
+ * is said with its reason and the others go on (the bundle is then not ready: its proof of that member fails).
+ */
+async function installMembers(c, space, host, without = []) {
+  const rows = [];
+  for (const m of BU.bundleChosen(c, without)) {
+    try {
+      const r = await consent({ id: m.id, space }, host);
+      rows.push({ chart: m.id, space: r.space, written: r.written === true, ...(r.quest ? { quest: r.quest } : {}) });
+    } catch (e) { rows.push({ chart: m.id, written: false, error: e.message, ...(e.body?.reason ? { reason: e.body.reason } : {}) }); }
+  }
+  return rows;
 }
 
 /**
@@ -855,8 +935,9 @@ export const NOT_SERVED = (id, scope) => `this server does not serve the plan of
  * values, the services it would own, then the refusals (pinned, lower version, files edited by hand); writes the release
  * and history records and keeps a copy of the chart folder; each change is then planned and agreed as a quest step.
  */
-export async function admit({ id, values = {}, grants = [], replaceEdited = false, bindings: picked, localOnly, space }, host, { drivable, auto = false } = {}) {
+export async function admit({ id, values = {}, grants = [], replaceEdited = false, bindings: picked, localOnly, space, without }, host, { drivable, auto = false } = {}) {
   const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly, space }, host);
+  const leftOut = withoutOf(c, without);
   const scope = scopeFor(c, spaceArg(space), { strict: true });
   const allow = chosenGrants(B.expandChart(c, bindings, { carries: carriesFor(c) }), grants);
   for (const s of c.services ?? []) {
@@ -884,7 +965,9 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
   const now = rec.installedAt;
   for (const s of c.services ?? []) writePrivate(serviceFile(s.id), { id: s.id, owner: id, label: s.label, ...(s.port ? { port: s.port, protocol: s.protocol ?? "http" } : {}), since: now });
   for (const g of allow) grantRepair(id, g, scope);   // the boxes the owner ticked in the plan, none by default
-  return { ok: true, chart: id, space: scope, version: c.version, revision: rec.revision, quest: questOf(id, scope), ...(allow.length ? { grants: allow } : {}) };
+  // A bundle (RFC 0037): its members are recorded now, each as its own instance, with this one yes.
+  const members = BU.isBundle(c) ? await installMembers(c, space, host, leftOut) : undefined;
+  return { ok: true, chart: id, space: scope, version: c.version, revision: rec.revision, quest: questOf(id, scope), ...(allow.length ? { grants: allow } : {}), ...(members ? { members } : {}) };
 }
 
 /**
@@ -924,9 +1007,10 @@ export async function updateDueCharts(host, { drivable } = {}) {
  * bindings answered with no question (rules 0, 3, 4 of `bind`); a value or a need still to be asked waits for its
  * step. A chart already installed is left as it is (its install dialog was the consent).
  */
-export async function consent({ id, space }, host) {
+export async function consent({ id, space, without }, host) {
   const probe = vet({ id, values: {}, partial: true, space }, host);
   const scope = scopeFor(probe.c, spaceArg(space), { strict: true });
+  const leftOut = withoutOf(probe.c, without);
   const have = release(id, scope);
   if (have) return { ok: true, chart: id, space: scope, version: have.version, revision: have.revision ?? 1, written: false };
   const values = V.prefilled(probe.c.values, sources());
@@ -946,7 +1030,9 @@ export async function consent({ id, space }, host) {
   const main = onMainFor(c, scope);
   const rec = record(id, scope, null, { version: c.version, digest: d, values, ...(Object.keys(answered).length ? { bindings: answered } : {}), ...(Object.keys(talk).length ? { talk } : {}), ...(main.length ? { main } : {}), folder, kept, reason: "install", ...(runtime ? { runtime } : {}) });
   for (const s of c.services ?? []) writePrivate(serviceFile(s.id), { id: s.id, owner: id, label: s.label, ...(s.port ? { port: s.port, protocol: s.protocol ?? "http" } : {}), since: rec.installedAt });
-  return { ok: true, chart: id, space: scope, version: c.version, revision: rec.revision, written: true, quest: questOf(id, scope) };
+  // A bundle (RFC 0037): this one consent records each member to install, as its own instance.
+  const members = BU.isBundle(c) ? await installMembers(c, space, host, leftOut) : undefined;
+  return { ok: true, chart: id, space: scope, version: c.version, revision: rec.revision, written: true, quest: questOf(id, scope), ...(members ? { members } : {}) };
 }
 
 /**

@@ -26,6 +26,8 @@ export function ConnectionsPage({ view, lang, doc, catalog, action, aside }: {
 }) {
   const box = useRef<HTMLDivElement>(null);
   const el = useRef<ListEl | null>(null);
+  const viewRef = useRef(view);
+  viewRef.current = view;
   useEffect(() => {
     const list = document.createElement("alta-connection-list") as ListEl;
     const onAction = (e: Event) => {
@@ -33,9 +35,20 @@ export function ConnectionsPage({ view, lang, doc, catalog, action, aside }: {
       if (to) location.hash = to;
     };
     list.addEventListener("alta-connection-action", onAction);
+    // A row whose connection has a page of its own (connection-pages.ts) opens it, as its "Set up" link does; its own
+    // buttons and links keep theirs.
+    const onClick = (e: Event) => {
+      const at = e.target as HTMLElement | null;
+      if (!at || at.closest("button, a")) return;
+      const row = at.closest<HTMLElement>('[data-part="row"][data-id]');
+      const id = row?.dataset.id;
+      if (!id || row?.dataset.status === "soon" || !connectionPageOf(id)) return;
+      location.hash = systemHash({ view: viewRef.current, connection: id });
+    };
+    list.addEventListener("click", onClick);
     box.current!.append(list);
     el.current = list;
-    return () => { list.removeEventListener("alta-connection-action", onAction); list.remove(); el.current = null; };
+    return () => { list.removeEventListener("alta-connection-action", onAction); list.removeEventListener("click", onClick); list.remove(); el.current = null; };
   }, []);
   useEffect(() => { el.current?.setAttribute("kind", CONNECTION_VIEWS[view]); }, [view]);
   useEffect(() => { el.current?.setAttribute("lang", lang); }, [lang]);
@@ -55,6 +68,7 @@ export function ConnectionsPage({ view, lang, doc, catalog, action, aside }: {
           {own.map(c => <a key={c.id} className="setup-button" data-connection={c.id} href={systemHash({ view, connection: c.id })}>{tr(lang, "system.connection.open", { title: c.title[lang] })}</a>)}
         </p>
       )}
+      {own.length > 0 && <style>{own.map(c => `.system-connections [data-part="row"][data-id="${c.id}"]`).join(", ")}{" { cursor: pointer; }"}</style>}
       <div className="system-connections-wrap" data-aside={aside ? "" : undefined}>
         <div className="system-connections" ref={box} />
         {aside}

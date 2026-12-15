@@ -1,5 +1,20 @@
 # @altasystem/sdk
 
+## 0.11.0
+
+### Minor Changes
+
+- 39a51d4: The JSON schema `alta.activity/0.1`: what the agents of a space did on a day, and the cap of their messages (RFC 0034); the event `agent.capped` in the catalog.
+- bc87e68: A bundle chart (`"kind": "bundle"`, RFC 0037) installs a whole service in one go: its members, published charts listed in `requires.charts`, each as its own instance after one consent. New rules `chart.bundle` and `chart.bundle-roles`; `alta.system/1` lists a bundle's `members`; the store card says "Pack · N charts in one install".
+- bd7d92d: A space's search by meaning (alta-knowledge-0.1 §4): the executor `knowledge.meaning { space, state, provider? }`, the machine's document's `knowledge.meaning { provider, since?, pending }` with its JSON Schema, and a document row's `found: "meaning"` (`DocumentRow`).
+- 480ed0d: Phones (RFC 0036 §7): the step field `phone.files` (the agreed files the engine puts in the phone's gallery before the agent is asked), `phone.node: { item }` (the phone named by the step's list item), and `files: true` on a phone of `alta.system/1` linked to the machine, in rule `flow.phone` and the JSON schemas.
+- 7284135: Phones (RFC 0036): the step field `phone` (rule `flow.phone`), the tools `phone.see` and `phone.act`, and the optional `phones` list of `alta.system/1` (rule `system.phone`), in the JSON schemas.
+- 84a711d: The machine's default provider of each kind of account: `defaults` in `alta.system/1` (§3d, rule `system.defaults`), the routes `POST /api/system/binding/plan` and `POST /api/system/binding` (one agreement changes every agent that follows the default) and `alta system bind <kind> <provider>`. `accountsView`, `SystemSource.bindingPlan`/`bind` in ui-core. A catalog row says when a newer version waits (`update`); `<alta-chart-catalog>` has three tabs (Discover, Added, Updates) and a "Uses" line on each card (`useChips`); `<alta-setup>` says what a chart uses before its agreement (`uses`, `setupUses`). Removing a connector other charts use is refused (`409 InUse`).
+
+### Patch Changes
+
+- 59dcdcf: `agent.create` on OpenClaw puts the chart's texts back after the runtime adds the agent, so its files no longer read as edited by hand; an upgrade with "replace edited" writes again every agent whose files differ on the machine.
+
 ## 0.10.0
 
 ### Minor Changes

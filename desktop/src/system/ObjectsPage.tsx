@@ -7,11 +7,11 @@
 // It reads the system state document (alta.system/1) and the catalog from Alta OS's server (GET /api/system and
 // GET /api/charts). While the server has no GET /api/system yet (it answers 404), and in the demo, the page shows the
 // standard's example and says so; it reads the server as soon as the route answers.
+import { setupHash } from "../chrome/pages";
 import { useEffect, useRef, useState } from "react";
 import { liveOrDemo, systemSource } from "@altasystem/ui-core";
 import { systemDemo } from "@altasystem/ui-core/testing";
 import type { Session } from "../journey/session";
-import { setupHash } from "../chrome/pages";
 import { tr, type Lang } from "../i18n/strings";
 
 type ListEl = HTMLElement & { source?: unknown };
@@ -33,6 +33,7 @@ export function ObjectsPage({ session, lang, go }: { session: Session; lang: Lan
       const d = (e as CustomEvent<{ chart?: string; do?: string; step?: string; space?: string }>).detail;
       // An available chart is added from the Charts page's drawer: its questions, one agreement, its install.
       if (d?.do === "install" && d.chart) { location.hash = `#charts/${d.chart}/add`; return; }
+      // A step of an instance of a space is played in that instance's own install (`?space=`).
       if (d?.do === "step" && d.chart && d.step && d.space) { location.hash = setupHash(d.chart, d.step, d.space); return; }
       go("setup", d?.chart, d?.do === "step" ? d.step : undefined);
     };

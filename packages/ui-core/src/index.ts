@@ -90,8 +90,6 @@ export type { InstanceTab, OsSection, OsView, SectionFlow } from "./flows/spaces
 // Adding a chart to a space, and the client of the setup for one space (alta-spaces-0.1 §7).
 export { addRows, PROJECT_SCOPE, instanceKey, questSpace, requiresInSpace, spaceCatalogSource, spaceCatalogSourceOver, spaceClient, spaceTalk, whyNot } from "./flows/spaces-add";
 export type { AddRow, AddWhy, SpaceCatalogSource, SpaceChart, TalkPick } from "./flows/spaces-add";
-// The uid of an instance's install quest (`core.<chart>.install`, `core.<space>.<chart>.install` in a space other than default).
-export { planUid } from "../../../core/charts/plan-uid";
 // A secret field registers itself here; nothing exported reads a field (takeSecret stays inside the package).
 export { bindSecret, isSecretHandle, safeSecretTarget, unbindSecret } from "./secret";
 // QR codes for a link a phone opens instead (the sign-in panel), no dependency.
@@ -99,4 +97,4 @@ export { qrMatrix, qrSvgPath } from "./qr";
 export type { QrEcl } from "./qr";
 
 /** The package version: 0.MINOR follows the chart standard's 0.MINOR. */
-export const VERSION = "0.4.0";
+export const VERSION = "0.5.0";

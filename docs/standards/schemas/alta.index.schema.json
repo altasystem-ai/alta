@@ -154,7 +154,8 @@
               "skill",
               "system",
               "runtime",
-              "content"
+              "content",
+              "bundle"
             ],
             "description": "The chart's kind."
           },

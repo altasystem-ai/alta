@@ -5,8 +5,8 @@
 // its chart's own change of that need (`#setup/<chart>/need-<need>`).
 import { useCallback, useState } from "react";
 import { accountsView, providerTitle, tierWords, type CatalogChart, type SystemDocument, type SystemSource } from "@altasystem/ui-core";
-import { textIn, type Lang } from "../i18n/strings";
 import { setupHash } from "../chrome/pages";
+import { textIn, type Lang } from "../i18n/strings";
 import { AddDrawer } from "./AddDrawer";
 import { ChangeDrawer } from "./ChangeDrawer";
 import { ConnectionsPage } from "./ConnectionsPage";
@@ -73,7 +73,7 @@ function WhichDoesWhat({ lang, doc, catalog, change }: { lang: Lang; doc: System
                     <dt>{agent}</dt>
                     <dd>{said(o.providerTitle ?? providerTitle(o.provider), o.tier)}<small className="sys-why">{t(lang, `why.${o.why}` as Key)}</small></dd>
                     <dd className="system-kv-act">
-                      <a className="system-link" href={setupHash(o.chart, `need-${o.need}`, o.project ? undefined : o.space)} aria-label={t(lang, "accounts.changeOwn", { agent })}>{t(lang, "accounts.change")}</a>
+                      <a className="system-link" href={setupHash(o.chart, `need-${o.need}`, o.ref.split("/")[0])} aria-label={t(lang, "accounts.changeOwn", { agent })}>{t(lang, "accounts.change")}</a>
                     </dd>
                   </div>
                 );

@@ -11,7 +11,7 @@ description: Build an agent once; it runs everywhere. An Agent Chart says what a
 
 <section class="alta-hero" aria-labelledby="hero-title">
 <div class="alta-hero-text">
-<p class="alta-eyebrow"><b>CLI</b> alta 0.10 · Alta OS developer docs</p>
+<p class="alta-eyebrow"><b>CLI</b> alta 0.11 · Alta OS developer docs</p>
 <h1 id="hero-title">Build an agent once. <em>It runs everywhere.</em></h1>
 <p class="alta-hero-lead">An Agent Chart is one folder that says what an agent needs. Alta OS installs it on a Mac or in the cloud, checks every part and repairs what breaks. Published to the store, it is ready to use, share or sell.</p>
 <div class="alta-cmd alta-hero-cmd"><code><span class="alta-cmd-prompt" aria-hidden="true">$ </span>npm install --global @altasystem/cli</code><CopyButton text="npm install --global @altasystem/cli" /></div>

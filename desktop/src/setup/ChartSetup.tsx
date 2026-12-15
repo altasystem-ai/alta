@@ -22,14 +22,12 @@ export function ChartSetup({ session, lang, chart, step, space, go }: { session:
   // A chart's install plays first the charts it requires that are not installed yet (alta-os before briefing): each
   // has its own install quest, asked with the game until no new one shows. The guide reads the quests, not the proofs:
   // the game the server keeps is enough (no check run again); the journey proves the steps.
-  // An instance of a space other than default (`?space=`): its own install quest, asked as `<space>/<chart>`, and every
-  // request about it names the space (spaceClient).
   const [guide, setGuide] = useState<unknown>();
   useEffect(() => {
     let gone = false;
     (async () => {
+      // The install quest of an instance of a space is served only when asked for as `<space>/<chart>`.
       if (step) return stepGuide(await session.client.game(false, [installKey(chart, space)]), chart, step, space) ?? chartGuide(chart, space);
-      if (space) return chartGuide(chart, space);
       let first: string[] = [];
       for (let i = 0; i < 4; i++) {
         const next = missingRequires(await session.client.game(false, [...first, chart]), chart);
@@ -37,7 +35,7 @@ export function ChartSetup({ session, lang, chart, step, space, go }: { session:
         first = next;
       }
       return installGuide(chart, first);
-    })().then(g => { if (!gone) setGuide(g); }, () => { if (!gone) setGuide(chartGuide(chart, space)); });
+    })().then(g => { if (!gone) setGuide(g); }, () => { if (!gone) setGuide(chartGuide(chart)); });
     return () => { gone = true; };
   }, [session, chart, step, space]);
   const box = useRef<HTMLDivElement>(null);
@@ -63,6 +61,7 @@ export function ChartSetup({ session, lang, chart, step, space, go }: { session:
       setWritesOff(!session.demo && j.journey?.get().game?.caps?.setup === false);
     };
     j.addEventListener("alta-journey-change", onChange);
+    // Every request about an instance of a space names its space (an answer, a change, the drive).
     if (space) j.client = spaceClient(session.client, space, { token: () => session.token ?? "" });
     // A chart Alta OS ships was agreed to with the setup.
     if (SHIPPED.includes(chart)) j.shipped = SHIPPED;

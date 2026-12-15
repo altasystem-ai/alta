@@ -3,6 +3,7 @@
 // scenes already seen, choices taken back and the steps to run again for them, each with its shape and its bounds.
 // Anything else is dropped.
 
+import { randomBytes } from "node:crypto";
 import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { SAVE, SAVE_DIR } from "./lib/paths.mjs";
 
@@ -74,7 +75,8 @@ export async function readSave() {
 
 export async function writeSave(data) {
   await mkdir(SAVE_DIR, { recursive: true, mode: 0o700 });
-  const tmp = SAVE + ".tmp";
+  // A file of its own for each write: two saves at once (the page's and another request's) never rename the same one.
+  const tmp = `${SAVE}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`;
   await writeFile(tmp, JSON.stringify(data, null, 1), { mode: 0o600 });
   await chmod(tmp, 0o600);
   await rename(tmp, SAVE);
