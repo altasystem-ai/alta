@@ -1,7 +1,7 @@
 // `alta flow`: the flows of this machine and their runs, through the machine's server (docs/standards/alta-flow-0.1.md
 // §12, the flows API). The same things the Flows page does, from a terminal: for a developer or a coding agent.
 //
-//   alta flow list                          the flows of this machine, then what waits for a person
+//   alta flow list                          the flows of this machine (each by its key, with its space), then what waits
 //   alta flow show <flow>                   one flow: its inputs, its steps, its problems and the files to approve
 //   alta flow start <flow> [name=value…]    starts a run; a file input is a local path, sent to the server first
 //   alta flow runs [<flow>]                 the runs, newest first
@@ -10,6 +10,9 @@
 //   alta flow retry <run>
 //   alta flow cancel <run>
 //   alta flow approve <flow> [--yes]        the files of a flow and their sha256; with --yes, approves them as shown
+//
+// A flow is named by its key (alta-flow-0.1 §9, §12): its id, or `<space>--<id>` for the flow of a space other than
+// default; `--space <space>` with the id names the same flow. Every command printed names the flow by its key.
 //
 // Reading needs nothing; starting, answering, cancelling, approving and sending a file need the server's `flows`
 // capability. The server's token comes from the file the running server writes (or ALTA_TOKEN), never an argument.
@@ -20,6 +23,7 @@ import { server, type Server } from "./net";
 import { why, type ChartIO } from "./release";
 import { FLOW_ID, NAME } from "../../../core/flows/flow";
 import { RUN_ID } from "../../../core/flows/run";
+import { isSpaceId } from "../../../core/spaces/space-id";
 
 type Json = Record<string, any>;
 const en = (t: unknown) => (t && typeof t === "object" ? String((t as Json).en ?? (t as Json).fr ?? "") : String(t ?? ""));
@@ -32,16 +36,26 @@ const day = (s: unknown) => (typeof s === "string" ? s.slice(0, 16).replace("T",
 const pad = (s: unknown, n: number) => String(s ?? "").padEnd(n);
 const q = (s: string) => (/^[\w@.,:/=+-]+$/.test(s) ? s : `"${s.replace(/(["\\$`])/g, "\\$1")}"`);
 
-export interface FlowOptions { json?: boolean; server?: string; title?: string; engine?: string; watch?: boolean; text?: string; files?: boolean; pick?: string; yes?: boolean; intervalMs?: number }
+/** A flow's key: its id, or `<space>--<id>` for a space other than default (server/flows/store.mjs flowKey). */
+export const flowKey = (id: string, space?: string) => (space && space !== "default" ? `${space}--${id}` : id);
+
+export interface FlowOptions { space?: string; json?: boolean; server?: string; title?: string; engine?: string; watch?: boolean; text?: string; files?: boolean; pick?: string; yes?: boolean; intervalMs?: number }
 
 export async function flow(sub: string | undefined, words: string[], o: FlowOptions, io: ChartIO): Promise<number> {
-  const usage = () => { io.err("usage: alta flow list | show <flow> | start <flow> [name=value…] [--title <words>] [--engine local|inngest] | runs [<flow>] | status <run> [--watch] | answer <run> <step[@item]> yes | no \"<comment>\" | --text \"<text>\" | --files <path>… | --pick <id,id> [\"<comment>\"] | retry <run> | cancel <run> | approve <flow> [--yes]"); return 2; };
+  const usage = () => { io.err("usage: alta flow list | show <flow> | start <flow> [name=value…] [--title <words>] [--engine local|inngest] | runs [<flow>] | status <run> [--watch] | answer <run> <step[@item]> yes | no \"<comment>\" | --text \"<text>\" | --files <path>… | --pick <id,id> [\"<comment>\"] | retry <run> | cancel <run> | approve <flow> [--yes]  (<flow>: its key, or its id with --space <space>)"); return 2; };
   if (!sub || !(SUBS as readonly string[]).includes(sub)) return usage();
-  const [first, ...more] = words;
+  const [given, ...more] = words;
+  let first = given;
   const n = words.length;
   if ((sub === "list" && n) || ((sub === "show" || sub === "status" || sub === "retry" || sub === "cancel" || sub === "approve") && n !== 1) || (sub === "runs" && n > 1)) return usage();
   if ((sub === "start" || sub === "answer") && !first) return usage();
   if (["show", "start", "approve", "runs"].includes(sub) && first !== undefined && !FLOW_ID.test(first)) { io.err(`${first}: not a flow id (alta flow list)`); return 2; }
+  if (o.space !== undefined) {
+    if (!["show", "start", "approve", "runs"].includes(sub) || first === undefined) { io.err("--space: with alta flow show, start, runs or approve and a flow's id"); return 2; }
+    if (!isSpaceId(o.space)) { io.err(`${o.space}: not a space id (alta space list)`); return 2; }
+    if (first.includes("--")) { io.err(`${first}: already a flow's key (<space>--<flow>): give it alone, or its id with --space`); return 2; }
+    first = flowKey(first, o.space);
+  }
   if (["status", "answer", "retry", "cancel"].includes(sub) && !RUN_ID.test(first)) { io.err(`${first}: not a run id (alta flow runs)`); return 2; }
   if (o.engine !== undefined && (sub !== "start" || !["local", "inngest"].includes(o.engine))) { io.err("--engine: local or inngest, for alta flow start"); return 2; }
   if (o.title !== undefined && sub !== "start") return usage();
@@ -87,11 +101,14 @@ async function list(s: Server, o: FlowOptions, io: ChartIO): Promise<number> {
   const lines: string[] = [];
   if (!flows.length) lines.push("no flow on this machine yet: a chart adds one when it is installed (a flow.add part)");
   else {
-    const w = Math.max(20, ...flows.map(f => String(f.id).length + 1));
-    lines.push(`${pad("FLOW", w)} ${pad("VERSION", 9)} ${pad("STEPS", 6)} ${pad("RUNS", 6)} STATE`);
+    // The key is what a command takes: `<space>--<id>` for a flow of a space other than default.
+    const keyOf = (f: Json) => String(f.key ?? f.id);
+    const w = Math.max(20, ...flows.map(f => keyOf(f).length + 1)), wsp = Math.max(10, ...flows.map(f => String(f.space ?? "").length + 1));
+    lines.push(`${pad("FLOW", w)} ${pad("SPACE", wsp)} ${pad("VERSION", 9)} ${pad("STEPS", 6)} ${pad("RUNS", 6)} STATE`);
     for (const f of flows) {
-      const state = f.problems?.length ? `${f.problems.length} problem(s): alta flow show ${f.id}` : f.unapproved?.length ? `${f.unapproved.length} file(s) to approve: alta flow approve ${f.id}` : "ready";
-      lines.push(`${pad(f.id, w)} ${pad(f.version, 9)} ${pad(f.steps, 6)} ${pad(f.runs?.total ?? 0, 6)} ${state}  ${en(f.title)}`);
+      const k = keyOf(f);
+      const state = f.problems?.length ? `${f.problems.length} problem(s): alta flow show ${k}` : f.unapproved?.length ? `${f.unapproved.length} file(s) to approve: alta flow approve ${k}` : "ready";
+      lines.push(`${pad(k, w)} ${pad(f.space ?? "-", wsp)} ${pad(f.version, 9)} ${pad(f.steps, 6)} ${pad(f.runs?.total ?? 0, 6)} ${state}  ${en(f.title)}`);
     }
   }
   const engines = (r.body.engines ?? []) as Json[];
@@ -120,7 +137,8 @@ async function show(s: Server, id: string, o: FlowOptions, io: ChartIO): Promise
   const inputs = Object.entries((f.inputs ?? {}) as Record<string, Json>);
   const steps = (f.steps ?? []) as Json[];
   const wi = Math.max(12, ...inputs.map(([k]) => k.length + 1)), ws = Math.max(12, ...steps.map(x => String(x.id).length + 1));
-  const lines = [`${f.id} ${f.version}  ${en(f.title)}`, ...(f.summary ? [`  ${en(f.summary)}`] : []), ""];
+  const space = b.summary?.space as string | undefined;
+  const lines = [`${id} ${f.version}  ${en(f.title)}${space ? `  (space ${space})` : ""}`, ...(f.summary ? [`  ${en(f.summary)}`] : []), ""];
   lines.push(inputs.length ? "inputs:" : "inputs: none");
   for (const [k, i] of inputs) {
     const choices = Array.isArray(i.choices) ? `  one of ${i.choices.map((c: Json) => c.id).join(", ")}` : "";
@@ -131,11 +149,11 @@ async function show(s: Server, id: string, o: FlowOptions, io: ChartIO): Promise
   for (const st of steps) lines.push(`  ${pad(st.id, ws)} ${pad(st.by, 7)} ${en(st.title)}  ${stepWords(st)}`);
   for (const p of b.problems ?? []) lines.push(`error    ${p}`);
   for (const w of b.warnings ?? []) lines.push(`warning  ${w}`);
-  if (b.unapproved?.length) lines.push(`approve  ${b.unapproved.length} file(s) changed since they were approved: ${b.unapproved.join(", ")} (alta flow approve ${f.id})`);
+  if (b.unapproved?.length) lines.push(`approve  ${b.unapproved.length} file(s) changed since they were approved: ${b.unapproved.join(", ")} (alta flow approve ${id})`);
   for (const x of (b.secrets ?? []) as Json[]) lines.push(x.set ? `secret   ${x.name} (service ${x.service}): set` : `secret   ${x.name} (service ${x.service}): not set; add a line ${x.name}=<value> to ${b.secretsPlace ?? "secrets.env"} (mode 600)`);
   const unset = ((b.secrets ?? []) as Json[]).filter(x => !x.set);
   const example = inputs.filter(([, i]) => i.required !== false).map(([k, i]) => `${k}=${i.kind === "file" ? "./file" : i.kind === "files" ? "./a,./b" : Array.isArray(i.choices) ? (i.kind === "choices" ? i.choices.slice(0, 2) : i.choices.slice(0, 1)).map((c: Json) => c.id).join(",") : "\"…\""}`);
-  if (!b.problems?.length && !b.unapproved?.length && !unset.length) lines.push("", `start a run: alta flow start ${f.id}${example.length ? ` ${example.join(" ")}` : ""}`);
+  if (!b.problems?.length && !b.unapproved?.length && !unset.length) lines.push("", `start a run: alta flow start ${id}${example.length ? ` ${example.join(" ")}` : ""}`);
   io.out(lines.join("\n"));
   return b.problems?.length ? 1 : 0;
 }
@@ -146,10 +164,11 @@ async function runs(s: Server, id: string | undefined, o: FlowOptions, io: Chart
   if (o.json) { json(io, r.body); return 0; }
   const all = (r.body.runs ?? []) as Json[];
   if (!all.length) { io.out(id ? `no run of ${id} yet: alta flow start ${id}` : "no run yet: alta flow start <flow>"); return 0; }
-  const wr = Math.max(16, ...all.map(x => String(x.id).length + 1)), wf = Math.max(16, ...all.map(x => String(x.flow?.id).length + 1));
+  const fk = (x: Json) => flowKey(String(x.flow?.id ?? ""), x.space);
+  const wr = Math.max(16, ...all.map(x => String(x.id).length + 1)), wf = Math.max(16, ...all.map(x => fk(x).length + 1));
   io.out([
     `${pad("RUN", wr)} ${pad("FLOW", wf)} ${pad("STATE", 10)} ${pad("ENGINE", 8)} ${pad("DONE", 7)} ${pad("ASKING", 7)} STARTED`,
-    ...all.map(x => `${pad(x.id, wr)} ${pad(x.flow?.id, wf)} ${pad(x.state, 10)} ${pad(x.engine ?? "local", 8)} ${pad(`${x.progress?.done ?? 0}/${x.progress?.total ?? 0}`, 7)} ${pad(x.asking || "", 7)} ${day(x.startedAt)}${x.title ? `  "${x.title}"` : ""}`),
+    ...all.map(x => `${pad(x.id, wr)} ${pad(fk(x), wf)} ${pad(x.state, 10)} ${pad(x.engine ?? "local", 8)} ${pad(`${x.progress?.done ?? 0}/${x.progress?.total ?? 0}`, 7)} ${pad(x.asking || "", 7)} ${day(x.startedAt)}${x.title ? `  "${x.title}"` : ""}`),
   ].join("\n"));
   return 0;
 }
@@ -167,7 +186,7 @@ export function runLines(d: Json): string[] {
   const keys = Object.keys(all).sort((a, b) => order.indexOf(all[a].step) - order.indexOf(all[b].step) || a.localeCompare(b));
   const w = Math.max(20, ...keys.map(k => k.length + 1));
   const sum = (d.summary ?? {}) as Json;
-  const lines = [`${run.id}${run.title ? `  "${run.title}"` : ""}  ${f.id ?? run.flow?.id} ${f.version ?? run.flow?.version}  ${run.state}${run.error ? `: ${run.error}` : ""}  (engine ${run.engine ?? "local"}${sum.progress ? `, ${sum.progress.done}/${sum.progress.total} done` : ""})`];
+  const lines = [`${run.id}${run.title ? `  "${run.title}"` : ""}  ${flowKey(String(f.id ?? run.flow?.id), run.space)} ${f.version ?? run.flow?.version}  ${run.state}${run.error ? `: ${run.error}` : ""}  (engine ${run.engine ?? "local"}${sum.progress ? `, ${sum.progress.done}/${sum.progress.total} done` : ""})`];
   const live = !TERMINAL.includes(run.state);
   for (const key of keys) {
     const r = all[key], st = steps.find(x => x.id === r.step) ?? {};
@@ -268,7 +287,7 @@ async function start(s: Server, id: string, pairs: string[], o: FlowOptions, io:
   if (r.status !== 201) return refused(s, r, io);
   if (o.json) { json(io, r.body); return 0; }
   const run = r.body.run as Json;
-  io.out(`started ${run.id}${run.title ? `  "${run.title}"` : ""}  ${run.flow?.id} ${run.flow?.version}  on the ${run.engine ?? "local"} engine  (${run.state})${run.error ? `: ${run.error}` : ""}\nfollow it: alta flow status ${run.id} --watch`);
+  io.out(`started ${run.id}${run.title ? `  "${run.title}"` : ""}  ${id} ${run.flow?.version}  on the ${run.engine ?? "local"} engine  (${run.state})${run.error ? `: ${run.error}` : ""}\nfollow it: alta flow status ${run.id} --watch`);
   return run.state === "failed" ? 1 : 0;
 }
 

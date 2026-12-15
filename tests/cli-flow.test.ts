@@ -43,6 +43,14 @@ beforeAll(async () => {
     const v = spawnSync(process.execPath, [join(ROOT, "server/flows/cli.mjs"), verb, verb === "add" ? voiced : "voiced"], { env: { ...process.env, ...env }, encoding: "utf8" });
     expect(v.status).toBe(0);
   }
+  // A flow of the space essai, as an install in that space adds it: its key is essai--hello (RFC 0020 §7).
+  const hello = join(home, "flows/spaces/essai/hello");
+  mkdirSync(join(hello, "scripts"), { recursive: true });
+  writeFileSync(join(hello, "scripts/hi.mjs"), "process.stdout.write('{\"note\":\"hi\"}');\n");
+  writeFileSync(join(hello, "flow.json"), JSON.stringify({
+    schema: "alta.flow/0.1", id: "hello", version: "0.1.0", title: { en: "Hello", fr: "Bonjour" }, inputs: {},
+    steps: [{ id: "hi", title: { en: "Say hi" }, by: "script", run: "scripts/hi.mjs", timeout: "1m" }],
+  }));
   spawnSync("mkdir", ["-p", work]);
   writeFileSync(join(work, "notes.md"), "# Notes\none two three four\n");
   process.env.ALTA_TOKEN = "test-token";
@@ -58,11 +66,13 @@ describe("alta flow: reading", () => {
   it("lists the flows of the machine and its engines", async () => {
     const r = await alta("flow", "list");
     expect(r.code).toBe(EXIT.ok);
-    expect(r.out).toMatch(/^FLOW +VERSION +STEPS +RUNS +STATE$/m);
-    expect(r.out).toMatch(/^translate-review +0\.1\.0 +5 +0 +5 file\(s\) to approve: alta flow approve translate-review +Translate a text and review it$/m);
+    expect(r.out).toMatch(/^FLOW +SPACE +VERSION +STEPS +RUNS +STATE$/m);
+    expect(r.out).toMatch(/^translate-review +- +0\.1\.0 +5 +0 +5 file\(s\) to approve: alta flow approve translate-review +Translate a text and review it$/m);
+    // A flow of a space: its key, the one to type, and its space; the hint names the key.
+    expect(r.out).toMatch(/^essai--hello +essai +0\.1\.0 +1 +0 +2 file\(s\) to approve: alta flow approve essai--hello +Hello$/m);
     expect(r.out).toContain("engines: local (default), inngest (not available)");
     const j = JSON.parse((await alta("flow", "list", "--json")).out);
-    expect(j.flows[0].id).toBe("translate-review");
+    expect(j.flows.map((f: any) => [f.key ?? f.id, f.space])).toEqual([["essai--hello", "essai"], ["translate-review", undefined], ["voiced", undefined]]);
   });
 
   it("shows one flow: its inputs, its steps and how to start it", async () => {
@@ -77,6 +87,32 @@ describe("alta flow: reading", () => {
     const nope = await alta("flow", "show", "nothing-here");
     expect(nope.code).toBe(EXIT.problems);
     expect(nope.err).toContain("nothing-here: not a flow of this machine (alta flow list)");
+  });
+
+  it("names a flow of a space by its key, or by its id with --space; every hint it prints is a command that works", async () => {
+    const byKey = await alta("flow", "show", "essai--hello");
+    expect(byKey.code).toBe(EXIT.ok);
+    expect(byKey.out).toMatch(/^essai--hello 0\.1\.0 +Hello +\(space essai\)$/m);
+    expect(byKey.out).toContain("(alta flow approve essai--hello)");
+    expect((await alta("flow", "show", "hello", "--space", "essai")).out).toBe(byKey.out);
+    expect((await alta("flow", "show", "hello")).err).toContain("hello: not a flow of this machine (alta flow list)");
+    // The hint of the approval works as printed; then show offers a start that works as printed, and its runs.
+    expect((await alta("flow", "approve", "essai--hello", "--yes")).code).toBe(EXIT.ok);
+    const ready = await alta("flow", "show", "hello", "--space", "essai");
+    const hint = /start a run: (alta flow start \S+)$/m.exec(ready.out)?.[1];
+    expect(hint).toBe("alta flow start essai--hello");
+    const started = await alta(...hint!.split(" ").slice(1));
+    expect(started.code, started.err).toBe(EXIT.ok);
+    expect(started.out).toMatch(/^started \S+ +essai--hello 0\.1\.0/m);
+    const again = await alta("flow", "start", "hello", "--space", "essai");
+    expect(again.code, again.err).toBe(EXIT.ok);
+    const runs = await alta("flow", "runs", "hello", "--space", "essai");
+    expect(runs.out.split("\n").filter(l => /^\S+ +essai--hello /.test(l))).toHaveLength(2);
+    expect((await alta("flow", "runs", "essai--hello")).out).toBe(runs.out);
+    expect((await alta("flow", "runs", "translate-review")).out).not.toContain("essai--hello");
+    // --space with a key, with a run, or with a word that is not a space id: refused.
+    for (const argv of [["flow", "show", "essai--hello", "--space", "essai"], ["flow", "list", "--space", "essai"], ["flow", "show", "hello", "--space", "Not A Space"]])
+      expect((await alta(...argv)).code, argv.join(" ")).toBe(EXIT.usage);
   });
 
   it("refuses bad usage with exit 2", async () => {
@@ -105,7 +141,7 @@ describe("alta flow approve, then a run from start to done", () => {
     expect(y.code).toBe(EXIT.ok);
     expect(y.out).toBe("approved 5 file(s) of translate-review as shown");
     expect((await alta("flow", "approve", "translate-review")).out).toMatch(/^approved {2}scripts\/measure\.mjs {2}[0-9a-f]{64}$[\s\S]*nothing to approve$/m);
-    expect((await alta("flow", "list")).out).toMatch(/^translate-review +0\.1\.0 +5 +0 +ready +Translate a text and review it$/m);
+    expect((await alta("flow", "list")).out).toMatch(/^translate-review +- +0\.1\.0 +5 +0 +ready +Translate a text and review it$/m);
     expect((await alta("flow", "show", "translate-review")).out).toContain("start a run: alta flow start translate-review source=./file languages=en,nl");
   });
 
@@ -117,7 +153,7 @@ describe("alta flow approve, then a run from start to done", () => {
     const r = await alta("flow", "start", "translate-review", "source=./notes.md", "languages=fr");
     expect(r.code).toBe(EXIT.problems);
     expect(r.err).toMatch(/^not started:\n {2}languages: /);
-    expect((await alta("flow", "runs")).out).toBe("no run yet: alta flow start <flow>");
+    expect((await alta("flow", "runs", "translate-review")).out).toBe("no run of translate-review yet: alta flow start translate-review");
   });
 
   it("starts a run: the local file is sent to the server, the run gets the server's copy", async () => {
