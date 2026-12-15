@@ -141,7 +141,8 @@ is `index.json` with the sha256 of the index's bytes, signed with Ed25519 by the
 missing or foreign signature is refused and the previous cache is kept. A repository added without `--key` has
 nothing to check a signature with, so its index is refused, unless it was added with `--insecure-unsigned` (printed at
 every use; then the signature is stored and said "present, not checked"). `alta repo update` says "verified" only
-after the check held.
+after the check held. An index whose `generatedAt` is earlier than the one already cached is refused too, its
+signature good or not: an old index, signed in its time, would bring back versions withdrawn since.
 
 ## 7. Machine files
 
