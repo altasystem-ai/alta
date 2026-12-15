@@ -26,6 +26,11 @@ test.describe("on the demo machine", () => {
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#system/channels`);
     const open = page.locator('.system-connection-pages a[data-connection="provider/telegram"]');
     await expect(open).toHaveAttribute("href", "#system/channels/provider/telegram");
+    // The row itself opens the same page.
+    await page.locator('alta-connection-list [data-part="row"][data-id="provider/telegram"] [data-part="row-name"]').click();
+    await expect(page).toHaveURL(/#system\/channels\/provider\/telegram$/);
+    await expect(page.locator("#system h1")).toHaveText("Connect Telegram");
+    await page.goBack();
     await open.click();
     await expect(page.locator("#system h1")).toHaveText("Connect Telegram");
     expect(errors).toEqual([]);
