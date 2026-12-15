@@ -33,6 +33,13 @@ import { core } from "../lib/core.mjs";
 import { kitCheck, kitGenerated, kitMarker, kitOf, K, projectFile } from "../projects/kits.mjs";
 import { lastJson, runProgram } from "./proc.mjs";
 
+/**
+ * The variables a coding tool's own session sets for its children (Claude Code: CLAUDECODE, CLAUDE_CODE_*): a team
+ * started from a server that itself runs under such a session would take them and refuse every change. The run gets
+ * the owner's environment without them, as a fresh terminal would.
+ */
+export const PARENT_SESSION = /^(CLAUDECODE|CLAUDE_CODE_[A-Z0-9_]*)$/;
+
 const IN = await core("runs/inputs.ts");
 const say = (en, fr) => ({ en, fr });
 const ARGS = ["space", "project", "request", "tool"];
@@ -197,7 +204,7 @@ export default {
     log?.(`asking the team of ${proj.id} with ${how.tool}`);
     const startedAt = new Date().toISOString();
     const request = Buffer.from(String(a.request), "utf8");
-    const r = await runProgram(bin(prog), args, { cwd: proj.path, stdin: request, signal, timeoutMs: RUN_TIMEOUT_MS, onLine: l => { const s = shownText(l, proj.path); if (s) log?.(s.slice(0, 300)); } });
+    const r = await runProgram(bin(prog), args, { cwd: proj.path, stdin: request, unset: PARENT_SESSION, signal, timeoutMs: RUN_TIMEOUT_MS, onLine: l => { const s = shownText(l, proj.path); if (s) log?.(s.slice(0, 300)); } });
     request.fill(0);
     const out = readOutput(r.stdout);
     const after = await gitState(proj.path);
