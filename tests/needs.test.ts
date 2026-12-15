@@ -28,7 +28,7 @@ const big: Host = { ...REF_HOSTS.local, machine: { memory: 32 * 2 ** 30, disk: 5
 
 describe("the provider table", () => {
   it("is closed, and every provider is of a known kind; remote ones bring their service, local ones none", () => {
-    expect(PROVIDERS.map(p => p.id)).toEqual(["claude", "codex", "gemini", "local", "telegram", "inbox", "agent-chrome", "vm-chromium", "owner-chrome", "ollama", "openai", "voyage", "postgres-own", "postgres-existing", "qwen3-tts", "openai-speech", "whisper", "openai-transcription"]);
+    expect(PROVIDERS.map(p => p.id)).toEqual(["claude", "codex", "gemini", "local", "telegram", "whatsapp", "slack", "discord", "inbox", "agent-chrome", "vm-chromium", "owner-chrome", "ollama", "openai", "voyage", "postgres-own", "postgres-existing", "qwen3-tts", "openai-speech", "whisper", "openai-transcription"]);
     for (const p of PROVIDERS) {
       expect(NEED_KINDS).toContain(p.kind);
       expect(!!p.service, p.id).toBe(!p.local);
@@ -49,7 +49,7 @@ describe("the provider table", () => {
     expect(ids({ accept: ["local", "codex"] })).toEqual(["codex", "local"]);
     expect(ids({ features: ["vision"] })).toEqual(["claude", "codex", "gemini"]);
     expect(ids({ model: "anthropic/claude-sonnet-4-6" })).toEqual(["claude"]);
-    expect(candidates({ kind: "channel", features: ["push"] } as never).map(p => p.id)).toEqual(["telegram"]);
+    expect(candidates({ kind: "channel", features: ["push"] } as never).map(p => p.id)).toEqual(["telegram", "whatsapp", "slack", "discord"]);
   });
   it("the engine's answers become the owner's default per kind", () => {
     expect(ownerFromAnswers({ default_model: "anthropic/claude-opus-4-1", channel: "telegram" })).toEqual({ mind: "claude", channel: "telegram" });
@@ -94,8 +94,8 @@ describe("bind: the first rule that applies", () => {
   it("the consent words say each binding, with change when there is a choice", () => {
     const b = bind(chart({ mind: {}, channel: { features: ["push"] } }));
     expect(bindingLines(b)).toEqual({
-      en: ["- Thinking with the Claude subscription, a strong model · change", "- Messages sent on Telegram"],
-      fr: ["- Réflexion avec l'abonnement Claude, un modèle fort · changer", "- Messages envoyés sur Telegram"],
+      en: ["- Thinking with the Claude subscription, a strong model · change", "- Messages sent on Telegram · change"],
+      fr: ["- Réflexion avec l'abonnement Claude, un modèle fort · changer", "- Messages envoyés sur Telegram · changer"],
     });
   });
 });

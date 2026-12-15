@@ -57,6 +57,26 @@ describe("the agents the Telegram flow offers", () => {
   });
 });
 
+describe("the pages of WhatsApp, Slack and Discord", () => {
+  it("are the page of provider/<id>, a workspace after it; never another provider's", async () => {
+    const { ChannelPage, CHANNEL_PAGES, channelHash, channelOf } = await import("../src/system/channels/ChannelPage");
+    for (const id of ["whatsapp", "slack", "discord"]) {
+      expect(channelOf(`provider/${id}`)).toBe(id);
+      expect(connectionPageOf(`provider/${id}`)?.Page).toBe(ChannelPage);
+      expect(channelHash(id, "atelier")).toBe(`#system/channels/provider/${id}/atelier`);
+      // Every how-to step has its words and their more, in both languages.
+      const ch = CHANNEL_PAGES[id];
+      for (const s of ch.steps) for (const k of [`${ch.words}.how.${s}`, `${ch.words}.how.${s}.more`]) expect(t.tables.en as Record<string, string>).toHaveProperty(k);
+      for (const k of ["title", "lead", "how.title", "run.lead"]) expect(t.tables.fr as Record<string, string>).toHaveProperty(`${ch.words}.${k}`);
+    }
+    expect(channelOf("provider/telegram")).toBeUndefined();
+    expect(channelOf("provider/toString")).toBeUndefined();
+    expect(connectionPageOf("provider/telegram")?.Page).toBe(TelegramPage);
+    // Slack's manifest: Socket Mode, the direct messages, nothing inbound.
+    expect(JSON.parse(CHANNEL_PAGES.slack.copy!)).toMatchObject({ settings: { socket_mode_enabled: true }, oauth_config: { scopes: { bot: expect.arrayContaining(["im:history", "chat:write"]) } } });
+  });
+});
+
 describe("moving an agent's channel need to Telegram", () => {
   const a = { id: "core-agents", need: "channel", provider: "telegram" };
   /** A client whose release is Ready or not as each request reads it (`ready`: one answer per call of change/plan, change, answer). */

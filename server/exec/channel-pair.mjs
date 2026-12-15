@@ -5,6 +5,6 @@
 import { routed } from "../runtimes/route.mjs";
 import { groupArgs } from "./channel-connect.mjs";
 
-export const CHANNELS = ["telegram", "whatsapp"];
+export const CHANNELS = ["telegram", "whatsapp", "slack", "discord"];
 
 export default routed("channel.pair-approve", "bind", a => ({ kind: "channel", provider: a.channel, args: { code: a.code, ...groupArgs(a) } }));

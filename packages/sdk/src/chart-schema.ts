@@ -124,7 +124,7 @@ export const CHART_DEFS: Record<string, Schema> = {
     permissions: d("What it may do: tools allowed and denied (deny wins), programs, channels.", obj({
       tools: d("Tools it may and may not use: Alta tools (alta-runtime §6), the same for every runtime.", obj({ allow: d("Allowed tools: the agent gets these and nothing else.", arr(ALTA_TOOL)), deny: d("Denied tools; deny always wins.", arr(ALTA_TOOL)) }, ["allow", "deny"])),
       exec: d("Programs it may run: `deny` (default), or an allowlist of files of its own folder (Alta's charts only).", obj({ mode: d("`deny` or `allowlist`.", { enum: ["deny", "allowlist"] }), allow: d("The programs, each a file of the agent's folder.", arr(obj({ bin: d("The program's path in the agent's folder.", str()) }, ["bin"]))) }, ["mode"])),
-      channels: d("Channels it may write to: \"need:<id>\" (a channel need), or pinned (telegram, whatsapp).", arr({ anyOf: [{ enum: ["telegram", "whatsapp"] }, str({ pattern: "^need:[a-z][a-z0-9-]{0,31}$" })] })),
+      channels: d("Channels it may write to: \"need:<id>\" (a channel need), or pinned (telegram, whatsapp, slack, discord).", arr({ anyOf: [{ enum: ["telegram", "whatsapp", "slack", "discord"] }, str({ pattern: "^need:[a-z][a-z0-9-]{0,31}$" })] })),
     }, ["tools"])),
     wake: d("Keys of the chart's automations that wake it.", arr(str({ pattern: KEY }))),
     skills: d("The chart's own skills it gets in its workspace: slugs of `skills` entries { slug, path }.", arr(str({ pattern: "^[a-z0-9][a-z0-9-]{0,63}$" }), { uniqueItems: true })),

@@ -40,7 +40,7 @@ describe("alta-os: the generated install of RFC 0003", () => {
     expect(c.parts.find(p => p.id === "base")!.host).toBe("local");
     expect(c.parts.find(p => p.id === "mind")!.requires).toEqual(["machine", "need:mind"]);
     expect(c.proofs.ready[0]).toEqual({ type: "part", id: "mind" });
-    expect((c.needs as any).channel).toEqual({ prefer: ["inbox"] });
+    expect((c.needs as any).channel).toEqual({ accept: ["inbox", "telegram"], prefer: ["inbox"] });
   });
 
   it("a Mac with nothing connected: the exact ordered ids", () => {

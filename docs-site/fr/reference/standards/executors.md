@@ -42,7 +42,7 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 | [`runtime.config-set`](#runtime-config-set) | Changes one setting of the runtime, from the closed list of its manifest; the old value comes back on undo. | carte de plan | macos, linux | oui |
 | [`mac.open-pane`](#mac-open-pane) | Opens a pane of System Settings (microphone, accessibility…). Changes nothing: no card. | aucune (un clic) | macos | non |
 | [`app.open`](#app-open) | Opens an app (the runtime's, Alta). Changes nothing: no card. | aucune (un clic) | macos | non |
-| [`channel.connect`](#channel-connect) | Connects a chat channel (Telegram, WhatsApp): the bot token typed in the card, or the channel's own login. | carte de plan | macos, linux | oui |
+| [`channel.connect`](#channel-connect) | Connects a chat channel (Telegram, WhatsApp, Slack, Discord) through the bound runtime: the bot token typed in the card (Slack: its bot token and its app-level token), or the channel's own login (WhatsApp: a QR code). | carte de plan | macos, linux | oui |
 | [`channel.pair-approve`](#channel-pair-approve) | Approves the pairing code a chat channel sent, through the runtime. | carte de plan | macos, linux | oui |
 | [`channel.group`](#channel-group) | Routes a space's chat group to one agent, on the bot already connected: the whole group, one forum topic, or a topic the bot makes for the agent (`topic: "new"`, named `name`). The owner creates the group, adds the bot and sends /start in it (a bot cannot create one); the run finds the group from that /start, no id to copy, and lets its sender write there. Undone by putting the routes and senders before back. | carte de plan | macos, linux | oui |
 | [`alert.connect`](#alert-connect) | Sets the owner's alert channel (`~/.config/alta/alert.json`, mode 600) from the provider a need is bound to (`provider`, any provider id, such as `need:alert`): the guard then tells the owner there by itself, even when the runtime is down. For Telegram: the owner's group the install recorded, and a reference to where Alta keeps the bot token, never the token. A provider with no alert form: the card says so and the step is Unsupported, not a failure. Undone by putting the file before back. | carte de plan | macos, linux | oui |
@@ -525,19 +525,20 @@ Opens an app (the runtime's, Alta). Changes nothing: no card.
 
 ## `channel.connect` {#channel-connect}
 
-Connects a chat channel (Telegram, WhatsApp): the bot token typed in the card, or the channel's own login.
+Connects a chat channel (Telegram, WhatsApp, Slack, Discord) through the bound runtime: the bot token typed in the card (Slack: its bot token and its app-level token), or the channel's own login (WhatsApp: a QR code).
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `channel` | choice | `telegram`, `whatsapp` | oui |
+| `channel` | choice | `telegram`, `whatsapp`, `slack`, `discord` | oui |
 | `token` | secret |  | non |
+| `app_token` | secret |  | non |
 | `space` | text | `^[a-z][a-z0-9-]{1,31}$` | non |
 | `talk` | text | `^[a-z][a-z0-9-]{0,31}$` | non |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé · **Secret** tool, page, terminal
 
 ```json
-"run":  { "do": "channel.connect", "args": { "channel": "telegram", "token": { "input": "token" }} }
+"run":  { "do": "channel.connect", "args": { "channel": "telegram", "token": { "input": "token" }, "app_token": { "input": "app_token" }} }
 ```
 
 ## `channel.pair-approve` {#channel-pair-approve}
@@ -546,7 +547,7 @@ Approves the pairing code a chat channel sent, through the runtime.
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `channel` | choice | `telegram`, `whatsapp` | oui |
+| `channel` | choice | `telegram`, `whatsapp`, `slack`, `discord` | oui |
 | `code` | text | at most 16 characters, `^[A-Za-z0-9][A-Za-z0-9-]{0,15}$` | oui |
 | `space` | text | `^[a-z][a-z0-9-]{1,31}$` | non |
 | `talk` | text | `^[a-z][a-z0-9-]{0,31}$` | non |
@@ -980,7 +981,7 @@ Reconnects a chat channel with what it already holds. In the list, not in this v
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `channel` | choice | `telegram`, `whatsapp` | oui |
+| `channel` | choice | `telegram`, `whatsapp`, `slack`, `discord` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 

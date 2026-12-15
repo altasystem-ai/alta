@@ -1,17 +1,22 @@
-// Executor channel.connect: connects a chat channel to OpenClaw, so the player can talk to the Daemon from their phone.
-// Three ways (`secret.via`), all with constant argv seen in `--help` of OpenClaw 2026.12.2:
+// Executor channel.connect: connects a chat channel to OpenClaw, so the owner can talk to the agents from their phone.
+// Constant argv only, each command seen in the docs of OpenClaw 2026.12.12 (docs/channels/*, docs/cli/*):
 //
-// Telegram, way `page` (the player pasted the bot token in the game page; it reaches this executor through the run
-// context, `ctx.secret("token")`, a Buffer given once):
+// Telegram, way `page` (the owner pasted the bot token in the card; it reaches this executor through the run context,
+// `ctx.secret("token")`, a Buffer given once):
 //   1. openclaw secrets store set TELEGRAM_BOT_TOKEN --kind secret --value-file -
 //        the token on standard input only; the command's output is dropped; the Buffer is zeroed after
 //   2. openclaw config set channels.telegram.botToken --ref-source store --ref-provider default --ref-id TELEGRAM_BOT_TOKEN
 //        the config holds a reference to the store entry, never the token
 //   3. openclaw config set channels.telegram.enabled true --strict-json
 // Telegram, way `terminal` (no token given, a local Mac): a Terminal window runs `openclaw channels add --channel
-//   telegram`, OpenClaw's guided setup, where the player pastes the token themselves (server/exec/terminal.mjs).
+//   telegram`, OpenClaw's guided setup, where the owner pastes the token themselves (server/exec/terminal.mjs).
+// Slack (Socket Mode, docs/channels/slack/setup.md) and Discord (docs/channels/discord/setup.md), way `page`: their
+//   plugin first when OpenClaw does not have it yet (`openclaw plugins install @openclaw/<id>`, from OpenClaw's own
+//   catalog), then each token into the secret store on standard input and a reference to it in the config, as for
+//   Telegram: Slack's bot token (xoxb-…) and app-level token (xapp-…, `ctx.secret("app_token")`), `mode` socket;
+//   Discord's bot token (`channels.discord.token`).
 // WhatsApp, way `tool`: a Terminal window runs `openclaw channels login --channel whatsapp` (a QR code to scan with the
-//   phone). No secret passes through the game.
+//   phone; OpenClaw offers to install its plugin there first). No secret passes through Alta.
 //
 // Why not `channels add --token-file`: OpenClaw keeps the PATH of that file in its config (`channels.telegram.tokenFile`,
 // read at every start; the setup adapter's patch is `{ tokenFile }`), so a temporary file deleted after the run would
@@ -20,27 +25,43 @@
 // secret store, fed on standard input, is the documented safe input (docs/cli/secrets.md "Set values safely").
 //
 // Undo (shown on the card): `openclaw channels remove --channel <id> --delete`, and for the page way
-// `openclaw secrets store rm TELEGRAM_BOT_TOKEN --yes`. Proof: the `channel { id }` check.
+// `openclaw secrets store rm <NAME> --yes` for each token. Proof: the `channel { id }` check.
 
 import { spawn } from "node:child_process";
 import { openInTerminal } from "../../../server/exec/terminal.mjs";
 import { oc, ocJson, say, shown } from "../lib/oc.mjs";
 
-export const CHANNELS = ["telegram", "whatsapp"];
+export const CHANNELS = ["telegram", "whatsapp", "slack", "discord"];
 export const STORE_NAME = "TELEGRAM_BOT_TOKEN";
-const LABEL = { telegram: "Telegram", whatsapp: "WhatsApp" };
+const LABEL = { telegram: "Telegram", whatsapp: "WhatsApp", slack: "Slack", discord: "Discord" };
 
-/** The commands of each way, in order. */
-export const COMMANDS = {
-  page: [
-    ["secrets", "store", "set", STORE_NAME, "--kind", "secret", "--value-file", "-"],
-    ["config", "set", "channels.telegram.botToken", "--ref-source", "store", "--ref-provider", "default", "--ref-id", STORE_NAME],
-    ["config", "set", "channels.telegram.enabled", "true", "--strict-json"],
+/** The tokens of a channel typed in the card: the run's secret, its store entry, the config path that refers to it. */
+export const TOKENS = {
+  telegram: [{ secret: "token", store: STORE_NAME, path: "channels.telegram.botToken" }],
+  slack: [
+    { secret: "token", store: "SLACK_BOT_TOKEN", path: "channels.slack.botToken" },
+    { secret: "app_token", store: "SLACK_APP_TOKEN", path: "channels.slack.appToken" },
   ],
+  discord: [{ secret: "token", store: "DISCORD_BOT_TOKEN", path: "channels.discord.token" }],
+};
+/** The OpenClaw plugin of a channel that does not ship with it (docs/channels/<id>.md "Install"). */
+export const PLUGINS = { whatsapp: "@openclaw/whatsapp", slack: "@openclaw/slack", discord: "@openclaw/discord" };
+const storeSet = name => ["secrets", "store", "set", name, "--kind", "secret", "--value-file", "-"];
+const refSet = (path, name) => ["config", "set", path, "--ref-source", "store", "--ref-provider", "default", "--ref-id", name];
+const SETTINGS = {
+  telegram: [["config", "set", "channels.telegram.enabled", "true", "--strict-json"]],
+  slack: [["config", "set", "channels.slack.mode", '"socket"', "--strict-json"], ["config", "set", "channels.slack.enabled", "true", "--strict-json"]],
+  discord: [["config", "set", "channels.discord.enabled", "true", "--strict-json"]],
+};
+
+/** The commands of each way, in order. `page[channel]`: each token stored then referred to, then the settings. */
+export const COMMANDS = {
+  page: Object.fromEntries(Object.entries(TOKENS).map(([c, ts]) => [c, [...ts.flatMap(x => [storeSet(x.store), refSet(x.path, x.store)]), ...SETTINGS[c]]])),
+  plugin: Object.fromEntries(Object.entries(PLUGINS).map(([c, p]) => [c, ["plugins", "install", p]])),
   terminal: { telegram: ["channels", "add", "--channel", "telegram"] },
   tool: { whatsapp: ["channels", "login", "--channel", "whatsapp"] },
 };
-export const undoCommands = (channel, page) => [["channels", "remove", "--channel", channel, "--delete"], ...(page ? [["secrets", "store", "rm", STORE_NAME, "--yes"]] : [])];
+export const undoCommands = (channel, page) => [["channels", "remove", "--channel", channel, "--delete"], ...(page ? (TOKENS[channel] ?? []).map(x => ["secrets", "store", "rm", x.store, "--yes"]) : [])];
 
 /** Can a Terminal window open here? A local Mac or Linux desktop with a terminal and a screen. */
 const terminalHere = env => env?.host?.mode !== "hosted" && ["terminal", "gui"].every(n => (env?.host?.has ?? []).includes(n));
@@ -61,9 +82,9 @@ export function keepInKeychain(token) {
   });
 }
 
-/** The secret of the run, once: a Buffer, or null. */
-function takeSecret(ctx) {
-  const s = typeof ctx?.secret === "function" ? ctx.secret("token") : null;
+/** A secret of the run, once: a Buffer, or null. */
+function takeSecret(ctx, name = "token") {
+  const s = typeof ctx?.secret === "function" ? ctx.secret(name) : null;
   if (s === null || s === undefined) return null;
   return Buffer.isBuffer(s) ? s : Buffer.from(String(s), "utf8");
 }
@@ -89,6 +110,52 @@ export function botToken(buf) {
   return t;
 }
 
+/** The value without surrounding spaces, as a view of the same Buffer. */
+function trimmed(buf) {
+  let s = 0, e = buf.length;
+  while (s < e && isSpace(buf[s])) s++;
+  while (e > s && isSpace(buf[e - 1])) e--;
+  return buf.subarray(s, e);
+}
+const isWord = b => isDigit(b) || (b >= 0x41 && b <= 0x5a) || (b >= 0x61 && b <= 0x7a);
+/** A Slack token of the given prefix (`xoxb-`, `xapp-`): the prefix, then 20 to 250 of A-Z a-z 0-9 and -. Or null. */
+export function slackToken(buf, prefix) {
+  const t = trimmed(buf);
+  if (t.length < prefix.length + 20 || t.length > prefix.length + 250 || t.subarray(0, prefix.length).toString("latin1") !== prefix) return null;
+  for (let i = prefix.length; i < t.length; i++) if (!isWord(t[i]) && t[i] !== 0x2d) return null;
+  return t;
+}
+/** A Discord bot token: three parts of A-Z a-z 0-9 _ - joined by dots, 50 to 120 in all. Or null. */
+export function discordToken(buf) {
+  const t = trimmed(buf);
+  if (t.length < 50 || t.length > 120) return null;
+  let dots = 0;
+  for (let i = 0; i < t.length; i++) {
+    if (t[i] === 0x2e) { if (i === 0 || t[i - 1] === 0x2e) return null; dots++; }
+    else if (!isTail(t[i])) return null;
+  }
+  return dots === 2 && t[t.length - 1] !== 0x2e ? t : null;
+}
+/** The token of a channel's secret in the right shape, or null. */
+const SHAPE = {
+  telegram: { token: botToken },
+  slack: { token: b => slackToken(b, "xoxb-"), app_token: b => slackToken(b, "xapp-") },
+  discord: { token: discordToken },
+};
+const SHAPE_WORDS = {
+  telegram: { token: "this does not look like a Telegram bot token (digits, a colon, then letters and digits)" },
+  slack: { token: "this does not look like a Slack bot token (xoxb-…)", app_token: "this does not look like a Slack app-level token (xapp-…)" },
+  discord: { token: "this does not look like a Discord bot token (three parts joined by dots)" },
+};
+
+/** Is the channel's plugin on this machine? `channels list --all --json` → `chat.<id>.installed`; null: unknown. */
+async function pluginHere(channel, signal) {
+  if (!PLUGINS[channel]) return true;
+  const r = await ocJson(["channels", "list", "--all", "--json"], { signal, timeout: 20000 });
+  if (!r.ok || !r.json?.chat) return null;
+  return r.json.chat[channel]?.installed === true;
+}
+
 async function accounts(channel, signal) {
   const r = await ocJson(["channels", "list", "--json"], { signal, timeout: 20000 });
   if (!r.ok || !r.json?.chat) return null;
@@ -96,29 +163,96 @@ async function accounts(channel, signal) {
   return Array.isArray(a) ? a.length : 0;
 }
 
+/** The card of Slack or Discord: its tokens typed here, its plugin first when it is missing. */
+function tokenCard(a, probe, label, already, undo) {
+  const slack = a.channel === "slack";
+  const plugin = probe?.plugin === false;
+  const cmds = [...(plugin ? [COMMANDS.plugin[a.channel]] : []), ...COMMANDS.page[a.channel]];
+  return {
+    summary: `Connect ${label} to OpenClaw`,
+    title: say(slack ? "Connect the Slack app" : "Connect the Discord bot", slack ? "Brancher l'app Slack" : "Brancher le bot Discord"),
+    body: say(
+      (slack ? "The app's two tokens go here: the bot token (xoxb-…) and the app-level token (xapp-…)." : "The bot's token goes here.")
+        + " They go from this page to the owner's own server, then into OpenClaw's secret store through its standard input. Alta never shows them, logs them or keeps them."
+        + (plugin ? ` OpenClaw first adds its ${label} plugin, from its own catalog.` : ""),
+      (slack ? "Les deux jetons de l'app se collent ici : le jeton du bot (xoxb-…) et le jeton d'app (xapp-…)." : "Le jeton du bot se colle ici.")
+        + " Ils vont de cette page au serveur du propriétaire, puis dans le coffre à secrets d'OpenClaw par son entrée standard. Alta ne les affiche pas, ne les note pas et ne les garde pas."
+        + (plugin ? ` OpenClaw ajoute d'abord son extension ${label}, depuis son propre catalogue.` : "")),
+    ways: ["page"],
+    secret: { input: "token", ...(slack ? { inputs: ["token", "app_token"] } : {}), via: "stdin" },
+    command: cmds.map(shown).join("\n"),
+    items: [
+      ...(plugin ? [{ name: say(`The ${label} plugin`, `L'extension ${label}`), what: say("added to OpenClaw", "ajoutée à OpenClaw") }] : []),
+      { name: say(slack ? "The app's tokens" : "The bot's token", slack ? "Les jetons de l'app" : "Le jeton du bot"), what: say("in OpenClaw's secret store", "dans le coffre d'OpenClaw") },
+      { name: say(`The ${label} channel`, `Le canal ${label}`), what: say("turned on in OpenClaw", "allumé dans OpenClaw") },
+    ],
+    duration: say(plugin ? "about 1 min" : "a few seconds", plugin ? "environ 1 min" : "quelques secondes"),
+    writes: [...(plugin ? [`OpenClaw's plugins: ${PLUGINS[a.channel]}`] : []), `OpenClaw's secret store: ${TOKENS[a.channel].map(x => x.store).join(", ")}`, `OpenClaw's config: channels.${a.channel}`],
+    reversible: true, ...(already ? { already: true } : {}), undo,
+  };
+}
+
+/** Slack or Discord from the card: the plugin when missing, then each token stored and referred to, then the settings. */
+async function connectWithTokens(a, ctx) {
+  const { signal, log } = ctx;
+  const label = LABEL[a.channel];
+  const taken = TOKENS[a.channel].map(x => ({ ...x, buf: takeSecret(ctx, x.secret) }));
+  try {
+    for (const x of taken) {
+      if (!x.buf) return { ok: false, error: `the ${label} ${x.secret === "app_token" ? "app-level token" : "token"} goes in the card` };
+      x.value = SHAPE[a.channel][x.secret](x.buf);
+      if (!x.value) return { ok: false, error: SHAPE_WORDS[a.channel][x.secret] };
+    }
+    const here = await pluginHere(a.channel, signal);
+    if (here === false) {
+      const r = await oc(COMMANDS.plugin[a.channel], { signal, timeout: 300000 });
+      if (!r.ok) { log?.("plugin not installed"); return { ok: false, error: r.aborted ? "cancelled" : `OpenClaw did not add its ${label} plugin (${shown(COMMANDS.plugin[a.channel])})` }; }
+      log?.("plugin installed", { plugin: PLUGINS[a.channel] });
+    }
+    for (const x of taken) {
+      const stored = await oc(storeSet(x.store), { stdin: x.value, signal, timeout: 30000, quiet: true });
+      if (!stored.ok) { log?.("token not stored"); return { ok: false, error: stored.aborted ? "cancelled" : "OpenClaw did not take the token into its secret store" }; }
+      const ref = await oc(refSet(x.path, x.store), { signal, timeout: 30000, quiet: true });
+      if (!ref.ok) return { ok: false, error: `the token is in OpenClaw's secret store, but ${shown(refSet(x.path, x.store).slice(0, 3))} failed` };
+    }
+    log?.("tokens stored in OpenClaw's secret store");
+    for (const args of SETTINGS[a.channel]) {
+      const r = await oc(args, { signal, timeout: 30000, quiet: true });
+      if (!r.ok) { log?.("channel not set"); return { ok: false, error: `the tokens are in OpenClaw's secret store, but ${shown(args.slice(0, 3))} failed` }; }
+    }
+    log?.("channel set", { channel: a.channel });
+    return { ok: true, set: true, way: "page" };
+  } finally {
+    for (const x of taken) x.buf?.fill(0);
+  }
+}
+
 export default {
   id: "channel.connect",
   validate(a) {
     const p = [];
     for (const k of Object.keys(a ?? {})) {
-      if (k === "token") p.push("token is a secret: it is never given in args");
+      if (k === "token" || k === "app_token") p.push(`${k} is a secret: it is never given in args`);
       else if (k !== "channel") p.push(`unknown argument ${k}`);
     }
     if (!CHANNELS.includes(a?.channel)) p.push(`channel must be one of ${CHANNELS.join(", ")}`);
     return p;
   },
-  async probe(a, env) { return { accounts: await accounts(a.channel), terminal: terminalHere(env) }; },
+  async probe(a, env) {
+    return { accounts: await accounts(a.channel), terminal: terminalHere(env), ...(TOKENS[a.channel] && PLUGINS[a.channel] ? { plugin: await pluginHere(a.channel) } : {}) };
+  },
   plan(a, probe, env) {
     const term = probe?.terminal ?? terminalHere(env), label = LABEL[a.channel];
     const already = (probe?.accounts ?? 0) > 0;
-    const undo = { how: "command", command: undoCommands(a.channel, a.channel === "telegram").map(shown).join("\n"),
+    const undo = { how: "command", command: undoCommands(a.channel, a.channel !== "whatsapp").map(shown).join("\n"),
       text: say(`To undo: the command shown removes the ${label} account from OpenClaw.`, `Pour revenir en arrière : la commande affichée retire le compte ${label} d'OpenClaw.`) };
+    if (a.channel === "slack" || a.channel === "discord") return tokenCard(a, probe, label, already, undo);
     if (a.channel === "whatsapp") {
       return {
         summary: "Link WhatsApp in a Terminal window",
         title: say("Link WhatsApp", "Relier WhatsApp"),
-        body: say("A Terminal window opens and shows a QR code to scan with WhatsApp on the phone (Linked devices). Nothing secret passes through the game.",
-          "Une fenêtre Terminal s'ouvre et affiche un QR code, à scanner avec WhatsApp sur le téléphone (Appareils connectés). Rien de secret ne passe par le jeu."),
+        body: say("A Terminal window opens and shows a QR code to scan with WhatsApp on the phone (Linked devices). OpenClaw may first offer to add its WhatsApp plugin there. Nothing secret passes through Alta.",
+          "Une fenêtre Terminal s'ouvre et affiche un QR code, à scanner avec WhatsApp sur le téléphone (Appareils connectés). OpenClaw peut d'abord y proposer d'ajouter son extension WhatsApp. Rien de secret ne passe par Alta."),
         ways: ["tool"], command: shown(COMMANDS.tool.whatsapp),
         items: [{ name: say("WhatsApp link", "Lien WhatsApp"), what: say("the phone as a linked device", "le téléphone comme appareil connecté") }],
         duration: say("about 1 min", "environ 1 min"),
@@ -136,7 +270,7 @@ export default {
           + (term ? " OpenClaw peut aussi le demander dans une fenêtre Terminal." : "")),
       ways: term ? ["page", "terminal"] : ["page"],
       secret: { input: "token", via: "stdin" },
-      command: COMMANDS.page.map(shown).join("\n"),
+      command: COMMANDS.page.telegram.map(shown).join("\n"),
       ...(term ? { terminalCommand: shown(COMMANDS.terminal.telegram) } : {}),
       items: [
         { name: say("The bot's token", "Le jeton du bot"), what: say("in OpenClaw's secret store", "dans le coffre d'OpenClaw") },
@@ -148,6 +282,7 @@ export default {
     };
   },
   async run(a, ctx = {}) {
+    if (a.channel === "slack" || a.channel === "discord") return connectWithTokens(a, ctx);
     const { signal, log, env } = ctx;
     const label = LABEL[a.channel];
     const secret = a.channel === "telegram" ? takeSecret(ctx) : null;
@@ -155,11 +290,11 @@ export default {
       if (secret) {
         const token = botToken(secret);
         if (!token) return { ok: false, error: "this does not look like a Telegram bot token (digits, a colon, then letters and digits)" };
-        const stored = await oc(COMMANDS.page[0], { stdin: token, signal, timeout: 30000, quiet: true });
+        const stored = await oc(COMMANDS.page.telegram[0], { stdin: token, signal, timeout: 30000, quiet: true });
         if (!stored.ok) { log?.("token not stored"); return { ok: false, error: stored.aborted ? "cancelled" : "OpenClaw did not take the token into its secret store" }; }
         log?.("token stored in OpenClaw's secret store");
         if (await keepInKeychain(token)) log?.("token kept in the login keychain for the later Telegram steps");
-        for (const args of COMMANDS.page.slice(1)) {
+        for (const args of COMMANDS.page.telegram.slice(1)) {
           const r = await oc(args, { signal, timeout: 30000, quiet: true });
           if (!r.ok) { log?.("channel not set"); return { ok: false, error: `the token is in OpenClaw's secret store, but ${shown(args.slice(0, 3))} failed` }; }
         }

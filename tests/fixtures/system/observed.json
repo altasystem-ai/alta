@@ -218,6 +218,72 @@
    "usedBy": []
   },
   {
+   "id": "provider/whatsapp",
+   "kind": "channel",
+   "provider": "whatsapp",
+   "title": {
+    "en": "WhatsApp",
+    "fr": "WhatsApp"
+   },
+   "detail": {
+    "en": "Online, through WhatsApp.",
+    "fr": "En ligne, par WhatsApp."
+   },
+   "directions": {
+    "can": [
+     "talk",
+     "read"
+    ],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": []
+  },
+  {
+   "id": "provider/slack",
+   "kind": "channel",
+   "provider": "slack",
+   "title": {
+    "en": "Slack",
+    "fr": "Slack"
+   },
+   "detail": {
+    "en": "Online, through Slack.",
+    "fr": "En ligne, par Slack."
+   },
+   "directions": {
+    "can": [
+     "talk",
+     "read"
+    ],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": []
+  },
+  {
+   "id": "provider/discord",
+   "kind": "channel",
+   "provider": "discord",
+   "title": {
+    "en": "Discord",
+    "fr": "Discord"
+   },
+   "detail": {
+    "en": "Online, through Discord.",
+    "fr": "En ligne, par Discord."
+   },
+   "directions": {
+    "can": [
+     "talk",
+     "read"
+    ],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": []
+  },
+  {
    "id": "provider/inbox",
    "kind": "channel",
    "provider": "inbox",
@@ -237,28 +303,6 @@
    },
    "status": "available",
    "usedBy": []
-  },
-  {
-   "id": "chart/slack",
-   "kind": "channel",
-   "chart": "slack",
-   "title": {
-    "en": "Slack",
-    "fr": "Slack"
-   },
-   "directions": {
-    "can": [
-     "read",
-     "talk"
-    ],
-    "uses": []
-   },
-   "status": "soon",
-   "usedBy": [],
-   "detail": {
-    "en": "The agents read and answer in the owner's Slack channels.",
-    "fr": "Les agents lisent les canaux Slack du propriétaire et y répondent."
-   }
   },
   {
    "id": "chart/external-drive-ingest",
@@ -625,17 +669,6 @@
   "steps": 7,
   "left": 7
  },
- "outside": [
-  {
-   "kind": "agent",
-   "id": "mine"
-  },
-  {
-   "kind": "automation",
-   "id": "by-hand"
-  }
- ],
- "phones": [],
  "defaults": [
   {
    "kind": "mind",
@@ -650,5 +683,16 @@
    ],
    "own": []
   }
- ]
+ ],
+ "outside": [
+  {
+   "kind": "agent",
+   "id": "mine"
+  },
+  {
+   "kind": "automation",
+   "id": "by-hand"
+  }
+ ],
+ "phones": []
 }
