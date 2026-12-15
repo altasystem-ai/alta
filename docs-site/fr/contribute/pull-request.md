@@ -1,52 +1,64 @@
 ---
-title: Ta première pull request
+title: Ouvrir une première pull request
 type: guide
-description: "Récupère le dépôt, fais un changement, lance les vérifications que lance un relecteur, signe une fois l'accord de licence de contributeur et ouvre une pull request qui sera fusionnée."
+description: "Récupérer le dépôt, faire un changement, lancer les vérifications de la CI, signer une fois l'accord de licence de contributeur, et ouvrir la pull request."
 ---
 
-# Ta première pull request
+# Ouvrir une première pull request
 
-Tu vas amener un petit changement de ta machine jusqu'à une pull request fusionnée : une branche, les mêmes vérifications que la CI, un accord de licence de contributeur signé, et une description à laquelle un relecteur peut se fier. Les petits correctifs viennent directement ici ; une fonction ou un changement de standard commence par une issue (voir [Comment contribuer](/fr/contribute/)).
+À la fin de cette page, un petit changement est devenu une pull request qu'un mainteneur peut fusionner : une branche, les vérifications de la CI, un accord de licence de contributeur signé, et une description à laquelle un relecteur peut se fier. Les petits correctifs viennent directement ici ; une fonction ou un changement de standard commence par une issue (voir [Comment contribuer](/fr/contribute/)).
 
 <Prereqs time="20 minutes, surtout les vérifications">
 
-- Node 20 ou plus récent, et git.
+- Node 22.18 ou plus récent, et git.
 - Google Chrome, pour les tests dans le navigateur.
-- Sur un Mac, zsh (déjà là), pour les tests du moteur.
+- zsh, pour les tests du moteur (déjà présent sur un Mac).
 - Un fork du dépôt sur GitHub.
 
 </Prereqs>
 
 <Steps>
 
-<Step title="Récupère le code" id="clone">
+<Step title="Récupérer le code" id="clone">
 
-Clone ton fork et installe les dépendances. Rien ici ne se connecte ni ne change ta machine hors du dossier.
+Cloner le fork et installer les dépendances. `<you>` est l'identifiant GitHub du contributeur. Rien ici ne se connecte ni ne change la machine hors du dossier.
 
 ```sh [Terminal]
 git clone https://github.com/<you>/alta.git
 cd alta
-npm install
+npm ci
 git checkout -b fix-the-thing
 ```
 
 </Step>
 
-<Step title="Fais le changement" id="change">
+<Step title="Faire le changement" id="change">
 
-Garde un seul sujet. Trois règles évitent la plupart des retours sur une première pull request :
+Garder un seul sujet. Trois règles évitent la plupart des retours sur une première pull request :
 
-- **Le standard d'abord.** Si ton changement touche ce qu'un chart, un index ou un adaptateur de runtime peut dire, lis sa page dans [Référence › Standards](/fr/reference/standards/). Un nouveau champ ou une nouvelle règle est un [changement de standard](/fr/contribute/standards).
-- **Les tests utilisent des faux.** Les tests tournent avec un dossier personnel temporaire, les faux programmes du dépôt et `ALTA_SANDBOX=1`. N'écris jamais dans un vrai `~/.openclaw` ou `~/.config/alta`, et n'affaiblis jamais un faux pour faire passer un test.
-- **Deux langues.** Un texte qu'un propriétaire ou un auteur lit existe en anglais et en français ; les mots d'une interface ne s'adressent à personne (ni « tu », ni « vous »).
+- **Le standard d'abord.** Si le changement touche ce qu'un chart, un index ou un adaptateur de runtime peut dire, lire sa page dans [Référence › Standards](/fr/reference/standards/). Un nouveau champ ou une nouvelle règle est un [changement de standard](/fr/contribute/standards).
+- **Les tests utilisent des faux.** Les tests tournent avec un dossier personnel temporaire, les faux programmes du dépôt et `ALTA_SANDBOX=1`. Ne jamais écrire dans un vrai `~/.openclaw` ou `~/.config/alta`, et ne jamais affaiblir un faux pour faire passer un test.
+- **Deux langues.** Un texte qu'un propriétaire ou un auteur lit existe en anglais et en français ; les mots d'une interface ne s'adressent à personne (ni « tu », ni « vous », ni « you »).
 
-Les fichiers générés (les pages de référence de cette doc, les schémas JSON) se régénèrent, ils ne s'éditent jamais à la main : `npm run docs:gen`. Ne modifie pas `CHANGELOG.md` : il s'écrit au moment d'une version.
+Les fichiers générés (les pages de référence de cette doc, les schémas JSON) se régénèrent, ils ne s'éditent jamais à la main : `npm run docs:gen` et `npm run alta -- schemas`. Ne pas modifier `CHANGELOG.md` : il s'écrit au moment d'une version.
 
 </Step>
 
-<Step title="Lance les vérifications" id="checks">
+<Step title="Lancer la boucle courte pendant le travail" id="short-loop">
 
-Ce sont les vérifications que lance la CI. Lance-les avant de pousser : un relecteur te demandera leur sortie.
+`check:changed` lance les voies de la CI réduites aux fichiers touchés : les types, les tests unitaires qui s'y rapportent, le contenu, la doc, les workflows, et les tests dans le navigateur qui les nomment.
+
+```sh [Terminal]
+npm run check:changed
+```
+
+La commande affiche d'abord le nombre de fichiers changés et les voies choisies, puis lance chacune. Pour voir ce plan sans rien lancer, ajouter `-- --dry-run`. La boucle courte ne remplace pas les vérifications complètes ci-dessous.
+
+</Step>
+
+<Step title="Lancer les vérifications complètes" id="checks">
+
+Ce sont les vérifications que la CI lance sur chaque pull request. Les lancer avant de pousser : un relecteur demande leur sortie.
 
 ```sh [Terminal]
 npm run build
@@ -54,37 +66,46 @@ npx tsc --noEmit
 npx vitest run
 npm run check:content
 npm run docs:build
-zsh engine/tests/run.sh
 npx playwright test --trace off
+zsh engine/tests/run.sh
 ```
 
-`check:content` lance `alta lint` sur chaque fichier du dépôt ; `docs:build` échoue sur un lien mort ou une page générée pas à jour. Les tests dans le navigateur démarrent deux serveurs locaux : si leurs ports sont pris, choisis-en deux libres avec `ALTA_E2E_PORTS=8841,8842 npx playwright test --trace off`.
+| Commande | À savoir |
+|---|---|
+| `npm run check:content` | Lance `alta lint` sur tout le contenu du dépôt. |
+| `npm run docs:build` | Échoue sur un lien mort ou une page générée pas à jour. |
+| `npx playwright test --trace off` | Démarre des serveurs locaux sur les ports 8799 et en dessous. S'ils sont pris, en choisir deux libres : `ALTA_E2E_PORTS=8841,8842 npx playwright test --trace off`. |
+| `zsh engine/tests/run.sh` | Les tests propres au moteur : nécessaires quand le changement touche le moteur. |
+
+Pour tout ce qu'une personne voit, le regarder dans un navigateur. Pour tout ce que la doc dit de faire, le faire comme le lecteur le ferait.
 
 </Step>
 
-<Step title="Signe l'accord de licence de contributeur, une fois" id="sign-off">
+<Step title="Signer l'accord de licence de contributeur, une fois" id="sign-off">
 
-Avant que ta première pull request soit fusionnée, lis l'[accord de licence de contributeur](https://github.com/altasystem-ai/alta/blob/main/CLA.md) et signe-le : tu gardes ton droit d'auteur et tu donnes à Alta System les droits de distribuer ton changement sous les licences du dépôt. Signer, c'est une entrée dans `.github/cla/signatures.json`, ajoutée dans ta pull request. Seule une empreinte de l'e-mail de tes commits est gardée, jamais l'adresse :
+Avant la fusion d'une première pull request, lire l'[accord de licence de contributeur](https://github.com/altasystem-ai/alta/blob/main/CLA.md) et le signer : l'auteur garde son droit d'auteur et donne à Alta System les droits de distribuer le changement sous les licences du dépôt. Signer, c'est une entrée dans `.github/cla/signatures.json`, ajoutée dans la pull request. Seule une empreinte de l'e-mail des commits est gardée, jamais l'adresse :
 
 ```sh [Terminal]
 node scripts/ci/check-cla.mjs --hash "$(git config user.email)"
 ```
 
-Écris la valeur affichée comme `email_sha256` dans ton entrée, avec ton identifiant GitHub, `"kind": "individual"`, `"version": "1.0"` et la date. Une vérification refuse une pull request dont un commit vient d'une personne qui n'a pas signé. Tu contribues pour une entreprise ? Elle signe une fois l'accord d'entreprise pour ses employés.
+La commande affiche une ligne de 64 caractères. L'écrire comme `email_sha256` dans l'entrée, avec `login` (l'identifiant GitHub), `"kind": "individual"`, `"version": "1.0"` et `date` (le jour, au format `YYYY-MM-DD`).
+
+La vérification `cla` refuse une pull request dont un commit vient d'une personne qui n'a pas signé ; elle est coupée aujourd'hui, et l'entrée fait quand même partie d'une première pull request. Pour une contribution au nom d'une entreprise, celle-ci signe une fois l'accord d'entreprise pour ses employés.
 
 </Step>
 
-<Step title="Ouvre la pull request" id="open">
+<Step title="Ouvrir la pull request" id="open">
 
-Pousse la branche et ouvre la pull request sur GitHub. Le modèle demande cinq choses :
+Pousser la branche sur le fork et ouvrir la pull request vers `main`. Le modèle demande cinq choses :
 
-1. **Quel problème ça résout**, et l'issue que ça ferme (`Closes #123`).
+1. **Quel problème cela résout**, et l'issue que cela ferme (`Closes #123`).
 2. **Ce qui a changé**, en quelques lignes.
-3. **Les preuves** : les commandes que tu as lancées et la fin de ce qu'elles ont affiché ; une capture d'écran pour tout ce qu'une personne voit.
-4. **Le standard** que tu as lu, et si tu en as changé un.
-5. **L'accord de licence de contributeur** : la case qui dit que tu l'as signé.
+3. **Les preuves** : les commandes lancées et la fin de ce qu'elles ont affiché ; une capture d'écran pour tout ce qu'une personne voit.
+4. **Le standard** lu, et si l'un d'eux a changé.
+5. **L'accord de licence de contributeur** : la case qui dit qu'il est signé.
 
-Si tu as changé un paquet publié (le SDK, les composants UI, la CLI), ajoute un changeset avec `npm run changeset` ; la CI te le rappelle.
+Si un paquet publié a changé (le SDK, les composants UI, la CLI), ajouter un changeset avec `npm run changeset` ; la CI le rappelle quand il manque.
 
 </Step>
 
@@ -92,9 +113,9 @@ Si tu as changé un paquet publié (le SDK, les composants UI, la CLI), ajoute u
 
 ## Et après
 
-Un mainteneur du domaine relit (voir [Comment les décisions se prennent](/fr/contribute/governance)). Un changement du code sensible pour la sécurité (les exécuteurs, les connexions, le code HTTP et secrets du serveur, l'installeur du moteur, les fichiers de CI, le fichier de verrouillage, les faux) demande un second mainteneur. Un relecteur automatique peut commenter quand un mainteneur le demande : il conseille, il n'approuve et ne fusionne jamais. Les pull requests sont fusionnées en un seul commit (squash).
+Un mainteneur du domaine relit (voir [Comment les décisions se prennent](/fr/contribute/governance)). Un changement du code sensible pour la sécurité (les exécuteurs, les connexions, le code HTTP et secrets du serveur, l'installeur et les hooks du moteur, les fichiers de CI, le fichier de verrouillage, les faux) demande un second mainteneur. Un relecteur automatique peut commenter quand un mainteneur le demande : il conseille, il n'approuve et ne fusionne jamais. Les pull requests sont fusionnées en un seul commit (squash).
 
-Écrit avec un assistant IA ? Bienvenu, avec la même exigence : tu es l'auteur, tu as lu chaque ligne, et les preuves montrent les vérifications que tu as lancées toi-même.
+Un changement écrit avec un assistant IA est le bienvenu, avec la même exigence : son auteur a lu chaque ligne, et les preuves montrent les vérifications qu'il a lancées lui-même. Les règles que suit un agent de code dans le dépôt sont dans [AGENTS.md](https://github.com/altasystem-ai/alta/blob/main/AGENTS.md) (en anglais).
 
 <NextSteps :items="[
   { title: 'Améliorer la doc', text: 'Comment ce site est construit, et les vérifications d’un changement de doc.', link: '/fr/contribute/docs', kind: 'guide' },

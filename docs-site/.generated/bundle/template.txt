@@ -1,0 +1,10 @@
+space-starter 0.1.0 (bundle) on local: installable
+runtime: Space starter will run on OpenClaw (openclaw)
+  result: ok
+risk:
+  Risk: low. It asks for nothing beyond its own files.
+network:
+  Its author did not say whether it uses the network.
+proofs:
+  chart space-lead
+  chart social-posts

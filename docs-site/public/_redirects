@@ -1,3 +1,30 @@
+# Addresses a reader or an agent guesses (GUESSED in docs-site/scripts/sites.mjs) → the page of the global space each
+# one means, and the same for its Markdown form: an agent asks for the Markdown of a page more often than for its HTML.
+/quickstart                       /start/quickstart                     301
+/quickstart.md                    /start/quickstart.md                  301
+/getting-started                  /start/quickstart                     301
+/getting-started.md               /start/quickstart.md                  301
+/get-started                      /start/quickstart                     301
+/get-started.md                   /start/quickstart.md                  301
+/install                          /start/install                        301
+/install.md                       /start/install.md                     301
+/installation                     /start/install                        301
+/installation.md                  /start/install.md                     301
+/cli                              /reference/cli/                       301
+/cli.md                           /reference/cli/index.md               301
+/api                              /reference/                           301
+/api.md                           /reference/index.md                   301
+/errors                           /reference/errors                     301
+/errors.md                        /reference/errors.md                  301
+/glossary                         /reference/glossary                   301
+/glossary.md                      /reference/glossary.md                301
+/faq                              /troubleshooting                      301
+/faq.md                           /troubleshooting.md                   301
+/docs                             /                                     301
+/docs.md                          /llms.txt                             301
+/search                           /                                     301
+/search.md                        /llms.txt                             301
+/fr/quickstart                    /fr/start/quickstart                  301
 # Old addresses of the first docs site → their place in the new tree (Cloudflare Pages, 301).
 /guides/quetes                    /world/guides/quests/create-pack            301
 /guides/univers                   /world/guides/universes/create              301
@@ -54,7 +81,6 @@
 /fr/reference/client-extension-points /fr/reference/advanced/internals  301
 /fr/reference/api/*               /reference/advanced/core-api/:splat   301
 # Pages that moved to the Alta World docs (quests, worlds, the game formats): 301 to their address there.
-/quickstart                                    /world/quickstart 301
 /guides/                                       /world/guides/ 301
 /guides                                        /world/guides/ 301
 /guides/quests/create-pack                     /world/guides/quests/create-pack 301
@@ -107,7 +133,6 @@
 /reference/advanced/specs/alta-universe-0.1    /world/reference/specs/alta-universe-0.1 301
 /reference/advanced/specs/missions             /world/reference/specs/missions 301
 /reference/advanced/specs/client-extension-points /world/reference/specs/client-extension-points 301
-/fr/quickstart                                 /world/fr/quickstart 301
 /fr/guides/                                    /world/fr/guides/ 301
 /fr/guides                                     /world/fr/guides/ 301
 /fr/guides/quests/create-pack                  /world/fr/guides/quests/create-pack 301

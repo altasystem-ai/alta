@@ -1,14 +1,16 @@
 ---
 title: Installer Alta OS
 type: tutorial
-description: "Installe l'app Alta OS sur un Mac : télécharge-la, ouvre-la, fais son installation, et vois ce qui tourne sur la machine. La commande alta la trouve toute seule."
+description: "Installer l'app Alta OS sur un Mac : la télécharger, l'ouvrir, faire son installation, voir ce qui tourne. La commande alta la trouve toute seule."
 ---
 
 # Installer Alta OS
 
-Alta OS est le moteur qui installe, prouve et répare les charts sur une machine. Sur un Mac, c'est une seule app de bureau, **Alta OS** : une fenêtre avec son propre serveur dedans. La commande `alta` parle à ce serveur : l'app doit donc tourner avant que tu puisses installer un chart.
+À la fin de cette page, l'app Alta OS tourne sur le Mac, son installation est faite, et la commande `alta` la trouve.
 
-<Prereqs time="10 minutes, puis l'installation à ton rythme">
+Alta OS est le moteur qui installe, prouve et répare les charts sur une machine. Sur un Mac, c'est une seule app de bureau, **Alta OS** : une fenêtre avec son propre serveur dedans. La commande `alta` parle à ce serveur : l'app doit donc tourner avant l'installation d'un chart.
+
+<Prereqs time="10 minutes, puis l'installation : 20 minutes à 1 heure">
 
 - Un Mac avec une puce Apple (M1 ou plus récent).
 - macOS 13 ou plus.
@@ -17,33 +19,42 @@ Alta OS est le moteur qui installe, prouve et répare les charts sur une machine
 
 <Steps>
 
-<Step title="Télécharge-la" id="telecharge-la">
+<Step title="La télécharger" id="download">
 
-Télécharge `Alta-OS-0.2.17-arm64.dmg` depuis la [version Alta OS 0.2.17](https://github.com/altasystem-ai/alta/releases/tag/v0.2.17) sur GitHub. L'app est signée avec un Developer ID et notarisée par Apple.
+Vérifier d'abord que le Mac peut la faire tourner :
+
+```sh [Terminal]
+uname -m
+sw_vers -productVersion
+```
+
+La première ligne doit dire `arm64` (puce Apple), la seconde 13 ou plus.
+
+Télécharger ensuite `Alta-OS-0.2.17-arm64.dmg` depuis la [version Alta OS 0.2.17](https://github.com/altasystem-ai/alta/releases/tag/v0.2.17) sur GitHub. L'app est signée avec un Developer ID et notarisée par Apple.
 
 </Step>
 
-<Step title="Mets-la dans Applications" id="mets-la-dans-applications">
+<Step title="La mettre dans Applications" id="move-it">
 
-Ouvre le DMG et fais glisser **Alta OS** sur le dossier **Applications**. Éjecte le DMG.
+Ouvrir le DMG et faire glisser **Alta OS** sur le dossier **Applications**. Éjecter le DMG.
 
 </Step>
 
-<Step title="Ouvre-la" id="ouvre-la">
+<Step title="L'ouvrir" id="open-it">
 
-Ouvre **Alta OS** depuis Applications ou le Launchpad. À son premier démarrage, l'app :
+Ouvrir **Alta OS** depuis Applications ou le Launchpad. À son premier démarrage, l'app :
 
-1. copie le moteur qu'elle transporte dans `~/alta_system/alta-os`. Chaque commande du moteur tourne depuis cette copie, jamais depuis l'intérieur de l'app. Un dossier déjà là que l'app n'a pas fait (une copie à toi du dépôt, par exemple) est utilisé tel quel et jamais modifié ;
+1. copie le moteur qu'elle transporte dans `~/alta_system/alta-os`. Chaque commande du moteur tourne depuis cette copie, jamais depuis l'intérieur de l'app. Un dossier déjà là que l'app n'a pas fait (une copie personnelle du dépôt, par exemple) est utilisé tel quel et jamais modifié ;
 2. démarre son serveur sur `127.0.0.1`, sur un port libre, avec un jeton neuf ;
 3. ouvre sa fenêtre sur la page **Installation**, la seule page du menu tant que l'installation n'est pas finie.
 
-Si macOS refuse quand même de l'ouvrir, ouvre **Réglages Système > Confidentialité et sécurité** et clique sur **Ouvrir quand même** à côté d'Alta OS.
+Si macOS refuse quand même de l'ouvrir, ouvrir **Réglages Système > Confidentialité et sécurité** et cliquer sur **Ouvrir quand même** à côté d'Alta OS.
 
 </Step>
 
-<Step title="Fais l'installation" id="installation">
+<Step title="Faire l'installation" id="setup">
 
-La fenêtre s'ouvre sur l'accueil. **Commencer** lance l'installation : quelques questions, puis une seule installation.
+**Commencer** lance l'installation : quelques questions, puis une seule installation.
 
 | Écran | Ce qu'il demande |
 | --- | --- |
@@ -55,15 +66,15 @@ La fenêtre s'ouvre sur l'accueil. **Commencer** lance l'installation : quelques
 
 **Installer** vaut accord pour toute la liste. L'installation avance ensuite seule et montre où elle en est. Elle ne s'arrête que si quelque chose est nécessaire, et dit quoi : le plus souvent le mot de passe du Mac, que macOS demande dans sa propre fenêtre (l'app ne le voit jamais). Quand la fenêtre est en arrière-plan, une notification le signale.
 
-Une étape qui échoue est relancée seule trois fois, puis attend avec un bouton **Réessayer**. **Voir le détail** donne ce que chaque programme a écrit. Tu peux quitter l'app pendant l'installation : elle reprend au même endroit la fois suivante.
+Une étape qui échoue est relancée seule trois fois, puis attend avec un bouton **Réessayer maintenant**. **Voir le détail** donne ce que chaque programme a écrit. L'app peut être quittée pendant l'installation : elle reprend au même endroit la fois suivante.
 
-À la fin, **Dire bonjour** ouvre une conversation avec l'agent dans le navigateur. La même page mène à Telegram, pour écrire à l'agent depuis un téléphone.
+À la fin, le bouton **Dire bonjour à**, suivi du nom de l'agent, ouvre une conversation avec l'agent dans le navigateur. Sur la même page, **Relier Telegram** mène à Telegram, pour écrire à l'agent depuis un téléphone.
 
 </Step>
 
-<Step title="Regarde Système" id="systeme">
+<Step title="Regarder Système" id="system">
 
-Tant que l'installation n'est pas finie, le menu ne contient qu'**Installation**, avec le nombre d'étapes faites. Une fois finie, Installation quitte le menu et la fenêtre s'ouvre sur les espaces des agents. Le menu liste alors ce qui s'utilise (les espaces, **Charts**, **Flows**, **Apps**), puis, à part, **Système** : les réglages du Mac. Sa pastille compte ce qui reste à faire. **Système** a cinq pages :
+Tant que l'installation n'est pas finie, le menu ne contient qu'**Installation**, avec le nombre d'étapes faites. Une fois finie, Installation quitte le menu et la fenêtre s'ouvre sur **Espaces de travail**, les espaces des agents. Le menu liste alors ce qui s'utilise (**Espaces de travail**, **Charts**, **Flows**, **Apps**), puis, à part, **Système** : les réglages du Mac. Sa pastille compte ce qui reste à faire. **Système** a cinq pages :
 
 | Page | Ce qu'elle montre |
 | --- | --- |
@@ -81,7 +92,7 @@ Sur Canaux, Sources et Comptes, chaque ligne dit son état, si elle a été rég
 
 **Tout voir, objet par objet** sur la vue d'ensemble liste ce qui tourne sur le Mac, par type : charts, agents, skills, automatisations, connexions. Chaque ligne dit son rôle, d'où elle vient, si elle est conforme (comme installée) et si elle fonctionne. Un clic ouvre le détail à droite.
 
-Un chart que tu installes avec `alta install` apparaît ici comme une release. La page **Flows** liste les flows du Mac et leurs runs. La page **Apps** liste les apps construites sur Alta OS, celles à venir, et comment [en ajouter une](#apps). **Alta Company**, l'espace de travail d'une équipe et de ses agents, y figure sous **Bientôt**, avec un lien vers [sa documentation](/company/fr/).
+Un chart installé avec `alta install` apparaît ici comme une release. La page **Flows** liste les flows du Mac et leurs runs. La page **Apps** liste les apps construites sur Alta OS, celles à venir, et comment [en ajouter une](#apps). **Alta Company**, l'espace de travail d'une équipe et de ses agents, y figure sous **Bientôt**, avec un lien vers [sa documentation](/company/fr/).
 
 </Step>
 
@@ -89,7 +100,13 @@ Un chart que tu installes avec `alta install` apparaît ici comme une release. L
 
 ## Comment la commande alta la trouve
 
-Tant que son serveur tourne, Alta OS écrit son adresse et son jeton dans `~/.local/share/alta/server.json`, lisible par ton utilisateur seulement, et retire le fichier quand il s'arrête. `alta install`, `alta status` et les autres commandes qui ont besoin d'une machine lisent ce fichier : pas de `--server`, pas de jeton à copier. Si l'app ne tourne pas, elles disent qu'elles ne joignent aucun serveur : ouvre Alta OS et relance la commande.
+Tant que son serveur tourne, Alta OS écrit son adresse et son jeton dans `~/.local/share/alta/server.json`, lisible par l'utilisateur de la session seulement, et retire le fichier quand il s'arrête. `alta install`, `alta status` et les autres commandes qui ont besoin d'une machine lisent ce fichier : pas de `--server`, pas de jeton à copier. Pour vérifier que `alta` trouve l'app :
+
+```sh [Terminal]
+alta status
+```
+
+La première ligne dit quand la machine a été lue pour la dernière fois. Si l'app ne tourne pas, la commande dit `no server of this machine is running` : ouvrir Alta OS et la relancer.
 
 ## Où elle range les choses
 
@@ -104,11 +121,11 @@ Tant que son serveur tourne, Alta OS écrit son adresse et son jeton dans `~/.lo
 
 Quitter Alta OS (**Alta OS > Quitter Alta OS**, ou Cmd+Q) arrête son serveur et chaque programme qu'il a lancé : plus rien ne tourne, et `alta` ne joint plus la machine. Ce que l'installation a mis en place (OpenClaw, les agents, les services) continue de tourner tout seul.
 
-Pour retirer l'app, quitte-la et mets **Alta OS** d'Applications à la Corbeille. Ses dossiers restent : `~/alta_system/alta-os`, `~/.local/share/alta` et les journaux. Supprime-les à la main seulement si tu veux aussi oublier les releases de la machine. Pour annuler ce qu'un chart a installé, lance `alta uninstall` dessus pendant que l'app est encore là.
+Pour retirer l'app, la quitter et mettre **Alta OS** d'Applications à la Corbeille. Ses dossiers restent : `~/alta_system/alta-os`, `~/.local/share/alta` et les journaux. Les supprimer à la main seulement pour oublier aussi les releases de la machine. Pour annuler ce qu'un chart a installé, lancer `alta uninstall` dessus pendant que l'app est encore là.
 
 ## Depuis le dépôt
 
-Pour travailler sur Alta OS lui-même, lance l'app depuis une copie du dépôt. Il faut Node 22.18 ou plus.
+Pour travailler sur Alta OS lui-même, lancer l'app depuis une copie du dépôt. Il faut Node 22.18 ou plus.
 
 ```sh [Terminal]
 git clone https://github.com/altasystem-ai/alta.git
@@ -117,20 +134,20 @@ npm install
 npm run app
 ```
 
-`npm run app` construit les pages et ouvre la même fenêtre. Depuis le dépôt, les boutons qui changent le Mac restent coupés : chaque étape peut être planifiée et lue, pas exécutée. Pour les allumer, sur un Mac que tu es prêt à changer :
+`npm run app` construit les pages et ouvre la même fenêtre. Depuis le dépôt, les boutons qui changent le Mac restent coupés : chaque étape peut être planifiée et lue, pas exécutée. Pour les allumer, sur un Mac prêt à être changé :
 
 ```sh [Terminal]
 npm run app -- --actions
 ```
 
-`npm run app -- --demo` montre à la place une machine de démo, et ne lit rien de chez toi. Lancée depuis le dépôt, l'app utilise le dépôt lui-même : elle ne copie pas le moteur dans `~/alta_system/alta-os`.
+`npm run app -- --demo` montre à la place une machine de démo, et ne lit rien de la vraie machine. Lancée depuis le dépôt, l'app utilise le dépôt lui-même : elle ne copie pas le moteur dans `~/alta_system/alta-os`.
 
 ## Ajouter une app {#apps}
 
 Une app pour Alta OS ajoute ses propres pages à la fenêtre, à côté de Charts, Flows et Système. Elle lit la machine par Alta OS et agit dessus avec les mêmes cartes de plan et le même accord. Une app est un dossier :
 
 ```text
-mon-app/
+my-app/
   alta-app.json      le manifeste : son id, son nom, son résumé, sa version et ses entrées
   icon.svg           son icône (facultative)
   view/index.html    sa page, construite par le build de l'app
@@ -139,19 +156,19 @@ mon-app/
 Le manifeste suit le format [alta.app/0.1 (en anglais)](/reference/advanced/specs/alta-app-0.1). `alta lint` le vérifie avec son dossier, comme un chart :
 
 ```sh [Terminal]
-alta lint mon-app
+alta lint my-app
 ```
 
-Puis, depuis le dépôt, ouvre Alta OS avec l'app :
+Puis, depuis le dépôt, ouvrir Alta OS avec l'app :
 
 ```sh [Terminal]
-npm run app -- --app=mon-app
+npm run app -- --app=my-app
 ```
 
 L'app apparaît sur la page **Apps** ; un clic ouvre sa page dans la fenêtre. `--app` peut être donné plusieurs fois. L'app Mac construite ne lit que les apps construites dedans.
 
 <NextSteps :items="[
-  { title: 'Démarrage rapide', text: 'Crée un chart et installe-le sur un Mac.', link: '/fr/start/quickstart', kind: 'tutorial' },
-  { title: 'Installer la CLI', text: 'La commande alta, depuis npm.', link: '/fr/start/install', kind: 'tutorial' },
-  { title: 'Comment marche Alta', text: 'D’un dossier sur ton disque à un agent sur une machine.', link: '/fr/start/how-it-works', kind: 'concept' },
+  { title: 'Démarrage rapide', text: 'Un premier chart en 5 minutes, avec la CLI seule.', link: '/fr/start/quickstart', kind: 'tutorial' },
+  { title: 'Installer un chart sur un Mac', text: 'Installer le chart du démarrage rapide par l’app.', link: '/fr/start/first-install', kind: 'tutorial' },
+  { title: 'Comment marche Alta', text: 'D’un dossier sur un disque à un agent sur une machine.', link: '/fr/start/how-it-works', kind: 'concept' },
 ]" />

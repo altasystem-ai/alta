@@ -1,7 +1,7 @@
 ---
 title: "alta-system-list"
 type: "reference"
-description: "Ce qui tourne sur cette machine (provisoire) : onglets par type avec leur nombre, lignes groupées à faire, installé, disponible et hors chart, chacune avec sa conformité et sa santé ; un tiroir au clic."
+description: "Ce qui tourne sur cette machine (provisoire) : onglets par type avec leur nombre, lignes groupées à faire, installé, disponible et hors chart."
 ---
 
 
@@ -41,7 +41,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 ## Événements
 
-Émis sur l'élément, ils remontent. Écoute-les avec `addEventListener`.
+Émis sur l'élément, ils remontent. À écouter avec `addEventListener`.
 
 - <span id="event-alta-system-open"></span>`alta-system-open`
 - <span id="event-alta-system-tab"></span>`alta-system-tab`

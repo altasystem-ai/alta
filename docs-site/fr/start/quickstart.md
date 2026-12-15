@@ -1,66 +1,78 @@
 ---
 title: Démarrage rapide
 type: tutorial
-description: "Installe Alta OS et la commande alta, crée un Agent Chart, installe-le sur un Mac et vérifie qu'il marche. Environ 30 minutes, la plupart pour l'installation d'Alta OS."
+description: "Créer un Agent Chart, le vérifier, le casser et le corriger, lire son plan et l'empaqueter. Environ 5 minutes sur macOS, Linux ou Windows, avec la CLI seule."
 ---
 
 # Démarrage rapide
 
-À la fin de cette page, un agent que tu as empaqueté toi-même tourne sur ton Mac, et `alta status` le prouve.
+À la fin de cette page, un Agent Chart passe `alta lint`, le plan de son installation a été lu, et son archive est écrite avec son empreinte.
 
-<Prereqs time="30 minutes, la plupart pour l'installation d'Alta OS">
+La page ne demande ni Mac ni Alta OS. Ses commandes écrivent un dossier et une archive là où elles sont lancées ; elles n'installent rien et ne lancent rien.
 
-- Un Mac avec une puce Apple, macOS 13 ou plus.
+<Prereqs time="5 minutes">
+
+- macOS, Linux ou Windows.
 - Node 20 ou plus (`node --version`).
 
 </Prereqs>
 
 <Steps>
 
-<Step title="Installe Alta OS" id="installe-alta-os">
-
-Télécharge l'app depuis la [version Alta OS 0.2.17](https://github.com/altasystem-ai/alta/releases/tag/v0.2.17), fais-la glisser dans Applications et ouvre-la.
-
-L'app s'ouvre sur sa page **Installation**. Réponds à ses questions et laisse l'installation se terminer.
-
-Garde l'app ouverte : `alta` installe les charts par elle. Détails : [Installer Alta OS](/fr/start/alta-os).
-
-</Step>
-
-<Step title="Installe la CLI" id="installe-la-cli">
+<Step title="Installer la CLI" id="install-the-cli">
 
 ```sh [Terminal]
 npm install --global @altasystem/cli
 alta help
 ```
 
-`alta help` liste les commandes. Détails : [Installer la CLI](/fr/start/install).
+`alta help` affiche la version sur sa première ligne, puis les commandes : la CLI est installée.
+
+Sans installation globale, écrire `npx @altasystem/cli` à la place de `alta` dans chaque commande de cette page. Détails : [Installer la CLI](/fr/start/install).
 
 </Step>
 
-<Step title="Crée un chart" id="cree-un-chart">
+<Step title="Créer un chart" id="create-a-chart">
 
-Un chart est un dossier qui dit ce dont un agent a besoin. Dans le dossier de ton choix :
+Un chart est un dossier qui dit ce dont un agent a besoin. Dans un dossier au choix :
 
 ```sh [Terminal]
 alta chart new morning-brief --kind agent
 ```
+
+À son premier lancement dans un terminal, `alta` pose une question avant de répondre : envoyer ou non des compteurs d'usage anonymes. `n` dit non, Entrée dit oui ; [`alta telemetry`](/fr/reference/cli/telemetry) montre et change la réponse.
 
 <!-- example: docs-site/.generated/chart-quickstart/new.txt -->
 ```text [Sortie]
 (drawn from the CLI)
 ```
 
-La commande écrit `morning-brief/` : un `chart.json`, un README, et les fichiers de l'agent sous `agents/morning-brief/`. Ce que veut dire chaque champ : [Anatomie d'un chart](/fr/charts/concepts/anatomy).
+La première ligne nomme les quatre fichiers du nouveau dossier `morning-brief/` :
+
+| Fichier | Ce qu'il contient |
+| --- | --- |
+| `chart.json` | Ce que le chart installe, ce dont il a besoin et comment il prouve qu'il marche. |
+| `README.md` | Ce que le propriétaire lit en premier. |
+| `agents/morning-brief/SOUL.md` | Qui est l'agent, ce qu'il fait, ce qu'il ne fait jamais. |
+| `agents/morning-brief/AGENTS.md` | Sa routine, les outils qu'il peut utiliser, quand il demande d'abord. |
+
+`chart.json` est le seul fichier que le moteur lit comme une structure. Sa section `parts` liste les changements que fait une installation, ici un seul :
+
+<!-- example: docs-site/.generated/chart-quickstart/chart.json#/parts -->
+```json [chart.json: parts]
+(drawn from the CLI)
+```
+
+`do` nomme un exécuteur : une action d'une liste fermée, jamais une commande. `undo` dit comment la partie s'annule, et `proof` est la vérification en lecture seule qui montre que l'agent est là. Chaque champ : [Anatomie d'un chart](/fr/charts/concepts/anatomy).
 
 </Step>
 
-<Step title="Vérifie-le" id="verifie-le">
+<Step title="Le vérifier" id="lint-it">
 
 `alta lint` applique les mêmes règles que le moteur. Un chart qui passe est un chart que le moteur accepte.
 
 ```sh [Terminal]
-alta lint ./morning-brief
+alta lint morning-brief
 ```
 
 <!-- example: docs-site/.generated/chart-quickstart/lint.txt -->
@@ -68,107 +80,114 @@ alta lint ./morning-brief
 (drawn from the CLI)
 ```
 
-L'avertissement est normal : `source` se remplit quand le chart est [publié](/fr/marketplace/publish). Chaque problème que signale `alta lint` nomme sa règle, sa réparation et un lien vers la [page des erreurs](/fr/reference/errors).
+La ligne qui compte est la dernière : `0 errors`. `runs on` liste les runtimes qui peuvent faire tourner le chart ; les parenthèses après `hermes` nomment ce que ce runtime laisse de côté.
+
+L'avertissement est attendu : <ErrorRef id="chart.source-placeholder" /> dit que `source` contient encore des zéros. Ce champ se remplit quand le chart est [publié](/fr/marketplace/publish).
 
 </Step>
 
-<Step title="Lis le plan" id="lis-le-plan">
+<Step title="Le casser, puis le corriger" id="break-it">
 
-Donne le dossier à `alta install`, avec `./` devant. Sans `--yes`, il affiche le plan et n'installe rien.
+Dans `morning-brief/chart.json`, remplacer `"do": "agent.create"` par `"do": "shell.run"`, puis vérifier à nouveau :
 
 ```sh [Terminal]
-alta install ./morning-brief
+alta lint morning-brief
 ```
 
+<!-- example: docs-site/.generated/chart-quickstart/lint-broken.txt -->
 ```text [Sortie]
-copied morning-brief 0.1.0 from ./morning-brief to ~/.local/share/alta/charts/local/morning-brief (alta lint: 1 warning)
-morning-brief 0.1.0 (agent) on http://127.0.0.1:58498: installable
-needs:
-  Thinking with a model on this machine · change
-risk:
-  Risk: medium. The reasons are below.
-  - It installs programs on this machine.
-  - An agent may reach the network where it chooses (channel.send).
-network:
-  Works with the network off. Some extras use online services.
-parts:
-  bind-need-mind       runtime.bind {"kind":"mind","provider":"local"}   no undo
-  agent                agent.create {"agent":"morning-brief","chart":"morning-brief"}   undo: agent.archive
-proofs:
-  model
-  agent morning-brief
-
-Nothing installed (only the copy above was made). Run it again with --yes to install: each part runs as planned above, nothing else.
+(drawn from the CLI)
 ```
 
-Le plan nomme l'IA avec laquelle l'agent réfléchit (celle que l'installation a choisie), le risque et ses raisons, chaque partie avec son annulation, et les preuves.
+La dernière ligne compte maintenant `2 errors`, et la commande sort avec le code 1. Chaque problème se lit de la même façon :
+
+| Ligne | Ce qu'elle donne |
+| --- | --- |
+| `error:` ou `warning:` | Le champ (`parts[0].do`), ce qui ne va pas, et l'id de la règle entre crochets. |
+| `detail:` | La valeur trouvée, quand la règle a plus à dire. |
+| `fix:` | Ce qu'il faut changer. |
+| `docs:` | L'adresse de la règle sur la [page des erreurs](/fr/reference/errors). |
+
+La première erreur est <ErrorRef id="chart.part-executor" /> : `shell.run` n'est pas un exécuteur. La seconde, <ErrorRef id="chart.capabilities" />, en découle : `capabilities` doit lister ce dont les exécuteurs du chart ont besoin, ni plus ni moins.
+
+Remettre `"do": "agent.create"` et relancer `alta lint morning-brief` : la dernière ligne compte `0 errors`.
 
 </Step>
 
-<Step title="Installe-le" id="installe-le">
+<Step title="Lire le plan" id="read-the-plan">
+
+`alta template` affiche ce que ferait l'installation du chart. La commande lit le dossier et n'installe rien.
 
 ```sh [Terminal]
-alta install ./morning-brief --yes
+alta template morning-brief
 ```
 
-Chaque partie tourne dans l'ordre, puis chaque preuve est vérifiée :
-
+<!-- example: docs-site/.generated/chart-quickstart/template.txt -->
 ```text [Sortie]
-release morning-brief 0.1.0, revision 1: recorded
-  part-bind-need-mind: already there
-  part-agent: Create the agent morning-brief
-      openclaw agents add morning-brief --workspace ~/.openclaw/workspace-morning-brief --non-interactive --json
-      done
-proofs:
-  ok      chart morning-brief
-  ok      chart morning-brief: need mind
-  ok      model
-  ok      agent morning-brief
+(drawn from the CLI)
 ```
+
+La première ligne finit par `installable`. `on local` nomme la machine pour laquelle le plan est calculé : un Mac de référence avec une puce Apple, pas la machine où tourne la commande. La sortie est la même sur tout ordinateur.
+
+| Section | Ce qu'elle dit |
+| --- | --- |
+| `runtime` | Le runtime sur lequel l'agent tournerait, et ce que le chart lui demande. |
+| `needs` | À quoi chaque besoin est lié. Ici l'esprit : l'IA avec laquelle l'agent réfléchit. |
+| `risk` | Le niveau et ses raisons, calculés depuis le chart, jamais déclarés par son auteur. |
+| `network` | Les services en ligne auxquels le chart parle, et ce qui sort de la machine. |
+| `requires` | Les charts à installer d'abord. |
+| `sign-ins` | Les comptes que le propriétaire connecte. |
+| `parts` | Chaque changement dans l'ordre, avec son exécuteur et son annulation. |
+| `proofs` | Les vérifications en lecture seule qui montrent que ça marche. |
+| `repairs` | Ce qui est réparé sans demander, et ce qui est toujours demandé. |
+
+`parts` a deux lignes pour une seule partie dans `chart.json` : le besoin `mind` ajoute sa propre partie, `bind-need-mind`.
 
 </Step>
 
-<Step title="Vérifie qu'il marche" id="verifie-qu-il-marche">
+<Step title="L'empaqueter" id="package-it">
+
+`alta package` vérifie encore le chart, puis écrit une archive.
 
 ```sh [Terminal]
-alta status morning-brief
-openclaw agent --agent morning-brief -m "Qui es-tu ?"
+alta package morning-brief
 ```
 
-`alta status morning-brief` montre la release avec ses deux états : conforme (comme installée ?) et santé (est-ce que ça marche ?). La seconde commande pose une question à l'agent. La release est aussi sur la page **Système** de l'app Alta OS, sous **Installé**.
+<!-- example: docs-site/.generated/chart-quickstart/package.txt -->
+```text [Sortie]
+(drawn from the CLI)
+```
+
+La première ligne donne l'archive, avec son chemin complet sur la machine. L'archive est déterministe : les mêmes fichiers donnent toujours la même archive, donc les deux mêmes empreintes.
+
+`tree digest` est l'empreinte des fichiers du chart. Elle devient `source.sha256` quand le chart est publié, et c'est elle que `alta pull` compare à l'index quand une machine télécharge le chart.
 
 </Step>
 
 </Steps>
 
+## Le résultat
+
+- `morning-brief/` : un chart qui passe `alta lint`.
+- Son plan : ce que ferait une installation, lu avant de toucher une machine.
+- `morning-brief.alta.tar` : son archive, avec l'empreinte qui l'identifie.
+
+Rien n'est encore installé. [Installer un chart sur un Mac](/fr/start/first-install) installe ce chart avec Alta OS.
+
 ## Si quelque chose échoue
 
 | Ce que dit `alta` | Quoi faire |
 | --- | --- |
-| Il ne joint aucun serveur | Ouvre l'app Alta OS, puis relance la commande. |
-| `morning-brief` n'est pas un chart que la machine connaît | Ajoute `./` devant le dossier : `./morning-brief`. |
-| Le chart a besoin de `alta-os` | Termine l'installation d'Alta OS. |
-| L'id est déjà pris | Change `"id"` dans `chart.json` : un chart d'Alta OS lui-même a cet id. |
+| `not overwriting morning-brief/chart.json, …` | Le dossier existe déjà. Choisir un autre nom, ou ajouter `--force` pour réécrire le squelette. |
+| `unknown chart kind …` | Donner à `--kind` une des sortes que liste le message. |
+| `The path given to alta lint does not exist.` | Lancer la commande depuis le dossier qui contient `morning-brief/`. Règle <ErrorRef id="file.found" />. |
+| `morning-brief does not pass alta lint:` | `alta template` vérifie d'abord le chart. Corriger ce que signale `alta lint morning-brief`. |
+| `not packaged: fix the problems first` | Pareil : `alta package` n'écrit aucune archive pour un chart qui a une erreur. |
 
 D'autres cas : [Dépannage](/fr/troubleshooting).
 
-## Change-le, puis retire-le
-
-Pour changer l'agent, modifie ses fichiers, monte `"version"` dans `chart.json` (par exemple à `0.1.1`), puis lance [`alta upgrade`](/fr/reference/cli/upgrade) :
-
-```sh [Terminal]
-alta upgrade ./morning-brief --yes
-```
-
-[`alta rollback morning-brief`](/fr/reference/cli/rollback) revient à la révision d'avant. Pour retirer l'agent, [`alta uninstall`](/fr/reference/cli/uninstall) lance l'annulation de chaque partie dans l'ordre inverse :
-
-```sh [Terminal]
-alta uninstall ./morning-brief --yes
-```
-
 <NextSteps :items="[
+  { title: 'Installer un chart sur un Mac', text: 'Installer ce chart avec Alta OS, le vérifier, le mettre à jour, le retirer.', link: '/fr/start/first-install', kind: 'tutorial' },
   { title: 'Empaqueter un agent', text: 'Un vrai agent, avec une connexion, un horaire et une réparation.', link: '/fr/charts/guides/agent', kind: 'guide' },
-  { title: 'Comment marche Alta', text: 'D’un dossier sur un disque à un agent sur une machine.', link: '/fr/start/how-it-works', kind: 'concept' },
-  { title: 'Publier un chart', text: 'Épingle un commit, liste-le dans un dépôt de charts.', link: '/fr/marketplace/publish', kind: 'guide' },
-  { title: 'Utiliser la doc avec ton agent', text: 'Donne à un agent de code la doc et les outils.', link: '/fr/start/agents', kind: 'guide' },
+  { title: 'Publier un chart', text: 'Épingler un commit, le lister dans un dépôt de charts.', link: '/fr/marketplace/publish', kind: 'guide' },
 ]" />

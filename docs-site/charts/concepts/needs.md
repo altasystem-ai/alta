@@ -1,7 +1,7 @@
 ---
 title: Needs
 type: concept
-description: "A chart says it needs a mind, a channel or a browser instead of naming Claude, Telegram or Chrome. The owner binds each kind once, every chart reuses it, and the sign-ins, services and repairs come with the provider."
+description: "A chart says it needs a mind, a channel or a browser instead of naming Claude, Telegram or Chrome. The owner binds each kind once."
 ---
 
 # Needs
@@ -33,19 +33,20 @@ With needs:
 "parts": [{ "id": "agent", "requires": ["need:mind", "need:channel"], … }]
 ```
 
-About fifty lines fewer, and an owner whose machine thinks with a model on the machine installs it with no sign-in at all.
+The chart is shorter, and an owner whose machine thinks with a model on the machine installs it with no sign-in at all.
 
 ## Writing a need
 
 - **The kind comes from the name.** `mind`, `channel`, `browser`, `embeddings`, `database`, `speech` (a voice that reads aloud) and `transcription` (voice notes turned into text) are their own kind; `mind-deep` or `channel-alerts` take the kind of their first word. Write `"kind"` only for a name of your own: `"notify": { "kind": "channel" }`.
 - **`{}` (or `true`) is broad**: any provider of that kind, and the owner's own choice is reused.
-- **Constrained**: `accept` lists the providers allowed, `features` what the provider must offer. A mind: `tools`, `vision`, `long-context`, `json`. A channel: `push` (it can write first), `reply`, `files`, `voice`, `buttons`. A browser: `downloads`, `uploads`, `headful` (a window on the owner's screen).
-- **A browser names its sites**: `"browser": { "sites": ["mail.google.com"] }`, the host names where the agent must be signed in. Each one is a sign-in step the owner does and an online service on the consent step ([Sign an agent in to a site](/charts/guides/browser-signin)).
-- **Pinned**: `model` puts a mind on one model, such as `"anthropic/claude-sonnet-4-6"`.
+- **Constrained**: `accept` lists the providers allowed, `features` what the provider must offer. A mind: `tools`, `vision`, `long-context`, `json`. A channel: `push` (it can write first), `reply`, `files`, `voice`, `buttons`. A browser: `downloads`, `uploads`, `headful` (a window on the owner's screen). A database: `vector`.
+- **A browser names its sites**: `"browser": { "sites": ["mail.google.com"] }`, the host names where the agent must be signed in, eight at most (<ErrorRef id="chart.need-sites" />). Each one is a sign-in step the owner does and an online service on the consent step ([Sign an agent in to a site](/charts/guides/browser-signin)).
+- **Pinned**: `model` puts a mind on one model, such as `"anthropic/claude-sonnet-5-5"`. It excludes `accept`.
 - **A tier**: `tier` says how strong a model an agent needs, never which one: `light`, `mid`, `strong` (the default) or `strongest`. The agent is given that tier of the provider the owner picks; a team gives each agent its own mind need (`"mind-reviewer": { "tier": "strong" }`, `"mind-developer": { "tier": "mid" }`). Never with `model` (<ErrorRef id="chart.need-tier" />).
-- `why` is optional: the engine has a sentence for each kind. `prefer` orders the providers when the owner must choose. `optional: true` when the chart works without it. `reuse: "ask"` asks each time, even when the owner has a default.
+- `why` is optional: the engine has a sentence for each kind. `optional: true` when the chart works without it: an optional need asks for no connection by itself. `reuse: "ask"` asks each time, even when the owner has a default.
+- **`prefer` recommends, `default` decides.** `prefer` orders the providers when the owner must choose. `default` names one provider that is bound with no question when the owner has no default of that kind.
 
-Leave the defaults out: no `"reuse": "owner"`, no `"optional": false`. Lint warns about them.
+Leave the defaults out: no `"reuse": "owner"`, no `"optional": false`. Lint warns about them (<ErrorRef id="chart.need-default" />).
 
 ## Where a need is named
 
@@ -68,7 +69,7 @@ A value never picks a provider. A choice "Claude or local?" is a need; lint says
 | `claude` | mind | no: what you ask goes to Claude | a paid Claude subscription |
 | `codex` | mind | no: what you ask goes to ChatGPT | a paid ChatGPT subscription |
 | `gemini` | mind | no: the prompts go to the Gemini API | a paid Gemini API key |
-| `local` | mind | yes; needs 16 GB of memory | none |
+| `local` | mind | yes; needs 16 GB of memory and 10 GB of disk | none |
 | `telegram` | channel | no: messages go through Telegram | a free Telegram account |
 | `whatsapp` | channel | no: messages go through WhatsApp | a WhatsApp number, linked by a QR code |
 | `slack` | channel | no: messages go through Slack | a Slack workspace and an app made in it (two tokens) |
@@ -77,19 +78,28 @@ A value never picks a provider. A choice "Claude or local?" is a need; lint says
 | `agent-chrome` | browser | yes, on a Mac: a Chrome profile of the agent's own, apart from the owner's | one per site, the owner's own |
 | `vm-chromium` | browser | yes, on a hosted machine: the server's browser, signed in through a live view | one per site, the owner's own |
 | `owner-chrome` | browser | yes, on a Mac: the owner's own Chrome, through an extension | one per site, the owner's own |
+| `ollama` | embeddings | yes; needs 16 GB of memory and 6 GB of disk | none |
+| `openai` | embeddings | no: the text to index goes to the OpenAI API | a paid OpenAI API key |
+| `voyage` | embeddings | no: the text to index goes to Voyage AI | a paid Voyage AI API key |
+| `postgres-own` | database | yes: a Postgres of Alta's own | none |
+| `postgres-existing` | database | yes: the Postgres already on the machine; a database is added, nothing else of it is changed | its password, only when that Postgres refuses the owner's user |
+| `qwen3-tts` | speech | yes: the chart `local-voice` installs it; needs 16 GB of memory and 4 GB of disk | none |
+| `openai-speech` | speech | no: the text to read goes to the OpenAI API | a paid OpenAI API key |
+| `whisper` | transcription | yes: the chart `local-transcription` installs it; needs 600 MB of disk | none |
+| `openai-transcription` | transcription | no: the recording goes to the OpenAI API | a paid OpenAI API key |
 
 The engine picks the browser for the machine. `owner-chrome` reaches every site the owner is signed in to: it is only there if the owner turned it on for their machine, it is never used without a question unless it is their default, and the consent step says what it reaches every time. A browser's sites are online whichever browser runs them, so a chart with a browser need is never local.
 
-Each provider brings its sign-ins, its online service and its proof. Its repairs (sign in again, reconnect) are carried once for the whole machine by Alta OS: your chart repeats none of them.
+This table is closed: a chart cannot add a provider. Each provider brings its sign-ins, its online service and its proof. Its repairs (sign in again, reconnect) are carried once for the whole machine by Alta OS: your chart repeats none of them.
 
 ## How the engine binds
 
 For each need, the first rule that applies:
 
 1. Only the providers that fit: the right kind, inside `accept`, with the `features`, that this machine can run, the owner's own Chrome only if they turned it on, and only local ones if the owner chose "100% local".
-2. None fits: the chart is greyed with the reason ("Asks for a mind with vision; none can."), never hidden.
+2. None fits: the chart is greyed with the reason ("Asks for a mind with vision; none can."), never hidden. An optional need is left out instead.
 3. One fits: it is used; the owner connects it if needed.
-4. The owner's own choice fits: it is used, with no question.
+4. The owner's own choice fits: it is used, with no question. Failing that, the chart's `default` is used the same way.
 5. Another provider already connected fits: it is proposed, one question.
 6. Nothing connected: the owner chooses, the recommended one first, then connects it.
 
@@ -104,7 +114,7 @@ Reuse is never silent. The first step of every install says it, one line per nee
 
 ## The runtime
 
-The kinds `agent` and `team` also need a **runtime**, the program that keeps their agents alive. You never name it: the owner's runtime is reused like their mind, and the consent step says it in one line ("My Agent will run on OpenClaw"). Written, `needs.runtime` only narrows the choice: `{ "runtime": { "accept": ["openclaw"], "prefer": ["openclaw"] } }`. What your chart asks of the runtime is computed from what it names: see [Runtimes](/runtimes/).
+The kinds `agent` and `team` also need a **runtime**, the program that keeps their agents alive. You never name it: the owner's runtime is reused like their mind, and `alta template` says it in one line (`runtime: Morning Brief will run on OpenClaw (openclaw)`). Written, `needs.runtime` only narrows the choice: `{ "runtime": { "accept": ["openclaw"], "prefer": ["openclaw"] } }`. What your chart asks of the runtime is computed from what it names: see [Runtimes](/runtimes/).
 
 ## Locality and risk
 
@@ -113,5 +123,5 @@ A need's online service is not written in your chart: it comes from the provider
 <NextSteps :items="[
   { title: 'Declare online services', text: 'A channel need in place of a service, step by step.', link: '/charts/guides/declare-services', kind: 'guide' },
   { title: 'Locality and online services', text: 'The levels, the floor, and what is not checked.', link: '/charts/concepts/locality', kind: 'concept' },
-  { title: 'Every field of chart.json', text: 'needs and its rules.', link: '/reference/standards/chart', kind: 'reference' },
+  { title: 'Every field of chart.json', text: 'needs and its rules.', link: '/reference/standards/chart#need', kind: 'reference' },
 ]" />

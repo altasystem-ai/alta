@@ -1,7 +1,7 @@
 ---
 title: "alta-system-drawer"
 type: "reference"
-description: "The one drawer of the System view (provisional): a chart or an object, its sync and health with the reason, its last repair, its action, and links to where it comes from and what it holds."
+description: "The one drawer of the System view (provisional): a chart or an object, its sync and health with the reason, its last repair, its action."
 ---
 
 

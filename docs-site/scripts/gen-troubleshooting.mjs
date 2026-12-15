@@ -3,7 +3,8 @@
 // and the most common mistakes, each a change to a fresh skeleton (troubleshooting-cases.mjs) run through the real
 // `alta lint`: the "before" must fail on its rule, the "after" must pass, and the page prints the real output. The
 // global space starts from `alta chart new my-agent` (charts, install, runtimes, the registry); the World space from
-// `alta world new quest-pack my-pack`. With --check, fails if a page is stale.
+// `alta world new quest-pack my-pack`. The French of the global space addresses nobody (instructions in the
+// infinitive); the World space says "tu", the game's voice. With --check, fails if a page is stale.
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -87,15 +88,15 @@ Put the folder in a git repository with an https remote, commit, push, and run i
     end: "Still stuck? Every rule is on the [errors page](/reference/errors), and every recipe on [Recipes](/recipes/).",
   },
   fr: {
-    front: '---\ntitle: "Dépannage"\ntype: reference\noutline: [2, 2]\ndescription: "Trouve ton symptôme ou ton message d\'erreur, et comment réparer : les erreurs les plus courantes dans un chart, avant et après."\n---\n',
+    front: '---\ntitle: "Dépannage"\ntype: reference\noutline: [2, 2]\ndescription: "Trouver un symptôme ou un message d\'erreur, et comment réparer : les erreurs les plus courantes dans un chart, avant et après."\n---\n',
     title: "Dépannage",
-    lead: "Deux entrées. **Par message** : cherche la règle affichée entre crochets, `[chart.kind]` ; chaque règle a sa section sur la [page des erreurs](/fr/reference/errors), et les plus courantes sont ci-dessous, avant et après. **Par symptôme** : quelque chose ne se passe pas et rien ne dit pourquoi. Un problème avec les fichiers propres à une app est sur la page de dépannage de cette app.",
+    lead: "Deux entrées. **Par message** : chercher la règle affichée entre crochets, `[chart.kind]` ; chaque règle a sa section sur la [page des erreurs](/fr/reference/errors), et les plus courantes sont ci-dessous, avant et après. **Par symptôme** : quelque chose ne se passe pas et rien ne dit pourquoi. Un problème avec les fichiers propres à une app est sur la page de dépannage de cette app.",
     sym: "Par symptôme", msg: "Par message : les plus courants",
-    msgLead: "Chaque cas part du chart de `alta chart new my-agent`, casse une chose, et montre ce qu'affiche `alta lint my-agent`. Passe de **avant** à **après** et la vérification passe (l'avertissement sur `source` reste jusqu'à la publication).",
+    msgLead: "Chaque cas part du chart de `alta chart new my-agent`, casse une chose, et montre ce qu'affiche `alta lint my-agent`. Passer de **avant** à **après** et la vérification passe (l'avertissement sur `source` reste jusqu'à la publication).",
     out: "Sortie", rule: "Règle", file: "chart.json",
     symptoms: `### \`alta: command not found\` {#command-not-found}
 
-\`alta\` n'est pas dans ton chemin. Relance la dernière ligne de [Installer la CLI](/fr/start/install), ou lance chaque commande par npm depuis le dossier du dépôt : \`npm run alta -- lint my-agent\`.
+\`alta\` n'est pas dans le chemin du terminal. Relancer la dernière ligne de [Installer la CLI](/fr/start/install), ou lancer chaque commande par npm depuis le dossier du dépôt : \`npm run alta -- lint my-agent\`.
 
 ### Mon fichier n'est pas vérifié {#skipped}
 
@@ -106,11 +107,11 @@ no content file found (a content file is a .json with a \`schema\` field, or a f
 0 checked, 0 errors, 0 warnings, 1 skipped (no schema)
 \`\`\`
 
-Écris le schéma comme \`alta chart new\`, par exemple \`"schema": "alta.chart/0.1"\`. Les [standards](/fr/reference/standards/) donnent chaque nom de schéma.
+Écrire le schéma comme \`alta chart new\`, par exemple \`"schema": "alta.chart/0.1"\`. Les [standards](/fr/reference/standards/) donnent chaque nom de schéma.
 
 ### \`alta template\` dit que le chart n'est pas installable {#not-installable}
 
-\`alta template\` planifie l'installation sur une machine, en lecture seule, et dit pourquoi une étape ne peut pas y tourner : un système que ses parties laissent de côté, un runtime à qui manque ce qu'il demande, un besoin qu'aucun fournisseur de cette machine ne remplit. Essaie une autre machine avec \`--host\` ou un autre runtime avec \`--runtime\` ([alta template](/fr/reference/cli/template)), ou change le \`support\` et les \`needs\` du chart.
+\`alta template\` planifie l'installation sur une machine, en lecture seule, et dit pourquoi une étape ne peut pas y tourner : un système que ses parties laissent de côté, un runtime à qui manque ce qu'il demande, un besoin qu'aucun fournisseur de cette machine ne remplit. Essayer une autre machine avec \`--host\` ou un autre runtime avec \`--runtime\` ([alta template](/fr/reference/cli/template)), ou changer le \`support\` et les \`needs\` du chart.
 
 ### \`alta publish\` dit que le dossier n'est pas dans un dépôt git {#publish-not-git}
 
@@ -122,7 +123,7 @@ not ready (dry run: nothing sent)
   1. Nothing was sent. Fix the problems above, then run \`alta publish\` again.
 \`\`\`
 
-Mets le dossier dans un dépôt git avec un dépôt distant en https, fais un commit, pousse, et relance. Vois [Épingler un commit et remplir source](/fr/recipes/pin-commit).
+Mettre le dossier dans un dépôt git avec un dépôt distant en https, faire un commit, pousser, et relancer. Voir [Épingler un commit et remplir source](/fr/recipes/pin-commit).
 `,
     end: "Toujours bloqué ? Chaque règle est sur la [page des erreurs](/fr/reference/errors), et chaque recette dans [Recettes](/fr/recipes/).",
   },

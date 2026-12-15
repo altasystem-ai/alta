@@ -316,5 +316,5 @@ alta runtime list --json
 ## Voir aussi
 
 - [Runtimes](/fr/runtimes/)
-- [Écrire ton adaptateur](/fr/runtimes/write-an-adapter)
+- [Écrire un adaptateur](/fr/runtimes/write-an-adapter)
 - [La référence alta.runtime/0.1](/fr/runtimes/reference)

@@ -1,35 +1,70 @@
 // What the spaces of the documentation share in their VitePress config (docs-site/.vitepress/config.mts, and the
 // config of each product space, docs-world/ and docs-company/): the Markdown extensions, the links between spaces,
-// the space's accent, the custom elements, the code theme, the search, the French frame, and the page description
-// taken from its lead. The spaces themselves are listed in docs-site/scripts/sites.mjs.
+// the space's accent, the custom elements, the code theme, the search, the French frame, the page description
+// taken from its lead, the hints for an agent in every page's head (its Markdown twin, the space's llms.txt) and the
+// pages the 404 page lists. The spaces themselves are listed in docs-site/scripts/sites.mjs.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type MarkdownIt from "markdown-it";
-import type { DefaultTheme, UserConfig } from "vitepress";
+import type { DefaultTheme, HeadConfig, UserConfig } from "vitepress";
 import { examplesPlugin } from "./markdown.ts";
 // @ts-ignore: plain ESM scripts of the docs
 import { ORIGIN, linkTarget, pathOf, spaceById } from "../scripts/sites.mjs";
 // @ts-ignore
-import { sourceOf } from "../scripts/lib.mjs";
+import { descriptionFromLead as leadOf, sourceOf } from "../scripts/lib.mjs";
+import { NOT_FOUND_WORDS, notFoundLinks, type Lost } from "./theme/not-found.ts";
 
 export const REPO = "https://github.com/altasystem-ai/alta";
 
 /** A page without a description in its front matter gets its lead (the first paragraph under its title), for search
- *  engines and link previews: the generated reference pages say their outcome there. */
-export function descriptionFromLead(src: string): string | undefined {
-  const body = src.replace(/^---\n[\s\S]*?\n---\n/, "").split(/^# .*$/m)[1] ?? "";
-  const lead = body.split(/\n\s*\n/).map(p => p.trim()).find(p => p && !/^(<|```|\||#|- |!\[)/.test(p));
-  if (!lead) return undefined;
-  const text = lead.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[`*]/g, "").replace(/\s+/g, " ").trim();
-  return text.length > 220 ? `${text.slice(0, 217).replace(/\s+\S*$/, "")}…` : text;
-}
+ *  engines and link previews: the generated reference pages say their outcome there (scripts/lib.mjs, which the
+ *  index for agents and the audit read too). */
+export const descriptionFromLead: (src: string) => string | undefined = leadOf;
 
+/**
+ * Every page says where its Markdown twin is (scripts/llms.mjs writes it next to the HTML): an agent that reads the
+ * HTML finds `<link rel="alternate" type="text/markdown">` in the head and asks for the Markdown next. It is part of
+ * the page's data (`frontmatter.head`), not of a build hook, so that it follows the reader from page to page. A path
+ * of the site, as every link of a page is: the page loads nothing from another host. Then the description, from the
+ * lead when the front matter has none.
+ */
 export const transformPageData: NonNullable<UserConfig["transformPageData"]> = (page, { siteConfig }) => {
+  if (!page.isNotFound && page.relativePath.endsWith(".md")) {
+    const twin: HeadConfig = ["link", { rel: "alternate", type: "text/markdown", href: `${siteConfig.site.base}${page.relativePath}` }];
+    page.frontmatter.head = [...(page.frontmatter.head ?? []), twin];
+  }
   if (page.frontmatter.description || page.frontmatter.layout === "home") return;
   try {
     const d = descriptionFromLead(readFileSync(join(siteConfig.srcDir, page.relativePath), "utf8"));
     if (d) { page.description = d; page.frontmatter.description = d; }
   } catch { /* a page without a source file keeps the site's description */ }
+};
+
+/**
+ * For a space's `themeConfig`: the pages its 404 page lists (theme/components/NotFound.vue), those of its `lost` list
+ * (sites.mjs) that exist today. A page still to be written is listed the day its file is there, and the 404 page never
+ * holds a dead link.
+ */
+export const lostPages = (id: string): { lost: Lost[] } => ({
+  lost: ((spaceById(id).lost ?? []) as Lost[]).filter(l => { const t = linkTarget(id, l.link); return !!t && !!sourceOf(t.path); }),
+});
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+/**
+ * For a space's `transformHtml`: VitePress writes 404.html with an empty page and renders it in the browser, so a
+ * reader without scripts (an agent that fetches the address it guessed) would get nothing. This writes the 404 page's
+ * words and links into 404.html itself, in the language the file is in. The host still answers 404: the file is the
+ * body of that answer, and nothing in it redirects. Where scripts run the copy is hidden, then removed (NotFound.vue).
+ */
+export const notFoundHtml = (id: string): NonNullable<UserConfig["transformHtml"]> => (code, _file, ctx) => {
+  if (ctx.page !== "404.md") return;
+  const w = NOT_FOUND_WORDS.en, l = notFoundLinks(id, "en", lostPages(id).lost);
+  const block = `<div id="alta-404-static" class="alta-notfound"><p class="alta-notfound-code">404</p><h1 class="alta-notfound-title">${esc(w.title)}</h1>`
+    + `<p class="alta-notfound-lead">${esc(w.lead)}</p><ul class="alta-notfound-list">`
+    + l.pages.map(p => `<li><a href="${esc(p.href)}">${esc(p.text)}</a></li>`).join("")
+    + `<li><a href="${esc(l.llms)}">llms.txt</a>${esc(w.llms)}</li></ul><p class="alta-notfound-home"><a href="${esc(l.home)}">${esc(w.home)}</a></p></div>`;
+  if (!code.includes('<div id="app"></div>')) throw new Error("docs: 404.html has no empty #app to put the list of pages before");
+  return code.replace('<div id="app"></div>', `${block}\n    <div id="app"></div>`);
 };
 
 export const searchFr = {
@@ -109,8 +144,11 @@ export function accentCss(id: string): string {
   return `html:root{${vars(a.light, a.lightHover, "12", "40")}}html.dark:root{${vars(a.dark, a.darkHover, "14", "4d")}}`;
 }
 
+/** The head of every page of a space, its 404 page included. The second link is for an agent: the space's llms.txt
+ *  (the index of its pages as Markdown), next to the page's own Markdown twin (transformPageData). */
 export const head = (base: string, siteName: string, space = "docs"): UserConfig["head"] => [
   ["link", { rel: "icon", type: "image/svg+xml", href: `${base}favicon.svg` }],
+  ["link", { rel: "llms-txt", type: "text/plain", href: `${base}llms.txt`, title: "llms.txt: every page of these docs as Markdown, for an agent" }],
   ["meta", { name: "theme-color", content: "#ffffff", media: "(prefers-color-scheme: light)" }],
   ["meta", { name: "theme-color", content: "#000000", media: "(prefers-color-scheme: dark)" }],
   ["meta", { property: "og:site_name", content: siteName }],

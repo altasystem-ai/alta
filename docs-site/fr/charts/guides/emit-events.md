@@ -1,16 +1,28 @@
 ---
-title: Dire ce qui se passe dans ton chart avec des événements
+title: Émettre des événements
 type: guide
-description: "Déclare les événements que disent les agents et les programmes de ton chart, émets-les depuis la machine, et laisse un flow démarrer dessus."
+description: "Déclarer les événements que disent les agents et les programmes d'un chart, les émettre depuis la machine, et laisser un flow démarrer dessus."
 ---
 
-# Dire ce qui se passe dans ton chart avec des événements
+# Émettre des événements
 
-Un **événement** dit que quelque chose est arrivé : une commande a été payée, un brouillon est prêt, un rapport est parti. Ton chart déclare les événements que disent ses agents et ses programmes. Sur la machine du propriétaire, chacun est gardé dans un journal et donné à Inngest, et un flow peut démarrer dessus. Un événement porte des faits (un identifiant, un nombre, un chemin), jamais les mots d'un message, le contenu d'un fichier ou un secret.
+À la fin de cette page, le chart déclare ses événements, l'un de ses agents ou de ses programmes en dit un sur la machine du propriétaire, et un flow démarre dessus.
 
-## 1. Déclare les événements
+Un **événement** dit que quelque chose est arrivé : une commande a été payée, un brouillon est prêt, un rapport est parti. Sur la machine du propriétaire, chacun est gardé dans un journal et donné à Inngest, et un flow peut démarrer dessus. Un événement porte des faits (un identifiant, un nombre, un chemin), jamais les mots d'un message, le contenu d'un fichier ou un secret.
 
-Dans `chart.json`, liste chaque événement avec un nom, un titre en anglais et en français, et les faits qu'il porte : `needs` pour les faits que chaque événement a, `may` pour ceux qu'il peut avoir.
+<Prereqs time="20 minutes">
+
+- La commande `alta` : [Installer la CLI](/fr/start/install).
+- Un chart, comme celui du [Démarrage rapide](/fr/start/quickstart). Ici, c'est `studio`.
+- Pour dire un événement et démarrer un flow : un Mac avec Alta OS, son installation faite jusqu'à **Le moteur des flows** ([Installer Alta OS](/fr/start/alta-os)), et le chart installé. Déclarer et vérifier les événements n'en demande pas.
+
+</Prereqs>
+
+<Steps>
+
+<Step title="Déclarer les événements" id="declare">
+
+Dans `chart.json`, lister chaque événement avec un nom, un titre en anglais et en français, et les faits qu'il porte : `needs` pour les faits que chaque événement a, `may` pour ceux qu'il peut avoir.
 
 ```json [chart.json : events]
 "events": [
@@ -20,17 +32,19 @@ Dans `chart.json`, liste chaque événement avec un nom, un titre en anglais et 
 ]
 ```
 
-Un nom fait un à trois mots en minuscules, joints par des points. Un fait est un mot court (`draft`, `file`, `wordCount`). Sur la machine, le nom complet de l'événement porte l'id de ton chart : pour le chart `studio`, c'est `chart.studio.draft.ready`. Deux charts ne partagent jamais un nom.
+Un nom fait un à trois mots en minuscules, joints par des points. Un fait est un mot court (`draft`, `file`, `wordCount`). Sur la machine, le nom complet de l'événement porte l'id du chart : pour le chart `studio`, c'est `chart.studio.draft.ready`. Deux charts ne partagent jamais un nom.
 
 ```sh [Terminal]
-alta lint ./studio
+alta lint studio
 ```
 
-`alta lint` vérifie les noms et les faits (`chart.events`).
+La ligne du chart dit `ok   studio (chart)`. Un nom de quatre mots ou avec une majuscule, ou un fait listé à la fois dans `needs` et dans `may`, donne <ErrorRef id="chart.events" /> ; un titre sans son français donne <ErrorRef id="chart.texts" />.
 
-## 2. Émets un événement
+</Step>
 
-Une fois le chart installé, un agent, un automatisme ou un programme du chart dit l'événement. Ton code n'a besoin d'aucun client ni d'aucune clé du moteur de flows : il le dit à la machine du propriétaire, qui vérifie l'événement par rapport à ce que ton chart déclare, le garde et le transmet.
+<Step title="Dire un événement" id="say">
+
+Une fois le chart installé, un agent, un automatisme ou un programme du chart dit l'événement. Le code n'a besoin d'aucun client ni d'aucune clé du moteur de flows : il le dit à la machine du propriétaire, qui vérifie l'événement par rapport à ce que le chart déclare, le garde et le transmet. Chacune des façons ci-dessous refuse un événement que le chart ne déclare pas et un fait qu'il ne liste pas : ce qui est déclaré est ce que reçoivent ceux qui écoutent.
 
 **Depuis Node**, avec `emit` du SDK :
 
@@ -41,9 +55,9 @@ const said = await emit("draft.ready", { draft: "fire-safety", file: "/Users/me/
 if (!said.ok) console.error(said.error);
 ```
 
-`emit` trouve seul le serveur de la machine et ne lève jamais d'erreur : quand rien ne peut être dit (l'app est fermée, le chart ne déclare pas ce nom), il renvoie `{ ok: false, error }` et ton programme continue. `{ id: "draft-fire-safety.ready" }` fait qu'un même fait dit deux fois compte une fois.
+`emit` trouve seul le serveur de la machine et ne lève jamais d'erreur : quand rien ne peut être dit (l'app est fermée, le chart ne déclare pas ce nom), il renvoie `{ ok: false, error }` et le programme continue. L'option `id`, comme dans `{ chart: "studio", id: "draft-fire-safety.ready" }`, fait qu'un même fait dit deux fois compte une fois.
 
-**Depuis un autre langage**, envoie la même requête au serveur de la machine. Tant qu'il tourne, le serveur garde son adresse et son jeton dans `~/.local/share/alta/server.json`, un fichier que seul le compte du propriétaire lit. Le jeton va dans l'en-tête `X-Alta-Token`, jamais dans une adresse ni sur une ligne de commande :
+**Depuis un autre langage**, envoyer la même requête au serveur de la machine. Tant qu'il tourne, le serveur garde son adresse et son jeton dans `~/.local/share/alta/server.json`, un fichier que seul le compte du propriétaire lit. Le jeton va dans l'en-tête `X-Alta-Token`, jamais dans une adresse ni sur une ligne de commande :
 
 ```py [scripts/publish.py]
 import json, os, urllib.request
@@ -61,24 +75,17 @@ print(json.load(urllib.request.urlopen(request))["event"]["id"])
 flows-inngest event emit chart.studio.draft.ready draft=fire-safety file=/Users/me/drafts/fire-safety.md words=612 --source studio
 ```
 
-Une valeur qui se lit comme un nombre, `true` ou `false` en est un ; tout le reste est un texte de 500 caractères au plus. Chacune de ces façons refuse un événement que ton chart ne déclare pas et un fait qu'il ne liste pas : ce que tu as déclaré est ce que reçoivent ceux qui écoutent. `--id <id>` fait qu'un même fait dit deux fois compte une fois.
+Une valeur qui se lit comme un nombre, `true` ou `false` en est un ; tout le reste est un texte de 500 caractères au plus. `--id <id>` fait qu'un même fait dit deux fois compte une fois.
 
-**Depuis un agent**, avec un outil, pas un shell. Autorise à l'agent l'outil `mcp.alta.event_emit` dans `chart.json`, et dis-lui quand s'en servir dans ses propres instructions (un fichier de `agents/<id>/`) :
+**Depuis un agent**, avec un outil, pas un shell. Ajouter l'outil `mcp.alta.event_emit` à la liste `allow` de l'agent dans `chart.json`, à côté des outils qu'il a déjà, et dire à l'agent quand s'en servir dans ses propres instructions (un fichier de `agents/<id>/`) :
 
 ```json [chart.json : un agent]
 "permissions": { "tools": { "allow": ["fs.read", "fs.write", "mcp.alta.event_emit"], "deny": ["shell.run"] } }
 ```
 
-L'outil prend le nom complet de l'événement et ses faits, et refuse ce que ton chart ne déclare pas. Il vient du serveur d'événements de la machine, que le module `flows-inngest` (0.3.0 et après) déclare comme serveur MCP `alta` : il s'installe avec le module, avec sa carte de plan et sa preuve. Vois [Serveurs MCP](/fr/charts/guides/mcp-servers).
+L'outil prend le nom complet de l'événement et ses faits. Il est servi par le serveur MCP d'Alta pour l'instance du chart : aucun chart ne déclare ce serveur. Un chart dont les agents ont droit à l'un de ses outils reçoit une partie faite pour lui, `alta`, qui relie les agents à l'installation, avec sa carte de plan et sa preuve. `alta template studio` liste cette partie.
 
-```sh [Terminal]
-flows-inngest event list chart.studio     # les derniers événements du chart
-flows-inngest event names                 # chaque événement de cette machine, avec ses faits
-```
-
-## 3. Émets un événement depuis un flow
-
-Une étape d'un flow dit un événement quand elle est terminée, sans code : liste-le dans le `emits` de l'étape.
+**Depuis un flow**, sans code : lister l'événement dans le `emits` d'une étape, et l'étape le dit quand elle est terminée.
 
 ```json [flow.json : une étape]
 { "id": "publish", "by": "script", "run": "scripts/publish.mjs", "after": ["review"],
@@ -87,7 +94,16 @@ Une étape d'un flow dit un événement quand elle est terminée, sans code : li
 
 Un fait est une valeur écrite dans le flow, ou `{ "from": "<entrée>" }` pour prendre une entrée texte ou choix du run. Le moteur ajoute le run, le flow et l'étape. Une étape qui échoue ne dit rien.
 
-## 4. Démarre un flow dessus
+Pour voir ce qui a été dit :
+
+```sh [Terminal]
+flows-inngest event list chart.studio     # the latest events of the chart
+flows-inngest event names                 # every event of this machine, with its facts
+```
+
+</Step>
+
+<Step title="Démarrer un flow dessus" id="start">
 
 Un flow nomme l'événement dans `on` et prend ses entrées dans les faits de l'événement :
 
@@ -98,14 +114,14 @@ Un flow nomme l'événement dans `on` et prend ses entrées dans les faits de l'
 ]
 ```
 
-Le propriétaire approuve un flow qui démarre tout seul avant qu'il tourne (`alta flow approve <id>`). Chaque `draft.ready` démarre alors un run, avec le fichier comme entrée `draft`. Avec `"batch": { "max": 10, "wait": "60s" }`, les événements arrivés ensemble démarrent un seul run.
+Un flow qui démarre tout seul ne tourne qu'une fois approuvé par le propriétaire : l'installation du chart qui le livre le fait, et `alta flow approve <id>` le fait pour un flow ajouté à la main. Chaque `draft.ready` démarre alors un run, avec le fichier comme entrée `draft`.
 
 Pour régler le rythme des démarrages, le déclencheur le dit :
 
 | Dans le déclencheur | Ce que ça fait |
 |---|---|
 | `"batch": { "max": 10, "wait": "60s" }` | Un run pour les événements qui arrivent ensemble, avec tous. |
-| `"quiet": "30m"` | Un run quand aucun événement de ce type n'est arrivé depuis 30 minutes, avec le dernier. |
+| `"quiet": "30m"` | Un run quand aucun événement de ce type n'est arrivé depuis 30 minutes, avec le dernier. Jamais avec `batch`. |
 | `"limit": { "runs": 10, "per": "1h" }` | Au plus 10 démarrages par heure ; les événements en trop attendent leur tour. Avec `"over": "drop"`, ils ne démarrent rien. |
 | `"key": "draft"` | Un compte par valeur de ce fait : chaque brouillon a son propre `quiet`, `limit` et `batch`. |
 
@@ -117,13 +133,17 @@ Un flow démarre aussi à une heure donnée, avec un horaire à la place d'un é
 ]
 ```
 
-## 5. Démarre un flow sur ce que dit le moteur
+Un déclencheur qu'`alta lint` refuse donne <ErrorRef id="flow.on" />.
 
-Le moteur émet ses propres événements, sans code de ta part : un run a démarré, fini ou échoué (`flow.run.…`), une
-étape aussi (`flow.step.…`), un agent a reçu du travail, a répondu, a échoué ou a refusé (`agent.…`), une personne a
-été sollicitée ou a répondu (`person.…`). `flows-inngest event names` les liste avec leurs faits. Un flow démarre sur
-l'un d'eux comme sur l'événement d'un chart. Celui-ci confie chaque refus d'un agent à un autre agent, qui écrit quoi
-changer :
+</Step>
+
+</Steps>
+
+## Démarrer un flow sur ce que dit le moteur {#engine-events}
+
+Le moteur émet ses propres événements, sans code de l'auteur : un run a démarré, fini ou échoué (`flow.run.…`), une étape aussi (`flow.step.…`), un agent a reçu du travail, a répondu, a échoué ou a refusé (`agent.…`), une personne a été sollicitée ou a répondu (`person.…`). `flows-inngest event names` les liste avec leurs faits. Aucun programme ni aucun agent ne peut les dire : la machine refuse.
+
+Un flow démarre sur l'un d'eux comme sur l'événement d'un chart. Celui-ci confie chaque refus d'un agent à un autre agent, qui écrit quoi changer :
 
 ```json [flow.json : on]
 "inputs": {
@@ -138,18 +158,18 @@ changer :
 ]
 ```
 
-`when` n'en garde qu'une partie : `"when": { "flow": "course-localization" }` pour les refus d'un seul flow,
-`"when": { "agent": "translator-a" }` pour un seul agent. La même forme marche sur `flow.run.failed` (fait `error`) ou
-`flow.step.failed`. Un run démarré par un flow ne redémarre jamais ce flow, donc un refus pendant l'analyse ne boucle
-pas. L'exemple `examples/chart-flow/course-localization-crew` livre ce flow sous le nom `refusal-review`.
+`when` n'en garde qu'une partie : `"when": { "flow": "course-localization" }` pour les refus d'un seul flow, `"when": { "agent": "translator-a" }` pour un seul agent. La même forme marche sur `flow.run.failed` (fait `error`) ou `flow.step.failed`.
 
-## 6. Ce qui reste hors d'un événement
+Un run démarré par un flow ne redémarre jamais ce flow, donc un refus pendant l'analyse ne boucle pas. L'exemple [`course-localization-crew`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-flow/course-localization-crew) livre ce flow sous le nom `refusal-review`.
 
-- Les mots d'un message, la réponse d'un agent, le contenu d'un fichier : donne un chemin (`file`) à la place, et celui qui écoute le lit.
+## Ce qui reste hors d'un événement {#stays-out}
+
+- Les mots d'un message, la réponse d'un agent, le contenu d'un fichier : donner un chemin (`file`) à la place, et celui qui écoute le lit.
 - Un secret, un jeton, un mot de passe.
 - Les données privées d'une personne. Un identifiant suffit.
 
 <NextSteps :items="[
+  { title: 'Livrer des flows et des déclencheurs', text: 'Mettre dans le chart le flow qui démarre sur l\'événement.', link: '/fr/charts/guides/ship-flows', kind: 'guide' },
   { title: 'alta.event/0.1', text: 'Le format, les événements du moteur, le journal et l\'envoi à Inngest (en anglais).', link: '/reference/advanced/specs/alta-event-0.1', kind: 'reference' },
   { title: 'alta.flow/0.1', text: 'Les flows, et comment l\'un démarre sur un événement (en anglais).', link: '/reference/advanced/specs/alta-flow-0.1', kind: 'reference' },
 ]" />

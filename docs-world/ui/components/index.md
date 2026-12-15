@@ -1,7 +1,7 @@
 ---
 title: "The game's components"
 type: "reference"
-description: "The elements of @altasystem/ui that draw the game's own parts: the guide's line, the quest panel, the journey, what a quest unlocks. Generated from the library's manifest, like the other components of the library."
+description: "The elements of @altasystem/ui that draw the game's own parts: the guide's line, the quest panel, the journey, what a quest unlocks."
 ---
 
 # The game's components

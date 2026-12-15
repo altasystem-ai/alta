@@ -4,7 +4,7 @@
 // Hosting: docs.altasystem.ai, the spaces assembled into one site (see wrangler.toml; not deployed from here).
 import { defineConfig } from "vitepress";
 import { nav, sidebar } from "./nav.ts";
-import { REPO, crossSpaceLink, head, markdown, siteTitle, spaceLinks, transformPageData, vue } from "./shared.ts";
+import { REPO, crossSpaceLink, head, lostPages, markdown, notFoundHtml, siteTitle, spaceLinks, transformPageData, vue } from "./shared.ts";
 // @ts-ignore: a plain ESM script of the site
 import { writeLlms } from "../scripts/llms.mjs";
 // @ts-ignore: a plain ESM script of the site
@@ -24,10 +24,14 @@ export default defineConfig({
   // Every page as Markdown next to its HTML, and /llms.txt, /llms-full.txt for agents.
   buildEnd(site) { writeLlms(site.outDir, site.pages, "docs"); },
   transformPageData,
+  // The 404 page lists the pages most often wanted in its HTML too, for a reader without scripts (shared.ts).
+  transformHtml: notFoundHtml("docs"),
   head: head("/", "Alta OS docs"),
   vue,
   markdown: markdown(spaceLinks("docs")),
   themeConfig: {
+    // The pages the 404 page lists (theme/components/NotFound.vue), those that exist.
+    ...lostPages("docs"),
     logo: { src: "/logo.svg", alt: "" },
     siteTitle: siteTitle("docs"),
     socialLinks: [{ icon: "github", link: REPO }],

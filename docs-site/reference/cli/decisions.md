@@ -4,7 +4,7 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta decisions: what waits for the owner, every space together (a person's step of a flow, a step of an install to do again, a profile block to confirm), as the machine's server wrote it; put an item aside; the budget of messages outside the apps."
+description: "alta decisions: what waits for the owner, every space together (a person's step of a flow, a step of an install to do again, a profile block to confirm)."
 ---
 
 

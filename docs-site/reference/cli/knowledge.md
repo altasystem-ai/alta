@@ -4,7 +4,7 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta knowledge: what a space knows, through the machine's server: the blocks of its profile and their states, its documents, a search by words, the owner's confirmation of a proposed block."
+description: "alta knowledge: what a space knows, through the machine's server: the blocks of its profile and their states, its documents, a search by words."
 ---
 
 

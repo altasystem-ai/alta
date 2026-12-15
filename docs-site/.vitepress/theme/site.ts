@@ -7,6 +7,7 @@ import { SPACES, linkTarget, pathOf, spaceOfPath } from "../../scripts/sites.mjs
 export interface Space {
   id: string; dir: string; base: string; name: { en: string; fr: string }; title: string; label: string | null;
   langs: string[]; tone: string; accent: { light: string; lightHover: string; dark: string; darkHover: string } | null;
+  lost?: { link: string; en: string; fr: string }[];
 }
 export const spaces = SPACES as Space[];
 /** The standard pages the World space holds (the others are in the global space). */

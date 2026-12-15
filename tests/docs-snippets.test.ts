@@ -24,6 +24,8 @@ import { COMMANDS as MARKET, generate as replayMarket } from "../docs-site/scrip
 // @ts-ignore
 import { COMMANDS as SERVICES, generate as replayServices } from "../docs-site/scripts/gen-services.mjs";
 import { COMMANDS as BROWSER, generate as replayBrowser } from "../docs-site/scripts/gen-browser.mjs";
+// @ts-ignore
+import { COMMANDS as BUNDLE, generate as replayBundle } from "../docs-site/scripts/gen-bundle.mjs";
 import { COMMANDS as RUNTIME_PAGES, generate as replayRuntimes } from "../docs-site/scripts/gen-runtimes.mjs";
 
 const ROOT = join(__dirname, "..");
@@ -171,6 +173,8 @@ describe("the marketplace and locality guides, replayed", () => {
     it(`${p}: the commands of the page are the ones replayed`, () => expect(commands(page(p))).toEqual(SERVICES));
   for (const p of ["charts/guides/browser-signin.md", "fr/charts/guides/browser-signin.md"])
     it(`${p}: the commands of the page are the ones replayed`, () => expect(commands(page(p))).toEqual(BROWSER));
+  for (const p of ["charts/guides/bundle.md", "fr/charts/guides/bundle.md"])
+    it(`${p}: the commands of the page are the ones replayed`, () => expect(commands(page(p))).toEqual(BUNDLE));
 
   it("every output the marketplace pages print is what the commands print", async () => {
     for (const [f, want] of Object.entries(await replayMarket() as Record<string, string>)) expect(want, f).toBe(readFileSync(join(SITE, f), "utf8"));
@@ -180,6 +184,9 @@ describe("the marketplace and locality guides, replayed", () => {
   }, 120_000);
   it("every output of the guide on signing an agent in to a site is what the commands print", () => {
     for (const [f, want] of Object.entries(replayBrowser() as Record<string, string>)) expect(want, f).toBe(readFileSync(join(SITE, f), "utf8"));
+  }, 120_000);
+  it("every output of the guide on bundles is what the commands print", () => {
+    for (const [f, want] of Object.entries(replayBundle() as Record<string, string>)) expect(want, f).toBe(readFileSync(join(SITE, f), "utf8"));
   }, 120_000);
 });
 

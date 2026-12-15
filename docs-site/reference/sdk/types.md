@@ -1,6 +1,7 @@
 ---
 title: "Types"
 type: reference
+description: "The TypeScript types @altasystem/sdk exports for every standard of the protocol, and where each one is described."
 ---
 
 # Types

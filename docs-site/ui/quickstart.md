@@ -6,11 +6,16 @@ description: "A page with a plan card, its agreement, the run and its proof, fir
 
 # Quickstart: a plan card
 
-A page that shows what a run would install, asks for the owner's yes, follows the run and says what the proof found.
-First with the fake client of the library (nothing runs anywhere), then against the owner's server.
+By the end of this page, a page in your browser shows what a run would install, asks for the agreement, follows the
+run and says what the proof found. It first uses the fake client of the library, so nothing runs anywhere; the last
+step points the same page at the owner's server.
 
-You need the repository and its dependencies (`npm install`). The packages are not published yet: the example imports
-them from `packages/`.
+<Prereqs time="5 minutes">
+
+- A checkout of the [repository](https://github.com/altasystem-ai/alta), with Node 22.18 or later and `npm install` done.
+- The packages are not on npm: the example imports them from the checkout.
+
+</Prereqs>
 
 ## 1. The page
 
@@ -33,13 +38,19 @@ The card, the progress and the badge draw the same run: one store, made by `crea
 
 ## 3. Run it
 
-```sh
+At the root of the checkout:
+
+```sh [Terminal]
 npx vite examples/ui/plan-card
 ```
 
-Open the address Vite prints. The card lists what it installs and what it costs; **Install** starts the fake run; the
-progress goes to **Done.**; the badge says **Proven by the machine**. The console shows `alta-plan`, `alta-run-done`
-and `alta-proof`.
+Open the address Vite prints. Look at three things:
+
+- The card lists what it installs and what it costs.
+- **Install** starts the fake run; the progress goes to **Done.**; the badge says **Proven by the machine**.
+- The browser console shows four events, in order: `alta-plan`, `alta-agreed`, `alta-run-done` and `alta-proof`.
+
+With `lang="fr"` on the `<alta-provider>`, the same page speaks French.
 
 ## 4. Against the owner's server
 
@@ -49,8 +60,8 @@ with `?server=1&t=<token>` from a page of that server. The target is an executor
 
 Nothing changes in the page: the same elements, the same events.
 
-## Next
-
-- [Theming](/ui/theming): the same card in your own look.
-- [Secrets](/ui/secrets): a step that needs a key.
-- [Every component](/ui/components/).
+<NextSteps :items="[
+  { title: 'Theming', text: 'The same card in your own look: tokens, parts, classes.', link: '/ui/theming', kind: 'guide' },
+  { title: 'Secrets', text: 'A step that needs a key: what the secret field guarantees.', link: '/ui/secrets', kind: 'concept' },
+  { title: 'Every component', text: 'Each element, its attributes, states, parts and events.', link: '/ui/components/', kind: 'reference' },
+]" />

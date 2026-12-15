@@ -110,7 +110,7 @@ next: edit the texts, then `alta lint my-login`, then `alta world dev my-login`
 </template>
 <template #sdk>
 
-<p class="alta-api-caption">La même chose en TypeScript, avec <code>scaffold</code> de <code>@altasystem/sdk/world</code> ; lance-le avec <code>node example.mjs</code>.</p>
+<p class="alta-api-caption">La même chose en TypeScript, avec <code>scaffold</code> de <code>@altasystem/sdk/world</code> ; à lancer avec <code>node example.mjs</code>.</p>
 
 <!-- example: examples/sdk/world/scaffold.mjs -->
 ```js [example.mjs]

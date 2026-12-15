@@ -1,7 +1,7 @@
 ---
 title: "alta-connection-list"
 type: "reference"
-description: "Les connexions d'une machine d'un type (provisoire) : ses canaux, ses sources ou ses comptes, connectés puis disponibles, chacun avec ce à quoi il sert, son état, qui l'a réglé, qui s'en sert et son unique action."
+description: "Les connexions d'une machine d'un type (provisoire) : ses canaux, ses sources ou ses comptes, connectés puis disponibles, chacun avec ce à quoi il sert."
 ---
 
 
@@ -38,7 +38,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 ## Événements
 
-Émis sur l'élément, ils remontent. Écoute-les avec `addEventListener`.
+Émis sur l'élément, ils remontent. À écouter avec `addEventListener`.
 
 - <span id="event-alta-connection-action"></span>`alta-connection-action`
 

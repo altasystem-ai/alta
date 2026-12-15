@@ -1,12 +1,14 @@
 ---
 title: Runtimes
 type: concept
-description: "The runtime is the program that keeps agents alive on the machine. A chart never names it: it says what it needs, and the adapter of the owner's runtime turns that into the runtime's own commands."
+description: "A runtime keeps agents alive on the machine. A chart never names one: it says what it needs, and the adapter of the owner's runtime turns that into commands."
 ---
 
 # Runtimes
 
-A **runtime** is the program that keeps agents alive on the machine: it holds their workspaces, runs their schedules, talks on their channels and enforces their tools. An Agent Chart never names one. It says what it needs (agents, automations, a channel, a browser), and the **adapter** of the runtime the owner chose turns that into the runtime's own commands. Today the registry has two adapters, `openclaw` and `hermes`. Every other adapter plugs in the same way, with no change to any chart.
+A **runtime** is the program that keeps agents alive on the machine: it holds their workspaces, runs their schedules, talks on their channels and enforces their tools. By the end of this page, you know why a chart never names one, how what it asks of a runtime is computed, and what an install does when the runtime cannot do it.
+
+An Agent Chart says what it needs (agents, automations, a channel, a browser), and the **adapter** of the runtime the owner chose turns that into the runtime's own commands. The adapters form a closed list, the registry of adapters. Today it has two, `openclaw` and `hermes`:
 
 ```sh [Terminal]
 alta runtime list
@@ -17,27 +19,42 @@ alta runtime list
 (drawn from the CLI)
 ```
 
+Look at the three lines `native`, `assisted` and `none` of each adapter: OpenClaw does everything itself, Hermes Agent cannot do four things. Every other adapter plugs in the same way, with no change to any chart.
+
 ## The adapter
 
 An adapter is code of the Alta OS repository, one folder per runtime under `runtimes/<id>/`, reviewed like every closed list and never downloaded. It holds:
 
 - its **manifest**, `runtime.json`: what the runtime is, the versions it speaks to, where it runs, the level of each capability, the providers it can use, the repairs it carries out, and which of its own tools give each Alta tool;
-- its code, `adapter.mjs`, which answers twelve **verbs** (`describe`, `detect`, `runtime.install`, `agent.render`, `locate`, `automation.set`, `check`, `send`…), and a thirteenth it may leave out, `observe`,, every input and output in JSON;
+- its code, `adapter.mjs`, which answers twelve **verbs** (`describe`, `detect`, `runtime.install`, `agent.render`, `locate`, `automation.set`, `check`, `send`…) and may answer five more (`observe`, `mcp.set` and the three verbs of phones), every input and output in JSON;
 - its tests, and its **runtime chart** `runtime-<id>`, the chart of kind `runtime` that installs the runtime and proves it alive.
 
 The executors and checks a chart names stay the same closed lists. Those that act on the runtime (`agent.create`, `automation.enable`, `channel.connect`, `runtime.recover`…) are sent to the adapter of the runtime the chart is bound to. The server resolves everything an adapter needs (the agent's files, its model, its tools, its skills) and sends it in the verb's input: an adapter never reads Alta's own files. The whole contract is on the [reference page](/runtimes/reference).
 
 ## Capabilities
 
-A capability is one thing a chart may ask of a runtime, from a closed list of twelve: `agent.persistent`, `agent.files`, `skills`, `schedule`, `channel`, `browser`, `mcp`, `multi-agent`, `permissions.tools`, `exec.allowlist`, `mind.choice`, `mind.local`. A runtime offers each one at a **level**:
+A capability is one thing a chart may ask of a runtime, from a closed list of fourteen: `agent.persistent`, `agent.files`, `skills`, `schedule`, `channel`, `browser`, `mcp`, `multi-agent`, `permissions.tools`, `exec.allowlist`, `mind.choice`, `mind.local`, `transcription`, `phones`. A runtime offers each one at a **level**:
 
 | Level | Meaning |
 |---|---|
-| `native` | the runtime does it itself |
-| `assisted` | the adapter does it for the runtime (the consent step says "done by Alta for …") |
-| `none` | it cannot |
+| `native` | The runtime does it itself |
+| `assisted` | The adapter does it for the runtime (the consent step says "done by Alta for …") |
+| `none` | It cannot |
 
-You never declare what your chart needs of the runtime: it is **computed** from what the chart names, as the locality floor is. An agent needs `agent.persistent` and `permissions.tools`; its files, `agent.files`; an automation, `schedule` (optional when the automation is); two agents, `multi-agent`; a channel need, `channel`; an agent that may drive a browser (`web.browse`), `browser`; an exec allowlist, `exec.allowlist`. `alta chart plan` prints the list:
+You never declare what your chart needs of the runtime: it is **computed** from what the chart names, as the locality floor is.
+
+| The chart names | It needs |
+|---|---|
+| An agent | `agent.persistent` and `permissions.tools` |
+| An agent's files | `agent.files` |
+| An automation | `schedule` (optional when the automation is) |
+| Two agents | `multi-agent` |
+| A channel need | `channel` |
+| An agent that may drive a browser (`web.browse`) | `browser` |
+| An exec allowlist | `exec.allowlist` |
+| An MCP server | `mcp` |
+
+The whole table is in the [reference](/runtimes/reference#capabilities). `alta lint` says which runtimes of the registry a chart runs on:
 
 ```sh [Terminal]
 alta chart new my-agent
@@ -49,7 +66,7 @@ alta lint my-agent
 (drawn from the CLI)
 ```
 
-`alta lint` says, for each chart, the runtimes of the registry it runs on ("runs on: none", with the reason, when none can).
+Look at the `runs on:` line. The words in parentheses after a runtime name what the chart would be installed without on that one. Here, two allowed tools: `fs.read`, which Hermes Agent only gives together with tools the chart denies, and `channel.send`, which it does not have. When no runtime can run the chart, the line says `runs on: none`, with the reason.
 
 ## Degradation
 
@@ -57,12 +74,14 @@ When the bound runtime lacks a capability the chart asks for, the install does n
 
 | The runtime offers it | The install |
 |---|---|
-| `native` | installs it as written |
-| `assisted` | installs it; the consent step says the adapter does it |
-| `none`, and every source is optional | installs the chart **without** that part (an optional automation, an optional need); the release's state says `RuntimeDegraded` and the consent step lists what is left out |
-| `none`, and a source is required | blocks the chart: `RuntimeLacks`, with the sentence ("Needs schedules; … cannot run them.") |
+| `native` | Installs it as written |
+| `assisted` | Installs it; the consent step says the adapter does it |
+| `none`, and every source is optional | Installs the chart **without** that part (an optional automation, an optional need); the release's state says `RuntimeDegraded` and the consent step lists what is left out |
+| `none`, and a source is required | Blocks the chart: `RuntimeLacks`, with the sentence ("Needs schedules; … cannot run them.") |
 
 Two capabilities never degrade: `permissions.tools` and `exec.allowlist`. A runtime that cannot refuse a denied tool, or hold an agent to its list of programs, is refused for that chart. A degradation never widens a permission: what cannot be enforced is left out, never loosened.
+
+`alta chart plan` prints the install plan on one runtime:
 
 ```sh [Terminal]
 alta chart plan my-agent --runtime openclaw
@@ -72,6 +91,8 @@ alta chart plan my-agent --runtime openclaw
 ```text [Output]
 (drawn from the CLI)
 ```
+
+Look at the `runtime:` block at the top: the runtime the chart would run on, the capabilities it `requires`, and the `result` (`ok`, `degraded` or `blocked`).
 
 ## How the runtime is chosen {#how-the-runtime-is-chosen}
 
@@ -95,7 +116,7 @@ Nothing, most of the time. When it must:
 - A block named after one runtime, `x-<id>`, holds what only that runtime can do (today an automation started from a trigger file, for Alta's own charts). Every other adapter ignores it, so an object that only works through it must be optional.
 
 <NextSteps :items="[
-  { title: 'Adapter reference', text: 'The manifest, the twelve verbs, the Alta tools, the routing.', link: '/runtimes/reference', kind: 'reference' },
+  { title: 'Adapter reference', text: 'The manifest, the verbs, the Alta tools, the routing.', link: '/runtimes/reference', kind: 'reference' },
   { title: 'Write an adapter', text: 'alta runtime new, then alta runtime test.', link: '/runtimes/write-an-adapter', kind: 'guide' },
   { title: 'Needs', text: 'The mind and the channel, bound once and reused.', link: '/charts/concepts/needs', kind: 'concept' },
 ]" />

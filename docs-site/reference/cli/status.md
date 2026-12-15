@@ -4,7 +4,7 @@ type: "reference"
 split: true
 aside: false
 outline: [2,2]
-description: "alta status: this machine's state from its server: per release, then per object with what differs, sync (as installed?) and health (does it work?), with the time it was read; --todo: what is left to do; --history: each revision of one release (read only)."
+description: "alta status: this machine's state from its server: per release, then per object with what differs, sync (as installed?) and health (does it work?)."
 ---
 
 

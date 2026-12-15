@@ -1,12 +1,12 @@
 ---
 title: "Jetons"
 type: "reference"
-description: "Chaque propriété --aui-* et sa valeur neutre par défaut. Un thème (galaxy, alta) ou ta propre CSS change les valeurs ; les composants ne lisent que ces noms."
+description: "Chaque propriété --aui-* et sa valeur neutre par défaut."
 ---
 
 # Jetons
 
-Chaque propriété `--aui-*` et sa valeur neutre par défaut. Un thème (`galaxy`, `alta`) ou ta propre CSS change les valeurs ; les composants ne lisent que ces noms.
+Chaque propriété `--aui-*` et sa valeur neutre par défaut. Un thème (`galaxy`, `alta`) ou la CSS de la page change les valeurs ; les composants ne lisent que ces noms.
 
 ## Couleurs
 

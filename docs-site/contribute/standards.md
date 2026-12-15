@@ -6,7 +6,9 @@ description: "Take an idea for a new field, kind or lint rule from an issue to a
 
 # Propose a change to a standard
 
-You will turn "the format cannot say this" into an accepted change: an issue with a real example, an RFC that people can comment on, and the implementation that lands with it. The standards (`alta.chart`, `alta.runtime`, the index, ...) are a contract with every author and every program that reads their files, so they change more slowly than code, and in the open.
+By the end of this page, you know how to turn "the format cannot say this" into an accepted change: an issue with a real example, an RFC that people can comment on, and the implementation that lands with it.
+
+The standards (`alta.chart`, `alta.runtime`, the index, ...) are a contract with every author and every program that reads their files, so they change more slowly than code, and in the open.
 
 ## When you need an RFC
 
@@ -27,7 +29,7 @@ Use the [Standard change form](https://github.com/altasystem-ai/alta/issues/new?
 
 <Step title="Write the RFC" id="write">
 
-Once a maintainer agrees it is worth writing up, copy the template to a new file and open a pull request with it. Keep the number `0000`: a maintainer gives the RFC its number when it is ready for comment.
+Once a maintainer agrees it is worth writing up, copy the template to a new file and open a pull request with it. Keep the number `0000`: a maintainer gives the RFC its number when it is accepted for comment.
 
 ```sh [Terminal]
 cp rfcs/0000-template.md rfcs/0000-my-change.md
@@ -65,10 +67,10 @@ The maintainers of the standard decide by lazy consensus: if nobody objects afte
 
 Closed lists grow only this way, in reviewed code. A downloaded file never adds an executor, a check type, a route or an action.
 
-The process in full: [rfcs/README.md](https://github.com/altasystem-ai/alta/blob/main/rfcs/README.md). An example of an RFC in comment: [locality and external services](https://github.com/altasystem-ai/alta/blob/main/rfcs/0001-locality-and-external-services.md).
+The process in full, and the list of every RFC with its state: [rfcs/README.md](https://github.com/altasystem-ai/alta/blob/main/rfcs/README.md). An example of an RFC in comment: [locality and external services](https://github.com/altasystem-ai/alta/blob/main/rfcs/0001-locality-and-external-services.md).
 
 <NextSteps :items="[
-  { title: 'Which file for what', text: 'Every standard, with its schema string.', link: '/reference/standards/', kind: 'reference' },
   { title: 'Which file for what', text: 'Each standard, its file and the command that creates it.', link: '/reference/standards/', kind: 'reference' },
   { title: 'How decisions are made', text: 'Lazy consensus and who breaks ties.', link: '/contribute/governance', kind: 'concept' },
+  { title: 'Open a first pull request', text: 'The checks the implementation must pass.', link: '/contribute/pull-request', kind: 'guide' },
 ]" />

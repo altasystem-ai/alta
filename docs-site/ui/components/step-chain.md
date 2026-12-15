@@ -1,7 +1,7 @@
 ---
 title: "alta-step-chain"
 type: "reference"
-description: "The steps of a list in order (an install plan, a flow): the one to do now open, those done folded, those to come shown but closed. The step's line is said by a speaker, with a name and a picture (`<alta-narrator-line>`); `line=\"plain\"` says it as a plain sentence."
+description: "The steps of a list in order (an install plan, a flow): the one to do now open, those done folded, those to come shown but closed."
 ---
 
 

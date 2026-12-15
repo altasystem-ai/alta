@@ -76,7 +76,7 @@ A **chart** is the package that holds everything else: the agents, the skills th
 </svg>
 
 
-Three layers, and a file knows only its own and the ones below it: the protocol (Agent Charts), the engine (Alta OS), the apps built on the engine.
+There are three layers: the protocol (Agent Charts), the engine (Alta OS) and the apps built on the engine. Each layer knows only itself and the layers below it, so a chart never names an app.
 
 ## Each piece in one line
 
@@ -85,14 +85,14 @@ Three layers, and a file knows only its own and the ones below it: the protocol 
 | Chart | A versioned folder an owner installs, with a closed `kind`: `agent`, `team`, `module`, `package`, `skill`, `system`, `runtime`, `content` | `chart.json` | Install, prove, repair and remove as one unit |
 | Agent | An entry of `agents` and its text files. It names a need (`need:mind`), never a provider, and lists the tools it may use | `agents/<id>/` | An assistant that answers and acts within its permissions |
 | Skill | A `SKILL.md` shipped with the chart, or a pinned reference (version, sha256). The runtime installs it and gives it to an agent | `skills/<slug>/SKILL.md` | Reuse know-how without copying instructions |
-| Automation | A schedule, an agent, a message. Created off; a part `automation.enable` turns it on | `automations/<key>.json` | "Every evening at six, do this" |
+| Automation | A schedule, an agent, a message. Created off; a part `automation.enable` turns it on | `automations` in `chart.json`, its message in `automations/<key>.message.md` | "Every evening at six, do this" |
 | Event | A named fact, `chart.<chart id>.<name>` with its facts. The chart declares its names; the machine refuses the others | `events` in `chart.json` | React to what happens, without wiring pieces to each other |
 | Flow | Work that goes through steps done by an agent, a script or a person, where a no sends it back. Starts by hand, on an event or at a time | `flows/<id>/flow.json` | A process followed run by run, with a person's approval |
 | Package | A standalone tool a module uses: a command, an MCP server. Its tools reach an agent as `mcp.<server>.<tool>` | `package` | Give agents tools without writing code in the chart |
 | Needs, sign-ins | What the chart needs (a mind, a channel, a browser, a runtime) and the accounts it connects. The owner binds each kind once | `needs`, `signins` | A chart that runs on anyone's machine |
 | Parts, proofs, repairs | Each part plans, waits for a yes, applies, then checks with a read-only proof. A repair is a named fix from a closed list | `parts`, `proofs`, `repairs` | Know at any time whether it is installed, ready and alive |
 | Extension | Data for one app, under `extensions["<app id>"]`. Checked by the app, never run, never widens the chart | `extensions/<app id>/` | An app shows more of a chart than its install plan |
-| App | Built on Alta OS and shown in its window. It registers its own formats, validators and routes in code, and reads the machine's document (`alta.system/1`) | `apps/<id>/alta-app.json` ([alta.app/0.1](/reference/advanced/specs/alta-app-0.1)) and the app's code | New views on the same machine |
+| App | Built on Alta OS and shown in its window. It registers its own formats, validators and routes in code, and reads the machine's document (`alta.system/1`) | `alta-app.json` in the app's folder ([alta.app/0.1](/reference/advanced/specs/alta-app-0.1)) and the app's code | New views on the same machine |
 
 ## What to make, and when
 
@@ -105,7 +105,7 @@ Start from the need, not from the format. One chart can hold several of these pi
 | Know-how an agent reuses | A skill, in the agent's chart, or in a chart of kind `skill` when several charts use it |
 | A task at a fixed time for one agent | An automation, and a part that turns it on |
 | Work in steps, with a person's review or scripts | A flow shipped in the chart, and a part `flow.add` ([guide](/charts/guides/ship-flows)) |
-| React to what just happened | Declare the event in `events`, then `on` in the flow ([guide](/charts/guides/emit-events)) |
+| React when something happens | Declare the event in `events`, then `on` in the flow ([guide](/charts/guides/emit-events)) |
 | A standalone tool or MCP server | A chart of kind `package` |
 | Data for an app, with nothing installed | A chart of kind `content` with an extension |
 
@@ -114,6 +114,8 @@ Start from the need, not from the format. One chart can hold several of these pi
 An **automation** wakes one agent at a time with a message. Nothing is followed beyond its answer.
 
 A **flow** follows a piece of work from end to end: several steps, files passed from one to the next, a person who says yes or no, a run kept on disk. It starts by hand, on an event or at a time (`on`).
+
+Starting on an event or at a time needs a flow engine that listens: Inngest, which the `flows-inngest` module installs. On the local engine, a person starts each run.
 
 ## Agent, skill, tool
 
@@ -148,7 +150,11 @@ At work:
 
 - **Data, not code.** A chart and a flow are JSON: no templates, no loops. A flow's scripts run only once approved, file by file.
 - **Closed lists.** Executors, check types, repair kinds and the event catalog are added in code, never by a downloaded file.
-- **Every write has a plan.** Every write goes through a plan card. A new version that widens what the chart may do asks again.
+- **Every write has a plan.** A part shows its plan card before it changes anything. A new version that widens what the chart may do asks again.
 - **The protocol knows no app.** A chart never names an app. What an app shows of a chart goes through its extension, which the app checks.
 
-See also: [Anatomy of a chart](/charts/concepts/anatomy), [Needs](/charts/concepts/needs), [Parts](/charts/concepts/parts), [Proofs](/charts/concepts/proofs), [What a runtime is](/runtimes/).
+<NextSteps :items="[
+  { title: 'Anatomy of a chart', text: 'chart.json, section by section, on a real agent chart.', link: '/charts/concepts/anatomy', kind: 'concept' },
+  { title: 'Deploy a team chart', text: 'Build a team with MCP tools, events and flows, step by step.', link: '/charts/tour', kind: 'tutorial' },
+  { title: 'Runtimes', text: 'What runs the agents, and how a chart is matched to one.', link: '/runtimes/', kind: 'concept' },
+]" />

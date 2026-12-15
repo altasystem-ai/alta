@@ -1,7 +1,7 @@
 ---
 title: "alta-connection-list"
 type: "reference"
-description: "The connections of a machine of one kind (provisional): its channels, sources or accounts, connected then available, each with what it is used for, its state, who set it up, who uses it and its one action."
+description: "The connections of a machine of one kind (provisional): its channels, sources or accounts, connected then available, each with what it is used for, its state."
 ---
 
 

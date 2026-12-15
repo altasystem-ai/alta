@@ -186,4 +186,76 @@ export function relinkMd(md, { site = "docs" } = {}) {
 
 export const firstHeading = md => md.match(/^# (.+)$/m)?.[1].trim() ?? "";
 
+/** A page without a description in its front matter gets its lead (the first paragraph under its title), for search
+ *  engines, link previews and the index an agent reads (llms.txt): the generated reference pages say their outcome
+ *  there. The site (.vitepress/shared.ts), llms.mjs and the audit all read it from here. */
+export function descriptionFromLead(src) {
+  const body = src.replace(/^---\n[\s\S]*?\n---\n/, "").split(/^# .*$/m)[1] ?? "";
+  const lead = body.split(/\n\s*\n/).map(p => p.trim()).find(p => p && !/^(<|```|\||#|- |!\[)/.test(p));
+  if (!lead) return undefined;
+  const text = lead.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[`*]/g, "").replace(/\s+/g, " ").trim();
+  return text.length > 220 ? `${text.slice(0, 217).replace(/\s+\S*$/, "")}…` : text;
+}
+
+/** The longest description a page writes in its front matter: what a search result and a link preview show whole. */
+export const DESC_MAX = 160;
+
+/** A description a generator writes, never longer than DESC_MAX: the text whole when it fits, else cut at the end of a
+ *  clause (the last sentence that fits, else the last `;`, then `,`, then `:`), never inside brackets and never
+ *  before `least` characters. The page's lead keeps the whole text. */
+export function shortDescription(whole, least = 40) {
+  if (whole.length <= DESC_MAX) return whole;
+  const closed = t => (t.match(/\(/g) ?? []).length === (t.match(/\)/g) ?? []).length;
+  for (const sep of [". ", "; ", ", ", ": "]) {
+    for (let at = whole.lastIndexOf(sep, DESC_MAX - 2); at > least; at = whole.lastIndexOf(sep, at - 1))
+      if (closed(whole.slice(0, at))) return `${whole.slice(0, at).trimEnd()}.`;
+  }
+  return `${whole.slice(0, DESC_MAX - 1).replace(/\s+\S*$/, "")}…`;
+}
+
+/** The `description` of a page's front matter (quotes and escapes read), or undefined when it has none. */
+export function frontDescription(md) {
+  const raw = /^description:[ \t]*(.*)$/m.exec(/^---\n([\s\S]*?)\n---/.exec(md)?.[1] ?? "")?.[1].trim();
+  if (!raw) return undefined;
+  if (/^".*"$/.test(raw)) { try { return JSON.parse(raw); } catch { return raw.slice(1, -1); } }
+  return /^'.*'$/.test(raw) ? raw.slice(1, -1).replace(/''/g, "'") : raw;
+}
+
+// The French register. A space whose `tone` is "neutral" (sites.mjs) addresses nobody: no "tu", no "vous".
+/** "tu" and its forms (tu, toi, ton, ta, tes, te, t'), as words of a French text. */
+export const TU = /(?<![\p{L}\p{N}_])(?:(?:tu|toi|ton|ta|tes|te)(?![\p{L}\p{N}_])|t['’](?=\p{L}))/iu;
+/** "vous" and its forms (vous, votre, vos, vôtre), as words of a French text ("un rendez-vous" is a noun). */
+export const VOUS = /(?<![\p{L}\p{N}_])(?<!rendez-)(?:vous|votre|vos|vôtres?)(?![\p{L}\p{N}_])/iu;
+const SECOND_PERSON = new RegExp(`${TU.source}|${VOUS.source}`, "giu");
+/** The pages that quote those words on purpose: the generated errors pages (a rule's text names them). */
+export const REGISTER_SKIP = /(^|\/)reference\/errors\.md$/;
+/** What a reader sees of one line of a page: no inline code, no link target, no address, no tag; the words of a
+ *  component's attributes stay (a step's title, a next step's title and text), a word quoted alone is a mention. */
+const seenText = line => line
+  .replace(/<!--.*?-->/g, " ").replace(/`[^`\n]*`/g, " ").replace(/\]\([^)]*\)/g, "]").replace(/https?:\/\/\S+/g, " ")
+  .replace(/(?:^|[\s{,(<])(?:link|kind|href|src|id|class|cmd|schema|object|only|type|lang|rel|style|icon|name|for|slot|ref|key)\s*[:=]\s*(?:"[^"]*"|'[^']*')/g, " ")
+  .replace(/<\/?[A-Za-z][\w-]*|\/?>/g, " ")
+  .replace(/[«“"‘']\s*(?:tu|toi|ton|ta|tes|te|t['’]|vous|votre|vos)\s*[»”"’']/giu, " ");
+/** Where a French page addresses its reader: [{ line, word, text }], line numbers from 1. Fenced code is skipped; of the
+ *  front matter, the title and the description are read. */
+export function secondPerson(md) {
+  const hits = [];
+  let fence = "", front = false;
+  md.split("\n").forEach((raw, i) => {
+    if (i === 0 && raw === "---") { front = true; return; }
+    if (front) { if (raw === "---") { front = false; return; } if (!/^(title|description|titleTemplate|text|tagline|name|details):/.test(raw.trim())) return; }
+    const f = /^\s*(```+|~~~+)/.exec(raw)?.[1];
+    if (fence) { if (f && f[0] === fence[0] && f.length >= fence.length && /^\s*(```+|~~~+)\s*$/.test(raw)) fence = ""; return; }
+    if (f && !front) { fence = f; return; }
+    for (const m of seenText(raw).matchAll(SECOND_PERSON)) hits.push({ line: i + 1, word: m[0], text: raw.trim().slice(0, 120) });
+  });
+  return hits;
+}
+/** Every place a French page of a space's folder addresses its reader, as "fr/page.md:12: “ton” …" (the pages of
+ *  REGISTER_SKIP left out). */
+export function addressed(dir) {
+  return walk(join(dir, "fr"), n => n.endsWith(".md")).filter(p => !REGISTER_SKIP.test(p))
+    .flatMap(p => secondPerson(readFileSync(join(dir, "fr", p), "utf8")).map(h => `fr/${p}:${h.line}: “${h.word}” ${h.text}`));
+}
+
 export const front = obj => `---\n${Object.entries(obj).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join("\n")}\n---\n\n`;

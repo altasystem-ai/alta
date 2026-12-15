@@ -780,7 +780,7 @@ Creates an agent of an installed Agent Chart: its text files go into its own wor
 | `agent` | text | `^[a-z][a-z0-9-]{0,31}$` | oui |
 | `main` | boolean |  | non |
 
-**Carte** carte de plan · **Écrit** oui · **Annuler** undefined · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
+**Carte** carte de plan · **Écrit** oui · **Annuler** par un déplacement dans l'archive · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
 
 ```json
 "run":  { "do": "agent.create", "args": { "agent": { "input": "agent" }} }

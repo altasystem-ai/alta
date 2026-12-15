@@ -15,6 +15,7 @@ Exact descriptions, generated from the code. For a task, see the guides in [Char
 | An action a part may name | [Executors](/reference/standards/executors) |
 | A proof a chart may declare | [Check types](/reference/standards/checks) |
 | A problem `alta lint` reports, and its fix | [Errors](/reference/errors) |
+| A word these docs use | [Glossary](/reference/glossary) |
 | The same checks from TypeScript | [SDK](/reference/sdk/) |
 | The tools a coding agent gets | [MCP server](/reference/mcp/) |
 | Which file holds what | [Which file for what](/reference/standards/) |

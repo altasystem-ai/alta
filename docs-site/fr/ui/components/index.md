@@ -1,12 +1,12 @@
 ---
 title: "Tous les composants"
 type: "reference"
-description: "Les éléments de @altasystem/ui, générés depuis le manifeste de la bibliothèque. Chacun est un Custom Element dans le DOM léger : stylise-le avec data-aui, data-state et data-part."
+description: "Les éléments de @altasystem/ui, générés depuis le manifeste de la bibliothèque."
 ---
 
 # Tous les composants
 
-Les éléments de `@altasystem/ui`, générés depuis le manifeste de la bibliothèque. Chacun est un Custom Element dans le DOM léger : stylise-le avec `data-aui`, `data-state` et `data-part`.
+Les éléments de `@altasystem/ui`, générés depuis le manifeste de la bibliothèque. Chacun est un Custom Element dans le DOM léger, à styliser avec `data-aui`, `data-state` et `data-part`.
 
 | Composant | Balise | Ce que c'est |
 |---|---|---|
@@ -14,7 +14,7 @@ Les éléments de `@altasystem/ui`, générés depuis le manifeste de la bibliot
 | [plan-card](/fr/ui/components/plan-card) | `<alta-plan-card>` | Ce qu'un run ferait, avant que rien ne soit écrit : le titre, ce qui s'installe ou change, le coût, les détails repliés. |
 | [agreement](/fr/ui/components/agreement) | `<alta-agreement>` | Le oui de la personne à un plan, avec ce qu'il demande (une capacité, une permission, une connexion). Rien ne tourne avant. |
 | [run-progress](/fr/ui/components/run-progress) | `<alta-run-progress>` | Un run en cours, puis sa fin : une barre, la dernière activité en mots, arrêter, le journal replié, les lignes d'échec. |
-| [proof-badge](/fr/ui/components/proof-badge) | `<alta-proof-badge>` | Ce que la machine prouve d'une étape : en vérification, prouvée, en échec, ou sur ta parole. |
+| [proof-badge](/fr/ui/components/proof-badge) | `<alta-proof-badge>` | Ce que la machine prouve d'une étape : en vérification, prouvée, en échec, ou confirmée à la main. |
 | [condition](/fr/ui/components/condition) | `<alta-condition>` | L'état d'un chart installé (prêt, dérivé, en réparation, en échec…), en point, en étiquette ou en ligne. |
 | [secret-field](/fr/ui/components/secret-field) | `<alta-secret-field>` | Un champ mot de passe que la page ne peut pas lire : la valeur ne va qu'au serveur de la personne, une fois, puis s'efface. |
 | [choice-group](/fr/ui/components/choice-group) | `<alta-choice-group>` | Une réponse parmi quelques-unes, chacune avec ce qu'elle demande à la machine ; une option impossible est grisée avec sa raison. |

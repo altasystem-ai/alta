@@ -1,10 +1,12 @@
 // The product spaces of the documentation (every entry of SPACES in docs-site/scripts/sites.mjs but the global one:
 // docs-world/, docs-company/, and the next product's folder), each with the guarantees of the global space
 // (tests/docs-site.test.ts): the pages it generates are fresh, no published anchor disappears, every page declares its
-// type and has its French twin, its French addresses the reader as its tone says, no internal jargon, the space builds
-// under its base with no dead link (to its own pages and to the other spaces') and no orphan page, every page has its
-// Markdown for agents, the top bar has the product switcher and the space's accent. Then the assembled site: one
-// folder, one deployment note, one preview. No network.
+// type and has its French twin, its French addresses the reader as its tone says (nobody, in a neutral space: the
+// global space is held to it here too), no internal jargon, the space builds under its base with no dead link (to its
+// own pages and to the other spaces') and no orphan page, every page has its Markdown for agents (its links lead to
+// Markdown, its head names it and llms.txt, the 404 page lists the pages most often wanted), the top bar has the
+// product switcher and the space's accent. Then the assembled site: one folder, one deployment note, one preview. No
+// network.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
@@ -14,11 +16,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 // @ts-ignore: plain ESM scripts of the docs
 import { generateWorld } from "../docs-site/scripts/gen-reference.mjs";
 // @ts-ignore
-import { drawExamples, formatJson, pointer, segments, sourceOf, walk } from "../docs-site/scripts/lib.mjs";
+import { REGISTER_SKIP, TU, VOUS, addressed, drawExamples, formatJson, pointer, secondPerson, segments, sourceOf, walk } from "../docs-site/scripts/lib.mjs";
 // @ts-ignore
 import { anchorsOfMarkdown, deadLinks, slugify, unresolved } from "../docs-site/scripts/links.mjs";
 // @ts-ignore
-import { llmsOf } from "../docs-site/scripts/llms.mjs";
+import { llmsOf, sectionFile, sizeClass } from "../docs-site/scripts/llms.mjs";
 // @ts-ignore
 import { ORIGIN, PRODUCTS, SPACES, WORLD_SPECS, linkTarget, spaceOfPath, urlOf } from "../docs-site/scripts/sites.mjs";
 // @ts-ignore
@@ -29,7 +31,7 @@ import { RULES } from "../packages/sdk/src/rules";
 // Both spaces' rules: World's entry registers its own.
 import "../packages/sdk/src/world/index";
 
-interface Space { id: string; dir: string; base: string; name: { en: string; fr: string }; title: string; label: string | null; langs: string[]; tone: string; accent: Record<string, string> | null }
+interface Space { id: string; dir: string; base: string; name: { en: string; fr: string }; title: string; label: string | null; langs: string[]; tone: string; accent: Record<string, string> | null; lost?: { link: string; en: string; fr: string }[] }
 const ROOT = join(__dirname, "..");
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
 const TYPES = ["landing", "tutorial", "guide", "concept", "reference", "index", "kit"];
@@ -47,8 +49,8 @@ const JARGON: [RegExp, string][] = [
   [/\bP0[a-c]\b/, "phase"], [/\bpasse \d\b|\bpass \d\b/i, "work pass"], [/banc d'essai|test bench/i, "bench"], [/\bwave \d|\bvague \d/i, "wave"],
   [/(^|[\s`(])(core|server|tests|client)\/[\w./-]*/, "repository path"],
 ];
-/** "tu" and its forms, for a space whose French says "vous". */
-const TU = /(?<![\p{L}'’])(tu|toi|ton|ta|tes|te|t['’])(?![\p{L}])/iu;
+// "tu" and its forms (TU), "vous" and its forms (VOUS), and where a French page addresses its reader (secondPerson,
+// addressed): docs-site/scripts/lib.mjs, which the audit's `register` check reads too.
 
 describe("the spaces", () => {
   it("are listed once, the global space at the root, each product under its own base, with a folder that exists", () => {
@@ -59,7 +61,7 @@ describe("the spaces", () => {
     for (const s of spaces) {
       expect(s.base, s.id).toMatch(/^\/([a-z]+\/)?$/);
       expect(existsSync(join(ROOT, s.dir, ".vitepress/config.mts")), s.dir).toBe(true);
-      expect(["tu", "vous"]).toContain(s.tone);
+      expect(["neutral", "tu", "vous"]).toContain(s.tone);
       expect(s.name.en && s.name.fr, s.id).toBeTruthy();
     }
     expect((PRODUCTS as Space[]).map(s => s.id)).toEqual(["world", "company"]);
@@ -79,6 +81,36 @@ describe("the spaces", () => {
     expect(sourceOf("/company/fr/")).toEqual({ space: "company", file: "fr/index.md" });
     expect(sourceOf("/start/quickstart")).toEqual({ space: "docs", file: "start/quickstart.md" });
     expect(sourceOf("/world/no-such-page")).toBeUndefined();
+  });
+
+  it("the documentation addresses nobody in French, the game apart: the global space and Alta Company are neutral, Alta World says tu", () => {
+    expect(Object.fromEntries((SPACES as Space[]).map(s => [s.id, s.tone]))).toEqual({ docs: "neutral", world: "tu", company: "neutral" });
+  });
+
+  it("the register check does catch the second person, in the words a reader sees, and only there", () => {
+    const words = (md: string) => secondPerson(md).map((h: { word: string }) => h.word.toLowerCase());
+    expect(words("Lance ton chart, puis tes tests.")).toEqual(["ton", "tes"]);
+    expect(words("Si tu veux, peux-tu t'en servir ? C'est à toi.")).toEqual(["tu", "tu", "t'", "toi"]);
+    expect(words("Ouvrez votre dossier : vos fichiers vous attendent.")).toEqual(["votre", "vos", "vous"]);
+    // What a reader sees outside the text: the title and the description, a step's title, a next step's title and text.
+    expect(words("---\ntitle: Écrire ton adaptateur\ntype: guide\ndescription: \"Pour tes agents\"\n---\n\n# Écrire un adaptateur\n")).toEqual(["ton", "tes"]);
+    expect(words('<Step title="Installe ton chart" id="ton-chart">')).toEqual(["ton"]);
+    expect(words("  { title: 'Écrire ton adaptateur', text: 'Pour toi.', link: '/fr/ta/page', kind: 'guide' },")).toEqual(["ton", "toi"]);
+    expect(secondPerson("a\nb\nAjoute ta clé.")[0].line).toBe(3);
+    // Not a code block, a code span, a link's address, another word, nor the word quoted to speak of it.
+    for (const fine of ["```sh\nalta lint ./ton-chart\n```\n", "La valeur `ta_cle` et [le guide](/fr/charts/ton/guide).", "Les tests, la meta, l'état, aujourd'hui, a-t-il, tutoriel, votreNom.",
+      "Le français de la doc ne dit ni « tu » ni « vous ».", "Lancer la commande, puis ouvrir le fichier.", "<!-- ton commentaire -->"]) expect(words(fine), fine).toEqual([]);
+    expect(TU.test("un tutoriel")).toBe(false);
+    expect([VOUS.test("voulez-vous"), VOUS.test("un rendez-vous")]).toEqual([true, false]);
+    expect(REGISTER_SKIP.test("reference/errors.md")).toBe(true);
+    expect(REGISTER_SKIP.test("reference/cli/index.md")).toBe(false);
+  });
+
+  it("in a neutral space no French page says tu or vous (the generated errors pages, which quote the words, left out)", () => {
+    const neutral = (SPACES as Space[]).filter(s => s.tone === "neutral");
+    expect(neutral.map(s => s.id)).toContain("docs");
+    const hits: string[] = neutral.flatMap(s => addressed(join(ROOT, s.dir)).map((h: string) => `${s.dir}/${h}`));
+    expect(hits).toEqual([]);
   });
 
   it("no space has a folder named after another product's base (its path would lead there)", () => {
@@ -129,10 +161,11 @@ describe.each(PRODUCTS as Space[])("the $title space ($dir, at $base)", space =>
       expect(read(`${space.dir}/.vitepress/config.mts`)).toMatch(/srcExclude: \["fr\/\*\*"/);
     });
 
-    it(`its French says "${space.tone}"`, () => {
+    it(space.tone === "neutral" ? "its French addresses nobody" : `its French says "${space.tone}"`, () => {
       const fr = PAGES.filter(p => p.startsWith("fr/"));
       expect(fr.length).toBeGreaterThan(0);
-      if (space.tone === "vous") expect(fr.filter(p => TU.test(prose(p))).map(p => `${p}: “${TU.exec(prose(p))![0]}”`)).toEqual([]);
+      if (space.tone === "neutral") expect(addressed(SITE)).toEqual([]);
+      else if (space.tone === "vous") expect(fr.filter(p => TU.test(prose(p))).map(p => `${p}: “${TU.exec(prose(p))![0]}”`)).toEqual([]);
       else expect(fr.some(p => TU.test(prose(p)))).toBe(true);
     });
 
@@ -270,6 +303,61 @@ describe.each(PRODUCTS as Space[])("the $title space ($dir, at $base)", space =>
       }
       expect(llms).toMatch(new RegExp(`^# ${space.title} docs`));
       if (space.id === "world") expect(readFileSync(join(out, "llms-full.txt"), "utf8")).toContain("# Make a step that does it");
+    });
+
+    it("for agents: a link of a Markdown page to a page of the docs leads to its Markdown, with its anchor", () => {
+      const bad: string[] = [];
+      let twins = 0;
+      for (const md of walk(out, (n: string) => n.endsWith(".md"))) {
+        // The prose only: a code block may show a link as an example.
+        const text = segments(readFileSync(join(out, md), "utf8")).map((s: any) => s.prose ?? "").join("\n").replace(/`[^`\n]*`/g, "");
+        for (const [, href] of text.matchAll(/(?:\]\(|\shref=")([^)\s"]+)/g)) {
+          // No link is left as a path or a relative link (it would be read from the Markdown's own address).
+          if (!/^(#|[a-z][a-z0-9+.-]*:)/i.test(href)) { bad.push(`${md} -> ${href} (not an address)`); continue; }
+          if (!href.startsWith(`${ORIGIN}/`)) continue;
+          const [path, hash] = href.slice(ORIGIN.length).split("#");
+          if (/\.(?!md$)[a-z0-9]+$/i.test(path)) continue;   // a file that is no page (a picture, llms.txt)
+          if (!path.endsWith(".md")) { bad.push(`${md} -> ${href} (a page, not its Markdown)`); continue; }
+          twins++;
+          // The twin is there (built here for this space, a source page for another one), and so is its anchor.
+          const page = own(path) ? path.slice(BASE.length) : "";
+          if (own(path) ? !existsSync(join(out, page)) : !sourceOf(path)) { bad.push(`${md} -> ${href} (no such Markdown)`); continue; }
+          if (!hash) continue;
+          const why = own(path) ? (html[page.replace(/\.md$/, ".html")]?.includes(`id="${decodeURIComponent(hash)}"`) ? undefined : "no anchor") : unresolved(`${path.replace(/\.md$/, "")}#${hash}`);
+          if (why) bad.push(`${md} -> ${href} (${why})`);
+        }
+      }
+      expect(bad).toEqual([]);
+      expect(twins).toBeGreaterThan(space.id === "world" ? 500 : 0);
+    });
+
+    it("for agents: every page names its Markdown twin and the space's llms.txt in its head; llms.txt lists the whole files with their size", () => {
+      for (const [f, text] of Object.entries(html)) {
+        expect(text.slice(0, text.indexOf("</head>")), f).toContain(`<link rel="llms-txt" type="text/plain" href="${BASE}llms.txt"`);
+        const twin = [...text.matchAll(/<link rel="alternate" type="text\/markdown" href="([^"]+)">/g)].map(m => m[1]);
+        // The 404 page has no twin: the address it answers is not a page.
+        expect(twin, f).toEqual(f === "404.html" ? [] : [`${BASE}${f.replace(/\.html$/, ".md")}`]);
+        if (f !== "404.html") expect(existsSync(join(out, twin[0].slice(BASE.length))), f).toBe(true);
+      }
+      const llms = readFileSync(join(out, "llms.txt"), "utf8");
+      const listed = [...llms.slice(0, llms.indexOf("\n## ")).matchAll(new RegExp(`^- \\[[^\\]]+\\]\\(${URL_.replace(/[.]/g, "\\.")}/(llms-[\\w-]+\\.txt)\\): (\\d+) KB, (small|medium|large)$`, "gm"))];
+      // One file per section that holds a page, then every page; a space with one section has the last one only.
+      const sections = [...llms.matchAll(/^## (.+)$/gm)].map(m => m[1]).filter(n => n !== "Optional");
+      const files = (llmsOf(space.id).sections as [string, RegExp, string?][]).filter(s => sections.includes(s[0])).map(sectionFile);
+      expect(listed.map(m => m[1])).toEqual([...(sections.length > 1 ? files : []), "llms-full.txt"]);
+      for (const [, file, , size] of listed) expect(size, file).toBe(sizeClass(readFileSync(join(out, file), "utf8").length));
+      if (space.id === "world") { expect(listed.map(m => m[1])).toContain("llms-quests.txt"); expect(readFileSync(join(out, "llms-start.txt"), "utf8")).toContain(`<!-- ${URL_}/quickstart.md -->`); }
+    });
+
+    it("the 404 page lists, in its own HTML, the pages a lost reader or agent most likely wanted, and the space's llms.txt", () => {
+      const block = /<div id="alta-404-static" class="alta-notfound">([\s\S]*?)<\/div>\s*<div id="app"><\/div>/.exec(html["404.html"])?.[1] ?? "";
+      expect(block).toContain("Page not found");
+      // The pages of the space's list (sites.mjs) that exist, in its order, each by its path on the site.
+      const want = (space.lost ?? []).map(l => ({ ...l, path: linkTarget(space.id, l.link)?.path as string })).filter(l => l.path && sourceOf(l.path));
+      expect(want.length).toBeGreaterThan(0);
+      expect([...block.matchAll(/<li><a href="([^"]+)">([^<]+)<\/a>/g)].map(m => [m[1], m[2]])).toEqual([...want.map(l => [l.path, l.en]), [`${BASE}llms.txt`, "llms.txt"]]);
+      expect(block).toContain(`<a href="${BASE}">Back to the home page</a>`);
+      expect(html["404.html"]).not.toMatch(/http-equiv="refresh"/i);
     });
 
     it("the sitemap lists the pages under the space's address", () => {

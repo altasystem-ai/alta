@@ -1,7 +1,7 @@
 ---
-title: La référence alta.runtime/0.1
+title: Référence de l'adaptateur
 type: reference
-description: "Le manifeste d'un adaptateur de runtime, ses douze capacités et leurs niveaux, les verbes auxquels un adaptateur répond (douze, et `observe`), les outils Alta et comment chaque adaptateur les donne, comment les exécuteurs et les vérifications lui sont envoyés, et les règles de alta lint."
+description: "Le manifeste d'un adaptateur de runtime, ses capacités et leurs niveaux, ses verbes, les outils Alta, l'aiguillage des exécuteurs, et les règles de lint."
 ---
 
 # `alta.runtime/0.1`
@@ -68,12 +68,14 @@ pour qu'il ne devine jamais le dossier.
 | `schedule` | lancer une automatisation à heure fixe | une automatisation (facultatif quand elle l'est) |
 | `channel` | laisser un agent parler sur une messagerie | un besoin de messagerie, un `channel` d'agent, une connexion ou un exécuteur de messagerie |
 | `browser` | laisser un agent piloter un navigateur | un besoin de navigateur, ou un agent qui permet `web.browse` |
-| `mcp` | brancher un agent à un serveur MCP | un serveur MCP |
+| `mcp` | brancher un agent à un serveur MCP | un serveur MCP (`mcp`) |
 | `multi-agent` | laisser les agents d'un chart se parler | deux agents, ou un agent qui permet un outil qui touche un autre agent (`agent.start`, `agent.send`, `agent.spawn`, `agent.wait`) |
 | `permissions.tools` | permettre et interdire chaque outil, par agent ; l'interdit l'emporte | un agent (ne se dégrade jamais) |
 | `exec.allowlist` | tenir un agent à une liste de programmes | `permissions.exec.mode: "allowlist"` (ne se dégrade jamais) |
 | `mind.choice` | laisser chaque agent penser avec son propre esprit | deux besoins d'esprit, un besoin d'esprit avec `model`, un `agents[].model` fixé |
 | `mind.local` | penser avec un modèle sur la machine | un besoin d'esprit lié ou fixé à un fournisseur local |
+| `transcription` | transcrire les notes vocales avec un programme de la machine | une partie `transcription.connect` |
+| `phones` | lister les téléphones qui lui sont appairés et, sur celui dont le propriétaire a activé le contrôle de l'écran, voir l'écran et faire un geste | un agent qui permet `phone.see` ou `phone.act` |
 
 Niveaux : `native` (le runtime le fait), `assisted` (l'adaptateur le fait pour le runtime), `none`.
 
@@ -113,7 +115,9 @@ Le niveau de `permissions.tools` en découle : `native` quand chaque unité donn
 
 ## Les verbes {#verbs}
 
-Chaque entrée et chaque sortie est du JSON : elle survit à `JSON.parse(JSON.stringify(x))` sans changer. Un verbe qui écrit a trois modes, comme une partie : `plan` (lit l'état réel, rend la carte de plan, n'écrit rien), `apply` (après le oui du propriétaire), `check` (lit, rend des preuves).
+Un adaptateur répond à douze verbes, et à cinq dont il peut se passer : `observe`, `mcp.set`, et les trois verbes des téléphones (`phones`, `phone.see`, `phone.act`), qui vont avec la capacité `phones`.
+
+Chaque entrée et chaque sortie est du JSON : elle survit à `JSON.parse(JSON.stringify(x))` sans changer. Un verbe qui écrit a trois modes, comme une partie : `plan` (lit l'état réel, rend la carte de plan, n'écrit rien), `apply` (après l'accord du propriétaire), `check` (lit, rend des preuves).
 
 | Verbe | Écrit | Entrée | Sortie |
 |---|---|---|---|
@@ -122,21 +126,27 @@ Chaque entrée et chaque sortie est du JSON : elle survit à `JSON.parse(JSON.st
 | `runtime.install` | oui | `{ version? }` | plan : une carte de plan ; apply : un résultat ; check : des preuves |
 | `runtime.update` | oui | `{ version }` | pareil |
 | `agent.render` | oui | `RenderInput` (plus bas) | pareil |
-| `agent.remove` | oui | `{ chart, agent }` (l'espace de travail part aux archives) | pareil |
+| `agent.remove` | oui | `{ chart, agent, archive?, main?, skills?, automations? }` : l'adaptateur copie le dossier de travail de l'agent dans le dossier d'archive que le serveur nomme, avant que le runtime supprime l'agent ; avec `main: true`, il reprend seulement les compétences et les automatisations données à l'agent principal du runtime | pareil |
 | `locate` | non | `{ agent? }` | `{ runtime: { home, profile? }, home?, work?, files?: { path, at }[] }` : où le runtime garde son état et, avec un agent, où sont le dossier propre de l'agent, son dossier de travail et chacun de ses fichiers de chart, en chemins absolus |
-| `bind` | oui | `{ kind: "mind" \| "channel" \| "browser", provider, agent?, args? }` ; un secret seulement dans `ctx.secrets` | pareil |
+| `bind` | oui | `{ kind: "mind" \| "channel" \| "browser" \| "transcription", provider, primary?, agent?, args? }` ; un secret seulement dans `ctx.secrets` ; `primary: true` fait d'un esprit le modèle par défaut du runtime | pareil |
 | `automation.set` | oui | `{ chart, agent, key, state: "on" \| "off" \| "once", owner? }` (l'agent, car un runtime peut garder ses horaires par agent) | pareil |
 | `check` | non | `{ type, … }` une vérification de la liste fermée | `{ status: "pass" \| "fail" \| "unverifiable", detail }` |
 | `repair` | oui | `{ kind, args }` une sorte de réparation de ses `repairs` | plan, apply, check |
-| `send` | oui | `{ agent, text }` (le texte va sur l'entrée standard du runtime, jamais dans ses arguments) | un résultat |
-| `observe` | non | `{}` | chaque agent, automatisation et compétence que le runtime tient, chacun avec son étiquette de propriétaire `{ chart, revision }` quand un chart l'a créé ; une liste que le runtime ne sait pas lire vaut `"unknown"`. Un adaptateur peut s'en passer : l'aiguilleur répond alors `"unknown"` ([la spécification, §3.2](/reference/advanced/specs/alta-runtime-0.1)) |
+| `send` | oui | `{ agent, text, session?, timeoutMs? }` (le texte va sur l'entrée standard du runtime, jamais dans ses arguments ; `session` nomme une des sessions de l'agent ; `timeoutMs` est le temps d'attente de l'émetteur, 3 minutes s'il est absent) | `{ ok, reply?, error?, running? }` |
+| `mcp.set` | oui | un serveur MCP d'un chart installé, résolu par le serveur ; `state: "off"` le retire ; un secret seulement dans `ctx.secrets`. Un adaptateur peut s'en passer : il ne peut alors brancher aucun serveur MCP | plan, apply, check |
+| `observe` | non | `{}` | chaque agent, automatisation et compétence que le runtime tient, chacun avec son étiquette de propriétaire `{ chart, revision, space? }` quand un chart l'a créé ; une liste que le runtime ne sait pas lire vaut `"unknown"`. Un adaptateur peut s'en passer : l'aiguilleur répond alors `"unknown"` ([la spécification, §3.2](/reference/advanced/specs/alta-runtime-0.1)) |
+| `phones` | non | `{}` | `{ phones }` : les téléphones appairés au runtime, ou `"unknown"` |
+| `phone.see` | non | `{ node }` | l'écran d'un téléphone, ou `{ error, code }` |
+| `phone.act` | le téléphone, jamais la machine | `{ node, snapshotId, action }` | `{ code, message? }`, ou `{ error, code }` |
+
+Les trois verbes des téléphones ne sont appelés que par le serveur, jamais par un chart, une étape ou un agent. Un adaptateur dont le manifeste dit `phones: "none"` s'en passe ([la spécification, §3.3](/reference/advanced/specs/alta-runtime-0.1)).
 
 `RenderInput` est tout ce dont le runtime a besoin pour rendre un agent. Le serveur le construit depuis le chart installé et sa release, donc un adaptateur ne lit jamais les fichiers d'Alta et peut tourner dans un autre processus :
 
 ```text [RenderInput]
 RenderInput {
-  chart: string, agent: string
-  owner: { chart, revision }                    the owner label the adapter writes (given by the server)
+  chart: string, agent: string                  agent: the agent's runtime name
+  owner: { chart, revision, space? }            the owner label the adapter writes (given by the server)
   name?: Text                                   the agent's name
   files: { path, text }[]                       its chart files, render marks replaced, paths relative to its workspace
   model?: string                                the model id its mind resolves to; absent, the runtime's default
@@ -145,6 +155,12 @@ RenderInput {
   exec?: { mode: "allowlist" | "ask" | "full", programs?: string[] }
   skills?: { id, dir? }[]                       dir: a folder the server unpacked; no dir: a reference to the runtime's hub
   automations?: { key, title: Text, when: { cron, tz? } | { every }, text, optional }[]   created off
+  alta?: string                                 the runtime name of the instance's own Alta server, when an agent of the
+                                                chart allows one of its tools
+  main?: true                                   the agent is the runtime's own main agent: the adapter gives it the
+                                                skills and creates the automations, and writes nothing else
+  instanceAgents?: string[]                     the runtime names of every agent of the instance: the only agents the
+                                                runtime may let this one send to or start
 }
 ```
 
@@ -164,19 +180,25 @@ Tout adaptateur est **idempotent** (`apply` deux fois vaut `apply` une fois), **
 | `runtime.install`, `runtime.update` | `runtime.install`, `runtime.update` |
 | `agent.create`, `agent.archive` | `agent.render`, `agent.remove` |
 | `skill.install` | `agent.render` avec `skills` seulement |
+| `skill.give` | `agent.render` avec `skills: [{ id, dir }]` seulement : une compétence faite sur la machine |
+| `agent.render-main` | `agent.render { agent: "main", name }` : seulement le nom de l'agent principal du runtime |
 | `automation.enable`, `automation.disable`, `automation.run` | `automation.set` `on`, `off`, `once` |
+| `runtime.bind { kind, provider, primary? }` | `bind { kind, provider, primary }` |
 | `channel.connect`, `channel.pair-approve`, `channel.reconnect` | `bind { kind: "channel" }` |
+| `channel.group` | `bind { kind: "channel", provider, args: { group, agent, … } }` : un groupe aiguillé vers un agent |
+| `transcription.connect` | `bind { kind: "transcription", provider: "local" }` |
 | `agent.message` | `send` |
+| `mcp.add`, `mcp.remove` | `mcp.set` (`state: "off"` pour le retrait) |
 | `runtime.config-set`, `runtime.read` | les aides propres de l'adaptateur : les `settings` de son manifeste ; lecture seule |
 | réparations `service.restart` du runtime, `runtime.recover`, `channel.reconnect` | `repair` |
-| vérifications `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity` | `check` |
+| vérifications `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity`, `transcription`, `mcp` | `check` |
 | vérifications `file-exists`, `file-contains` sur les fichiers d'un agent (`agent:<id>/<path>`) | `locate`, puis le serveur lit le fichier |
 
-Le runtime lié est celui de la release du chart (`runtime: { id, version, adapter }` dans son enregistrement) ; hors d'un chart, celui de la machine : celui enregistré pour la machine, sinon le premier du registre qui est installé, sinon le premier du registre. Aucun runtime n'est écrit dans le code comme défaut. Une vérification à laquelle l'adaptateur lié ne répond pas est `unverifiable`, jamais `pass`.
+Le runtime lié est celui de la release du chart (`runtime: { id, version, adapter, target }` dans son enregistrement) ; hors d'un chart, celui de la machine : celui enregistré pour la machine, sinon le premier du registre qui est installé, sinon le premier du registre. Aucun runtime n'est écrit dans le code comme défaut. Une vérification à laquelle l'adaptateur lié ne répond pas est `unverifiable`, jamais `pass`. Aucun exécuteur ni aucune vérification n'est aiguillé vers `observe` : le serveur l'appelle lui-même.
 
 ## Le chart de runtime {#runtime-chart}
 
-Un adaptateur est livré comme un chart de sorte `runtime`, `runtime-<id>`, d'origine `alta`. Il a `runtime: "<id>"`, une partie `runtime.install`, les preuves `installed` et `ready` `{ "type": "runtime", "id" }` et une preuve `alive` `{ "type": "runtime", "id", "state": "alive" }` ; ni agents, ni automatisations, ni compétences. Sur une machine où le runtime est déjà là et en bonne santé, sa preuve `installed` passe et le chart est enregistré sans qu'aucune étape ne tourne.
+Un adaptateur est livré comme un chart de sorte `runtime`, `runtime-<id>`, d'origine `alta`. Il a `runtime: "<id>"`, une partie `runtime.install`, les preuves `installed` et `ready` `{ "type": "runtime", "id" }` et une preuve `alive` `{ "type": "runtime", "id", "state": "alive" }`. Il n'a ni agents, ni automatisations, ni compétences, et pas d'autres besoins que `mind` et `channel`. Sur une machine où le runtime est déjà là et en bonne santé, sa preuve `installed` passe et le chart est enregistré sans qu'aucune étape ne tourne.
 
 <!-- example: docs-site/.generated/runtimes/runtime-chart.json#/proofs -->
 ```json [runtime-openclaw/chart.json: proofs]
@@ -191,5 +213,5 @@ Un adaptateur est livré comme un chart de sorte `runtime`, `runtime-<id>`, d'or
 | [`alta chart plan <dir> --runtime <id>`](/fr/reference/cli/chart) | le plan d'installation sur ce runtime : ce qu'il demande, ce qui est laissé de côté |
 | [`alta lint <dir>`](/fr/reference/cli/lint) | affiche aussi « runs on: … » pour chaque chart |
 | [`alta runtime new <id>`](/fr/reference/cli/runtime) | un squelette d'adaptateur |
-| [`alta runtime test <id>`](/fr/reference/cli/runtime) | les charts de conformité contre un adaptateur |
-| [`alta runtime test <id> --live`](/fr/reference/cli/runtime) | puis pilote les verbes sur le runtime lui-même, dans le dossier que nomme `ALTA_USER_HOME` : lance-le dans une machine de test, ou avec le bac à sable actif |
+| [`alta runtime test <id>`](/fr/reference/cli/runtime) | les charts de conformité (`hello`, `clock`, `drill`, `threads`) contre un adaptateur |
+| [`alta runtime test <id> --live`](/fr/reference/cli/runtime) | puis pilote les verbes sur le runtime lui-même, dans le dossier que nomme `ALTA_USER_HOME`, et vérifie que deux instances d'un même espace restent séparées : à lancer dans une machine de test, ou avec le bac à sable actif |

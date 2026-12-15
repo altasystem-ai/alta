@@ -1,13 +1,13 @@
 ---
 title: "alta-proof-badge"
 type: "reference"
-description: "Ce que la machine prouve d'une étape : en vérification, prouvée, en échec, ou sur ta parole."
+description: "Ce que la machine prouve d'une étape : en vérification, prouvée, en échec, ou confirmée à la main."
 ---
 
 
 # `<alta-proof-badge>`
 
-Ce que la machine prouve d'une étape : en vérification, prouvée, en échec, ou sur ta parole.
+Ce que la machine prouve d'une étape : en vérification, prouvée, en échec, ou confirmée à la main.
 
 [Tous les composants](/fr/ui/components/)
 
@@ -34,7 +34,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 ## Événements
 
-Émis sur l'élément, ils remontent. Écoute-les avec `addEventListener`.
+Émis sur l'élément, ils remontent. À écouter avec `addEventListener`.
 
 - <span id="event-alta-proof"></span>`alta-proof`
 - <span id="event-alta-check"></span>`alta-check`
