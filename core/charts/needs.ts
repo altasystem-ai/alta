@@ -377,7 +377,7 @@ export const PROVIDERS: readonly Provider[] = [
     resources: { memory: "16Gi", disk: "4Gi" }, phrase: t("with a voice on this machine", "avec une voix sur cette machine"),
   },
   {
-    id: "openai-speech", kind: "speech", label: t("Online, with OpenAI", "En ligne, avec OpenAI"), features: [], local: false, word: "openai",
+    id: "openai-speech", kind: "speech", label: t("OpenAI voice", "Voix OpenAI"), features: [], local: false, word: "openai",
     service: { name: "OpenAI API", hosts: ["api.openai.com"], account: "paid", homepage: "https://platform.openai.com" },
     signins: [{ id: "need-openai-speech", use: "signin.cli", args: { tool: "openai", flow: "secret" }, proof: { type: "signin", tool: "openai" } as Check,
       why: t("Connect the OpenAI API key.", "Connecter la clé de l'API OpenAI.") }],
@@ -394,7 +394,7 @@ export const PROVIDERS: readonly Provider[] = [
     resources: { disk: "600Mi" }, phrase: t("on this machine", "sur cette machine"),
   },
   {
-    id: "openai-transcription", kind: "transcription", label: t("Online, with OpenAI", "En ligne, avec OpenAI"), features: [], local: false, word: "openai",
+    id: "openai-transcription", kind: "transcription", label: t("OpenAI transcription", "Transcription OpenAI"), features: [], local: false, word: "openai",
     service: { name: "OpenAI API", hosts: ["api.openai.com"], account: "paid", homepage: "https://platform.openai.com" },
     signins: [{ id: "need-openai-transcription", use: "signin.cli", args: { tool: "openai", flow: "secret" }, proof: { type: "signin", tool: "openai" } as Check,
       why: t("Connect the OpenAI API key.", "Connecter la clé de l'API OpenAI.") }],

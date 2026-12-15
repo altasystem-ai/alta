@@ -592,8 +592,8 @@
    "kind": "account",
    "provider": "openai-speech",
    "title": {
-    "en": "Online, with OpenAI",
-    "fr": "En ligne, avec OpenAI"
+    "en": "OpenAI voice",
+    "fr": "Voix OpenAI"
    },
    "detail": {
     "en": "Online, through OpenAI API.",
@@ -611,8 +611,8 @@
    "kind": "account",
    "provider": "openai-transcription",
    "title": {
-    "en": "Online, with OpenAI",
-    "fr": "En ligne, avec OpenAI"
+    "en": "OpenAI transcription",
+    "fr": "Transcription OpenAI"
    },
    "detail": {
     "en": "Online, through OpenAI API.",

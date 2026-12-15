@@ -865,7 +865,7 @@ var PROVIDERS = [
 	{
 		id: "openai-speech",
 		kind: "speech",
-		label: t("Online, with OpenAI", "En ligne, avec OpenAI"),
+		label: t("OpenAI voice", "Voix OpenAI"),
 		features: [],
 		local: false,
 		word: "openai",
@@ -919,7 +919,7 @@ var PROVIDERS = [
 	{
 		id: "openai-transcription",
 		kind: "transcription",
-		label: t("Online, with OpenAI", "En ligne, avec OpenAI"),
+		label: t("OpenAI transcription", "Transcription OpenAI"),
 		features: [],
 		local: false,
 		word: "openai",
