@@ -117,6 +117,7 @@ run "test-gbrain-engine-guard.sh"                  zsh $E/tests/test-gbrain-engi
 run "test-alta-memory-key.sh"                      zsh $E/tests/test-alta-memory-key.sh
 run "test-alta-mind-key.sh"                        zsh $E/tests/test-alta-mind-key.sh
 run "alta-database: the owner's Postgres (test_alta_database.py)" $PY -I $E/tests/test_alta_database.py
+run "alta-knowledge-meaning: a space's search by meaning (test_alta_knowledge_meaning.py)" $PY -I $E/tests/test_alta_knowledge_meaning.py
 run "test-alta-backup-dump.sh"                     zsh $E/tests/test-alta-backup-dump.sh
 run "test-automation-path-at-merge.sh"             zsh $E/tests/test-automation-path-at-merge.sh
 run "test-legacy-link.sh"                          zsh $E/tests/test-legacy-link.sh

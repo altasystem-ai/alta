@@ -36,7 +36,7 @@ import { SEAL } from "../../../core/knowledge/seal";
 import { MAX_REQUIRED_BLOCKS, REQUIRED_BLOCK } from "../../../core/flows/flow";
 import { ENGINE_LIMITS as THREAD_ENGINE, TASK_NAME as THREAD_TASK, THREAD_AGENT, THREAD_CHART, THREAD_DURATION, THREAD_ID, THREAD_KINDS, THREAD_LIMITS, THREAD_RESULTS, THREAD_SCHEMA, THREAD_STATES } from "../../../core/threads/thread";
 import {
-  SYSTEM_FORMAT, KNOWLEDGE_SEARCH, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, TODO_OBJECTS_MAX, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
+  SYSTEM_FORMAT, KNOWLEDGE_SEARCH, MEANING_PROVIDERS, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, TODO_OBJECTS_MAX, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
 } from "../../../core/system/document";
 import { MAX_PROJECTS, PROJECT_TITLE_MAX } from "../../../core/projects/project";
 import { CONNECTION_FROM, CONNECTION_ID, CONNECTION_STATUSES, DETAIL_MAX, INSTANCE_REF } from "../../../core/system/connections";
@@ -329,6 +329,7 @@ const SYSTEM: Schema = obj({
       }, ["key", "title", "scope", "state", "since"], { additionalProperties: false })),
       documents: obj({ total: { type: "integer", minimum: 0 }, stale: { type: "integer", minimum: 0 }, disputed: { type: "integer", minimum: 0 }, bytes: { type: "integer", minimum: 0 } }, ["total", "stale", "disputed", "bytes"], { additionalProperties: false }),
       search: { enum: [...KNOWLEDGE_SEARCH] }, full: { const: true },
+      meaning: obj({ provider: { enum: [...MEANING_PROVIDERS] }, since: str({ pattern: SYS_DATE }), pending: { type: "integer", minimum: 0 } }, ["provider", "pending"], { additionalProperties: false }),
     }, ["blocks", "documents", "search"], { additionalProperties: false }),
     // Its channel groups as the spaces file names them (alta-system-1 §3a), never a group's address.
     talk: arr(obj({

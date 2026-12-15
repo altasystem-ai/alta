@@ -184,6 +184,8 @@ export interface SystemSpace {
 
 /** The ways a space's documents are searched (alta-knowledge-0.1 §4). */
 export const KNOWLEDGE_SEARCH = ["words", "meaning"] as const;
+/** The providers a space's search by meaning may use (the embeddings providers, alta-chart-0.1 §4a). */
+export const MEANING_PROVIDERS = ["ollama", "openai", "voyage"] as const;
 /** One block of a space's profile, as the machine's document says it: its state, never its text. */
 export interface SpaceBlock { key: string; title: Text; scope: "space" | "chart"; state: BlockState; change?: true; reason?: BlockReason; since: string }
 /** The knowledge of a space (alta-knowledge-0.1 §9): built by the server from the profile and the index. */
@@ -191,6 +193,11 @@ export interface SpaceKnowledge {
   blocks: SpaceBlock[];
   documents: { total: number; stale: number; disputed: number; bytes: number };
   search: (typeof KNOWLEDGE_SEARCH)[number];
+  /**
+   * With `search: "meaning"`: the provider that makes its vectors (the need `embeddings`), since when, and how many
+   * documents still wait to be indexed (alta-knowledge-0.1 §4).
+   */
+  meaning?: { provider: (typeof MEANING_PROVIDERS)[number]; since?: string; pending: number };
   /** A limit of the space is reached: an agent's new document is refused (alta-knowledge-0.1 §5). */
   full?: true;
 }
@@ -404,7 +411,7 @@ const KEYS = {
   space: ["id", "title", "sync", "health", "roles", "missing", "idle", "knowledge", "talk", "channels", "projects"],
   project: ["id", "title", "sync", "health"],
   talk: ["id", "title", "provider", "for"],
-  knowledge: ["blocks", "documents", "search", "full"],
+  knowledge: ["blocks", "documents", "search", "meaning", "full"],
   block: ["key", "title", "scope", "state", "change", "reason", "since"],
   documents: ["total", "stale", "disputed", "bytes"],
   holder: ["chart", "agent", "through"],
@@ -467,7 +474,7 @@ export function systemProblems(doc: unknown): SystemProblem[] {
 
   // The knowledge of a space (alta-knowledge-0.1 §9): states and counts, never a text.
   const knowledgeProblems = (k: unknown, at: string) => {
-    if (!isObj(k)) { say("system.format", at, "{ blocks, documents, search, full? }"); return; }
+    if (!isObj(k)) { say("system.format", at, "{ blocks, documents, search, meaning?, full? }"); return; }
     keys(k, KEYS.knowledge, at);
     if (!Array.isArray(k.blocks)) say("system.format", `${at}.blocks`, "a list of blocks");
     else {
@@ -495,6 +502,17 @@ export function systemProblems(doc: unknown): SystemProblem[] {
       if (Number.isInteger(d.total) && ((d.stale as number) > (d.total as number) || (d.disputed as number) > (d.total as number))) say("system.format", `${at}.documents`, "stale and disputed are counted among total");
     }
     if (!inList(KNOWLEDGE_SEARCH, k.search)) say("system.status", `${at}.search`, KNOWLEDGE_SEARCH.join(" or "));
+    if (k.search === "meaning" && !isObj(k.meaning)) say("system.format", `${at}.meaning`, "{ provider, since?, pending } with search meaning");
+    if (k.meaning !== undefined) {
+      const m = k.meaning;
+      if (k.search !== "meaning" || !isObj(m)) say("system.format", `${at}.meaning`, "{ provider, since?, pending }, with search meaning only");
+      else {
+        keys(m, ["provider", "since", "pending"], `${at}.meaning`);
+        if (!inList(MEANING_PROVIDERS, m.provider)) say("system.status", `${at}.meaning.provider`, MEANING_PROVIDERS.join(", "));
+        if (m.since !== undefined) date(m.since, `${at}.meaning.since`);
+        if (!Number.isInteger(m.pending) || (m.pending as number) < 0) say("system.format", `${at}.meaning.pending`, "a whole number, 0 or more");
+      }
+    }
     if (k.full !== undefined && k.full !== true) say("system.format", `${at}.full`, "true, or left out");
   };
 

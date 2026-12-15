@@ -46,6 +46,8 @@ import { startUpdates } from "./lib/updater.mjs";
 import { writeHandshake } from "./lib/handshake.mjs";
 import { DEFAULT_SPACE } from "./spaces/paths.mjs";
 import { ensureKnowledge, onBlockChange, openSpace, waitingBlockSources, writeThreadResult } from "./knowledge/store.mjs";
+import { resume as resumeMeaning } from "./knowledge/meaning.mjs";
+import { listSpaces } from "./spaces/paths.mjs";
 
 export { cleanSave } from "./save.mjs";
 
@@ -159,6 +161,8 @@ function listening() {
   if (!DEMO) {
     setDocumentWriter(writeThreadResult);
     threads.resume();
+    // The documents a stopped server had not yet sent to a space's search by meaning are sent now.
+    resumeMeaning(listSpaces().map(s => s.id));
     setInterval(() => threads.sweep(), 24 * 3600 * 1000).unref();
   }
   console.log(CAPS.ask ? "This server may send words typed in its pages to the agents (--allow-ask)." : "This server sends nothing to the agents (start it with --allow-ask to allow it).");

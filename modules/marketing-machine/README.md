@@ -33,7 +33,7 @@ The ids `team-lead` publishes, which `tests/marketing-machine.test.ts` keeps:
   `marketing-machine/site` (the site's address, the git folder of its source, its articles' folder, the Search
   Console property). A flow that needs a block waits for it (`requires.blocks`): proposed to start, confirmed before
   anything is written to the site.
-- **Documents** it writes: `marketing-machine.week`, `.seo-audit`, `.article`, `.ai-visibility`, `.ads-review`,
+- **Documents** it writes: `marketing-machine.week`, `.seo-audit`, `.article`, `.ai-visibility`, `.ai-measurement`, `.ads-review`,
   `.ad-draft`, `.social-performance`, `.social-watch`.
 - **Threads**: it answers `role:lead`, with the tasks `article`, `page-fix` and `ad` (a plain question is an ask), and
   may open an ask with `role:lead`.

@@ -284,11 +284,13 @@ knowledge: {
               change?: true, reason?: "SealInvalid" | "NoDeclarer", since } ]
   documents: { total, stale, disputed, bytes }
   search: "words" | "meaning"
+  meaning?: { provider: "ollama" | "openai" | "voyage", since?, pending }   with search meaning only
   full?: true
 }
 ```
 
-`state` is `blockState` of the profile (`core/knowledge/profile.ts`), the seal checked: a confirmed text whose seal does
+`search` is `meaning` once the owner turned the search by meaning of the space on (alta-knowledge-0.1 §4); `meaning`
+then says its provider, since when, and how many documents still wait to be sent to it (`pending`). `state` is `blockState` of the profile (`core/knowledge/profile.ts`), the seal checked: a confirmed text whose seal does
 not hold is `proposed` with `reason: "SealInvalid"`; `NoDeclarer` is a block no chart of the space declares any more.
 `change` is only on a confirmed block a newer proposal waits beside. `since` is when the block came to its state (the
 confirmation, the proposal, the last decline or clear, else when the space's knowledge was made). `documents` counts

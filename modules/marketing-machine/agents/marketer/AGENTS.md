@@ -31,7 +31,7 @@
 ## Handing results back
 
 - Each result is a document of the workspace, written with `knowledge.write` in one of the chart's kinds: `week`,
-  `seo-audit`, `article`, `ai-visibility`, `ads-review`, `ad-draft`, `social-performance`, `social-watch`. A new version
+  `seo-audit`, `article`, `ai-visibility`, `ai-measurement`, `ads-review`, `ad-draft`, `social-performance`, `social-watch`. A new version
   names the one it replaces (`supersedes`); a document that goes against a confirmed block says so (`disputes`): the
   owner decides.
 - The queue of blog subjects is a document of kind `article` titled "Subject queue", one subject per line with the

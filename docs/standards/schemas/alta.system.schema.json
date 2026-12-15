@@ -279,11 +279,40 @@
                   "words",
                   "meaning"
                 ],
-                "description": "How the documents are searched: `words` (no model), or `meaning`."
+                "description": "How the documents are searched: `words` (no model), or `meaning` (by words, then by meaning: turned on by the owner for the space)."
               },
               "full": {
                 "const": true,
                 "description": "Optional, `true`: a limit of the space is reached; an agent's new document is refused."
+              },
+              "meaning": {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "enum": [
+                      "ollama",
+                      "openai",
+                      "voyage"
+                    ],
+                    "description": "The provider that makes its vectors: `ollama` (on the machine), `openai` or `voyage` (online)."
+                  },
+                  "since": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T",
+                    "description": "Optional: when it was turned on."
+                  },
+                  "pending": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "How many documents still wait to be sent to it (added or removed since)."
+                  }
+                },
+                "required": [
+                  "provider",
+                  "pending"
+                ],
+                "additionalProperties": false,
+                "description": "Optional, with `search: meaning` only: the search by meaning the owner turned on for the space (alta-knowledge-0.1 §4)."
               }
             },
             "required": [
