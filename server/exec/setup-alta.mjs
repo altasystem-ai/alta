@@ -5,7 +5,7 @@
 //             [--answers FILE]
 //
 // - The plan card of every one of them is the part's `plan` (read only, no paid call): what will be done, what is
-//   already there, which answers are missing. Each missing answer the game knows becomes a field of the card (its
+//   already there, which answers are missing. Each missing answer Alta knows becomes a field of the card (its
 //   value comes back as an argument); a need only another step can meet names that step's executor.
 // - apply streams the engine's report (its standard error) line by line into the run's journal, as progress over
 //   the part's phases (core/runs/phases.ts): the engine prints `== step <id>` when a sub-step starts, and PART_PHASES
@@ -38,7 +38,7 @@ import { engineEnv } from "../lib/alta-os.mjs";
 const N = await core("charts/needs.ts");
 
 /** The bot token was given once (the first Telegram step, or an earlier run) and the engine reads it from the login
- *  keychain: attributes only here (no -w), the secret is never read by the game. Never on a test machine's keychain. */
+ *  keychain: attributes only here (no -w), the secret is never read by Alta. Never on a test machine's keychain. */
 export const TG_KEYCHAIN = { service: "ai.altasystem.telegram-bot", account: "default" };
 export function tokenKept() {
   const bin = process.env.ALTA_PLATFORM_SECURITY ?? (process.env.ALTA_SANDBOX === "1" ? null : "/usr/bin/security");
@@ -188,7 +188,7 @@ async function step(mode, a, { signal, onLine, timeoutMs, stdin = null } = {}) {
 
 const clean = l => ({ kind: String(l?.kind ?? "NOTE").slice(0, 8), where: String(l?.where ?? "").slice(0, 40), text: String(l?.text ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 300) });
 
-/** What the game shows of an alta.step/1 answer: no path, no engine root, the needs in the game's terms. */
+/** What Alta shows of an alta.step/1 answer: no path, no engine root, the needs in Alta's terms. */
 export function view(j, a) {
   const steps = (Array.isArray(j.steps) ? j.steps : []).slice(0, 120).map(clean);
   const count = k => steps.filter(s => s.kind === k).length;
@@ -246,7 +246,7 @@ const make = id => {
         ...(a.part === "agents" && channelOf(a) !== "none" && a.telegram !== "skip" && v.steps.some(s => s.kind === "DIFF" && /^O[78]\b/.test(s.where)) && !tokenKept() ? ["telegram_token"] : [])])];
       if (secretArgs.length) Object.assign(out, { ways: ["page"], secret: { input: secretArgs[0], inputs: secretArgs, via: "stdin" } });
       if (mode === "apply") {
-        out.undo = { how: "command", command: "engine/uninstall.sh", text: { en: "Alta's own uninstaller removes what the install added; the game never deletes anything.", fr: "Le désinstalleur d'Alta retire ce que l'installation a ajouté ; le jeu n'efface jamais rien." } };
+        out.undo = { how: "command", command: "engine/uninstall.sh", text: { en: "Alta's own uninstaller removes what the install added; Alta never deletes anything.", fr: "Le désinstalleur d'Alta retire ce que l'installation a ajouté ; Alta n'efface jamais rien." } };
         if (v.missing.length) out.blocked = { en: `Needs these parts first: ${v.missing.join(", ")}.`, fr: `Demande d'abord ces parties : ${v.missing.join(", ")}.` };
         else if (["unsupported", "engine", "usage", "busy"].includes(v.status)) out.blocked = { en: `${v.words.en}${v.error ? ` (${v.error})` : ""}`, fr: `${v.words.fr}${v.error ? ` (${v.error})` : ""}` };
       }

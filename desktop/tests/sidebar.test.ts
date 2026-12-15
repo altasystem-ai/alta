@@ -1,0 +1,52 @@
+// The left bar (src/chrome/Sidebar.tsx) in its two states, as the machine's document says them (alta.system/1
+// `setup`, `todo`): while the first install is not finished, Setup alone with how far it is; once it is, the spaces,
+// Charts, Flows, Apps, a line, then System, with its pages under it while it is open and the count of todos.
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { Sidebar } from "../src/chrome/Sidebar";
+import { DEMO_SYSTEM } from "@altasystem/ui-core/testing";
+import type { SystemDoc } from "../src/system/source";
+import type { SystemDocument } from "@altasystem/ui-core";
+import type { Page, SystemRoute } from "../src/chrome/pages";
+
+const bar = (system: SystemDoc, o: { page?: Page; systemRoute?: SystemRoute; demo?: boolean; lang?: "en" | "fr" } = {}) => renderToStaticMarkup(createElement(Sidebar, {
+  lang: o.lang ?? "en", setLang: () => {}, demo: o.demo ?? false, page: o.page ?? "spaces", apps: [], waiting: 2, system, systemRoute: o.systemRoute,
+}));
+const hrefs = (html: string) => [...html.matchAll(/class="nav-item[^"]*"[^>]*href="([^"]+)"/g)].map(m => m[1]);
+const ready = (setup: SystemDocument["setup"], todo = DEMO_SYSTEM.todo): SystemDoc =>
+  ({ state: "ready", demo: false, doc: { ...DEMO_SYSTEM, setup, todo } });
+
+describe("the left bar", () => {
+  it("while the first install is not finished: Setup alone, with how far it is", () => {
+    const html = bar(ready({ done: false, steps: 7, left: 4 }), { page: "setup" });
+    expect(hrefs(html)).toEqual(["#setup"]);
+    expect(html).toContain(">3 / 7<");
+    expect(html).toContain('aria-label="3 of 7 steps done"');
+    expect(bar(ready({ done: false, steps: 7, left: 4 }), { page: "setup", lang: "fr" })).toContain('aria-label="3 étapes faites sur 7"');
+  });
+  it("a machine not read yet: Setup alone; nothing while the document is read; every page when the server does not answer", () => {
+    expect(hrefs(bar({ state: "unread" }))).toEqual(["#setup"]);
+    expect(hrefs(bar({ state: "loading" }))).toEqual([]);
+    expect(hrefs(bar({ state: "error" }))).toEqual(["#setup", "#spaces", "#charts", "#flows", "#apps", "#system"]);
+  });
+  it("once it is finished: what is used, a line, then System with the count of todos; no Setup", () => {
+    const html = bar(ready({ done: true, at: "2026-11-28T10:42:00Z", steps: 8, left: 0 }));
+    expect(hrefs(html)).toEqual(["#spaces", "#charts", "#flows", "#apps", "#system"]);
+    expect(html).toContain('<hr class="nav-sep"/>');
+    expect(html).toMatch(/<a class="nav-count" href="#system" aria-label="1 thing to do"[^>]*>1<\/a>/);
+    expect(html).toMatch(/aria-label="2 decisions waiting"/);
+  });
+  it("System open: its five pages under it, the one shown current, the count on Overview", () => {
+    const html = bar(ready({ done: true, steps: 8, left: 0 }), { page: "system", systemRoute: { view: "channels" } });
+    expect(hrefs(html)).toEqual(["#spaces", "#charts", "#flows", "#apps", "#system", "#system", "#system/channels", "#system/sources", "#system/accounts", "#system/machine"]);
+    expect(html).toContain('aria-current="page" href="#system/channels"');
+    expect(html).toContain('<span class="nav-count nav-count-quiet" role="note" aria-label="1 thing to do" title="1 thing to do">1</span>');
+    expect(html).not.toMatch(/class="nav-count" href="#system"/);
+    const fr = bar(ready({ done: true, steps: 8, left: 0 }), { page: "system", systemRoute: { view: "overview" }, lang: "fr" });
+    for (const w of ["Système", "Vue d&#x27;ensemble", "Canaux", "Sources", "Comptes", "Machine"]) expect(fr).toContain(w);
+  });
+  it("the demo shows the menu of a machine set up", () => {
+    expect(hrefs(bar(ready({ done: false, steps: 8, left: 8 }), { demo: true }))).toEqual(["#spaces", "#charts", "#flows", "#apps", "#system"]);
+  });
+});

@@ -35,7 +35,7 @@ Ouvre **Alta OS** depuis Applications ou le Launchpad. À son premier démarrage
 
 1. copie le moteur qu'elle transporte dans `~/alta_system/alta-os`. Chaque commande du moteur tourne depuis cette copie, jamais depuis l'intérieur de l'app. Un dossier déjà là que l'app n'a pas fait (une copie à toi du dépôt, par exemple) est utilisé tel quel et jamais modifié ;
 2. démarre son serveur sur `127.0.0.1`, sur un port libre, avec un jeton neuf ;
-3. ouvre sa fenêtre sur la page **Installation**.
+3. ouvre sa fenêtre sur la page **Installation**, la seule page du menu tant que l'installation n'est pas finie.
 
 Si macOS refuse quand même de l'ouvrir, ouvre **Réglages Système > Confidentialité et sécurité** et clique sur **Ouvrir quand même** à côté d'Alta OS.
 
@@ -61,9 +61,21 @@ Une étape qui échoue est relancée seule trois fois, puis attend avec un bouto
 
 </Step>
 
-<Step title="Regarde la page Système" id="systeme">
+<Step title="Regarde Système" id="systeme">
 
-**Système** montre ce qui tourne sur le Mac, par type : charts, agents, skills, automatisations, connexions. Chaque ligne dit son rôle, d'où elle vient, si elle est conforme (comme installée) et si elle fonctionne. Un clic ouvre le détail à droite. Quand il reste quelque chose à faire, son action ouvre l'installation sur cette étape.
+Tant que l'installation n'est pas finie, le menu ne contient qu'**Installation**, avec le nombre d'étapes faites. Une fois finie, Installation quitte le menu et la fenêtre s'ouvre sur les espaces des agents. Le menu liste alors ce qui s'utilise (les espaces, **Charts**, **Flows**, **Apps**), puis, à part, **Système** : les réglages du Mac. Sa pastille compte ce qui reste à faire. **Système** a cinq pages :
+
+| Page | Ce qu'elle montre |
+| --- | --- |
+| Vue d'ensemble | Ce qui reste à faire, chacun avec un bouton qui ouvre l'installation sur cette étape ; les quatre réglages d'un coup d'œil ; combien d'agents, de charts et d'objets tournent, avec un lien vers chaque objet. |
+| Canaux | Les messageries où sont les agents (Telegram, la boîte locale), connectées ou disponibles, avec ce à quoi chacune sert : **Discuter** (les agents y écrivent et y répondent) ou **Lire** (ils lisent les messages et n'écrivent jamais). |
+| Sources | Ce que les agents lisent et où ils envoient ce qu'ils produisent (courrier et agenda, une tablette, un disque), avec **Lire** et **Envoyer**. |
+| Comptes | Les IA avec lesquelles les agents pensent, parlent et écoutent. |
+| Machine | La version d'Alta OS, la langue, comment la garde répare et où elle envoie les alertes, ce que le serveur a le droit de faire, et la première installation avec un lien vers ses étapes. |
+
+Sur Canaux, Sources et Comptes, chaque ligne dit son état, si elle a été réglée à l'installation, à la main ou apportée par un chart, et quels charts s'en servent. Une ligne qu'un chart apporte ouvre ce chart (**Gérer**), ou le tiroir qui l'ajoute (**Connecter**).
+
+**Tout voir, objet par objet** sur la vue d'ensemble liste ce qui tourne sur le Mac, par type : charts, agents, skills, automatisations, connexions. Chaque ligne dit son rôle, d'où elle vient, si elle est conforme (comme installée) et si elle fonctionne. Un clic ouvre le détail à droite.
 
 Un chart que tu installes avec `alta install` apparaît ici comme une release. La page **Flows** liste les flows du Mac et leurs runs. La page **Apps** liste les apps construites sur Alta OS, celles à venir, et comment [en ajouter une](#apps). **Alta Company**, l'espace de travail d'une équipe et de ses agents, y figure sous **Bientôt**, avec un lien vers [sa documentation](/company/fr/).
 
@@ -111,7 +123,7 @@ npm run app -- --actions
 
 ## Ajouter une app {#apps}
 
-Une app pour Alta OS ajoute ses propres pages à la fenêtre, à côté d'Installation, Système et Flows. Elle lit la machine par Alta OS et agit dessus avec les mêmes cartes de plan et le même accord. Une app est un dossier :
+Une app pour Alta OS ajoute ses propres pages à la fenêtre, à côté de Charts, Flows et Système. Elle lit la machine par Alta OS et agit dessus avec les mêmes cartes de plan et le même accord. Une app est un dossier :
 
 ```text
 mon-app/

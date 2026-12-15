@@ -6,7 +6,7 @@
 //   list(), get(id), archive(id)
 //
 // Rules (decision P15): one mission at a time per agent (409), three agents out at most (409); the 50 latest answers
-// are kept in the game's folder, 0600 (store.mjs). A mission still out when the server stops is failed at the next
+// are kept in Alta's folder, 0600 (store.mjs). A mission still out when the server stops is failed at the next
 // start: the agent's session cannot be followed again, and the step must not stay "on its way" forever.
 // Each agent has its own run engine (server/runs/engine.mjs, one run at a time per engine): the engine's lock is
 // the "one per agent" rule, and its capability check, journal (no text) and cancel are the same as every run.
@@ -59,7 +59,7 @@ export function estimate(list, agent) {
 const brief = m => { const { text, reply, ...rest } = m; return { ...rest, chars: text?.length, hasReply: typeof reply === "string" }; };
 
 /**
- * env: { caps, host, dir (the game's folder), journal?, timeoutMs?, pollMs?, now?, events? (false: say no event) }.
+ * env: { caps, host, dir (Alta's folder), journal?, timeoutMs?, pollMs?, now?, events? (false: say no event) }.
  * Returns { send, list, get, archive, idle }.
  */
 export function createMissions(env) {
@@ -72,7 +72,7 @@ export function createMissions(env) {
   let rev = 0;
 
   // Missions still out from a previous run of the server: failed, said plainly.
-  for (const m of store.all()) if (m.state === "out") store.put({ ...m, state: "failed", error: "the game stopped during the mission", backAt: new Date(now()).toISOString() });
+  for (const m of store.all()) if (m.state === "out") store.put({ ...m, state: "failed", error: "Alta stopped during the mission", backAt: new Date(now()).toISOString() });
 
   const out = () => store.all().filter(m => m.state === "out");
 

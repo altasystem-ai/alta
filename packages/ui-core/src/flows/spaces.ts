@@ -1,5 +1,5 @@
 // The pages of spaces, over the owner's server: the spaces of the machine as its document lists them (GET /api/system,
-// alta-system-1 §3a), the owner's gestures on a space (server/routes/spaces.mjs: add, rename, a channel group, the
+// alta-system-1 §3a), the owner's gestures on a space (server/routes/spaces.mjs: add, rename, a channel group, a channel's use, the
 // plan of a removal and the removal), and the reads the other pages of a space start from: the queue of decisions
 // (GET /api/decisions, alta-decisions-0.1 §7), the knowledge of a space (GET /api/spaces/<space>/profile and
 // /documents, alta-knowledge-0.1 §9) and its threads (GET /api/threads, alta-thread-0.1 §8).
@@ -18,14 +18,14 @@ import type { Thread, ThreadResultState } from "../../../../core/threads/thread"
 import type { DocumentHeader, DocumentStatus } from "../../../../core/knowledge/document";
 import type { IndexedRow } from "../../../../core/knowledge/index";
 import type { BlockState, BlockReason, Proposed, Declined } from "../../../../core/knowledge/profile";
-import type { Space, Talk, TalkFor } from "../../../../core/spaces/spaces";
+import type { Space, Talk, TalkFor, SpaceChannel } from "../../../../core/spaces/spaces";
 import { TALK_FOR, TALK_ID, SPACE_TITLE_MAX, LEAD_ROLE, MAIN_AGENT, MACHINE_SCOPE } from "../../../../core/spaces/spaces";
 import { DEFAULT_SPACE, RESERVED_SPACE_IDS, isSpaceId } from "../../../../core/spaces/space-id";
 import { PROVIDERS } from "../../../../core/charts/needs";
 import { AltaError, callerOver, fetchTransport, type ClientOptions, type Transport } from "../client";
 import type { Text } from "../model";
 
-export type { Decisions, Decision, Closed, Waiting, Thread, ThreadResultState, DocumentHeader, DocumentStatus, BlockState, BlockReason, Space, Talk, TalkFor, SystemSpace, SystemProject };
+export type { Decisions, Decision, Closed, Waiting, Thread, ThreadResultState, DocumentHeader, DocumentStatus, BlockState, BlockReason, Space, Talk, TalkFor, SpaceChannel, SystemSpace, SystemProject };
 export { TALK_FOR, TALK_ID, SPACE_TITLE_MAX, DEFAULT_SPACE, LEAD_ROLE, isSpaceId };
 
 // ---------------------------------------------------------------- the routes' answers
@@ -71,7 +71,12 @@ export interface SpaceProfile { space: string; blocks: Record<string, ProfileBlo
 /** A row of `GET /api/spaces/<space>/documents`: never a whole text. */
 export type DocumentRow = IndexedRow;
 /** The filters of `GET /api/spaces/<space>/documents`. */
-export interface DocumentQuery { q?: string; kind?: string; about?: string; since?: string; by?: string; thread?: string; status?: DocumentStatus; n?: number }
+export interface DocumentQuery { q?: string; kind?: string; about?: string; since?: string; by?: string; thread?: string; status?: DocumentStatus; n?: number; from?: number }
+/**
+ * One page of `GET /api/spaces/<space>/documents`: its rows, how many the whole search has, the `from` of the next page
+ * (none: the last), and the kinds and authors of every document of the space (a page's filters).
+ */
+export interface DocumentPage { rows: DocumentRow[]; total: number; next?: number; choices: { kinds: string[]; by: string[] } }
 /** One document (`GET /api/spaces/<space>/documents/<id>`): its header (never its seal), its status, its text. */
 export interface DocumentView { header: Omit<DocumentHeader, "seal">; status: DocumentStatus; body: string }
 
@@ -92,14 +97,18 @@ export interface SpacesSource {
   rename(space: string, title: string): Promise<Space>;
   /** `POST /api/spaces/<space>/talk { id, title, provider, for }` (capability install): a channel group added. */
   talk(space: string, group: Talk): Promise<Space>;
+  /** `POST /api/spaces/<space>/channels/<provider> { uses, layout? }` (capability install, RFC 0031): what the space uses a channel for, and its layout; `uses: []` takes it out. */
+  channel(space: string, provider: string, choice: { uses: SpaceChannel["uses"]; layout?: SpaceChannel["layout"] }): Promise<{ id: string; channels?: SpaceChannel[] }>;
   /** `POST /api/spaces/<space>/remove/plan`: what a removal does, read only. */
   removePlan(space: string): Promise<SpaceRemovePlan>;
   /** `POST /api/spaces/<space>/remove { digest }` (capability install). */
   remove(space: string, digest: string): Promise<SpaceRemoved>;
   /** `GET /api/spaces/<space>/profile`. */
   profile(space: string): Promise<SpaceProfile>;
-  /** `GET /api/spaces/<space>/documents`. */
+  /** `GET /api/spaces/<space>/documents`: the rows of one page. */
   documents(space: string, q?: DocumentQuery): Promise<DocumentRow[]>;
+  /** `GET /api/spaces/<space>/documents`: one page, with its total, where the next starts, and the filters' choices. */
+  documentPage(space: string, q?: DocumentQuery): Promise<DocumentPage>;
   /** `GET /api/spaces/<space>/documents/<id>`. */
   document(space: string, id: string): Promise<DocumentView>;
   /** `GET /api/threads?space=&state=&n=`. */
@@ -151,10 +160,13 @@ export function spacesSourceOver(transport: Transport, o: { token?: () => string
     add: (id, title) => call<{ space: Space }>("POST", "/api/spaces", { id, title }).then(r => r.space),
     rename: (space, title) => call<{ space: Space }>("POST", `/api/spaces/${enc(space)}/title`, { title }).then(r => r.space),
     talk: (space, g) => call<{ space: Space }>("POST", `/api/spaces/${enc(space)}/talk`, { id: g.id, title: g.title, provider: g.provider, for: g.for }).then(r => r.space),
+    channel: (space, provider, c) => call<{ space: { id: string; channels?: SpaceChannel[] } }>("POST", `/api/spaces/${enc(space)}/channels/${enc(provider)}`, { uses: c.uses, ...(c.layout ? { layout: c.layout } : {}) }).then(r => r.space),
     removePlan: space => call<{ plan: SpaceRemovePlan }>("POST", `/api/spaces/${enc(space)}/remove/plan`, {}).then(r => r.plan),
     remove: (space, digest) => call<{ removed: SpaceRemoved }>("POST", `/api/spaces/${enc(space)}/remove`, { digest }).then(r => r.removed),
     profile: space => call<SpaceProfile>("GET", `/api/spaces/${enc(space)}/profile`),
     documents: (space, q = {}) => call<{ rows: DocumentRow[] }>("GET", `/api/spaces/${enc(space)}/documents${query({ ...q })}`).then(r => r.rows ?? []),
+    documentPage: (space, q = {}) => call<Partial<DocumentPage>>("GET", `/api/spaces/${enc(space)}/documents${query({ ...q })}`)
+      .then(r => ({ rows: r.rows ?? [], total: r.total ?? (r.rows ?? []).length, ...(r.next !== undefined ? { next: r.next } : {}), choices: { kinds: r.choices?.kinds ?? [], by: r.choices?.by ?? [] } })),
     document: (space, id) => call<DocumentView>("GET", `/api/spaces/${enc(space)}/documents/${enc(id)}`),
     threads: (space, t = {}) => call<ThreadsList>("GET", `/api/threads${query({ space, state: t.state, n: t.n })}`),
     thread: id => call<ThreadView>("GET", `/api/threads/${enc(id)}`),

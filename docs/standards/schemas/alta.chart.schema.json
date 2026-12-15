@@ -930,6 +930,42 @@
       "additionalProperties": false,
       "description": "Installed per space or once per machine, and the roles its agents hold in their space (alta-chart §3b). A system, runtime, package, skill chart is always of the machine scope."
     },
+    "connects": {
+      "type": "object",
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note for people; ignored and never shown."
+        },
+        "kind": {
+          "enum": [
+            "channel",
+            "source",
+            "account"
+          ],
+          "description": "What it connects: `channel` (where the agents talk with the owner, or messages they read), `source` (mail, a calendar, a tablet, a drive), `account` (a voice, a transcription, what they work with)."
+        },
+        "directions": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "read",
+              "talk",
+              "send"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "description": "What it is used for, each once: a channel `read` and/or `talk`, a source `read` and/or `send`; an account has none (leave it out)."
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "description": "A module chart only: it is a connector (alta-chart §3c). Installing it connects the machine to something of the owner's: a `channel` (read, talk), a `source` (read, send) or an `account` (no direction). A catalog never lists it as a card: it is set up with the machine's connections, and the charts that use it require it."
+    },
     "runtime": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]{1,31}$",

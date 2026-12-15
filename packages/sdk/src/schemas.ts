@@ -39,8 +39,10 @@ import {
   SYSTEM_FORMAT, KNOWLEDGE_SEARCH, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, TODO_OBJECTS_MAX, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
 } from "../../../core/system/document";
 import { MAX_PROJECTS, PROJECT_TITLE_MAX } from "../../../core/projects/project";
+import { CONNECTION_FROM, CONNECTION_ID, CONNECTION_STATUSES, DETAIL_MAX, INSTANCE_REF } from "../../../core/system/connections";
+import { CHANNEL_LAYOUTS, CONNECTION_KINDS, DIRECTIONS, KIND_DIRECTIONS } from "../../../core/charts/needs";
 import { KIT_IDS } from "../../../core/projects/kits";
-import { RESERVED_SPACE_IDS, MAX_SPACE_SITES, MAX_SPACES, MAX_TALK, SPACE_ID_PATTERN, SPACE_ROLE, SPACE_TITLE_MAX, SPACES_FORMAT, TALK_FOR, TALK_ID } from "../../../core/spaces/spaces";
+import { MAX_CHANNELS, RESERVED_SPACE_IDS, MAX_SPACE_SITES, MAX_SPACES, MAX_TALK, SPACE_ID_PATTERN, SPACE_ROLE, SPACE_TITLE_MAX, SPACES_FORMAT, TALK_FOR, TALK_ID } from "../../../core/spaces/spaces";
 
 export type Schema = { [k: string]: unknown };
 
@@ -305,6 +307,11 @@ const SYS_OBJECT_ID = `^[a-z][a-z0-9-]{0,31}/${SYS_SCOPE}/[a-z][a-z0-9-]{1,40}(?
 const SYS_TEXT = (): Schema => obj({ en: str({ pattern: "\\S" }), fr: str({ pattern: "\\S" }) }, ["en", "fr"], { additionalProperties: false });
 const SYS_REPAIR_ID = "^[a-z][a-z0-9-]{0,40}$";
 const SYS_COMPARED = (): Schema => ({ anyOf: [{ type: "boolean" }, str({ pattern: "^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$" })] });
+// How a space uses a channel provider (RFC 0031 §3): in the spaces file and, as it says it, in the machine's document.
+const CHANNEL_USES = (): Schema => arr(obj({
+  provider: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), uses: { ...arr({ enum: [...KIND_DIRECTIONS.channel] }), minItems: 1, maxItems: KIND_DIRECTIONS.channel.length, uniqueItems: true },
+  layout: { enum: [...CHANNEL_LAYOUTS] },
+}, ["provider", "uses"], { additionalProperties: false }), { minItems: 1, maxItems: MAX_CHANNELS });
 const SYSTEM: Schema = obj({
   format: { const: SYSTEM_FORMAT }, at: str({ pattern: SYS_DATE }), target: str({ pattern: TARGET_ID.source }), repair: { enum: [...REPAIR_POLICIES] }, alert: obj({ status: { enum: [...ALERT_STATUSES] }, provider: str({ pattern: ALERT_PROVIDER_ID.source }) }, ["status"], { additionalProperties: false }),
   spaces: arr(obj({
@@ -327,6 +334,7 @@ const SYSTEM: Schema = obj({
       id: str({ pattern: TALK_ID.source }), title: str({ pattern: "^[^\\u0000-\\u001f]*\\S[^\\u0000-\\u001f]*$", maxLength: SPACE_TITLE_MAX }),
       provider: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), for: { enum: [...TALK_FOR] },
     }, ["id", "title", "provider", "for"], { additionalProperties: false }), { minItems: 1, maxItems: MAX_TALK }),
+    channels: CHANNEL_USES(),
     // Its projects (RFC 0029 §8): id, title and the axes of its instances; never a path.
     projects: arr(obj({
       id: str({ pattern: SPACE_ID_PATTERN }), title: str({ pattern: "^[^\\u0000-\\u001f]*\\S[^\\u0000-\\u001f]*$", maxLength: PROJECT_TITLE_MAX }),
@@ -360,8 +368,23 @@ const SYSTEM: Schema = obj({
   todo: arr(obj({
     chart: str({ pattern: CHART_ID }), space: str({ pattern: `^${scopeUntil("$")}$` }), project: str({ pattern: SPACE_ID_PATTERN }), step: str({ pattern: TODO_STEP.source }), title: SYS_TEXT(), why: { enum: [...SYSTEM_REASONS] }, needs: { enum: [...TODO_NEEDS] },
     objects: { ...arr(str({ pattern: SYS_OBJECT_ID })), minItems: 1, maxItems: TODO_OBJECTS_MAX, uniqueItems: true },
+    connection: str({ pattern: CONNECTION_ID.source }),
   }, ["chart", "space", "step", "title", "why", "needs"], { additionalProperties: false })),
-}, ["format", "at", "target", "repair", "alert", "spaces", "releases", "todo"], { additionalProperties: false });
+  // The connections of the machine (RFC 0031 §4): what needs more than one field (an id and what it names, a provider's
+  // section and directions, `uses` within `can`, `usedBy` naming releases of the document) is `checkSystem`'s.
+  connections: arr(obj({
+    id: str({ pattern: CONNECTION_ID.source }), kind: { enum: [...CONNECTION_KINDS] }, provider: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), chart: str({ pattern: CHART_ID }),
+    title: SYS_TEXT(),
+    directions: obj({ can: { ...arr({ enum: [...DIRECTIONS] }), uniqueItems: true }, uses: { ...arr({ enum: [...DIRECTIONS] }), uniqueItems: true } }, ["can", "uses"], { additionalProperties: false }),
+    status: { enum: [...CONNECTION_STATUSES] }, health: { enum: [...HEALTH_STATUSES] }, reason: { enum: [...SYSTEM_REASONS] },
+    from: str({ pattern: `^(?:${CONNECTION_FROM.join("|")}|${CHART_ID.replace(/^\^|\$$/g, "")})$` }),
+    usedBy: { ...arr(str({ pattern: INSTANCE_REF.source })), uniqueItems: true },
+    space: str({ pattern: SPACE_ID_PATTERN }),
+    detail: obj({ en: str({ pattern: "\\S", maxLength: DETAIL_MAX }), fr: str({ pattern: "\\S", maxLength: DETAIL_MAX }) }, ["en", "fr"], { additionalProperties: false }),
+  }, ["id", "kind", "title", "directions", "status", "usedBy"], { additionalProperties: false })),
+  // The first setup of the machine (RFC 0031 §5).
+  setup: obj({ done: { type: "boolean" }, at: str({ pattern: SYS_DATE }), steps: { type: "integer", minimum: 0 }, left: { type: "integer", minimum: 0 } }, ["done", "steps", "left"], { additionalProperties: false }),
+}, ["format", "at", "target", "repair", "alert", "spaces", "releases", "todo", "connections", "setup"], { additionalProperties: false });
 
 // The spaces of a machine (alta.spaces/0.1, docs/standards/alta-spaces-0.1.md); `checkSpaces` is the reference: `default`
 // first, ids listed once, a binding's provider of its kind, a channel group's provider a channel are its own.
@@ -373,6 +396,8 @@ const SPACES: Schema = obj({
     id: str({ pattern: SPACE_ID_PATTERN }), title: SPACES_TITLE(), createdAt: str({ pattern: SPACES_DATE }),
     bindings: { type: "object", propertyNames: { enum: [...NEED_KINDS] }, additionalProperties: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }) },
     talk: arr(obj({ id: str({ pattern: TALK_ID.source }), title: SPACES_TITLE(), provider: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), for: { enum: [...TALK_FOR] } }, ["id", "title", "provider", "for"], { additionalProperties: false }), { minItems: 1, maxItems: MAX_TALK }),
+    // How the space uses each channel provider (RFC 0031 §3): written by the server only.
+    channels: CHANNEL_USES(),
     sites: arr(obj({ host: str({ pattern: "^[a-z0-9.-]+\\.[a-z0-9-]{2,63}$" }), at: str({ pattern: SPACES_DATE }) }, ["host", "at"], { additionalProperties: false }), { maxItems: MAX_SPACE_SITES }),
     // Its projects (RFC 0029 §2): written by the server only; the path absolute, real, inside the home.
     projects: arr(obj({ id: str({ pattern: SPACE_ID_PATTERN }), title: SPACES_TITLE(), path: str({ pattern: "^/", maxLength: 1024 }), createdAt: str({ pattern: SPACES_DATE }) }, ["id", "title", "path", "createdAt"], { additionalProperties: false }), { minItems: 1, maxItems: MAX_PROJECTS }),

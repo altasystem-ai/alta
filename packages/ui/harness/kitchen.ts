@@ -10,7 +10,7 @@ import type { Host } from "../../../core/platform/platform";
 import { signinCells } from "./signin";
 import { WAKE_UNLOCKS, wakeChain } from "./quest";
 import { journeyCells } from "./journey";
-import { systemCells } from "./system";
+import { connectionCells, systemCells } from "./system";
 
 export interface Cell { label: string; make(p: Params): HTMLElement; wide?: boolean }
 export interface Section { name: string; tag: string; lead: [string, string]; cells(p: Params): Cell[] }
@@ -168,6 +168,11 @@ export const SECTIONS: Section[] = [
     name: "system-list", tag: "alta-system-list",
     lead: ["What runs on this machine (provisional): tabs by kind, rows grouped, one drawer on a click (?page=system).", "Ce qui tourne sur cette machine (provisoire) : onglets par type, lignes groupées, un tiroir au clic (?page=system)."],
     cells: p => systemCells(p),
+  },
+  {
+    name: "connection-list", tag: "alta-connection-list",
+    lead: ["The connections of one kind (provisional): connected then available, with their directions, state, origin and users.", "Les connexions d'un type (provisoire) : connectées puis disponibles, avec leurs usages, leur état, leur origine et qui s'en sert."],
+    cells: p => connectionCells(p),
   },
 ];
 

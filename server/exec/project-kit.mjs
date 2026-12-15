@@ -86,6 +86,9 @@ const CHECK = say("the kit's check", "la vérification du kit");
 
 export default {
   id: "project.kit",
+  // The project it installs in: its run holds that project besides the machine (RFC 0033), so the team of the project
+  // does not work while its kit changes.
+  where: a => ({ space: a?.space ?? "default", project: a?.project }),
   validate(a) {
     const p = Object.keys(a ?? {}).filter(k => !ARGS.includes(k)).map(k => `unknown argument ${k}`);
     if (!kitOf(a?.kit)) p.push(`kit: one of ${K.KIT_IDS.join(", ")}`);

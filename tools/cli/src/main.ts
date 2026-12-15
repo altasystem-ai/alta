@@ -389,17 +389,19 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "A flow of a space: by its key, or by its id and its space", command: "alta flow start atelier--weekly-report --title \"Week 51\"", server: true },
     ],
     docs: `${DOCS_URL}/reference/cli/flow` },
-  { verb: "space", usage: "alta space list [--json] | add <id> --title \"<title>\" | rename <id> \"<title>\" | talk <id> <group> --title \"<title>\" --provider <id> --for lead|members|all | remove <id> [--yes] [--server <url>]",
+  { verb: "space", usage: "alta space list [--json] | add <id> --title \"<title>\" | rename <id> \"<title>\" | talk <id> <group> --title \"<title>\" --provider <id> --for lead|members|all | channel <id> <provider> --uses talk,read [--layout per-person|per-agent] | remove <id> [--yes] [--server <url>]",
     summary: "the spaces of this machine, through its server: each keeps its charts, its knowledge, its connections and its place to talk apart from the others; list them, add one, rename one, remove one once its charts are removed (its folders go to the archive, nothing is deleted)",
     args: [
-      { name: "list|add|rename|talk|remove", required: true, description: "list: each space with its title, its number of charts, its state, its lead and the roles it misses, from the machine's document. add: a new space (the server refuses an id that exists, a 17th space, a reserved id). rename: its title only; an id never changes. talk: a channel group of the space, for its lead, its members or all (the server refuses an id the space has, a 5th group, and a second group of a provider the machine's runtime keeps one group of); an instance installed from then on goes to it. remove: the plan (its charts to remove first, members then the lead, then its folders to the archive); with --yes, the space's own steps, refused while one of its charts is installed (InstancesLeft) and for default (DefaultSpace). Its standing agreements end and its open decisions close." },
+      { name: "list|add|rename|talk|channel|remove", required: true, description: "list: each space with its title, its number of charts, its state, its lead and the roles it misses, from the machine's document. add: a new space (the server refuses an id that exists, a 17th space, a reserved id). rename: its title only; an id never changes. talk: a channel group of the space, for its lead, its members or all (the server refuses an id the space has, a 5th group, and a second group of a provider the machine's runtime keeps one group of); an instance installed from then on goes to it. channel: what the space uses a channel provider for (talk, read, or both) and, for a provider that offers several, how its agents are laid out; an empty --uses takes it out. remove: the plan (its charts to remove first, members then the lead, then its folders to the archive); with --yes, the space's own steps, refused while one of its charts is installed (InstancesLeft) and for default (DefaultSpace). Its standing agreements end and its open decisions close." },
       { name: "id", required: false, description: "add, rename, talk, remove: the space's id, 2 to 32 lower-case letters, digits and dashes, starting with a letter, with no -- (default, machine, all, any, member, spaces and charts are reserved)." },
-      { name: "title|group", required: false, description: "rename: the new title, one line, 1 to 60 characters. talk: the group's id, 1 to 32 lower-case letters, digits and dashes, starting with a letter." },
+      { name: "title|group|provider", required: false, description: "rename: the new title, one line, 1 to 60 characters. talk: the group's id, 1 to 32 lower-case letters, digits and dashes, starting with a letter. channel: the channel provider (telegram, inbox, …)." },
     ],
     options: [
       { name: "title", type: "string", description: "add: the space's title; talk: the group's title. One line, 1 to 60 characters, shown as written." },
       { name: "provider", type: "string", description: "talk: the group's channel provider (telegram, inbox, …)." },
       { name: "for", type: "string", description: "talk: who the group is for: lead, members or all." },
+      { name: "uses", type: "string", description: "channel: what the provider is used for, comma-separated: talk (the agents talk with the owner there), read (they read its messages), or both; empty to take it out." },
+      { name: "layout", type: "string", description: "channel: how the agents are laid out, for a provider that offers several: per-person (one group per person, a topic per agent) or per-agent (a private chat per agent, one bot each)." },
       { name: "yes", type: "flag", description: "remove: the owner's yes. Without it, nothing changes." },
       JSON_OPT("the server's answer"), SERVER_OPTS[0],
     ],
@@ -408,6 +410,7 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "Add a space", command: "alta space add atelier-nord --title \"Atelier Nord\"", server: true },
       { title: "Rename it", command: "alta space rename atelier-nord \"Atelier du Nord\"", server: true },
       { title: "Give it a group for everyone", command: "alta space talk atelier-nord main --title \"Atelier Nord\" --provider telegram --for all", server: true },
+      { title: "Talk with the agents on Telegram, one group per person", command: "alta space channel default telegram --uses talk --layout per-person", server: true },
       { title: "What removing it does, nothing changed", command: "alta space remove atelier-nord", server: true },
       { title: "Remove it", command: "alta space remove atelier-nord --yes", server: true },
     ],
@@ -438,17 +441,18 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "A longer request, from a file", command: "alta project ask site --space atelier-nord --file request.md --yes", server: true },
     ],
     docs: `${DOCS_URL}/reference/cli/project` },
-  { verb: "knowledge", usage: "alta knowledge show <space> | search <space> <words…> | confirm <space> <block> | reindex <space> [--json] [--server <url>]",
+  { verb: "knowledge", usage: "alta knowledge show <space> | search <space> <words…> [--from <n>] | confirm <space> <block> | reindex <space> [--json] [--server <url>]",
     summary: "what a space knows, through the machine's server: the blocks of its profile and their states, its documents, a search by words, the owner's confirmation of a proposed block",
     args: [
-      { name: "show|search|confirm|reindex", required: true, description: "show: each block of the space's profile (empty, proposed, confirmed, a change proposed), its confirmed text and its proposal, then the newest documents (who wrote each, and out of date, replaced or contradicting a confirmed fact). search: the documents that hold the words, confirmed first, with an excerpt. confirm: show the proposal of a block, then confirm it once yes is typed on a terminal (refused without one: only the owner confirms). reindex: rebuild the index and the word index of the space from the documents' headers; a document whose header is not valid is left out and said (exit 1)." },
+      { name: "show|search|confirm|reindex", required: true, description: "show: each block of the space's profile (empty, proposed, confirmed, a change proposed), its confirmed text and its proposal, then the newest documents (who wrote each, and out of date, replaced or contradicting a confirmed fact). search: the documents that hold the words, confirmed first, with an excerpt, 20 at a time (it says how many there are, and the command for the next 20). confirm: show the proposal of a block, then confirm it once yes is typed on a terminal (refused without one: only the owner confirms). reindex: rebuild the index and the word index of the space from the documents' headers; a document whose header is not valid is left out and said (exit 1)." },
       { name: "space", required: true, description: "The space's id (default, when the machine has one space)." },
       { name: "words…|block", required: false, description: "search: the words. confirm: the block's key: its id, or <chart id>/<id> for a chart's own block." },
     ],
-    options: [JSON_OPT("the server's answer"), SERVER_OPTS[0]],
+    options: [{ name: "from", type: "string", description: "search: the rank of the first document shown, from 0 (the next page: what the last line says)." }, JSON_OPT("the server's answer"), SERVER_OPTS[0]],
     examples: [
       { title: "What the space knows", command: "alta knowledge show default", server: "read" },
       { title: "Search its documents", command: "alta knowledge search default brunch box", server: "read" },
+      { title: "The next 20", command: "alta knowledge search default brunch box --from 20", server: "read" },
       { title: "Confirm what an agent proposed", command: "alta knowledge confirm default offer", server: true },
       { title: "Rebuild the index", command: "alta knowledge reindex default", server: true },
     ],
@@ -757,7 +761,7 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
   }
 
   if (verb === "space") {
-    return spaceCommand(pos, { json: !!opt.json, server: str(opt.server), title: str(opt.title), yes: !!opt.yes, provider: str(opt.provider), for: str(opt.for) }, io);
+    return spaceCommand(pos, { json: !!opt.json, server: str(opt.server), title: str(opt.title), yes: !!opt.yes, provider: str(opt.provider), for: str(opt.for), uses: str(opt.uses), layout: str(opt.layout) }, io);
   }
 
   if (verb === "project") {
@@ -794,7 +798,7 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
       const rl = createInterface({ input: process.stdin, output: process.stdout });
       try { return await rl.question(q); } catch { return ""; } finally { rl.close(); }
     } : undefined;
-    return knowledge(sub, words, { json: !!opt.json, server: str(opt.server), ask }, io);
+    return knowledge(sub, words, { json: !!opt.json, server: str(opt.server), from: str(opt.from), ask }, io);
   }
 
   if (verb === "publish") {

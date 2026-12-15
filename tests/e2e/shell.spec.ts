@@ -28,12 +28,14 @@ test("the app opens Alta OS, shows Alta World in its frame, locks both to its or
   const errors: string[] = [];
   page.on("pageerror", e => errors.push(String(e)));
 
-  // Alta OS's page, from 127.0.0.1 on a port the system picked; the token is gone from the address; Setup first
+  // Alta OS's page, from 127.0.0.1 on a port the system picked; the token is gone from the address; the demo machine is
+  // set up (its document says so): the spaces first, Setup no longer in the menu
   await expect(page.locator(".brand-name")).toHaveText("Alta OS", { timeout: 30_000 });
   const url = new URL(page.url());
   expect(url.hostname).toBe("127.0.0.1");
   expect(url.searchParams.get("t")).toBeNull();
-  await expect(page.locator("#setup")).toBeVisible();
+  await expect(page.locator("#spaces")).toBeVisible();
+  await expect(page.locator('a.nav-item[href="#setup"]')).toHaveCount(0);
 
   // the left bar opens the Apps page: Alta World is coming, Alta Company too, with how to add an app
   await page.locator('a.nav-item[href="#apps"]').click();

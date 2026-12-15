@@ -93,11 +93,11 @@ alta search --locality local
 ```text [Output]
 CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
 cto                      0.2.0      agent       local           modules        The technical lead of a space: keeps the picture of its software projects and the decisions that cross them, answers the lead, and writes the requests each project's development team works on.
-external-drive-ingest    0.2.3      module      local           modules        Import photos, video and audio from mounted external drives into the owner's library.
+external-drive-ingest    0.2.4      module      local           modules        Import photos, video and audio from mounted external drives into the owner's library.
 flows-inngest            0.5.0      module      local           modules        Runs the flows of this machine on Inngest, hosted here: a run survives a restart, waits days for a person, and shows each step in a dashboard.
-local-transcription      0.1.2      module      local           modules        Voice notes turned into text on this machine (whisper, local): nothing said leaves it.
+local-transcription      0.1.3      module      local           modules        Voice notes turned into text on this machine (whisper, local): nothing said leaves it.
 local-tts                0.2.2      package     local           modules        Turn a long text into one audio file (Opus, MP3 or WAV) with a local OpenAI-compatible TTS server.
-local-voice              0.1.2      module      local           modules        The Daemon's own voice, made and spoken on this Mac (Qwen3-TTS, local): a preset, a described voice, or the owner's own.
+local-voice              0.1.3      module      local           modules        The Daemon's own voice, made and spoken on this Mac (Qwen3-TTS, local): a preset, a described voice, or the owner's own.
 rhythms                  0.1.2      module      local           modules        Maintenance checkpoints on a fixed calendar: Planning, Check-in, Scorecard, Cleanup, quarterly and charter reviews, proposed to the owner.
 team-lead                0.2.0      agent       local           modules        The lead agent of a workspace: it holds the profile of the workspace with the owner, hands work to the other agents of the workspace, and writes the weekly report.
 alta-os                  0.9.1      system      local           engine         The base of Alta: the Mac's base programs, the machine, the mind, the memory, the agents, the map and the modules, each a part to plan, apply and check.

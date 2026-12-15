@@ -85,6 +85,7 @@ Chart {
   runtime?
   main?
   extensions?
+  connects?
   review?
 }
 ```
@@ -121,6 +122,7 @@ Chart {
 | `knowledge` | `{ blocks?, reads?, writes? }` | no | the knowledge of its space: the blocks of the profile its agents may propose, the blocks they read, the kinds of documents they write; a chart installed per space only (section 9, [alta-knowledge-0.1](alta-knowledge-0.1) §3, `chart.knowledge*`) |
 | `mcp` | `{ <server>: McpServer }` | no | the MCP servers it gives its agents, each installed, proven and removed by a generated part (section 10a, `chart.mcp*`) |
 | `extensions` | `{ <app id>: object }` | kind `content`: yes; else no | data for apps, by app id: checked by its app, never run, never widening the chart (section 3a, `chart.extension`) |
+| `connects` | `{ kind, directions? }` | no | the chart connects the machine to something of the owner's: a channel, a source or an account; a module only, never of scope `project`; never listed as a card (section 3c, `chart.connects`, RFC 0031) |
 
 ### Texts address nobody
 
@@ -306,6 +308,59 @@ space?: {
 
 Examples: [`examples/chart-agent/space-lead`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-agent/space-lead) (the lead, which declares a shared server), [`examples/chart-agent/social-posts`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-agent/social-posts)
 (a member that requires a lead and uses the shared server), [`examples/chart-module/alta-architecture`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-module/alta-architecture) (a project chart).
+
+## 3c. Connector
+
+Code: [`core/charts/connects.ts`](/reference/advanced/core-api/charts-connects) (`connectsOf`, `isConnector`, `connectsProblems`), [`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs)
+(`CONNECTION_KINDS`, `DIRECTIONS`, `KIND_DIRECTIONS`). Proposal: RFC 0031 (`rfcs/0031-machine-connections.md`).
+
+Some charts add a capability (a morning brief, a team). Others only connect the machine to something of the owner's
+(a mail and a calendar, a tablet, a drive, a voice on the machine): the other charts use them. Such a chart says it is
+a **connector** in one optional top-level field:
+
+```
+connects?: {
+  kind: "channel" | "source" | "account"
+  directions?: ("read" | "talk" | "send")[]     what the connection is used for
+}
+```
+
+| Kind | Means | `directions` |
+|---|---|---|
+| `channel` | where the agents talk with the owner, or messages they read | `read`, `talk`: 1 or 2, each once (required) |
+| `source` | what the agents read of the owner's (mail, a calendar, a tablet, a drive), where they send files | `read`, `send`: 1 or 2, each once (required) |
+| `account` | what the agents work with (a voice, a transcription) | none: left out |
+
+- **A module only.** Only a chart of kind `module` may say `connects` (it installs a program, a sign-in, a sync), and
+  never one of scope `project` (a connector is installed once per machine or per space).
+- **Never a card.** A catalog row of a connector has `listed: false`, whatever its `categories` or its `status`
+  (`listingOf`, [`core/charts/listing.ts`](/reference/advanced/core-api/charts-listing)), and carries `connects`. It is set up where the machine's connections are
+  (the document's `connections`, [alta-system-1](alta-system-1) §3b); its add drawer (`#charts/<chart>/add`) opens
+  from there. The charts that use it bring it with `requires.charts` (section 7).
+- **Widens nothing.** `connects` changes where a chart is shown, never what it does: its plan, its consent and its
+  risk are computed from its other fields. Adding or changing `connects` in a new version asks for no consent.
+- An announced connector (`status: "soon"`) may say `connects`: the machine's connections list it as one to come.
+
+Every problem is `chart.connects` (an error): an unknown key, a kind outside the list, no `directions` for a channel or
+a source, a direction twice or one its kind does not have, any `directions` on an account, `connects` on a chart that
+is not a module or that is of scope `project`.
+
+```json
+"connects": { "kind": "source", "directions": ["read", "send"] }
+```
+
+```json
+"connects": { "kind": "account" }
+```
+
+**A catalog row says what a chart uses** (`uses`, `usesOf`, [`core/charts/listing.ts`](/reference/advanced/core-api/charts-listing)): each need, in the chart's
+order, `{ need, kind, provider?, connected, optional? }` with the provider it goes with on this machine (`bind`:
+bound, to connect or preselected) and `connected` when it is bound with nothing left to connect (for a provider a chart
+puts on the machine, that chart installed); then each chart of `requires.charts` that is a connector,
+`{ chart, connects, connected, optional? }`, `connected` when it has a release on this machine. A store shows it as
+the card's "Uses" line.
+
+Example: [`examples/chart-module/connector`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-module/connector) (a source that reads, with its sign-in and its read-only proof).
 
 ## 4. Values
 
@@ -612,6 +667,15 @@ from a chart.
   owner's own Chrome: it can see and use every site signed in there, and the history." / « Il pilote le Chrome du
   propriétaire : il peut voir et utiliser chaque site connecté, et l'historique. » It raises the risk
   (`risk.owner-browser`, high, §8).
+
+**A provider is a connection** (RFC 0031). Each provider is in one section of the machine's connections, from its
+need kind (`NEED_CONNECTION`): `channel` for a channel, `account` for every other kind (a mind, a voice, a
+transcription, embeddings, a browser, a database). A channel provider says what a connection of it can be used for
+(`directions`, within `talk` and `read`; `talk` alone when it says none): `telegram` `talk` and `read`, `inbox`
+`talk`. A channel provider whose agents can be laid out more than one way lists its `layouts` (`CHANNEL_LAYOUTS`, the
+first the default): `telegram` `per-person` (one group per person, a topic per agent) and `per-agent` (a private chat
+per agent, one bot each). What a space uses a channel for, and its layout, is kept in the spaces file
+([alta-spaces-0.1](alta-spaces-0.1) §3, `channels`).
 
 A provider's id is unique across kinds: `openai` is the embeddings API with a key, `openai-speech` and
 `openai-transcription` the same API for a voice and for voice notes, `codex` the mind through a ChatGPT sign-in.
@@ -2288,6 +2352,7 @@ object accepts.
 | `chart.soon` | a chart that is `soon` has no `icon` |
 | `chart.previews` | `previews` is empty or holds more than 6, or a file is not a picture or a sound of the chart folder, or too large |
 | `chart.texts` | `title` or `summary` without English and French (the chart's, an agent's `name` and `summary`, a skill's or a proof's `title`) |
+| `chart.connects` | `connects` malformed: an unknown key, a kind outside `channel`, `source`, `account`, no `directions` for a channel or a source, a direction twice or one its kind does not have, any `directions` on an account, or `connects` on a chart that is not a module or that is of scope `project` (section 3c) |
 | `chart.skill-unlisted` | in a chart with `agents`, a skill of its own (`{ slug, path }`) that no agent lists in its `skills` and no part `workflow.install` installs (section 9) |
 | `chart.texts-address` | a Text that says tu or vous in French (an error), or you or your in English (a warning): a chart's text addresses nobody ([Texts address nobody](#texts-address-nobody)) |
 | `chart.author`, `chart.license`, `chart.price` | missing, or an amount in the chart |
@@ -2457,6 +2522,8 @@ Added in code with the standard, each documented on its own page, with a fake in
 | risk rules | `risk.space-shell` (section 8, "Risk level") |
 | executors | `alta.connect { chart, space? }`, `alta.disconnect { chart, space? }`: an instance's own Alta server (section 10a, RFC 0020 §6) |
 | checks | `alta-mcp { chart? }`: the runtime holds the instance's Alta server, and the owner's server a token for it (section 10a) |
+| fields | `connects { kind, directions? }` (section 3c), and a catalog row's `connects` and `uses`, RFC 0031 |
+| needs | `CONNECTION_KINDS` (`channel`, `source`, `account`), `DIRECTIONS` (`read`, `talk`, `send`), `KIND_DIRECTIONS`, `NEED_CONNECTION`, `CHANNEL_LAYOUTS` (`per-person`, `per-agent`); provider fields `directions?`, `layouts?` (section 4a) |
 
 ## 20. Command line
 

@@ -438,7 +438,8 @@ What this version implements, and what it does not yet.
   failure.
 - The request is free text (`prose`, up to 4000 characters, lines allowed): only a value shaped like a credential is
   refused there, not a word about one ("Add a password reset page" is a request).
-- One run at a time: while the team works (60 minutes at most), the engine's other actions wait.
+- One run at a time: while the team works (60 minutes at most), the engine's other actions wait. Changed by
+  [RFC 0033](0033-a-lock-per-target.md): the run holds only its project; the machine and other projects go on.
 
 **Not done yet.**
 

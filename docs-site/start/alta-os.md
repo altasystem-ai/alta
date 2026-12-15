@@ -35,7 +35,7 @@ Open **Alta OS** from Applications or Launchpad. On its first start, the app:
 
 1. copies the engine it carries to `~/alta_system/alta-os`. Every engine command runs from that copy, never from inside the app. A folder already there that the app did not make (a checkout of your own, for example) is used as it is and never touched;
 2. starts its server on `127.0.0.1`, on a free port, with a fresh token;
-3. opens its window on the **Setup** page.
+3. opens its window on the **Setup** page, the only page of the menu until the Setup is finished.
 
 If macOS still refuses to open it, open **System Settings > Privacy & Security** and click **Open Anyway** next to Alta OS.
 
@@ -61,9 +61,21 @@ At the end, **Say hello** opens a conversation with the agent in the browser. Th
 
 </Step>
 
-<Step title="Look at the System page" id="system">
+<Step title="Look at System" id="system">
 
-**System** shows what runs on the Mac, by kind: charts, agents, skills, automations, connections. Each row says its role, where it comes from, whether it is as installed (sync) and whether it works (health). A click opens the details on the right. When something is left to do, its action opens the Setup on that step.
+While the Setup is not finished, the menu holds only **Setup**, with how many of its steps are done. Once it is, Setup leaves the menu and the window opens on the agents' spaces. The menu then lists what is used (the spaces, **Charts**, **Flows**, **Apps**), then, apart, **System**: the settings of the Mac. Its badge counts what is left to do. **System** has five pages:
+
+| Page | What it shows |
+| --- | --- |
+| Overview | What is left to do, each with a button that opens the Setup on that step; the four settings at a glance; how many agents, charts and objects run, with a link to every object. |
+| Channels | The messaging apps the agents are in (Telegram, the local inbox), connected or available, with what each is used for: **Talk** (the agents write there and answer) or **Read** (they read the messages and never write). |
+| Sources | What the agents read and where they send what they make (mail and calendar, a tablet, a drive), with **Read** and **Send**. |
+| Accounts | The AIs the agents think, speak and listen with. |
+| Machine | The version of Alta OS, the language, how the guard repairs and where it sends alerts, what the server may do, and the first install with a link to its steps. |
+
+On Channels, Sources and Accounts, each row says its state, whether it was set at setup, by hand or brought by a chart, and which charts use it. A row that a chart brings opens that chart (**Manage**), or the drawer that adds it (**Connect**).
+
+**See everything, object by object** on the overview lists what runs on the Mac by kind: charts, agents, skills, automations, connections. Each row says its role, where it comes from, whether it is as installed (sync) and whether it works (health). A click opens the details on the right.
 
 A chart you install with `alta install` appears here as a release. The **Flows** page lists the flows of the Mac and their runs. The **Apps** page lists the apps built on Alta OS, those to come, and how to [add one](#apps). **Alta Company**, the workspace of a team and its agents, is listed there under **Coming soon**, with a link to [its documentation](/company/).
 
@@ -111,7 +123,7 @@ npm run app -- --actions
 
 ## Add an app {#apps}
 
-An app for Alta OS adds pages of its own to the window, next to Setup, System and Flows. It reads the machine through Alta OS and acts on it with the same plan cards and the same agreement. An app is a folder:
+An app for Alta OS adds pages of its own to the window, next to Charts, Flows and System. It reads the machine through Alta OS and acts on it with the same plan cards and the same agreement. An app is a folder:
 
 ```text
 my-app/

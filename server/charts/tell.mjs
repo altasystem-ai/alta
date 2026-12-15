@@ -20,7 +20,7 @@
 //   `lastRepair`          `lastRepairs(lines)`: per object of the document, its last journal line that names a repair.
 //
 // The messages address nobody (no "you"), in the owner's language when the server knows it (the engine's answers file
-// `language`, else the game's save `lang`, else English), in words: the chart's and the proof's titles, the repair's
+// `language`, else Alta's save `lang`, else English), in words: the chart's and the proof's titles, the repair's
 // title or the words of its kind; never an id when a word exists.
 // State: ~/.local/state/alta/guard/tell.json (mode 600): { cursor, sent, pending, summaryDay, summaryUpTo }.
 // Tests and ALTA_SANDBOX=1 never send: the default sender is off there; tests pass their own `send`.
@@ -147,8 +147,8 @@ export function lineText(l, words = chartWords(l.chart), zone = ownerZone()) {
   if (l.result === "fixed") return t(`${name.en}: ${done.en} at ${at}, works again.`, `${name.fr} : ${done.fr} à ${at}, fonctionne à nouveau.`);
   if (l.result === "gave-up") return t(`${name.en} still fails after the repairs tried: automatic repair stopped for it at ${at}. A person must look.`,
     `${name.fr} échoue encore après les réparations essayées : la réparation automatique s'est arrêtée à ${at}. Une personne doit regarder.`);
-  if (l.result === "paused") return t(`Automatic repairs paused at ${at}: too many runs on this machine in 24 hours (${name.en}). They resume from the game or with "alta repairs resume".`,
-    `Réparations automatiques en pause à ${at} : trop d'essais sur cette machine en 24 heures (${name.fr}). Elles reprennent depuis le jeu ou avec « alta repairs resume ».`);
+  if (l.result === "paused") return t(`Automatic repairs paused at ${at}: too many runs on this machine in 24 hours (${name.en}). They resume from Alta or with "alta repairs resume".`,
+    `Réparations automatiques en pause à ${at} : trop d'essais sur cette machine en 24 heures (${name.fr}). Elles reprennent depuis Alta ou avec « alta repairs resume ».`);
   if (l.result === "asked" && l.reason === "flapping") return t(`${name.en} failed again and again in 24 hours: automatic repair stopped for it at ${at}. A person must look.`,
     `${name.fr} a échoué encore et encore en 24 heures : la réparation automatique s'est arrêtée à ${at}. Une personne doit regarder.`);
   if (l.result === "asked" && l.reason === "paused") return t(`${name.en} fails, and automatic repairs are paused (${at}).`, `${name.fr} échoue, et les réparations automatiques sont en pause (${at}).`);
@@ -217,7 +217,7 @@ export function summaryText(fixed, lang, { words = chartWords, zone = ownerZone(
   const n = fixed.length;
   const head = lang === "fr" ? `Réparations automatiques depuis le dernier résumé : ${n} réussie${n > 1 ? "s" : ""}.` : `Automatic repairs since the last summary: ${n} succeeded.`;
   const rows = fixed.slice(-MAX_SUMMARY_LINES).map(l => `- ${lineText(l, words(l.chart), zone)[lang]}`);
-  const more = n > MAX_SUMMARY_LINES ? [lang === "fr" ? `(et ${n - MAX_SUMMARY_LINES} de plus, dans le jeu)` : `(and ${n - MAX_SUMMARY_LINES} more, in the game)`] : [];
+  const more = n > MAX_SUMMARY_LINES ? [lang === "fr" ? `(et ${n - MAX_SUMMARY_LINES} de plus, dans Alta)` : `(and ${n - MAX_SUMMARY_LINES} more, in Alta)`] : [];
   return [head, ...rows, ...more].join("\n");
 }
 

@@ -31,6 +31,7 @@ import { extensionProblems, type ExtensionValidator } from "./extensions";
 import { altaPart, mcpParts, mcpProblems, mcpWidenings, type McpServers } from "./mcp";
 import { chartRequires, chartRoles, chartSpaceProblems, chartUses, DEFAULT_SPACE, isRole, type ChartSpace } from "../spaces/spaces";
 import { chartProjectProblems, isProjectChart, projectMarkProblems, PROJECT_RENDER_NAMES } from "../projects/chart";
+import { connectsProblems, type Connects } from "./connects";
 import { knowledgeProblems, knowledgeToolFor, knowledgeWidenings, requirableBlocks, type Knowledge } from "./knowledge";
 import { THREAD_MCP_NAMES, threadsProblems, threadsWidenings } from "./threads";
 import type { AgentThreads } from "../threads/thread";
@@ -284,6 +285,8 @@ export interface Chart {
   /** The online services it talks to. */
   external?: External;
   publisher?: Publisher;
+  /** A connector (§3c, RFC 0031): what installing it connects the machine to. Never listed as a card. */
+  connects?: Connects;
   homepage?: string;
   keywords?: string[];
   categories?: ChartCategory[];
@@ -360,7 +363,7 @@ export const formatChartProblem = (p: ChartProblem) => `${p.field || "chart"}: $
 export const chartRuleOf = (line: string) => /\(([a-z][a-z0-9-]*\.[a-z0-9-]+)\)$/.exec(line)?.[1];
 
 const KEYS: Record<string, readonly string[]> = {
-  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "previews", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "events", "flows", "services", "uses", "models", "hooks", "package", "mcp", "parts", "proofs", "repairs", "runtime", "main", "extensions", "review", "space", "knowledge"],
+  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "previews", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "events", "flows", "services", "uses", "models", "hooks", "package", "mcp", "parts", "proofs", "repairs", "runtime", "main", "extensions", "review", "space", "knowledge", "connects"],
   value: ["$comment", "kind", "label", "hint", "required", "default", "from", "suggest", "min", "max", "pattern", "choices"],
   signin: ["$comment", "use", "args", "proof", "why", "optional", "when", "requires"],
   preview: PREVIEW_KEYS,
@@ -1367,6 +1370,8 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   for (const x of chartSpaceProblems(c)) say(x.rule, x.field, x.msg);
   // ---- projects: what a chart of scope project may hold, its kit (RFC 0029 §3, §4)
   for (const x of chartProjectProblems(c as never)) say(x.rule, x.field, x.msg);
+  // ---- a connector: what it connects the machine to (§3c, RFC 0031 §1)
+  for (const x of connectsProblems(c)) say(x.rule, x.field, x.msg);
   return out;
 }
 

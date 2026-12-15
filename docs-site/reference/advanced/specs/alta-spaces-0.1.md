@@ -69,10 +69,12 @@ Space {
   createdAt: ISO date
   bindings?: { <need kind>: <provider id> }     the space's default provider per need kind
   talk?: Talk[]                                 its channel groups, 1 to 4
+  channels?: Channel[]                          what it uses each channel provider for, 1 to 8 (RFC 0031)
   sites?: { host, at: ISO date }[]              the sites signed in to in the space's browser, 64 at most
   projects?: Project[]                          its projects, 1 to 32 (section 9)
 }
 Talk { id: ^[a-z][a-z0-9-]{0,31}$, title: string, provider: <channel provider id>, for: "lead" | "members" | "all" }
+Channel { provider: <channel provider id>, uses: ("talk" | "read")[], layout?: "per-person" | "per-agent" }
 ```
 
 ```json
@@ -82,6 +84,7 @@ Talk { id: ^[a-z][a-z0-9-]{0,31}$, title: string, provider: <channel provider id
     { "id": "atelier-nord", "title": "Atelier Nord", "createdAt": "2026-12-14T10:12:00Z",
       "bindings": { "channel": "telegram" },
       "talk": [{ "id": "main", "title": "Atelier Nord", "provider": "telegram", "for": "all" }],
+      "channels": [{ "provider": "telegram", "uses": ["talk"], "layout": "per-person" }],
       "sites": [{ "host": "www.instagram.com", "at": "2026-12-14T10:40:00Z" }] }
   ] }
 ```
@@ -109,6 +112,18 @@ Talk { id: ^[a-z][a-z0-9-]{0,31}$, title: string, provider: <channel provider id
   and `TalkUnsupported` for a second group of one provider when the machine's runtime cannot keep several (its
   adapter does not take the step `channel.group` for that provider; `inbox` needs nothing to connect and always
   can). A group added later changes no release: an instance installed before keeps its `talk`.
+- **What a channel is used for, and its layout** (`channels`, RFC 0031). A space keeps, per channel provider, what it
+  uses it for: `talk` (where the agents talk with the owner), `read` (messages the agents read), or both; and, for a
+  provider that lists `layouts` ([alta-chart-0.1](alta-chart-0.1) §4a), how its agents are laid out: `per-person`
+  (one group per person, a topic per agent; the first, the default) or `per-agent` (a private chat per agent, one bot
+  each). `provider` is a channel provider of the table, each once; `uses` is 1 or 2 of the provider's `directions`,
+  each once; `layout` is only for a provider that has layouts, one of them. It keeps the choice and runs nothing:
+  connecting a bot, pairing, making the groups and topics stay the provider's sign-ins and executors. The machine's
+  document mirrors it in `spaces[].channels` and lists the connection ([alta-system-1](alta-system-1) §3b).
+- **Setting a channel's use.** `POST /api/spaces/<space>/channels/<provider> { uses, layout? }` (capability
+  `install`; `alta space channel <space> <provider> --uses talk,read [--layout per-person|per-agent]`) replaces the
+  provider's entry, or takes it out with `uses: []` (`--uses ,`): `200 { space: { id, channels } }`, 400 with the
+  file's problems (`spaces.channels`), 404 for a space not on the machine.
 - **Changing an instance's group.** Before its release is Ready, `POST /api/charts/answer { id, space, need, talk }`
   sends a channel need of the instance to another group of its space (the need step's "change"): 400 when the group is
   not in the space or its provider is not the one the need is bound to. After Ready the group stays; the instance is
@@ -232,6 +247,7 @@ space other than `default` goes to `~/.local/share/archive/<date>/spaces/<space>
 ```
 POST /api/spaces                      { id, title }   201 { space }     capability install; 409 SpaceExists, SpacesFull
 POST /api/spaces/<space>/title        { title }       200 { space }     capability install
+POST /api/spaces/<space>/channels/<provider>  { uses, layout? }  200 { space: { id, channels } }  capability install
 POST /api/spaces/<space>/remove/plan  {}              200 { plan }      read only
 POST /api/spaces/<space>/remove       { digest }      200 { removed }   capability install; 409 Stale, InstancesLeft
 ```
@@ -266,6 +282,7 @@ touched: `default` keeps bare names.
 |---|---|---|
 | `spaces.format` | the file: its `format`, an unknown key, a title (one line, 1 to 60), a date, `bindings`, `talk`, `sites`, more than 16 spaces, `default` missing or not first | Let the server write the file |
 | `spaces.id` | a space id outside the grammar, reserved, holding `--`, ending with `-`, or listed twice | Choose another id |
+| `spaces.channels` | a space's `channels`: more than 8, an unknown key, a provider that is not a channel provider or listed twice, `uses` empty, holding a word twice or one the provider cannot do, a `layout` the provider does not have | Let the server write the file; `alta space channel` changes it |
 | `spaces.projects` | a project: its keys, its id (grammar, reserved, twice in a space), its title, its date, its path (not absolute, not normal, outside the home, the home, hidden, the same as or inside another project's), more than 32 | Let the server write the file; `alta project` changes it |
 
 The rules of a chart's `space` (`chart.space`, `chart.space-cross`, `chart.name-dash`, `chart.mcp-alta`) are on

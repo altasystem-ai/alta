@@ -16,7 +16,7 @@ Search by words in a space's documents (docs/standards/alta-knowledge-0.1.md §4
 
 ### `QUERY_MAX` <Badge type="info" text="const" />
 
-The longest query, in characters, and the most rows a search returns.
+The longest query, in characters, and the most rows one page of a search returns.
 
 ```ts
 const QUERY_MAX = 200
@@ -26,6 +26,14 @@ const QUERY_MAX = 200
 
 ```ts
 const SEARCH_N = { min: 1, max: 20, default: 10 } as const
+```
+
+### `FROM_MAX` <Badge type="info" text="const" />
+
+The first row of a page (`from`, counted from 0): at most the documents a space holds (SPACE_LIMITS).
+
+```ts
+const FROM_MAX = 5000
 ```
 
 ### `words` <Badge type="info" text="function" />
@@ -67,7 +75,17 @@ interface SearchQuery {
   /** Only the documents of this thread (a `thread.result`). */
   thread?: string;
   n?: number;
+  /** The rank of the page's first row, from 0: the `next` of the page before. */
+  from?: number;
 }
+```
+
+### `SearchPage` <Badge type="info" text="interface" />
+
+One page of a search: its rows, how many rows the whole search has, and where the next page starts (none: the last).
+
+```ts
+interface SearchPage<R = IndexedRow> { rows: R[]; total: number; next?: number }
 ```
 
 ### `queryProblem` <Badge type="info" text="function" />
@@ -78,12 +96,28 @@ Why a query is refused (the tool answers it), or undefined.
 function queryProblem(q: SearchQuery): string | undefined
 ```
 
-### `searchRows` <Badge type="info" text="function" />
+### `pageOf` <Badge type="info" text="function" />
 
-The rows a search returns (§4): confirmed first, then by the words of the query a row holds (how many of them, then
+One page of the rows a list holds, from `from` (0), `n` of them (SEARCH_N.default).
+
+```ts
+function pageOf<R>(all: readonly R[], q: Pick<SearchQuery, "n" | "from">): SearchPage<R>
+```
+
+### `searchAll` <Badge type="info" text="function" />
+
+The rows a search finds (§4): confirmed first, then by the words of the query a row holds (how many of them, then
 how often), then newest. A replaced document is left out (it is read by its id). Without words, every row that fits
 the other filters, confirmed first, then newest.
 
 ```ts
-function searchRows(index: WordIndex, rows: readonly IndexedRow[], q: SearchQuery): IndexedRow[]
+function searchAll(index: WordIndex, rows: readonly IndexedRow[], q: SearchQuery): IndexedRow[]
+```
+
+### `searchRows` <Badge type="info" text="const" />
+
+One page of a search (§4): `n` rows from `from`, the whole count, and where the next page starts.
+
+```ts
+const searchRows = (index: WordIndex, rows: readonly IndexedRow[], q: SearchQuery): SearchPage => …
 ```

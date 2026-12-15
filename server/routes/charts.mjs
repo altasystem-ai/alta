@@ -12,7 +12,9 @@
 //                                     blocked?, roles?, values }] }  (`blocked`: RoleMissing or ConnectionMissing in
 //                                     that space; `roles`: { <role>: <agent> } its agents would hold there, none: a member)
 //                                     and what a catalog shows (RFC 0019, core/charts/listing.ts): status, listed,
-//                                     categories, why, icon, previews, resources, comesWith, signins, services, off
+//                                     categories, why, icon, previews, resources, comesWith, signins, services, off,
+//                                     uses (its needs and the connectors it requires, each connected here or not) and,
+//                                     for a connector, connects (RFC 0031 §1, §7; a connector is never `listed`)
 //   GET  /api/charts/file?id=<id>&file=<path>  the chart's icon or one of its previews (png, webp, opus, mp3), read only
 //   GET  /api/charts/history?id=<id>&space=<id>  { chart, space, current, releases: [ReleaseRecord] }   read only
 //   POST /api/charts/template         { id, values? } → { chart, from, digest, installable, plan, release?, refused?,

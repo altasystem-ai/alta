@@ -28,7 +28,7 @@ describe("setup.base", () => {
     expect(p.card.title.fr).toBe("Préparer le Mac");
     expect(p.card.body.en).toMatch(/Homebrew/);
     expect(p.card.body.en).toMatch(/its own window/);
-    expect(p.card.body.fr).toMatch(/le jeu ne le voit jamais/);
+    expect(p.card.body.fr).toMatch(/Alta ne le voit jamais/);
     expect(p.card.body.en).toMatch(/Missing now: node/); // the fakes have brew, git and python3.13, not node
     expect(p.card.blocked).toBeUndefined();
     expect(await status(engine().plan("setup.base", { x: 1 }))).toBe(400);

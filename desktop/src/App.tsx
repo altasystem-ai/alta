@@ -1,11 +1,12 @@
-// Alta OS's page: the left bar and the page shown (Setup, System, Charts, Flows, Spaces and the decisions, Apps, or an app for Alta OS in its frame, by the
-// address's hash), inside the UI library's provider (theme `alta`, the system's light or dark, words that address
+// Alta OS's page: the left bar and the page shown (Setup, System and its pages, Charts, Flows, Spaces and the decisions, Apps, or an app for Alta OS in its
+// frame, by the address's hash), inside the UI library's provider (theme `alta`, the system's light or dark, words that address
 // nobody, neutral words: no quest, world or game). An app's own page speaks as it says (its manifest's `register`).
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { configure } from "@altasystem/ui";
 import { Sidebar } from "./chrome/Sidebar";
 import { SetupPage } from "./setup/SetupPage";
-import { SystemPage } from "./system/SystemPage";
+import { SystemFrame } from "./system/SystemFrame";
+import { systemSourceOf, useSystemDoc } from "./system/source";
 import { FlowsPage } from "./flows/FlowsPage";
 import { ChartsPage } from "./charts/ChartsPage";
 import { AppPage } from "./apps/AppPage";
@@ -15,8 +16,8 @@ import { SpacesPage } from "./spaces/SpacesPage";
 import { DecisionsPage } from "./spaces/DecisionsPage";
 import { spacesSourceOf, useWaiting } from "./spaces/source";
 import {
-  appRouteOf, chartOf, chartsRouteOf, decisionsRouteOf, flowsRouteOf, pageOf, spacesRouteOf, stepOf,
-  type AppRoute, type ChartsRoute, type DecisionsRoute, type FlowsRoute, type Page, type SpacesRoute,
+  appRouteOf, chartOf, chartsRouteOf, decisionsRouteOf, flowsRouteOf, pageOf, spacesRouteOf, stepOf, systemRouteOf,
+  type AppRoute, type ChartsRoute, type DecisionsRoute, type FlowsRoute, type Page, type SpacesRoute, type SystemRoute,
 } from "./chrome/pages";
 import { firstLang, tr, type Key, type Lang } from "./i18n/strings";
 import { PageBoundary } from "./chrome/PageBoundary";
@@ -49,6 +50,7 @@ export function App({ session }: { session: Session }) {
   const [charts, setCharts] = useState<ChartsRoute>(() => chartsRouteOf(location.hash));
   const [spaces, setSpaces] = useState<SpacesRoute>(() => spacesRouteOf(location.hash) ?? { view: "list" });
   const [decisions, setDecisions] = useState<DecisionsRoute>(() => decisionsRouteOf(location.hash) ?? {});
+  const [systemRoute, setSystemRoute] = useState<SystemRoute>(() => systemRouteOf(location.hash) ?? { view: "overview" });
   const [appRoute, setAppRoute] = useState<AppRoute | undefined>(() => appRouteOf(location.hash));
   const [shownNav, setShownNav] = useState<string | undefined>();
   const [hash, setHash] = useState(() => location.hash);
@@ -57,6 +59,22 @@ export function App({ session }: { session: Session }) {
   // The routes of spaces, decisions, knowledge and threads (or the demo's), and what waits as the queue counts it.
   const spacesSource = useMemo(() => spacesSourceOf(session), [session]);
   const waiting = useWaiting(spacesSource);
+  // The machine's document, read once for the window: the left bar and System's pages read the same one.
+  const systemSource = useMemo(() => systemSourceOf(session), [session]);
+  const { doc: system, reload: reloadSystem } = useSystemDoc(systemSource);
+  // Where an address with no page goes, and Setup with no chart: decided once per address, as soon as the document
+  // says whether the first install is finished. Finished (or the demo): the spaces are the home, and Setup alone opens
+  // System's overview (a step of a chart, `#setup/<chart>[/<step>]`, still opens Setup). Not finished: Setup.
+  const decided = system.state !== "loading";
+  const setUp = session.demo || (system.state === "ready" && system.doc.setup.done);
+  const home = hash === "" || hash === "#";
+  const bareSetup = /^#setup\/?$/.test(hash);
+  const checked = useRef<string | null>(null);
+  useEffect(() => {
+    if (!decided || checked.current === hash) return;
+    checked.current = hash;
+    if (setUp && (home || bareSetup)) location.replace(`${location.pathname}${location.search}${home ? "#spaces" : "#system"}`);
+  }, [decided, setUp, hash, home, bareSetup]);
   useEffect(() => {
     const on = () => {
       setPage(pageOf(location.hash)); setChart(chartOf(location.hash)); setStep(stepOf(location.hash));
@@ -64,6 +82,7 @@ export function App({ session }: { session: Session }) {
       setCharts(chartsRouteOf(location.hash));
       setSpaces(spacesRouteOf(location.hash) ?? { view: "list" });
       setDecisions(decisionsRouteOf(location.hash) ?? {});
+      setSystemRoute(systemRouteOf(location.hash) ?? { view: "overview" });
       setAppRoute(appRouteOf(location.hash)); setShownNav(undefined); setHash(location.hash);
     };
     addEventListener("hashchange", on);
@@ -82,10 +101,12 @@ export function App({ session }: { session: Session }) {
   return (
     <alta-provider theme="alta" scheme="auto" register="impersonal" words="neutral" motion={motion}>
       <div className="shell">
-        <Sidebar lang={lang} setLang={setLang} demo={session.demo} page={page} apps={apps} current={current} token={session.token} waiting={waiting} />
+        <Sidebar lang={lang} setLang={setLang} demo={session.demo} page={page} apps={apps} current={current} token={session.token} waiting={waiting}
+          system={system} systemRoute={page === "system" ? systemRoute : undefined} />
         <PageBoundary lang={lang} page={page === "app" && app ? app.name[lang] : tr(lang, PAGE_NAME[page])} at={hash}>
-        {page === "app" && appRoute ? <AppPage app={app} route={appRoute} lang={lang} token={session.token} onNav={onNav} />
-          : page === "system" ? <SystemPage session={session} lang={lang} go={go} />
+        {!decided && (home || bareSetup) ? <main className="main" aria-busy="true" />
+          : page === "app" && appRoute ? <AppPage app={app} route={appRoute} lang={lang} token={session.token} onNav={onNav} />
+          : page === "system" ? <SystemFrame session={session} lang={lang} setLang={setLang} route={systemRoute} system={system} source={systemSource} reload={reloadSystem} go={go} />
           : page === "charts" ? <ChartsPage key={charts.chart ? `${charts.chart}/${charts.act ?? ""}` : ""} session={session} lang={lang} route={charts} />
           : page === "flows" ? <FlowsPage session={session} lang={lang} route={flows} />
           : page === "spaces" ? <SpacesPage session={session} lang={lang} route={spaces} source={spacesSource} />

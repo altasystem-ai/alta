@@ -709,6 +709,36 @@ attributes `tab`, `open`, `heading`, `outside`. Drawer: `view`, attribute `item`
 `aria-expanded`; the drawer is a labelled complementary region whose heading takes the focus when it opens; Escape and
 the close button close it and the focus goes back to the row. Every state is a word, never only a mark.
 
+### 19b. Connections `alta-connection-list` (provisional)
+
+The connections of the machine of one kind (RFC 0031, `connections` of alta.system/1 §3b): its channels, its sources
+or its accounts. Above the rows, what each direction means (a channel: Talk, Read; a source: Read, Send; an account has
+none). Then the rows grouped "connected" and "available" (an announced one is in "available", tagged "Soon"), in the
+document's order. A row: its tile, its title and the server's `detail`, its directions (solid when `directions.uses`
+has it, dashed when only `directions.can` does), its state (the health and its reason in the standard's words, "Not
+connected" otherwise, and the todo about it when the document has one), who set it up (`from`: by hand, at setup,
+brought by a chart) and who uses it (`usedBy`, by the titles of their charts), and its one action. Nothing is computed
+here: `connectionGroups` (`@altasystem/ui-core`) reads the document as it is.
+
+**Actions.** Only the ones that exist: the step of the todo about the connection (`todo[].connection`); for a row a
+connector chart backs, its page (connected) or the drawer that adds it (available). A provider of the table and what is
+announced have none.
+
+**States.** `loading | ready | error`; `data-kind="channel | source | account"`; each `row` part `data-id`,
+`data-group`, `data-status`; `dir` `data-dir`, `data-used`; `state-word` `data-health`; `row-action` `data-do`.
+
+**Events.** `alta-connection-action` `{ id, do: "step" | "open" | "add", chart, step?, space? }`: the page opens the
+step of a chart's install, the chart's page, or the drawer that adds it.
+
+**Props.** `source` (a `SystemSource`) or `view` (`{ doc, catalog }`), `refresh()`; attribute `kind`.
+
+**Parts.** `legend`, `legend-dir`, `legend-note`, `panel`, `loading`, `error`, `retry`, `empty`, `unread`, `group`,
+`group-title`, `rows`, `row`, `icon`, `row-words`, `row-name`, `row-detail`, `dirs`, `dir`, `state`, `mark`,
+`state-word`, `state-todo`, `who`, `from`, `used`, `act`, `row-action`, `tag`.
+
+**Accessibility.** Each group is a section labelled by its title; a direction's pill carries its meaning in a title
+(used here, or possible and not used); the action's label names the connection. Every state is a word.
+
 ---
 
 ## 20. Flows `alta-flow-list`, `alta-run-list`, `alta-flow-header`, `alta-run-header`, `alta-flow-step`, `alta-flow-start`

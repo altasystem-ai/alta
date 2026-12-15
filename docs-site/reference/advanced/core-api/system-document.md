@@ -329,7 +329,7 @@ One thing left to do (section 6). `objects`: the ids of the release's objects th
 modified or failing), in the document's order; absent when no object does (a value, an unfinished step).
 
 ```ts
-interface Todo { chart: string; space: string; project?: string; step: string; title: Text; why: Reason; needs: TodoNeed; objects?: string[] }
+interface Todo { chart: string; space: string; project?: string; step: string; title: Text; why: Reason; needs: TodoNeed; objects?: string[]; /** The connection it is about (RFC 0031 §4): an id of `connections`. */ connection?: string }
 ```
 
 ### `SystemProject` <Badge type="info" text="interface" />
@@ -370,6 +370,8 @@ interface SystemSpace {
   knowledge?: SpaceKnowledge;
   /** Its channel groups as the spaces file names them (alta-spaces-0.1 §3): never a group's address. */
   talk?: Talk[];
+  /** How it uses each channel provider (RFC 0031 §3), as the spaces file says it. */
+  channels?: SpaceChannel[];
   /** Its projects (RFC 0029 §8): each one's axes the worst of its project instances' (`unknown` with none). */
   projects?: SystemProject[];
 }
@@ -422,7 +424,17 @@ interface SystemDocument {
   releases: SystemRelease[];
   outside?: OutsideObject[];
   todo: Todo[];
+  /** Every connection known here (RFC 0031 §4): channels, sources, accounts; connected, available or to come. */
+  connections: SystemConnection[];
+  /** The first setup of the machine (RFC 0031 §5). */
+  setup: SystemSetup;
 }
+```
+
+### export … <Badge type="info" text="re-export" />
+
+```ts
+export type { SystemConnection, SystemSetup };
 ```
 
 ### `DEFAULT_SPACES` <Badge type="info" text="const" />
@@ -614,7 +626,7 @@ const TODO_OBJECTS_MAX = 64
 ### `SYSTEM_RULES` <Badge type="info" text="const" />
 
 ```ts
-const SYSTEM_RULES = ["system.format", "system.key", "system.status", "system.id", "system.todo-step", "system.diff", "system.space", "system.project"] as const
+const SYSTEM_RULES = ["system.format", "system.key", "system.status", "system.id", "system.todo-step", "system.diff", "system.space", …
 ```
 
 ### `SystemRule` <Badge type="info" text="type" />

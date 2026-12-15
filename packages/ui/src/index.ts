@@ -31,6 +31,7 @@ export { AltaSetup } from "./elements/setup";
 export { AltaTerminal } from "./elements/terminal";
 export { AltaSystemList, SYSTEM_LIST_STATES } from "./elements/system-list";
 export { AltaSystemDrawer, SYSTEM_DRAWER_STATES } from "./elements/system-drawer";
+export { AltaConnectionList, CONNECTION_LIST_STATES } from "./elements/connection-list";
 export { AltaFlowList, FLOW_LIST_STATES } from "./elements/flow-list";
 export { AltaRunList, RUN_LIST_STATES } from "./elements/run-list";
 export { AltaFlowHeader, FLOW_HEADER_STATES } from "./elements/flow-header";

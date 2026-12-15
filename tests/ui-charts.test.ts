@@ -17,7 +17,8 @@ const served = (ids: string[]) => ({ game: { branches: [{ id: "core", quests: id
 describe("catalogView", () => {
   const v = catalogView(DEMO_CATALOG, DEMO_SYSTEM);
   it("lists on this Mac the charts added that the catalog lists, with the document's state", () => {
-    expect(v.onMac.map(m => m.id)).toEqual(["briefing", "google", "rhythms", "team-lead", "marketing-machine", "alta-architecture"]);
+    // A connector (google) is set up with the machine's connections: never a card, not on this Mac's list either.
+    expect(v.onMac.map(m => m.id)).toEqual(["briefing", "rhythms", "team-lead", "marketing-machine", "alta-architecture"]);
     expect(v.onMac.find(m => m.id === "briefing")?.health).toBe(DEMO_SYSTEM.releases.find(r => r.chart === "briefing")!.health);
   });
   it("puts forward one addable chart with a sentence on why, and lists the others not added", () => {
@@ -27,7 +28,9 @@ describe("catalogView", () => {
     expect(v.total).toBe(v.cards.length);
   });
   it("filters by category and searches the words, accents ignored", () => {
-    expect(catalogView(DEMO_CATALOG, DEMO_SYSTEM, { category: "writing" }).cards.map(c => c.id).sort()).toEqual(["ipad", "remarkable"]);
+    // The tablets are connectors (RFC 0031 §1): no card; writing keeps only what adds a capability.
+    expect(catalogView(DEMO_CATALOG, DEMO_SYSTEM, { category: "home" }).cards.map(c => c.id).sort()).toEqual(["people-digest"]);
+    expect(catalogView(DEMO_CATALOG, DEMO_SYSTEM).cards.map(c => c.id)).not.toContain("ipad");
     expect(catalogView(DEMO_CATALOG, DEMO_SYSTEM, { query: "proches", lang: "fr" }).cards.map(c => c.id)).toEqual(["people-digest"]);
     expect(v.categories.every(c => c.n > 0)).toBe(true);
   });

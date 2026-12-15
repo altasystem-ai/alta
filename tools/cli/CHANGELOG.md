@@ -1,5 +1,42 @@
 # @altasystem/cli
 
+## 0.10.0
+
+### Minor Changes
+
+- f21db1c: `alta decisions` (the owner's queue of decisions, `later`, `notify`) and `alta agreements` (`list`, `give`, `revoke`,
+  `pause`, `resume`), through the machine's server (RFC 0022). `alta flow answer --pick <id,id>` keeps some of the
+  items a step proposed; `--by` is gone: who answered is set by the server.
+- 0744e82: The connections of a machine (RFC 0031): a module chart may say it is a connector (`connects { kind, directions? }`, rule `chart.connects`), and a catalog row says `listed`, `connects` and what the chart uses (`uses`); a space keeps what it uses each channel for and its layout (`channels`, rule `spaces.channels`, route `POST /api/spaces/<space>/channels/<provider>` and `alta space channel`); the machine's document lists its channels, sources and accounts (`connections`, `todo[].connection`, rule `system.connection`) and how far its first setup is (`setup`, rule `system.setup`). The demo machine's document has them.
+- d65637b: The machine's main agent can lead the space `default` (RFC 0032). A system chart's `main.roles: { "default": "<role>" }`
+  gives it that role (rule `chart.main-role`); a chart of space scope's `space.main` names a role of its own whose agent
+  is the main agent where the main agent holds it. The machine's document says `spaces[].roles.<role>.through` and
+  `spaces[].idle` (schema and descriptions). `spacesView` gives each space its `mainLead` and `idle`, and each instance
+  `through`; a row of the catalog of a space says `onMain`. `alta status` names the main agent as the lead and whether
+  its directing is on.
+- 4b13289: A project's development team started on a request: `alta project ask <id> --space <space> "<request>"` (or `--file
+  <path>`) shows the plan card of the new executor `project.run`, asks the owner's yes (or `--yes`), follows the run and
+  prints the team's answer, whether it ends on a question, and the git state after. The server needs `--allow-projects`.
+  The executors' reference describes `project.run`.
+- eec455a: Projects (RFC 0029): a space lists its projects (`spaces.projects`), a module or content chart may say `space.scope: "project"` and install a kit with `project.kit` (rules `chart.project-scope`, `chart.project-kit`, `chart.project-mark`), the machine's document says each space's projects and a release's project (`system.project`), the check types `project` and `project-kit`, the Alta tools `project.list` and `project.read`, and `alta project add|list|rename|remove` with `--project` on `alta install` and `alta uninstall`.
+- 5453cfb: A chart can fill a field from the computer: `suggest` on a text value (`computer.first_name`, `computer.full_name`, `answers.<key>`, `owner.<key>`). The question is still asked, with the suggestion in it.
+
+### Patch Changes
+
+- 0139745: A chart's own skill reaches an agent: in a chart with agents, a skill that no agent lists in its `skills` and no part
+  `workflow.install` installs is refused (new rule `chart.skill-unlisted`). The check `skill` takes an optional `agent`,
+  and the step of `agent.create` is proven only when the agent has each skill its entry lists. A todo of `alta.system/1`
+  names the objects it is about (`objects`); `InstanceRow.todos` carries them for a page. `alta status --todo` says what
+  each todo is about, and `alta status --space <id>` lists that space's releases.
+- 0139745: `alta flow` names a flow of a space by the key it is started with: `alta flow list` shows `<space>--<flow>` and the space, `show`, `start`, `runs` and `approve` take the key or the flow's id with `--space <space>`, and every command it prints (start a run, approve, show) works as printed.
+- 0139745: A step of an install plan that turns an automation on or off, and the todo and the decision that come from it (`alta install`, `alta status`, `alta decisions`), name the automation by the title its chart declares (`automations[].title`), its key only when it has none.
+- 88e08d6: A Postgres already on the machine says which one it is on its choice: its version, what installed it, its port.
+- a99d7e5: `alta upgrade` and `alta rollback` take `--space` and `--project`; a failed step prints its reason (the run's `message` or `error`) instead of "see the run journal"; a release whose steps did not all end well is said "recorded, not installed", never "installed".
+- e651e01: A chart's own skill (`skills[]` `{ slug, path }`) may carry a `when`: it is given to its agents only while its value
+  holds (a mission turned on), and is neither checked nor wanted otherwise; a `when` on a pinned skill is `chart.when`.
+  `alta uninstall` prints the removal's own summary, which names the folder of the archive, and `alta install --yes`
+  prints a step's notice under it, also when the step is already there.
+
 ## 0.9.1
 
 ### Patch Changes

@@ -305,6 +305,25 @@ export const MANIFEST: ComponentEntry[] = [
     strings: ["system.", "condition."],
     files: ["src/elements/system-drawer.ts", "styles/components/system.css"],
   },
+  {
+    // PROVISIONAL: the connections of the machine, as alta.system/1 says them (RFC 0031; packages/ui-core/src/flows/connections.ts).
+    name: "connection-list", tag: "alta-connection-list", mvp: false,
+    states: ["loading", "ready", "error"],
+    data: {
+      kind: ["channel", "source", "account"],
+      "group:group": ["connected", "available"], "row:group": ["connected", "available"], "row:status": ["connected", "available", "soon"], "row:id": [],
+      "legend-dir:dir": ["talk", "read", "send"], "dir:dir": ["talk", "read", "send"], "dir:used": [""],
+      "state-word:health": ["healthy", "progressing", "degraded", "missing", "unknown"], "row-action:do": ["step", "open", "add"],
+    },
+    events: ["alta-connection-action"],
+    parts: [
+      "legend", "legend-dir", "legend-note", "panel", "loading", "error", "retry", "empty", "unread", "group", "group-title", "rows", "row", "icon",
+      "row-words", "row-name", "row-detail", "dirs", "dir", "state", "mark", "state-word", "state-todo", "who", "from", "used", "act", "row-action", "tag",
+    ],
+    nests: ["condition"],
+    strings: ["connection."],
+    files: ["src/elements/connection-list.ts", "styles/components/connection.css"],
+  },
   // The Flows console (packages/ui-core/src/flows/flows.ts): the routes of /api/flows; the graph is drawn by the page from flowGraph().
   {
     name: "flow-list", tag: "alta-flow-list", mvp: false,

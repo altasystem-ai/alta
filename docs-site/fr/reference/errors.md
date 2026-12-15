@@ -1627,6 +1627,12 @@ A part `project.kit` names a kit that is not in the engine's list, or its `minds
 
 **Réparer :** Show `{{project_title}}` instead of the path; use the project marks only in a chart of scope project.
 
+### `chart.connects` {#chart-connects}
+
+`connects` is malformed: an unknown key, a kind that is not `channel`, `source` or `account`, no direction for a channel or a source, a direction twice, `talk` on a source, `send` on a channel, any direction on an account, `connects` on a chart that is not a module, or on a chart of scope project.
+
+**Réparer :** Write `"connects": { "kind": "source", "directions": ["read"] }` on a module chart; an account says only `{ "kind": "account" }`.
+
 ### `chart.threads` {#chart-threads}
 
 `threads` is malformed: a peer with none or two of its forms, `agent` without `chart`, a peer naming the chart itself, an empty list or more than 8 peers, a peer twice, a limit out of range, a task name malformed or used twice in the chart, `result` not `note` or `files`, `tasks` without `answer`, `limits` without `open`, or `threads` on a chart that is not installed in a space.
@@ -1697,6 +1703,18 @@ The document's `spaces` or a `space`: its shape, a space listed twice, `default`
 
 **Réparer :** Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it.
 
+### `system.connection` {#system-connection}
+
+The document's `connections` is malformed: an id that is not `provider/…`, `chart/…` or `sites/…` or listed twice, a field that does not match its id, a provider in the wrong section, `directions` (a direction the kind does not have, `uses` outside `can`, `uses` on a connection that is not connected), `health`, `reason` or `from` on one that is not connected, `from` missing on one that is, `usedBy` naming no release of the document, `soon` on anything but a connector chart, a `detail` that holds an address, a link or a token; or a todo's `connection` that is not one of them.
+
+**Réparer :** Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it.
+
+### `system.setup` {#system-setup}
+
+The document's `setup` is malformed: `done` not a boolean, `steps` or `left` not a whole number, `left` above `steps`, `at` missing on a done setup or given on one that is not.
+
+**Réparer :** Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it.
+
 ## Espaces {#standard-spaces}
 
 Standard : [Espaces](/reference/advanced/specs/alta-spaces-0.1)
@@ -1718,6 +1736,12 @@ A space id outside the grammar (a lower-case letter, then 1 to 31 lower-case let
 A project of a space is malformed: its id (the grammar of a space id, reserved, listed twice in its space), its title (one line, 1 to 60 characters), its date, its path (not absolute, not normal, outside the home, the home itself or a hidden folder of it, a link, or the path of another project or inside or around one), or more than 32 projects in a space.
 
 **Réparer :** Let the server write the file: `alta project add`, `alta project rename` and `alta project remove` change it.
+
+### `spaces.channels` {#spaces-channels}
+
+A space's `channels` is malformed: more than 8, a provider that is not a channel of the table or listed twice, `uses` empty or with a use the provider does not have (or twice), a `layout` for a provider with one layout, or not one of its layouts.
+
+**Réparer :** Let the server write the file: `alta space channel <space> <provider> --uses talk,read [--layout per-person|per-agent]` changes it.
 
 ## Flows {#standard-flow}
 
