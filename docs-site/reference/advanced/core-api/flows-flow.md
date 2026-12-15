@@ -435,6 +435,20 @@ const SERVICE_DATA = ["prompts", "files", "messages", "media"] as const
 const SCRIPT = /^[a-z0-9][a-z0-9._/-]{0,120}\.(mjs|js|py|sh)$/
 ```
 
+### `ENGINE_SECRET_PREFIXES` <Badge type="info" text="const" />
+
+The engine's own variables (its token, the host's key, the Inngest keys): a flow never names one as its secret.
+
+```ts
+const ENGINE_SECRET_PREFIXES = ["ALTA_", "INNGEST_"] as const
+```
+
+### `engineSecret` <Badge type="info" text="const" />
+
+```ts
+const engineSecret = (name: string): boolean => …
+```
+
 ### `MAX_AT_ONCE` <Badge type="info" text="const" />
 
 The most steps a service may let run together (`limit.atOnce`).
