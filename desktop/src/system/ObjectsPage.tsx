@@ -1,4 +1,5 @@
-// The System screen: what runs on this Mac, by chart and by object (agents, skills, automations, connections, proofs),
+// System › every object (#system/objects, from the overview's "See everything, object by object"): what runs on this
+// Mac, by chart and by object (agents, skills, automations, connections, proofs),
 // each with its two states (in sync? does it work?), and what runs outside any chart. The UI library's
 // <alta-system-list> draws it; here, only Alta Company's words around it and what an action does: it opens Setup over
 // that chart's install, or the Charts page's drawer for a chart not added yet.
@@ -14,7 +15,7 @@ import { tr, type Lang } from "../i18n/strings";
 
 type ListEl = HTMLElement & { source?: unknown };
 
-export function SystemPage({ session, lang, go }: { session: Session; lang: Lang; go(page: "setup", chart?: string, step?: string): void }) {
+export function ObjectsPage({ session, lang, go }: { session: Session; lang: Lang; go(page: "setup", chart?: string, step?: string): void }) {
   const box = useRef<HTMLDivElement>(null);
   const [example, setExample] = useState(session.demo);
 
@@ -41,14 +42,12 @@ export function SystemPage({ session, lang, go }: { session: Session; lang: Lang
   useEffect(() => { box.current?.querySelector("alta-system-list")?.setAttribute("heading", tr(lang, "system.tabs")); }, [lang]);
 
   return (
-    <main className="main system" id="system">
-      <div className="page page-wide">
-        <p className="eyebrow">{tr(lang, "nav.system")}</p>
-        <h1>{tr(lang, "system.title")}</h1>
-        <p className="lead">{tr(lang, "system.lead")}</p>
-        {example && <p className="notice" role="note">{tr(lang, "system.demo")}</p>}
-        <div className="system-list" ref={box} />
-      </div>
-    </main>
+    <>
+      <p className="eyebrow">{tr(lang, "system.crumb", { page: tr(lang, "system.objects") })}</p>
+      <h1>{tr(lang, "system.title")}</h1>
+      <p className="lead">{tr(lang, "system.lead")}</p>
+      {example && <p className="notice" role="note">{tr(lang, "system.demo")}</p>}
+      <div className="system-list" ref={box} />
+    </>
   );
 }

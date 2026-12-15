@@ -1,22 +1,36 @@
-// The left bar of Alta OS: its name, its pages (Setup, System, Charts, Flows, Spaces, Apps), and the language. Beside
-// Spaces, the decisions that wait, as the queue counts them (`waiting.total` of GET /api/decisions, never a count of
-// the page), a link to every decision (#decisions). Apps opens the Apps page
-// (the apps for Alta OS, those to come, how to add one); while an app with several entries is open, its entries follow
-// under Apps. At the foot, the Mac app's version and its updates (UpdateCard).
+// The left bar of Alta OS: its name, its pages, and the language. What it lists follows the machine's document
+// (alta.system/1 `setup`, read once for the window, desktop/src/system/source.ts), never a count of the page:
+//   - while the first install is not finished (or no document is read for this machine yet): Setup alone, with how far
+//     it is (`setup.steps - setup.left` of `setup.steps`);
+//   - once it is: the spaces (with the decisions that wait, `waiting.total` of GET /api/decisions, a link to every
+//     decision, #decisions), Charts, Flows, Apps (while an app with several entries is open, its entries follow under
+//     it), a line, then System: with its five pages under it while it is open (Overview with the count of todos,
+//     Channels, Sources, Accounts, Machine), else with the count of todos (`todo.length`) when there is any.
+// Setup is then no longer in the menu: a step to do again opens from System's overview. While the document cannot be
+// read at all (the server does not answer), every page is listed. At the foot, the Mac app's version and its updates
+// (UpdateCard).
 import { tr, textIn, type Key, type Lang } from "../i18n/strings";
-import { appHash, decisionsHash, type Page } from "./pages";
+import { appHash, decisionsHash, systemHash, type Page, type SystemRoute, type SystemView } from "./pages";
 import type { App } from "../apps/apps";
+import type { SystemDoc } from "../system/source";
+import { setupOnly } from "../system/source";
 import { UpdateCard } from "./UpdateCard";
 
-const PAGES_SHOWN: { page: Page; key: Key }[] = [
-  { page: "setup", key: "nav.setup" }, { page: "system", key: "nav.system" }, { page: "charts", key: "nav.charts" }, { page: "flows", key: "nav.flows" }, { page: "spaces", key: "nav.spaces" }, { page: "apps", key: "nav.apps" },
+const USED: { page: Page; key: Key }[] = [
+  { page: "spaces", key: "nav.spaces" }, { page: "charts", key: "nav.charts" }, { page: "flows", key: "nav.flows" }, { page: "apps", key: "nav.apps" },
+];
+/** System's pages, in the menu's order. */
+export const SYSTEM_PAGES: { view: Exclude<SystemView, "objects">; key: Key }[] = [
+  { view: "overview", key: "nav.system.overview" }, { view: "channels", key: "nav.system.channels" }, { view: "sources", key: "nav.system.sources" },
+  { view: "accounts", key: "nav.system.accounts" }, { view: "machine", key: "nav.system.machine" },
 ];
 
 function Glyph({ name }: { name: string }) {
   // Plain line glyphs in the alta look: 1.5 px strokes, square ends.
   const p: Record<string, string> = {
     "nav.setup": "M4 4h12v12H4z M7 10l2 2 4-4",
-    "nav.system": "M3 4h14v9H3z M7 17h6 M10 13v4",
+    // A wheel and its spokes: what is set.
+    "nav.system": "M7.5 10a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0 M10 2.5v3 M10 14.5v3 M2.5 10h3 M14.5 10h3 M4.7 4.7l2.1 2.1 M13.2 13.2l2.1 2.1 M4.7 15.3l2.1-2.1 M13.2 6.8l2.1-2.1",
     // Four squares, the last one being added: what the agent can do next.
     "nav.charts": "M3 3h6v6H3z M11 3h6v6h-6z M3 11h6v6H3z M14 11v6 M11 14h6",
     // Two steps joined: a box, a line down and across, another box.
@@ -33,13 +47,100 @@ function Glyph({ name }: { name: string }) {
   );
 }
 
-export function Sidebar({ lang, setLang, demo, page, apps, current, token, waiting }: {
+export function Sidebar({ lang, setLang, demo, page, apps, current, token, waiting, system, systemRoute }: {
   lang: Lang; setLang(l: Lang): void; demo: boolean; page: Page; apps: App[]; current?: { app: string; nav: string }; token?: string;
   /** The decisions that wait, all spaces (the queue's `waiting.total`); undefined without a queue. */
   waiting?: number;
+  /** The machine's document, as the window read it. */
+  system: SystemDoc;
+  /** The page of System shown, when System is open. */
+  systemRoute?: SystemRoute;
 }) {
   const open = current ? apps.find(a => a.id === current.app) : undefined;
   const isOn = (p: Page) => page === p || (p === "apps" && page === "app") || (p === "spaces" && page === "decisions");
+  // The demo shows the menu of a machine set up, whatever its document says.
+  const first = !demo && setupOnly(system);
+  const all = !demo && system.state === "error";
+  const doc = system.state === "ready" ? system.doc : undefined;
+  const todo = doc?.todo.length ?? 0;
+  const todoWords = todo === 1 ? tr(lang, "nav.todoOne") : tr(lang, "nav.todo", { n: todo });
+  const setup = doc?.setup;
+
+  const setupEntry = (
+    <li key="setup" className={setup && first ? "nav-with-count" : undefined}>
+      <a className="nav-item" aria-current={page === "setup" ? "page" : undefined} href="#setup">
+        <Glyph name="nav.setup" />
+        <span>{tr(lang, "nav.setup")}</span>
+      </a>
+      {setup && first && setup.steps > 0 && (
+        <span className="nav-count nav-count-quiet" role="note" aria-label={tr(lang, "nav.setupProgressLabel", { done: setup.steps - setup.left, steps: setup.steps })}>
+          {tr(lang, "nav.setupProgress", { done: setup.steps - setup.left, steps: setup.steps })}
+        </span>
+      )}
+    </li>
+  );
+  const usedEntries = USED.map(n => (
+    <li key={n.page} className={n.page === "spaces" ? "nav-with-count" : undefined}>
+      <a className="nav-item" aria-current={isOn(n.page) ? (page === "app" || page === "decisions" ? "true" : "page") : undefined} href={`#${n.page}`}>
+        <Glyph name={n.key} />
+        <span>{tr(lang, n.key)}</span>
+      </a>
+      {n.page === "spaces" && waiting !== undefined && waiting > 0 && (
+        <a className="nav-count" href={decisionsHash()} aria-current={page === "decisions" ? "page" : undefined}
+          aria-label={waiting === 1 ? tr(lang, "nav.waitingOne") : tr(lang, "nav.waiting", { n: waiting })} title={waiting === 1 ? tr(lang, "nav.waitingOne") : tr(lang, "nav.waiting", { n: waiting })}>
+          {waiting}
+        </a>
+      )}
+      {n.page === "apps" && open && (
+        <ul className="nav nav-subs">
+          {open.nav.length > 1
+            ? open.nav.map(e => (
+              <li key={e.id}>
+                <a className="nav-item nav-sub" aria-current={current?.nav === e.id ? "page" : undefined} href={appHash({ app: open.id, nav: e.id })}>
+                  <span>{textIn(open.name, lang)} · {textIn(e.label, lang)}</span>
+                </a>
+              </li>
+            ))
+            : (
+              <li>
+                <a className="nav-item nav-sub" aria-current="page" href={appHash({ app: open.id })}>
+                  <span>{textIn(open.name, lang)}</span>
+                </a>
+              </li>
+            )}
+        </ul>
+      )}
+    </li>
+  ));
+  const systemOpen = page === "system";
+  const systemEntry = (
+    <li key="system" className={!systemOpen && todo > 0 ? "nav-with-count" : undefined}>
+      <a className={`nav-item${systemOpen ? " nav-parent" : ""}`} aria-current={systemOpen ? "true" : undefined} href="#system">
+        <Glyph name="nav.system" />
+        <span>{tr(lang, "nav.system")}</span>
+      </a>
+      {!systemOpen && todo > 0 && (
+        <a className="nav-count" href="#system" aria-label={todoWords} title={todoWords}>{todo}</a>
+      )}
+      {systemOpen && (
+        <ul className="nav nav-subs" aria-label={tr(lang, "nav.systemPages")}>
+          {SYSTEM_PAGES.map(s => {
+            const on = systemRoute?.view === s.view || (s.view === "overview" && systemRoute?.view === "objects");
+            return (
+              <li key={s.view} className={s.view === "overview" && todo > 0 ? "nav-with-count" : undefined}>
+                <a className="nav-item nav-sub" aria-current={on ? (systemRoute?.connection || systemRoute?.view === "objects" ? "true" : "page") : undefined} href={systemHash({ view: s.view })}>
+                  <span>{tr(lang, s.key)}</span>
+                </a>
+                {s.view === "overview" && todo > 0 && (
+                  <span className="nav-count nav-count-quiet" role="note" aria-label={todoWords} title={todoWords}>{todo}</span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </li>
+  );
   return (
     <aside className="sidebar">
       <div className="brand">
@@ -47,41 +148,15 @@ export function Sidebar({ lang, setLang, demo, page, apps, current, token, waiti
         <span className="brand-name">{tr(lang, "app.name")}</span>
       </div>
       <nav aria-label={tr(lang, "nav.label")}>
-        <ul className="nav">
-          {PAGES_SHOWN.map(n => (
-            <li key={n.page} className={n.page === "spaces" ? "nav-with-count" : undefined}>
-              <a className="nav-item" aria-current={isOn(n.page) ? (page === "app" || page === "decisions" ? "true" : "page") : undefined} href={`#${n.page}`}>
-                <Glyph name={n.key} />
-                <span>{tr(lang, n.key)}</span>
-              </a>
-              {n.page === "spaces" && waiting !== undefined && waiting > 0 && (
-                <a className="nav-count" href={decisionsHash()} aria-current={page === "decisions" ? "page" : undefined}
-                  aria-label={waiting === 1 ? tr(lang, "nav.waitingOne") : tr(lang, "nav.waiting", { n: waiting })} title={waiting === 1 ? tr(lang, "nav.waitingOne") : tr(lang, "nav.waiting", { n: waiting })}>
-                  {waiting}
-                </a>
-              )}
-              {n.page === "apps" && open && (
-                <ul className="nav nav-subs">
-                  {open.nav.length > 1
-                    ? open.nav.map(e => (
-                      <li key={e.id}>
-                        <a className="nav-item nav-sub" aria-current={current?.nav === e.id ? "page" : undefined} href={appHash({ app: open.id, nav: e.id })}>
-                          <span>{textIn(open.name, lang)} · {textIn(e.label, lang)}</span>
-                        </a>
-                      </li>
-                    ))
-                    : (
-                      <li>
-                        <a className="nav-item nav-sub" aria-current="page" href={appHash({ app: open.id })}>
-                          <span>{textIn(open.name, lang)}</span>
-                        </a>
-                      </li>
-                    )}
-                </ul>
-              )}
-            </li>
-          ))}
-        </ul>
+        {system.state === "loading" && !demo ? null : first ? (
+          <ul className="nav">{setupEntry}</ul>
+        ) : (
+          <>
+            <ul className="nav">{all && setupEntry}{usedEntries}</ul>
+            <hr className="nav-sep" />
+            <ul className="nav">{systemEntry}</ul>
+          </>
+        )}
       </nav>
       {!demo && <UpdateCard lang={lang} token={token} />}
       <div className="sidebar-foot">
