@@ -285,7 +285,8 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     const givenTo = sid => (chart?.agents ?? []).filter(a => V.holds(a.when, chosen) && Array.isArray(a.skills) && a.skills.includes(sid)).map(a => SP.runtimeName(scope, String(a.id)));
     for (const s of chart?.skills ?? []) {
       const sid = skillId(s);
-      if (!sid) continue;
+      // A skill whose `when` does not hold is not wanted (alta-chart §9): neither missing nor shown.
+      if (!sid || (typeof s.slug === "string" && !V.holds(s.when, chosen))) continue;
       const agents = typeof s.slug === "string" ? givenTo(sid) : [];
       runtimeObject({ kind: "skill", local: sid, ...(typeof s.version === "string" ? { version: s.version } : {}), ...(agents.length ? { agents } : {}) }, isText(s.title) ? s.title : skillNames[sid] ? word(skillNames[sid]) : undefined);
     }

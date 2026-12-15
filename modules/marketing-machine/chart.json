@@ -2,19 +2,19 @@
   "$comment": "The marketing member of a space: one agent, one recipe per mission (a skill, a flow, a source, an event, a switch). Every write to the site and every spend is a script step after a step the owner answers; the agent itself has no tool that reaches the network.",
   "schema": "alta.chart/0.1",
   "id": "marketing-machine",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "kind": "agent",
   "title": {
     "en": "Marketing",
     "fr": "Marketing"
   },
   "summary": {
-    "en": "A marketing member of a space: audits the site, drafts blog articles, follows the brand in AI answers, reviews and prepares Meta ads, reads the social media accounts, and hands its part of the week to the lead.",
-    "fr": "Un membre marketing d'un espace : audite le site, rédige des articles de blog, suit la marque dans les réponses des IA, revoit et prépare les pubs Meta, lit les comptes des réseaux sociaux, et remet sa part de la semaine au responsable."
+    "en": "A marketing member of a company: audits the site, drafts blog articles, follows the brand in AI answers, reviews and prepares Meta ads, reads the social media accounts, and hands its part of the week to the lead.",
+    "fr": "Un membre marketing d'une entreprise : audite le site, rédige des articles de blog, suit la marque dans les réponses des IA, revoit et prépare les pubs Meta, lit les comptes des réseaux sociaux, et remet sa part de la semaine au responsable."
   },
   "why": {
-    "en": "Marketing work that rests on what the space confirmed, with the source of every figure, where nothing is published or spent before the owner keeps it.",
-    "fr": "Un travail de marketing qui repose sur ce que l'espace a confirmé, avec la source de chaque chiffre, où rien n'est publié ni dépensé avant que le propriétaire le garde."
+    "en": "Marketing work that rests on what the company confirmed, with the source of every figure, where nothing is published or spent before the owner keeps it.",
+    "fr": "Un travail de marketing qui repose sur ce que l'entreprise a confirmé, avec la source de chaque chiffre, où rien n'est publié ni dépensé avant que le propriétaire le garde."
   },
   "author": "Alta",
   "license": "FSL-1.1-ALv2",
@@ -374,8 +374,8 @@
         "fr": "Iris"
       },
       "summary": {
-        "en": "Works on the marketing of the space from its profile, and hands each result back as a document of the space.",
-        "fr": "Travaille au marketing de l'espace à partir de son profil, et rend chaque résultat comme un document de l'espace."
+        "en": "Works on the marketing of the company from its profile, and hands each result back as a document of the company.",
+        "fr": "Travaille au marketing de l'entreprise à partir de son profil, et rend chaque résultat comme un document de l'entreprise."
       },
       "files": [
         "SOUL.md",
@@ -597,6 +597,12 @@
       "title": {
         "en": "Google ranking: the site audit",
         "fr": "Référencement sur Google : l'audit du site"
+      },
+      "when": {
+        "value": "seo-audit",
+        "is": [
+          true
+        ]
       }
     },
     {
@@ -605,6 +611,12 @@
       "title": {
         "en": "Blog articles: the daily draft and the weekly review",
         "fr": "Articles de blog : le brouillon du jour et la relecture de la semaine"
+      },
+      "when": {
+        "value": "blog-daily",
+        "is": [
+          true
+        ]
       }
     },
     {
@@ -613,6 +625,12 @@
       "title": {
         "en": "Visibility in AI answers",
         "fr": "Visibilité dans les réponses des IA"
+      },
+      "when": {
+        "value": "ai-visibility",
+        "is": [
+          true
+        ]
       }
     },
     {
@@ -621,6 +639,12 @@
       "title": {
         "en": "Meta ads: the weekly review",
         "fr": "Publicité Meta : la revue de la semaine"
+      },
+      "when": {
+        "value": "ads-review",
+        "is": [
+          true
+        ]
       }
     },
     {
@@ -629,6 +653,12 @@
       "title": {
         "en": "Meta ads: preparing an ad",
         "fr": "Publicité Meta : préparer une pub"
+      },
+      "when": {
+        "value": "ads-create",
+        "is": [
+          true
+        ]
       }
     },
     {
@@ -637,6 +667,12 @@
       "title": {
         "en": "Social media: the company's accounts",
         "fr": "Réseaux sociaux : les comptes de l'entreprise"
+      },
+      "when": {
+        "value": "social-performance",
+        "is": [
+          true
+        ]
       }
     },
     {
@@ -645,6 +681,12 @@
       "title": {
         "en": "Social media: the competitor watch",
         "fr": "Réseaux sociaux : la veille des concurrents"
+      },
+      "when": {
+        "value": "social-watch",
+        "is": [
+          true
+        ]
       }
     }
   ],

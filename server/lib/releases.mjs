@@ -59,6 +59,7 @@ const L = await core("charts/listing.ts");
 // Alta OS's extension of a chart (importing it registers its validator): the tabs of the page of an instance.
 const OS = await core("os/extension.ts");
 const SP = await core("spaces/spaces.ts");
+const RT = await core("runtimes/registry.ts");
 const FC = await core("charts/plan-uid.ts");
 /** The uid of an instance's generated quest (core/charts/plan-uid.ts planUid): its space outside default. */
 const questOf = (id, scope, what = "install") => FC.planUid(id, scope, what);
@@ -183,6 +184,9 @@ function scopeOfInstalled(id, space) {
 }
 /** Where a removed or replaced record of an instance goes in the archive: the space's own folder outside `default`. */
 const archSub = releaseArchiveSub;
+/** Today's folder of the archive of an instance, as the owner reads it (relative to the home): what its removal's
+ *  summary names (core/charts/plan.ts `PlanOptions.archive`). */
+const archiveShown = (id, scope) => `~/${join(".local/share/archive", new Date().toISOString().slice(0, 10), archSub(id, scope))}`;
 /** The charts (their kept chart.json) of the instances of one space, `c`'s own excluded. */
 function spaceCharts(scope, except) {
   if (scope === MACHINE) return [];
@@ -501,28 +505,36 @@ export function editedFiles(r) {
  * The steps whose files the new revision writes again even though their proof holds: each agent.create part whose
  * agent's files differ between the installed revision and `folder` (all of them when the installed files are unknown).
  */
-function rewriteSteps(before, c, folder) {
+function rewriteSteps(before, c, folder, values) {
   if (!before) return [];
-  const changed = rewrittenAgents(before, c, folder);
+  const changed = rewrittenAgents(before, c, folder, values);
   return (c.parts ?? []).filter(p => p.do === "agent.create" && changed.has(String(p.args?.agent))).map(p => `part-${p.id}`);
 }
 
-/** The agents of `c` whose files differ from those the installed revision wrote (every agent when those are unknown). */
-function rewrittenAgents(before, c, folder) {
+/**
+ * The agents of `c` whose files differ from those the installed revision wrote (every agent when those are unknown), or
+ * whose skills do: a skill with a `when` follows the values (`values`: the new revision's; absent: the installed ones).
+ */
+function rewrittenAgents(before, c, folder, values) {
   const src = sourceOf(before);
   const old = src ? readJson(join(src, "chart.json")) : null;
   // The installed files with the render values they were written with; the new ones with this machine's values now,
   // which the new revision keeps (a changed name, language or zone writes the files again).
   const render = { home: HOME, ...(before.render ?? {}) }, next = renderValues(SP.isScope(before.space) ? before.space : releaseScope(before.chart) ?? MACHINE);
-  const same = a => { const o = (old?.agents ?? []).find(x => x.id === a.id); return !!o && K.canonicalJson(agentTexts(src, o, render)) === K.canonicalJson(agentTexts(folder, a, next)) && skillsDigest(src, old, o) === skillsDigest(folder, c, a); };
+  const was = chosenOf(old, before, before.values), now = chosenOf(c, before, values ?? before.values);
+  const same = a => { const o = (old?.agents ?? []).find(x => x.id === a.id); return !!o && K.canonicalJson(agentTexts(src, o, render)) === K.canonicalJson(agentTexts(folder, a, next)) && skillsDigest(src, old, o, was) === skillsDigest(folder, c, a, now); };
   return new Set((c.agents ?? []).filter(a => !same(a)).map(a => a.id));
 }
 
-/** The sha256 of the chart's own skills an agent gets (`agents[].skills`, alta-chart §9): their slugs and every file in
- *  their folders, so a new revision that changes a skill writes the agent again. Empty when it gets none. */
-function skillsDigest(folder, chart, a) {
+/** The values a chart's conditions read for a release: `values` with the chart's defaults, and the release's bindings. */
+const chosenOf = (chart, r, values) => (chart ? B.withBindings(V.withDefaults(chart.values, values ?? {}), releaseBindings(chart, r)) : {});
+
+/** The sha256 of the chart's own skills an agent gets for the chosen values (`agents[].skills`, a skill's `when`,
+ *  alta-chart §9): their slugs and every file in their folders, so a new revision that changes a skill, or a value that
+ *  turns a skill on or off, writes the agent again. */
+function skillsDigest(folder, chart, a, chosen) {
   const h = createHash("sha256");
-  for (const slug of Array.isArray(a?.skills) ? a.skills : []) {
+  for (const slug of chart ? C.agentSkills(chart, a?.id, chosen) : []) {
     const decl = (chart?.skills ?? []).find(x => x?.slug === slug && typeof x?.path === "string");
     h.update(`skill ${slug}\0`);
     if (!decl || typeof folder !== "string") continue;
@@ -572,11 +584,11 @@ function carriedLabels(before, c, rewritten = new Set()) {
  * ships a flow whose files differ). `removed`: parts of the installed revision the new chart no longer has; what they
  * made stays until it is removed (the plan says so). Null when the installed files are not here.
  */
-function partChanges(before, c, folder) {
+function partChanges(before, c, folder, values) {
   const src = sourceOf(before);
   const old = src ? readJson(join(src, "chart.json")) : null;
   if (!old) return null;
-  const rewritten = rewrittenAgents(before, c, folder);
+  const rewritten = rewrittenAgents(before, c, folder, values);
   const was = new Map((old.parts ?? []).map(p => [p.id, p]));
   const flowSame = f => { try { return digest(join(src, "flows", f)) === digest(join(folder, "flows", f)); } catch { return false; } };
   const out = { kept: [], changed: [], added: [], removed: [] };
@@ -677,15 +689,27 @@ export function template({ id, values = {}, bindings: picked, localOnly, space }
   return { chart: c, space: scope, values: all, digest: digest(folder), from: catalogFrom(id) ?? null, installable: P.installability(c, host, ownerSetup({ picked, localOnly })),
     ...(blocked ? { blocked: { state: "Blocked", ...blocked } } : {}),
     ...(c.needs ? { bindings } : {}),
-    plan: P.installPlan(c, { values: all, installed: installed(scope), bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy, keep, ...spacePlanOptions(c, scope, bindings), ...(r ? { retired: retiredParts(r, c) } : {}) }),
+    plan: withRemoval(P.installPlan(c, { values: all, installed: installed(scope), bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy, keep, ...spacePlanOptions(c, scope, bindings), ...(r ? { retired: retiredParts(r, c) } : {}) }), r, scope, host),
     ...(Object.keys(keep).length ? { kept: Object.entries(keep).map(([k, owner]) => ({ kind: k.slice(0, k.indexOf(":")), id: k.slice(k.indexOf(":") + 1), owner })) } : {}),
     ...(refusal && !r ? { refused: refusal } : {}),
     repairPolicy, repairs: repairChoices(B.expandChart(c, bindings, { carries }), repairPolicy),
     ...(r ? {
       release: { version: r.version, revision: r.revision ?? 1, values: r.values ?? {}, digest: r.digest ?? "", ...(r.removing ? { removing: true } : {}), ...(r.pinned ? { pinned: true, pinReason: r.pinReason ?? "" } : {}) },
       ...(refusal ? { refused: refusal } : {}),
-      edited: editedFiles(r), rewrite: rewriteSteps(r, c, folder), changes: partChanges(r, c, folder),
+      edited: editedFiles(r), rewrite: rewriteSteps(r, c, folder, all), changes: partChanges(r, c, folder, all),
     } : {}) };
+}
+
+/**
+ * The plan with the removal of what the release holds (alta-chart §15): its installed chart, its values and bindings,
+ * as the removal quest runs it (installedCharts), never the chart offered now with the values asked for an upgrade (a
+ * part whose `when` did not hold at install was never installed: nothing of it to undo). Unchanged with no release.
+ */
+function withRemoval(plan, r, scope, host) {
+  const c = r && typeof r.folder === "string" ? readJson(join(r.folder, "chart.json")) : null;
+  if (!c || c.id !== plan.chart) return plan;
+  const remove = P.installPlan(c, { values: r.values ?? {}, installed: installed(scope === MACHINE ? DEFAULT_SPACE : scope), bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(c.id) ?? undefined, ...(host ? { host } : {}), keep: keepOnRemove(c, scope), archive: archiveShown(c.id, scope), ...spacePlanOptions(c, scope, releaseBindings(c, r, host)) }).remove;
+  return { ...plan, remove };
 }
 
 /** The space of a scope for the knowledge of an install: null for the machine scope. */
@@ -703,7 +727,8 @@ function spacePlanOptions(c, scope, bindings) {
   const last = release(c.id, scope) ? OWN.usedLast(c, otherReleases(c.id, scope)) : [];
   // The settings of the runtime's `separation` it changed, put back when no other instance needs them (alta-runtime §2.2a).
   const restore = separationToRestore(c.id, scope);
-  return { space: scope, ...knowledgePlanOptions(c, { space: scope }), threads: consentPeers(scope, c.id), ...(held.length ? { sharedHeld: held } : {}), ...(last.length ? { usedLast: last } : {}), ...(Object.keys(restore).length ? { restore } : {}), ...(Object.keys(talk).length ? { talk } : {}) };
+  const stays = separationStays(c, scope, restore);
+  return { space: scope, ...knowledgePlanOptions(c, { space: scope }), threads: consentPeers(scope, c.id), ...(held.length ? { sharedHeld: held } : {}), ...(last.length ? { usedLast: last } : {}), ...(Object.keys(restore).length ? { restore } : {}), ...(Object.keys(stays).length ? { stays } : {}), ...(Object.keys(talk).length ? { talk } : {}) };
 }
 
 /**
@@ -755,7 +780,7 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
   const d = digest(folder);
   const kept = keepVersion(id, c.version, folder, d);
   const bound = B.bindingIds(bindings);
-  const labels = carriedLabels(before, c, before ? rewrittenAgents(before, c, folder) : undefined);
+  const labels = carriedLabels(before, c, before ? rewrittenAgents(before, c, folder, V.withDefaults(c.values, values)) : undefined);
   const rec = record(id, scope, before, { ...(labels ? { labels } : {}), version: c.version, digest: d, values: V.withDefaults(c.values, values), ...(Object.keys(bound).length ? { bindings: bound } : {}), ...(Object.keys(talkOf(c, scope, bindings)).length ? { talk: talkOf(c, scope, bindings) } : {}), folder, kept, reason: before ? "upgrade" : "install",
     ...(auto && before ? { auto: true } : {}), ...(runtime ? { runtime } : {}) });
   const now = rec.installedAt;
@@ -991,7 +1016,7 @@ export function rollbackPlan({ id, revision, space }, host) {
     from: { revision: r.revision ?? 1, version: r.version }, to: { revision: target.revision, version: target.version },
     plan: P.installPlan(c, { values: all, installed: installed(scope), rollback: { from: r.version }, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, repairPolicy: readPolicy().policy, keep: keepOnRemove(c, scope), ...spacePlanOptions(c, scope, releaseBindings(c, r, host)), retired: retiredParts(r, c) }),
     ...(owned.length ? { refused: { reason: "ObjectOwned", detail: OWN.conflictDetail(id, owned), owned } } : no ? { refused: { reason: no.refusal, detail: no.detail } } : {}),
-    edited: editedFiles(r), rewrite: rewriteSteps(r, c, folder) };
+    edited: editedFiles(r), rewrite: rewriteSteps(r, c, folder, all) };
 }
 
 /** The owner goes back to an earlier revision: a new revision with its version, its values and its kept files. */
@@ -1002,7 +1027,7 @@ export function rollback({ id, revision, replaceEdited = false, space }, host) {
   refuseBlockConflict(c, scope);
   refuseScopeChange(r, c);
   guardRevision(r, c, "rollback", replaceEdited === true);
-  const labels = carriedLabels(r, c, rewrittenAgents(r, c, folder));
+  const labels = carriedLabels(r, c, rewrittenAgents(r, c, folder, V.withDefaults(c.values, target.values ?? {})));
   const rec = record(id, scope, r, { ...(labels ? { labels } : {}), version: c.version, digest: target.digest, values: V.withDefaults(c.values, target.values ?? {}), ...(r.bindings ? { bindings: r.bindings } : {}), folder, kept: folder, reason: "rollback", from: target.revision,
     ...(r.runtime ? { runtime: r.runtime } : {}) });
   return { ok: true, chart: id, space: scope, version: c.version, revision: rec.revision, from: target.revision, quest: questOf(id, scope, "rollback") };
@@ -1093,6 +1118,20 @@ function separationToRestore(id, scope) {
   const kept = r?.separation && typeof r.separation === "object" && !Array.isArray(r.separation) ? r.separation : {};
   if (!Object.keys(kept).length || separationNeeders(id, scope, boundRuntime(id, scope)).length) return {};
   return kept;
+}
+
+/**
+ * The settings of the runtime's `separation` an installed instance needs that its removal leaves as they are (alta-runtime
+ * §2.2a), with why: `needed` while another instance needs them, else `unchanged` (it kept no value before: the setting
+ * already held that value at its install, so the removal never unsets what it did not set). {} when it needs none.
+ */
+function separationStays(c, scope, restore) {
+  if (scope === MACHINE || scope === DEFAULT_SPACE || !release(c.id, scope) || !(c.parts ?? []).some(p => p?.do === "agent.create")) return {};
+  const runtime = boundRuntime(c.id, scope);
+  const paths = Object.keys((runtime && RT.runtimeById(runtime)?.separation) ?? {}).filter(path => !Object.hasOwn(restore, path));
+  if (!paths.length) return {};
+  const why = separationNeeders(c.id, scope, runtime).length ? "needed" : "unchanged";
+  return Object.fromEntries(paths.map(path => [path, why]));
 }
 
 /** The owner asks to remove a chart: its remove quest appears. */
@@ -1196,7 +1235,7 @@ export function installedCharts(host) {
     if (!c || c.id !== id) continue;
     const have = installed(scope === MACHINE ? DEFAULT_SPACE : scope);
     const back = r.reason === "rollback" && typeof r.replaced?.version === "string" ? { rollback: { from: r.replaced.version } } : {};
-    out.push({ chart: c, removing: !!r.removing, options: { change: "control", values: r.values, installed: have, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}), repairPolicy, keep: keepOnRemove(c, scope), ...spacePlanOptions(c, scope, releaseBindings(c, r, host)), retired: retiredSince(r, c, scope) } });
+    out.push({ chart: c, removing: !!r.removing, options: { change: "control", values: r.values, installed: have, ...back, bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: src, ...(host ? { host } : {}), repairPolicy, keep: keepOnRemove(c, scope), archive: archiveShown(id, scope), ...spacePlanOptions(c, scope, releaseBindings(c, r, host)), retired: retiredSince(r, c, scope) } });
   }
   return out;
 }

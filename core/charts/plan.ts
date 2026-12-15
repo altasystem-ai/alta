@@ -22,7 +22,7 @@ import type { Text } from "../steps/text";
 import { checkStep, type Input, type Step } from "../steps/step";
 import { EXECUTORS, paramKind, type ParamSpec } from "../runs/executors";
 import { signinTool } from "../runs/signin";
-import { type Chart, type ChartPart, isContentChart, partOrder } from "./chart";
+import { agentSkills, type Chart, type ChartPart, isContentChart, partOrder } from "./chart";
 import type { Value } from "./values";
 import type { ConditionReason } from "./conditions";
 import { DATA_WORDS, externalWidenings, LOCALITIES, LOCALITY_WORDS, localityOf, servicesFor, type ExternalService, type Locality } from "./external";
@@ -227,15 +227,15 @@ function stepCheck(raw: Check[] | undefined, bound: (k: Check) => Check | undefi
 
 /**
  * The skills a part gives to an agent, as checks (alta-chart §9, RFC 0027): for a part `agent.create`, one `skill {
- * name, agent }` per skill its agent's entry lists, unless the part's proofs already check it. They join the check of
- * the part's step: a part that creates an agent is done only when the agent has every skill its chart lists.
+ * name, agent }` per skill its agent gets for the chosen values (`agentSkills`: a skill whose `when` does not hold is
+ * not wanted), unless the part's proofs already check it. They join the check of the part's step: a part that creates
+ * an agent is done only when the agent has every skill it gets.
  */
-export function agentSkillChecks(chart: Pick<Chart, "agents">, p: Pick<ChartPart, "do" | "args" | "proof">): Check[] {
+export function agentSkillChecks(chart: Pick<Chart, "agents" | "skills">, p: Pick<ChartPart, "do" | "args" | "proof">, chosen: Record<string, unknown> = {}): Check[] {
   if (p.do !== "agent.create") return [];
   const agent = (p.args as { agent?: unknown } | undefined)?.agent;
-  const entry = (chart.agents ?? []).find(a => a.id === agent);
   const flat = (p.proof ?? []).flatMap(k => (k?.type === "all" ? ((k as { of?: Check[] }).of ?? []) : [k])) as { type?: unknown; name?: unknown; agent?: unknown }[];
-  return (Array.isArray(entry?.skills) ? entry!.skills : [])
+  return agentSkills(chart, agent, chosen)
     .filter(slug => !flat.some(k => k?.type === "skill" && k.name === slug && k.agent === agent))
     .map(slug => ({ type: "skill", name: slug, agent }) as unknown as Check);
 }
@@ -275,6 +275,9 @@ export interface PlanOptions {
    * (core/charts/owners.ts `sharedWith`): the removal leaves them in place, never undoing what another chart owns.
    */
   keep?: Readonly<Record<string, string>>;
+  /** The folder of the archive where the removal of this instance copies its agents' workspaces, as shown to the owner
+   *  (relative to the home, `~/.local/share/archive/<date>/alta-charts/<id>`): the removal's summary names it. */
+  archive?: string;
   /** The space the chart is installed in (RFC 0020): the consent names it in what the chart reads of its knowledge; a
    *  space other than `default` goes in the `space` argument of the steps of its parts (their runtime names, §5). */
   space?: string;
@@ -292,6 +295,10 @@ export interface PlanOptions {
    *  (`{ set: false }`: not set), when no other installed instance still needs them (alta-runtime §2.2a): its removal
    *  puts each back last (a step `undo-separate-<path>`: `runtime.config-set`, or `runtime.config-unset` when it was not set). */
   restore?: Readonly<Record<string, SettingBefore>>;
+  /** The settings of the runtime's `separation` this instance needs that its removal leaves as they are (alta-runtime
+   *  §2.2a), with why: `needed`, another installed instance still needs it; `unchanged`, this instance kept no value
+   *  before (the setting already held that value at its install). The removal's summary says each one stays. */
+  stays?: Readonly<Record<string, "needed" | "unchanged">>;
   /** The channel group of its space each channel need goes to (RFC 0020 §8, the release's `talk`): the provider's
    *  connection steps run for that group (`space`, `talk`), each proven by `channel { id, group }`. */
   talk?: Readonly<Record<string, string>>;
@@ -610,7 +617,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const ownParts = new Map(withMainPart(chart).map(x => [x.id, x]));
   // In a space other than default, a proof names the runtime names of the instance's objects (RFC 0020 §5).
   const inSpace = (k: Check | undefined): Check | undefined => (k ? runtimeCheck(o.space, k) : k);
-  const checkOf = (p: ChartPart): Check | undefined => inSpace(stepCheck(ownParts.get(p.id)?.proof ?? p.proof, k => boundProof(chart, bindings, k), agentSkillChecks(chart, p)));
+  const checkOf = (p: ChartPart): Check | undefined => inSpace(stepCheck(ownParts.get(p.id)?.proof ?? p.proof, k => boundProof(chart, bindings, k), agentSkillChecks(chart, p, chosen)));
   const ownSignins = new Map(signins);
   const chartSignins = new Set(Object.keys(chart.signins ?? {}));
   const placeSignin = (id: string, group?: string) => {
@@ -682,8 +689,8 @@ function installSteps(chart: Chart, o: PlanOptions) {
     owner = "consent";
     push({ id: separateStepId(path), kind: "action",
       title: t("Keep the agents of each space apart", "Garder les agents de chaque espace à part"),
-      hint: t(`A setting global to the runtime (${path}), for every agent of the machine, not only this space's: each agent, the owner's other agents included, then reads only its own conversations, so one space's agents never read another's. Its value before is kept with this instance; removing the last instance that needs it puts it back.`,
-        `Un réglage global au runtime (${path}), pour tous les agents de la machine, pas seulement ceux de cet espace : chaque agent, les autres agents du propriétaire compris, ne lit alors que ses propres conversations, donc les agents d'un espace ne lisent jamais celles d'un autre. Sa valeur d'avant est gardée avec cette instance ; retirer la dernière instance qui en a besoin la remet.`),
+      hint: t(`A setting global to the runtime (${path}), for every agent of the machine, not only this space's: each agent, the owner's other agents included, then reads only its own conversations, so one space's agents never read another's. When this install changes it, its value before is kept with this instance, and removing the last instance that needs it puts it back; when it already holds this value, it stays as it is, and still applies to every agent.`,
+        `Un réglage global au runtime (${path}), pour tous les agents de la machine, pas seulement ceux de cet espace : chaque agent, les autres agents du propriétaire compris, ne lit alors que ses propres conversations, donc les agents d'un espace ne lisent jamais celles d'un autre. Quand cette installation le change, sa valeur d'avant est gardée avec cette instance, et retirer la dernière instance qui en a besoin la remet ; quand il a déjà cette valeur, il reste tel quel, et vaut toujours pour tous les agents.`),
       run: { do: "runtime.config-set", args: { path, value } }, check: { type: "config", path, equals: value } } as Step);
   }
   // The generated part `main` takes its place among the chart's parts, its value step right before it (RFC 0003 §8).
@@ -759,13 +766,23 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
         "Un réglage global au runtime, pour tous les agents de la machine : plus aucune instance d'un espace n'en a besoin."),
       run, check: undone(id) } as Step);
   }
+  // A setting of the runtime's `separation` the removal leaves in place: the summary says it stays, and why.
+  const stays = Object.entries(o.stays ?? {}).filter(([path]) => !o.restore?.[path]).map(([path, why]) => why === "needed"
+    ? t(` The runtime's setting ${path} stays as it is: another instance of a space still needs it, and it still applies to every agent of the runtime.`,
+      ` Le réglage ${path} du runtime reste tel quel : une autre instance d'un espace en a encore besoin, et il vaut toujours pour tous les agents du runtime.`)
+    : t(` The runtime's setting ${path} stays as it is: it already held this value when this instance was installed, so there is no value before to put back, and it still applies to every agent of the runtime.`,
+      ` Le réglage ${path} du runtime reste tel quel : il avait déjà cette valeur quand cette instance a été installée, donc il n'y a pas de valeur d'avant à remettre, et il vaut toujours pour tous les agents du runtime.`));
+  const summary = o.archive
+    ? t(`Each change is undone, the newest first. What an agent wrote is copied to the archive, in ${o.archive}/, before the runtime deletes the agent; each card says what goes to the archive and what the runtime deletes.`,
+      `Chaque changement est défait, le plus récent d'abord. Ce qu'un agent a écrit est copié aux archives, dans ${o.archive}/, avant que le runtime efface l'agent ; chaque carte dit ce qui part aux archives et ce que le runtime efface.`)
+    : t("Each change is undone, the newest first. What an agent wrote is copied to the archive before the runtime deletes the agent; each card says what goes to the archive and what the runtime deletes.",
+      "Chaque changement est défait, le plus récent d'abord. Ce qu'un agent a écrit est copié aux archives avant que le runtime efface l'agent ; chaque carte dit ce qui part aux archives et ce que le runtime efface.");
   return {
     chart: c.id, version: c.version, title, ...(c.summary ? { summary: c.summary as T2 } : {}),
     install: { title: t(`Install ${title.en}`, `Installer ${title.fr}`), summary: c.summary as T2, steps },
     remove: {
       title: t(`Remove ${title.en}`, `Retirer ${title.fr}`),
-      summary: t("Each change is undone, the newest first. What an agent wrote is copied to the archive before the runtime deletes the agent; each card says what goes to the archive and what the runtime deletes.",
-        "Chaque changement est défait, le plus récent d'abord. Ce qu'un agent a écrit est copié aux archives avant que le runtime efface l'agent ; chaque carte dit ce qui part aux archives et ce que le runtime efface."),
+      summary: t(summary.en + stays.map(x => x.en).join(""), summary.fr + stays.map(x => x.fr).join("")),
       steps: undo,
     },
     ...(o.rollback ? { rollback: {

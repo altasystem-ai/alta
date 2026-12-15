@@ -1,4 +1,4 @@
-Audit the site for Google, write the audit as a document of the space, and propose fixes.
+Audit the site for Google, write the audit as a document of the company, and propose fixes.
 
 Read first:
 
@@ -9,7 +9,7 @@ Read first:
   impressions, positions). Without it, say in the audit that the figures of Google are missing and why.
 - The choice `page`, when given: audit that page alone.
 
-The audit covers, page by page, what matters for the space's goals: titles and descriptions (missing, too long,
+The audit covers, page by page, what matters for the company's goals: titles and descriptions (missing, too long,
 twice the same), the headings, a direct answer near the top of a page for the search it aims at, internal links,
 images with no text or too heavy, pages that compete for the same search, the searches the export shows on page 2
 (positions 8 to 20). Every figure says where it comes from: "position 11 for “candle hotel” (Search Console export,

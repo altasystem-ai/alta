@@ -176,13 +176,17 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
   it("3b. the state document: each instance as wanted, the skills of its chart in its agent's own folder; a skill gone is missing, with a todo that names it", async () => {
     const { systemLines } = await import("../tools/cli/src/release");
     const added = () => json(join(HOME, ".fake-openclaw-agents.json")).__added ?? {};
-    const skillsOf = (chart: string) => json(join(ROOT, "modules", chart, "chart.json")).skills.map((s: any) => s.slug);
+    const allSkills = (chart: string) => json(join(ROOT, "modules", chart, "chart.json")).skills.map((s: any) => s.slug);
+    // A skill of a mission comes only with its mission (alta-chart §9): A's marketer has the SEO audit and the blog on,
+    // B's the blog only (step 2); the director's skills belong to no value.
+    const MISSIONS: Record<string, string[]> = { [A]: ["seo-audit", "blog-daily"], [B]: ["blog-daily"] };
+    const skillsOf = (chart: string, space: string) => (chart === "marketing-machine" ? MISSIONS[space] : allSkills(chart));
     // The fake answers each agent's skills as OpenClaw does: its own folder's included.
     for (const space of [A, B]) for (const [agent, chart] of [["director", "team-lead"], ["marketer", "marketing-machine"]]) {
       const ws = added()[`${space}--${agent}`].workspace;
-      for (const slug of skillsOf(chart)) expect(existsSync(join(ws, "skills", slug, "SKILL.md")), `${space}/${agent}: ${slug}`).toBe(true);
+      for (const slug of allSkills(chart)) expect(existsSync(join(ws, "skills", slug, "SKILL.md")), `${space}/${agent}: ${slug}`).toBe(skillsOf(chart, space).includes(slug));
       const listed = JSON.parse(execFileSync(join(ROOT, "tests/fakes/openclaw/openclaw"), ["skills", "list", "--agent", `${space}--${agent}`, "--json"], { env: { ...process.env, ...env }, encoding: "utf8" }));
-      expect(listed.skills.map((x: any) => x.name)).toEqual(expect.arrayContaining(skillsOf(chart)));
+      expect(listed.skills.map((x: any) => x.name)).toEqual(expect.arrayContaining(skillsOf(chart, space)));
     }
     /** The document, once it says what `ok` waits for (it is written in the background after each run). */
     const docWhen = async (ok: (d: any) => boolean) => {
@@ -196,7 +200,10 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     let d = await docWhen(synced);
     for (const space of [A, B]) for (const chart of ["team-lead", "marketing-machine"]) {
       expect(rel(d, space, chart), `${space}/${chart}: ${JSON.stringify(rel(d, space, chart)?.objects?.filter((o: any) => o.sync !== "synced"))}`).toMatchObject({ sync: "synced" });
-      for (const slug of skillsOf(chart)) expect(skill(d, space, chart, slug)).toMatchObject({ sync: "synced" });
+      for (const slug of allSkills(chart)) {
+        if (skillsOf(chart, space).includes(slug)) expect(skill(d, space, chart, slug)).toMatchObject({ sync: "synced" });
+        else expect(skill(d, space, chart, slug), `${space}/${chart}: ${slug} of a mission off is not wanted`).toBeUndefined();
+      }
       expect(d.todo.filter((t: any) => t.space === space && t.chart === chart)).toEqual([]);
     }
     // The other days' reports, created off with the director, are its chart's: never outside any chart.
@@ -205,8 +212,8 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     // `--space` shows the space's releases.
     const lines = systemLines(d, { space: A });
     expect(lines.join("\n")).toMatch(/Maison Lune \(maison-lune\)/);
-    expect(lines.some(l => /^ +team-lead +0\.1\.1/.test(l))).toBe(true);
-    expect(lines.some(l => /^ +marketing-machine +0\.1\.2/.test(l))).toBe(true);
+    expect(lines.some(l => /^ +team-lead +0\.1\.2/.test(l))).toBe(true);
+    expect(lines.some(l => /^ +marketing-machine +0\.1\.3/.test(l))).toBe(true);
 
     // A skill taken out of the director's folder: missing, and a todo of the step that creates the agent names it.
     const ws = added()[`${A}--director`].workspace;
@@ -367,6 +374,16 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     expect(card.body.en).toContain(`~/${archiveOf}/workspace-${B}--marketer.<time>/`);
     expect(card.body.en).toContain("OpenClaw deletes its folder");
     expect(card.body.fr).toContain("OpenClaw efface son dossier");
+    // Only what the release holds is undone: B's marketer was installed with the SEO audit and AI visibility off.
+    expect(rm.steps.map((x: any) => x.id)).not.toContain("undo-flow-seo-audit");
+    expect(rm.steps.map((x: any) => x.id)).not.toContain("undo-flow-ai-visibility");
+    expect(rm.steps.map((x: any) => x.id)).toContain("undo-flow-blog-daily");
+    // The removal's own words: the folder of the archive, and the global setting that stays while B's director needs it.
+    const t = (await post("/api/charts/template", { id: "marketing-machine", space: B })).body.plan.remove.summary;
+    expect(t.en).toContain(`copied to the archive, in ~/${archiveOf}/, before`);
+    expect(t.fr).toContain(`copié aux archives, dans ~/${archiveOf}/, avant`);
+    expect(t.en).toContain("The runtime's setting tools.sessions.visibility stays as it is: another instance of a space still needs it");
+    expect(t.fr).toContain("Le réglage tools.sessions.visibility du runtime reste tel quel : une autre instance d'un espace en a encore besoin");
     for (const s of rm.steps.filter((x: any) => x.run)) await runStep(rm, s.id);
     expect((await post("/api/charts/forget", { id: "marketing-machine", space: B })).status).toBe(200);
     expect(ocAgents()).not.toContain(`${B}--marketer`);
@@ -433,6 +450,27 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     for (const s of q.steps.filter((x: any) => x.run)) await runStep(q, s.id);
     expect((await post("/api/charts/forget", { id: "team-lead", space: B })).status).toBe(200);
     expect(Object.hasOwn(oc(), "tools.sessions.visibility") && oc()["tools.sessions.visibility"] !== null).toBe(false);
+  }, 120000);
+
+  it("11. the setting already held its value before the install (an earlier install that kept no value): the removal leaves it, and says so", async () => {
+    const cfg = join(HOME, ".fake-openclaw-config.json");
+    writeFileSync(cfg, JSON.stringify({ ...oc(), "tools.sessions.visibility": "agent" }));
+    expect((await post("/api/charts/consent", { id: "team-lead", space: B })).body).toMatchObject({ written: true });
+    expect((await post("/api/charts/answer", { id: "team-lead", space: B, need: "mind", provider: "local" })).status).toBe(200);
+    expect((await post("/api/charts/answer", { id: "team-lead", space: B, need: "channel", provider: "inbox" })).status).toBe(200);
+    const { ran } = await install(B, "team-lead");
+    // Its step may run (the app lets the owner agree to it): the value before is the value set, so nothing is kept.
+    expect(ran).toContain("separate-tools-sessions-visibility");
+    expect(json(state("spaces", B, "charts/team-lead/release.json")).separation).toBeUndefined();
+    await post("/api/charts/remove", { id: "team-lead", space: B });
+    const q = await quest(B, "team-lead", "remove");
+    expect(q.steps.map((x: any) => x.id)).not.toContain("undo-separate-tools-sessions-visibility");
+    const t = (await post("/api/charts/template", { id: "team-lead", space: B })).body.plan.remove.summary;
+    expect(t.en).toContain("The runtime's setting tools.sessions.visibility stays as it is: it already held this value when this instance was installed, so there is no value before to put back");
+    expect(t.fr).toContain("Le réglage tools.sessions.visibility du runtime reste tel quel : il avait déjà cette valeur quand cette instance a été installée");
+    for (const s of q.steps.filter((x: any) => x.run)) await runStep(q, s.id);
+    expect((await post("/api/charts/forget", { id: "team-lead", space: B })).status).toBe(200);
+    expect(oc()["tools.sessions.visibility"]).toBe("agent");
   }, 120000);
 
   // Neither team-lead nor marketing-machine has a review marked agreeable (alta-flow-0.1, RFC 0022): no standing

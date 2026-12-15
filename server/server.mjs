@@ -133,8 +133,11 @@ function listening() {
   // The installed charts' updates (routes/charts.mjs): only when this server may install, never for the demo.
   if (CAPS.install && !DEMO) void import("./routes/charts.mjs").then(m => m.startChartUpdates());
   // `alta install` finds this server through a 0600 file (lib/handshake.mjs); never for a hosted machine or a test.
-  if (!HOSTED && process.env.ALTA_SANDBOX !== "1") {
-    try { writeHandshake(HOME, { port, token: TOKEN }); } catch (e) { console.error(`alta cannot find this server: ${e.message}`); }
+  // Another live server's file (the Mac app's, while a development server runs from a checkout) is left as it is, with
+  // words that say so. A test asks a sandboxed server for the file in its temporary home (ALTA_SANDBOX_HANDSHAKE=1).
+  if (!HOSTED && (process.env.ALTA_SANDBOX !== "1" || process.env.ALTA_SANDBOX_HANDSHAKE === "1")) {
+    writeHandshake(HOME, { port, token: TOKEN }).then(r => { if (!r.written) console.error(`${r.words.en}\n${r.words.fr}`); })
+      .catch(e => console.error(`alta cannot find this server: ${e.message}`));
   }
   console.log(`Alta server on 127.0.0.1:${port} · ${DEMO ? "showing the demo machine" : `your system map: ${MAP.replace(HOME, "~")}`}${!DEMO && !existsSync(MAP) ? " (not there yet: the demo machine is shown)" : ""}`);
   if (!ipc) console.log(`Open: ${link}${HOSTED ? ` (hosted, on ${BIND}:${port}, behind the gateway)` : ""}`);

@@ -82,11 +82,12 @@ function networkLines(c: Chart, chosen: Record<string, unknown>): { en: string[]
 ### `agentSkillChecks` <Badge type="info" text="function" />
 
 The skills a part gives to an agent, as checks (alta-chart §9, RFC 0027): for a part `agent.create`, one `skill {
-name, agent }` per skill its agent's entry lists, unless the part's proofs already check it. They join the check of
-the part's step: a part that creates an agent is done only when the agent has every skill its chart lists.
+name, agent }` per skill its agent gets for the chosen values (`agentSkills`: a skill whose `when` does not hold is
+not wanted), unless the part's proofs already check it. They join the check of the part's step: a part that creates
+an agent is done only when the agent has every skill it gets.
 
 ```ts
-function agentSkillChecks(chart: Pick<Chart, "agents">, p: Pick<ChartPart, "do" | "args" | "proof">): Check[]
+function agentSkillChecks(chart: Pick<Chart, "agents" | "skills">, p: Pick<ChartPart, "do" | "args" | "proof">, chosen: Record<string, unknown> = {}): Check[]
 ```
 
 ### `PlanOptions` <Badge type="info" text="interface" />
@@ -128,6 +129,9 @@ interface PlanOptions {
    * (core/charts/owners.ts `sharedWith`): the removal leaves them in place, never undoing what another chart owns.
    */
   keep?: Readonly<Record<string, string>>;
+  /** The folder of the archive where the removal of this instance copies its agents' workspaces, as shown to the owner
+   *  (relative to the home, `~/.local/share/archive/<date>/alta-charts/<id>`): the removal's summary names it. */
+  archive?: string;
   /** The space the chart is installed in (RFC 0020): the consent names it in what the chart reads of its knowledge; a
    *  space other than `default` goes in the `space` argument of the steps of its parts (their runtime names, §5). */
   space?: string;
@@ -145,6 +149,10 @@ interface PlanOptions {
    *  (`{ set: false }`: not set), when no other installed instance still needs them (alta-runtime §2.2a): its removal
    *  puts each back last (a step `undo-separate-<path>`: `runtime.config-set`, or `runtime.config-unset` when it was not set). */
   restore?: Readonly<Record<string, SettingBefore>>;
+  /** The settings of the runtime's `separation` this instance needs that its removal leaves as they are (alta-runtime
+   *  §2.2a), with why: `needed`, another installed instance still needs it; `unchanged`, this instance kept no value
+   *  before (the setting already held that value at its install). The removal's summary says each one stays. */
+  stays?: Readonly<Record<string, "needed" | "unchanged">>;
   /** The channel group of its space each channel need goes to (RFC 0020 §8, the release's `talk`): the provider's
    *  connection steps run for that group (`space`, `talk`), each proven by `channel { id, group }`. */
   talk?: Readonly<Record<string, string>>;

@@ -47,7 +47,7 @@ describe("the catalog of a space and its groups, as a page reads them", () => {
     const { status, body } = await get(demo, "/api/charts?space=bakery");
     expect(status).toBe(200);
     const row = (id: string) => body.charts.find((c: any) => c.id === id);
-    expect(row("team-lead")).toMatchObject({ scope: "bakery", installed: "0.1.1", roles: { lead: "director" } });
+    expect(row("team-lead")).toMatchObject({ scope: "bakery", installed: "0.1.2", roles: { lead: "director" } });
     expect(row("marketing-machine")).toMatchObject({ scope: "bakery", installed: expect.any(String) });
     expect(row("marketing-machine").blocked).toBeUndefined();
     expect((await get(demo, "/api/charts?space=nowhere")).status).toBe(404);

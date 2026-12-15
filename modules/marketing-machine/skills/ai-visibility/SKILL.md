@@ -15,4 +15,4 @@ description: Visibility of the brand in AI assistants' answers - the weekly chec
   and say so in the next document.
 - An answer obtained through an API is not always the one the assistant's app gives, and a change shows over weeks:
   say both whenever a figure is quoted.
-- A question where a competitor is cited and the space is not is a subject for the blog queue.
+- A question where a competitor is cited and the company is not is a subject for the blog queue.

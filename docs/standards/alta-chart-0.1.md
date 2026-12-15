@@ -346,8 +346,8 @@ string, no expression, no default operator, no loop.
 
 ### Conditions on a value
 
-`when: { value: "<id>", is: [ "<choice id>" | true | false, … ] }` on a sign-in, a part, an agent, an automation, a
-service or a proof. Absent: always. One value, one list: no `and`, no `or`, no `not`. If a chart needs more logic, an
+`when: { value: "<id>", is: [ "<choice id>" | true | false, … ] }` on a sign-in, a part, an agent, a skill of its own
+(section 9), an automation, a service or a proof. Absent: always. One value, one list: no `and`, no `or`, no `not`. If a chart needs more logic, an
 executor is missing.
 
 `when: { need: "<id>", is: [ "<provider id>", … ] }` holds when that need is bound to one of these providers (section
@@ -1126,7 +1126,7 @@ Task {
   timeout?: Duration (90s to 48h)       how long one turn of this task may take; default the opener's
 }
 
-skills: [ ( { slug, path: "skills/<slug>" } | { ref: "@scope/name", version, sha256 } ) & { title?: Text } ]
+skills: [ ( { slug, path: "skills/<slug>", when?: When } | { ref: "@scope/name", version, sha256 } ) & { title?: Text } ]
 
 automations: [ {
   key: ^[a-z0-9][a-z0-9._-]{0,63}$, title: Text, agent: <agent id> | "main"
@@ -1177,6 +1177,12 @@ Rules:
   modules part puts its skills on the runtime). A skill no agent lists and no part installs reaches no agent, while
   the state document wants it ([alta-system-1](alta-system-1.md) §2): it is refused (`chart.skill-unlisted`). The step
   of the part `agent.create` is proven only when the agent has each skill its entry lists (section 11, "Parts").
+- **A skill can belong to a value.** A skill of its own (`{ slug, path }`) with a `when` (section 4, "Conditions on a
+  value") is given only while its condition holds: the skill of a mission the owner turned off is not given, not
+  checked by the step of `agent.create`, and not wanted by the state document (neither missing nor shown); a value
+  changed later writes the agent again with the skills that now hold, which adds or takes away that skill. An unknown
+  value is `chart.when`. A pinned skill (`{ ref, version, sha256 }`) has no `when`: the part `skill.install` that
+  installs it carries its own (`chart.when`).
 - `model: "need:<id>"` names a mind need, `channel: "need:<id>"` a channel need (section 4a): the agent never names its
   provider. The agent is given the model of the provider its need is bound to, at the need's tier (`strong` by
   default; a pinned need's `model`), so each agent of a team may think with its own mind: `mind-architect` on Claude,
@@ -2119,7 +2125,10 @@ is forgotten (archived) to `~/.local/share/archive/<date>/alta-charts/<chart>/` 
 outside `default`): **the archive of the removed instance**. The removal of an agent (`agent.archive`) copies what the
 agent wrote (its working folder: notes, memory, files) into that same folder (`workspace-<agent>.<time>/`) before the
 runtime deletes the agent, and ends well only once the copy holds every file and the runtime no longer lists the agent;
-its card says where the copy goes and what the runtime then deletes (alta-runtime §4, "Nothing is lost"). The last
+its card says where the copy goes and what the runtime then deletes (alta-runtime §4, "Nothing is lost"), and the
+summary of the removal names that folder, relative to the home. The removal plan is the release's: its installed chart
+and its values (a part whose `when` did not hold was never installed and has no `undo-` step), whatever the chart
+offered now or the values asked for an upgrade (`plan.remove` in the answer of `POST /api/charts/template`). The last
 instance that needed a setting global to the runtime puts its value before back, last (`undo-separate-<path>`,
 alta-runtime §2.2a). An upgrade shows
 the difference between the two plans and, when `widens()` is true, the consent again: each part of the new chart is
@@ -2275,7 +2284,7 @@ object accepts.
 | `chart.value-default` | a default that does not fit its own kind, pattern or bounds |
 | `chart.ref-unknown` | `$name` is not a value, or `need:<id>` is not a need |
 | `chart.ref-kind` | the value's kind does not fit the argument |
-| `chart.when` | `when` names an unknown value or need, or a choice or provider it does not have |
+| `chart.when` | `when` names an unknown value or need, or a choice or provider it does not have; a `when` on a pinned skill |
 | `chart.range` | a version range that is not in the grammar |
 | `chart.main-kind` | `main` on a chart that is not of kind `system`, or a part of a system chart with the id `main` |
 | `chart.main-name` | `main` that is not an object, or a `main.name` that is neither a Text with English nor a reference to one text value |
