@@ -778,7 +778,9 @@ export function template({ id, values = {}, bindings: picked, localOnly, space, 
   const blocked = spaceBlock(c, scope);
   const blocks = blockConflictOf(c, { space: spaceOf(scope) });   // a space block another chart of the space declares otherwise (alta-knowledge-0.1 §1)
   const refusal = owned.length ? { reason: "ObjectOwned", detail: OWN.conflictDetail(id, owned), owned } : inSpace ?? blocks ?? (no ? { reason: no.refusal, detail: no.detail } : null);
-  return { chart: c, space: scope, values: all, digest: digest(folder), from: catalogFrom(id) ?? null, installable: P.installability(c, host, ownerSetup({ picked, localOnly })),
+  // A bundle whose member this machine cannot take is greyed with that member's reason (RFC 0037, RequiresMissing).
+  const bundleOff = BU.isBundle(c) ? bundleBlocked(c, scope, host) : null;
+  return { chart: c, space: scope, values: all, digest: digest(folder), from: catalogFrom(id) ?? null, installable: bundleOff ? { ok: false, reason: bundleOff.reason, detail: bundleOff.detail } : P.installability(c, host, ownerSetup({ picked, localOnly })),
     ...(blocked ? { blocked: { state: "Blocked", ...blocked } } : {}),
     ...(c.needs ? { bindings } : {}),
     ...(BU.isBundle(c) ? { members: bundleRows(c, scope, host) } : {}),
@@ -840,6 +842,24 @@ function bundleRow(m, scope, host, given) {
     }
     return { ...row, state: "install" };
   }
+}
+
+/**
+ * Why a bundle cannot be installed here, or null: a member it installs (not left out) that is not in the catalog, or
+ * outside its range, or that this machine or this space refuses (the member's own reason in the detail): the bundle is
+ * `RequiresMissing`. Nothing is recorded for a bundle that is greyed.
+ */
+function bundleBlocked(c, scope, host, without = []) {
+  const off = bundleRows(c, scope, host).filter(r => r.state === "blocked" && !(r.optional && without.includes(r.chart)));
+  if (!off.length) return null;
+  return { reason: "RequiresMissing", detail: off.map(r => r.reason === "RequiresMissing" ? `${r.chart}${r.version ? ` ${r.version}` : ""} is not in the catalog here` : `${r.chart} cannot be installed here (${r.reason})`).join("; "), members: off.map(r => ({ chart: r.chart, reason: r.reason })) };
+}
+
+/** Refuses a bundle greyed here (bundleBlocked), before anything is written: 409 with the members' reasons. */
+function refuseBundle(c, scope, host, without) {
+  if (!BU.isBundle(c)) return;
+  const b = bundleBlocked(c, scope, host, without);
+  if (b) throw err(409, `${c.id}: ${b.detail}`, b);
 }
 
 /** The optional members a request leaves out: a list of member ids, each optional (else 400). */
@@ -938,6 +958,7 @@ export const NOT_SERVED = (id, scope) => `this server does not serve the plan of
 export async function admit({ id, values = {}, grants = [], replaceEdited = false, bindings: picked, localOnly, space, without }, host, { drivable, auto = false } = {}) {
   const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly, space }, host);
   const leftOut = withoutOf(c, without);
+  refuseBundle(c, scopeFor(c, spaceArg(space)), host, leftOut);
   const scope = scopeFor(c, spaceArg(space), { strict: true });
   const allow = chosenGrants(B.expandChart(c, bindings, { carries: carriesFor(c) }), grants);
   for (const s of c.services ?? []) {
@@ -1012,6 +1033,7 @@ export async function consent({ id, space, without }, host) {
   const scope = scopeFor(probe.c, spaceArg(space), { strict: true });
   const leftOut = withoutOf(probe.c, without);
   const have = release(id, scope);
+  if (!have) refuseBundle(probe.c, scope, host, leftOut);
   if (have) return { ok: true, chart: id, space: scope, version: have.version, revision: have.revision ?? 1, written: false };
   const values = V.prefilled(probe.c.values, sources());
   const { c, folder, bindings } = vet({ id, values, partial: true, space }, host);

@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { launchServer, sandboxEnv, type Running } from "./helpers/server";
+import { main } from "../tools/cli/src/main";
 
 const ROOT = join(import.meta.dirname, "..");
 
@@ -53,4 +54,56 @@ describe("a bundle installs its members after one consent", () => {
     expect(b.members.map((m: any) => [m.chart, m.installed])).toEqual([["space-lead", true], ["social-posts", true], ["morning-brief", false]]);
     expect(b.members[2]).toEqual({ chart: "morning-brief", optional: true, installed: false });
   }, 20_000);
+});
+
+describe("a bundle whose members this machine does not have is greyed, and nothing is recorded", () => {
+  const env = sandboxEnv(undefined, { ALTA_CHARTS: join(ROOT, "examples/chart-bundle") });
+  let srv: Running | undefined, base = "", H: Record<string, string> = {};
+  const post = async (path: string, body: unknown) => { const r = await fetch(base + path, { method: "POST", headers: H, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
+  beforeAll(async () => {
+    srv = await launchServer(["--allow-install"], { env });
+    base = srv.base;
+    H = { "X-Alta-Token": "test-token", Origin: base, "Content-Type": "application/json" };
+  });
+  afterAll(() => srv?.stop());
+
+  it("the template greys it (RequiresMissing); the consent and the install refuse it, 409, with no release", async () => {
+    const t = await post("/api/charts/template", { id: "space-starter" });
+    expect(t.status, JSON.stringify(t.body)).toBe(200);
+    expect(t.body.installable).toMatchObject({ ok: false, reason: "RequiresMissing" });
+    expect(t.body.installable.detail).toContain("space-lead ^0.1.0 is not in the catalog here");
+    expect(t.body.members.map((m: any) => m.state)).toEqual(["blocked", "blocked", "blocked"]);
+    for (const path of ["/api/charts/consent", "/api/charts/install"]) {
+      const r = await post(path, { id: "space-starter" });
+      expect(r.status, path).toBe(409);
+      expect(r.body.reason).toBe("RequiresMissing");
+    }
+    expect(existsSync(releaseFile(env.ALTA_USER_HOME, "space-starter"))).toBe(false);
+  }, 20_000);
+});
+
+describe("alta install <bundle>", () => {
+  const env = sandboxEnv(undefined, { ALTA_CHARTS: [join(ROOT, "examples/chart-agent"), join(ROOT, "examples/chart-bundle")].join(":") });
+  let srv: Running | undefined;
+  const was: Record<string, string | undefined> = {};
+  const alta = async (...argv: string[]) => {
+    let out = "", err = "";
+    const code = await main([...argv, "--server", srv!.base], { out: x => { out += x + "\n"; }, err: x => { err += x + "\n"; }, cwd: ROOT });
+    return { code, out, err };
+  };
+  beforeAll(async () => {
+    for (const k of ["ALTA_TOKEN", "ALTA_USER_HOME"]) was[k] = process.env[k];
+    process.env.ALTA_TOKEN = "test-token"; process.env.ALTA_USER_HOME = env.ALTA_USER_HOME;
+    srv = await launchServer(["--allow-install"], { env });
+  });
+  afterAll(() => { srv?.stop(); for (const [k, v] of Object.entries(was)) if (v === undefined) delete process.env[k]; else process.env[k] = v; });
+
+  it("shows each member and the one consent before anything is written", async () => {
+    const r = await alta("install", "space-starter");
+    expect(r.code, r.err).toBe(0);
+    expect(r.out).toContain("space-starter 0.1.0 (bundle)");
+    expect(r.out).toMatch(/members:\n {2}space-lead +installed by this bundle\n {2}social-posts +installed by this bundle\n {2}morning-brief +installed by this bundle, optional/);
+    expect(r.out).toContain("Space starter installs 3 charts, each as its own instance of this space:");
+    expect(existsSync(releaseFile(env.ALTA_USER_HOME, "space-starter"))).toBe(false);
+  }, 30_000);
 });

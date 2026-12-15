@@ -228,7 +228,10 @@ release of each member to install, as if each one's own consent were given (`POS
 `POST /api/charts/install` take `without`, a list of optional member ids left out). Each member then goes on with its own
 plan, driven like an install the owner agreed to (what needs an answer waits for the owner, in that member's page). The
 bundle's plan has one step `member-<id>` per member (selector `member:<id>`), proven by its release, then its ready
-proofs. A member that cannot be recorded is said with its reason; the others go on, and the bundle is not ready.
+proofs. A member it installs that the catalog does not have, has no version in its range, or that this machine or
+this space refuses greys the bundle (`RequiresMissing`, each such member named with its reason): its consent and its
+install are refused (409) and nothing is recorded. A member that still cannot be recorded is said with its reason; the
+others go on, the bundle is not ready, and `alta install` fails.
 
 **Afterwards.** The members follow their own versions; the bundle only fixes ranges. A new version that adds a member
 or widens a range is a widening (section 8). Removing a bundle removes its release only: the members stay, each removed
