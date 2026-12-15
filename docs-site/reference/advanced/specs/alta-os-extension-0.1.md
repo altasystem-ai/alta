@@ -52,7 +52,7 @@ Section, one of a closed list of kinds, each with a title { en, fr } (60 charact
 | Kind | What the page shows | Read from |
 |---|---|---|
 | `documents` | the documents of the space this instance wrote, of the kinds listed, newest first, each linked to its address in the tab Knowledge (`#spaces/<space>/knowledge/<document>`) | `GET /api/spaces/<space>/documents?by=<chart>` ([alta-knowledge-0.1](alta-knowledge-0.1) §9): the rows whose `kind` is `<chart>.<kind>` |
-| `flows` | each flow listed: its title, its last run and its state, the runs that wait for a person, how many runs; a flow the machine does not list says so | `GET /api/flows` ([alta-flow-0.1](alta-flow-0.1) §12): the flow whose `space` and `chart` are the instance's, by its key `<space>--<flow>` (its id in the space `default`), linked to the Flows page |
+| `flows` | each flow listed: its title, its last run and its state, the runs that wait for a person, how many runs; a flow the machine does not list is named by its title, with the value that turns it on (`viewFlows`, section 3) and the way to change it, else it says so | `GET /api/flows` ([alta-flow-0.1](alta-flow-0.1) §12): the flow whose `space` and `chart` are the instance's, by its key `<space>--<flow>` (its id in the space `default`), linked to the Flows page |
 | `decisions` | what waits for the owner from the flows listed, each linked to its address in the tab Decisions | the queue ([alta-decisions-0.1](alta-decisions-0.1) §7): the items whose `space` and `chart` are the instance's and whose `ref.flow` is a flow listed |
 | `values` | each value listed, as the release holds it, with the way to change it (`#charts/<chart>/change/<value>?space=<space>`) | `GET /api/charts?space=` and `GET /api/charts/history?id=&space=` (the values of the release) |
 
@@ -83,6 +83,11 @@ and by the SDK and the CLI (`@altasystem/sdk`). It reads the chart only: its `kn
 release's chart (its kept `chart.json`) when the chart is installed in that space, else those of the catalog's,
 **once checked** (`osViewsOf`): a chart whose extension breaks a rule has no `views`, and the page shows its common
 tab only. A chart without the extension has no `views` either.
+
+With `views`, a row gives `viewFlows`: for each flow a section `flows` or `decisions` lists, `{ title?, value? }`, the
+title of its `flow.json` and the value that turns it on (the `when.value` of the `flow.add` part that adds it, when it
+is a key of `values`). A flow switched off by its value is not on the machine: the page names it by that title and
+links to that value's change, in place of its id.
 
 The page of an instance (`#spaces/<space>/agents/<chart>`) shows a tab bar when the row has `views`: first the common
 tab ("Overview" / "Vue d'ensemble"), then one tab per view, in order, each at `#spaces/<space>/agents/<chart>/<view id>`.
