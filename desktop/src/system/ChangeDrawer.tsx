@@ -71,7 +71,8 @@ export function ChangeDrawer({ kind, to, lang, source, doc, catalog, onClose, on
   };
 
   const plan = state.at === "plan" || state.at === "agreeing" || state.at === "done" ? state.plan : undefined;
-  const followers = current?.follow ?? [];
+  // An agent with two needs of the kind is one agent.
+  const followers = [...new Map((current?.follow ?? []).map(f => [f.instance, f])).values()];
   const tier = tierWords(current?.tier);
   const today = !current?.provider ? t(lang, "change.todayUnset")
     : followers.length > 2 ? t(lang, "change.todayN", { provider: [title(current.provider), textIn(tier, lang)].filter(Boolean).join(", "), n: followers.length })

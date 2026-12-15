@@ -186,7 +186,10 @@ export class AltaConnectionList extends AltaElement {
     const word = this.node(k("word"), "span", "state-word");
     this.data("health", r.health ?? null, word);
     const reason = r.reason ? systemReasonWords(r.reason as never, lang) : "";
-    this.text(word, r.health ? [statusWord("health", r.health, lang), reason].filter(Boolean).join(" · ") : this.t("connection.notConnected"));
+    // The reason is said beside a health that asks for a hand; otherwise it is the word's title.
+    const loud = r.health === "degraded" || r.health === "missing";
+    this.text(word, r.health ? [statusWord("health", r.health, lang), loud ? reason : ""].filter(Boolean).join(" · ") : this.t("connection.notConnected"));
+    this.attr(word, "title", reason && !loud ? reason : null);
     const todo = this.node(k("todo"), "span", "state-todo");
     this.text(todo, r.todo ? this.t("connection.todo", { title: textOf(r.todo.title, lang) }) : "");
     this.kids(state, [mark, word, r.todo ? todo : null]);
