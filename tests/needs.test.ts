@@ -34,6 +34,12 @@ describe("the provider table", () => {
       expect(!!p.service, p.id).toBe(!p.local);
     }
   });
+  it("names each provider on its own: a list of every provider never shows the same name twice", () => {
+    for (const lang of ["en", "fr"] as const) {
+      const names = PROVIDERS.map(p => p.label[lang]);
+      expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
+    }
+  });
   it("reads the kind from the id: mind, channel, <kind>-<name>; nothing else", () => {
     expect(inferredKind("mind")).toBe("mind");
     expect(inferredKind("channel-alerts")).toBe("channel");
