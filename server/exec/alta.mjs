@@ -1,11 +1,11 @@
 // What the executors of the Alta install share: where `alta-step` is, the six parts in the player's words, and how an
-// engine `need` becomes a field of the card (or another step the game can do), engine/STEPS.md being the contract.
+// engine `need` becomes a field of the card (or another step Alta can do), engine/STEPS.md being the contract.
 //
 //   alta-step <part> plan|apply|check --json [--answers FILE] [--with IDS] [--steps IDS] [--model M] [--channel C]
 //             [--embeddings E] [--company]
 //
-// `plan` and `check` only read; `apply` writes and implies the owner's yes (the game asked it with the plan card).
-// Always non-interactive: a question the engine cannot answer comes back as a `need` with a key. The game turns each
+// `plan` and `check` only read; `apply` writes and implies the owner's yes (Alta asked it with the plan card).
+// Always non-interactive: a question the engine cannot answer comes back as a `need` with a key. Alta turns each
 // key it knows into a field (`input`, fed back as an argument and then into the answers file) or into the executor
 // that does it (`then`: sign in to Claude, connect OpenClaw, install a package), or says in words what only the
 // player can do (`human`). An unknown key shows the engine's question as it is.
@@ -93,7 +93,7 @@ export const PART_WORDS = {
   },
   map: {
     title: { en: "Draw the map", fr: "Dessiner la carte" },
-    what: { en: "the system map the game reads, refreshed every 15 minutes, and the vital signs", fr: "la carte du système que le jeu lit, rafraîchie toutes les 15 minutes, et les signes vitaux" },
+    what: { en: "the system map Alta reads, refreshed every 15 minutes, and the vital signs", fr: "la carte du système qu'Alta lit, rafraîchie toutes les 15 minutes, et les signes vitaux" },
   },
   modules: {
     title: { en: "Add the modules", fr: "Ajouter les modules" },
@@ -196,7 +196,7 @@ export const ANSWER_ARGS = { slug: "slug", group: "group", company: "company", d
 
 
 /**
- * Engine need key → what the game does with it. `input`: a field of the card, whose value comes back as the argument
+ * Engine need key → what Alta does with it. `input`: a field of the card, whose value comes back as the argument
  * `arg`; `then`: another executor of the table; `human`: words only. Keys from alta-bootstrap and lib/alta_machine.py.
  */
 export const NEEDS = {
@@ -241,7 +241,7 @@ export const NEEDS = {
   confirm_apply: { retry: true, text: t("The card asks for agreement first.", "La carte demande d'abord un accord.") },
 };
 
-/** One engine need in the game's terms: never more than its key, the field or action, and the engine's question. */
+/** One engine need in Alta's terms: never more than its key, the field or action, and the engine's question. */
 export function mapNeed(n, { model } = {}) {
   const key = String(n?.key ?? "");
   const question = String(n?.question ?? "").slice(0, 300);

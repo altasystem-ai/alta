@@ -9,8 +9,8 @@
 //                         `missing` (what installs it, from the table's `installs`).
 //   planStep(step, …)     the same from a quest step: the step's inputs and answers become the arguments through the
 //                         core's own resolveArgs (core/runs/inputs.ts), on this host's system.
-//   run(planId, agree)    the agreement must be explicit (with the secrets typed in the card, if any); one run at a
-//                         time; a structured journal (no argument values: an instruction to an agent may be private;
+//   run(planId, agree)    the agreement must be explicit (with the secrets typed in the card, if any); a run starts
+//                         only when no run going holds a target it needs (Locks, below); a structured journal (no argument values: an instruction to an agent may be private;
 //                         a failed run's `error`, one cleaned line);
 //                         cancel through an AbortSignal; live `progress` for an executor that declares it: the phase
 //                         going (an id of the card's `phases`, from the core's table) and the percentage of the whole
@@ -34,6 +34,13 @@
 // gives it to its program on standard input; never in the plan, its fingerprint, the run record, the journal or a
 // response. The run's log, result and error are scrubbed (the value becomes •••), and every Buffer is zeroed when the
 // run ends. On a hosted machine, only when the machine's public origin is HTTPS (`env.https`).
+//
+// Locks (RFC 0033): a run holds targets while it goes, "machine", "space:<id>" or "project:<space>/<id>", from the
+// table's `lock` and the executor's `where(args)`. An executor without `lock` holds the machine, and the space or the
+// project its `where` names; one with `lock: "project"` holds only the project its `where` names (the machine when
+// `where` names none). Two targets clash when they are the same, or when one is a space and the other a project of that
+// space; a run whose targets clash with those of a run going is refused (409, the run going named), never queued. The
+// agreement is the same for every run: a lock decides when a run may start, never whether it needs the owner's yes.
 //
 // Recordings (executors with `capture: "audio"`): attach(planId, capture) joins what the page recorded (a checked WAV
 // file, server/lib/audio.mjs) to a plan before its agreement. The run gets it as `ctx.capture` ({ file, bytes,
@@ -93,19 +100,41 @@ const off = cap => { const { error, ...rest } = turnedOff(cap); return err(403, 
 const digest = (id, args) => createHash("sha256").update(JSON.stringify([id, args ?? {}])).digest("hex");
 const plain = v => v !== null && typeof v === "object" && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
 const isSecretSpec = s => !!s && !Array.isArray(s) && typeof s === "object" && s.kind === "secret";
+const TARGET_ID = /^[a-z][a-z0-9-]{1,31}$/;
+
+/** Where a run acts, when the executor says it (`where(args)`): the ids of a space and a project, never another value. */
+function whereOf(ex, args) {
+  try {
+    const w = typeof ex?.where === "function" ? ex.where(args) : null;
+    return Object.fromEntries(Object.entries(w ?? {}).filter(([k, v]) => (k === "space" || k === "project") && typeof v === "string" && TARGET_ID.test(v)));
+  } catch { return {}; }
+}
+
+/** The targets a run holds (RFC 0033): the machine unless the table says `lock: "project"`, and what `where` names. */
+export function targetsOf(info, where) {
+  const named = where.space && where.project ? `project:${where.space}/${where.project}` : where.space ? `space:${where.space}` : null;
+  if (info.lock === "project" && named?.startsWith("project:")) return [named];
+  return named ? ["machine", named] : ["machine"];
+}
+
+/** Two targets clash: the same, or a space and a project of that space. */
+export function clash(a, b) {
+  const inSpace = (s, p) => s.startsWith("space:") && p.startsWith(`project:${s.slice(6)}/`);
+  return a === b || inSpace(a, b) || inSpace(b, a);
+}
 
 /** What the card says about undoing, from the table (and the executor's own command when it gives one). */
 function undoOf(info, card) {
   const how = info.undo ?? "none";
   const command = how === "command" && typeof card?.undo?.command === "string" ? card.undo.command : undefined;
   const text = {
-    auto: { en: "The game can undo this: an Undo button appears once it is done.", fr: "Le jeu peut l'annuler : un bouton Annuler apparaît une fois que c'est fait." },
-    archive: { en: "The game can undo this: an Undo button appears once it is done. What it made goes to the archive (~/.local/share/archive/), never deleted.", fr: "Le jeu peut l'annuler : un bouton Annuler apparaît une fois que c'est fait. Ce qu'il a créé part aux archives (~/.local/share/archive/), jamais effacé." },
+    auto: { en: "Alta can undo this: an Undo button appears once it is done.", fr: "Alta peut l'annuler : un bouton Annuler apparaît une fois que c'est fait." },
+    archive: { en: "Alta can undo this: an Undo button appears once it is done. What it made goes to the archive (~/.local/share/archive/), never deleted.", fr: "Alta peut l'annuler : un bouton Annuler apparaît une fois que c'est fait. Ce qu'il a créé part aux archives (~/.local/share/archive/), jamais effacé." },
     command: command
       ? { en: `To undo it later, run: ${command}`, fr: `Pour revenir en arrière plus tard, lancer : ${command}` }
       : { en: "It can be undone later with a command, shown when it is done.", fr: "On peut revenir en arrière plus tard avec une commande, montrée une fois que c'est fait." },
     none: info.writes
-      ? { en: "This cannot be undone by the game.", fr: "Le jeu ne peut pas l'annuler." }
+      ? { en: "This cannot be undone by Alta.", fr: "Alta ne peut pas l'annuler." }
       : { en: "Nothing to undo: this changes nothing.", fr: "Rien à annuler : ça ne change rien." },
   }[how];
   return { how, ...(command ? { command } : {}), text };
@@ -138,7 +167,17 @@ export function createEngine(env) {
   const execDir = env.execDir ?? EXEC_DIR;
   const plans = new Map();
   const runs = new Map();
-  let current = null;
+  /** The runs going, each with the targets it holds (`targets`). */
+  const active = new Set();
+  /** The run going that holds a target clashing with one of `targets`, and that target of ours; or null. */
+  function holder(targets) {
+    for (const r of active) {
+      const t = targets.find(x => r.targets.some(y => clash(x, y)));
+      if (t) return { r, target: t };
+    }
+    return null;
+  }
+  const busy = h => err(409, "a run is already going", { run: h.r.id, target: h.target });
   const cache = new Map();
 
   async function load(info) {
@@ -238,10 +277,12 @@ export function createEngine(env) {
     const probe = ex.probe ? await ex.probe(args, env) : null;
     const card = { ...(await ex.plan(args, probe, env)) };
     delete card.following;
-    // The same executor already going (its run, or the job it left going): the page follows it, never a silent card.
-    const going = [...runs.values()].reverse().find(r => r.executor === id && !r.undoOf &&
+    // The same executor already going on the same targets (its run, or the job it left going): the page follows it,
+    // never a silent card. The team of another project is another run.
+    const targets = targetsOf(info, whereOf(ex, args)).join(" ");
+    const same = [...runs.values()].reverse().find(r => r.executor === id && !r.undoOf && r.targets.join(" ") === targets &&
       (r.state === "running" || (r.state === "ok" && r.result?.job && jobState(r.result.job)?.running)));
-    if (going) card.following = going.id;
+    if (same) card.following = same.id;
     card.undo = undoOf(info, card);
     // The milestones of the run come from the table, never from the executor's own card.
     delete card.phases;
@@ -313,15 +354,19 @@ export function createEngine(env) {
 
   /** Starts a run record and its work; `work(ctx)` returns the result. */
   async function start(info, ex, args, work, { wait, undoOf: of, secrets = new SecretHolder(), way, card, tag = null } = {}) {
-    if (current) { secrets.zero(); throw err(409, "a run is already going", { run: current.id }); }
+    // Where it acted (ids only) and what it holds while it goes: checked and taken with no wait in between.
+    const where = whereOf(ex, args);
+    const targets = targetsOf(info, where);
+    const h = holder(targets);
+    if (h) { secrets.zero(); throw busy(h); }
     const ac = new AbortController();
     // `args` and `kept` stay in memory for the undo: never in the view or the journal.
-    const r = { id: randomBytes(12).toString("base64url"), executor: info.id, state: "running", startedAt: iso(), log: [], ac, args,
+    const r = { id: randomBytes(12).toString("base64url"), executor: info.id, state: "running", startedAt: iso(), log: [], ac, args, targets,
       ...(of ? { undoOf: of } : { undo: { how: info.undo ?? "none", can: typeof ex.undo === "function" } }) };
     runs.set(r.id, r);
     // The holder stays reachable for what the player types while the run goes (input()): scrubbed and zeroed with the rest.
     Object.defineProperty(r, "secrets", { value: secrets, enumerable: false });
-    current = r;
+    active.add(r);
     const ctx = {
       signal: ac.signal, env, run: r.id,
       log: (msg, data) => { r.log.push({ at: iso(), msg: secrets.scrub(String(msg)).slice(0, 300), ...(data ? { data: secrets.scrub(data) } : {}) }); },
@@ -344,10 +389,6 @@ export function createEngine(env) {
       onInput: fn => { r.onInput = typeof fn === "function" ? fn : null; },
       way,
     };
-    // Where it acted, when the executor says it (`where(args)`: the space and project of a project's run): ids only,
-    // never another argument's value.
-    let where = {};
-    try { const w = typeof ex.where === "function" ? ex.where(args) : null; where = Object.fromEntries(Object.entries(w ?? {}).filter(([k, v]) => (k === "space" || k === "project") && typeof v === "string" && /^[a-z][a-z0-9-]{1,31}$/.test(v))); } catch {}
     await journal({ at: r.startedAt, run: r.id, executor: r.executor, ...where, event: of ? "undo-start" : "start" });
     try { if (tag) env.onStart?.({ executor: r.executor, tag }); } catch {}
     const done = (async () => {
@@ -370,7 +411,7 @@ export function createEngine(env) {
         const last = card?.phases?.at(-1)?.id;
         if (r.state === "ok" && info.progress && last && !going) r.progress = { phase: last, percent: 100, at: iso() };
         if (r.state === "ok" && !of && Object.hasOwn(RUN_EVENTS, r.executor)) count(RUN_EVENTS[r.executor]);
-        current = null;
+        active.delete(r);
         // A failed run's reason (its result's `error`, scrubbed, one cleaned line of 300 characters at most): what an
         // owner reads afterwards to know why it stopped.
         const why = r.state === "failed" && typeof r.result?.error === "string" ? cleanLine(r.result.error) : null;
@@ -398,10 +439,11 @@ export function createEngine(env) {
     // A card that says it can never run as asked (`unsupported`): the step is Unsupported, the run is not started.
     if (p.card?.unsupported) throw err(409, "unsupported", { reason: "provider", detail: String(p.card.unsupported.en ?? "").slice(0, 200) });
     if (p.missing) throw err(409, "missing", { problems: ["a program this needs is not installed: install it first, then plan again"] });
-    if (current) throw err(409, "a run is already going", { run: current.id });
     // `way`: one of the ways the card offered (`ways`), when the player picked another than the first.
     if (way !== undefined && way !== null && !(typeof way === "string" && (p.ways ?? []).includes(way))) throw err(400, "bad way", { problems: ["way must be one the card offers"] });
     const info = executorInfo(p.id), ex = await load(info);
+    const h = holder(targetsOf(info, whereOf(ex, p.args)));
+    if (h) throw busy(h);
     if (!p.capture && typeof ex.needsCapture === "function" && ex.needsCapture(p.args)) throw err(409, "nothing recorded", { problems: ["record first, then agree"] });
     // The secrets last: checked, then held as Buffers from here to the end of the run (zeroed by start()).
     if (secrets !== undefined && secrets !== null && env.host.mode === "hosted" && env.https !== true) {
@@ -447,7 +489,7 @@ export function createEngine(env) {
     const r = runs.get(String(id));
     if (!r || r.undoOf) throw err(404, "unknown run");
     const info = executorInfo(r.executor);
-    if ((info.undo !== "auto" && info.undo !== "archive") || !r.undo?.can) throw err(409, "this run cannot be undone by the game", { undo: info.undo ?? "none" });
+    if ((info.undo !== "auto" && info.undo !== "archive") || !r.undo?.can) throw err(409, "this run cannot be undone by Alta", { undo: info.undo ?? "none" });
     if (r.state !== "ok") throw err(409, "only a run that finished can be undone");
     if (undone(r)) throw err(409, "already undone", { by: r.undo.by });
     const { ex } = await admit(r.executor); // capability and support again
@@ -465,7 +507,7 @@ export function createEngine(env) {
   }
 
   /**
-   * Plan then run at once. For an executor with `card: "none"` (it writes nothing: one click, the game says what it
+   * Plan then run at once. For an executor with `card: "none"` (it writes nothing: one click, Alta says what it
    * opened), or one whose caller shows what goes out and takes the click as the agreement (POST /api/ask: the owner
    * clicked "Send" under the shown text). The page's one click passes `click: true`: card "none" only.
    */

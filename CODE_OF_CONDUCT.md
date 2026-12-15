@@ -9,7 +9,7 @@ people, and accept that maintainers will remove what crosses the line.
 
 ## Reporting
 
-Report unacceptable behaviour to `conduct@…` (TODO(owner): the address is not set yet). Reports are read by the
+Report unacceptable behaviour to [security@altasystem.ai](mailto:security@altasystem.ai). Reports are read by the
 maintainers listed as conduct contacts in [MAINTAINERS.md](MAINTAINERS.md), kept confidential, and answered within a
 week. If a report concerns one of them, that person does not take part in handling it.
 
