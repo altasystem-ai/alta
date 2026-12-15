@@ -253,7 +253,7 @@ function DecisionOpen(p: Loaded & { id: string }) {
               {target?.kind === "block" && (
                 <div className="decisions-elsewhere" data-part="block">
                   <BlockHere {...p} inSpace={target.space} block={target.block} />
-                  <a className="link" href={spacesHash({ view: "space", space: target.space, tab: "knowledge" })}>{t(lang, "block.open")}</a>
+                  <a className="link" data-part="block-open" href={spacesHash({ view: "space", space: target.space, tab: "knowledge" })}>{t(lang, "block.open")}</a>
                 </div>
               )}
               {target?.kind === "todo" && (

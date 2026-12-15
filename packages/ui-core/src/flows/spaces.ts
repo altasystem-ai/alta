@@ -187,7 +187,12 @@ export interface InstanceAgent { id: string; title: Text }
  * What is left to do for an instance, as the document's `todo` says it (alta-system-1 §6): the step's words, and the
  * titles of the objects it is about (`objects`: what is missing, changed or failing). Read, never computed.
  */
-export interface InstanceTodo { step: string; title: Text; about: Text[] }
+export interface InstanceTodo {
+  step: string; title: Text; about: Text[];
+  /** The chart and space of the step (`todo` of the document): the instance's own, or, for a connection it uses that
+   *  needs a person (`connection` of the todo, `usedBy` of the connection), the chart that holds that step. */
+  chart: string; space: string;
+}
 /** One instance of a space: its chart, the role it holds (`lead`, an author's word, or none: a member), its agents. */
 export interface InstanceRow {
   chart: string; version: string; sync: SyncStatus; health: HealthStatus;
@@ -231,14 +236,18 @@ const agentId = (id: string) => id.split("/").slice(4).join("/") || id;
 
 /** The instances of one space, from its releases: the lead first, then by chart. Without `project`, those of space
  *  scope; with it, the project instances of that project (they hold no role, RFC 0029 §3). */
-export function spaceInstances(doc: Pick<SystemDocument, "releases" | "spaces"> & Partial<Pick<SystemDocument, "todo">>, space: string, project?: string): InstanceRow[] {
+export function spaceInstances(doc: Pick<SystemDocument, "releases" | "spaces"> & Partial<Pick<SystemDocument, "todo" | "connections">>, space: string, project?: string): InstanceRow[] {
   const s = doc.spaces.find(x => x.id === space);
   const rolesOf = (chart: string) => (project !== undefined ? [] : Object.entries(s?.roles ?? {}).filter(([, h]) => h.chart === chart).map(([r]) => r).sort());
   return doc.releases.filter((r: SystemRelease) => r.space === space && r.project === project).map(r => {
     const roles = rolesOf(r.chart);
     const titles = new Map(r.objects.map(o => [o.id, o.title] as const));
-    const todos = (doc.todo ?? []).filter(x => x.space === space && x.chart === r.chart)
-      .map(x => ({ step: x.step, title: x.title, about: (x.objects ?? []).flatMap(id => (titles.has(id) ? [titles.get(id)!] : [])) }));
+    // Its own todos, then those of a connection it uses (alta-system-1 §3b `usedBy`, §6 `connection`): a channel not
+    // signed in breaks the instance, and its step is held by the chart that connects it.
+    const me = `${space}/${r.chart}${project !== undefined ? `@${project}` : ""}`;
+    const uses = new Set((doc.connections ?? []).filter(c => c.usedBy.includes(me)).map(c => c.id));
+    const todos = (doc.todo ?? []).filter(x => (x.space === space && x.chart === r.chart) || (x.connection !== undefined && uses.has(x.connection)))
+      .map(x => ({ step: x.step, title: x.title, chart: x.chart, space: x.space, about: (x.objects ?? []).flatMap(id => (titles.has(id) ? [titles.get(id)!] : [])) }));
     const through = Object.entries(s?.roles ?? {}).filter(([, h]) => h.through === r.chart).map(([x]) => x).sort();
     return {
       chart: r.chart, version: r.version, sync: r.sync, health: r.health, roles, lead: roles.includes(LEAD_ROLE), through,
@@ -249,7 +258,7 @@ export function spaceInstances(doc: Pick<SystemDocument, "releases" | "spaces"> 
 }
 
 /** The list of spaces: the document's order (`default` first), each with its instances and what waits in the queue. */
-export function spacesView(doc: Pick<SystemDocument, "releases" | "spaces"> & Partial<Pick<SystemDocument, "todo">>, queue?: Pick<Decisions, "waiting"> | null): SpacesView {
+export function spacesView(doc: Pick<SystemDocument, "releases" | "spaces"> & Partial<Pick<SystemDocument, "todo" | "connections">>, queue?: Pick<Decisions, "waiting"> | null): SpacesView {
   return {
     ...(queue ? { waiting: queue.waiting.total } : {}),
     spaces: doc.spaces.map(s => ({
