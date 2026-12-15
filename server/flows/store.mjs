@@ -6,6 +6,8 @@
 //   <state>/runs/<run id>/inputs/<name>/ the files given at start, copied
 //   <state>/runs/<run id>/work/<name>[@item]/ what the steps write
 //   <state>/flows/<flow id>/            the flows the owner added (alta-flow add): a copy of each flow's folder
+//   <state>/spaces/<space>/<flow id>/   a flow an instance of a space other than default added (RFC 0020 §7); its key
+//                                       is `<space>--<flow id>`, the runtime name of RFC 0020 §5
 //   <state>/uploads/<random>/<name>     files a page sent to the server, given then as inputs or answers
 //   <state>/approvals.json              the scripts the owner agreed to run, by flow and sha256
 // <state> is ALTA_FLOWS_HOME, else ~/.local/state/alta/flows (ALTA_USER_HOME replaces the home folder in tests).
@@ -13,7 +15,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { constants, copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { tellRun } from "../events/runs.mjs";
 import { core } from "../lib/core.mjs";
 
@@ -25,7 +27,32 @@ export const libraryHome = () => join(flowsHome(), "flows");
 export const uploadsHome = () => join(flowsHome(), "uploads");
 const FLOW_ID = /^[a-z][a-z0-9-]{1,40}$/;
 /** Ids a flow of the library cannot take: they are words of the API's paths (/api/flows/runs, /api/flows/uploads). */
-export const RESERVED_FLOW_IDS = ["runs", "uploads"];
+export const RESERVED_FLOW_IDS = ["runs", "uploads", "spaces"];
+// The flows of the spaces (RFC 0020 §7): one folder per space other than default, beside the machine's library.
+export const spacesFlowsHome = () => join(flowsHome(), "spaces");
+const SPACE_ID = /^[a-z][a-z0-9-]{1,31}$/;
+const isSpace = s => typeof s === "string" && SPACE_ID.test(s) && !s.includes("--") && !s.endsWith("-");
+/** The key of a flow in the library: its id in the machine scope and in `default`, `<space>--<id>` in another space. */
+export const flowKey = (id, space) => (isSpace(space) && space !== "default" ? `${space}--${id}` : id);
+/** The space and id a key names: `{ space, id }` for a flow of a space other than default, else `{ id }`. */
+export function keyOf(key) {
+  const k = String(key ?? "");
+  const i = k.indexOf("--");
+  if (i > 0 && isSpace(k.slice(0, i)) && FLOW_ID.test(k.slice(i + 2))) return { space: k.slice(0, i), id: k.slice(i + 2) };
+  return { id: k };
+}
+/** The folder a key names, existing or not, or null. */
+function keyDir(key) {
+  const { space, id } = keyOf(key);
+  if (space) return join(spacesFlowsHome(), space, id);
+  return FLOW_ID.test(id) ? join(libraryHome(), id) : null;
+}
+/** The space of a folder of the library (`<state>/spaces/<space>/<id>`), else undefined. */
+export function folderSpace(dir) {
+  const rel = relative(resolve(spacesFlowsHome()), resolve(String(dir ?? "")));
+  const [space, id, ...rest] = rel.split(sep);
+  return !rel.startsWith("..") && !rest.length && isSpace(space) && FLOW_ID.test(id ?? "") ? space : undefined;
+}
 
 function writeJson(path, value) {
   const tmp = `${path}.${process.pid}.${randomBytes(3).toString("hex")}.tmp`;
@@ -237,11 +264,16 @@ export function takeRetry(id) {
 }
 
 /** Keeps the run as it is now, and says what moved since it was last kept (the run's events, server/events/runs.mjs). */
+// What this process does when a run is saved, besides its events (the server's queue of decisions: onRunSaved).
+const savedHooks = [];
+/** Calls `f(run)` after each run this process saves; `f` never stops the save. */
+export const onRunSaved = f => { savedHooks.push(f); };
 export const saveRun = run => {
   const before = loadRun(run.id);
   mkdirSync(runDir(run.id), { recursive: true, mode: 0o700 });
   writeJson(join(runDir(run.id), "run.json"), run);
   tellRun(before, run, () => runFlow(run.id).flow);
+  for (const f of savedHooks) { try { f(run); } catch { /* a run never waits on what watches it */ } }
   return run;
 };
 export const loadRun = id => readJson(join(runDir(id), "run.json"), null);
@@ -280,14 +312,20 @@ export function takeAnswers(id, keys) {
 // The flows on the machine (alta-flow §7): `<state>/flows/<id>/`, a copy of each folder the owner added. A run still
 // copies the flow it starts with; approval is still by sha256, so a changed copy asks again.
 
-/** Adds the flow of `folder` to the machine (replaces the one of the same id). Symbolic links and dot files are left out. */
-export function addFlow(folder) {
+/**
+ * Adds the flow of `folder` to the machine (replaces the one of the same key). Symbolic links and dot files are left
+ * out. `space`: the space of the instance that adds it (RFC 0020 §7); a space other than default keeps it apart, under
+ * the key `<space>--<id>`.
+ */
+export function addFlow(folder, { space } = {}) {
   const { flow, dir } = readFlowFolder(folder);
   if (typeof flow.id !== "string" || !FLOW_ID.test(flow.id)) throw new Error(`${folder}: the flow's id must match ${FLOW_ID.source}`);
   if (RESERVED_FLOW_IDS.includes(flow.id)) throw new Error(`${flow.id}: this id is kept for the API's paths; rename the flow`);
-  mkdirSync(libraryHome(), { recursive: true, mode: 0o700 });
-  const to = join(libraryHome(), flow.id);
-  if (resolve(to) === dir) return { id: flow.id, dir: to, replaced: false };
+  if (space !== undefined && !isSpace(space)) throw new Error(`${space}: not a space id`);
+  const key = flowKey(flow.id, space);
+  const to = keyDir(key);
+  mkdirSync(dirname(to), { recursive: true, mode: 0o700 });
+  if (resolve(to) === dir) return { id: key, dir: to, replaced: false };
   const tmp = `${to}.${process.pid}.${randomBytes(3).toString("hex")}.tmp`;
   cpSync(dir, tmp, { recursive: true, filter: src => !basename(src).startsWith(".") || src === dir ? !lstatSync(src).isSymbolicLink() : false });
   copyChart(dir, flow, tmp);
@@ -297,35 +335,38 @@ export function addFlow(folder) {
   if (replaced) rmSync(to, { recursive: true, force: true });
   renameSync(tmp, to);
   if (approved) keepApproval(flow, to, scriptDigests(to, flow));
-  return { id: flow.id, dir: to, replaced, approved };
+  return { id: key, dir: to, replaced, approved };
 }
 
-/** Removes a flow from the machine (its runs stay, with their own copy). */
-export function removeFlow(id) {
-  if (!FLOW_ID.test(String(id))) throw new Error(`${id}: not a flow id`);
-  const dir = join(libraryHome(), id);
+/** Removes a flow from the machine, by its key (its runs stay, with their own copy). */
+export function removeFlow(key) {
+  const dir = keyDir(key);
+  if (!dir) throw new Error(`${key}: not a flow id`);
   if (!existsSync(dir)) return false;
   rmSync(dir, { recursive: true, force: true });
   return true;
 }
 
-/** The folder of a flow of the machine, or null. */
-export function libraryDir(id) {
-  if (!FLOW_ID.test(String(id))) return null;
-  const dir = join(libraryHome(), id);
-  return existsSync(join(dir, "flow.json")) && !lstatSync(dir).isSymbolicLink() ? dir : null;
+/** The folder of a flow of the machine, by its key (`<id>`, or `<space>--<id>` for a flow of a space), or null. */
+export function libraryDir(key) {
+  const there = d => d && existsSync(join(d, "flow.json")) && !lstatSync(d).isSymbolicLink() ? d : null;
+  // A flow the owner added by hand may hold `--` in its id: read as the machine's when no space holds it.
+  return there(keyDir(key)) ?? (keyOf(key).space && FLOW_ID.test(String(key)) ? there(join(libraryHome(), String(key))) : null);
 }
 
-/** The flows of the machine: `{ id, dir, flow?, files, error? }` (a flow.json that cannot be read gives `error`). */
+/**
+ * The flows of the machine: `{ id, dir, flow?, files, space?, error? }` (a flow.json that cannot be read gives
+ * `error`); `id` is the key, and a flow of a space other than default says its `space`.
+ */
 export function listLibrary() {
-  if (!existsSync(libraryHome())) return [];
   const out = [];
-  for (const e of readdirSync(libraryHome(), { withFileTypes: true })) {
-    if (!e.isDirectory() || !FLOW_ID.test(e.name)) continue;
-    const dir = join(libraryHome(), e.name);
-    try { const f = readFlowFolder(dir); out.push({ id: e.name, dir, flow: f.flow, files: f.files }); }
-    catch (err) { out.push({ id: e.name, dir, files: [], error: String(err?.message ?? err) }); }
-  }
+  const read = (key, dir, space) => {
+    try { const f = readFlowFolder(dir); out.push({ id: key, dir, flow: f.flow, files: f.files, ...(space ? { space } : {}) }); }
+    catch (err) { out.push({ id: key, dir, files: [], ...(space ? { space } : {}), error: String(err?.message ?? err) }); }
+  };
+  const folders = d => (existsSync(d) ? readdirSync(d, { withFileTypes: true }).filter(e => e.isDirectory() && FLOW_ID.test(e.name)).map(e => e.name) : []);
+  for (const id of folders(libraryHome())) read(id, join(libraryHome(), id));
+  for (const space of folders(spacesFlowsHome()).filter(isSpace)) for (const id of folders(join(spacesFlowsHome(), space))) read(flowKey(id, space), join(spacesFlowsHome(), space, id), space);
   return out.sort((a, b) => a.id.localeCompare(b.id));
 }
 

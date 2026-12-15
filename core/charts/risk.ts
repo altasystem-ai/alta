@@ -12,6 +12,8 @@ import { candidates, needService, needsOf, provider, siteService, sitesOf, type 
 import { grantable, repairKind, repairWords, type Repair } from "./repairs";
 import { EXECUTORS } from "../runs/executors";
 import { mcpHost, mcpOf, mcpSource, mcpWay } from "./mcp";
+import { chartScope } from "../spaces/spaces";
+import { outwardAnswerers } from "./threads";
 
 export type RiskLevel = "low" | "medium" | "high";
 export const RISK_LEVELS: readonly RiskLevel[] = ["low", "medium", "high"];
@@ -25,12 +27,14 @@ export const RISK_RULES = [
   { id: "risk.cloud-model", level: "high" },
   { id: "risk.owner-browser", level: "high" },
   { id: "risk.mcp-code", level: "high" },
+  { id: "risk.space-shell", level: "high" },
   { id: "risk.install", level: "medium" },
   { id: "risk.signin", level: "medium" },
   { id: "risk.channel", level: "medium" },
   { id: "risk.net-tool", level: "medium" },
   { id: "risk.run-service", level: "medium" },
   { id: "risk.mcp-online", level: "medium" },
+  { id: "risk.threads-outward", level: "medium" },
 ] as const satisfies readonly { id: string; level: RiskLevel }[];
 export type RiskRuleId = (typeof RISK_RULES)[number]["id"];
 
@@ -125,6 +129,9 @@ export function riskOf(chart: Chart | Loose, tables: RiskTables = {}, bindings?:
   const servers = Object.entries(mcpOf(c)).filter(([, s]) => s && typeof s === "object");
   const code = servers.filter(([, s]) => mcpWay(s) === "npm" || mcpWay(s) === "pypi").map(([id, s]) => `${id}: ${mcpSource(s)}`);
   if (code.length) say("risk.mcp-code", `It runs MCP servers downloaded from a package registry on this machine (${list(code)}).`, `Il fait tourner sur cette machine des serveurs MCP téléchargés depuis un registre de paquets (${list(code)}).`);
+  // A space is not a sandbox (RFC 0020 §6): an agent of a space that runs programs runs them as the owner.
+  const shell = chartScope(c) === "space" ? agents.filter(a => a?.permissions?.exec?.mode === "allowlist" || allowed(a).includes("shell.run")).map(a => a.id) : [];
+  if (shell.length) say("risk.space-shell", `Can read the files of every space on this machine (${list(shell)}).`, `Peut lire les fichiers de tous les espaces de cette machine (${list(shell)}).`);
   if (caps.includes("install")) say("risk.install", "It installs programs on this machine.", "Il installe des programmes sur cette machine.");
   const signins = [...Object.entries(c.signins ?? {}).filter(([, s]) => s && s.optional !== true).map(([id]) => id), ...needSignins];
   if (signins.length) say("risk.signin", `It needs a sign-in (${list(signins)}).`, `Il demande une connexion (${list(signins)}).`);
@@ -139,6 +146,9 @@ export function riskOf(chart: Chart | Loose, tables: RiskTables = {}, bindings?:
   if (netTools.length) say("risk.net-tool", `An agent may reach the network where it chooses (${list(netTools)}).`, `Un agent peut aller sur le réseau où il veut (${list(netTools)}).`);
   const online = servers.filter(([, s]) => mcpHost(s)).map(([id, s]) => `${id}: ${mcpHost(s)}`);
   if (online.length) say("risk.mcp-online", `Its agents send tool calls to online MCP servers (${list(online)}).`, `Ses agents envoient des appels d'outils à des serveurs MCP en ligne (${list(online)}).`);
+  // An agent another agent of the space can give work to (RFC 0023), and that reaches outside: a peer's words drive it.
+  const answerers = outwardAnswerers(c);
+  if (answerers.length) say("risk.threads-outward", `Another agent of the space can ask it for work, and it can reach the internet (${list(answerers)}).`, `Un autre agent de l'espace peut lui demander du travail, et il peut joindre Internet (${list(answerers)}).`);
   if (runServices.length) say("risk.run-service", `It talks to online services while it runs (${list(runServices.map(serviceName))}).`,
     `Il parle à des services en ligne quand il tourne (${list(runServices.map(serviceName))}).`);
 

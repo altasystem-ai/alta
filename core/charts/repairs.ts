@@ -2,6 +2,8 @@
 // declare, the class of each (what may run by itself under the policy `auto`), and which of them the owner may allow
 // to run without being asked each time under `ask` (a standing grant). Pure.
 
+import { isSpaceId } from "../spaces/space-id";
+
 export type RepairKind =
   | "service.restart" | "model.pull" | "signin.refresh" | "runtime.recover" | "automation.rerun" | "channel.reconnect"
   | "part.reapply" | "signin.again" | "channel.pair";
@@ -76,6 +78,8 @@ export const GRANTS_SCHEMA = "alta.grants/0.1";
 export interface Grant {
   id: string;
   chart: string;
+  /** The space of the instance the grant allows a repair of (RFC 0020 §11); absent for a chart of the machine scope. */
+  space?: string;
   repair: string;
   kind: RepairKind;
   /** sha256 of grantSubject(chart, repair): a new version that changes the repair or its target voids it. */
@@ -107,15 +111,16 @@ export function checkGrants(g: unknown): string[] {
     const at = `grants[${i}]`;
     if (!x || typeof x !== "object") { p.push(`${at}: an object`); return; }
     const r = x as Record<string, unknown>;
-    for (const k of Object.keys(r)) if (!["id", "chart", "repair", "kind", "digest", "grantedAt", "expiresAt"].includes(k)) p.push(`${at}: unknown key ${k}`);
+    for (const k of Object.keys(r)) if (!["id", "chart", "space", "repair", "kind", "digest", "grantedAt", "expiresAt"].includes(k)) p.push(`${at}: unknown key ${k}`);
     if (!GRANT_ID.test(String(r.id))) p.push(`${at}.id: g_ and letters or digits`);
     if (!CHART_ID.test(String(r.chart))) p.push(`${at}.chart: a chart id`);
+    if (r.space !== undefined && !isSpaceId(r.space)) p.push(`${at}.space: a space id (absent for a chart of the machine scope)`);
     if (!REPAIR_ID.test(String(r.repair))) p.push(`${at}.repair: a repair id`);
     if (!grantable(r.kind)) p.push(`${at}.kind: ${String(r.kind)} cannot be granted (${REPAIR_KINDS.filter(k => k.grant === "yes").map(k => k.kind).join(", ")})`);
     if (!SHA256.test(String(r.digest))) p.push(`${at}.digest: a sha256`);
     if (typeof r.grantedAt !== "string" || Number.isNaN(Date.parse(r.grantedAt))) p.push(`${at}.grantedAt: a date`);
     if (r.expiresAt !== undefined && r.expiresAt !== null) p.push(`${at}.expiresAt: null (a grant lasts until it is revoked)`);
-    const key = `${r.chart}/${r.repair}`;
+    const key = `${r.space === undefined ? "" : `${String(r.space)}/`}${r.chart}/${r.repair}`;
     if (seen.has(key)) p.push(`${at}: ${key} is granted twice`);
     seen.add(key);
   });
@@ -156,6 +161,10 @@ export function grantSubject(chart: ChartLike, repairId: string): string | null 
   return canonical({ chart: chart.id, repair: decl, target });
 }
 
+/** The grants of the instances of one scope (a space id, or `machine` for the grants with no `space`). */
+export const grantsOfScope = <G extends Pick<GrantsFile, "grants">>(g: G, scope: string): G =>
+  ({ ...g, grants: g.grants.filter(x => (x.space ?? "machine") === scope) });
+
 /** The owner's grant for this repair of this chart, if it still holds (same kind, same digest, grantable). */
 export function grantFor(grants: Pick<GrantsFile, "grants">, chartId: string, repair: Repair, digest: string | undefined): Grant | undefined {
   return grants.grants.find(g => g.chart === chartId && g.repair === repair.id && g.kind === repair.kind && grantable(g.kind) && !!digest && g.digest === digest);
@@ -191,14 +200,17 @@ export interface Incident {
 }
 /** What happened before, read from the ledger and the guard's state. */
 export interface RepairHistory {
-  /** Automatic runs: one per run, on this machine. */
-  runs: { at: number; chart: string; repair: string; kind: RepairKind }[];
-  /** Incidents opened (this one included), per proof. */
-  incidents: { at: number; chart: string; proof: string }[];
+  /** Automatic runs: one per run, on this machine. `space`: the instance's space outside the machine scope and
+   *  `default` (RFC 0020 §5: those two share bare names), absent otherwise. */
+  runs: { at: number; chart: string; repair: string; kind: RepairKind; space?: string }[];
+  /** Incidents opened (this one included), per proof, with the same `space`. */
+  incidents: { at: number; chart: string; proof: string; space?: string }[];
 }
 export interface RepairState {
   /** The machine switch `--allow-repair`. */
   capOn: boolean;
+  /** The space of the instance whose incident this is (as in RepairHistory); its caps count its own runs only. */
+  space?: string;
   /** The owner paused every automatic repair (grants.json `paused`). */
   paused: boolean;
   /** Why the machine is busy, or null: an apply holds the engine's lock, a job of the chart runs, the owner has a run open on the same target. */
@@ -268,7 +280,9 @@ export function decideRepair(incident: Incident, chart: ChartLike, grants: Pick<
   if (!state.capOn) return { do: "ask", repairs: ids, reason: "switch-off" };
   if (state.paused) return { do: "ask", repairs: ids, reason: "paused" };
   const day = now - REPAIR_RULES.dayMs;
-  const opened = history.incidents.filter(i => i.chart === chart.id && i.proof === incident.proof && i.at > day).length;
+  // The daily cap and the flapping count one instance (its space and chart, RFC 0020 §11); the circuit breaker, the machine.
+  const mine = (x: { chart: string; space?: string }) => x.chart === chart.id && (x.space ?? undefined) === (state.space ?? undefined);
+  const opened = history.incidents.filter(i => mine(i) && i.proof === incident.proof && i.at > day).length;
   if (opened >= REPAIR_RULES.flapping) return { do: "ask", repairs: ids, reason: "flapping" };
   const recent = history.runs.filter(r => r.at > day);
   if (recent.length >= REPAIR_RULES.circuit) return { do: "ask", repairs: ids, reason: "circuit-breaker", pause: true };
@@ -288,7 +302,7 @@ export function decideRepair(incident: Incident, chart: ChartLike, grants: Pick<
     const a = incident.attempts[r.id] ?? { count: 0, last: 0 };
     if (a.count >= REPAIR_RULES.attempts) { tried = true; continue; }
     const cap = repairKind(r.kind)?.dailyCap ?? 6;
-    if (recent.filter(x => x.chart === chart.id && x.repair === r.id).length >= cap) { capped = true; continue; }
+    if (recent.filter(x => mine(x) && x.repair === r.id).length >= cap) { capped = true; continue; }
     const due = a.count === 0 ? now : a.last + REPAIR_RULES.backoffS[a.count] * 1000;
     if (now < due) return { do: "wait", until: due, reason: "backoff" };
     return { do: "run", repair: r, class: cls, ...(grant ? { grant } : {}), attempt: a.count + 1 };

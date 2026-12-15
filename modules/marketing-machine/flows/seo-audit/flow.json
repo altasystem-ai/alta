@@ -1,0 +1,44 @@
+{
+  "$comment": "Once a month: the site's source is read from its git folder (the block site names it), the audit is written as a document, fixes are proposed, the owner keeps some, and only those are written, on a new branch of the site's git folder. Nothing is pushed: the site changes when that branch is merged, as the site is set up.",
+  "schema": "alta.flow/0.1",
+  "id": "seo-audit",
+  "version": "0.1.0",
+  "title": { "en": "Audit the site for Google", "fr": "Auditer le site pour Google" },
+  "summary": {
+    "en": "Reads the site's source and a Search Console export, writes the audit, proposes fixes, and writes the fixes the owner keeps on a branch of the site's git folder.",
+    "fr": "Lit la source du site et un export de la Search Console, écrit l'audit, propose des corrections, et écrit celles que le propriétaire garde sur une branche du dossier git du site."
+  },
+  "chart": "marketing-machine",
+  "requires": { "blocks": { "offer": "proposed", "audience": "proposed", "goals": "proposed", "marketing-machine/site": "proposed" } },
+  "inputs": {
+    "export": { "kind": "files", "required": false, "accept": ["csv"],
+      "label": { "en": "Search Console export", "fr": "Export de la Search Console" },
+      "hint": { "en": "The CSV files of the Performance report (queries and pages, last 28 days). Without them the audit reads the site only.", "fr": "Les fichiers CSV du rapport Performances (requêtes et pages, 28 derniers jours). Sans eux l'audit lit seulement le site." } },
+    "page": { "kind": "text", "required": false,
+      "label": { "en": "One page only", "fr": "Une seule page" },
+      "hint": { "en": "The path of a page to audit alone: /hotels", "fr": "Le chemin d'une page à auditer seule : /hotels" } }
+  },
+  "on": [{ "schedule": "0 8 1 * *" }],
+  "steps": [
+    { "id": "locate", "title": { "en": "Find the site's folder", "fr": "Trouver le dossier du site" }, "by": "agent", "agent": "marketer", "brief": "briefs/locate.md",
+      "writes": ["target"], "tools": ["knowledge.read", "fs.write"], "spends": "model", "timeout": "10m" },
+    { "id": "read-site", "title": { "en": "Read the site's pages", "fr": "Lire les pages du site" }, "by": "script", "run": "scripts/read-site.mjs",
+      "after": ["locate"], "reads": ["target", "export"], "writes": ["pages"], "spends": "none", "timeout": "5m" },
+    { "id": "audit", "title": { "en": "Write the audit and propose fixes", "fr": "Écrire l'audit et proposer des corrections" }, "by": "agent", "agent": "marketer", "brief": "briefs/audit.md",
+      "after": ["read-site"], "reads": ["target", "pages", "page"], "writes": ["report", "fixes"],
+      "tools": ["fs.read", "fs.write", "knowledge.read", "knowledge.search", "knowledge.write"], "spends": "model", "timeout": "1h",
+      "retry": { "times": 1, "wait": "2m" },
+      "emits": [{ "event": "chart.marketing-machine.audit.ready" }] },
+    { "id": "choose", "title": { "en": "Keep the fixes to write", "fr": "Garder les corrections à écrire" }, "by": "human", "ask": "pick", "items": "fixes",
+      "brief": "briefs/choose.md", "to": { "en": "the owner", "fr": "le propriétaire" }, "after": ["audit"], "writes": ["kept"] },
+    { "id": "recheck", "title": { "en": "Check the site's folder again", "fr": "Revérifier le dossier du site" }, "by": "agent", "agent": "marketer", "brief": "briefs/recheck.md",
+      "after": ["choose"], "reads": ["target", "kept"], "writes": ["confirmed"], "tools": ["knowledge.read", "fs.read", "fs.write"], "spends": "model", "timeout": "10m",
+      "requires": { "blocks": { "marketing-machine/site": "confirmed" } } },
+    { "id": "apply", "title": { "en": "Write the kept fixes on a branch", "fr": "Écrire les corrections gardées sur une branche" }, "by": "script", "run": "scripts/apply.mjs",
+      "after": ["recheck"], "reads": ["target", "confirmed", "fixes", "kept"], "writes": ["applied"], "spends": "none", "timeout": "5m" },
+    { "id": "record", "title": { "en": "Say what was written", "fr": "Dire ce qui a été écrit" }, "by": "agent", "agent": "marketer", "brief": "briefs/record.md",
+      "after": ["apply"], "reads": ["report", "kept", "applied"], "writes": ["outcome"],
+      "tools": ["fs.read", "fs.write", "knowledge.read", "knowledge.search", "knowledge.write"], "spends": "model", "timeout": "15m" }
+  ],
+  "outputs": ["report", "applied", "outcome"]
+}

@@ -1,0 +1,32 @@
+{
+  "$comment": "The profile of the demo machine's example space, bakery (alta-knowledge-0.1 §1): one block confirmed, one proposed, the others empty. The seal is made with the demo's key (server/knowledge/store.mjs DEMO_KEY).",
+  "schema": "alta.profile/0.1",
+  "space": "bakery",
+  "blocks": {
+    "offer": {
+      "rev": 3,
+      "confirmed": {
+        "text": "Sourdough bread and pastries, sold in the shop and delivered within 5 km. The brunch box on Sunday is the product to push first.",
+        "at": "2026-12-09T08:02:11Z",
+        "by": "owner",
+        "rev": 3,
+        "seal": "hs256:7869fe81fb2357b86f9cfa5bf4c807d84ddd193936ba03f2d561de636bf4a59b"
+      }
+    },
+    "audience": {
+      "rev": 1,
+      "proposed": {
+        "text": "Families of the neighbourhood on weekends, and offices nearby for lunch on weekdays.",
+        "by": "team-lead",
+        "agent": "director",
+        "at": "2026-12-13T17:40:00Z",
+        "why": "Said in the interview of 13 December.",
+        "from": ["d-20261213-q8m2rt"]
+      }
+    },
+    "voice": {
+      "rev": 2,
+      "declined": { "at": "2026-12-12T09:00:00Z", "by": "director" }
+    }
+  }
+}

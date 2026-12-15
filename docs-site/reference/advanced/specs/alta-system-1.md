@@ -10,7 +10,7 @@ type: "reference"
 Code: [`core/system/document.ts`](/reference/advanced/core-api/system-document) (the types, the closed lists, the table from the conditions to health, the roll-up,
 the object ids, `systemProblems` and `checkSystem`), `packages/sdk/src/schemas.ts` (the JSON Schema
 [`docs/standards/schemas/alta.system.schema.json`](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.system.schema.json)). Tests: [`tests/system-document.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/system-document.test.ts), [`tests/system-lint.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/system-lint.test.ts).
-Example: [`examples/system/system.json`](https://github.com/altasystem-ai/alta/blob/main/examples/system/system.json).
+Examples: [`examples/system/system.json`](https://github.com/altasystem-ai/alta/blob/main/examples/system/system.json), [`examples/system/system-spaces.json`](https://github.com/altasystem-ai/alta/blob/main/examples/system/system-spaces.json) (a machine of two spaces).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog.
@@ -76,7 +76,7 @@ With `--demo`, the route serves the demo document [`content/demo/system.demo.jso
 
 ```json
 { "format": "alta.system/1", "at": "2026-12-07T13:40:00Z", "target": "mac-mini", "repair": "auto",
-  "alert": { "status": "ready", "provider": "telegram" }, "releases": [ … ], "outside": [ … ], "todo": [ … ] }
+  "alert": { "status": "ready", "provider": "telegram" }, "spaces": [ … ], "releases": [ … ], "outside": [ … ], "todo": [ … ] }
 ```
 
 | Field | Required | Rule |
@@ -86,7 +86,8 @@ With `--demo`, the route serves the demo document [`content/demo/system.demo.jso
 | `target` | yes | the machine's name (section 5) |
 | `repair` | yes | the machine's repair policy: `auto` (the default) or `ask` ([alta-chart-0.1](alta-chart-0.1) §13), set by the owner with `alta repairs policy auto\|ask` |
 | `alert` | yes | where the guard tells the owner outside the apps: `{ status, provider? }` (below) |
-| `releases` | yes | one entry per installed chart (section 3), possibly empty |
+| `spaces` | yes | the machine's spaces ([alta-spaces-0.1](alta-spaces-0.1)), `default` first (section 3a) |
+| `releases` | yes | one entry per installed chart instance (section 3), possibly empty |
 | `outside` | no | what the runtime holds with no owner label (section 7) |
 | `todo` | yes | what is left to do (section 6), possibly empty |
 
@@ -219,6 +220,7 @@ reason of a difference has English and French words in `content/copy/<lang>/syst
 | Field | Required | Rule |
 |---|---|---|
 | `chart` | yes | the chart's id |
+| `space` | yes | the instance's scope: a space id of `spaces`, or `machine` for a chart of the machine scope ([alta-chart-0.1](alta-chart-0.1) §3b) |
 | `version` | yes | the installed version (semver), from the release record |
 | `revision` | yes | the release record's revision, an integer from 1 |
 | `pinned` | no | `true` when the release is pinned; absent otherwise |
@@ -227,7 +229,8 @@ reason of a difference has English and French words in `content/copy/<lang>/syst
 | `sync`, `health` | yes | the roll-up of its objects (below) |
 | `objects` | yes | what the release put on the machine (section 4), possibly empty |
 
-A chart is listed once per machine: two releases with the same `chart` and `target` are refused (`system.id`). A
+A chart is listed once per space and once in the machine scope: two releases with the same `chart`, `space` and
+`target` are refused (`system.id`). A
 release's `target` is the document's today; it is not required to be, so that documents of several machines can be
 put side by side.
 
@@ -245,12 +248,51 @@ put side by side.
 
 A release whose `sync` or `health` is not its roll-up is refused (`system.status`).
 
+## 3a. Spaces
+
+```
+spaces: [ { id, title, sync, health, roles: { <role>: { chart, agent } }, missing?: [ { chart, role } ], knowledge?,
+            talk?: [ { id, title, provider, for } ] } ]
+```
+
+| Field | Required | Rule |
+|---|---|---|
+| `id` | yes | a space id ([alta-spaces-0.1](alta-spaces-0.1) §2); `default` is always listed, first; each once |
+| `title` | yes | the owner's own name for it, as the spaces file writes it: one line, 1 to 60 characters |
+| `sync`, `health` | yes | the worst of the space's releases', in the roll-up order of section 3; `unknown` with no release |
+| `roles` | yes | who holds each role an instance of the space declares (`space.roles`): its chart and agent, possibly empty |
+| `missing` | no | a role an instance of the space requires (`space.requires`) and no instance holds; absent when none |
+| `knowledge` | no | what the space knows ([alta-knowledge-0.1](alta-knowledge-0.1) §9): the states of its blocks and counts of its documents, never a text; absent when no chart of the space declares knowledge and the space keeps no block or document |
+| `talk` | no | its channel groups, as the spaces file names them ([alta-spaces-0.1](alta-spaces-0.1) §3): 1 to 4, each `{ id, title, provider, for }` (`for`: `lead`, `members` or `all`), never a group's address; absent when the space has none. A page offers them where a channel need of an instance of the space goes to a group |
+
+A release, a todo or an object of a space that is not listed, a holder or a missing role whose chart is no release
+of that space, one agent holding two roles, or a space whose axes are not the roll-up of its releases is refused
+(`system.space`). A page shows a space's state, its lead and its missing roles from here, never from the spaces file.
+The releases of the machine scope belong to no space and count in none.
+
+```
+knowledge: {
+  blocks: [ { key, title: { en, fr }, scope: "space" | "chart", state: "empty" | "proposed" | "confirmed",
+              change?: true, reason?: "SealInvalid" | "NoDeclarer", since } ]
+  documents: { total, stale, disputed, bytes }
+  search: "words" | "meaning"
+  full?: true
+}
+```
+
+`state` is `blockState` of the profile ([`core/knowledge/profile.ts`](/reference/advanced/core-api/knowledge-profile)), the seal checked: a confirmed text whose seal does
+not hold is `proposed` with `reason: "SealInvalid"`; `NoDeclarer` is a block no chart of the space declares any more.
+`change` is only on a confirmed block a newer proposal waits beside. `since` is when the block came to its state (the
+confirmation, the proposal, the last decline or clear, else when the space's knowledge was made). `documents` counts
+the index with the statuses of alta-knowledge-0.1 §5 (`stale` and `disputed` among `total`); `full` says a limit of
+the space is reached. A closed list out of its values is `system.status`; a key twice is `system.id`.
+
 ## 4. Objects
 
 | Field | Required | Rule |
 |---|---|---|
 | `kind` | yes | `agent`, `skill`, `automation`, `connection` (one per need of the chart) or `proof` |
-| `id` | yes | `<target>/<chart>/<kind>/<local id>` (section 5) |
+| `id` | yes | `<target>/<space or machine>/<chart>/<kind>/<local id>` (section 5) |
 | `title` | yes | what it is, in words: `{ "en": …, "fr": … }`, both written; like a chart's texts, it addresses nobody: no tu or vous, no you or your ([alta-chart-0.1](alta-chart-0.1), "Texts address nobody") |
 | `summary` | no | what it does, in one sentence: `{ "en": …, "fr": … }`, both written, addressing nobody; filled for an agent from its chart's `agents[].summary` ([alta-chart-0.1](alta-chart-0.1) §9), absent when the chart gives none |
 | `sync` | see below | `synced`, `out-of-sync` or `unknown` |
@@ -289,25 +331,26 @@ a user name. It is `target = "…"` in `~/.config/alta/system.toml`: the server 
 (`m-` and six random lower-case letters or digits; again at a guard round if it went missing), never in `--demo`; the
 owner may rename it, and a value that is there, valid or not, is never rewritten.
 
-**An object id** (`objectId`, `parseObjectId`) is `<target>/<chart>/<kind>/<local id>`: unique per machine, chart and
-object, so two documents can be put side by side with no clash.
+**An object id** (`objectId`, `parseObjectId`) is `<target>/<space or machine>/<chart>/<kind>/<local id>`: unique per
+machine, scope, chart and object, so two documents can be put side by side with no clash. The second segment is the
+release's `space`: a space id, or `machine` for a chart of the machine scope.
 
 | Kind | Local id | Example |
 |---|---|---|
-| `agent` | the agent's id | `mac-mini/morning-brief/agent/brief` |
-| `automation` | the automation's key | `mac-mini/morning-brief/automation/morning-brief` |
-| `skill` | the skill's id | `mac-mini/notes/skill/summarize` |
-| `connection` | the need's id | `mac-mini/morning-brief/connection/channel` |
-| `proof` | `<role>/<id>` (`proofLocalId`): `alive/<proof id>`, `ready/<n>`, `installed/<n>` (n from 1, in the chart's order) or `part/<part id>`, a part read by its `check` mode | `mac-mini/morning-brief/proof/alive/ran`, `…/proof/ready/1`, `…/proof/part/schedule` |
+| `agent` | the agent's id | `mac-mini/machine/morning-brief/agent/brief`, `mac-mini/atelier-nord/social-posts/agent/writer` |
+| `automation` | the automation's key | `mac-mini/machine/morning-brief/automation/morning-brief` |
+| `skill` | the skill's id | `mac-mini/machine/notes/skill/summarize` |
+| `connection` | the need's id | `mac-mini/machine/morning-brief/connection/channel` |
+| `proof` | `<role>/<id>` (`proofLocalId`): `alive/<proof id>`, `ready/<n>`, `installed/<n>` (n from 1, in the chart's order) or `part/<part id>`, a part read by its `check` mode | `mac-mini/machine/morning-brief/proof/alive/ran`, `…/proof/ready/1`, `…/proof/part/schedule` |
 
 A segment of a local id is a letter or digit, then letters, digits, `.`, `_`, `:` or `-`, 64 characters at most; `n`
-is 1 to 9999. An object's id must follow this grammar, start with its release's `target` and `chart`, name the
+is 1 to 9999. An object's id must follow this grammar, start with its release's `target`, `space` and `chart`, name the
 object's own `kind`, and appear once in the document (`system.id`).
 
 ## 6. `todo`
 
 ```
-todo: [ { chart, step, title: Text, why: Reason, needs: "person" | "money" | "data" } ]
+todo: [ { chart, space, step, title: Text, why: Reason, needs: "person" | "money" | "data" } ]
 ```
 
 A todo is a step of the chart's install plan to do again (`installPlan`, [alta-chart-0.1](alta-chart-0.1)
@@ -316,6 +359,7 @@ A todo is a step of the chart's install plan to do again (`installPlan`, [alta-c
 | Field | Rule |
 |---|---|
 | `chart` | the chart's id |
+| `space` | the release's `space`: a space id, or `machine` |
 | `step` | a step id of the chart's install plan (`TODO_STEP`, `isTodoStep`): `need-<id>`, `value-<id>`, `part-<id>` (with `part-bind-need-<id>` and `part-main`), `signin-<sign-in id>` (such as `signin-need-telegram`) or `ready-<n>` |
 | `title` | what to do, in words, in English and French; it addresses nobody ("Relier la tablette", not "Relier ta tablette") |
 | `why` | a reason (section 2) |
@@ -336,7 +380,7 @@ Where a todo comes from (`releaseTodos`, [`core/system/todo.ts`](/reference/adva
 - A step the chart's install plan does not have is never a todo. An `alive` proof that names no `part` and is not a
   need's proof has no step: no todo; the object is shown `degraded` with its reason.
 - While the guard runs a repair or waits for one (grace, settle, backoff), there is no todo for its proof.
-- One todo per chart and step: two objects of one part make one todo (`system.todo-step`).
+- One todo per space, chart and step: two objects of one part make one todo (`system.todo-step`).
 - A todo closes by itself when its cause is gone; it is never ticked by hand.
 
 ## 7. `outside`
@@ -371,8 +415,9 @@ document by its `format` and checks it with the same function.
 | `system.format` | a field of the wrong shape: the document is not an object, `format`, a date, a list, a chart id, a version, a revision (an integer from 1), `observedRevision` equal to `revision`, `pinned` other than `true`, a title or a summary that is not English and French, a `message` (one line, 200 characters at most), `wanted` or `seen`, `lastRun`, `repairs`, `lastRepair` (its shape, its repair id), an `outside` entry's `id` or `name` |
 | `system.key` | a key the document, a release, an object, `lastRun`, `lastRepair`, an `outside` entry, a todo or a text does not have |
 | `system.status` | a value outside its closed list: `repair`, a `sync` or `health`, a `reason` or a todo's `why`, an object's `kind`, `lastRun.ok`, `lastRepair.kind` or `result`, an `outside` kind, a todo's `needs`; a `sync` missing on an object that has one, or given on a proof that has none; a release's `sync` or `health` that is not its roll-up |
-| `system.id` | the document's or a release's `target` that is not a machine's name; an object id that does not follow the grammar, does not start with its release's target and chart, names another kind, or appears twice; one chart listed twice on one target |
-| `system.todo-step` | a `step` that is not a generated step id, or one chart and step listed twice |
+| `system.id` | the document's or a release's `target` that is not a machine's name; an object id that does not follow the grammar, does not start with its release's target, space and chart, names another kind, or appears twice; one chart listed twice in one space (or in the machine scope) on one target |
+| `system.space` | the document's `spaces`: their shape, a space listed twice, `default` missing or not first; a release's or a todo's `space` that is not `machine` nor a listed space; a holder or a missing role that names no release of that space, one agent holding two roles, a missing role that is held; a space's `sync` or `health` that is not the roll-up of its releases |
+| `system.todo-step` | a `step` that is not a generated step id, or one space, chart and step listed twice |
 | `system.diff` | a `synced` object whose `wanted` and `seen` differ |
 
 Each rule has its fix and its section on the errors page of the docs (`packages/sdk/src/rules.ts`).

@@ -6,10 +6,26 @@ import { join } from "node:path";
 import { core } from "../lib/core.mjs";
 import { doAgent, doScript } from "./doers.mjs";
 import { changedInRun } from "./store.mjs";
+import { keepSkill } from "../skills/store.mjs";
 
 const F = await core("flows/flow.ts");
 const R = await core("flows/run.ts");
-export { F, R };
+const P = await core("flows/pick.ts");
+export { F, R, P };
+
+/**
+ * `R.settle`, then what the engine itself does when that ends the run done: each folder the flow names in `skills`
+ * goes to the machine's store of skills as a new revision (alta-flow §2, alta-skill-0.1). `dir`: the run's folder.
+ * The same run never adds two revisions, so an engine that plays its steps again gets the same answer.
+ */
+export function settled(flow, run, key, outcome, at, dir) {
+  const next = R.settle(flow, run, key, outcome, at);
+  if (next.state !== "done" || run.state === "done" || !flow.skills?.length) return next;
+  // A skill whose step did not run (its `when`) is not there to keep.
+  const written = name => next.steps[flow.steps.find(s => (s.writes ?? []).includes(name))?.id]?.state === "done";
+  const kept = flow.skills.filter(written).map(name => ({ name, ...keepSkill(join(dir, "work", name), { flow: flow.id, run: run.id, at }) }));
+  return R.delivered(next, kept, at);
+}
 
 const DEFAULT_TIMEOUT_MS = 60 * 60 * 1000;
 
@@ -29,7 +45,7 @@ export async function doStep({ flow, flowDir, dir, run, key, agents, signal }) {
     const input = R.scriptInput(flow, run, key, dir);
     // Folder times may be kept to the second: a file written in the second the step began counts as written by it.
     const since = Math.floor(Date.now() / 1000) * 1000;
-    const written = outcome => listsWritten(flow, step, dir, wroteSince(outcome, input, since));
+    const written = outcome => listsWritten(flow, step, dir, offersItems(flow, key, wroteSince(outcome, input, since), input));
     if (step.by === "script") {
       const secret = step.service ? flow.services?.find(s => s.id === step.service)?.secret : undefined;
       return written(await doScript({ flowDir, step, secret, input, timeoutMs, parse, signal }), input);
@@ -75,6 +91,58 @@ function wroteSince(outcome, input, since) {
 }
 
 /**
+ * A step whose folder a pick chooses among (`items`, alta-flow §5.4) leaves a valid `items.json` there, or it fails:
+ * the owner is never asked to choose among nothing (`<step instance> wrote no valid items.json under <name>`).
+ */
+function offersItems(flow, key, outcome, input) {
+  if (!outcome?.ok) return outcome;
+  for (const p of flow.steps) {
+    if (p.by !== "human" || p.ask !== "pick" || !p.items || !(p.items in (input.writes ?? {}))) continue;
+    let doc = null;
+    try { doc = JSON.parse(readFileSync(join(input.writes[p.items], P.ITEMS_FILE), "utf8")); } catch {}
+    if (!P.readItems(doc)) return { ok: false, error: P.itemsError(key, p.items) };
+  }
+  return outcome;
+}
+
+/**
+ * The items a pick instance offers (the `items.json` of the folder its `items` names, in the run's folder `dir`), or
+ * null when there is none or it is not valid.
+ */
+export function pickItemsOf(flow, run, key, dir) {
+  const folder = pickFolderOf(flow, run, key);
+  if (!folder) return null;
+  try { return P.readItems(JSON.parse(readFileSync(join(dir, folder, P.ITEMS_FILE), "utf8"))); } catch { return null; }
+}
+
+/**
+ * The folder of the run a pick instance chooses among, relative to the run's folder (`work/<items>`, or
+ * `work/<items>@<item>` when the step that wrote it went through the same list), or null for an instance that is not a pick.
+ */
+export function pickFolderOf(flow, run, key) {
+  const r = run.steps[key];
+  const step = flow.steps.find(s => s.id === r?.step);
+  if (!step || step.ask !== "pick" || !step.items) return null;
+  const writer = flow.steps.find(s => (s.writes ?? []).includes(step.items));
+  const per = writer?.each && step.each === writer.each && r.item !== undefined ? `@${r.item}` : "";
+  return `work/${step.items}${per}`;
+}
+
+/**
+ * A person's answer as the engines take it: who answered (`by`, set by the caller from where the answer came: the
+ * page `owner`, the command line `cli`, a standing agreement `agreement`; never from the answer's body) and, for a
+ * pick, the items it chose among, read from the run's folder (kept with the answer, so an engine that runs elsewhere
+ * reads the same list).
+ */
+export function prepareAnswer({ flow, run, key, dir, answer, by }) {
+  const a = { ...answer, by };
+  delete a.items;
+  const step = flow.steps.find(s => s.id === run.steps[key]?.step);
+  if (step?.ask === "pick") { const items = pickItemsOf(flow, run, key, dir); if (items) a.items = items; }
+  return a;
+}
+
+/**
  * A step that writes a list (a name a later step's `each` names, alta-flow §4) left `items.json` in its folder: the
  * items go with its outcome, so the run's rules make one instance per item. A file that is missing or is not a list is
  * a failed attempt with its reason: a retry, or a round more, may write it right.
@@ -96,7 +164,8 @@ function listsWritten(flow, step, dir, outcome) {
 
 /**
  * A person's answer to an `asking` instance, as an Outcome. review: `{ decision: "yes" | "no", comment? }`;
- * files: `{ files: [paths] }` (copied into the step's folder by the caller first); text: `{ text }` (written by the caller).
+ * files: `{ files: [paths] }` (copied into the step's folder by the caller first); text: `{ text }` (written by the caller);
+ * pick: `{ picked: [ids], comment?, items }` (items from prepareAnswer; picked.json written by keepAnswer).
  */
 export function answerOf(step, answer) {
   if (!answer || typeof answer !== "object") return { ok: false, error: "no answer" };
@@ -104,6 +173,10 @@ export function answerOf(step, answer) {
     if (answer.decision !== "yes" && answer.decision !== "no") return { ok: false, error: "decision must be yes or no" };
     if (answer.decision === "no" && !String(answer.comment ?? "").trim()) return { ok: false, error: "a no says what to change (comment)" };
     return { ok: true, verdict: answer.decision, ...(answer.comment ? { comment: String(answer.comment) } : {}), by: answer.by ? String(answer.by) : "human" };
+  }
+  if (step.ask === "pick") {
+    if (!Array.isArray(answer.items) || pickProblemOf(step, answer)) return { ok: false, error: pickProblemOf(step, answer) ?? "no items to choose among" };
+    return { ...P.pickOutcome(step, answer.items, answer), by: answer.by ? String(answer.by) : "human" };
   }
   return { ok: true, note: answer.note ? String(answer.note).slice(0, 300) : step.ask === "files" ? "files given" : "text given", by: answer.by ? String(answer.by) : "human" };
 }
@@ -115,9 +188,16 @@ export function answerProblem(step, answer) {
     if (answer.decision !== "yes" && answer.decision !== "no") return "decision must be yes or no";
     if (answer.decision === "no" && !String(answer.comment ?? "").trim()) return "a no says what to change (comment)";
   }
+  if (step.ask === "pick") return pickProblemOf(step, answer);
   if (step.ask === "files" && !(Array.isArray(answer.files) && answer.files.length && answer.files.every(f => typeof f === "string"))) return "files: a list of paths";
   if (step.ask === "text" && !(typeof answer.text === "string" && answer.text.trim())) return "text: the answer";
   return null;
+}
+
+/** Why a pick's answer cannot be taken (null: it can): the items it chose among must have been read (prepareAnswer). */
+function pickProblemOf(step, answer) {
+  if (!Array.isArray(answer.items)) return `the items to choose among cannot be read (${P.ITEMS_FILE})`;
+  return P.pickProblem(step, answer.items, { picked: answer.picked, ...(answer.comment !== undefined ? { comment: answer.comment } : {}) });
 }
 
 /** Puts what a person gave where the step writes: the files copied into its first `writes` folder, a text as `text.md`. */
@@ -135,4 +215,5 @@ export async function keepAnswer({ flow, run, key, dir, answer }) {
     cpSync(f, join(into, basename(f)));
   }
   if (step.ask === "text") writeFileSync(join(into, "text.md"), String(answer.text));
+  if (step.ask === "pick") writeFileSync(join(into, P.PICKED_FILE), JSON.stringify(P.pickedOf(answer.items, answer), null, 2) + "\n");
 }

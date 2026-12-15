@@ -1,0 +1,170 @@
+// The pages of spaces in Alta OS's own page. On the demo server: the list (the example space with its lead, its member
+// and what waits, as the queue counts it), the count in the left bar, one space on its tab Team, and a change refused
+// by the server with its own words. On a server of its own (a temporary home, the fakes, the sandbox, the
+// capability install, Alta OS's page as built in desktop/ui-dist): a space added (its id proposed from its name, a
+// second one with the same id refused as the server writes it), renamed, given a place to talk, then removed after
+// its plan. The demo and write servers of playwright.config.ts are both demo machines, which change no space.
+import { spawn, type ChildProcess } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+import { SERVERS } from "./fixtures";
+
+const ROOT = process.cwd();
+const FAKES = join(ROOT, "tests", "fakes");
+
+const errorsOf = (page: Page) => {
+  const errors: string[] = [];
+  page.on("pageerror", e => errors.push(String(e)));
+  page.on("console", m => { if (m.type() === "error" && !/the server responded with a status of 4\d\d/.test(m.text())) errors.push(m.text()); });
+  return errors;
+};
+const card = (page: Page, id: string) => page.locator(`.spaces-list > li[data-space="${id}"]`);
+
+test.describe("on the demo machine", () => {
+  test("the list: the example space, its lead and member, what waits; the count in the left bar", async ({ page }) => {
+    const errors = errorsOf(page);
+    await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces`);
+    await expect(page.locator("#spaces h1")).toHaveText("Spaces");
+    await expect(page.locator(".spaces-list > li")).toHaveCount(2);
+    await expect(card(page, "default").locator(".spaces-card-title")).toHaveText("This machine");
+    const bakery = card(page, "bakery");
+    await expect(bakery.locator(".spaces-card-title")).toHaveText("Corner Bakery");
+    await expect(bakery.locator('[data-part="lead"]')).toContainText("Ada");
+    await expect(bakery.locator('[data-part="lead"]')).toContainText("team-lead");
+    await expect(bakery.locator('[data-part="members"]')).toContainText("Iris");
+    await expect(bakery.locator('[data-part="waiting"]')).toHaveText("2 decisions");
+    // `default` is never removed: no Remove on its card.
+    await expect(card(page, "default").getByRole("button", { name: "Remove" })).toHaveCount(0);
+    // The left bar: Spaces is the page shown, and the decisions that wait lead to #decisions.
+    await expect(page.locator('a.nav-item[href="#spaces"]')).toHaveAttribute("aria-current", "page");
+    const count = page.locator(".nav-count");
+    await expect(count).toHaveText("3");
+    await expect(count).toHaveAttribute("aria-label", "3 decisions waiting");
+    await count.click();
+    await expect(page).toHaveURL(/#decisions$/);
+    await expect(page.locator("#decisions")).toBeVisible();
+    // In French.
+    await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces`);
+    await page.locator(".lang button", { hasText: "FR" }).click();
+    await expect(page.locator("#spaces h1")).toHaveText("Espaces");
+    await expect(card(page, "bakery").locator('[data-part="waiting"]')).toHaveText("2 décisions");
+    await page.locator(".lang button", { hasText: "EN" }).click();
+    expect(errors).toEqual([]);
+  });
+
+  test("one space on its tab Team: each instance with its role and a link to its page; the tabs; Add", async ({ page }) => {
+    const errors = errorsOf(page);
+    await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces`);
+    await card(page, "bakery").locator(".spaces-card-title a").click();
+    await expect(page).toHaveURL(/#spaces\/bakery$/);
+    await expect(page.locator("#space h1")).toHaveText("Corner Bakery");
+    await expect(page.locator('.space-tabs [data-tab="team"]')).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator('.space-tabs [data-tab="decisions"]')).toContainText("2");
+    const lead = page.locator('.space-team-grid > li[data-chart="team-lead"]');
+    await expect(lead.locator(".space-member-role")).toHaveText("Lead");
+    await expect(lead.locator(".space-member-name")).toHaveText("Ada");
+    await expect(page.locator('.space-team-grid > li[data-chart="marketing-machine"] .space-member-role')).toHaveText("Member");
+    await expect(page.locator('[data-part="add"]')).toHaveAttribute("href", "#spaces/bakery/add");
+    await lead.locator("a").click();
+    await expect(page).toHaveURL(/#spaces\/bakery\/agents\/team-lead$/);
+    await expect(page.locator("#space-instance")).toBeVisible();
+    for (const tab of ["knowledge", "decisions", "threads"]) {
+      await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces/bakery/${tab}`);
+      await expect(page.locator(`.space-tabs [data-tab="${tab}"]`)).toHaveAttribute("aria-selected", "true");
+      await expect(page.locator(`.space-body[data-tab="${tab}"]`)).toBeVisible();
+    }
+    await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces/nowhere`);
+    await expect(page.locator("#spaces .notice")).toHaveText("No space nowhere on this machine.");
+    expect(errors).toEqual([]);
+  });
+
+  test("a change is refused by the demo server, in its own words", async ({ page }) => {
+    await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces`);
+    await page.getByRole("button", { name: "Add a space" }).click();
+    await page.locator('.spaces-panel input[name="title"]').fill("Atelier Nord");
+    await expect(page.locator('.spaces-panel input[name="id"]')).toHaveValue("atelier-nord");
+    await page.locator(".spaces-panel").getByRole("button", { name: "Add the space" }).click();
+    // The demo server holds no capability: the route is turned off before it is reached.
+    await expect(page.locator('[data-part="refused"]')).toHaveText("Refused by the server: turned off. The server of Alta OS was started without the right to install: a space can be read, not changed.");
+  });
+});
+
+test.describe("on a machine of its own", () => {
+  let server: ChildProcess | undefined;
+  let home = "";
+  const PORT = Number(process.env.ALTA_E2E_SPACES_PORT ?? SERVERS.demo.port + 20);
+  const BASE = `http://127.0.0.1:${PORT}`;
+  const TOKEN = "e2e-spaces-token";
+
+  test.beforeAll(async () => {
+    home = mkdtempSync(join(tmpdir(), "world-e2e-spaces-"));
+    server = spawn(process.execPath, [join(ROOT, "server/server.mjs"), "--port", String(PORT), "--allow-install"], {
+      env: {
+        ...process.env, ALTA_USER_HOME: home, ALTA_SANDBOX: "1", XDG_CONFIG_HOME: join(home, ".config"), ALTA_TOKEN: TOKEN,
+        ALTA_BIN_PATH: join(FAKES, "bin"), ALTA_OPENCLAW: join(FAKES, "openclaw", "openclaw"), FAKE_LOG: join(home, "calls.jsonl"),
+        ALTA_HOST_OS: "macos", ALTA_HOST_ARCH: "arm64", ALTA_HOST_MACHINE: "cpu:8,memory:16Gi,disk:100Gi,gpu:1",
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    await new Promise<void>((ok, ko) => {
+      let out = "";
+      const t = setTimeout(() => ko(new Error(`the server did not start: ${out}`)), 20_000);
+      const read = (c: Buffer) => { out += c; if (/Alta server on 127\.0\.0\.1:\d+/.test(out)) { clearTimeout(t); ok(); } };
+      server!.stdout!.on("data", read); server!.stderr!.on("data", read);
+    });
+  });
+  test.afterAll(() => { server?.kill(); rmSync(home, { recursive: true, force: true }); });
+
+  test("a space added, a second one with its id refused, renamed, given a place to talk, then removed", async ({ page }) => {
+    test.setTimeout(60_000);
+    const errors = errorsOf(page);
+    await page.goto(`${BASE}/?t=${TOKEN}#spaces`);
+    await expect(page.locator("#spaces h1")).toHaveText("Spaces");
+
+    // Added: the id proposed from the name; the page then says what comes next.
+    await page.getByRole("button", { name: "Add a space" }).click();
+    await page.locator('.spaces-panel input[name="title"]').fill("Atelier Nord");
+    await expect(page.locator('.spaces-panel input[name="id"]')).toHaveValue("atelier-nord");
+    await page.locator(".spaces-panel").getByRole("button", { name: "Add the space" }).click();
+    await expect(page.locator(".spaces-done")).toContainText("Atelier Nord is added. Its lead comes next.");
+    await expect(page.locator(".spaces-done a")).toHaveAttribute("href", "#spaces/atelier-nord/add");
+    await expect(card(page, "atelier-nord").locator(".spaces-card-title")).toHaveText("Atelier Nord", { timeout: 10_000 });
+    const spaces = () => JSON.parse(readFileSync(join(home, ".config/alta/spaces.json"), "utf8")).spaces.map((s: { id: string; title: string }) => `${s.id}:${s.title}`);
+    expect(spaces()).toEqual(["default:This machine", "atelier-nord:Atelier Nord"]);
+
+    // The same id again: the server's refusal, as written.
+    await page.getByRole("button", { name: "Add a space" }).click();
+    await page.locator('.spaces-panel input[name="title"]').fill("Another");
+    await page.locator('.spaces-panel input[name="id"]').fill("atelier-nord");
+    await page.locator(".spaces-panel").getByRole("button", { name: "Add the space" }).click();
+    await expect(page.locator('[data-part="refused"]')).toHaveText("Refused by the server: the space atelier-nord exists.");
+    await page.locator(".spaces-panel").getByRole("button", { name: "Cancel" }).click();
+
+    // Renamed: only the title changes.
+    await card(page, "atelier-nord").getByRole("button", { name: "Rename" }).click();
+    await page.locator('.spaces-panel input[name="title"]').fill("Atelier du Nord");
+    await page.locator(".spaces-panel").getByRole("button", { name: "Save" }).click();
+    await expect(card(page, "atelier-nord").locator(".spaces-card-title")).toHaveText("Atelier du Nord", { timeout: 10_000 });
+    expect(spaces()).toEqual(["default:This machine", "atelier-nord:Atelier du Nord"]);
+
+    // A place to talk: what is done by hand is said; the group is written in the space.
+    await card(page, "atelier-nord").getByRole("button", { name: "Where to talk" }).click();
+    await expect(page.locator(".spaces-steps")).toContainText("A bot cannot create a group.");
+    await page.locator(".spaces-panel").getByRole("button", { name: "Add the group" }).click();
+    await expect(page.locator(".spaces-panel .spaces-groups")).toContainText("Atelier du Nord");
+    const talk = JSON.parse(readFileSync(join(home, ".config/alta/spaces.json"), "utf8")).spaces[1].talk;
+    expect(talk).toEqual([{ id: "atelier-du-nord", title: "Atelier du Nord", provider: "telegram", for: "all" }]);
+    await page.locator(".spaces-panel").getByRole("button", { name: "Close" }).click();
+
+    // Removed after its plan: no chart to remove first, the space leaves the file.
+    await card(page, "atelier-nord").getByRole("button", { name: "Remove" }).click();
+    await expect(page.locator('[data-part="plan"]')).toContainText("The space leaves the spaces file");
+    await page.locator(".spaces-panel").getByRole("button", { name: "Remove Atelier du Nord" }).click();
+    await expect(page.locator(".spaces-done")).toContainText("Atelier du Nord is removed.");
+    await expect(card(page, "atelier-nord")).toHaveCount(0, { timeout: 10_000 });
+    expect(spaces()).toEqual(["default:This machine"]);
+    expect(errors).toEqual([]);
+  });
+});

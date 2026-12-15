@@ -1,7 +1,8 @@
 // The MCP servers of a chart (docs/standards/alta-chart-0.1.md §10a): what a chart gives its agents as tools
 // `mcp.<server>.<tool>` (alta-runtime §6), installed like any part. A chart never ships the server's code and never
-// names a program to run: it names a package pinned on a public registry (npm, PyPI), an online address, or (Alta's
-// own charts only) one of Alta's own servers. Each server becomes one generated part `mcp-<server>` (executor
+// names a program to run: it names a package pinned on a public registry (npm, PyPI) or an online address. Alta's own
+// server is never declared: the engine registers it once per instance whose agents allow one of its tools (the
+// generated part `alta`, `altaPart`, RFC 0020 §6). Each server becomes one generated part `mcp-<server>` (executor
 // `mcp.add`, proof `mcp { server }`, undo by the runtime), so it is planned, agreed to, proven, repaired and removed the
 // way every part is. What the owner must give (a key, a token) is a secret of the server, typed in the step's page and
 // handed to the runtime's own secret store, never a value of the chart. Pure: no disk, no network.
@@ -11,16 +12,15 @@ import type { Check } from "../steps/checks";
 import { looksSecret } from "../runs/inputs";
 import { isVersion } from "./semver";
 import { holds, refOf, whenProblems, type Value, type When } from "./values";
+import { ALTA_SERVED, ALTA_SERVER_WORD } from "../runtimes/tools";
 
 /** A server's name: the `<server>` of `mcp.<server>.<tool>`, and the part id `mcp-<server>` (32 characters at most). */
 export const MCP_SERVER = /^[a-z][a-z0-9-]{0,27}$/;
 /** A tool's name as the server gives it (the `<tool>` of `mcp.<server>.<tool>`). */
 export const MCP_TOOL_NAME = /^[a-z0-9][a-z0-9_-]*$/;
-/** Alta's own MCP servers (closed, origin `alta` only): `events` is `alta-event mcp` (alta-event-0.1 §7). */
-export const ALTA_MCP = ["events"] as const;
-/** The server name every runtime knows Alta's own servers by. */
-export const ALTA_SERVER = "alta";
-/** The servers Alta's own charts register (the memory of `alta-os`, Alta's own `alta`): named without a warning. */
+/** The server name every chart and manifest knows Alta's own server by (`mcp.alta.<tool>`); each instance's is its own. */
+export const ALTA_SERVER = ALTA_SERVER_WORD;
+/** The servers named without a warning: Alta's own (per instance, by the engine) and the memory of `alta-os`. */
 export const KNOWN_MCP = [ALTA_SERVER, "gbrain"] as const;
 export const MAX_MCP = 8;
 /** The secrets one server may ask: they fill the executor's arguments `secret1` … `secret4`, in the chart's order. */
@@ -29,7 +29,7 @@ export const MAX_MCP_ARGS = 16;
 export const MAX_MCP_TOOLS = 64;
 export const MCP_SECRET_ARGS = ["secret1", "secret2", "secret3", "secret4"] as const;
 export const MCP_TRANSPORTS = ["streamable-http", "sse"] as const;
-export const MCP_KEYS = ["title", "from", "args", "env", "headers", "secrets", "tools", "when"] as const;
+export const MCP_KEYS = ["title", "from", "args", "env", "headers", "secrets", "tools", "when", "share"] as const;
 const NPM = /^(@[a-z0-9][a-z0-9._-]{0,99}\/)?[a-z0-9][a-z0-9._-]{0,99}$/;
 const PYPI = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 const ENV_NAME = /^[A-Z][A-Z0-9_]{0,63}$/;
@@ -44,8 +44,7 @@ const ENV_DENIED = ["PATH", "HOME", "NODE_OPTIONS", "NODE_PATH", "PYTHONPATH", "
 export type McpFrom =
   | { npm: string; version: string }
   | { pypi: string; version: string }
-  | { url: string; transport?: (typeof MCP_TRANSPORTS)[number] }
-  | { alta: (typeof ALTA_MCP)[number] };
+  | { url: string; transport?: (typeof MCP_TRANSPORTS)[number] };
 export interface McpSecret { label: Text; hint?: Text }
 export interface McpServer {
   title?: Text;
@@ -57,6 +56,8 @@ export interface McpServer {
   /** online address only: literals, "$<value>", "secret:<id>" or "Bearer secret:<id>". */
   headers?: Record<string, string>;
   secrets?: Record<string, McpSecret>;
+  /** `space`: registered once per space under `<space>--<server>`, its secrets asked once (RFC 0020 §9). */
+  share?: "space";
   /** The tools it gives: when written, an agent's `mcp.<server>.<tool>` must be one of them. */
   tools?: string[];
   when?: When;
@@ -68,13 +69,13 @@ const bothLangs = (t: unknown) => isObj(t) && typeof t.en === "string" && !!t.en
 
 /** The servers a chart declares (an empty object when none, or when the field is not an object). */
 export const mcpOf = (c: { mcp?: unknown }): McpServers => (isObj(c?.mcp) ? (c.mcp as McpServers) : {});
-/** How a server is run: from a registry (`npm`, `pypi`), at an address (`url`), or Alta's own (`alta`). */
-export const mcpWay = (s: McpServer): "npm" | "pypi" | "url" | "alta" | undefined => {
+/** How a server is run: from a registry (`npm`, `pypi`) or at an address (`url`). */
+export const mcpWay = (s: McpServer): "npm" | "pypi" | "url" | undefined => {
   const f = s?.from as Record<string, unknown> | undefined;
-  return !isObj(f) ? undefined : "npm" in f ? "npm" : "pypi" in f ? "pypi" : "url" in f ? "url" : "alta" in f ? "alta" : undefined;
+  return !isObj(f) ? undefined : "npm" in f ? "npm" : "pypi" in f ? "pypi" : "url" in f ? "url" : undefined;
 };
-/** The name a runtime registers the server under: Alta's own servers are `alta`, every other its id. */
-export const mcpName = (id: string, s: McpServer): string => (mcpWay(s) === "alta" ? ALTA_SERVER : id);
+/** The name a runtime registers the server under: its id (a shared server's and an instance's runtime names are the server's). */
+export const mcpName = (id: string, _s?: McpServer): string => id;
 /** The id of a server's generated part. */
 export const mcpPartId = (id: string) => `mcp-${id}`;
 /** The secret a string names ("secret:<id>"), or undefined. */
@@ -87,14 +88,13 @@ export function mcpHost(s: McpServer): string | undefined {
   if (mcpWay(s) !== "url" || typeof f.url !== "string") return undefined;
   try { const h = new URL(f.url).hostname.toLowerCase(); return h === "127.0.0.1" || h === "localhost" || h === "[::1]" ? undefined : h; } catch { return undefined; }
 }
-/** What the server is, in words: "npm @scope/name 1.2.3", "PyPI name 1.2.3", "https://…", "Alta (events)". */
+/** What the server is, in words: "npm @scope/name 1.2.3", "PyPI name 1.2.3", "https://…". */
 export function mcpSource(s: McpServer): string {
   const f = (s?.from ?? {}) as Record<string, string>;
   switch (mcpWay(s)) {
     case "npm": return `npm ${f.npm} ${f.version}`;
     case "pypi": return `PyPI ${f.pypi} ${f.version}`;
     case "url": return String(f.url);
-    case "alta": return `Alta (${f.alta})`;
     default: return "?";
   }
 }
@@ -131,15 +131,14 @@ export function mcpSecrets(s: McpServer): { id: string; arg: string; label: Text
 /**
  * What the runtime registers for one server, resolved from the chart and the release's values (the server builds it,
  * `server/runtimes/mcp-input.mjs`; core keeps the rule): `{ name, way, … }` where every "$<value>" is replaced by the
- * value and every "secret:<id>" by `{ secret: "<arg>" }`, the argument of the run that carries it. `alta` stays a
- * word: the server resolves it to its own program. Undefined when the server is not declared or its `when` fails.
+ * value and every "secret:<id>" by `{ secret: "<arg>" }`, the argument of the run that carries it. Undefined when the
+ * server is not declared or its `when` fails.
  */
 export interface McpSpec {
   name: string;
-  way: "npm" | "pypi" | "url" | "alta";
+  way: "npm" | "pypi" | "url";
   package?: string; version?: string;
   url?: string; transport?: string;
-  alta?: string;
   args: string[];
   env: Record<string, string | { secret: string }>;
   headers: Record<string, string | { secret: string; prefix?: "Bearer " }>;
@@ -161,7 +160,6 @@ export function mcpSpec(c: { mcp?: unknown }, id: string, values: Record<string,
     name: mcpName(id, s), way,
     ...(way === "npm" ? { package: f.npm, version: f.version } : way === "pypi" ? { package: f.pypi, version: f.version } : {}),
     ...(way === "url" ? { url: f.url, transport: f.transport ?? "streamable-http" } : {}),
-    ...(way === "alta" ? { alta: f.alta } : {}),
     args: (Array.isArray(s.args) ? s.args : []).map(val),
     env: map(s.env), headers: map(s.headers, true),
     secrets: secrets.map(x => ({ id: x.id, arg: x.arg })),
@@ -180,7 +178,7 @@ export interface McpProblem { rule: string; field: string; msg: string; level?: 
  * chart's; `kind`: its kind (a content, skill or runtime chart has none); `values`, `needs`: for the `when`s and the
  * "$<value>" references.
  */
-export function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown; values?: unknown; agents?: unknown }, o: { values: Record<string, Value>; needs?: Record<string, never> }): McpProblem[] {
+export function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown; values?: unknown; agents?: unknown; space?: unknown }, o: { values: Record<string, Value>; needs?: Record<string, never> }): McpProblem[] {
   const out: McpProblem[] = [];
   const say = (rule: string, field: string, msg: string) => out.push({ rule, field, msg });
   const warn = (rule: string, field: string, msg: string) => out.push({ rule, field, msg, level: "warning" });
@@ -196,13 +194,15 @@ export function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown
     for (const [id, s] of Object.entries(servers)) {
       const at = `mcp.${id}`;
       if (!MCP_SERVER.test(id)) { say("chart.mcp", at, `a server id is ${MCP_SERVER.source}: lower-case letters, digits, -`); continue; }
-      if (id === ALTA_SERVER) { say("chart.mcp-alta", at, `"${ALTA_SERVER}" is the name of Alta's own servers: write "from": { "alta": "events" } under another id`); continue; }
+      if (id === ALTA_SERVER) { say("chart.mcp-alta", at, `"${ALTA_SERVER}" is the name of Alta's own server, which the engine registers for each instance whose agents allow its tools: choose another id`); continue; }
+      if (id.startsWith(`${ALTA_SERVER}-`)) { say("chart.mcp-alta", at, `${id}: a server id that starts with ${ALTA_SERVER}- is the runtime name of an instance's Alta server: choose another id`); continue; }
       if (!isObj(s)) { say("chart.mcp", at, "{ from, args?, env?, headers?, secrets?, tools?, title?, when? }"); continue; }
       for (const k of Object.keys(s)) if (!(MCP_KEYS as readonly string[]).includes(k) && k !== "$comment") say("chart.unknown-key", `${at}.${k}`, `unknown key ${k}`);
       if (s.title !== undefined && !bothLangs(s.title)) say("chart.texts", `${at}.title`, "title in English and French");
       const way = mcpWay(s as unknown as McpServer);
       const f = s.from as Record<string, unknown>;
-      if (!way) { say("chart.mcp", `${at}.from`, `{ "npm": "<package>", "version": "<x.y.z>" }, { "pypi": …, "version": … }, { "url": "https://…" }, or { "alta": "events" } (Alta's own charts)`); continue; }
+      if (isObj(f) && !way && "alta" in f) { say("chart.mcp-alta", `${at}.from`, "Alta's own server is never declared: the engine registers it for each instance whose agents allow mcp.alta.<tool> or an Alta tool it serves"); continue; }
+      if (!way) { say("chart.mcp", `${at}.from`, `{ "npm": "<package>", "version": "<x.y.z>" }, { "pypi": …, "version": … } or { "url": "https://…" }`); continue; }
       const only = (keys: string[]) => { for (const k of Object.keys(f)) if (!keys.includes(k)) say("chart.mcp", `${at}.from.${k}`, `unknown key ${k} (${way}: ${keys.join(", ")})`); };
       if (way === "npm" || way === "pypi") {
         only([way, "version"]);
@@ -219,11 +219,6 @@ export function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown
         else if (url.search && looksSecret(url.search)) say("chart.mcp-secret", `${at}.from.url`, "the address looks like it holds a secret: declare it in secrets and send it in a header");
         if (f.transport !== undefined && !(MCP_TRANSPORTS as readonly unknown[]).includes(f.transport)) say("chart.mcp", `${at}.from.transport`, MCP_TRANSPORTS.join(" or "));
         if (s.args !== undefined || s.env !== undefined) say("chart.mcp", at, "args and env are for a server the runtime starts (npm, pypi): an online server takes headers");
-      } else {
-        only(["alta"]);
-        if (c.origin !== "alta") say("chart.mcp-alta", `${at}.from`, "Alta's own servers are only for Alta's own charts");
-        if (!(ALTA_MCP as readonly unknown[]).includes(f.alta)) say("chart.mcp-alta", `${at}.from.alta`, `one of Alta's own servers: ${ALTA_MCP.join(", ")}`);
-        if (s.args !== undefined || s.env !== undefined || s.headers !== undefined || s.secrets !== undefined) say("chart.mcp-alta", at, "Alta's own server takes nothing more");
       }
       if (way !== "url" && s.headers !== undefined) say("chart.mcp", `${at}.headers`, "headers are for an online server (url): a server the runtime starts takes env");
       const name = mcpName(id, s as unknown as McpServer);
@@ -280,12 +275,16 @@ export function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown
   // tool a declared server does not give is an error when the server lists its tools.
   const declared = mcpOf(c);
   const byName = new Map(Object.entries(declared).filter(([, s]) => isObj(s)).map(([id, s]) => [mcpName(id, s), s]));
+  // A shared server of the space another instance declares (`space.uses: ["mcp:<server>"]`, RFC 0020 §9) counts as declared.
+  const uses = new Set(isObj(c.space) && Array.isArray(c.space.uses) ? c.space.uses.flatMap(u => { const m = typeof u === "string" ? /^mcp:([a-z][a-z0-9-]{0,27})$/.exec(u) : null; return m ? [m[1]] : []; }) : []);
   agents.forEach((a, i) => {
     for (const k of ["allow", "deny"] as const) {
       const said = new Set<string>();
       for (const [server, tool] of mcpToolsNamed(a?.permissions?.tools?.[k])) {
         const s = byName.get(server);
         const field = `agents[${i}].permissions.tools.${k}`;
+        if (server.startsWith(`${ALTA_SERVER}-`)) { say("chart.mcp-alta", field, `mcp.${server}.${tool}: ${server} is the runtime name of an instance's Alta server; name mcp.${ALTA_SERVER}.${tool}, the server resolves it to the instance's`); continue; }
+        if (!s && uses.has(server)) continue;
         if (!s) {
           if (k === "allow" && !said.has(server) && !(KNOWN_MCP as readonly string[]).includes(server)) { said.add(server); warn("chart.mcp-tool", field, `mcp.${server}.${tool}: no server ${server} in this chart's mcp, so the owner registers it by hand; declare it in mcp (or require the chart that does)`); }
           continue;
@@ -337,10 +336,63 @@ export function mcpLines(c: { mcp?: unknown }, chosen: Record<string, unknown> =
     const name = mcpName(id, s), src = mcpSource(s), way = mcpWay(s);
     const asks = mcpSecrets(s).map(x => x.label);
     const runs = way === "url" ? { en: `connects to ${src}`, fr: `se branche sur ${src}` }
-      : way === "alta" ? { en: "is Alta's own, on this machine", fr: "est celui d'Alta, sur cette machine" }
-        : { en: `runs on this machine, from ${src}`, fr: `tourne sur cette machine, depuis ${src}` };
+      : { en: `runs on this machine, from ${src}`, fr: `tourne sur cette machine, depuis ${src}` };
     en.push(`- MCP server ${name}: ${runs.en}.${asks.length ? ` Asks for: ${asks.map(l => (l as { en: string }).en).join(", ")} (kept in the runtime's secret store).` : ""}`);
     fr.push(`- Serveur MCP ${name} : ${runs.fr}.${asks.length ? ` Demande : ${asks.map(l => (l as { fr: string }).fr).join(", ")} (gardé dans le coffre à secrets du runtime).` : ""}`);
   }
   return en.length ? { en: ["Tools it connects to the agents:", ...en], fr: ["Outils branchés aux agents :", ...fr] } : { en, fr };
+}
+
+// ---------------------------------------------------------------- Alta's own server of an instance (RFC 0020 §6)
+
+/** The id of the generated part that connects an instance's Alta server. */
+export const ALTA_PART_ID = "alta";
+
+/**
+ * The agents of a chart that allow a tool of Alta's own server, each with those tools as its agents write them
+ * (`mcp.alta.<tool>`, or an Alta tool Alta's server serves, `ALTA_SERVED`), a denied tool left out. Empty: the chart's
+ * instances get no Alta server.
+ */
+export function altaToolsOf(c: { agents?: unknown }): { agent: string; tools: string[] }[] {
+  const agents = Array.isArray(c?.agents) ? (c.agents as { id?: unknown; permissions?: { tools?: { allow?: unknown; deny?: unknown } } }[]) : [];
+  const out: { agent: string; tools: string[] }[] = [];
+  for (const a of agents) {
+    if (typeof a?.id !== "string") continue;
+    const deny = new Set(Array.isArray(a.permissions?.tools?.deny) ? (a.permissions!.tools!.deny as unknown[]).map(String) : []);
+    const allow = Array.isArray(a.permissions?.tools?.allow) ? (a.permissions!.tools!.allow as unknown[]).map(String) : [];
+    const tools = [...new Set(allow.filter(t => !deny.has(t) && (Object.hasOwn(ALTA_SERVED, t) || mcpToolsNamed([t]).some(([server]) => server === ALTA_SERVER))))];
+    if (tools.length) out.push({ agent: a.id, tools });
+  }
+  return out;
+}
+
+/** Does an agent's tool (as the chart writes it) name the Alta tool `tool` of Alta's server (`knowledge.read`, or `mcp.alta.<name>`)? */
+export function altaToolMatches(written: string, tool: string): boolean {
+  if (written === tool) return true;
+  const served = ALTA_SERVED[tool];
+  const m = /^mcp\.alta\.([a-z0-9][a-z0-9_-]*)$/.exec(written);
+  return !!m && (m[1] === served || `mcp.alta.${m[1]}` === tool);
+}
+
+/**
+ * The generated part `alta` of a chart whose agents allow a tool of Alta's own server (RFC 0020 §6): executor
+ * `alta.connect` (the install plan adds `chart`), proven by `alta-mcp { chart }`, undone by the runtime with the token
+ * taken away. Comes before the chart's own parts. Undefined when no agent allows one, or the chart has a part `alta`.
+ */
+export function altaPart(c: { id?: unknown; agents?: unknown; parts?: { id?: string }[] }): { id: string; title: Text; do: string; args: Record<string, string>; undo: "auto"; proof: Check[] } | undefined {
+  if (!altaToolsOf(c).length || (c.parts ?? []).some(p => p?.id === ALTA_PART_ID)) return undefined;
+  return {
+    id: ALTA_PART_ID,
+    title: { en: "Connect Alta's tools", fr: "Brancher les outils d'Alta" },
+    do: "alta.connect", args: {},
+    undo: "auto" as const,
+    proof: [{ type: "alta-mcp", ...(typeof c.id === "string" ? { chart: c.id } : {}) } as Check],
+  };
+}
+
+/** The alive proof of the generated part `alta` (the guard reads it; a failure offers the part's step again). */
+export function altaAlive(c: { id?: unknown; agents?: unknown; parts?: { id?: string }[]; proofs?: { alive?: { id?: string }[] } }): { id: string; check: Check; every: "1h"; part: string }[] {
+  const p = altaPart(c);
+  if (!p || (c.proofs?.alive ?? []).some(a => a?.id === ALTA_PART_ID)) return [];
+  return [{ id: ALTA_PART_ID, check: p.proof[0], every: "1h" as const, part: ALTA_PART_ID }];
 }

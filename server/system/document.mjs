@@ -38,12 +38,13 @@ import { dirname, join } from "node:path";
 import { HOME, ROOT } from "../lib/paths.mjs";
 import { readAlert } from "../lib/alert.mjs";
 import { core } from "../lib/core.mjs";
-import { inside, installedChart, release, releaseBindings } from "../lib/charts.mjs";
-import { installed } from "../lib/releases.mjs";
+import { inside, installedChart, instances, MACHINE, release, releaseBindings } from "../lib/charts.mjs";
+import { spacesOfDocument } from "../spaces/store.mjs";
 import { readTarget } from "../lib/target.mjs";
 import { readPolicy } from "../charts/grants.mjs";
 import { boundRuntime, observe, machineRuntime } from "../runtimes/index.mjs";
 import { lastRepairs } from "../charts/tell.mjs";
+import { withKnowledge } from "../knowledge/store.mjs";
 
 const S = await core("system/document.ts");
 const V = await core("charts/values.ts");
@@ -53,6 +54,7 @@ const R = await core("charts/repairs.ts");
 const W = await core("system/titles.ts");
 const C = await core("charts/conditions.ts");
 const T = await core("system/todo.ts");
+const SP = await core("spaces/spaces.ts");
 const Y = await core("system/sync.ts");
 
 export const systemPath = () => join(HOME, ".local/state/alta/system.json");
@@ -145,7 +147,7 @@ const createdBy = p => T.createdBy(p ?? {});
  *   releases  [{ record, chart, raw, chosen, skillNames? }]: the release record, the chart with its needs bound, the
  *             chart file, the chosen values with the bindings (what a `when` reads), the names the chart's own skills
  *             write in their SKILL.md (by slug)
- *   guard     the guard's state: `{ proofs: { "<chart>/<proof id>": { failures, incident, lastAt, unreadableSince? } },
+ *   guard     the guard's state: `{ proofs: { "<chart>/<proof id>" (`<space>/<chart>/<proof id>` outside default, guardKey): { failures, incident, lastAt, unreadableSince? } },
  *             objects?: { "<object id>": { sync?, health, reason?, since } } }`: `since` is kept while an object's
  *             statuses and reason are the same (RFC 0004 §5f)
  *             parts?: { "<chart>/<part id>": { status: "ok" | "drift" | "unknown", lastAt, checks } }: the parts'
@@ -157,7 +159,7 @@ const createdBy = p => T.createdBy(p ?? {});
  *   journal   the repairs journal's lines (guard.mjs `ledgerLines`): each object's `lastRepair` (tell.mjs `lastRepairs`)
  * The caller checks it (`checkSystem`) before anything reads it.
  */
-export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, releases, guard, round = [], observed = [], journal = [] }) {
+export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, spaces = S.DEFAULT_SPACES, releases, guard, round = [], observed = [], journal = [] }) {
   const answerOf = runtime => observed.find(o => o.runtime === runtime)?.answer;
   const atMs = Date.parse(at);
   const readOf = runtime => observed.find(o => o.runtime === runtime)?.at ?? at;
@@ -169,17 +171,22 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
   const system = releases.find(r => (r.raw ?? r.chart)?.kind === "system");
   const before = guard?.objects && typeof guard.objects === "object" ? guard.objects : {};
   const entries = guard?.proofs ?? {};
-  const rows = new Map(round.map(x => [`${x.chart}/${x.proof}`, x]));
+  // Keyed as the guard keys them: `<space>/` before an instance of a space other than default (RFC 0020 §5).
+  const rows = new Map(round.map(x => [SP.guardKey(x.space, x.chart, x.proof), x]));
 
-  const docReleases = [...releases].sort((a, b) => (a.record.chart < b.record.chart ? -1 : 1)).map(({ record, chart, raw, chosen, runtime, skillNames = {} }) => {
+  const docReleases = [...releases].sort((a, b) => (a.record.chart < b.record.chart ? -1 : a.record.chart > b.record.chart ? 1 : String(a.record.space ?? "") < String(b.record.space ?? "") ? -1 : 1)).map(({ record, chart, raw, chosen, runtime, skillNames = {} }) => {
     const id = record.chart;
+    // The space of the instance (RFC 0020): a record written before spaces is read as default or the machine scope.
+    const scope = S.releaseScope(raw ?? chart, record);
     const objects = [];
     const seen = new Set();
     const alive = (chart?.proofs?.alive ?? []).filter(p => V.holds(p.when, chosen));
-    const aliveHealth = new Map(alive.map(p => [p.id, proofHealth(p, entries[`${id}/${p.id}`], rows.get(`${id}/${p.id}`), atMs)]));
+    const key = local => SP.guardKey(scope, id, local);
+    const aliveHealth = new Map(alive.map(p => [p.id, proofHealth(p, entries[key(p.id)], rows.get(key(p.id)), atMs)]));
     const answer = answerOf(runtime);
     const seenAt = readOf(runtime);
-    const owner = { chart: id, revision: record.revision };
+    // The owner label of the instance (alta-runtime §3.2): its space, absent for the machine scope (RFC 0020 §5).
+    const owner = { chart: id, revision: record.revision, ...(scope !== "machine" ? { space: scope } : {}) };
     // The revision each object kept from an earlier revision was last written for (alta-chart §14 `labels`).
     const carried = record.labels && typeof record.labels === "object" && !Array.isArray(record.labels) ? record.labels : undefined;
 
@@ -202,7 +209,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     };
 
     const add = (kind, local, title, sync, health, extra = {}) => {
-      const oid = S.objectId(target, id, kind, local);
+      const oid = S.objectId(target, scope, id, kind, local);
       if (!S.parseObjectId(oid) || seen.has(oid)) return;
       seen.add(oid);
       health = installing(`${kind}/${local}`) ?? health;
@@ -218,7 +225,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     // A part's `check` as last read: the guard's reading, or the release record's `Ready` condition when it is newer
     // (the run engine writes it when the part's step proof passed, so every check passed then).
     const partRead = (pid, p) => {
-      const r = partReading(readings, `${id}/${pid}`);
+      const r = partReading(readings, key(pid));
       const c = record.conditions?.[`part-${pid}`];
       const since = c?.state === "Ready" && typeof c.since === "string" ? Date.parse(c.since) : NaN;
       if (Number.isFinite(since) && (!r || since > r.lastAt)) return { status: "ok", lastAt: since, checks: (p.proof ?? []).map(() => "pass") };
@@ -251,7 +258,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     const runtimeObject = (w, title, summary) => {
       wanted.push(w);
       const cmp = Y.compareObject(w, answer, owner, carried);
-      const key = Y.claimKey(w.kind, answer, w.local, id);
+      const key = Y.claimKey(w.kind, answer, w.local, owner);
       if (key && claimed.has(runtime)) claimed.get(runtime).add(key);
       const h = namedHealth(w.kind, w.local);
       const health = cmp.missing ? { status: "missing", reason: "ObjectMissing" }
@@ -275,7 +282,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     for (const s of chart?.skills ?? []) { const sid = skillId(s); if (sid) runtimeObject({ kind: "skill", local: sid, ...(typeof s.version === "string" ? { version: s.version } : {}) }, isText(s.title) ? s.title : skillNames[sid] ? word(skillNames[sid]) : undefined); }
     for (const a of chart?.automations ?? []) if (V.holds(a.when, chosen)) runtimeObject({ kind: "automation", local: String(a.key), on: turnedOn(a.key) }, a.title);
     // What carries this chart's label and is no longer wanted (`ObjectExtra`): shown, health from its proofs.
-    for (const x of Y.extraObjects(id, wanted, answer)) {
+    for (const x of Y.extraObjects(owner, wanted, answer)) {
       const h = namedHealth(x.kind, x.local);
       add(x.kind, x.local, word(x.local), { status: "out-of-sync", reason: "ObjectExtra" }, h ? healthOfProof(h) : { status: "unknown" },
         { wanted: false, seen: true, readAt: seenAt });
@@ -294,9 +301,9 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
       if (p.proof) {
         const proofId = `need-${p.id}`;
         const own = alive.find(x => x.id === proofId);
-        const carrier = own || !system ? id : system.record.chart;
+        const carrier = own || !system ? key(proofId) : SP.guardKey(S.releaseScope(system.raw ?? system.chart, system.record), system.record.chart, proofId);
         const proof = own ?? (system?.chart?.proofs?.alive ?? []).find(x => x.id === proofId);
-        h = proofHealth(proof, entries[`${carrier}/${proofId}`], rows.get(`${carrier}/${proofId}`), atMs);
+        h = proofHealth(proof, entries[carrier], rows.get(carrier), atMs);
       }
       add("connection", need, p.label, { status: "synced" }, healthOfProof(h), h.readAt ? { readAt: h.readAt } : {});
     }
@@ -315,7 +322,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
       const local = S.proofLocalId("part", pid);
       const c = installingCond(`proof/part/${pid}`);
       // Its last reading, when the guard read it since (a part `Failed` is read at every round: its `readAt`).
-      const seenAt = c && Array.isArray(p.proof) && p.proof.length ? partReading(readings, `${id}/${pid}`)?.lastAt : undefined;
+      const seenAt = c && Array.isArray(p.proof) && p.proof.length ? partReading(readings, key(pid))?.lastAt : undefined;
       if (c) { add("proof", local, title, c.state === "Drifted" ? { status: "out-of-sync", reason: "PartDrift" } : { status: "unknown" }, { status: "unknown" }, seenAt ? { readAt: iso(seenAt) } : {}); continue; }
       if (!Array.isArray(p.proof) || !p.proof.length) continue;
       const r = partRead(pid, p);
@@ -327,7 +334,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     }
 
     const observedRevision = Y.observedRevision(owner, answer, carried);
-    return S.withAxes({ chart: id, version: record.version, revision: record.revision, ...(record.pinned === true ? { pinned: true } : {}), ...(observedRevision !== undefined ? { observedRevision } : {}), target, objects });
+    return S.withAxes({ chart: id, space: scope, version: record.version, revision: record.revision, ...(record.pinned === true ? { pinned: true } : {}), ...(observedRevision !== undefined ? { observedRevision } : {}), target, objects });
   });
 
   // What is left to do (RFC 0004 §6, core/system/todo.ts): the guard's stops and requests, the differences, the
@@ -335,19 +342,22 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
   const todo = T.todos([...releases].filter(r => r.chart).sort((a, b) => (a.record.chart < b.record.chart ? -1 : 1)).map(({ record, chart, raw, chosen }) => {
     const incidents = {};
     for (const p of chart.proofs?.alive ?? []) {
-      const inc = entries[`${record.chart}/${p.id}`]?.incident;
+      const inc = entries[SP.guardKey(S.releaseScope(raw ?? chart, record), record.chart, p.id)]?.incident;
       if (inc) incidents[p.id] = { ...(inc.stop ? { stop: inc.stop } : {}), ...(inc.asked ? { asked: inc.asked } : {}) };
     }
     // The guard's sync repair (RFC 0004 lot 4e): what it puts back by itself is no todo.
     const sync = guard?.sync?.state && typeof guard.sync.state === "object" ? { reapply: { state: guard.sync.state, tried: Object.keys(guard.sync.tried ?? {}) } } : {};
-    return { chart, raw, record, chosen, objects: docReleases.find(d => d.chart === record.chart)?.objects ?? [], incidents, ...sync };
+    const space = S.releaseScope(raw ?? chart, record);
+    return { chart, raw, record, chosen, space, objects: docReleases.find(d => d.chart === record.chart && d.space === space)?.objects ?? [], incidents, ...sync };
   }));
 
   // What the runtimes hold with no owner label and no release claims (RFC 0004 §4 `outside`): listed, never a state.
   const outside = observed.flatMap(o => Y.outsideObjects(o.answer, claimed.get(o.runtime)))
     .filter((x, i, all) => all.findIndex(y => y.kind === x.kind && y.id === x.id) === i);
 
-  return { ...S.emptyDocument(target, at, repair, alert), releases: docReleases, ...(outside.length ? { outside } : {}), todo };
+  // The spaces (RFC 0020 §11): their axes from their releases, who holds each role, what is missing.
+  const rowsOfSpaces = S.spaceRows(spaces, docReleases, releases.map(r => r.raw ?? r.chart).filter(Boolean));
+  return { ...S.emptyDocument(target, at, repair, alert), spaces: rowsOfSpaces, releases: docReleases, ...(outside.length ? { outside } : {}), todo };
 }
 
 /** The guard's `objects` from a document (RFC 0004 §5f): per object id, `{ sync?, health, reason?, since }`. */
@@ -375,12 +385,16 @@ export function alertState(home = HOME) {
  * What is installed here, as buildDocument takes it (a release being removed is left out, as the guard does), each
  * with the runtime it is bound to (`runtime`).
  */
-export function installedReleases() {
+export function installedReleases(spaces = spacesOfDocument()) {
   const out = [];
-  for (const id of Object.keys(installed())) {
-    const record = release(id);
+  const listed = new Set(spaces.map(x => x.id));
+  // Every instance, the machine scope's and each listed space's (RFC 0020 §11): a space no longer in the spaces file
+  // is not the document's.
+  for (const { id, scope } of instances()) {
+    if (scope !== MACHINE && !listed.has(scope)) continue;
+    const record = release(id, scope);
     if (!record || record.removing) continue;
-    const ic = installedChart(id);
+    const ic = installedChart(id, scope);
     const chosen = ic ? B.withBindings(V.withDefaults(ic.raw.values, record.values ?? {}), releaseBindings(ic.raw, record)) : {};
     const skillNames = {};
     for (const s of ic?.raw?.skills ?? []) {
@@ -434,9 +448,11 @@ export async function writeSystem({ guard, round = [], now = Date.now(), repair 
   const path = systemPath();
   const { target, problem } = readTarget(HOME);
   if (!target) return { written: false, path, problems: [problem] };
-  const releases = installedReleases();
+  const spaces = spacesOfDocument();
+  const releases = installedReleases(spaces);
   const observed = await observeRuntimes(releases, ask, { cached });
-  const doc = buildDocument({ target, at: iso(now), repair, alert: alertState(), releases, guard, round, observed, journal });
+  // Each space's knowledge (alta-knowledge-0.1 §9): the states of its blocks and counts of its documents.
+  const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), spaces, releases, guard, round, observed, journal }), { now: iso(now) });
   const problems = S.checkSystem(doc);
   if (problems.length) return { written: false, path, doc, problems };
   if (ticket < written) return { written: false, path, doc, stale: true };

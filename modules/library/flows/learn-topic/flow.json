@@ -60,5 +60,6 @@
     { "id": "shelve", "title": { "en": "Keep the notes and the skill in the library", "fr": "Garder les fiches et le skill dans la bibliothèque" }, "by": "script", "run": "scripts/shelve.mjs",
       "after": ["check"], "reads": ["known", "list", "source", "notes", "synthesis", "skill"], "writes": ["shelf"], "timeout": "5m" }
   ],
-  "outputs": ["skill", "shelf"]
+  "outputs": ["skill", "shelf"],
+  "skills": ["skill"]
 }

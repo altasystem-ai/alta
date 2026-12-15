@@ -3,6 +3,7 @@
 // engine of the server and the Inngest runner, RFC 0011) keeps a Run, asks `ready()` what may start, calls `begin()`,
 // does the step its own way, and gives the outcome to `settle()`, so a flow runs the same way on both.
 
+import { isSpaceId } from "../spaces/space-id";
 import { ancestors, DEFAULT_ROUNDS, durationMs, listsOf, type Flow, type FlowStep, type FlowTrigger, type ListItem } from "./flow";
 import { eventMatches, MAX_EVENT_DEPTH } from "../events/events";
 
@@ -14,6 +15,10 @@ export type StepState = "waiting" | "running" | "asking" | "done" | "skipped" | 
 export type RunState = "running" | "asking" | "done" | "failed" | "cancelled";
 
 export interface RunComment { round: number; from: string; text: string; at: string }
+/** Who answered a human step (closed): the owner's page, the command line, or a standing agreement of the owner. Set
+ *  by the server from where the answer came, never from the answer's body. */
+export const ANSWERED_BY = ["owner", "cli", "agreement"] as const;
+export type AnsweredBy = (typeof ANSWERED_BY)[number];
 export interface StepRun {
   step: string;
   item?: string;
@@ -32,6 +37,8 @@ export interface StepRun {
   error?: string;
   /** The step said it will not do the work (`{"refused":"why"}`): `error` holds why. Never tried again. */
   refused?: true;
+  /** A human step: who answered it (absent: not said, as in a run kept before). */
+  by?: AnsweredBy;
   startedAt?: string;
   endedAt?: string;
 }
@@ -53,12 +60,21 @@ export interface Run {
   /** The lists its steps wrote, by name (the flow's `each` on a name a step writes): the items the steps of each one
    *  run for, in the order written. A name is absent until its step is done. */
   lists?: Record<string, ListItem[]>;
+  /** The skills the engine kept when the run ended done (the flow's `skills`): the name written, the skill's name in
+   *  the machine's store and the revision it became. */
+  skills?: KeptSkill[];
   /** The event that started it, when no person did (the flow's `on`): its name, its id, and how many runs deep. */
   cause?: RunCause;
+  /** The space of the instance whose flow it is (RFC 0020 §7); absent: the machine scope. */
+  space?: string;
   error?: string;
   startedAt: string;
   endedAt?: string;
 }
+
+export interface KeptSkill { name: string; skill: string; revision: number }
+/** What keeping one skill folder gave (server/skills/store.mjs `keepSkill`). */
+export type Kept = { name: string } & ({ ok: true; slug: string; revision: number } | { ok: false; error: string });
 
 export interface RunCause { event: string; id: string; depth: number; /** How many events started it together (a trigger's `batch`), when more than one. */ events?: number }
 
@@ -167,13 +183,14 @@ export function titleProblem(title: unknown): string | null {
 }
 
 /** A new run: every instance waiting, or skipped when its `when` does not hold. `title`: a few words shown instead of the id. */
-export function startRun(flow: Flow, id: string, inputs: Record<string, InputValue>, now: string, opts: { title?: string; cause?: RunCause } = {}): Run {
+export function startRun(flow: Flow, id: string, inputs: Record<string, InputValue>, now: string, opts: { title?: string; cause?: RunCause; space?: string } = {}): Run {
   if (!RUN_ID.test(id)) throw new Error(`run id must match ${RUN_ID.source}`);
+  if (opts.space !== undefined && !isSpaceId(opts.space)) throw new Error("space: a space id (absent for the machine scope)");
   const problems = checkInputs(flow, inputs);
   if (problems.length) throw new Error(`inputs: ${problems.join("; ")}`);
   const tp = titleProblem(opts.title);
   if (tp) throw new Error(tp);
-  const run: Run = { schema: RUN_SCHEMA, id, flow: { id: flow.id, version: flow.version }, ...(opts.title !== undefined ? { title: opts.title.trim() } : {}), inputs, state: "running", steps: {}, ...(opts.cause ? { cause: opts.cause } : {}), startedAt: now };
+  const run: Run = { schema: RUN_SCHEMA, id, flow: { id: flow.id, version: flow.version }, ...(opts.title !== undefined ? { title: opts.title.trim() } : {}), inputs, state: "running", steps: {}, ...(opts.cause ? { cause: opts.cause } : {}), ...(opts.space !== undefined ? { space: opts.space } : {}), startedAt: now };
   // A list whose step is skipped is empty: its steps have no instance. The others are written when their step is done.
   for (const [name, w] of listsOf(flow)) if (skipped(stepOf(flow, w), inputs)) run.lists = { ...run.lists, [name]: [] };
   for (const s of flow.steps) {
@@ -273,13 +290,14 @@ export function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now:
     for (const [k, x] of Object.entries(steps)) {
       if (!again.has(x.step) || x.state === "skipped") continue;
       if (r.item !== undefined && x.item !== undefined && x.item !== r.item && back.each) continue;
-      const reset: StepRun = { ...x, state: "waiting", tries: 0, verdict: undefined, note: undefined, error: undefined, refused: undefined, startedAt: undefined, endedAt: undefined };
+      const reset: StepRun = { ...x, state: "waiting", tries: 0, verdict: undefined, note: undefined, error: undefined, refused: undefined, by: undefined, startedAt: undefined, endedAt: undefined };
       steps[k] = k === backKey ? { ...reset, round: x.round + 1, comments: [...x.comments, comment] } : reset;
     }
     return withState(flow, { ...run, steps });
   }
+  const by = s.by === "human" && (ANSWERED_BY as readonly string[]).includes(outcome.by ?? "") ? { by: outcome.by as AnsweredBy } : {};
   steps[key] = { ...r, state: "done", tries: 0, endedAt: now, error: undefined,
-    ...(outcome.verdict ? { verdict: outcome.verdict } : {}), ...(outcome.note ? { note: String(outcome.note).slice(0, 300) } : {}) };
+    ...(outcome.verdict ? { verdict: outcome.verdict } : {}), ...(outcome.note ? { note: String(outcome.note).slice(0, 300) } : {}), ...by };
   // The lists this step wrote: one instance per item of each step that runs per item of one of them.
   let lists = run.lists;
   for (const [name, w] of listsOf(flow)) {
@@ -319,6 +337,17 @@ export function retryRun(flow: Flow, run: Run): Run {
   const steps = Object.fromEntries(Object.entries(run.steps).map(([k, x]) => [k, x.state === "failed" || (ended && x.state === "running")
     ? { ...x, state: "waiting" as StepState, tries: 0, error: undefined, refused: undefined, endedAt: undefined } : x]));
   return withState(flow, { ...run, state: "running", steps, error: undefined, endedAt: undefined });
+}
+
+/**
+ * A run that ended done, once the engine tried to keep the skills its flow names: with them, or failed when one could
+ * not be kept (nothing of the steps is lost: the run's folder still holds what they wrote).
+ */
+export function delivered(run: Run, kept: Kept[], now: string): Run {
+  if (run.state !== "done" || !kept.length) return run;
+  const bad = kept.find(k => !k.ok);
+  if (bad && !bad.ok) return { ...run, state: "failed", error: `the skill ${bad.name} was not kept: ${String(bad.error).slice(0, 300)}`, endedAt: now };
+  return { ...run, skills: kept.map(k => (k.ok ? { name: k.name, skill: k.slug, revision: k.revision } : null)).filter((k): k is KeptSkill => k !== null) };
 }
 
 /** The engine itself cannot go on (what moves the run failed for good): the run ends failed, with what the engine says. */
@@ -377,7 +406,7 @@ export function scriptInput(flow: Flow, run: Run, key: string, dir: string) {
     typeof v === "string" ? abs(v) : Array.isArray(v) ? v.map(abs) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, abs(x)]));
   return {
     schema: "alta.flow-step/0.1",
-    run: run.id, flow: run.flow, step: r.step, ...(r.item !== undefined ? { item: r.item } : {}), round: r.round,
+    run: run.id, flow: run.flow, ...(run.space !== undefined ? { space: run.space } : {}), step: r.step, ...(r.item !== undefined ? { item: r.item } : {}), round: r.round,
     inputs: Object.fromEntries(Object.entries(run.inputs).filter(([k]) => flow.inputs[k].kind === "choice" || flow.inputs[k].kind === "choices" || flow.inputs[k].kind === "text")),
     reads: Object.fromEntries(Object.entries(io.reads).map(([k, v]) => [k, deep(v)])),
     writes: Object.fromEntries(Object.entries(io.writes).map(([k, v]) => [k, abs(v)])),
@@ -456,4 +485,34 @@ export function parseAnswer(text: string, wantsVerdict: boolean): Outcome {
 export function sessionOf(run: Run, key: string): string {
   const r = run.steps[key];
   return `flow:${run.id}:${key}:r${r.round}:a${r.attempt}`;
+}
+
+// ---------------------------------------------------------------- a step that waits for blocks (alta-knowledge-0.1 §7)
+
+/** The note of an instance held because the blocks its step requires do not hold yet: `block:<key>`. */
+export const BLOCK_NOTE = /^block:(.+)$/;
+/** Is this instance held for blocks of its space (asking, note `block:<key>`), not for a person's answer? */
+export const heldForBlocks = (r: StepRun | undefined): boolean => !!r && r.state === "asking" && typeof r.note === "string" && BLOCK_NOTE.test(r.note);
+/** The blocks a step requires (`requires.blocks`), or undefined. */
+export const stepRequires = (flow: Flow, key: string, run: Run): Readonly<Record<string, "proposed" | "confirmed">> | undefined => {
+  const r = run.steps[key];
+  return r ? flow.steps.find(s => s.id === r.step)?.requires?.blocks : undefined;
+};
+
+/**
+ * A waiting instance whose step requires blocks that do not hold (`waiting`: their names, in the requirement's order)
+ * is held instead of begun: `asking`, with `note: "block:<first name>"`, as a step that waits for the owner. Nothing
+ * else changes: no attempt is counted, nothing is sent.
+ */
+export function holdForBlocks(flow: Flow, run: Run, key: string, waiting: readonly string[], now: string): Run {
+  const r = run.steps[key];
+  if (!r || r.state !== "waiting" || !waiting.length) return run;
+  return withState(flow, { ...run, steps: { ...run.steps, [key]: { ...r, state: "asking", note: `block:${waiting[0]}`, startedAt: now, endedAt: undefined } } });
+}
+
+/** A held instance whose blocks now hold waits again, to begin as any other (its note taken away). */
+export function releaseBlocks(flow: Flow, run: Run, key: string): Run {
+  const r = run.steps[key];
+  if (TERMINAL.includes(run.state) || !heldForBlocks(r)) return run;
+  return withState(flow, { ...run, steps: { ...run.steps, [key]: { ...r, state: "waiting", note: undefined, startedAt: undefined } } });
 }

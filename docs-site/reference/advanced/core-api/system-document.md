@@ -10,7 +10,7 @@ outline: [2,3]
 
 The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): what is seen, per installed chart and per object, on two axes, sync (does what is seen match what is wanted?) and health (does it work?). The apps built on the engine and the command line read it; an interface never computes a state, it shows the document's. This module is the format, pure: the types, the one state shape, the table from the conditions of alta-chart §14 to health, the roll-up of a release, the object ids and `checkSystem`. No disk, no clock, no network: the server builds the document (server/system/document.mjs) from the release records, the guard's readings and `observe`.
 
-**Standards that cite this file**: [alta.system/1: the state of a machine](/reference/advanced/specs/alta-system-1)
+**Standards that cite this file**: [alta.spaces/0.1: the spaces of a machine](/reference/advanced/specs/alta-spaces-0.1) · [alta.system/1: the state of a machine](/reference/advanced/specs/alta-system-1)
 
 ## Exports
 
@@ -278,7 +278,7 @@ interface LastRepair { at: string; repair: string; kind: RepairKind; result: Rep
 ```ts
 interface SystemObject extends ObjectState {
   kind: ObjectKind;
-  /** `<target>/<chart>/<kind>/<local id>`: unique across machines. */
+  /** `<target>/<space or machine>/<chart>/<kind>/<local id>`: unique across machines. */
   id: string;
   title: Text;
   /** One sentence on what it does, when its chart gives one (an agent's `summary`, alta.chart/0.1 §9). */
@@ -299,6 +299,8 @@ interface SystemObject extends ObjectState {
 ```ts
 interface SystemRelease {
   chart: string;
+  /** The space of the instance, or `machine` (RFC 0020 §3). */
+  space: string;
   version: string;
   revision: number;
   pinned?: true;
@@ -322,7 +324,66 @@ interface OutsideObject { kind: OutsideKind; id: string; name?: string }
 ### `Todo` <Badge type="info" text="interface" />
 
 ```ts
-interface Todo { chart: string; step: string; title: Text; why: Reason; needs: TodoNeed }
+interface Todo { chart: string; space: string; step: string; title: Text; why: Reason; needs: TodoNeed }
+```
+
+### `RoleHolder` <Badge type="info" text="interface" />
+
+Who holds a role in a space: an agent of a release of that space.
+
+```ts
+interface RoleHolder { chart: string; agent: string }
+```
+
+### `SystemSpace` <Badge type="info" text="interface" />
+
+A space of the machine (RFC 0020 §11): its axes, the worst of its releases', who holds each role, what is missing.
+
+```ts
+interface SystemSpace {
+  id: string;
+  /** The owner's own name for it, as written. */
+  title: string;
+  sync: SyncStatus;
+  health: HealthStatus;
+  roles: Record<string, RoleHolder>;
+  /** A role an instance requires and no instance of the space holds. */
+  missing?: { chart: string; role: string }[];
+  /** What the space knows (RFC 0021, alta-knowledge-0.1 §9): the states of its blocks and counts, never a text. */
+  knowledge?: SpaceKnowledge;
+  /** Its channel groups as the spaces file names them (alta-spaces-0.1 §3): never a group's address. */
+  talk?: Talk[];
+}
+```
+
+### `KNOWLEDGE_SEARCH` <Badge type="info" text="const" />
+
+The ways a space's documents are searched (alta-knowledge-0.1 §4).
+
+```ts
+const KNOWLEDGE_SEARCH = ["words", "meaning"] as const
+```
+
+### `SpaceBlock` <Badge type="info" text="interface" />
+
+One block of a space's profile, as the machine's document says it: its state, never its text.
+
+```ts
+interface SpaceBlock { key: string; title: Text; scope: "space" | "chart"; state: BlockState; change?: true; reason?: BlockReason; since: string }
+```
+
+### `SpaceKnowledge` <Badge type="info" text="interface" />
+
+The knowledge of a space (alta-knowledge-0.1 §9): built by the server from the profile and the index.
+
+```ts
+interface SpaceKnowledge {
+  blocks: SpaceBlock[];
+  documents: { total: number; stale: number; disputed: number; bytes: number };
+  search: (typeof KNOWLEDGE_SEARCH)[number];
+  /** A limit of the space is reached: an agent's new document is refused (alta-knowledge-0.1 §5). */
+  full?: true;
+}
 ```
 
 ### `SystemDocument` <Badge type="info" text="interface" />
@@ -337,18 +398,52 @@ interface SystemDocument {
   repair: RepairPolicy;
   /** Where the guard tells the owner outside the apps. */
   alert: Alert;
+  /** The spaces of the machine, `default` first (RFC 0020 §11). */
+  spaces: SystemSpace[];
   releases: SystemRelease[];
   outside?: OutsideObject[];
   todo: Todo[];
 }
 ```
 
-### `emptyDocument` <Badge type="info" text="const" />
+### `DEFAULT_SPACES` <Badge type="info" text="const" />
 
-A document with nothing installed yet.
+The spaces of a machine where the owner never made one: `default`, with its title.
 
 ```ts
-const emptyDocument = (target: string, at: string, repair: RepairPolicy = DEFAULT_REPAIR_POLICY, alert: Alert = { status: "none" }): SystemDocument => …
+const DEFAULT_SPACES: readonly { id: string; title: string }[]
+```
+
+### `emptyDocument` <Badge type="info" text="const" />
+
+A document with nothing installed yet. `spaces`: the spaces file's ids and titles (`default` alone when absent).
+
+```ts
+const emptyDocument = (target: string, at: string, repair: RepairPolicy = DEFAULT_REPAIR_POLICY, alert: Alert = { status: "none" }, spaces: readonly { id: string; title: string }[] = DEFAULT_SPACES): SystemDocument => …
+```
+
+### `releaseScope` <Badge type="info" text="function" />
+
+The scope of a release: its record's `space` when it says one, else the chart's scope (`default` for a chart of space
+scope, `machine` otherwise), as a record written before spaces existed is read.
+
+```ts
+function releaseScope(chart: { kind?: unknown; space?: unknown } | null | undefined, record?: { space?: unknown } | null): string
+```
+
+### `spaceRows` <Badge type="info" text="function" />
+
+The document's `spaces`, from the spaces file (ids and titles, in its order, `default` first) and the releases with
+their charts: each space's axes are the worst of its releases' (`unknown` with none), its roles who holds each role an
+instance of it declares (the first, in the order of the releases), and `missing` each role an instance requires and
+no other instance of the space holds.
+
+```ts
+function spaceRows(
+  spaces: readonly { id: string; title: string; talk?: readonly Talk[] }[],
+  releases: readonly Pick<SystemRelease, "chart" | "space" | "sync" | "health">[],
+  charts: readonly { id: string; space?: unknown }[],
+): SystemSpace[]
 ```
 
 ### `CONDITION_HEALTH` <Badge type="info" text="const" />
@@ -434,10 +529,10 @@ const TARGET_ID = /^[a-z][a-z0-9-]{0,31}$/
 
 ### `objectId` <Badge type="info" text="function" />
 
-`<target>/<chart>/<kind>/<local id>`. A proof's local id is `<role>/<id>` (`proofLocalId`).
+`<target>/<space or machine>/<chart>/<kind>/<local id>`. A proof's local id is `<role>/<id>` (`proofLocalId`).
 
 ```ts
-function objectId(target: string, chart: string, kind: ObjectKind, local: string): string
+function objectId(target: string, scope: string, chart: string, kind: ObjectKind, local: string): string
 ```
 
 ### `proofLocalId` <Badge type="info" text="const" />
@@ -451,7 +546,7 @@ const proofLocalId = (role: ProofRole, id: string | number) => …
 ### `ObjectIdParts` <Badge type="info" text="interface" />
 
 ```ts
-interface ObjectIdParts { target: string; chart: string; kind: ObjectKind; local: string; role?: ProofRole }
+interface ObjectIdParts { target: string; scope: string; chart: string; kind: ObjectKind; local: string; role?: ProofRole }
 ```
 
 ### `parseObjectId` <Badge type="info" text="function" />
@@ -496,7 +591,7 @@ interface SystemProblem { rule: SystemRule; field: string; msg: string }
 ### `SYSTEM_RULES` <Badge type="info" text="const" />
 
 ```ts
-const SYSTEM_RULES = ["system.format", "system.key", "system.status", "system.id", "system.todo-step", "system.diff"] as const
+const SYSTEM_RULES = ["system.format", "system.key", "system.status", "system.id", "system.todo-step", "system.diff", "system.space"] as const
 ```
 
 ### `SystemRule` <Badge type="info" text="type" />

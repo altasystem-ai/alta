@@ -1,0 +1,65 @@
+{
+  "schema": "alta.thread/0.1",
+  "id": "th-k3v9q2m7x1pa",
+  "space": "bakery",
+  "kind": "task",
+  "task": "post.draft",
+  "subject": "A post for the new bread of the week",
+  "from": {
+    "chart": "lead",
+    "agent": "director"
+  },
+  "to": {
+    "chart": "writer",
+    "agent": "writer"
+  },
+  "depth": 0,
+  "state": "waiting",
+  "limits": {
+    "turns": 6,
+    "timeout": "2h"
+  },
+  "turns": [
+    {
+      "n": 1,
+      "by": "from",
+      "at": "2026-12-14T09:00:00Z",
+      "chars": 412,
+      "files": [
+        "files/1/bread.jpg"
+      ]
+    },
+    {
+      "n": 2,
+      "by": "to",
+      "at": "2026-12-14T09:03:10Z",
+      "ms": 190000,
+      "chars": 96
+    },
+    {
+      "n": 3,
+      "by": "from",
+      "at": "2026-12-14T09:04:02Z",
+      "ms": 52000,
+      "chars": 58
+    },
+    {
+      "n": 4,
+      "by": "to",
+      "at": "2026-12-14T09:12:40Z",
+      "ms": 518000,
+      "chars": 240
+    }
+  ],
+  "result": {
+    "state": "done",
+    "note": "Two versions, one short.",
+    "files": [
+      "result/post-a.md",
+      "result/post-b.md"
+    ]
+  },
+  "opened": "2026-12-14T09:00:00Z",
+  "closed": "2026-12-14T09:12:40Z",
+  "waiting": "from"
+}

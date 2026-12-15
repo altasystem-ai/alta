@@ -356,3 +356,21 @@ agreement the owner made.
 5. **Gemini as a mind provider** is RFC 0028's; until it lands, `gemini` is not accepted in a need.
 
 ## Changes during comment
+
+While this RFC was in comment, RFC 0020's wave 3 brought a chart of space scope that works on a git folder of the
+space (`marketing-machine`: its flows `seo-audit` and `blog-daily` write on a branch of the site's repository).
+Where the two say the same thing, there is one definition:
+
+- **A git folder a space works on is a project's `path`.** The site's folder that `marketing-machine` reads from its
+  block `marketing-machine/site` is checked by the rules of section 2 already: absolute, real, inside the owner's
+  home, not in a hidden folder of the home (which covers Alta's own folders and a runtime's), the top of its git work
+  tree. Until projects are implemented the block names the path; once they are, the block names a project of the
+  space (its id) and the flow reads its path from the project (`project.read`), so that a path stays registered in
+  one place. Writing on the folder stays the flow's own steps (a branch in a worktree of its own, never pushed): a
+  project chart's kit and `project.run` are not needed for it.
+- **The routes of a space's parts follow one pattern.** `POST /api/spaces/<space>/talk` (a channel group, RFC 0020 §8)
+  and section 2's `/api/spaces/<space>/projects` are both written by the server alone, checked by `checkSpaces`, with
+  capability `install`; the refusals of a project (`ProjectPathTaken`, `ProjectPathRefused`) join `SPACE_REFUSALS`
+  after `TalkExists`, `TalkFull` and `TalkUnsupported`.
+- **A flow of a space** is named `<space>--<id>` in the flows library (RFC 0020, wave 3): a project chart declares no
+  `flows` (`chart.project-scope`), so a project adds no third level to that name.

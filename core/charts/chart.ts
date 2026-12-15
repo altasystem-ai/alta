@@ -7,6 +7,7 @@
 // The same function runs in `alta lint` and in the server before an install. `core/` reads no disk: the files of the
 // chart folder are given by the caller (`env.files`).
 
+import { ownerChannelWarnings } from "./owner-channel";
 import type { Text } from "../steps/text";
 import { appCheckType, checkProblems, PART_INPUTS, type Check } from "../steps/checks";
 import { choiceLookProblems, choicesFor, type Step } from "../steps/step";
@@ -27,7 +28,11 @@ import { RUNTIME_IDS, RUNTIMES, runtimeById } from "../runtimes/registry";
 import { altaToolFor, isAltaTool, toolsFloor } from "../runtimes/tools";
 import { RUNTIME_NEED_KEYS } from "../runtimes/select";
 import { extensionProblems, type ExtensionValidator } from "./extensions";
-import { mcpParts, mcpProblems, mcpWidenings, type McpServers } from "./mcp";
+import { altaPart, mcpParts, mcpProblems, mcpWidenings, type McpServers } from "./mcp";
+import { chartRequires, chartRoles, chartSpaceProblems, chartUses, type ChartSpace } from "../spaces/spaces";
+import { knowledgeProblems, knowledgeToolFor, knowledgeWidenings, requirableBlocks, type Knowledge } from "./knowledge";
+import { THREAD_MCP_NAMES, threadsProblems, threadsWidenings } from "./threads";
+import type { AgentThreads } from "../threads/thread";
 import { candidates, checkNeedRefs, fitting, inferredKind, isNeedRef, MAX_SITES, MIND_TIERS, mindOfModel, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, needKindOf, needRefOf, needsOf, provider, PROVIDERS, providersOf, resolveCheckNeeds, withCheckArg, sitesOf, type NeedDecl, type NeedKind, type NeedOf } from "./needs";
 
 export const CHART_SCHEMA = "alta.chart/0.1";
@@ -56,7 +61,7 @@ export const MAX_CHART_FLOWS = 8;
  * marks"): the owner marks always get a value on any machine; an engine mark only on a machine the engine set up, else
  * it stays as written (`chart.render-engine`, a warning in a community chart).
  */
-export const OWNER_RENDER_NAMES = ["owner_slug", "owner_display", "language", "timezone", "home"] as const;
+export const OWNER_RENDER_NAMES = ["owner_slug", "owner_display", "language", "timezone", "home", "space", "space_title"] as const;
 export const ENGINE_RENDER_NAMES = ["agents", "engine", "os_repo", "model_primary", "template_ref", "telegram_group", "telegram_topic"] as const;
 export const RENDER_NAMES = [...OWNER_RENDER_NAMES, ...ENGINE_RENDER_NAMES] as const;
 export const HOOK_KINDS = ["value", "section", "record", "addendum", "extend"] as const;
@@ -114,6 +119,8 @@ export interface ChartAgent {
   when?: When;
   /** Origin alta only: what the engine's render of a core agent needs beyond these fields (its own contract). */
   engine?: Record<string, unknown>;
+  /** Whom it may open a thread with, who may open one with it, the work it takes (§9, RFC 0023). */
+  threads?: AgentThreads;
 }
 /**
  * The runtime's own main agent, as a system chart describes it (§9, "The main agent"). A closed object: `name` (a Text
@@ -282,6 +289,8 @@ export interface Chart {
   events?: ChartEventDecl[];
   /** The flows it ships (alta-flow-0.1): folders of the chart, `flows/<flow id>`, each added by a part `flow.add`. */
   flows?: string[];
+  /** The knowledge of its space (alta-knowledge-0.1 §3): the blocks its agents may propose, the blocks they read, the kinds of documents they write. */
+  knowledge?: Knowledge;
   services?: Service[];
   uses?: string[];
   /** Local models the chart pulls (the targets of its `model.pull` repairs). */
@@ -299,6 +308,8 @@ export interface Chart {
   main?: MainAgent;
   /** Data for apps, by app id (§3a): read by the app that registers it, never by the protocol; never run. */
   extensions?: Record<string, Record<string, unknown>>;
+  /** Installed per space or once per machine, and the roles it gives its agents in its space (§3b, RFC 0020). */
+  space?: ChartSpace;
   review?: { reviewer?: { at: string; verdict: "pass" | "warn"; note?: Text }; guardian?: { at: string; touches: string[] } };
 }
 
@@ -329,11 +340,11 @@ export const formatChartProblem = (p: ChartProblem) => `${p.field || "chart"}: $
 export const chartRuleOf = (line: string) => /\(([a-z][a-z0-9-]*\.[a-z0-9-]+)\)$/.exec(line)?.[1];
 
 const KEYS: Record<string, readonly string[]> = {
-  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "previews", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "events", "flows", "services", "uses", "models", "hooks", "package", "mcp", "parts", "proofs", "repairs", "runtime", "main", "extensions", "review"],
+  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "previews", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "events", "flows", "services", "uses", "models", "hooks", "package", "mcp", "parts", "proofs", "repairs", "runtime", "main", "extensions", "review", "space", "knowledge"],
   value: ["$comment", "kind", "label", "hint", "required", "default", "from", "suggest", "min", "max", "pattern", "choices"],
   signin: ["$comment", "use", "args", "proof", "why", "optional", "when", "requires"],
   preview: PREVIEW_KEYS,
-  agent: ["$comment", "id", "name", "summary", "emoji", "role", "domain", "files", "model", "fallbacks", "channel", "permissions", "wake", "skills", "watch", "instance", "when", "engine"],
+  agent: ["$comment", "id", "name", "summary", "emoji", "role", "domain", "files", "model", "fallbacks", "channel", "permissions", "wake", "skills", "watch", "instance", "when", "engine", "threads"],
   permissions: ["$comment", "tools", "exec", "channels"],
   automation: ["$comment", "key", "title", "agent", "schedule", "message", "spends", "optional", "when"],
   event: ["$comment", "name", "title", "needs", "may"],
@@ -857,6 +868,9 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     if (!isObj(perm) || !isObj(perm.tools) || !Array.isArray(perm.tools.allow) || !Array.isArray(perm.tools.deny)) say("chart.agent", `${at}.permissions`, "permissions.tools with allow and deny lists");
     else {
       for (const k of ["allow", "deny"] as const) (perm.tools[k] as unknown[]).forEach((t, j) => {
+        const known = knowledgeToolFor(t);
+        if (known) { say("chart.tool", `${at}.permissions.tools.${k}[${j}]`, `${String(t)} is not how a chart names a knowledge tool: write ${known} (an Alta tool)`); return; }
+        if (typeof t === "string" && Object.hasOwn(THREAD_MCP_NAMES, t)) { say("chart.tool", `${at}.permissions.tools.${k}[${j}]`, `${t} is not how a chart names it: write ${THREAD_MCP_NAMES[t]} (an Alta tool)`); return; }
         if (isAltaTool(t)) return;
         const fix = typeof t === "string" ? altaToolFor(t, RUNTIMES) : undefined;
         say("chart.tool", `${at}.permissions.tools.${k}[${j}]`, `${String(t)} is not an Alta tool${fix ? `: write ${fix}` : " (alta-runtime §6: fs.read, shell.run, web.browse, mcp.<server>.<tool>…)"}`);
@@ -888,6 +902,9 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     for (const p of a?.instance ?? []) if (!safePath(p)) say("chart.path", `${at}.instance`, `${p}: a relative path`);
     when(at, a?.when);
   });
+
+  // ---- threads between agents of one space (RFC 0023)
+  for (const x of threadsProblems(c as never)) (x.level === "warning" ? warn : say)(x.rule, x.field, x.msg);
 
   // ---- the main agent (kind system only): the runtime's own, described, never created nor removed
   if (kindOk && c.kind === "system" && Array.isArray(c.parts) && c.parts.some(p => p?.id === "main"))
@@ -983,6 +1000,9 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     if (facts.size > MAX_EVENT_KEYS) say("chart.events", at, `at most ${MAX_EVENT_KEYS} facts`);
   });
 
+  // ---- knowledge (alta-knowledge-0.1 §3): the blocks, reads and kinds of documents of its space
+  knowledgeProblems(c, say, warn);
+
   // ---- flows (alta-flow-0.1): folders of the chart, each added to the machine by a part `flow.add`
   if (c.flows !== undefined && (!Array.isArray(c.flows) || !c.flows.length || c.flows.length > MAX_CHART_FLOWS)) say("chart.flows", "flows", `a list of 1 to ${MAX_CHART_FLOWS} folders, each flows/<flow id>`);
   const shippedFlows = new Set<string>();
@@ -1002,7 +1022,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     if (flow?.id !== id) say("chart.flows", at, `the flow's id is ${String(flow?.id)}, its folder says ${id}`);
     if (flow?.chart !== undefined && flow.chart !== c.id) say("chart.flows", at, `the flow names the chart ${String(flow.chart)}: a flow a chart ships names that chart, or none`);
     const inside = Object.keys(env.files).filter(k => k.startsWith(`${f}/`)).map(k => k.slice(f.length + 1));
-    for (const problem of checkFlow(flow, { files: inside, agents: (Array.isArray(c.agents) ? c.agents : []).map(a => String((a as { id?: unknown })?.id)) }).slice(0, 5)) say("chart.flows", at, `${f}/flow.json: ${problem}`);
+    for (const problem of checkFlow(flow, { files: inside, agents: (Array.isArray(c.agents) ? c.agents : []).map(a => String((a as { id?: unknown })?.id)), blocks: isObj(c.knowledge) ? requirableBlocks({ id: String(c.id), knowledge: c.knowledge }) : [] }).slice(0, 5)) say("chart.flows", at, `${f}/flow.json: ${problem}`);
     // An event of this chart the flow says or starts on is one the chart declares.
     const named = [...(Array.isArray(flow?.on) ? flow.on : []).map(o => (o as { event?: unknown })?.event), ...(Array.isArray(flow?.steps) ? flow.steps : []).flatMap(s => (Array.isArray((s as { emits?: unknown })?.emits) ? (s as { emits: { event?: unknown }[] }).emits.map(e => e?.event) : []))];
     for (const n of new Set(named)) if (chartOfEvent(n) === c.id && !eventNames.has(String(n).slice(`chart.${c.id}.`.length))) say("chart.flows", at, `the flow names the event ${String(n)}, which this chart does not declare in events`);
@@ -1152,6 +1172,8 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   parts.forEach(p => addCap(p?.do));
   // The generated part of each MCP server (§10a) runs mcp.add.
   mcpParts(c).forEach(p => addCap(p.do));
+  // The generated part `alta` (RFC 0020 §6) runs alta.connect.
+  addCap(altaPart(c)?.do);
   Object.values(signins).forEach(s => addCap(s?.use));
   const repairs = Array.isArray(c.repairs) ? c.repairs : [];
   repairs.forEach(r => { const k = repairKind(r?.kind); if (k && k.executor !== "part" && k.executor !== "signin") addCap(k.executor); });
@@ -1285,6 +1307,8 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   for (const x of mcpProblems(c, { values: (isObj(c.values) ? c.values : {}) as Record<string, Value>, needs: needs as never })) (x.level === "warning" ? warn : say)(x.rule, x.field, x.msg);
   for (const x of externalProblems(c, { dataKind, mustDeclare: c.privacy === "shareable" || c.origin === "community", executors })) (x.level === "warning" ? warn : say)(x.rule, x.field, x.msg);
   if (c.review?.guardian && !Array.isArray(c.review.guardian.touches)) say("chart.kind", "review.guardian.touches", "a list");
+  // ---- space: the scope, the roles, what a space bounds, the names (§3b)
+  for (const x of chartSpaceProblems(c)) say(x.rule, x.field, x.msg);
   return out;
 }
 
@@ -1387,13 +1411,14 @@ export function checkChart(c: unknown, env: ChartEnv = {}): string[] {
 }
 /** Warnings of a chart, one line each. */
 export function chartWarnings(c: unknown, env: ChartEnv = {}): string[] {
-  return chartProblems(c, env).filter(p => p.level === "warning").map(formatChartProblem);
+  return [...chartProblems(c, env).filter(p => p.level === "warning"), ...ownerChannelWarnings(c)].map(formatChartProblem);
 }
 
 // ---------------------------------------------------------------- widening
 
 /**
- * What a new version adds that the owner never agreed to: a capability, a tool, an exec entry, a channel, a sign-in,
+ * What a new version adds that the owner never agreed to: a capability, a tool, an exec entry, a channel, a sign-in, a
+ * peer, a task or a higher limit of an agent's threads,
  * a repair (its id, kind and target), an online service, a host, a kind of data that leaves the machine, or a less local `locality`. A widening always needs the consent screen again and is never applied in the background.
  */
 export function widenings(old: Chart, next: Chart): string[] {
@@ -1416,6 +1441,12 @@ export function widenings(old: Chart, next: Chart): string[] {
   add("agent", (old.agents ?? []).map(a => a.id), (next.agents ?? []).map(a => a.id));
   out.push(...externalWidenings(old, next));
   out.push(...mcpWidenings(old, next));
+  // A new role, a role required, a shared server used (§3b): the consent again.
+  add("role", Object.entries(chartRoles(old)).map(([r, a]) => `${r}:${a}`), Object.entries(chartRoles(next)).map(([r, a]) => `${r}:${a}`));
+  add("requires role", chartRequires(old), chartRequires(next));
+  add("uses", chartUses(old), chartUses(next));
+  out.push(...knowledgeWidenings(old, next));
+  out.push(...threadsWidenings(old, next));
   // A new need, a wider accept, or another pinned provider: the consent again (a need bound by the owner's choice
   // follows the owner, a new version never widens it in the background).
   const on = needsOf(old), nn = needsOf(next);

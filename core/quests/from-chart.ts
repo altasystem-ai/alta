@@ -4,7 +4,8 @@
  * (GAME_RENDERING): a quest uid, an act, a giver, a reward. The game plays what it returns like any other
  * alta.quests/0.3 fragment.
  *
- *   <branch>.<chart>.install   the plan's `install` section
+ *   <branch>.<chart>.install   the plan's `install` section (`<branch>.<space>.<chart>.install` for an instance of a
+ *                              space other than `default`, and so for the two below)
  *   <branch>.<chart>.remove    its `remove` section, when the owner asked to remove it and a part has an undo
  *   <branch>.<chart>.rollback  its `rollback` section, after `alta rollback`
  *
@@ -48,15 +49,10 @@ export interface ChartQuestsOptions extends PlanOptions {
   removing?: boolean;
 }
 
-/**
- * The chart whose generated install quest a uid names (`core.<chart>.install`, the branch the server renders installs
- * in), or undefined. A guide may play it for any chart of the server's catalog, installed or not: the client asks for it
- * (GET /api/game?install=<chart>) and the server renders it, its consent first (alta-onboarding-0.3, "A chart's install").
- */
-export function installQuestChart(uid: unknown): string | undefined {
-  const m = typeof uid === "string" ? /^core\.([a-z0-9][a-z0-9-]{0,63})\.install$/.exec(uid) : null;
-  return m ? m[1] : undefined;
-}
+// The uids of an instance's generated quests are the protocol's generated uids (core/charts/plan-uid.ts): the engine
+// reads them too.
+export { planUidOf as chartQuestOf, planUid as chartQuestUid, installUidChart as installQuestChart } from "../charts/plan-uid";
+import { planUid as chartQuestUid } from "../charts/plan-uid";
 
 /** The install and remove quests of a chart (and its rollback quest after `alta rollback`), as an alta.quests/0.3 fragment. */
 export function chartToQuests(chart: Chart, o: ChartQuestsOptions = {}): QuestFragment {
@@ -70,22 +66,24 @@ export const chartWords = (chart: Chart | undefined): Readonly<Record<string, St
  * An install plan as the game's quests: install, then rollback when the plan has one, then remove when asked. `words`:
  * the game's words for its generated steps, by id (chartWords).
  */
-export function planToQuests(plan: InstallPlan, o: Pick<ChartQuestsOptions, "branch" | "act" | "removing"> = {}, words: Readonly<Record<string, StepWords>> = {}): QuestFragment {
+export function planToQuests(plan: InstallPlan, o: Pick<ChartQuestsOptions, "branch" | "act" | "removing" | "space"> = {}, words: Readonly<Record<string, StepWords>> = {}): QuestFragment {
   const branch = o.branch ?? "core";
-  const uid = (what: string) => `${branch}.${plan.chart}.${what}`;
+  // An instance of a space other than `default` gets uids that name its space (chartQuestUid).
+  const uid = (what: "install" | "remove" | "rollback") => chartQuestUid(plan.chart, o.space, what, branch);
+  const qid = (what: string) => (o.space && o.space !== "default" ? `${o.space}--${plan.chart}-${what}` : `${plan.chart}-${what}`);
   const worded = (steps: Step[]) => steps.map(s => withWords(s, words[s.id] as Words | undefined));
 
   const install: QuestDef = {
-    id: `${plan.chart}-install`, uid: uid("install"), act: o.act ?? 2, giver: "operator",
+    id: qid("install"), uid: uid("install"), act: o.act ?? 2, giver: "operator",
     title: plan.install.title, summary: plan.install.summary, reward: { xp: 40 }, steps: worded(plan.install.steps),
   } as QuestDef;
   const quests = [install];
   if (plan.rollback) quests.push({
-    id: `${plan.chart}-rollback`, uid: uid("rollback"), act: o.act ?? 2, giver: "operator", requires: [uid("install")],
+    id: qid("rollback"), uid: uid("rollback"), act: o.act ?? 2, giver: "operator", requires: [uid("install")],
     title: plan.rollback.title, summary: plan.rollback.summary, reward: { xp: 0 }, steps: worded(plan.rollback.steps),
   } as QuestDef);
   if (o.removing && plan.remove.steps.length) quests.push({
-    id: `${plan.chart}-remove`, uid: uid("remove"), act: o.act ?? 2, giver: "operator", requires: [uid("install")],
+    id: qid("remove"), uid: uid("remove"), act: o.act ?? 2, giver: "operator", requires: [uid("install")],
     title: plan.remove.title, summary: plan.remove.summary, reward: { xp: 0 }, steps: plan.remove.steps,
   } as QuestDef);
   return { schema: "alta.quests/0.3", branch, quests } as QuestFragment;

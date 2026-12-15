@@ -3,6 +3,7 @@
 // upgrade from the folder copies the new version again; an id the server reads from another folder (a chart of Alta OS,
 // of ALTA_CHARTS) is refused before anything is copied; `local` is a reserved repository name; `alta install <id>`
 // with a folder of that name here says how to install it.
+import { releaseFile } from "./helpers/releases";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -44,7 +45,7 @@ describe("alta install <folder>, through the server", () => {
     const code = await main(argv, { out: s => { out += s + "\n"; }, err: s => { err += s + "\n"; }, cwd: work });
     return { code, out, err };
   };
-  const release = (id: string) => JSON.parse(readFileSync(join(home, `.local/state/alta/charts/${id}/release.json`), "utf8"));
+  const release = (id: string) => JSON.parse(readFileSync(releaseFile(home, id), "utf8"));
   const setChart = (dir: string, patch: Record<string, unknown>) => {
     const f = join(dir, "chart.json");
     writeFileSync(f, JSON.stringify({ ...JSON.parse(readFileSync(f, "utf8")), ...patch }, null, 2) + "\n");

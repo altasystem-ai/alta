@@ -110,3 +110,7 @@ in the tooltip.
 - Whether a person may write a list (a human step that gives files, one item per file).
 
 ## Changes during comment
+
+- **The same file as a pick's items** (RFC 0022, `ask: "pick"`, `items`): an item may also give `file`, a relative path
+  of the folder, and a pick's item ids take this RFC's grammar (`^[a-z][a-z0-9-]{0,31}$`). One `items.json` can be both
+  picked from and gone through; the pick keeps its own bounds (1 to 50 items, each with a title).

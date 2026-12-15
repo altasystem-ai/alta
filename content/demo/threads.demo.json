@@ -1,0 +1,133 @@
+{
+  "$comment": "The threads of the demo machine's example space, bakery (alta-thread-0.1 §8): what GET /api/threads and GET /api/threads/<id> answer in a demo, newest first. A demo moves, stops and pauses nothing.",
+  "threads": [
+    {
+      "schema": "alta.thread/0.1",
+      "id": "th-p7w2n5c8r4ze",
+      "space": "bakery",
+      "kind": "ask",
+      "subject": "Which pages bring the most visits from search",
+      "from": {
+        "chart": "marketing-machine",
+        "agent": "marketer"
+      },
+      "to": {
+        "chart": "team-lead",
+        "agent": "director"
+      },
+      "depth": 0,
+      "state": "waiting",
+      "waiting": "to",
+      "limits": {
+        "turns": 6,
+        "timeout": "1h"
+      },
+      "turns": [
+        {
+          "n": 1,
+          "by": "from",
+          "at": "2026-12-14T10:20:00Z",
+          "chars": 102
+        }
+      ],
+      "opened": "2026-12-14T10:20:00Z"
+    },
+    {
+      "schema": "alta.thread/0.1",
+      "id": "th-k3v9q2m7x1pa",
+      "space": "bakery",
+      "kind": "task",
+      "task": "article",
+      "subject": "An article: why sourdough keeps longer",
+      "from": {
+        "chart": "team-lead",
+        "agent": "director"
+      },
+      "to": {
+        "chart": "marketing-machine",
+        "agent": "marketer"
+      },
+      "depth": 0,
+      "state": "closed",
+      "limits": {
+        "turns": 6,
+        "timeout": "2h"
+      },
+      "turns": [
+        {
+          "n": 1,
+          "by": "from",
+          "at": "2026-12-14T09:00:00Z",
+          "chars": 221
+        },
+        {
+          "n": 2,
+          "by": "to",
+          "at": "2026-12-14T09:03:10Z",
+          "ms": 190000,
+          "chars": 75
+        },
+        {
+          "n": 3,
+          "by": "from",
+          "at": "2026-12-14T09:04:02Z",
+          "ms": 52000,
+          "chars": 44
+        },
+        {
+          "n": 4,
+          "by": "to",
+          "at": "2026-12-14T09:12:40Z",
+          "ms": 518000,
+          "chars": 93
+        }
+      ],
+      "result": {
+        "state": "done",
+        "note": "Two versions, one short.",
+        "files": [
+          "result/article.md",
+          "result/article-short.md"
+        ]
+      },
+      "opened": "2026-12-14T09:00:00Z",
+      "closed": "2026-12-14T09:12:40Z"
+    }
+  ],
+  "turns": {
+    "th-k3v9q2m7x1pa": [
+      {
+        "n": 1,
+        "by": "from",
+        "at": "2026-12-14T09:00:00Z",
+        "text": "An article for the blog: why sourdough keeps longer. The search it aims at: \"sourdough bread keeps\". Wanted by Friday. The offer of the space says the brunch box is the product to push first: one line about it at the end."
+      },
+      {
+        "n": 2,
+        "by": "to",
+        "at": "2026-12-14T09:03:10Z",
+        "text": "Should the article give the price of the brunch box, or only say it exists?"
+      },
+      {
+        "n": 3,
+        "by": "from",
+        "at": "2026-12-14T09:04:02Z",
+        "text": "Only that it exists, every Sunday. No price."
+      },
+      {
+        "n": 4,
+        "by": "to",
+        "at": "2026-12-14T09:12:40Z",
+        "text": "Done: the article is in the result, about 700 words, with a short version for the newsletter."
+      }
+    ],
+    "th-p7w2n5c8r4ze": [
+      {
+        "n": 1,
+        "by": "from",
+        "at": "2026-12-14T10:20:00Z",
+        "text": "The audit of the site found a slow home page. Which pages have the most visits from search this month?"
+      }
+    ]
+  }
+}

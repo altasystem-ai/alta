@@ -4,7 +4,8 @@ against their folders. `alta lint --repo` checks each chart against the standard
 when it installs them (engine/lib/alta_chart.py):
 
 FAIL: a chart that is not JSON or not alta.chart/0.1, an id that is not its folder name, a version that is not semver,
-a kind other than module, package, agent or team, a required chart (requires.charts) that does not exist (alta-os is the engine's own
+a kind other than module or package (or agent or team: the chart of a space, installed by the owner's server, never by
+alta-bootstrap), a required chart (requires.charts) that does not exist (alta-os is the engine's own
 chart, engine/chart.json), a package a module uses (package.module.packages) that has no package chart, a ready module
 that requires a draft one, a dependency cycle, an install/check script missing, not executable or outside its folder,
 a folder at the root with module files but no chart. Exit 0 = no FAIL. Python 3.9+, standard library only.
@@ -58,7 +59,7 @@ def main(repo):
         if not SEMVER.match(str(c.get("version", ""))):
             fail(f"{name}: version {c.get('version')!r} is not semver")
         if c.get("kind") not in ("module", "package", "agent", "team"):
-            fail(f"{name}: kind {c.get('kind')!r} (a modules folder holds modules, packages, agents and teams)")
+            fail(f"{name}: kind {c.get('kind')!r} (a modules folder holds modules, packages, and the agent and team charts of a space)")
         charts[name] = c
     known = set(charts) | {"alta-os", "core-agents"}
     mods = {k: c for k, c in charts.items() if c.get("kind") == "module"}
@@ -103,7 +104,8 @@ def main(repo):
         visit(n, [])
     ready = sum(1 for c in mods.values() if (c.get("status") or "ready") == "ready")
     pkgs = sum(1 for c in charts.values() if c.get("kind") == "package")
-    print(f"OK charts: {len(mods)} modules ({ready} ready), {pkgs} packages, {len(charts) - len(mods) - pkgs} agents and teams")
+    spaced = sum(1 for c in charts.values() if c.get("kind") in ("agent", "team"))
+    print(f"OK charts: {len(mods)} modules ({ready} ready), {pkgs} packages, {spaced} charts of a space")
 
 
 if __name__ == "__main__":

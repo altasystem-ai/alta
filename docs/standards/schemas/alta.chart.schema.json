@@ -525,6 +525,119 @@
       "maxItems": 32,
       "description": "The events it says, 1 to 32: names and facts, never content. A flow may start on one (`on`)."
     },
+    "knowledge": {
+      "type": "object",
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note for people; ignored and never shown."
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "$comment": {
+                "type": "string",
+                "description": "A note for people; ignored and never shown."
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                "description": "The block's id, a lower-case word; two charts meet on a block by its id."
+              },
+              "scope": {
+                "enum": [
+                  "space",
+                  "chart"
+                ],
+                "description": "`space`: the space's, read by every chart of the space that lists it; `chart`: this chart's only (`<chart id>/<id>` in the space)."
+              },
+              "title": {
+                "$ref": "#/$defs/text2",
+                "description": "The block's title, as the owner reads it, in English and French: { \"en\": …, \"fr\": … }."
+              },
+              "hint": {
+                "$ref": "#/$defs/text2",
+                "description": "What the block holds, for the agent and for the owner, in English and French: { \"en\": …, \"fr\": … }."
+              },
+              "ask": {
+                "$ref": "#/$defs/text2",
+                "description": "The question the owner sees for an empty block, in English and French: { \"en\": …, \"fr\": … }."
+              },
+              "max": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 4000,
+                "description": "The longest text, in characters, 100 to 4000 (default 1500). Two charts that declare one space block agree on it."
+              }
+            },
+            "required": [
+              "id",
+              "scope",
+              "title"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 12,
+          "description": "The blocks its agents may propose, 1 to 12. Only the owner confirms a block."
+        },
+        "reads": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,31}$"
+          },
+          "minItems": 1,
+          "maxItems": 24,
+          "uniqueItems": true,
+          "description": "Space blocks another chart declares, which its agents read, 1 to 24."
+        },
+        "writes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "$comment": {
+                "type": "string",
+                "description": "A note for people; ignored and never shown."
+              },
+              "kind": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                "description": "The kind, a lower-case word."
+              },
+              "title": {
+                "$ref": "#/$defs/text2",
+                "description": "The kind's title, as the owner reads it, in English and French: { \"en\": …, \"fr\": … }."
+              },
+              "max": {
+                "type": "integer",
+                "minimum": 1024,
+                "maximum": 262144,
+                "description": "The largest text, in bytes, 1024 to 262144 (default 65536)."
+              },
+              "fresh": {
+                "type": "string",
+                "pattern": "^([1-9][0-9]{0,2})d$",
+                "description": "How long a document of this kind stays current, `1d` to `365d`; older, it is shown out of date."
+              }
+            },
+            "required": [
+              "kind",
+              "title"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 12,
+          "description": "The kinds of documents its agents write, 1 to 12. On the machine a kind is `<chart id>.<kind>`."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The knowledge of its space (alta-knowledge-0.1): the blocks of the profile its agents may propose, the space blocks another chart declares that they read, and the kinds of documents they write. Only a chart installed per space (an agent or a team chart) declares it."
+    },
     "services": {
       "type": "array",
       "items": {
@@ -659,28 +772,9 @@
                   "url"
                 ],
                 "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "$comment": {
-                    "type": "string",
-                    "description": "A note for people; ignored and never shown."
-                  },
-                  "alta": {
-                    "enum": [
-                      "events"
-                    ],
-                    "description": "One of Alta's own servers, registered as `alta`."
-                  }
-                },
-                "required": [
-                  "alta"
-                ],
-                "additionalProperties": false
               }
             ],
-            "description": "Where it comes from: a pinned npm or PyPI package the runtime starts, an online address, or (Alta's own charts) one of Alta's own servers."
+            "description": "Where it comes from: a pinned npm or PyPI package the runtime starts, or an online address. Alta's own server is never declared: the engine registers it for each instance whose agents allow its tools."
           },
           "args": {
             "type": "array",
@@ -758,6 +852,12 @@
           "when": {
             "$ref": "#/$defs/when",
             "description": "Only when a value is one of a list."
+          },
+          "share": {
+            "enum": [
+              "space"
+            ],
+            "description": "`space`: registered once per space under `<space>--<server>`, its secrets asked once; another instance of the space uses it with `space.uses`. A chart of space scope only."
           }
         },
         "required": [
@@ -766,6 +866,59 @@
         "additionalProperties": false
       },
       "description": "The MCP servers it gives its agents (`mcp.<server>.<tool>`), 1 to 8, by server id: each is installed by a generated part `mcp-<server>` (executor `mcp.add`), proven by `mcp { server }`, and removed with the chart."
+    },
+    "space": {
+      "type": "object",
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note for people; ignored and never shown."
+        },
+        "scope": {
+          "enum": [
+            "space",
+            "machine"
+          ],
+          "description": "`space` (default for an agent or a team chart with no services and no hooks): one instance per space; `machine` (default otherwise): one install per machine."
+        },
+        "roles": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 4,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]{1,31}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,31}$"
+          },
+          "description": "The role each of 1 to 4 of its agents holds in its space, by role: `lead` (the one agent that speaks for the space) or a word of the author's; never `member`."
+        },
+        "requires": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,31}$"
+          },
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "description": "Roles another instance of the same space must hold before this one installs."
+        },
+        "uses": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^mcp:[a-z][a-z0-9-]{0,27}$"
+          },
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true,
+          "description": "Shared MCP servers of the space that another instance declares (`share: \"space\"`): `mcp:<server>`."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Installed per space or once per machine, and the roles its agents hold in their space (alta-chart §3b). A system, runtime, package, skill chart is always of the machine scope."
     },
     "runtime": {
       "type": "string",
@@ -1781,6 +1934,8 @@
                           "agent.send",
                           "agent.spawn",
                           "agent.wait",
+                          "thread.open",
+                          "thread.read",
                           "board.list",
                           "board.read",
                           "board.create",
@@ -1803,7 +1958,11 @@
                           "memory.use",
                           "todo.use",
                           "owner.ask",
-                          "skills.read"
+                          "skills.read",
+                          "knowledge.read",
+                          "knowledge.search",
+                          "knowledge.write",
+                          "knowledge.propose"
                         ]
                       },
                       {
@@ -1836,6 +1995,8 @@
                           "agent.send",
                           "agent.spawn",
                           "agent.wait",
+                          "thread.open",
+                          "thread.read",
                           "board.list",
                           "board.read",
                           "board.create",
@@ -1858,7 +2019,11 @@
                           "memory.use",
                           "todo.use",
                           "owner.ask",
-                          "skills.read"
+                          "skills.read",
+                          "knowledge.read",
+                          "knowledge.search",
+                          "knowledge.write",
+                          "knowledge.propose"
                         ]
                       },
                       {
@@ -1974,6 +2139,73 @@
         "when": {
           "$ref": "#/$defs/when",
           "description": "Only when a value is one of a list."
+        },
+        "threads": {
+          "type": "object",
+          "properties": {
+            "$comment": {
+              "type": "string",
+              "description": "A note for people; ignored and never shown."
+            },
+            "open": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/threadPeer"
+              },
+              "minItems": 1,
+              "maxItems": 8,
+              "description": "The agents it may open a thread with, 1 to 8; needs the tool `thread.open`."
+            },
+            "answer": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/threadPeer"
+              },
+              "minItems": 1,
+              "maxItems": 8,
+              "description": "The agents that may open a thread with it, 1 to 8."
+            },
+            "tasks": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/threadTask"
+              },
+              "minItems": 1,
+              "maxItems": 16,
+              "description": "The work it takes from the agents it answers, 1 to 16; only with `answer`."
+            },
+            "limits": {
+              "type": "object",
+              "properties": {
+                "$comment": {
+                  "type": "string",
+                  "description": "A note for people; ignored and never shown."
+                },
+                "turns": {
+                  "type": "integer",
+                  "minimum": 2,
+                  "maximum": 12,
+                  "description": "Turns per thread: 2 to 12, default 6."
+                },
+                "perDay": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 50,
+                  "description": "Threads it opens per day: 1 to 50, default 20."
+                },
+                "timeout": {
+                  "type": "string",
+                  "pattern": "^([1-9][0-9]{0,3})(s|m|h)$",
+                  "description": "How long the other agent may take on one turn: 90s to 48h, default 30m."
+                }
+              },
+              "additionalProperties": false,
+              "description": "The limits of the threads it opens; only with `open`."
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1,
+          "description": "Threads with agents of other charts of the same space (RFC 0023): whom it may ask, who may ask it, the work it takes. Both sides name each other, or no thread opens."
         }
       },
       "required": [
@@ -1985,6 +2217,104 @@
       ],
       "additionalProperties": false,
       "description": "One agent the chart creates."
+    },
+    "threadPeer": {
+      "type": "object",
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note for people; ignored and never shown."
+        },
+        "role": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,31}$",
+          "description": "`member`, `lead`, or a role word of the space."
+        },
+        "chart": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,40}$",
+          "description": "A chart installed in the same space."
+        },
+        "agent": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "description": "With `chart` only: one agent of that chart."
+        }
+      },
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "role"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "chart"
+                ]
+              },
+              {
+                "required": [
+                  "agent"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "chart"
+          ],
+          "not": {
+            "required": [
+              "role"
+            ]
+          }
+        }
+      ],
+      "description": "An agent of the same space, in one of three forms: `{ \"role\" }` (the agent that holds this role of the space; `member`: any agent that is not the lead), `{ \"chart\" }` (the agents of that chart), `{ \"chart\", \"agent\" }` (one of them)."
+    },
+    "threadTask": {
+      "type": "object",
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note for people; ignored and never shown."
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,31}(\\.[a-z][a-z0-9-]{0,31})?$",
+          "description": "Its name, unique in the chart: one or two words joined by a dot, such as `post.draft`."
+        },
+        "title": {
+          "$ref": "#/$defs/text2",
+          "description": "What the work is, shown to the owner and to the agent that asks, in English and French: { \"en\": …, \"fr\": … }."
+        },
+        "summary": {
+          "$ref": "#/$defs/text2",
+          "description": "What to give with the request, in one sentence, in English and French: { \"en\": …, \"fr\": … }."
+        },
+        "result": {
+          "enum": [
+            "note",
+            "files"
+          ],
+          "description": "`note` (a note of 500 characters) or `files` (files written in the thread's result folder)."
+        },
+        "timeout": {
+          "type": "string",
+          "pattern": "^([1-9][0-9]{0,3})(s|m|h)$",
+          "description": "How long it may take on one turn of this task: 90s to 48h; default the opener's."
+        }
+      },
+      "required": [
+        "name",
+        "title",
+        "result"
+      ],
+      "additionalProperties": false,
+      "description": "A piece of work the agent takes in a thread: its name, its words, what it delivers."
     },
     "automation": {
       "type": "object",
@@ -2266,6 +2596,7 @@
             "automation.enable",
             "automation.disable",
             "skill.install",
+            "skill.give",
             "setup.base",
             "setup.brew",
             "setup.alta-os",
@@ -2285,6 +2616,7 @@
             "app.open",
             "channel.connect",
             "channel.pair-approve",
+            "channel.group",
             "alert.connect",
             "transcription.connect",
             "connector.connect",
@@ -2304,6 +2636,8 @@
             "flow.remove",
             "mcp.add",
             "mcp.remove",
+            "alta.connect",
+            "alta.disconnect",
             "service.restart",
             "database.create",
             "model.pull",

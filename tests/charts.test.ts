@@ -64,8 +64,8 @@ describe("Alta's own charts", () => {
     const errors = chartProblems(c, { files: readChartFolder(join(ROOT, f)), folder: basename(f), others: charts.filter(x => x.f !== f).map(x => x.c) } as never).filter(p => p.level !== "warning");
     expect(errors).toEqual([]);
   });
-  it("fifteen modules, two agents, two charts announced, the core agents and alta-os; the packages renamed so no id is used twice", () => {
-    expect(charts.map(x => x.c.id).sort()).toEqual(["alta-os", "briefing", "core-agents", "cto", "external-drive-ingest", "flows-inngest", "google", "google-tools", "ipad", "library", "library-tools", "local-transcription", "local-tts", "local-voice", "notion", "people-digest", "remarkable", "remarkable-tools", "rhythms", "slack", "spirit-guide"]);
+  it("fifteen modules, two charts of a space, the agent charts, two charts announced, the core agents and alta-os; the packages renamed so no id is used twice", () => {
+    expect(charts.map(x => x.c.id).sort()).toEqual(["alta-os", "briefing", "core-agents", "cto", "doctor", "external-drive-ingest", "flows-inngest", "google", "google-tools", "ipad", "library", "library-tools", "local-transcription", "local-tts", "local-voice", "marketing-machine", "notion", "people-digest", "remarkable", "remarkable-tools", "rhythms", "slack", "spirit-guide", "team-lead"]);
     expect(charts.filter(x => x.c.status === "soon").map(x => x.c.id).sort()).toEqual(["notion", "slack"]);
   });
   it("the workflows a step may install are the module charts that are ready", () => {
@@ -73,7 +73,7 @@ describe("Alta's own charts", () => {
   });
   it("every module requires alta-os, and what it requires exists", () => {
     const ids = new Set(charts.map(x => x.c.id));
-    for (const { c } of charts.filter(x => x.c.kind === "module" || x.c.kind === "team")) {
+    for (const { c } of charts.filter(x => ["module", "team", "agent"].includes(x.c.kind))) {
       expect(c.requires.charts[0].id, c.id).toBe("alta-os");
       for (const r of c.requires.charts) expect(ids.has(r.id), `${c.id} → ${r.id}`).toBe(true);
     }

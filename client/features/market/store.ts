@@ -4,6 +4,7 @@
 
 import type { App } from "../../app/registry";
 import { NO_FILTERS, queryOf, type Filters, type MarketChart, type MarketDetail, type MarketRepo } from "./model";
+import { planUid } from "../../../core/charts/plan-uid";
 
 export interface Template { chart: any; installable: { ok: true } | { ok: false; reason: string; detail?: string } }
 
@@ -60,5 +61,5 @@ export async function loadDetail(app: App, repo: string, id: string) {
 /** Asks for the install quest of a pulled chart; returns its quest uid. */
 export async function install(app: App, id: string): Promise<string> {
   const r = await app.api.call("/api/charts/install", { method: "POST", body: JSON.stringify({ id }) });
-  return String(r.quest ?? `core.${id}.install`);
+  return String(r.quest ?? planUid(id, r.space));
 }

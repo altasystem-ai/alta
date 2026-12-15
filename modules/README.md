@@ -65,7 +65,26 @@ fresh-HOME install of a module is `engine/tests/test_bootstrap_full_workflow.py`
 | `library` | ready | package `library-tools` 0.2 (Python 3.10 or later); the flows of Alta OS; a mind for its three agents (`librarian`, `library-reader`, `library-reviewer`) |
 | `spirit-guide` (an agent chart) | ready | a mind; a channel for the morning and evening messages. Its skills carry the dates of the moon, computed by the Engine's `alta_rhythm` (`tests/lunar-table.py`) |
 
+## Agent charts
+
+An agent chart (kind `agent`) is installed by the owner's server, once per space, never by `alta-bootstrap`:
+`tests/charts-check.py` checks its id and version, and the engine's readers leave it out of the modules.
+
+| id | status | needs |
+|---|---|---|
+| [`team-lead`](team-lead/README.md) | ready | a mind and a channel; the flows of Alta OS with Inngest (`flows-inngest`) for the weekly report and the questions to the owner. The lead of a space (`space.roles.lead`) |
+| [`marketing-machine`](marketing-machine/README.md) | ready | a mind and a channel; the flows of Alta OS with Inngest (`flows-inngest`); a lead in its space (`space.requires: ["lead"]`); for each mission turned on, its accounts (Search Console, Meta, the AI assistants' keys, a site to write to) |
+
 `draft` means listed but refused by `alta-bootstrap` until its dependencies are released.
+
+## Agents
+
+Agent charts: one agent each, created in the runtime by the chart's part `agent.create` (never by `alta-bootstrap`),
+with the chart's own skills (`agents[].skills`, RFC 0027).
+
+| id | status | what it is |
+|---|---|---|
+| `doctor` | ready | an adviser in Chinese medicine, qigong, Ayurveda, acupuncture and herbs; not a physician |
 
 ## Working on this repo
 

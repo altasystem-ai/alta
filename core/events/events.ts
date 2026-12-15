@@ -4,6 +4,8 @@
 // a program of the owner emits the ones it knows of (a recording came in, it was transcribed) and its own, under
 // `custom.`; a chart declares the ones its agents and programs say, under `chart.<chart id>.` (alta-chart-0.1 §9). A flow may start on an event (`on`, alta-flow-0.1 §3.1). Pure: no disk, no clock, no network.
 
+import { isSpaceId } from "../spaces/space-id";
+
 export const EVENT_SCHEMA = "alta.event/0.1";
 
 export type EventValue = string | number | boolean;
@@ -16,6 +18,8 @@ export interface AltaEvent {
   at: string;
   /** Who says so: `flows`, `missions`, or the short name a program gives itself. */
   source: string;
+  /** The space it happened in (RFC 0020 §7), set by the emitter, never a fact of `data`; absent: the machine scope. */
+  space?: string;
   data: Record<string, EventValue>;
 }
 
@@ -55,6 +59,10 @@ const STEP_MAY = ["item", "round", "attempt", "agent", "depth"] as const;
 const AGENT = ["agent", "via"] as const;
 const AGENT_MAY = ["run", "flow", "step", "item", "round", "attempt", "mission", "chart", "depth"] as const;
 
+// An item of the owner's queue of decisions (alta-decisions-0.1 §5): its id and kind, never its words.
+const DECISION = ["decision", "kind", "ask"] as const;
+const DECISION_MAY = ["chart", "run", "flow", "step", "count"] as const;
+
 /** The catalog (closed): every name the engine or a program may emit, apart from `custom.` names. */
 export const EVENTS: Record<string, EventKind> = {
   "flow.run.started": { title: { en: "A run started", fr: "Un run a démarré" }, needs: RUN, may: [...RUN_MAY, "cause"] },
@@ -69,9 +77,22 @@ export const EVENTS: Record<string, EventKind> = {
   "agent.failed": { title: { en: "An agent did not do its work", fr: "Un agent n'a pas fait son travail" }, needs: AGENT, may: [...AGENT_MAY, "ms", "error", "again"] },
   "agent.refused": { title: { en: "An agent refused its work", fr: "Un agent a refusé son travail" }, needs: AGENT, may: [...AGENT_MAY, "ms", "reason"] },
   "person.asked": { title: { en: "A person is asked", fr: "Une personne est sollicitée" }, needs: ["run", "flow", "step", "ask"], may: ["item", "round", "attempt", "depth"] },
-  "person.answered": { title: { en: "A person answered", fr: "Une personne a répondu" }, needs: ["run", "flow", "step", "ask"], may: ["item", "round", "attempt", "ms", "verdict", "depth"] },
+  "person.answered": { title: { en: "A person answered", fr: "Une personne a répondu" }, needs: ["run", "flow", "step", "ask"], may: ["item", "round", "attempt", "ms", "verdict", "depth", "picked"] },
+  "decision.opened": { title: { en: "A decision waits for the owner", fr: "Une décision attend le propriétaire" }, needs: DECISION, may: DECISION_MAY },
+  "decision.closed": { title: { en: "A decision was made", fr: "Une décision a été prise" }, needs: ["decision", "kind", "outcome", "by"], may: [...DECISION_MAY, "agreement", "picked", "ms"] },
+  // A thread between two agents of one space (RFC 0023), said by the relay (source `threads`): facts, never words.
+  "thread.opened": { title: { en: "A thread opened between two agents", fr: "Un échange s'est ouvert entre deux agents" }, needs: ["thread", "from", "to", "kind"], may: ["task", "depth", "parent"] },
+  "thread.answered": { title: { en: "An agent answered in a thread", fr: "Un agent a répondu dans un échange" }, needs: ["thread", "by", "turn"], may: ["ms", "files"] },
+  "thread.closed": { title: { en: "A thread closed", fr: "Un échange s'est clos" }, needs: ["thread", "result", "turns"], may: ["task", "from", "to", "ms", "reason", "document"] },
   "audio.received": { title: { en: "A recording came in", fr: "Un enregistrement est arrivé" }, needs: ["audio"], may: ["from", "file", "seconds", "bytes", "kind"] },
   "audio.transcribed": { title: { en: "A recording was transcribed", fr: "Un enregistrement a été transcrit" }, needs: ["audio"], may: ["from", "file", "seconds", "chars", "lang", "by", "ms"] },
+  // The knowledge of a space (alta-knowledge-0.1 §8): said by the engine, facts only, never a text.
+  "knowledge.block.proposed": { title: { en: "A block of the profile was proposed", fr: "Un bloc du profil a été proposé" }, needs: ["block", "chart"], may: ["rev", "change"] },
+  "knowledge.block.confirmed": { title: { en: "A block of the profile was confirmed", fr: "Un bloc du profil a été confirmé" }, needs: ["block"], may: ["rev", "written"] },
+  "knowledge.block.declined": { title: { en: "A proposal of a block was declined", fr: "Une proposition de bloc a été refusée" }, needs: ["block", "chart"], may: ["rev"] },
+  "knowledge.block.cleared": { title: { en: "A block of the profile was cleared", fr: "Un bloc du profil a été vidé" }, needs: ["block"], may: ["rev"] },
+  "knowledge.document.added": { title: { en: "A document was added", fr: "Un document a été ajouté" }, needs: ["document", "kind", "by"], may: ["about", "disputes", "supersedes", "bytes"] },
+  "knowledge.document.confirmed": { title: { en: "A document was confirmed", fr: "Un document a été confirmé" }, needs: ["document", "kind"], may: ["confirmed"] },
 };
 export const EVENT_NAMES = Object.keys(EVENTS);
 
@@ -85,8 +106,8 @@ export const isEventName = (name: unknown): name is string => typeof name === "s
 /** The facts an event of this name may carry, or null for a `custom.` or a chart's name (any key, here). */
 /** Can a step of a flow say this event when it ends (`emits`)? A chart's or a `custom.` one: never one of the catalog. */
 export const isSayable = (name: unknown): name is string => isChartEvent(name) || isCustomEvent(name);
-/** The events the engine computes itself (a run's, an agent's, a person's): never said by a program from outside. */
-export const saidByEngine = (name: unknown): boolean => typeof name === "string" && /^(flow|agent|person)\./.test(name);
+/** The events the engine computes itself (a run's, an agent's, a person's, the knowledge of a space, a decision's, a thread's): never said by a program from outside. */
+export const saidByEngine = (name: unknown): boolean => typeof name === "string" && /^(flow|agent|person|knowledge|decision|thread)\./.test(name);
 export const eventKeys = (name: string): string[] | null => (Object.hasOwn(EVENTS, name) ? [...EVENTS[name].needs, ...EVENTS[name].may] : null);
 
 /** What a chart says of one event it emits (alta-chart-0.1 §9, `events`). */
@@ -118,11 +139,13 @@ export function checkEventData(name: unknown, data: unknown, declared?: Declared
   if (!data || typeof data !== "object" || Array.isArray(data)) return ["data must be an object"];
   const p: string[] = [];
   const keys = Object.keys(data);
+  if (Object.hasOwn(data, "space")) p.push("data.space: the space of an event is a field of the envelope (space), never a fact");
   if (keys.length > MAX_EVENT_KEYS) p.push(`data: at most ${MAX_EVENT_KEYS} keys`);
   const kind = Object.hasOwn(EVENTS, name) ? EVENTS[name] : declared && Object.hasOwn(declared, name) ? declared[name] : null;
   const known = kind ? new Set([...kind.needs, ...kind.may, ...(isChartEvent(name) ? RUN_FACTS : [])]) : null;
   for (const k of keys) {
     const v = (data as Record<string, unknown>)[k];
+    if (k === "space") continue;
     if (!EVENT_KEY.test(k)) p.push(`data.${k}: a key is a short word (${EVENT_KEY.source})`);
     else if (known && !known.has(k)) p.push(`data.${k}: not a fact of ${name} (${[...known].join(", ")})`);
     else if (!isValue(v)) p.push(`data.${k}: a text of ${MAX_EVENT_TEXT} characters at most, a number, or true or false`);
@@ -131,13 +154,25 @@ export function checkEventData(name: unknown, data: unknown, declared?: Declared
   return p;
 }
 
-/** Problems of an event (empty = valid). `declared`: as `checkEventData`. */
-export function checkEvent(e: unknown, declared?: DeclaredEvents): string[] {
+/**
+ * What the machine holds of its spaces, for the space of an event: the spaces of the spaces file, and the instances
+ * (`<space>/<chart>`). When given, an event of a space no longer there is refused, and a `chart.<chart id>.` event of a
+ * space only when that chart has an instance in that space (RFC 0020 §7).
+ */
+export interface EventScope { spaces?: readonly string[]; instances?: readonly string[] }
+
+/** Problems of an event (empty = valid). `declared`: as `checkEventData`; `scope`: as `EventScope`. */
+export function checkEvent(e: unknown, declared?: DeclaredEvents, scope?: EventScope): string[] {
   const ev = e as AltaEvent;
   if (!ev || typeof ev !== "object" || Array.isArray(ev)) return ["the event must be an object"];
   const p: string[] = [];
   if (ev.schema !== EVENT_SCHEMA) p.push(`schema must be ${EVENT_SCHEMA}`);
-  for (const k of Object.keys(ev)) if (!["schema", "id", "name", "at", "source", "data"].includes(k)) p.push(`${k}: unknown key`);
+  for (const k of Object.keys(ev)) if (!["schema", "id", "name", "at", "source", "space", "data"].includes(k)) p.push(`${k}: unknown key`);
+  if (ev.space !== undefined) {
+    if (!isSpaceId(ev.space)) p.push("space must be a space id (absent for the machine scope)");
+    else if (scope?.spaces && !scope.spaces.includes(ev.space)) p.push(`space: ${ev.space} is not a space of this machine`);
+    else if (scope?.instances && isChartEvent(ev.name) && !scope.instances.includes(`${ev.space}/${chartOfEvent(ev.name)}`)) p.push(`space: the chart ${chartOfEvent(ev.name)} has no instance in ${ev.space}`);
+  }
   if (typeof ev.id !== "string" || !EVENT_ID.test(ev.id)) p.push(`id must match ${EVENT_ID.source}`);
   if (typeof ev.at !== "string" || Number.isNaN(Date.parse(ev.at))) p.push("at must be a date (ISO 8601)");
   if (typeof ev.source !== "string" || !EVENT_SOURCE.test(ev.source)) p.push(`source must match ${EVENT_SOURCE.source}`);

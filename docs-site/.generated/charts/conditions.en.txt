@@ -42,3 +42,6 @@
 | `RuntimeLacks` | The runtime of this machine cannot do something it needs. |
 | `RuntimeDegraded` | Installed without a part the runtime cannot carry. |
 | `Unreadable` | Its check has not been readable for more than a day. |
+| `RoleMissing` | Needs an agent of the space with a role it requires. Add that one first. |
+| `RoleTaken` | Another agent of the space already has this role. |
+| `ConnectionMissing` | Uses a connection of the space that no chart of the space declares. Add that one first. |

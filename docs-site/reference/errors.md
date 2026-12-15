@@ -717,7 +717,7 @@ chart.json holds a template mark (double braces, a dollar brace or an angle perc
 
 An agent file holds a render mark (a name between double braces) that is not a render name.
 
-**Fix:** Use owner_slug, owner_display, language, timezone, home, agents, engine, os_repo, model_primary, template_ref, telegram_group or telegram_topic.
+**Fix:** Use owner_slug, owner_display, language, timezone, home, space, space_title, agents, engine, os_repo, model_primary, template_ref, telegram_group or telegram_topic.
 
 ### `chart.render-engine` {#chart-render-engine}
 
@@ -853,9 +853,9 @@ Charts require each other, or a chart requires itself.
 
 ### `chart.tool` {#chart-tool}
 
-`permissions.tools` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`).
+`permissions.tools` names a tool that is not an Alta tool (a runtime's own name, such as `read` or `exec`), or names a knowledge tool or `thread.open` or `thread.read` by its MCP name (`mcp.alta.knowledge_read`, `mcp.alta.thread_open`).
 
-**Fix:** Write the Alta tool: `fs.read`, `fs.write`, `shell.run`, `web.browse`, `channel.send`, `agent.send`, `mcp.<server>.<tool>`… (alta-runtime §6). The message names the one to write.
+**Fix:** Write the Alta tool: `fs.read`, `fs.write`, `shell.run`, `web.browse`, `channel.send`, `agent.send`, `knowledge.read`, `thread.open`, `mcp.<server>.<tool>`… (alta-runtime §6); never `mcp.alta.knowledge_read` or `mcp.alta.thread_open`, which are the Alta tools `knowledge.read` and `thread.open`. The message names the one to write.
 
 ### `chart.tools-floor` {#chart-tools-floor}
 
@@ -913,9 +913,9 @@ An MCP server of `mcp` is malformed: its id, where it comes from (`from`: an npm
 
 ### `chart.mcp-alta` {#chart-mcp-alta}
 
-An MCP server uses Alta's own (`from: { alta }`, or the id `alta`) in a chart that is not Alta's own, or gives Alta's own server more than its name.
+An MCP server names Alta's own (`from: { alta }`, or the id `alta`), which no chart declares: the engine registers it for each instance whose agents allow its tools; or a server id starts with `alta-`, or an agent names `mcp.alta-<…>.<tool>` (the runtime name of an instance's Alta server).
 
-**Fix:** Only Alta's own charts write `"from": { "alta": "events" }`; any other server takes an id of its own.
+**Fix:** Remove the server and allow `mcp.alta.<tool>` (or the Alta tool) on the agent: the generated part `alta` connects the instance's own server. Any other server takes an id of its own.
 
 ### `chart.mcp-secret` {#chart-mcp-secret}
 
@@ -935,11 +935,41 @@ A flow the chart ships is malformed: its folder is not `flows/<flow id>`, its `f
 
 **Fix:** List the folder in `flows`, keep a valid `flow.json` in it, add a part `{ "do": "flow.add", "args": { "flow": "<flow id>" } }`, and give each agent the tools its steps need.
 
+### `chart.owner-channel` {#chart-owner-channel}
+
+An agent of a space chart that gives roles (`space.roles`) and that does not hold `lead` (a member) may write to the owner on a channel (`channel.send`, a `channel`, `permissions.channels`), outside the budget of messages about decisions (a warning).
+
+**Fix:** Let the lead speak to the owner; ask the owner through a flow's human step.
+
 ### `chart.events` {#chart-events}
 
 An event the chart declares is malformed: its name, a name used twice, or a fact that is not a short word.
 
 **Fix:** Write `"events": [{ "name": "order.paid", "title": { "en": "An order was paid", "fr": "Une commande a été payée" }, "needs": ["order"], "may": ["total"] }]`.
+
+### `chart.knowledge` {#chart-knowledge}
+
+`knowledge` is malformed: an id, a block or a kind twice, a `scope`, a `max` or a `fresh` out of range, a text without English or French, a block in both `blocks` and `reads`, or `reads` naming a chart block.
+
+**Fix:** Write `"knowledge": { "blocks": [{ "id": "offer", "scope": "space", "title": { "en": "What is sold", "fr": "Ce qui est vendu" } }] }`.
+
+### `chart.knowledge-kind` {#chart-knowledge-kind}
+
+A chart of a kind that has no agents (content, runtime), or one installed once per machine rather than per space, declares `knowledge`.
+
+**Fix:** Take `knowledge` away, or make the chart one installed per space (an agent or a team chart).
+
+### `chart.knowledge-tool` {#chart-knowledge-tool}
+
+An agent allows a knowledge tool and the chart declares no `knowledge`, `knowledge.propose` and the chart declares no block, or `knowledge.write` and it declares no kind.
+
+**Fix:** Declare the blocks or kinds, or take the tool away; name `knowledge.read`, never the server.
+
+### `chart.knowledge-unused` {#chart-knowledge-unused}
+
+(warning) `knowledge` is declared and no agent allows a knowledge tool.
+
+**Fix:** Allow `knowledge.read` to the agents that use it.
 
 ### `chart.automation` {#chart-automation}
 
@@ -1547,6 +1577,42 @@ A key the manifest does not have.
 
 **Fix:** Remove it, or check its spelling.
 
+### `chart.space` {#chart-space}
+
+`space` is malformed: an unknown key or scope, `space` scope on a system, runtime, package or skill chart or on one with `services` or `hooks`, a role that is not a word (or `member`), more than 4 roles, a role naming an unknown agent, one agent with two roles, `requires` naming a role the chart holds, `roles`, `requires` or `uses` on a chart of the machine scope, a `uses` that is not `mcp:<server>`, or a server's `share` that is not `space`.
+
+**Fix:** Write `"space": { "roles": { "lead": "<agent id>" } }` on an agent or team chart, or `"space": { "scope": "machine" }` without roles.
+
+### `chart.space-cross` {#chart-space-cross}
+
+A chart of space scope names an MCP server the machine registers for every agent (`gbrain`), or a chart of the machine scope says `share` on a server.
+
+**Fix:** Use the space's own knowledge tools in a chart of space scope; write `share` only in a chart of space scope.
+
+### `chart.name-dash` {#chart-name-dash}
+
+An agent id, an automation key, an MCP server id, a role or a flow id holds `--`.
+
+**Fix:** Write one dash: `--` separates a space from a name in the runtime.
+
+### `chart.threads` {#chart-threads}
+
+`threads` is malformed: a peer with none or two of its forms, `agent` without `chart`, a peer naming the chart itself, an empty list or more than 8 peers, a peer twice, a limit out of range, a task name malformed or used twice in the chart, `result` not `note` or `files`, `tasks` without `answer`, `limits` without `open`, or `threads` on a chart that is not installed in a space.
+
+**Fix:** Write `"threads": { "answer": [{ "role": "lead" }], "tasks": [{ "name": "post.draft", "title": { "en": …, "fr": … }, "result": "files" }] }` on an agent of an agent or team chart.
+
+### `chart.threads-tool` {#chart-threads-tool}
+
+An agent allows `thread.open` without `threads.open`, declares `threads.open` without allowing `thread.open`, or allows `thread.read` with neither `open` nor `answer`.
+
+**Fix:** Allow `thread.open` and `thread.read` to the agent that declares `threads.open`, and only to it.
+
+### `chart.threads-outward` {#chart-threads-outward}
+
+(warning) An agent that answers threads also allows a tool of the column Net (`web.*`, `channel.send`, `media.make`) or an MCP tool: another chart's words reach a tool that acts outside.
+
+**Fix:** Give the outward tools to an agent that answers no thread, or answer only the lead.
+
 ## The state of a machine {#standard-system}
 
 Standard: [The state of a machine](/reference/advanced/specs/alta-system-1)
@@ -1571,9 +1637,9 @@ A value outside its closed list (a sync or health status, a reason, `repair`, `a
 
 ### `system.id` {#system-id}
 
-A machine's name that is not one, an object id that is not `<target>/<chart>/<kind>/<local id>`, that does not start with its release's target and chart, names another kind or appears twice, or one chart listed twice on one machine.
+A machine's name that is not one, an object id that is not `<target>/<space or machine>/<chart>/<kind>/<local id>`, that does not start with its release's target, space and chart, names another kind or appears twice, or one chart listed twice in one space of one machine.
 
-**Fix:** Build the id from the release's `target` and `chart`, the object's `kind` and its local id (a proof: `alive/<id>`, `ready/<n>`, `installed/<n>` or `part/<part id>`).
+**Fix:** Build the id from the release's `target`, `space` and `chart`, the object's `kind` and its local id (a proof: `alive/<id>`, `ready/<n>`, `installed/<n>` or `part/<part id>`).
 
 ### `system.todo-step` {#system-todo-step}
 
@@ -1586,6 +1652,28 @@ A todo's `step` is not a step id of the chart's install plan, or one chart and s
 A `synced` object whose `wanted` and `seen` differ.
 
 **Fix:** Make the object `out-of-sync` with the reason of the difference, or give it the same `wanted` and `seen`.
+
+### `system.space` {#system-space}
+
+The document's `spaces` or a `space`: its shape, a space listed twice, `default` missing or not first, a release or todo of a space not listed, a role whose holder is not a release of that space, one agent holding two roles, a missing role that is held, or a space whose axes are not the worst of its releases'.
+
+**Fix:** Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it.
+
+## Spaces {#standard-spaces}
+
+Standard: [Spaces](/reference/advanced/specs/alta-spaces-0.1)
+
+### `spaces.format` {#spaces-format}
+
+The spaces file is malformed: its `format`, a title (one line, 1 to 60 characters), a date, `bindings` (a need kind and a provider of that kind), `talk` (1 to 4 channel groups), `sites`, more than 16 spaces, or `default` missing or not first.
+
+**Fix:** Let the server write the file: `alta space add`, `alta space rename` and `alta space remove` change it.
+
+### `spaces.id` {#spaces-id}
+
+A space id outside the grammar (a lower-case letter, then 1 to 31 lower-case letters, digits or dashes), ending with a dash, holding `--`, reserved (machine, all, any, spaces, charts, member), or listed twice.
+
+**Fix:** Choose another id, such as `atelier-nord`.
 
 ## Flows {#standard-flow}
 
@@ -1725,9 +1813,9 @@ A script step does not run a file of the flow's folder ending in .mjs, .js, .py 
 
 ### `flow.ask` {#flow-ask}
 
-A human step does not say what it asks (review, files, text), or an agent step has `ask`.
+A human step does not say what it asks (review, files, text, pick), or an agent step has `ask`.
 
-**Fix:** Write `"ask": "review"`, `"files"` or `"text"` on a human step.
+**Fix:** Write `"ask": "review"`, `"files"`, `"text"` or `"pick"` on a human step.
 
 ### `flow.to` {#flow-to}
 
@@ -1825,11 +1913,85 @@ An output is written by no step, or the flow names no output (a warning).
 
 **Fix:** List in `outputs` names that steps write.
 
+### `flow.requires` {#flow-requires}
+
+`requires` is malformed, on a step that is not an agent's, on a flow without `chart`, or names a block its chart neither declares nor reads.
+
+**Fix:** Write `"requires": { "blocks": { "offer": "confirmed" } }` with a block of the chart's `knowledge`.
+
+### `flow.pick` {#flow-pick}
+
+A pick is malformed: no `items`, `items` naming no name an earlier step writes, `min` above `max`, no `writes`, or `items` or `pick` on a step that does not ask pick.
+
+**Fix:** Write `"ask": "pick", "items": "ideas", "pick": { "max": 5 }, "writes": ["kept"]`, with the step that writes `ideas` in its `after`.
+
+### `flow.agreeable` {#flow-agreeable}
+
+`agreeable` is on a step that is not a human review, or on a review whose run goes on, before the next human step, into a step that spends on a paid service.
+
+**Fix:** Mark only a review whose next steps spend no paid service, or remove `agreeable`.
+
+### `flow.skills` {#flow-skills}
+
+A name of `skills` is written by no step, by a step that runs once per item, or is listed twice.
+
+**Fix:** List in `skills` names written by a step with no `each`: the folder holds a SKILL.md.
+
 ### `flow.approve` {#flow-approve}
 
 The flow runs scripts and its folder changed since the owner approved it.
 
 **Fix:** Read the changes, then run `alta-flow approve <folder>`.
+
+## The owner's queue of decisions {#standard-decisions}
+
+Standard: [The owner's queue of decisions](/reference/advanced/specs/alta-decisions-0.1)
+
+### `decisions.format` {#decisions-format}
+
+A field of the queue of decisions has the wrong shape: `format`, a date, a space or chart id, a title, a subject, a count, `needs`, `agreeable`, `reminded`, `later`, a `ref` or `notify`.
+
+**Fix:** The queue is built by the server only: report it, with the file.
+
+### `decisions.key` {#decisions-key}
+
+A key the queue, an item, a closed item, a `ref` or `notify` does not have.
+
+**Fix:** The queue is built by the server only: report it, with the file.
+
+### `decisions.status` {#decisions-status}
+
+A value outside its closed list (a kind, an ask, an outcome, a closer, `needs`), or one its kind does not allow.
+
+**Fix:** The queue is built by the server only: report it, with the file.
+
+### `decisions.id` {#decisions-id}
+
+An item's id that does not match its kind, its space or its `ref`, or an id open twice.
+
+**Fix:** The queue is built by the server only: report it, with the file.
+
+## Standing agreements {#standard-agreements}
+
+Standard: [Standing agreements](/reference/advanced/specs/alta-decisions-0.1)
+
+### `agreements.schema` {#agreements-schema}
+
+The file is not `alta.agreements/0.1`, or its `paused` or `agreements` is missing or of the wrong shape.
+
+**Fix:** Give agreements from the queue, never by hand: remove the file to start again.
+
+### `agreements.agreement` {#agreements-agreement}
+
+An agreement is malformed: its id, its space, chart, flow or step, an answer other than yes, its limits, an `until` past 90 days after `givenAt`, an unknown instance, flow or step, or a step that is not a review marked agreeable.
+
+**Fix:** Give agreements from the queue, never by hand; take back the one named.
+
+### `agreements.digest` {#agreements-digest}
+
+The flow changed since the agreement was given: its approval's digest is not the one the agreement holds, so it is void.
+
+**Fix:** Take back the agreement named, and give a new one from the queue once the new flow is approved.
 
 ## Apps for Alta OS {#standard-app}
 
@@ -1900,3 +2062,53 @@ A `name`, `summary` or `label` is not `{ en, fr }`, is empty, or is too long (40
 Two apps of one build or one server have the same id.
 
 **Fix:** Give each app its own id.
+
+## The knowledge of a space {#standard-knowledge}
+
+Standard: [The knowledge of a space](/reference/advanced/specs/alta-knowledge-0.1)
+
+### `document.header` {#document-header}
+
+`alta lint` on a document: the header's shape, a key it does not have, `confirmed: true` without a seal, an engine kind with `source: "agent"`, a text too large or one that looks like a secret.
+
+**Fix:** Let the server write the header; a document written by hand is an `owner.note` added through the page.
+
+### `profile.format` {#profile-format}
+
+`alta lint` on `profile.json`: its shape, a text over its block's `max`, a `confirmed` without a seal.
+
+**Fix:** Change blocks through the page or `alta knowledge`, never by hand.
+
+## Threads between agents {#standard-thread}
+
+Standard: [Threads between agents](/reference/advanced/specs/alta-thread-0.1)
+
+### `thread.schema` {#thread-schema}
+
+The file is not a thread of this version, or not an object.
+
+**Fix:** Thread files are written by the engine: report the file as a bug of the engine, with its `schema`.
+
+### `thread.key` {#thread-key}
+
+A key the thread, a side, its limits, a turn or its result does not have.
+
+**Fix:** Thread files are written by the engine: report the file as a bug of the engine.
+
+### `thread.field` {#thread-field}
+
+A field of the thread is malformed: its id, space, kind and task, subject, a side (`from`, `to`, two charts), depth and parent, limits, a date, a turn's size or files, its result's state, note or files.
+
+**Fix:** Thread files are written by the engine: report the file as a bug of the engine.
+
+### `thread.state` {#thread-state}
+
+The state does not fit the fields: a result or a closing date on a waiting thread, `waiting` on a closed one or for the side that just wrote, a closed thread without its result, files on a result that is not `done`.
+
+**Fix:** Thread files are written by the engine: report the file as a bug of the engine.
+
+### `thread.turns` {#thread-turns}
+
+The turns are not numbered from 1 in order, the opener does not write the first and the sides do not take turns, or there are more than `limits.turns`.
+
+**Fix:** Thread files are written by the engine: report the file as a bug of the engine.

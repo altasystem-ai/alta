@@ -119,8 +119,12 @@ ok   drill  on openclaw              ok
 ok   drill  case on openclaw         ok
 ok   drill  case without schedule    blocked (Needs schedules; OpenClaw cannot run them.)
 ok   drill  case without multi-agent blocked (Needs agents that talk to each other; OpenClaw cannot connect them.)
+ok   threads lint threads-lead        passes alta lint
+ok   threads lint threads-member      passes alta lint
+ok   threads thread.open              mapped to alta__thread_open, Alta's own server
+ok   threads thread.read              mapped to alta__thread_read, Alta's own server
 ok   -      adapter                  skipped: its code runs only with the sandbox on (ALTA_SANDBOX=1, a temporary ALTA_USER_HOME, the fakes on ALTA_BIN_PATH)
-conformant: 0 failed, 19 checked
+conformant: 0 failed, 23 checked
 ```
 
 <p class="alta-api-caption">A skeleton adapter</p>
@@ -157,8 +161,12 @@ ok   drill  capabilities             agent.persistent, agent.files, schedule, ch
 ok   drill  on my-runtime            blocked (Needs agents; My Runtime cannot keep an agent.)
 ok   drill  case without schedule    blocked (Needs agents; My Runtime cannot keep an agent.)
 ok   drill  case without multi-agent blocked (Needs agents; My Runtime cannot keep an agent.)
+ok   threads lint threads-lead        passes alta lint
+ok   threads lint threads-member      passes alta lint
+ok   threads thread.open              narrowed: left out of the map (the agent answers threads, it opens none)
+ok   threads thread.read              narrowed: left out of the map (the agent answers threads, it opens none)
 ok   -      adapter                  skipped: its code runs only with the sandbox on (ALTA_SANDBOX=1, a temporary ALTA_USER_HOME, the fakes on ALTA_BIN_PATH)
-conformant: 0 failed, 16 checked
+conformant: 0 failed, 20 checked
 ```
 
 </template>

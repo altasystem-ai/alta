@@ -108,7 +108,8 @@ describe("agent.create and agent.archive", () => {
     const ran = calls(home).slice(n0).filter(c => c.bin === "openclaw").map(c => c.argv);
     expect(ran).toContainEqual(["agents", "add", "writer", "--workspace", join(home, ".openclaw/workspace-writer"), "--model", "anthropic/claude-sonnet-4-6", "--non-interactive", "--json"]);
     expect(ran).toContainEqual(["agents", "set-identity", "--agent", "writer", "--name", "Writer", "--json"]);
-    expect(ran).toContainEqual(["config", "set", "agents.entries.writer.tools", JSON.stringify({ allow: ["read", "write"], deny: ["exec"] }), "--strict-json"]);
+    expect(ran).toContainEqual(["config", "set", "agents.entries.writer.tools", JSON.stringify({ allow: ["read", "write"], deny: ["exec"], agentToAgent: { send: [] } }), "--strict-json"]);
+    expect(ran).toContainEqual(["config", "set", "agents.entries.writer.subagents", JSON.stringify({ allowAgents: ["writer"] }), "--strict-json"]);
     const text = readFileSync(join(home, ".openclaw/workspace-writer/AGENTS.md"), "utf8");
     expect(text).toBe(`Home is ${home}. Owner: Sam. Keep {{unknown_mark}}.\n`);
     expect(existsSync(join(home, ".openclaw/workspace-writer/NOTES.md"))).toBe(false);

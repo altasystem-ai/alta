@@ -5,7 +5,7 @@
 
 const BOARD_VERBS = ["list", "read", "create", "comment", "move", "block", "claim", "complete", "dispatch"];
 
-/** The Alta tools, in the order of §6: { id, floor?, net?, multi?, inner? }. MCP tools (`mcp.<server>.<tool>`) are not listed. */
+/** The Alta tools, in the order of §6: { id, floor?, net?, multi?, peer?, inner? }. MCP tools (`mcp.<server>.<tool>`) are not listed. */
 export const TOOLS = Object.freeze([
   { id: "fs.read" }, { id: "fs.write" }, { id: "fs.edit" }, { id: "fs.patch" },
   { id: "shell.run" }, { id: "shell.process" }, { id: "shell.session", floor: true },
@@ -13,6 +13,7 @@ export const TOOLS = Object.freeze([
   { id: "web.browse", net: true }, { id: "web.search", net: true }, { id: "web.fetch", net: true },
   { id: "channel.send", net: true },
   { id: "agent.start", multi: true }, { id: "agent.send", multi: true }, { id: "agent.spawn", floor: true, multi: true }, { id: "agent.wait", multi: true },
+  { id: "thread.open", peer: true }, { id: "thread.read", peer: true },
   ...BOARD_VERBS.map(v => ({ id: `board.${v}` })),
   { id: "schedule.manage" }, { id: "skills.manage" },
   { id: "runtime.admin", floor: true },
@@ -20,6 +21,8 @@ export const TOOLS = Object.freeze([
   { id: "secrets.use", floor: true }, { id: "computer.use", floor: true },
   { id: "media.see" }, { id: "media.make", net: true }, { id: "speech.say" },
   { id: "memory.use", inner: true }, { id: "todo.use", inner: true }, { id: "owner.ask", inner: true }, { id: "skills.read", inner: true },
+  // The knowledge of the agent's space (alta-knowledge-0.1 §4), served by its instance's Alta server.
+  { id: "knowledge.read" }, { id: "knowledge.search" }, { id: "knowledge.write" }, { id: "knowledge.propose" },
 ].map(t => Object.freeze(t)));
 
 export const MCP_TOOL = /^mcp\.([a-z0-9][a-z0-9_-]*)\.([a-z0-9][a-z0-9_-]*)$/;
@@ -31,6 +34,7 @@ export const isInnerTool = id => typeof id === "string" && TOOLS.some(t => t.id 
 export const toolsFloor = () => TOOLS.filter(t => t.floor).map(t => t.id);
 export const netTools = () => TOOLS.filter(t => t.net).map(t => t.id);
 export const multiTools = () => TOOLS.filter(t => t.multi).map(t => t.id);
+export const peerTools = () => TOOLS.filter(t => t.peer).map(t => t.id);
 
 const list = x => (Array.isArray(x) ? x.filter(s => typeof s === "string") : typeof x === "string" ? [x] : []);
 const uniq = xs => [...new Set(xs)];
@@ -72,4 +76,26 @@ export function nativeLists(tools, manifest) {
   const { on } = translateTools(tools, manifest);
   const deny = uniq(uniq(list(tools && tools.deny)).flatMap(t => unitsOf(t, manifest)));
   return { allow: on, deny };
+}
+
+// ---------------------------------------------------------------- Alta's own server of an instance (RFC 0020 §6)
+
+/** The name every manifest and every chart knows Alta's own MCP server by. */
+export const ALTA_SERVER_WORD = "alta";
+/** The Alta tools Alta's own server serves to the agents of an instance, each with its MCP tool name. */
+export const ALTA_SERVED = Object.freeze({
+  "knowledge.read": "knowledge_read", "knowledge.search": "knowledge_search", "knowledge.write": "knowledge_write", "knowledge.propose": "knowledge_propose",
+  "thread.open": "thread_open", "thread.read": "thread_read",
+});
+
+/**
+ * The units of an agent with the server `alta` written as its instance's (`RenderInput.alta`): an adapter calls it on
+ * the units translateTools gives, at agent.render, so an agent's switches name its own instance's Alta server only.
+ */
+export function altaUnits(units, manifest, alta) {
+  const tpl = manifest && manifest.tools ? manifest.tools.mcp : undefined;
+  if (!alta || typeof tpl !== "string" || !tpl.includes("{server}") || !tpl.includes("{tool}")) return [...units];
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp("^" + tpl.split(/(\{server\}|\{tool\})/).map(p => (p === "{server}" ? esc(ALTA_SERVER_WORD) : p === "{tool}" ? "([a-z0-9][a-z0-9_-]*)" : esc(p))).join("") + "$");
+  return units.map(u => { const m = re.exec(u); return m ? tpl.split("{server}").join(alta).split("{tool}").join(m[1]) : u; });
 }

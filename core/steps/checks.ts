@@ -19,7 +19,7 @@ export interface Check { type: string; [k: string]: unknown }
 // 0.3 types: bin {name}, permission {name}, channel {id, state?}, account {service, scope?, live?}, backup {maxAgeHours?,
 // restoreTested?}, host {mode}, part {id} (a part of the Alta install is applied), fresh {} (the fresh start's marker:
 // a previous install was set aside, or the install's clean-start note; engine/STEPS.md §7).
-// Agent Charts: agent {id}, chart {id, version? | value? | need?}, service {id} (next to {url}), automation {key, ranWithinHours?}.
+// Agent Charts: agent {id}, chart {id, version? | value? | need? | undone?}, service {id} (next to {url}), automation {key, ranWithinHours?}.
 // Runtimes (alta-runtime §4): runtime {id, state?: installed | alive}.
 // Voice (alta-runtime §4): transcription {local: true} (the bound runtime transcribes voice notes on this machine).
 // Telling (alta-chart §13, RFC 0004 §5h): alert {provider} (the owner's alert channel file names that provider).
@@ -30,6 +30,8 @@ export const PERMISSIONS = ["microphone", "speech", "accessibility", "screen", "
 /** Accounts an `account` check reads, and the scopes it can ask for. */
 export const ACCOUNT_SCOPES: Readonly<Record<string, readonly string[]>> = { google: ["gmail", "calendar"] };
 export const CHANNEL_STATES = ["configured", "paired"] as const;
+/** The id of a step of a chart's removal (core/charts/plan.ts: `undo-<part id>`, `undo-uses-<server>`), as `chart { id, undone }` names it. */
+export const UNDO_STEP = /^undo-[a-z0-9][a-z0-9-]{0,63}$/;
 /** A program name of a `bin` check (found by the server's lib/bins.mjs). */
 export const BIN_NAME = /^[a-z0-9][a-z0-9._+-]{0,63}$/;
 /** The parts of the Alta install a `part` check reads (engine/STEPS.md; the executors' ALTA_PARTS). */
@@ -85,6 +87,8 @@ export const CHECK_TYPE_IDS = [
   "embeddings",
   // The database a need is bound to answers and lets Alta in (server/checks/database.mjs, RFC 0015).
   "database",
+  // An instance's Alta server: the runtime holds it, the owner's server holds a token for the instance (RFC 0020 §6).
+  "alta-mcp",
 ] as const;
 
 /** Result of one check, as the server returns it. Never carries a value read from the machine. */
@@ -130,6 +134,7 @@ export function checkFix(c: Check, r: Pick<CheckResult, "status" | "detail" | "r
     case "part": return fx("This part of the install is not applied yet. Run its step above again,", "Cette partie de l'installation n'est pas encore appliquée. Relancer son étape au-dessus,");
     case "skill": return fx(`The assistant does not have the ${name} skill yet. Run the install step above again,`, `L'assistant n'a pas encore la compétence ${name}. Relancer l'étape d'installation au-dessus,`);
     case "mcp": return fx(`The MCP server ${String(c.server ?? "")} is not connected to the runtime. Run the step that connects it again,`, `Le serveur MCP ${String(c.server ?? "")} n'est pas branché au runtime. Relancer l'étape qui le branche,`);
+    case "alta-mcp": return fx("Alta's tools are not connected for this chart. Run the step that connects them again,", "Les outils d'Alta ne sont pas branchés pour ce chart. Relancer l'étape qui les branche,");
     case "flow": return fx(`The flow ${name} is not on this machine, or its files changed since they were approved. Run the step that adds it again,`, `Le flow ${name} n'est pas sur cette machine, ou ses fichiers ont changé depuis leur approbation. Relancer l'étape qui l'ajoute,`);
     case "database": return fx("The database does not answer, or does not let Alta in. Run the step that sets it up again,", "La base de données ne répond pas, ou ne laisse pas entrer Alta. Relancer l'étape qui la met en place,");
     case "agent": return fx(`The ${name} agent is not in the assistant yet. Run the step that creates it again,`, `L'agent ${name} n'est pas encore dans l'assistant. Relancer l'étape qui le crée,`);
@@ -148,6 +153,7 @@ export function checkFix(c: Check, r: Pick<CheckResult, "status" | "detail" | "r
       // A value or a need of an installed chart: answered in its own step, not by installing anything.
       if (c.value !== undefined) return fx("This answer is not given yet. Give it in its step above,", "Cette réponse n'est pas encore donnée. La donner dans son étape au-dessus,");
       if (c.need !== undefined) return fx("This choice is not made yet. Make it in its step above,", "Ce choix n'est pas encore fait. Le faire dans son étape au-dessus,");
+      if (c.undone !== undefined) return fx("This step of the removal has not run yet. Run it with its step above,", "Cette étape du retrait n'a pas encore tourné. La lancer avec son étape au-dessus,");
       return fx(`${name || "A chart"} is not installed yet. Install it first,`, `${name || "Un chart"} n'est pas encore installé. L'installer d'abord,`);
     case "backup":
       if (c.restoreTested === true) return fx("The restore test has not passed yet. Run it with its step above,", "Le test de restauration n'est pas encore passé. Le lancer avec son étape au-dessus,");
@@ -270,6 +276,8 @@ export function checkProblems(at: string, c: Check): string[] {
   if (c.type === "bin" && !BIN_NAME.test(String(c.name ?? ""))) p.push(`${at}: bin check needs a program name`);
   if (c.type === "permission" && !(PERMISSIONS as readonly unknown[]).includes(c.name)) p.push(`${at}: permission check needs name ${PERMISSIONS.join(", ")}`);
   if (c.type === "channel" && (!CHANNEL_ID.test(String(c.id ?? "")) || (c.state !== undefined && !(CHANNEL_STATES as readonly unknown[]).includes(c.state)))) p.push(`${at}: channel check needs an id and a state of ${CHANNEL_STATES.join(", ")}`);
+  // A channel group of a space (RFC 0020 §8): its runtime name, `<talk id>` in default, `<space>--<talk id>` elsewhere.
+  if (c.type === "channel" && c.group !== undefined && (typeof c.group !== "string" || !/^[a-z][a-z0-9-]{0,63}$/.test(c.group))) p.push(`${at}: a channel check's group is the runtime name of a channel group of a space`);
   if (c.type === "account") {
     const scopes = ACCOUNT_SCOPES[String(c.service)];
     if (!scopes || (c.scope !== undefined && !scopes.includes(String(c.scope)))) p.push(`${at}: account check needs service ${Object.keys(ACCOUNT_SCOPES).join(", ")} and a scope it has`);
@@ -287,13 +295,22 @@ export function checkProblems(at: string, c: Check): string[] {
     if (!ok) p.push(`${at}: part check takes inputs { ${PART_INPUTS.join(" | ")}: a word or "need:<id>" }, at least one`);
   }
   if (c.type === "mcp" && !/^[a-z0-9][a-z0-9_-]{0,31}$/.test(String(c.server ?? ""))) p.push(`${at}: mcp check needs a server name`);
-  if (c.type === "flow" && !/^[a-z][a-z0-9-]{1,40}$/.test(String(c.id ?? ""))) p.push(`${at}: flow check needs a flow id`);
-  if (c.type === "agent" && !/^[a-z][a-z0-9-]{0,31}$/.test(String(c.id ?? ""))) p.push(`${at}: agent check needs an agent id`);
+  if (c.type === "alta-mcp" && (Object.keys(c).some(k => k !== "type" && k !== "chart" && k !== "space") || (c.chart !== undefined && !/^[a-z][a-z0-9-]{1,40}$/.test(String(c.chart))))) p.push(`${at}: alta-mcp check takes nothing, or the chart id when it is not the chart's own proof (and the space of the instance)`);
+  // The space of the instance a check reads (RFC 0020 §5): the engine sets it on the steps of an instance of a space
+  // other than default; a space id, never `machine` (a check with no space reads the machine scope, then default).
+  if ((c.type === "chart" || c.type === "need" || c.type === "alta-mcp") && c.space !== undefined && (typeof c.space !== "string" || !/^[a-z][a-z0-9-]{1,31}$/.test(c.space) || c.space.includes("--") || c.space === "machine")) p.push(`${at}: a check's space is a space id`);
+  if (c.type === "flow" && !/^([a-z][a-z0-9-]{1,31}--)?[a-z][a-z0-9-]{1,40}$/.test(String(c.id ?? ""))) p.push(`${at}: flow check needs a flow id`);
+  // An agent id, or its runtime name in a space other than default (`<space>--<id>`, 64 characters at most; RFC 0020 §5).
+  if (c.type === "agent" && !/^[a-z][a-z0-9-]{0,63}$/.test(String(c.id ?? ""))) p.push(`${at}: agent check needs an agent id`);
+  // server: the runtime name of an MCP server the agent's switches reach (30 characters at most; RFC 0020 §6).
+  if (c.type === "agent" && (c as { server?: unknown }).server !== undefined && !/^[a-z][a-z0-9-]{0,29}$/.test(String((c as { server?: unknown }).server))) p.push(`${at}: agent check takes server: the runtime name of an MCP server, 30 characters at most`);
   if (c.type === "chart" && (!/^[a-z][a-z0-9-]{1,40}$/.test(String(c.id ?? "")) || (c.version !== undefined && !isRange(String(c.version))))) p.push(`${at}: chart check needs a chart id, and a version range when given`);
   // chart { id, value } or chart { id, need }: an answer of the install is in the release record (RFC 0003 §7).
   if (c.type === "chart" && ((c.value !== undefined && c.need !== undefined)
     || (c.value !== undefined && !/^[a-z][a-z0-9-]{0,31}$/.test(String(c.value))) || (c.need !== undefined && !/^[a-z][a-z0-9-]{0,31}$/.test(String(c.need)))
     || ((c.value !== undefined || c.need !== undefined) && c.version !== undefined))) p.push(`${at}: chart check takes value or need (an id of the chart), one of them, and no version with it`);
+  // chart { id, undone }: a step of the chart's removal ran and ended well; the release being removed keeps it (alta-chart §15).
+  if (c.type === "chart" && c.undone !== undefined && (!UNDO_STEP.test(String(c.undone)) || c.value !== undefined || c.need !== undefined || c.version !== undefined)) p.push(`${at}: chart check takes undone (the id of a step of the chart's removal, undo-…) alone, with no value, need or version`);
   if (c.type === "need" && (!/^[a-z][a-z0-9-]{0,31}$/.test(String(c.id ?? "")) || (c.chart !== undefined && !/^[a-z][a-z0-9-]{1,40}$/.test(String(c.chart))))) p.push(`${at}: need check needs the id of a need of the chart (and the chart id when it is not the chart's own proof)`);
   if (c.type === "runtime" && (!/^[a-z][a-z0-9-]{1,31}$/.test(String(c.id ?? "")) || (c.state !== undefined && c.state !== "installed" && c.state !== "alive"))) p.push(`${at}: runtime check needs a runtime id, and a state installed or alive when given`);
   if (c.type === "embeddings" && !(EMBEDDINGS_PROVIDERS as readonly unknown[]).includes(c.provider)) p.push(`${at}: embeddings check needs provider ${EMBEDDINGS_PROVIDERS.join(", ")}`);

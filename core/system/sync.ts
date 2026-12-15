@@ -28,9 +28,40 @@
 //     labelled for this chart, else one present.
 //   - an object listed with no owner label that a release wants by its name (the runtime's main agent, a label not
 //     written yet) is that release's: it is compared, and it is not `outside`.
+//   - spaces (RFC 0020 §5): an agent or an automation of an instance in a space other than `default` is named
+//     `<space>--<id>` in the runtime (`runtimeName`); a label is the release's when its chart and its space are (a
+//     label with no `space` is the release of that chart in `default` or the machine scope).
 
 import type { Observe, ObservedAgent, ObservedAutomation, ObservedSkill, Owner } from "../runtimes/observe";
 import type { Compared, LastRun, OutsideKind, OutsideObject, Reason, SyncStatus } from "./document";
+import { DEFAULT_SPACE } from "../spaces/space-id";
+
+/** The machine scope's word (RFC 0020 §1). */
+const MACHINE = "machine";
+/** A release's owner label, or a chart id alone (the machine scope or `default`, as a label with no space). */
+type Who = Owner | string;
+const chartOf = (w: Who) => (typeof w === "string" ? w : w.chart);
+const spaceOf = (w: Who) => (typeof w === "string" ? undefined : w.space);
+/**
+ * Whether an object's label is this release's (RFC 0020 §5): the same chart, and the same space; a label with no `space`
+ * (written before spaces) is the release of that chart in `default` or the machine scope.
+ */
+export function sameOwner(label: Owner | undefined, who: Who): boolean {
+  if (!label || label.chart !== chartOf(who)) return false;
+  const mine = spaceOf(who);
+  if (label.space === undefined) return mine === undefined || mine === DEFAULT_SPACE;
+  return label.space === mine;
+}
+/** The runtime's name of a wanted object of the release (an agent or an automation of a space other than `default`). */
+const nameIn = (kind: ObservedKind, local: string, who: Who) => {
+  const sp = spaceOf(who);
+  return kind !== "skill" && sp && sp !== DEFAULT_SPACE && sp !== MACHINE ? `${sp}--${local}` : local;
+};
+/** The local id of a runtime name of the release's (the space's prefix taken off). */
+const localIn = (kind: ObservedKind, name: string, who: Who) => {
+  const sp = spaceOf(who), pre = `${sp}--`;
+  return kind !== "skill" && sp && sp !== DEFAULT_SPACE && name.startsWith(pre) ? name.slice(pre.length) : name;
+};
 
 /** The kinds `observe` answers for, as the document names them. */
 export type ObservedKind = OutsideKind;
@@ -89,9 +120,10 @@ const sameName = (kind: ObservedKind, e: Entry, local: string) => {
   return !!m && `${m[1]}-${m[2]}` === local;
 };
 
-function find(kind: ObservedKind, entries: Entry[], local: string, chart: string): Entry | undefined {
-  const hits = entries.filter(e => sameName(kind, e, local));
-  return hits.find(e => e.owner?.chart === chart && presentOf(kind, e)) ?? hits.find(e => presentOf(kind, e)) ?? hits.find(e => e.owner?.chart === chart) ?? hits[0];
+function find(kind: ObservedKind, entries: Entry[], local: string, who: Who): Entry | undefined {
+  const name = nameIn(kind, local, who);
+  const hits = entries.filter(e => sameName(kind, e, name));
+  return hits.find(e => sameOwner(e.owner, who) && presentOf(kind, e)) ?? hits.find(e => presentOf(kind, e)) ?? hits.find(e => sameOwner(e.owner, who)) ?? hits[0];
 }
 
 const notObserved = (read: boolean, extra: Partial<Compare> = {}): Compare => ({ sync: { status: "unknown", reason: "NotObserved" }, read, ...extra });
@@ -110,13 +142,13 @@ export function compareObject(w: WantedObject, seen: Observe | undefined, owner:
   const entries = list(seen, w.kind);
   const onOff = w.kind === "automation" ? { wanted: (w.on ? "on" : "off") as Compared } : {};
   if (entries === "unknown") return notObserved(false, onOff);
-  const e = find(w.kind, entries, w.local, owner.chart);
+  const e = find(w.kind, entries, w.local, owner);
   if (!e || !presentOf(w.kind, e))
     return { sync: { status: "out-of-sync", reason: "ObjectMissing" }, missing: true, wanted: true, seen: false, read: true };
 
   if (w.kind === "agent") {
     const o = e.owner;
-    if (o && o.chart !== owner.chart) return { sync: { status: "out-of-sync", reason: "ObjectModified", message: `labelled for the chart ${o.chart}` }, read: true };
+    if (o && !sameOwner(o, owner)) return { sync: { status: "out-of-sync", reason: "ObjectModified", message: o.chart !== owner.chart ? `labelled for the chart ${o.chart}` : `labelled for the space ${o.space ?? MACHINE}` }, read: true };
     if (o && !labelOk(o.revision, owner, carried, `agent/${w.local}`)) return { sync: { status: "out-of-sync", reason: "ObjectModified", message: `written for revision ${o.revision}, not ${owner.revision}` }, read: true };
     return { sync: { status: "synced" }, read: true };
   }
@@ -134,7 +166,7 @@ export function compareObject(w: WantedObject, seen: Observe | undefined, owner:
   if (a.state !== "on" && a.state !== "off") return notObserved(true, { ...onOff, ...lastRun });
   // A job the engine made (alta:agent-<agent>:<slug>) is on or off as the engine and the owner left it: no part of the
   // chart turns it, so its state is not compared.
-  if (nameOf(w.kind, e) !== w.local) return { sync: { status: "synced" }, ...lastRun, read: true };
+  if (nameOf(w.kind, e) !== nameIn(w.kind, w.local, owner)) return { sync: { status: "synced" }, ...lastRun, read: true };
   if (a.state !== onOff.wanted) return { sync: { status: "out-of-sync", reason: "ObjectModified" }, ...onOff, seen: a.state, ...lastRun, read: true };
   return { sync: { status: "synced" }, ...onOff, seen: a.state, ...lastRun, read: true };
 }
@@ -143,17 +175,18 @@ export function compareObject(w: WantedObject, seen: Observe | undefined, owner:
  * What the answer lists with this chart's owner label, present, and that the release does not want (`ObjectExtra`,
  * RFC 0004 §2): `{ kind, local }`, once per kind and name, in the order of the answer.
  */
-export function extraObjects(chart: string, wanted: readonly Pick<WantedObject, "kind" | "local">[], seen: Observe | undefined): { kind: ObservedKind; local: string }[] {
+export function extraObjects(chart: Who, wanted: readonly Pick<WantedObject, "kind" | "local">[], seen: Observe | undefined): { kind: ObservedKind; local: string }[] {
   const out: { kind: ObservedKind; local: string }[] = [];
   const has = new Set(wanted.map(w => `${w.kind}\0${w.local}`));
   for (const kind of KINDS) {
     const entries = list(seen, kind);
     if (entries === "unknown") continue;
     for (const e of entries) {
-      const key = `${kind}\0${nameOf(kind, e)}`;
-      if (e.owner?.chart !== chart || !presentOf(kind, e) || has.has(key)) continue;
+      const local = localIn(kind, nameOf(kind, e), chart);
+      const key = `${kind}\0${local}`;
+      if (!sameOwner(e.owner, chart) || !presentOf(kind, e) || has.has(key)) continue;
       has.add(key);
-      out.push({ kind, local: nameOf(kind, e) });
+      out.push({ kind, local });
     }
   }
   return out;
@@ -170,8 +203,8 @@ export function observedRevision(owner: Owner, seen: Observe | undefined, carrie
     const entries = list(seen, kind);
     if (entries === "unknown") continue;
     for (const e of entries) {
-      if (e.owner?.chart !== owner.chart || !presentOf(kind, e)) continue;
-      const n = nameOf(kind, e), m = kind === "automation" ? ENGINE_JOB.exec(n) : null;
+      if (!e.owner || !sameOwner(e.owner, owner) || !presentOf(kind, e)) continue;
+      const n = localIn(kind, nameOf(kind, e), owner), m = kind === "automation" ? ENGINE_JOB.exec(n) : null;
       if (labelOk(e.owner.revision, owner, carried, `${kind}/${n}`) || (m && labelOk(e.owner.revision, owner, carried, `${kind}/${m[1]}-${m[2]}`))) continue;
       other.add(e.owner.revision);
     }
@@ -180,7 +213,7 @@ export function observedRevision(owner: Owner, seen: Observe | undefined, carrie
 }
 
 /** The key by which a release claims an entry with no label it compared (`claimKey`), for `outsideObjects`. */
-export function claimKey(kind: ObservedKind, seen: Observe | undefined, local: string, chart: string): string | null {
+export function claimKey(kind: ObservedKind, seen: Observe | undefined, local: string, chart: Who): string | null {
   const entries = list(seen, kind);
   if (entries === "unknown") return null;
   const e = find(kind, entries, local, chart);

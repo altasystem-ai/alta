@@ -88,7 +88,7 @@ alta repo list
 ```
 
 ```text [Output]
-modules         17 charts  this repository: modules/
+modules         19 charts  this repository: modules/
 agents           1 charts  this repository: agents/
 engine           1 charts  this repository: engine/
 announced        2 charts  this repository: announced/
@@ -119,8 +119,8 @@ alta repo search brief
 
 ```text [Output]
 CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
-briefing                 0.2.0      module      cloud           modules        Morning and bedtime A5 briefs and the morning podcast, delivered to the tablet, annotations watched.
-people-digest            0.2.0      module      cloud           modules        A daily private digest of close ones: WhatsApp history, and what they post on Facebook, Instagram and X, read in the browser, for the morning brief.
+briefing                 0.3.1      module      cloud           modules        Morning and bedtime A5 briefs and the morning podcast, delivered to the tablet, annotations watched.
+people-digest            0.3.1      module      cloud           modules        A daily private digest of close ones: WhatsApp history, and what they post on Facebook, Instagram and X, read in the browser, for the morning brief.
 ```
 
 </template>

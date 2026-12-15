@@ -8,11 +8,20 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/system/sync.ts"><code>core/system/sync.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The sync axis of alta.system/1 (RFC 0004 §2, "Sync: the release record against the runtime"; docs/standards/ alta-system-1.md §2): what a release wants, compared with what the runtime's `observe` answers (alta-runtime §3.2), per object, on a closed list of fields. Pure: no disk, no clock, no network. The server (server/system/document.mjs) gives it the wanted objects of each release and the answer of the release's bound runtime. compareObject(w, seen, owner, carried?) one wanted agent, skill or automation against the answer: its sync, the compared field on both sides, `missing` when it is not there, an automation's last run extraObjects(chart, wanted, seen) what the answer lists with this chart's owner label and the release no longer wants (`ObjectExtra`) observedRevision(owner, seen, carried?) the revision this chart's labelled objects carry, when it is neither the release's nor the one `carried` (the record's `labels`) says the object keeps outsideObjects(seen, claimed) what the answer lists with no owner label (`outside`), except what a release claims by its name The compared fields (RFC 0004 §2), and nothing else (an agent's files, tools and model are not compared): agent present; its owner label names this chart and revision, or the revision that last wrote it when later revisions kept it (`carried`) (a label of another chart or another revision: `ObjectModified`) skill present; its version, when the chart pins one (a version the runtime does not give: `unknown`) automation present; `on` or `off`, "on" only when a part of the chart turns it on (`automation.enable`) The rules shared by every kind: - a list the runtime answered "unknown" (it could not read it, or a duplicate made it unbelievable): `unknown` (`NotObserved`), never `synced`; a field it answered "unknown" (an automation's state, a version it does not give): the same. - wanted and not listed, or listed `present: false`: `out-of-sync`, `ObjectMissing`, health `missing`. A runtime that omits an object it lost (a labelled automation whose job is gone) says the same thing. - an object is found by its name in the runtime (an agent's id, an automation's key, a skill's id: its slug, or the name of an `@scope/name` ref); among several entries of that name (one per agent), the one labelled for this chart, else one present. - an object listed with no owner label that a release wants by its name (the runtime's main agent, a label not written yet) is that release's: it is compared, and it is not `outside`.
+The sync axis of alta.system/1 (RFC 0004 §2, "Sync: the release record against the runtime"; docs/standards/ alta-system-1.md §2): what a release wants, compared with what the runtime's `observe` answers (alta-runtime §3.2), per object, on a closed list of fields. Pure: no disk, no clock, no network. The server (server/system/document.mjs) gives it the wanted objects of each release and the answer of the release's bound runtime. compareObject(w, seen, owner, carried?) one wanted agent, skill or automation against the answer: its sync, the compared field on both sides, `missing` when it is not there, an automation's last run extraObjects(chart, wanted, seen) what the answer lists with this chart's owner label and the release no longer wants (`ObjectExtra`) observedRevision(owner, seen, carried?) the revision this chart's labelled objects carry, when it is neither the release's nor the one `carried` (the record's `labels`) says the object keeps outsideObjects(seen, claimed) what the answer lists with no owner label (`outside`), except what a release claims by its name The compared fields (RFC 0004 §2), and nothing else (an agent's files, tools and model are not compared): agent present; its owner label names this chart and revision, or the revision that last wrote it when later revisions kept it (`carried`) (a label of another chart or another revision: `ObjectModified`) skill present; its version, when the chart pins one (a version the runtime does not give: `unknown`) automation present; `on` or `off`, "on" only when a part of the chart turns it on (`automation.enable`) The rules shared by every kind: - a list the runtime answered "unknown" (it could not read it, or a duplicate made it unbelievable): `unknown` (`NotObserved`), never `synced`; a field it answered "unknown" (an automation's state, a version it does not give): the same. - wanted and not listed, or listed `present: false`: `out-of-sync`, `ObjectMissing`, health `missing`. A runtime that omits an object it lost (a labelled automation whose job is gone) says the same thing. - an object is found by its name in the runtime (an agent's id, an automation's key, a skill's id: its slug, or the name of an `@scope/name` ref); among several entries of that name (one per agent), the one labelled for this chart, else one present. - an object listed with no owner label that a release wants by its name (the runtime's main agent, a label not written yet) is that release's: it is compared, and it is not `outside`. - spaces (RFC 0020 §5): an agent or an automation of an instance in a space other than `default` is named `<space>--<id>` in the runtime (`runtimeName`); a label is the release's when its chart and its space are (a label with no `space` is the release of that chart in `default` or the machine scope).
 
 **Standards that cite this file**: [alta.system/1: the state of a machine](/reference/advanced/specs/alta-system-1)
 
 ## Exports
+
+### `sameOwner` <Badge type="info" text="function" />
+
+Whether an object's label is this release's (RFC 0020 §5): the same chart, and the same space; a label with no `space`
+(written before spaces) is the release of that chart in `default` or the machine scope.
+
+```ts
+function sameOwner(label: Owner | undefined, who: Who): boolean
+```
 
 ### `ObservedKind` <Badge type="info" text="type" />
 
@@ -80,7 +89,7 @@ What the answer lists with this chart's owner label, present, and that the relea
 RFC 0004 §2): `{ kind, local }`, once per kind and name, in the order of the answer.
 
 ```ts
-function extraObjects(chart: string, wanted: readonly Pick<WantedObject, "kind" | "local">[], seen: Observe | undefined): { kind: ObservedKind; local: string }[]
+function extraObjects(chart: Who, wanted: readonly Pick<WantedObject, "kind" | "local">[], seen: Observe | undefined): { kind: ObservedKind; local: string }[]
 ```
 
 ### `observedRevision` <Badge type="info" text="function" />
@@ -98,7 +107,7 @@ function observedRevision(owner: Owner, seen: Observe | undefined, carried?: Car
 The key by which a release claims an entry with no label it compared (`claimKey`), for `outsideObjects`.
 
 ```ts
-function claimKey(kind: ObservedKind, seen: Observe | undefined, local: string, chart: string): string | null
+function claimKey(kind: ObservedKind, seen: Observe | undefined, local: string, chart: Who): string | null
 ```
 
 ### `outsideObjects` <Badge type="info" text="function" />

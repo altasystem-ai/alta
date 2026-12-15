@@ -1,0 +1,32 @@
+{
+  "format": "alta.spaces/0.1",
+  "spaces": [
+    {
+      "id": "default",
+      "title": "This machine",
+      "createdAt": "2026-03-02T09:00:00Z"
+    },
+    {
+      "id": "all",
+      "title": "Atelier Nord",
+      "createdAt": "2026-12-14T10:12:00Z",
+      "bindings": {
+        "channel": "telegram"
+      },
+      "talk": [
+        {
+          "id": "main",
+          "title": "Atelier Nord",
+          "provider": "telegram",
+          "for": "all"
+        }
+      ],
+      "sites": [
+        {
+          "host": "www.instagram.com",
+          "at": "2026-12-14T10:40:00Z"
+        }
+      ]
+    }
+  ]
+}

@@ -209,7 +209,11 @@ describe("agent.render (a RenderInput), locate and agent.remove", () => {
     const m = JSON.parse(readFileSync(join(ROOT, "runtimes/hermes/runtime.json"), "utf8"));
     expect(AG.toolsFor({ allow: [], deny: ["memory.use"] }, { ...m, tools: { ...m.tools, always: ["memory.use"] } }).unenforceable).toEqual(["memory.use"]);
     // an MCP tool takes Hermes' own name
+    // (the tools of Alta's own server are not in the map: this adapter registers no MCP server, so they are narrowed)
     expect(AG.toolsFor({ allow: [], deny: ["mcp.docs.search"] }, m).mcpOff).toEqual({ docs: ["search"] });
+    expect(AG.toolsFor({ allow: ["knowledge.read", "thread.open"], deny: [] }, m).narrowed).toEqual(["knowledge.read", "thread.open"]);
+    // a unit of the server `alta` names the instance's own server (RenderInput.alta)
+    expect(AG.toolsFor({ allow: ["fs.read"], deny: ["mcp.alta.event_emit"] }, m, "alta-3f9a0c71e2").mcpOff).toEqual({ "alta-3f9a0c71e2": ["event_emit"] });
   });
   it("reads the real Hermes' YAML config (block lists, as v0.23.6 writes them) without a YAML library", async () => {
     installed();

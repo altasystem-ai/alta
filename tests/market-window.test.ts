@@ -66,7 +66,8 @@ describe("market window: logic", () => {
     expect(partial.reasons[0].fr).toMatch(/installe/);
     const full = riskReasons(v, "agent", { kind: "agent", capabilities: ["install"], agents: [{ id: "a", permissions: { exec: { mode: "allowlist" } } }] });
     expect(full.complete).toBe(true);
-    expect(full.reasons.map(r => r.rule)).toEqual(["risk.exec", "risk.install"]);
+    // An agent chart is of space scope: the programs its agent runs read every space's files (risk.space-shell).
+    expect(full.reasons.map(r => r.rule)).toEqual(["risk.exec", "risk.space-shell", "risk.install"]);
     expect(riskReasons(ver(), "content").reasons).toEqual([]);
     // A capability `setup` read alone would say high; the index, computed from the whole chart, says medium.
     const listed = ver({ risk: "medium", capabilities: ["install", "setup"] });

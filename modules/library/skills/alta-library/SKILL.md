@@ -49,10 +49,12 @@ revision of the skill.
 inbox/                               files the owner gives
 books/<book>/chapters/               the text of a book, split into chapters; untrusted, never pasted anywhere
 books/<book>/notes/<subject>.md      the reading note of a book for a subject
-topics/<subject>/topic.json          the books of a subject, and the skill's revision
+topics/<subject>/topic.json          the books of a subject
 topics/<subject>/synthesis.md        what the books agree on, where they differ, a path
-skills/<subject>/revisions/<n>/      the skill: SKILL.md, references/, revision.json; earlier revisions are kept
 ```
+
+The skill itself is kept by the machine, by revision: `~/.local/share/alta/skills/<subject>/` (`skill.json`, then
+`revisions/<n>/`). An agent gets it only when the owner agrees to give it.
 
 ## Find what the library says
 

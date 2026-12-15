@@ -173,7 +173,7 @@ describe("a step whose plan is made from the chart's release", () => {
       async plan() { order.push("plan"); return { planId: "p", executor: "mcp.add", card: there ? {} : { blocked: "the chart flows-inngest is not installed" } }; },
       async chartConsent(id: string) { order.push(`consent ${id}`); there = true; return {}; },
     } as unknown as AltaClient;
-    const step = { quest: "core.flows", step: "part-mcp-events" };
+    const step = { quest: "core.flows", step: "part-install" };
     expect((await journeyClient(base, { shipped: [] }).plan(step)).card.blocked).toBeDefined();
     expect(order).toEqual(["plan"]);
     order.length = 0;

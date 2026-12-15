@@ -14,9 +14,17 @@
 // substitution"; the same file the engine keeps the memory's token in). A secret not given again keeps the one written
 // before; one never given stops the run. The undo takes the lines it wrote away.
 //
+// Names. OpenClaw cuts the server's part of a tool's name to 30 characters (and the whole `<server>__<tool>` to 64), and
+// matches its tool policy on the cut name: a server is registered only under a name of 30 characters at most, starting
+// with a letter, so the agents' switches (`<name>__<tool>`, exec/agent-chart.mjs) name it exactly. `codex.agents`: the
+// agents the server is handed to on OpenClaw's Codex harness (omitted, every Codex agent gets it), from McpInput.agents,
+// the instance's agents that allow one of its tools; on the embedded harness each agent's `tools.allow` keeps it.
+//
 // What the adapter registered, and for which chart, is kept in its own file <home>/alta-mcp.json (0600): { <name>:
-// { chart, revision, vars } }. A name registered by hand or by another chart is replaced only after the card says so,
-// and its entry before goes back on undo (a value OpenClaw hid cannot come back: it is typed again).
+// { chart, revision, vars, space?, share? } }. A name registered by hand or by another chart is replaced only after the
+// card says so, and its entry before goes back on undo (a value OpenClaw hid cannot come back: it is typed again). A
+// server of a space (its owner label says `share: "space"`, alta-runtime §3.2) is the space's: any instance of that
+// space changes it or takes it away, whichever chart registered it.
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -24,7 +32,9 @@ import { runtimeHome } from "../../lib/home.mjs";
 import { manifest } from "../lib/manifest.mjs";
 import { oc, ocJson, say, shown, why } from "../lib/oc.mjs";
 
-const NAME = /^[a-z0-9][a-z0-9_-]{0,31}$/;
+const NAME = /^[a-z][a-z0-9-]{0,29}$/;
+/** An agent's runtime name (exec/agent-chart.mjs AGENT). */
+const AGENT = /^[a-z][a-z0-9-]{0,63}$/;
 const CHART_ID = /^[a-z][a-z0-9-]{1,40}$/;
 const ARG = /^secret[1-4]$/;
 const KEY = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
@@ -77,23 +87,27 @@ function secretSlots(a) {
   for (const [where, m] of [["env", a?.stdio?.env], ["headers", a?.http?.headers]]) for (const [k, v] of Object.entries(isObj(m) ? m : {})) if (isObj(v)) out.push([where, k, v.secret]);
   return out;
 }
+/** The agents the server is handed to on the Codex harness: `codex.agents`, when the input names them. */
+const codex = a => (Array.isArray(a?.agents) ? { codex: { agents: [...new Set(a.agents)] } } : {});
+
 /** The JSON OpenClaw saves: `${VAR}` for each secret, never its value. */
 export function entryOf(a) {
   const ref = (k, v) => (isObj(v) ? `${v.prefix === "Bearer " ? "Bearer " : ""}\${${varName(a.name, k)}}` : String(v));
   const map = m => Object.fromEntries(Object.entries(isObj(m) ? m : {}).map(([k, v]) => [k, ref(k, v)]));
   if (a.stdio) {
     const env = map(a.stdio.env);
-    return { command: a.stdio.command, args: [...a.stdio.args], ...(Object.keys(env).length ? { env } : {}), transport: "stdio" };
+    return { command: a.stdio.command, args: [...a.stdio.args], ...(Object.keys(env).length ? { env } : {}), transport: "stdio", ...codex(a) };
   }
   const headers = map(a.http.headers);
-  return { url: a.http.url, transport: a.http.transport ?? "streamable-http", ...(Object.keys(headers).length ? { headers } : {}) };
+  return { url: a.http.url, transport: a.http.transport ?? "streamable-http", ...(Object.keys(headers).length ? { headers } : {}), ...codex(a) };
 }
 
 /** Problems of the McpInput the server resolved (never a secret in it). */
 export function inputProblems(a) {
   if (a?.error) return [String(a.error)];
   const p = [];
-  if (typeof a?.name !== "string" || !NAME.test(a.name)) p.push("name: an MCP server name");
+  if (typeof a?.name !== "string" || !NAME.test(a.name)) p.push("name: an MCP server name, 30 characters at most (OpenClaw cuts a longer one in its tools' names)");
+  if (a?.agents !== undefined && (!Array.isArray(a.agents) || a.agents.some(x => typeof x !== "string" || !AGENT.test(x)))) p.push("agents: the runtime names of agents");
   if (!!a?.stdio === !!a?.http) p.push("a server the runtime starts (stdio) or an online one (http), one of them");
   if (a?.stdio && (typeof a.stdio.command !== "string" || !a.stdio.command || !Array.isArray(a.stdio.args) || a.stdio.args.some(x => typeof x !== "string"))) p.push("stdio: { command, args, env }");
   if (a?.http) { try { const u = new URL(String(a.http.url)); if (u.protocol !== "https:" && !(u.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(u.hostname))) p.push("http.url: https"); } catch { p.push("http.url: an address"); } }
@@ -109,6 +123,12 @@ async function saved(name, signal) {
   return null;
 }
 
+/**
+ * Whether the record of a registered server is this step's to change or take away: the chart that registered it, or,
+ * for a server of a space (`owner.share: "space"`, alta-runtime §3.2), any instance of that space.
+ */
+const isOurs = (rec, a) => !!rec && (rec.chart === a.chart || (rec.share === "space" && a.owner?.share === "space" && typeof rec.space === "string" && rec.space === a.owner.space));
+
 export default {
   id: "mcp.add",
   /** The step's arguments: { chart, server, secret1? … secret4? } (the secrets are the run's, never values here). */
@@ -123,7 +143,7 @@ export default {
     if (inputProblems(a).length) return { error: inputProblems(a).join("; ") };
     const now = await saved(a.name);
     const rec = records()[a.name];
-    return { present: now?.present ?? null, ours: rec?.chart === a.chart, owner: rec?.chart ?? null, same: now?.present ? JSON.stringify(now.entry) === JSON.stringify(entryOf(a)) : false };
+    return { present: now?.present ?? null, ours: isOurs(rec, a), owner: rec?.chart ?? null, same: now?.present ? JSON.stringify(now.entry) === JSON.stringify(entryOf(a)) : false };
   },
   plan(a, probe) {
     const bad = inputProblems(a).join("; ");
@@ -158,7 +178,7 @@ export default {
     if (!before) return { ok: false, error: "openclaw mcp show did not answer" };
     const all = records();
     const rec = all[a.name];
-    const ours = rec?.chart === a.chart;
+    const ours = isOurs(rec, a);
     // The secrets: each given now replaces its line; one not given keeps the line written before, else the run stops.
     const slots = secretSlots(a);
     const lines = envLines();
@@ -190,7 +210,7 @@ export default {
       const r = await oc(["mcp", "set", a.name, JSON.stringify(entryOf(a))], { signal, timeout: 30000 });
       log?.(r.ok ? "MCP server saved" : "MCP server not saved", { server: a.name });
       if (!r.ok) return { ok: false, error: why(r, "openclaw mcp set failed") };
-      all[a.name] = { chart: a.chart, ...(a.owner?.revision ? { revision: a.owner.revision } : {}), vars };
+      all[a.name] = { chart: a.chart, ...(a.owner?.revision ? { revision: a.owner.revision } : {}), ...(a.owner?.share === "space" && typeof a.owner.space === "string" ? { space: a.owner.space, share: "space" } : {}), vars };
       keep(all);
       if (given.length) {
         const g = await oc(["gateway", "restart"], { signal, timeout: 120000 });
@@ -243,7 +263,7 @@ export const remove = {
     const name = typeof a?.name === "string" && NAME.test(a.name) ? a.name : null;
     if (!name) return { error: String(a?.error ?? "no MCP server named") };
     const rec = records()[name];
-    return { name, present: (await saved(name))?.present ?? null, ours: rec?.chart === a.chart, owner: rec?.chart ?? null, vars: Array.isArray(rec?.vars) ? rec.vars : [] };
+    return { name, present: (await saved(name))?.present ?? null, ours: isOurs(rec, a), owner: rec?.chart ?? null, vars: Array.isArray(rec?.vars) ? rec.vars : [] };
   },
   plan(a, probe) {
     const name = probe?.name ?? a?.name ?? a?.server;

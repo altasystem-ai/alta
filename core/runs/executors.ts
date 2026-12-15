@@ -164,13 +164,19 @@ const ALTA_APPLY_HOSTS = [...BASE_HOSTS, "api.github.com", "bun.sh", "astral.sh"
 const CLAUDE_SIGNIN_HOSTS = ["claude.ai", "claude.com", "platform.claude.com", "console.anthropic.com", "api.anthropic.com"] as const;
 const OPENAI_SIGNIN_HOSTS = ["auth.openai.com", "api.openai.com", "chatgpt.com"] as const;
 const CHANNEL_NET_HOSTS = ["api.telegram.org", "web.whatsapp.com", "*.whatsapp.net"] as const;
+/** A channel group of a space (RFC 0020 §8): the space and the group's id; the adapter keeps it as `<space>--<talk id>`. */
+const TALK_ARGS = {
+  space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false },
+  talk: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$", required: false },
+} as const;
 
 export const EXECUTORS: readonly ExecutorInfo[] = [
   { id: "agent.message", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, net: "run" },
   { id: "workflow.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", undo: "command", progress: true, phases: ALTA_PART_PHASES.modules, args: { id: WORKFLOWS } },
   { id: "automation.enable", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", repair: "auto", args: { key: { kind: "text", pattern: KEY } } },
   { id: "automation.disable", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", args: { key: { kind: "text", pattern: KEY } } },
-  { id: "skill.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", undo: "none", repair: "auto", args: { ref: { kind: "text", pattern: "^@[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,63}$" }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false } } },
+  { id: "skill.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", undo: "none", repair: "auto", args: { ref: { kind: "text", pattern: "^@[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,63}$" }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
+  { id: "skill.give", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none", args: { skill: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,39}$" }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" }, revision: { kind: "text", pattern: "^[1-9][0-9]{0,5}$", required: false } } },
   // The machine's base (engine/install-alta-os.sh). setup.base runs it from the Mac app (server/exec/setup-base.mjs):
   // the Mac password is typed in macOS's own dialog (sudo's askpass), never in the page. The other three, with no
   // screen needed (no GUI session, as over SSH): the Mac password typed in the card (sudo -A through a private
@@ -249,9 +255,17 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // Telegram: the bot token typed in the card (standard input or a 0600 file), or in a Terminal window; WhatsApp: the
   // channel's own login. `--token <value>` is never used (argv).
   { id: "channel.connect", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "run", hosts: CHANNEL_NET_HOSTS, undo: "command", secret: { via: ["tool", "page", "terminal"] },
-    args: { channel: CHANNELS, token: { kind: "secret", required: false } } },
+    args: { channel: CHANNELS, token: { kind: "secret", required: false }, ...TALK_ARGS } },
   { id: "channel.pair-approve", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
-    args: { channel: CHANNELS, code: { kind: "text", max: 16, pattern: "^[A-Za-z0-9][A-Za-z0-9-]{0,15}$" } } },
+    args: { channel: CHANNELS, code: { kind: "text", max: 16, pattern: "^[A-Za-z0-9][A-Za-z0-9-]{0,15}$" }, ...TALK_ARGS } },
+  // A space's channel group (alta-spaces-0.1 §3 `talk`) on the bot already connected: the group the owner created and
+  // added the bot to (a bot cannot create one), named by its runtime name `<space>--<talk id>` (`group`), routed to one
+  // agent's runtime name (`agent`), the whole group or one forum topic (`topic`). `chat`: the group's chat id, given
+  // once; the adapter keeps its own map from the name to it. Without it, the card waits for the group. The undo puts
+  // back the routes before.
+  { id: "channel.group", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "auto",
+    args: { channel: ["telegram"], group: { kind: "text", max: 64, pattern: "^[a-z][a-z0-9-]{0,63}$" }, agent: { kind: "text", max: 64, pattern: "^[a-z][a-z0-9-]{0,63}$" },
+      chat: { kind: "text", max: 24, pattern: "^-[1-9][0-9]{4,20}$", required: false }, topic: { kind: "text", max: 10, pattern: "^[1-9][0-9]{0,9}$", required: false } } },
   // The owner's alert channel (alta-chart §13, "Telling"): ~/.config/alta/alert.json written from the provider a need
   // is bound to (the chart alta-os, its need `alert`), the destination the engine recorded, the token a reference to
   // where Alta keeps it. Nothing sent, nothing typed; the undo puts back the file before. `provider` is any provider id
@@ -292,29 +306,41 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // chart into its workspace and adds the agent to the bound runtime; agent.archive moves the workspace to the archive
   // and removes the agent from the runtime's list. `chart` is filled by the install plan of the chart.
   { id: "agent.create", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "archive",
-    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
   { id: "agent.archive", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
-    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
+  // `space` on the executors of an instance's parts (agent.create, agent.archive, skill.install, flow.add, flow.remove,
+  // mcp.add, mcp.remove; RFC 0020 §5): the instance's space, given by the install plan of an instance of a space other than
+  // `default`; the server resolves the runtime names from it (`<space>--<id>`). Absent: the machine scope, else `default`.
   // A chart's flow (alta-chart-0.1 §9, `flows`; alta-flow-0.1 §7): flow.add copies the folder `flows/<flow>` of an
   // installed chart into the flows of the machine and keeps the owner's approval of its files as they are (the plan
   // card lists them with their sha256, and the events and times the flow starts on). Its undo removes the flow; its
   // runs stay. `chart` is filled by the install plan of the chart.
-  { id: "flow.add", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, flow: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" } } },
+  { id: "flow.add", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, flow: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" } } },
   // The inverse of flow.add in a chart's removal: the flow leaves the flows of the machine; its runs
   // stay, each with its own copy.
-  { id: "flow.remove", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none", args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, flow: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" } } },
+  { id: "flow.remove", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none", args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, flow: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" } } },
   // An MCP server a chart declares (alta-chart-0.1 §10a, `mcp`): mcp.add registers it in the bound runtime under its
   // name, from the installed chart and its release (server/runtimes/mcp-input.mjs); the secrets the server asks are
   // typed in the page (secret1 … secret4, in the order of its `secrets`) and go to the runtime's own secret store, never
   // its config. The undo puts back what was there before and takes the secrets it wrote away. `chart` is filled by the
   // install plan.
   { id: "mcp.add", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", secret: { via: ["page"] },
-    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, server: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,27}$" },
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, server: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,27}$" },
       secret1: { kind: "secret", required: false }, secret2: { kind: "secret", required: false }, secret3: { kind: "secret", required: false }, secret4: { kind: "secret", required: false } } },
   // The inverse of mcp.add in a chart's removal: the server leaves the runtime with the secrets it wrote (only a server
   // the chart registered itself).
   { id: "mcp.remove", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
-    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, server: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,27}$" } } },
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, server: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,27}$" } } },
+  // Alta's own MCP server for one instance (RFC 0020 §6): alta.connect makes a token for the instance (32 random bytes;
+  // the server keeps only its hash, alta-token.json) and registers the server in the bound runtime under the instance's
+  // runtime name (`alta-<10 hex>`), over HTTP on the loopback, the token in the runtime's secret store. Its undo, and
+  // alta.disconnect in a removal, take the server and the token away. `chart` is filled by the install plan; `space`
+  // names the instance's space (absent: the chart's scope, `default` for a chart of space scope).
+  { id: "alta.connect", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto",
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
+  { id: "alta.disconnect", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   // The repairs a grant may run (core/charts/repairs.ts): each restarts or renews what is already there, never widens.
   // service.restart: `launchctl kickstart -k gui/<uid>/<label>` or `systemctl --user restart <unit>`, the label read
   // from the services registry (only the owner chart's service). model.pull: `ollama pull <model>`, as a job.

@@ -18,7 +18,7 @@
 //                               (an installed runtime chart, `runtime-<id>`), else the first of the registry that is
 //                               installed (its adapter's `installed()` helper, cached per process), else the first of
 //                               the registry. No runtime id is written here.
-//   boundRuntime(chartId?)      the runtime a chart's release is bound to (`release.runtime.id`), else the machine's.
+//   boundRuntime(chartId?, space?) the runtime a chart's release is bound to (`release.runtime.id`), else the machine's.
 //   helpers(id?)                in-process helpers an adapter offers the server beside its verbs (paths it reads, pure
 //                               parsers its tests use); empty for an adapter that offers none.
 //   locate(id, agent)           where the runtime keeps an agent's folders and files (the verb `locate`), or null when
@@ -152,8 +152,8 @@ export function answers(id, verb, mode = "apply") {
 }
 
 /** The runtime a chart is bound to: its release's `runtime.id`, else the machine's runtime. */
-export function boundRuntime(chartId) {
-  const id = chartId ? release(chartId)?.runtime?.id : null;
+export function boundRuntime(chartId, space) {
+  const id = chartId ? release(chartId, space)?.runtime?.id : null;
   return typeof id === "string" && adapter(id) ? id : machineRuntime();
 }
 

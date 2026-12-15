@@ -3,7 +3,9 @@ import { expect, it } from "vitest";
 import { PAGES, chartsHash, chartsRouteOf, pageOf } from "../src/chrome/pages";
 
 it("opens Setup by default, System on #system, Flows on #flows and Apps on #apps", () => {
-  expect(PAGES).toEqual(["setup", "system", "charts", "flows", "apps", "app"]);
+  expect(PAGES).toEqual(["setup", "system", "charts", "flows", "spaces", "decisions", "apps", "app"]);
+  expect(pageOf("#spaces/bakery/threads")).toBe("spaces");
+  expect(pageOf("#decisions")).toBe("decisions");
   expect(pageOf("#apps")).toBe("apps");
   expect(pageOf("#app/alta.world")).toBe("app");
   expect(pageOf("")).toBe("setup");
@@ -118,4 +120,43 @@ it("the route of a value change on a chart's page", () => {
   expect(chartsRouteOf("#charts/briefing/change/delivery-target")).toEqual({ chart: "briefing", act: "change", value: "delivery-target" });
   expect(chartsHash({ chart: "briefing", act: "change", value: "delivery-target" })).toBe("#charts/briefing/change/delivery-target");
   expect(chartsRouteOf("#charts/briefing/change")).toEqual({});
+});
+
+it("#spaces…: the list, a space on a tab with maybe one item open, an instance, adding a chart; and back", async () => {
+  const { spacesRouteOf, spacesHash } = await import("../src/chrome/pages");
+  const cases: [string, ReturnType<typeof spacesRouteOf>][] = [
+    ["#spaces", { view: "list" }],
+    ["#spaces/bakery", { view: "space", space: "bakery", tab: "team" }],
+    ["#spaces/bakery/knowledge", { view: "space", space: "bakery", tab: "knowledge" }],
+    ["#spaces/bakery/decisions", { view: "space", space: "bakery", tab: "decisions" }],
+    ["#spaces/bakery/threads", { view: "space", space: "bakery", tab: "threads" }],
+    ["#spaces/bakery/knowledge/d-20261214-k3p9qa", { view: "space", space: "bakery", tab: "knowledge", doc: "d-20261214-k3p9qa" }],
+    ["#spaces/bakery/threads/th-k3v9q2m7x1pa", { view: "space", space: "bakery", tab: "threads", thread: "th-k3v9q2m7x1pa" }],
+    ["#spaces/bakery/decisions/step%3Awk51-bakery-seo%3Achoose", { view: "space", space: "bakery", tab: "decisions", decision: "step:wk51-bakery-seo:choose" }],
+    ["#spaces/bakery/decisions/block%3Abakery%3Amarketing-machine%2Fbudget", { view: "space", space: "bakery", tab: "decisions", decision: "block:bakery:marketing-machine/budget" }],
+    ["#spaces/bakery/agents/team-lead", { view: "instance", space: "bakery", chart: "team-lead" }],
+    ["#spaces/bakery/add", { view: "add", space: "bakery" }],
+    ["#spaces/bakery/add/marketing-machine", { view: "add", space: "bakery", chart: "marketing-machine" }],
+  ];
+  for (const [hash, route] of cases) {
+    expect(spacesRouteOf(hash), hash).toEqual(route);
+    expect(spacesHash(route!), hash).toBe(hash);
+  }
+  // Said another way, or not a spaces hash: the same route, the list, or nothing.
+  expect(spacesRouteOf("#spaces/")).toEqual({ view: "list" });
+  expect(spacesRouteOf("#spaces/bakery/team")).toEqual({ view: "space", space: "bakery", tab: "team" });
+  expect(spacesRouteOf("#spaces/Bakery")).toEqual({ view: "list" });
+  expect(spacesRouteOf("#spaces/bakery/other")).toEqual({ view: "list" });
+  expect(spacesRouteOf("#spaces/bakery/decisions/%E0%A4%A")).toEqual({ view: "space", space: "bakery", tab: "decisions" });
+  expect(spacesRouteOf("#system")).toBeUndefined();
+});
+
+it("#decisions…: every decision, or one open; and back", async () => {
+  const { decisionsRouteOf, decisionsHash } = await import("../src/chrome/pages");
+  expect(decisionsRouteOf("#decisions")).toEqual({});
+  expect(decisionsHash({})).toBe("#decisions");
+  expect(decisionsRouteOf("#decisions/todo%3Amachine%2Fbriefing%3Aready-1")).toEqual({ decision: "todo:machine/briefing:ready-1" });
+  expect(decisionsHash({ decision: "todo:machine/briefing:ready-1" })).toBe("#decisions/todo%3Amachine%2Fbriefing%3Aready-1");
+  expect(decisionsRouteOf("#decisions/a/b")).toEqual({});
+  expect(decisionsRouteOf("#spaces")).toBeUndefined();
 });

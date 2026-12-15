@@ -1,0 +1,120 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "threads-member",
+  "version": "0.1.0",
+  "kind": "agent",
+  "space": {
+    "requires": [
+      "lead"
+    ]
+  },
+  "title": {
+    "en": "Thread member (conformance)",
+    "fr": "Membre d’échanges (conformité)"
+  },
+  "summary": {
+    "en": "A member of a space that answers the lead and takes one task: what a runtime relays with send, in a session per thread.",
+    "fr": "Un membre d’un espace qui répond au responsable et accepte une tâche : ce qu’un runtime relaie avec send, dans une session par échange."
+  },
+  "author": "Alta",
+  "license": "Apache-2.0",
+  "price": "free",
+  "origin": "alta",
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ],
+    "hosted": "ok"
+  },
+  "capabilities": [
+    "install"
+  ],
+  "locality": "local",
+  "$comment": "Conformance chart of alta.runtime/0.1 (docs/standards/alta-runtime-0.1.md §11) and of alta.thread/0.1: the two sides of a thread, each its own instance in one space. The expected result is in ../../expect.json (threads).",
+  "needs": {
+    "mind": {}
+  },
+  "agents": [
+    {
+      "id": "member",
+      "name": {
+        "en": "Member",
+        "fr": "Membre"
+      },
+      "files": [
+        "SOUL.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "fs.write",
+            "thread.open",
+            "thread.read"
+          ],
+          "deny": [
+            "shell.run",
+            "web.browse",
+            "channel.send"
+          ]
+        }
+      },
+      "threads": {
+        "answer": [
+          {
+            "role": "lead"
+          }
+        ],
+        "open": [
+          {
+            "role": "lead"
+          }
+        ],
+        "tasks": [
+          {
+            "name": "echo.say",
+            "title": {
+              "en": "Say it back",
+              "fr": "Le répéter"
+            },
+            "result": "note"
+          }
+        ]
+      }
+    }
+  ],
+  "parts": [
+    {
+      "id": "member",
+      "do": "agent.create",
+      "args": {
+        "agent": "member"
+      },
+      "requires": [
+        "need:mind"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "member"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "agent",
+        "id": "member"
+      }
+    ]
+  }
+}

@@ -10,7 +10,7 @@ outline: [2,3]
 
 The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): the state of one piece of work going through a flow, and the only rules that move it. Pure: no disk, no clock, no network. Each of the two engines (the local engine of the server and the Inngest runner, RFC 0011) keeps a Run, asks `ready()` what may start, calls `begin()`, does the step its own way, and gives the outcome to `settle()`, so a flow runs the same way on both.
 
-**Standards that cite this file**: [alta.flow/0.1: a flow of work](/reference/advanced/specs/alta-flow-0.1)
+**Standards that cite this file**: [alta.flow/0.1: a flow of work](/reference/advanced/specs/alta-flow-0.1) · [alta.knowledge/0.1: what a space knows](/reference/advanced/specs/alta-knowledge-0.1)
 
 ## Exports
 
@@ -42,6 +42,21 @@ type RunState = "running" | "asking" | "done" | "failed" | "cancelled";
 interface RunComment { round: number; from: string; text: string; at: string }
 ```
 
+### `ANSWERED_BY` <Badge type="info" text="const" />
+
+Who answered a human step (closed): the owner's page, the command line, or a standing agreement of the owner. Set
+ by the server from where the answer came, never from the answer's body.
+
+```ts
+const ANSWERED_BY = ["owner", "cli", "agreement"] as const
+```
+
+### `AnsweredBy` <Badge type="info" text="type" />
+
+```ts
+type AnsweredBy = (typeof ANSWERED_BY)[number];
+```
+
 ### `StepRun` <Badge type="info" text="interface" />
 
 ```ts
@@ -63,6 +78,8 @@ interface StepRun {
   error?: string;
   /** The step said it will not do the work (`{"refused":"why"}`): `error` holds why. Never tried again. */
   refused?: true;
+  /** A human step: who answered it (absent: not said, as in a run kept before). */
+  by?: AnsweredBy;
   startedAt?: string;
   endedAt?: string;
 }
@@ -93,12 +110,31 @@ interface Run {
   /** The lists its steps wrote, by name (the flow's `each` on a name a step writes): the items the steps of each one
    *  run for, in the order written. A name is absent until its step is done. */
   lists?: Record<string, ListItem[]>;
+  /** The skills the engine kept when the run ended done (the flow's `skills`): the name written, the skill's name in
+   *  the machine's store and the revision it became. */
+  skills?: KeptSkill[];
   /** The event that started it, when no person did (the flow's `on`): its name, its id, and how many runs deep. */
   cause?: RunCause;
+  /** The space of the instance whose flow it is (RFC 0020 §7); absent: the machine scope. */
+  space?: string;
   error?: string;
   startedAt: string;
   endedAt?: string;
 }
+```
+
+### `KeptSkill` <Badge type="info" text="interface" />
+
+```ts
+interface KeptSkill { name: string; skill: string; revision: number }
+```
+
+### `Kept` <Badge type="info" text="type" />
+
+What keeping one skill folder gave (server/skills/store.mjs `keepSkill`).
+
+```ts
+type Kept = { name: string } & ({ ok: true; slug: string; revision: number } | { ok: false; error: string });
 ```
 
 ### `RunCause` <Badge type="info" text="interface" />
@@ -188,7 +224,7 @@ function titleProblem(title: unknown): string | null
 A new run: every instance waiting, or skipped when its `when` does not hold. `title`: a few words shown instead of the id.
 
 ```ts
-function startRun(flow: Flow, id: string, inputs: Record<string, InputValue>, now: string, opts: { title?: string; cause?: RunCause } = {}): Run
+function startRun(flow: Flow, id: string, inputs: Record<string, InputValue>, now: string, opts: { title?: string; cause?: RunCause; space?: string } = {}): Run
 ```
 
 ### `depsOf` <Badge type="info" text="function" />
@@ -273,6 +309,15 @@ for a person still waits. A run `retryProblem` refuses is left as it is.
 function retryRun(flow: Flow, run: Run): Run
 ```
 
+### `delivered` <Badge type="info" text="function" />
+
+A run that ended done, once the engine tried to keep the skills its flow names: with them, or failed when one could
+not be kept (nothing of the steps is lost: the run's folder still holds what they wrote).
+
+```ts
+function delivered(run: Run, kept: Kept[], now: string): Run
+```
+
 ### `stop` <Badge type="info" text="function" />
 
 The engine itself cannot go on (what moves the run failed for good): the run ends failed, with what the engine says.
@@ -342,4 +387,46 @@ instances sent at once never share a session. Deterministic: an engine that repl
 
 ```ts
 function sessionOf(run: Run, key: string): string
+```
+
+### `BLOCK_NOTE` <Badge type="info" text="const" />
+
+The note of an instance held because the blocks its step requires do not hold yet: `block:<key>`.
+
+```ts
+const BLOCK_NOTE = /^block:(.+)$/
+```
+
+### `heldForBlocks` <Badge type="info" text="const" />
+
+Is this instance held for blocks of its space (asking, note `block:<key>`), not for a person's answer?
+
+```ts
+const heldForBlocks = (r: StepRun | undefined): boolean => …
+```
+
+### `stepRequires` <Badge type="info" text="const" />
+
+The blocks a step requires (`requires.blocks`), or undefined.
+
+```ts
+const stepRequires = (flow: Flow, key: string, run: Run): Readonly<Record<string, "proposed" | "confirmed">> | undefined => …
+```
+
+### `holdForBlocks` <Badge type="info" text="function" />
+
+A waiting instance whose step requires blocks that do not hold (`waiting`: their names, in the requirement's order)
+is held instead of begun: `asking`, with `note: "block:<first name>"`, as a step that waits for the owner. Nothing
+else changes: no attempt is counted, nothing is sent.
+
+```ts
+function holdForBlocks(flow: Flow, run: Run, key: string, waiting: readonly string[], now: string): Run
+```
+
+### `releaseBlocks` <Badge type="info" text="function" />
+
+A held instance whose blocks now hold waits again, to begin as any other (its note taken away).
+
+```ts
+function releaseBlocks(flow: Flow, run: Run, key: string): Run
 ```

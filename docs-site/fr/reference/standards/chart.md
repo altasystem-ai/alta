@@ -104,6 +104,18 @@ Ce que les agents et les programmes du chart disent être arrivé : un nom et le
 
 <FieldTable schema="alta.chart" object="chartEvent" />
 
+### Pair d'un échange {#threadpeer}
+
+Un agent du même espace que nomme le bloc `threads` d'un agent, sous l'une de trois formes. Voir [Des agents qui se parlent](/fr/charts/guides/agent-threads).
+
+<FieldTable schema="alta.chart" object="threadPeer" />
+
+### Tâche d'un échange {#threadtask}
+
+Un travail qu'un agent accepte dans un échange, des agents auxquels il répond.
+
+<FieldTable schema="alta.chart" object="threadTask" />
+
 ### Service {#service}
 
 Un programme du chart qui tourne en continu, et comment le moteur le voit tourner.

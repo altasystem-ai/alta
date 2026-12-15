@@ -126,8 +126,8 @@ describe("the demo: content/demo/flows.demo.json, the actions in memory", () => 
     expect(r.steps["avatar@en"]).toMatchObject({ state: "running", attempt: 2, tries: 1 });
     expect(r.steps["pick@de"]).toMatchObject({ round: 2, comments: [expect.objectContaining({ from: "text-review@de" })] });
     const idx = await d.index();
-    expect(idx.asking.map(a => a.key)).toEqual(["client-review@en", "client-review@nl-be", "excerpts@de", "excerpts@en", "text-review@de"]);
-    expect(idx.flows.map(f => [f.id, f.steps, f.by, f.runs.total])).toEqual([["course-localization", 16, { agent: 7, script: 5, human: 4 }, 5], ["translate-review", 5, { agent: 2, script: 2, human: 1 }, 0]]);
+    expect(idx.asking.map(a => a.key)).toEqual(["client-review@en", "client-review@nl-be", "excerpts@de", "excerpts@en", "text-review@de", "choose", "golive"]);
+    expect(idx.flows.map(f => [f.id, f.steps, f.by, f.runs.total])).toEqual([["course-localization", 16, { agent: 7, script: 5, human: 4 }, 5], ["translate-review", 5, { agent: 2, script: 2, human: 1 }, 0], ["seo-audit", 7, { agent: 4, script: 2, human: 1 }, 1], ["ads-create", 4, { agent: 1, script: 2, human: 1 }, 1]]);
     expect(idx.flows[1].unapproved).toEqual(["briefs/check.md", "briefs/translate.md", "flow.json", "scripts/bundle.mjs", "scripts/measure.mjs"]);
     expect((await d.flowFile("course-localization", "scripts/avatar.mjs")).text).toContain("HeyGen");
     expect((await d.runFile("20261208-incend", "work/course-text@en/text.md")).path).toBe("work/course-text@en/text.md");
@@ -203,7 +203,7 @@ describe("the sources", () => {
     const off = flowsSourceOver(async () => ({ status: 404, json: {} }));
     const s = flowsLiveOrDemo(off, flowsDemo({ now: NOW }), m => said.push(m));
     expect((await s.index()).demo).toBe(true);
-    expect((await s.runs()).length).toBe(5);
+    expect((await s.runs()).length).toBe(7);
     expect([said, s.mode?.()]).toEqual([["demo"], "demo"]);
     const live = flowsLiveOrDemo(flowsSourceOver(async () => ({ status: 200, json: { flows: [], engines: [], asking: [], can: { write: true } } })), flowsDemo(), m => said.push(m));
     expect((await live.index()).demo).toBeUndefined();

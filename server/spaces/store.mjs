@@ -1,0 +1,205 @@
+// The spaces file on disk (alta-spaces-0.1, RFC 0020 §2, §3, §10): `~/.config/alta/spaces.json`, written only here,
+// atomically, mode 600, after the owner's request (the routes `/api/spaces*`, capability install, or `alta space`).
+// Its format, its checks and the refusals are the core's (core/spaces/spaces.ts); this module reads and writes it.
+//
+//   readSpaces(home)                the file when it passes `checkSpaces`, else null (a broken file is never written over)
+//   spacesOfDocument(home)          [{ id, title, talk? }] for the machine's document: the file's, else `default` with its title
+//   ensureSpaces(home, now)         writes the file with `default` when there is none (the first start)
+//   addSpace({ id, title })         a new space (409 SpaceExists, 409 SpacesFull, 400 a bad id or title)
+//   renameSpace(id, title)          the owner's new title (an id never changes)
+//   spaceBindings(id)               the space's default provider per need kind (rule 4 of `bind`), {} when none
+//   setSpaceBinding(id, kind, p)    the need step of the lead's instance answered p: the space's default of that kind
+//   addTalk(id, group, { several }) a channel group at the end of the space's talk (404, 400, 409 TalkExists, TalkFull,
+//                                   TalkUnsupported: a second group of a provider the runtime cannot keep several of)
+//   removePlan(id)                  read only: what removing a space does, and its digest
+//   removeSpace(id, digest)         the space's own steps, once its instances are removed: its folders to the archive,
+//                                   then it leaves the file (409 Stale, 409 InstancesLeft; `default` is never removed)
+
+import { createHash, randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { HOME } from "../lib/paths.mjs";
+import { core } from "../lib/core.mjs";
+import { DEFAULT_SPACE, spaceHome, spacesFile, spaceState } from "./paths.mjs";
+
+const SP = await core("spaces/spaces.ts");
+
+const err = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
+const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
+
+/** The spaces file when it passes its check, else null. `broken`: there is a file and it fails. */
+export function readSpaces(home = HOME) {
+  const doc = readJson(spacesFile(home));
+  return doc && !SP.checkSpaces(doc).length ? doc : null;
+}
+const broken = home => existsSync(spacesFile(home)) && !readSpaces(home);
+
+/** The spaces the machine's document lists: the file's ids and titles, else `default` and its first title. */
+export function spacesOfDocument(home = HOME) {
+  const doc = readSpaces(home);
+  return doc ? doc.spaces.map(s => ({ id: s.id, title: s.title, ...(s.talk?.length ? { talk: s.talk } : {}) })) : [{ id: DEFAULT_SPACE, title: SP.DEFAULT_SPACE_TITLE.en }];
+}
+
+/** Writes the file, checked, atomically, mode 600. */
+function writeSpaces(doc, home = HOME) {
+  const problems = SP.checkSpaces(doc);
+  if (problems.length) throw err(400, "the spaces file would not pass its check", { problems });
+  const file = spacesFile(home);
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  const tmp = `${file}.${randomBytes(3).toString("hex")}`;
+  writeFileSync(tmp, JSON.stringify(doc, null, 1) + "\n", { mode: 0o600 });
+  renameSync(tmp, file);
+  return doc;
+}
+
+/** The file with `default` alone, written when there is none; a file that is there is left as it is. */
+export function ensureSpaces(home = HOME, now = new Date()) {
+  if (existsSync(spacesFile(home))) return { wrote: false, ...(broken(home) ? { problem: `${spacesFile(home)} does not pass its check: left as is` } : {}) };
+  writeSpaces(SP.defaultSpaces(now.toISOString()), home);
+  return { wrote: true };
+}
+
+/** The file to change: the one there, or the first one; a broken file is never written over (409). */
+function current(home) {
+  if (broken(home)) throw err(409, "the spaces file does not pass its check: it is left as is", { problems: SP.checkSpaces(readJson(spacesFile(home))) });
+  return readSpaces(home) ?? SP.defaultSpaces(new Date().toISOString());
+}
+const titleOf = title => {
+  if (!SP.isOneLine(title)) throw err(400, `title: one line, 1 to ${SP.SPACE_TITLE_MAX} characters`);
+  return title.trim();
+};
+
+/** A new space: `{ id, title }` → the space written. */
+export function addSpace({ id, title } = {}, home = HOME, now = new Date()) {
+  const bad = SP.spaceIdProblem(id);
+  if (bad) throw err(400, `id: ${bad}`);
+  const t = titleOf(title);
+  const doc = current(home);
+  if (doc.spaces.some(s => s.id === id)) throw err(409, `the space ${id} exists`, { reason: "SpaceExists" });
+  if (doc.spaces.length >= SP.MAX_SPACES) throw err(409, `a machine has ${SP.MAX_SPACES} spaces at most`, { reason: "SpacesFull" });
+  const space = { id, title: t, createdAt: now.toISOString() };
+  writeSpaces({ ...doc, spaces: [...doc.spaces, space] }, home);
+  return { space };
+}
+
+/**
+ * The owner adds a channel group to a space (RFC 0020 §8, alta-spaces-0.1 §3): `{ id, title, provider, for }` at the
+ * end of its `talk`. `several(provider)`: whether the machine's runtime keeps several groups of that provider (the
+ * caller asks the adapter); a second group of one provider it cannot keep is refused, `TalkUnsupported`. The file's
+ * own check refuses a malformed group (400). No release changes: an instance installed before keeps its group.
+ */
+export function addTalk(id, group = {}, { several = () => true } = {}, home = HOME) {
+  const doc = current(home);
+  const s = doc.spaces.find(x => x.id === id);
+  if (!s) throw err(404, `no space ${String(id)} on this machine`);
+  const g = { id: group.id, title: typeof group.title === "string" ? group.title.trim() : group.title, provider: group.provider, for: group.for };
+  const talk = s.talk ?? [];
+  if (talk.some(t => t.id === g.id)) throw err(409, `the space ${id} has a group ${g.id}`, { reason: "TalkExists" });
+  if (talk.length >= SP.MAX_TALK) throw err(409, `a space has ${SP.MAX_TALK} channel groups at most`, { reason: "TalkFull" });
+  const problems = SP.checkSpaces({ ...doc, spaces: doc.spaces.map(x => (x.id === id ? { ...x, talk: [...talk, g] } : x)) });
+  if (problems.length) throw err(400, "the group is not valid", { problems });
+  if (g.provider !== "inbox" && talk.some(t => t.provider === g.provider) && !several(g.provider))
+    throw err(409, `the runtime of this machine keeps one group of ${g.provider} only: ${talk.find(t => t.provider === g.provider).id} is that group`, { reason: "TalkUnsupported" });
+  const space = { ...s, talk: [...talk, g] };
+  writeSpaces({ ...doc, spaces: doc.spaces.map(x => (x.id === id ? space : x)) }, home);
+  return { space: { id, talk: space.talk } };
+}
+
+/** The owner renames a space: its title only. */
+export function renameSpace(id, title, home = HOME) {
+  const t = titleOf(title);
+  const doc = current(home);
+  const s = doc.spaces.find(x => x.id === id);
+  if (!s) throw err(404, `no space ${String(id)} on this machine`);
+  const space = { ...s, title: t };
+  writeSpaces({ ...doc, spaces: doc.spaces.map(x => (x.id === id ? space : x)) }, home);
+  return { space };
+}
+
+/**
+ * The space's default provider of a need kind (RFC 0020 §9, rule 4 of `bind`): what the need step of its lead's
+ * instance answered. A provider of another kind, or a space not on this machine, is refused.
+ */
+export function setSpaceBinding(id, kind, provider, home = HOME) {
+  const doc = current(home);
+  const s = doc.spaces.find(x => x.id === id);
+  if (!s) throw err(404, `no space ${String(id)} on this machine`);
+  if (s.bindings?.[kind] === provider) return { space: s, written: false };
+  const space = { ...s, bindings: { ...(s.bindings ?? {}), [kind]: provider } };
+  writeSpaces({ ...doc, spaces: doc.spaces.map(x => (x.id === id ? space : x)) }, home);
+  return { space, written: true };
+}
+
+/** The defaults per need kind of a space (`bindings`), {} when it has none or the file is not there. */
+export function spaceBindings(id, home = HOME) {
+  const s = readSpaces(home)?.spaces.find(x => x.id === id);
+  return s?.bindings && typeof s.bindings === "object" ? { ...s.bindings } : {};
+}
+
+/** The instances of one space on disk: [{ chart, removing }] (their release records). */
+function spaceInstances(id, home) {
+  const dir = join(spaceState(id, home), "charts");
+  let ids = [];
+  try { ids = readdirSync(dir).sort(); } catch { return []; }
+  return ids.flatMap(chart => {
+    const r = readJson(join(dir, chart, "release.json"));
+    if (r?.chart !== chart) return [];
+    const c = typeof r.folder === "string" ? readJson(join(r.folder, "chart.json")) : null;
+    return [{ chart, roles: c?.id === chart ? Object.keys(SP.chartRoles(c)) : [], ...(r.removing ? { removing: true } : {}) }];
+  });
+}
+
+const canonical = v => (Array.isArray(v) ? `[${v.map(canonical).join(",")}]` : v && typeof v === "object"
+  ? `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${canonical(v[k])}`).join(",")}}` : JSON.stringify(v ?? null));
+
+/**
+ * What removing a space does, read only (RFC 0020 §10): the removal of each instance, members first and the lead last
+ * (each with its own plan card: `POST /api/charts/remove { id, space }`), then the space's own steps: its folders moved
+ * to `~/.local/share/archive/<date>/spaces/<space>/` (nothing an agent or the owner wrote is deleted), then the space
+ * leaves the spaces file. `digest`: what `removeSpace` checks (409 Stale when the plan changed).
+ */
+export function removePlan(id, home = HOME) {
+  const doc = current(home);
+  const s = doc.spaces.find(x => x.id === id);
+  if (!s) throw err(404, `no space ${String(id)} on this machine`);
+  if (id === DEFAULT_SPACE) throw err(409, `${DEFAULT_SPACE} is never removed (its instances may be)`, { reason: "DefaultSpace" });
+  const inst = spaceInstances(id, home);
+  const lead = c => c.roles.includes(SP.LEAD_ROLE);
+  const instances = [...inst.filter(c => !lead(c)), ...inst.filter(lead)].map(c => ({ chart: c.chart, ...(lead(c) ? { lead: true } : {}), ...(c.removing ? { removing: true } : {}) }));
+  const folders = [spaceHome(id, home), spaceState(id, home)].filter(existsSync).map(f => f.replace(home, "~"));
+  const steps = [
+    ...(folders.length ? [{ id: "archive", do: "space.archive", folders, to: `~/.local/share/archive/<date>/spaces/${id}/` }] : []),
+    { id: "leave", do: "space.leave", file: spacesFile(home).replace(home, "~") },
+  ];
+  const plan = { space: { id, title: s.title }, instances, steps };
+  return { plan: { ...plan, digest: createHash("sha256").update(canonical(plan)).digest("hex") } };
+}
+
+/** Moves a folder into the space's archive folder of today; nothing is deleted. */
+function archiveFolder(from, id, part, home) {
+  if (!existsSync(from)) return null;
+  const now = new Date().toISOString();
+  const dir = join(home, ".local/share/archive", now.slice(0, 10), "spaces", id);
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  let to = join(dir, part);
+  if (existsSync(to)) to = `${to}.${now.slice(11, 23).replace(/[:.]/g, "")}-${randomBytes(3).toString("hex")}`;
+  renameSync(from, to);
+  return to.replace(home, "~");
+}
+
+/**
+ * The owner agrees to the plan of a space's removal (`digest`): refused while one of its instances is installed (each
+ * is removed with its own plan first, 409 InstancesLeft); its folders go to the archive, then it leaves the file.
+ */
+export function removeSpace(id, digest, home = HOME) {
+  const { plan } = removePlan(id, home);
+  if (typeof digest !== "string" || digest !== plan.digest) throw err(409, "the space changed since its plan was made: look at it again", { reason: "Stale" });
+  if (plan.instances.length) throw err(409, `remove the charts of ${id} first: ${plan.instances.map(x => x.chart).join(", ")}`, { reason: "InstancesLeft", charts: plan.instances.map(x => x.chart) });
+  const archived = [
+    archiveFolder(spaceHome(id, home), id, "share", home),
+    archiveFolder(spaceState(id, home), id, "state", home),
+  ].filter(Boolean);
+  const doc = current(home);
+  writeSpaces({ ...doc, spaces: doc.spaces.filter(x => x.id !== id) }, home);
+  return { removed: { id, archived } };
+}

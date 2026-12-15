@@ -30,7 +30,7 @@ import { decideReapply, reapplyClass, repairClass, type ReapplyState, type StopR
 import { EXECUTORS } from "../runs/executors";
 import { withMainPart } from "../charts/bindings";
 import { resolveRefs, withDefaults, type Value } from "../charts/values";
-import { isTodoStep, parseObjectId, SYSTEM_REASONS, type Reason, type SystemObject, type Text, type Todo, type TodoNeed } from "./document";
+import { isTodoStep, parseObjectId, releaseScope, SYSTEM_REASONS, type Reason, type SystemObject, type Text, type Todo, type TodoNeed } from "./document";
 
 /** The guard's open incident of one alive proof, as its state keeps it (server/charts/guard.mjs): only what a todo reads. */
 export interface TodoIncident {
@@ -47,7 +47,9 @@ export interface TodoRelease {
   /** The chart file (its needs as written); the chart when absent. */
   raw?: { needs?: unknown } | null;
   /** The release record: what it was installed with, and its conditions per step of the install plan. */
-  record: { values?: Record<string, unknown>; bindings?: Record<string, unknown>; conditions?: unknown };
+  record: { values?: Record<string, unknown>; bindings?: Record<string, unknown>; conditions?: unknown; space?: unknown };
+  /** The space of the instance, or `machine` (RFC 0020): `releaseScope` of the chart and record when absent. */
+  space?: string;
   /** The chosen values with the bindings (what a reference `$<id>` reads); the record's values when absent. */
   chosen?: Record<string, unknown>;
   /** The release's objects in the document. */
@@ -164,16 +166,17 @@ function hasStep(r: Pick<TodoRelease, "chart" | "raw">, step: string): boolean {
 /** The todos of one release, one per step, in the order of the causes above. */
 export function releaseTodos(r: TodoRelease): Todo[] {
   const { chart } = r;
+  const space = r.space ?? releaseScope(r.raw as { kind?: unknown } | null ?? chart, r.record);
   const out = new Map<string, Todo>();
   const add = (step: string | undefined, why: unknown, needs: TodoNeed) => {
     if (step === undefined || out.has(step) || !hasStep(r, step)) return;
     const reason = (SYSTEM_REASONS as readonly unknown[]).includes(why) ? (why as Reason) : "ProofFails";
-    out.set(step, { chart: chart.id, step, title: stepTitle(r, step), why: reason, needs });
+    out.set(step, { chart: chart.id, space, step, title: stepTitle(r, step), why: reason, needs });
   };
   const parts = withMainPart(chart);
   const partOf = new Map<string, ChartPart>();
   for (const p of parts) { for (const k of createdBy(p)) if (!partOf.has(k)) partOf.set(k, p); partOf.set(`proof/part/${p.id}`, p); }
-  const objects = r.objects.map(o => ({ o, at: parseObjectId(o.id) })).filter(x => x.at && x.at.chart === chart.id);
+  const objects = r.objects.map(o => ({ o, at: parseObjectId(o.id) })).filter(x => x.at && x.at.chart === chart.id && x.at.scope === space);
 
   // 1. What the guard stopped on or asks for.
   for (const { o, at } of objects) {

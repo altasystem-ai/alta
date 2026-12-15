@@ -84,7 +84,7 @@ describe("the server's document against the fake runtimes", () => {
   let now = T;
   const doc = () => JSON.parse(readFileSync(docPath, "utf8"));
   const release = (chart: string) => doc().releases.find((r: any) => r.chart === chart);
-  const obj = (chart: string, local: string) => release(chart).objects.find((o: any) => o.id === `${TARGET}/${chart}/${local}`);
+  const obj = (chart: string, local: string) => release(chart).objects.find((o: any) => o.id === `${TARGET}/${release(chart).space}/${chart}/${local}`);
   const round = async (check = pass) => { now += 3600_000; await guard.guardOnce({ caps: {}, now, check, run }); expect(checkSystem(doc())).toEqual([]); return doc(); };
   // Installed: each part's step ran and its proof passed (its condition `Ready`): the guard reads only those.
   const ready = (c: string) => Object.fromEntries([...JSON.parse(readFileSync(join(ROOT, "runtimes/conformance", c, "chart.json"), "utf8")).parts.map((p: any) => p.id), "bind-need-mind"]
@@ -147,7 +147,7 @@ describe("the server's document against the fake runtimes", () => {
     await round();
     expect(obj("clock", "automation/clock-daily")).toMatchObject({ sync: "out-of-sync", reason: "ObjectModified", wanted: "on", seen: "off" });
     // A changed object is always asked (RFC 0004 §5b): a person puts it back.
-    expect(doc().todo).toContainEqual({ chart: "clock", step: "part-daily", title: { en: "Turn on clock-daily", fr: "Activer clock-daily" }, why: "ObjectModified", needs: "person" });
+    expect(doc().todo).toContainEqual({ chart: "clock", space: "default", step: "part-daily", title: { en: "Turn on clock-daily", fr: "Activer clock-daily" }, why: "ObjectModified", needs: "person" });
     cron(true);
   });
 

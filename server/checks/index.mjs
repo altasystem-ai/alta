@@ -50,6 +50,8 @@ export const TABLE = {
   embeddings: "embeddings.mjs",
   // The database a need is bound to answers and lets Alta in (RFC 0015).
   database: "database.mjs",
+  // An instance's Alta server is connected: a token held, the runtime holds the server (RFC 0020 §6).
+  "alta-mcp": "alta-mcp.mjs",
 };
 // The checks the bound runtime answers through its adapter (server/runtimes/route.mjs): agent, channel, config,
 // identity, mcp, model, permission, skill, runtime, transcription.

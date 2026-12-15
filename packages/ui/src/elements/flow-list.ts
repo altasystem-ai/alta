@@ -7,7 +7,7 @@
 //   el.source = flowsDemo()        or flowsSource({ token }), or flowsLiveOrDemo(…)
 //   heading="Flows"                the title (default "Flows"); `noheading` leaves the title and lead out
 import {
-  stateWord, stepsWords, textIn, whenWords, durationWords, itemLabel,
+  askingFlow, stateWord, stepsWords, textIn, whenWords, durationWords, itemLabel,
   type FlowDetail, type FlowsIndex, type FlowsSource, type FlowSummary, type AskingRow,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
@@ -44,7 +44,7 @@ export class AltaFlowList extends AltaElement {
       this.state = i.flows.length ? "ready" : "empty";
       this.requestRender();
       // The item of a waiting step is said by its choice's label ("Flemish"): read from its flow.
-      for (const id of new Set(i.asking.map(a => a.flow))) {
+      for (const id of new Set(i.asking.map(askingFlow))) {
         if (this.details.has(id)) continue;
         this._source.flow(id).then(d => { this.details.set(id, d); this.requestRender(); }, () => {});
       }
@@ -116,12 +116,12 @@ export class AltaFlowList extends AltaElement {
   private askingRow(a: AskingRow, lang: string, keep: Set<string>): HTMLElement {
     const k = (p: string) => { const key = `a:${p}:${a.run}:${a.key}`; keep.add(key); return key; };
     const li = this.node(k("li"), "li", "asking-item");
-    const b = this.button(k("b"), "asking-row", () => this.emit("alta-run-open", { run: a.run, key: a.key, flow: a.flow }));
+    const b = this.button(k("b"), "asking-row", () => this.emit("alta-run-open", { run: a.run, key: a.key, flow: askingFlow(a) }));
     this.data("run", a.run, b); this.data("key", a.key, b);
     const icon = this.node(k("icon"), "span", "asking-mark", { "aria-hidden": "true" });
     paint(icon, MARKS.asking, "asking");
     const title = this.node(k("title"), "span", "asking-step");
-    const d = this.details.get(a.flow);
+    const d = this.details.get(askingFlow(a));
     const step = d?.flow.steps.find(s => s.id === a.step);
     const item = a.item !== undefined ? (step ? itemLabel(d!.flow, step, a.item, lang) : a.item) : "";
     this.text(title, [textIn(a.title, lang), item].filter(Boolean).join(" · "));
@@ -153,11 +153,13 @@ export class AltaFlowList extends AltaElement {
     return sec;
   }
   private row(f: FlowSummary, i: FlowsIndex, lang: string, keep: Set<string>): HTMLElement {
-    const k = (p: string) => { const key = `f:${p}:${f.id}`; keep.add(key); return key; };
+    // A flow of a space is named by its key in the routes (`<space>--<id>`, alta-flow-0.1 §12): two spaces may hold the same id.
+    const id = f.key ?? f.id;
+    const k = (p: string) => { const key = `f:${p}:${id}`; keep.add(key); return key; };
     const li = this.node(k("li"), "li", "row-item");
-    this.data("flow", f.id, li);
-    const open = this.button(k("open"), "row", () => this.emit("alta-flow-open", { flow: f.id }));
-    this.data("flow", f.id, open);
+    this.data("flow", id, li);
+    const open = this.button(k("open"), "row", () => this.emit("alta-flow-open", { flow: id }));
+    this.data("flow", id, open);
     const name = this.node(k("name"), "span", "row-name");
     const title = this.node(k("title"), "span", "row-title");
     this.text(title, textIn(f.title, lang));
@@ -187,7 +189,7 @@ export class AltaFlowList extends AltaElement {
     const said = [r.running && this.t("flows.runs.running", { n: r.running }), r.asking && this.t("flows.runs.asking", { n: r.asking }), r.failed && this.t("flows.runs.failed", { n: r.failed })].filter(Boolean);
     this.text(runs, said.length ? said.join(" · ") : r.total ? this.t("flows.runs.idle") : this.t("flows.runs.none"));
     this.kids(open, [name, steps, last, runs]);
-    const start = this.button(k("start"), "start", () => this.emit("alta-flow-start", { flow: f.id }));
+    const start = this.button(k("start"), "start", () => this.emit("alta-flow-start", { flow: id }));
     this.data("variant", "quiet", start);
     this.text(start, this.t("flows.start"));
     this.attr(start, "aria-label", `${this.t("flows.start")} · ${textIn(f.title, lang)}`);

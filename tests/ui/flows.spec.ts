@@ -13,13 +13,18 @@ test("flow list: what waits for an answer, then the flows; a row opens its flow"
   await open(page, "view=list");
   const list = page.locator("alta-flow-list");
   await expect(list).toHaveAttribute("data-state", "ready");
-  await expect(list.locator('[data-part="asking-row"]')).toHaveCount(5);
-  await expect(list.locator('[data-part="row"]')).toHaveCount(2);
+  await expect(list.locator('[data-part="asking-row"]')).toHaveCount(7);
+  await expect(list.locator('[data-part="row"]')).toHaveCount(4);
   await expect(list.locator('[data-part="note"]')).toHaveAttribute("data-note", "demo");
   await list.locator('[data-part="row"]').first().click();
   await expect(said(page)).toContainText('alta-flow-open {"flow":"course-localization"}');
   await list.locator('[data-part="asking-row"]').first().click();
   await expect(said(page)).toContainText("alta-run-open");
+  // A flow of a space opens by its key in the routes, and so does a run of it that waits.
+  await list.locator('[data-part="row"][data-flow="bakery--seo-audit"]').click();
+  await expect(said(page)).toContainText('alta-flow-open {"flow":"bakery--seo-audit"}');
+  await list.locator('[data-part="asking-row"][data-run="wk51-bakery-seo"]').click();
+  await expect(said(page)).toContainText('"flow":"bakery--seo-audit"');
 });
 
 test("flow list: empty and read-only", async ({ page }) => {

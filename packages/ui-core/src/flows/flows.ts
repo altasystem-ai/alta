@@ -52,6 +52,12 @@ export interface FlowsIndex {
 }
 export interface FlowSummary {
   id: string; version: string; title: FlowsText; summary?: FlowsText;
+  /** `<space>--<id>`: its id in the routes, for a flow of a space other than default (RFC 0020 §7). */
+  key?: string;
+  /** The space of the instance whose flow it is; absent: default or the machine. */
+  space?: string;
+  /** The flow's `chart`: the chart whose agents do its agent steps. */
+  chart?: string;
   steps: number;
   by: { agent: number; script: number; human: number };
   /** checkFlow: not empty = it cannot start. */
@@ -72,8 +78,14 @@ export interface RunSummary {
 }
 export interface AskingRow {
   run: string; runTitle?: string; flow: string; flowTitle: FlowsText; key: string; step: string; item?: string;
-  title: FlowsText; ask: "review" | "files" | "text"; to?: FlowsText; since: string;
+  title: FlowsText; ask: "review" | "files" | "text" | "pick"; to?: FlowsText; since: string;
+  /** pick: how many items are proposed. */
+  count?: number;
+  /** The space of the run's instance; absent: default or the machine. */
+  space?: string;
 }
+/** The flow of a row that waits as the routes name it: its key, `<space>--<id>`, in a space other than default. */
+export const askingFlow = (a: Pick<AskingRow, "flow" | "space">): string => (a.space && a.space !== "default" ? `${a.space}--${a.flow}` : a.flow);
 export interface FlowDetail {
   flow: Flow;
   files: string[];

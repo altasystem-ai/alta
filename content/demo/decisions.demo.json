@@ -1,0 +1,124 @@
+{
+  "format": "alta.decisions/0.1",
+  "at": "2026-12-14T10:05:00Z",
+  "target": "maya-mac",
+  "open": [
+    {
+      "id": "todo:machine/briefing:ready-1",
+      "kind": "todo",
+      "chart": "briefing",
+      "title": {
+        "en": "Link the tablet",
+        "fr": "Relier la tablette"
+      },
+      "ask": "card",
+      "needs": "person",
+      "since": "2026-12-12T07:00:00Z",
+      "reminded": 1,
+      "ref": {
+        "chart": "briefing",
+        "step": "ready-1"
+      }
+    },
+    {
+      "id": "step:wk51-bakery-seo:choose",
+      "kind": "step",
+      "space": "bakery",
+      "chart": "marketing-machine",
+      "title": {
+        "en": "Keep the fixes to write",
+        "fr": "Garder les corrections à écrire"
+      },
+      "subject": "Week 51",
+      "ask": "pick",
+      "count": 6,
+      "since": "2026-12-14T08:12:00Z",
+      "reminded": 0,
+      "ref": {
+        "run": "wk51-bakery-seo",
+        "flow": "seo-audit",
+        "key": "choose"
+      }
+    },
+    {
+      "id": "step:wk51-bakery-ads:golive",
+      "kind": "step",
+      "space": "bakery",
+      "chart": "marketing-machine",
+      "title": {
+        "en": "Put the ad online, or leave it paused",
+        "fr": "Mettre la pub en ligne, ou la laisser en pause"
+      },
+      "subject": "Brunch box, December",
+      "ask": "pick",
+      "count": 1,
+      "since": "2026-12-14T09:00:00Z",
+      "reminded": 0,
+      "ref": {
+        "run": "wk51-bakery-ads",
+        "flow": "ads-create",
+        "key": "golive"
+      }
+    },
+    {
+      "id": "block:bakery:audience",
+      "kind": "block",
+      "space": "bakery",
+      "title": {
+        "en": "Audience",
+        "fr": "Cible"
+      },
+      "ask": "confirm",
+      "since": "2026-12-13T17:40:00Z",
+      "reminded": 0,
+      "later": "2026-12-16T09:00:00Z",
+      "ref": {
+        "space": "bakery",
+        "block": "audience"
+      }
+    }
+  ],
+  "closed": [
+    {
+      "id": "step:wk50-bakery-ads:golive",
+      "kind": "step",
+      "space": "bakery",
+      "chart": "marketing-machine",
+      "title": {
+        "en": "Put the ad online, or leave it paused",
+        "fr": "Mettre la pub en ligne, ou la laisser en pause"
+      },
+      "subject": "Bread of the week",
+      "outcome": "picked",
+      "by": "owner",
+      "at": "2026-12-10T09:40:00Z"
+    },
+    {
+      "id": "step:wk50-bakery-seo:choose",
+      "kind": "step",
+      "space": "bakery",
+      "chart": "marketing-machine",
+      "title": {
+        "en": "Keep the fixes to write",
+        "fr": "Garder les corrections à écrire"
+      },
+      "subject": "Week 50",
+      "outcome": "picked",
+      "by": "owner",
+      "at": "2026-12-08T11:20:00Z"
+    }
+  ],
+  "waiting": {
+    "total": 3,
+    "spaces": {
+      "bakery": 2
+    }
+  },
+  "notify": {
+    "perDay": 4,
+    "quiet": "21:00-08:00",
+    "gap": "2h",
+    "used": 1,
+    "next": "2026-12-14T12:05:00Z"
+  }
+}

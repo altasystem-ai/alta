@@ -17,7 +17,7 @@ const served = (ids: string[]) => ({ game: { branches: [{ id: "core", quests: id
 describe("catalogView", () => {
   const v = catalogView(DEMO_CATALOG, DEMO_SYSTEM);
   it("lists on this Mac the charts added that the catalog lists, with the document's state", () => {
-    expect(v.onMac.map(m => m.id)).toEqual(["briefing", "google", "rhythms"]);
+    expect(v.onMac.map(m => m.id)).toEqual(["briefing", "google", "rhythms", "team-lead", "marketing-machine"]);
     expect(v.onMac.find(m => m.id === "briefing")?.health).toBe(DEMO_SYSTEM.releases.find(r => r.chart === "briefing")!.health);
   });
   it("puts forward one addable chart with a sentence on why, and lists the others not added", () => {
@@ -72,6 +72,14 @@ describe("chartGuideOf", () => {
     expect(g.screens.answers?.map(a => a.step)).toContain("briefing/need-channel");
     expect(chartGuideOf(served([]), ["briefing"], [row])).toBeUndefined();
     expect(installQuestOf(served(["google"]), "google")?.map(s => s.id)).toContain("signin-google");
+  });
+  it("finds the quest of an instance of a space by the uid that names its space", () => {
+    const quest = (uid: string) => ({ game: { branches: [{ quests: [{ uid, steps: [{ id: "consent", kind: "choice" }] }] }] } });
+    const spaced = quest("core.atelier-nord.briefing.install");
+    expect(installQuestOf(spaced, "briefing")).toBeUndefined();
+    expect(installQuestOf(spaced, "briefing", "atelier-nord")?.map(s => s.id)).toEqual(["consent"]);
+    expect(installQuestOf(quest("core.briefing.install"), "briefing", "default")?.map(s => s.id)).toEqual(["consent"]);
+    expect((chartGuideOf(spaced, ["briefing"], [row], "atelier-nord") as { beats: unknown[] }).beats).toEqual([{ id: "briefing", kind: "quest", quest: "core.atelier-nord.briefing.install" }]);
   });
 });
 

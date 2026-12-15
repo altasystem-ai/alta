@@ -1015,6 +1015,200 @@
      "ref": "when",
      "required": false,
      "description": "Only when a value is one of a list."
+    },
+    {
+     "name": "threads",
+     "anchor": "agent-threads",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "Threads with agents of other charts of the same space (RFC 0023): whom it may ask, who may ask it, the work it takes. Both sides name each other, or no thread opens."
+    },
+    {
+     "name": "threads.$comment",
+     "anchor": "agent-threads-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "threads.open",
+     "anchor": "agent-threads-open",
+     "depth": 1,
+     "type": "threadPeer[]",
+     "ref": "threadPeer",
+     "required": false,
+     "description": "The agents it may open a thread with, 1 to 8; needs the tool `thread.open`.",
+     "bounds": "1 to 8 items"
+    },
+    {
+     "name": "threads.answer",
+     "anchor": "agent-threads-answer",
+     "depth": 1,
+     "type": "threadPeer[]",
+     "ref": "threadPeer",
+     "required": false,
+     "description": "The agents that may open a thread with it, 1 to 8.",
+     "bounds": "1 to 8 items"
+    },
+    {
+     "name": "threads.tasks",
+     "anchor": "agent-threads-tasks",
+     "depth": 1,
+     "type": "threadTask[]",
+     "ref": "threadTask",
+     "required": false,
+     "description": "The work it takes from the agents it answers, 1 to 16; only with `answer`.",
+     "bounds": "1 to 16 items"
+    },
+    {
+     "name": "threads.limits",
+     "anchor": "agent-threads-limits",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "The limits of the threads it opens; only with `open`."
+    },
+    {
+     "name": "threads.limits.$comment",
+     "anchor": "agent-threads-limits-comment",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "threads.limits.turns",
+     "anchor": "agent-threads-limits-turns",
+     "depth": 2,
+     "type": "integer",
+     "required": false,
+     "description": "Turns per thread: 2 to 12, default 6.",
+     "bounds": "2 to 12"
+    },
+    {
+     "name": "threads.limits.perDay",
+     "anchor": "agent-threads-limits-perday",
+     "depth": 2,
+     "type": "integer",
+     "required": false,
+     "description": "Threads it opens per day: 1 to 50, default 20.",
+     "bounds": "1 to 50"
+    },
+    {
+     "name": "threads.limits.timeout",
+     "anchor": "agent-threads-limits-timeout",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "How long the other agent may take on one turn: 90s to 48h, default 30m.",
+     "bounds": "matches `^([1-9][0-9]{0,3})(s|m|h)$`"
+    }
+   ]
+  },
+  {
+   "object": "threadPeer",
+   "anchor": "threadpeer",
+   "description": "An agent of the same space, in one of three forms: `{ \"role\" }` (the agent that holds this role of the space; `member`: any agent that is not the lead), `{ \"chart\" }` (the agents of that chart), `{ \"chart\", \"agent\" }` (one of them).",
+   "fields": [
+    {
+     "name": "$comment",
+     "anchor": "threadpeer-comment",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "role",
+     "anchor": "threadpeer-role",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "`member`, `lead`, or a role word of the space.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`"
+    },
+    {
+     "name": "chart",
+     "anchor": "threadpeer-chart",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A chart installed in the same space.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
+    },
+    {
+     "name": "agent",
+     "anchor": "threadpeer-agent",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "With `chart` only: one agent of that chart.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    }
+   ]
+  },
+  {
+   "object": "threadTask",
+   "anchor": "threadtask",
+   "description": "A piece of work the agent takes in a thread: its name, its words, what it delivers.",
+   "fields": [
+    {
+     "name": "$comment",
+     "anchor": "threadtask-comment",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "name",
+     "anchor": "threadtask-name",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "Its name, unique in the chart: one or two words joined by a dot, such as `post.draft`.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}(\\.[a-z][a-z0-9-]{0,31})?$`"
+    },
+    {
+     "name": "title",
+     "anchor": "threadtask-title",
+     "depth": 0,
+     "type": "text2",
+     "ref": "text2",
+     "required": true,
+     "description": "What the work is, shown to the owner and to the agent that asks, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "summary",
+     "anchor": "threadtask-summary",
+     "depth": 0,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "What to give with the request, in one sentence, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "result",
+     "anchor": "threadtask-result",
+     "depth": 0,
+     "type": "enum",
+     "required": true,
+     "description": "`note` (a note of 500 characters) or `files` (files written in the thread's result folder).",
+     "values": [
+      "note",
+      "files"
+     ]
+    },
+    {
+     "name": "timeout",
+     "anchor": "threadtask-timeout",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "How long it may take on one turn of this task: 90s to 48h; default the opener's.",
+     "bounds": "matches `^([1-9][0-9]{0,3})(s|m|h)$`"
     }
    ]
   },
@@ -1405,6 +1599,7 @@
       "automation.enable",
       "automation.disable",
       "skill.install",
+      "skill.give",
       "setup.base",
       "setup.brew",
       "setup.alta-os",
@@ -1424,6 +1619,7 @@
       "app.open",
       "channel.connect",
       "channel.pair-approve",
+      "channel.group",
       "alert.connect",
       "transcription.connect",
       "connector.connect",
@@ -1443,6 +1639,8 @@
       "flow.remove",
       "mcp.add",
       "mcp.remove",
+      "alta.connect",
+      "alta.disconnect",
       "service.restart",
       "database.create",
       "model.pull",
@@ -2406,6 +2604,158 @@
      "bounds": "1 to 32 items"
     },
     {
+     "name": "knowledge",
+     "anchor": "chart-knowledge",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "The knowledge of its space (alta-knowledge-0.1): the blocks of the profile its agents may propose, the space blocks another chart declares that they read, and the kinds of documents they write. Only a chart installed per space (an agent or a team chart) declares it."
+    },
+    {
+     "name": "knowledge.$comment",
+     "anchor": "chart-knowledge-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "knowledge.blocks",
+     "anchor": "chart-knowledge-blocks",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "The blocks its agents may propose, 1 to 12. Only the owner confirms a block.",
+     "bounds": "1 to 12 items"
+    },
+    {
+     "name": "knowledge.blocks.$comment",
+     "anchor": "chart-knowledge-blocks-comment",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "knowledge.blocks.id",
+     "anchor": "chart-knowledge-blocks-id",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The block's id, a lower-case word; two charts meet on a block by its id.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "knowledge.blocks.scope",
+     "anchor": "chart-knowledge-blocks-scope",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "`space`: the space's, read by every chart of the space that lists it; `chart`: this chart's only (`<chart id>/<id>` in the space).",
+     "values": [
+      "space",
+      "chart"
+     ]
+    },
+    {
+     "name": "knowledge.blocks.title",
+     "anchor": "chart-knowledge-blocks-title",
+     "depth": 2,
+     "type": "text2",
+     "ref": "text2",
+     "required": true,
+     "description": "The block's title, as the owner reads it, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "knowledge.blocks.hint",
+     "anchor": "chart-knowledge-blocks-hint",
+     "depth": 2,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "What the block holds, for the agent and for the owner, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "knowledge.blocks.ask",
+     "anchor": "chart-knowledge-blocks-ask",
+     "depth": 2,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "The question the owner sees for an empty block, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "knowledge.blocks.max",
+     "anchor": "chart-knowledge-blocks-max",
+     "depth": 2,
+     "type": "integer",
+     "required": false,
+     "description": "The longest text, in characters, 100 to 4000 (default 1500). Two charts that declare one space block agree on it.",
+     "bounds": "100 to 4000"
+    },
+    {
+     "name": "knowledge.reads",
+     "anchor": "chart-knowledge-reads",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "Space blocks another chart declares, which its agents read, 1 to 24.",
+     "bounds": "1 to 24 items"
+    },
+    {
+     "name": "knowledge.writes",
+     "anchor": "chart-knowledge-writes",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "The kinds of documents its agents write, 1 to 12. On the machine a kind is `<chart id>.<kind>`.",
+     "bounds": "1 to 12 items"
+    },
+    {
+     "name": "knowledge.writes.$comment",
+     "anchor": "chart-knowledge-writes-comment",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "knowledge.writes.kind",
+     "anchor": "chart-knowledge-writes-kind",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The kind, a lower-case word.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "knowledge.writes.title",
+     "anchor": "chart-knowledge-writes-title",
+     "depth": 2,
+     "type": "text2",
+     "ref": "text2",
+     "required": true,
+     "description": "The kind's title, as the owner reads it, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "knowledge.writes.max",
+     "anchor": "chart-knowledge-writes-max",
+     "depth": 2,
+     "type": "integer",
+     "required": false,
+     "description": "The largest text, in bytes, 1024 to 262144 (default 65536).",
+     "bounds": "1024 to 262144"
+    },
+    {
+     "name": "knowledge.writes.fresh",
+     "anchor": "chart-knowledge-writes-fresh",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "How long a document of this kind stays current, `1d` to `365d`; older, it is shown out of date.",
+     "bounds": "matches `^([1-9][0-9]{0,2})d$`"
+    },
+    {
      "name": "services",
      "anchor": "chart-services",
      "depth": 0,
@@ -2492,7 +2842,7 @@
      "depth": 1,
      "type": "object",
      "required": true,
-     "description": "Where it comes from: a pinned npm or PyPI package the runtime starts, an online address, or (Alta's own charts) one of Alta's own servers."
+     "description": "Where it comes from: a pinned npm or PyPI package the runtime starts, or an online address. Alta's own server is never declared: the engine registers it for each instance whose agents allow its tools."
     },
     {
      "name": "mcp.<id>.args",
@@ -2570,6 +2920,71 @@
      "ref": "when",
      "required": false,
      "description": "Only when a value is one of a list."
+    },
+    {
+     "name": "mcp.<id>.share",
+     "anchor": "chart-mcp-share",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "`space`: registered once per space under `<space>--<server>`, its secrets asked once; another instance of the space uses it with `space.uses`. A chart of space scope only.",
+     "values": [
+      "space"
+     ]
+    },
+    {
+     "name": "space",
+     "anchor": "chart-space",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "Installed per space or once per machine, and the roles its agents hold in their space (alta-chart §3b). A system, runtime, package, skill chart is always of the machine scope."
+    },
+    {
+     "name": "space.$comment",
+     "anchor": "chart-space-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "space.scope",
+     "anchor": "chart-space-scope",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "`space` (default for an agent or a team chart with no services and no hooks): one instance per space; `machine` (default otherwise): one install per machine.",
+     "values": [
+      "space",
+      "machine"
+     ]
+    },
+    {
+     "name": "space.roles",
+     "anchor": "chart-space-roles",
+     "depth": 1,
+     "type": "map of string",
+     "required": false,
+     "description": "The role each of 1 to 4 of its agents holds in its space, by role: `lead` (the one agent that speaks for the space) or a word of the author's; never `member`."
+    },
+    {
+     "name": "space.requires",
+     "anchor": "chart-space-requires",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "Roles another instance of the same space must hold before this one installs.",
+     "bounds": "1 to 4 items"
+    },
+    {
+     "name": "space.uses",
+     "anchor": "chart-space-uses",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "Shared MCP servers of the space that another instance declares (`share: \"space\"`): `mcp:<server>`.",
+     "bounds": "1 to 8 items"
     },
     {
      "name": "runtime",

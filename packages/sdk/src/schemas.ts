@@ -23,10 +23,20 @@ import { CAP_LEVELS, PROVIDE_KINDS, RUNTIME_CAPABILITIES, RUNTIME_ID } from "../
 import { MCP_TOOL, TOOL_IDS, TOOLS, UNIT } from "../../../core/runtimes/tools";
 import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
 import { FLOW_SCHEMA, FLOW_ID, NAME as FLOW_NAME, DURATION as FLOW_DURATION, BRIEF as FLOW_BRIEF, SCRIPT as FLOW_SCRIPT, INPUT_KINDS as FLOW_INPUT_KINDS, STEP_BY, STEP_ASKS, STEP_SPENDS, SERVICE_DATA, MAX_STEPS as FLOW_MAX_STEPS, MAX_ROUNDS as FLOW_MAX_ROUNDS, MAX_RETRIES as FLOW_MAX_RETRIES, MAX_AT_ONCE as FLOW_MAX_AT_ONCE, MAX_TRIGGERS as FLOW_MAX_TRIGGERS, MAX_EMITS as FLOW_MAX_EMITS, CRON as FLOW_CRON, TIME_ZONE as FLOW_TIME_ZONE, LIMIT_OVER as FLOW_LIMIT_OVER, MAX_LIMIT_RUNS as FLOW_MAX_LIMIT_RUNS, MAX_BATCH as FLOW_MAX_BATCH } from "../../../core/flows/flow";
+import { MAX_PICK as FLOW_MAX_PICK } from "../../../core/flows/flow";
+import { DECISIONS_FORMAT, DECISION_KINDS, DECISION_ASKS, DECISION_OUTCOMES, DECISION_BY, AGREEMENT_ID, QUIET as DECISIONS_QUIET, GAP as DECISIONS_GAP, MAX_PER_DAY as DECISIONS_MAX_PER_DAY, MAX_CLOSED as DECISIONS_MAX_CLOSED, MAX_SUBJECT as DECISIONS_MAX_SUBJECT } from "../../../core/decisions/queue";
+import { AGREEMENTS_SCHEMA, AGREEMENT_WINDOWS, MAX_AGREEMENT_USES, APPROVAL_DIGEST } from "../../../core/decisions/agreements";
+import { SPACE_ID } from "../../../core/spaces/space-id";
 import { CHART_EVENT, CUSTOM_EVENT, EVENT_ID, EVENT_KEY, EVENT_NAMES, EVENT_SCHEMA, EVENT_SOURCE, MAX_EVENT_KEYS, MAX_EVENT_TEXT } from "../../../core/events/events";
+import { BLOCK_KEY, BLOCK_REASONS, BLOCK_STATES, PROFILE_SCHEMA, WHY_MAX, FROM_MAX } from "../../../core/knowledge/profile";
+import { ABOUT_MAX, CHART_KIND, DOCUMENT_ID, DOCUMENT_SCHEMA, DOCUMENT_SOURCES, ENGINE_KINDS, FILE_EXTENSIONS, TITLE_MAX } from "../../../core/knowledge/document";
+import { SEAL } from "../../../core/knowledge/seal";
+import { MAX_REQUIRED_BLOCKS, REQUIRED_BLOCK } from "../../../core/flows/flow";
+import { ENGINE_LIMITS as THREAD_ENGINE, TASK_NAME as THREAD_TASK, THREAD_AGENT, THREAD_CHART, THREAD_DURATION, THREAD_ID, THREAD_KINDS, THREAD_LIMITS, THREAD_RESULTS, THREAD_SCHEMA, THREAD_STATES } from "../../../core/threads/thread";
 import {
-  SYSTEM_FORMAT, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
+  SYSTEM_FORMAT, KNOWLEDGE_SEARCH, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
 } from "../../../core/system/document";
+import { RESERVED_SPACE_IDS, MAX_SPACE_SITES, MAX_SPACES, MAX_TALK, SPACE_ID_PATTERN, SPACE_ROLE, SPACE_TITLE_MAX, SPACES_FORMAT, TALK_FOR, TALK_ID } from "../../../core/spaces/spaces";
 
 export type Schema = { [k: string]: unknown };
 
@@ -103,7 +113,7 @@ export const stepDefs = (app: AppStepsSchema = {}): Record<string, Schema> => ({
           when(isType("host"), { required: ["mode"], properties: { mode: { enum: ["local", "hosted"] } } }),
           when(isType("part"), { required: ["id"], properties: { id: { enum: [...INSTALL_PARTS] }, inputs: { type: "object", minProperties: 1, properties: Object.fromEntries(PART_INPUTS.map(k => [k, str({ pattern: "^(need:)?[a-z][a-z0-9-]{0,31}$" })])), additionalProperties: false } } }),
           // chart { id, version? } | { id, value } | { id, need }: one of value and need, never with version.
-          when(isType("chart"), { required: ["id"], properties: { id: str({ pattern: "^[a-z][a-z0-9-]{1,40}$" }), value: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), need: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }) },
+          when(isType("chart"), { required: ["id"], properties: { id: str({ pattern: "^[a-z][a-z0-9-]{1,40}$" }), value: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), need: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), undone: str({ pattern: "^undo-[a-z0-9][a-z0-9-]{0,63}$" }) },
             not: { anyOf: [{ required: ["value", "need"] }, { required: ["value", "version"] }, { required: ["need", "version"] }] } }),
           when(isType("embeddings"), { required: ["provider"], properties: { provider: { enum: [...EMBEDDINGS_PROVIDERS] } } }),
           when(isType("database"), { required: ["provider"], properties: { provider: { enum: [...DATABASE_PROVIDERS] }, feature: { enum: [...DATABASE_FEATURES] }, name: str({ pattern: DATABASE_NAME.source }) } }),
@@ -273,6 +283,7 @@ const RUNTIME: Schema = obj({
   bin: arr(str({ pattern: "^(~/|/)" }), { description: "Folders where the runtime keeps the programs it installs (`~/` allowed)." }),
   installHosts: arr(str({ pattern: "^(\\*\\.)?[a-z0-9.-]+$" }), { description: "The hosts its installer reaches." }),
   settings: arr(str(), { description: "The runtime settings a step may change (`runtime.config-set`); never a credential." }),
+  separation: { type: "object", minProperties: 1, additionalProperties: str({ minLength: 1, maxLength: 500 }), description: "The settings that keep the agents of one space from another's where the runtime has no per-agent switch: each path of `settings` with its value, set by the plan of an instance of a space other than `default`." },
   extension: str({ pattern: "^x-[a-z][a-z0-9-]{1,31}$", description: "The key of its private block in a chart; default `x-<id>`." }),
 }, ["schema", "id", "title", "adapter", "runtime", "chart", "hosts", "local", "capabilities", "provides", "repairs", "tools", "home"], { additionalProperties: false });
 
@@ -281,14 +292,37 @@ const RUNTIME: Schema = obj({
 // release's axes as the roll-up of its objects, `wanted` equal to `seen` on a synced object) are its own.
 const SYS_DATE = "^\\d{4}-\\d{2}-\\d{2}T";
 const SYS_SEGMENT = "[A-Za-z0-9][A-Za-z0-9._:-]{0,63}";
-const SYS_OBJECT_ID = `^[a-z][a-z0-9-]{0,31}/[a-z][a-z0-9-]{1,40}/(?:(?:${OBJECT_KINDS.filter(k => k !== "proof").join("|")})/${SYS_SEGMENT}|proof/(?:(?:alive|part)/${SYS_SEGMENT}|(?:ready|installed)/[1-9][0-9]{0,3}))$`;
+// A scope: a space id, or `machine` (RFC 0020).
+const scopeUntil = (end: string) => `(?:machine|(?!(?:${RESERVED_SPACE_IDS.join("|")})${end})(?![^/]*--)[a-z][a-z0-9-]{0,30}[a-z0-9])`;
+const SYS_SCOPE = scopeUntil("/");
+const SYS_OBJECT_ID = `^[a-z][a-z0-9-]{0,31}/${SYS_SCOPE}/[a-z][a-z0-9-]{1,40}/(?:(?:${OBJECT_KINDS.filter(k => k !== "proof").join("|")})/${SYS_SEGMENT}|proof/(?:(?:alive|part)/${SYS_SEGMENT}|(?:ready|installed)/[1-9][0-9]{0,3}))$`;
 const SYS_TEXT = (): Schema => obj({ en: str({ pattern: "\\S" }), fr: str({ pattern: "\\S" }) }, ["en", "fr"], { additionalProperties: false });
 const SYS_REPAIR_ID = "^[a-z][a-z0-9-]{0,40}$";
 const SYS_COMPARED = (): Schema => ({ anyOf: [{ type: "boolean" }, str({ pattern: "^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$" })] });
 const SYSTEM: Schema = obj({
   format: { const: SYSTEM_FORMAT }, at: str({ pattern: SYS_DATE }), target: str({ pattern: TARGET_ID.source }), repair: { enum: [...REPAIR_POLICIES] }, alert: obj({ status: { enum: [...ALERT_STATUSES] }, provider: str({ pattern: ALERT_PROVIDER_ID.source }) }, ["status"], { additionalProperties: false }),
+  spaces: arr(obj({
+    id: str({ pattern: SPACE_ID_PATTERN }), title: str({ pattern: "^[^\\u0000-\\u001f]*\\S[^\\u0000-\\u001f]*$", maxLength: SPACE_TITLE_MAX }),
+    sync: { enum: [...SYNC_STATUSES] }, health: { enum: [...HEALTH_STATUSES] },
+    roles: { type: "object", propertyNames: { pattern: SPACE_ROLE.source }, additionalProperties: obj({ chart: str({ pattern: CHART_ID }), agent: str({ minLength: 1 }) }, ["chart", "agent"], { additionalProperties: false }) },
+    missing: arr(obj({ chart: str({ pattern: CHART_ID }), role: str({ pattern: SPACE_ROLE.source }) }, ["chart", "role"], { additionalProperties: false }), { minItems: 1 }),
+    // What the space knows (alta-knowledge-0.1 §9): the states of its blocks and counts, never a text.
+    knowledge: obj({
+      blocks: arr(obj({
+        key: str({ pattern: BLOCK_KEY.source }), title: SYS_TEXT(), scope: { enum: ["space", "chart"] }, state: { enum: [...BLOCK_STATES] },
+        change: { const: true }, reason: { enum: [...BLOCK_REASONS] }, since: str({ pattern: SYS_DATE }),
+      }, ["key", "title", "scope", "state", "since"], { additionalProperties: false })),
+      documents: obj({ total: { type: "integer", minimum: 0 }, stale: { type: "integer", minimum: 0 }, disputed: { type: "integer", minimum: 0 }, bytes: { type: "integer", minimum: 0 } }, ["total", "stale", "disputed", "bytes"], { additionalProperties: false }),
+      search: { enum: [...KNOWLEDGE_SEARCH] }, full: { const: true },
+    }, ["blocks", "documents", "search"], { additionalProperties: false }),
+    // Its channel groups as the spaces file names them (alta-system-1 §3a), never a group's address.
+    talk: arr(obj({
+      id: str({ pattern: TALK_ID.source }), title: str({ pattern: "^[^\\u0000-\\u001f]*\\S[^\\u0000-\\u001f]*$", maxLength: SPACE_TITLE_MAX }),
+      provider: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), for: { enum: [...TALK_FOR] },
+    }, ["id", "title", "provider", "for"], { additionalProperties: false }), { minItems: 1, maxItems: MAX_TALK }),
+  }, ["id", "title", "sync", "health", "roles"], { additionalProperties: false }), { minItems: 1 }),
   releases: arr(obj({
-    chart: str({ pattern: CHART_ID }), version: str({ pattern: VERSION }), revision: { type: "integer", minimum: 1 }, pinned: { const: true },
+    chart: str({ pattern: CHART_ID }), space: str({ pattern: `^${scopeUntil("$")}$` }), version: str({ pattern: VERSION }), revision: { type: "integer", minimum: 1 }, pinned: { const: true },
     observedRevision: { type: "integer", minimum: 1 }, target: str({ pattern: TARGET_ID.source }),
     sync: { enum: [...SYNC_STATUSES] }, health: { enum: [...HEALTH_STATUSES] },
     objects: arr({
@@ -309,12 +343,26 @@ const SYSTEM: Schema = obj({
         when({ properties: { id: { pattern: "/proof/(alive|ready|installed)/" } }, required: ["id"] }, { not: { required: ["sync"] } }),
       ],
     }),
-  }, ["chart", "version", "revision", "target", "sync", "health", "objects"], { additionalProperties: false })),
+  }, ["chart", "space", "version", "revision", "target", "sync", "health", "objects"], { additionalProperties: false })),
   outside: arr(obj({ kind: { enum: [...OUTSIDE_KINDS] }, id: str({ pattern: "\\S", maxLength: 128 }), name: str({ pattern: "\\S", maxLength: 128 }) }, ["kind", "id"], { additionalProperties: false })),
   todo: arr(obj({
-    chart: str({ pattern: CHART_ID }), step: str({ pattern: TODO_STEP.source }), title: SYS_TEXT(), why: { enum: [...SYSTEM_REASONS] }, needs: { enum: [...TODO_NEEDS] },
-  }, ["chart", "step", "title", "why", "needs"], { additionalProperties: false })),
-}, ["format", "at", "target", "repair", "alert", "releases", "todo"], { additionalProperties: false });
+    chart: str({ pattern: CHART_ID }), space: str({ pattern: `^${scopeUntil("$")}$` }), step: str({ pattern: TODO_STEP.source }), title: SYS_TEXT(), why: { enum: [...SYSTEM_REASONS] }, needs: { enum: [...TODO_NEEDS] },
+  }, ["chart", "space", "step", "title", "why", "needs"], { additionalProperties: false })),
+}, ["format", "at", "target", "repair", "alert", "spaces", "releases", "todo"], { additionalProperties: false });
+
+// The spaces of a machine (alta.spaces/0.1, docs/standards/alta-spaces-0.1.md); `checkSpaces` is the reference: `default`
+// first, ids listed once, a binding's provider of its kind, a channel group's provider a channel are its own.
+const SPACES_DATE = "^\\d{4}-\\d{2}-\\d{2}T";
+const SPACES_TITLE = (): Schema => str({ pattern: "^[^\\u0000-\\u001f]*\\S[^\\u0000-\\u001f]*$", maxLength: SPACE_TITLE_MAX });
+const SPACES: Schema = obj({
+  format: { const: SPACES_FORMAT },
+  spaces: arr(obj({
+    id: str({ pattern: SPACE_ID_PATTERN }), title: SPACES_TITLE(), createdAt: str({ pattern: SPACES_DATE }),
+    bindings: { type: "object", propertyNames: { enum: [...NEED_KINDS] }, additionalProperties: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }) },
+    talk: arr(obj({ id: str({ pattern: TALK_ID.source }), title: SPACES_TITLE(), provider: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), for: { enum: [...TALK_FOR] } }, ["id", "title", "provider", "for"], { additionalProperties: false }), { minItems: 1, maxItems: MAX_TALK }),
+    sites: arr(obj({ host: str({ pattern: "^[a-z0-9.-]+\\.[a-z0-9-]{2,63}$" }), at: str({ pattern: SPACES_DATE }) }, ["host", "at"], { additionalProperties: false }), { maxItems: MAX_SPACE_SITES }),
+  }, ["id", "title", "createdAt"], { additionalProperties: false }), { minItems: 1, maxItems: MAX_SPACES }),
+}, ["format", "spaces"], { additionalProperties: false });
 
 // The name of an event: one of the catalog, or `custom.` then one to three words (alta-event-0.1 §2).
 const EVENT_NAME_PATTERN = `^(${EVENT_NAMES.map(n => n.replace(/\./g, "\\.")).join("|")}|${CUSTOM_EVENT.source.replace(/^\^|\$$/g, "")}|${CHART_EVENT.source.replace(/^\^|\$$/g, "")})$`;
@@ -325,6 +373,7 @@ const EVENT_VALUE = (): Schema => ({ anyOf: [str({ maxLength: MAX_EVENT_TEXT }),
 // more than one field (the order of steps, what a step may read, verdicts, items) are its own.
 const FLOW_TEXT = (): Schema => ({ type: "object", properties: { en: str({ pattern: "\\S" }) }, required: ["en"], additionalProperties: { type: "string" } });
 const FLOW_NAME_S = (): Schema => str({ pattern: FLOW_NAME.source });
+const FLOW_REQUIRES = (): Schema => obj({ blocks: { type: "object", minProperties: 1, maxProperties: MAX_REQUIRED_BLOCKS, propertyNames: { pattern: REQUIRED_BLOCK.source }, additionalProperties: { enum: ["proposed", "confirmed"] } } }, ["blocks"], { additionalProperties: false });
 const FLOW: Schema = obj({
   $comment: str(),
   schema: { const: FLOW_SCHEMA }, id: str({ pattern: FLOW_ID.source }), version: str({ pattern: VERSION }),
@@ -357,22 +406,128 @@ const FLOW: Schema = obj({
       $comment: str(), event: str({ pattern: SAYABLE_PATTERN }),
       data: { type: "object", propertyNames: { pattern: EVENT_KEY.source }, additionalProperties: { anyOf: [EVENT_VALUE(), obj({ from: FLOW_NAME_S() }, ["from"], { additionalProperties: false })] } },
     }, ["event"], { additionalProperties: false }), { minItems: 1, maxItems: FLOW_MAX_EMITS }),
-    ask: { enum: [...STEP_ASKS] }, to: FLOW_TEXT(), brief: str({ pattern: FLOW_BRIEF.source }), after: arr(FLOW_NAME_S()), each: FLOW_NAME_S(),
+    ask: { enum: [...STEP_ASKS] }, items: FLOW_NAME_S(),
+    pick: obj({ min: { type: "integer", minimum: 0, maximum: FLOW_MAX_PICK }, max: { type: "integer", minimum: 1, maximum: FLOW_MAX_PICK } }, [], { additionalProperties: false }),
+    agreeable: { const: true }, to: FLOW_TEXT(), brief: str({ pattern: FLOW_BRIEF.source }), after: arr(FLOW_NAME_S()), each: FLOW_NAME_S(),
     when: obj({ input: FLOW_NAME_S(), is: { enum: ["given", "absent"] } }, ["input", "is"], { additionalProperties: false }),
     reads: arr(FLOW_NAME_S()), writes: arr(FLOW_NAME_S()),
     verdict: obj({ back: FLOW_NAME_S(), max: { type: "integer", minimum: 1, maximum: FLOW_MAX_ROUNDS } }, ["back"], { additionalProperties: false }),
     needs: arr({ enum: [...RUNTIME_CAPABILITIES] }), tools: arr(str()), spends: { enum: [...STEP_SPENDS] }, timeout: str({ pattern: FLOW_DURATION.source }),
+    requires: FLOW_REQUIRES(),
   }, ["id", "title", "by"], { additionalProperties: false }), { minItems: 1, maxItems: FLOW_MAX_STEPS }),
   outputs: arr(FLOW_NAME_S()),
+  requires: FLOW_REQUIRES(),
+  skills: arr(FLOW_NAME_S()),
 }, ["schema", "id", "version", "title", "inputs", "steps"], { additionalProperties: false });
+
+// The owner's queue of decisions (alta.decisions/0.1, docs/standards/alta-decisions-0.1.md); `checkDecisions` is the
+// reference. The rules that need more than one field (an id that matches its kind and its ref, an ask, an outcome and
+// a closer the kind allows, an id open twice) are its own.
+const DEC_DATE = "^\\d{4}-\\d{2}-\\d{2}T";
+const DEC_TEXT = (): Schema => ({ type: "object", properties: { en: str({ pattern: "\\S", maxLength: 200 }), fr: str({ maxLength: 200 }) }, required: ["en"], additionalProperties: str({ maxLength: 200 }) });
+const DEC_ID = "^(step:[a-z0-9][a-z0-9-]{5,63}:[a-z][a-z0-9-]{0,31}(@[a-z][a-z0-9-]{0,31})?|todo:[a-z][a-z0-9-]{0,31}/[a-z][a-z0-9-]{1,40}:[a-z0-9-]+|block:[a-z][a-z0-9-]{1,31}:([a-z][a-z0-9-]{1,40}/)?[a-z][a-z0-9-]{0,31})$";
+const DEC_SPACE = (): Schema => str({ pattern: SPACE_ID.source });
+const DEC_COMMON = (): Record<string, Schema> => ({
+  id: str({ pattern: DEC_ID }), kind: { enum: [...DECISION_KINDS] }, space: DEC_SPACE(), chart: str({ pattern: CHART_ID }),
+  title: DEC_TEXT(), subject: str({ pattern: "^[^\\r\\n]*\\S[^\\r\\n]*$", maxLength: DECISIONS_MAX_SUBJECT }),
+});
+const DECISIONS: Schema = obj({
+  format: { const: DECISIONS_FORMAT }, at: str({ pattern: DEC_DATE }), target: str({ pattern: TARGET_ID.source }),
+  open: arr(obj({
+    ...DEC_COMMON(), ask: { enum: [...DECISION_ASKS] }, count: { type: "integer", minimum: 1, maximum: FLOW_MAX_PICK }, needs: { enum: [...TODO_NEEDS] },
+    agreeable: { const: true }, since: str({ pattern: DEC_DATE }), reminded: { enum: [0, 1, 2] }, later: str({ pattern: DEC_DATE }),
+    ref: { anyOf: [
+      obj({ run: str({ pattern: "^[a-z0-9][a-z0-9-]{5,63}$" }), flow: str({ pattern: FLOW_ID.source }), key: str({ pattern: "^[a-z][a-z0-9-]{0,31}(@[a-z][a-z0-9-]{0,31})?$" }) }, ["run", "flow", "key"], { additionalProperties: false }),
+      obj({ chart: str({ pattern: CHART_ID }), step: str({ pattern: TODO_STEP.source }) }, ["chart", "step"], { additionalProperties: false }),
+      obj({ space: DEC_SPACE(), block: str({ pattern: BLOCK_KEY.source }) }, ["space", "block"], { additionalProperties: false }),
+    ] },
+  }, ["id", "kind", "title", "ask", "since", "reminded", "ref"], { additionalProperties: false })),
+  closed: arr(obj({
+    ...DEC_COMMON(), outcome: { enum: [...DECISION_OUTCOMES] }, by: { enum: [...DECISION_BY] }, agreement: str({ pattern: AGREEMENT_ID.source }), at: str({ pattern: DEC_DATE }),
+  }, ["id", "kind", "title", "outcome", "by", "at"], { additionalProperties: false }), { maxItems: DECISIONS_MAX_CLOSED }),
+  waiting: obj({
+    total: { type: "integer", minimum: 0 },
+    spaces: { type: "object", propertyNames: { pattern: SPACE_ID.source }, additionalProperties: { type: "integer", minimum: 1 } },
+  }, ["total", "spaces"], { additionalProperties: false }),
+  notify: obj({
+    perDay: { type: "integer", minimum: 0, maximum: DECISIONS_MAX_PER_DAY }, quiet: str({ pattern: DECISIONS_QUIET.source }), gap: str({ pattern: DECISIONS_GAP.source }),
+    used: { type: "integer", minimum: 0 }, next: str({ pattern: DEC_DATE }),
+  }, ["perDay", "quiet", "gap", "used"], { additionalProperties: false }),
+}, ["format", "at", "target", "open", "closed", "waiting", "notify"], { additionalProperties: false });
+
+// The owner's standing agreements (alta.agreements/0.1, docs/standards/alta-decisions-0.1.md); `checkAgreements` is the
+// reference: an end within 90 days of the give, the instance, the flow, the step and its approval are its own.
+const AGREEMENTS: Schema = obj({
+  schema: { const: AGREEMENTS_SCHEMA }, paused: { type: "boolean" },
+  agreements: arr(obj({
+    id: str({ pattern: AGREEMENT_ID.source }), space: DEC_SPACE(), chart: str({ pattern: CHART_ID }), flow: str({ pattern: FLOW_ID.source }),
+    step: FLOW_NAME_S(), answer: { const: "yes" },
+    limits: obj({ uses: { type: "integer", minimum: 1, maximum: MAX_AGREEMENT_USES }, per: { enum: [...AGREEMENT_WINDOWS] } }, ["uses", "per"], { additionalProperties: false }),
+    until: str({ pattern: DEC_DATE }), digest: str({ pattern: APPROVAL_DIGEST.source }), givenAt: str({ pattern: DEC_DATE }),
+  }, ["id", "chart", "flow", "step", "answer", "limits", "until", "digest", "givenAt"], { additionalProperties: false })),
+}, ["schema", "paused", "agreements"], { additionalProperties: false });
 
 // An event of the machine (alta.event/0.1, docs/standards/alta-event-0.1.md); `checkEvent` is the reference: the
 // facts each name of the catalog carries are its own.
 const EVENT: Schema = obj({
   schema: { const: EVENT_SCHEMA }, id: str({ pattern: EVENT_ID.source }), name: str({ pattern: EVENT_NAME_PATTERN }),
-  at: str({ format: "date-time" }), source: str({ pattern: EVENT_SOURCE.source }),
+  at: str({ format: "date-time" }), source: str({ pattern: EVENT_SOURCE.source }), space: str({ pattern: SPACE_ID_PATTERN }),
   data: { type: "object", maxProperties: MAX_EVENT_KEYS, propertyNames: { pattern: EVENT_KEY.source }, additionalProperties: EVENT_VALUE() },
 }, ["schema", "id", "name", "at", "source", "data"], { additionalProperties: false });
+
+// The knowledge of a space (alta-knowledge-0.1): the profile, and a document's header (its lines, read as an object).
+// `checkProfile` and `checkDocumentHeader` are the reference: who may write which kind, a seal with `confirmed`.
+const KDATE = "^\\d{4}-\\d{2}-\\d{2}T";
+const PROFILE_TEXT = (): Schema => str({ minLength: 1, maxLength: 4000 });
+const PROFILE: Schema = obj({
+  $comment: str(), schema: { const: PROFILE_SCHEMA }, space: str({ pattern: SPACE_ID.source }),
+  blocks: { type: "object", propertyNames: { pattern: BLOCK_KEY.source }, additionalProperties: obj({
+    rev: { type: "integer", minimum: 0 },
+    confirmed: obj({ text: PROFILE_TEXT(), at: str({ pattern: KDATE }), by: { const: "owner" }, rev: { type: "integer", minimum: 1 }, seal: str({ pattern: SEAL.source }) }, ["text", "at", "by", "rev", "seal"], { additionalProperties: false }),
+    proposed: obj({ text: PROFILE_TEXT(), by: str({ pattern: CHART_ID }), agent: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), at: str({ pattern: KDATE }), why: str({ maxLength: WHY_MAX }), from: arr(str({ pattern: DOCUMENT_ID.source }), { minItems: 1, maxItems: FROM_MAX }) }, ["text", "by", "at"], { additionalProperties: false }),
+    declined: obj({ at: str({ pattern: KDATE }), by: str({ pattern: CHART_ID }) }, ["at", "by"], { additionalProperties: false }),
+  }, ["rev"], { additionalProperties: false }) },
+}, ["schema", "space", "blocks"], { additionalProperties: false });
+const DOCUMENT_HEADER: Schema = obj({
+  schema: { const: DOCUMENT_SCHEMA }, id: str({ pattern: DOCUMENT_ID.source }), title: str({ minLength: 1, maxLength: TITLE_MAX, pattern: "^[^\\r\\n]+$" }),
+  kind: { anyOf: [{ enum: [...ENGINE_KINDS] }, str({ pattern: CHART_KIND.source })] }, source: { enum: [...DOCUMENT_SOURCES] },
+  by: { anyOf: [{ enum: ["owner", "engine"] }, str({ pattern: CHART_ID })] }, agent: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }),
+  at: str({ pattern: KDATE }), confirmed: { type: "boolean" }, seal: str({ pattern: SEAL.source }),
+  about: arr(str({ pattern: BLOCK_KEY.source }), { minItems: 1, maxItems: ABOUT_MAX, uniqueItems: true }),
+  supersedes: str({ pattern: DOCUMENT_ID.source }), disputes: { anyOf: [str({ pattern: DOCUMENT_ID.source }), str({ pattern: BLOCK_KEY.source })] },
+  run: str({ pattern: "^[a-z0-9][a-z0-9-]{5,63}$" }), thread: str({ pattern: THREAD_ID.source }), file: str({ pattern: `^files/d-[0-9]{8}-[a-z0-9]{6}\\.(${FILE_EXTENSIONS.join("|")})$` }),
+}, ["schema", "id", "title", "kind", "source", "by", "at", "confirmed"], { additionalProperties: false, allOf: [
+  when({ properties: { confirmed: { const: true } }, required: ["confirmed"] }, { required: ["seal"] }),
+] });
+// A thread between two agents of one space (alta.thread/0.1, docs/standards/alta-thread-0.1.md), as the engine writes
+// it; `checkThread` is the reference (the state and its fields, the order of the turns).
+const THREAD_SIDE = () => obj({ chart: str({ pattern: THREAD_CHART.source }), agent: str({ pattern: THREAD_AGENT.source }) }, ["chart", "agent"], { additionalProperties: false });
+const THREAD: Schema = obj({
+  schema: { const: THREAD_SCHEMA }, id: str({ pattern: THREAD_ID.source }), space: str({ pattern: "^[a-z][a-z0-9-]{1,31}$" }),
+  kind: { enum: [...THREAD_KINDS] }, task: str({ pattern: THREAD_TASK.source }),
+  subject: str({ minLength: 1, maxLength: THREAD_ENGINE.subject }),
+  from: THREAD_SIDE(), to: THREAD_SIDE(),
+  parent: str({ pattern: THREAD_ID.source }), depth: { type: "integer", minimum: 0, maximum: THREAD_ENGINE.depth },
+  state: { enum: [...THREAD_STATES] }, waiting: { enum: ["from", "to"] },
+  limits: obj({ turns: { type: "integer", minimum: THREAD_LIMITS.turns.min, maximum: THREAD_LIMITS.turns.max }, timeout: str({ pattern: THREAD_DURATION.source }) }, ["turns", "timeout"], { additionalProperties: false }),
+  turns: arr(obj({
+    n: { type: "integer", minimum: 1, maximum: THREAD_LIMITS.turns.max }, by: { enum: ["from", "to"] }, at: str({ format: "date-time" }),
+    ms: { type: "integer", minimum: 0 }, chars: { type: "integer", minimum: 0, maximum: THREAD_ENGINE.turnChars },
+    files: arr(str({ pattern: "^files/[1-9][0-9]{0,2}/[^/\\\\]{1,200}$" }), { maxItems: THREAD_ENGINE.turnFiles }),
+  }, ["n", "by", "at", "chars"], { additionalProperties: false }), { maxItems: THREAD_LIMITS.turns.max }),
+  result: obj({
+    state: { enum: [...THREAD_RESULTS] }, note: str({ maxLength: THREAD_ENGINE.note }),
+    files: arr(str({ pattern: "^result/[^/\\\\]{1,200}$" })),
+  }, ["state"], { additionalProperties: false }),
+  opened: str({ format: "date-time" }), closed: str({ format: "date-time" }),
+}, ["schema", "id", "space", "kind", "subject", "from", "to", "depth", "state", "limits", "turns", "opened"], {
+  additionalProperties: false,
+  allOf: [
+    when({ properties: { state: { const: "waiting" } }, required: ["state"] }, { required: ["waiting"], not: { anyOf: [{ required: ["result"] }, { required: ["closed"] }] } }),
+    when({ properties: { state: { const: "closed" } }, required: ["state"] }, { required: ["result", "closed"], not: { required: ["waiting"] } }),
+    when({ properties: { kind: { const: "task" } }, required: ["kind"] }, { required: ["task"] }, { not: { required: ["task"] } }),
+  ],
+});
 
 export function document(id: string, title: string, root: Schema, defs: Record<string, Schema>): Schema {
   return { $schema: "https://json-schema.org/draft/2020-12/schema", $id: `${id}.schema.json`, title, ...root, $defs: { ...COMMON, ...defs } };
@@ -389,7 +544,13 @@ export const SCHEMAS: Record<string, Schema> = {
   "alta.repos": document("alta.repos", "alta.repos/0.1: the repositories a machine reads charts from (repos.json)", REPOS, {}),
   "alta.flow": document("alta.flow", "alta.flow/0.1: a flow of work (flow.json of a flow folder)", FLOW, {}),
   "alta.event": document("alta.event", "alta.event/0.1: an event of the machine (a line of the events journal)", EVENT, {}),
+  "alta.spaces": document("alta.spaces", "alta.spaces/0.1: the spaces of a machine (spaces.json)", SPACES, {}),
+  "alta.profile": document("alta.profile", "alta.profile/0.1: the profile of a space (knowledge/profile.json), written by the owner's server", PROFILE, {}),
+  "alta.document": document("alta.document", "alta.document/0.1: the header of a document of a space (the lines between two --- at the top of the file)", DOCUMENT_HEADER, {}),
+  "alta.thread": document("alta.thread", "alta.thread/0.1: a thread between two agents of one space (thread.json, written by the engine)", THREAD, {}),
   "alta.system": document("alta.system", "alta.system/1: the state of a machine, per installed chart and per object, on two axes (system.json)", SYSTEM, {}),
+  "alta.decisions": document("alta.decisions", "alta.decisions/0.1: the owner's queue of decisions, every space together (decisions.json)", DECISIONS, {}),
+  "alta.agreements": document("alta.agreements", "alta.agreements/0.1: the owner's standing agreements, a yes with limits to one review of a flow (agreements.json)", AGREEMENTS, {}),
 };
 export interface SchemaField {
   /** `<definition>.<field>…`, e.g. `step.check.type`; `*` stands for a key the author chooses (an id). */

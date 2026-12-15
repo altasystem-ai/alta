@@ -503,6 +503,7 @@ export const fr: Record<StringKey, string> = {
   "flows.ask.review": "Relire et dire oui ou non",
   "flows.ask.text": "Écrire une réponse",
   "flows.ask.files": "Déposer des fichiers",
+  "flows.ask.pick": "Choisir celles à garder",
   "flows.since": "depuis {d}",
   "flows.answer": "Répondre",
   "flows.col.flow": "Flow",

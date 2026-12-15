@@ -1,0 +1,640 @@
+{
+ "schema": "alta.decisions",
+ "title": "alta.decisions/0.1: the owner's queue of decisions, every space together (decisions.json)",
+ "description": "The owner's queue of decisions: what every space asks the owner, built by the server from its sources.",
+ "objects": [
+  {
+   "object": "resources",
+   "anchor": "resources",
+   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the owner reads what is missing.",
+   "fields": [
+    {
+     "name": "cpu",
+     "anchor": "resources-cpu",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core.",
+     "bounds": "more than 0 to 1024"
+    },
+    {
+     "name": "memory",
+     "anchor": "resources-memory",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "disk",
+     "anchor": "resources-disk",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Free space on the volume of the owner's home, a quantity like `\"20Gi\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "gpu",
+     "anchor": "resources-gpu",
+     "depth": 0,
+     "type": "true",
+     "required": false,
+     "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+    },
+    {
+     "name": "arch",
+     "anchor": "resources-arch",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processor families it runs on: `arm64`, `x64`.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    }
+   ]
+  },
+  {
+   "object": "support",
+   "anchor": "support",
+   "description": "Where this content can be played: the systems, whether it works on a hosted machine, and what it needs from the machine. Absent: everywhere.",
+   "fields": [
+    {
+     "name": "platforms",
+     "anchor": "support-platforms",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The systems it runs on, at least one.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.os",
+     "anchor": "support-platforms-os",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The system.",
+     "values": [
+      "macos",
+      "linux",
+      "windows"
+     ]
+    },
+    {
+     "name": "platforms.arch",
+     "anchor": "support-platforms-arch",
+     "depth": 1,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.min",
+     "anchor": "support-platforms-min",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+     "bounds": "matches `^\\d+(\\.\\d+){0,3}$`"
+    },
+    {
+     "name": "hosted",
+     "anchor": "support-hosted",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "Whether it works on a hosted machine: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`.",
+     "values": [
+      "ok",
+      "limited",
+      "no"
+     ]
+    },
+    {
+     "name": "needs",
+     "anchor": "support-needs",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted machine never has `gui`, `audio`, `keychain` or `local-device`.",
+     "values": [
+      "gui",
+      "audio",
+      "gpu",
+      "keychain",
+      "sudo",
+      "terminal",
+      "local-device"
+     ]
+    },
+    {
+     "name": "notes",
+     "anchor": "support-notes",
+     "depth": 0,
+     "type": "map of text",
+     "required": false,
+     "description": "A short note for the owner, per system (only for the systems it supports), e.g. what is limited there."
+    }
+   ]
+  },
+  {
+   "object": "decisions",
+   "anchor": "decisions",
+   "description": "The owner's queue of decisions: what every space asks the owner, built by the server from its sources.",
+   "fields": [
+    {
+     "name": "format",
+     "anchor": "decisions-format",
+     "depth": 0,
+     "type": "\"alta.decisions/0.1\"",
+     "required": true,
+     "description": "The standard: `alta.decisions/0.1`."
+    },
+    {
+     "name": "at",
+     "anchor": "decisions-at",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "When the queue was built, as an ISO date and time.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+    },
+    {
+     "name": "target",
+     "anchor": "decisions-target",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "The machine's name.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "open",
+     "anchor": "decisions-open",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The items that wait for the owner, oldest first."
+    },
+    {
+     "name": "open.id",
+     "anchor": "decisions-open-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "Stable, from its source: `step:<run>:<key>`, `todo:<instance>:<step>` or `block:<space>:<block key>`.",
+     "bounds": "matches `^(step:[a-z0-9][a-z0-9-]{5,63}:[a-z][a-z0-9-]{0,31}(@[a-z][a-z0-9-]{0,31})?|todo:[a-z][a-z0-9-]{0,31}/[a-z][a-z0-9-]{1,40}:[a-z0-9-]+|block:[a-z][a-z0-9-]{1,31}:([a-z][a-z0-9-]{1,40}/)?[a-z][a-z0-9-]{0,31})$`",
+     "when": "when `agreeable` is `true`"
+    },
+    {
+     "name": "open.kind",
+     "anchor": "decisions-open-kind",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "Where it comes from: `step` (a person's step of a run), `todo` (a step of the machine's document to do again) or `block` (a profile block to confirm).",
+     "values": [
+      "step",
+      "todo",
+      "block"
+     ],
+     "when": "when `agreeable` is `true`"
+    },
+    {
+     "name": "open.space",
+     "anchor": "decisions-open-space",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The space it belongs to. Absent: the machine scope.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`",
+     "when": "when `agreeable` is `true`"
+    },
+    {
+     "name": "open.chart",
+     "anchor": "decisions-open-chart",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The chart it comes from.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`",
+     "when": "when `agreeable` is `true`"
+    },
+    {
+     "name": "open.title",
+     "anchor": "decisions-open-title",
+     "depth": 1,
+     "type": "map of string",
+     "required": true,
+     "description": "Words of the chart: the step's, the todo's or the block's title.",
+     "when": "when `agreeable` is `true`"
+    },
+    {
+     "name": "open.title.en",
+     "anchor": "decisions-open-title-en",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "In English.",
+     "bounds": "at most 200 characters, matches `\\S`"
+    },
+    {
+     "name": "open.title.fr",
+     "anchor": "decisions-open-title-fr",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "In French.",
+     "bounds": "at most 200 characters"
+    },
+    {
+     "name": "open.subject",
+     "anchor": "decisions-open-subject",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A step: the run's title, one line, 80 characters at most.",
+     "bounds": "at most 80 characters, matches `^[^\\r\\n]*\\S[^\\r\\n]*$`",
+     "when": "when `agreeable` is `true`"
+    },
+    {
+     "name": "open.ask",
+     "anchor": "decisions-open-ask",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "What the owner is asked: a step's `review`, `pick`, `files` or `text`, a todo's `card`, a block's `confirm`.",
+     "values": [
+      "review",
+      "pick",
+      "files",
+      "text",
+      "card",
+      "confirm"
+     ],
+     "when": "when `agreeable` is `true`"
+    },
+    {
+     "name": "open.count",
+     "anchor": "decisions-open-count",
+     "depth": 1,
+     "type": "integer",
+     "required": false,
+     "description": "A pick: how many items are proposed, 1 to 50. Never the items themselves.",
+     "bounds": "1 to 50",
+     "when": "when `agreeable` is `true`"
+    },
+    {
+     "name": "open.needs",
+     "anchor": "decisions-open-needs",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "A todo: why it is not done by itself (`person`, `money` or `data`).",
+     "values": [
+      "person",
+      "money",
+      "data"
+     ],
+     "when": "when `agreeable` is `true`"
+    },
+    {
+     "name": "open.agreeable",
+     "anchor": "decisions-open-agreeable",
+     "depth": 1,
+     "type": "true",
+     "required": false,
+     "description": "A review marked agreeable by its author: a standing agreement may answer it."
+    },
+    {
+     "name": "open.since",
+     "anchor": "decisions-open-since",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "When it opened, as an ISO date and time.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`",
+     "when": "when `agreeable` is `true`"
+    },
+    {
+     "name": "open.reminded",
+     "anchor": "decisions-open-reminded",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "How many digests named it again: 0, 1 or 2.",
+     "values": [
+      0,
+      1,
+      2
+     ],
+     "when": "when `agreeable` is `true`"
+    },
+    {
+     "name": "open.later",
+     "anchor": "decisions-open-later",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "Put aside by the owner until then (7 days at most): no reminder before.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`",
+     "when": "when `agreeable` is `true`"
+    },
+    {
+     "name": "open.ref",
+     "anchor": "decisions-open-ref",
+     "depth": 1,
+     "type": "object",
+     "required": true,
+     "description": "Where its detail is read and where it is answered: `{ run, flow, key }`, `{ chart, step }` or `{ space, block }`.",
+     "when": "when `agreeable` is `true`"
+    },
+    {
+     "name": "open.ref.run",
+     "anchor": "decisions-open-ref-run",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "A step: the run's id.",
+     "bounds": "matches `^[a-z0-9][a-z0-9-]{5,63}$`"
+    },
+    {
+     "name": "open.ref.flow",
+     "anchor": "decisions-open-ref-flow",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "A step: the flow's id.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
+    },
+    {
+     "name": "open.ref.key",
+     "anchor": "decisions-open-ref-key",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "A step: the step instance's key (`<step>` or `<step>@<item>`).",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}(@[a-z][a-z0-9-]{0,31})?$`"
+    },
+    {
+     "name": "open.ref.chart",
+     "anchor": "decisions-open-ref-chart",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "A todo: the chart's id.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
+    },
+    {
+     "name": "open.ref.step",
+     "anchor": "decisions-open-ref-step",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "A todo: the step id of the chart's install plan.",
+     "bounds": "matches `^(?:(?:need|value|part|signin)-[a-z0-9][a-z0-9-]{0,63}|ready-[1-9][0-9]{0,3})$`"
+    },
+    {
+     "name": "open.ref.space",
+     "anchor": "decisions-open-ref-space",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "A block: the space's id.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`"
+    },
+    {
+     "name": "open.ref.block",
+     "anchor": "decisions-open-ref-block",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "A block: its key (`<block>` or `<chart id>/<block>`).",
+     "bounds": "matches `^(?:[a-z][a-z0-9-]{1,40}\\/)?[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "closed",
+     "anchor": "decisions-closed",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The items closed in the last 7 days, newest first, 200 at most.",
+     "bounds": "at most 200 items"
+    },
+    {
+     "name": "closed.id",
+     "anchor": "decisions-closed-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The id it had while open.",
+     "bounds": "matches `^(step:[a-z0-9][a-z0-9-]{5,63}:[a-z][a-z0-9-]{0,31}(@[a-z][a-z0-9-]{0,31})?|todo:[a-z][a-z0-9-]{0,31}/[a-z][a-z0-9-]{1,40}:[a-z0-9-]+|block:[a-z][a-z0-9-]{1,31}:([a-z][a-z0-9-]{1,40}/)?[a-z][a-z0-9-]{0,31})$`"
+    },
+    {
+     "name": "closed.kind",
+     "anchor": "decisions-closed-kind",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "Where it came from: `step`, `todo` or `block`.",
+     "values": [
+      "step",
+      "todo",
+      "block"
+     ]
+    },
+    {
+     "name": "closed.space",
+     "anchor": "decisions-closed-space",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The space it belonged to. Absent: the machine scope.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`"
+    },
+    {
+     "name": "closed.chart",
+     "anchor": "decisions-closed-chart",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The chart it came from.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
+    },
+    {
+     "name": "closed.title",
+     "anchor": "decisions-closed-title",
+     "depth": 1,
+     "type": "map of string",
+     "required": true,
+     "description": "Words of the chart, as when it was open."
+    },
+    {
+     "name": "closed.title.en",
+     "anchor": "decisions-closed-title-en",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "In English.",
+     "bounds": "at most 200 characters, matches `\\S`"
+    },
+    {
+     "name": "closed.title.fr",
+     "anchor": "decisions-closed-title-fr",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "In French.",
+     "bounds": "at most 200 characters"
+    },
+    {
+     "name": "closed.subject",
+     "anchor": "decisions-closed-subject",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A step: the run's title.",
+     "bounds": "at most 80 characters, matches `^[^\\r\\n]*\\S[^\\r\\n]*$`"
+    },
+    {
+     "name": "closed.outcome",
+     "anchor": "decisions-closed-outcome",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "How it ended: `yes`, `no`, `picked`, `given`, `confirmed`, `declined`, `done` or `gone`.",
+     "values": [
+      "yes",
+      "no",
+      "picked",
+      "given",
+      "confirmed",
+      "declined",
+      "done",
+      "gone"
+     ]
+    },
+    {
+     "name": "closed.by",
+     "anchor": "decisions-closed-by",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "Who closed it: `owner` (a page), `cli` (the command line), `agreement` (a standing agreement) or `engine` (its cause is gone).",
+     "values": [
+      "owner",
+      "cli",
+      "agreement",
+      "engine"
+     ]
+    },
+    {
+     "name": "closed.agreement",
+     "anchor": "decisions-closed-agreement",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "Closed by an agreement: its id.",
+     "bounds": "matches `^a_[a-z0-9]{6,16}$`"
+    },
+    {
+     "name": "closed.at",
+     "anchor": "decisions-closed-at",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "When it closed, as an ISO date and time.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+    },
+    {
+     "name": "waiting",
+     "anchor": "decisions-waiting",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "How many open items wait for the owner now (those not put aside), counted by the server: a page reads it, never counts."
+    },
+    {
+     "name": "waiting.total",
+     "anchor": "decisions-waiting-total",
+     "depth": 1,
+     "type": "integer",
+     "required": true,
+     "description": "The open items with no `later`, every space and the machine scope together.",
+     "bounds": "at least 0"
+    },
+    {
+     "name": "waiting.spaces",
+     "anchor": "decisions-waiting-spaces",
+     "depth": 1,
+     "type": "map of integer",
+     "required": true,
+     "description": "The same, by space: each space that has one, with its count."
+    },
+    {
+     "name": "notify",
+     "anchor": "decisions-notify",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "The budget of messages to the owner outside the apps, as it stands."
+    },
+    {
+     "name": "notify.perDay",
+     "anchor": "decisions-notify-perday",
+     "depth": 1,
+     "type": "integer",
+     "required": true,
+     "description": "Messages a day about decisions, 0 to 12 (0: the apps only).",
+     "bounds": "0 to 12"
+    },
+    {
+     "name": "notify.quiet",
+     "anchor": "decisions-notify-quiet",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The quiet hours, `HH:MM-HH:MM` in the owner's time: nothing leaves then.",
+     "bounds": "matches `^([01][0-9]|2[0-3]):([0-5][0-9])-([01][0-9]|2[0-3]):([0-5][0-9])$`"
+    },
+    {
+     "name": "notify.gap",
+     "anchor": "decisions-notify-gap",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The least time between two messages (`30m`, `2h`).",
+     "bounds": "matches `^([1-9][0-9]{0,2})(m|h)$`"
+    },
+    {
+     "name": "notify.used",
+     "anchor": "decisions-notify-used",
+     "depth": 1,
+     "type": "integer",
+     "required": true,
+     "description": "Messages sent today.",
+     "bounds": "at least 0"
+    },
+    {
+     "name": "notify.next",
+     "anchor": "decisions-notify-next",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "When the next message may leave, when something waits for one.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+    }
+   ]
+  }
+ ]
+}

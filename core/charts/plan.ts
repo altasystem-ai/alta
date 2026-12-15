@@ -33,8 +33,12 @@ import { bind, bindingLines, bindingWords, checkNeedRefs, factsWords, needRefOf,
 import { allOf, bindingIds, bindPartId, boundProof, connects, expandChart, MAIN_PART_ID, withBindings, withMainPart } from "./bindings";
 import { satisfies } from "./semver";
 import { mcpLines, mcpOf, mcpSecrets, type McpServer } from "./mcp";
+import { knowledgeLines, type Knowledge } from "./knowledge";
+import { threadsConsentLines, type ThreadsConsentOptions } from "./threads";
 import { ownedByPart, ownedKey } from "./owners";
 import { holds, prefilled, fromsOf, refOf, resolveRefs, suggested, valueInput, valueSource, withDefaults, type ValueSources } from "./values";
+import { runtimeCheck, runtimeName } from "../spaces/spaces";
+import { runtimeById } from "../runtimes/registry";
 
 type T2 = { en: string; fr: string };
 const t = (en: string, fr: string): T2 => ({ en, fr });
@@ -65,7 +69,9 @@ export function installability(c: Chart, host: Host, setup?: Setup): { ok: true 
 }
 
 /** The undo of a part as another executor of the closed list, when there is one. */
-const INVERSE: Record<string, string> = { "agent.create": "agent.archive", "flow.add": "flow.remove", "mcp.add": "mcp.remove", "automation.enable": "automation.disable", "automation.disable": "automation.enable" };
+/** The executor that undoes a part's executor, when there is one (a removal's `undo-<id>`, an upgrade's `retire-<id>`). */
+export const inverseOf = (executor: string): string | undefined => INVERSE[executor];
+const INVERSE: Record<string, string> = { "agent.create": "agent.archive", "flow.add": "flow.remove", "mcp.add": "mcp.remove", "alta.connect": "alta.disconnect", "automation.enable": "automation.disable", "automation.disable": "automation.enable" };
 
 /** A step title for a part, from its own title or from what its executor does. */
 export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false): T2 {
@@ -78,10 +84,13 @@ export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = fa
     case "automation.disable": return t(`Turn off ${x}`, `Désactiver ${x}`);
     case "workflow.install": return t(`Install ${x}`, `Installer ${x}`);
     case "skill.install": return t(`Add the skill ${x}`, `Ajouter la compétence ${x}`);
+    case "skill.give": return t(`Give the skill ${x}`, `Donner la compétence ${x}`);
     case "flow.add": return t(`Add the flow ${x}`, `Ajouter le flow ${x}`);
     case "flow.remove": return t(`Take the flow ${x} off this machine`, `Retirer le flow ${x} de cette machine`);
     case "mcp.add": return t(`Connect the MCP server ${x}`, `Brancher le serveur MCP ${x}`);
     case "mcp.remove": return t(`Take the MCP server ${x} away`, `Retirer le serveur MCP ${x}`);
+    case "alta.connect": return t("Connect Alta's tools", "Brancher les outils d'Alta");
+    case "alta.disconnect": return t("Take Alta's tools away", "Retirer les outils d'Alta");
     case "model.pull": return t(`Download the model ${x}`, `Télécharger le modèle ${x}`);
     case "pkg.install": return t(`Install ${x}`, `Installer ${x}`);
     default: return t(`Do: ${p.id}`, `Faire : ${p.id}`);
@@ -237,11 +246,31 @@ export interface PlanOptions {
    * interface that draws a Change button on the done step (<alta-journey>; docs/ui/COMPONENTS.md).
    */
   change?: "words" | "control";
+  /** What the consent of the agents' threads knows of the space it installs in (RFC 0023 §9): its peers now, the runtime without MCP. */
+  threads?: ThreadsConsentOptions;
   /**
    * The objects this chart declares that another installed chart declares too, `<kind>:<id>` → that chart's id
    * (core/charts/owners.ts `sharedWith`): the removal leaves them in place, never undoing what another chart owns.
    */
   keep?: Readonly<Record<string, string>>;
+  /** The space the chart is installed in (RFC 0020): the consent names it in what the chart reads of its knowledge; a
+   *  space other than `default` goes in the `space` argument of the steps of its parts (their runtime names, §5). */
+  space?: string;
+  /** The parts of the revision this one replaces (an upgrade, a rollback) that this chart no longer has, generated
+   *  parts included (an MCP server's `mcp-<id>`), with that revision's arguments: each one whose executor has an inverse
+   *  becomes a step `retire-<id>` that takes away what it made (alta-chart §15, "An upgrade takes away a removed part"). */
+  retired?: ChartPart[];
+  /** The servers this chart declares with `share: "space"` that an instance of its space installed before it registered
+   *  already (RFC 0020 §9, core/charts/owners.ts `sharedHeld`): each one's step proves it is there, with no secret asked. */
+  sharedHeld?: readonly string[];
+  /** The shared servers of its space this chart uses that no other instance declares or uses any more (RFC 0020 §9,
+   *  core/charts/owners.ts `usedLast`): its removal takes each away (a step `undo-uses-<server>`, `mcp.remove`). */
+  usedLast?: readonly string[];
+  /** The channel group of its space each channel need goes to (RFC 0020 §8, the release's `talk`): the provider's
+   *  connection steps run for that group (`space`, `talk`), each proven by `channel { id, group }`. */
+  talk?: Readonly<Record<string, string>>;
+  /** The space blocks some chart of that space declares: a read of another block gets a line that says no chart fills it. */
+  filledBlocks?: readonly string[];
 }
 
 /** The title of a need step, by kind. */
@@ -390,6 +419,16 @@ export interface PlanConsent {
   repairs: { en: string[]; fr: string[] };
   /** The MCP servers it connects to the agents (§10a): what runs, from where, and the secrets each asks. */
   mcp: { en: string[]; fr: string[] };
+  /** What its agents read, propose and write of the knowledge of the space (alta-knowledge-0.1 §3); empty when it declares none. */
+  knowledge: { en: string[]; fr: string[] };
+  /** Per agent that declares threads: whom it may ask, who may ask it, the work it takes (RFC 0023 §9). */
+  threads: { en: string[]; fr: string[] };
+}
+
+/** The consent lines of a chart's knowledge (alta-knowledge-0.1 §3), in the space it is installed in. */
+function knowledgeConsent(c: Chart, o: PlanOptions): { en: string[]; fr: string[] } {
+  if (!c.knowledge) return { en: [], fr: [] };
+  return knowledgeLines(c as { id: string; knowledge?: Knowledge }, o.space, o.filledBlocks ? new Set(o.filledBlocks) : undefined);
 }
 
 /** The consent of a chart (the expanded chart `c`, its bindings and chosen values, as installSteps reads them). */
@@ -415,6 +454,7 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
   // What each MCP server runs, from where, and the secrets it asks (§10a): agreed to here, typed at its own step.
   const mcp = mcpLines(c, chosen);
   const mcpEn = mcp.en.length ? `\n\n${mcp.en.join("\n")}` : "", mcpFr = mcp.fr.length ? `\n\n${mcp.fr.join("\n")}` : "";
+  const threads = consentThreads(c, o);
   // The parts this install applies here (the same list the part steps come from): the risk names only those
   // (a part another host runs, such as `base` on a hosted server, is never listed).
   const applied = partOrder({ ...chart, parts: withMainPart(chart) }, chosen, o.host);
@@ -428,7 +468,9 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
   // What the chart repairs by itself and reports, and what is always asked (RFC 0004 section 5c).
   const fix = repairLines(repairPlan(c, o.repairPolicy ?? "auto"));
   const fixEn = fix.en.length ? `\n\n${fix.en.join("\n")}` : "", fixFr = fix.fr.length ? `\n\n${fix.fr.join("\n")}` : "";
-  const netEn = `${needEn}\n\n${risk.en.join("\n")}${mcpEn}${net.en.length ? `\n\n${net.en.join("\n")}` : ""}${fixEn}`, netFr = `${needFr}\n\n${risk.fr.join("\n")}${mcpFr}${net.fr.length ? `\n\n${net.fr.join("\n")}` : ""}${fixFr}`;
+  const know = knowledgeConsent(c, o);
+  const knowEn = know.en.length ? `\n\n${know.en.join("\n")}` : "", knowFr = know.fr.length ? `\n\n${know.fr.join("\n")}` : "";
+  const netEn = `${needEn}\n\n${risk.en.join("\n")}${mcpEn}${knowEn}${threads.textEn}${net.en.length ? `\n\n${net.en.join("\n")}` : ""}${fixEn}`, netFr = `${needFr}\n\n${risk.fr.join("\n")}${mcpFr}${knowFr}${threads.textFr}${net.fr.length ? `\n\n${net.fr.join("\n")}` : ""}${fixFr}`;
   const consent: PlanConsent = {
     title: t("What this asks for", "Ce que ça demande") as T2,
     text: t(`Asked by ${title.en}: ${asks.join("; ") || "nothing on this machine"}. Each change shows its own card before it runs.${netEn}`,
@@ -439,9 +481,17 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
     needLines: bound,
     online: net,
     mcp,
+    knowledge: know,
+    threads: threads.lines,
     repairs: fix,
   };
   return { ...consent, signins };
+}
+
+/** The threads of the consent (RFC 0023 §9): the lines, and the paragraph they add to the step's words. */
+function consentThreads(c: Chart, o: PlanOptions) {
+  const lines = threadsConsentLines(c as never, o.threads);
+  return { lines, textEn: lines.en.length ? `\n\n${lines.en.join("\n")}` : "", textFr: lines.fr.length ? `\n\n${lines.fr.join("\n")}` : "" };
 }
 
 /** The consent of a chart's install, as data (PlanConsent): the same options as installPlan. */
@@ -455,6 +505,11 @@ export function planConsent(chart: Chart, o: PlanOptions = {}): PlanConsent {
 }
 
 /** The install steps of a chart in the order of RFC 0003 §3 (each with its selector), and what the rest of the plan reads. */
+/** An automation's step names it by its key, the runtime's own name: `<space>--<key>` in a space other than default (RFC 0020 §5). */
+function spacedKey(space: string | undefined, d: string, args: Record<string, unknown>) {
+  if (space && space !== "default" && (d === "automation.enable" || d === "automation.disable" || d === "automation.run") && typeof args.key === "string") args.key = runtimeName(space, args.key);
+}
+
 function installSteps(chart: Chart, o: PlanOptions) {
   const bindings = o.bindings ?? bind(chart, o.setup ?? {}, o.host);
   const c = expandChart(chart, bindings, { carries: o.carries, runtime: o.runtime });
@@ -497,8 +552,16 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const expanded = new Map((c.parts ?? []).map(p => [p.id, p]));
   const platforms = (c.support?.platforms ?? []).map(x => x.os);
   const partStep = (p: ChartPart) => {
+    // A server of the space another instance registered (RFC 0020 §9): registered once, its secrets asked once.
+    const server = p.do === "mcp.add" ? String(p.args?.server ?? "") : "";
+    if (server && o.sharedHeld?.includes(server) && checkOf(p))
+      return { id: `part-${p.id}`, kind: "check", title: t(`Use the space's MCP server ${server}`, `Utiliser le serveur MCP ${server} de l'espace`), check: checkOf(p) } as Step;
     const args = resolveRefs(p.args as Record<string, unknown>, chosen);
-    if (p.do === "agent.create" || p.do === "agent.archive" || p.do === "skill.install" || p.do === "flow.add" || p.do === "mcp.add") args.chart = c.id;
+    if (p.do === "agent.create" || p.do === "agent.archive" || p.do === "skill.install" || p.do === "flow.add" || p.do === "mcp.add" || p.do === "alta.connect") args.chart = c.id;
+    // An instance of a space other than default: its executors name its runtime objects `<space>--<id>` (RFC 0020 §5).
+    if (args.chart && o.space && o.space !== "default") args.space = o.space;
+    // An automation's step names it by its key, which is the runtime's own name there: `<space>--<key>`.
+    spacedKey(o.space, p.do, args);
     // The secrets an MCP server asks are typed at its step (§10a): one input each, feeding secret1 … secret4.
     const secrets = p.do === "mcp.add" ? mcpSecrets(mcpOf(c)[String(p.args?.server ?? "")] as McpServer) : [];
     for (const x of secrets) args[x.arg] = { input: x.arg };
@@ -514,14 +577,20 @@ function installSteps(chart: Chart, o: PlanOptions) {
   };
   // A part of the chart: its first proof and those that name a need; a generated part (bind, main): its proof.
   const ownParts = new Map(withMainPart(chart).map(x => [x.id, x]));
-  const checkOf = (p: ChartPart): Check | undefined => stepCheck(ownParts.get(p.id)?.proof ?? p.proof, k => boundProof(chart, bindings, k));
+  // In a space other than default, a proof names the runtime names of the instance's objects (RFC 0020 §5).
+  const inSpace = (k: Check | undefined): Check | undefined => (k ? runtimeCheck(o.space, k) : k);
+  const checkOf = (p: ChartPart): Check | undefined => inSpace(stepCheck(ownParts.get(p.id)?.proof ?? p.proof, k => boundProof(chart, bindings, k)));
   const ownSignins = new Map(signins);
   const chartSignins = new Set(Object.keys(chart.signins ?? {}));
-  const placeSignin = (id: string) => {
-    const s = ownSignins.get(id);
+  const placeSignin = (id: string, group?: string) => {
+    // A channel group connects even when its provider is connected for the machine: the provider's row gives its steps.
+    const s = ownSignins.get(id) ?? (group ? Object.values(bindings).flatMap(b => provider(b.provider)?.signins ?? []).find(ps => ps.id === id) as (typeof signins)[number][1] | undefined : undefined);
     if (!s || placed.has(`signin-${id}`)) return;
-    for (const r of s.requires ?? []) if (r.startsWith("signin:")) placeSignin(r.slice(7));
+    for (const r of s.requires ?? []) if (r.startsWith("signin:")) placeSignin(r.slice(7), group);
     const args = resolveRefs(s.args as Record<string, unknown>, chosen);
+    // A channel group of the space (RFC 0020 §8): its connection names the group; its proof reads that group.
+    const grouped = group && (s.use === "channel.connect" || s.use === "channel.pair-approve");
+    if (grouped) { args.space = o.space ?? "default"; args.talk = group; }
     const asked = askedInputs(s.use, args);
     const before = owner;
     // A sign-in of the chart's own comes with itself; a provider's, with the need it is bound for.
@@ -535,7 +604,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
       id: `signin-${id}`, kind: "action",
       ...(chartSignins.has(id) ? { title: signinTitle(s.use, s.args ?? {}, id), ...(s.why ? { hint: s.why as T2 } : {}) } : { title: (s.why as T2) ?? t(`Sign in: ${id}`, `Connexion : ${id}`) }),
       ...(asked.inputs.length ? { inputs: asked.inputs } : {}),
-      run: { do: s.use, args: { ...args, ...asked.args } }, check: s.proof,
+      run: { do: s.use, args: { ...args, ...asked.args } }, check: grouped && s.proof?.type === "channel" ? { ...s.proof, group: runtimeName(o.space ?? "default", group) } as Check : s.proof,
     } as Step);
     owner = before;
   };
@@ -548,7 +617,10 @@ function installSteps(chart: Chart, o: PlanOptions) {
     owner = `need:${n}`;
     push(st);
     // The provider's sign-ins (when it must be connected), then the sites of a browser, then the bind into the runtime.
-    if (connects(b)) for (const ps of provider(b.provider)?.signins ?? []) placeSignin(ps.id);
+    // A channel need that goes to a group of its space connects that group, once per space (RFC 0020 §8).
+    const group = b.kind === "channel" ? o.talk?.[n] : undefined;
+    if (group) for (const ps of provider(b.provider)?.signins ?? []) placeSignin(ps.id, group);
+    else if (connects(b)) for (const ps of provider(b.provider)?.signins ?? []) placeSignin(ps.id);
     // The sites of a browser need: the owner signs in to each one in the bound browser, by hand (`human: external`:
     // the password goes to the site only). No read-only check sees a browser session yet: the owner's word proves it.
     for (const x of siteSignins(b)) push({ id: `signin-${x.id}`, kind: "manual", human: "external", title: x.title, hint: x.hint } as Step);
@@ -571,6 +643,18 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const partOwner = (id: string): PlanSelector => id !== MAIN_PART_ID || (chart.parts ?? []).some(p => p.id === id) ? `part:${id}`
     : mainRef !== undefined && Object.hasOwn(values, mainRef) ? `value:${mainRef}` : "consent";
   const bindIds = new Set(Object.keys(bindings).map(bindPartId));
+  // An instance of a space other than default whose agents the runtime holds: the settings of the runtime's manifest
+  // that keep one space's agents from another's where it has no per-agent switch (`separation`, alta-runtime §2), each
+  // with its own card (runtime.config-set), before the first agent; skipped once set (its check passes).
+  const separation = o.space && o.space !== "default" && o.runtime && applied.some(p => expanded.get(p.id)?.do === "agent.create") ? runtimeById(o.runtime)?.separation ?? {} : {};
+  for (const [path, value] of Object.entries(separation)) {
+    owner = "consent";
+    push({ id: `separate-${path.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`, kind: "action",
+      title: t("Keep the agents of each space apart", "Garder les agents de chaque espace à part"),
+      hint: t("A setting of the runtime for the whole machine: each agent reads only its own conversations, so one space's agents never read another's.",
+        "Un réglage du runtime pour toute la machine : chaque agent ne lit que ses propres conversations, donc les agents d'un espace ne lisent jamais celles d'un autre."),
+      run: { do: "runtime.config-set", args: { path, value } }, check: { type: "config", path, equals: value } } as Step);
+  }
   // The generated part `main` takes its place among the chart's parts, its value step right before it (RFC 0003 §8).
   for (const p of applied) {
     const refs = partRefs(chart, p);
@@ -584,21 +668,38 @@ function installSteps(chart: Chart, o: PlanOptions) {
   for (const id of Object.keys(values)) placeValue(id);
   for (const [id] of signins) placeSignin(id);
 
+  // 4. What a removed part of the revision replaced made, taken away (its inverse, with that revision's arguments): it
+  // comes with the consent of the new revision. A part whose undo is `none`, or whose executor has no inverse, stays.
+  owner = "consent";
+  for (const p of o.retired ?? []) {
+    const inv = INVERSE[p.do];
+    if (!inv || p.undo === "none" || expanded.has(p.id)) continue;
+    const args = { ...(p.args as Record<string, unknown> ?? {}) };
+    if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove" || inv === "alta.disconnect") args.chart = c.id;
+    if (args.chart && o.space && o.space !== "default") args.space = o.space;
+    spacedKey(o.space, inv, args);
+    push({ id: `retire-${p.id}`, kind: "action", title: partTitle(p, args, true), run: { do: inv, args } } as Step);
+  }
+
   // 5. Ready: one check per proof; a chart with none is ready once installed.
   const ready = (c.proofs?.ready ?? []).filter(x => !("when" in (x as object)) || holds((x as { when?: never }).when, chosen));
   owner = "ready";
   // Its title names the chart and, when there are several, which proof of how many: "works" agrees with no plural title.
   const proofs = ready.length ? ready : [{ type: "chart", id: c.id }];
   proofs.forEach((k, i) =>
-    push({ id: `ready-${i + 1}`, kind: "check", title: readyTitle(title, i + 1, proofs.length), check: k } as Step));
-  return { c, chosen, title, steps };
+    push({ id: `ready-${i + 1}`, kind: "check", title: readyTitle(title, i + 1, proofs.length), check: inSpace(k as Check) } as Step));
+  // In a space other than default, every check of the plan reads that space's instance (the consent's record, a value
+  // or need answered, the charts it requires there): `runtimeCheck` adds `space` (RFC 0020 §5).
+  return { c, chosen, title, steps: o.space && o.space !== "default" ? steps.map(s => (s.check ? { ...s, check: inSpace(s.check as Check) } as Step : s)) : steps };
 }
 
 /** The install plan of a chart (alta-chart §15): install, remove and, after `alta rollback`, rollback. */
 export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
   const { c, chosen, title, steps } = installSteps(chart, o);
 
-  // The removal: each part's inverse, in reverse order.
+  // The removal: each part's inverse, in reverse order. A step is proven by its own run: the release being removed
+  // notes each step that ran and ended well (`chart { id, undone }`, alta-chart §15).
+  const undone = (step: string) => ({ type: "chart", id: c.id, undone: step, ...(o.space && o.space !== "default" ? { space: o.space } : {}) });
   const undo: Step[] = [];
   for (const p of [...partOrder(c, chosen, o.host)].reverse()) {
     const inv = INVERSE[p.do];
@@ -606,8 +707,15 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
     const args = resolveRefs(p.args as Record<string, unknown>, chosen);
     const held = ownedByPart(p, args, c);
     if (held && o.keep?.[ownedKey(held)]) continue;   // another installed chart declares it too: it stays
-    if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove") args.chart = c.id;
-    undo.push({ id: `undo-${p.id}`, kind: "action", title: partTitle(p, args, true), run: { do: inv, args } } as Step);
+    if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove" || inv === "alta.disconnect") args.chart = c.id;
+    if (args.chart && o.space && o.space !== "default") args.space = o.space;
+    spacedKey(o.space, inv, args);
+    undo.push({ id: `undo-${p.id}`, kind: "action", title: partTitle(p, args, true), run: { do: inv, args }, check: undone(`undo-${p.id}`) } as Step);
+  }
+  // The last instance that uses a server of the space takes it away (RFC 0020 §9): its declarer was removed before it.
+  for (const server of o.usedLast ?? []) {
+    const args: Record<string, unknown> = { chart: c.id, server, ...(o.space && o.space !== "default" ? { space: o.space } : {}) };
+    undo.push({ id: `undo-uses-${server}`, kind: "action", title: t(`Take the space's MCP server ${server} away`, `Retirer le serveur MCP ${server} de l'espace`), run: { do: "mcp.remove", args }, check: undone(`undo-uses-${server}`) } as Step);
   }
   return {
     chart: c.id, version: c.version, title, ...(c.summary ? { summary: c.summary as T2 } : {}),

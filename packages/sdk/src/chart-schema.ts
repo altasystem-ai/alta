@@ -11,10 +11,15 @@ import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
 import { EXECUTOR_IDS } from "../../../core/runs/executors";
 import { RUNTIME_ID } from "../../../core/runtimes/runtime";
 import { MCP_TOOL, TOOL_IDS } from "../../../core/runtimes/tools";
-import { ALTA_MCP, MAX_MCP, MAX_MCP_ARGS, MAX_MCP_SECRETS, MAX_MCP_TOOLS, MCP_SERVER, MCP_TOOL_NAME, MCP_TRANSPORTS } from "../../../core/charts/mcp";
+import { MACHINE_KINDS, MAX_ROLES, MCP_SHARES, SCOPES, SPACE_ROLE } from "../../../core/spaces/spaces";
+import { MAX_MCP, MAX_MCP_ARGS, MAX_MCP_SECRETS, MAX_MCP_TOOLS, MCP_SERVER, MCP_TOOL_NAME, MCP_TRANSPORTS } from "../../../core/charts/mcp";
 import { AGENT_ROLES, ENTITY_KINDS } from "../../../core/platform/entities";
 import { EXTENSION_ID, EXTENSION_MAX_BYTES, MAX_EXTENSIONS } from "../../../core/charts/extensions";
 import { HOST_CONDS, OSES } from "../../../core/platform/platform";
+import { FRESH, KNOWLEDGE_SCOPES, MAX_BLOCKS, MAX_READS, MAX_WRITES } from "../../../core/charts/knowledge";
+import { BLOCK_ID, BLOCK_MAX } from "../../../core/knowledge/profile";
+import { BODY_MAX, KIND_NAME } from "../../../core/knowledge/document";
+import { ENGINE_LIMITS, PEER_ROLE, TASK_NAME, TASK_RESULTS, THREAD_AGENT, THREAD_DURATION, THREAD_LIMITS } from "../../../core/threads/thread";
 
 type Schema = { [k: string]: unknown };
 const ref = (name: string) => ({ $ref: `#/$defs/${name}` });
@@ -126,7 +131,29 @@ export const CHART_DEFS: Record<string, Schema> = {
     watch: d("Alta's five-function wiring (Alta's charts only).", { type: "object" }),
     instance: d("Paths that are the owner's data, never shipped.", arr(str())),
     when: d("Only when a value is one of a list.", ref("when")),
+    threads: d("Threads with agents of other charts of the same space (RFC 0023): whom it may ask, who may ask it, the work it takes. Both sides name each other, or no thread opens.", obj({
+      open: d(`The agents it may open a thread with, 1 to ${ENGINE_LIMITS.peers}; needs the tool \`thread.open\`.`, arr(ref("threadPeer"), { minItems: 1, maxItems: ENGINE_LIMITS.peers })),
+      answer: d(`The agents that may open a thread with it, 1 to ${ENGINE_LIMITS.peers}.`, arr(ref("threadPeer"), { minItems: 1, maxItems: ENGINE_LIMITS.peers })),
+      tasks: d(`The work it takes from the agents it answers, 1 to ${ENGINE_LIMITS.tasks}; only with \`answer\`.`, arr(ref("threadTask"), { minItems: 1, maxItems: ENGINE_LIMITS.tasks })),
+      limits: d("The limits of the threads it opens; only with `open`.", obj({
+        turns: d(`Turns per thread: ${THREAD_LIMITS.turns.min} to ${THREAD_LIMITS.turns.max}, default ${THREAD_LIMITS.turns.default}.`, { type: "integer", minimum: THREAD_LIMITS.turns.min, maximum: THREAD_LIMITS.turns.max }),
+        perDay: d(`Threads it opens per day: ${THREAD_LIMITS.perDay.min} to ${THREAD_LIMITS.perDay.max}, default ${THREAD_LIMITS.perDay.default}.`, { type: "integer", minimum: THREAD_LIMITS.perDay.min, maximum: THREAD_LIMITS.perDay.max }),
+        timeout: d(`How long the other agent may take on one turn: 90s to 48h, default ${THREAD_LIMITS.timeout.default}.`, str({ pattern: THREAD_DURATION.source })),
+      })),
+    }, [], { minProperties: 1 })),
   }, ["id", "name", "files", "model", "permissions"])),
+  threadPeer: d("An agent of the same space, in one of three forms: `{ \"role\" }` (the agent that holds this role of the space; `member`: any agent that is not the lead), `{ \"chart\" }` (the agents of that chart), `{ \"chart\", \"agent\" }` (one of them).", obj({
+    role: d("`member`, `lead`, or a role word of the space.", str({ pattern: PEER_ROLE.source })),
+    chart: d("A chart installed in the same space.", str({ pattern: ID })),
+    agent: d("With `chart` only: one agent of that chart.", str({ pattern: THREAD_AGENT.source })),
+  }, [], { anyOf: [{ required: ["role"], not: { anyOf: [{ required: ["chart"] }, { required: ["agent"] }] } }, { required: ["chart"], not: { required: ["role"] } }] })),
+  threadTask: d("A piece of work the agent takes in a thread: its name, its words, what it delivers.", obj({
+    name: d("Its name, unique in the chart: one or two words joined by a dot, such as `post.draft`.", str({ pattern: TASK_NAME.source })),
+    title: text("What the work is, shown to the owner and to the agent that asks"),
+    summary: text("What to give with the request, in one sentence"),
+    result: d("`note` (a note of 500 characters) or `files` (files written in the thread's result folder).", { enum: [...TASK_RESULTS] }),
+    timeout: d("How long it may take on one turn of this task: 90s to 48h; default the opener's.", str({ pattern: THREAD_DURATION.source })),
+  }, ["name", "title", "result"])),
   automation: d("A scheduled message to an agent; always created off.", obj({
     key: d("Its key, unique on the machine.", str({ pattern: KEY })),
     title: text("Its name"),
@@ -240,6 +267,23 @@ export const CHART_ROOT: Schema = {
     automations: d("Its automations, all created off.", arr(ref("automation"))),
     flows: d("The flows it ships, 1 to 8: folders of the chart, `flows/<flow id>`, each with a `flow.json` (alta.flow/0.1). A part `flow.add` adds each one to the machine, with the owner's approval of its files.", arr({ type: "string", pattern: CHART_FLOW.source }, { minItems: 1, maxItems: MAX_CHART_FLOWS, uniqueItems: true })),
     events: d("The events it says, 1 to 32: names and facts, never content. A flow may start on one (`on`).", arr(ref("chartEvent"), { minItems: 1, maxItems: MAX_CHART_EVENTS })),
+    knowledge: d("The knowledge of its space (alta-knowledge-0.1): the blocks of the profile its agents may propose, the space blocks another chart declares that they read, and the kinds of documents they write. Only a chart installed per space (an agent or a team chart) declares it.", obj({
+      blocks: d(`The blocks its agents may propose, 1 to ${MAX_BLOCKS}. Only the owner confirms a block.`, arr(obj({
+        id: d("The block's id, a lower-case word; two charts meet on a block by its id.", str({ pattern: BLOCK_ID.source })),
+        scope: d("`space`: the space's, read by every chart of the space that lists it; `chart`: this chart's only (`<chart id>/<id>` in the space).", { enum: [...KNOWLEDGE_SCOPES] }),
+        title: text("The block's title, as the owner reads it"),
+        hint: text("What the block holds, for the agent and for the owner"),
+        ask: text("The question the owner sees for an empty block"),
+        max: d(`The longest text, in characters, ${BLOCK_MAX.min} to ${BLOCK_MAX.max} (default ${BLOCK_MAX.default}). Two charts that declare one space block agree on it.`, { type: "integer", minimum: BLOCK_MAX.min, maximum: BLOCK_MAX.max }),
+      }, ["id", "scope", "title"]), { minItems: 1, maxItems: MAX_BLOCKS })),
+      reads: d(`Space blocks another chart declares, which its agents read, 1 to ${MAX_READS}.`, arr(str({ pattern: BLOCK_ID.source }), { minItems: 1, maxItems: MAX_READS, uniqueItems: true })),
+      writes: d(`The kinds of documents its agents write, 1 to ${MAX_WRITES}. On the machine a kind is \`<chart id>.<kind>\`.`, arr(obj({
+        kind: d("The kind, a lower-case word.", str({ pattern: KIND_NAME.source })),
+        title: text("The kind's title, as the owner reads it"),
+        max: d(`The largest text, in bytes, ${BODY_MAX.min} to ${BODY_MAX.max} (default ${BODY_MAX.default}).`, { type: "integer", minimum: BODY_MAX.min, maximum: BODY_MAX.max }),
+        fresh: d("How long a document of this kind stays current, `1d` to `365d`; older, it is shown out of date.", str({ pattern: FRESH.source })),
+      }, ["kind", "title"]), { minItems: 1, maxItems: MAX_WRITES })),
+    })),
     services: d("Services it owns.", arr(ref("service"))),
     uses: d("Services another chart owns, as \"service:<id>\".", arr(str({ pattern: "^service:[a-z][a-z0-9-]{1,31}$" }))),
     models: d("Local models it pulls (the targets of its model.pull repairs).", arr(str())),
@@ -249,11 +293,10 @@ export const CHART_ROOT: Schema = {
       type: "object", minProperties: 1, maxProperties: MAX_MCP, propertyNames: { pattern: MCP_SERVER.source },
       additionalProperties: obj({
         title: text("What the server gives, in words"),
-        from: d("Where it comes from: a pinned npm or PyPI package the runtime starts, an online address, or (Alta's own charts) one of Alta's own servers.", { oneOf: [
+        from: d("Where it comes from: a pinned npm or PyPI package the runtime starts, or an online address. Alta's own server is never declared: the engine registers it for each instance whose agents allow its tools.", { oneOf: [
           obj({ npm: str({ description: "An npm package name, such as @scope/name." }), version: str({ description: "An exact version: never a range." }) }, ["npm", "version"]),
           obj({ pypi: str({ description: "A PyPI project name." }), version: str({ description: "An exact version: never a range." }) }, ["pypi", "version"]),
           obj({ url: str({ description: "An https address (http only on 127.0.0.1)." }), transport: { enum: [...MCP_TRANSPORTS], description: "streamable-http (default) or sse." } }, ["url"]),
-          obj({ alta: { enum: [...ALTA_MCP], description: "One of Alta's own servers, registered as `alta`." } }, ["alta"]),
         ] }),
         args: d("A started server only: its arguments, literals or \"$<value>\"; never a secret.", arr(str({ maxLength: 500 }), { maxItems: MAX_MCP_ARGS })),
         env: d("A started server only: its environment, literals, \"$<value>\" or \"secret:<id>\".", { type: "object", propertyNames: { pattern: "^[A-Z][A-Z0-9_]{0,63}$" }, additionalProperties: str({ maxLength: 500 }), maxProperties: 16 }),
@@ -261,8 +304,15 @@ export const CHART_ROOT: Schema = {
         secrets: d("What the owner gives at install (a key, a token), 4 at most: typed at the server's step, kept in the runtime's secret store, never in the chart or a value.", { type: "object", maxProperties: MAX_MCP_SECRETS, propertyNames: { pattern: "^[a-z][a-z0-9-]{0,31}$" }, additionalProperties: obj({ label: text("What to paste"), hint: text("Where to find it") }, ["label"]) }),
         tools: d("The tools it gives: when written, an agent's `mcp.<server>.<tool>` must name one.", arr(str({ pattern: MCP_TOOL_NAME.source }), { minItems: 1, maxItems: MAX_MCP_TOOLS, uniqueItems: true })),
         when: d("Only when a value is one of a list.", ref("when")),
+        share: d("`space`: registered once per space under `<space>--<server>`, its secrets asked once; another instance of the space uses it with `space.uses`. A chart of space scope only.", { enum: [...MCP_SHARES] }),
       }, ["from"]),
     }),
+    space: d(`Installed per space or once per machine, and the roles its agents hold in their space (alta-chart §3b). A ${MACHINE_KINDS.join(", ")} chart is always of the machine scope.`, obj({
+      scope: d("`space` (default for an agent or a team chart with no services and no hooks): one instance per space; `machine` (default otherwise): one install per machine.", { enum: [...SCOPES] }),
+      roles: d(`The role each of 1 to ${MAX_ROLES} of its agents holds in its space, by role: \`lead\` (the one agent that speaks for the space) or a word of the author's; never \`member\`.`, { type: "object", minProperties: 1, maxProperties: MAX_ROLES, propertyNames: { pattern: SPACE_ROLE.source }, additionalProperties: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }) }),
+      requires: d("Roles another instance of the same space must hold before this one installs.", arr(str({ pattern: SPACE_ROLE.source }), { minItems: 1, maxItems: MAX_ROLES, uniqueItems: true })),
+      uses: d("Shared MCP servers of the space that another instance declares (`share: \"space\"`): `mcp:<server>`.", arr(str({ pattern: "^mcp:[a-z][a-z0-9-]{0,27}$" }), { minItems: 1, maxItems: 8, uniqueItems: true })),
+    }, [], { additionalProperties: false })),
     runtime: d("A runtime chart only: the id of the runtime it installs (`alta runtime list`).", str({ pattern: RUNTIME_ID.source })),
     main: d("A system chart only: the runtime's own main agent, which the runtime already has; the chart never creates nor removes it.", obj({
       name: d("Its name: a reference \"$<id>\" to a text value, or a name in English and French.", { anyOf: [str({ pattern: "^\\$[a-z][a-z0-9-]{0,31}$" }), ref("text2")] }),

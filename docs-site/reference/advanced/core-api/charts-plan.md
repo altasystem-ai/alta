@@ -36,6 +36,15 @@ Can this chart be installed here, and if not, why (a condition reason and one li
 function installability(c: Chart, host: Host, setup?: Setup): { ok: true } | { ok: false; reason: ConditionReason; detail: string }
 ```
 
+### `inverseOf` <Badge type="info" text="const" />
+
+The undo of a part as another executor of the closed list, when there is one. 
+ The executor that undoes a part's executor, when there is one (a removal's `undo-<id>`, an upgrade's `retire-<id>`).
+
+```ts
+const inverseOf = (executor: string): string | undefined => …
+```
+
 ### `partTitle` <Badge type="info" text="function" />
 
 A step title for a part, from its own title or from what its executor does.
@@ -101,11 +110,31 @@ interface PlanOptions {
    * interface that draws a Change button on the done step (<alta-journey>; docs/ui/COMPONENTS.md).
    */
   change?: "words" | "control";
+  /** What the consent of the agents' threads knows of the space it installs in (RFC 0023 §9): its peers now, the runtime without MCP. */
+  threads?: ThreadsConsentOptions;
   /**
    * The objects this chart declares that another installed chart declares too, `<kind>:<id>` → that chart's id
    * (core/charts/owners.ts `sharedWith`): the removal leaves them in place, never undoing what another chart owns.
    */
   keep?: Readonly<Record<string, string>>;
+  /** The space the chart is installed in (RFC 0020): the consent names it in what the chart reads of its knowledge; a
+   *  space other than `default` goes in the `space` argument of the steps of its parts (their runtime names, §5). */
+  space?: string;
+  /** The parts of the revision this one replaces (an upgrade, a rollback) that this chart no longer has, generated
+   *  parts included (an MCP server's `mcp-<id>`), with that revision's arguments: each one whose executor has an inverse
+   *  becomes a step `retire-<id>` that takes away what it made (alta-chart §15, "An upgrade takes away a removed part"). */
+  retired?: ChartPart[];
+  /** The servers this chart declares with `share: "space"` that an instance of its space installed before it registered
+   *  already (RFC 0020 §9, core/charts/owners.ts `sharedHeld`): each one's step proves it is there, with no secret asked. */
+  sharedHeld?: readonly string[];
+  /** The shared servers of its space this chart uses that no other instance declares or uses any more (RFC 0020 §9,
+   *  core/charts/owners.ts `usedLast`): its removal takes each away (a step `undo-uses-<server>`, `mcp.remove`). */
+  usedLast?: readonly string[];
+  /** The channel group of its space each channel need goes to (RFC 0020 §8, the release's `talk`): the provider's
+   *  connection steps run for that group (`space`, `talk`), each proven by `channel { id, group }`. */
+  talk?: Readonly<Record<string, string>>;
+  /** The space blocks some chart of that space declares: a read of another block gets a line that says no chart fills it. */
+  filledBlocks?: readonly string[];
 }
 ```
 
@@ -208,6 +237,10 @@ interface PlanConsent {
   repairs: { en: string[]; fr: string[] };
   /** The MCP servers it connects to the agents (§10a): what runs, from where, and the secrets each asks. */
   mcp: { en: string[]; fr: string[] };
+  /** What its agents read, propose and write of the knowledge of the space (alta-knowledge-0.1 §3); empty when it declares none. */
+  knowledge: { en: string[]; fr: string[] };
+  /** Per agent that declares threads: whom it may ask, who may ask it, the work it takes (RFC 0023 §9). */
+  threads: { en: string[]; fr: string[] };
 }
 ```
 

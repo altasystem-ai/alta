@@ -15,7 +15,7 @@ const base = (more: Record<string, unknown> = {}) => ({
   agents: [{ id: "a", name: { en: "A", fr: "A" }, files: [], model: { id: "ollama/x" }, permissions: { tools: { allow: [], deny: [] } } }],
   ...more,
 }) as never;
-const agentWith = (perm: Record<string, unknown>, extra: Record<string, unknown> = {}) => base({ agents: [{ id: "a", name: { en: "A", fr: "A" }, files: [], model: { id: "ollama/x" }, permissions: { tools: { allow: [], deny: [] }, ...perm }, ...extra }] });
+const agentWith = (perm: Record<string, unknown>, extra: Record<string, unknown> = {}, chart: Record<string, unknown> = {}) => base({ agents: [{ id: "a", name: { en: "A", fr: "A" }, files: [], model: { id: "ollama/x" }, permissions: { tools: { allow: [], deny: [] }, ...perm }, ...extra }], ...chart });
 const rules = (c: never) => riskOf(c).reasons.map(r => r.rule);
 
 describe("riskOf: one rule at a time", () => {
@@ -34,7 +34,10 @@ describe("riskOf: one rule at a time", () => {
     expect(riskOf(base())).toEqual({ level: "low", reasons: [] });
   });
   const cases: [RiskRuleId, never, "high" | "medium"][] = [
-    ["risk.exec", agentWith({ exec: { mode: "allowlist", allow: [{ bin: "run.sh" }] } }), "high"],
+    // Of the machine scope, so that a space's other risk (risk.space-shell) does not come with it.
+    ["risk.exec", agentWith({ exec: { mode: "allowlist", allow: [{ bin: "run.sh" }] } }, {}, { space: { scope: "machine" } }), "high"],
+    // An agent of a chart of space scope that runs programs reads the files of every space.
+    ["risk.space-shell", agentWith({ exec: { mode: "allowlist", allow: [{ bin: "run.sh" }] } }), "high"],
     ["risk.tools-floor", agentWith({ tools: { allow: ["shell.session"], deny: [] } }), "high"],
     ["risk.setup", base({ capabilities: ["setup"], parts: [{ id: "cfg", do: "runtime.config-set", proof: [] }] }), "high"],
     ["risk.repair-grant", base({ capabilities: ["setup"], repairs: [{ id: "restart", kind: "service.restart", args: { id: "x" } }] }), "high"],
@@ -51,17 +54,22 @@ describe("riskOf: one rule at a time", () => {
     // An MCP server from a package registry runs code on the machine; an online one receives the agents' calls.
     ["risk.mcp-code", base({ mcp: { notes: { from: { npm: "@example/notes-mcp", version: "1.0.0" } } } }), "high"],
     ["risk.mcp-online", base({ mcp: { docs: { from: { url: "https://mcp.example.com/mcp" } } } }), "medium"],
+    // An agent that answers threads of the space (RFC 0023) and allows an MCP tool: another chart's words reach it.
+    ["risk.threads-outward", agentWith({ tools: { allow: ["mcp.docs.search"], deny: [] } }, { threads: { answer: [{ role: "lead" }] } }), "medium"],
     ["risk.run-service", base({ external: { services: [{ id: "api", name: "API", purpose: { en: "p", fr: "p" }, hosts: ["api.example.com"], phase: ["run"], data: ["none"] }] } }), "medium"],
   ];
   for (const [rule, chart, level] of cases) {
     it(`${rule} → ${level}`, () => {
       const r = riskOf(chart);
       expect(r.level).toBe(level);
-      // A model spending data online implies a run-time service: that second reason comes with it.
-      expect(r.reasons.map(x => x.rule)).toEqual(rule === "risk.cloud-model" ? [rule, "risk.run-service"] : [rule]);
-      expect(r.reasons[0].en).toMatch(/\.$/);
-      expect(r.reasons[0].fr).toMatch(/\.$/);
-      expect(r.reasons[0].fr).not.toBe(r.reasons[0].en);
+      // A model spending data online implies a run-time service: that second reason comes with it. Programs an agent
+      // of a space runs are programs first (risk.exec).
+      const also: Partial<Record<RiskRuleId, RiskRuleId[]>> = { "risk.cloud-model": [rule, "risk.run-service"], "risk.space-shell": ["risk.exec", rule] };
+      expect(r.reasons.map(x => x.rule)).toEqual(also[rule] ?? [rule]);
+      const own = r.reasons.find(x => x.rule === rule)!;
+      expect(own.en).toMatch(/\.$/);
+      expect(own.fr).toMatch(/\.$/);
+      expect(own.fr).not.toBe(own.en);
     });
   }
   it("every rule of the table has its case, and its level", () => {

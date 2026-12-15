@@ -14,12 +14,15 @@
 import { readFileSync } from "node:fs";
 import { ledgerLines, statePath } from "../charts/guard.mjs";
 import { writeSystem } from "./document.mjs";
+import { queueSoon } from "../decisions/build.mjs";
 
 async function writeOnce(now, cached) {
   try {
     let guard;
     try { guard = JSON.parse(readFileSync(statePath(), "utf8")); } catch { guard = { proofs: {} }; }
-    return await writeSystem({ guard, now, journal: ledgerLines(2000), cached });
+    const written = await writeSystem({ guard, now, journal: ledgerLines(2000), cached });
+    queueSoon();   // the todos are a source of the owner's queue of decisions
+    return written;
   } catch { return null; }
 }
 
