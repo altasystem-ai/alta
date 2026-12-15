@@ -5,7 +5,7 @@ import { wordsOf } from "./words";
 
 const EN = {
   "list.title": "Companies",
-  "list.lead": "Companies keep agents, files and connections apart. Each one has its lead, its members, what it knows and where to talk.",
+  "list.lead": "Each company has its lead, its members, what it knows and where to talk. Its files, its knowledge, its connections and Alta's tools stay its own; the runtime's own session tools are not restricted, so its agents can still reach the conversations of other agents through them.",
   "list.add": "Add a company",
   "list.example": "Example: a demo machine with one company. Nothing can change here.",
   "list.loading": "Reading…",
@@ -94,7 +94,7 @@ const EN = {
 
 const FR: Record<keyof typeof EN, string> = {
   "list.title": "Entreprises",
-  "list.lead": "Les entreprises gardent les agents, les fichiers et les connexions à part. Chacune a son responsable, ses membres, ce qu'elle sait et son endroit pour parler.",
+  "list.lead": "Chaque entreprise a son responsable, ses membres, ce qu'elle sait et son endroit pour parler. Ses fichiers, son savoir, ses connexions et les outils d'Alta restent à elle ; les outils de session propres au runtime ne sont pas restreints, donc ses agents peuvent encore atteindre par eux les conversations d'autres agents.",
   "list.add": "Ajouter une entreprise",
   "list.example": "Exemple : une machine de démonstration avec une entreprise. Rien ne peut changer ici.",
   "list.loading": "Lecture…",

@@ -56,7 +56,6 @@ Runtime {
   bin?: string[]                        folders where the runtime keeps the programs it installs (`~/` allowed)
   installHosts?: string[]               the hosts its installer reaches (`runtime.install`, `runtime.update`; https, one leading "*." allowed)
   settings?: string[]                   the runtime settings a step may change (`runtime.config-set`), never a credential
-  separation?: { <setting>: string }    the settings that keep spaces apart where no per-agent switch exists (§2.2a)
   extension?: "x-<id>"                  the key of its private block in a chart (alta-chart §9); default "x-<id>"
 }
 ```
@@ -65,7 +64,7 @@ Rules (`checkRuntime`, rule ids `runtime.*`):
 
 | Id | Says |
 |---|---|
-| `runtime.schema` | `schema` must be `alta.runtime/0.1`; `title` in English and French, `local` a boolean, `installHosts`, `settings`, `separation` (each path one of `settings`) and `extension` well formed |
+| `runtime.schema` | `schema` must be `alta.runtime/0.1`; `title` in English and French, `local` a boolean, `installHosts`, `settings` and `extension` well formed |
 | `runtime.id` | malformed id, or `chart` is not `runtime-<id>` |
 | `runtime.version` | `adapter` is not semver, or `runtime` is not a range |
 | `runtime.hosts` | `hosts` is not a `Support` block (platform.md) |
@@ -107,51 +106,36 @@ that fires an automation, a file the adapter keeps in step); `none`, it cannot.
 | `provides` | mind `claude`, `codex`, `local`; channel `telegram`, `inbox`; browser: the providers of the browser need |
 | `repairs` | `service.restart`, `runtime.recover`, `channel.reconnect`, `signin.refresh`, `automation.rerun` |
 | `tools` | one OpenClaw tool per unit (`fs.read` → `read`, `shell.run` → `exec`, `runtime.admin` → `gateway`, `openclaw`…); MCP `{server}__{tool}` |
-| `settings` | `talk.provider`, `talk.speechLocale`, `update.channel`, `update.checkOnStart`, `tools.sessions.visibility` |
-| `separation` | `{ "tools.sessions.visibility": "agent" }`: OpenClaw lets every agent read every other agent's sessions unless this machine-wide setting narrows it |
+| `settings` | `talk.provider`, `talk.speechLocale`, `update.channel`, `update.checkOnStart` |
 | `home` | `~/.openclaw` |
 | `profile` | `{ "home": "~/.openclaw-{profile}", "env": "OPENCLAW_PROFILE" }`: OpenClaw's own `--profile <name>` / `OPENCLAW_PROFILE` keeps a named install's state and config in `~/.openclaw-<name>` |
 
 The adapter `hermes` says `home: "~/.hermes"` (its `HERMES_HOME`) and has no `profile`: a Hermes profile is one agent
 (section 3, `locate`), not a second install.
 
-### 2.2a Keeping spaces apart: `separation`
+### 2.2a Spaces and the runtime's own session tools
 
-What a runtime cannot hold per agent and a second space needs held (alta-spaces-0.1), the manifest says in
-`separation`: `{ <path of settings>: <value> }`, each path one of its `settings`. The install plan of an instance of a
-space other than `default` whose parts create agents sets each one with `runtime.config-set { path, value }` before
-the first agent: a step `separate-<path>` with its own card, the proof `config { path, equals: value }`, so it is
-skipped once set. It is global to the runtime: it changes every agent of the runtime, the owner's other agents
-included (other spaces, and the agents outside any space such as the main agent), and its card says so in plain words
-and says what it changes for them. Absent: the runtime holds everything per agent.
+A space keeps apart what Alta holds (alta-spaces-0.1): each instance's files, its knowledge, its connections and Alta's
+own tools (knowledge, threads, decisions, events), which Alta's MCP server holds to the instance's space by the
+instance's token (alta-spaces-0.1 §8, Alta's own server of an instance). It does not narrow the runtime's own tools. Installing a chart in a space
+changes nothing in the runtime's settings for every agent and adds nothing to an agent's tool policy beyond its
+chart's own `permissions.tools`: the agents of a space keep the session tools the runtime gives every agent, and the
+owner's other agents keep the runtime's defaults. A manifest has no field for it.
 
-A separation setting is put back once nothing needs it:
+What an owner gives up: on a runtime whose session tools reach every agent's conversations, an agent of a space can
+list, read and write the sessions of the owner's other agents and of the agents of other spaces through those tools,
+as any agent of the runtime can, unless its chart's own policy denies them (`agent.send`, `agent.start`,
+`agent.spawn`, §6). Only Alta's own tools are held to its space.
 
-- **The value before is kept in the release.** When that step's run ends well and the setting held another value
-  (or none), the instance's release keeps it: `separation: { "<path>": { set: true, value } | { set: false } }` (a
-  setting's value, never a secret). An instance that found the setting already set keeps nothing.
-- **The removal of the last instance that needs it puts it back.** An instance needs it when it is installed in a
-  space other than `default`, not being removed, bound to the same runtime, and its chart creates agents. The remove
-  plan of an instance that kept a value before, when no other instance needs it, ends with a step
-  `undo-separate-<path>`: `runtime.config-set { path, value }` with the value before, or `runtime.config-unset { path }`
-  when it was not set, its card saying the setting is global to the runtime; proven as every step of a removal
-  (`chart { id, undone }`, alta-chart §15).
-- **While another instance needs it, it stays**, and when the instance that kept the value is forgotten, the value
-  before goes to the release of one instance that still needs it, so that the last one to go puts it back.
-- **A removal never takes out what it did not set.** An instance that kept no value before (the setting already held
-  the value at its install, set by hand or by an earlier install whose record is gone) has no step
-  `undo-separate-<path>`: the setting stays. The summary of its remove plan says, for each such setting, that it stays
-  as it is and why (another instance still needs it, or there is no value before to put back), and that it still
-  applies to every agent of the runtime.
+OpenClaw: its session tools (`sessions_list`, `sessions_history`, `sessions_send`, `session_status`…; the group
+`group:sessions`, docs/gateway/config-tools/tool-policy.md, "Tool groups") reach every agent's sessions under its
+default `tools.sessions.visibility` (`all`). That setting is "Gateway-wide and cannot be set per agent": it would narrow
+every agent of the owner, so no step writes it, and a machine that still holds a value of it keeps it untouched. A
+per-agent deny (`agents.entries.<id>.tools.deny`, a layer that "can further restrict tools, but cannot grant back
+denied tools", docs/tools/multi-agent-sandbox-tools.md) would hold one agent alone; the adapter writes none beyond the
+chart's own policy today.
 
-The install step's words (its `hint`) say the setting is global to the runtime and what it changes for the owner's
-other agents, and that a value it already holds stays as it is. Every client shows them, the command line included
-(`alta install --yes` prints them under the step, also when the step is already there).
-
-OpenClaw's `tools.sessions.visibility` is such a setting: its documentation says it "is Gateway-wide and cannot be set
-per agent" (docs/tools/multi-agent-sandbox-tools.md); the per-agent `agents.entries.<id>.tools.agentToAgent.send` only
-narrows sending, not reading. The rule `runtime.schema` refuses a path that is not in `settings`, or a value that is not a text of 1 to
-500 characters.
+Hermes: one profile per agent, each keeping its own sessions.
 
 ### 2.3 Where the runtime lives: `home` and `profile`
 
@@ -479,7 +463,7 @@ written in the dispatcher).
 | `transcription.connect` | `bind { kind: "transcription", provider: "local" }`: the server adds where the program and the model are (`program`, `model`) and the owner's speech locale (`locale`), so the adapter reads no file of Alta |
 | `agent.message` | `send` |
 | `mcp.add`, `mcp.remove` | `mcp.set` with the McpInput of the chart's server (`state: "off"` for the removal) |
-| `runtime.config-set`, `runtime.config-unset`, `runtime.read` | `bind`-free helpers of the adapter: `config.set { path, value }`, or `{ path, unset: true }` (the setting taken out, the runtime's default applies again), a path of `settings` of its manifest; read only |
+| `runtime.config-set`, `runtime.read` | `bind`-free helpers of the adapter: `config.set { path, value }`, a path of `settings` of its manifest; read only |
 | repairs `service.restart` of the runtime, `runtime.recover`, `channel.reconnect` | `repair` |
 | checks `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity`, `transcription`, `mcp` | `check` |
 | checks `file-exists`, `file-contains` on an agent's files (`agent:<id>/<path>`) | `locate`, then the server reads the file |
@@ -639,7 +623,7 @@ the adapter refuses a unit beyond those bounds.
 **Multi tools on OpenClaw.** For every agent it renders the adapter writes, beside `allow` and `deny`,
 `agentToAgent.send` (the other agents of `instanceAgents` when the agent allows a multi tool, else none) and
 `subagents.allowAgents` (itself, and the others when it allows `agent.start` or `agent.spawn`); for an agent of a space
-that allows `channel.send`, `message.crossContext` off. Reads of other sessions are held machine-wide (§2.2a).
+that allows `channel.send`, `message.crossContext` off.
 
 Floor: a community chart never allows it (alta-chart §8). Net: it reaches the network where the agent chooses. Multi:
 it reaches another agent (`multi-agent`). Inner: it acts only on the agent itself; only an inner tool may be in a

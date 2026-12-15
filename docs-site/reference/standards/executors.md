@@ -35,7 +35,6 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 | [`signin.cli`](#signin-cli) | Signs the owner in with a tool's own command line (claude, codex, gh…), from the browser they are looking at: the link (and a device code) shows in the page, a code is pasted in the page, a token typed in the card, or the tool's own flow in a Terminal window. | plan card | macos, linux | yes |
 | [`pkg.install`](#pkg-install) | Installs a program of a closed list with Homebrew (`brew install`), with progress. | plan card | macos, linux | yes |
 | [`runtime.config-set`](#runtime-config-set) | Changes one setting of the runtime, from the closed list of its manifest; the old value comes back on undo. | plan card | macos, linux | yes |
-| [`runtime.config-unset`](#runtime-config-unset) | Takes one setting of the runtime out, from the closed list of its manifest, so the runtime's own default applies again; the old value comes back on undo. | plan card | macos, linux | yes |
 | [`mac.open-pane`](#mac-open-pane) | Opens a pane of System Settings (microphone, accessibility…). Changes nothing: no card. | none (one click) | macos | no |
 | [`app.open`](#app-open) | Opens an app (the runtime's, Alta). Changes nothing: no card. | none (one click) | macos | no |
 | [`channel.connect`](#channel-connect) | Connects a chat channel (Telegram, WhatsApp): the bot token typed in the card, or the channel's own login. | plan card | macos, linux | yes |
@@ -416,27 +415,13 @@ Changes one setting of the runtime, from the closed list of its manifest; the ol
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `path` | choice | `cron.catch_up_missed`, `display.language`, `talk.provider`, `talk.speechLocale`, `tools.sessions.visibility`, `update.channel`, `update.checkOnStart` | yes |
+| `path` | choice | `cron.catch_up_missed`, `display.language`, `talk.provider`, `talk.speechLocale`, `update.channel`, `update.checkOnStart` | yes |
 | `value` | text | at most 500 characters | yes |
 
 **Card** plan card · **Writes** yes · **Undo** by the engine · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
 
 ```json
 "run":  { "do": "runtime.config-set", "args": { "path": "cron.catch_up_missed", "value": { "input": "value" }} }
-```
-
-## `runtime.config-unset` {#runtime-config-unset}
-
-Takes one setting of the runtime out, from the closed list of its manifest, so the runtime's own default applies again; the old value comes back on undo.
-
-| Argument | Kind | Values or bounds | Required |
-|---|---|---|---|
-| `path` | choice | `cron.catch_up_missed`, `display.language`, `talk.provider`, `talk.speechLocale`, `tools.sessions.visibility`, `update.channel`, `update.checkOnStart` | yes |
-
-**Card** plan card · **Writes** yes · **Undo** by the engine · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
-
-```json
-"run":  { "do": "runtime.config-unset", "args": { "path": "cron.catch_up_missed" }}
 ```
 
 ## `mac.open-pane` {#mac-open-pane}

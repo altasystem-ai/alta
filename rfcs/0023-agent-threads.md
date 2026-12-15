@@ -286,8 +286,10 @@ Inngest (`start.event`, alta-flow-0.1 §8), the threads themselves do not. A thr
   must keep the agents of one instance from reaching any other agent. OpenClaw holds sends and spawns per agent
   (`agents.entries.<id>.tools.agentToAgent.send` and `agents.entries.<id>.subagents.allowAgents`, the runtime names of
   the instance's agents, written at `agent.render` for every agent, those of `default` and of the machine scope too),
-  but reads of other sessions only machine-wide (`tools.sessions.visibility`, default `all`): once a second space
-  exists that setting needs a plan card of its own, or the read tools stay out of space agents' lists. An adapter that
+  but not reads of other sessions: an agent of a space keeps OpenClaw's session tools (`sessions_list`,
+  `sessions_history`…), so it can read the sessions of the owner's other agents and of other spaces' agents
+  (alta-runtime-0.1 §2.2a). The machine-wide `tools.sessions.visibility` (default `all`) is never written: it would
+  narrow the owner's other agents too. An adapter that
   cannot hold it offers `multi-agent` as `none` on a machine with more than one space. This narrows what the multi tools do today (§Compatibility).
 
 No new capability: a thread needs `agent.persistent`, `mcp` and `permissions.tools`, which every agent chart already
@@ -491,8 +493,8 @@ Changes made in the OpenClaw adapter (wave 3), as §10 asked:
   answers `running: true` when OpenClaw exits 75 (the turn ended while the agents it waits for still run). It keeps
   8000 characters of an answer: the adapter's rule.
 - **The native multi tools held to one instance**: written for every agent at `agent.render`
-  (`tools.agentToAgent.send`, `subagents.allowAgents`, from `RenderInput.instanceAgents`); the machine-wide
-  `tools.sessions.visibility: "agent"` is the step of the manifest's `separation` (RFC 0020, wave 3). OpenClaw keeps
+  (`tools.agentToAgent.send`, `subagents.allowAgents`, from `RenderInput.instanceAgents`); reads of other sessions
+  are not held (an agent of a space keeps OpenClaw's session tools, alta-runtime-0.1 §2.2a). OpenClaw keeps
   `multi-agent` native.
 - **The conformance** of §10 is the live check of `alta runtime test <id> --live` (expect.json `threads.isolation`):
   each threads chart rendered as its own instance, the check `agent { id, server }` passes for its own instance's

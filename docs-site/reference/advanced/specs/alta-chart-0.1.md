@@ -2135,9 +2135,9 @@ runtime deletes the agent, and ends well only once the copy holds every file and
 its card says where the copy goes and what the runtime then deletes (alta-runtime §4, "Nothing is lost"), and the
 summary of the removal names that folder, relative to the home. The removal plan is the release's: its installed chart
 and its values (a part whose `when` did not hold was never installed and has no `undo-` step), whatever the chart
-offered now or the values asked for an upgrade (`plan.remove` in the answer of `POST /api/charts/template`). The last
-instance that needed a setting global to the runtime puts its value before back, last (`undo-separate-<path>`,
-alta-runtime §2.2a). An upgrade shows
+offered now or the values asked for an upgrade (`plan.remove` in the answer of `POST /api/charts/template`). Nothing
+global to the runtime is put back: installing in a space changed none of the runtime's settings (alta-runtime §2.2a).
+An upgrade shows
 the difference between the two plans and, when `widens()` is true, the consent again: each part of the new chart is
 `kept`, `changed` (the part differs, an agent's files or a shipped flow's files differ) or `new` against the installed
 revision, and each part of the installed revision the new chart no longer has is `removed` (`changes` in the answer of

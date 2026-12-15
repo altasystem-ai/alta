@@ -23,7 +23,7 @@ What a step can prove: `check.type` names one of these. A check only reads the m
 | [`file`](#file) | that file exists under the owner's home folder. | the owner's server, by reading the machine | 0.1 |
 | [`skill`](#skill) | that skill is installed on the runtime, for that agent when one is named. | the owner's server, by reading the machine | 0.1 |
 | [`service`](#service) | a local service answers on that address (127.0.0.1 only), or the chart service `id` is registered and answers on its port. | the owner's server, by reading the machine | 0.1 |
-| [`agent`](#agent) | that agent is in the runtime's list of agents. | the owner's server, by reading the machine | 0.3 |
+| [`agent`](#agent) | that agent is in the runtime's list of agents (and, with `server`, reaches that server). | the owner's server, by reading the machine | 0.3 |
 | [`mcp`](#mcp) | that MCP server is registered in the runtime and on, and saved at `url` when given. It reads the runtime's config only: it never starts the server. | the owner's server, by reading the machine | 0.3 |
 | [`alta-mcp`](#alta-mcp) | the runtime holds the chart's own Alta server (its tools: events, knowledge, threads) and the owner's server holds a token for it. It reads the runtime's config and the token's record only: never the token. | the owner's server, by reading the machine | 0.3 |
 | [`flow`](#flow) | that flow is among the flows of the machine, valid, and approved as its files are now. | the owner's server, by reading the machine | 0.3 |
@@ -176,11 +176,12 @@ Passes when: a local service answers on that address (127.0.0.1 only), or the ch
 
 ## `agent` {#agent}
 
-Passes when: that agent is in the runtime's list of agents.
+Passes when: that agent is in the runtime's list of agents (and, with `server`, reaches that server).
 
 | Field | What it is | Required |
 |---|---|---|
 | `id` | an agent id, e.g. `writer` | yes |
+| `server` | the runtime name of an MCP server: the agent's tools also reach a tool of it | no |
 
 **Answered by** the owner's server, by reading the machine · **Since** 0.3
 

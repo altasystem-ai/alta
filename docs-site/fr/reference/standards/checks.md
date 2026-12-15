@@ -24,7 +24,7 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`file`](#file) | that file exists under the owner's home folder. | le serveur du propriétaire, en lisant la machine | 0.1 |
 | [`skill`](#skill) | that skill is installed on the runtime, for that agent when one is named. | le serveur du propriétaire, en lisant la machine | 0.1 |
 | [`service`](#service) | a local service answers on that address (127.0.0.1 only), or the chart service `id` is registered and answers on its port. | le serveur du propriétaire, en lisant la machine | 0.1 |
-| [`agent`](#agent) | that agent is in the runtime's list of agents. | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`agent`](#agent) | that agent is in the runtime's list of agents (and, with `server`, reaches that server). | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`mcp`](#mcp) | that MCP server is registered in the runtime and on, and saved at `url` when given. It reads the runtime's config only: it never starts the server. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`alta-mcp`](#alta-mcp) | the runtime holds the chart's own Alta server (its tools: events, knowledge, threads) and the owner's server holds a token for it. It reads the runtime's config and the token's record only: never the token. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`flow`](#flow) | that flow is among the flows of the machine, valid, and approved as its files are now. | le serveur du propriétaire, en lisant la machine | 0.3 |
@@ -177,11 +177,12 @@ Passe quand : a local service answers on that address (127.0.0.1 only), or the c
 
 ## `agent` {#agent}
 
-Passe quand : that agent is in the runtime's list of agents.
+Passe quand : that agent is in the runtime's list of agents (and, with `server`, reaches that server).
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
 | `id` | an agent id, e.g. `writer` | oui |
+| `server` | the runtime name of an MCP server: the agent's tools also reach a tool of it | non |
 
 **Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 

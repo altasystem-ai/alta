@@ -6,7 +6,10 @@
 // through Alta's MCP server over HTTP with its instance's token, the owner confirms them, a flow held for them goes on;
 // a thread between the two agents closes done; the lead's weekly request starts the marketer's flow of its space only;
 // the owner keeps some fixes of an audit and only those reach the site's git folder; nothing of one space is seen from
-// the other; removals leave the rest intact. One server process, a temporary home, the fakes (the agents are played by
+// the other through Alta's tools; each agent of a space keeps OpenClaw's session tools (Alta adds no deny of its own),
+// and the owner's own agents keep OpenClaw's defaults (the global config is the same after both spaces' charts come
+// and go); removals
+// leave the rest intact. One server process, a temporary home, the fakes (the agents are played by
 // tests/fakes/openclaw/scenarios/space-team.mjs), ALTA_SANDBOX=1. Inngest is not run: an event's trigger is called as
 // its worker calls it (runners/inngest/function.mjs `triggerHandler` → server/flows/triggers.mjs).
 import { execFileSync } from "node:child_process";
@@ -31,6 +34,16 @@ const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const git = (...a: string[]) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t.invalid", ...a], { cwd: SITE, encoding: "utf8" }).trim();
 
 let srv: Running;
+const OWNER_CONFIG = { "tools.agentToAgent": { enabled: true }, "agents.entries.operator.tools": { allow: ["read", "sessions_list", "sessions_history", "sessions_send"] }, "agents.entries.reviewer.tools": { profile: "messaging" } };
+/** The fake OpenClaw's config as the owner had it before the first install (step 1). */
+let globalBefore = "";
+/** The fake's config file as it is, less the empty map of MCP servers its registry leaves once the last one is unset. */
+const globalNow = (drop: string[] = []) => {
+  const c = json(join(HOME, ".fake-openclaw-config.json"));
+  if (c["mcp.servers"] && !Object.keys(c["mcp.servers"]).length) delete c["mcp.servers"];
+  for (const k of drop) delete c[k];
+  return JSON.stringify(c);
+};
 const H = () => ({ "X-Alta-Token": "test-token", Origin: srv.base, "Content-Type": "application/json" });
 const get = async (p: string) => { const r = await fetch(srv.base + p, { headers: H() }); return { status: r.status, body: await r.json() as any }; };
 const post = async (p: string, b: unknown) => { const r = await fetch(srv.base + p, { method: "POST", headers: H(), body: JSON.stringify(b) }); return { status: r.status, body: await r.json() as any }; };
@@ -98,6 +111,9 @@ beforeAll(async () => {
   mkdirSync(SITE, { recursive: true });
   writeFileSync(join(SITE, "index.html"), '<html><head><title>Home</title><meta name="description" content=""></head><body><h1>Welcome</h1></body></html>\n');
   git("init", "-q", "-b", "main"); git("add", "index.html"); git("commit", "-q", "-m", "first");
+  // The owner's own OpenClaw config, from before Alta: agents outside any space that talk to one another through
+  // OpenClaw's session tools (OpenClaw's default visibility, `all`, left unset).
+  writeFileSync(join(HOME, ".fake-openclaw-config.json"), JSON.stringify(OWNER_CONFIG));
   srv = await launchServer(["--allow-install", "--allow-setup", "--allow-ask", "--allow-flows"], { env, home: HOME });
 }, 60000);
 afterAll(() => srv?.stop());
@@ -109,6 +125,8 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     expect(json(state("charts/alta-os/release.json"))).toMatchObject({ space: "machine" });
     for (const [id, title] of [[A, "Maison Lune"], [B, "Atelier Nord"]]) expect((await post("/api/spaces", { id, title })).status).toBe(201);
     expect(json(join(HOME, ".config/alta/spaces.json")).spaces.map((s: any) => s.id)).toEqual(["default", A, B]);
+    globalBefore = readFileSync(join(HOME, ".fake-openclaw-config.json"), "utf8");
+    expect(JSON.parse(globalBefore)).toEqual(OWNER_CONFIG);
   });
 
   it("2. installs team-lead then marketing-machine in both spaces through the catalog, the consent and the plan's steps, with different values; refuses a member without a lead", async () => {
@@ -142,7 +160,7 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
       expect(json(state("spaces", space, "charts", chart, "release.json"))).toMatchObject({ chart, space });
   }, 120000);
 
-  it("3. on the fake OpenClaw: each agent of each space, its own Alta server, tools held to it, agents it may reach, within OpenClaw's limits", () => {
+  it("3. on the fake OpenClaw: each agent of each space, its own Alta server, tools held to it, agents it may reach, within OpenClaw's limits", async () => {
     const cfg = oc();
     const agents = ocAgents();
     for (const space of [A, B]) {
@@ -165,13 +183,36 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
         expect(cfg[`agents.entries.${agent}.subagents`]).toEqual({ allowAgents: [agent] });
       }
     }
-    // The setting a second space needs: other agents' sessions are not readable. It is global to OpenClaw: the first
-    // instance whose step changed it keeps the value before (not set) in its release; the others found it set.
-    expect(cfg["tools.sessions.visibility"]).toBe("agent");
-    expect(json(state("spaces", A, "charts/team-lead/release.json")).separation).toEqual({ "tools.sessions.visibility": { set: false } });
-    for (const [space, chart] of [[A, "marketing-machine"], [B, "team-lead"], [B, "marketing-machine"]])
+    // Each agent of a space keeps OpenClaw's session tools (alta-runtime §2.2a): its deny is its chart's own tool
+    // policy in OpenClaw's names (team-lead's `agent.send` deny is OpenClaw's `sessions_send`), and nothing more of Alta's.
+    const { toolsOf } = await import("../runtimes/openclaw/exec/agent-chart.mjs" as any);
+    for (const space of [A, B]) for (const [agent, chart] of [[`${space}--director`, "team-lead"], [`${space}--marketer`, "marketing-machine"]]) {
+      const tools = cfg[`agents.entries.${agent}.tools`];
+      const own = json(join(ROOT, "modules", chart, "chart.json")).agents[0].permissions.tools;
+      expect(tools.deny, agent).toEqual(toolsOf(own, altaName(space, chart)).deny);
+      expect(tools.deny, agent).not.toContain("group:sessions");
+    }
+    // Nothing global changed: OpenClaw's visibility is left to its default, the owner's own agents keep their entries,
+    // and no release keeps a value of a runtime's setting to put back.
+    expect(cfg["tools.sessions.visibility"]).toBeUndefined();
+    for (const [k, v] of Object.entries(OWNER_CONFIG)) expect(cfg[k], k).toEqual(v);
+    for (const space of [A, B]) for (const chart of ["team-lead", "marketing-machine"])
       expect(json(state("spaces", space, "charts", chart, "release.json")).separation, `${space}/${chart}`).toBeUndefined();
   });
+
+  it("3a. the agent's step: its card and its words promise nothing about the session tools; its proof is the plain agent proof", async () => {
+    const q = await quest(A, "team-lead");
+    const step = q.steps.find((x: any) => x.id === "part-agent");
+    expect(step.hint).toBeUndefined();
+    const card = (await post("/api/runs/plan", { quest: q.uid, step: "part-agent", values: {} })).body.card;
+    expect(card.body.en).toContain("OpenClaw adds the agent with the tools its chart allows.");
+    expect(JSON.stringify(card)).not.toMatch(/session tools|outils de session|group:sessions|sessions\.visibility/);
+    expect(step.check.of).toContainEqual({ type: "agent", id: `${A}--director` });
+    expect(JSON.stringify(step.check)).not.toContain("apart");
+    const key = (c: any) => JSON.stringify(Object.keys(c).sort().reduce((o: any, k) => ({ ...o, [k]: c[k] }), {}));
+    const g = await get(`/api/game?install=${A}/team-lead&fresh=1`);
+    expect(g.body.checks[key(step.check)]?.status).toBe("pass");
+  }, 30000);
 
   it("3b. the state document: each instance as wanted, the skills of its chart in its agent's own folder; a skill gone is missing, with a todo that names it", async () => {
     const { systemLines } = await import("../tools/cli/src/release");
@@ -378,12 +419,13 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     expect(rm.steps.map((x: any) => x.id)).not.toContain("undo-flow-seo-audit");
     expect(rm.steps.map((x: any) => x.id)).not.toContain("undo-flow-ai-visibility");
     expect(rm.steps.map((x: any) => x.id)).toContain("undo-flow-blog-daily");
-    // The removal's own words: the folder of the archive, and the global setting that stays while B's director needs it.
+    // The removal's own words: the folder of the archive; nothing about a setting of the runtime (none was changed).
     const t = (await post("/api/charts/template", { id: "marketing-machine", space: B })).body.plan.remove.summary;
     expect(t.en).toContain(`copied to the archive, in ~/${archiveOf}/, before`);
     expect(t.fr).toContain(`copié aux archives, dans ~/${archiveOf}/, avant`);
-    expect(t.en).toContain("The runtime's setting tools.sessions.visibility stays as it is: another instance of a space still needs it");
-    expect(t.fr).toContain("Le réglage tools.sessions.visibility du runtime reste tel quel : une autre instance d'un espace en a encore besoin");
+    expect(t.en).not.toMatch(/setting|tools\.sessions/);
+    expect(t.fr).not.toMatch(/réglage|tools\.sessions/);
+    expect(rm.steps.some((x: any) => /separate/.test(x.id) || String(x.run?.do).startsWith("runtime.config"))).toBe(false);
     for (const s of rm.steps.filter((x: any) => x.run)) await runStep(rm, s.id);
     expect((await post("/api/charts/forget", { id: "marketing-machine", space: B })).status).toBe(200);
     expect(ocAgents()).not.toContain(`${B}--marketer`);
@@ -411,8 +453,7 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     for (const chart of ["marketing-machine", "team-lead"]) {
       await post("/api/charts/remove", { id: chart, space: A });
       const q = await quest(A, chart, "remove");
-      // B's director still needs the global setting: it stays, and the value before goes to B's instance.
-      expect(q.steps.map((x: any) => x.id)).not.toContain("undo-separate-tools-sessions-visibility");
+      expect(q.steps.some((x: any) => /separate/.test(x.id) || String(x.run?.do).startsWith("runtime.config"))).toBe(false);
       for (const s of q.steps.filter((x: any) => x.run)) await runStep(q, s.id);
       expect((await post("/api/charts/forget", { id: chart, space: A })).status).toBe(200);
     }
@@ -432,45 +473,41 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     expect(JSON.stringify((await get(`/api/threads?space=${A}&state=waiting`)).body)).not.toContain(waiting);
     expect(ocAgents()).toEqual(expect.arrayContaining([`${B}--director`]));
     expect(ocAgents().some(a => a.startsWith(`${A}--`))).toBe(false);
-    expect(oc()["tools.sessions.visibility"]).toBe("agent");
-    expect(json(state("spaces", B, "charts/team-lead/release.json")).separation).toEqual({ "tools.sessions.visibility": { set: false } });
+    // The agents of A left OpenClaw's config with them; nothing global was written.
+    expect(Object.keys(oc()).some(k => k.startsWith(`agents.entries.${A}--`))).toBe(false);
+    expect(oc()["tools.sessions.visibility"]).toBeUndefined();
   }, 120000);
 
-  it("10. removing the last instance that needs the global setting of the runtime puts its value before back", async () => {
+  it("10. once the last instance of a space is removed, OpenClaw's config is the owner's again, byte for byte", async () => {
     await post("/api/charts/remove", { id: "team-lead", space: B });
     const q = await quest(B, "team-lead", "remove");
-    const ids = q.steps.map((x: any) => x.id);
-    expect(ids.at(-1)).toBe("undo-separate-tools-sessions-visibility");
-    const step = q.steps.at(-1);
-    expect(step.run).toEqual({ do: "runtime.config-unset", args: { path: "tools.sessions.visibility" } });
-    expect(step.check).toEqual({ type: "chart", id: "team-lead", undone: "undo-separate-tools-sessions-visibility", space: B });
-    const card = (await post("/api/runs/plan", { quest: q.uid, step: step.id, values: {} })).body.card;
-    expect(card.body.en).toContain("global to OpenClaw");
-    expect(card.body.fr).toContain("global à OpenClaw");
+    expect(q.steps.some((x: any) => /separate/.test(x.id) || String(x.run?.do).startsWith("runtime.config"))).toBe(false);
     for (const s of q.steps.filter((x: any) => x.run)) await runStep(q, s.id);
     expect((await post("/api/charts/forget", { id: "team-lead", space: B })).status).toBe(200);
-    expect(Object.hasOwn(oc(), "tools.sessions.visibility") && oc()["tools.sessions.visibility"] !== null).toBe(false);
+    expect(ocAgents().some(a => a.startsWith(`${A}--`) || a.startsWith(`${B}--`))).toBe(false);
+    expect(globalNow()).toBe(globalBefore);
   }, 120000);
 
-  it("11. the setting already held its value before the install (an earlier install that kept no value): the removal leaves it, and says so", async () => {
+  it("11. a machine that still holds tools.sessions.visibility from an earlier install: nothing changes it, nothing asks for it", async () => {
     const cfg = join(HOME, ".fake-openclaw-config.json");
     writeFileSync(cfg, JSON.stringify({ ...oc(), "tools.sessions.visibility": "agent" }));
     expect((await post("/api/charts/consent", { id: "team-lead", space: B })).body).toMatchObject({ written: true });
     expect((await post("/api/charts/answer", { id: "team-lead", space: B, need: "mind", provider: "local" })).status).toBe(200);
     expect((await post("/api/charts/answer", { id: "team-lead", space: B, need: "channel", provider: "inbox" })).status).toBe(200);
-    const { ran } = await install(B, "team-lead");
-    // Its step may run (the app lets the owner agree to it): the value before is the value set, so nothing is kept.
-    expect(ran).toContain("separate-tools-sessions-visibility");
-    expect(json(state("spaces", B, "charts/team-lead/release.json")).separation).toBeUndefined();
+    const { q, ran } = await install(B, "team-lead");
+    expect(ran).toContain("part-agent");
+    expect(q.steps.some((x: any) => /separate|visibility/.test(JSON.stringify(x)) || String(x.run?.do).startsWith("runtime.config"))).toBe(false);
+    expect(oc()["tools.sessions.visibility"]).toBe("agent");
+    expect(oc()[`agents.entries.${B}--director.tools`].deny).not.toContain("group:sessions");
+    // The machine's document wants nothing of it.
+    expect(JSON.stringify((await get("/api/system")).body)).not.toContain("tools.sessions.visibility");
     await post("/api/charts/remove", { id: "team-lead", space: B });
-    const q = await quest(B, "team-lead", "remove");
-    expect(q.steps.map((x: any) => x.id)).not.toContain("undo-separate-tools-sessions-visibility");
-    const t = (await post("/api/charts/template", { id: "team-lead", space: B })).body.plan.remove.summary;
-    expect(t.en).toContain("The runtime's setting tools.sessions.visibility stays as it is: it already held this value when this instance was installed, so there is no value before to put back");
-    expect(t.fr).toContain("Le réglage tools.sessions.visibility du runtime reste tel quel : il avait déjà cette valeur quand cette instance a été installée");
-    for (const s of q.steps.filter((x: any) => x.run)) await runStep(q, s.id);
+    const rm = await quest(B, "team-lead", "remove");
+    expect(rm.steps.some((x: any) => /separate/.test(x.id) || String(x.run?.do).startsWith("runtime.config"))).toBe(false);
+    for (const s of rm.steps.filter((x: any) => x.run)) await runStep(rm, s.id);
     expect((await post("/api/charts/forget", { id: "team-lead", space: B })).status).toBe(200);
     expect(oc()["tools.sessions.visibility"]).toBe("agent");
+    expect(globalNow(["tools.sessions.visibility"])).toBe(globalBefore);
   }, 120000);
 
   // Neither team-lead nor marketing-machine has a review marked agreeable (alta-flow-0.1, RFC 0022): no standing
