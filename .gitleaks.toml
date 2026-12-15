@@ -41,3 +41,7 @@ paths = ['''(^|/)node_modules/''', '''(^|/)__pycache__/''', '''^dist/''', '''^do
 [[allowlists]]
 description = "tests/knowledge-server.test.ts: a fake API key in a text the knowledge store must refuse as a secret."
 regexes = ['''^sk-abcdefgh1234$''']
+
+[[allowlists]]
+description = "tests/projects.test.ts: a fake API key in a project's file, which project.read must refuse to return."
+regexes = ['''^sk-abcdef123456$''']
