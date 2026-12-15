@@ -3,8 +3,9 @@
 // run. A kit is code from a pinned commit, reviewed with the engine. Pure: the table and what reads it.
 //
 // The argv of `install`, `generate` and `check` are constant: two words stand for what only the machine knows, and only
-// as a whole argument or its start: `{kit}` is the folder of the kit's pinned files (~/.local/share/alta/kits/<kit>/
-// <commit>/), `{path}` the project's folder. They run with the project's folder as working directory, never in a shell.
+// as a whole argument or its start: `{kit}` is the folder of the kit's pinned files (one folder per kit and commit,
+// under `~/.local/share/alta/kits/`), `{path}` the project's folder. They run with the project's folder as working
+// directory, never in a shell.
 
 /** What `project.read` may read of a project (RFC 0029 §6): a closed list; a kit says where each is in the folder. */
 export const PROJECT_READS = ["backlog", "decisions", "reports", "questions", "models", "git"] as const;

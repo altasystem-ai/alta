@@ -536,8 +536,8 @@ const TARGET_ID = /^[a-z][a-z0-9-]{0,31}$/
 
 ### `objectId` <Badge type="info" text="function" />
 
-`<target>/<space or machine>/<chart>/<kind>/<local id>`; a project instance's: `<target>/<space>/<chart>@<project>/
-<kind>/<local id>` (RFC 0029 §8). A proof's local id is `<role>/<id>` (`proofLocalId`).
+`<target>/<space or machine>/<chart>/<kind>/<local id>`; a project instance's names its project in the chart's
+segment, `<chart>@<project>` (RFC 0029 §8). A proof's local id is `<role>/<id>` (`proofLocalId`).
 
 ```ts
 function objectId(target: string, scope: string, chart: string, kind: ObjectKind, local: string, project?: string): string

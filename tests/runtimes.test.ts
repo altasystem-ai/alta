@@ -369,7 +369,7 @@ describe("the Alta tools (§6)", () => {
     for (const no of ["read", "exec", "fs.delete", "mcp.gbrain", "mcp.Gbrain.recall", "mcp.a.b.c", "", 3]) expect(T.isAltaTool(no), String(no)).toBe(false);
   });
   it("the OpenClaw manifest maps every Alta tool of its column, one unit each, runtime.admin to two", () => {
-    expect(Object.keys(MANIFEST.tools.map).length).toBe(37);
+    expect(Object.keys(MANIFEST.tools.map).length).toBe(39);
     // The tools Alta's own server serves are units of the server `alta`, written per instance at agent.render.
     for (const [t, n] of Object.entries(T.ALTA_SERVED)) expect(MANIFEST.tools.map[t], t).toBe(`alta__${n}`);
     expect(MANIFEST.tools.map["runtime.admin"]).toEqual(["gateway", RT]);
@@ -387,7 +387,7 @@ describe("the Alta tools (§6)", () => {
     expect(t.on).toEqual(["terminal"]);
     expect(t.off).toEqual(["file", "browser", "web", "memory"]);
     expect(T.translateTools({ allow: ["fs.read", "fs.write"], deny: [] }, GROUPED).on).toEqual(["file"]);
-    expect(T.translateTools({ allow: ["fs.read"], deny: [] }, MANIFEST).off.length).toBe(37);
+    expect(T.translateTools({ allow: ["fs.read"], deny: [] }, MANIFEST).off.length).toBe(39);
   });
   it("rule 3: an allowed tool with a unit off, or that the runtime does not map, is narrowed; never widened", () => {
     expect(T.translateTools({ allow: ["fs.read", "code.run"], deny: [] }, GROUPED)).toMatchObject({ on: [], narrowed: ["fs.read", "code.run"] });
