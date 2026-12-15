@@ -81,7 +81,8 @@ const reply = async (res, fn) => {
  * waits for a runtime, and never fails because of the document.
  */
 function changed() {
-  freshen(true);
+  // A release record changes Alta's files, not what the runtime's programs answer: their last answers are kept.
+  freshen(true, { reads: false });
   refreshSystem(undefined, { cached: true });
   refreshSoon();
 }

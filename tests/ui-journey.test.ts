@@ -239,6 +239,19 @@ describe("the journey store", () => {
     expect(s.state.save.answers).toEqual({ "answers.wake.mood": "calm" });
     store.stop();
   });
+  it("a game served while the server checks behind (`checking`) is shown at once, then read again", async () => {
+    const s = fakeServer({ ...answer(), checking: true });
+    const store = createJourneyStore({ client: s.client, onboarding: GUIDE });
+    await settled(store, x => x.state === "ready");
+    const reads = () => s.calls.filter(c => c.path.startsWith("/api/game")).length;
+    expect(reads()).toBe(1);
+    // The server read its checks again: the next answer has no `checking`, and the store stops reading again.
+    delete (s.state.game as GameAnswer).checking;
+    await settled(store, () => reads() >= 2);
+    await new Promise(r => setTimeout(r, 1700));
+    expect(reads()).toBe(2);
+    store.stop();
+  });
   it("the steps proven at its first read are `already`; one proven later (a run of the person) is not", async () => {
     const s = fakeServer(answer(pass({ type: "bin", name: "python3.13" })));
     const store = createJourneyStore({ client: s.client, onboarding: GUIDE });

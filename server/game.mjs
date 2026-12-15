@@ -1,6 +1,6 @@
 // What the game reads: the system map (or the demo state), and the game itself: branches (alta.game/0.1 or 0.2; the
 // client upgrades in memory), the quest fragments of content/quests/*.json, results of the read-only checks
-// (cached 20 s), quests proven by the machine, the Daemon's name, what the server may do (caps), the host it runs on,
+// (each kept 20 s, then served while it is read again), quests proven by the machine, the Daemon's name, what the server may do (caps), the host it runs on,
 // and where the runtime's Control UI is.
 
 import { existsSync, readdirSync } from "node:fs";
@@ -12,6 +12,7 @@ import { describeHost, MODE } from "./lib/mode.mjs";
 import { helpers } from "./runtimes/index.mjs";
 import { BRANCHES_LIVE, BRANCHES_SNAPSHOT, BRIDGES, DEMO_MAP, HOME, MAP, QUESTS_DIR } from "./lib/paths.mjs";
 import { identityName, lastModel, provenQuests, runCheck, skillLister, withFix } from "./checks/index.mjs";
+import { forgetReads, sharingReads } from "./checks/run.mjs";
 import { forget as forgetModels } from "./checks/model.mjs";
 import { forget as forgetChannels } from "./checks/channel.mjs";
 import { forget as forgetNodes } from "./checks/permission.mjs";
@@ -85,19 +86,75 @@ export function mergeFragments(g, list) {
 }
 
 const skills = skillLister();
-let checkCache = { at: 0, key: "", value: null };
+/** How long a check's result is served as it is; after that it is still served once and read again behind. */
+const FRESH_MS = 20000;
+/** A result older than this is not served: the request waits for the check to answer again. */
+const STALE_MS = 10 * 60 * 1000;
+/**
+ * The results of the checks, one by one (`key` of the check → `{ at, value }`), and the checks running now (`key` →
+ * promise). A round runs only the checks it has no result for: a page that asks for one more chart's install quest
+ * waits for that chart's checks alone, never for the whole game again.
+ */
+let results = new Map();
+let running = new Map();
+/** The system map the results were read against: a new map, the checks that read it (`module`, a script) again. */
+let resultsOf = "";
 let freshAt = 0;
+/** The last freshen kept the programs' answers (a release record written). */
+let readsKept = false;
 /** Bumped by each freshen: checks that started before it are not kept (they may have read the state before a write). */
 let checkGen = 0;
 /**
- * "Check again": the next game() runs every check now (at most once every 2 s, always after a write of this server),
- * and the runtime is asked again (the answers its checks share within a round are dropped: a proof right after a run
- * must not read the state before it).
+ * "Check again": the next game() runs every check now (at most once every 2 s, always after a write of this server).
+ * The answers the runtime's programs gave (checks/run.mjs, and the runtime's own) are dropped too, so a proof right
+ * after a run reads the state after it; `reads: false` keeps them, for a write that changes only Alta's own files (a
+ * release record, an answer): the checks run again over what the programs said a moment ago.
  */
-export function freshen(written = false) {
+export function freshen(written = false, { reads = true } = {}) {
   // Right after a write of this server (a release, an answer), always: the next proof must read it, even within 2 s.
-  if (!written && Date.now() - freshAt <= 2000) return;
-  freshAt = Date.now(); checkGen++; checkCache.at = 0; forgetModels(); forgetChannels(); forgetNodes();
+  // A "Check again" right after a release record (whose answers were kept) still reads the programs again: the owner
+  // may have changed something outside Alta just before.
+  if (!written && !readsKept && Date.now() - freshAt <= 2000) return;
+  freshAt = Date.now(); checkGen++; results = new Map(); running = new Map();
+  readsKept = !reads;
+  if (reads) { forgetReads(); forgetModels(); forgetChannels(); forgetNodes(); }
+}
+
+/** One check's result: kept, shared with the same check running, or read now. */
+function checkOnce(k, c, env) {
+  const had = running.get(k);
+  if (had) return had;
+  const gen = checkGen, map = running;
+  const p = sharingReads(async () => withFix(c, await runCheck(c, env), env))
+    .catch(() => ({ status: "unverifiable", detail: "the check did not answer" }))
+    .then(value => { if (gen === checkGen) results.set(k, { at: Date.now(), value, type: c.type }); return value; })
+    .finally(() => { if (map.get(k) === p) map.delete(k); });
+  running.set(k, p);
+  return p;
+}
+
+/**
+ * The results of these checks. A result read within FRESH_MS is served as it is; an older one (up to STALE_MS, with no
+ * write of this server since) is served at once while the check runs again behind (`behind`), so that a page opens on
+ * what was last read; a check never read waits for its answer. Every write of this server and "Check again" drop them.
+ */
+async function checkResults(seen, env, mapKey) {
+  if (mapKey !== resultsOf) { resultsOf = mapKey; for (const [k, r] of results) if (r.type === "module" || r.type === "script") results.delete(k); }
+  const now = Date.now(), out = {}, wait = [];
+  let behind = false;
+  for (const [k, c] of seen) {
+    const r = results.get(k);
+    if (r && now - r.at < FRESH_MS) out[k] = r.value;
+    else if (r && now - r.at < STALE_MS) { out[k] = r.value; behind = true; checkOnce(k, c, env); }
+    else wait.push(checkOnce(k, c, env).then(v => { out[k] = v; }));
+  }
+  await Promise.all(wait);
+  return { checks: out, behind };
+}
+
+/** Reads every check of the game once, behind (the server's start): the first page opens on results already read. */
+export async function warm() {
+  try { await game(); } catch { /* the next request reads them */ }
 }
 
 /**
@@ -159,23 +216,17 @@ export async function servesPlan(id, space) {
 export async function game({ install = [] } = {}) {
   const { w, g, gameSource, frags, charts, asked } = await quests({ install });
   const bridges = await readJson(BRIDGES);
-  const key = JSON.stringify([w.mtime ?? "demo", gameSource, frags.list.length, charts.list.map(f => f.quests.map(q => q.uid)), asked.map(f => f.quests.map(q => q.uid))]);
-  if (!checkCache.value || checkCache.key !== key || Date.now() - checkCache.at > 20000) {
-    const seen = new Map();
-    for (const b of g.branches ?? []) for (const q of b.quests ?? []) for (const st of q.steps ?? []) if (st.check && answeredBy(st.check.type) !== "renderer") {
-      const k = JSON.stringify(Object.keys(st.check).sort().reduce((o, x) => ({ ...o, [x]: st.check[x] }), {}));
-      seen.set(k, st.check);
-    }
-    const env = { home: HOME, map: w.map, bridges, skills };
-    const gen = checkGen;
-    const entries = await Promise.all([...seen].map(async ([k, c]) => [k, await withFix(c, await runCheck(c, env), env)]));
-    checkCache = { at: gen === checkGen ? Date.now() : 0, key, value: Object.fromEntries(entries) };
+  const seen = new Map();
+  for (const b of g.branches ?? []) for (const q of b.quests ?? []) for (const st of q.steps ?? []) if (st.check && answeredBy(st.check.type) !== "renderer") {
+    const k = JSON.stringify(Object.keys(st.check).sort().reduce((o, x) => ({ ...o, [x]: st.check[x] }), {}));
+    seen.set(k, st.check);
   }
+  const { checks, behind } = await checkResults(seen, { home: HOME, map: w.map, bridges, skills }, String(w.mtime ?? "demo"));
   const host = describeHost();
   // Lot Q2: probes and tasks for the generated quests, with the results of the checks they use.
   const gen = await sources({ controlUi, world: w });
   return {
-    game: g, gameSource, checks: { ...gen.checks, ...checkCache.value }, proven: provenQuests(bridges, w.map, w.demo, MODE),
+    game: g, gameSource, checks: { ...gen.checks, ...checks }, proven: provenQuests(bridges, w.map, w.demo, MODE),
     identity: { name: w.demo ? null : await identityName(HOME) },
     // The default model the last model check read (Configure shows it beside the mind): a model reference, nothing more.
     mind: { model: lastModel() }, allowAsk: ALLOW_ASK, controlUi, controlUiEmbed: CONTROL_UI_EMBED && !!controlUi,
@@ -183,5 +234,7 @@ export async function game({ install = [] } = {}) {
     // Server data for the quests generated in the client (lot Q2: probes, tasks) and the installed items (S1).
     sources: gen.data, installed: {}, charts: charts.have,
     ...(frags.problems.length ? { fragmentProblems: frags.problems } : {}),
+    // Results served from the last read while their checks run again: the page reads the game again in a moment.
+    ...(behind ? { checking: true } : {}),
   };
 }

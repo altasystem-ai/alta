@@ -46,6 +46,12 @@ the `probe` and `task` checks of the generated quests are added to `checks`),
   values are in [hosted-mode](https://docs.altasystem.ai/reference/advanced/specs/hosted-mode), "Modes"; it is also `/api/game.host`.
 - `GET /api/game?fresh=1` runs every check again at once (at most every 2 s): the game's "Check again". When a run
   ends well, the page reads the step's proof this way (`proving` of the run flow), as the engine's page says.
+- Each check's result is kept 20 s. An older one (up to 10 minutes, with no write of this server since) is served at
+  once while the check runs again behind, and the answer then carries `checking: true`: the page reads the game again
+  a moment later (the `journey` of `@altasystem/ui-core` does). A check never read is waited for. A run that wrote,
+  a release record written and "Check again" drop the results; the same read of a program (its words) is run once
+  for every check that asks it within 20 s, and at most a few programs run at once ([`server/checks/run.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/checks/run.mjs)). The
+  server reads every check once as it starts.
 
 An interface served with `--ui <dir>` ([runs-routes-checks](https://docs.altasystem.ai/reference/advanced/specs/runs-routes-checks), "Another interface") reads the
 same `/api/game`, `/api/save` and `/api/runs/*`, and can draw the guide's steps with the `journey` of
