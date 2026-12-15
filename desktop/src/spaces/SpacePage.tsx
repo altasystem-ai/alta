@@ -12,6 +12,7 @@ import { KnowledgeDocument } from "./KnowledgeDocument";
 import { DecisionsTab } from "./DecisionsTab";
 import { ThreadsTab } from "./ThreadsTab";
 import { ProjectsTab } from "./ProjectsTab";
+import { ActivityTab } from "./ActivityTab";
 import type { SpaceProps } from "./props";
 
 export function SpacePage(p: SpaceProps & { route: Extract<SpacesRoute, { view: "space" }> }) {
@@ -51,6 +52,7 @@ function Tab(p: SpaceProps & { tab: SpaceTab; route: Extract<SpacesRoute, { view
   if (p.tab === "decisions") return <DecisionsTab {...props} decision={route.decision} />;
   if (p.tab === "threads") return <ThreadsTab {...props} thread={route.thread} />;
   if (p.tab === "projects") return <ProjectsTab {...props} />;
+  if (p.tab === "activity") return <ActivityTab {...props} day={route.day} />;
   return <TeamTab {...props} />;
 }
 

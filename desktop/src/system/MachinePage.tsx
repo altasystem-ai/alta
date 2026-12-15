@@ -9,6 +9,7 @@ import { alertText, statusWord, type CatalogChart, type SystemDocument } from "@
 import { tr, textIn, type Key, type Lang } from "../i18n/strings";
 import type { Session } from "../journey/session";
 import type { Update } from "../chrome/update";
+import { ActivityCap } from "./ActivityCap";
 
 /** The capabilities a page shows, in this order (server/lib/caps.mjs; `forge` and `pay` belong to an app). */
 export const SHOWN_CAPS = ["install", "flows", "ask", "repair", "setup"] as const;
@@ -103,6 +104,7 @@ export function MachinePage({ session, lang, setLang, doc, catalog, update, chec
               <Row label={tr(lang, "system.machine.alerts")} value={alertText(doc.alert, lang)} />
             </dl>
           </section>
+          <ActivityCap lang={lang} session={session} />
           {(caps || telemetry) && (
             <section className="system-section" aria-labelledby="machine-caps">
               <h2 className="system-sec" id="machine-caps">{tr(lang, "system.machine.caps")}</h2>

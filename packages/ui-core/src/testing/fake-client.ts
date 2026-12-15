@@ -259,5 +259,6 @@ export { DEMO_DECISIONS, DEMO_KNOWLEDGE, DEMO_PROJECTS, DEMO_SPACE, DEMO_THREADS
 export { knowledgeDemo } from "./spaces-knowledge-demo";
 export { decisionsDemo } from "./spaces-decisions-demo";
 export { spacesThreadsDemo } from "./spaces-threads-demo";
+export { activityDemo } from "./activity-demo";
 export { spaceCatalogDemo, spaceCatalogOf } from "./spaces-add-demo";
 export type { FlowsDemoOptions } from "./flows-demo";

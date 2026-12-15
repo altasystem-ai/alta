@@ -12,8 +12,10 @@ import { t as threads } from "../src/spaces/strings-threads";
 import { t as instance } from "../src/spaces/strings-instance";
 import { t as add } from "../src/spaces/strings-add";
 import { t as projects } from "../src/spaces/strings-projects";
+import { t as activity } from "../src/spaces/strings-activity";
+import { t as activityCap } from "../src/system/strings-activity-cap";
 
-const FILES = { shell, knowledge, decisions, threads, instance, add, projects };
+const FILES = { shell, knowledge, decisions, threads, instance, add, projects, activity, activityCap };
 const W = (words: string) => `(?<![\\p{L}])(${words})(?![\\p{L}])`;
 const FR_MORE = new RegExp(`-toi${W("")}|(?<![\\p{L}])[Jj]'(?=\\p{L})|${W("[Jj]e|Ajoute|Ajoutez|Choisis|Choisissez|Crée|Créez|Écris|Écrivez|Ouvre|Ouvrez|Retire|Retirez")}`, "u");
 
