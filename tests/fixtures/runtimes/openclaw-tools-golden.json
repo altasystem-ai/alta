@@ -172,7 +172,7 @@
     ]
    }
   },
-  "examples/chart-agent/video-editor/chart.json": {
+  "examples/chart-agent/teaser-editor/chart.json": {
    "agents[0]": {
     "allow": [
      "read",
@@ -324,7 +324,7 @@
     ]
    }
   },
-  "tests/fixtures/cli/invalid/video-editor/chart.json": {
+  "tests/fixtures/cli/invalid/teaser-editor/chart.json": {
    "agents[0]": {
     "allow": [
      "read",

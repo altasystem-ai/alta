@@ -13,7 +13,7 @@ You follow a complete paid chart, the video editor: a person drops rushes in a f
 <Prereqs time="25 minutes">
 
 - The [Quickstart](/start/quickstart): `alta chart new`, `alta lint` and `alta install`.
-- The repository cloned (see [Install the CLI](/start/install)): the example is in `examples/chart-agent/video-editor/`.
+- The repository cloned (see [Install the CLI](/start/install)): the example is in `examples/chart-agent/teaser-editor/`.
 
 </Prereqs>
 
@@ -25,8 +25,8 @@ This agent works on recent Macs with Apple chips and on Linux. On a hosted machi
 
 <template #code>
 
-<!-- example: examples/chart-agent/video-editor/chart.json#/support -->
-```json [video-editor/chart.json]
+<!-- example: examples/chart-agent/teaser-editor/chart.json#/support -->
+```json [teaser-editor/chart.json]
 (drawn from the example)
 ```
 
@@ -39,13 +39,13 @@ This agent works on recent Macs with Apple chips and on Linux. On a hosted machi
 
 <template #code>
 
-<!-- example: examples/chart-agent/video-editor/chart.json#/agents -->
-```json [video-editor/chart.json]
+<!-- example: examples/chart-agent/teaser-editor/chart.json#/agents -->
+```json [teaser-editor/chart.json]
 (drawn from the example)
 ```
 
-<!-- example: examples/chart-agent/video-editor/chart.json#/automations -->
-```json [video-editor/chart.json]
+<!-- example: examples/chart-agent/teaser-editor/chart.json#/automations -->
+```json [teaser-editor/chart.json]
 (drawn from the example)
 ```
 
@@ -58,13 +58,13 @@ This agent works on recent Macs with Apple chips and on Linux. On a hosted machi
 
 <template #code>
 
-<!-- example: examples/chart-agent/video-editor/chart.json#/parts -->
-```json [video-editor/chart.json]
+<!-- example: examples/chart-agent/teaser-editor/chart.json#/parts -->
+```json [teaser-editor/chart.json]
 (drawn from the example)
 ```
 
-<!-- example: examples/chart-agent/video-editor/chart.json#/proofs -->
-```json [video-editor/chart.json]
+<!-- example: examples/chart-agent/teaser-editor/chart.json#/proofs -->
+```json [teaser-editor/chart.json]
 (drawn from the example)
 ```
 
@@ -77,8 +77,8 @@ This agent works on recent Macs with Apple chips and on Linux. On a hosted machi
 
 <template #code>
 
-<!-- example: examples/chart-agent/video-editor/chart.json#/extensions/alta.world/spawn -->
-```json [video-editor/chart.json]
+<!-- example: examples/chart-agent/teaser-editor/chart.json#/extensions/alta.world/spawn -->
+```json [teaser-editor/chart.json]
 (drawn from the example)
 ```
 
@@ -92,11 +92,11 @@ Run the check from the repository folder. It checks the folder's files, the part
 <template #code>
 
 ```sh [Terminal]
-alta lint examples/chart-agent/video-editor
+alta lint examples/chart-agent/teaser-editor
 ```
 
 ```text [Output]
-ok   examples/chart-agent/video-editor (chart)
+ok   examples/chart-agent/teaser-editor (chart)
      runs on: openclaw, hermes (without agents[0].permissions.tools.allow[0], agents[0].permissions.tools.allow[1], agents[0].permissions.tools.allow[2])
 1 checked, 0 errors, 0 warnings
 ```
@@ -106,7 +106,7 @@ ok   examples/chart-agent/video-editor (chart)
 
 </Steps>
 
-<TryIt cmd="alta template examples/chart-agent/video-editor">
+<TryIt cmd="alta template examples/chart-agent/teaser-editor">
 
 It prints the plan an owner agrees to: the runtime, the values, the sign-in, the three parts with their undo, and the proofs. Nothing is installed on your machine.
 

@@ -40,7 +40,7 @@ const coreFragment = ex("quest-pack/core.fragment.json") as QuestFragment;
 const missionFragment = ex("mission/quest.fragment.json") as QuestFragment;
 const evening = ex("chart-data/evening-pack/chart.json") as Chart;
 const community = ex("chart-community/reading-log/chart.json") as Chart;
-const videoEditor = ex("chart-agent/video-editor/chart.json") as Chart;
+const videoEditor = ex("chart-agent/teaser-editor/chart.json") as Chart;
 /** The quests a chart carries for the game (its World extension). */
 const questsOf = (c: unknown) => (worldOf(c as Chart) as { quests?: unknown } | undefined)?.quests as any;
 /** The real game, plus every example: a new branch, two fragments, the charts' quests. */
@@ -209,7 +209,7 @@ describe("examples/mission", () => {
 // ---------------------------------------------------------------- charts the store shows
 
 describe("examples/chart-* the store shows (alta.chart/0.1, alta.catalog/0.2)", () => {
-  for (const [name, dir, chart] of [["chart-data/evening-pack (Alta, data only)", "chart-data/evening-pack", evening], ["chart-community/reading-log (from git)", "chart-community/reading-log", community], ["chart-agent/video-editor (Alta agent)", "chart-agent/video-editor", videoEditor]] as const)
+  for (const [name, dir, chart] of [["chart-data/evening-pack (Alta, data only)", "chart-data/evening-pack", evening], ["chart-community/reading-log (from git)", "chart-community/reading-log", community], ["chart-agent/teaser-editor (Alta agent)", "chart-agent/teaser-editor", videoEditor]] as const)
     it(`${name}: its quests and scene have no unknown keys`, () => {
       expect(unknownKeys(chart, "chart", chart.id)).toEqual([]);
       expect(Object.keys(readChartFolder(join(EX, dir)))).toContain("chart.json");
@@ -225,8 +225,8 @@ describe("examples/chart-* the store shows (alta.chart/0.1, alta.catalog/0.2)", 
     expect(cat.charts.map((e: any) => e.id).sort()).toEqual([community.id, evening.id, videoEditor.id].sort());
     for (const e of cat.charts) expect(existsSync(join(EX, e.path, "chart.json")), e.path).toBe(true);
   });
-  it("video-editor passes checkChart against the game", () =>
-    expect(checkChart(videoEditor, { apps: { [WORLD_EXTENSION_ID]: { questUids: baseUids, game: base } }, files: readChartFolder(join(EX, "chart-agent/video-editor")), folder: "video-editor" })).toEqual([]));
+  it("teaser-editor passes checkChart against the game", () =>
+    expect(checkChart(videoEditor, { apps: { [WORLD_EXTENSION_ID]: { questUids: baseUids, game: base } }, files: readChartFolder(join(EX, "chart-agent/teaser-editor")), folder: "teaser-editor" })).toEqual([]));
 });
 
 // ---------------------------------------------------------------- the six axes (PLAN-V4 §2.3)
@@ -262,7 +262,7 @@ describe("examples/axes: one onboarding variant per marketing axis", () => {
     });
   }
   it("store: its variant needs the chart's quests: against the bare game it is refused (GAPS G24)", () =>
-    expect(checkOnboarding(ex("axes/store/onboarding.store.json"), baseUids)).toContain("first-cut: unknown quest core.video-editor.first-cut"));
+    expect(checkOnboarding(ex("axes/store/onboarding.store.json"), baseUids)).toContain("first-cut: unknown quest core.teaser-editor.first-cut"));
   it("play: the variant's own lines hold no technical word", () => {
     const own = lines(ex("axes/play/onboarding.play.json")).join(" \n ");
     expect(own.length).toBeGreaterThan(500);

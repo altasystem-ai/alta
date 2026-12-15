@@ -149,17 +149,17 @@ describe("locality and risk from needs", () => {
     const c = brief();
     // A channel that writes first is Telegram only today: the worst and the best are both cloud.
     expect(localityRange(c)).toEqual({ best: "cloud", worst: "cloud" });
-    const editor = load("examples/chart-agent/video-editor");
+    const editor = load("examples/chart-agent/teaser-editor");
     expect(localityRange(editor)).toEqual({ best: "local-first", worst: "cloud" });
     expect(localityOf(editor, { "need:mind": "local" })).toBe("local-first");
     expect(localityOf(editor, { "need:mind": "codex" })).toBe("cloud");
   });
   it("an optional remote need is local-first, not cloud", () => {
-    const c = { ...load("examples/chart-agent/video-editor"), needs: { mind: { optional: true } } };
+    const c = { ...load("examples/chart-agent/teaser-editor"), needs: { mind: { optional: true } } };
     expect(localityOf(c, { "need:mind": "claude" })).toBe("local-first");
   });
   it("risk: the catalogue reads the worst case, the consent step the providers bound", () => {
-    const editor = load("examples/chart-agent/video-editor");
+    const editor = load("examples/chart-agent/teaser-editor");
     const worst = riskOf(editor);
     expect(worst.reasons.find(r => r.rule === "risk.signin")!.en).toBe("It needs a sign-in (Claude, ChatGPT, Gemini API).");
     const local = riskOf(editor, {}, { mind: "local" });
@@ -195,7 +195,7 @@ describe("a chart from lint to quests", () => {
     expect(steps.find(s => s.id === "signin-need-telegram-pair")).toMatchObject({ inputs: [{ id: "code", kind: "text" }] });
   });
   it("a world that already has what it needs: no sign-in step at all", () => {
-    const f = chartToQuests(load("examples/chart-agent/video-editor"), { setup: { owner: { mind: "local" } }, host: big });
+    const f = chartToQuests(load("examples/chart-agent/teaser-editor"), { setup: { owner: { mind: "local" } }, host: big });
     const ids = (f.quests[0].steps as any[]).map(s => s.id);
     expect(ids.filter(i => i.startsWith("signin-"))).toEqual([]);
     expect((f.quests[0].steps[0] as any).hint.en).toContain("Thinking with a model on this machine");
@@ -288,7 +288,7 @@ describe("the browser: a third kind of need, its sites, and the owner's own Chro
     expect(h.find(s => s.id === "signin-need-browser-site-1").title.en).toMatch(/shown live in a window of the app/);
   });
   it("the sites are online services with data browsing, whichever browser: never local", () => {
-    const c = { ...load("examples/chart-agent/video-editor"), needs: { mind: {}, browser: { sites: ["mail.google.com"] } } };
+    const c = { ...load("examples/chart-agent/teaser-editor"), needs: { mind: {}, browser: { sites: ["mail.google.com"] } } };
     expect(localityOf(c, { "need:mind": "local", "need:browser": "agent-chrome" })).toBe("cloud");
     expect(localityRange(c).best).toBe("cloud");
     const opt = { ...c, needs: { mind: {}, browser: { sites: ["mail.google.com"], optional: true } } };

@@ -123,7 +123,7 @@ describe("verbs", () => {
       // alta status reads the machine's server (tests/cli-status.test.ts); --history reads the records here.
       expect((await alta(["status", "--history", "morning-brief"])).err).toMatch(/no release of morning-brief on this machine/);
       expect((await alta(["repo", "list"])).out).toMatch(/ALTA_CHARTS +5 charts/);
-      expect((await alta(["repo", "search", "video"])).out).toMatch(/video-editor +0\.2\.0 +agent/);
+      expect((await alta(["repo", "search", "video"])).out).toMatch(/teaser-editor +0\.2\.0 +agent/);
       expect((await alta(["repo", "add", "x"])).code).toBe(EXIT.usage); // a name and an address (tests/cli-repos.test.ts)
     } finally {
       for (const [k, v] of [["ALTA_USER_HOME", was.home], ["ALTA_CHARTS", was.charts]] as const) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }

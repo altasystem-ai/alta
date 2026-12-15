@@ -24,12 +24,12 @@ const T = (en: string) => ({ en, fr: en });
 
 // The morning brief with its providers written by hand (before needs): the rules of sign-ins and services.
 const brief = () => load("tests/fixtures/charts/pinned-brief");
-const editor = () => load("examples/chart-agent/video-editor");
+const editor = () => load("examples/chart-agent/teaser-editor");
 const service = (o: Record<string, unknown> = {}) => ({ id: "svc", name: "Svc", purpose: T("why"), hosts: ["api.example.com"], phase: ["run"], data: ["prompts"], ...o });
 
 describe("Alta's own charts and the examples", () => {
   it("every one says its locality and passes", () => {
-    for (const p of ["engine", "examples/chart-agent/morning-brief", "examples/chart-agent/video-editor", "examples/chart-team/studio",
+    for (const p of ["engine", "examples/chart-agent/morning-brief", "examples/chart-agent/teaser-editor", "examples/chart-team/studio",
       ...["briefing", "external-drive-ingest", "flows-inngest", "google", "google-tools", "ipad", "library", "library-tools", "local-tts", "local-voice", "marketing-machine", "people-digest", "remarkable", "remarkable-tools", "rhythms", "team-lead", "cto", "video-editor"].map(m => `modules/${m}`)]) {
       const c = load(p);
       expect(c.locality, p).toMatch(/^(local|local-first|cloud)$/);
@@ -259,7 +259,7 @@ describe("widening", () => {
 });
 
 describe("how the consent step says it", () => {
-  it("the install quest of video-editor shows the locality line and the service of its bound mind, in English and French", () => {
+  it("the install quest of teaser-editor shows the locality line and the service of its bound mind, in English and French", () => {
     const q = chartToQuests(editor(), { setup: { picked: { mind: "claude" } } });
     const consent = q.quests[0].steps.find(s => s.id === "consent")!;
     const hint = consent.hint as { en: string; fr: string };

@@ -19,7 +19,7 @@ Le bloc `support` dit où un chart peut être installé : sur quels systèmes, s
 
 Un agent pour les Mac récents à puce Apple et pour Linux, `limited` sur une machine hébergée, avec une note qui dit ce qui change là.
 
-<!-- example: examples/chart-agent/video-editor/chart.json#/support -->
+<!-- example: examples/chart-agent/teaser-editor/chart.json#/support -->
 ```json [chart.json]
 (tiré de l'exemple)
 ```
@@ -47,7 +47,7 @@ Chaque règle que `alta lint` applique à un bloc support, avec sa section sur l
 <details class="alta-full-example">
 <summary>Le chart autour</summary>
 
-<!-- example: examples/chart-agent/video-editor/chart.json -->
+<!-- example: examples/chart-agent/teaser-editor/chart.json -->
 ```json [chart.json]
 (tiré de l'exemple)
 ```

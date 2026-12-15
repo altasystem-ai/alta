@@ -44,8 +44,8 @@ describe("the chart passes alta lint --strict", () => {
       expect(checkFlow(flow, { files, agents: ["editor"] }), id).toEqual([]);
     }
   });
-  it("alta lint --strict passes with no warning, beside the example chart that shares its id (a flow is checked with the chart around it)", () => {
-    const r = spawnSync(process.execPath, [join(ROOT, "tools/cli/bin/alta.mjs"), "lint", "--strict", "examples/chart-agent/video-editor", "modules/video-editor"], { cwd: ROOT, encoding: "utf8" });
+  it("alta lint --strict modules/video-editor: no error, no warning", () => {
+    const r = spawnSync(process.execPath, [join(ROOT, "tools/cli/bin/alta.mjs"), "lint", "--strict", "modules/video-editor"], { cwd: ROOT, encoding: "utf8" });
     expect(r.status, r.stdout + r.stderr).toBe(0);
     expect(r.stdout).toMatch(/0 errors, 0 warnings/);
   });
@@ -205,7 +205,8 @@ const FFMPEG = ["/usr/bin/ffmpeg", "/opt/homebrew/bin/ffmpeg", "/usr/local/bin/f
 const FFPROBE = FFMPEG === "ffmpeg" ? "ffprobe" : FFMPEG ? join(dirname(FFMPEG), "ffprobe") : undefined;
 if (!FFMPEG) console.warn("video-editor: ffmpeg is not installed, the renders are skipped");
 
-describe.skipIf(!FFMPEG)("real conditions: index, render from the rushes, motion design, delivery and the event", () => {
+// Real renders take seconds each, more on a busy machine.
+describe.skipIf(!FFMPEG)("real conditions: index, render from the rushes, motion design, delivery and the event", { timeout: 180_000 }, () => {
   const HOME = mkdtempSync(join(tmpdir(), "alta-video-"));
   const RUSHES = join(HOME, "Movies/Rushes");
   const PATH = [join(ROOT, "tests/fakes/bin"), dirname(process.execPath), dirname(FFMPEG!), "/usr/bin", "/bin"].join(":");
@@ -265,7 +266,7 @@ describe.skipIf(!FFMPEG)("real conditions: index, render from the rushes, motion
     const port = (server.address() as any).port;
     mkdirSync(join(HOME, ".local/share/alta"), { recursive: true });
     writeFileSync(join(HOME, ".local/share/alta/server.json"), JSON.stringify({ schema: "alta.server/0.1", url: `http://127.0.0.1:${port}`, token: "test-token" }));
-  });
+  }, 120_000);
   afterAll(() => { server.close(); });
 
   let video = "";

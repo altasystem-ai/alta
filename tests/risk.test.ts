@@ -119,7 +119,7 @@ describe("riskOf on Alta's example charts", () => {
   const expected: [string, "low" | "medium" | "high"][] = [
     ["engine/chart.json", "high"],                                   // service restarts may run under a grant
     ["examples/chart-agent/morning-brief/chart.json", "high"],       // a model called on schedule, files leave the machine
-    ["examples/chart-agent/video-editor/chart.json", "medium"],
+    ["examples/chart-agent/teaser-editor/chart.json", "medium"],
     ["examples/chart-community/reading-log/chart.json", "low"],
     ["examples/chart-data/evening-pack/chart.json", "low"],
     ["examples/charts-repo/charts/night-reading/chart.json", "low"],

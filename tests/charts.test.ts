@@ -53,7 +53,7 @@ describe("values", () => {
 });
 
 describe("the examples are valid", () => {
-  for (const p of ["examples/chart-agent/morning-brief", "examples/chart-agent/video-editor", "examples/chart-team/studio", "examples/chart-data/evening-pack", "examples/chart-community/reading-log"])
+  for (const p of ["examples/chart-agent/morning-brief", "examples/chart-agent/teaser-editor", "examples/chart-team/studio", "examples/chart-data/evening-pack", "examples/chart-community/reading-log"])
     it(p, () => expect(errorsOf(load(p))).toEqual([]));
 });
 

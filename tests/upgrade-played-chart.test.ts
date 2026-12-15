@@ -12,7 +12,7 @@ import { launchServer, sandboxEnv, type Running } from "./helpers/server";
 import { main } from "../tools/cli/src/main";
 
 const ROOT = join(import.meta.dirname, "..");
-const ID = "video-editor";
+const ID = "teaser-editor";
 const PLAYED = "core.edit-rushes";
 
 type Json = Record<string, any>;
@@ -62,7 +62,7 @@ describe("a chart a from quest installed (the Setup route), then `alta upgrade` 
 
   beforeAll(async () => {
     mkdirSync(charts, { recursive: true });
-    cpSync(join(ROOT, "examples/chart-agent/video-editor"), chart, { recursive: true });
+    cpSync(join(ROOT, "examples/chart-agent/teaser-editor"), chart, { recursive: true });
     setVersion("1.0.0");
     // The engine's release (the chart requires alta-os), as a machine set up has it.
     const os = join(home, ".local/state/alta/charts/alta-os");
@@ -116,8 +116,8 @@ describe("a chart a from quest installed (the Setup route), then `alta upgrade` 
     setVersion("1.1.0");
     const r = await alta("upgrade", ID, "--yes");
     expect(r.code, r.out + r.err).toBe(0);
-    expect(r.out).toMatch(/upgrade video-editor: revision 1 \(1\.0\.0\) → revision 2 \(1\.1\.0\)/);
-    expect(r.out).toMatch(/release video-editor 1\.1\.0, revision 2: recorded/);
+    expect(r.out).toMatch(/upgrade teaser-editor: revision 1 \(1\.0\.0\) → revision 2 \(1\.1\.0\)/);
+    expect(r.out).toMatch(/release teaser-editor 1\.1\.0, revision 2: recorded/);
     expect(r.err).not.toMatch(/does not hold/);
     expect(r.out).toMatch(/part-agent: Create the agent/);
     expect(r.out).toMatch(/part-watch: already there/);
@@ -130,7 +130,7 @@ describe("a chart a from quest installed (the Setup route), then `alta upgrade` 
   it("alta uninstall --yes runs its undo, then archives the record", async () => {
     const r = await alta("uninstall", ID, "--yes");
     expect(r.code, r.out + r.err).toBe(0);
-    expect(r.out).toMatch(/release video-editor: uninstalled, its record archived/);
+    expect(r.out).toMatch(/release teaser-editor: uninstalled, its record archived/);
     expect(existsSync(join(state, "release.json"))).toBe(false);
   }, 120000);
 });
