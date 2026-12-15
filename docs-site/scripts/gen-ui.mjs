@@ -3,12 +3,16 @@
 // packages/ui/styles/tokens.css, in English and French: ui/components/index.md (every component at a glance),
 // ui/components/<name>.md (its tag, states, attributes, events, parts, slots, string keys) and ui/tokens.md (every
 // token with its default value). Anchors are the names themselves, so a link to `#state-running` stays.
+// A page's description is what it says of itself, cut at the end of a clause when longer than a description may be
+// (shortDescription, lib.mjs); the page's lead keeps the whole sentence.
 // The game's components (WORLD_COMPONENTS) are documented in the World docs: their pages, and an index of them, go to
 // docs-world/ui/components/; the index of the Alta OS docs lists the others.
+// The French of the global space addresses nobody (the infinitive); a page of the World space keeps the game's "tu"
+// (worldEventsLead, and what WHAT says of a game component).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { ROOT, front, writeOrCheck, WORLD_SITE } from "./lib.mjs";
+import { ROOT, front, shortDescription, writeOrCheck, WORLD_SITE } from "./lib.mjs";
 import { DOCS_URL, WORLD_COMPONENTS, WORLD_PATH } from "./sites.mjs";
 
 const { MANIFEST } = await import(pathToFileURL(join(ROOT, "packages/ui/src/manifest.ts")).href);
@@ -20,7 +24,7 @@ const WHAT = {
   "plan-card": ["What a run would do, before anything is written: the title, what gets installed or changed, the cost, the details folded away.", "Ce qu'un run ferait, avant que rien ne soit écrit : le titre, ce qui s'installe ou change, le coût, les détails repliés."],
   "agreement": ["The owner's yes to a plan, with what it asks for (a capability, a permission, a sign-in). Nothing runs before it.", "Le oui de la personne à un plan, avec ce qu'il demande (une capacité, une permission, une connexion). Rien ne tourne avant."],
   "run-progress": ["A run going, then how it ended: a progress line, the last activity in words, stop, the log folded, the failure lines.", "Un run en cours, puis sa fin : une barre, la dernière activité en mots, arrêter, le journal replié, les lignes d'échec."],
-  "proof-badge": ["What the machine proves about a step: checking, passed, failed, or taken on your word.", "Ce que la machine prouve d'une étape : en vérification, prouvée, en échec, ou sur ta parole."],
+  "proof-badge": ["What the machine proves about a step: checking, passed, failed, or taken on your word.", "Ce que la machine prouve d'une étape : en vérification, prouvée, en échec, ou confirmée à la main."],
   "condition": ["The state of an installed chart (ready, drifted, repairing, failed…), as a dot, a tag or a line.", "L'état d'un chart installé (prêt, dérivé, en réparation, en échec…), en point, en étiquette ou en ligne."],
   "secret-field": ["A password field the page cannot read: the value goes only to the owner's server, once, and is cleared.", "Un champ mot de passe que la page ne peut pas lire : la valeur ne va qu'au serveur de la personne, une fois, puis s'efface."],
   "choice-group": ["One answer among a few, each with what it needs of the machine; an option the machine cannot take is greyed with its reason.", "Une réponse parmi quelques-unes, chacune avec ce qu'elle demande à la machine ; une option impossible est grisée avec sa raison."],
@@ -62,15 +66,15 @@ const T = {
     worldIdxTitle: "The game's components", worldIdxLead: "The elements of `@altasystem/ui` that draw the game's own parts: the guide's line, the quest panel, the journey, what a quest unlocks. Generated from the library's manifest, like the other components of the library.",
   },
   fr: {
-    idxTitle: "Tous les composants", idxLead: "Les éléments de `@altasystem/ui`, générés depuis le manifeste de la bibliothèque. Chacun est un Custom Element dans le DOM léger : stylise-le avec `data-aui`, `data-state` et `data-part`.",
+    idxTitle: "Tous les composants", idxLead: "Les éléments de `@altasystem/ui`, générés depuis le manifeste de la bibliothèque. Chacun est un Custom Element dans le DOM léger, à styliser avec `data-aui`, `data-state` et `data-part`.",
     comp: "Composant", tag: "Balise", what: "Ce que c'est",
     states: "États", statesLead: "La liste fermée que prend `data-state` sur l'élément.", noStates: "Aucun état : il ne fait que transmettre.",
     attrs: "Autres attributs", attrsLead: "Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs est fermée.", attr: "Attribut", on: "Sur", values: "Valeurs", anyValue: "libre", flag: "présent ou absent",
-    events: "Événements", eventsLead: "Émis sur l'élément, ils remontent. Écoute-les avec `addEventListener`.", noEvents: "Aucun événement.",
+    events: "Événements", eventsLead: "Émis sur l'élément, ils remontent. À écouter avec `addEventListener`.", worldEventsLead: "Émis sur l'élément, ils remontent. Écoute-les avec `addEventListener`.", noEvents: "Aucun événement.",
     parts: "Parties", partsLead: "Chaque nœud stylable, en `[data-part=\"…\"]`.", slots: "Emplacements", slotsLead: "Des enfants avec `slot=\"…\"` remplacent ou complètent ces endroits.",
     nests: "Dessine en lui-même", strings: "Mots qu'il lit", stringsLead: "Clés des tables de textes (à surcharger sur `<alta-provider>`).", files: "Fichiers",
     host: "l'élément", style: "Le styliser", example: "Par exemple",
-    tokTitle: "Jetons", tokLead: "Chaque propriété `--aui-*` et sa valeur neutre par défaut. Un thème (`galaxy`, `alta`) ou ta propre CSS change les valeurs ; les composants ne lisent que ces noms.", token: "Jeton", def: "Défaut",
+    tokTitle: "Jetons", tokLead: "Chaque propriété `--aui-*` et sa valeur neutre par défaut. Un thème (`galaxy`, `alta`) ou la CSS de la page change les valeurs ; les composants ne lisent que ces noms.", token: "Jeton", def: "Défaut",
     groups: { color: "Couleurs", font: "Typographie", text: "Tailles de texte", space: "Espacements", radius: "Coins", shadow: "Ombres", dur: "Durées", ease: "Courbes", other: "Sémantiques" },
     back: "Tous les composants",
     worldIdxTitle: "Les composants du jeu", worldIdxLead: "Les éléments de `@altasystem/ui` qui dessinent les parties propres au jeu : la ligne du guide, le panneau de quête, le parcours, ce qu'une quête débloque. Générés depuis le manifeste de la bibliothèque, comme ses autres composants.",
@@ -96,14 +100,14 @@ for (const lang of ["en", "fr"]) {
   const row = c => `| [${c.name}](${p}/ui/components/${c.name}) | ${code(`<${c.tag}>`)} | ${cell(w(c.name))} |`;
   const head = `| ${t.comp} | ${t.tag} | ${t.what} |\n|---|---|---|\n`;
   // The indexes: the library's components here, the game's in the World docs.
-  files[`${dir}/components/index.md`] = front({ title: t.idxTitle, type: "reference", description: t.idxLead.replace(/`/g, "") }) + `# ${t.idxTitle}\n\n${t.idxLead}\n\n${head}`
+  files[`${dir}/components/index.md`] = front({ title: t.idxTitle, type: "reference", description: shortDescription(t.idxLead.replace(/`/g, "")) }) + `# ${t.idxTitle}\n\n${t.idxLead}\n\n${head}`
     + MANIFEST.filter(c => !isWorld(c.name)).map(row).join("\n") + "\n";
-  worldFiles[`${dir}/components/index.md`] = front({ title: t.worldIdxTitle, type: "reference", description: t.worldIdxLead.replace(/`/g, "") }) + `# ${t.worldIdxTitle}\n\n${t.worldIdxLead}\n\n${head}`
+  worldFiles[`${dir}/components/index.md`] = front({ title: t.worldIdxTitle, type: "reference", description: shortDescription(t.worldIdxLead.replace(/`/g, "")) }) + `# ${t.worldIdxTitle}\n\n${t.worldIdxLead}\n\n${head}`
     + MANIFEST.filter(c => isWorld(c.name)).map(row).join("\n") + "\n";
   // One page per component.
   for (const c of MANIFEST) {
     const from = isWorld(c.name) ? "world" : "docs";
-    const out = [front({ title: c.tag, type: "reference", description: w(c.name) }), `# ${code(`<${c.tag}>`)}\n\n${w(c.name)}\n\n[${t.back}](${p}/ui/components/)\n`];
+    const out = [front({ title: c.tag, type: "reference", description: shortDescription(w(c.name)) }), `# ${code(`<${c.tag}>`)}\n\n${w(c.name)}\n\n[${t.back}](${p}/ui/components/)\n`];
     out.push(`## ${t.states}\n\n${c.states.length ? `${t.statesLead}\n\n${c.states.map(s => `- <span id="state-${s}"></span>${code(s)}`).join("\n")}` : t.noStates}\n`);
     const data = Object.entries(c.data ?? {});
     if (data.length) {
@@ -113,7 +117,7 @@ for (const lang of ["en", "fr"]) {
         return `| ${code(`data-${attr}`)} | ${part ? code(part) : t.host} | ${vals} |`;
       }).join("\n") + "\n");
     }
-    out.push(`## ${t.events}\n\n${c.events.length ? `${t.eventsLead}\n\n${c.events.map(e => `- <span id="event-${e}"></span>${code(e)}`).join("\n")}` : t.noEvents}\n`);
+    out.push(`## ${t.events}\n\n${c.events.length ? `${(from === "world" && t.worldEventsLead) || t.eventsLead}\n\n${c.events.map(e => `- <span id="event-${e}"></span>${code(e)}`).join("\n")}` : t.noEvents}\n`);
     if (c.parts.length) out.push(`## ${t.parts}\n\n${t.partsLead}\n\n${c.parts.map(code).join(" · ")}\n`);
     if (c.slots?.length) out.push(`## ${t.slots}\n\n${t.slotsLead}\n\n${c.slots.map(code).join(" · ")}\n`);
     if (c.nests?.length) out.push(`## ${t.nests}\n\n${c.nests.map(n => `[${code(`<alta-${n}>`)}](${compHref(n, lang, from)})`).join(" · ")}\n`);
@@ -130,7 +134,7 @@ for (const lang of ["en", "fr"]) {
   const group = n => (/^--aui-color-|^--aui-condition-/.test(n) ? "color" : /^--aui-font-/.test(n) ? "font" : /^--aui-text-/.test(n) ? "text" : /^--aui-space-/.test(n) ? "space"
     : /^--aui-radius-/.test(n) ? "radius" : /^--aui-shadow-/.test(n) ? "shadow" : /^--aui-dur-/.test(n) ? "dur" : /^--aui-ease-/.test(n) ? "ease" : "other");
   const byGroup = Object.keys(t.groups).map(g => [g, [...seen].filter(([n]) => group(n) === g)]).filter(([, xs]) => xs.length);
-  files[`${dir}/tokens.md`] = front({ title: t.tokTitle, type: "reference", description: t.tokLead.replace(/`/g, "") }) + `# ${t.tokTitle}\n\n${t.tokLead}\n\n` + byGroup.map(([g, xs]) =>
+  files[`${dir}/tokens.md`] = front({ title: t.tokTitle, type: "reference", description: shortDescription(t.tokLead.replace(/`/g, "")) }) + `# ${t.tokTitle}\n\n${t.tokLead}\n\n` + byGroup.map(([g, xs]) =>
     `## ${t.groups[g]}\n\n| ${t.token} | ${t.def} |\n|---|---|\n${xs.map(([n, v]) => `| ${code(n)} | ${code(cell(v))} |`).join("\n")}\n`).join("\n");
 }
 

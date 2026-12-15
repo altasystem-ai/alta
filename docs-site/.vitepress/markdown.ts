@@ -3,6 +3,9 @@
 //    (examples/ or docs-site/.generated/), never the text the page carries.
 // 2. A code block whose info ends with `[label]` (```sh [Terminal], ```json [quests.json]) gets a visible label bar;
 //    blocks longer than FOLD lines are folded, with a button to show them whole.
+// 3. Inline code shows what the page wrote: `{{name}}` between backticks is a mark of a chart's file, never an
+//    expression of the page. Without this, the page shows an empty code in its place and a `{{` left open stops the
+//    build; the Markdown twin always had the text.
 import type MarkdownIt from "markdown-it";
 // @ts-ignore: plain ESM helper shared with the scripts and the tests
 import { drawExamples } from "../scripts/lib.mjs";
@@ -35,4 +38,7 @@ export function examplesPlugin(md: MarkdownIt) {
       + (folded ? `<button class="alta-code-unfold" type="button" aria-expanded="false" onclick="this.parentElement.classList.remove('fold-d','fold-m');this.setAttribute('aria-expanded','true')"><span class="en">Show all ${lines} lines</span><span class="fr">Afficher les ${lines} lignes</span></button>` : "")
       + `</div>`;
   };
+
+  const code = md.renderer.rules.code_inline!;
+  md.renderer.rules.code_inline = (tokens, idx, options, env, self) => code(tokens, idx, options, env, self).replace(/^<code/, "<code v-pre");
 }

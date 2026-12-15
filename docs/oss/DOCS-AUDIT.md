@@ -1,8 +1,9 @@
 # Docs audit
 
 Every hand-written English page of `docs-site/` scored against one checklist, before and after the docs pass of
-2026-12-06. The French twin of each page is checked by `fr` and by `tests/docs-site.test.ts` (same headings, same
-anchors). Generated reference pages (`reference/advanced/`) are left out: their generator is what is reviewed.
+2026-12-06. The French twin of each page is checked by `fr`, by `register` and by `tests/docs-site.test.ts` (same
+headings, same anchors). Generated reference pages (`reference/advanced/`) are left out: their generator is what is
+reviewed.
 
 Run it again with `node docs-site/scripts/audit.mjs` (a table) or `--json`. It reads only.
 
@@ -12,6 +13,30 @@ Run it again with `node docs-site/scripts/audit.mjs` (a table) or `--json`. It r
 |---|---|---|---|
 | Before (`oss/integration`, morning of 2026-12-06) | 107 | 595 / 674 (88 %) | 43 |
 | After (this branch, merged with `oss/integration`) | 147 | 875 / 906 (97 %) | 116 |
+| Before the pass of 2026-12-15 (`main` at `3b1ef86`) | 146 | 819 / 863 (95 %) | 103 |
+| After the pass of 2026-12-15 | 149 | 1155 / 1162 (99 %) | 142 |
+
+The two passes do not count the same checks: the second one added `desc` and `register`, and fixed `meta`, which
+passed on every page. The tables below this section describe the first pass.
+
+### The pass of 2026-12-15
+
+What it changed: a quickstart that needs only the CLI and ends in about five minutes, with the install on a Mac in a
+page of its own (`start/first-install`); a glossary (`reference/glossary`); a guide for bundles
+(`charts/guides/bundle`, replayed by `gen-bundle.mjs`); French pages that address nobody; one word per thing for the
+store, a charts repository and the community registry; `llms.txt` that opens with the rules for an agent, one file
+per section, and a Markdown twin linked from every page; a 404 page that lists the pages asked most, and redirects
+for guessed addresses.
+
+Seven checks still fail, on seven pages:
+
+| Page | Check | Why it is left |
+|---|---|---|
+| `changelog.md` | `words` | the page is the root `CHANGELOG.md`, whose history says "marketplace" and "Catalogue" |
+| `charts/guides/business-agent.md`, `charts/tour.md`, `recipes/validate-from-node.md` | `output` | an output block typed by hand: each needs a generator, as `gen-services.mjs` and `gen-bundle.mjs` do |
+| `contribute/security.md` | `command` | no command to run: by design |
+| `index.md` | `lead` | the landing page is a hero: by design |
+| `reference/standards/executors.md` | `words` | "login" is in the engine's own description of two executors |
 
 Failed checks, by kind:
 
@@ -32,11 +57,13 @@ A check that does not apply to a page's type is left out of its score.
 |---|---|
 | `type` | declares its type in its front matter: tutorial, guide, concept, reference, index or landing |
 | `lead` | says the outcome first, in a paragraph right under the title |
-| `meta` | has a description for search engines and link previews |
+| `meta` | has a description for search engines, link previews and the index for agents (`llms.txt`): in its front matter, or its lead, which the site takes when the front matter has none |
+| `desc` | keeps its front matter description, when it has one, to 160 characters at most: what a search result and a link preview show whole |
 | `command` | (tutorials and guides) shows a block to copy within its first screen: a command, or the file the guide edits |
 | `output` | draws every output block from a real run (an `<!-- example: … -->` marker, or a page a generator writes), never typed by hand |
 | `next` | (all but references) ends on a next step |
 | `fr` | has its French twin |
+| `register` | has a French twin that addresses nobody: no "tu", no "vous", in its text, its title, its description and the words of its components (the errors page, which quotes the words, is left out) |
 | `words` | uses one word per thing (glossary below) and no internal name |
 
 Beyond what the script checks, every new or moved page was also read for: one task per guide, numbered `<Steps>`,
@@ -45,7 +72,9 @@ English and French.
 
 ## Glossary
 
-One word per thing, in English and in French ("tu", masculine "un chart").
+One word per thing, in English and in French. The French addresses nobody: no "tu", no "vous", instructions in the
+infinitive ("Lancer la commande"), descriptions impersonal ("La commande affiche…"); the `register` check and
+`tests/docs-spaces.test.ts` hold every French page to it. "Un chart" is masculine. English keeps "you".
 
 | Use | Not | French |
 |---|---|---|
@@ -53,8 +82,8 @@ One word per thing, in English and in French ("tu", masculine "un chart").
 | sign-in | login, log in | connexion |
 | catalog | catalogue | catalogue |
 | chart (an Agent Chart), module (a built-in chart) | plugin, add-on | un chart, un module |
-| marketplace | market place, store (for the public listing) | marketplace |
-| repository (a charts repository) | registry (in prose) | dépôt |
+| store (the public listing of charts, at `registry.altasystem.ai`) | marketplace (in prose; the addresses under `/marketplace/` stay), market place | store |
+| charts repository, repository (what anyone can host) | registry (in prose, except in `registry.altasystem.ai` and "the community registry", the GitHub repository that feeds the store) | dépôt de charts, dépôt |
 | owner (of the machine) | user, admin | propriétaire, la personne |
 | plan card | confirmation dialog | carte de plan |
 | locality: `local`, `local-first`, `cloud` | offline mode | `local`, `local-first`, `cloud` |
