@@ -1001,6 +1001,13 @@
   "anchor": "chart-agent"
  },
  {
+  "id": "chart.skill-unlisted",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "A skill the chart ships (`skills[]` `{ slug, path }`) is given to no agent: no agent lists it in its `skills` and no part `workflow.install` installs it, so nothing puts it on the runtime and the release would never be as wanted.",
+  "anchor": "chart-skill-unlisted"
+ },
+ {
   "id": "chart.main-kind",
   "standard": "chart",
   "space": "protocol",

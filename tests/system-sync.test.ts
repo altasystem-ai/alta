@@ -147,7 +147,8 @@ describe("the server's document against the fake runtimes", () => {
     await round();
     expect(obj("clock", "automation/clock-daily")).toMatchObject({ sync: "out-of-sync", reason: "ObjectModified", wanted: "on", seen: "off" });
     // A changed object is always asked (RFC 0004 §5b): a person puts it back.
-    expect(doc().todo).toContainEqual({ chart: "clock", space: "default", step: "part-daily", title: { en: "Turn on: Daily time check", fr: "Activer : L'heure, chaque jour" }, why: "ObjectModified", needs: "person" });
+    expect(doc().todo).toContainEqual({ chart: "clock", space: "default", step: "part-daily", title: { en: "Turn on: Daily time check", fr: "Activer : L'heure, chaque jour" }, why: "ObjectModified", needs: "person",
+      objects: ["m-test01/default/clock/automation/clock-daily"] });
     cron(true);
   });
 

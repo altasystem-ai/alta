@@ -1,6 +1,8 @@
 // Two spaces, each with a director (team-lead) and a marketer (marketing-machine), from end to end (RFCs 0020 to
 // 0023): a machine from before spaces is migrated, two spaces are added, both charts are installed in both through the
-// catalog, the consent and the plan's steps run by the executors on the fake OpenClaw; the director proposes blocks
+// catalog, the consent and the plan's steps run by the executors on the fake OpenClaw; the state document says each
+// instance is as wanted, its chart's skills in its agent's own folder (a skill taken away: missing, with a todo that
+// names it, and `alta status --todo` says so); the director proposes blocks
 // through Alta's MCP server over HTTP with its instance's token, the owner confirms them, a flow held for them goes on;
 // a thread between the two agents closes done; the lead's weekly request starts the marketer's flow of its space only;
 // the owner keeps some fixes of an audit and only those reach the site's git folder; nothing of one space is seen from
@@ -169,6 +171,64 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     for (const [space, chart] of [[A, "marketing-machine"], [B, "team-lead"], [B, "marketing-machine"]])
       expect(json(state("spaces", space, "charts", chart, "release.json")).separation, `${space}/${chart}`).toBeUndefined();
   });
+
+  it("3b. the state document: each instance as wanted, the skills of its chart in its agent's own folder; a skill gone is missing, with a todo that names it", async () => {
+    const { systemLines } = await import("../tools/cli/src/release");
+    const added = () => json(join(HOME, ".fake-openclaw-agents.json")).__added ?? {};
+    const skillsOf = (chart: string) => json(join(ROOT, "modules", chart, "chart.json")).skills.map((s: any) => s.slug);
+    // The fake answers each agent's skills as OpenClaw does: its own folder's included.
+    for (const space of [A, B]) for (const [agent, chart] of [["director", "team-lead"], ["marketer", "marketing-machine"]]) {
+      const ws = added()[`${space}--${agent}`].workspace;
+      for (const slug of skillsOf(chart)) expect(existsSync(join(ws, "skills", slug, "SKILL.md")), `${space}/${agent}: ${slug}`).toBe(true);
+      const listed = JSON.parse(execFileSync(join(ROOT, "tests/fakes/openclaw/openclaw"), ["skills", "list", "--agent", `${space}--${agent}`, "--json"], { env: { ...process.env, ...env }, encoding: "utf8" }));
+      expect(listed.skills.map((x: any) => x.name)).toEqual(expect.arrayContaining(skillsOf(chart)));
+    }
+    /** The document, once it says what `ok` waits for (it is written in the background after each run). */
+    const docWhen = async (ok: (d: any) => boolean) => {
+      let d: any;
+      for (let i = 0; i < 100; i++) { d = (await get("/api/system")).body; if (d?.releases && ok(d)) return d; await sleep(100); }
+      return d;
+    };
+    const rel = (d: any, space: string, chart: string) => d.releases.find((r: any) => r.space === space && r.chart === chart);
+    const skill = (d: any, space: string, chart: string, slug: string) => rel(d, space, chart)?.objects.find((o: any) => o.kind === "skill" && o.id.endsWith(`/skill/${slug}`));
+    const synced = (d: any) => [A, B].every(sp => ["team-lead", "marketing-machine"].every(c => rel(d, sp, c)?.sync === "synced"));
+    let d = await docWhen(synced);
+    for (const space of [A, B]) for (const chart of ["team-lead", "marketing-machine"]) {
+      expect(rel(d, space, chart), `${space}/${chart}: ${JSON.stringify(rel(d, space, chart)?.objects?.filter((o: any) => o.sync !== "synced"))}`).toMatchObject({ sync: "synced" });
+      for (const slug of skillsOf(chart)) expect(skill(d, space, chart, slug)).toMatchObject({ sync: "synced" });
+      expect(d.todo.filter((t: any) => t.space === space && t.chart === chart)).toEqual([]);
+    }
+    // The other days' reports, created off with the director, are its chart's: never outside any chart.
+    expect((d.outside ?? []).filter((x: any) => /report-/.test(x.id))).toEqual([]);
+    expect(systemLines(d, { todo: true, space: A }).slice(1)).toEqual(["nothing to do"]);
+    // `--space` shows the space's releases.
+    const lines = systemLines(d, { space: A });
+    expect(lines.join("\n")).toMatch(/Maison Lune \(maison-lune\)/);
+    expect(lines.some(l => /^ +team-lead +0\.1\.1/.test(l))).toBe(true);
+    expect(lines.some(l => /^ +marketing-machine +0\.1\.1/.test(l))).toBe(true);
+
+    // A skill taken out of the director's folder: missing, and a todo of the step that creates the agent names it.
+    const ws = added()[`${A}--director`].workspace;
+    const gone = join(ws, "skills", "lead-interview"), aside = join(HOME, "lead-interview.aside");
+    execFileSync("mv", [gone, aside]);
+    await post("/api/charts/answer", { id: "team-lead", space: A, value: "report-day", answer: "friday" });   // a write: the document is made again
+    d = await docWhen(x => skill(x, A, "team-lead", "lead-interview")?.health === "missing");
+    const o = skill(d, A, "team-lead", "lead-interview");
+    expect(o).toMatchObject({ sync: "out-of-sync", health: "missing", reason: "ObjectMissing", title: { en: "The interview of the owner" } });
+    expect(rel(d, A, "team-lead").sync).toBe("out-of-sync");
+    const todo = d.todo.find((t: any) => t.space === A && t.chart === "team-lead");
+    expect(todo).toMatchObject({ step: "part-agent", why: "ObjectMissing", objects: [o.id] });
+    const lt = systemLines(d, { todo: true, space: A });
+    expect(lt[1]).toMatch(/ABOUT$/);
+    expect(lt.find(l => l.includes("team-lead"))).toMatch(/The interview of the owner$/);
+    // The step's proof reads the agent's skills: done again, it is proven only when the skill is back.
+    const q = await quest(A, "team-lead");
+    expect(JSON.stringify(q.steps.find((x: any) => x.id === "part-agent").check)).toContain(`"agent":"${A}--director"`);
+    execFileSync("mv", [aside, gone]);
+    await post("/api/charts/answer", { id: "team-lead", space: A, value: "report-day", answer: "friday" });
+    d = await docWhen(x => skill(x, A, "team-lead", "lead-interview")?.sync === "synced");
+    expect(d.todo.filter((t: any) => t.space === A && t.chart === "team-lead")).toEqual([]);
+  }, 60000);
 
   let docA = "";
   it("4. the director proposes blocks over MCP with its token; they are decisions of its space; the owner confirms them; a flow held for them goes on", async () => {

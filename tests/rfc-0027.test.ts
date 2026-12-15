@@ -48,6 +48,50 @@ describe("the validator and the schema", () => {
   });
 });
 
+describe("a skill of the chart is given to an agent (chart.skill-unlisted)", () => {
+  const unlisted = (c: unknown) => chartProblems(c as never).filter(p => p.rule === "chart.skill-unlisted");
+  it("refuses a skill of a chart with agents that no agent lists and no part installs; says where to list it", () => {
+    const c = { ...brief(), skills: [{ slug: "tea", path: "skills/tea" }, { slug: "walks", path: "skills/walks" }] };
+    c.agents = [{ ...c.agents[0], skills: ["tea"] }];
+    const p = unlisted(c);
+    expect(p.map(x => [x.field, x.severity ?? "error"])).toEqual([["skills[1]", "error"]]);
+    expect(p[0].msg).toBe(`walks is given to no agent: list it in the skills of the agent that uses it (agents[].skills), such as "skills": ["walks"] in ${c.agents[0].id}`);
+    // Listed: nothing to say. A hub skill is a part's (skill.install), never an agent's list.
+    expect(unlisted({ ...c, agents: [{ ...c.agents[0], skills: ["tea", "walks"] }] })).toEqual([]);
+    expect(unlisted({ ...c, skills: [{ ref: "@someone/walks", version: "1.0.0", sha256: "0".repeat(64) }], agents: [{ ...c.agents[0], skills: undefined }] })).toEqual([]);
+  });
+  it("a module's skills are installed by the engine's modules part; a chart without agents is not concerned", () => {
+    const c = { ...brief(), skills: [{ slug: "tea", path: "skills/tea" }], parts: [...brief().parts, { id: "install", do: "workflow.install", args: { id: "briefing" }, proof: [{ type: "module", id: "briefing" }] }] };
+    expect(unlisted(c)).toEqual([]);
+    expect(unlisted({ ...brief(), agents: undefined, skills: [{ slug: "tea", path: "skills/tea" }] })).toEqual([]);
+  });
+  it("every chart of modules/ gives its skills", async () => {
+    const { readdirSync } = await import("node:fs");
+    for (const id of readdirSync(join(ROOT, "modules"))) {
+      const f = join(ROOT, "modules", id, "chart.json");
+      if (!existsSync(f)) continue;
+      expect(unlisted(JSON.parse(readFileSync(f, "utf8"))).map(p => p.msg), id).toEqual([]);
+    }
+  });
+});
+
+describe("the step that creates the agent is proven only when the agent has its skills", () => {
+  it("its check adds skill { name, agent } for each skill the agent lists, by its runtime name in a space", async () => {
+    const { agentSkillChecks } = await import("../core/charts/plan");
+    const { runtimeCheck } = await import("../core/spaces/spaces");
+    const c = { ...brief(), skills: [{ slug: "tea", path: "skills/tea" }, { slug: "walks", path: "skills/walks" }] };
+    c.agents = [{ ...c.agents[0], skills: ["tea", "walks"] }];
+    const part = c.parts.find((p: any) => p.do === "agent.create");
+    const id = c.agents[0].id;
+    expect(agentSkillChecks(c, part)).toEqual([{ type: "skill", name: "tea", agent: id }, { type: "skill", name: "walks", agent: id }]);
+    // A skill its proofs already check is not added twice; another executor adds none.
+    expect(agentSkillChecks(c, { ...part, proof: [...part.proof, { type: "skill", name: "tea", agent: id }] })).toEqual([{ type: "skill", name: "walks", agent: id }]);
+    expect(agentSkillChecks(c, { do: "flow.add", args: { flow: "x" } } as never)).toEqual([]);
+    expect(runtimeCheck("atelier", { type: "skill", name: "tea", agent: id })).toEqual({ type: "skill", name: "tea", agent: `atelier--${id}` });
+    expect(runtimeCheck("default", { type: "skill", name: "tea", agent: id })).toEqual({ type: "skill", name: "tea", agent: id });
+  });
+});
+
 describe("agent.create gives the agent its skills", () => {
   const folder = chartFolder();
   mkdirSync(join(state, "charts", "morning-brief"), { recursive: true });

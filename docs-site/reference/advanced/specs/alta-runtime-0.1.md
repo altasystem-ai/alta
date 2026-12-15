@@ -382,7 +382,10 @@ Owner { chart: "<chart id>", revision: number, space?: "<space id>" }
 - **A closed answer.** These keys and no other (`OBSERVE_KINDS`, [`core/runtimes/observe.ts`](/reference/advanced/core-api/runtimes-observe)). A runtime that cannot
   tell answers `"unknown"`, for a list or for a field typed so; it invents nothing. `agent`, `key` and `id` are the
   runtime's own names, one word each (`OBJECT_NAME`); dates are ISO 8601 with their zone; one entry per object (an
-  automation's or a skill's `agent` and its name; an agent's name).
+  automation's or a skill's `agent` and its name; an agent's name). A skill with no `agent` is one the runtime's main
+  agent holds (installed for every agent); a skill an agent can use, its own folder's included (one a chart gave it,
+  [alta-chart-0.1](alta-chart-0.1) §9, RFC 0027), is listed with that `agent`, its runtime name. An adapter that
+  cannot read one agent's skills answers `"unknown"` for the whole list.
 - **Everything the runtime holds.** It lists every agent, automation and skill on its target, from a chart or not. The
   input is always `{}`: the answer is never filtered by chart. The adapter does not know what a chart contains and
   never reads a release record: the server compares.

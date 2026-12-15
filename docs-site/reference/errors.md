@@ -893,6 +893,12 @@ An agent lacks files, a model or permissions, or names a missing file.
 
 **Fix:** Give `files` under `agents/<id>/`, one `model` form and `permissions.tools` with allow and deny.
 
+### `chart.skill-unlisted` {#chart-skill-unlisted}
+
+A skill the chart ships (`skills[]` `{ slug, path }`) is given to no agent: no agent lists it in its `skills` and no part `workflow.install` installs it, so nothing puts it on the runtime and the release would never be as wanted.
+
+**Fix:** List the skill in the `skills` of the agent that uses it: `"agents": [{ "id": "writer", "skills": ["tone"], … }]`, or remove it from `skills`.
+
 ### `chart.main-kind` {#chart-main-kind}
 
 `main` on a chart that is not of kind `system`, or a system chart with a part of its own with the id `main`.

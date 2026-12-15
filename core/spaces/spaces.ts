@@ -390,8 +390,8 @@ export function runtimeNamesTooLong(scope: string, c: { agents?: unknown; automa
   return out;
 }
 /**
- * A proof of an instance's part, as the runtime holds its objects (RFC 0020 §5): `agent { id }`, `automation { key }`
- * and `mcp { server }` name the runtime name in a space other than `default` (an `all` list, each of its checks).
+ * A proof of an instance's part, as the runtime holds its objects (RFC 0020 §5): `agent { id }`, `automation { key }`,
+ * `mcp { server }` and the agent of `skill { name, agent }` name the runtime name in a space other than `default` (an `all` list, each of its checks).
  * Any other check, and every check in the machine scope and in `default`, is returned as it is.
  */
 export function runtimeCheck<K extends { type?: unknown }>(scope: string | undefined, k: K): K {
@@ -401,6 +401,8 @@ export function runtimeCheck<K extends { type?: unknown }>(scope: string | undef
   if (x.type === "agent") return { ...x, id: named(x.id) };
   if (x.type === "automation") return { ...x, key: named(x.key) };
   if (x.type === "mcp") return { ...x, server: named(x.server) };
+  // A skill given to an agent of the instance is read in that agent's own skills.
+  if (x.type === "skill" && (x as { agent?: unknown }).agent !== undefined) return { ...x, agent: named((x as { agent?: unknown }).agent) };
   // A flow an instance added is kept under its key `<space>--<flow>` (RFC 0020 §7).
   if (x.type === "flow") return { ...x, id: named(x.id) };
   // A check that reads an instance's record reads the one of this space (its result is keyed apart from default's).

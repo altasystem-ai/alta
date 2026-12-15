@@ -314,13 +314,15 @@ describe("words, not ids: a skill's title, an agent's summary, an alive proof's 
   it("each is optional: a chart without them stays valid", () => {
     const c = brief();
     expect(c.agents[0].summary).toBeUndefined();
-    expect(errorsOf({ ...c, skills: [{ slug: "notes", path: "skills/notes" }] })).toEqual([]);
+    // A skill of its own goes to the agent that uses it (chart.skill-unlisted).
+    expect(errorsOf({ ...c, skills: [{ slug: "notes", path: "skills/notes" }], agents: [{ ...c.agents[0], skills: ["notes"] }] })).toEqual([]);
   });
   it("in English and French, they pass", () => {
     const c = brief();
     c.agents[0].summary = both;
     c.proofs.alive[0].title = both;
     c.skills = [{ slug: "notes", path: "skills/notes", title: both }, { ref: "@someone/notes", version: "1.0.0", sha256: "a".repeat(64), title: both }];
+    c.agents[0].skills = ["notes"];
     expect(errorsOf(c)).toEqual([]);
   });
   it("without one of the two languages, or not a text, chart.texts names the field", () => {
@@ -329,6 +331,7 @@ describe("words, not ids: a skill's title, an agent's summary, an alive proof's 
       c.agents[0].summary = bad;
       c.proofs.alive[1].title = bad;
       c.skills = [{ slug: "notes", path: "skills/notes", title: bad }];
+      c.agents[0].skills = ["notes"];
       expect(fields(c), JSON.stringify(bad)).toEqual(["chart.texts agents[0].summary", "chart.texts skills[0].title", "chart.texts proofs.alive[1].title"]);
     }
   });

@@ -22,7 +22,7 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`automation`](#automation) | an automation matching the key exists in the runtime (and is on or off, and ran recently, when asked); unverifiable when the runtime cannot tell. | le serveur du propriétaire, en lisant la machine | 0.1 |
 | [`config`](#config) | that setting of the runtime is set (to this value, when asked). The value is never sent back. | le serveur du propriétaire, en lisant la machine | 0.1 |
 | [`file`](#file) | that file exists under the owner's home folder. | le serveur du propriétaire, en lisant la machine | 0.1 |
-| [`skill`](#skill) | that skill is installed on the runtime. | le serveur du propriétaire, en lisant la machine | 0.1 |
+| [`skill`](#skill) | that skill is installed on the runtime, for that agent when one is named. | le serveur du propriétaire, en lisant la machine | 0.1 |
 | [`service`](#service) | a local service answers on that address (127.0.0.1 only), or the chart service `id` is registered and answers on its port. | le serveur du propriétaire, en lisant la machine | 0.1 |
 | [`agent`](#agent) | that agent is in the runtime's list of agents. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`mcp`](#mcp) | that MCP server is registered in the runtime and on, and saved at `url` when given. It reads the runtime's config only: it never starts the server. | le serveur du propriétaire, en lisant la machine | 0.3 |
@@ -147,11 +147,12 @@ Passe quand : that file exists under the owner's home folder.
 
 ## `skill` {#skill}
 
-Passe quand : that skill is installed on the runtime.
+Passe quand : that skill is installed on the runtime, for that agent when one is named.
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
 | `name` | a skill name | oui |
+| `agent` | an agent of the chart, e.g. `writer`: the skill is read among that agent's own skills (default: the main agent's) | non |
 
 **Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.1
 

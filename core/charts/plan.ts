@@ -221,8 +221,23 @@ export function networkLines(c: Chart, chosen: Record<string, unknown>): { en: s
  * (the engine's marker of an earlier apply) still holds. `raw`: the part's proofs as the chart writes them; `bound`:
  * resolves one with the release's bindings.
  */
-function stepCheck(raw: Check[] | undefined, bound: (k: Check) => Check | undefined): Check | undefined {
-  return allOf((raw ?? []).filter((k, i) => i === 0 || checkNeedRefs(k).length > 0).map(bound).filter((k): k is Check => !!k));
+function stepCheck(raw: Check[] | undefined, bound: (k: Check) => Check | undefined, extra: Check[] = []): Check | undefined {
+  return allOf([...(raw ?? []).filter((k, i) => i === 0 || checkNeedRefs(k).length > 0).map(bound).filter((k): k is Check => !!k), ...extra]);
+}
+
+/**
+ * The skills a part gives to an agent, as checks (alta-chart §9, RFC 0027): for a part `agent.create`, one `skill {
+ * name, agent }` per skill its agent's entry lists, unless the part's proofs already check it. They join the check of
+ * the part's step: a part that creates an agent is done only when the agent has every skill its chart lists.
+ */
+export function agentSkillChecks(chart: Pick<Chart, "agents">, p: Pick<ChartPart, "do" | "args" | "proof">): Check[] {
+  if (p.do !== "agent.create") return [];
+  const agent = (p.args as { agent?: unknown } | undefined)?.agent;
+  const entry = (chart.agents ?? []).find(a => a.id === agent);
+  const flat = (p.proof ?? []).flatMap(k => (k?.type === "all" ? ((k as { of?: Check[] }).of ?? []) : [k])) as { type?: unknown; name?: unknown; agent?: unknown }[];
+  return (Array.isArray(entry?.skills) ? entry!.skills : [])
+    .filter(slug => !flat.some(k => k?.type === "skill" && k.name === slug && k.agent === agent))
+    .map(slug => ({ type: "skill", name: slug, agent }) as unknown as Check);
 }
 
 /** What the plan is computed for: the release, the machine, the owner's choices. */
@@ -595,7 +610,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const ownParts = new Map(withMainPart(chart).map(x => [x.id, x]));
   // In a space other than default, a proof names the runtime names of the instance's objects (RFC 0020 §5).
   const inSpace = (k: Check | undefined): Check | undefined => (k ? runtimeCheck(o.space, k) : k);
-  const checkOf = (p: ChartPart): Check | undefined => inSpace(stepCheck(ownParts.get(p.id)?.proof ?? p.proof, k => boundProof(chart, bindings, k)));
+  const checkOf = (p: ChartPart): Check | undefined => inSpace(stepCheck(ownParts.get(p.id)?.proof ?? p.proof, k => boundProof(chart, bindings, k), agentSkillChecks(chart, p)));
   const ownSignins = new Map(signins);
   const chartSignins = new Set(Object.keys(chart.signins ?? {}));
   const placeSignin = (id: string, group?: string) => {

@@ -1175,6 +1175,11 @@ Rules:
   text given to the agent, never run, like its files: a new revision that changes one writes the agent again, and a
   skill can grow between versions (a skill made from reading notes replaces the one before under the same slug)
   without the agent's entry changing.
+- **A skill of the chart goes to an agent.** In a chart with `agents`, each of its own skills (`{ slug, path }`) is
+  listed by at least one agent's `skills`, unless a part `workflow.install` installs it (a module of the engine, whose
+  modules part puts its skills on the runtime). A skill no agent lists and no part installs reaches no agent, while
+  the state document wants it ([alta-system-1](alta-system-1) §2): it is refused (`chart.skill-unlisted`). The step
+  of the part `agent.create` is proven only when the agent has each skill its entry lists (section 11, "Parts").
 - `model: "need:<id>"` names a mind need, `channel: "need:<id>"` a channel need (section 4a): the agent never names its
   provider. The agent is given the model of the provider its need is bound to, at the need's tier (`strong` by
   default; a pinned need's `model`), so each agent of a team may think with its own mind: `mind-architect` on Claude,
@@ -1513,7 +1518,10 @@ Rules:
   a proof that names the need: `{ "type": "model", "mind": "need:mind" }` (section 4a, "References"). Its step is
   proven by its first proof and by each proof that names a need: the engine builds `all { of: [ … ] }` when that makes
   more than one (section 12; an `all` among them gives its own checks, so the list is never nested). A new provider
-  then reopens the step even when its first proof (the engine's marker of an earlier apply) still holds.
+  then reopens the step even when its first proof (the engine's marker of an earlier apply) still holds. The step of a
+  part `agent.create` is also proven by `skill { name, agent }` for each skill its agent's entry lists (section 9),
+  unless the part's proofs already check it (`agentSkillChecks`, [`core/charts/plan.ts`](/reference/advanced/core-api/charts-plan)): an agent created without one
+  of its skills is not done.
 - **A part is applied with inputs; when they change, it is no longer up to date.** A part proven by `part { id }` (the
   engine's marker) lists in that proof the needs it is applied with: `"inputs": { "<argument>": "need:<id>" }`, one
   entry per argument of its `args` whose value is `"need:<id>"`, under that argument's name and with the same value
@@ -2224,6 +2232,7 @@ object accepts.
 | `chart.soon` | a chart that is `soon` has no `icon` |
 | `chart.previews` | `previews` is empty or holds more than 6, or a file is not a picture or a sound of the chart folder, or too large |
 | `chart.texts` | `title` or `summary` without English and French (the chart's, an agent's `name` and `summary`, a skill's or a proof's `title`) |
+| `chart.skill-unlisted` | in a chart with `agents`, a skill of its own (`{ slug, path }`) that no agent lists in its `skills` and no part `workflow.install` installs (section 9) |
 | `chart.texts-address` | a Text that says tu or vous in French (an error), or you or your in English (a warning): a chart's text addresses nobody ([Texts address nobody](#texts-address-nobody)) |
 | `chart.author`, `chart.license`, `chart.price` | missing, or an amount in the chart |
 | `chart.origin` | not `alta` or `community` |
