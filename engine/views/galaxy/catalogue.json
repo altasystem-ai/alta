@@ -154,17 +154,17 @@
    }
   },
   {
-   "id": "agent-teaser-editor",
+   "id": "agent-video-editor",
    "layer": "catalogue",
    "source": "owner",
    "kind": "agent",
-   "promote_to": "alta-system/agents/teaser-editor",
-   "playbook": "modules/teaser-editor.md",
+   "promote_to": "alta-system/agents/video-editor",
+   "playbook": "modules/video-editor.md",
    "requires": {},
    "bins": [],
    "src": {
     "file": "catalogue",
-    "key": "modules.agent-teaser-editor"
+    "key": "modules.agent-video-editor"
    }
   },
   {
