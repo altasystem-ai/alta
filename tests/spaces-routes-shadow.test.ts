@@ -1,7 +1,8 @@
 // Two route files serve paths under /api/spaces/ (server/routes/index.mjs): spaces.mjs (make, rename, remove a space,
 // RFC 0020 §3) and knowledge.mjs (its profile and documents, RFC 0021 §9). The server takes the first route of its
 // table that matches a request's method and path: no route of one file may shadow a route of the other. One test per
-// path and method, each with space ids and keys that are the other file's literal words.
+// path and method, each with space ids and keys that are the other file's literal words. A space's projects
+// (RFC 0029 §2) are spaces.mjs's.
 import { beforeAll, describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
 
@@ -13,9 +14,10 @@ let table: (Route & { match: (p: string) => Record<string, string> | null })[] =
 let spaces: Route[] = [], knowledge: Route[] = [];
 
 // Words the other file uses as a literal segment: a space, a key, a chart or an id named so must still reach its route.
-const TRICKY = ["title", "talk", "remove", "plan", "profile", "documents", "files", "reindex"];
+const TRICKY = ["title", "talk", "remove", "plan", "profile", "documents", "files", "reindex", "projects"];
 const SAMPLES: Record<string, string[]> = {
   space: ["atelier-nord", ...TRICKY],
+  project: ["site", ...TRICKY],
   key: ["offer", ...TRICKY],
   chart: ["social-posts", ...TRICKY],
   block: ["budget", ...TRICKY],
@@ -45,7 +47,7 @@ const first = (method: string, path: string) => table.find(r => r.method === met
 
 describe("the routes under /api/spaces/ never shadow each other", () => {
   it("both files are in the table, and every route of theirs is under /api/spaces", () => {
-    expect(spaces.length).toBe(5);
+    expect(spaces.length).toBe(10);
     expect(knowledge.length).toBe(9);
     for (const r of [...spaces, ...knowledge]) expect(r.path.startsWith("/api/spaces")).toBe(true);
   });
@@ -56,6 +58,11 @@ describe("the routes under /api/spaces/ never shadow each other", () => {
     ["spaces.mjs", "POST", "/api/spaces/:space/talk"],
     ["spaces.mjs", "POST", "/api/spaces/:space/remove/plan"],
     ["spaces.mjs", "POST", "/api/spaces/:space/remove"],
+    ["spaces.mjs", "GET", "/api/spaces/:space/projects"],
+    ["spaces.mjs", "POST", "/api/spaces/:space/projects"],
+    ["spaces.mjs", "POST", "/api/spaces/:space/projects/:project/title"],
+    ["spaces.mjs", "POST", "/api/spaces/:space/projects/:project/remove/plan"],
+    ["spaces.mjs", "POST", "/api/spaces/:space/projects/:project/remove"],
     ["knowledge.mjs", "GET", "/api/spaces/:space/profile"],
     ["knowledge.mjs", "POST", "/api/spaces/:space/profile/:key"],
     ["knowledge.mjs", "POST", "/api/spaces/:space/profile/:chart/:block"],

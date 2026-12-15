@@ -54,6 +54,7 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   "step.check.provider": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today); for `database`, the one the need `database` is bound to (`postgres-own` or `postgres-existing`).",
   "step.check.feature": "What the database must offer (`database`): `vector`, the extension can be created there.",
   "step.check.of": "The checks that must all pass (`all`): 1 to 16, none of them `all`; the first that fails is named in the result.",
+  "step.check.kit": "The kit that must be in place in the project's folder (`project-kit`), from the closed list (`alta-architecture`): its marker is there with a version and its own check passes.",
   "step.check.mode": "Where the machine runs: `local` (the owner's machine) or `hosted`.",
   "step.choices": "The options of a `choice` step. The answer is kept under `saves`.",
   "step.choices.id": "The option's id: the value saved when the owner picks it.",

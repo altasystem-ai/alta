@@ -17,7 +17,7 @@ export default async function need(k, env, via = "") {
   const id = String(k.id ?? ""), chart = String(k.chart ?? "");
   if (!NEED.test(id) || !ID.test(chart)) return { status: "unverifiable", detail: "need: the id of a need and the chart that declares it" };
   let r = null;
-  try { r = JSON.parse(readFileSync(releaseFile(chart, { home: env?.home ?? HOME, space: k.space ?? env?.space }), "utf8")); } catch {}
+  try { r = JSON.parse(readFileSync(releaseFile(chart, { home: env?.home ?? HOME, space: k.space ?? env?.space, project: k.project ?? env?.project }), "utf8")); } catch {}
   if (!r || r.chart !== chart) return { status: "fail", detail: `the chart ${chart} is not installed${via}` };
   const p = N.provider(r.bindings?.[id]);
   if (!p) return { status: "fail", detail: `the need ${id} of ${chart} is not bound${via}` };

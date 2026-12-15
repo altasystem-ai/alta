@@ -40,6 +40,7 @@ import { readAlert } from "../lib/alert.mjs";
 import { core } from "../lib/core.mjs";
 import { inside, installedChart, instances, MACHINE, release, releaseBindings } from "../lib/charts.mjs";
 import { spacesOfDocument } from "../spaces/store.mjs";
+import { isProjectScope, projectScope, scopeOfRecord, scopeParts, spaceOfScope } from "../spaces/paths.mjs";
 import { readTarget } from "../lib/target.mjs";
 import { readPolicy } from "../charts/grants.mjs";
 import { boundRuntime, observe, machineRuntime } from "../runtimes/index.mjs";
@@ -177,11 +178,14 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
   const docReleases = [...releases].sort((a, b) => (a.record.chart < b.record.chart ? -1 : a.record.chart > b.record.chart ? 1 : String(a.record.space ?? "") < String(b.record.space ?? "") ? -1 : 1)).map(({ record, chart, raw, chosen, runtime, skillNames = {} }) => {
     const id = record.chart;
     // The space of the instance (RFC 0020): a record written before spaces is read as default or the machine scope.
-    const scope = S.releaseScope(raw ?? chart, record);
+    // A project instance (RFC 0029): its space and project; the guard keys it by the scope word `<space>@<project>`.
+    const project = typeof record.project === "string" ? record.project : undefined;
+    const scopeWord = project ? projectScope(record.space, project) : S.releaseScope(raw ?? chart, record);
+    const scope = spaceOfScope(scopeWord);
     const objects = [];
     const seen = new Set();
     const alive = (chart?.proofs?.alive ?? []).filter(p => V.holds(p.when, chosen));
-    const key = local => SP.guardKey(scope, id, local);
+    const key = local => SP.guardKey(scopeWord, id, local);
     const aliveHealth = new Map(alive.map(p => [p.id, proofHealth(p, entries[key(p.id)], rows.get(key(p.id)), atMs)]));
     const answer = answerOf(runtime);
     const seenAt = readOf(runtime);
@@ -209,7 +213,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     };
 
     const add = (kind, local, title, sync, health, extra = {}) => {
-      const oid = S.objectId(target, scope, id, kind, local);
+      const oid = S.objectId(target, scope, id, kind, local, project);
       if (!S.parseObjectId(oid) || seen.has(oid)) return;
       seen.add(oid);
       health = installing(`${kind}/${local}`) ?? health;
@@ -334,7 +338,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     }
 
     const observedRevision = Y.observedRevision(owner, answer, carried);
-    return S.withAxes({ chart: id, space: scope, version: record.version, revision: record.revision, ...(record.pinned === true ? { pinned: true } : {}), ...(observedRevision !== undefined ? { observedRevision } : {}), target, objects });
+    return S.withAxes({ chart: id, space: scope, ...(project ? { project } : {}), version: record.version, revision: record.revision, ...(record.pinned === true ? { pinned: true } : {}), ...(observedRevision !== undefined ? { observedRevision } : {}), target, objects });
   });
 
   // What is left to do (RFC 0004 §6, core/system/todo.ts): the guard's stops and requests, the differences, the
@@ -342,13 +346,14 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
   const todo = T.todos([...releases].filter(r => r.chart).sort((a, b) => (a.record.chart < b.record.chart ? -1 : 1)).map(({ record, chart, raw, chosen }) => {
     const incidents = {};
     for (const p of chart.proofs?.alive ?? []) {
-      const inc = entries[SP.guardKey(S.releaseScope(raw ?? chart, record), record.chart, p.id)]?.incident;
+      const inc = entries[SP.guardKey(scopeOfRecord(record) ?? S.releaseScope(raw ?? chart, record), record.chart, p.id)]?.incident;
       if (inc) incidents[p.id] = { ...(inc.stop ? { stop: inc.stop } : {}), ...(inc.asked ? { asked: inc.asked } : {}) };
     }
     // The guard's sync repair (RFC 0004 lot 4e): what it puts back by itself is no todo.
     const sync = guard?.sync?.state && typeof guard.sync.state === "object" ? { reapply: { state: guard.sync.state, tried: Object.keys(guard.sync.tried ?? {}) } } : {};
-    const space = S.releaseScope(raw ?? chart, record);
-    return { chart, raw, record, chosen, space, objects: docReleases.find(d => d.chart === record.chart && d.space === space)?.objects ?? [], incidents, ...sync };
+    const project = typeof record.project === "string" ? record.project : undefined;
+    const space = project ? record.space : S.releaseScope(raw ?? chart, record);
+    return { chart, raw, record, chosen, space, ...(project ? { project } : {}), objects: docReleases.find(d => d.chart === record.chart && d.space === space && d.project === project)?.objects ?? [], incidents, ...sync };
   }));
 
   // What the runtimes hold with no owner label and no release claims (RFC 0004 §4 `outside`): listed, never a state.
@@ -391,7 +396,8 @@ export function installedReleases(spaces = spacesOfDocument()) {
   // Every instance, the machine scope's and each listed space's (RFC 0020 §11): a space no longer in the spaces file
   // is not the document's.
   for (const { id, scope } of instances()) {
-    if (scope !== MACHINE && !listed.has(scope)) continue;
+    if (scope !== MACHINE && !listed.has(spaceOfScope(scope))) continue;
+    if (isProjectScope(scope) && !spaces.find(x => x.id === spaceOfScope(scope))?.projects?.some(p => p.id === scopeParts(scope).project)) continue;
     const record = release(id, scope);
     if (!record || record.removing) continue;
     const ic = installedChart(id, scope);

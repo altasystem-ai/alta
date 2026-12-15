@@ -14,15 +14,25 @@
 //   removePlan(id)                  read only: what removing a space does, and its digest
 //   removeSpace(id, digest)         the space's own steps, once its instances are removed: its folders to the archive,
 //                                   then it leaves the file (409 Stale, 409 InstancesLeft; `default` is never removed)
+//
+// Its projects (RFC 0029 §2, §7): the folders of the owner's a space works on. The folder is read (a real directory
+// inside the home, holding .git) and never written, moved or deleted.
+//   projectOf(space, id)            the project { id, title, path, createdAt }, or undefined
+//   listProjects(space)             { projects } with their paths (the owner's page only; 404 no such space)
+//   addProject(space, { id, title, path })  409 ProjectExists, ProjectsFull, ProjectPathTaken; 400 ProjectPathRefused
+//   renameProject(space, id, title) its title only
+//   projectRemovePlan(space, id)    read only: its instances, then it leaves the file; and its digest
+//   removeProject(space, id, digest) once its instances are removed (409 Stale, 409 InstancesLeft)
 
 import { createHash, randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
 import { core } from "../lib/core.mjs";
-import { DEFAULT_SPACE, spaceHome, spacesFile, spaceState } from "./paths.mjs";
+import { DEFAULT_SPACE, projectState, spaceHome, spacesFile, spaceState } from "./paths.mjs";
 
 const SP = await core("spaces/spaces.ts");
+const PJ = await core("projects/project.ts");
 
 const err = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
 const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
@@ -37,7 +47,9 @@ const broken = home => existsSync(spacesFile(home)) && !readSpaces(home);
 /** The spaces the machine's document lists: the file's ids and titles, else `default` and its first title. */
 export function spacesOfDocument(home = HOME) {
   const doc = readSpaces(home);
-  return doc ? doc.spaces.map(s => ({ id: s.id, title: s.title, ...(s.talk?.length ? { talk: s.talk } : {}) })) : [{ id: DEFAULT_SPACE, title: SP.DEFAULT_SPACE_TITLE.en }];
+  return doc ? doc.spaces.map(s => ({ id: s.id, title: s.title, ...(s.talk?.length ? { talk: s.talk } : {}),
+    // Its projects: id and title only, never the path (RFC 0029 §8).
+    ...(s.projects?.length ? { projects: s.projects.map(p => ({ id: p.id, title: p.title })) } : {}) })) : [{ id: DEFAULT_SPACE, title: SP.DEFAULT_SPACE_TITLE.en }];
 }
 
 /** Writes the file, checked, atomically, mode 600. */
@@ -136,6 +148,17 @@ export function spaceBindings(id, home = HOME) {
   return s?.bindings && typeof s.bindings === "object" ? { ...s.bindings } : {};
 }
 
+/** The instances of one project of a space on disk: [{ chart, project, removing? }]. */
+function projectInstances(space, project, home) {
+  const dir = join(projectState(space, project, home), "charts");
+  let ids = [];
+  try { ids = readdirSync(dir).sort(); } catch { return []; }
+  return ids.flatMap(chart => {
+    const r = readJson(join(dir, chart, "release.json"));
+    return r?.chart === chart ? [{ chart, project, ...(r.removing ? { removing: true } : {}) }] : [];
+  });
+}
+
 /** The instances of one space on disk: [{ chart, removing }] (their release records). */
 function spaceInstances(id, home) {
   const dir = join(spaceState(id, home), "charts");
@@ -165,13 +188,15 @@ export function removePlan(id, home = HOME) {
   if (id === DEFAULT_SPACE) throw err(409, `${DEFAULT_SPACE} is never removed (its instances may be)`, { reason: "DefaultSpace" });
   const inst = spaceInstances(id, home);
   const lead = c => c.roles.includes(SP.LEAD_ROLE);
-  const instances = [...inst.filter(c => !lead(c)), ...inst.filter(lead)].map(c => ({ chart: c.chart, ...(lead(c) ? { lead: true } : {}), ...(c.removing ? { removing: true } : {}) }));
+  // The instances of its projects first (RFC 0029 §7): a project chart may require a role of the space.
+  const ofProjects = (s.projects ?? []).flatMap(p => projectInstances(id, p.id, home));
+  const instances = [...ofProjects, ...inst.filter(c => !lead(c)), ...inst.filter(lead)].map(c => ({ chart: c.chart, ...(c.project ? { project: c.project } : {}), ...(c.roles && lead(c) ? { lead: true } : {}), ...(c.removing ? { removing: true } : {}) }));
   const folders = [spaceHome(id, home), spaceState(id, home)].filter(existsSync).map(f => f.replace(home, "~"));
   const steps = [
     ...(folders.length ? [{ id: "archive", do: "space.archive", folders, to: `~/.local/share/archive/<date>/spaces/${id}/` }] : []),
     { id: "leave", do: "space.leave", file: spacesFile(home).replace(home, "~") },
   ];
-  const plan = { space: { id, title: s.title }, instances, steps };
+  const plan = { space: { id, title: s.title }, instances, ...(s.projects?.length ? { projects: s.projects.map(p => ({ id: p.id, title: p.title })) } : {}), steps };
   return { plan: { ...plan, digest: createHash("sha256").update(canonical(plan)).digest("hex") } };
 }
 
@@ -194,7 +219,7 @@ function archiveFolder(from, id, part, home) {
 export function removeSpace(id, digest, home = HOME) {
   const { plan } = removePlan(id, home);
   if (typeof digest !== "string" || digest !== plan.digest) throw err(409, "the space changed since its plan was made: look at it again", { reason: "Stale" });
-  if (plan.instances.length) throw err(409, `remove the charts of ${id} first: ${plan.instances.map(x => x.chart).join(", ")}`, { reason: "InstancesLeft", charts: plan.instances.map(x => x.chart) });
+  if (plan.instances.length) throw err(409, `remove the charts of ${id} first: ${plan.instances.map(x => (x.project ? `${x.chart}@${x.project}` : x.chart)).join(", ")}`, { reason: "InstancesLeft", charts: plan.instances.map(x => x.chart) });
   const archived = [
     archiveFolder(spaceHome(id, home), id, "share", home),
     archiveFolder(spaceState(id, home), id, "state", home),
@@ -202,4 +227,109 @@ export function removeSpace(id, digest, home = HOME) {
   const doc = current(home);
   writeSpaces({ ...doc, spaces: doc.spaces.filter(x => x.id !== id) }, home);
   return { removed: { id, archived } };
+}
+
+// ---------------------------------------------------------------- projects (RFC 0029 §2, §7)
+
+const projectRefused = msg => err(400, msg, { reason: "ProjectPathRefused" });
+const spaceIn = (doc, id) => {
+  const s = doc.spaces.find(x => x.id === id);
+  if (!s) throw err(404, `no space ${String(id)} on this machine`);
+  return s;
+};
+const projectTitle = title => {
+  if (!SP.isOneLine(title, PJ.PROJECT_TITLE_MAX)) throw err(400, `title: one line, 1 to ${PJ.PROJECT_TITLE_MAX} characters`);
+  return title.trim();
+};
+const realHome = home => { try { return realpathSync(home); } catch { return home; } };
+
+/** The project of a space, or undefined (the file as it is; never an error). */
+export function projectOf(space, id, home = HOME) {
+  return readSpaces(home)?.spaces.find(x => x.id === space)?.projects?.find(p => p.id === id);
+}
+
+/** The projects of a space, with their paths: for the owner's page and command line only. */
+export function listProjects(space, home = HOME) {
+  const s = spaceIn(current(home), space);
+  return { projects: (s.projects ?? []).map(p => ({ ...p, instances: projectInstances(space, p.id, home).map(i => ({ chart: i.chart, ...(i.removing ? { removing: true } : {}) })) })) };
+}
+
+/**
+ * The path a project may have, read on the disk (RFC 0029 §2): a real directory (no link anywhere in it), inside the
+ * home, not the home, not in a hidden folder of the home, holding .git. Nothing is written in it.
+ */
+export function projectPath(path, home = HOME) {
+  const bad = PJ.projectPathProblem(path);
+  if (bad) throw projectRefused(bad);
+  let st;
+  try { st = lstatSync(path); } catch { throw projectRefused(`${path}: no such folder`); }
+  if (st.isSymbolicLink()) throw projectRefused(`${path} is a link: give the folder itself`);
+  if (!st.isDirectory()) throw projectRefused(`${path} is not a folder`);
+  let real;
+  try { real = realpathSync(path); } catch { throw projectRefused(`${path}: no such folder`); }
+  if (real !== path) throw projectRefused(`${path} goes through a link: give the real path`);
+  const inHome = PJ.projectPathProblem(real, realHome(home));
+  if (inHome) throw projectRefused(inHome);
+  if (!existsSync(join(real, ".git"))) throw projectRefused(`${path} is not a git work tree (no .git): run git init there first`);
+  return real;
+}
+
+/** A new project of a space: `{ id, title, path }` → the project written. The folder is read, never written. */
+export function addProject(space, { id, title, path } = {}, home = HOME, now = new Date()) {
+  const bad = PJ.projectIdProblem(id);
+  if (bad) throw err(400, `id: ${bad}`);
+  const t = projectTitle(title);
+  const doc = current(home);
+  const s = spaceIn(doc, space);
+  const list = s.projects ?? [];
+  if (list.some(p => p.id === id)) throw err(409, `the space ${space} has a project ${id}`, { reason: "ProjectExists" });
+  if (list.length >= PJ.MAX_PROJECTS) throw err(409, `a space has ${PJ.MAX_PROJECTS} projects at most`, { reason: "ProjectsFull" });
+  const real = projectPath(path, home);
+  for (const o of doc.spaces) for (const p of o.projects ?? [])
+    if (PJ.pathsOverlap(p.path, real)) throw err(409, p.path === real ? "this folder is already a project" : "this folder is inside or around a folder that is already a project", { reason: "ProjectPathTaken", ...(o.id === space ? { project: p.id } : {}) });
+  const project = { id, title: t, path: real, createdAt: now.toISOString() };
+  writeSpaces({ ...doc, spaces: doc.spaces.map(x => (x.id === space ? { ...x, projects: [...list, project] } : x)) }, home);
+  return { project };
+}
+
+/** The owner renames a project: its title only (an id and a path never change). */
+export function renameProject(space, id, title, home = HOME) {
+  const t = projectTitle(title);
+  const doc = current(home);
+  const s = spaceIn(doc, space);
+  const p = (s.projects ?? []).find(x => x.id === id);
+  if (!p) throw err(404, `no project ${String(id)} in ${space}`);
+  const project = { ...p, title: t };
+  writeSpaces({ ...doc, spaces: doc.spaces.map(x => (x.id === space ? { ...x, projects: x.projects.map(y => (y.id === id ? project : y)) } : x)) }, home);
+  return { project };
+}
+
+/**
+ * What removing a project does, read only (RFC 0029 §7): the removal of each of its instances (each with its own plan
+ * card: `POST /api/charts/remove { id, space, project }`), then the project leaves the spaces file. Its folder is never
+ * moved, archived or deleted. `digest`: what `removeProject` checks.
+ */
+export function projectRemovePlan(space, id, home = HOME) {
+  const doc = current(home);
+  const s = spaceIn(doc, space);
+  const p = (s.projects ?? []).find(x => x.id === id);
+  if (!p) throw err(404, `no project ${String(id)} in ${space}`);
+  const instances = projectInstances(space, id, home).map(i => ({ chart: i.chart, ...(i.removing ? { removing: true } : {}) }));
+  const plan = { space: { id: space, title: s.title }, project: { id, title: p.title }, instances, steps: [{ id: "leave", do: "project.leave", file: spacesFile(home).replace(home, "~"), folder: "kept" }] };
+  return { plan: { ...plan, digest: createHash("sha256").update(canonical(plan)).digest("hex") } };
+}
+
+/** The owner agrees to a project's removal (`digest`): refused while one of its instances is installed. */
+export function removeProject(space, id, digest, home = HOME) {
+  const { plan } = projectRemovePlan(space, id, home);
+  if (typeof digest !== "string" || digest !== plan.digest) throw err(409, "the project changed since its plan was made: look at it again", { reason: "Stale" });
+  if (plan.instances.length) throw err(409, `remove the charts of ${id} first: ${plan.instances.map(x => x.chart).join(", ")}`, { reason: "InstancesLeft", charts: plan.instances.map(x => x.chart) });
+  const doc = current(home);
+  writeSpaces({ ...doc, spaces: doc.spaces.map(x => {
+    if (x.id !== space) return x;
+    const rest = (x.projects ?? []).filter(y => y.id !== id);
+    const { projects, ...other } = x;
+    return rest.length ? { ...other, projects: rest } : other;
+  }) }, home);
+  return { removed: { space, id } };
 }

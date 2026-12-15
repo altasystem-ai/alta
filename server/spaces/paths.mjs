@@ -18,3 +18,24 @@ export function listSpaces(home = HOME) {
   } catch { /* no file, or unreadable: the implicit space */ }
   return [{ id: DEFAULT_SPACE, title: "" }];
 }
+
+// Projects (RFC 0029 §2): a project instance is kept apart, under its space. Inside the server, the scope of a project
+// instance is the word `<space>@<project>` (never in a document: the machine's document says `space` and `project`).
+const PROJECT_SCOPE = /^([a-z][a-z0-9-]{1,31})@([a-z][a-z0-9-]{1,31})$/;
+/** What the server keeps about a project of a space: its instances' release records. */
+export const projectState = (space, project, home = HOME) => join(spaceState(space, home), "projects", project);
+/** The server's scope word of a project instance. */
+export const projectScope = (space, project) => `${space}@${project}`;
+/** Whether a scope word is a project instance's. */
+export const isProjectScope = scope => typeof scope === "string" && PROJECT_SCOPE.test(scope) && !scope.includes("--");
+/** The space and project of a scope word (`{ space }` alone for any other scope). */
+export function scopeParts(scope) {
+  const m = typeof scope === "string" ? PROJECT_SCOPE.exec(scope) : null;
+  return m ? { space: m[1], project: m[2] } : { space: scope };
+}
+/** The space of a scope word: a project instance's space, else the word itself. */
+export const spaceOfScope = scope => scopeParts(scope).space;
+/** The scope word of a release record: `<space>@<project>` for a project instance, else its `space`. */
+export const scopeOfRecord = r => (r && typeof r.project === "string" && typeof r.space === "string" ? projectScope(r.space, r.project) : r?.space);
+/** The fields a record or an answer says of a scope word: `{ space, project? }`. */
+export const scopeFields = scope => { const { space, project } = scopeParts(scope); return project ? { space, project } : { space }; };

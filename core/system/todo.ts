@@ -50,6 +50,8 @@ export interface TodoRelease {
   record: { values?: Record<string, unknown>; bindings?: Record<string, unknown>; conditions?: unknown; space?: unknown };
   /** The space of the instance, or `machine` (RFC 0020): `releaseScope` of the chart and record when absent. */
   space?: string;
+  /** The project of a project instance (RFC 0029 §8), in its space. */
+  project?: string;
   /** The chosen values with the bindings (what a reference `$<id>` reads); the record's values when absent. */
   chosen?: Record<string, unknown>;
   /** The release's objects in the document. */
@@ -127,6 +129,7 @@ export function stepTitle(r: Pick<TodoRelease, "chart" | "raw" | "record" | "cho
   const { chart } = r;
   const chosen = r.chosen ?? r.record.values ?? {};
   const [, kind, id] = /^([a-z]+)-(.*)$/.exec(step) ?? [];
+  if (step === "project") return t("The project's folder", "Le dossier du projet");
   if (kind === "part") {
     const p = withMainPart(chart).find(x => x.id === id);
     if (p) return partTitle(p, resolveRefs(p.args as Record<string, unknown>, chosen));
@@ -151,8 +154,9 @@ export function stepTitle(r: Pick<TodoRelease, "chart" | "raw" | "record" | "cho
 const providerSignin = (id: string) => PROVIDERS.flatMap(p => p.signins).find(s => s.id === id);
 
 /** Does the chart's install plan have this step? */
-function hasStep(r: Pick<TodoRelease, "chart" | "raw">, step: string): boolean {
+function hasStep(r: Pick<TodoRelease, "chart" | "raw" | "project">, step: string): boolean {
   if (!isTodoStep(step)) return false;
+  if (step === "project") return typeof r.project === "string";
   const [, kind, id] = /^([a-z]+)-(.*)$/.exec(step) ?? [];
   const { chart } = r;
   if (kind === "part") return withMainPart(chart).some(p => p.id === id);
@@ -171,12 +175,12 @@ export function releaseTodos(r: TodoRelease): Todo[] {
   const add = (step: string | undefined, why: unknown, needs: TodoNeed) => {
     if (step === undefined || out.has(step) || !hasStep(r, step)) return;
     const reason = (SYSTEM_REASONS as readonly unknown[]).includes(why) ? (why as Reason) : "ProofFails";
-    out.set(step, { chart: chart.id, space, step, title: stepTitle(r, step), why: reason, needs });
+    out.set(step, { chart: chart.id, space, ...(r.project ? { project: r.project } : {}), step, title: stepTitle(r, step), why: reason, needs });
   };
   const parts = withMainPart(chart);
   const partOf = new Map<string, ChartPart>();
   for (const p of parts) { for (const k of createdBy(p)) if (!partOf.has(k)) partOf.set(k, p); partOf.set(`proof/part/${p.id}`, p); }
-  const objects = r.objects.map(o => ({ o, at: parseObjectId(o.id) })).filter(x => x.at && x.at.chart === chart.id && x.at.scope === space);
+  const objects = r.objects.map(o => ({ o, at: parseObjectId(o.id) })).filter(x => x.at && x.at.chart === chart.id && x.at.scope === space && x.at.project === r.project);
 
   // 1. What the guard stopped on or asks for.
   for (const { o, at } of objects) {
