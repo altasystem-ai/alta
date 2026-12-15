@@ -4,7 +4,7 @@
 // tab only and taken out of the address bar. Without a token (vite dev, the built page opened alone) the page plays
 // the demo: nothing talks to a server. Everything else (reading the journey, proving a step, keeping answers) is the
 // library's: <alta-journey> over `journeyClient`.
-import { createAltaClient, providerSigninSteps, type AltaClient } from "@altasystem/ui-core";
+import { createAltaClient, planUid, providerSigninSteps, type AltaClient } from "@altasystem/ui-core";
 import file from "../../setup/journey.json";
 
 /** The guide of the Setup screen (alta.onboarding/0.3). */
@@ -17,20 +17,26 @@ export const SHIPPED: readonly string[] = ["alta-os", "flows-inngest", "core-age
 
 /**
  * The guide of one chart's install (System's "See the plan"): one beat over its generated install quest, which the
- * server serves for any chart of its catalog, its consent first (alta-onboarding-0.3, "A chart's install").
+ * server serves for any chart of its catalog, its consent first (alta-onboarding-0.3, "A chart's install"). With
+ * `space` (a space other than default), the install quest of that space's instance (`core.<space>.<chart>.install`).
  */
-export const chartGuide = (chart: string): unknown => ({
-  schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: `core.${chart}.install` }],
+export const chartGuide = (chart: string, space?: string): unknown => ({
+  schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: planUid(chart, space) }],
 });
+/** What the game is asked to serve for one chart's install: the chart, or `<space>/<chart>` for an instance of a space. */
+export const installKey = (chart: string, space?: string): string => (space && space !== "default" && space !== "machine" ? `${space}/${chart}` : chart);
 type ServedQuest = { uid?: string; from?: { chart?: string }; steps?: { id?: string; selector?: string }[] };
 /**
  * The guide of one step of a chart (a todo of System: do it again): one beat over the quest the server serves it in
  * (the chart's own install quest, or a quest whose `from` renders the chart, such as core.hear for local-transcription),
  * playing that step only. Undefined when no served quest has it.
  */
-export function stepGuide(game: unknown, chart: string, step: string): unknown {
+export function stepGuide(game: unknown, chart: string, step: string, space?: string): unknown {
   const quests = ((game as { game?: { branches?: { quests?: ServedQuest[] }[] } })?.game?.branches ?? []).flatMap(b => b.quests ?? []);
-  const q = quests.find(x => (x.uid === `core.${chart}.install` || x.from?.chart === chart) && (x.steps ?? []).some(s => s.id === step));
+  // An instance of a space other than default: only its own install quest (a quest whose `from` renders the chart plays
+  // the machine's instance).
+  const own = planUid(chart, space), spaced = own !== planUid(chart);
+  const q = quests.find(x => (x.uid === own || (!spaced && x.from?.chart === chart)) && (x.steps ?? []).some(s => s.id === step));
   // A need (`need-<id>`) goes with what follows from its answer: the sign-in, the pairing.
   const need = /^need-(.+)$/.exec(step);
   const only = need ? `need:${need[1]}` : step;

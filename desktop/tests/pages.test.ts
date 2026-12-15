@@ -86,6 +86,32 @@ it("#setup/<chart>/<step> is Setup over that one step, in the quest the server s
   expect(stepGuide({}, "alta-os", "part-base")).toBeUndefined();
 });
 
+it("#setup/<chart>/<step>?space=<space> is that step of the instance of a space, in its own install quest", async () => {
+  const { chartOf, stepOf, setupSpaceOf, setupHash } = await import("../src/chrome/pages");
+  const { stepGuide, chartGuide, installKey } = await import("../src/journey/session");
+  const h = "#setup/team-lead/part-report-monday?space=bakery";
+  expect(pageOf(h)).toBe("setup");
+  expect([chartOf(h), stepOf(h), setupSpaceOf(h)]).toEqual(["team-lead", "part-report-monday", "bakery"]);
+  expect(setupSpaceOf("#setup/team-lead/part-report-monday")).toBeUndefined();
+  for (const bad of ["#setup/team-lead?space=Bad", "#setup/team-lead/x?space=", "#setup/team-lead/x?space=a"]) expect(chartOf(bad), bad).toBeUndefined();
+  // The machine scope and default are never named: their instance's quest is the chart's own.
+  expect(setupHash("team-lead", "part-report-monday", "bakery")).toBe(h);
+  expect(setupHash("briefing", "ready-1", "default")).toBe("#setup/briefing/ready-1");
+  expect(setupHash("alta-os", "part-memory", "machine")).toBe("#setup/alta-os/part-memory");
+  expect(setupHash("briefing")).toBe("#setup/briefing");
+  expect(installKey("team-lead", "bakery")).toBe("bakery/team-lead");
+  expect(installKey("team-lead", "default")).toBe("team-lead");
+  expect(chartGuide("team-lead", "bakery")).toEqual({ schema: "alta.onboarding/0.3", beats: [{ id: "team-lead", kind: "quest", quest: "core.bakery.team-lead.install" }] });
+  // The space's instance is played in its own quest (its automation keys are the space's), never the default one's.
+  const game = { game: { branches: [{ quests: [
+    { uid: "core.team-lead.install", steps: [{ id: "part-report-monday" }] },
+    { uid: "core.bakery.team-lead.install", steps: [{ id: "part-report-monday" }] },
+  ] }] } };
+  expect(stepGuide(game, "team-lead", "part-report-monday", "bakery")).toMatchObject({ beats: [{ quest: "core.bakery.team-lead.install", only: ["part-report-monday"] }] });
+  expect(stepGuide(game, "team-lead", "part-report-monday")).toMatchObject({ beats: [{ quest: "core.team-lead.install" }] });
+  expect(stepGuide({ game: { branches: [{ quests: [game.game.branches[0].quests[0]] }] } }, "team-lead", "part-report-monday", "bakery")).toBeUndefined();
+});
+
 it("a chart's install plays first the charts it requires that have no release (sunrise before briefing)", async () => {
   const { missingRequires, installGuide } = await import("../src/journey/session");
   const q = (id: string, reqs: string[]) => ({ uid: `core.${id}.install`, steps: [{ id: "consent" }, ...reqs.map(r => ({ id: `requires-${r}`, check: { type: "chart", id: r } }))] });

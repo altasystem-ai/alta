@@ -16,7 +16,7 @@ import { SpacesPage } from "./spaces/SpacesPage";
 import { DecisionsPage } from "./spaces/DecisionsPage";
 import { spacesSourceOf, useWaiting } from "./spaces/source";
 import {
-  appRouteOf, chartOf, chartsRouteOf, decisionsRouteOf, flowsRouteOf, pageOf, spacesRouteOf, stepOf, systemRouteOf,
+  appRouteOf, chartOf, chartsRouteOf, decisionsRouteOf, flowsRouteOf, pageOf, setupSpaceOf, spacesRouteOf, stepOf, systemRouteOf,
   type AppRoute, type ChartsRoute, type DecisionsRoute, type FlowsRoute, type Page, type SpacesRoute, type SystemRoute,
 } from "./chrome/pages";
 import { firstLang, tr, type Key, type Lang } from "./i18n/strings";
@@ -46,6 +46,7 @@ export function App({ session }: { session: Session }) {
   const [page, setPage] = useState<Page>(() => pageOf(location.hash));
   const [chart, setChart] = useState<string | undefined>(() => chartOf(location.hash));
   const [step, setStep] = useState<string | undefined>(() => stepOf(location.hash));
+  const [setupSpace, setSetupSpace] = useState<string | undefined>(() => setupSpaceOf(location.hash));
   const [flows, setFlows] = useState<FlowsRoute>(() => flowsRouteOf(location.hash) ?? { tab: "runs" });
   const [charts, setCharts] = useState<ChartsRoute>(() => chartsRouteOf(location.hash));
   const [spaces, setSpaces] = useState<SpacesRoute>(() => spacesRouteOf(location.hash) ?? { view: "list" });
@@ -77,7 +78,7 @@ export function App({ session }: { session: Session }) {
   }, [decided, setUp, hash, home, bareSetup]);
   useEffect(() => {
     const on = () => {
-      setPage(pageOf(location.hash)); setChart(chartOf(location.hash)); setStep(stepOf(location.hash));
+      setPage(pageOf(location.hash)); setChart(chartOf(location.hash)); setStep(stepOf(location.hash)); setSetupSpace(setupSpaceOf(location.hash));
       setFlows(flowsRouteOf(location.hash) ?? { tab: "runs" });
       setCharts(chartsRouteOf(location.hash));
       setSpaces(spacesRouteOf(location.hash) ?? { view: "list" });
@@ -112,7 +113,7 @@ export function App({ session }: { session: Session }) {
           : page === "spaces" ? <SpacesPage session={session} lang={lang} route={spaces} source={spacesSource} />
           : page === "decisions" ? <DecisionsPage lang={lang} source={spacesSource} route={decisions} example={spacesSource.mode() === "demo"} go={hash => { location.hash = hash; }} />
           : page === "apps" ? <AppsPage lang={lang} apps={apps} />
-          : <SetupPage key={`${chart ?? ""}/${step ?? ""}`} session={session} lang={lang} chart={chart} step={step} go={go} />}
+          : <SetupPage key={`${chart ?? ""}/${step ?? ""}/${setupSpace ?? ""}`} session={session} lang={lang} chart={chart} step={step} space={setupSpace} go={go} />}
         </PageBoundary>
       </div>
     </alta-provider>

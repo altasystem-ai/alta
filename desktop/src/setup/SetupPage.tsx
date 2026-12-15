@@ -12,7 +12,7 @@ type Go = (page: Page, chart?: string, step?: string) => void;
 type Made = { name?: string; icon?: string; facts: { label: string; value: string }[] };
 type SetupEl = HTMLElement & { onboarding?: unknown; shipped?: readonly string[]; made: Made; begin(): void; journey?: { get(): { game?: { caps?: Record<string, boolean> } } } };
 
-export function SetupPage(p: { session: Session; lang: Lang; chart?: string; step?: string; go: Go }) {
+export function SetupPage(p: { session: Session; lang: Lang; chart?: string; step?: string; space?: string; go: Go }) {
   return p.chart ? <ChartSetup {...p} chart={p.chart} /> : <FirstSetup session={p.session} lang={p.lang} go={p.go} />;
 }
 
@@ -129,7 +129,7 @@ function Ready({ session, lang, made, go }: { session: Session; lang: Lang; made
   const next = [
     ["telegram", "ready.phone", "ready.phoneLink", () => void telegram()],
     ["mac", "ready.system", "ready.systemLink", () => go("system")],
-    ["apps", "ready.apps", "ready.appsLink", () => go("apps")],
+    ["apps", "ready.apps", "ready.appsLink", () => go("charts")],
   ] as const;
   return (
     <div className="ready">

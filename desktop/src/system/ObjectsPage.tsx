@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { liveOrDemo, systemSource } from "@altasystem/ui-core";
 import { systemDemo } from "@altasystem/ui-core/testing";
 import type { Session } from "../journey/session";
+import { setupHash } from "../chrome/pages";
 import { tr, type Lang } from "../i18n/strings";
 
 type ListEl = HTMLElement & { source?: unknown };
@@ -29,9 +30,10 @@ export function ObjectsPage({ session, lang, go }: { session: Session; lang: Lan
     // The row's action names its chart ({ chart, do, step? }): a todo (`do: "step"`) opens Setup over that one step;
     // an available chart (`do: "install"`), the Charts page's drawer that adds it.
     const onAction = (e: Event) => {
-      const d = (e as CustomEvent<{ chart?: string; do?: string; step?: string }>).detail;
+      const d = (e as CustomEvent<{ chart?: string; do?: string; step?: string; space?: string }>).detail;
       // An available chart is added from the Charts page's drawer: its questions, one agreement, its install.
       if (d?.do === "install" && d.chart) { location.hash = `#charts/${d.chart}/add`; return; }
+      if (d?.do === "step" && d.chart && d.step && d.space) { location.hash = setupHash(d.chart, d.step, d.space); return; }
       go("setup", d?.chart, d?.do === "step" ? d.step : undefined);
     };
     el.addEventListener("alta-system-action", onAction);

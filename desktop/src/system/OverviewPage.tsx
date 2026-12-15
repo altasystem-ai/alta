@@ -5,7 +5,7 @@
 // counts of "What runs" are the document's rows counted, never a state worked out here.
 import type { CatalogChart, ConnectionKind, SystemConnection, SystemDocument } from "@altasystem/ui-core";
 import { SHOWN_DIRECTIONS, statusWord, systemReasonWords } from "@altasystem/ui-core";
-import { connectionViewOf, systemHash, type ConnectionView } from "../chrome/pages";
+import { connectionViewOf, setupHash, systemHash, type ConnectionView } from "../chrome/pages";
 import { tr, textIn, type Key, type Lang } from "../i18n/strings";
 import type { Update } from "../chrome/update";
 
@@ -61,7 +61,7 @@ export function OverviewPage({ lang, doc, catalog, update }: { lang: Lang; doc: 
                     <b>{words}</b>
                     <small>{[title(t.chart), why].filter(Boolean).join(" · ")}</small>
                   </div>
-                  <a className="system-button" href={`#setup/${t.chart}/${t.step}`} aria-label={tr(lang, "system.todo.resumeLabel", { title: words })}>{tr(lang, "system.todo.resume")}</a>
+                  <a className="system-button" href={setupHash(t.chart, t.step, t.space)} aria-label={tr(lang, "system.todo.resumeLabel", { title: words })}>{tr(lang, "system.todo.resume")}</a>
                 </li>
               );
             })}

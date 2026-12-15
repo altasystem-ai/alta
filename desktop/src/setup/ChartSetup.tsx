@@ -2,8 +2,8 @@
 // guide through the page's client, lists every step with its state and plays the current one (plan card, agreement,
 // run with its progress, sign-in, choice, proof). Nothing is decided here. The setup of the machine is FirstSetup.
 import { useEffect, useRef, useState } from "react";
-import type { JourneyView } from "@altasystem/ui-core";
-import { SHIPPED, chartGuide, installGuide, missingRequires, stepGuide, type Session } from "../journey/session";
+import { spaceClient, type AltaClient, type JourneyView } from "@altasystem/ui-core";
+import { SHIPPED, chartGuide, installGuide, installKey, missingRequires, stepGuide, type Session } from "../journey/session";
 import { tr, textIn, type Lang } from "../i18n/strings";
 
 type JourneyEl = HTMLElement & {
@@ -11,21 +11,25 @@ type JourneyEl = HTMLElement & {
   shipped?: readonly string[];
   view?: JourneyView;
   journey?: { get(): { game?: { caps?: Record<string, boolean> } } };
+  client?: AltaClient;
 };
 type Beat = { id: string; quest?: string; say?: { en?: string; fr?: string } };
 
-export function ChartSetup({ session, lang, chart, step, go }: { session: Session; lang: Lang; chart: string; step?: string; go?(page: "setup"): void }) {
+export function ChartSetup({ session, lang, chart, step, space, go }: { session: Session; lang: Lang; chart: string; step?: string; space?: string; go?(page: "setup"): void }) {
   // One step of a chart (a todo of System), or one chart's install. The
   // step's guide needs the served game (which quest serves the step; the chart's install quest asked, which a chart
   // the setup played is served only on ask); until it is read, nothing is drawn.
   // A chart's install plays first the charts it requires that are not installed yet (alta-os before briefing): each
   // has its own install quest, asked with the game until no new one shows. The guide reads the quests, not the proofs:
   // the game the server keeps is enough (no check run again); the journey proves the steps.
+  // An instance of a space other than default (`?space=`): its own install quest, asked as `<space>/<chart>`, and every
+  // request about it names the space (spaceClient).
   const [guide, setGuide] = useState<unknown>();
   useEffect(() => {
     let gone = false;
     (async () => {
-      if (step) return stepGuide(await session.client.game(false, [chart]), chart, step) ?? chartGuide(chart);
+      if (step) return stepGuide(await session.client.game(false, [installKey(chart, space)]), chart, step, space) ?? chartGuide(chart, space);
+      if (space) return chartGuide(chart, space);
       let first: string[] = [];
       for (let i = 0; i < 4; i++) {
         const next = missingRequires(await session.client.game(false, [...first, chart]), chart);
@@ -33,9 +37,9 @@ export function ChartSetup({ session, lang, chart, step, go }: { session: Sessio
         first = next;
       }
       return installGuide(chart, first);
-    })().then(g => { if (!gone) setGuide(g); }, () => { if (!gone) setGuide(chartGuide(chart)); });
+    })().then(g => { if (!gone) setGuide(g); }, () => { if (!gone) setGuide(chartGuide(chart, space)); });
     return () => { gone = true; };
-  }, [session, chart, step]);
+  }, [session, chart, step, space]);
   const box = useRef<HTMLDivElement>(null);
   const el = useRef<JourneyEl | null>(null);
   const [missing, setMissing] = useState<Beat[]>([]);
@@ -59,6 +63,7 @@ export function ChartSetup({ session, lang, chart, step, go }: { session: Sessio
       setWritesOff(!session.demo && j.journey?.get().game?.caps?.setup === false);
     };
     j.addEventListener("alta-journey-change", onChange);
+    if (space) j.client = spaceClient(session.client, space, { token: () => session.token ?? "" });
     // A chart Alta OS ships was agreed to with the setup.
     if (SHIPPED.includes(chart)) j.shipped = SHIPPED;
     j.onboarding = guide;
@@ -81,7 +86,7 @@ export function ChartSetup({ session, lang, chart, step, go }: { session: Sessio
       sizes.disconnect(); seen.disconnect(); window.removeEventListener("resize", fit);
       j.removeEventListener("alta-journey-change", onChange); j.remove(); el.current = null;
     };
-  }, [session, chart, guide]);
+  }, [session, chart, guide, space]);
 
   useEffect(() => { el.current?.setAttribute("heading", tr(lang, "setup.steps")); }, [lang]);
 

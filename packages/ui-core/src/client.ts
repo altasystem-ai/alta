@@ -164,7 +164,10 @@ export function fetchTransport(o: Pick<ClientOptions, "baseUrl" | "fetch"> = {})
   return async (path, init) => {
     if (!doFetch) throw new AltaError(0, "network");
     let r: Response;
-    try { r = await doFetch(base + path, { method: init.method, body: init.body, headers: init.headers, credentials: "same-origin" }); }
+    // A small request that changes something outlives the page that sent it (an install asked to go on as the window
+    // closes): `keepalive` holds 64 KB at most, a larger body goes without it.
+    const keepalive = init.method !== "GET" && typeof init.body === "string" && init.body.length < 60_000;
+    try { r = await doFetch(base + path, { method: init.method, body: init.body, headers: init.headers, credentials: "same-origin", ...(keepalive ? { keepalive } : {}) }); }
     catch { throw new AltaError(0, "network"); }
     return { status: r.status, json: await r.json().catch(() => ({})) };
   };
