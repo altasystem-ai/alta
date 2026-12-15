@@ -3369,8 +3369,8 @@
     },
     "bakery--ai-visibility:briefs/report.md": {
       "path": "briefs/report.md",
-      "size": 1169,
-      "text": "Count the citations and write this week's AI visibility document.\n\nRead `questions/questions.json` and, for each assistant, `answers.json` in its folder (`openai`, `claude`,\n`perplexity`): per question, the answer's text, whether the brand was found in it (`cited`), the competitors found,\nand the sources the assistant gave. A wrong match is possible: read each answer and correct `cited` where the name\nfound is not the company (a homonym), and say so.\n\nSearch the last AI visibility documents (`knowledge.search`, kind `marketing-machine.ai-visibility`) for the trend.\n\nWrite the document with `knowledge.write`, kind `ai-visibility`, `about: [\"positioning\"]`:\n\n- the headline: \"7 of 60 answers cite the brand (20 questions, 3 assistants, asked on <date>); 5 the week before\";\n- a table: question × assistant, cited or not;\n- the questions where a competitor is cited and the company is not, and the pages of the site that could answer them;\n- what an answer obtained through an API may differ from the assistant's app, and that a change shows over weeks.\n\nWrite the same text in `report/report.md`. End with `{\"note\":\"<cited> of <asked> answers cite the brand\"}`.\n"
+      "size": 1667,
+      "text": "Count the citations and write this week's AI visibility document.\n\nRead `questions/questions.json` and, for each assistant, `answers.json` in its folder (`openai`, `claude`,\n`perplexity`): per question, the answer's text, whether the brand was found in it (`cited`), the competitors found,\nand the sources the assistant gave. A wrong match is possible: read each answer and correct `cited` where the name\nfound is not the company (a homonym), and say so.\n\nSearch the last AI visibility documents (`knowledge.search`, kind `marketing-machine.ai-visibility`) for the trend,\nand the engines' own figures (kind `marketing-machine.ai-measurement`): the baseline and the latest.\n\nWrite the document with `knowledge.write`, kind `ai-visibility`, `about: [\"positioning\"]`:\n\n- the headline: \"7 of 60 answers cite the brand (20 questions, 3 assistants, asked on <date>); 5 the week before\";\n- a table: question × assistant, cited or not;\n- the questions where a competitor is cited and the company is not, and the pages of the site that could answer them;\n- the engines' own figures when a document `ai-measurement` exists: each with the dashboard it comes from, its period and the same\n  figure at the baseline; when none exists, one line saying that nothing measures the site in the engines' own\n  dashboards yet and that the skill `ai-visibility` lists what to set up (once, not every week: skip the line when the\n  document before already said it);\n- what an answer obtained through an API may differ from the assistant's app, and that a change shows over weeks.\n\nWrite the same text in `report/report.md`. End with `{\"note\":\"<cited> of <asked> answers cite the brand\"}`.\n"
     },
     "bakery--ai-visibility:flow.json": {
       "path": "flow.json",
@@ -9258,7 +9258,7 @@
     },
     "bakery--ai-visibility": {
       "briefs/questions.md": "eeec65e178b870029258c9da020317d3203cf11ed43a49092ede66b3d473b4aa",
-      "briefs/report.md": "f24b2e25e25086ebf143a091b2896d447b9af2918ca8572672aed5204e1fbdd3",
+      "briefs/report.md": "ad89212c9c446e373698fc93c697db1d81748b83388ffed4fbb3155b54145c26",
       "flow.json": "4f965ec23de509e4479ef3bd8427feb39a475e7340b71cc76657c548dc00dbf7",
       "scripts/ask-claude.mjs": "1e0e4cd60fa87a42da8084b9a07e243ceae6fec30ef3fff1d06c0ab7057a9d7d",
       "scripts/ask-openai.mjs": "53867a2f052e925bf620c2502bd93209919c2caa8e3b2ec3b89660e8b8866aa8",

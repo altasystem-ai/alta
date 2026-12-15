@@ -260,7 +260,7 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     const lines = systemLines(d, { space: A });
     expect(lines.join("\n")).toMatch(/Maison Lune \(maison-lune\)/);
     expect(lines.some(l => /^ +team-lead +0\.2\.0/.test(l))).toBe(true);
-    expect(lines.some(l => /^ +marketing-machine +0\.1\.4/.test(l))).toBe(true);
+    expect(lines.some(l => /^ +marketing-machine +0\.1\.5/.test(l))).toBe(true);
 
     // A skill taken out of the director's folder: missing, and a todo of the step that creates the agent names it.
     const ws = added()[`${A}--director`].workspace;
