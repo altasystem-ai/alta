@@ -20,6 +20,22 @@ repository's CI, with a provenance statement.
   the [Quickstart](/start/quickstart), the developer path end to end: it installs the chart folder
   (`alta install ./morning-brief`) on a Mac running Alta OS, then upgrades and removes it.
 
+### Engine
+
+- **Changed** the hourly pulse gives each probe its own timeout (`gateway` 20 s, `autos` 30 s, `idle` and `tail` 15 s,
+  `launchctl` and `disabled` 5 s; override any of them in `~/.config/alta/lifecycle.json` `pulse.probe_timeout_s`)
+  instead of one shared 4 s deadline, which reported a down Gateway and an unreadable automation list on a slow Node
+  start. A gateway or automations probe that times out runs once more: the anomaly stands only if the retry fails
+  too, and a retry that passes adds the warning `gateway-slow` or `automations-slow`. `status.json` records each
+  probe's duration in `vitals.probe_ms` (and `vitals.probe_retried_ms`). Anomaly names are unchanged.
+- **Changed** the pulse and `operator-act probe tailnet` find the Tailscale CLI on the PATH, then in the macOS app
+  (`/Applications/Tailscale.app/Contents/MacOS/Tailscale`), through one resolver (`lib/alta_tailscale.py`). Without a
+  CLI the pulse adds the warning `tailnet-probe-unavailable` instead of skipping the probe silently, and
+  `operator-act probe tailnet` prints `SKIP tailnet cli-not-found` instead of `DOWN` (runbook `gateway-or-tailnet`
+  updated).
+- **Added** the Operator runbook `probe-failed` for `idle-unreadable` and `automations-unreadable`: check again, wait
+  one pulse, then a card for main if it lasts two pulses; never a repair.
+
 ## 0.3.0
 
 Charts for everyone: say what a chart needs of the network, publish it in a charts repository, sign it, check it,

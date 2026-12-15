@@ -99,3 +99,19 @@ doubt is an alert. No lock holder means nothing to recover: refused and alerted,
 is kept once per outage in `gateway-recover-raw.jsonl` (0600, never alerted) as evidence for the upstream bug.
 Restart goes through the supervisor, the macOS app (respawn grace, then quit and reopen); a loaded
 managed Gateway LaunchAgent is refused; never a hand-started Gateway, never a launchd restart.
+
+### 7.2 Pulse probes: one timeout each, confirm before the anomaly (2026-12-16)
+
+Incident fd50b51f (4 times in 7 days, 3 in 24 h): `gateway-down(timeout)` and `automations-unreadable(timeout)` in the
+same pulse while a direct probe passed. Cause: the six parallel probes of `pulse.py` shared one 4 s deadline, and the
+two `openclaw` reads (Node cold start plus a Gateway call) went over it together; the false `automations-unreadable`
+also moved the escalation target to main and opened false "Operator unavailable" cards. Fix (card c494cbd1): each probe
+has its own timeout, `pulse.probe_timeout_s` in `~/.config/alta/lifecycle.json` (gateway 20 s, autos 30 s, idle and
+tail 15 s, launchctl and disabled 5 s, the same budgets as `operator-act` and `gateway-watch`), still in parallel. A
+gateway or automations probe that times out runs once more; the anomaly stands only if the retry fails too, and a
+retry that passes is the warning `gateway-slow` / `automations-slow` (a slow organ is a RUN signal, not an outage).
+Each pulse records `vitals.probe_ms`, so a real slowdown shows as a trend before it becomes an anomaly. The tailnet
+probe finds the Tailscale CLI on the PATH, then in the macOS app (`lib/alta_tailscale.py`, shared with `operator-act`);
+without it the pulse says `tailnet-probe-unavailable` instead of skipping silently. The Operator's runbook
+`probe-failed` covers `idle-unreadable` and `automations-unreadable`: check, wait one pulse, card for main if it
+lasts two, never a repair. Proof of the fix: 48 h of pulses with no false gateway-down / automations-unreadable.

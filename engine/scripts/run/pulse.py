@@ -59,11 +59,22 @@ check     read-only: `pulse_fresh` line (age of the last pulse and its exit). No
           Installed and older than 70 min or last exit != 0 -> FAIL (exit 1). Then `gateway_watch` lines: repo plist
           present, installed watcher fresh (last run < 15 min), alert.json mode 600 when present (content never read).
 selftest  offline tests (meridian, moon, dedup, check, hostname drift, launchd-disabled agent = paused, watcher debounce / repeat / recovered, Operator
-          activity budget: under, at cap, over -> anomaly + main card + alert, recovery after the 24 h window).
+          activity budget: under, at cap, over -> anomaly + main card + alert, recovery after the 24 h window; probes: a
+          6 s gateway is no anomaly, timeout then OK = warning only, timeout twice = gateway-down(timeout), no Tailscale
+          CLI = warning, per-probe timeouts and overrides, real parallel processes, the Tailscale resolver).
 status    print status.json.
 
-Budget: < 5 s and < 50 MB for this process (external reads run in parallel: alta-protocol idle, openclaw gateway
-health, openclaw automations list, tailscale status, launchctl list; each one bounded by a timeout).
+Budget: < 50 MB for this process; about 1-5 s on a healthy machine. The external reads run in parallel (alta-protocol
+idle, openclaw gateway health, openclaw automations list, tailscale status, launchctl list, launchctl print-disabled),
+each against its own timeout from its own start, pulse.probe_timeout_s (seconds; defaults gateway 20, autos 30, idle 15,
+tail 15, launchctl 5, disabled 5: the Gateway and automation reads are Node cold starts plus a Gateway call, as in
+operator-act and gateway-watch). A gateway or autos probe that times out runs once more (worst case 2 x its timeout,
+60 s by default): the anomaly (gateway-down(timeout), automations-unreadable(timeout)) stands only when the retry fails
+too; a retry that passes adds the warning gateway-slow / automations-slow. vitals.probe_ms records each probe's last
+attempt in ms (null when not run), vitals.probe_retried_ms the timed-out first attempt of a retried probe (incident
+fd50b51f: one shared 4 s deadline raised both anomalies on healthy pulses). The Tailscale CLI comes from
+lib/alta_tailscale.py (PATH, then the macOS app bundle; the same resolver as operator-act); none found -> warning
+tailnet-probe-unavailable, the tailnet is not probed.
 Vital signs: RAM free and swap, disk free, failed or overdue automations, LaunchAgents not loaded or last exit != 0,
 Gateway health, tailnet, heavy jobs (and overlaps), modules in phase build (R-037), the idle verdict, and the dispatcher
 automation's last trigger evaluation (watchdog pair: the dispatcher watches the pulse, the pulse watches the dispatcher).
@@ -100,7 +111,8 @@ seasons are module rhythms: `alta-rhythm` (lib/alta_rhythm.py, exact to the minu
 Alta Engine code: no owner values here. Optional config ~/.config/alta/lifecycle.json (or $ALTA_LIFECYCLE_CONFIG), key
 "pulse": {"launchagent_prefix": "ai.altasystem.", "dispatcher_job": "Task board · dispatcher", "hemisphere": "north",
 "disk_min_free_pct": 10, "overdue_grace_min": 15, "dispatcher_stale_min": 15, "dedup_hours": 6, "expected_hostname": null,
-"watch_threshold": 2, "watch_repeat_min": 60, "watch_timeout_s": 20}.
+"watch_threshold": 2, "watch_repeat_min": 60, "watch_timeout_s": 20, "probe_timeout_s": {"gateway": 20, "autos": 30,
+"idle": 15, "tail": 15, "launchctl": 5, "disabled": 5}} (probe_timeout_s may name only the probes it changes).
 State dir: $ALTA_LIFECYCLE_DIR or ~/.local/share/lifecycle. Local time zone of the machine. python3 >= 3.9, stdlib.
 """
 import json, math, os, re, shutil, socket, stat, subprocess, sys, time, traceback
@@ -112,6 +124,7 @@ CONFIG_PATH = os.environ.get("ALTA_LIFECYCLE_CONFIG") or os.path.join(HOME, ".co
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
 sys.path.insert(0, os.path.join(REPO, "lib"))
 import alta_runtime as RT  # noqa: E402  where the runtime keeps its state (alta-runtime §2.3)
+import alta_tailscale  # noqa: E402  the Tailscale CLI resolver shared with operator-act
 sys.path.pop(0)
 RT.select_profile()   # the runtime's program, when this runs it, uses the same install
 PLIST = os.path.join(HOME, "Library/LaunchAgents/ai.altasystem.pulse.plist")
@@ -129,8 +142,12 @@ DEFAULTS = {"launchagent_prefix": "ai.altasystem.", "dispatcher_job": "Task boar
             "ram_warn_free_pct": 15, "escalation_agent": "operator", "escalation_fallback": "main",
             "operator_job": "Operator · pulse anomaly", "operator_run_grace_min": 20, "operator_run_max_min": 30,
             "expected_hostname": None, "watch_threshold": 2, "watch_repeat_min": 60, "watch_timeout_s": 20,
-            "operator_max_wakes_24h": 12, "operator_max_tokens_24h": None}
+            "operator_max_wakes_24h": 12, "operator_max_tokens_24h": None,
+            # one timeout per parallel probe (card c494cbd1, incident fd50b51f: one shared 4 s deadline raised false
+            # gateway-down(timeout) + automations-unreadable(timeout) on a Node cold start)
+            "probe_timeout_s": {"gateway": 20, "autos": 30, "idle": 15, "tail": 15, "launchctl": 5, "disabled": 5}}
 BUDGET_WINDOW_S = 24 * 3600
+PROBE_RETRY = {"gateway": "gateway-slow", "autos": "automations-slow"}   # probe -> warning when only the retry passed
 
 # Meridian clock (lifecycle plan v2 §3.2). start hour -> (slot, organ, element, role, light check name)
 MERIDIAN = [
@@ -159,12 +176,23 @@ def cfg(path=None):
     except (OSError, ValueError):
         raw = {}
     c = dict(DEFAULTS, **(raw.get("pulse") or {}))
+    c["probe_timeout_s"] = probe_timeouts(c.get("probe_timeout_s"))
     g = raw.get("operator") or {}
     if "max_wakes_24h" in g:
         c["operator_max_wakes_24h"] = g["max_wakes_24h"]
     if "max_tokens_24h" in g:
         c["operator_max_tokens_24h"] = g["max_tokens_24h"]
     return c
+
+
+def probe_timeouts(over):
+    """DEFAULTS probe_timeout_s with the owner's per-probe overrides (pulse.probe_timeout_s, a partial map is fine);
+    an unknown key, a non-number or a value <= 0 keeps the default."""
+    t = dict(DEFAULTS["probe_timeout_s"])
+    for k, v in (over if isinstance(over, dict) else {}).items():
+        if k in t and isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0:
+            t[k] = v
+    return t
 
 
 def slot_for(hour):
@@ -209,6 +237,50 @@ def finish(p, timeout, err=False):
         p.kill()
         p.communicate()
         return (None, "timeout", "") if err else (None, "timeout")
+
+
+def probe_passed(key, r):
+    """A retried probe passes when the gateway says ok, or the automation list parses as JSON."""
+    return gateway_verdict(*r)[0] if key == "gateway" else bool(js(r[0]))
+
+
+def run_probes(cmds, timeouts, starter=None, finisher=None):
+    """Run the pulse's external reads in parallel, each against its own timeout (seconds, from its own start).
+    cmds: {key: argv or None}; None = not run (res[key] None, probe_ms[key] None).
+    A gateway or autos probe that timed out runs once more with the same timeout: the anomaly stands only when the
+    retry fails too; a retry that passes keeps its result and adds the warning gateway-slow / automations-slow.
+    Returns (res {key: (out, rc)}, probe_ms {key: ms of the last attempt}, retried {key: ms of the timed-out first
+    attempt}, warnings). starter/finisher default to start/finish (the selftest passes fakes)."""
+    import threading
+    starter, finisher = starter or start, finisher or finish
+    res, ms, retried, warnings = {}, {}, {}, []
+
+    def one(k, cmd):
+        t = time.monotonic()
+        r = finisher(starter(cmd), timeouts[k])
+        if r[1] == "timeout" and k in PROBE_RETRY:
+            retried[k] = int((time.monotonic() - t) * 1000)
+            t = time.monotonic()
+            r = finisher(starter(cmd), timeouts[k])
+            if probe_passed(k, r):
+                warnings.append(PROBE_RETRY[k])
+        ms[k] = int((time.monotonic() - t) * 1000)
+        res[k] = r
+
+    threads = []
+    for k, cmd in cmds.items():
+        if cmd is None:
+            res[k], ms[k] = None, None
+            continue
+        th = threading.Thread(target=one, args=(k, cmd), daemon=True)
+        th.start()
+        threads.append((k, th))
+    for k, th in threads:
+        th.join()   # each finisher is bounded by its own timeout (two for a retried probe): no join timeout needed
+        if k not in res:   # the probe thread died (a bug, not a slow probe): report it like an unreadable probe
+            res[k], ms[k] = (None, "probe-error"), None
+    warnings.sort(key=list(PROBE_RETRY.values()).index)   # stable order whatever thread finished first
+    return {k: res[k] for k in cmds}, {k: ms[k] for k in cmds}, retried, warnings
 
 
 def gateway_verdict(out, rc, err=""):
@@ -586,24 +658,26 @@ def audit_anomalies(autos_data, now_s, loader=None):
         return [], f"audit-check-unavailable({e.__class__.__name__})"
 
 
-def take_pulse(c, now_s=None):
+def take_pulse(c, now_s=None, starter=None, finisher=None, tail_cli=None):
+    """One pulse. starter/finisher: probe process hooks (run_probes); tail_cli: a callable returning the Tailscale CLI
+    path or None (default alta_tailscale.resolve on the pulse PATH). The selftest passes fakes for all three."""
     t0 = time.time()
     now_s = now_s or t0
     now_ms = int(now_s * 1000)
     tm = time.localtime(now_s)
-    procs = {
-        "idle": start(["alta-protocol", "idle", "--json"]),
-        "gateway": start(GATEWAY_CMD),
-        "autos": start(["openclaw", "automations", "list", "--all", "--json"]),   # --all: a disabled job is not a missing one
-        "tail": start(["tailscale", "status", "--json"]) if shutil.which("tailscale", path=ENV["PATH"]) else None,
-        "launchctl": start(["/bin/launchctl", "list"]),
-        "disabled": start(["/bin/launchctl", "print-disabled", f"gui/{os.getuid()}"]),
+    tail = (tail_cli or (lambda: alta_tailscale.resolve(ENV["PATH"])))()
+    cmds = {
+        "idle": ["alta-protocol", "idle", "--json"],
+        "gateway": GATEWAY_CMD,
+        "autos": ["openclaw", "automations", "list", "--all", "--json"],   # --all: a disabled job is not a missing one
+        "tail": [tail, "status", "--json"] if tail else None,
+        "launchctl": ["/bin/launchctl", "list"],
+        "disabled": ["/bin/launchctl", "print-disabled", f"gui/{os.getuid()}"],
     }
-    deadline = t0 + 4.0
-    res = {}
-    for k, p in procs.items():
-        res[k] = finish(p, max(0.2, deadline - time.time()))
-    anomalies, warnings = [], []
+    res, probe_ms, probe_retried, warnings = run_probes(cmds, c["probe_timeout_s"], starter, finisher)
+    anomalies = []
+    if not tail:
+        warnings.append("tailnet-probe-unavailable")   # no Tailscale CLI on the PATH nor in the app bundle
 
     idle = js(res["idle"][0]) or {}
     if not idle and res["idle"][1] == "not-found":
@@ -700,7 +774,7 @@ def take_pulse(c, now_s=None):
                  "hid_idle_s": idle.get("hid_idle_s")},
         "vitals": {"mem_free_pct": mem, "swap_used_mb": swap, "disk_free_pct": disk_pct, "heavy": heavy,
                    "gateway_ok": gateway_ok, "hostname": host, "tailnet": tailnet, "automations": autos, "launchagents": la,
-                   "build_modules": nb, "dispatcher": disp},
+                   "build_modules": nb, "dispatcher": disp, "probe_ms": probe_ms, "probe_retried_ms": probe_retried},
         "calendar": {"weekday": time.strftime("%A", tm), "sunday": tm.tm_wday == 6, "moon": moon(now_s),
                      "season": season(tm, c["hemisphere"])},
         "anomalies": anomalies, "warnings": warnings, "escalation": esc,
@@ -2327,6 +2401,7 @@ def selftest():
     for bad in ("open" + q + "-g", "to " + "quit", "os." + "kill("):
         expect(f"restart call only in gateway-recover ({bad})", bad in outside, False)
     fails.extend(recover_selftest())
+    fails.extend(probe_selftest())
 
     # senders: request shape only, no network
     r = telegram_request({"chat_id": 5, "thread_id": 3}, "TKN", "hi")
@@ -2340,6 +2415,134 @@ def selftest():
         print("FAIL " + f)
     print("OK selftest" if not fails else f"FAIL selftest {len(fails)}")
     return 1 if fails else 0
+
+
+def probe_selftest():
+    """Per-probe timeouts, confirm-before-anomaly retry, probe_ms, the Tailscale resolver (card c494cbd1, incident
+    fd50b51f). Fake probes report a duration instead of sleeping: a duration over the probe's timeout is a timeout."""
+    import tempfile
+    fails = []
+
+    def expect(n, got, want):
+        if got != want:
+            fails.append(f"probe {n}: got {got!r} want {want!r}")
+
+    ok_out = {"idle": json.dumps({"idle": True, "mem_free_pct": 50, "heavy": []}), "gateway": '{"ok": true}',
+              "autos": '{"jobs": []}', "tail": '{"BackendState": "Running", "Self": {"Online": true}}',
+              "launchctl": "PID\tStatus\tLabel\n", "disabled": ""}
+
+    def key_of(cmd):
+        s = " ".join(cmd)
+        for k, w in (("idle", "alta-protocol"), ("gateway", "gateway health"), ("autos", "automations list"),
+                     ("tail", "status --json"), ("disabled", "print-disabled"), ("launchctl", "launchctl list")):
+            if w in s:
+                return k
+        return "other"
+
+    def fakes(script):
+        """script {key: [(duration_s, out, rc), ...]} one step per start; past the list, or no list: at once, ok."""
+        calls = {}
+
+        def starter(cmd):
+            k = key_of(cmd)
+            i = calls.get(k, 0)
+            calls[k] = i + 1
+            steps = script.get(k) or []
+            return steps[i] if i < len(steps) else (0.1, ok_out.get(k, ""), 0)
+
+        def finisher(step, timeout):
+            dur, out, rc = step
+            return (None, "timeout") if dur > timeout else (out, rc)
+        return starter, finisher, calls
+
+    def pulse(script, tail="/fake/tailscale"):
+        st, fi, calls = fakes(script)
+        rec = take_pulse(dict(DEFAULTS), starter=st, finisher=fi, tail_cli=lambda: tail)
+        return rec, calls
+
+    def has(rec, prefix, where="anomalies"):
+        return [a for a in rec[where] if a.startswith(prefix)]
+
+    T = (60, None, 0)   # longer than any default timeout
+    # a 6 s gateway probe (over the old shared 4 s deadline) is healthy now: no anomaly, no retry, no warning
+    rec, calls = pulse({"gateway": [(6, '{"ok": true}', 0)], "autos": [(8, '{"jobs": []}', 0)]})
+    expect("6 s gateway no anomaly", has(rec, "gateway-down"), [])
+    expect("8 s autos no anomaly", has(rec, "automations-unreadable"), [])
+    expect("6 s gateway ok", rec["vitals"]["gateway_ok"], True)
+    expect("6 s no retry", (calls["gateway"], calls["autos"]), (1, 1))
+    expect("6 s no slow warning", has(rec, "gateway-slow", "warnings") + has(rec, "automations-slow", "warnings"), [])
+    expect("probe_ms every probe", sorted(rec["vitals"]["probe_ms"]), sorted(ok_out))
+    expect("probe_ms are ints", all(isinstance(v, int) for v in rec["vitals"]["probe_ms"].values()), True)
+    expect("no retry recorded", rec["vitals"]["probe_retried_ms"], {})
+    # timeout then OK: warning only
+    rec, calls = pulse({"gateway": [T, (1, '{"ok": true}', 0)], "autos": [T, (1, '{"jobs": []}', 0)]})
+    expect("timeout+ok gateway no anomaly", has(rec, "gateway-down"), [])
+    expect("timeout+ok autos no anomaly", has(rec, "automations-unreadable"), [])
+    expect("timeout+ok warnings", has(rec, "gateway-slow", "warnings") + has(rec, "automations-slow", "warnings"),
+           ["gateway-slow", "automations-slow"])
+    expect("timeout+ok retried once", (calls["gateway"], calls["autos"]), (2, 2))
+    expect("timeout+ok retried recorded", sorted(rec["vitals"]["probe_retried_ms"]), ["autos", "gateway"])
+    expect("timeout+ok gateway ok", rec["vitals"]["gateway_ok"], True)
+    # timeout twice: the anomaly stands, strings unchanged
+    rec, calls = pulse({"gateway": [T, T], "autos": [T, T]})
+    expect("timeout x2 gateway-down", has(rec, "gateway-down"), ["gateway-down(timeout)"])
+    expect("timeout x2 automations-unreadable", has(rec, "automations-unreadable"), ["automations-unreadable(timeout)"])
+    expect("timeout x2 no slow warning", has(rec, "gateway-slow", "warnings") + has(rec, "automations-slow", "warnings"), [])
+    expect("timeout x2 no third try", (calls["gateway"], calls["autos"]), (2, 2))
+    # timeout then a real failure: the failure is the anomaly, not a slow warning
+    rec, _ = pulse({"gateway": [T, (1, '{"ok": false}', 1)]})
+    expect("timeout+fail gateway-down(1)", has(rec, "gateway-down"), ["gateway-down(1)"])
+    expect("timeout+fail no slow", has(rec, "gateway-slow", "warnings"), [])
+    # only gateway and autos are retried; idle keeps its own 15 s
+    rec, calls = pulse({"idle": [(10, ok_out["idle"], 0)]})
+    expect("10 s idle ok", has(rec, "idle-unreadable"), [])
+    rec, calls = pulse({"idle": [T]})
+    expect("idle timeout anomaly", has(rec, "idle-unreadable"), ["idle-unreadable(timeout)"])
+    expect("idle not retried", calls["idle"], 1)
+    # missing tailscale: a warning, no probe, no anomaly
+    rec, calls = pulse({}, tail=None)
+    expect("no tailscale warning", has(rec, "tailnet-probe-unavailable", "warnings"), ["tailnet-probe-unavailable"])
+    expect("no tailscale no probe", ("tail" in calls, rec["vitals"]["probe_ms"]["tail"]), (False, None))
+    expect("no tailscale no anomaly", has(rec, "tailnet"), [])
+    rec, _ = pulse({})
+    expect("tailscale resolved no warning", has(rec, "tailnet-probe-unavailable", "warnings"), [])
+    expect("tailscale resolved state", rec["vitals"]["tailnet"], {"backend": "Running", "online": True})
+    # timeouts: defaults, partial override, bad values ignored, read from lifecycle.json
+    expect("timeouts default", probe_timeouts(None), DEFAULTS["probe_timeout_s"])
+    expect("timeouts override", probe_timeouts({"gateway": 40, "autos": -1, "idle": True, "x": 9, "tail": "9"}),
+           dict(DEFAULTS["probe_timeout_s"], gateway=40))
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "lifecycle.json")
+        json.dump({"pulse": {"probe_timeout_s": {"autos": 45}}}, open(p, "w"))
+        expect("timeouts from config", cfg(p)["probe_timeout_s"], dict(DEFAULTS["probe_timeout_s"], autos=45))
+        expect("timeouts config absent", cfg(os.path.join(d, "none.json"))["probe_timeout_s"], DEFAULTS["probe_timeout_s"])
+        # the shared resolver: PATH first, then the app bundle, else None
+        bindir, app = os.path.join(d, "bin"), os.path.join(d, "Tailscale")
+        os.mkdir(bindir)
+        expect("resolver none", alta_tailscale.resolve(bindir, app_cli=app), None)
+        open(app, "w").write("#!/bin/sh\n")
+        os.chmod(app, 0o755)
+        expect("resolver app bundle", alta_tailscale.resolve(bindir, app_cli=app), app)
+        ts = os.path.join(bindir, "tailscale")
+        open(ts, "w").write("#!/bin/sh\n")
+        os.chmod(ts, 0o755)
+        expect("resolver PATH first", alta_tailscale.resolve(bindir, app_cli=app), ts)
+    expect("resolver app path", alta_tailscale.APP_CLI, "/Applications/Tailscale.app/Contents/MacOS/Tailscale")
+    # real processes: parallel (two 0.5 s probes take ~0.5 s, not 1 s), a real timeout is killed and retried once
+    py = sys.executable
+    t = time.monotonic()
+    res, ms, retried, warns = run_probes({"idle": [py, "-c", "import time; time.sleep(0.5); print(1)"],
+                                          "tail": [py, "-c", "import time; time.sleep(0.5); print(2)"],
+                                          "gateway": [py, "-c", "import time; time.sleep(30)"], "launchctl": None},
+                                         {"idle": 5, "tail": 5, "gateway": 0.3})
+    wall = time.monotonic() - t
+    expect("real parallel", wall < 0.95, True)
+    expect("real results", (res["idle"], res["tail"], res["gateway"], res["launchctl"]),
+           (("1\n", 0), ("2\n", 0), (None, "timeout"), None))
+    expect("real retried", list(retried), ["gateway"])
+    expect("real no slow warning", warns, [])
+    expect("real probe_ms", (ms["idle"] >= 400, ms["gateway"] >= 250, ms["launchctl"]), (True, True, None))
+    return fails
 
 
 def _raises(fn):

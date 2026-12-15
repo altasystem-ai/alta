@@ -11,7 +11,9 @@ Read-only
                                     reports the Operator over its activity budget (status.json escalation.budget.over,
                                     module lifecycle), no anomaly is marked new (`suppressed` in --json, a SKIP line in
                                     text), so the wake trigger does not fire; main holds the incidents meanwhile
-  probe gateway|tailnet             one health probe -> OK / DOWN line
+  probe gateway|tailnet             one health probe -> OK / DOWN line; tailnet with no Tailscale CLI (PATH, then the
+                                    macOS app bundle: engine lib/alta_tailscale.py, shared with pulse.py) -> SKIP
+                                    tailnet cli-not-found (the probe is unavailable, the tailnet is not known down)
   launchagent-status <label>        installed, loaded, pid, last exit of one <prefix>* LaunchAgent
   audit-check [--json]              which AUDIT reviews (Reviewer daily, weekly, monthly) are missed now (runbook audit-run-missed)
   attempts [--json]                 repair attempts in the last 24 h per (action, target)
@@ -61,6 +63,13 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__
 if os.path.isfile(os.path.join(REPO, "engine", "lib", "alta_owner.py")):
     REPO = os.path.join(REPO, "engine")   # Alta OS layout: agents/<id>/ sits next to engine/, not inside it
 ENV = dict(os.environ, PATH=f"{HOME}/.local/bin:{HOME}/.openclaw/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin")
+sys.path.insert(0, os.path.join(REPO, "lib"))
+try:
+    import alta_tailscale   # the Tailscale CLI resolver shared with pulse.py
+except ImportError:
+    alta_tailscale = None   # engine lib missing: `probe tailnet` and `check` say FAIL, the rest still works
+finally:
+    sys.path.pop(0)
 DEFAULTS = {
     "launchagent_prefix": "ai.altasystem.",
     "owner_wait_label": "wait:owner",
@@ -96,8 +105,8 @@ KINDS = {  # pulse anomaly prefix -> (runbook kind, runbook file)
     "tailnet": ("tailnet_down", "gateway-or-tailnet"), "automation-failing": ("automation_failed", "automation-failed"),
     "automation-overdue": ("automation_failed", "automation-failed"), "check-fail": ("check_fail", "module-check-fail"),
     "audit-missed": ("audit_missed", "audit-run-missed"), "dispatcher-stale": ("dispatcher_stale", None),
-    "disk-low": ("disk_low", "disk-low"), "idle-unreadable": ("probe_failed", None),
-    "automations-unreadable": ("probe_failed", None), "operator-run-missing": ("operator_run_missing", None),
+    "disk-low": ("disk_low", "disk-low"), "idle-unreadable": ("probe_failed", "probe-failed"),
+    "automations-unreadable": ("probe_failed", "probe-failed"), "operator-run-missing": ("operator_run_missing", None),
     "operator-over-budget": ("operator_over_budget", None),
 }
 
@@ -357,7 +366,14 @@ def cmd_status(args, c):
     return 0
 
 
-def cmd_probe(args):
+def tailscale_cli():
+    """(path or None, problem or None) from the shared resolver on this script's PATH."""
+    if alta_tailscale is None:
+        return None, "resolver-missing"
+    return alta_tailscale.resolve(ENV["PATH"]), None
+
+
+def cmd_probe(args, resolve=None):
     what = args[0] if args else ""
     if what == "gateway":
         code, out, _ = run(["openclaw", "gateway", "health", "--json"], 20)
@@ -365,7 +381,14 @@ def cmd_probe(args):
         say("OK" if ok else "DOWN", f"gateway health exit {code}")
         return 0
     if what == "tailnet":
-        code, out, _ = run(["tailscale", "status", "--json"], 15)
+        cli, problem = (resolve or tailscale_cli)()
+        if problem:
+            say("FAIL", f"tailnet {problem} (engine lib/alta_tailscale.py not found)")
+            return 1
+        if not cli:
+            say("SKIP", "tailnet cli-not-found")
+            return 0
+        code, out, _ = run([cli, "status", "--json"], 15)
         d = js(out) or {}
         state = d.get("BackendState") or ("not-found" if code == 127 else f"exit-{code}")
         say("OK" if state == "Running" else "DOWN", f"tailnet {state}")
@@ -1235,6 +1258,8 @@ def cmd_check():
             fails.append(f"audit.{k}.due malformed")
     if not c["launchagent_prefix"].endswith("."):
         fails.append("launchagent_prefix must end with '.'")
+    if alta_tailscale is None:
+        fails.append("engine lib/alta_tailscale.py not importable (probe tailnet cannot resolve the CLI)")
     for f in fails:
         print("FAIL operator " + f)
     if fails:
@@ -1271,6 +1296,26 @@ def selftest():
     expect("map tail", map_anomaly("tailnet-Stopped")["kind"], "tailnet_down")
     expect("map auto", map_anomaly("automation-failing(Morning X)")["runbook"], "automation-failed")
     expect("map unknown", map_anomaly("weird")["runbook"], None)
+    # probe failures have a runbook (card c494cbd1); anomaly strings unchanged
+    expect("map autos unreadable", map_anomaly("automations-unreadable(timeout)"),
+           {"anomaly": "automations-unreadable(timeout)", "kind": "probe_failed", "target": "timeout",
+            "runbook": "probe-failed"})
+    expect("map idle unreadable", map_anomaly("idle-unreadable(1)")["runbook"], "probe-failed")
+    rb_dir = os.path.join(os.path.dirname(os.path.realpath(__file__)), "runbooks")
+    expect("every mapped runbook exists", [rb for _, rb in KINDS.values()
+                                           if rb and not os.path.isfile(os.path.join(rb_dir, rb + ".md"))], [])
+    # probe tailnet: no CLI -> SKIP (not DOWN); resolver lib missing -> FAIL; the shared resolver is importable
+    for name, fake, want in (("no cli", lambda: (None, None), (0, "SKIP tailnet cli-not-found\n")),
+                             ("no resolver", lambda: (None, "resolver-missing"),
+                              (1, "FAIL tailnet resolver-missing (engine lib/alta_tailscale.py not found)\n"))):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = cmd_probe(["tailnet"], resolve=fake)
+        expect(f"probe tailnet {name}", (rc, buf.getvalue()), want)
+    expect("tailscale resolver importable", alta_tailscale is not None, True)
+    if alta_tailscale is not None:
+        expect("tailscale resolver none", alta_tailscale.resolve("", app_cli="/nonexistent/Tailscale"), None)
+        expect("tailscale_cli shape", tailscale_cli()[1], None)
     expect("third party kw", third_party({"name": "Send WhatsApp digest"}, c), True)
     expect("third party no", third_party({"name": "Reviewer · daily review"}, c), False)
     expect("label ok", bool(LABEL_RE.match("ai.altasystem.pulse")), True)

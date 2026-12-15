@@ -22,7 +22,7 @@ anomaly list and the Operator activity budget, and wakes main when the Operator'
 (idle verdict, heavy jobs); the task board (Workboard); the Reviewer (core) writes the daily report that runbook
 `audit-run-missed` looks for.
 
-`runbooks/` holds the seven runbooks (installed as a copied folder, `[link] files`). `automation/` holds the job
+`runbooks/` holds the eight runbooks (installed as a copied folder, `[link] files`). `automation/` holds the job
 definition (a proposal: `alta-bootstrap` step 6 creates it disabled; main exports it into the OS repo's
 `automations/` with `scripts/sync/export-automations.sh`):
 - `pulse-anomaly.json` + `pulse-anomaly.trigger.js` + `pulse-anomaly.message.md`: every 5 min, condition trigger on
