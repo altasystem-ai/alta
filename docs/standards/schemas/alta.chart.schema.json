@@ -34,9 +34,10 @@
         "skill",
         "system",
         "runtime",
-        "content"
+        "content",
+        "bundle"
       ],
-      "description": "What it installs: agent, team, module, package, skill, system, runtime, content."
+      "description": "What it installs: agent, team, module, package, skill, system, runtime, content, bundle."
     },
     "status": {
       "enum": [

@@ -31,6 +31,8 @@ export interface ChartListing {
   resources?: Resources;
   /** The charts installed first (`requires.charts`), in order; `optional`: only when the owner wants it. */
   comesWith: { id: string; optional?: true }[];
+  /** A bundle (RFC 0037): how many charts it installs in one go, its members being `comesWith`. Absent for any other chart. */
+  pack?: number;
   /** What it connects, by sign-in: its executor and, for a sign-in tool, the tool. */
   /** Each sign-in, with the name of the service it opens (`service`) when the chart lists it. */
   signins: { id: string; use: string; tool?: string; flow?: string; service?: string }[];
@@ -151,7 +153,7 @@ export function listingOf(c: unknown, host?: Host, setup: Setup = {}, more: { ch
     status, listed: !connects && (categories.length > 0 || status === "soon"), categories, ...(connects ? { connects } : {}),
     uses: usesOf(o, { host, setup, ...more }),
     ...(isText(o.why) ? { why: o.why } : {}), ...(typeof o.icon === "string" ? { icon: o.icon } : {}),
-    previews, ...(resources ? { resources } : {}), comesWith, signins, services, ...(off ? { off } : {}),
+    previews, ...(resources ? { resources } : {}), comesWith, ...(o.kind === "bundle" ? { pack: comesWith.length } : {}), signins, services, ...(off ? { off } : {}),
   };
 }
 

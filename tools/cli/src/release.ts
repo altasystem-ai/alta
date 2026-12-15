@@ -583,6 +583,10 @@ export async function install(arg: string, o: { values?: string; yes?: boolean; 
   const a = await s.post("/api/charts/install", { id, values, ...need, ...sp, ...(o.replaceEdited ? { replaceEdited: true } : {}) });
   if (a.status !== 200) { io.err(`${id}: ${why(a.body)}`); return 1; }
   io.out(`\nrelease ${id} ${a.body.version}, revision ${a.body.revision}${whereOf(a.body)}: recorded`);
+  // A bundle (RFC 0037): each member recorded with this one yes goes on with its own install on the server; what it
+  // asks waits for the owner (`alta install <member>` resumes it).
+  for (const m of (Array.isArray(a.body.members) ? a.body.members : []) as { chart: string; written?: boolean; error?: string }[])
+    io.out(m.error ? `  ${m.chart}: not recorded (${m.error})` : `  ${m.chart}: ${m.written ? "recorded, its install goes on" : "already here"}`);
   const code = await drive(s, a.body.quest, io, (o.timeout ?? 600) * 1000, rewrite);
   // A step that did not end well leaves the release recorded, not installed: say so, and how to go on.
   if (code !== 0) io.err(`release ${id} ${a.body.version}, revision ${a.body.revision}${whereOf(a.body)}: recorded, not installed\n${resumeHint(id, sp)}`);
