@@ -16,6 +16,8 @@ export * from "../../../core/charts/semver";
 export * from "../../../core/charts/repairs";
 export * from "../../../core/charts/catalog";
 export * from "../../../core/charts/extensions";
+// Alta OS's extension of a chart, the tabs of the page of an instance (importing it registers its validator).
+export * from "../../../core/os/extension";
 export { isGeneratedStepId } from "../../../core/charts/plan-ids";
 export { checkCatalog as checkChartCatalog, checkLicense as checkChartLicense, type Catalog as ChartCatalog, type CatalogEntry as ChartCatalogEntry, type License as ChartLicense, type ChartSource, CHART_ID } from "../../../core/charts/catalog";
 export * from "../../../core/platform/platform";

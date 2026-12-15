@@ -2,7 +2,7 @@
   "$comment": "The marketing member of a space: one agent, one recipe per mission (a skill, a flow, a source, an event, a switch). Every write to the site and every spend is a script step after a step the owner answers; the agent itself has no tool that reaches the network.",
   "schema": "alta.chart/0.1",
   "id": "marketing-machine",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "kind": "agent",
   "title": {
     "en": "Marketing",
@@ -945,5 +945,186 @@
         "id": "week"
       }
     ]
+  },
+  "extensions": {
+    "alta.os": {
+      "views": [
+        {
+          "id": "content",
+          "title": {
+            "en": "Content",
+            "fr": "Contenus"
+          },
+          "lead": {
+            "en": "The articles of the blog and the figures of the social media accounts: what was written, what waits for a review, the work behind it.",
+            "fr": "Les articles du blog et les chiffres des réseaux sociaux : ce qui est écrit, ce qui attend une relecture, le travail derrière."
+          },
+          "sections": [
+            {
+              "kind": "decisions",
+              "title": {
+                "en": "To review",
+                "fr": "À relire"
+              },
+              "flows": [
+                "blog-daily",
+                "social-performance",
+                "social-watch"
+              ]
+            },
+            {
+              "kind": "documents",
+              "title": {
+                "en": "Articles and social media",
+                "fr": "Articles et réseaux sociaux"
+              },
+              "kinds": [
+                "article",
+                "social-performance",
+                "social-watch"
+              ]
+            },
+            {
+              "kind": "flows",
+              "title": {
+                "en": "The work",
+                "fr": "Le travail"
+              },
+              "flows": [
+                "blog-daily",
+                "social-performance",
+                "social-watch"
+              ]
+            },
+            {
+              "kind": "values",
+              "title": {
+                "en": "Missions",
+                "fr": "Missions"
+              },
+              "values": [
+                "blog-daily",
+                "social-performance",
+                "social-watch"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "search",
+          "title": {
+            "en": "Search",
+            "fr": "Référencement"
+          },
+          "lead": {
+            "en": "The site on Google and in the answers of AI assistants: the audits, the fixes proposed, the visibility of the brand.",
+            "fr": "Le site sur Google et dans les réponses des assistants IA : les audits, les corrections proposées, la visibilité de la marque."
+          },
+          "sections": [
+            {
+              "kind": "decisions",
+              "title": {
+                "en": "Fixes to keep",
+                "fr": "Corrections à garder"
+              },
+              "flows": [
+                "seo-audit",
+                "ai-visibility"
+              ]
+            },
+            {
+              "kind": "documents",
+              "title": {
+                "en": "Audits and visibility",
+                "fr": "Audits et visibilité"
+              },
+              "kinds": [
+                "seo-audit",
+                "ai-visibility"
+              ]
+            },
+            {
+              "kind": "flows",
+              "title": {
+                "en": "The work",
+                "fr": "Le travail"
+              },
+              "flows": [
+                "seo-audit",
+                "ai-visibility"
+              ]
+            },
+            {
+              "kind": "values",
+              "title": {
+                "en": "Missions",
+                "fr": "Missions"
+              },
+              "values": [
+                "seo-audit",
+                "ai-visibility"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ads",
+          "title": {
+            "en": "Ads",
+            "fr": "Publicité"
+          },
+          "lead": {
+            "en": "The Meta ads: the weekly review of the campaigns and the ads prepared. An ad is created paused, and goes online only when the owner says so.",
+            "fr": "Les pubs Meta : la revue des campagnes chaque semaine et les pubs préparées. Une pub est créée en pause, et passe en ligne seulement sur l'accord du propriétaire."
+          },
+          "sections": [
+            {
+              "kind": "decisions",
+              "title": {
+                "en": "Ready to go online",
+                "fr": "Prêtes à passer en ligne"
+              },
+              "flows": [
+                "ads-create",
+                "ads-review"
+              ]
+            },
+            {
+              "kind": "documents",
+              "title": {
+                "en": "Reviews and prepared ads",
+                "fr": "Revues et pubs préparées"
+              },
+              "kinds": [
+                "ads-review",
+                "ad-draft"
+              ]
+            },
+            {
+              "kind": "flows",
+              "title": {
+                "en": "The work",
+                "fr": "Le travail"
+              },
+              "flows": [
+                "ads-review",
+                "ads-create"
+              ]
+            },
+            {
+              "kind": "values",
+              "title": {
+                "en": "Missions",
+                "fr": "Missions"
+              },
+              "values": [
+                "ads-review",
+                "ads-create"
+              ]
+            }
+          ]
+        }
+      ]
+    }
   }
 }

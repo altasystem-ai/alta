@@ -204,12 +204,13 @@ describe("/api/flows in demo, and without --allow-flows", () => {
   afterAll(() => demo?.stop());
   const dget = async (p: string) => { const r = await fetch(demo.base + p, { headers: T }); return { status: r.status, body: await r.json() }; };
 
-  it("serves the demo: the two examples and the two flows of its space, their runs, the people asked", async () => {
+  it("serves the demo: the two examples and the eight flows of its space, their runs, the people asked", async () => {
     const idx = await dget("/api/flows");
     expect(idx.body.demo).toBe(true);
     expect(idx.body.can).toEqual({ write: false });
-    expect(idx.body.flows.map((f: any) => f.id)).toEqual(["course-localization", "translate-review", "seo-audit", "ads-create"]);
-    expect(idx.body.flows.slice(2).map((f: any) => [f.key, f.space, f.chart, f.runs.asking])).toEqual([["bakery--seo-audit", "bakery", "marketing-machine", 1], ["bakery--ads-create", "bakery", "marketing-machine", 1]]);
+    expect(idx.body.flows.map((f: any) => f.id)).toEqual(["course-localization", "translate-review", "seo-audit", "blog-daily", "ai-visibility", "ads-review", "ads-create", "social-performance", "social-watch", "week"]);
+    expect(idx.body.flows.slice(2).filter((f: any) => f.runs.total).map((f: any) => [f.key, f.space, f.chart, f.runs.asking])).toEqual([["bakery--seo-audit", "bakery", "marketing-machine", 1], ["bakery--ads-create", "bakery", "marketing-machine", 1]]);
+    expect(idx.body.flows.slice(2).every((f: any) => f.space === "bakery" && f.chart === "marketing-machine" && f.key === `bakery--${f.id}`)).toBe(true);
     // A pick of the space's run: what it offers, as the engine would read it, and an item's file.
     const pick = await dget("/api/flows/runs/wk51-bakery-seo/pick?key=choose");
     expect(pick.body).toMatchObject({ key: "choose", folder: "work/fixes", min: 0, max: 6 });

@@ -1,7 +1,10 @@
 // The page of one instance of a space: its agents, values, flows and runs, the documents it wrote (by kind), the
-// decisions that wait, its threads. Built only from what the protocol gives for any chart.
+// decisions that wait, its threads. Built only from what the protocol gives for any chart. When the chart declares
+// tabs of its own (`views`, extensions["alta.os"], docs/standards/alta-os-extension-0.1.md, served checked by
+// GET /api/charts), a tab bar shows the common tab first, then one tab per view; each section of a view is drawn
+// generically from the same routes (spaces-views.ts of the UI library). Nothing here names a chart.
 //
-// Routes served: `#spaces/<space>/agents/<chart id>` (SpacesRoute { view: "instance" }).
+// Routes served: `#spaces/<space>/agents/<chart id>` and `…/<chart id>/<view id>` (SpacesRoute { view: "instance" }).
 // Props (props.ts InstanceProps): SpaceProps, and chart (the chart id of the address), instance (InstanceRow: chart,
 //   version, sync, health, roles, lead, agents), undefined when the space has no such chart.
 // Reads (each section on its own; a section not read says so):
@@ -14,8 +17,9 @@
 // Words: strings-instance.ts. It may use frame.tsx (Frame, Back) to look like the other pages of spaces.
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  chartDetailOf, documentsByKind, fullDate, instanceDecisions, instanceFlows, kindWord, sideOf, stateWord, statusWord, threadLine, threadsOfChart, whenWords,
-  type ChartDetail, type Decision, type DocumentRow, type FlowSummary, type Thread,
+  chartDetailOf, documentsByKind, fullDate, instanceDecisions, instanceFlows, instanceTabs, kindWord, sectionDecisions, sectionDocuments, sectionFlows, sectionValues, sideOf, stateWord,
+  statusWord, threadLine, threadsOfChart, viewOf, whenWords,
+  type ChartDetail, type Decision, type Decisions, type DetailSetting, type DocumentRow, type FlowsIndex, type FlowSummary, type ListedChart, type OsSection, type OsView, type SectionFlow, type Thread,
 } from "@altasystem/ui-core";
 import { chartsHash, flowsHash, spacesHash } from "../chrome/pages";
 import { textIn, type Lang } from "../i18n/strings";
@@ -53,17 +57,19 @@ function Section<T>({ lang, title, part, read, children }: { lang: Lang; title: 
   );
 }
 
-export function InstancePage({ lang, source, space, system, example, chart, instance }: InstanceProps) {
+export function InstancePage({ lang, source, space, system, example, chart, instance, tab }: InstanceProps) {
   const more = threadsSourceOf(source);
   const queue = useRead(() => source.decisions(space.id), [source, space.id]);
   const flows = useRead(() => more.flows(), [more]);
   const docs = useRead(() => source.documents(space.id, { by: chart, n: 20 }), [source, space.id, chart]);
   const threads = useRead(() => source.threads(space.id, { n: 200 }), [source, space.id]);
-  const detail = useRead<ChartDetail | null>(async () => {
+  const release = useRead<{ listed: ListedChart; detail: ChartDetail } | null>(async () => {
     const listed = (await more.charts(space.id)).find(c => c.id === chart);
     if (!listed) return null;
-    return chartDetailOf(listed, system, await more.history(chart, space.id));
+    return { listed, detail: chartDetailOf(listed, system, await more.history(chart, space.id)) };
   }, [more, space.id, chart, system]);
+  const detail: Read<ChartDetail | null> = release && "ok" in release ? { ok: release.ok?.detail ?? null } : release;
+  const listed = release && "ok" in release ? release.ok?.listed : undefined;
 
   const back = <p className="eyebrow"><a className="spaces-back" href={spacesHash({ view: "space", space: space.id, tab: "team" })}>{space.title}</a></p>;
   if (!instance) {
@@ -94,6 +100,16 @@ export function InstancePage({ lang, source, space, system, example, chart, inst
         </div>
       </header>
       {example && <p className="notice" role="note">{t(lang, "example")}</p>}
+      <Tabs lang={lang} space={space.id} chart={chart} listed={listed} tab={tab}>
+        {view => view
+          ? <View lang={lang} space={space.id} chart={chart} view={view} example={example} source={source} queue={queue} flows={flows} detail={detail} />
+          : overview()}
+      </Tabs>
+    </Frame>
+  );
+
+  function overview() {
+    return (
       <div className="instance-grid">
         <div className="instance-col">
           <Section lang={lang} title={t(lang, "waits.title")} part="waits" read={queue}>
@@ -123,8 +139,8 @@ export function InstancePage({ lang, source, space, system, example, chart, inst
           {!example && instance && <p className="instance-small"><a data-remove={chart} href={chartsHash({ chart, act: "remove", space: space.id })}>{t(lang, "remove")}</a></p>}
         </div>
       </div>
-    </Frame>
-  );
+    );
+  }
 }
 
 function Waits({ lang, space, rows }: { lang: Lang; space: string; rows: Decision[] }) {
@@ -211,5 +227,114 @@ function Threads({ lang, space, chart, rows }: { lang: Lang; space: InstanceProp
       </ul>
       {all}
     </>
+  );
+}
+
+/**
+ * The tab bar of the page, as the space's page draws its tabs: the common tab, then one per view the chart declares, in
+ * order. Without views (or while the release is read), no bar: the common tab alone. An address naming a view the chart
+ * does not declare shows the common tab.
+ */
+function Tabs({ lang, space, chart, listed, tab, children }: { lang: Lang; space: string; chart: string; listed?: ListedChart; tab?: string; children(view: OsView | undefined): ReactNode }) {
+  const tabs = instanceTabs(listed);
+  const view = viewOf(listed, tab);
+  if (!tabs.length) return <>{children(undefined)}</>;
+  return (
+    <>
+      <nav className="flows-tabs space-tabs instance-tabs" aria-label={t(lang, "tabs")}>
+        {tabs.map(x => (
+          <a key={x.id ?? ""} className="flows-tab" role="tab" aria-selected={(view?.id ?? undefined) === x.id} data-tab={x.id ?? "overview"}
+            href={spacesHash({ view: "instance", space, chart, ...(x.id ? { tab: x.id } : {}) })}>
+            {x.title ? textIn(x.title, lang) : t(lang, "tab.overview")}
+          </a>
+        ))}
+      </nav>
+      <div className="instance-body" role="tabpanel" data-tab={view?.id ?? "overview"}>{children(view)}</div>
+    </>
+  );
+}
+
+/** One view of the chart: its lead, then its sections in order, each drawn from what the routes answer. */
+function View({ lang, space, chart, view, example, source, queue, flows, detail }: {
+  lang: Lang; space: string; chart: string; view: OsView; example: boolean; source: InstanceProps["source"];
+  queue: Read<Decisions | null>; flows: Read<FlowsIndex>; detail: Read<ChartDetail | null>;
+}) {
+  return (
+    <div className="instance-view" data-view={view.id}>
+      {view.lead && <p className="lead instance-lead">{textIn(view.lead, lang)}</p>}
+      <div className="instance-view-sections">
+        {view.sections.map((sec, i) => <ViewSection key={i} lang={lang} space={space} chart={chart} section={sec} example={example} source={source} queue={queue} flows={flows} detail={detail} />)}
+      </div>
+    </div>
+  );
+}
+
+function ViewSection({ lang, space, chart, section, example, source, queue, flows, detail }: {
+  lang: Lang; space: string; chart: string; section: OsSection; example: boolean; source: InstanceProps["source"];
+  queue: Read<Decisions | null>; flows: Read<FlowsIndex>; detail: Read<ChartDetail | null>;
+}) {
+  const title = textIn(section.title, lang);
+  if (section.kind === "documents") return <ViewDocuments lang={lang} space={space} chart={chart} title={title} kinds={section.kinds} source={source} />;
+  if (section.kind === "flows") {
+    return <Section lang={lang} title={title} part="view-flows" read={flows}>{index => <ViewFlows lang={lang} rows={sectionFlows(index, space, chart, section.flows)} />}</Section>;
+  }
+  if (section.kind === "decisions") {
+    return <Section lang={lang} title={title} part="view-decisions" read={queue}>{q => { const rows = sectionDecisions(q, space, chart, section.flows); return rows.length ? <Waits lang={lang} space={space} rows={rows} /> : <p>{t(lang, "view.waits.none")}</p>; }}</Section>;
+  }
+  return <Section lang={lang} title={title} part="view-values" read={detail}>{d => <ViewValues lang={lang} space={space} chart={chart} example={example} rows={sectionValues(d?.settings, section.values)} />}</Section>;
+}
+
+/** A section `documents`: each kind read on its own (the route's filter `kind`, at most 20 rows each), then merged. */
+function ViewDocuments({ lang, space, chart, title, kinds, source }: { lang: Lang; space: string; chart: string; title: string; kinds: string[]; source: InstanceProps["source"] }) {
+  const key = kinds.join(",");
+  const read = useRead(async () => sectionDocuments((await Promise.all(kinds.map(k => source.documents(space, { by: chart, kind: `${chart}.${k}`, n: 20 })))).flat(), chart, kinds), [source, space, chart, key]);
+  return (
+    <Section lang={lang} title={title} part="view-documents" read={read}>
+      {rows => !rows.length ? <p>{t(lang, "view.docs.none")}</p> : (
+        <ul className="instance-rows">
+          {rows.map(r => (
+            <li key={r.id} data-document={r.id} data-kind={r.kind}>
+              <span className="instance-main">
+                <a href={spacesHash({ view: "space", space, tab: "knowledge", doc: r.id })}>{r.title}</a>
+                <span className="instance-small">{kindWord(r.kind, chart)}</span>
+              </span>
+              <span className="instance-side" title={fullDate(r.at, lang)}>{whenWords(r.at, Date.now(), lang)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
+function ViewFlows({ lang, rows }: { lang: Lang; rows: SectionFlow[] }) {
+  const runs = (n: number) => (n === 0 ? t(lang, "view.flows.idle") : n === 1 ? t(lang, "work.runs.one") : t(lang, "work.runs.many", { n }));
+  return (
+    <ul className="instance-rows">
+      {rows.map(({ id, key, flow: f }) => (
+        <li key={id} data-flow={key} data-present={f ? "yes" : "no"}>
+          <span className="instance-main">
+            {f ? <a href={flowsHash({ flow: key })}>{textIn(f.title, lang)}</a> : <span>{id}</span>}
+            {f?.last && <a className="instance-small" href={flowsHash({ flow: key, run: f.last.id })}>{t(lang, "work.last", { state: stateWord(f.last.state, lang, "run"), when: whenWords(f.last.startedAt, Date.now(), lang) })}</a>}
+            {f && f.runs.asking > 0 && <span className="instance-small">{t(lang, "work.asking", { n: f.runs.asking })}</span>}
+          </span>
+          <span className="instance-side">{f ? runs(f.runs.total) : t(lang, "view.flows.missing")}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ViewValues({ lang, space, chart, example, rows }: { lang: Lang; space: string; chart: string; example: boolean; rows: DetailSetting[] }) {
+  if (!rows.length) return <p>{t(lang, "view.values.none")}</p>;
+  return (
+    <dl className="spaces-rows">
+      {rows.map(s => (
+        <div key={s.id} data-setting={s.id}>
+          <dt>{textIn(s.label, lang)}</dt>
+          <dd>{textIn(s.value, lang)}{!example && s.valueId && <> <a data-change={s.valueId} href={chartsHash({ chart, act: "change", value: s.valueId, space })}>{t(lang, "settings.change")}</a></>}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

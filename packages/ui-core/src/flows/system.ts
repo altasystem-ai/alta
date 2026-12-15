@@ -19,6 +19,7 @@ import {
 import type { ChartListing } from "../../../../core/charts/listing";
 import type { ConditionReason } from "../../../../core/charts/conditions";
 import type { Binding } from "../../../../core/charts/needs";
+import type { OsView } from "../../../../core/os/extension";
 import type { Text } from "../model";
 import { AltaError, callerOver, fetchTransport, type ClientOptions, type Transport } from "../client";
 
@@ -54,6 +55,8 @@ export interface CatalogChart {
   needs?: Record<string, Binding>;
   /** Whether it can be added on this machine, and why not. */
   installable?: { ok: true } | { ok: false; reason: ConditionReason; detail: string };
+  /** The tabs of the page of an instance (`extensions["alta.os"]`, alta-os-extension-0.1), as the server checked them. */
+  views?: OsView[];
 }
 /** A row as a catalog reads it (RFC 0019, core/charts/listing.ts): the card, the previews, what comes with it, why not here. */
 export type ListedChart = CatalogChart & Partial<ChartListing>;

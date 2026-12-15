@@ -56,6 +56,8 @@ const B = await core("charts/bindings.ts");
 const CONDS = await core("charts/conditions.ts");
 const OWN = await core("charts/owners.ts");
 const L = await core("charts/listing.ts");
+// Alta OS's extension of a chart (importing it registers its validator): the tabs of the page of an instance.
+const OS = await core("os/extension.ts");
 const SP = await core("spaces/spaces.ts");
 const FC = await core("charts/plan-uid.ts");
 /** The uid of an instance's generated quest (core/charts/plan-uid.ts planUid): its space outside default. */
@@ -281,8 +283,18 @@ export function catalog(host, space, demo) {
       values: c.values ?? {}, ...(c.needs ? { needs: N.bind(c, ownerSetup(), host) } : {}), agents: catalogAgents(c),
       // What a catalog shows before it is added (RFC 0019): the card, the previews, what comes with it, why not here.
       ...L.listingOf(c, host, ownerSetup()),
+      // The tabs of the page of an instance (`extensions["alta.os"]`, alta-os-extension-0.1), once checked: those of the
+      // installed release's kept chart.json when there is one, else the catalog's.
+      ...viewsOf(c, r),
     };
   });
+}
+
+/** `{ views }` of a catalog row: the checked views of the release's chart (its kept copy), else of the catalog's. */
+function viewsOf(c, r) {
+  const kept = r && typeof r.folder === "string" ? readJson(join(r.folder, "chart.json")) : null;
+  const views = OS.osViewsOf(kept?.id === c.id ? kept : c);
+  return views ? { views } : {};
 }
 
 // ---------------------------------------------------------------- admission

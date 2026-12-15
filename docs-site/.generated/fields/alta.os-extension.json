@@ -1,0 +1,454 @@
+{
+ "schema": "alta.os-extension",
+ "title": "Alta OS's extension of a chart (extensions[\"alta.os\"] of a chart.json, alta-os-extension 0.1): the tabs of the page of an instance",
+ "description": "",
+ "objects": [
+  {
+   "object": "resources",
+   "anchor": "resources",
+   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the owner reads what is missing.",
+   "fields": [
+    {
+     "name": "cpu",
+     "anchor": "resources-cpu",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core.",
+     "bounds": "more than 0 to 1024"
+    },
+    {
+     "name": "memory",
+     "anchor": "resources-memory",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "disk",
+     "anchor": "resources-disk",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Free space on the volume of the owner's home, a quantity like `\"20Gi\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "gpu",
+     "anchor": "resources-gpu",
+     "depth": 0,
+     "type": "true",
+     "required": false,
+     "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+    },
+    {
+     "name": "arch",
+     "anchor": "resources-arch",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processor families it runs on: `arm64`, `x64`.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    }
+   ]
+  },
+  {
+   "object": "support",
+   "anchor": "support",
+   "description": "Where this content can be played: the systems, whether it works on a hosted machine, and what it needs from the machine. Absent: everywhere.",
+   "fields": [
+    {
+     "name": "platforms",
+     "anchor": "support-platforms",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The systems it runs on, at least one.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.os",
+     "anchor": "support-platforms-os",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The system.",
+     "values": [
+      "macos",
+      "linux",
+      "windows"
+     ]
+    },
+    {
+     "name": "platforms.arch",
+     "anchor": "support-platforms-arch",
+     "depth": 1,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.min",
+     "anchor": "support-platforms-min",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+     "bounds": "matches `^\\d+(\\.\\d+){0,3}$`"
+    },
+    {
+     "name": "hosted",
+     "anchor": "support-hosted",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "Whether it works on a hosted machine: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`.",
+     "values": [
+      "ok",
+      "limited",
+      "no"
+     ]
+    },
+    {
+     "name": "needs",
+     "anchor": "support-needs",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted machine never has `gui`, `audio`, `keychain` or `local-device`.",
+     "values": [
+      "gui",
+      "audio",
+      "gpu",
+      "keychain",
+      "sudo",
+      "terminal",
+      "local-device"
+     ]
+    },
+    {
+     "name": "notes",
+     "anchor": "support-notes",
+     "depth": 0,
+     "type": "map of text",
+     "required": false,
+     "description": "A short note for the owner, per system (only for the systems it supports), e.g. what is limited there."
+    }
+   ]
+  },
+  {
+   "object": "osExtension",
+   "anchor": "osextension",
+   "description": "Alta OS's extension of a chart (docs/standards/alta-os-extension-0.1.md): the tabs of the page of an instance, data never run.",
+   "fields": [
+    {
+     "name": "$comment",
+     "anchor": "osextension-comment",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "views",
+     "anchor": "osextension-views",
+     "depth": 0,
+     "type": "osView[]",
+     "ref": "osView",
+     "required": true,
+     "description": "The tabs, in order, after the common tab.",
+     "bounds": "1 to 6 items"
+    }
+   ]
+  },
+  {
+   "object": "osView",
+   "anchor": "osview",
+   "description": "One tab of the page of an instance.",
+   "fields": [
+    {
+     "name": "id",
+     "anchor": "osview-id",
+     "depth": 0,
+     "type": "string",
+     "required": true,
+     "description": "Its id, the last segment of the page's address; unique in the chart.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "title",
+     "anchor": "osview-title",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "Its title, on the tab."
+    },
+    {
+     "name": "title.en",
+     "anchor": "osview-title-en",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The English text.",
+     "bounds": "at most 32 characters"
+    },
+    {
+     "name": "title.fr",
+     "anchor": "osview-title-fr",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The French text.",
+     "bounds": "at most 32 characters"
+    },
+    {
+     "name": "lead",
+     "anchor": "osview-lead",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "A sentence under the tab's title."
+    },
+    {
+     "name": "lead.en",
+     "anchor": "osview-lead-en",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The English text.",
+     "bounds": "at most 240 characters"
+    },
+    {
+     "name": "lead.fr",
+     "anchor": "osview-lead-fr",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The French text.",
+     "bounds": "at most 240 characters"
+    },
+    {
+     "name": "sections",
+     "anchor": "osview-sections",
+     "depth": 0,
+     "type": "osDocuments | osFlows | osDecisions | osValues[]",
+     "ref": "osDocuments",
+     "required": true,
+     "description": "Its sections, in order.",
+     "bounds": "1 to 6 items"
+    }
+   ]
+  },
+  {
+   "object": "osDocuments",
+   "anchor": "osdocuments",
+   "description": "The documents of the space the instance wrote, of the kinds listed, newest first.",
+   "fields": [
+    {
+     "name": "kind",
+     "anchor": "osdocuments-kind",
+     "depth": 0,
+     "type": "\"documents\"",
+     "required": true,
+     "description": "The kind of section."
+    },
+    {
+     "name": "title",
+     "anchor": "osdocuments-title",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "The section's title."
+    },
+    {
+     "name": "title.en",
+     "anchor": "osdocuments-title-en",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The English text.",
+     "bounds": "at most 60 characters"
+    },
+    {
+     "name": "title.fr",
+     "anchor": "osdocuments-title-fr",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The French text.",
+     "bounds": "at most 60 characters"
+    },
+    {
+     "name": "kinds",
+     "anchor": "osdocuments-kinds",
+     "depth": 0,
+     "type": "string[]",
+     "required": true,
+     "description": "Kinds of documents the chart writes (`knowledge.writes[].kind`).",
+     "bounds": "1 to 12 items"
+    }
+   ]
+  },
+  {
+   "object": "osFlows",
+   "anchor": "osflows",
+   "description": "The flows listed, each with its runs and its last run.",
+   "fields": [
+    {
+     "name": "kind",
+     "anchor": "osflows-kind",
+     "depth": 0,
+     "type": "\"flows\"",
+     "required": true,
+     "description": "The kind of section."
+    },
+    {
+     "name": "title",
+     "anchor": "osflows-title",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "The section's title."
+    },
+    {
+     "name": "title.en",
+     "anchor": "osflows-title-en",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The English text.",
+     "bounds": "at most 60 characters"
+    },
+    {
+     "name": "title.fr",
+     "anchor": "osflows-title-fr",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The French text.",
+     "bounds": "at most 60 characters"
+    },
+    {
+     "name": "flows",
+     "anchor": "osflows-flows",
+     "depth": 0,
+     "type": "string[]",
+     "required": true,
+     "description": "Flows the chart ships (the id of `flows/<id>`).",
+     "bounds": "1 to 12 items"
+    }
+   ]
+  },
+  {
+   "object": "osDecisions",
+   "anchor": "osdecisions",
+   "description": "What waits for the owner from the flows listed.",
+   "fields": [
+    {
+     "name": "kind",
+     "anchor": "osdecisions-kind",
+     "depth": 0,
+     "type": "\"decisions\"",
+     "required": true,
+     "description": "The kind of section."
+    },
+    {
+     "name": "title",
+     "anchor": "osdecisions-title",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "The section's title."
+    },
+    {
+     "name": "title.en",
+     "anchor": "osdecisions-title-en",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The English text.",
+     "bounds": "at most 60 characters"
+    },
+    {
+     "name": "title.fr",
+     "anchor": "osdecisions-title-fr",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The French text.",
+     "bounds": "at most 60 characters"
+    },
+    {
+     "name": "flows",
+     "anchor": "osdecisions-flows",
+     "depth": 0,
+     "type": "string[]",
+     "required": true,
+     "description": "Flows the chart ships (the id of `flows/<id>`).",
+     "bounds": "1 to 12 items"
+    }
+   ]
+  },
+  {
+   "object": "osValues",
+   "anchor": "osvalues",
+   "description": "The values listed, as the release holds them, each with the way to change it.",
+   "fields": [
+    {
+     "name": "kind",
+     "anchor": "osvalues-kind",
+     "depth": 0,
+     "type": "\"values\"",
+     "required": true,
+     "description": "The kind of section."
+    },
+    {
+     "name": "title",
+     "anchor": "osvalues-title",
+     "depth": 0,
+     "type": "object",
+     "required": true,
+     "description": "The section's title."
+    },
+    {
+     "name": "title.en",
+     "anchor": "osvalues-title-en",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The English text.",
+     "bounds": "at most 60 characters"
+    },
+    {
+     "name": "title.fr",
+     "anchor": "osvalues-title-fr",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The French text.",
+     "bounds": "at most 60 characters"
+    },
+    {
+     "name": "values",
+     "anchor": "osvalues-values",
+     "depth": 0,
+     "type": "string[]",
+     "required": true,
+     "description": "Keys of the chart's `values`.",
+     "bounds": "1 to 12 items"
+    }
+   ]
+  }
+ ]
+}

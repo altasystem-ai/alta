@@ -12,8 +12,8 @@
 //
 // Spaces: `#spaces` the list; `#spaces/<space>` one space on its tab Team, `…/knowledge`, `…/decisions`, `…/threads`
 // its other tabs; `…/knowledge/<document>` a document, `…/threads/<thread>` a thread, `…/decisions/<decision>` a
-// decision open (its id URI-encoded); `…/agents/<chart>` the page of one instance; `…/add` and `…/add/<chart>` adding a
-// chart to the space. `#decisions` every decision that waits, all spaces, and `#decisions/<decision>` one open.
+// decision open (its id URI-encoded); `…/agents/<chart>` the page of one instance, `…/agents/<chart>/<view>` that page on
+// one of the tabs its chart declares (alta-os-extension-0.1); `…/add` and `…/add/<chart>` adding a chart to the space. `#decisions` every decision that waits, all spaces, and `#decisions/<decision>` one open.
 export const PAGES = ["setup", "system", "charts", "flows", "spaces", "decisions", "apps", "app"] as const;
 export type Page = (typeof PAGES)[number];
 export const pageOf = (hash: string): Page => {
@@ -86,18 +86,20 @@ export type SpaceTab = (typeof SPACE_TABS)[number];
 export type SpacesRoute =
   | { view: "list" }
   | { view: "space"; space: string; tab: SpaceTab; doc?: string; thread?: string; decision?: string }
-  | { view: "instance"; space: string; chart: string }
+  | { view: "instance"; space: string; chart: string; tab?: string }
   | { view: "add"; space: string; chart?: string };
 const SPACE_SEG = "([a-z][a-z0-9-]{1,31})";
 const CHART_SEG = "([a-z0-9][a-z0-9-]{0,63})";
-const SPACES = new RegExp(`^#spaces(?:/${SPACE_SEG}(?:/(?:(knowledge|threads|decisions)(?:/${SEG})?|agents/${CHART_SEG}|(add)(?:/${CHART_SEG})?|team))?)?/?$`);
+/** The id of a view a chart declares (alta-os-extension-0.1: OS_VIEW_ID). */
+const VIEW_SEG = "([a-z][a-z0-9-]{0,31})";
+const SPACES = new RegExp(`^#spaces(?:/${SPACE_SEG}(?:/(?:(knowledge|threads|decisions)(?:/${SEG})?|agents/${CHART_SEG}(?:/${VIEW_SEG})?|(add)(?:/${CHART_SEG})?|team))?)?/?$`);
 /** The spaces route of a hash; undefined when the hash is not a spaces one. A spaces hash this page does not know: the list. */
 export function spacesRouteOf(hash: string): SpacesRoute | undefined {
   const m = SPACES.exec(hash);
   if (!m) return pageOf(hash) === "spaces" ? { view: "list" } : undefined;
-  const [, space, tab, item, chart, add, addChart] = m;
+  const [, space, tab, item, chart, view, add, addChart] = m;
   if (!space) return { view: "list" };
-  if (chart) return { view: "instance", space, chart };
+  if (chart) return { view: "instance", space, chart, ...(view ? { tab: view } : {}) };
   if (add) return { view: "add", space, ...(addChart ? { chart: addChart } : {}) };
   if (!tab) return { view: "space", space, tab: "team" };
   const t = tab as Exclude<SpaceTab, "team">;
@@ -111,7 +113,7 @@ export function spacesHash(r: SpacesRoute): string {
   const e = encodeURIComponent;
   if (r.view === "list") return "#spaces";
   const base = `#spaces/${r.space}`;
-  if (r.view === "instance") return `${base}/agents/${r.chart}`;
+  if (r.view === "instance") return `${base}/agents/${r.chart}${r.tab ? `/${r.tab}` : ""}`;
   if (r.view === "add") return `${base}/add${r.chart ? `/${r.chart}` : ""}`;
   if (r.tab === "team") return base;
   const one = r.tab === "knowledge" ? r.doc : r.tab === "threads" ? r.thread : r.decision;

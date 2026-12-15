@@ -34,6 +34,13 @@ const EN = {
   "settings.note": "The values its release holds in this company.",
   "settings.change": "Change",
   "remove": "Remove from this company",
+  "tabs": "Tabs of this agent",
+  "tab.overview": "Overview",
+  "view.docs.none": "No document of these kinds yet.",
+  "view.flows.missing": "Not on the machine",
+  "view.flows.idle": "No run yet",
+  "view.waits.none": "Nothing waits from this work.",
+  "view.values.none": "No value of this list to show.",
 };
 
 const FR: Record<keyof typeof EN, string> = {
@@ -69,6 +76,13 @@ const FR: Record<keyof typeof EN, string> = {
   "settings.note": "Les valeurs que sa version installée garde dans cette entreprise.",
   "settings.change": "Changer",
   "remove": "Retirer de cette entreprise",
+  "tabs": "Onglets de cet agent",
+  "tab.overview": "Vue d'ensemble",
+  "view.docs.none": "Aucun document de ces types pour l'instant.",
+  "view.flows.missing": "Pas sur la machine",
+  "view.flows.idle": "Pas encore lancé",
+  "view.waits.none": "Rien n'attend de ce travail.",
+  "view.values.none": "Aucune valeur de cette liste à afficher.",
 };
 
 export type Key = keyof typeof EN;

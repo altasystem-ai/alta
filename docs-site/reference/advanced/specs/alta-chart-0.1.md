@@ -229,7 +229,8 @@ Every rule is `chart.extension` (an error), but one:
   how an older reader treats it.
 
 The extensions known in this repository, each specified on its app's page: `alta.world`
-([alta-world-extension-0.1](/world/reference/specs/alta-world-extension-0.1)).
+([alta-world-extension-0.1](/world/reference/specs/alta-world-extension-0.1)), `alta.os` (the tabs of the page of an instance,
+[alta-os-extension-0.1](alta-os-extension-0.1)).
 
 ## 3b. Space
 

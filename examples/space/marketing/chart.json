@@ -1,11 +1,13 @@
 {
-  "$comment": "An example of the knowledge of a space (alta-knowledge-0.1): see docs/standards/alta-knowledge-0.1.md.",
+  "$comment": "An example of the knowledge of a space (alta-knowledge-0.1): see docs/standards/alta-knowledge-0.1.md. Its tab on the page of an instance: extensions[\"alta.os\"] (alta-os-extension-0.1).",
   "schema": "alta.chart/0.1",
   "id": "marketing",
   "version": "0.1.0",
   "kind": "agent",
   "space": {
-    "requires": ["lead"]
+    "requires": [
+      "lead"
+    ]
   },
   "title": {
     "en": "Marketing of a space",
@@ -159,5 +161,54 @@
   },
   "flows": [
     "flows/campaign"
-  ]
+  ],
+  "extensions": {
+    "alta.os": {
+      "views": [
+        {
+          "id": "campaigns",
+          "title": {
+            "en": "Campaigns",
+            "fr": "Campagnes"
+          },
+          "lead": {
+            "en": "The campaign plans of the space and the flow that writes them.",
+            "fr": "Les plans de campagne de l'espace et le flow qui les écrit."
+          },
+          "sections": [
+            {
+              "kind": "documents",
+              "title": {
+                "en": "Campaign plans",
+                "fr": "Plans de campagne"
+              },
+              "kinds": [
+                "campaign-plan"
+              ]
+            },
+            {
+              "kind": "decisions",
+              "title": {
+                "en": "To decide",
+                "fr": "À décider"
+              },
+              "flows": [
+                "campaign"
+              ]
+            },
+            {
+              "kind": "flows",
+              "title": {
+                "en": "Work",
+                "fr": "Travail"
+              },
+              "flows": [
+                "campaign"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
 }
