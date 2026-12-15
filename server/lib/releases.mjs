@@ -279,7 +279,9 @@ export function catalogFile(id, file) {
  * machine's document, whose spaces and releases are read in place of this machine's (a demo server, a space named).
  */
 export function catalog(host, space, demo) {
-  const want = spaceArg(space);
+  // Asked for one project (`<space>@<project>`): the space's catalog, a project chart said installed there or not.
+  const { space: inSpace, project: only } = isProjectScope(space) ? scopeParts(space) : { space, project: undefined };
+  const want = spaceArg(inSpace);
   if (want && want !== MACHINE && !(demo ? demo.spaces.map(x => x.id) : spaceIds()).includes(want)) throw err(404, `no space ${want} on this machine`);
   const sp = want && want !== MACHINE ? want : DEFAULT_SPACE;
   // The demo machine (`demo`: its document, content/demo/system.demo.json): its spaces and its releases, never a file of
@@ -298,12 +300,14 @@ export function catalog(host, space, demo) {
     const scope = SP.chartScope(c) === "machine" ? MACHINE : sp;
     const r = perProject ? null : releaseOf(id, scope);
     const projects = perProject ? inProjects(id) : [];
+    const here = only !== undefined && perProject ? projects.find(x => x.project === only) : undefined;
     const blocked = r || demo ? null : spaceBlock(c, scope);
     return {
       id, version: c.version, kind: c.kind, title: c.title, summary: c.summary, origin: c.origin ?? "community", price: c.price, scope: perProject ? "project" : scope,
       // A project chart: the projects of the space it is installed in, with the version there.
       ...(perProject ? { projects } : {}),
       installable: P.installability(c, host, ownerSetup()), ...(have[id] && r ? { installed: have[id] } : {}), ...(r?.removing ? { removing: true } : {}),
+      ...(here ? { installed: here.version, ...(here.removing ? { removing: true } : {}) } : {}),
       ...(blocked ? { blocked: { state: "Blocked", ...blocked } } : {}),
       // The roles its agents hold in their space (`space.roles`, alta-chart §3b): `lead` or the author's words; none, a member.
       ...(scope !== MACHINE && Object.keys(SP.chartRoles(c)).length ? { roles: SP.chartRoles(c) } : {}),

@@ -322,6 +322,11 @@ describe("the routes of a space's projects and the charts of a project", () => {
     expect(existsSync(join(home, ".local/state/alta/spaces/atelier/projects/site/charts/alta-architecture/release.json"))).toBe(false);
     const cat = (await get(srv, "/api/charts?space=atelier")).body.charts.find((c: any) => c.id === "alta-architecture");
     expect(cat).toMatchObject({ scope: "project", projects: [], blocked: { state: "Blocked", reason: "RoleMissing" } });
+    // The catalog of one project: the same rows, a project chart not installed there.
+    const one = await get(srv, "/api/charts?space=atelier&project=site");
+    expect(one.status).toBe(200);
+    expect(one.body.charts.find((c: any) => c.id === "alta-architecture")).toMatchObject({ scope: "project", projects: [] });
+    expect(one.body.charts.find((c: any) => c.id === "alta-architecture").installed).toBeUndefined();
   });
 
   it("the removal of a project: its plan, then it leaves the file; the folder is kept", async () => {
