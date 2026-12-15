@@ -76,7 +76,9 @@ describe("the differences", () => {
       { kind: "proof" as const, id: oid("proof/part/schedule"), sync: "out-of-sync" as const, health: "healthy" as const, reason: "PartDrift" as const },
     ];
     const list = releaseTodos(rel({ objects }));
-    expect(list).toEqual([{ chart: "morning-brief", space: "machine", step: "part-schedule", title: { en: "Turn the morning brief on", fr: "Allumer le point du matin" }, why: "ObjectModified", needs: "person" }]);
+    // The todo names both objects that make it one (what the page shows as what is wrong).
+    expect(list).toEqual([{ chart: "morning-brief", space: "machine", step: "part-schedule", title: { en: "Turn the morning brief on", fr: "Allumer le point du matin" }, why: "ObjectModified", needs: "person",
+      objects: [oid("automation/daily"), oid("proof/part/schedule")] }]);
   });
   it("a missing object: its part again; money when it re-creates an automation that spends model calls", () => {
     const miss = (local: string) => ({ kind: "automation" as const, id: oid(`automation/${local}`), sync: "out-of-sync" as const, health: "missing" as const, reason: "ObjectMissing" as const });
@@ -119,8 +121,11 @@ describe("one todo per chart and step, with the step's words", () => {
     });
     const list = todos([r]);
     expect(list.map(t => [t.step, t.why])).toEqual([["part-agent", "RepairGaveUp"], ["value-city", "ValueMissing"]]);
+    expect(list[0].objects).toEqual([oid("proof/alive/up")]);
     const doc = { format: "alta.system/1", at: T0, target: "mac-mini", repair: "auto", alert: { status: "none" }, spaces: [{ id: "default", title: "This machine", sync: "unknown", health: "unknown", roles: {} }], releases: [], todo: list };
-    expect(checkSystem(doc)).toEqual([]);
+    // A todo names objects of its own release only: with no release in the document, its object is refused.
+    expect(checkSystem(doc)).toEqual(["todo[0].objects[0]: the id of an object of the todo's release (system.id)"]);
+    expect(checkSystem({ ...doc, todo: list.map(({ objects: _o, ...t }) => t) })).toEqual([]);
   });
   it("titles: a part's own or its executor's words, a need's, a value's label, a sign-in's why, ready", () => {
     const r = rel({});

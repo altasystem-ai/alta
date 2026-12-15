@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "team-lead",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "agent",
   "title": {
     "en": "Director of a space",
@@ -184,6 +184,12 @@
           "need:channel"
         ]
       },
+      "skills": [
+        "lead-interview",
+        "lead-handover",
+        "lead-weekly-report",
+        "lead-decisions"
+      ],
       "wake": [
         "report-monday",
         "report-tuesday",

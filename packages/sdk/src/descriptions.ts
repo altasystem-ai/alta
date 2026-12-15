@@ -543,6 +543,7 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   "system.todo.title.fr": "In French.",
   "system.todo.why": "Why, as one reason of the closed list.",
   "system.todo.needs": "Why it is not done by itself: it needs a `person`, costs `money`, or touches `data`.",
+  "system.todo.objects": "What the todo is about: the ids of its release's objects that make it one (missing, changed or failing), 1 to 64. Absent when no object does.",
   // ------------------------------------------------------------------ the queue of decisions and the agreements (alta.decisions/0.1, alta.agreements/0.1)
   "decisions": "The owner's queue of decisions: what every space asks the owner, built by the server from its sources.",
   "decisions.format": "The standard: `alta.decisions/0.1`.",

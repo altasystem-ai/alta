@@ -80,6 +80,31 @@ test.describe("on the demo machine", () => {
     expect(errors).toEqual([]);
   });
 
+  test("an instance with something to do: its card and its page say what is missing, in the document's words", async ({ page }) => {
+    const errors = errorsOf(page);
+    // The demo document, with one skill of the director missing and the todo that names it (alta-system-1 §6).
+    await page.route("**/api/system", async route => {
+      const doc = await (await route.fetch()).json();
+      const r = doc.releases.find((x: any) => x.chart === "team-lead" && x.space === "bakery");
+      const id = "maya-mac/bakery/team-lead/skill/lead-interview";
+      r.objects.push({ kind: "skill", id, title: { en: "The interview of the owner", fr: "L'entretien avec le propriétaire" }, sync: "out-of-sync", health: "missing", reason: "ObjectMissing", since: doc.at });
+      r.sync = "out-of-sync"; r.health = "missing";
+      doc.todo.push({ chart: "team-lead", space: "bakery", step: "part-agent", title: { en: "Create the agent director", fr: "Créer l'agent director" }, why: "ObjectMissing", needs: "person", objects: [id] });
+      await route.fulfill({ json: doc });
+    });
+    await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces/bakery`);
+    const lead = page.locator('.space-team-grid > li[data-chart="team-lead"]');
+    await expect(lead.locator(".space-member-state")).toHaveText("Missing");
+    await expect(lead.locator('[data-part="about"]')).toHaveText("About: The interview of the owner");
+    await expect(lead.locator('[data-part="todo-title"]')).toHaveText("To do: Create the agent director");
+    // A member with nothing to do shows nothing more.
+    await expect(page.locator('.space-team-grid > li[data-chart="marketing-machine"] [data-part="todo"]')).toHaveCount(0);
+    await lead.locator("a").click();
+    await expect(page.locator('#space-instance [data-part="about"]')).toHaveText("About: The interview of the owner");
+    await expect(page.locator('#space-instance [data-part="todo-title"]')).toHaveText("To do: Create the agent director");
+    expect(errors).toEqual([]);
+  });
+
   test("a change is refused by the demo server, in its own words", async ({ page }) => {
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces`);
     await page.getByRole("button", { name: "Add a space" }).click();

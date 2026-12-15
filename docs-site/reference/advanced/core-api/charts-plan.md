@@ -78,6 +78,16 @@ one row per online service that applies to these values. Empty for a content cha
 function networkLines(c: Chart, chosen: Record<string, unknown>): { en: string[]; fr: string[] }
 ```
 
+### `agentSkillChecks` <Badge type="info" text="function" />
+
+The skills a part gives to an agent, as checks (alta-chart §9, RFC 0027): for a part `agent.create`, one `skill {
+name, agent }` per skill its agent's entry lists, unless the part's proofs already check it. They join the check of
+the part's step: a part that creates an agent is done only when the agent has every skill its chart lists.
+
+```ts
+function agentSkillChecks(chart: Pick<Chart, "agents">, p: Pick<ChartPart, "do" | "args" | "proof">): Check[]
+```
+
 ### `PlanOptions` <Badge type="info" text="interface" />
 
 What the plan is computed for: the release, the machine, the owner's choices.

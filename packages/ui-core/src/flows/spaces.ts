@@ -124,6 +124,11 @@ export function spacesSourceOver(transport: Transport, o: { token?: () => string
 
 /** An agent of an instance, as the document names it (its object of kind agent). */
 export interface InstanceAgent { id: string; title: Text }
+/**
+ * What is left to do for an instance, as the document's `todo` says it (alta-system-1 §6): the step's words, and the
+ * titles of the objects it is about (`objects`: what is missing, changed or failing). Read, never computed.
+ */
+export interface InstanceTodo { step: string; title: Text; about: Text[] }
 /** One instance of a space: its chart, the role it holds (`lead`, an author's word, or none: a member), its agents. */
 export interface InstanceRow {
   chart: string; version: string; sync: SyncStatus; health: HealthStatus;
@@ -131,6 +136,8 @@ export interface InstanceRow {
   roles: string[];
   lead: boolean;
   agents: InstanceAgent[];
+  /** The document's todos of this instance, in its order; empty when there is none (or no `todo` was given). */
+  todos: InstanceTodo[];
 }
 /** One space of the list: the document's fields, its instances (the lead first), and what waits (the queue's count). */
 export interface SpaceRow {
@@ -148,20 +155,24 @@ export interface SpacesView { spaces: SpaceRow[]; waiting?: number }
 const agentId = (id: string) => id.split("/").slice(4).join("/") || id;
 
 /** The instances of one space, from its releases: the lead first, then by chart. */
-export function spaceInstances(doc: Pick<SystemDocument, "releases" | "spaces">, space: string): InstanceRow[] {
+export function spaceInstances(doc: Pick<SystemDocument, "releases" | "spaces"> & Partial<Pick<SystemDocument, "todo">>, space: string): InstanceRow[] {
   const s = doc.spaces.find(x => x.id === space);
   const rolesOf = (chart: string) => Object.entries(s?.roles ?? {}).filter(([, h]) => h.chart === chart).map(([r]) => r).sort();
   return doc.releases.filter((r: SystemRelease) => r.space === space).map(r => {
     const roles = rolesOf(r.chart);
+    const titles = new Map(r.objects.map(o => [o.id, o.title] as const));
+    const todos = (doc.todo ?? []).filter(x => x.space === space && x.chart === r.chart)
+      .map(x => ({ step: x.step, title: x.title, about: (x.objects ?? []).flatMap(id => (titles.has(id) ? [titles.get(id)!] : [])) }));
     return {
       chart: r.chart, version: r.version, sync: r.sync, health: r.health, roles, lead: roles.includes(LEAD_ROLE),
       agents: r.objects.filter(o => o.kind === "agent").map(o => ({ id: agentId(o.id), title: o.title })),
+      todos,
     };
   }).sort((a, b) => Number(b.lead) - Number(a.lead) || a.chart.localeCompare(b.chart));
 }
 
 /** The list of spaces: the document's order (`default` first), each with its instances and what waits in the queue. */
-export function spacesView(doc: Pick<SystemDocument, "releases" | "spaces">, queue?: Pick<Decisions, "waiting"> | null): SpacesView {
+export function spacesView(doc: Pick<SystemDocument, "releases" | "spaces"> & Partial<Pick<SystemDocument, "todo">>, queue?: Pick<Decisions, "waiting"> | null): SpacesView {
   return {
     ...(queue ? { waiting: queue.waiting.total } : {}),
     spaces: doc.spaces.map(s => ({

@@ -57,10 +57,12 @@ interface TodoRelease {
 
 ### `createdBy` <Badge type="info" text="function" />
 
-What a part creates, as `<kind>/<local id>` of the document's objects.
+What a part creates, as `<kind>/<local id>` of the document's objects. `chart`: the skills it gives, for a part
+`agent.create` (the chart's own skills its agent's entry lists, RFC 0027) and for a part `workflow.install` (the
+chart's own skills no agent lists: the engine's modules part installs them).
 
 ```ts
-function createdBy(p: Pick<ChartPart, "id" | "do" | "args">): string[]
+function createdBy(p: Pick<ChartPart, "id" | "do" | "args">, chart: Pick<Chart, "agents" | "skills"> = {}): string[]
 ```
 
 ### `proofStep` <Badge type="info" text="function" />

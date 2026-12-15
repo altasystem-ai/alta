@@ -896,6 +896,17 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     for (const p of a?.instance ?? []) if (!safePath(p)) say("chart.path", `${at}.instance`, `${p}: a relative path`);
     when(at, a?.when);
   });
+  // A chart's own skill reaches an agent only through an agent's `skills` (RFC 0027), or the engine's modules part
+  // (`workflow.install`) for a module. In a chart with agents, one that no agent lists and no such part installs is
+  // given to nobody: the state document still wants it, so the instance would stay "missing" for ever.
+  if (agents.length && !(Array.isArray(c.parts) ? c.parts : []).some(p => p?.do === "workflow.install")) {
+    const listed = new Set(agents.flatMap(a => (Array.isArray(a?.skills) ? a.skills : [])));
+    (Array.isArray(c.skills) ? c.skills : []).forEach((s, i) => {
+      const slug = isObj(s) ? (s as { slug?: unknown }).slug : undefined;
+      if (typeof slug === "string" && !listed.has(slug))
+        say("chart.skill-unlisted", `skills[${i}]`, `${slug} is given to no agent: list it in the skills of the agent that uses it (agents[].skills)${agents.length === 1 && typeof agents[0]?.id === "string" ? `, such as "skills": ["${slug}"] in ${agents[0].id}` : ""}`);
+    });
+  }
 
   // ---- threads between agents of one space (RFC 0023)
   for (const x of threadsProblems(c as never)) (x.level === "warning" ? warn : say)(x.rule, x.field, x.msg);

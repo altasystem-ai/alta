@@ -88,6 +88,8 @@ const EN = {
   "team.addNote": "The lead and each member are charts added to the space.",
   "team.empty": "No chart in this space yet. The first one added is its lead.",
   "team.version": "version {version}",
+  "team.todo": "To do: {title}",
+  "team.about": "About: {what}",
 };
 
 const FR: Record<keyof typeof EN, string> = {
@@ -175,6 +177,8 @@ const FR: Record<keyof typeof EN, string> = {
   "team.addNote": "Le responsable et chaque membre sont des charts ajoutés à l'espace.",
   "team.empty": "Aucun chart dans cet espace pour l'instant. Le premier ajouté est son responsable.",
   "team.version": "version {version}",
+  "team.todo": "À faire : {title}",
+  "team.about": "Concerne : {what}",
 };
 
 export type Key = keyof typeof EN;

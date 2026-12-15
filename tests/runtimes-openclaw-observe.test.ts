@@ -40,11 +40,14 @@ describe("observe on OpenClaw: what it holds, from a chart or not", () => {
     expect(existsSync(labels)).toBe(false);
   });
 
-  it("costs nothing: three read-only commands of OpenClaw, nothing written", async () => {
+  it("costs nothing: read-only commands of OpenClaw (the skills of main and of each other agent), nothing written", async () => {
     const before = calls(home).length;
     await call("observe", {}, "check");
-    const ran = calls(home).slice(before).map(c => c.argv.slice(0, 2).join(" ")).sort();
-    expect(ran).toEqual(["agents list", "cron list", "skills list"]);
+    const got = calls(home).slice(before);
+    const ran = got.map(c => c.argv.slice(0, 2).join(" ")).sort();
+    // The fake has five agents: main's skills, then each other agent's own.
+    expect(ran).toEqual(["agents list", "cron list", ...Array(5).fill("skills list")]);
+    expect(got.filter(c => c.argv[0] === "skills").map(c => c.argv[c.argv.indexOf("--agent") + 1]).sort()).toEqual(["architect", "guardian", "main", "operator", "reviewer"]);
     expect(existsSync(labels)).toBe(false);
   });
 

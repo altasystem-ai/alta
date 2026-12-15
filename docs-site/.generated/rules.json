@@ -710,6 +710,11 @@
   "summary": "An agent lacks files, a model or permissions, or names a missing file."
  },
  {
+  "id": "chart.skill-unlisted",
+  "space": "protocol",
+  "summary": "A skill the chart ships (`skills[]` `{ slug, path }`) is given to no agent: no agent lists it in its `skills` and no part `workflow.install` installs it, so nothing puts it on the runtime and the release would never be as wanted."
+ },
+ {
   "id": "chart.main-kind",
   "space": "protocol",
   "summary": "`main` on a chart that is not of kind `system`, or a system chart with a part of its own with the id `main`."
