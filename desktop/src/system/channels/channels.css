@@ -1,0 +1,22 @@
+/* System › Channels (ChannelsPage.tsx): one row per channel of the machine, and the three steps of connecting Telegram. */
+.channels-list { list-style: none; margin: 28px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; max-width: 880px; }
+.channels-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 22px; border: 1px solid var(--aui-color-line-strong); background: var(--aui-color-surface); }
+.channels-row[data-status="soon"] { background: var(--aui-color-canvas); }
+.channels-row-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.channels-row-main p { margin: 0; }
+.channels-name { font-family: var(--aui-font-display); font-size: 19px; font-weight: 500; display: flex; align-items: baseline; gap: 12px; }
+.channels-status { font-family: inherit; font-size: 12px; font-weight: 500; color: var(--aui-color-muted); }
+.channels-status[data-status="connected"] { color: var(--aui-color-good, var(--aui-color-ink)); }
+.channels-uses { display: flex; flex-wrap: wrap; gap: 6px; }
+.channels-chip { font-size: 12px; padding: 2px 8px; border: 1px solid var(--aui-color-line); color: var(--aui-color-muted); }
+.channels-chip[data-on] { border-color: var(--aui-color-ink); color: var(--aui-color-ink); }
+.channels-act { flex: none; display: inline-flex; align-items: center; text-decoration: none; min-height: 44px; padding: 0 22px; font-size: 14px; }
+.channels-steps { list-style: none; margin: 28px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; max-width: 760px; }
+.channels-panel { display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; border: 1px solid var(--aui-color-line-strong); background: var(--aui-color-surface); }
+.channels-steps > li[data-state="now"] .channels-panel { border-color: var(--aui-color-ink); }
+.channels-steps > li[data-state="later"] .channels-panel { background: var(--aui-color-canvas); color: var(--aui-color-muted); }
+.channels-panel p { margin: 0; }
+.channels-panel .notice { margin: 0; }
+.channels-howto { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 12px; }
+.channels-howto > li { display: flex; flex-direction: column; gap: 3px; }
+.channels-howto-do { font-size: 15px; font-weight: 500; }
