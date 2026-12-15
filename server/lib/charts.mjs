@@ -106,6 +106,25 @@ export function instanceFile(id, scope, home = HOME) {
   return chart?.id === id ? { id, scope, record, chart, folder } : null;
 }
 
+/**
+ * The installed machine chart's main agent as a holder of a role of `scope` (RFC 0031 §2): a SpaceChart
+ * `{ id, space: { roles: { <role>: "main" } } }` from the `main.roles` of an installed system chart, or null.
+ */
+export function mainHolderOf(scope, home = HOME) {
+  if (scope !== DEFAULT_SPACE) return null;
+  const charts = instances(home).filter(x => x.scope === MACHINE).map(x => instanceFile(x.id, x.scope, home)).filter(f => f && !f.record.removing).map(f => f.chart);
+  return SP.mainHolder(charts, scope);
+}
+/** The agents of an instance that are the machine's main agent (RFC 0031 §3), as its release recorded them at its consent. */
+export function onMainOf(id, scope, home = HOME) {
+  const r = scope && scope !== MACHINE ? readRecord(id, scope, home) : null;
+  return Array.isArray(r?.main) ? r.main.filter(a => typeof a === "string") : [];
+}
+/** The runtime name of an agent of an instance: `main` when it is the main agent (RFC 0031), else `runtimeName`. */
+export function agentRuntimeName(id, scope, agent, home = HOME) {
+  return onMainOf(id, scope, home).includes(agent) ? SP.MAIN_AGENT : SP.runtimeName(scope && SP.isScope(scope) ? scope : MACHINE, agent);
+}
+
 /** The installed chart ids (every scope, each id once). */
 function releaseIds() {
   return [...new Set(instances().map(x => x.id))];

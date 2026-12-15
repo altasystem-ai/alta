@@ -34,7 +34,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
 import { HOME, ROOT } from "./paths.mjs";
-import { answersPath, archiveSlot, carriesFor, CHART_ID, chartsDir, installedChart, instances, MACHINE, release, releaseBindings, releaseArchiveSub, releasePath, releaseScope, sources, ownerSetup, STATE } from "./charts.mjs";
+import { answersPath, archiveSlot, carriesFor, CHART_ID, chartsDir, installedChart, instances, MACHINE, mainHolderOf, release, releaseBindings, releaseArchiveSub, releasePath, releaseScope, sources, ownerSetup, STATE } from "./charts.mjs";
 import { DEFAULT_SPACE, isProjectScope, listSpaces, projectScope, scopeFields, scopeOfRecord, scopeParts, spaceOfScope } from "../spaces/paths.mjs";
 import { projectOf, readSpaces, setSpaceBinding } from "../spaces/store.mjs";
 import { core } from "./core.mjs";
@@ -204,11 +204,33 @@ const archiveShown = (id, scope) => `~/${join(".local/share/archive", new Date()
 function spaceCharts(scope0, except) {
   if (scope0 === MACHINE) return [];
   const scope = spaceOfScope(scope0);
-  return instances().filter(x => x.scope === scope && x.id !== except).map(x => {
+  const list = instances().filter(x => x.scope === scope && x.id !== except).map(x => {
     const r = release(x.id, scope);
     const c = r && typeof r.folder === "string" ? readJson(join(r.folder, "chart.json")) : null;
     return c?.id === x.id && !r.removing ? c : null;
   }).filter(Boolean);
+  // The machine chart's main agent holds its role of `default` first (RFC 0031 §2).
+  const main = mainHolderOf(scope);
+  return main && main.id !== except ? [main, ...list] : list;
+}
+/**
+ * The agents of `c` that are the main agent in `scope` (RFC 0031 §3): as its release recorded them, else, before its
+ * consent, its `space.main` role when the main agent holds it there.
+ */
+function onMainFor(c, scope) {
+  if (scope === MACHINE) return [];
+  const r = release(c.id, scope);
+  if (r) return Array.isArray(r.main) ? r.main : [];
+  return SP.onMainAgents(c, spaceCharts(scope, c.id));
+}
+/** 409 MainChanged: an upgrade or a rollback that would move an instance onto the main agent, or off it (RFC 0031 §7). */
+function refuseMainChange(before, c, scope) {
+  if (scope === MACHINE || !before) return;
+  const was = Array.isArray(before.main) ? before.main : [];
+  const next = SP.onMainAgents(c, spaceCharts(scope, c.id));
+  if (JSON.stringify(was) !== JSON.stringify(next)) throw err(409, was.length
+    ? `${c.id} works as the main agent in ${scope}; this version would create its agent: remove it, then add it again`
+    : `${c.id} has its own agent in ${scope}, whose role the main agent holds now: remove it, then add it again: its agent is put in the archive, then its work goes to the main agent`, { reason: "MainChanged" });
 }
 /**
  * The refusals of an instance's consent in its space, before anything is written (RFC 0020 §4, §5, §9): a runtime name
@@ -226,10 +248,14 @@ function refuseInSpace(c, scope) {
   if (long.length) throw err(409, long.map(x => `${x.name} is ${x.name.length} characters: the runtime takes ${x.max} at most for ${x.kind === "mcp" ? "an MCP server" : x.kind === "agent" ? "an agent" : "an automation"}; install it in a space with a shorter id`).join("\n"), { reason: "NameTooLong", names: long });
   const others = spaceCharts(scope, c.id);
   const taken = SP.rolesTaken(c, others);
-  if (taken.length) throw err(409, taken.map(t => `the role ${t.role} is held in ${scope} by the agent ${t.agent} of ${t.chart}`).join("\n"), { reason: "RoleTaken", taken });
+  if (taken.length) throw err(409, taken.map(t => roleTakenWords(t, scope)).join("\n"), { reason: "RoleTaken", taken });
   const differ = SP.connectionsDiffer(c, others);
   if (differ.length) throw err(409, differ.map(d => `the shared server ${d.server} is declared another way by ${d.chart} in ${scope}`).join("\n"), { reason: "ConnectionDiffers", servers: differ });
 }
+/** Why a role is taken, in words: by the machine's main agent (RFC 0031 §2), or by an agent of another instance. */
+const roleTakenWords = (t, scope) => (t.agent === SP.MAIN_AGENT
+  ? `the role ${t.role} of ${scope} is held by the main agent of ${t.chart}: a chart there that requires it is satisfied by the main agent`
+  : `the role ${t.role} is held in ${scope} by the agent ${t.agent} of ${t.chart}`);
 /**
  * What blocks an instance in its space (condition `Blocked`, RFC 0020 §4, §9): a role it requires that no instance
  * holds (RoleMissing), a shared server it uses that no instance declares (ConnectionMissing). Null when nothing does.
@@ -302,7 +328,9 @@ export function catalog(host, space, demo) {
     const r = perProject ? null : releaseOf(id, scope);
     const projects = perProject ? inProjects(id) : [];
     const here = only !== undefined && perProject ? projects.find(x => x.project === only) : undefined;
-    const blocked = r || demo ? null : spaceBlock(c, scope);
+    const blocked = r || demo ? null : spaceBlock(c, scope) ?? takenBlock(c, scope);
+    // Its agent that would be, or is, the machine's main agent there (RFC 0031 §3): the option of the main agent's work.
+    const onMain = scope === MACHINE || perProject ? [] : r ? (Array.isArray(r.main) ? r.main : []) : demo ? demoOnMain(c, demo, scope) : SP.onMainAgents(c, spaceCharts(scope, id));
     return {
       id, version: c.version, kind: c.kind, title: c.title, summary: c.summary, origin: c.origin ?? "community", price: c.price, scope: perProject ? "project" : scope,
       // A project chart: the projects of the space it is installed in, with the version there.
@@ -312,6 +340,7 @@ export function catalog(host, space, demo) {
       ...(blocked ? { blocked: { state: "Blocked", ...blocked } } : {}),
       // The roles its agents hold in their space (`space.roles`, alta-chart §3b): `lead` or the author's words; none, a member.
       ...(scope !== MACHINE && Object.keys(SP.chartRoles(c)).length ? { roles: SP.chartRoles(c) } : {}),
+      ...(onMain.length ? { onMain } : {}),
       values: c.values ?? {}, ...(c.needs ? { needs: N.bind(c, ownerSetup(), host) } : {}), agents: catalogAgents(c),
       // What a catalog shows before it is added (RFC 0019): the card, the previews, what comes with it, why not here.
       ...L.listingOf(c, host, ownerSetup()),
@@ -320,6 +349,19 @@ export function catalog(host, space, demo) {
       ...viewsOf(c, r),
     };
   });
+}
+
+/** A role a chart would take that another holder of its space has (RoleTaken, RFC 0031 §2): greyed in the catalog, with why. */
+function takenBlock(c, scope) {
+  if (scope === MACHINE) return null;
+  const taken = SP.rolesTaken(c, spaceCharts(scope, c.id));
+  return taken.length ? { reason: "RoleTaken", detail: taken.map(t => roleTakenWords(t, scope)).join("\n"), roles: taken.map(t => t.role), taken } : null;
+}
+/** On the demo machine: the agent of a chart that would be the main agent, from the holders its document says. */
+function demoOnMain(c, demo, scope) {
+  const role = SP.chartMainRole(c);
+  const held = role ? demo.spaces?.find(x => x.id === scope)?.roles?.[role] : null;
+  return held && held.agent === SP.MAIN_AGENT ? [SP.chartRoles(c)[role]] : [];
 }
 
 /** `{ views }` of a catalog row: the checked views of the release's chart (its kept copy), else of the catalog's. */
@@ -755,7 +797,8 @@ function spacePlanOptions(c, scope, bindings) {
   const talk = talkOf(c, scope, bindings);
   // An installed instance that is the last to use a server of the space takes it away at its removal (RFC 0020 §9).
   const last = release(c.id, scope) ? OWN.usedLast(c, otherReleases(c.id, scope)) : [];
-  return { space: scope, ...knowledgePlanOptions(c, { space: scope }), threads: consentPeers(scope, c.id), ...(held.length ? { sharedHeld: held } : {}), ...(last.length ? { usedLast: last } : {}), ...(Object.keys(talk).length ? { talk } : {}) };
+  const onMain = onMainFor(c, scope);
+  return { space: scope, ...(onMain.length ? { onMain } : {}), ...knowledgePlanOptions(c, { space: scope }), threads: consentPeers(scope, c.id), ...(held.length ? { sharedHeld: held } : {}), ...(last.length ? { usedLast: last } : {}), ...(Object.keys(talk).length ? { talk } : {}) };
 }
 
 /**
@@ -796,8 +839,9 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
   refuseOwned(c, scope);
   refuseBlockConflict(c, scope);
   const before = release(id, scope);
-  if (before) refuseScopeChange(before, c);
+  if (before) { refuseScopeChange(before, c); refuseMainChange(before, c, scope); }
   else refuseInSpace(c, scope);
+  const main = onMainFor(c, scope);
   guardRevision(before, c, before ? "upgrade" : "install", replaceEdited === true);
   // A revision whose plan no client could drive is never recorded: the record would say a version the machine never runs.
   if (drivable && !(await drivable(id, scope))) throw err(409, NOT_SERVED(id, scope), { reason: "PlanNotServed" });
@@ -808,7 +852,7 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
   const kept = keepVersion(id, c.version, folder, d);
   const bound = B.bindingIds(bindings);
   const labels = carriedLabels(before, c, before ? rewrittenAgents(before, c, folder, V.withDefaults(c.values, values)) : undefined);
-  const rec = record(id, scope, before, { ...(labels ? { labels } : {}), version: c.version, digest: d, values: V.withDefaults(c.values, values), ...(Object.keys(bound).length ? { bindings: bound } : {}), ...(Object.keys(talkOf(c, scope, bindings)).length ? { talk: talkOf(c, scope, bindings) } : {}), folder, kept, reason: before ? "upgrade" : "install",
+  const rec = record(id, scope, before, { ...(labels ? { labels } : {}), version: c.version, digest: d, values: V.withDefaults(c.values, values), ...(Object.keys(bound).length ? { bindings: bound } : {}), ...(Object.keys(talkOf(c, scope, bindings)).length ? { talk: talkOf(c, scope, bindings) } : {}), ...(main.length ? { main } : {}), folder, kept, reason: before ? "upgrade" : "install",
     ...(auto && before ? { auto: true } : {}), ...(runtime ? { runtime } : {}) });
   const now = rec.installedAt;
   for (const s of c.services ?? []) writePrivate(serviceFile(s.id), { id: s.id, owner: id, label: s.label, ...(s.port ? { port: s.port, protocol: s.protocol ?? "http" } : {}), since: now });
@@ -872,7 +916,8 @@ export async function consent({ id, space }, host) {
   const kept = keepVersion(id, c.version, folder, d);
   const answered = B.bindingIds(Object.fromEntries(Object.entries(bindings).filter(([, b]) => P.answeredBinding(b))));
   const talk = talkOf(c, scope, bindings);
-  const rec = record(id, scope, null, { version: c.version, digest: d, values, ...(Object.keys(answered).length ? { bindings: answered } : {}), ...(Object.keys(talk).length ? { talk } : {}), folder, kept, reason: "install", ...(runtime ? { runtime } : {}) });
+  const main = onMainFor(c, scope);
+  const rec = record(id, scope, null, { version: c.version, digest: d, values, ...(Object.keys(answered).length ? { bindings: answered } : {}), ...(Object.keys(talk).length ? { talk } : {}), ...(main.length ? { main } : {}), folder, kept, reason: "install", ...(runtime ? { runtime } : {}) });
   for (const s of c.services ?? []) writePrivate(serviceFile(s.id), { id: s.id, owner: id, label: s.label, ...(s.port ? { port: s.port, protocol: s.protocol ?? "http" } : {}), since: rec.installedAt });
   return { ok: true, chart: id, space: scope, version: c.version, revision: rec.revision, written: true, quest: questOf(id, scope) };
 }
@@ -1054,9 +1099,10 @@ export function rollback({ id, revision, replaceEdited = false, space }, host) {
   refuseOwned(c, scope);
   refuseBlockConflict(c, scope);
   refuseScopeChange(r, c);
+  refuseMainChange(r, c, scope);
   guardRevision(r, c, "rollback", replaceEdited === true);
   const labels = carriedLabels(r, c, rewrittenAgents(r, c, folder, V.withDefaults(c.values, target.values ?? {})));
-  const rec = record(id, scope, r, { ...(labels ? { labels } : {}), version: c.version, digest: target.digest, values: V.withDefaults(c.values, target.values ?? {}), ...(r.bindings ? { bindings: r.bindings } : {}), folder, kept: folder, reason: "rollback", from: target.revision,
+  const rec = record(id, scope, r, { ...(labels ? { labels } : {}), version: c.version, digest: target.digest, values: V.withDefaults(c.values, target.values ?? {}), ...(r.bindings ? { bindings: r.bindings } : {}), ...(Array.isArray(r.main) && r.main.length ? { main: r.main } : {}), folder, kept: folder, reason: "rollback", from: target.revision,
     ...(r.runtime ? { runtime: r.runtime } : {}) });
   return { ok: true, chart: id, space: scope, version: c.version, revision: rec.revision, from: target.revision, quest: questOf(id, scope, "rollback") };
 }

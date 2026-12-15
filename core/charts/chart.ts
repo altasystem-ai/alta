@@ -29,7 +29,7 @@ import { altaToolFor, isAltaTool, toolsFloor } from "../runtimes/tools";
 import { RUNTIME_NEED_KEYS } from "../runtimes/select";
 import { extensionProblems, type ExtensionValidator } from "./extensions";
 import { altaPart, mcpParts, mcpProblems, mcpWidenings, type McpServers } from "./mcp";
-import { chartRequires, chartRoles, chartSpaceProblems, chartUses, type ChartSpace } from "../spaces/spaces";
+import { chartRequires, chartRoles, chartSpaceProblems, chartUses, DEFAULT_SPACE, isRole, type ChartSpace } from "../spaces/spaces";
 import { chartProjectProblems, isProjectChart, projectMarkProblems, PROJECT_RENDER_NAMES } from "../projects/chart";
 import { knowledgeProblems, knowledgeToolFor, knowledgeWidenings, requirableBlocks, type Knowledge } from "./knowledge";
 import { THREAD_MCP_NAMES, threadsProblems, threadsWidenings } from "./threads";
@@ -148,9 +148,11 @@ export interface MainAgent {
   name?: Text | string;
   /** What the generated part `main` requires: the chart's part that sets the main agent up, as a part's `requires`. */
   requires?: string[];
+  /** The role the main agent holds in the space `default` (`{ "default": "lead" }`, RFC 0031). */
+  roles?: Record<string, string>;
 }
 /** The fields `main` accepts. */
-export const MAIN_KEYS = ["name", "requires"] as const;
+export const MAIN_KEYS = ["name", "requires", "roles"] as const;
 
 export interface Automation {
   key: string; title: Text; agent: string;
@@ -955,6 +957,19 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
         else if (!values[r]) say("chart.ref-unknown", "main.name", `$${r} is not a value of this chart`);
         else if (values[r].kind !== "text") say("chart.main-name", "main.name", `$${r} is a ${values[r].kind} value; the main agent's name is a text value`);
       } else if (n !== undefined && !(isObj(n) && typeof n.en === "string" && !!n.en.trim())) say("chart.main-name", "main.name", "a reference \"$<value>\" to a text value, or a name with English ({ \"en\": … })");
+      // The role the main agent holds in `default` (RFC 0031): one entry, the key default, the value a role.
+      const roles = (c.main as MainAgent).roles as unknown;
+      if (roles !== undefined) {
+        if (!isObj(roles)) say("chart.main-role", "main.roles", "{ \"default\": \"<role>\" }");
+        else {
+          const entries = Object.entries(roles).filter(([k]) => k !== "$comment");
+          if (entries.length !== 1) say("chart.main-role", "main.roles", "one entry: { \"default\": \"<role>\" }");
+          for (const [space, role] of entries) {
+            if (space !== DEFAULT_SPACE) say("chart.main-role", `main.roles.${space}`, `${space}: only the space default, the one every machine has, takes the main agent as a holder`);
+            else if (!isRole(role)) say("chart.main-role", `main.roles.${space}`, `${String(role)}: a role is a word, never member`);
+          }
+        }
+      }
     }
   }
 

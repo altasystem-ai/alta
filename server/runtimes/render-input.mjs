@@ -170,6 +170,17 @@ export function renderInput({ chart, agent, space } = {}) {
     if (!when || text === null) continue;
     automations.push({ key: SP.runtimeName(scope, au.key), ...(au.title ? { title: au.title } : {}), when, text, optional: au.optional === true });
   }
+  // The agent is the machine's main agent (RFC 0031 §3, the release's `main`): the runtime gives `main` its skills and
+  // automations only; no file, model, identity or tool policy of the main agent is written.
+  if (Array.isArray(c.release.main) && c.release.main.includes(agent)) {
+    return {
+      chart, agent: SP.MAIN_AGENT, main: true, owner: ownerLabel({ ...c.release, chart }),
+      files: [],
+      ...(skills.length ? { skills } : {}),
+      ...(automations.length ? { automations } : {}),
+      ...(altaOf(c.raw, chart, scope) ? { alta: altaOf(c.raw, chart, scope) } : {}),
+    };
+  }
   return {
     chart, agent: SP.runtimeName(scope, agent), owner: ownerLabel({ ...c.release, chart }),
     ...(entry.name ? { name: entry.name } : {}),
@@ -195,7 +206,7 @@ export function automationOwner(key) {
   for (const { id, scope } of instances()) {
     const c = installedChart(id, scope);
     for (const au of c?.chart?.automations ?? []) if (typeof au?.key === "string" && SP.runtimeName(scope, au.key) === key && typeof au.agent === "string")
-      hits.push({ chart: id, agent: SP.runtimeName(scope, au.agent), owner: ownerLabel({ ...c.release, chart: id }) });
+      hits.push({ chart: id, agent: Array.isArray(c.release?.main) && c.release.main.includes(au.agent) ? SP.MAIN_AGENT : SP.runtimeName(scope, au.agent), owner: ownerLabel({ ...c.release, chart: id }) });
   }
   return hits.length === 1 ? hits[0] : {};
 }

@@ -20,6 +20,7 @@ import { HOME } from "../lib/paths.mjs";
 import { boundRuntime, call } from "../runtimes/index.mjs";
 import { ownerLabel } from "../runtimes/render-input.mjs";
 import { listSpaces } from "../spaces/paths.mjs";
+import { agentRuntimeName } from "../lib/charts.mjs";
 import { CHART_ID, MACHINE, SCOPE, scopeOf, serverName } from "./instance.mjs";
 const SP = await core("spaces/spaces.ts");
 import { dropToken, keepToken, newToken } from "./tokens.mjs";
@@ -56,7 +57,8 @@ export function altaInput(a, { off = false, home = HOME, port = altaPort(home) }
   if (!M.altaToolsOf(found.chart).length) return { ...base, error: `no agent of ${a.chart} allows a tool of Alta's server` };
   return {
     ...base,
-    agents: M.altaToolsOf(found.chart).map(x => SP.runtimeName(scope, x.agent)),
+    // An agent that is the machine's main agent (RFC 0031, the release's `main`) is handed the server as `main`.
+    agents: [...new Set(M.altaToolsOf(found.chart).map(x => agentRuntimeName(a.chart, scope, x.agent, home)))],
     http: { url: altaUrl(port), transport: "streamable-http", headers: { Authorization: { secret: "secret1", prefix: "Bearer " } } },
     secrets: [{ arg: "secret1", label: TOKEN_WORDS }],
   };

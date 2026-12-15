@@ -112,7 +112,7 @@ const ENVELOPE = ["step", "probe", "planIntegrity", "result", "kept"];
 const SPACE = /^[a-z][a-z0-9-]{1,31}$/, TALK = /^[a-z][a-z0-9-]{0,31}$/;
 const SPACED = new Set(["agent.create", "agent.archive", "skill.install", "mcp.add", "mcp.remove", "channel.connect", "channel.pair-approve"]);
 function spaced(id, args, i) {
-  if (!SPACED.has(id) || !args || typeof args !== "object" || !("space" in args || "talk" in args)) return { picked: args, problems: [] };
+  if (!SPACED.has(id) || !args || typeof args !== "object" || !("space" in args || "talk" in args || (id === "agent.archive" && args.main === true))) return { picked: args, problems: [] };
   const { space, talk, ...picked } = args;
   const problems = [];
   if (space !== undefined && (typeof space !== "string" || !SPACE.test(space) || space.includes("--") || space.endsWith("-"))) problems.push("space: a space id");
@@ -121,7 +121,11 @@ function spaced(id, args, i) {
     else if (typeof talk !== "string" || !TALK.test(talk)) problems.push("talk: a channel group id of the space");
     else if (space === undefined) problems.push("talk: given with space");
   }
-  if (id === "agent.archive" && typeof picked.agent === "string" && typeof space === "string" && space !== "default") {
+  if (id === "agent.archive" && picked.main === true) {
+    // The agent is the main agent (RFC 0031): its work is taken back from `main`, in whatever space.
+    picked.agent = "main";
+    if (typeof i.agent === "string" && i.agent !== "main") problems.push(`agent: ${i.agent} is not the main agent`);
+  } else if (id === "agent.archive" && typeof picked.agent === "string" && typeof space === "string" && space !== "default") {
     picked.agent = `${space}--${picked.agent}`;
     if (typeof i.agent === "string" && i.agent !== picked.agent) problems.push(`agent: ${i.agent} is not the agent of ${space}`);
   }
@@ -140,12 +144,14 @@ function archiveOf(i) {
  * automation.set the job of its key. Nothing when the input has no well-formed `owner`.
  */
 const LABELS = {
-  "agent.create": (i, a) => [["agents", a.agent], ...(a.automations ?? []).filter(au => cronArgs(a.agent, au)).map(au => ["automations", au.key])],
+  // The main agent is never labelled as a chart's (RFC 0031): only the automations it was given are.
+  "agent.create": (i, a) => [...(a.main === true ? [] : [["agents", a.agent]]), ...(a.automations ?? []).filter(au => cronArgs(a.agent, au)).map(au => ["automations", au.key])],
   "skill.install": (i, a) => [["skills", String(a.ref ?? "").split("/")[1]]],
   "automation.enable": i => [["automations", i.key]], "automation.disable": i => [["automations", i.key]], "automation.run": i => [["automations", i.key]],
 };
 /** The labels a step takes away once it went well: the agent archived, or the agent created then undone. */
-const UNLABELS = { "agent.archive": (i, a) => [["agents", a.agent]] };
+const UNLABELS = { "agent.archive": (i, a) => (a.main === true ? keysOfBack(a).map(k => ["automations", k]) : [["agents", a.agent]]) };
+const keysOfBack = a => (Array.isArray(a.automations) ? a.automations.filter(k => typeof k === "string") : []);
 
 /** What a step's labels add to its plan card: the labels file, in `writes`. */
 const labelled = (id, i, card) => (LABELS[id] && ownerOf(i?.owner) && Array.isArray(card?.writes) ? { ...card, writes: [...card.writes, `${labelsFile().shown} (the owner label)`] } : card);
@@ -163,7 +169,9 @@ function verb(steps, pick) {
     const whole = WHOLE.has(id) ? Object.fromEntries(Object.entries(i ?? {}).filter(([k]) => !ENVELOPE.includes(k))) : null;
     // agent.archive gets the folder of the archive the server names (RemoveInput.archive), beside the step's arguments.
     const archive = id === "agent.archive" ? archiveOf(i) : null;
-    return { id, ex: EXECUTORS[id], args: whole ?? (archive ? { ...picked, archive } : picked), checked: picked, problems };
+    // agent.archive of the main agent's work (RFC 0031): the skills and automations RemoveInput names, to take back.
+    const back = id === "agent.archive" && picked?.main === true ? { skills: Array.isArray(i?.skills) ? i.skills : [], automations: Array.isArray(i?.automations) ? i.automations : [] } : null;
+    return { id, ex: EXECUTORS[id], args: whole ?? { ...picked, ...(archive ? { archive } : {}), ...(back ?? {}) }, checked: picked, problems };
   };
   const card = async (id, ex, args, probe, env, i) => labelled(id, i, await ex.plan(args, probe, env));
   return {
@@ -196,7 +204,10 @@ function verb(steps, pick) {
       const { id, ex, args } = of(i);
       if (typeof ex.undo !== "function") return { ok: false, error: "nothing to undo" };
       const r = await ex.undo(args, { ...ctx, result: i.result, state: i.kept });
-      if (r?.ok === true && id === "agent.create") try { unlabel("agents", args.agent); } catch { ctx.log?.("the owner label was not taken away"); }
+      if (r?.ok === true && id === "agent.create") try {
+        if (args.main === true) for (const au of args.automations ?? []) { if (typeof au?.key === "string") unlabel("automations", au.key); }
+        else unlabel("agents", args.agent);
+      } catch { ctx.log?.("the owner label was not taken away"); }
       return r;
     },
     check: async i => { const { ex, args } = of(i); return typeof ex.verify === "function" ? ex.verify(args) : { ok: false, error: "no proof here" }; },
@@ -233,7 +244,7 @@ const verbs = {
       : Array.isArray(i.skills) && i.skills.length && typeof i.skills[0]?.dir === "string" ? ["skill.give", { agent: i.agent, skill: i.skills[0].id }]
       : Array.isArray(i.skills) && i.skills.length ? ["skill.install", { ...(i.chart ? { chart: i.chart } : {}), ref: i.skills[0]?.id }]
         : i.agent === "main" && typeof i.name === "string" ? ["agent.render-main", { name: i.name }] : null),
-  "agent.remove": verb(["agent.archive"], i => ["agent.archive", { ...(i.chart ? { chart: i.chart } : {}), agent: i.agent }]),
+  "agent.remove": verb(["agent.archive"], i => ["agent.archive", { ...(i.chart ? { chart: i.chart } : {}), agent: i.agent, ...(i.main === true ? { main: true } : {}) }]),
   // `agent` and `chart` name the automation's owner; OpenClaw finds its job by key alone.
   "automation.set": verb(["automation.enable", "automation.disable", "automation.run"], i =>
     [{ on: "automation.enable", off: "automation.disable", once: "automation.run" }[i.state], { key: i.key }]),

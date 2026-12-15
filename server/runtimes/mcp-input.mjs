@@ -76,7 +76,7 @@ export function mcpInput({ chart, server, space, state } = {}) {
   const words = new Map(M.mcpSecrets(M.mcpOf(c.chart)[server]).map(x => [x.arg, x.label]));
   const shared = M.mcpOf(c.chart)[server]?.share === "space";
   const agents = shared ? null : (c.chart.agents ?? []).filter(a => typeof a?.id === "string" && a.id !== "main"
-    && (a.permissions?.tools?.allow ?? []).some(t => typeof t === "string" && t.startsWith(`mcp.${server}.`) && !(a.permissions?.tools?.deny ?? []).includes(t))).map(a => SP.runtimeName(scope0, a.id));
+    && (a.permissions?.tools?.allow ?? []).some(t => typeof t === "string" && t.startsWith(`mcp.${server}.`) && !(a.permissions?.tools?.deny ?? []).includes(t))).map(a => (Array.isArray(c.release?.main) && c.release.main.includes(a.id) ? SP.MAIN_AGENT : SP.runtimeName(scope0, a.id)));
   // A server of the space carries the space's label (alta-runtime §3.2): any instance of the space that declares or
   // uses it may take it away, as the last one does.
   const owner = shared && scope0 !== MACHINE ? { ...ownerLabel({ ...c.release, chart }), space: scope0, share: "space" } : ownerLabel({ ...c.release, chart });

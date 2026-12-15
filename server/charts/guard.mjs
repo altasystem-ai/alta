@@ -181,7 +181,7 @@ async function readParts(st, now, read) {
       const checks = [];
       for (const c of p.proof) {
         let r;
-        try { r = await read(instanceCheck(scope, c), record.chart, scope); } catch { r = { status: "unverifiable" }; }
+        try { r = await read(instanceCheck(scope, SP.onMainCheck(record.main, c)), record.chart, scope); } catch { r = { status: "unverifiable" }; }
         checks.push(r?.status === "pass" ? "pass" : r?.status === "fail" ? "fail" : "unverifiable");
       }
       const status = checks.includes("fail") ? "drift" : checks.every(x => x === "pass") ? "ok" : "unknown";
@@ -299,7 +299,8 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
       const ps = st.proofs[key] ?? { failures: 0, incident: null, lastAt: 0 };
       const every = (C.durationS(proof.every) ?? DEFAULT_EVERY_S) * 1000;
       if (ps.lastAt && now - ps.lastAt < every - 30_000 && !ps.incident) { out.push({ chart: id, ...where, proof: proof.id, status: "not-due" }); continue; }
-      const k = instanceCheck(at, proof.check);
+      // An agent that is the machine's main agent (RFC 0031, the release's `main`) is read as `main`.
+      const k = instanceCheck(at, SP.onMainCheck(ic.release.main, proof.check));
       const res = check ? await check(k) : await runCheck(k, { ...env, chart: id, ...where });
       ps.lastAt = now;
       // Unverifiable (alta-chart §13): no failure counted, no incident opened or closed, no repair run. The series' first

@@ -282,11 +282,14 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
 
     // An automation is wanted `on` only when a part of the chart turns it on (`automation.enable`) and that part ran.
     const turnedOn = key => [...parts.values()].some(p => p.do === "automation.enable" && p.args?.key === key && !["Planned", "NeedsInput", "Blocked", "Unsupported", "Unknown"].includes(conds.get(`part-${p.id}`)?.state));
-    for (const a of chart?.agents ?? []) if (V.holds(a.when, chosen)) runtimeObject({ kind: "agent", local: String(a.id) }, a.name, a.summary);
+    // An agent that is the machine's main agent (RFC 0031, the record's `main`) is the machine chart's object, not this
+    // release's: its skills are read among the main agent's.
+    const onMain = Array.isArray(record.main) ? record.main : [];
+    for (const a of chart?.agents ?? []) if (V.holds(a.when, chosen) && !onMain.includes(a.id)) runtimeObject({ kind: "agent", local: String(a.id) }, a.name, a.summary);
     if (chart?.kind === "system" && chart.main) runtimeObject({ kind: "agent", local: "main" }, isText(chart.main.name) ? chart.main.name : { en: "Main agent", fr: "Agent principal" });
     // A skill's words: its `title`, else the name in its SKILL.md, else its id (RFC 0004 §7).
     // A skill an agent's entry lists is read among that agent's own skills (RFC 0027), by its runtime name.
-    const givenTo = sid => (chart?.agents ?? []).filter(a => V.holds(a.when, chosen) && Array.isArray(a.skills) && a.skills.includes(sid)).map(a => SP.runtimeName(scope, String(a.id)));
+    const givenTo = sid => (chart?.agents ?? []).filter(a => V.holds(a.when, chosen) && Array.isArray(a.skills) && a.skills.includes(sid)).map(a => (onMain.includes(a.id) ? SP.MAIN_AGENT : SP.runtimeName(scope, String(a.id))));
     for (const s of chart?.skills ?? []) {
       const sid = skillId(s);
       // A skill whose `when` does not hold is not wanted (alta-chart §9): neither missing nor shown.

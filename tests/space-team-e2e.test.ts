@@ -51,7 +51,9 @@ const post = async (p: string, b: unknown) => { const r = await fetch(srv.base +
 /** The install quest of an instance, as the app reads it (`GET /api/game?install=<space>/<chart>`). */
 async function quest(space: string, chart: string, what = "install") {
   const g = await get(`/api/game?install=${space}/${chart}`);
-  return g.body.game.branches.flatMap((b: any) => b.quests).find((q: any) => q.uid === `core.${space}.${chart}.${what}`);
+  // A quest of default is named by its chart alone, as before spaces (RFC 0020 §5).
+  const uid = space === "default" ? `core.${chart}.${what}` : `core.${space}.${chart}.${what}`;
+  return g.body.game.branches.flatMap((b: any) => b.quests).find((q: any) => q.uid === uid);
 }
 /** Plans one step of the server's own quest, agrees, and waits for its end; returns the run. */
 async function runStep(q: any, id: string) {
@@ -253,7 +255,7 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     // `--space` shows the space's releases.
     const lines = systemLines(d, { space: A });
     expect(lines.join("\n")).toMatch(/Maison Lune \(maison-lune\)/);
-    expect(lines.some(l => /^ +team-lead +0\.1\.3/.test(l))).toBe(true);
+    expect(lines.some(l => /^ +team-lead +0\.2\.0/.test(l))).toBe(true);
     expect(lines.some(l => /^ +marketing-machine +0\.1\.4/.test(l))).toBe(true);
 
     // A skill taken out of the director's folder: missing, and a todo of the step that creates the agent names it.
@@ -509,6 +511,102 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     expect(oc()["tools.sessions.visibility"]).toBe("agent");
     expect(globalNow(["tools.sessions.visibility"])).toBe(globalBefore);
   }, 120000);
+
+  it("12. on This machine (default) the machine's main agent is the lead: a member is added without a director; directing is off, then on (team-lead on the main agent), then off again, the main agent's config the same byte for byte", async () => {
+    const D = "default";
+    const fakeAgents = () => readFileSync(join(HOME, ".fake-openclaw-agents.json"), "utf8");
+    const mainSkills = () => { try { return readdirSync(join(HOME, ".openclaw/workspace/skills")).sort(); } catch { return []; } };
+    const jobs = () => (existsSync(join(HOME, ".fake-openclaw-cron.json")) ? json(join(HOME, ".fake-openclaw-cron.json")) : []);
+    const docWhen = async (ok: (d: any) => boolean) => {
+      let d: any;
+      for (let i = 0; i < 100; i++) { d = (await get("/api/system")).body; if (d?.spaces && ok(d)) return d; await sleep(100); }
+      return d;
+    };
+    // The catalog of default: the member is offered (the main agent holds lead); team-lead is the main agent's option.
+    const cat = (await get(`/api/charts?space=${D}`)).body.charts;
+    const tl = cat.find((c: any) => c.id === "team-lead"), mm = cat.find((c: any) => c.id === "marketing-machine");
+    expect(mm.blocked).toBeUndefined();
+    expect(tl).toMatchObject({ roles: { lead: "director" }, onMain: ["director"] });
+    expect(tl.blocked).toBeUndefined();
+    // A member on default: no director asked for.
+    expect((await post("/api/charts/consent", { id: "marketing-machine", space: D })).body).toMatchObject({ written: true });
+    for (const [v, x] of [["seo-audit", false], ["blog-daily", false], ["ai-visibility", false]] as const)
+      expect((await post("/api/charts/answer", { id: "marketing-machine", space: D, value: v, answer: x })).status).toBe(200);
+    expect((await post("/api/charts/answer", { id: "marketing-machine", space: D, need: "mind", provider: "local" })).status).toBe(200);
+    expect((await post("/api/charts/answer", { id: "marketing-machine", space: D, need: "channel", provider: "inbox" })).status).toBe(200);
+    expect((await install(D, "marketing-machine")).ran).toContain("part-agent");
+    expect(ocAgents()).toContain("marketer");
+    expect(ocAgents()).not.toContain("director");
+    // The document: the main agent holds lead; directing is off while a member needs it.
+    let d = await docWhen(x => x.spaces[0].idle?.length);
+    expect(d.spaces[0]).toMatchObject({ id: D, roles: { lead: { chart: "alta-os", agent: "main" } }, idle: [{ chart: "marketing-machine", role: "lead" }] });
+    expect(d.spaces[0].roles.lead.through).toBeUndefined();
+    // Directing off: the member's thread to the lead is refused with words; nothing reaches the main agent.
+    const member = tokenOf(D, "marketing-machine");
+    const refused = await mcp(member, "thread_open", { to: "role:lead", subject: "The week", text: "The audit is done." });
+    expect(refused.isError, JSON.stringify(refused)).toBe(true);
+    expect(JSON.stringify(refused)).toContain("LeadIdle");
+    expect(JSON.stringify(refused)).toContain("directing is off");
+
+    // Turning directing on: team-lead on default, on the main agent.
+    const configBefore = globalNow(), agentsBefore = fakeAgents(), skillsBefore = mainSkills();
+    expect((await post("/api/charts/consent", { id: "team-lead", space: D })).body).toMatchObject({ written: true });
+    expect(json(state("spaces", D, "charts", "team-lead", "release.json")).main).toEqual(["director"]);
+    expect((await post("/api/charts/answer", { id: "team-lead", space: D, need: "mind", provider: "local" })).status).toBe(200);
+    expect((await post("/api/charts/answer", { id: "team-lead", space: D, need: "channel", provider: "inbox" })).status).toBe(200);
+    const q = await quest(D, "team-lead");
+    const agentStep = q.steps.find((x: any) => x.id === "part-agent");
+    expect(agentStep.run).toMatchObject({ do: "agent.create", args: { agent: "director", main: true } });
+    expect(agentStep.title.en).toBe("Give the main agent the work of director");
+    const card = (await post("/api/runs/plan", { quest: q.uid, step: "part-agent", values: {} })).body.card;
+    expect(card.title.en).toBe("Give the main agent its work");
+    const { ran } = await install(D, "team-lead");
+    expect(ran).toEqual(expect.arrayContaining(["part-agent", "part-report-monday", "part-weekly-report", "part-ask-owner"]));
+    // The main agent got the skills, the automation and its Alta tools; no agent was created, nothing else of main changed.
+    expect(ocAgents()).not.toContain("director");
+    expect(mainSkills()).toEqual([...new Set([...skillsBefore, "lead-decisions", "lead-handover", "lead-interview", "lead-weekly-report"])].sort());
+    expect(jobs().find((j: any) => j.declarationKey === "report-monday")).toMatchObject({ agentId: "main", enabled: true });
+    expect(oc()["mcp.servers"][altaName(D, "team-lead")]).toMatchObject({ url: `${srv.base}/mcp` });
+    expect(fakeAgents()).toBe(agentsBefore);
+    for (const k of Object.keys(oc())) if (k.startsWith("agents.entries.main")) expect(JSON.stringify(oc()[k]), k).toBe(JSON.stringify(JSON.parse(configBefore)[k]));
+    d = await docWhen(x => x.spaces[0].roles.lead?.through === "team-lead");
+    expect(d.spaces[0].roles.lead).toEqual({ chart: "alta-os", agent: "main", through: "team-lead" });
+    expect(d.spaces[0].idle).toBeUndefined();
+    expect(d.releases.find((r: any) => r.space === D && r.chart === "team-lead").objects.some((o: any) => o.kind === "agent")).toBe(false);
+    // Directing on: the member's thread to the lead reaches the main agent.
+    const o = await mcp(member, "thread_open", { to: "role:lead", subject: "The week", text: "The audit is done." });
+    expect(o.isError, JSON.stringify(o)).toBe(false);
+    const tid = o.structuredContent?.thread ?? JSON.parse(o.content[0].text).thread;
+    let t: any;
+    for (let i = 0; i < 100; i++) { t = (await get(`/api/threads/${tid}`)).body; if (t.turns?.length >= 2) break; await sleep(50); }
+    expect(t.thread.to).toMatchObject({ chart: "team-lead", agent: "director" });
+    expect(t.turns.length).toBeGreaterThanOrEqual(2);
+    // The lead's directing is the main agent's own: another lead chart on default is refused.
+    const { rolesTaken, mainHolder } = await import("../core/spaces/spaces");
+    expect(rolesTaken({ id: "other-lead", space: { roles: { lead: "boss" } } }, [mainHolder([json(join(ROOT, "engine/chart.json"))], D)!])).toEqual([{ role: "lead", chart: "alta-os", agent: "main" }]);
+
+    // Turning it off: team-lead removed; the skills go to the archive, the automations and the Alta server leave; the
+    // main agent stays, its config the same byte for byte.
+    await post("/api/threads/" + tid + "/stop", {});
+    expect((await post("/api/charts/remove", { id: "team-lead", space: D })).status).toBe(200);
+    const rm = await quest(D, "team-lead", "remove");
+    expect(rm.steps.find((x: any) => x.id === "undo-agent").run).toMatchObject({ do: "agent.archive", args: { agent: "director", main: true } });
+    for (const s of rm.steps.filter((x: any) => x.run)) await runStep(rm, s.id);
+    expect((await post("/api/charts/forget", { id: "team-lead", space: D })).status).toBe(200);
+    expect(mainSkills()).toEqual(skillsBefore);
+    expect(jobs().some((j: any) => j.declarationKey === "report-monday")).toBe(false);
+    expect(globalNow()).toBe(configBefore);
+    expect(fakeAgents()).toBe(agentsBefore);
+    const archived = execFileSync("find", [join(HOME, ".local/share/archive"), "-maxdepth", "6", "-name", "skill-lead-*"], { encoding: "utf8" });
+    expect(archived).toContain("skill-lead-interview");
+    d = await docWhen(x => x.spaces[0].idle?.length);
+    expect(d.spaces[0].roles.lead).toEqual({ chart: "alta-os", agent: "main" });
+    // The member goes too.
+    await post("/api/charts/remove", { id: "marketing-machine", space: D });
+    const rm2 = await quest(D, "marketing-machine", "remove");
+    for (const s of rm2.steps.filter((x: any) => x.run)) await runStep(rm2, s.id);
+    expect((await post("/api/charts/forget", { id: "marketing-machine", space: D })).status).toBe(200);
+  }, 180000);
 
   // Neither team-lead nor marketing-machine has a review marked agreeable (alta-flow-0.1, RFC 0022): no standing
   // agreement can be given on their flows, so none is left for a space's removal to end here. The ending itself
