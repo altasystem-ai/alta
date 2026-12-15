@@ -1055,6 +1055,29 @@ async function isReady(id, scope) {
   return true;
 }
 
+/**
+ * `isReady` for the plan of a default, only looked at (`changePlan` with `kept`): the reading of a release's revision
+ * is kept one minute, so that the plans of every agent that follows a default, then of each provider looked at, run
+ * the proofs once. A chart's own plan and what writes (`change`, `answer`, the agreement of a default) read again.
+ */
+const READY_KEPT_MS = 60_000;
+const readyKept = new Map();
+function readyForPlan(id, scope) {
+  const key = `${scope}/${id}@${release(id, scope)?.revision ?? 1}`;
+  const had = readyKept.get(key);
+  if (had && Date.now() - had.at < READY_KEPT_MS) return had.ready;
+  const ready = isReady(id, scope);
+  readyKept.set(key, { at: Date.now(), ready });
+  ready.catch(() => readyKept.delete(key));
+  return ready;
+}
+/** Starts reading whether these installed charts are Ready, for the plans that follow (nothing is awaited). */
+export function warmReady(list) {
+  for (const { id, space } of list) {
+    try { void readyForPlan(id, scopeOfInstalled(id, space)).catch(() => {}); } catch { /* not installed here: its plan says so */ }
+  }
+}
+
 /** Merges answers into the engine's answers file (the owner profile), mode 600, atomic. Plain words only. */
 function writeOwner(fields) {
   const file = answersPath();
@@ -1139,7 +1162,7 @@ export async function answer({ id, value, answer: x, need, provider, talk, space
  * release, its chart, the bindings now and with the new provider, checked; `ready`: whether the release is Ready
  * (before, the need step's answer rewrites the current revision instead: answer).
  */
-async function changeOf({ id, need, provider, space }, host) {
+async function changeOf({ id, need, provider, space }, host, { kept = false } = {}) {
   if (!CHART_ID.test(String(id ?? ""))) throw err(400, "id: a chart id");
   const scope = scopeOfInstalled(id, space);
   const r = release(id, scope);
@@ -1150,7 +1173,7 @@ async function changeOf({ id, need, provider, space }, host) {
   const b = N.bind(c, ownerSetup({ space: scope }), host)[n];
   if (!b) throw err(400, `${n} is not a need of ${id}`);
   if (!N.canPick(b, p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
-  if (!(await isReady(id, scope))) return { r, scope, n, p, ready: false };
+  if (!(await (kept ? readyForPlan(id, scope) : isReady(id, scope)))) return { r, scope, n, p, ready: false };
   const no = K.revisionRefusal(r, r.version, "change");
   if (no) throw err(409, no.detail, { reason: no.refusal, ...(r.pinReason ? { pinReason: r.pinReason } : {}) });
   const now = releaseBindings(c, r, host);
@@ -1164,8 +1187,8 @@ async function changeOf({ id, need, provider, space }, host) {
  * machine. Nothing is written. Before Ready, `inPlace`: no plan, the need step's answer rewrites the current revision
  * (POST /api/charts/answer).
  */
-export async function changePlan({ id, need, provider, space }, host) {
-  const { r, scope, c, n, p, now, next, ready } = await changeOf({ id, need, provider, space }, host);
+export async function changePlan({ id, need, provider, space }, host, { kept = false } = {}) {
+  const { r, scope, c, n, p, now, next, ready } = await changeOf({ id, need, provider, space }, host, { kept });
   if (!ready) return { chart: id, need: n, provider: p, from: { revision: r.revision ?? 1 }, inPlace: true };
   const from = r.bindings?.[n] ?? now[n]?.provider;
   if (from === p) return { chart: id, need: n, provider: p, from: { revision: r.revision ?? 1 }, same: true };

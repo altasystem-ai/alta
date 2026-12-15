@@ -73,6 +73,9 @@ export function ChangeDrawer({ kind, to, lang, source, doc, catalog, onClose, on
 
   const plan = state.at === "plan" || state.at === "agreeing" || state.at === "done" ? state.plan : undefined;
   // An agent with two needs of the kind is one agent.
+  // "Connected" is the document's word (its connection is connected); a provider that asks no sign-in and is not
+  // used yet has nothing to connect.
+  const inUse = new Set((doc?.connections ?? []).filter(c => c.status === "connected").map(c => c.id.replace(/^provider\//, "")));
   const followers = [...new Map((current?.follow ?? []).map(f => [f.instance, f])).values()];
   const tier = tierWords(current?.tier);
   const today = !current?.provider ? t(lang, "change.todayUnset")
@@ -117,7 +120,7 @@ export function ChangeDrawer({ kind, to, lang, source, doc, catalog, onClose, on
                   onChange={() => { setPick(c.provider); void read(c.provider); }} />
                 <span className="sys-choice-words">
                   <span className="sys-choice-name">{title(c.provider)}{c.current && <span className="sys-tag">{t(lang, "change.current")}</span>}</span>
-                  <small data-connected={c.connected && !c.refused ? "" : undefined}>{c.refused ? textIn(c.refused, lang) : c.connected ? t(lang, "change.connected") : t(lang, "change.toConnect")}</small>
+                  <small data-connected={c.connected && !c.refused ? "" : undefined}>{c.refused ? textIn(c.refused, lang) : inUse.has(c.provider) ? t(lang, "change.connected") : c.connected ? t(lang, "change.nothing") : t(lang, "change.toConnect")}</small>
                 </span>
               </label>
             );
