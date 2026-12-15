@@ -25,6 +25,7 @@ import { MCP_TOOL, TOOL_IDS, TOOLS, UNIT } from "../../../core/runtimes/tools";
 import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
 import { FLOW_SCHEMA, FLOW_ID, NAME as FLOW_NAME, DURATION as FLOW_DURATION, BRIEF as FLOW_BRIEF, SCRIPT as FLOW_SCRIPT, INPUT_KINDS as FLOW_INPUT_KINDS, STEP_BY, STEP_ASKS, STEP_SPENDS, SERVICE_DATA, MAX_STEPS as FLOW_MAX_STEPS, MAX_ROUNDS as FLOW_MAX_ROUNDS, MAX_RETRIES as FLOW_MAX_RETRIES, MAX_AT_ONCE as FLOW_MAX_AT_ONCE, MAX_TRIGGERS as FLOW_MAX_TRIGGERS, MAX_EMITS as FLOW_MAX_EMITS, CRON as FLOW_CRON, TIME_ZONE as FLOW_TIME_ZONE, LIMIT_OVER as FLOW_LIMIT_OVER, MAX_LIMIT_RUNS as FLOW_MAX_LIMIT_RUNS, MAX_BATCH as FLOW_MAX_BATCH } from "../../../core/flows/flow";
 import { MAX_PICK as FLOW_MAX_PICK } from "../../../core/flows/flow";
+import { ANDROID_PACKAGE, MAX_PHONE_ACTS, MAX_PHONE_APPS, PHONE_NODE } from "../../../core/phones/phone";
 import { ACTIVITY_SCHEMA, MAX_CAP as ACTIVITY_MAX_CAP, MAX_RECENT as ACTIVITY_MAX_RECENT } from "../../../core/activity/activity";
 import { DECISIONS_FORMAT, DECISION_KINDS, DECISION_ASKS, DECISION_OUTCOMES, DECISION_BY, AGREEMENT_ID, QUIET as DECISIONS_QUIET, GAP as DECISIONS_GAP, MAX_PER_DAY as DECISIONS_MAX_PER_DAY, MAX_CLOSED as DECISIONS_MAX_CLOSED, MAX_SUBJECT as DECISIONS_MAX_SUBJECT } from "../../../core/decisions/queue";
 import { AGREEMENTS_SCHEMA, AGREEMENT_WINDOWS, MAX_AGREEMENT_USES, APPROVAL_DIGEST } from "../../../core/decisions/agreements";
@@ -384,6 +385,8 @@ const SYSTEM: Schema = obj({
   }, ["id", "kind", "title", "directions", "status", "usedBy"], { additionalProperties: false })),
   // The first setup of the machine (RFC 0031 §5).
   setup: obj({ done: { type: "boolean" }, at: str({ pattern: SYS_DATE }), steps: { type: "integer", minimum: 0 }, left: { type: "integer", minimum: 0 } }, ["done", "steps", "left"], { additionalProperties: false }),
+  // The phones of the machine's runtime (RFC 0036): never an address.
+  phones: { ...arr(obj({ id: str({ maxLength: 128 }), name: str({ pattern: "\\S", maxLength: 64 }), model: str({ maxLength: 64 }), connected: { type: "boolean" }, accessibility: { type: "boolean" }, lastSeen: str({ pattern: SYS_DATE }) }, ["id", "name", "connected", "accessibility"], { additionalProperties: false })) },
 }, ["format", "at", "target", "repair", "alert", "spaces", "releases", "todo", "connections", "setup"], { additionalProperties: false });
 
 // The spaces of a machine (alta.spaces/0.1, docs/standards/alta-spaces-0.1.md); `checkSpaces` is the reference: `default`
@@ -454,6 +457,13 @@ const FLOW: Schema = obj({
     verdict: obj({ back: FLOW_NAME_S(), max: { type: "integer", minimum: 1, maximum: FLOW_MAX_ROUNDS } }, ["back"], { additionalProperties: false }),
     needs: arr({ enum: [...RUNTIME_CAPABILITIES] }), tools: arr(str()), spends: { enum: [...STEP_SPENDS] }, timeout: str({ pattern: FLOW_DURATION.source }),
     requires: FLOW_REQUIRES(),
+    phone: obj({
+      $comment: str(),
+      node: { anyOf: [str({ pattern: PHONE_NODE.source }), obj({ from: FLOW_NAME_S() }, ["from"], { additionalProperties: false })] },
+      apps: { ...arr(str({ pattern: ANDROID_PACKAGE.source }), { minItems: 1, maxItems: MAX_PHONE_APPS }), uniqueItems: true },
+      acts: { type: "integer", minimum: 1, maximum: MAX_PHONE_ACTS },
+      covers: FLOW_NAME_S(),
+    }, ["node", "apps"], { additionalProperties: false }),
   }, ["id", "title", "by"], { additionalProperties: false }), { minItems: 1, maxItems: FLOW_MAX_STEPS }),
   outputs: arr(FLOW_NAME_S()),
   requires: FLOW_REQUIRES(),

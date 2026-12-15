@@ -7,10 +7,12 @@ import { core } from "../lib/core.mjs";
 import { doAgent, doScript } from "./doers.mjs";
 import { changedInRun } from "./store.mjs";
 import { keepSkill } from "../skills/store.mjs";
+import { lend, takeBack } from "../phones/lease.mjs";
 
 const F = await core("flows/flow.ts");
 const R = await core("flows/run.ts");
 const P = await core("flows/pick.ts");
+const PH = await core("phones/phone.ts");
 export { F, R, P };
 
 /**
@@ -53,12 +55,47 @@ export async function doStep({ flow, flowDir, dir, run, key, agents, signal }) {
     if (step.by === "agent") {
       const brief = readFileSync(join(flowDir, step.brief), "utf8");
       const text = R.agentMessage(flow, run, key, dir, brief, filesIn);
-      return written(await doAgent({ via: agents, chart: flow.chart, flowDir, step, input, text, session: R.sessionOf(run, key), timeoutMs, parse, signal }), input);
+      const ask = () => doAgent({ via: agents, chart: flow.chart, flowDir, step, input, text, session: R.sessionOf(run, key), timeoutMs, parse, signal });
+      return written(step.phone ? await withPhone({ flow, run, key, step, input, dir, timeoutMs }, ask) : await ask(), input);
     }
     return { ok: false, error: `${key}: a person's step is not done by the engine` };
   } catch (e) {
     return { ok: false, error: String(e?.message ?? e) };
   }
+}
+
+/**
+ * A step that drives a phone (alta-flow §4.1, RFC 0036): the lease is written before the agent is asked and taken back
+ * when it ends, whatever the outcome. A step its lease stopped (a screen outside its apps) fails with the reason, and is
+ * not tried again: the owner is asked. A phone or an agent already lent fails this attempt (a retry may find it free).
+ */
+export async function withPhone({ flow, run, key, step, input, dir, timeoutMs }, ask) {
+  const node = PH.phoneNode(step.phone, run.inputs ?? {});
+  if (!node) return { ok: false, final: true, error: `${key}: the phone to drive is not named (phone.node)` };
+  let covers;
+  if (step.phone.covers) {
+    const at = input.reads?.[step.phone.covers];
+    const file = typeof at !== "string" ? null : flow.inputs?.[step.phone.covers] ? at : join(at, PH.COVERS_FILE);
+    let doc = null;
+    try { doc = JSON.parse(readFileSync(file, "utf8")); } catch {}
+    const got = file ? PH.coversOf(doc) : { problem: "nothing to read" };
+    if (got.problem) return { ok: false, final: true, error: `${key}: the texts the owner agreed (${step.phone.covers}) cannot be read: ${got.problem}` };
+    covers = { texts: got.texts };
+  }
+  const now = Date.now();
+  const r = run.steps[key];
+  const lease = {
+    format: PH.LEASE_FORMAT, scope: run.space ?? "machine", chart: flow.chart, agent: step.agent, node,
+    apps: [...step.phone.apps], acts: step.phone.acts ?? PH.DEFAULT_PHONE_ACTS, left: step.phone.acts ?? PH.DEFAULT_PHONE_ACTS,
+    ...(covers ? { covers } : {}), run: run.id, step: key, dir, journal: join(dir, "logs", `${key}.r${r.round}.phone.jsonl`),
+    startedAt: new Date(now).toISOString(), expires: new Date(now + timeoutMs).toISOString(),
+  };
+  const lent = lend(lease, { now });
+  if (lent.error) return { ok: false, error: `${key}: ${lent.error}` };
+  let outcome, held = null;
+  try { outcome = await ask(); } finally { held = takeBack(lease); }
+  if (held?.stopped) return { ok: false, final: true, error: `${key}: the phone stopped: ${held.stopped.reason}` };
+  return outcome;
 }
 
 /** The files under a folder, relative names, sorted (dot files left out); null when the path is not a folder. */
