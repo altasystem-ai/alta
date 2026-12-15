@@ -122,7 +122,7 @@ type KnownMember = { id: string; kind?: unknown; version?: unknown; space?: unkn
 
 The problems of a bundle (rules `chart.bundle`, `chart.bundle-roles`). Alone, the shape: 2 to 12 members, each once,
 no part, no agent, no capability, nothing of its own. With `others` (the charts the reader knows: the catalog, the
-index), the members too: each is known, of a kind a bundle may list, of a scope the bundle may hold, and no two of
+index), the members it knows too: each is of a kind a bundle may list, of a scope the bundle may hold, and no two of
 them give the same role in the space (one of them would be refused at its install, `RoleTaken`).
 
 ```ts

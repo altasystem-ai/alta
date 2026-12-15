@@ -215,8 +215,8 @@ updates, exactly as if it were installed alone.
   (`bundleReady`). A member is listed once; at least one member is not optional.
 - Its scope is `space` by default. A bundle of the machine scope lists no member of space scope.
 - A member is a chart of kind `agent`, `team`, `module`, `skill` or `content`; never `system`, `runtime`, `package` or
-  another `bundle`. Where the reader knows the other charts (the catalog, `alta lint --repo`, the index), each member
-  is one of them (`chart.bundle`), and no two members give the same role in the space (`chart.bundle-roles`: one of
+  another `bundle`. Where the reader knows the other charts (the catalog, `alta lint` of several folders, the index), a
+  member it knows is of a kind a bundle holds (`chart.bundle`), and no two members give the same role in the space (`chart.bundle-roles`: one of
   them would be refused at its install, `RoleTaken`). A member that requires a role a member listed after it gives is a
   warning: list the lead first.
 - `optional: true`: ticked by default; the owner may leave it out at the consent (`without`, below).
@@ -2486,7 +2486,7 @@ object accepts.
 | `service.owner` | a service, label or port owned twice; `uses` of a service nothing owns |
 | `chart.hook` | a hook point with an unknown kind or without `doc` |
 | `chart.scripts-alta` | `alta-module` scripts outside origin `alta` |
-| `chart.bundle` | a bundle with fewer than 2 or more than 12 members, a member twice or only optional ones, a section of its own, a capability or declared proofs; or, where the catalog is known, a member it does not have, or of a kind or scope a bundle cannot hold |
+| `chart.bundle` | a bundle with fewer than 2 or more than 12 members, a member twice or only optional ones, a section of its own, a capability or declared proofs; or, for a member the reader knows, of a kind or scope a bundle cannot hold; a member missing from the catalog greys the bundle (`RequiresMissing`) and the registry refuses it |
 | `chart.bundle-roles` | two members of a bundle give the same role in the space; a warning when a member requires a role a member listed after it gives |
 | `chart.data-only` | a content chart with a part, an agent, a sign-in, a need or another section that acts on the machine, with a capability, or with a package other than `data` |
 | `chart.extension` | `extensions` not an object of app ids, an id that is not dotted lower-case words, a value that is not an object or is larger than 128 KB, more than 8, or a file under `extensions/` outside the folder of an extension the chart carries |

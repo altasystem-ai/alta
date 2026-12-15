@@ -61,7 +61,7 @@ export type KnownMember = { id: string; kind?: unknown; version?: unknown; space
 /**
  * The problems of a bundle (rules `chart.bundle`, `chart.bundle-roles`). Alone, the shape: 2 to 12 members, each once,
  * no part, no agent, no capability, nothing of its own. With `others` (the charts the reader knows: the catalog, the
- * index), the members too: each is known, of a kind a bundle may list, of a scope the bundle may hold, and no two of
+ * index), the members it knows too: each is of a kind a bundle may list, of a scope the bundle may hold, and no two of
  * them give the same role in the space (one of them would be refused at its install, `RoleTaken`).
  */
 export function bundleProblems(c: Record<string, unknown>, others?: readonly KnownMember[]): BundleProblem[] {
@@ -91,7 +91,9 @@ export function bundleProblems(c: Record<string, unknown>, others?: readonly Kno
   members.forEach((m, i) => {
     const at = `requires.charts[${i}]`;
     const o = known.get(m.id);
-    if (!o) { say(`${at}.id`, `${m.id} is not a chart of this catalog`); return; }
+    // A member the reader does not know is said by the reader that knows the whole catalog (the server greys it,
+    // RequiresMissing; the registry checks it against its index): `alta lint` reads only the charts it is given.
+    if (!o) return;
     if (!(BUNDLE_MEMBER_KINDS as readonly unknown[]).includes(o.kind)) { say(`${at}.id`, `${m.id} is a ${String(o.kind)} chart: a bundle lists ${BUNDLE_MEMBER_KINDS.join(", ")} charts`); return; }
     if (bundleScope === "machine" && chartScope(o as never) !== "machine") say(`${at}.id`, `${m.id} is installed once per space: a bundle of the machine scope cannot hold it`);
     for (const role of Object.keys(chartRoles(o))) {

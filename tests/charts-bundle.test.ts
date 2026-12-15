@@ -38,8 +38,8 @@ describe("the format", () => {
     expect(rules({ ...BUNDLE, requires: { charts: [{ id: "sales-lead", version: "^0.1.0" }, { id: "sales-lead", version: "^0.1.0" }] } })).toContain("chart.bundle");
     expect(rules({ ...BUNDLE, requires: { charts: [{ id: "a-one", version: "^0.1.0", optional: true }, { id: "a-two", version: "^0.1.0", optional: true }] } })).toContain("chart.bundle");
   });
-  it("against the catalog: an unknown member, a kind it cannot hold, two members of one role", () => {
-    expect(bundleProblems(BUNDLE, OTHERS.slice(0, 2)).map(p => p.msg).join()).toContain("rev-ops is not a chart of this catalog");
+  it("against the catalog: a kind it cannot hold, two members of one role", () => {
+    expect(bundleProblems(BUNDLE, OTHERS.slice(0, 2))).toEqual([]);   // a member it does not know: said by the server and the registry
     expect(bundleProblems(BUNDLE, [...OTHERS.slice(0, 2), { id: "rev-ops", kind: "bundle" }]).map(p => p.rule)).toContain("chart.bundle");
     expect(bundleProblems(BUNDLE, [...OTHERS.slice(0, 2), member("rev-ops", { lead: "other" })]).map(p => p.rule)).toContain("chart.bundle-roles");
     const late = bundleProblems({ ...BUNDLE, requires: { charts: [{ id: "prospector", version: "^0.1.0" }, { id: "sales-lead", version: "^0.1.0" }] } }, OTHERS);

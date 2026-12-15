@@ -1029,7 +1029,7 @@ A content chart has parts, agents, sign-ins, needs or another section that acts 
 
 ### `chart.bundle` {#chart-bundle}
 
-A bundle chart lists fewer than 2 or more than 12 charts, lists one twice or only optional ones, has a section of its own (parts, agents, needs, values, proofs...), asks for a capability, or lists a chart the catalog does not have, of a kind a bundle cannot hold (system, runtime, package, bundle) or of a space scope in a bundle of the machine scope.
+A bundle chart lists fewer than 2 or more than 12 charts, lists one twice or only optional ones, has a section of its own (parts, agents, needs, values, proofs...), asks for a capability, or lists a chart of a kind a bundle cannot hold (system, runtime, package, bundle) or of a space scope in a bundle of the machine scope.
 
 **Réparer :** Keep only `requires.charts` (2 to 12 published charts of kind agent, team, module, skill or content), with `"parts": []` and `"capabilities": []`; leave `proofs` out: one chart check per member is generated.
 
