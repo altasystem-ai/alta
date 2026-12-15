@@ -26,7 +26,7 @@ nobody has applied them.
 
 | File | What it does |
 |---|---|
-| `workflows/ci.yml` | On every pull request, push to `main`, merge-queue group and every night: build, unit tests, content lint, docs build, engine tests (Linux required; macOS informative, on the maintainers' self-hosted Mac except for a fork's pull request), browser tests, secrets scan, workflow lint, dependency review, changeset reminder. Read-only token, no secret; lanes skip when their paths did not change; `ci-ok` is the one check to require. |
+| `workflows/ci.yml` | On every pull request, push to `main`, merge-queue group and every night: build, unit tests, content lint, docs build, engine tests (Linux required; macOS informative, on the maintainers' self-hosted Mac except for a fork's pull request), browser tests, secrets scan, workflow lint, dependency review, changeset reminder; every night (and by hand) the conformance charts on a real OpenClaw on the maintainers' Mac. Read-only token, no secret; lanes skip when their paths did not change; every commit of `main` gets its own whole run; `ci-ok` is the one check to require. |
 | `workflows/cla.yml` | Checks that every commit author of the pull request signed the [CLA](../../CLA.md) (an entry in `.github/cla/signatures.json`, only the e-mail's sha256). Read-only, no secret; off until `CLA_CHECK_ENABLED` is `true`. Replaced the DCO check on 2026-12-06 (archived in `docs/archive/2026-12-06/dco/`). |
 | `workflows/labeler.yml` | Adds labels by path (`.github/labeler.yml`), by size and by author. Runs on `pull_request_target` to be allowed to write labels, so it checks out only `.github/labeler.yml` from the base commit and never runs the pull request's code. |
 | `workflows/review-gate.yml` | The `security-approvals` check: when the pull request is labelled `security-sensitive`, it fails until two maintainers have approved its latest commit. Reads labels and reviews through the API, checks out nothing. |
@@ -62,6 +62,12 @@ branch of this repository; a fork's pull request runs them on a GitHub-hosted Ma
 `scripts/ci/check-workflows.mjs`). Since a fork could edit `ci.yml` to target that runner, the repository requires a
 maintainer's approval before any workflow runs for an outside contributor
 (`fork-pr-contributor-approval: all_external_contributors`): a maintainer reads the workflow diff before approving.
+
+The same Mac runs the live job every night, never for a pull request (rule R14): `scripts/ci/live-openclaw.sh`
+installs OpenClaw from npm in a throwaway home, under its own OpenClaw profile and Gateway port, runs its Gateway in
+the foreground (no service), and plays `alta runtime test openclaw --live` against it. The account's own OpenClaw is
+never read or changed. A maintainer can run the same script on a test machine, or start the job by hand with another
+OpenClaw version (`workflow_dispatch`, input `openclaw`).
 
 ## Review: maintainers decide, the Architect advises
 
