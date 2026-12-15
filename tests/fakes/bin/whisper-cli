@@ -2,7 +2,11 @@
 // A fake whisper.cpp for the tests: `whisper-cli -m <model> -f <file> -l <lang> -nt -np` prints FAKE_WHISPER_HEARD
 // (default "Bonjour !") as the real one prints a transcript without timestamps. Exit 1 when the model or the file is
 // missing. Logged like every fake (calls.jsonl); nothing is transcribed.
-import { existsSync } from "node:fs";
+// With `-oj -of <base>` (a JSON output, as the video editor's index asks with `-ml 1 -sow`), it writes <base>.json as
+// whisper.cpp does: one segment a word, 300 ms each from 0.2 s, the words of $HOME/.fake-whisper-words (a text) when
+// that file is there, else of FAKE_WHISPER_HEARD.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { delayOf, fails, logCall, sleep } from "../lib/fake.mjs";
 
 const argv = process.argv.slice(2);
@@ -11,4 +15,9 @@ logCall("whisper-cli", argv);
 await sleep(delayOf("whisper-cli", "run"));
 if (fails("whisper-cli", "run")) process.exit(1);
 if (!existsSync(opt("-m") ?? "") || !existsSync(opt("-f") ?? "")) { process.stderr.write("error: failed to open\n"); process.exit(1); }
-process.stdout.write(`\n ${process.env.FAKE_WHISPER_HEARD ?? "Bonjour !"}\n`);
+const heard = existsSync(join(process.env.HOME ?? "", ".fake-whisper-words")) ? readFileSync(join(process.env.HOME, ".fake-whisper-words"), "utf8") : process.env.FAKE_WHISPER_HEARD ?? "Bonjour !";
+if (argv.includes("-oj") && opt("-of")) {
+  const transcription = heard.trim().split(/\s+/).map((w, i) => ({ offsets: { from: 200 + i * 300, to: 460 + i * 300 }, text: ` ${w}` }));
+  writeFileSync(`${opt("-of")}.json`, JSON.stringify({ result: { language: "en" }, transcription }));
+}
+process.stdout.write(`\n ${heard.trim()}\n`);
