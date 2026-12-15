@@ -11,3 +11,15 @@ it("the shell accepts the ready message the server sends", () => {
   const shell = readFileSync(join(__dirname, "..", "shell", "main.cjs"), "utf8");
   expect(shell).toContain(`m.type === '${sent}'`);
 });
+
+it("the shell starts the server on the kept port, and shows the words the server sends when it cannot start", () => {
+  const server = readFileSync(join(__dirname, "..", "..", "server", "server.mjs"), "utf8");
+  const shell = readFileSync(join(__dirname, "..", "shell", "main.cjs"), "utf8");
+  // the port this Mac keeps from launch to launch (server/lib/port.mjs): the agents hold Alta's tools at it
+  expect(shell).toContain("['--port', 'kept'");
+  expect(shell).not.toContain("'--port', '0'");
+  const sent = /send\(\{ type: "([a-z-]+)", text: words \}/.exec(server)?.[1];
+  expect(sent).toBe("server-error");
+  expect(shell).toContain(`m.type === '${sent}'`);
+  expect(shell).toContain("failed(serverWords ||");
+});

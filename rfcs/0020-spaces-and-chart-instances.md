@@ -230,7 +230,8 @@ An agent of a space reaches what its space holds and nothing of another space:
   and the threads (RFC 0023). The owner's server serves them all over MCP (streamable HTTP on the loopback,
   `server/alta-mcp/`). Each instance whose agents allow one of them (`mcp.alta.<tool>`, or an Alta tool its RFC maps
   to this server) gets a generated part `alta` (executor `alta.connect`, capability `install`), before its own parts.
-  It calls `mcp.set` (alta-runtime §3) with `http` (`http://127.0.0.1:<the server's port>/mcp`, header `Authorization:
+  It calls `mcp.set` (alta-runtime §3) with `http` (`http://127.0.0.1:<the server's port>/mcp`, the port the machine
+  keeps from launch to launch, alta-server-0.1 "The kept port", header `Authorization:
   Bearer` + a secret) under the instance's runtime name of §5, and a token made for that instance (32 random bytes),
   given once in `ctx.secrets` and kept in the runtime's secret store like any MCP secret (alta-chart §10a); the server
   keeps only its hash (`alta-token.json`, §2). **The token tells the server the space and the instance**; no tool

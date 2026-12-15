@@ -92,6 +92,11 @@ describe("the generated part alta (core)", () => {
     expect(checkProblems("p", { type: "alta-mcp", space: "machine" })).toHaveLength(1);
     expect(checkProblems("p", { type: "alta-mcp", space: "Not--One" })).toHaveLength(1);
     expect(checkProblems("p", { type: "alta-mcp", server: "x" })).toHaveLength(1);
+    // the runtime's check `mcp` may name the address the server is saved at (what alta-mcp compares): https, or loopback http
+    expect(checkProblems("p", { type: "mcp", server: "alta-0123456789", url: "http://127.0.0.1:8790/mcp" })).toEqual([]);
+    expect(checkProblems("p", { type: "mcp", server: "linear", url: "https://mcp.linear.app/mcp" })).toEqual([]);
+    expect(checkProblems("p", { type: "mcp", server: "linear", url: "http://example.com/mcp" })).toHaveLength(1);
+    expect(checkProblems("p", { type: "mcp", server: "linear", url: "https://u:p@example.com/mcp" })).toHaveLength(1);
   });
   it("an agent's units name its own instance's server: alta__<tool> becomes alta-<10 hex>__<tool>, the same in core and for adapters", () => {
     const alta = altaServerName("atelier-nord", "desk");
