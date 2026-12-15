@@ -1626,7 +1626,8 @@
      "type": "string",
      "required": true,
      "description": "The runtime's id of the phone.",
-     "bounds": "at most 128 characters"
+     "bounds": "at most 128 characters",
+     "when": "when `files` is `true`"
     },
     {
      "name": "phones.name",
@@ -1635,7 +1636,8 @@
      "type": "string",
      "required": true,
      "description": "Its name, as the owner gave it, 64 characters at most.",
-     "bounds": "at most 64 characters, matches `\\S`"
+     "bounds": "at most 64 characters, matches `\\S`",
+     "when": "when `files` is `true`"
     },
     {
      "name": "phones.model",
@@ -1644,7 +1646,8 @@
      "type": "string",
      "required": false,
      "description": "Its model, as the device says it.",
-     "bounds": "at most 64 characters"
+     "bounds": "at most 64 characters",
+     "when": "when `files` is `true`"
     },
     {
      "name": "phones.connected",
@@ -1652,7 +1655,8 @@
      "depth": 1,
      "type": "boolean",
      "required": true,
-     "description": "Reachable now."
+     "description": "Reachable now.",
+     "when": "when `files` is `true`"
     },
     {
      "name": "phones.accessibility",
@@ -1660,7 +1664,16 @@
      "depth": 1,
      "type": "boolean",
      "required": true,
-     "description": "It can be seen and acted on: the owner turned its screen control on."
+     "description": "It can be seen and acted on: the owner turned its screen control on.",
+     "when": "when `files` is `true`"
+    },
+    {
+     "name": "phones.files",
+     "anchor": "system-phones-files",
+     "depth": 1,
+     "type": "true",
+     "required": false,
+     "description": "The owner linked the phone to adb on this machine: a step may put files in its gallery. Its serial is never here."
     },
     {
      "name": "phones.lastSeen",
@@ -1669,7 +1682,8 @@
      "type": "string",
      "required": false,
      "description": "When it was last connected or seen (ISO 8601).",
-     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`",
+     "when": "when `files` is `true`"
     },
     {
      "name": "defaults",

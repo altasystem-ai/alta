@@ -17,7 +17,7 @@ The closed list of executors (PLAN-V2 §3.3), as the core knows it: steps (`run.
 ### `Capability` <Badge type="info" text="type" />
 
 ```ts
-type Capability = "ask" | "setup" | "install" | "forge" | "pay" | "repair" | "projects";
+type Capability = "ask" | "setup" | "install" | "forge" | "pay" | "repair" | "projects" | "phone-files";
 ```
 
 ### `CAPABILITIES` <Badge type="info" text="const" />

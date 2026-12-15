@@ -10,6 +10,8 @@
 //                             (alta-flow-0.1 §12); reading flows and runs never needs it
 //   projects --allow-projects start a project's development team on a request (project.run, RFC 0029 §6): the coding
 //                             tool runs in the project's folder as the owner, may change its code and run its commands
+//   phone-files --allow-phone-files  link a phone to adb and put files in its gallery (phone.link, phone.push, RFC 0036
+//                             §7); a flow's step puts files only on a phone linked this way
 //
 // Hosted mode opens `ask` and `install` by default (the VM is the player's own, disposable): `--no-ask` and
 // `--no-install` close them. The plan card and the player's agreement stay required for every run.
@@ -17,7 +19,7 @@
 import { flag } from "./args.mjs";
 import { HOSTED } from "./mode.mjs";
 
-export const CAP_NAMES = ["ask", "setup", "install", "forge", "pay", "repair", "flows", "projects"];
+export const CAP_NAMES = ["ask", "setup", "install", "forge", "pay", "repair", "flows", "projects", "phone-files"];
 const on = name => flag(`--allow-${name}`) || (HOSTED && (name === "ask" || name === "install") && !flag(`--no-${name}`));
 
 export const CAPS = Object.freeze(Object.fromEntries(CAP_NAMES.map(n => [n, on(n)])));

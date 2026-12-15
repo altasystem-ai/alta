@@ -791,6 +791,20 @@
                       "from"
                     ],
                     "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "item": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-zA-Z0-9_-]{0,31}$",
+                        "description": "A key of the step's item, in the list its `each` names: the phone of each item (an account's phone). The list is written by a script, or agreed by a person's review or pick."
+                      }
+                    },
+                    "required": [
+                      "item"
+                    ],
+                    "additionalProperties": false
                   }
                 ],
                 "description": "The phone: its id or its name as the runtime knows it, or `{ \"from\": \"<input>\" }`, a text or choice input of the run."
@@ -815,7 +829,12 @@
               "covers": {
                 "type": "string",
                 "pattern": "^[a-z][a-z0-9-]{0,31}$",
-                "description": "A name the step reads whose folder holds `covers.json` (`{ \"texts\": [ … ] }`), or a file input that is one: the only texts the agent may type, exactly as written. It holds what the owner agreed: an input, or a name a person's review came after. Without it, nothing is typed."
+                "description": "A name the step reads whose folder holds `covers.json` (`{ \"texts\": [ … ] }`), or a file input that is one: the only texts the agent may type, exactly as written. It holds what the owner agreed: an input, or a name a person's review or pick came after. Without it, nothing is typed."
+              },
+              "files": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                "description": "A name the step reads (a file input, a files input, or a folder) whose videos and pictures the engine puts in the phone's gallery before the agent is asked, through adb, on a phone the owner linked (`phone.link`). It holds what the owner agreed, as `covers` does."
               }
             },
             "required": [

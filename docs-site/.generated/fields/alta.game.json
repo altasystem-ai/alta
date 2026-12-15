@@ -820,6 +820,8 @@
       "skill.install",
       "skill.give",
       "project.kit",
+      "phone.link",
+      "phone.push",
       "project.run",
       "setup.base",
       "setup.brew",

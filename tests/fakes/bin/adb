@@ -1,0 +1,58 @@
+#!/usr/bin/env node
+// A fake `adb` (Android platform tools) for the tests: the phones it sees, files pushed to them and the media scan
+// that puts a file in the gallery of the fake phone (../openclaw/lib/phone.mjs), so the fake app's gallery shows it.
+// Never a real device. State in $ALTA_USER_HOME/.fake-adb.json: { devices: { <serial>: "device" | "unauthorized" |
+// "offline" }, files: { <serial>: [<path on the phone>] } }; by default one phone, `fake-serial-1`, and the address
+// of a wireless debugging, `192.168.1.20:37211`, both `device`.
+//
+//   adb devices                                        "List of devices attached", then "<serial>\t<state>" lines
+//   adb -s <serial> push <file> <path>                 the file must exist; its path on the phone is kept
+//   adb -s <serial> shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://<path>
+//                                                      a pushed file goes in the gallery of the fake phone
+//   adb -s <serial> shell rm -f <path>                 the file leaves the phone and its gallery
+//
+// FAKE_ADB_FAIL=push|shell|devices|all fails that command (exit 1). A serial adb does not see: "device not found".
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fails, logCall } from "../lib/fake.mjs";
+import { addToGallery, removeFromGallery } from "../openclaw/lib/phone.mjs";
+
+const argv = process.argv.slice(2);
+logCall("adb", argv);
+const env = process.env;
+const file = join(env.ALTA_USER_HOME ?? "/tmp", ".fake-adb.json");
+const state = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : { devices: { "fake-serial-1": "device", "192.168.1.20:37211": "device" }, files: {} };
+const save = () => writeFileSync(file, JSON.stringify(state, null, 2));
+const out = (s, code = 0) => { if (code) process.stderr.write(s); else process.stdout.write(s); process.exit(code); };
+
+if (argv[0] === "devices") {
+  if (fails("adb", "devices")) out("adb: cannot connect to daemon\n", 1);
+  out(`List of devices attached\n${Object.entries(state.devices).map(([k, v]) => `${k}\t${v}`).join("\n")}\n\n`);
+}
+if (argv[0] !== "-s" || !argv[1]) out("adb: only `devices` and `-s <serial> push|shell` are faked\n", 1);
+const serial = argv[1], cmd = argv[2], rest = argv.slice(3);
+if (state.devices[serial] !== "device") out(`adb: device '${serial}' not found\n`, 1);
+if (fails("adb", cmd)) out(`adb: ${cmd} failed\n`, 1);
+state.files[serial] ??= [];
+if (cmd === "push") {
+  const [from, to] = rest;
+  if (!from || !to || !existsSync(from)) out(`adb: error: cannot stat '${from}': No such file or directory\n`, 1);
+  state.files[serial] = [...state.files[serial].filter(f => f !== to), to];
+  save();
+  out(`${from}: 1 file pushed, 0 skipped. 100.0 MB/s\n`);
+}
+if (cmd === "shell" && rest[0] === "am" && rest[1] === "broadcast") {
+  const d = rest[rest.indexOf("-d") + 1] ?? "";
+  const path = d.replace(/^file:\/\//, "");
+  if (!state.files[serial].includes(path)) out(`Broadcasting: Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE }\nBroadcast completed: result=0\n`);
+  addToGallery(env, path.split("/").pop());
+  out(`Broadcasting: Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=${d} }\nBroadcast completed: result=0\n`);
+}
+if (cmd === "shell" && rest[0] === "rm") {
+  const path = rest.at(-1);
+  state.files[serial] = state.files[serial].filter(f => f !== path);
+  save();
+  removeFromGallery(env, path.split("/").pop());
+  out("");
+}
+out(`adb: ${cmd} is not faked\n`, 1);

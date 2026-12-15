@@ -1999,9 +1999,9 @@ An output is written by no step, or the flow names no output (a warning).
 
 ### `flow.phone` {#flow-phone}
 
-A step's `phone` is malformed, on a step that is not an agent's, its `covers` names what no person agreed, or its `tools` do not name `phone.see` and `phone.act` (or name them without `phone`).
+A step's `phone` is malformed, on a step that is not an agent's, its `covers` or `files` names what no person agreed, its `node.item` is not a key of a list's item, or its `tools` do not name `phone.see` and `phone.act` (or name them without `phone`).
 
-**Fix:** Write `"phone": { "node": { "from": "phone" }, "apps": ["com.example.app"], "covers": "caption" }` on an agent step whose `tools` hold `phone.see` and `phone.act`, `caption` written by a step a review comes after.
+**Fix:** Write `"phone": { "node": { "from": "phone" }, "apps": ["com.example.app"], "covers": "caption", "files": "video" }` on an agent step whose `tools` hold `phone.see` and `phone.act`, `caption` written by a step a review or a pick comes after, `video` a file input; or `"node": { "item": "phone" }` on a step whose `each` names a list written by a script or agreed by a person.
 
 ### `flow.pick` {#flow-pick}
 

@@ -9,7 +9,7 @@ import { RUNTIME_CAPABILITIES } from "../runtimes/runtime";
 import { isAltaTool } from "../runtimes/tools";
 import { isVersion } from "../charts/semver";
 import { BLOCK_KEY } from "../knowledge/profile";
-import { ANDROID_PACKAGE, MAX_PHONE_ACTS, MAX_PHONE_APPS, PHONE_NODE, type FlowPhone } from "../phones/phone";
+import { ANDROID_PACKAGE, ITEM_KEY, MAX_PHONE_ACTS, MAX_PHONE_APPS, PHONE_NODE, type FlowPhone } from "../phones/phone";
 import { EVENT_KEY, eventKeys, isEventName, isSayable, MAX_EVENT_KEYS, MAX_EVENT_TEXT, RUN_FACTS, type EventValue } from "../events/events";
 
 export const FLOW_SCHEMA = "alta.flow/0.1";
@@ -358,10 +358,11 @@ function requiresProblems(at: string, r: unknown, blocks: ReadonlySet<string> | 
 export const PHONE_TOOLS = ["phone.see", "phone.act"] as const;
 
 /**
- * Problems of a step's `phone` (RFC 0036, rule flow.phone): on an agent step only; the phone named, or taken from a
- * text or choice input; 1 to 8 Android packages; 1 to 200 acts; `covers` a name the step reads that a person agreed
- * (an input of kind file, or a name written by a step a human review comes after, before this step); `tools` naming
- * both phone tools, and only on a step with `phone`.
+ * Problems of a step's `phone` (RFC 0036, rule flow.phone): on an agent step only; the phone named, taken from a text
+ * or choice input, or from a key of the step's item (a list its `each` names, written by a script or agreed by a
+ * person); 1 to 8 Android packages; 1 to 200 acts; `covers` and `files` names the step reads that a person agreed (an
+ * input of kind file, or a name written by a step a person's review or pick comes after, before this step); `tools`
+ * naming both phone tools, and only on a step with `phone`.
  */
 function phoneProblems(flow: Flow, s: FlowStep, steps: FlowStep[], anc: Map<string, Set<string>>): string[] {
   const p: string[] = [];
@@ -374,29 +375,36 @@ function phoneProblems(flow: Flow, s: FlowStep, steps: FlowStep[], anc: Map<stri
   }
   if (s.by !== "agent") return [`${at}: phone is for an agent step (flow.phone)`];
   const ph = s.phone as unknown as Record<string, unknown>;
-  if (!ph || typeof ph !== "object" || Array.isArray(ph)) return [`${at}: phone is { node, apps, acts?, covers? } (flow.phone)`];
-  for (const k of Object.keys(ph)) if (!["$comment", "node", "apps", "acts", "covers"].includes(k)) p.push(`${at}.phone.${k}: unknown key (flow.unknown-key)`);
+  if (!ph || typeof ph !== "object" || Array.isArray(ph)) return [`${at}: phone is { node, apps, acts?, covers?, files? } (flow.phone)`];
+  for (const k of Object.keys(ph)) if (!["$comment", "node", "apps", "acts", "covers", "files"].includes(k)) p.push(`${at}.phone.${k}: unknown key (flow.unknown-key)`);
+  const before = anc.get(s.id) ?? new Set<string>();
+  // A name a person agreed: a step writes it, and a person's review or pick comes after that step and before this one.
+  const agreed = (writer: FlowStep | undefined) => !!writer && steps.some(r => r.by === "human" && (r.ask === "review" || r.ask === "pick") && before.has(r.id) && (anc.get(r.id) ?? new Set<string>()).has(writer.id));
   const node = ph.node;
-  if (typeof node === "string") { if (!PHONE_NODE.test(node)) p.push(`${at}: phone.node is the phone's id or name (${PHONE_NODE.source}), or { from: <input> } (flow.phone)`); }
-  else if (node && typeof node === "object" && !Array.isArray(node) && Object.keys(node).length === 1 && typeof (node as { from?: unknown }).from === "string") {
+  const nodeKeys = node && typeof node === "object" && !Array.isArray(node) ? Object.keys(node) : [];
+  if (typeof node === "string") { if (!PHONE_NODE.test(node)) p.push(`${at}: phone.node is the phone's id or name (${PHONE_NODE.source}), or { from: <input> }, or { item: <key> } (flow.phone)`); }
+  else if (nodeKeys.length === 1 && typeof (node as { from?: unknown }).from === "string") {
     const from = (node as { from: string }).from;
     const input = Object.hasOwn(flow.inputs ?? {}, from) ? flow.inputs[from] : undefined;
     if (!input || (input.kind !== "text" && input.kind !== "choice")) p.push(`${at}: phone.node.from names a text or choice input of the flow (flow.phone)`);
-  } else p.push(`${at}: phone.node is the phone's id or name, or { from: <input> } (flow.phone)`);
+  } else if (nodeKeys.length === 1 && typeof (node as { item?: unknown }).item === "string") {
+    const key = (node as { item: string }).item;
+    const writer = typeof s.each === "string" ? steps.find(x => strings(x.writes) && x.writes.includes(s.each as string)) : undefined;
+    if (!ITEM_KEY.test(key) || key === "id" || key === "title" || key === "file") p.push(`${at}: phone.node.item is a key of the step's item (${ITEM_KEY.source}), not id, title or file (flow.phone)`);
+    if (!writer) p.push(`${at}: phone.node.item names a key of the step's item: the step runs once per item of a list a step writes (each) (flow.phone)`);
+    else if (writer.by !== "script" && !agreed(writer)) p.push(`${at}: phone.node.item: the list ${s.each} names the phones; it is written by a script, or by a step that a person's review or pick comes after, before this step (flow.phone)`);
+  } else p.push(`${at}: phone.node is the phone's id or name, or { from: <input> }, or { item: <key> } (flow.phone)`);
   const apps = ph.apps;
   if (!strings(apps) || !apps.length || apps.length > MAX_PHONE_APPS || apps.some(a => !ANDROID_PACKAGE.test(a)) || new Set(apps).size !== apps.length)
     p.push(`${at}: phone.apps lists 1 to ${MAX_PHONE_APPS} Android package ids, each once (com.example.app) (flow.phone)`);
   if (ph.acts !== undefined && (!Number.isInteger(ph.acts) || (ph.acts as number) < 1 || (ph.acts as number) > MAX_PHONE_ACTS)) p.push(`${at}: phone.acts is a whole number from 1 to ${MAX_PHONE_ACTS} (flow.phone)`);
-  if (ph.covers !== undefined) {
-    const c = ph.covers;
-    if (typeof c !== "string" || !NAME.test(c) || !(strings(s.reads) && s.reads.includes(c))) p.push(`${at}: phone.covers is a name the step reads (reads) (flow.phone)`);
-    else {
-      const input = Object.hasOwn(flow.inputs ?? {}, c) ? flow.inputs[c] : undefined;
-      const w = steps.find(x => strings(x.writes) && x.writes.includes(c));
-      const before = anc.get(s.id) ?? new Set<string>();
-      const reviewed = !!w && steps.some(r => r.by === "human" && r.ask === "review" && before.has(r.id) && (anc.get(r.id) ?? new Set<string>()).has(w.id));
-      if (input ? input.kind !== "file" : !reviewed) p.push(`${at}: phone.covers ${c} holds what the owner agreed: an input of kind file, or a name written by a step that a person's review comes after, before this step (flow.phone)`);
-    }
+  for (const field of ["covers", "files"] as const) {
+    if (ph[field] === undefined) continue;
+    const c = ph[field];
+    if (typeof c !== "string" || !NAME.test(c) || !(strings(s.reads) && s.reads.includes(c))) { p.push(`${at}: phone.${field} is a name the step reads (reads) (flow.phone)`); continue; }
+    const input = Object.hasOwn(flow.inputs ?? {}, c) ? flow.inputs[c] : undefined;
+    const ok = input ? input.kind === "file" || (field === "files" && input.kind === "files") : agreed(steps.find(x => strings(x.writes) && x.writes.includes(c)));
+    if (!ok) p.push(`${at}: phone.${field} ${c} holds what the owner agreed: an input of kind file, or a name written by a step that a person's review or pick comes after, before this step (flow.phone)`);
   }
   if (named.length !== PHONE_TOOLS.length) p.push(`${at}: a step with phone names ${PHONE_TOOLS.join(" and ")} in tools (flow.phone)`);
   return p;

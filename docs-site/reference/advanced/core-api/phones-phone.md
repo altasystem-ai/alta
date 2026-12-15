@@ -84,20 +84,99 @@ const MAX_SCREEN_NODES = 400
 const LEASE_FORMAT = "alta.phone-lease/0.1"
 ```
 
+### `ITEM_KEY` <Badge type="info" text="const" />
+
+A key of a list's item that names the phone (`node: { item: "phone" }`): a key of items.json, never `id` or `title`.
+
+```ts
+const ITEM_KEY = /^[a-z][a-zA-Z0-9_-]{0,31}$/
+```
+
+### `PHONE_FILES_DIR` <Badge type="info" text="const" />
+
+Where a file goes on the phone: a folder of the gallery, the same on every phone.
+
+```ts
+const PHONE_FILES_DIR = "/sdcard/Movies/Alta"
+```
+
+### `MAX_PHONE_FILES` <Badge type="info" text="const" />
+
+How many files one step puts on its phone, and how large each may be.
+
+```ts
+const MAX_PHONE_FILES = 4
+```
+
+### `MAX_PHONE_FILE_BYTES` <Badge type="info" text="const" />
+
+```ts
+const MAX_PHONE_FILE_BYTES = 4 * 1024 ** 3
+```
+
+### `PHONE_FILE_EXT` <Badge type="info" text="const" />
+
+The kinds of file a phone's gallery shows: a video or a picture, by extension.
+
+```ts
+const PHONE_FILE_EXT = /\.(mp4|mov|m4v|webm|jpg|jpeg|png|webp)$/i
+```
+
+### `ADB_SERIAL` <Badge type="info" text="const" />
+
+The serial adb knows a phone by: its USB serial, or the address of its wireless debugging (`192.168.1.20:37211`).
+
+```ts
+const ADB_SERIAL = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/
+```
+
+### `ADB_LINKS_FORMAT` <Badge type="info" text="const" />
+
+The file of the links between a phone of the runtime and adb (mode 600, never in the machine's document).
+
+```ts
+const ADB_LINKS_FORMAT = "alta.phone-links/0.1"
+```
+
+### `phoneFileName` <Badge type="info" text="function" />
+
+The name a file takes on the phone: the run's id (so two runs never write the same file), then the file's own name
+with only letters, digits, dots, dashes and underscores; null when the file is not a video or a picture.
+
+```ts
+function phoneFileName(run: string, name: string): string | null
+```
+
+### `linksOf` <Badge type="info" text="function" />
+
+The links of `alta.phone-links/0.1`: `{ format, phones: { <node>: { serial, at } } }`, or a problem.
+
+```ts
+function linksOf(doc: unknown): { phones: Record<string, { serial: string; at: string }> } | { problem: string }
+```
+
 ### `FlowPhone` <Badge type="info" text="interface" />
 
 A step's `phone` (alta-flow-0.1 §4).
 
 ```ts
 interface FlowPhone {
-  /** The phone: its id or name, or `{ from: <input> }`, a text or choice input of the run. */
-  node: string | { from: string };
+  /**
+   * The phone: its id or name; `{ from: <input> }`, a text or choice input of the run; or `{ item: <key> }`, a key of
+   * the step's item in the list its `each` names (the phone of each account).
+   */
+  node: string | { from: string } | { item: string };
   /** The Android packages the agent may act in (and, to reach them, the home screen). */
   apps: string[];
   /** How many acts the step lends (default 40, at most 200). */
   acts?: number;
   /** A name of the step's `reads` whose folder holds `covers.json` (or a file input that is one): the texts it may type. */
   covers?: string;
+  /**
+   * A name of the step's `reads` (a file input, or a folder) whose videos and pictures the engine puts in the phone's
+   * gallery before the agent is asked (RFC 0036 §7): only to a phone the owner linked to adb.
+   */
+  files?: string;
 }
 ```
 
@@ -181,6 +260,8 @@ interface PhoneLease {
   snapshot?: LeaseSnapshot;
   /** The step stopped on a screen it did not expect: no act goes through, the step fails and the owner is told. */
   stopped?: { code: string; reason: string; at: string };
+  /** The names of the files the engine put in the phone's gallery for this step (`phone.files`). */
+  files?: string[];
 }
 ```
 
@@ -194,10 +275,11 @@ function coversOf(doc: unknown): { texts: string[] } | { problem: string }
 
 ### `phoneNode` <Badge type="info" text="function" />
 
-The phone a step names, resolved against the run's inputs: the node's word, or null when it cannot be (an input left out).
+The phone a step names, resolved against the run's inputs, or the step's item (the entry of the list its `each`
+names, as items.json holds it): the node's word, or null when it cannot be (an input left out, an item without it).
 
 ```ts
-function phoneNode(phone: FlowPhone, inputs: Record<string, unknown> = {}): string | null
+function phoneNode(phone: FlowPhone, inputs: Record<string, unknown> = {}, item?: Record<string, unknown> | null): string | null
 ```
 
 ### `secretNode` <Badge type="info" text="function" />
@@ -272,24 +354,26 @@ function actLine(lease: Pick<PhoneLease, "covers">, a: PhoneAction): Record<stri
 
 ### `SystemPhone` <Badge type="info" text="interface" />
 
-A phone of the machine's document: what the runtime says of a device paired to it, never its address.
+A phone of the machine's document: what the runtime says of a device paired to it, never its address. 
+ `files`: the owner linked the phone to adb on this machine, so a step may put files in its gallery (RFC 0036 §7).
 
 ```ts
-interface SystemPhone { id: string; name: string; model?: string; connected: boolean; accessibility: boolean; lastSeen?: string }
+interface SystemPhone { id: string; name: string; model?: string; connected: boolean; accessibility: boolean; files?: true; lastSeen?: string }
 ```
 
 ### `PHONE_KEYS` <Badge type="info" text="const" />
 
 ```ts
-const PHONE_KEYS = ["id", "name", "model", "connected", "accessibility", "lastSeen"] as const
+const PHONE_KEYS = ["id", "name", "model", "connected", "accessibility", "files", "lastSeen"] as const
 ```
 
 ### `phoneRows` <Badge type="info" text="function" />
 
 The rows of the document from the adapter's answer to `phones` (alta-runtime §3.3), or undefined when it cannot tell.
+`linked`: the phones the owner linked to adb (their ids or names), said as `files: true`, never their serial.
 
 ```ts
-function phoneRows(answer: unknown): SystemPhone[] | undefined
+function phoneRows(answer: unknown, linked: readonly string[] = []): SystemPhone[] | undefined
 ```
 
 ### `phonesProblems` <Badge type="info" text="function" />

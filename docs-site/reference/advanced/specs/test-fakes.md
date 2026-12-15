@@ -51,6 +51,11 @@ The sign-in fakes (state in `$ALTA_USER_HOME/.fake-<program>-login`, never a rea
   ([`tests/fakes/openclaw/lib/phone.mjs`](https://github.com/altasystem-ai/alta/blob/main/tests/fakes/openclaw/lib/phone.mjs): home screen, an app `com.example.video` with a gallery, a caption screen and a
   Post button, a profile; another app `com.example.messages`), kept in `$ALTA_USER_HOME/.fake-openclaw-phone.json`
   (what was posted included), and answers as OpenClaw does (`{ ok, payloadJSON }`).
+- `adb` ([`tests/fakes/bin/adb`](https://github.com/altasystem-ai/alta/blob/main/tests/fakes/bin/adb), RFC 0036 §7): `devices` (by default `fake-serial-1` and `192.168.1.20:37211`, both
+  `device`), `-s <serial> push <file> <path>`, `-s <serial> shell am broadcast … -d file://<path>` (a pushed file goes
+  in the gallery of the fake phone, where its app lists it as `video-<n>`) and `-s <serial> shell rm -f <path>`; state
+  in `$ALTA_USER_HOME/.fake-adb.json`, `FAKE_ADB_FAIL`. The fake phone's app package is `FAKE_OPENCLAW_PHONE_APP` when
+  set (a real app's id), and its profile shows the video posted and a link once a post is done.
 - `alta-signin-practice` (the `practice` tool, the docs' example pack): every flow (`login --link|--device|--email|--token|--browser`,
   `status`); `PRACTICE-OK` and `practice-token` sign in; `FAKE_PRACTICE_WAIT_MS` is how long the device and e-mail
   flows wait.

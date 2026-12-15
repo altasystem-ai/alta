@@ -21,6 +21,8 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 | [`skill.install`](#skill-install) | Installs a skill by its `@owner/name` from the runtime's skill registry, through the runtime. | plan card | macos, linux | yes |
 | [`skill.give`](#skill-give) | Gives an agent a skill made on this machine (a flow's `skills`), by its name and a revision, through the runtime. | plan card | macos, linux | yes |
 | [`project.kit`](#project-kit) | Installs a kit of the engine's list into a project's folder (a project chart's part): fetches its pinned source once, runs its installer (it never replaces a file the project changed and deletes nothing), sets the repository's hooks path to the kit's, writes the tools of the bound minds into its tool list once, then runs its generate and its check. Undone `none`: the kit's files stay, they are the project's history. | plan card | macos, linux | no |
+| [`phone.link`](#phone-link) | Links a phone of the runtime to adb on this machine (capability `phone-files`, `--allow-phone-files`): the serial adb lists for it (`adb devices`, paired and allowed) is kept in the machine's state, mode 600, never in the machine's document. A flow's step may then put files in that phone's gallery (`phone.files`). Undone by putting back the link before. | plan card | macos, linux | no |
+| [`phone.push`](#phone-push) | Puts one video or picture of the home folder in the gallery of a linked phone (capability `phone-files`): `adb -s <serial> push <file> /sdcard/Movies/Alta/<name>`, then the media scan, so the phone's apps can pick it. Nothing is posted. Undone by removing the file from the phone. | plan card | macos, linux | no |
 | [`project.run`](#project-run) | Starts a project's development team once on a request (capability `projects`, `--allow-projects`): runs the kit's coding tool in the project's folder as the owner, the request on its standard input, at most 60 minutes. It may change the project's code and run its commands, and spends the model of the owner's subscription. Its result: the team's answer, whether it ends on a question, and the git state after. Only Claude Code is verified. | plan card | macos, linux | no |
 | [`setup.base`](#setup-base) | Installs the base programs of the machine, in a Terminal window the owner watches. | plan card | macos | no |
 | [`setup.brew`](#setup-brew) | Installs Homebrew, in a Terminal window the owner watches (it asks for the Mac's password once). | plan card | macos | no |
@@ -170,6 +172,36 @@ Installs a kit of the engine's list into a project's folder (a project chart's p
 
 ```json
 "run":  { "do": "project.kit", "args": { "kit": { "input": "kit" }} }
+```
+
+## `phone.link` {#phone-link}
+
+Links a phone of the runtime to adb on this machine (capability `phone-files`, `--allow-phone-files`): the serial adb lists for it (`adb devices`, paired and allowed) is kept in the machine's state, mode 600, never in the machine's document. A flow's step may then put files in that phone's gallery (`phone.files`). Undone by putting back the link before.
+
+| Argument | Kind | Values or bounds | Required |
+|---|---|---|---|
+| `phone` | text | `^[A-Za-z0-9][A-Za-z0-9 ._:-]{0,63}$` | yes |
+| `serial` | text | `^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$` | yes |
+
+**Card** plan card · **Writes** yes · **Undo** by the engine · **Capability** `phone-files` (`--allow-phone-files`) · **Runs on** macos, linux
+
+```json
+"run":  { "do": "phone.link", "args": { "phone": { "input": "phone" }, "serial": { "input": "serial" }} }
+```
+
+## `phone.push` {#phone-push}
+
+Puts one video or picture of the home folder in the gallery of a linked phone (capability `phone-files`): `adb -s <serial> push <file> /sdcard/Movies/Alta/<name>`, then the media scan, so the phone's apps can pick it. Nothing is posted. Undone by removing the file from the phone.
+
+| Argument | Kind | Values or bounds | Required |
+|---|---|---|---|
+| `phone` | text | `^[A-Za-z0-9][A-Za-z0-9 ._:-]{0,63}$` | yes |
+| `file` | path |  | yes |
+
+**Card** plan card · **Writes** yes · **Undo** by the engine · **Capability** `phone-files` (`--allow-phone-files`) · **Runs on** macos, linux
+
+```json
+"run":  { "do": "phone.push", "args": { "phone": { "input": "phone" }, "file": { "input": "file" }} }
 ```
 
 ## `project.run` {#project-run}
