@@ -19,7 +19,7 @@ import type { DocumentHeader, DocumentStatus } from "../../../../core/knowledge/
 import type { IndexedRow } from "../../../../core/knowledge/index";
 import type { BlockState, BlockReason, Proposed, Declined } from "../../../../core/knowledge/profile";
 import type { Space, Talk, TalkFor } from "../../../../core/spaces/spaces";
-import { TALK_FOR, TALK_ID, SPACE_TITLE_MAX, LEAD_ROLE } from "../../../../core/spaces/spaces";
+import { TALK_FOR, TALK_ID, SPACE_TITLE_MAX, LEAD_ROLE, MAIN_AGENT, MACHINE_SCOPE } from "../../../../core/spaces/spaces";
 import { DEFAULT_SPACE, RESERVED_SPACE_IDS, isSpaceId } from "../../../../core/spaces/space-id";
 import { PROVIDERS } from "../../../../core/charts/needs";
 import { AltaError, callerOver, fetchTransport, type ClientOptions, type Transport } from "../client";
@@ -182,6 +182,9 @@ export interface InstanceRow {
   /** The roles it holds in its space (`roles` of the document); empty: a member. */
   roles: string[];
   lead: boolean;
+  /** The roles of the machine's main agent this instance gives the work of (`through` in the document's `roles`): its
+   *  agent works as the main agent. Empty for every other instance. */
+  through: string[];
   agents: InstanceAgent[];
   /** The document's todos of this instance, in its order; empty when there is none (or no `todo` was given). */
   todos: InstanceTodo[];
@@ -196,6 +199,14 @@ export interface SpaceRow {
   /** Its projects, in the document's order, each with its instances. */
   projects: ProjectRow[];
   missing: { chart: string; role: string }[];
+  /**
+   * The machine's main agent when it holds the role lead of the space (`roles.lead.agent` is `main`, `default` only):
+   * its title as the document names its object, its machine chart, and `through` the instance that gives it the work
+   * of a lead (its directing is on), absent while none does.
+   */
+  mainLead?: { chart: string; title: Text; through?: string };
+  /** The document's `idle`: a role an instance needs that the main agent holds without its work. */
+  idle: { chart: string; role: string }[];
   /** The queue's `waiting.spaces[id]`; undefined when no queue was read. */
   waiting?: number;
   knowledge?: SystemSpace["knowledge"];
@@ -216,8 +227,9 @@ export function spaceInstances(doc: Pick<SystemDocument, "releases" | "spaces"> 
     const titles = new Map(r.objects.map(o => [o.id, o.title] as const));
     const todos = (doc.todo ?? []).filter(x => x.space === space && x.chart === r.chart)
       .map(x => ({ step: x.step, title: x.title, about: (x.objects ?? []).flatMap(id => (titles.has(id) ? [titles.get(id)!] : [])) }));
+    const through = Object.entries(s?.roles ?? {}).filter(([, h]) => h.through === r.chart).map(([x]) => x).sort();
     return {
-      chart: r.chart, version: r.version, sync: r.sync, health: r.health, roles, lead: roles.includes(LEAD_ROLE),
+      chart: r.chart, version: r.version, sync: r.sync, health: r.health, roles, lead: roles.includes(LEAD_ROLE), through,
       agents: r.objects.filter(o => o.kind === "agent").map(o => ({ id: agentId(o.id), title: o.title })),
       todos,
     };
@@ -229,12 +241,22 @@ export function spacesView(doc: Pick<SystemDocument, "releases" | "spaces"> & Pa
   return {
     ...(queue ? { waiting: queue.waiting.total } : {}),
     spaces: doc.spaces.map(s => ({
-      id: s.id, title: s.title, sync: s.sync, health: s.health, instances: spaceInstances(doc, s.id), missing: s.missing ?? [],
+      id: s.id, title: s.title, sync: s.sync, health: s.health, instances: spaceInstances(doc, s.id), missing: s.missing ?? [], idle: s.idle ?? [],
       projects: (s.projects ?? []).map(p => ({ id: p.id, title: p.title, sync: p.sync, health: p.health, instances: spaceInstances(doc, s.id, p.id) })),
+      ...mainLeadOf(doc, s),
       ...(queue ? { waiting: queue.waiting.spaces[s.id] ?? 0 } : {}), ...(s.knowledge ? { knowledge: s.knowledge } : {}),
       removable: s.id !== DEFAULT_SPACE,
     })),
   };
+}
+
+/** The main agent as the lead of a space, read from the document: its holder `main`, its object's title, `through`. */
+function mainLeadOf(doc: Pick<SystemDocument, "releases">, s: SystemSpace): { mainLead?: SpaceRow["mainLead"] } {
+  const h = s.roles?.[LEAD_ROLE];
+  if (!h || h.agent !== MAIN_AGENT) return {};
+  const rel = doc.releases.find(r => r.chart === h.chart && r.space === MACHINE_SCOPE);
+  const title = rel?.objects.find(o => o.kind === "agent" && agentId(o.id) === MAIN_AGENT)?.title ?? { en: "Main agent", fr: "Agent principal" };
+  return { mainLead: { chart: h.chart, title, ...(h.through ? { through: h.through } : {}) } };
 }
 
 /** The decisions that wait, as the queue counts them (the sidebar's number); undefined without a queue. */

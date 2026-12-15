@@ -52,7 +52,7 @@ describe("the contract with the members of a space", () => {
     expect(c.id).toBe(CONTRACT.id);
     expect(c.kind).toBe(CONTRACT.kind);
     expect(c.categories).toEqual([CONTRACT.category]);
-    expect(c.space).toEqual({ scope: CONTRACT.scope, roles: CONTRACT.roles });
+    expect(c.space).toEqual({ scope: CONTRACT.scope, roles: CONTRACT.roles, main: "lead" });
     expect(c.agents.map((a: any) => a.id)).toEqual([CONTRACT.agent]);
   });
   it("the six space blocks, each with a title, a hint and a question in English and French", () => {

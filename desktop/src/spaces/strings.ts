@@ -24,6 +24,10 @@ const EN = {
   "row.unread": "Not read yet",
   "row.missingLead": "Needs an agent that leads the workspace. Add one first.",
   "row.missingRole": "Needs an agent with the role {role}.",
+  "row.mainLead": "main agent of this machine",
+  "row.directingOn": "directing on",
+  "row.directingOff": "directing off",
+  "row.idle": "The lead is the main agent of this machine, and its directing is off: what a member sends to the lead is refused. Turn it on in the Team tab.",
   "act.rename": "Rename",
   "act.talk": "Where to talk",
   "act.remove": "Remove",
@@ -91,6 +95,11 @@ const EN = {
   "team.version": "version {version}",
   "team.todo": "To do: {title}",
   "team.about": "About: {what}",
+  "team.main": "The main agent of this machine",
+  "team.directingOn": "Directing: on, through {chart}. Removing {chart} turns it off; the main agent stays.",
+  "team.directingOff": "Directing: off. The main agent leads by its role; the interview of the profile, the handover to the members, the weekly report and the decisions follow-up are not given to it.",
+  "team.turnOn": "Turn directing on",
+  "team.turnOff": "Turn directing off",
 };
 
 const FR: Record<keyof typeof EN, string> = {
@@ -114,6 +123,10 @@ const FR: Record<keyof typeof EN, string> = {
   "row.unread": "Pas encore lu",
   "row.missingLead": "Demande un agent qui mène l'espace de travail. En ajouter un d'abord.",
   "row.missingRole": "Demande un agent qui a le rôle {role}.",
+  "row.mainLead": "agent principal de cette machine",
+  "row.directingOn": "direction activée",
+  "row.directingOff": "direction désactivée",
+  "row.idle": "La direction est l'agent principal de cette machine, et sa direction est désactivée : ce qu'un membre envoie à la direction est refusé. L'activer dans l'onglet Équipe.",
   "act.rename": "Renommer",
   "act.talk": "Où parler",
   "act.remove": "Retirer",
@@ -181,6 +194,11 @@ const FR: Record<keyof typeof EN, string> = {
   "team.version": "version {version}",
   "team.todo": "À faire : {title}",
   "team.about": "Concerne : {what}",
+  "team.main": "L'agent principal de cette machine",
+  "team.directingOn": "Direction : activée, par {chart}. Retirer {chart} la désactive ; l'agent principal reste.",
+  "team.directingOff": "Direction : désactivée. L'agent principal mène par son rôle ; l'entretien du profil, la transmission aux membres, le rapport de la semaine et le suivi des décisions ne lui sont pas donnés.",
+  "team.turnOn": "Activer la direction",
+  "team.turnOff": "Désactiver la direction",
 };
 
 export type Key = keyof typeof EN;

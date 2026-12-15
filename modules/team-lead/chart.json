@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "team-lead",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "kind": "agent",
   "title": {
     "en": "Lead of a workspace",
@@ -27,7 +27,8 @@
     "scope": "space",
     "roles": {
       "lead": "director"
-    }
+    },
+    "main": "lead"
   },
   "support": {
     "platforms": [

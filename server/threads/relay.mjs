@@ -6,9 +6,12 @@
 // limits in time, one retry, stop, pause, the closing message to the opener, the events and the result document.
 //
 //   createThreads({ home, caps, demo, instancesOf, send, locate, emit, writeDocument, now })
-//     instancesOf(space)  → [{ chart, title?, runtime?, agents: [{ id, name?, role?, threads?, tools: string[] }] }]
+//     instancesOf(space)  → [{ chart, title?, runtime?, agents: [{ id, name?, role?, threads?, tools: string[], as? }] }]
 //                           the instances installed in the space, each agent with its role in the space, its chart's
-//                           `threads` entry and the tools it allows
+//                           `threads` entry and the tools it allows; `as`: its runtime name when it is the machine's
+//                           main agent (`main`, RFC 0032), else `runtimeName(space, id)`
+//     mainRoles(space) → string[]   the roles the machine's main agent holds in the space (RFC 0032); a thread to one
+//                           that no instance gives work to is refused, LeadIdle
 //     send({ runtime, agent, text, session, timeoutMs }, { signal }) → { ok, reply?, error? }   the runtime's `send`
 //     locate({ runtime, agent }) → { home, work } | null           the agent's own folders (the runtime's `locate`)
 //     emit(name, data, { space })                                   says an engine event (source `threads`)
@@ -43,6 +46,7 @@ export function createThreads(deps = {}) {
   const now = deps.now ?? (() => new Date());
   const emit = deps.emit ?? (() => {});
   const instancesOf = deps.instancesOf ?? (() => []);
+  const mainRoles = deps.mainRoles ?? (() => []);
   const sendTurn = deps.send;
   const locateAgent = deps.locate ?? (() => null);
   const writeDocument = deps.writeDocument ?? null;
@@ -61,11 +65,13 @@ export function createThreads(deps = {}) {
   function agentsOf(space) {
     const out = [];
     for (const i of instancesOf(space) ?? []) for (const a of i.agents ?? []) {
-      out.push({ space, chart: i.chart, agent: a.id, ...(a.role ? { role: a.role } : {}), ...(a.threads ? { threads: a.threads } : {}),
+      out.push({ space, chart: i.chart, agent: a.id, ...(a.role ? { role: a.role } : {}), ...(a.threads ? { threads: a.threads } : {}), ...(typeof a.as === "string" ? { as: a.as } : {}),
         tools: a.tools ?? [], name: textOf(a.name) ?? { en: a.id, fr: a.id }, runtime: i.runtime ?? null, chartTitle: textOf(i.title) });
     }
     return out;
   }
+  /** The agent's name in the runtime: `main` for the machine's main agent (RFC 0032), else its runtime name. */
+  const runtimeOf = a => a.as ?? SP.runtimeName(a.space, a.agent);
   const find = (space, ref) => agentsOf(space).find(a => a.chart === ref.chart && a.agent === ref.agent) ?? null;
 
   /** The agent of the caller's instance: the checked `as`, else the only one of its chart that allows `tool`. */
@@ -120,7 +126,12 @@ export function createThreads(deps = {}) {
     const peer = T.parseTo(to);
     if (!peer) throw refuse("BadTo", "to: role:<role>, <chart> or <chart>/<agent>");
     const named = agentsOf(space).filter(a => T.peerMatches(peer, a) && !(a.chart === from.chart && a.agent === from.agent));
-    if (!named.length) throw refuse("NoPeer", `no agent of this space is ${to}`);
+    if (!named.length) {
+      // The role is held by the machine's main agent, whose work no instance gives it (RFC 0032 §4): nothing reaches it.
+      if (peer.role && mainRoles(space).includes(peer.role))
+        throw refuse("LeadIdle", `the ${peer.role} of this space is the machine's main agent, and its directing is off: the owner turns it on; nothing was sent`);
+      throw refuse("NoPeer", `no agent of this space is ${to}`);
+    }
     const talks = named.map(a => ({ a, talk: T.mayTalk(from, a, factsOf(space, from, a, task)) }));
     const ok = talks.filter(x => x.talk.ok);
     if (ok.length === 1) return ok[0];
@@ -133,11 +144,11 @@ export function createThreads(deps = {}) {
 
   /** The agent's own folders (home, work), real paths; empty when the runtime does not say. */
   function foldersOf(a) {
-    const l = locateAgent({ runtime: a.runtime, agent: SP.runtimeName(a.space, a.agent) });
+    const l = locateAgent({ runtime: a.runtime, agent: runtimeOf(a) });
     return [l?.home, l?.work].filter(p => typeof p === "string" && isAbsolute(p) && existsSync(p)).map(p => realpathSync(p));
   }
   const workOf = a => {
-    const l = locateAgent({ runtime: a.runtime, agent: SP.runtimeName(a.space, a.agent) });
+    const l = locateAgent({ runtime: a.runtime, agent: runtimeOf(a) });
     return typeof l?.work === "string" && isAbsolute(l.work) ? l.work : null;
   };
 
@@ -250,7 +261,7 @@ export function createThreads(deps = {}) {
     const started = Date.now();
     try {
       const r = await Promise.race([
-        Promise.resolve().then(() => sendTurn({ runtime: a.runtime, agent: SP.runtimeName(a.space, a.agent), text, session: T.threadSession(t.id), timeoutMs: ms }, { signal: ctl.signal })),
+        Promise.resolve().then(() => sendTurn({ runtime: a.runtime, agent: runtimeOf(a), text, session: T.threadSession(t.id), timeoutMs: ms }, { signal: ctl.signal })),
         new Promise(res => ctl.signal.addEventListener("abort", () => res({ ok: false, error: timedOut ? "timed out" : "stopped" }), { once: true })),
       ]);
       const took = Date.now() - started;

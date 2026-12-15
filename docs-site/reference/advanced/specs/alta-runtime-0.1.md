@@ -191,7 +191,7 @@ has three modes, as a part has (alta-chart §11): `plan` (reads the live state, 
 | `runtime.install` | yes | `{ version?: Range }` | plan: `PlanCard`; apply: `Result`; check: `Proof[]` |
 | `runtime.update` | yes | `{ version: Range }` | same |
 | `agent.render` | yes | `RenderInput` (below) | same |
-| `agent.remove` | yes | `{ chart, agent, archive? }`: `archive` `{ dir, shown }`, the folder of today's archive of the instance being removed (absolute, and as a card shows it: `~/.local/share/archive/<date>/alta-charts/<chart>`, or `…/spaces/<space>/alta-charts/<chart>` outside `default`), given by the server. The adapter copies the agent's working folder there before the runtime deletes the agent (below, "Nothing is lost") | same |
+| `agent.remove` | yes | `{ chart, agent, archive?, main?, skills?, automations? }`: with `main: true` (`agent: "main"`, RFC 0032), the runtime takes back from its main agent the skills (`skills`: ids) and automations (`automations`: keys) a `RenderInput` with `main: true` gave it, puts those skill folders in the archive, and leaves the main agent and the rest of its config as they are. `archive` `{ dir, shown }`, the folder of today's archive of the instance being removed (absolute, and as a card shows it: `~/.local/share/archive/<date>/alta-charts/<chart>`, or `…/spaces/<space>/alta-charts/<chart>` outside `default`), given by the server. The adapter copies the agent's working folder there before the runtime deletes the agent (below, "Nothing is lost") | same |
 | `locate` | no | `{ agent? }` | `{ runtime: { home, profile? }, home?, work?, files?: { path, at }[] }`: where the runtime keeps its state (`runtime`, section 2.3) and, with an agent, where the agent's own folder (`home`), its working folder (`work`) and each of its chart files are, absolute; one folder on a runtime that has one |
 | `bind` | yes | `{ kind: "mind" \| "channel" \| "browser" \| "transcription", provider, primary?, agent?, args? }`; a secret only in `ctx.secrets`; `primary` (a mind, default `false`, below). A channel group of a space (alta-spaces-0.1 §3): `args.group`, its runtime name (`<space>--<talk id>`, the talk id alone in `default`), kept as its own group; the check `channel { id, group, agent? }` reads that group, and with `agent` that agent's route in it. An adapter that cannot keep several groups of one provider answers `unsupported` | same |
 | `automation.set` | yes | `{ chart, agent, key, state: "on" \| "off" \| "once", owner?: Owner }` | same |
@@ -235,6 +235,12 @@ RenderInput {
   alta?: string                                 the runtime name of the instance's own Alta server (`alta-<10 hex>`,
                                                 alta-spaces-0.1 §8), when an agent of the chart allows one of its tools:
                                                 the adapter writes it for every unit of the server `alta` (below)
+  main?: true                                   the agent is the runtime's own main agent (`agent: "main"`, RFC 0032:
+                                                the agent of a chart's `space.main` role where the main agent holds it):
+                                                the adapter gives the main agent `skills` and creates `automations` for
+                                                it, and writes nothing else: no file (`files` is empty), no model, no
+                                                identity, no tool policy, no channel; the rest of the main agent's config
+                                                stays byte for byte as it was
   instanceAgents?: string[]                     the runtime names of every agent of the instance, this one included:
                                                 the only agents the runtime may let it send to or start (its multi
                                                 tools); an adapter writes that limit for every agent it renders, so no

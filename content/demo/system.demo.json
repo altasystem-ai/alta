@@ -5,7 +5,7 @@
   "repair": "auto",
   "alert": { "status": "none" },
   "spaces": [
-    { "id": "default", "title": "This machine", "sync": "synced", "health": "healthy", "roles": {} },
+    { "id": "default", "title": "This machine", "sync": "synced", "health": "healthy", "roles": { "lead": { "chart": "alta-os", "agent": "main" } } },
     {
       "id": "bakery", "title": "Corner Bakery", "sync": "synced", "health": "healthy",
       "roles": { "lead": { "chart": "team-lead", "agent": "director" } },
@@ -33,7 +33,7 @@
     {
       "chart": "alta-os",
       "space": "machine",
-      "version": "0.9.0",
+      "version": "0.9.1",
       "revision": 3,
       "target": "maya-mac",
       "objects": [
@@ -680,7 +680,7 @@
     {
       "chart": "team-lead",
       "space": "bakery",
-      "version": "0.1.3",
+      "version": "0.2.0",
       "revision": 1,
       "target": "maya-mac",
       "objects": [

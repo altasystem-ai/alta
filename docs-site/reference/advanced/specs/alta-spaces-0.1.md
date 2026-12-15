@@ -127,6 +127,18 @@ A chart says its scope and the roles of its agents in its field `space` ([alta-c
   `parseInstanceId`). A space holds one instance of a chart id at most.
 - A role is held by one agent of a space at most, and an agent holds one role at most. A chart that `requires` a role
   waits until another instance of its space holds it.
+- **The machine's main agent holds a role of `default`** (RFC 0032). When the installed machine chart (kind `system`)
+  says `main.roles: { "default": "<role>" }`, the functions below read the instances of `default` with the main agent
+  first, as the holder of that role (`mainHolder`: `{ chart: <machine chart>, agent: "main" }`). A member chart that
+  requires it is satisfied; a chart that gives that role to an agent of its own is refused (`RoleTaken`, said "the role
+  lead of default is held by the main agent of `<chart>`"), unless its `space.main` names that role: then its agent of
+  that role is the main agent there (`onMainAgents`). The server records such agents at the consent in the release's
+  `main` (`["<agent id>"]`), and later plans, the guard, the threads and the flows read the record: the part
+  `agent.create` and its undo run with `main: true`, the proofs `agent { id }` and `skill { agent }` read `main`
+  (`onMainCheck`), and the agent's runtime name is `main`. An upgrade or a rollback that would move an instance onto
+  the main agent, or off it, is refused (`MainChanged`): it is removed, then added again. An instance of `default`
+  recorded before the machine chart gave its main agent the role keeps its own agent; the document names the main
+  agent as the holder.
 - A server of a chart with `mcp.<server>.share: "space"` is registered once for its space; another instance names it
   in `space.uses` (`mcp:<server>`).
 
@@ -135,7 +147,8 @@ space, each read from its chart (`SpaceChart { id, kind, space, mcp }`):
 
 | Function | Answer | Said as |
 |---|---|---|
-| `rolesTaken` | the roles a chart would take that another instance of its space holds | refusal `RoleTaken`, condition reason `RoleTaken` |
+| `rolesTaken` | the roles a chart would take that another instance of its space holds (or the main agent, unless the chart's `space.main` lends its agent to it) | refusal `RoleTaken`, condition reason `RoleTaken`, a catalog row greyed (`blocked: { reason: "RoleTaken" }`) |
+| `onMainAgents` | the agents of a chart that are the main agent in its space (its `space.main` role, held by the main agent) | the release's `main`; the catalog row's `onMain` |
 | `rolesMissing` | the roles a chart requires that no other instance of its space holds | condition `Blocked`, reason `RoleMissing` |
 | `rolesNeeded` | the roles of an instance that another instance of its space requires | refusal `RoleNeeded` (a removal) |
 | `connectionsMissing` | the shared servers a chart uses that no instance of its space declares | condition `Blocked`, reason `ConnectionMissing` |
@@ -149,7 +162,8 @@ The refusals (`SPACE_REFUSALS`) are `SpaceMissing` (a space is needed and none i
 (`default` is never removed), `NameTooLong` (a runtime name of the instance would be too long, section 5),
 `ProjectExists`, `ProjectsFull`, `ProjectPathTaken`, `ProjectPathRefused` and `ProjectMissing` (section 9),
 `TalkExists` (a channel group with that id is in the space), `TalkFull` (4 groups already) and `TalkUnsupported` (a
-second group of a provider the machine's runtime cannot keep several groups of, section 3).
+second group of a provider the machine's runtime cannot keep several groups of, section 3), and `MainChanged` (an
+upgrade or a rollback that would move an instance onto the main agent, or off it, section 4).
 
 ## 5. Names in the runtime
 
@@ -226,9 +240,11 @@ POST /api/spaces/<space>/remove       { digest }      200 { removed }   capabili
   `GET /api/charts/history` take `?space=<id>`. A chart of the machine scope is found there whatever space is named; a
   chart of space scope is installed in the space named, else `default`; with two spaces or more, an install or its
   consent that names none answers 400 `SpaceMissing`. The catalog of a space says each chart's `scope`, `blocked`
-  (`Blocked`, `RoleMissing` or `ConnectionMissing`) when its space lacks what it needs: greyed, never hidden, and
+  (`Blocked`, `RoleMissing` or `ConnectionMissing`) when its space lacks what it needs, or `RoleTaken` when it would
+  take a role another holder has (the main agent, in `default`): greyed, never hidden, with the words of `detail`;
   `roles` (`{ <role>: <agent id> }`, the chart's `space.roles`) for a chart of space scope that gives its agents a role
-  there: `lead`, or the author's words; a chart without it adds a member.
+  there: `lead`, or the author's words; a chart without it adds a member; and `onMain` (`["<agent id>"]`) for a chart
+  whose agent is, or would be, the main agent there (section 4): a page offers it as the main agent's option.
 - The plan of a space's removal lists its instances, members first and the lead last, each removed with its own plan
   (`POST /api/charts/remove { id, space }`), then the space's own steps: its folders moved to the archive, then the
   space leaves the file. `digest` is the sha256 of the plan as canonical JSON. The removal itself is refused while an

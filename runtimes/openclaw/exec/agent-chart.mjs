@@ -39,7 +39,14 @@
 //            <home>/workspace/); files: the files present in it
 //
 // The flags of `agents add` and `agents delete` and the `tools` path were read in the help, not yet run on a real
-// machine. Never `main` (the Daemon is not a chart's). Proof: the check `agent { id }`.
+// machine. Never `main` (the Daemon is not a chart's), except with `main: true` below. Proof: the check `agent { id }`.
+//
+// `main: true` (RFC 0032; agent `main`): the agent of a chart is the runtime's own main agent. create copies the
+// input's skills into <home>/workspace/skills/<id>/ (a folder already there moves to the archive first) and adds its
+// automations for `main` (cron add --agent main …, created off); it runs no `agents add`, no `set-identity`, no
+// `config set`: the main agent's config is left byte for byte. Its undo and archive move exactly those skill folders to
+// the archive and remove those automations (openclaw cron rm <id> --json, the job found by its declaration key); the
+// main agent stays.
 //
 // OpenClaw's limits (read in its source, 2026.11.1 to 2026.12.10): an agent id is 1 to 64 of a-z 0-9 _ -, and `agents
 // add` silently rewrites any other (lower case, a run of other characters becomes -, cut at 64), saying nothing with
@@ -78,9 +85,10 @@ const toolsArgs = (agent, tools) => ["config", "set", `agents.entries.${agent}.t
 const deleteArgs = agent => ["agents", "delete", agent, "--force", "--json"];
 
 function validate(a) {
-  const p = Object.keys(a ?? {}).filter(k => !["chart", "agent"].includes(k)).map(k => `unknown argument ${k}`);
+  const p = Object.keys(a ?? {}).filter(k => !["chart", "agent", "main"].includes(k)).map(k => `unknown argument ${k}`);
+  if (a?.main !== undefined && a.main !== true) p.push("main: true, or left out");
   if (typeof a?.agent !== "string" || !AGENT.test(a.agent)) p.push("agent: a lowercase id");
-  else if (a.agent === "main") p.push("agent: main is the runtime's own main agent, never a chart's");
+  else if (a.agent === "main" && a.main !== true) p.push("agent: main is the runtime's own main agent, never a chart's");
   else if (RESERVED.includes(a.agent)) p.push(`agent: ${a.agent} is a name OpenClaw keeps for itself`);
   if (a?.chart !== undefined && (typeof a.chart !== "string" || !CHART_ID.test(a.chart))) p.push("chart: a chart id");
   return p;
@@ -303,16 +311,111 @@ async function remove(a, { signal, log } = {}) {
   return { ok: true, ...(archived ? { archived } : {}) };
 }
 
+// ---------------------------------------------------------------- the main agent's work (RFC 0032)
+
+const mainSkillDir = id => join(runtimeHome(manifest).home, "workspace", "skills", id);
+const shownMainSkill = id => `${runtimeHome(manifest).shown}/workspace/skills/${id}/`;
+const KEY = /^[a-z0-9][a-z0-9._-]{0,63}$/;
+const keysOf = a => (Array.isArray(a?.automations) ? a.automations.map(x => (typeof x === "string" ? x : x?.key)) : []).filter(k => typeof k === "string" && KEY.test(k));
+const skillIdsOf = a => (Array.isArray(a?.skills) ? a.skills.map(x => (typeof x === "string" ? x : x?.id)) : []).filter(k => typeof k === "string" && SKILL.test(k));
+
+/** The jobs of OpenClaw by declaration key, or null when it did not answer. */
+async function jobsByKey(signal) {
+  const r = await ocJson(["cron", "list", "--all", "--json"], { signal, timeout: 40000 });
+  const jobs = Array.isArray(r.json) ? r.json : Array.isArray(r.json?.jobs) ? r.json.jobs : null;
+  return r.ok && jobs ? new Map(jobs.filter(j => typeof j?.declarationKey === "string").map(j => [j.declarationKey, j])) : null;
+}
+
+/** Gives the main agent the skills and automations of the input; nothing else of it is written. */
+async function giveMain(a, { signal, log, keep } = {}) {
+  const moved = [];
+  for (const k of skillsOf(a)) {
+    if (!existsSync(join(k.dir, "SKILL.md"))) continue;
+    const to = mainSkillDir(k.id);
+    if (existsSync(to)) { const slot = archiveSlot(); await mkdir(slot.dir, { recursive: true, mode: 0o700 }); const was = join(slot.dir, `skill-${k.id}.${slot.stamp}`); await rename(to, was); moved.push(was); }
+    await mkdir(dirname(to), { recursive: true, mode: 0o700 });
+    await cp(k.dir, to, { recursive: true, dereference: false, filter: src => !lstatSync(src).isSymbolicLink() });
+    log?.(`skill ${k.id} given to the main agent`);
+  }
+  if (moved.length) keep?.({ archived: moved });
+  for (const au of a.automations ?? []) {
+    const argv = cronArgs("main", au);
+    if (!argv) { log?.(`automation ${au.key}: its schedule is not created by the game`); continue; }
+    const r = await oc(argv, { signal, timeout: 60000 });
+    if (!r.ok) return { ok: false, error: why(r, `the automation ${au.key} was not created`) };
+    log?.(`automation ${au.key} created for the main agent, off`);
+  }
+  return { ok: true };
+}
+
+/** Takes back from the main agent the skills (to the archive) and automations of the input; the main agent stays. */
+async function takeMain(a, { signal, log } = {}) {
+  const folder = a.archive?.dir ?? archiveSlot().dir;
+  const archived = [];
+  for (const id of skillIdsOf(a)) {
+    const dir = mainSkillDir(id);
+    if (!existsSync(dir)) continue;
+    await mkdir(folder, { recursive: true, mode: 0o700 });
+    const to = join(folder, `skill-${id}.${archiveSlot().stamp}`);
+    try { await rename(dir, to); } catch { await cp(dir, to, { recursive: true, errorOnExist: true, verbatimSymlinks: true }); await rename(dir, `${to}.moved`); }
+    archived.push(to);
+    log?.(`skill ${id} taken back from the main agent, kept in the archive`);
+  }
+  const keys = keysOf(a);
+  if (keys.length) {
+    const jobs = await jobsByKey(signal);
+    if (!jobs) return { ok: false, error: "openclaw cron list did not answer: the automations stay", ...(archived.length ? { archived } : {}) };
+    for (const key of keys) {
+      const job = jobs.get(key);
+      if (!job) continue;
+      const r = await oc(["cron", "rm", String(job.id), "--json"], { signal, timeout: 40000 });
+      if (!r.ok) return { ok: false, error: why(r, `the automation ${key} was not removed`), ...(archived.length ? { archived } : {}) };
+      log?.(`automation ${key} removed`);
+    }
+  }
+  return { ok: true, ...(archived.length ? { archived } : {}) };
+}
+
+/** The card of the main agent's work given (create) or taken back (archive). */
+function mainCard(a, give) {
+  const skills = give ? skillsOf(a).map(k => k.id) : skillIdsOf(a);
+  const autos = give ? (a.automations ?? []).map(x => x?.key).filter(Boolean) : keysOf(a);
+  const listEn = `${skills.length} skills${autos.length ? ` and ${autos.length} automations` : ""}`;
+  const listFr = `${skills.length} compétences${autos.length ? ` et ${autos.length} automatisations` : ""}`;
+  return give ? {
+    summary: `Give the main agent the work of ${a.chart ?? "a chart"}`,
+    title: say("Give the main agent its work", "Donner son travail à l'agent principal"),
+    body: say(`The main agent gets ${listEn} (created off). Nothing else of it changes: its files, its model, its name, its tools and its conversations stay as they are.`,
+      `L'agent principal reçoit ${listFr} (créées désactivées). Rien d'autre ne change : ses fichiers, son modèle, son nom, ses outils et ses conversations restent tels quels.`),
+    command: autos.length ? shown(cronArgs("main", a.automations[0]) ?? []) : "",
+    writes: [...skills.map(shownMainSkill), ...(autos.length ? ["OpenClaw's automations"] : [])],
+    reversible: true,
+    undo: { how: "archive", text: say("Turning it off puts these skills in the archive and removes these automations; the main agent stays.", "Le désactiver range ces compétences aux archives et retire ces automatisations ; l'agent principal reste.") },
+    ...(a.error ? { blocked: say(`Not possible: ${a.error}.`, `Pas possible : ${a.error}.`) } : {}),
+  } : {
+    summary: `Take the work of ${a.chart ?? "a chart"} back from the main agent`,
+    title: say("Take its work back from the main agent", "Reprendre son travail à l'agent principal"),
+    body: say(`${listEn} leave the main agent: the skills go to the archive (${a.archive?.shown ?? "~/.local/share/archive/<date>/openclaw"}), the automations are removed. The main agent, its files, its name and its conversations stay.`,
+      `${listFr} quittent l'agent principal : les compétences vont aux archives (${a.archive?.shown ?? "~/.local/share/archive/<date>/openclaw"}), les automatisations sont retirées. L'agent principal, ses fichiers, son nom et ses conversations restent.`),
+    command: "",
+    writes: [...skills.map(shownMainSkill), ...(autos.length ? ["OpenClaw's automations"] : [])],
+    reversible: false,
+    undo: { how: "none", text: say("Turning it on again gives the work back.", "Le réactiver redonne le travail.") },
+  };
+}
+
 const create = {
   id: "agent.create",
   validate,
   async probe(a) {
+    if (a?.main === true) return { main: true, ...(typeof a.error === "string" ? { error: a.error } : {}), skills: skillsOf(a).length };
     const error = errorOf(a);
     const units = error ? [] : unitProblems(Object.values(agentConfig(a).tools).filter(Array.isArray).flat());
     return { ...(error ? { error } : units.length ? { error: units.join("; ") } : { name: a.name, model: modelOf(a), files: a.files.length, skills: skillsOf(a).length }),
       listed: await agentListed(a.agent), workspace: existsSync(workspace(a.agent)) };
   },
   plan(a, probe) {
+    if (a?.main === true) return mainCard(a, true);
     const name = probe?.name?.en ?? a.agent;
     return {
       summary: `Create the agent ${a.agent}`,
@@ -331,6 +434,7 @@ const create = {
   async run(a, { signal, log, keep } = {}) {
     const error = errorOf(a);
     if (error) return { ok: false, error };
+    if (a.main === true) return a.agent === "main" ? giveMain(a, { signal, log, keep }) : { ok: false, error: "main: true goes with the agent main" };
     const config = agentConfig(a);
     const units = unitProblems([...(config.tools.allow ?? []), ...(config.tools.deny ?? [])]);
     if (units.length) return { ok: false, error: units.join("; ") };
@@ -367,17 +471,19 @@ const create = {
     log?.(`agent ${a.agent} created`);
     return { ok: true };
   },
-  undo: (a, ctx) => remove(a, ctx),
+  undo: (a, ctx) => (a?.main === true ? takeMain({ ...a, skills: skillIdsOf(a) }, ctx) : remove(a, ctx)),
 };
 
 const archive = {
   id: "agent.archive",
   validate,
   async probe(a) {
+    if (a?.main === true) return { main: true };
     const dir = workspace(a.agent), here = existsSync(dir);
     return { listed: await agentListed(a.agent), workspace: here, ...(here ? { files: countFiles(dir) } : {}), folder: existsSync(agentFolder(a.agent)) };
   },
   plan(a, probe) {
+    if (a?.main === true) return mainCard(a, false);
     const to = `${a.archive?.shown ?? `~/.local/share/archive/<date>/openclaw`}/workspace-${a.agent}.<time>/`;
     const ws = `${shownWorkspace(a.agent)}/`, state = `${shownAgentFolder(a.agent)}/`;
     const copy = probe?.workspace === false
@@ -397,7 +503,7 @@ const archive = {
       ...(probe && !probe.listed && !probe.workspace ? { note: say("This agent is not here: nothing to do.", "Cet agent n'est pas là : rien à faire.") } : {}),
     };
   },
-  run: (a, ctx) => remove(a, ctx),
+  run: (a, ctx) => (a?.main === true ? (a.agent === "main" ? takeMain(a, ctx) : Promise.resolve({ ok: false, error: "main: true goes with the agent main" })) : remove(a, ctx)),
 };
 
 export default { ids: ["agent.create", "agent.archive"], byId: { "agent.create": create, "agent.archive": archive } };

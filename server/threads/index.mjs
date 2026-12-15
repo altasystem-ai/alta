@@ -11,7 +11,7 @@ import { DEMO } from "../lib/args.mjs";
 import { CAPS } from "../lib/caps.mjs";
 import { core } from "../lib/core.mjs";
 import { HOME } from "../lib/paths.mjs";
-import { instanceFile, instances } from "../lib/charts.mjs";
+import { instanceFile, instances, mainHolderOf } from "../lib/charts.mjs";
 import { createThreads } from "./relay.mjs";
 import * as R from "../runtimes/index.mjs";
 import { emit } from "../events/emit.mjs";
@@ -30,12 +30,14 @@ export function allowedTools(a) {
  * The instance of a space a chart file makes: { chart, title, runtime, agents: [{ id, name, role?, threads?, tools }] }
  * (the shape relay.mjs reads). The role of an agent is the one its chart gives it (`space.roles`).
  */
-export function instanceOf(chart, runtime = null) {
+export function instanceOf(chart, runtime = null, main = []) {
   const roleOf = Object.fromEntries(Object.entries(SP.chartRoles(chart)).map(([role, agent]) => [agent, role]));
   return {
     chart: chart.id, title: chart.title, runtime,
     agents: (Array.isArray(chart.agents) ? chart.agents : []).filter(a => isObj(a) && typeof a.id === "string").map(a => ({
       id: a.id, name: a.name, ...(roleOf[a.id] ? { role: roleOf[a.id] } : {}), ...(isObj(a.threads) ? { threads: a.threads } : {}), tools: allowedTools(a),
+      // The machine's main agent (RFC 0032, the release's `main`): reached in the runtime as `main`.
+      ...(Array.isArray(main) && main.includes(a.id) ? { as: SP.MAIN_AGENT } : {}),
     })),
   };
 }
@@ -52,7 +54,7 @@ export function releaseInstances(home, boundRuntime = () => null) {
       if (x.scope !== space) continue;
       const f = instanceFile(x.id, x.scope, home);
       if (!f || f.record.removing || SP.chartScope(f.chart) !== "space") continue;
-      out.push(instanceOf(f.chart, boundRuntime(x.id)));
+      out.push(instanceOf(f.chart, boundRuntime(x.id), f.record.main));
     }
     return out;
   };
@@ -81,6 +83,7 @@ export function threadsFor(home = HOME) {
   const relay = createThreads({
     home, caps: CAPS, demo: DEMO,
     instancesOf: releaseInstances(home, id => R.boundRuntime(id)),
+    mainRoles: space => Object.keys(SP.chartRoles(mainHolderOf(space, home) ?? {})),
     send: async ({ runtime, ...input }, { signal }) => R.call(runtime ?? R.machineRuntime(), "send", input, "apply", { signal }),
     locate: ({ runtime, agent }) => R.locate(runtime ?? R.machineRuntime(), agent),
     // A demo says no event, like a mission: nothing of a demo reaches the machine's journal.

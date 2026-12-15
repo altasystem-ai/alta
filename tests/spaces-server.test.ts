@@ -102,8 +102,15 @@ describe("instances in spaces, through the server's modules", () => {
   });
 
   it("the catalog of a space: a chart that requires the lead is greyed where no instance holds it, never hidden", () => {
+    // In default the machine chart's main agent holds lead (alta-os `main.roles`, RFC 0032): a member is not greyed
+    // there, and a chart that would bring a second lead is, with why.
     const inDefault = R.catalog(mac).find((x: any) => x.id === "social-posts");
-    expect(inDefault).toMatchObject({ scope: "default", blocked: { state: "Blocked", reason: "RoleMissing" } });
+    expect(inDefault.scope).toBe("default");
+    expect(inDefault.blocked).toMatchObject({ state: "Blocked", reason: "ConnectionMissing" });   // its shared server, not its lead
+    const lead = R.catalog(mac).find((x: any) => x.id === "space-lead");
+    if (!lead.installed) expect(lead.blocked).toMatchObject({ state: "Blocked", reason: "RoleTaken", roles: ["lead"] });
+    if (!lead.installed) expect(lead.blocked.detail).toContain("held by the main agent of alta-os");
+    expect(R.catalog(mac, "atelier-nord").length).toBeGreaterThan(0);
     const inNord = R.catalog(mac, "atelier-nord");
     expect(inNord.find((x: any) => x.id === "social-posts").blocked).toBeUndefined();
     expect(inNord.find((x: any) => x.id === "space-lead")).toMatchObject({ scope: "atelier-nord", installed: "0.1.0" });

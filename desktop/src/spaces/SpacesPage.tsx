@@ -148,7 +148,8 @@ const agentsOf = (lang: Lang, i: SpaceRow["instances"][number]) => i.agents.map(
 
 function SpaceCard({ lang, space: s, example, act }: { lang: Lang; space: SpaceRow; example: boolean; act(kind: "rename" | "talk" | "remove"): void }) {
   const lead = s.instances.find(i => i.lead);
-  const members = s.instances.filter(i => !i.lead);
+  // An instance that gives the main agent its work (the document's `through`) is the main agent's directing, not a member.
+  const members = s.instances.filter(i => !i.lead && !i.through.length);
   const waits = s.waiting === undefined ? t(lang, "row.unread") : s.waiting === 0 ? t(lang, "row.nothing") : s.waiting === 1 ? t(lang, "row.one") : t(lang, "row.many", { n: s.waiting });
   return (
     <article className="spaces-card" aria-labelledby={`space-${s.id}`}>
@@ -157,11 +158,14 @@ function SpaceCard({ lang, space: s, example, act }: { lang: Lang; space: SpaceR
         <span className="spaces-card-id">{t(lang, "row.id", { id: s.id })}</span>
       </header>
       <dl className="spaces-rows">
-        <div><dt>{t(lang, "row.lead")}</dt><dd data-part="lead">{lead ? <>{agentsOf(lang, lead)} <span className="spaces-muted">· {lead.chart}</span></> : t(lang, "row.none")}</dd></div>
+        <div><dt>{t(lang, "row.lead")}</dt><dd data-part="lead">{s.mainLead
+          ? <span data-main={s.mainLead.through ? "on" : "off"}>{textIn(s.mainLead.title, lang)} <span className="spaces-muted">· {t(lang, "row.mainLead")} · {t(lang, s.mainLead.through ? "row.directingOn" : "row.directingOff")}</span></span>
+          : lead ? <>{agentsOf(lang, lead)} <span className="spaces-muted">· {lead.chart}</span></> : t(lang, "row.none")}</dd></div>
         <div><dt>{t(lang, "row.members")}</dt><dd data-part="members">{members.length ? members.map(m => <span key={m.chart} className="spaces-member">{agentsOf(lang, m)} <span className="spaces-muted">· {m.chart}{m.roles.length ? ` · ${m.roles.join(", ")}` : ""}</span></span>) : t(lang, "row.none")}</dd></div>
         <div><dt>{t(lang, "row.waits")}</dt><dd data-part="waiting">{s.waiting ? <a className="link" href={spacesHash({ view: "space", space: s.id, tab: "decisions" })}>{waits}</a> : waits}</dd></div>
         <div><dt>{t(lang, "row.state")}</dt><dd data-part="state"><span className="spaces-dot" data-health={s.health} aria-hidden="true" />{statusWord("health", s.health, lang)}</dd></div>
       </dl>
+      {s.idle.length > 0 && <p className="spaces-missing" data-part="idle">{t(lang, "row.idle")}</p>}
       {s.missing.map(m => <p key={`${m.chart}/${m.role}`} className="spaces-missing">{m.role === "lead" ? t(lang, "row.missingLead") : t(lang, "row.missingRole", { role: m.role })}</p>)}
       <footer className="spaces-card-acts">
         <a className="link link-strong" href={spacesHash({ view: "space", space: s.id, tab: "team" })}>{t(lang, "list.open")}</a>

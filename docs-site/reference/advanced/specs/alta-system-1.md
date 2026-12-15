@@ -255,7 +255,8 @@ A release whose `sync` or `health` is not its roll-up is refused (`system.status
 ## 3a. Spaces
 
 ```
-spaces: [ { id, title, sync, health, roles: { <role>: { chart, agent } }, missing?: [ { chart, role } ], knowledge?,
+spaces: [ { id, title, sync, health, roles: { <role>: { chart, agent, through? } }, missing?: [ { chart, role } ],
+            idle?: [ { chart, role } ], knowledge?,
             talk?: [ { id, title, provider, for } ], projects?: [ { id, title, sync, health } ] } ]
 ```
 
@@ -264,14 +265,16 @@ spaces: [ { id, title, sync, health, roles: { <role>: { chart, agent } }, missin
 | `id` | yes | a space id ([alta-spaces-0.1](alta-spaces-0.1) §2); `default` is always listed, first; each once |
 | `title` | yes | the owner's own name for it, as the spaces file writes it: one line, 1 to 60 characters |
 | `sync`, `health` | yes | the worst of the space's releases', in the roll-up order of section 3; `unknown` with no release |
-| `roles` | yes | who holds each role an instance of the space declares (`space.roles`): its chart and agent, possibly empty |
+| `roles` | yes | who holds each role an instance of the space declares (`space.roles`): its chart and agent, possibly empty. In `default`, the role the machine chart's main agent holds (`main.roles`, [alta-spaces-0.1](alta-spaces-0.1) §4) names that chart and the agent `main` (a release of the machine scope), with `through`: the release of the space whose agent works as the main agent (its `space.main`), absent while none does |
 | `missing` | no | a role an instance of the space requires (`space.requires`) and no instance holds; absent when none |
+| `idle` | no | a role an instance of the space requires that the main agent holds with no `through`: the main agent leads by role, but no release gives it the work of that role (a thread to it is refused, `LeadIdle`); a page says so and offers the release that would give it; absent when none |
 | `knowledge` | no | what the space knows ([alta-knowledge-0.1](alta-knowledge-0.1) §9): the states of its blocks and counts of its documents, never a text; absent when no chart of the space declares knowledge and the space keeps no block or document |
 | `talk` | no | its channel groups, as the spaces file names them ([alta-spaces-0.1](alta-spaces-0.1) §3): 1 to 4, each `{ id, title, provider, for }` (`for`: `lead`, `members` or `all`), never a group's address; absent when the space has none. A page offers them where a channel need of an instance of the space goes to a group |
 | `projects` | no | its projects ([alta-spaces-0.1](alta-spaces-0.1) §9), in the spaces file's order: 1 to 32, each `{ id, title, sync, health }`, the axes the worst of its project instances' (`unknown` with none); **never a path**; absent when the space has none. A project's instances count in its space's axes too |
 
 A release, a todo or an object of a space that is not listed, a holder or a missing role whose chart is no release
-of that space, one agent holding two roles, or a space whose axes are not the roll-up of its releases is refused
+of that space (a holder `main` may name a release of the machine scope), a `through` that is no release of the space
+or not on the main agent, an `idle` role not held by the main agent without `through`, one agent holding two roles, or a space whose axes are not the roll-up of its releases is refused
 (`system.space`). A page shows a space's state, its lead and its missing roles from here, never from the spaces file.
 The releases of the machine scope belong to no space and count in none.
 

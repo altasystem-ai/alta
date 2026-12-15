@@ -37,7 +37,7 @@ import { knowledgeLines, type Knowledge } from "./knowledge";
 import { threadsConsentLines, type ThreadsConsentOptions } from "./threads";
 import { ownedByPart, ownedKey } from "./owners";
 import { holds, prefilled, fromsOf, refOf, resolveRefs, suggested, valueInput, valueSource, withDefaults, type ValueSources } from "./values";
-import { runtimeCheck, runtimeName } from "../spaces/spaces";
+import { onMainCheck, runtimeCheck, runtimeName } from "../spaces/spaces";
 import { kitById } from "../projects/kits";
 
 /** The checks that read one instance: in a project instance (RFC 0029 §3) they name its space and project. */
@@ -94,6 +94,9 @@ export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = fa
   if (auto && (p.do === "automation.enable" || p.do === "automation.disable")) {
     return (undo ? INVERSE[p.do] : p.do) === "automation.enable" ? t(`Turn on: ${auto.en}`, `Activer : ${auto.fr ?? auto.en}`) : t(`Turn off: ${auto.en}`, `Désactiver : ${auto.fr ?? auto.en}`);
   }
+  // An agent that is the machine's main agent (RFC 0032): its work goes to the main agent, which stays.
+  if (args.main === true && (p.do === "agent.create" || p.do === "agent.archive"))
+    return (undo ? INVERSE[p.do] : p.do) === "agent.create" ? t(`Give the main agent the work of ${x}`, `Donner à l'agent principal le travail de ${x}`) : t(`Take the work of ${x} back from the main agent`, `Reprendre à l'agent principal le travail de ${x}`);
   switch (undo ? INVERSE[p.do] : p.do) {
     case "agent.create": return t(`Create the agent ${x}`, `Créer l'agent ${x}`);
     case "agent.archive": return t(`Put the agent ${x} away`, `Ranger l'agent ${x}`);
@@ -256,6 +259,9 @@ export function agentSkillChecks(chart: Pick<Chart, "agents" | "skills">, p: Pic
 
 /** What the plan is computed for: the release, the machine, the owner's choices. */
 export interface PlanOptions {
+  /** The agents of the chart that are the machine's main agent in its space (RFC 0032, `space.main`): their
+   *  agent.create and agent.archive run with `main: true`, and their proofs read `main`. */
+  onMain?: string[];
   /** The owner's values (the release's); defaults fill the rest. */
   values?: Record<string, unknown>;
   /** The charts installed on this machine, id → version. */
@@ -549,6 +555,11 @@ export function planConsent(chart: Chart, o: PlanOptions = {}): PlanConsent {
 /** The install steps of a chart in the order of RFC 0003 §3 (each with its selector), and what the rest of the plan reads. */
 /** An automation's step names it by its key, the runtime's own name: `<space>--<key>` in a space other than default (RFC 0020 §5). */
 
+/** An agent of the instance that is the machine's main agent (RFC 0032): its create and archive say `main: true`. */
+function mainArg(onMain: readonly string[] | undefined, d: string, args: Record<string, unknown>) {
+  if ((d === "agent.create" || d === "agent.archive") && typeof args.agent === "string" && onMain?.includes(args.agent)) args.main = true;
+}
+
 function spacedKey(space: string | undefined, d: string, args: Record<string, unknown>) {
   if (space && space !== "default" && (d === "automation.enable" || d === "automation.disable" || d === "automation.run") && typeof args.key === "string") args.key = runtimeName(space, args.key);
 }
@@ -612,6 +623,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
       const providers = [...new Set(named.map(m => resolveRefs({ m }, chosen).m).filter((w): w is string => typeof w === "string" && w !== "" && w !== "none"))];
       if (providers.length) args.minds = providers.join(","); else delete args.minds;
     }
+    mainArg(o.onMain, p.do, args);
     // An automation's step names it by its key, which is the runtime's own name there: `<space>--<key>`.
     spacedKey(o.space, p.do, args);
     // The secrets an MCP server asks are typed at its step (§10a): one input each, feeding secret1 … secret4.
@@ -631,7 +643,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const ownParts = new Map(withMainPart(chart).map(x => [x.id, x]));
   // In a space other than default, a proof names the runtime names of the instance's objects (RFC 0020 §5); in a
   // project instance, each check that reads the instance names its space and project (RFC 0029 §3).
-  const inSpace = (k: Check | undefined): Check | undefined => (k ? projectCheck(o.space, o.project, runtimeCheck(o.project ? undefined : o.space, k)) : k);
+  const inSpace = (k: Check | undefined): Check | undefined => (k ? projectCheck(o.space, o.project, runtimeCheck(o.project ? undefined : o.space, onMainCheck(o.onMain, k))) : k);
   const checkOf = (p: ChartPart): Check | undefined => inSpace(stepCheck(ownParts.get(p.id)?.proof ?? p.proof, k => boundProof(chart, bindings, k), agentSkillChecks(chart, p, chosen)));
   const ownSignins = new Map(signins);
   const chartSignins = new Set(Object.keys(chart.signins ?? {}));
@@ -741,6 +753,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     const args = { ...(p.args as Record<string, unknown> ?? {}) };
     if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove" || inv === "alta.disconnect") args.chart = c.id;
     if (args.chart && o.space && o.space !== "default") args.space = o.space;
+    mainArg(o.onMain, inv, args);
     spacedKey(o.space, inv, args);
     push({ id: `retire-${p.id}`, kind: "action", title: partTitle(p, args, true, c), run: { do: inv, args } } as Step);
   }
@@ -754,7 +767,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     push({ id: `ready-${i + 1}`, kind: "check", title: readyTitle(title, i + 1, proofs.length), check: inSpace(k as Check) } as Step));
   // In a space other than default, every check of the plan reads that space's instance (the consent's record, a value
   // or need answered, the charts it requires there): `runtimeCheck` adds `space` (RFC 0020 §5).
-  return { c, chosen, title, steps: (o.space && o.space !== "default") || o.project ? steps.map(s => (s.check ? { ...s, check: inSpace(s.check as Check) } as Step : s)) : steps };
+  return { c, chosen, title, steps: (o.space && o.space !== "default") || o.project || o.onMain?.length ? steps.map(s => (s.check ? { ...s, check: inSpace(s.check as Check) } as Step : s)) : steps };
 }
 
 /** The install plan of a chart (alta-chart §15): install, remove and, after `alta rollback`, rollback. */
@@ -773,6 +786,7 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
     if (held && o.keep?.[ownedKey(held)]) continue;   // another installed chart declares it too: it stays
     if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove" || inv === "alta.disconnect") args.chart = c.id;
     if (args.chart && o.space && o.space !== "default") args.space = o.space;
+    mainArg(o.onMain, inv, args);
     spacedKey(o.space, inv, args);
     undo.push({ id: `undo-${p.id}`, kind: "action", title: partTitle(p, args, true, c), run: { do: inv, args }, check: undone(`undo-${p.id}`) } as Step);
   }

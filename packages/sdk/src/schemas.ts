@@ -309,8 +309,9 @@ const SYSTEM: Schema = obj({
   spaces: arr(obj({
     id: str({ pattern: SPACE_ID_PATTERN }), title: str({ pattern: "^[^\\u0000-\\u001f]*\\S[^\\u0000-\\u001f]*$", maxLength: SPACE_TITLE_MAX }),
     sync: { enum: [...SYNC_STATUSES] }, health: { enum: [...HEALTH_STATUSES] },
-    roles: { type: "object", propertyNames: { pattern: SPACE_ROLE.source }, additionalProperties: obj({ chart: str({ pattern: CHART_ID }), agent: str({ minLength: 1 }) }, ["chart", "agent"], { additionalProperties: false }) },
+    roles: { type: "object", propertyNames: { pattern: SPACE_ROLE.source }, additionalProperties: obj({ chart: str({ pattern: CHART_ID }), agent: str({ minLength: 1 }), through: str({ pattern: CHART_ID }) }, ["chart", "agent"], { additionalProperties: false }) },
     missing: arr(obj({ chart: str({ pattern: CHART_ID }), role: str({ pattern: SPACE_ROLE.source }) }, ["chart", "role"], { additionalProperties: false }), { minItems: 1 }),
+    idle: arr(obj({ chart: str({ pattern: CHART_ID }), role: str({ pattern: SPACE_ROLE.source }) }, ["chart", "role"], { additionalProperties: false }), { minItems: 1 }),
     // What the space knows (alta-knowledge-0.1 §9): the states of its blocks and counts, never a text.
     knowledge: obj({
       blocks: arr(obj({
