@@ -37,10 +37,10 @@ export default [
   {
     tool: "knowledge.search",
     name: "knowledge_search",
-    description: `Lists and searches the documents of this space by words (folded, no model): confirmed first, then the best matches, then the newest; each row says its status (current, stale, disputed) and whether it is confirmed. ${DATA}`,
+    description: `Lists and searches the documents of this space by words (folded, no model): confirmed first, then the best matches, then the newest; each row says its status (current, stale, disputed) and whether it is confirmed. One page of n rows (10 by default, 20 at most): the answer says the total, and next, the from of the next page, while more rows remain. ${DATA}`,
     inputSchema: {
       type: "object",
-      properties: { q: { type: "string", maxLength: 200 }, kind: { type: "string" }, about: BLOCK, since: { type: "string" }, n: { type: "integer", minimum: 1, maximum: 20 }, as: AS },
+      properties: { q: { type: "string", maxLength: 200 }, kind: { type: "string" }, about: BLOCK, since: { type: "string" }, n: { type: "integer", minimum: 1, maximum: 20 }, from: { type: "integer", minimum: 0, maximum: 5000 }, as: AS },
       additionalProperties: false,
     },
     async handler(ctx, args = {}) {

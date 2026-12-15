@@ -1,10 +1,10 @@
 // The tab Knowledge of a space: how a block is shown from the state the server computed (a change beside a confirmed
-// text, a seal that does not hold), its gestures, who wrote a document, the filters' choices, the documents that
+// text, a seal that does not hold), its gestures, who wrote a document, a page of documents, the documents that
 // dispute a block, the steps held for one, and a Markdown text cut into plain-text blocks (never markup).
 import { describe, expect, it } from "vitest";
 import type { DocumentRow, HeldRow, ProfileBlock } from "@altasystem/ui-core";
-import { DEMO_KNOWLEDGE } from "@altasystem/ui-core/testing";
-import { blockGestures, blockLook, byAuthor, disputing, filterChoices, heldFor, markdownBlocks, whoWrote } from "../src/spaces/knowledge-model";
+import { DEMO_KNOWLEDGE, spacesDemo } from "@altasystem/ui-core/testing";
+import { blockGestures, blockLook, disputing, heldFor, markdownBlocks, whoWrote } from "../src/spaces/knowledge-model";
 import { t } from "../src/spaces/strings-knowledge";
 
 const row = (o: Partial<DocumentRow>): DocumentRow => ({ id: "d-20261214-aaaaaa", title: "T", kind: "team-lead.weekly-report", by: "team-lead", at: "2026-12-14T00:00:00Z", confirmed: false, bytes: 1, path: "", excerpt: "", status: "current", ...o });
@@ -45,11 +45,18 @@ describe("the documents", () => {
     expect(whoWrote(row({ agent: "director" }))).toEqual({ key: "who.agent", by: "team-lead", agent: "director" });
     expect(t("en", "who.said")).toBe("Said by the owner, not confirmed");
   });
-  it("the filters' choices are the kinds and authors read; the author filter keeps the rows of one", () => {
-    const rows = [row({ kind: "b.k", by: "b" }), row({ kind: "a.k", by: "a" }), row({ kind: "a.k", by: "a" })];
-    expect(filterChoices(rows)).toEqual({ kinds: ["a.k", "b.k"], by: ["a", "b"] });
-    expect(byAuthor(rows, "b")).toHaveLength(1);
-    expect(byAuthor(rows, undefined)).toHaveLength(3);
+  it("a page of documents: its rows, the total, the next page, and the filters' choices from every document", async () => {
+    const s = spacesDemo();
+    const first = await s.documentPage("bakery", { n: 3 });
+    expect(first.rows).toHaveLength(3);
+    expect(first.total).toBe(8);
+    expect(first.next).toBe(3);
+    expect(first.choices.kinds).toEqual([...new Set(DEMO_KNOWLEDGE.rows.map(r => r.kind))].sort());
+    expect(first.choices.by).toContain("team-lead");
+    const last = await s.documentPage("bakery", { n: 3, from: 6 });
+    expect(last.rows).toHaveLength(2);
+    expect(last.next).toBeUndefined();
+    expect((await s.documentPage("bakery", { by: "team-lead" })).rows.every(r => r.by === "team-lead")).toBe(true);
   });
   it("the documents that dispute a block are those the server marked disputed", () => {
     const rows = [row({ id: "d-20261214-aaaaa1", disputes: "offer", status: "disputed" }), row({ id: "d-20261214-aaaaa2", disputes: "offer", status: "current" }), row({ id: "d-20261214-aaaaa3", disputes: "voice", status: "disputed" })];

@@ -22,7 +22,7 @@ What a space knows, through the machine's server: the blocks of its profile and 
 <div class="alta-usage">
 
 ```text
-alta knowledge show <space> | search <space> <words…> | confirm <space> <block> | reindex <space> [--json] [--server <url>]
+alta knowledge show <space> | search <space> <words…> [--from <n>] | confirm <space> <block> | reindex <space> [--json] [--server <url>]
 ```
 
 </div>
@@ -33,7 +33,7 @@ alta knowledge show <space> | search <space> <words…> | confirm <space> <block
 
 | Nom | | Description |
 |---|---|---|
-| `show|search|confirm|reindex` | **requis** | show: each block of the space's profile (empty, proposed, confirmed, a change proposed), its confirmed text and its proposal, then the newest documents (who wrote each, and out of date, replaced or contradicting a confirmed fact). search: the documents that hold the words, confirmed first, with an excerpt. confirm: show the proposal of a block, then confirm it once yes is typed on a terminal (refused without one: only the owner confirms). reindex: rebuild the index and the word index of the space from the documents' headers; a document whose header is not valid is left out and said (exit 1). |
+| `show|search|confirm|reindex` | **requis** | show: each block of the space's profile (empty, proposed, confirmed, a change proposed), its confirmed text and its proposal, then the newest documents (who wrote each, and out of date, replaced or contradicting a confirmed fact). search: the documents that hold the words, confirmed first, with an excerpt, 20 at a time (it says how many there are, and the command for the next 20). confirm: show the proposal of a block, then confirm it once yes is typed on a terminal (refused without one: only the owner confirms). reindex: rebuild the index and the word index of the space from the documents' headers; a document whose header is not valid is left out and said (exit 1). |
 | `space` | **requis** | The space's id (default, when the machine has one space). |
 | `words…|block` | *facultatif* | search: the words. confirm: the block's key: its id, or <chart id>/`<id>` for a chart's own block. |
 
@@ -45,6 +45,7 @@ alta knowledge show <space> | search <space> <words…> | confirm <space> <block
 
 | Nom | Type | Défaut | Description |
 |---|---|---|---|
+| `--from` | *string* |  | search: the rank of the first document shown, from 0 (the next page: what the last line says). |
 | `--json` | *flag* |  | Print the server's answer as JSON. |
 | `--server` | *string* |  | The machine's server. By default the one this Mac runs, found by itself; for another, its token comes from the ALTA_TOKEN environment variable, never from an argument. |
 
@@ -83,6 +84,14 @@ alta knowledge show default
 
 ```sh [Terminal]
 alta knowledge search default brunch box
+```
+
+<p class="alta-api-caption is-note">Lit le document d'état de la machine sur son serveur (GET /api/system), avec l'heure où il a été calculé ; ne change rien.</p>
+
+<p class="alta-api-caption">The next 20</p>
+
+```sh [Terminal]
+alta knowledge search default brunch box --from 20
 ```
 
 <p class="alta-api-caption is-note">Lit le document d'état de la machine sur son serveur (GET /api/system), avec l'heure où il a été calculé ; ne change rien.</p>

@@ -12,7 +12,8 @@ import projectsFile from "../../../../content/demo/projects.demo.json";
 import type { SystemDocument } from "../../../../core/system/document";
 import { queueOfSpace } from "../../../../core/decisions/queue";
 import { AltaError } from "../client";
-import type { Decisions, DocumentRow, DocumentView, Project, SpaceProfile, SpacesSource, Thread, ThreadView, ThreadsList } from "../flows/spaces";
+import { pageOf } from "../../../../core/knowledge/search";
+import type { Decisions, DocumentPage, DocumentQuery, DocumentRow, DocumentView, Project, SpaceProfile, SpacesSource, Thread, ThreadView, ThreadsList } from "../flows/spaces";
 
 /** The demo machine's queue of decisions, as `alta --demo` serves it. */
 export const DEMO_DECISIONS = queue as unknown as Decisions;
@@ -30,6 +31,16 @@ export function spacesDemo(o: { delay?: number } = {}): SpacesSource {
   const off = () => Promise.reject(new AltaError(403, "turned off"));
   const noSpace = (space: string) => { throw new AltaError(404, `no space ${space} on this machine`); };
   const known = (space: string) => (system as unknown as SystemDocument).spaces.some(s => s.id === space);
+  // One page of the example space's documents, as GET …/documents answers it (its filters, `n` and `from`).
+  const demoPage = (space: string, q: DocumentQuery): DocumentPage => {
+    if (space !== DEMO_KNOWLEDGE.space) return known(space) ? { rows: [], total: 0, choices: { kinds: [], by: [] } } : noSpace(space);
+    const all = DEMO_KNOWLEDGE.rows;
+    const found = all.filter(r => (!q.kind || r.kind === q.kind) && (!q.about || (r.about ?? []).includes(q.about)) && (q.status ? r.status === q.status : r.status !== "replaced")
+      && (!q.by || r.by === q.by) && (!q.thread || r.thread === q.thread)
+      && (!q.q || `${r.title} ${r.excerpt}`.toLowerCase().includes(q.q.toLowerCase())));
+    const sorted = (xs: string[]) => [...new Set(xs)].sort();
+    return { ...pageOf(found, q), choices: { kinds: sorted(all.map(r => r.kind)), by: sorted(all.map(r => r.by)) } };
+  };
   return {
     system: () => wait(() => ({ ...(system as unknown as SystemDocument), at: new Date().toISOString() })),
     // Filtered by the server's own function, as GET /api/decisions?space= does.
@@ -38,11 +49,8 @@ export function spacesDemo(o: { delay?: number } = {}): SpacesSource {
     projects: space => wait(() => (space === DEMO_PROJECTS.space ? DEMO_PROJECTS.projects : known(space) ? [] : noSpace(space))),
     addProject: off, renameProject: off, removeProjectPlan: off, removeProject: off,
     profile: space => wait(() => (space === DEMO_KNOWLEDGE.space ? DEMO_KNOWLEDGE.profile : known(space) ? { space, blocks: {} } : noSpace(space))),
-    documents: (space, q = {}) => wait(() => (space === DEMO_KNOWLEDGE.space
-      ? DEMO_KNOWLEDGE.rows.filter(r => (!q.kind || r.kind === q.kind) && (!q.about || (r.about ?? []).includes(q.about)) && (!q.status || r.status === q.status)
-        && (!q.by || r.by === q.by) && (!q.thread || r.thread === q.thread)
-        && (!q.q || `${r.title} ${r.excerpt}`.toLowerCase().includes(q.q.toLowerCase()))).slice(0, q.n ?? 50)
-      : known(space) ? [] : noSpace(space))),
+    documents: (space, q = {}) => wait(() => demoPage(space, q).rows),
+    documentPage: (space, q = {}) => wait(() => demoPage(space, q)),
     document: (space, id) => wait(() => {
       const d = space === DEMO_KNOWLEDGE.space ? DEMO_KNOWLEDGE.documents[id] : undefined;
       if (!d) throw new AltaError(404, `no document ${id}`, undefined, "NoDocument");

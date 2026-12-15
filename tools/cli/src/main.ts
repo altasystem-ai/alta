@@ -438,17 +438,18 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "A longer request, from a file", command: "alta project ask site --space atelier-nord --file request.md --yes", server: true },
     ],
     docs: `${DOCS_URL}/reference/cli/project` },
-  { verb: "knowledge", usage: "alta knowledge show <space> | search <space> <words…> | confirm <space> <block> | reindex <space> [--json] [--server <url>]",
+  { verb: "knowledge", usage: "alta knowledge show <space> | search <space> <words…> [--from <n>] | confirm <space> <block> | reindex <space> [--json] [--server <url>]",
     summary: "what a space knows, through the machine's server: the blocks of its profile and their states, its documents, a search by words, the owner's confirmation of a proposed block",
     args: [
-      { name: "show|search|confirm|reindex", required: true, description: "show: each block of the space's profile (empty, proposed, confirmed, a change proposed), its confirmed text and its proposal, then the newest documents (who wrote each, and out of date, replaced or contradicting a confirmed fact). search: the documents that hold the words, confirmed first, with an excerpt. confirm: show the proposal of a block, then confirm it once yes is typed on a terminal (refused without one: only the owner confirms). reindex: rebuild the index and the word index of the space from the documents' headers; a document whose header is not valid is left out and said (exit 1)." },
+      { name: "show|search|confirm|reindex", required: true, description: "show: each block of the space's profile (empty, proposed, confirmed, a change proposed), its confirmed text and its proposal, then the newest documents (who wrote each, and out of date, replaced or contradicting a confirmed fact). search: the documents that hold the words, confirmed first, with an excerpt, 20 at a time (it says how many there are, and the command for the next 20). confirm: show the proposal of a block, then confirm it once yes is typed on a terminal (refused without one: only the owner confirms). reindex: rebuild the index and the word index of the space from the documents' headers; a document whose header is not valid is left out and said (exit 1)." },
       { name: "space", required: true, description: "The space's id (default, when the machine has one space)." },
       { name: "words…|block", required: false, description: "search: the words. confirm: the block's key: its id, or <chart id>/<id> for a chart's own block." },
     ],
-    options: [JSON_OPT("the server's answer"), SERVER_OPTS[0]],
+    options: [{ name: "from", type: "string", description: "search: the rank of the first document shown, from 0 (the next page: what the last line says)." }, JSON_OPT("the server's answer"), SERVER_OPTS[0]],
     examples: [
       { title: "What the space knows", command: "alta knowledge show default", server: "read" },
       { title: "Search its documents", command: "alta knowledge search default brunch box", server: "read" },
+      { title: "The next 20", command: "alta knowledge search default brunch box --from 20", server: "read" },
       { title: "Confirm what an agent proposed", command: "alta knowledge confirm default offer", server: true },
       { title: "Rebuild the index", command: "alta knowledge reindex default", server: true },
     ],
@@ -794,7 +795,7 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
       const rl = createInterface({ input: process.stdin, output: process.stdout });
       try { return await rl.question(q); } catch { return ""; } finally { rl.close(); }
     } : undefined;
-    return knowledge(sub, words, { json: !!opt.json, server: str(opt.server), ask }, io);
+    return knowledge(sub, words, { json: !!opt.json, server: str(opt.server), from: str(opt.from), ask }, io);
   }
 
   if (verb === "publish") {
