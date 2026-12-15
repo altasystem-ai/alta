@@ -321,7 +321,7 @@ describe("the routes of a space's projects and the charts of a project", () => {
     expect((await post(srv, "/api/charts/install", { id: "alta-architecture", space: "atelier", project: "site" })).status).toBeGreaterThanOrEqual(400);
     expect(existsSync(join(home, ".local/state/alta/spaces/atelier/projects/site/charts/alta-architecture/release.json"))).toBe(false);
     const cat = (await get(srv, "/api/charts?space=atelier")).body.charts.find((c: any) => c.id === "alta-architecture");
-    expect(cat).toMatchObject({ scope: "project" });
+    expect(cat).toMatchObject({ scope: "project", projects: [], blocked: { state: "Blocked", reason: "RoleMissing" } });
   });
 
   it("the removal of a project: its plan, then it leaves the file; the folder is kept", async () => {
