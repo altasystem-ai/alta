@@ -652,6 +652,8 @@ function installSteps(chart: Chart, o: PlanOptions) {
   // The group of the space a channel need goes to (RFC 0020 §8), routed to the instance's agent: the group the owner
   // created and sent /start in, found by the run, and a topic of its own for the agent, made by the bot (channel.group).
   const placeGroup = (n: string, prov: string, group: string) => {
+    // A provider whose groups a runtime routes (the executor's `channel`); `inbox` has no group to connect.
+    if (prov !== "telegram") return;
     // The agent that talks on this need (its `channel`), else the chart's first agent.
     const agent = (chart.agents ?? []).find(x => x.channel === `need:${n}`) ?? (chart.agents ?? [])[0];
     if (!agent) return;
