@@ -3,7 +3,7 @@
 // the guard rails held outside the agent's words, and its scripts run for real in a temporary home, with a fake git
 // folder and a fake network (no service is called).
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -125,7 +125,8 @@ describe("the install plan follows the missions", () => {
   it("a mission off installs nothing that runs: no flow, and its online services leave the consent", () => {
     const consent = (values: Record<string, boolean>) => (installPlan(chart(), { values, space: "maison-lune" } as never).install.steps.find((s: any) => s.id === "consent") as any).hint.en as string;
     const needs = (v: Record<string, boolean>) => consent(v).split("Needs online services")[1] ?? "";
-    expect(needs(off)).not.toMatch(/OpenAI|Perplexity|Meta|Instagram|TikTok/);
+    expect(needs(off)).not.toMatch(/OpenAI|Perplexity|Meta|Instagram|TikTok|Google/);
+    expect(needs({ ...off, "seo-audit": true })).toMatch(/Google: Reads the site's Search Console figures/);
     expect(needs({ ...off, "ai-visibility": true })).toMatch(/OpenAI[\s\S]*Anthropic[\s\S]*Perplexity/);
     expect(needs({ ...off, "ads-create": true })).toMatch(/Meta: Creates each prepared ad paused/);
     expect(needs({ ...off, "social-performance": true })).toMatch(/Instagram[\s\S]*TikTok/);
@@ -199,7 +200,10 @@ describe("consent, risk and the guard rails held outside the agent's words", () 
     }
     for (const id of FLOWS) for (const sv of flowOf(id).services ?? []) {
       for (const h of sv.hosts) expect(hosts.has(h), `${id} ${h}`).toBe(true);
-      expect(sv.secret, `${id} ${sv.id}`).toMatch(/^[A-Z][A-Z0-9_]+$/);
+      // Google is reached through the machine's own Google connection (its token stays in gog's Keychain): no secret,
+      // nothing of the owner's sent, nothing spent. Every other service is a key of the flows' secrets.
+      if (id === "seo-audit" && sv.id === "google") expect([sv.secret, sv.data, sv.spends]).toEqual([undefined, [], "none"]);
+      else expect(sv.secret, `${id} ${sv.id}`).toMatch(/^[A-Z][A-Z0-9_]+$/);
     }
   });
   it("one recipe per mission: a skill, a flow, a switch, a source and an event", () => {
@@ -208,7 +212,7 @@ describe("consent, risk and the guard rails held outside the agent's words", () 
       expect(existsSync(join(MODULE, "skills", x, "SKILL.md")), x).toBe(true);
       expect(c.values[x]).toMatchObject({ kind: "boolean" });
       expect(c.parts.find((p: any) => p.args?.flow === x)?.when, x).toEqual({ value: x, is: [true] });
-      expect(c.external.services.some((s: any) => s.when.value === x), x).toBe(x === "seo-audit" || x === "blog-daily" ? false : true);
+      expect(c.external.services.some((s: any) => s.when.value === x), x).toBe(x !== "blog-daily");
     }
     expect(emitted("seo-audit")).toEqual(["chart.marketing-machine.audit.ready"]);
     expect(emitted("blog-daily")).toEqual(["chart.marketing-machine.article.drafted", "chart.marketing-machine.article.published"]);
@@ -328,6 +332,107 @@ describe("seo-audit: the site is read, and only the kept fixes are written, on a
       writes: ["applied"] });
     expect(r.code).toBe(1);
     expect(r.last).toMatch(/another folder/);
+  });
+});
+
+// Google, read through the real alta-google (modules/google-tools) over its fake gog: no account, no network.
+const AG_BIN = join(HOME, "ag-bin");
+mkdirSync(AG_BIN, { recursive: true });
+symlinkSync(join(ROOT, "modules/google-tools/alta-google"), join(AG_BIN, "alta-google"));
+const G = "https://www.googleapis.com/auth/";
+/** The env of a Google of its own: connected with these scopes (none: not connected). */
+function googleEnv(scopes: string[] | null) {
+  const d = join(HOME, `gog-${++n}`);
+  mkdirSync(d, { recursive: true });
+  if (scopes) writeFileSync(join(d, "account.json"), JSON.stringify({ email: "owner@example.com", scopes: ["email", "openid", G + "gmail.readonly", G + "calendar.readonly", ...scopes], services: [] }));
+  writeFileSync(join(d, "client.json"), "x");
+  return { dir: d, env: { PATH: `${AG_BIN}:${process.env.PATH}`, ALTA_GOG: join(ROOT, "modules/google-tools/tests/fake-gog"), FAKE_GOG: d, XDG_CONFIG_HOME: join(d, "config") } };
+}
+const gogLog = (d: string) => existsSync(join(d, "log.jsonl")) ? readFileSync(join(d, "log.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l) as string[]) : [];
+const hasPython = spawnSync("/usr/bin/python3", ["-c", "1"]).status === 0;
+
+describe.runIf(hasPython)("seo-audit: Google's figures, read only through the Google connection, else the export", () => {
+  const target = (t: Record<string, unknown>) => folderWith("target", { "target.json": t });
+  it("connected with Search Console and Analytics: two periods of queries and pages, the generative AI report, the visits by source", () => {
+    const g = googleEnv([G + "webmasters.readonly", G + "analytics.readonly"]);
+    const r = runStep("seo-audit", "read-google.mjs", { reads: { target: target({ folder: "/x", property: "sc-domain:shop.example", analytics: "123456789" }) }, writes: ["google"], env: g.env });
+    expect(r.code, r.last + r.err).toBe(0);
+    expect(r.last).toMatch(/Search Console read for sc-domain:shop.example: 48 clicks, 2200 impressions .*generative AI report read, Analytics read/);
+    const src = JSON.parse(readFileSync(join(r.writes.google, "source.json"), "utf8"));
+    expect(src).toMatchObject({ used: "search-console", property: "sc-domain:shop.example", totals: { now: { clicks: 48 }, before: { clicks: 24 } },
+      generativeAi: { state: "read", totals: { now: { impressions: 140 }, before: { impressions: 70 } } }, analytics: { state: "read", ai: { now: { sessions: 37 } } } });
+    const day = (n: number) => new Date(Date.now() - n * 86400_000).toISOString().slice(0, 10);
+    expect(src.periods).toEqual({ now: { from: day(30), to: day(3) }, before: { from: day(58), to: day(31) } });
+    const queries = readFileSync(join(r.writes.google, "queries.csv"), "utf8");
+    expect(queries.split("\n")[0]).toBe("query,clicks,impressions,ctr,position,clicks_before,impressions_before,position_before");
+    expect(queries).toMatch(/^candle hotel,41,1900,0\.0216,12\.2,20,950,13\.2$/m);
+    expect(readFileSync(join(r.writes.google, "generative-ai.csv"), "utf8")).toMatch(/^https:\/\/shop\.example\/hotels,3,140,/m);
+    expect(readFileSync(join(r.writes.google, "sources.csv"), "utf8")).toMatch(/^chatgpt\.com,referral,yes,37,29,2,37,2$/m);
+    // Read only: every gog call is a read, with --readonly; never a sitemap, an inspection, a sign-in.
+    const calls = gogLog(g.dir);
+    expect(calls.length).toBeGreaterThan(10);
+    for (const c of calls) {
+      expect(c.join(" ")).not.toMatch(/sitemaps|inspect|submit|auth add|credentials set/);
+      if (c.includes("searchconsole") || c.includes("analytics")) expect(c).toContain("--readonly");
+    }
+    expect(calls.some(c => c.join(" ").includes("GENERATIVE_AI"))).toBe(true);
+    // read-site lays them out where the audit reads, and says Google was used; an export given too is kept apart.
+    const site = makeSite();
+    const name = `Queries-${n}.csv`, csv = join(HOME, name);
+    writeFileSync(csv, "Top queries,Clicks\ncandle hotel,41\n");
+    const s = runStep("seo-audit", "read-site.mjs", { reads: { target: target({ folder: site }), export: [csv], google: r.writes.google }, writes: ["pages"] });
+    expect(s.code, s.last).toBe(0);
+    expect(s.last).toMatch(/Search Console read from Google \(sc-domain:shop.example\) and 1 export files/);
+    for (const f of ["source.json", "queries.csv", "pages.csv", "generative-ai.csv", "sources.csv", `export/${name}`]) expect(existsSync(join(s.writes.pages, "search-console", f)), f).toBe(true);
+    expect(JSON.parse(readFileSync(join(s.writes.pages, "index.json"), "utf8"))).toMatchObject({ searchConsoleFrom: "google", google: { used: "search-console" } });
+  });
+  it("no property in the block: the only property of the account that matches the site's address", () => {
+    const g = googleEnv([G + "webmasters.readonly"]);
+    const r = runStep("seo-audit", "read-google.mjs", { reads: { target: target({ folder: "/x", address: "https://www.shop.example/" }) }, writes: ["google"], env: g.env });
+    expect(r.code).toBe(0);
+    expect(JSON.parse(readFileSync(join(r.writes.google, "source.json"), "utf8"))).toMatchObject({ used: "search-console", property: "sc-domain:shop.example", propertyFrom: "address", analytics: { state: "not-asked" } });
+  });
+  it("not connected, or connected without Search Console: nothing asked of Google but its state, the export used as before", () => {
+    for (const [scopes, why] of [[null, "not-connected"], [[], "no-search-console"]] as const) {
+      const g = googleEnv(scopes as string[] | null);
+      const r = runStep("seo-audit", "read-google.mjs", { reads: { target: target({ folder: "/x", property: "sc-domain:shop.example" }) }, writes: ["google"], env: g.env });
+      expect(r.code, why).toBe(0);
+      expect(JSON.parse(readFileSync(join(r.writes.google, "source.json"), "utf8")), why).toMatchObject({ used: "none", why });
+      expect(gogLog(g.dir).filter(c => c.includes("searchconsole")), why).toEqual([]);
+      const site = makeSite();
+      const name = `Queries-${n}.csv`, csv = join(HOME, name);
+      writeFileSync(csv, "Top queries,Clicks\ncandle hotel,41\n");
+      const s = runStep("seo-audit", "read-site.mjs", { reads: { target: target({ folder: site }), export: [csv], google: r.writes.google }, writes: ["pages"] });
+      expect(s.last, why).toMatch(new RegExp(`1 Search Console files \\(export; Google not read: ${why}\\)`));
+      expect(existsSync(join(s.writes.pages, `search-console/${name}`)), why).toBe(true);
+      expect(JSON.parse(readFileSync(join(s.writes.pages, "index.json"), "utf8")), why).toMatchObject({ searchConsoleFrom: "export", google: { used: "none", why } });
+    }
+    // The Google tools not installed at all: the same, without a program to run.
+    const r = runStep("seo-audit", "read-google.mjs", { reads: { target: target({ folder: "/x", property: "sc-domain:shop.example" }) }, writes: ["google"], env: { PATH: "/usr/bin:/bin" } });
+    expect(r.code).toBe(0);
+    expect(JSON.parse(readFileSync(join(r.writes.google, "source.json"), "utf8"))).toMatchObject({ used: "none", why: "no-module" });
+  });
+  it("a property the account cannot read: Google's words kept, no address, the audit goes on without Google's figures", () => {
+    const g = googleEnv([G + "webmasters.readonly"]);
+    const r = runStep("seo-audit", "read-google.mjs", { reads: { target: target({ folder: "/x", property: "sc-domain:other.example" }) }, writes: ["google"], env: g.env });
+    expect(r.code).toBe(0);
+    const src = JSON.parse(readFileSync(join(r.writes.google, "source.json"), "utf8"));
+    expect(src).toMatchObject({ used: "none", why: "property-unreadable", property: "sc-domain:other.example" });
+    expect(src.detail).toMatch(/sufficient permission/);
+    expect(JSON.stringify(src)).not.toMatch(/owner@example\.com/);
+    expect(existsSync(join(r.writes.google, "queries.csv"))).toBe(false);
+    const s = runStep("seo-audit", "read-site.mjs", { reads: { target: target({ folder: makeSite() }), google: r.writes.google }, writes: ["pages"] });
+    expect(s.code).toBe(0);
+    expect(s.last).toMatch(/no Search Console figures \(Google not read: property-unreadable; no export\)/);
+  });
+  it("the generative AI report not given for the property: said, never a zero", () => {
+    const g = googleEnv([G + "webmasters.readonly"]);
+    writeFileSync(join(g.dir, "genai_off"), "");
+    const r = runStep("seo-audit", "read-google.mjs", { reads: { target: target({ folder: "/x", property: "sc-domain:shop.example" }) }, writes: ["google"], env: g.env });
+    expect(r.code).toBe(0);
+    const src = JSON.parse(readFileSync(join(r.writes.google, "source.json"), "utf8"));
+    expect(src).toMatchObject({ used: "search-console", generativeAi: { state: "unavailable" } });
+    expect(existsSync(join(r.writes.google, "generative-ai.csv"))).toBe(false);
   });
 });
 

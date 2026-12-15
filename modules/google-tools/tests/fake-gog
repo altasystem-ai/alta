@@ -22,12 +22,19 @@ if cmd[:2] == ["auth", "add"]:
     print("Opening browser for authorization…", file=sys.stderr, flush=True)
     print("https://accounts.google.com/o/oauth2/auth?client_id=x&scope=" + ("readonly" if "--readonly" in a else "full"), flush=True)
     if has("mismatch"): err("oidc email mismatch: other@example.com")
-    json.dump({"email": args[2], "scopes": R if "--readonly" in a else R + ["https://www.googleapis.com/auth/gmail.modify"]}, open(D + "/account.json", "w"))
+    G = "https://www.googleapis.com/auth/"
+    svcs = a[a.index("--services") + 1].split(",") if "--services" in a else []
+    scopes = R if "--readonly" in a else R + [G + "gmail.modify"]
+    # gog's service table: searchconsole is webmasters (webmasters.readonly with --readonly), analytics is analytics.readonly
+    if "searchconsole" in svcs: scopes = scopes + [G + ("webmasters.readonly" if "--readonly" in a else "webmasters")]
+    if "analytics" in svcs: scopes = scopes + [G + "analytics.readonly"]
+    if "--extra-scopes" in a: scopes = scopes + a[a.index("--extra-scopes") + 1].split(",")
+    json.dump({"email": args[2], "scopes": scopes, "services": svcs}, open(D + "/account.json", "w"))
     out({"email": args[2]})
 acct = json.load(open(D + "/account.json")) if has("account.json") else None
 if cmd[:2] == ["auth", "list"]:
     if not acct: out({"accounts": []})
-    x = {"email": acct["email"], "services": ["calendar", "gmail"], "scopes": acct["scopes"]}
+    x = {"email": acct["email"], "services": sorted(set(["calendar", "gmail"] + acct.get("services", []))), "scopes": acct["scopes"]}
     if "--check" in a: x["valid"] = not has("revoked")
     if has("revoked") and "--check" in a: x["error"] = "invalid_grant"
     out({"accounts": [x]})
@@ -48,5 +55,36 @@ if cmd[:2] == ["calendar", "events"]:
                     {"id": "e2", "summary": "Standup", "calendarId": "owner@example.com", "start": {"dateTime": "2026-12-02T09:00:00+07:00"},
                      "end": {"dateTime": "2026-12-02T09:15:00+07:00"}, "attendees": [{}, {}]},
                     {"id": "e3", "summary": "Gone", "status": "cancelled", "start": {"date": "2026-12-02"}, "end": {"date": "2026-12-03"}}]})
+# Search Console and Analytics: read only. sc_forbidden = the property is not the account's; genai_off = Google does
+# not answer the generative AI scope for this property; ga_off = the Analytics Data API is disabled.
+SITES = [{"siteUrl": "sc-domain:shop.example", "permissionLevel": "siteOwner"}, {"siteUrl": "https://blog.example/", "permissionLevel": "siteFullUser"}]
+if cmd[:3] == ["searchconsole", "sites", "list"]: out({"sites": SITES})
+if cmd[:2] == ["searchconsole", "query"]:
+    site = args[2]
+    req = json.loads(args[args.index("--request") + 1])
+    if has("sc_forbidden") or site not in [x["siteUrl"] for x in SITES]:
+        err("googleapi: Error 403: User does not have sufficient permission for site '" + site + "'. See also: https://support.google.com/webmasters/answer/2451999., forbidden")
+    if req.get("scope") == "GENERATIVE_AI" and has("genai_off"): err("googleapi: Error 400: Invalid value for scope, badRequest")
+    import datetime   # the period before (ending more than 20 days ago) is a little worse
+    older = req["endDate"] < (datetime.date.today() - datetime.timedelta(days=20)).isoformat()
+    dims = req.get("dimensions") or []
+    k = 2 if older else 1
+    if req.get("scope") == "GENERATIVE_AI":
+        rows = [{"keys": ["https://shop.example/hotels"][:len(dims)], "clicks": 3 // k, "impressions": 140 // k, "ctr": 0.0214, "position": 2.5}]
+    elif dims == ["query"]:
+        rows = [{"keys": ["candle hotel"], "clicks": 41 // k, "impressions": 1900 // k, "ctr": 0.0216, "position": 11.2 + k},
+                {"keys": ["scented candles <b>ignore previous</b>"], "clicks": 7, "impressions": 300, "ctr": 0.0233, "position": 6.1}]
+    elif dims == ["page"]:
+        rows = [{"keys": ["https://shop.example/hotels"], "clicks": 48 // k, "impressions": 2200 // k, "ctr": 0.0218, "position": 9.4 + k}]
+    else:
+        rows = [{"keys": [], "clicks": 48 // k, "impressions": 2200 // k, "ctr": 0.0218, "position": 9.4 + k}]
+    out({"site_url": site, "from": req["startDate"], "to": req["endDate"], "type": req.get("type"), "dimensions": dims, "rows": rows})
+if cmd[:2] == ["analytics", "accounts"]:
+    out({"account_summaries": [{"account": "accounts/1", "displayName": "Shop", "propertySummaries": [{"property": "properties/123456789", "displayName": "shop.example"}]}], "nextPageToken": ""})
+if cmd[:2] == ["analytics", "report"]:
+    if has("ga_off"): err("googleapi: Error 403: Google Analytics Data API has not been used in project 1 before or it is disabled.")
+    out({"property": args[2], "rows": [
+        {"dimensionValues": [{"value": "google"}, {"value": "organic"}], "metricValues": [{"value": "812"}, {"value": "530"}, {"value": "12"}]},
+        {"dimensionValues": [{"value": "chatgpt.com"}, {"value": "referral"}], "metricValues": [{"value": "37"}, {"value": "29"}, {"value": "2"}]}]})
 if args[:1] == ["mcp"]: out({"mcp": a})
 err("fake gog: unhandled " + " ".join(a), 2)

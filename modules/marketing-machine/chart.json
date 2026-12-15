@@ -2,7 +2,7 @@
   "$comment": "The marketing member of a space: one agent, one recipe per mission (a skill, a flow, a source, an event, a switch). Every write to the site and every spend is a script step after a step the owner answers; the agent itself has no tool that reaches the network.",
   "schema": "alta.chart/0.1",
   "id": "marketing-machine",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "kind": "agent",
   "title": {
     "en": "Marketing",
@@ -34,6 +34,35 @@
   "locality": "cloud",
   "external": {
     "services": [
+      {
+        "id": "google",
+        "name": "Google",
+        "purpose": {
+          "en": "Reads the site's Search Console figures (queries, pages, clicks, positions, the generative AI report) and its Google Analytics visits by source, once a month, read only, through the machine's Google connection when Search Console is allowed on it. Free.",
+          "fr": "Lit les chiffres Search Console du site (requêtes, pages, clics, positions, le rapport sur l'IA générative) et ses visites Google Analytics par source, une fois par mois, en lecture seule, par la connexion Google de la machine quand la Search Console y est autorisée. Gratuit."
+        },
+        "homepage": "https://search.google.com/search-console",
+        "hosts": [
+          "searchconsole.googleapis.com",
+          "analyticsdata.googleapis.com",
+          "oauth2.googleapis.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "free",
+        "required": false,
+        "data": [
+          "identifiers",
+          "usage"
+        ],
+        "when": {
+          "value": "seo-audit",
+          "is": [
+            true
+          ]
+        }
+      },
       {
         "id": "openai",
         "name": "OpenAI",
@@ -288,8 +317,8 @@
         "fr": "Référencement sur Google : un audit du site chaque mois"
       },
       "hint": {
-        "en": "Reads the site's source and a Search Console export, writes a report, then proposes fixes; only the fixes kept are written, on a branch of the site's git folder.",
-        "fr": "Lit la source du site et un export de la Search Console, écrit un rapport, puis propose des corrections ; seules les corrections gardées sont écrites, sur une branche du dossier git du site."
+        "en": "Reads the site's source and its Search Console figures (through the Google connection when Search Console is allowed on it, else an export), writes a report, then proposes fixes; only the fixes kept are written, on a branch of the site's git folder.",
+        "fr": "Lit la source du site et ses chiffres Search Console (par la connexion Google quand la Search Console y est autorisée, sinon un export), écrit un rapport, puis propose des corrections ; seules les corrections gardées sont écrites, sur une branche du dossier git du site."
       },
       "default": true
     },
@@ -514,8 +543,8 @@
           "fr": "Le site"
         },
         "hint": {
-          "en": "The address of the site, the absolute path of the git folder that holds its source, the folder of its articles in it, and the Search Console property.",
-          "fr": "L'adresse du site, le chemin absolu du dossier git qui tient sa source, le dossier de ses articles dedans, et la propriété Search Console."
+          "en": "The address of the site, the absolute path of the git folder that holds its source, the folder of its articles in it, the Search Console property (sc-domain:example.com) and the id of its Google Analytics property.",
+          "fr": "L'adresse du site, le chemin absolu du dossier git qui tient sa source, le dossier de ses articles dedans, la propriété Search Console (sc-domain:example.com) et l'identifiant de sa propriété Google Analytics."
         },
         "ask": {
           "en": "Where is the source of the site kept (a git folder on this machine), and where do its articles go?",
