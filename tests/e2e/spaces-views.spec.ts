@@ -68,8 +68,8 @@ test.describe("the tabs of the page of an instance, on the demo machine", () => 
     await page.goto(demo("spaces/bakery/agents/marketing-machine/content"));
     const content = page.locator('[role=tabpanel][data-tab="content"]');
     await expect(content.locator('[data-part="view-decisions"]')).toContainText("Nothing waits from this work.");
-    await expect(content.locator('[data-part="view-documents"] [data-document]')).toHaveCount(2);
-    await expect(content.locator('[data-part="view-flows"] [data-flow]')).toHaveCount(3);
+    await expect(content.locator('[data-part="view-documents"] [data-document]')).toHaveCount(1);
+    await expect(content.locator('[data-part="view-flows"] [data-flow]')).toHaveCount(1);
     expect(errors).toEqual([]);
   });
 

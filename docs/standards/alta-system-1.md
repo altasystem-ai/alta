@@ -431,7 +431,7 @@ settings page that lists them. The server reads them through the adapter's verb 
 ([alta-runtime-0.1](alta-runtime-0.1.md) §3.3, read only) at each round; a page never asks the runtime.
 
 ```
-phones: [ { id, name, model?, connected: boolean, accessibility: boolean, lastSeen?: ISO date } ]
+phones: [ { id, name, model?, connected: boolean, accessibility: boolean, files?: true, lastSeen?: ISO date } ]
 ```
 
 | Field | Rule |
@@ -441,6 +441,7 @@ phones: [ { id, name, model?, connected: boolean, accessibility: boolean, lastSe
 | `model` | its model, as the device says it |
 | `connected` | reachable now |
 | `accessibility` | it can be seen and acted on: the owner turned its screen control on (OpenClaw: the Android app's Accessibility Control) |
+| `files` | the owner linked it to adb on this machine (the executor `phone.link`): a step may put files in its gallery (alta-flow-0.1 §4.1 `phone.files`, RFC 0036 §7). Its serial, which may be an address of the local network, is never here |
 | `lastSeen` | when it was last connected or seen |
 
 Absent when the runtime has no verb `phones`, fails, or cannot tell; `[]` when it answers none. Never an address, an
@@ -588,7 +589,7 @@ document by its `format` and checks it with the same function.
 | `system.todo-step` | a `step` that is not a generated step id, or one space, chart and step listed twice |
 | `system.diff` | a `synced` object whose `wanted` and `seen` differ |
 | `system.connection` | the document's `connections` (section 3b): an id that does not follow the grammar or is listed twice, a `provider`, `chart` or `space` the id does not name, a provider's kind or `can` that is not its row's, a direction its kind does not have or listed twice, `uses` outside `can`, `health`, `reason`, `from`, `uses` or `usedBy` on a row that is not connected, `from` missing on one that is, an instance that is no release of the document, a `detail` too long or that looks like an address or a token; a todo's `connection` that is no id of `connections` |
-| `system.phone` | the document's `phones` (section 3e): not a list, an id missing or listed twice, a name or a model too long, `connected` or `accessibility` not a boolean, `lastSeen` not a date |
+| `system.phone` | the document's `phones` (section 3e): not a list, an id missing or listed twice, a name or a model too long, `connected` or `accessibility` not a boolean, `files` other than true, `lastSeen` not a date |
 | `system.setup` | the document's `setup` (section 3c): `done` not a boolean, `steps` or `left` not a whole number, `left` above `steps`, `at` missing when done or given when not |
 | `system.defaults` | the document's `defaults` (section 3d): not a list, a row that is not an object, a kind listed twice, a `provider` that is not of the row's kind, a `tier` on a kind other than a mind, `follow` or `own` not a list, an `instance` that does not follow the grammar or is no release of the document, a `need` that is not a need id, an instance and a need listed twice in a row, a need bound to a provider of another kind, a need of `follow` bound to another provider than the row's |
 

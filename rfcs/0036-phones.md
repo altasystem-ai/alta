@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | State | draft |
-| Format | `alta.runtime/0.1` (the capability `phones`, the verbs `phones`, `phone.see`, `phone.act`, the Alta tools `phone.see` and `phone.act`, `devices.use` a floor tool), `alta.flow/0.1` (a step's `phone`), `alta.system/1` (`phones`) |
+| Format | `alta.runtime/0.1` (the capability `phones`, the verbs `phones`, `phone.see`, `phone.act`, the Alta tools `phone.see` and `phone.act`, `devices.use` a floor tool), `alta.flow/0.1` (a step's `phone`), `alta.system/1` (`phones`), the executors `phone.link` and `phone.push` (capability `phone-files`) |
 | Issue | none (from the owner's request: agents that publish through the apps of a phone) |
 | Authors | the maintainers |
 
@@ -78,16 +78,23 @@ An agent step may drive one phone (alta-flow-0.1 §4.1):
 
 ```
 phone?: {
-  node: <the phone's id or name> | { from: <a text or choice input> }
+  node: <the phone's id or name> | { from: <a text or choice input> } | { item: <key> }
   apps: <Android package id>[]           1 to 8
   acts?: 1…200                           default 40
   covers?: <name>                        a name of `reads` whose folder holds covers.json
+  files?: <name>                         a name of `reads` whose videos and pictures go in the phone's gallery (§7)
 }
 ```
 
 `covers.json` is `{ "texts": [ … ] }`, 1 to 20 texts of 2200 characters at most: the only texts the agent may type,
 exactly as written. It holds what the owner agreed: an input of kind `file` given at start, or a name written by a step
-that a person's `review` comes after, before this step. The usual shape: an agent writes the caption, the owner
+that a person's `review` or `pick` comes after, before this step (a pick is the owner's choice among what a step
+proposed: the captions of the accounts kept).
+
+`node: { item: <key> }` is for a step that runs once per item of a list a step writes (`each`, alta-flow-0.1 §4): the
+phone is the item's key in that list's `items.json`, so each account is posted from the phone that holds it. The list
+says which phone is driven: it is written by a script (code the owner approved), or by a step that a person's review
+or pick comes after, before this step. The usual shape: an agent writes the caption, the owner
 reviews it (a no sends it back), then the step that posts reads it as its `covers`.
 
 ### 4. The lease
@@ -150,32 +157,49 @@ Every look and every act, done or refused, is a line of `logs/<instance>.r<round
 (mode 600): the look's id and package; the act (a typed text only by its index in `covers`), its code and the acts
 left; a refusal and its code.
 
-### 7. Putting a file on a phone
+### 7. Putting a file on a phone (decided: adb from the machine)
 
 A video must be in the phone's gallery before an app can post it. OpenClaw's Android node has no command to write a
-file, and the act list has none: it cannot be done through the runtime today. Two ways, both left to a next RFC:
+file, and the act list has none: the machine does it, through adb over the phone's USB or wireless debugging.
 
-- **adb from the machine** over the phone's wireless debugging: an executor `phone.push { serial, file }` with a
-  constant argv, `adb -s <serial> push <file> /sdcard/Movies/Alta/` then `adb -s <serial> shell am broadcast -a
-  android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Movies/Alta/<name>`, a plan card, the owner's yes,
-  gated by a capability the server starts with (`--allow-phone-files`). It needs the phone's pairing with adb (a code
-  the owner types on the phone), a program to install (`android-platform-tools`), and a mapping from the runtime's
-  node to adb's serial.
-- **The phone downloads it**: the server serves the file on the local network for a few minutes behind a one-time
-  link, and the agent opens it from the phone's browser (one more app of the step's `apps`). No program to install,
-  but the file leaves the machine for the local network.
+- **The link.** The executor `phone.link { phone, serial }` (capability `phone-files`, `--allow-phone-files`, off by
+  default, never hosted; a plan card; `undo: auto`) keeps which device adb sees is which phone of the runtime:
+  `adb devices` must list the serial as `device`. The link is a file of the machine,
+  `~/.local/state/alta/phones/links.json` (`alta.phone-links/0.1`, mode 600). A serial may be an address of the local
+  network (`192.168.1.20:37211`): it stays in that file, never in the machine's document, which says `files: true` for
+  a linked phone (alta-system-1 §3e). Pairing the phone with adb (wireless debugging's code, typed on the phone and in
+  `adb pair`) and installing adb (`android-platform-tools`) are the owner's, before the link.
+- **A step's `files`.** Before the agent is asked, the engine (`server/flows/execute.mjs`, both engines) puts the
+  files the name holds in the gallery of the step's phone: 1 to 4 videos or pictures, 4 GB each at most,
+  `adb -s <serial> push <file> /sdcard/Movies/Alta/<run>-<name>` then `adb -s <serial> shell am broadcast -a
+  android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Movies/Alta/<run>-<name>`, a constant argv each. The
+  name is what the owner agreed, as `covers` is (an input of kind file, or a name a person's review or pick comes
+  after): the publish decision of the run is the owner's yes for this push, and the link is the owner's yes for the
+  phone, given once on its own plan card under the capability. A phone not linked, a file that is not a video or a
+  picture, or adb that fails, fails the step before the agent is asked. The lease and the journal's first line name
+  the files as they are on the phone, never the serial.
+- **The owner's own push.** The executor `phone.push { phone, file }` (capability `phone-files`, a plan card,
+  `undo: auto`: `adb -s <serial> shell rm -f …`) puts one video or picture of the home on a linked phone, from a page
+  or the command line, outside any flow.
 
-Until then, a flow puts the file there by a person's step (`ask: "files"` is not enough: the person copies it to the
-phone) or by a script step the owner approved.
+Why not an executor step in a flow: a flow has no step kind that runs an executor, and adding one would make every
+executor reachable from a flow's file. Putting a file is part of what the step that drives the phone needs, on the
+phone it leases, with what the owner agreed: it belongs to the step's `phone`, held by the engine, as `covers` is.
+
+The other way (the server serves the file on the local network behind a one-time link and the phone downloads it)
+stays possible later; it needs no program on the machine but sends the file over the local network.
 
 ## Rules
 
 - `flow.phone` (error): a step's `phone` is malformed (its node, 1 to 8 Android packages, 1 to 200 acts), on a step
-  that is not an agent's, its `covers` is not a name the step reads, or names what no person agreed; its `tools` do
+  that is not an agent's, its `covers` or `files` is not a name the step reads, or names what no person agreed, its
+  `node.item` is on a step that does not run per item of a list a step writes, or that list is neither a script's nor
+  agreed by a person; its `tools` do
   not name both `phone.see` and `phone.act`, or a step without `phone` names one of them. Fix: write `"phone": {
   "node": { "from": "phone" }, "apps": ["com.example.app"], "covers": "caption" }` on an agent step whose `tools` hold
   both, `caption` written by a step a review comes after.
 - `system.phone` (error, the server's document): `phones` malformed.
+- `chart.capabilities`: `phone-files` is refused in a chart (the owner links a phone from its own card).
 - `chart.tools-floor` now also names `devices.use`, `phone.see` and `phone.act` for a community chart.
 
 ## Compatibility
@@ -220,12 +244,14 @@ it was last seen, and how to pair one.
 - `server/phones/lease.mjs`, `server/flows/execute.mjs` (`withPhone`), `server/alta-mcp/tools/phone.mjs`.
 - `runtimes/openclaw/lib/phones.mjs` and the adapter's three verbs.
 - `server/system/document.mjs` (`observePhones`), `core/system/document.ts` (`phones`, `system.phone`).
+- `server/phones/adb.mjs` (the links, the argv), `server/exec/phone-link.mjs`, `server/exec/phone-push.mjs`; the
+  fake `tests/fakes/bin/adb`.
 - `tests/fakes/openclaw/commands/nodes.mjs` and `tests/fakes/openclaw/lib/phone.mjs`: an Android node and a phone of
   screens; `tests/phones.test.ts`.
 
 ## Open questions
 
-1. **Putting a file on a phone** (§7): adb from the machine, or a download by the phone.
+1. **Putting a file on a phone** (§7): decided, adb from the machine. A download by the phone stays possible later.
 2. **The OpenClaw version.** The commands were read on OpenClaw 2026.12.10 and 2026.12.12; the earliest version that
    declares them is not known. The capability `phones` may need its own range beside the adapter's `runtime`.
 3. **A page System › Phones**: pairing a phone (OpenClaw's Android app, its Gateway's address and code), turning its
@@ -237,3 +263,8 @@ it was last seen, and how to pair one.
 6. **Refused words** on a node an act targets (§Security).
 
 ## Changes during comment
+
+- §7 decided: adb from the machine, the executors `phone.link` and `phone.push` (capability `phone-files`), and a
+  step's `phone.files`. A step's `node` may be a key of its item (`{ item }`), and a pick is a person's agreement for
+  `covers` and `files` as a review is (asked by the first chart that publishes through phones: one account per item,
+  each on its own phone).

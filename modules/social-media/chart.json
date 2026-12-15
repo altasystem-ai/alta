@@ -1,0 +1,751 @@
+{
+  "$comment": "The social media member of a space: one agent, Sacha, that publishes the videos the owner keeps on the accounts the owner keeps, each from the Android phone that holds it, through the engine's guards (RFC 0036): the apps of the step, a budget of acts, the captions the owner read, and the video put on the phone by the engine. Figures are read through the networks' APIs where they exist (read only), else on the phone's statistics screens with no text typed; the watch reads public sources only.",
+  "schema": "alta.chart/0.1",
+  "id": "social-media",
+  "version": "0.1.0",
+  "kind": "agent",
+  "title": {
+    "en": "Social media",
+    "fr": "Réseaux sociaux"
+  },
+  "summary": {
+    "en": "A social media member of a workspace: publishes the videos the owner keeps on the company's accounts, from the Android phones that hold them, reads their figures and their hooks, watches the niche each morning and asks the video editor for the ideas the owner keeps.",
+    "fr": "Un membre réseaux sociaux d'un espace de travail : publie les vidéos que le propriétaire garde sur les comptes de l'entreprise, depuis les téléphones Android qui les tiennent, lit leurs chiffres et leurs accroches, fait la veille de la niche chaque matin et demande au monteur les idées que le propriétaire garde."
+  },
+  "why": {
+    "en": "Videos go out where the audience is (TikTok, Instagram and Facebook, YouTube Shorts, LinkedIn), at the right hour, in the company's voice, and nothing is published before the owner keeps the video, the captions, the accounts and the hour.",
+    "fr": "Les vidéos partent là où est l'audience (TikTok, Instagram et Facebook, YouTube Shorts, LinkedIn), à la bonne heure, dans la voix de l'entreprise, et rien n'est publié avant que le propriétaire garde la vidéo, les légendes, les comptes et l'heure."
+  },
+  "author": "Alta",
+  "license": "FSL-1.1-ALv2",
+  "price": "free",
+  "origin": "alta",
+  "categories": [
+    "work",
+    "writing"
+  ],
+  "keywords": [
+    "social-media",
+    "video",
+    "tiktok",
+    "instagram",
+    "youtube",
+    "linkedin",
+    "phone"
+  ],
+  "locality": "local-first",
+  "external": {
+    "services": [
+      {
+        "id": "instagram",
+        "name": "Instagram and Facebook",
+        "purpose": {
+          "en": "Reads the figures of the company's Instagram posts and Facebook reels each morning, and the public posts of the accounts and hashtags of the niche, through the company's own Instagram professional account. Read only; free; a token of the account is pasted once.",
+          "fr": "Lit chaque matin les chiffres des publications Instagram et des reels Facebook de l'entreprise, et les publications publiques des comptes et hashtags de la niche, par le compte Instagram professionnel de l'entreprise. Lecture seule ; gratuit ; un jeton du compte se colle une fois."
+        },
+        "homepage": "https://developers.facebook.com/docs/instagram-platform",
+        "hosts": [
+          "graph.facebook.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "free",
+        "data": [
+          "identifiers",
+          "usage"
+        ],
+        "required": false
+      },
+      {
+        "id": "youtube-analytics",
+        "name": "YouTube Analytics",
+        "purpose": {
+          "en": "Reads the figures of the channel's videos each morning (views, watch time, retention). Read only; free; a token of the channel is pasted.",
+          "fr": "Lit chaque matin les chiffres des vidéos de la chaîne (vues, durée de visionnage, rétention). Lecture seule ; gratuit ; un jeton de la chaîne se colle."
+        },
+        "homepage": "https://developers.google.com/youtube/analytics",
+        "hosts": [
+          "youtubeanalytics.googleapis.com",
+          "www.googleapis.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "free",
+        "data": [
+          "identifiers",
+          "usage"
+        ],
+        "required": false,
+        "when": {
+          "value": "performance",
+          "is": [
+            true
+          ]
+        }
+      },
+      {
+        "id": "youtube-data",
+        "name": "YouTube Data API",
+        "purpose": {
+          "en": "Searches the public Shorts of the niche's keywords each morning. Free within Google's daily quota; an API key is pasted once.",
+          "fr": "Cherche chaque matin les Shorts publics des mots-clés de la niche. Gratuit dans le quota quotidien de Google ; une clé d'API se colle une fois."
+        },
+        "homepage": "https://developers.google.com/youtube/v3",
+        "hosts": [
+          "www.googleapis.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "free",
+        "data": [
+          "prompts"
+        ],
+        "required": false,
+        "when": {
+          "value": "watch",
+          "is": [
+            true
+          ]
+        }
+      },
+      {
+        "id": "tiktok-creative-center",
+        "name": "TikTok Creative Center",
+        "purpose": {
+          "en": "Reads the public pages of trending hashtags and songs each morning, with no account.",
+          "fr": "Lit chaque matin les pages publiques des hashtags et des sons en tendance, sans compte."
+        },
+        "homepage": "https://ads.tiktok.com/business/creativecenter",
+        "hosts": [
+          "ads.tiktok.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "none",
+        "data": [],
+        "required": false,
+        "when": {
+          "value": "watch",
+          "is": [
+            true
+          ]
+        }
+      }
+    ]
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ],
+    "notes": {
+      "macos": {
+        "en": "Publishing needs Android phones paired to the runtime with their screen control on, and adb on this machine linked to each phone (System › Phones).",
+        "fr": "La publication demande des téléphones Android appairés au runtime avec leur contrôle d'écran activé, et adb sur cette machine relié à chaque téléphone (Système › Téléphones)."
+      },
+      "linux": {
+        "en": "Publishing needs Android phones paired to the runtime with their screen control on, and adb on this machine linked to each phone (System › Phones).",
+        "fr": "La publication demande des téléphones Android appairés au runtime avec leur contrôle d'écran activé, et adb sur cette machine relié à chaque téléphone (Système › Téléphones)."
+      }
+    }
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.5.0"
+      },
+      {
+        "id": "flows-inngest",
+        "version": "^0.5.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "space": {
+    "scope": "space",
+    "requires": [
+      "lead"
+    ]
+  },
+  "needs": {
+    "mind": {
+      "features": [
+        "tools"
+      ]
+    },
+    "channel": {}
+  },
+  "values": {
+    "performance": {
+      "kind": "boolean",
+      "label": {
+        "en": "Figures: each morning",
+        "fr": "Chiffres : chaque matin"
+      },
+      "hint": {
+        "en": "Reads the figures of the videos of the last 30 days (Instagram, Facebook and YouTube through their APIs, TikTok and a LinkedIn page on the phone's statistics screens), transcribes their first 3 seconds on this machine and compares the hooks.",
+        "fr": "Lit les chiffres des vidéos des 30 derniers jours (Instagram, Facebook et YouTube par leurs API, TikTok et une page LinkedIn sur les écrans de statistiques du téléphone), transcrit leurs 3 premières secondes sur cette machine et compare les accroches."
+      },
+      "default": true
+    },
+    "watch": {
+      "kind": "boolean",
+      "label": {
+        "en": "Watch of the niche: each morning",
+        "fr": "Veille de la niche : chaque matin"
+      },
+      "hint": {
+        "en": "Reads public sources only (YouTube search, Instagram business accounts and hashtags, TikTok Creative Center), proposes hooks and subjects, and asks the video editor for the ones kept.",
+        "fr": "Lit des sources publiques seulement (recherche YouTube, comptes professionnels et hashtags Instagram, TikTok Creative Center), propose des accroches et des sujets, et demande au monteur ceux gardés."
+      },
+      "default": true
+    }
+  },
+  "agents": [
+    {
+      "id": "social",
+      "name": {
+        "en": "Sacha",
+        "fr": "Sacha"
+      },
+      "summary": {
+        "en": "Publishes the videos the owner keeps from the phones that hold the accounts, reads their figures, watches the niche, and hands each result back as a document of the workspace.",
+        "fr": "Publie les vidéos que le propriétaire garde depuis les téléphones qui tiennent les comptes, lit leurs chiffres, fait la veille de la niche, et rend chaque résultat comme un document de l'espace de travail."
+      },
+      "files": [
+        "SOUL.md",
+        "IDENTITY.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "channel": "need:channel",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "fs.write",
+            "knowledge.read",
+            "knowledge.search",
+            "knowledge.write",
+            "knowledge.propose",
+            "thread.open",
+            "thread.read",
+            "mcp.alta.event_emit",
+            "phone.see",
+            "phone.act"
+          ],
+          "deny": [
+            "shell.run",
+            "fs.edit",
+            "web.browse",
+            "web.fetch",
+            "web.search",
+            "channel.send",
+            "agent.send",
+            "media.make",
+            "devices.use"
+          ]
+        }
+      },
+      "skills": [
+        "publish-tiktok",
+        "publish-instagram",
+        "publish-youtube",
+        "publish-linkedin",
+        "performance",
+        "watch"
+      ],
+      "threads": {
+        "open": [
+          {
+            "role": "lead"
+          },
+          {
+            "chart": "video-editor",
+            "agent": "editor"
+          }
+        ],
+        "limits": {
+          "turns": 6,
+          "perDay": 10,
+          "timeout": "1h"
+        }
+      }
+    }
+  ],
+  "knowledge": {
+    "reads": [
+      "offer",
+      "audience",
+      "positioning",
+      "goals",
+      "voice",
+      "material"
+    ],
+    "blocks": [
+      {
+        "id": "accounts",
+        "scope": "chart",
+        "max": 2000,
+        "title": {
+          "en": "Accounts and phones",
+          "fr": "Comptes et téléphones"
+        },
+        "hint": {
+          "en": "Each account: its network (tiktok, instagram, youtube, linkedin-profile, linkedin-page), its handle, the phone that holds it (its name in System › Phones), the Android package of its app, the Facebook page an Instagram account shares to; the ids of the Instagram professional accounts and Facebook pages, for their figures.",
+          "fr": "Chaque compte : son réseau (tiktok, instagram, youtube, linkedin-profile, linkedin-page), son identifiant, le téléphone qui le tient (son nom dans Système › Téléphones), le paquet Android de son application, la page Facebook vers laquelle un compte Instagram partage ; les identifiants des comptes Instagram professionnels et des pages Facebook, pour leurs chiffres."
+        },
+        "ask": {
+          "en": "Which accounts publish the videos, and on which phone is each one signed in?",
+          "fr": "Quels comptes publient les vidéos, et sur quel téléphone chacun est-il connecté ?"
+        }
+      },
+      {
+        "id": "niche",
+        "scope": "chart",
+        "max": 1500,
+        "title": {
+          "en": "The niche",
+          "fr": "La niche"
+        },
+        "hint": {
+          "en": "The themes, the keywords to search, the hashtags, the business accounts to follow, the language and the country of the audience.",
+          "fr": "Les thèmes, les mots-clés à chercher, les hashtags, les comptes professionnels à suivre, la langue et le pays de l'audience."
+        },
+        "ask": {
+          "en": "What subjects does the audience follow, and which accounts are worth watching?",
+          "fr": "Quels sujets l'audience suit-elle, et quels comptes valent d'être suivis ?"
+        }
+      },
+      {
+        "id": "cadence",
+        "scope": "chart",
+        "max": 800,
+        "title": {
+          "en": "Cadence",
+          "fr": "Rythme"
+        },
+        "hint": {
+          "en": "How many posts a day per account (two at most) and the best hours of each network.",
+          "fr": "Combien de publications par jour et par compte (deux au plus) et les meilleures heures de chaque réseau."
+        },
+        "ask": {
+          "en": "How often should each account post, and at what hours?",
+          "fr": "À quel rythme chaque compte doit-il publier, et à quelles heures ?"
+        }
+      }
+    ],
+    "writes": [
+      {
+        "kind": "week",
+        "fresh": "8d",
+        "title": {
+          "en": "Social media, the part of the week",
+          "fr": "Réseaux sociaux, la part de la semaine"
+        }
+      },
+      {
+        "kind": "post",
+        "fresh": "30d",
+        "title": {
+          "en": "Publication",
+          "fr": "Publication"
+        }
+      },
+      {
+        "kind": "performance",
+        "fresh": "2d",
+        "title": {
+          "en": "Figures of the videos",
+          "fr": "Chiffres des vidéos"
+        }
+      },
+      {
+        "kind": "watch",
+        "fresh": "2d",
+        "title": {
+          "en": "Watch of the niche",
+          "fr": "Veille de la niche"
+        }
+      }
+    ]
+  },
+  "skills": [
+    {
+      "slug": "publish-tiktok",
+      "path": "skills/publish-tiktok",
+      "title": {
+        "en": "Publishing on TikTok from the phone",
+        "fr": "Publier sur TikTok depuis le téléphone"
+      }
+    },
+    {
+      "slug": "publish-instagram",
+      "path": "skills/publish-instagram",
+      "title": {
+        "en": "Publishing on Instagram and Facebook from the phone",
+        "fr": "Publier sur Instagram et Facebook depuis le téléphone"
+      }
+    },
+    {
+      "slug": "publish-youtube",
+      "path": "skills/publish-youtube",
+      "title": {
+        "en": "Publishing a YouTube Short from the phone",
+        "fr": "Publier un Short YouTube depuis le téléphone"
+      }
+    },
+    {
+      "slug": "publish-linkedin",
+      "path": "skills/publish-linkedin",
+      "title": {
+        "en": "Publishing on LinkedIn from the phone",
+        "fr": "Publier sur LinkedIn depuis le téléphone"
+      }
+    },
+    {
+      "slug": "performance",
+      "path": "skills/performance",
+      "title": {
+        "en": "The figures of the videos and their hooks",
+        "fr": "Les chiffres des vidéos et leurs accroches"
+      },
+      "when": {
+        "value": "performance",
+        "is": [
+          true
+        ]
+      }
+    },
+    {
+      "slug": "watch",
+      "path": "skills/watch",
+      "title": {
+        "en": "The watch of the niche",
+        "fr": "La veille de la niche"
+      },
+      "when": {
+        "value": "watch",
+        "is": [
+          true
+        ]
+      }
+    }
+  ],
+  "events": [
+    {
+      "name": "report.ready",
+      "title": {
+        "en": "The part of the week is written",
+        "fr": "La part de la semaine est écrite"
+      },
+      "needs": [
+        "week",
+        "file"
+      ]
+    },
+    {
+      "name": "post.published",
+      "title": {
+        "en": "A video is published on an account",
+        "fr": "Une vidéo est publiée sur un compte"
+      },
+      "needs": [
+        "network",
+        "account"
+      ]
+    },
+    {
+      "name": "performance.ready",
+      "title": {
+        "en": "The figures of the videos are written",
+        "fr": "Les chiffres des vidéos sont écrits"
+      }
+    },
+    {
+      "name": "watch.ready",
+      "title": {
+        "en": "The watch of the niche is written",
+        "fr": "La veille de la niche est écrite"
+      }
+    }
+  ],
+  "flows": [
+    "flows/post",
+    "flows/performance",
+    "flows/watch",
+    "flows/week"
+  ],
+  "parts": [
+    {
+      "id": "agent",
+      "do": "agent.create",
+      "args": {
+        "agent": "social"
+      },
+      "requires": [
+        "need:mind",
+        "need:channel"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "social"
+        }
+      ]
+    },
+    {
+      "id": "flow-post",
+      "do": "flow.add",
+      "args": {
+        "flow": "post"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "flow",
+          "id": "post"
+        }
+      ]
+    },
+    {
+      "id": "flow-performance",
+      "do": "flow.add",
+      "args": {
+        "flow": "performance"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "flow",
+          "id": "performance"
+        }
+      ],
+      "when": {
+        "value": "performance",
+        "is": [
+          true
+        ]
+      }
+    },
+    {
+      "id": "flow-watch",
+      "do": "flow.add",
+      "args": {
+        "flow": "watch"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "flow",
+          "id": "watch"
+        }
+      ],
+      "when": {
+        "value": "watch",
+        "is": [
+          true
+        ]
+      }
+    },
+    {
+      "id": "flow-week",
+      "do": "flow.add",
+      "args": {
+        "flow": "week"
+      },
+      "requires": [
+        "agent"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "flow",
+          "id": "week"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "agent",
+        "id": "social"
+      },
+      {
+        "type": "flow",
+        "id": "post"
+      },
+      {
+        "type": "flow",
+        "id": "week"
+      }
+    ]
+  },
+  "extensions": {
+    "alta.os": {
+      "views": [
+        {
+          "id": "publishing",
+          "title": {
+            "en": "Publishing",
+            "fr": "Publication"
+          },
+          "lead": {
+            "en": "What goes out on each account, when, and how: by a phone. Nothing goes out without a yes.",
+            "fr": "Ce qui part sur chaque compte, quand, et comment : par un téléphone. Rien ne part sans un oui."
+          },
+          "sections": [
+            {
+              "kind": "decisions",
+              "title": {
+                "en": "To decide",
+                "fr": "À décider"
+              },
+              "flows": [
+                "post"
+              ]
+            },
+            {
+              "kind": "documents",
+              "title": {
+                "en": "Published",
+                "fr": "Publié"
+              },
+              "kinds": [
+                "post"
+              ]
+            },
+            {
+              "kind": "flows",
+              "title": {
+                "en": "The work",
+                "fr": "Le travail"
+              },
+              "flows": [
+                "post"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "analytics",
+          "title": {
+            "en": "Analytics",
+            "fr": "Statistiques"
+          },
+          "lead": {
+            "en": "The figures of the videos of the last 30 days on each network, and which hooks hold people past the first seconds.",
+            "fr": "Les chiffres des vidéos des 30 derniers jours sur chaque réseau, et quelles accroches retiennent au-delà des premières secondes."
+          },
+          "sections": [
+            {
+              "kind": "documents",
+              "title": {
+                "en": "Figures and hooks",
+                "fr": "Chiffres et accroches"
+              },
+              "kinds": [
+                "performance"
+              ]
+            },
+            {
+              "kind": "flows",
+              "title": {
+                "en": "The work",
+                "fr": "Le travail"
+              },
+              "flows": [
+                "performance"
+              ]
+            },
+            {
+              "kind": "values",
+              "title": {
+                "en": "Missions",
+                "fr": "Missions"
+              },
+              "values": [
+                "performance"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "watch",
+          "title": {
+            "en": "Watch",
+            "fr": "Veille"
+          },
+          "lead": {
+            "en": "What works this week in the niche, from public sources only, and the ideas to ask the video editor for.",
+            "fr": "Ce qui marche cette semaine dans la niche, depuis des sources publiques seulement, et les idées à demander au monteur."
+          },
+          "sections": [
+            {
+              "kind": "decisions",
+              "title": {
+                "en": "Ideas to keep",
+                "fr": "Idées à garder"
+              },
+              "flows": [
+                "watch"
+              ]
+            },
+            {
+              "kind": "documents",
+              "title": {
+                "en": "Watches",
+                "fr": "Veilles"
+              },
+              "kinds": [
+                "watch"
+              ]
+            },
+            {
+              "kind": "flows",
+              "title": {
+                "en": "The work",
+                "fr": "Le travail"
+              },
+              "flows": [
+                "watch"
+              ]
+            },
+            {
+              "kind": "values",
+              "title": {
+                "en": "Missions",
+                "fr": "Missions"
+              },
+              "values": [
+                "watch"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -47,6 +47,11 @@ export const EXECUTORS = [
   // A project's kit (RFC 0029 §4; core/runs/executors.ts).
   { id: "project.kit", file: "project-kit.mjs", cap: "install", os: MAC_LINUX, hosted: false, writes: true, lot: "C", undo: "none", args: { kit: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" }, minds: { kind: "text", pattern: "^(claude|codex|gemini)(,(claude|codex|gemini)){0,3}$", required: false }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   // A project's team started on the owner's request (RFC 0029 §6; core/runs/executors.ts): capability projects.
+  // Files put on a phone (RFC 0036 §7): the link of a phone to adb, and one file pushed to its gallery.
+  { id: "phone.link", file: "phone-link.mjs", cap: "phone-files", os: MAC_LINUX, hosted: false, writes: true, lot: "C", undo: "auto",
+    args: { phone: { kind: "text", pattern: "^[A-Za-z0-9][A-Za-z0-9 ._:-]{0,63}$" }, serial: { kind: "text", pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$" } } },
+  { id: "phone.push", file: "phone-push.mjs", cap: "phone-files", os: MAC_LINUX, hosted: false, writes: true, lot: "C", undo: "auto",
+    args: { phone: { kind: "text", pattern: "^[A-Za-z0-9][A-Za-z0-9 ._:-]{0,63}$" }, file: { kind: "path" } } },
   { id: "project.run", file: "project-run.mjs", cap: "projects", os: MAC_LINUX, hosted: false, writes: true, lot: "C", spends: "model", undo: "none", lock: "project", args: { space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, request: { kind: "text", max: 4000, prose: true }, tool: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   // The machine's base (engine/install-alta-os.sh). setup.base runs it from the Mac app (server/exec/setup-base.mjs):
   // the Mac password is typed in macOS's own dialog (sudo's askpass), never in the game. The other three, with no

@@ -36,6 +36,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
 import { HOME, ROOT } from "../lib/paths.mjs";
+import { readLinks } from "../phones/adb.mjs";
 import { readAlert } from "../lib/alert.mjs";
 import { core } from "../lib/core.mjs";
 import { answersPath, inside, installedChart, instances, MACHINE, release, releaseBindings } from "../lib/charts.mjs";
@@ -194,7 +195,7 @@ const createdBy = (p, chart) => T.createdBy(p ?? {}, chart ?? {});
  *   journal   the repairs journal's lines (guard.mjs `ledgerLines`): each object's `lastRepair` (tell.mjs `lastRepairs`)
  * The caller checks it (`checkSystem`) before anything reads it.
  */
-export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, spaces = S.DEFAULT_SPACES, releases, guard, round = [], observed = [], journal = [], connectors = [], carries, setupDoneAt, systemChart, owner = {}, phones }) {
+export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, spaces = S.DEFAULT_SPACES, releases, guard, round = [], observed = [], journal = [], connectors = [], carries, setupDoneAt, systemChart, owner = {}, phones, phoneLinks = [] }) {
   const answerOf = runtime => observed.find(o => o.runtime === runtime)?.answer;
   const atMs = Date.parse(at);
   const readOf = runtime => observed.find(o => o.runtime === runtime)?.at ?? at;
@@ -468,7 +469,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
   });
 
   // The phones of the machine's runtime (RFC 0036, alta-system-1 §3e): its answer to `phones`, when it gives a list.
-  const phoneList = PH.phoneRows(phones);
+  const phoneList = PH.phoneRows(phones, phoneLinks);
   return { ...S.emptyDocument(target, at, repair, alert), spaces: rowsOfSpaces, releases: docReleases, ...(outside.length ? { outside } : {}), todo: withConnection, connections, setup, defaults, ...(phoneList ? { phones: phoneList } : {}) };
 }
 
@@ -581,7 +582,7 @@ export async function writeSystem({ guard, round = [], now = Date.now(), repair 
   const setupDoneAt = readSetupDone();
   const owner = N.ownerFromAnswers(readJson(answersPath()));
   const phones = await observePhones({ cached });
-  const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), spaces, releases, guard, round, observed, journal, ...connectionInputs(), setupDoneAt, owner, phones }), { now: iso(now) });
+  const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), spaces, releases, guard, round, observed, journal, ...connectionInputs(), setupDoneAt, owner, phones, phoneLinks: Object.keys(readLinks()) }), { now: iso(now) });
   const problems = S.checkSystem(doc);
   if (problems.length) return { written: false, path, doc, problems };
   if (ticket < written) return { written: false, path, doc, stale: true };

@@ -333,3 +333,132 @@ describe("a flow's agent step drives the fake phone (end to end)", () => {
     expect(asked).toBe(0);
   });
 });
+
+// ---------------------------------------------------------------- files put on a phone (RFC 0036 §7)
+
+const adb = await import("../server/phones/adb.mjs" as any);
+const linkEx = (await import("../server/exec/phone-link.mjs" as any)).default;
+const pushEx = (await import("../server/exec/phone-push.mjs" as any)).default;
+const adbCalls = () => calls(HOME).filter(c => c.bin === "adb").map(c => c.argv);
+
+describe("a step's phone.files and phone.node.item (flow.phone)", () => {
+  const VIDEO = { video: { kind: "file", label: { en: "Video" }, accept: ["mp4"] } };
+  it("files: a file input, or a name a person's review or pick agreed; node.item: a key of a list a script wrote", () => {
+    expect(rules(flowOf([write, review, post({ node: { from: "phone" }, apps: [APP], covers: "caption", files: "video" }, { reads: ["caption", "video"] })], { ...PHONE_INPUT, ...VIDEO }))).toEqual([]);
+    expect(rules(flowOf([write, review, post({ node: { from: "phone" }, apps: [APP], files: "caption" })], PHONE_INPUT))).toEqual([]);
+    const unreviewed = { ...write, id: "cut", writes: ["clips"] };
+    expect(rules(flowOf([write, unreviewed, review, post({ node: { from: "phone" }, apps: [APP], files: "clips" }, { after: ["approve", "cut"], reads: ["caption", "clips"] })], PHONE_INPUT))).toContain("flow.phone");
+    const list = { id: "accounts", title: { en: "Accounts" }, by: "script", run: "scripts/accounts.mjs", writes: ["accounts"], timeout: "1m" };
+    const per = (writer: any, extra: any = {}) => flowOf([writer, { ...post({ node: { item: "phone" }, apps: [APP] }, { after: [writer.id], reads: ["accounts"], each: "accounts", ...extra }) }]);
+    expect(rules(per(list))).toEqual([]);
+    expect(rules(per({ ...write, id: "accounts", writes: ["accounts"] }))).toContain("flow.phone");
+    expect(rules(per(list, { phone: { node: { item: "id" }, apps: [APP] } }))).toContain("flow.phone");
+    expect(rules(flowOf([write, review, post({ node: { item: "phone" }, apps: [APP] })]))).toContain("flow.phone");
+    const pick = { id: "approve", title: { en: "Pick" }, by: "human", ask: "pick", items: "caption", after: ["write"], writes: ["kept"] };
+    expect(rules(flowOf([write, pick, post({ node: "fake-phone-1", apps: [APP], covers: "caption" })]))).toEqual([]);
+  });
+  it("a file's name on the phone: the run's id first, only safe characters, a video or a picture", () => {
+    expect(PH.phoneFileName("20261215-ab", "My clip (final).mp4")).toBe("20261215-ab-My_clip_final_.mp4");
+    expect(PH.phoneFileName("r", "notes.txt")).toBeNull();
+    expect(PH.linksOf({ format: PH.ADB_LINKS_FORMAT, phones: { "fake-phone-1": { serial: "fake-serial-1" } } })).toMatchObject({ phones: { "fake-phone-1": { serial: "fake-serial-1" } } });
+    expect(PH.linksOf({ format: PH.ADB_LINKS_FORMAT, phones: { "fake-phone-1": { serial: "-s; rm" } } })).toHaveProperty("problem");
+  });
+});
+
+describe("the executors phone.link and phone.push (capability phone-files)", () => {
+  beforeEach(resetPhone);
+  it("link: only a serial adb sees as a device; kept mode 600, never in the document; undone", async () => {
+    expect(linkEx.validate({ phone: "fake-phone-1", serial: "fake-serial-1; rm -rf /" })).not.toEqual([]);
+    const blocked = linkEx.plan({ phone: "fake-phone-1", serial: "other-1" }, await linkEx.probe({ phone: "fake-phone-1", serial: "other-1" }));
+    expect(blocked.blocked.en).toMatch(/adb does not see other-1/);
+    const a = { phone: "fake-phone-1", serial: "192.168.1.20:37211" };
+    const card = linkEx.plan(a, await linkEx.probe(a));
+    expect(card.blocked).toBeUndefined();
+    expect(card.title.fr).toMatch(/téléphone/);
+    let kept: any = null;
+    expect(await linkEx.run(a, { keep: (s: any) => { kept = s; } })).toEqual({ ok: true });
+    expect(adb.serialOf("fake-phone-1")).toBe("192.168.1.20:37211");
+    expect((await import("node:fs")).statSync(adb.linksFile()).mode & 0o777).toBe(0o600);
+    const doc = buildDocument({ target: "default", at: new Date().toISOString(), releases: [], phones: { phones: [{ id: "fake-phone-1", name: "Fake Pixel", connected: true, accessibility: true }] }, phoneLinks: Object.keys(adb.readLinks()) });
+    expect(doc.phones).toEqual([{ id: "fake-phone-1", name: "Fake Pixel", connected: true, accessibility: true, files: true }]);
+    expect(JSON.stringify(doc)).not.toContain("192.168.1.20");
+    await linkEx.undo(a, { state: kept });
+    expect(adb.serialOf("fake-phone-1")).toBeNull();
+  });
+  it("push: a video of the home to a linked phone, by a constant argv, then the media scan; undone by rm", async () => {
+    writeFileSync(adb.linksFile(), JSON.stringify({ format: PH.ADB_LINKS_FORMAT, phones: { "fake-phone-1": { serial: "fake-serial-1", at: "" } } }));
+    const file = join(HOME, "Movies", "clip.mp4");
+    mkdirSync(join(HOME, "Movies"), { recursive: true });
+    writeFileSync(file, "fake video");
+    expect(pushEx.validate({ phone: "fake-phone-1", file: "relative.mp4" })).not.toEqual([]);
+    expect((await pushEx.probe({ phone: "other", file })).why).toMatch(/not linked/);
+    const hidden = join(HOME, ".secret", "clip.mp4");
+    mkdirSync(join(HOME, ".secret"), { recursive: true });
+    writeFileSync(hidden, "x");
+    expect((await pushEx.probe({ phone: "fake-phone-1", file: hidden })).why).toMatch(/hidden folder/);
+    let kept: any = null;
+    const r = await pushEx.run({ phone: "fake-phone-1", file }, { keep: (s: any) => { kept = s; } });
+    expect(r.ok).toBe(true);
+    const pushed = adbCalls().filter(a => a[2] === "push").at(-1)!;
+    expect(pushed).toEqual(["-s", "fake-serial-1", "push", file, `/sdcard/Movies/Alta/${r.name}`]);
+    expect(adbCalls().filter(a => a[3] === "am").at(-1)).toEqual(["-s", "fake-serial-1", "shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", `file:///sdcard/Movies/Alta/${r.name}`]);
+    expect(JSON.parse(readFileSync(join(HOME, ".fake-openclaw-phone.json"), "utf8")).gallery).toEqual([r.name]);
+    await pushEx.undo({}, { state: kept });
+    expect(JSON.parse(readFileSync(join(HOME, ".fake-openclaw-phone.json"), "utf8")).gallery).toEqual([]);
+  });
+});
+
+describe("a flow's step puts the agreed video on the phone before the agent posts it (phone.files)", () => {
+  beforeEach(resetPhone);
+  function videoFlow() {
+    const dir = flowFolder();
+    const f = JSON.parse(readFileSync(join(dir, "flow.json"), "utf8"));
+    f.inputs.video = { kind: "file", label: { en: "Video" }, accept: ["mp4"] };
+    const p = f.steps.find((s: any) => s.id === "post");
+    p.reads = ["caption", "video"];
+    p.phone.files = "video";
+    writeFileSync(join(dir, "flow.json"), JSON.stringify(f));
+    expect(checkFlow(f)).toEqual([]);
+    const video = join(HOME, "Movies", "day-one.mp4");
+    mkdirSync(join(HOME, "Movies"), { recursive: true });
+    writeFileSync(video, "fake video");
+    return { dir, video };
+  }
+  const poster = agentOf(async (look, act) => {
+    const tap = async (ref: string) => { const s = await look(); return act(s, { type: "activate", ref }); };
+    await tap("icon-video"); await tap("new");
+    const g = await look();
+    const mine = g.nodes.find((n: any) => /day-one\.mp4$/.test(n.contentDescription ?? ""));
+    await act(g, { type: "activate", ref: mine.ref });
+    const s = await look();
+    await act(s, { type: "set_text", ref: "caption", text: CAPTION });
+    await tap("post");
+    const end = await look();
+    return `${end.nodes.find((n: any) => n.ref === "video").text}`;
+  });
+  it("a phone not linked fails the step before the agent is asked", async () => {
+    writeFileSync(adb.linksFile(), JSON.stringify({ format: PH.ADB_LINKS_FORMAT, phones: {} }));
+    const { dir, video } = videoFlow();
+    const engine = createLocalEngine({ agents: poster });
+    const run = engine.start({ folder: dir, inputs: { phone: "fake-phone-1", video }, id: "20261215-files1" });
+    await engine.idle(run.id);
+    await engine.answer(run.id, "approve", { decision: "yes" });
+    await engine.idle(run.id);
+    expect(engine.get(run.id).steps.post.error).toMatch(/is not linked to this machine/);
+  });
+  it("linked: the video goes in the gallery, the agent picks it and posts it with the agreed caption", async () => {
+    writeFileSync(adb.linksFile(), JSON.stringify({ format: PH.ADB_LINKS_FORMAT, phones: { "fake-phone-1": { serial: "fake-serial-1", at: "" } } }));
+    const { dir, video } = videoFlow();
+    const engine = createLocalEngine({ agents: poster });
+    const run = engine.start({ folder: dir, inputs: { phone: "fake-phone-1", video }, id: "20261215-files2" });
+    await engine.idle(run.id);
+    await engine.answer(run.id, "approve", { decision: "yes" });
+    await engine.idle(run.id);
+    const now = engine.get(run.id);
+    expect(now.state, now.error).toBe("done");
+    expect(now.steps.post.note).toBe("20261215-files2-day-one.mp4");
+    const journal = readFileSync(join(engine.dirOf(run.id), "logs/post.r1.phone.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l));
+    expect(journal[0]).toMatchObject({ files: ["20261215-files2-day-one.mp4"], code: "ok" });
+    expect(JSON.stringify(journal)).not.toContain("fake-serial-1");
+  });
+});

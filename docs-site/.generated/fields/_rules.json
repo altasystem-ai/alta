@@ -2096,7 +2096,7 @@
   "id": "flow.phone",
   "standard": "flow",
   "space": "protocol",
-  "summary": "A step's `phone` is malformed, on a step that is not an agent's, its `covers` names what no person agreed, or its `tools` do not name `phone.see` and `phone.act` (or name them without `phone`).",
+  "summary": "A step's `phone` is malformed, on a step that is not an agent's, its `covers` or `files` names what no person agreed, its `node.item` is not a key of a list's item, or its `tools` do not name `phone.see` and `phone.act` (or name them without `phone`).",
   "anchor": "flow-phone"
  },
  {

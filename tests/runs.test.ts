@@ -363,7 +363,7 @@ describe("the server, local mode", () => {
   afterAll(() => s?.stop());
   it("/api/game says what the server may do and where it runs", async () => {
     const g = await (await fetch(`${s.base}/api/game`, { headers: H(s) })).json();
-    expect(g.caps).toEqual({ ask: true, setup: false, install: false, forge: false, pay: false, repair: false, flows: false, projects: false });
+    expect(g.caps).toEqual({ ask: true, setup: false, install: false, forge: false, pay: false, repair: false, flows: false, projects: false, "phone-files": false });
     expect(g.host).toMatchObject({ mode: "local", os: expect.stringMatching(/macos|linux|windows/) });
     expect(g.allowAsk).toBe(true);
     expect(g).toHaveProperty("sources");

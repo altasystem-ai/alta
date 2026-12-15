@@ -20,25 +20,26 @@ alta install modules/marketing-machine --space <space>   # the plan first; --yes
 | `flows/ai-visibility/` | value `ai-visibility` (on): a fixed list of questions sent each week to OpenAI, Anthropic and Perplexity through their APIs (paid by use, a key each), the answers that cite the brand counted |
 | `flows/ads-review/` | value `ads-review` (off): the spend and results of each Meta campaign over seven days, read, with an opinion on each |
 | `flows/ads-create/` | value `ads-create` (off): an ad created paused in the Meta ad account; it goes online only when the owner keeps it, on an account with a spending limit |
-| `flows/social-performance/` | value `social-performance` (off): the week's posts and figures of the Instagram and TikTok accounts |
-| `flows/social-watch/` | value `social-watch` (off): the latest public posts of the competitors named in the block `budget` |
 | `flows/week/` | always: on `chart.team-lead.report.requested`, the part of the week for the lead's report |
+
+The social media accounts (posting, their figures, the watch of the niche) are the work of the chart
+[`social-media`](../social-media/README.md).
 
 ## The contract with the lead
 
 The ids `team-lead` publishes, which `tests/marketing-machine.test.ts` keeps:
 
 - **Blocks it reads**, scope `space`: `offer`, `audience`, `positioning`, `goals`, `voice`, `material`. Its own blocks,
-  scope `chart`: `marketing-machine/budget` (the monthly ad budget, the accounts, the competitors) and
+  scope `chart`: `marketing-machine/budget` (the monthly ad budget, the Meta ad account) and
   `marketing-machine/site` (the site's address, the git folder of its source, its articles' folder, the Search
   Console property, the GA4 property id). A flow that needs a block waits for it (`requires.blocks`): proposed to start, confirmed before
   anything is written to the site.
 - **Documents** it writes: `marketing-machine.week`, `.seo-audit`, `.article`, `.ai-visibility`, `.ai-measurement`, `.ads-review`,
-  `.ad-draft`, `.social-performance`, `.social-watch`.
+  `.ad-draft`.
 - **Threads**: it answers `role:lead`, with the tasks `article`, `page-fix` and `ad` (a plain question is an ask), and
   may open an ask with `role:lead`.
 - **Events**: `chart.marketing-machine.report.ready` (facts `week`, `file`), `audit.ready`, `article.drafted`,
-  `article.published`, `ads.review-ready`, `ad.drafted`, `watch.ready`, `visibility.ready`, `social.ready`.
+  `article.published`, `ads.review-ready`, `ad.drafted`, `visibility.ready`.
 
 ## Every write and every spend is a step
 

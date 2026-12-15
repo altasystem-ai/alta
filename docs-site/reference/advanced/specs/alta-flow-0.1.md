@@ -211,10 +211,12 @@ Step {
   phone?: Phone                          by agent: the one phone the agent drives during the step (§4.1)
 }
 Phone {
-  node: <the phone's id or name> | { from: <a text or choice input> }
+  node: <the phone's id or name> | { from: <a text or choice input> } | { item: <key> }
+                                         item: a key of the step's item, in the list its `each` names
   apps: <Android package id>[]           1 to 8: where the agent may act
   acts?: 1…200                           how many acts the step lends; default 40
   covers?: <name>                        a name of `reads` holding covers.json: the only texts it may type
+  files?: <name>                         a name of `reads` whose videos and pictures go in the phone's gallery first
 }
 Emit {
   event: chart.<chart id>.<name> | custom.<name>      never a name of the catalog: the engine says those itself
@@ -305,11 +307,26 @@ Proposal: RFC 0036 (`rfcs/0036-phones.md`). An agent step may drive **one phone*
   icon, scroll, swipe, wait, back, home. Anywhere else (another app, a system window, a screen with no app) the act is
   refused, the step stops and fails with the reason once the agent ends: the owner is asked, by the run, before it
   goes on.
+- **Which phone** (`node`). Written in the flow, taken from a text or choice input of the run, or, for a step that
+  runs once per item of a list a step writes (`each`), from a key of its item: `{ "item": "phone" }` reads the
+  item's `phone` in that list's `items.json` (the phone of each account). Such a list says which phone is driven, so
+  it is written by a script (code the owner approved) or by a step that a person's review or pick comes after, before
+  this step (`flow.phone`); the key is never `id`, `title` or `file`. An item without it fails the step at once.
 - **What it may type** (`covers`). A name the step reads whose folder holds `covers.json`, `{ "texts": [ … ] }` (1 to
   20 texts of 2200 characters at most), or an input of kind `file` that is one. It holds what the owner agreed: a name
-  written by a step that a person's `review` comes after, before this step, or an input given at start (`flow.phone`).
+  written by a step that a person's `review` or `pick` comes after, before this step, or an input given at start (`flow.phone`).
   An act types one of its texts exactly as written, never into a field that looks like a password or a code. Without
   `covers`, nothing is typed. A `covers` that cannot be read fails the step before the agent is asked.
+- **Files put on the phone** (`files`, RFC 0036 §7). Before the agent is asked, the engine puts the videos and
+  pictures the name holds (a file input; a files input; or the files at the top of a folder, `.mp4`, `.mov`, `.m4v`,
+  `.webm`, `.jpg`, `.jpeg`, `.png`, `.webp`; 1 to 4, 4 GB each at most) in the phone's gallery, each with two
+  commands of constant argv: `adb -s SERIAL push FILE /sdcard/Movies/Alta/RUN-NAME`, then
+  `adb -s SERIAL shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Movies/Alta/RUN-NAME`
+  (the media scan, so that the apps' pickers see it). What it
+  puts is what the owner agreed, as for `covers` (`flow.phone`), on a phone the owner linked to adb on this machine
+  (the executor `phone.link`, capability `phone-files`, a plan card): a phone not linked, a file that is not a video
+  or a picture, or adb that fails, fails the step before the agent is asked. The lease names the files as they are on
+  the phone (`files`); the journal's first line says them, never the serial.
 - **The journal.** Every look and every act, done or refused, is a line of `logs/<instance>.r<round>.phone.jsonl` in
   the run's folder (mode 600): the act, its outcome, the acts left; a typed text only by its index in `covers`.
 

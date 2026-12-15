@@ -1,0 +1,671 @@
+{
+  "$comment": "A video kept by the owner goes out on the accounts the owner keeps, each from the phone that holds it. The agent writes the captions; a script lays them out; the owner picks the accounts (the publish decision: video, captions, accounts, hour); a script holds the cadence and waits for the hour; then, per account, the engine puts the video in the phone's gallery and the agent posts it in the network's app, typing only the caption the owner read, then finds the post's link. The agent drives one phone at a time: a step whose agent or phone is already lent waits for a retry.",
+  "schema": "alta.flow/0.1",
+  "id": "post",
+  "version": "0.1.0",
+  "title": {
+    "en": "Publish a video",
+    "fr": "Publier une vidéo"
+  },
+  "summary": {
+    "en": "Prepares the captions and the hour for each account, asks the owner, then publishes the video from the phone of each account kept, and finds each post's link.",
+    "fr": "Prépare les légendes et l'heure pour chaque compte, demande au propriétaire, puis publie la vidéo depuis le téléphone de chaque compte gardé, et retrouve le lien de chaque publication."
+  },
+  "chart": "social-media",
+  "requires": {
+    "blocks": {
+      "social-media/accounts": "confirmed",
+      "social-media/cadence": "proposed"
+    }
+  },
+  "inputs": {
+    "video": {
+      "kind": "file",
+      "label": {
+        "en": "The video",
+        "fr": "La vidéo"
+      },
+      "hint": {
+        "en": "A vertical video, 1080×1920, mp4.",
+        "fr": "Une vidéo verticale, 1080×1920, mp4."
+      },
+      "accept": [
+        "mp4",
+        "mov"
+      ]
+    },
+    "brief": {
+      "kind": "text",
+      "required": false,
+      "label": {
+        "en": "Where it comes from",
+        "fr": "D'où elle vient"
+      },
+      "hint": {
+        "en": "The thread or the run that asked for it, when one did.",
+        "fr": "Le fil ou l'exécution qui l'a demandée, quand il y en a un."
+      }
+    },
+    "ai-made": {
+      "kind": "choice",
+      "required": false,
+      "label": {
+        "en": "Made by AI",
+        "fr": "Faite par IA"
+      },
+      "hint": {
+        "en": "A video made in motion design: the networks' label for AI-made content is set.",
+        "fr": "Une vidéo faite en motion design : le label des réseaux pour un contenu fait par IA est posé."
+      },
+      "choices": [
+        {
+          "id": "true",
+          "label": {
+            "en": "Yes",
+            "fr": "Oui"
+          }
+        },
+        {
+          "id": "false",
+          "label": {
+            "en": "No",
+            "fr": "Non"
+          }
+        }
+      ]
+    },
+    "per-day": {
+      "kind": "choice",
+      "required": false,
+      "label": {
+        "en": "Posts a day per account, at most",
+        "fr": "Publications par jour et par compte, au plus"
+      },
+      "hint": {
+        "en": "Two when left out; never more than two.",
+        "fr": "Deux quand rien n'est choisi ; jamais plus de deux."
+      },
+      "choices": [
+        {
+          "id": "one",
+          "label": {
+            "en": "One",
+            "fr": "Une"
+          }
+        },
+        {
+          "id": "two",
+          "label": {
+            "en": "Two",
+            "fr": "Deux"
+          }
+        }
+      ]
+    }
+  },
+  "on": [
+    {
+      "event": "chart.video-editor.video.ready",
+      "inputs": {
+        "video": {
+          "from": "file"
+        },
+        "brief": {
+          "from": "brief"
+        },
+        "ai-made": {
+          "from": "aiMade"
+        }
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "prepare",
+      "title": {
+        "en": "Prepare the captions and the hour",
+        "fr": "Préparer les légendes et l'heure"
+      },
+      "by": "agent",
+      "agent": "social",
+      "brief": "briefs/prepare.md",
+      "reads": [
+        "video",
+        "brief",
+        "ai-made"
+      ],
+      "writes": [
+        "draft"
+      ],
+      "tools": [
+        "fs.read",
+        "fs.write",
+        "knowledge.read",
+        "knowledge.search",
+        "thread.read"
+      ],
+      "spends": "model",
+      "timeout": "15m",
+      "retry": {
+        "times": 1,
+        "wait": "2m"
+      }
+    },
+    {
+      "id": "propose",
+      "title": {
+        "en": "Lay out what the owner decides",
+        "fr": "Présenter ce que le propriétaire décide"
+      },
+      "by": "script",
+      "run": "scripts/propose.mjs",
+      "after": [
+        "prepare"
+      ],
+      "reads": [
+        "draft"
+      ],
+      "writes": [
+        "targets"
+      ],
+      "spends": "none",
+      "timeout": "1m"
+    },
+    {
+      "id": "decide",
+      "title": {
+        "en": "Publish this video?",
+        "fr": "Publier cette vidéo ?"
+      },
+      "by": "human",
+      "ask": "pick",
+      "items": "targets",
+      "pick": {
+        "min": 0
+      },
+      "brief": "briefs/decide.md",
+      "to": {
+        "en": "the owner",
+        "fr": "le propriétaire"
+      },
+      "after": [
+        "propose"
+      ],
+      "reads": [
+        "video",
+        "targets"
+      ],
+      "writes": [
+        "kept"
+      ],
+      "verdict": {
+        "back": "prepare",
+        "max": 3
+      }
+    },
+    {
+      "id": "schedule",
+      "title": {
+        "en": "Hold the cadence and wait for the hour",
+        "fr": "Tenir le rythme et attendre l'heure"
+      },
+      "by": "script",
+      "run": "scripts/schedule.mjs",
+      "after": [
+        "decide"
+      ],
+      "reads": [
+        "targets",
+        "kept"
+      ],
+      "writes": [
+        "tiktok",
+        "instagram",
+        "youtube",
+        "linkedin",
+        "plan"
+      ],
+      "spends": "none",
+      "timeout": "25h"
+    },
+    {
+      "id": "publish-tiktok",
+      "title": {
+        "en": "Publish on TikTok",
+        "fr": "Publier sur TikTok"
+      },
+      "by": "agent",
+      "agent": "social",
+      "brief": "briefs/publish-tiktok.md",
+      "after": [
+        "schedule"
+      ],
+      "each": "tiktok",
+      "reads": [
+        "tiktok",
+        "targets",
+        "video"
+      ],
+      "writes": [
+        "posted-tiktok"
+      ],
+      "tools": [
+        "fs.read",
+        "fs.write",
+        "phone.see",
+        "phone.act"
+      ],
+      "phone": {
+        "node": {
+          "item": "phone"
+        },
+        "apps": [
+          "com.zhiliaoapp.musically",
+          "com.ss.android.ugc.trill",
+          "com.google.android.providers.media.module"
+        ],
+        "acts": 40,
+        "covers": "targets",
+        "files": "video"
+      },
+      "spends": "model",
+      "timeout": "30m",
+      "retry": {
+        "times": 5,
+        "wait": "4m"
+      }
+    },
+    {
+      "id": "link-tiktok",
+      "title": {
+        "en": "Find the post on TikTok",
+        "fr": "Retrouver la publication sur TikTok"
+      },
+      "by": "agent",
+      "agent": "social",
+      "brief": "briefs/link.md",
+      "after": [
+        "publish-tiktok"
+      ],
+      "each": "tiktok",
+      "reads": [
+        "tiktok"
+      ],
+      "writes": [
+        "link-tiktok"
+      ],
+      "tools": [
+        "fs.write",
+        "phone.see",
+        "phone.act"
+      ],
+      "phone": {
+        "node": {
+          "item": "phone"
+        },
+        "apps": [
+          "com.zhiliaoapp.musically",
+          "com.ss.android.ugc.trill",
+          "com.google.android.providers.media.module"
+        ],
+        "acts": 20
+      },
+      "spends": "model",
+      "timeout": "15m",
+      "emits": [
+        {
+          "event": "chart.social-media.post.published",
+          "data": {
+            "network": "tiktok",
+            "account": {
+              "from": "tiktok"
+            }
+          }
+        }
+      ],
+      "retry": {
+        "times": 5,
+        "wait": "4m"
+      }
+    },
+    {
+      "id": "publish-instagram",
+      "title": {
+        "en": "Publish on Instagram",
+        "fr": "Publier sur Instagram"
+      },
+      "by": "agent",
+      "agent": "social",
+      "brief": "briefs/publish-instagram.md",
+      "after": [
+        "schedule"
+      ],
+      "each": "instagram",
+      "reads": [
+        "instagram",
+        "targets",
+        "video"
+      ],
+      "writes": [
+        "posted-instagram"
+      ],
+      "tools": [
+        "fs.read",
+        "fs.write",
+        "phone.see",
+        "phone.act"
+      ],
+      "phone": {
+        "node": {
+          "item": "phone"
+        },
+        "apps": [
+          "com.instagram.android",
+          "com.google.android.providers.media.module"
+        ],
+        "acts": 40,
+        "covers": "targets",
+        "files": "video"
+      },
+      "spends": "model",
+      "timeout": "30m",
+      "retry": {
+        "times": 5,
+        "wait": "4m"
+      }
+    },
+    {
+      "id": "link-instagram",
+      "title": {
+        "en": "Find the post on Instagram",
+        "fr": "Retrouver la publication sur Instagram"
+      },
+      "by": "agent",
+      "agent": "social",
+      "brief": "briefs/link.md",
+      "after": [
+        "publish-instagram"
+      ],
+      "each": "instagram",
+      "reads": [
+        "instagram"
+      ],
+      "writes": [
+        "link-instagram"
+      ],
+      "tools": [
+        "fs.write",
+        "phone.see",
+        "phone.act"
+      ],
+      "phone": {
+        "node": {
+          "item": "phone"
+        },
+        "apps": [
+          "com.instagram.android",
+          "com.google.android.providers.media.module"
+        ],
+        "acts": 20
+      },
+      "spends": "model",
+      "timeout": "15m",
+      "emits": [
+        {
+          "event": "chart.social-media.post.published",
+          "data": {
+            "network": "instagram",
+            "account": {
+              "from": "instagram"
+            }
+          }
+        }
+      ],
+      "retry": {
+        "times": 5,
+        "wait": "4m"
+      }
+    },
+    {
+      "id": "publish-youtube",
+      "title": {
+        "en": "Publish on YouTube",
+        "fr": "Publier sur YouTube"
+      },
+      "by": "agent",
+      "agent": "social",
+      "brief": "briefs/publish-youtube.md",
+      "after": [
+        "schedule"
+      ],
+      "each": "youtube",
+      "reads": [
+        "youtube",
+        "targets",
+        "video"
+      ],
+      "writes": [
+        "posted-youtube"
+      ],
+      "tools": [
+        "fs.read",
+        "fs.write",
+        "phone.see",
+        "phone.act"
+      ],
+      "phone": {
+        "node": {
+          "item": "phone"
+        },
+        "apps": [
+          "com.google.android.youtube",
+          "com.google.android.providers.media.module"
+        ],
+        "acts": 40,
+        "covers": "targets",
+        "files": "video"
+      },
+      "spends": "model",
+      "timeout": "30m",
+      "retry": {
+        "times": 5,
+        "wait": "4m"
+      }
+    },
+    {
+      "id": "link-youtube",
+      "title": {
+        "en": "Find the post on YouTube",
+        "fr": "Retrouver la publication sur YouTube"
+      },
+      "by": "agent",
+      "agent": "social",
+      "brief": "briefs/link.md",
+      "after": [
+        "publish-youtube"
+      ],
+      "each": "youtube",
+      "reads": [
+        "youtube"
+      ],
+      "writes": [
+        "link-youtube"
+      ],
+      "tools": [
+        "fs.write",
+        "phone.see",
+        "phone.act"
+      ],
+      "phone": {
+        "node": {
+          "item": "phone"
+        },
+        "apps": [
+          "com.google.android.youtube",
+          "com.google.android.providers.media.module"
+        ],
+        "acts": 20
+      },
+      "spends": "model",
+      "timeout": "15m",
+      "emits": [
+        {
+          "event": "chart.social-media.post.published",
+          "data": {
+            "network": "youtube",
+            "account": {
+              "from": "youtube"
+            }
+          }
+        }
+      ],
+      "retry": {
+        "times": 5,
+        "wait": "4m"
+      }
+    },
+    {
+      "id": "publish-linkedin",
+      "title": {
+        "en": "Publish on LinkedIn",
+        "fr": "Publier sur LinkedIn"
+      },
+      "by": "agent",
+      "agent": "social",
+      "brief": "briefs/publish-linkedin.md",
+      "after": [
+        "schedule"
+      ],
+      "each": "linkedin",
+      "reads": [
+        "linkedin",
+        "targets",
+        "video"
+      ],
+      "writes": [
+        "posted-linkedin"
+      ],
+      "tools": [
+        "fs.read",
+        "fs.write",
+        "phone.see",
+        "phone.act"
+      ],
+      "phone": {
+        "node": {
+          "item": "phone"
+        },
+        "apps": [
+          "com.linkedin.android",
+          "com.google.android.providers.media.module"
+        ],
+        "acts": 40,
+        "covers": "targets",
+        "files": "video"
+      },
+      "spends": "model",
+      "timeout": "30m",
+      "retry": {
+        "times": 5,
+        "wait": "4m"
+      }
+    },
+    {
+      "id": "link-linkedin",
+      "title": {
+        "en": "Find the post on LinkedIn",
+        "fr": "Retrouver la publication sur LinkedIn"
+      },
+      "by": "agent",
+      "agent": "social",
+      "brief": "briefs/link.md",
+      "after": [
+        "publish-linkedin"
+      ],
+      "each": "linkedin",
+      "reads": [
+        "linkedin"
+      ],
+      "writes": [
+        "link-linkedin"
+      ],
+      "tools": [
+        "fs.write",
+        "phone.see",
+        "phone.act"
+      ],
+      "phone": {
+        "node": {
+          "item": "phone"
+        },
+        "apps": [
+          "com.linkedin.android",
+          "com.google.android.providers.media.module"
+        ],
+        "acts": 20
+      },
+      "spends": "model",
+      "timeout": "15m",
+      "emits": [
+        {
+          "event": "chart.social-media.post.published",
+          "data": {
+            "network": "linkedin",
+            "account": {
+              "from": "linkedin"
+            }
+          }
+        }
+      ],
+      "retry": {
+        "times": 5,
+        "wait": "4m"
+      }
+    },
+    {
+      "id": "record",
+      "title": {
+        "en": "Write down what was published",
+        "fr": "Noter ce qui a été publié"
+      },
+      "by": "agent",
+      "agent": "social",
+      "brief": "briefs/record.md",
+      "after": [
+        "link-tiktok",
+        "link-instagram",
+        "link-youtube",
+        "link-linkedin"
+      ],
+      "reads": [
+        "plan",
+        "tiktok",
+        "instagram",
+        "youtube",
+        "linkedin",
+        "link-tiktok",
+        "link-instagram",
+        "link-youtube",
+        "link-linkedin"
+      ],
+      "writes": [
+        "record"
+      ],
+      "tools": [
+        "fs.read",
+        "fs.write",
+        "knowledge.search",
+        "knowledge.write"
+      ],
+      "spends": "model",
+      "timeout": "15m",
+      "retry": {
+        "times": 1,
+        "wait": "2m"
+      }
+    }
+  ],
+  "outputs": [
+    "record"
+  ]
+}

@@ -20,17 +20,65 @@ export const MAX_COVER_TEXT = 2200;
 /** The most nodes of one screen given to an agent. */
 export const MAX_SCREEN_NODES = 400;
 export const LEASE_FORMAT = "alta.phone-lease/0.1";
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
+
+/** A key of a list's item that names the phone (`node: { item: "phone" }`): a key of items.json, never `id` or `title`. */
+export const ITEM_KEY = /^[a-z][a-zA-Z0-9_-]{0,31}$/;
+
+// ---------------------------------------------------------------- files put on a phone (RFC 0036 §7)
+
+/** Where a file goes on the phone: a folder of the gallery, the same on every phone. */
+export const PHONE_FILES_DIR = "/sdcard/Movies/Alta";
+/** How many files one step puts on its phone, and how large each may be. */
+export const MAX_PHONE_FILES = 4;
+export const MAX_PHONE_FILE_BYTES = 4 * 1024 ** 3;
+/** The kinds of file a phone's gallery shows: a video or a picture, by extension. */
+export const PHONE_FILE_EXT = /\.(mp4|mov|m4v|webm|jpg|jpeg|png|webp)$/i;
+/** The serial adb knows a phone by: its USB serial, or the address of its wireless debugging (`192.168.1.20:37211`). */
+export const ADB_SERIAL = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
+/** The file of the links between a phone of the runtime and adb (mode 600, never in the machine's document). */
+export const ADB_LINKS_FORMAT = "alta.phone-links/0.1";
+
+/**
+ * The name a file takes on the phone: the run's id (so two runs never write the same file), then the file's own name
+ * with only letters, digits, dots, dashes and underscores; null when the file is not a video or a picture.
+ */
+export function phoneFileName(run: string, name: string): string | null {
+  const base = String(name ?? "").split(/[\\/]/).pop() ?? "";
+  if (!PHONE_FILE_EXT.test(base)) return null;
+  const safe = `${run}-${base}`.replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^[._-]+/, "").slice(-120);
+  return PHONE_FILE_EXT.test(safe) ? safe : null;
+}
+
+/** The links of `alta.phone-links/0.1`: `{ format, phones: { <node>: { serial, at } } }`, or a problem. */
+export function linksOf(doc: unknown): { phones: Record<string, { serial: string; at: string }> } | { problem: string } {
+  if (!isObj(doc) || doc.format !== ADB_LINKS_FORMAT || !isObj(doc.phones)) return { problem: `not ${ADB_LINKS_FORMAT}` };
+  const phones: Record<string, { serial: string; at: string }> = {};
+  for (const [node, v] of Object.entries(doc.phones)) {
+    if (!PHONE_NODE.test(node) || !isObj(v) || typeof v.serial !== "string" || !ADB_SERIAL.test(v.serial)) return { problem: `the link of ${node} is malformed` };
+    phones[node] = { serial: v.serial, at: typeof v.at === "string" ? v.at : "" };
+  }
+  return { phones };
+}
 
 /** A step's `phone` (alta-flow-0.1 §4). */
 export interface FlowPhone {
-  /** The phone: its id or name, or `{ from: <input> }`, a text or choice input of the run. */
-  node: string | { from: string };
+  /**
+   * The phone: its id or name; `{ from: <input> }`, a text or choice input of the run; or `{ item: <key> }`, a key of
+   * the step's item in the list its `each` names (the phone of each account).
+   */
+  node: string | { from: string } | { item: string };
   /** The Android packages the agent may act in (and, to reach them, the home screen). */
   apps: string[];
   /** How many acts the step lends (default 40, at most 200). */
   acts?: number;
   /** A name of the step's `reads` whose folder holds `covers.json` (or a file input that is one): the texts it may type. */
   covers?: string;
+  /**
+   * A name of the step's `reads` (a file input, or a folder) whose videos and pictures the engine puts in the phone's
+   * gallery before the agent is asked (RFC 0036 §7): only to a phone the owner linked to adb.
+   */
+  files?: string;
 }
 
 /** The closed list of acts (the phone's own command, alta-runtime §3.3). */
@@ -69,7 +117,7 @@ export interface PhoneLease {
   left: number;
   covers?: { texts: string[] };
   run: string;
-  /** The step's instance (`post`, `post@tiktok`). */
+  /** The step's instance (`post`, `post@first`). */
   step: string;
   /** The run's folder: the lease holds while its run says the instance runs. */
   dir: string;
@@ -84,9 +132,10 @@ export interface PhoneLease {
   snapshot?: LeaseSnapshot;
   /** The step stopped on a screen it did not expect: no act goes through, the step fails and the owner is told. */
   stopped?: { code: string; reason: string; at: string };
+  /** The names of the files the engine put in the phone's gallery for this step (`phone.files`). */
+  files?: string[];
 }
 
-const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
 
 /** The texts of a `covers.json` (`{ texts: [..] }`, 1 to 20 texts of 2200 characters at most), or a problem. */
 export function coversOf(doc: unknown): { texts: string[] } | { problem: string } {
@@ -97,9 +146,16 @@ export function coversOf(doc: unknown): { texts: string[] } | { problem: string 
   return { texts: [...t] as string[] };
 }
 
-/** The phone a step names, resolved against the run's inputs: the node's word, or null when it cannot be (an input left out). */
-export function phoneNode(phone: FlowPhone, inputs: Record<string, unknown> = {}): string | null {
-  const v = typeof phone?.node === "string" ? phone.node : isObj(phone?.node) ? inputs[String(phone.node.from)] : undefined;
+/**
+ * The phone a step names, resolved against the run's inputs, or the step's item (the entry of the list its `each`
+ * names, as items.json holds it): the node's word, or null when it cannot be (an input left out, an item without it).
+ */
+export function phoneNode(phone: FlowPhone, inputs: Record<string, unknown> = {}, item?: Record<string, unknown> | null): string | null {
+  const n = phone?.node as unknown;
+  const v = typeof n === "string" ? n
+    : isObj(n) && typeof n.from === "string" ? inputs[n.from]
+    : isObj(n) && typeof n.item === "string" && isObj(item) ? item[n.item]
+    : undefined;
   return typeof v === "string" && PHONE_NODE.test(v) ? v : null;
 }
 
@@ -212,13 +268,17 @@ export function actLine(lease: Pick<PhoneLease, "covers">, a: PhoneAction): Reco
 // ---------------------------------------------------------------- the machine's document (alta-system-1 §3e)
 
 /** A phone of the machine's document: what the runtime says of a device paired to it, never its address. */
-export interface SystemPhone { id: string; name: string; model?: string; connected: boolean; accessibility: boolean; lastSeen?: string }
-export const PHONE_KEYS = ["id", "name", "model", "connected", "accessibility", "lastSeen"] as const;
+/** `files`: the owner linked the phone to adb on this machine, so a step may put files in its gallery (RFC 0036 §7). */
+export interface SystemPhone { id: string; name: string; model?: string; connected: boolean; accessibility: boolean; files?: true; lastSeen?: string }
+export const PHONE_KEYS = ["id", "name", "model", "connected", "accessibility", "files", "lastSeen"] as const;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 const short = (v: unknown, n: number) => typeof v === "string" && v.trim().length > 0 && v.length <= n && !/[\u0000-\u001f]/.test(v);
 
-/** The rows of the document from the adapter's answer to `phones` (alta-runtime §3.3), or undefined when it cannot tell. */
-export function phoneRows(answer: unknown): SystemPhone[] | undefined {
+/**
+ * The rows of the document from the adapter's answer to `phones` (alta-runtime §3.3), or undefined when it cannot tell.
+ * `linked`: the phones the owner linked to adb (their ids or names), said as `files: true`, never their serial.
+ */
+export function phoneRows(answer: unknown, linked: readonly string[] = []): SystemPhone[] | undefined {
   const list = isObj(answer) ? answer.phones : undefined;
   if (!Array.isArray(list)) return undefined;
   const seen = new Set<string>();
@@ -226,7 +286,7 @@ export function phoneRows(answer: unknown): SystemPhone[] | undefined {
     if (!short(p.id, 128) || seen.has(p.id as string) || typeof p.connected !== "boolean" || typeof p.accessibility !== "boolean") return [];
     seen.add(p.id as string);
     const name = short(p.name, 64) ? (p.name as string) : (p.id as string).slice(0, 64);
-    return [{ id: p.id as string, name, ...(short(p.model, 64) ? { model: p.model as string } : {}), connected: p.connected, accessibility: p.accessibility, ...(typeof p.lastSeen === "string" && ISO.test(p.lastSeen) ? { lastSeen: p.lastSeen } : {}) }];
+    return [{ id: p.id as string, name, ...(short(p.model, 64) ? { model: p.model as string } : {}), connected: p.connected, accessibility: p.accessibility, ...(linked.includes(p.id as string) || linked.includes(name) ? { files: true as const } : {}), ...(typeof p.lastSeen === "string" && ISO.test(p.lastSeen) ? { lastSeen: p.lastSeen } : {}) }];
   });
 }
 
@@ -246,6 +306,7 @@ export function phonesProblems(phones: unknown): { rule: string; field: string; 
     if (!short(p.name, 64)) out.push({ rule: "system.phone", field: `${at}.name`, msg: "a name of 64 characters at most" });
     if (p.model !== undefined && !short(p.model, 64)) out.push({ rule: "system.phone", field: `${at}.model`, msg: "a model of 64 characters at most" });
     for (const k of ["connected", "accessibility"]) if (typeof p[k] !== "boolean") out.push({ rule: "system.phone", field: `${at}.${k}`, msg: "true or false" });
+    if (p.files !== undefined && p.files !== true) out.push({ rule: "system.phone", field: `${at}.files`, msg: "true, or left out" });
     if (p.lastSeen !== undefined && !(typeof p.lastSeen === "string" && ISO.test(p.lastSeen))) out.push({ rule: "system.phone", field: `${at}.lastSeen`, msg: "an ISO date and time" });
   });
   return out;

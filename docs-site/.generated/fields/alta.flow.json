@@ -1055,6 +1055,15 @@
      "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
     },
     {
+     "name": "steps.phone.node.item",
+     "anchor": "flow-steps-phone-node-item",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "A key of the step's item, in the list its `each` names: the phone of each item (an account's phone). The list is written by a script, or agreed by a person's review or pick.",
+     "bounds": "matches `^[a-z][a-zA-Z0-9_-]{0,31}$`"
+    },
+    {
      "name": "steps.phone.apps",
      "anchor": "flow-steps-phone-apps",
      "depth": 2,
@@ -1078,7 +1087,16 @@
      "depth": 2,
      "type": "string",
      "required": false,
-     "description": "A name the step reads whose folder holds `covers.json` (`{ \"texts\": [ … ] }`), or a file input that is one: the only texts the agent may type, exactly as written. It holds what the owner agreed: an input, or a name a person's review came after. Without it, nothing is typed.",
+     "description": "A name the step reads whose folder holds `covers.json` (`{ \"texts\": [ … ] }`), or a file input that is one: the only texts the agent may type, exactly as written. It holds what the owner agreed: an input, or a name a person's review or pick came after. Without it, nothing is typed.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
+     "name": "steps.phone.files",
+     "anchor": "flow-steps-phone-files",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A name the step reads (a file input, a files input, or a folder) whose videos and pictures the engine puts in the phone's gallery before the agent is asked, through adb, on a phone the owner linked (`phone.link`). It holds what the owner agreed, as `covers` does.",
      "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
     },
     {

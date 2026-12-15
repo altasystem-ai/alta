@@ -1283,6 +1283,10 @@
             "type": "boolean",
             "description": "It can be seen and acted on: the owner turned its screen control on."
           },
+          "files": {
+            "const": true,
+            "description": "The owner linked the phone to adb on this machine: a step may put files in its gallery. Its serial is never here."
+          },
           "lastSeen": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T",
