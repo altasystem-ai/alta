@@ -40,6 +40,10 @@ files:
   - announced/**/*
   # The flows' worker (modules/flows-inngest runs it from the copy of Alta OS, where it installs its own packages).
   - runners/**/*
+  # The `alta` command, built (scripts/dist-mac.mjs builds it first): the server runs it when the owner updates the
+  # catalog from the page (server/lib/catalog-update.mjs).
+  - tools/cli/bin/alta.mjs
+  - tools/cli/dist/alta.js
   - "!**/node_modules/**"
   - "!**/__pycache__/**"
   - "!**/.pytest_cache/**"

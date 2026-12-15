@@ -68,6 +68,13 @@ const tmp = mkdtempSync(join(tmpdir(), "alta-dist-"));
 const configFile = join(tmp, "electron-builder.json");
 writeFileSync(configFile, JSON.stringify(config, null, 2));
 
+// The `alta` command the server carries to update the catalog from the page (server/lib/catalog-update.mjs): its build,
+// fresh, since the app holds no TypeScript of the command.
+{
+  const cli = spawnSync(process.execPath, [join(ROOT, "tools", "cli", "build.mjs")], { cwd: ROOT, stdio: "inherit" });
+  if (cli.status !== 0) process.exit(cli.status ?? 1);
+}
+
 const env = childEnv(process.env, values, plan.mode);
 const bin = join(ROOT, "node_modules", ".bin", "electron-builder");
 const args = ["--config", configFile, "--mac", "--arm64", "--publish", "never", ...(dirOnly ? ["--dir"] : [])];

@@ -29,6 +29,8 @@ The steps below use an example repository of three charts, `https://charts.examp
 | 4 | `alta pull sky-notes` | `alta pull note-keeper` |
 | 5 | `alta install sky-notes` | `alta install note-keeper` |
 
+Without the `alta` command, the page of the machine does steps 2 and 4 for every chart of the store: in Alta OS, **Charts**, then **Update the catalog**. It shows what it downloads and where it writes before anything happens, and installs nothing. The charts then appear in the catalog, each added with its own agreement.
+
 <Steps>
 
 <Step title="Add the repository" id="add">
