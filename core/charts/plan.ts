@@ -172,15 +172,24 @@ export function partRefs(c: Chart, p: ChartPart): { needs: string[]; values: str
 }
 
 /** Inputs a sign-in's step asks at that moment: the executor's secret and one-time arguments the chart cannot write. */
+/** The label of a secret a step asks: a channel's tokens by their name in the service, else "Paste it here". */
+function secretLabel(exId: string, k: string, given: Record<string, unknown>): T2 {
+  if (exId === "channel.connect" && given.channel === "slack") return k === "app_token" ? t("The app-level token (xapp-…)", "Le jeton d'app (xapp-…)") : t("The bot token (xoxb-…)", "Le jeton du bot (xoxb-…)");
+  if (exId === "channel.connect" && given.channel === "discord") return t("The bot token", "Le jeton du bot");
+  return t("Paste it here", "À coller ici");
+}
+
 function askedInputs(exId: string, given: Record<string, unknown>): { inputs: Input[]; args: Record<string, unknown> } {
   const spec = EXECUTORS.find(e => e.id === exId)?.args ?? {};
   const inputs: Input[] = [], args: Record<string, unknown> = {};
   for (const [k, s] of Object.entries(spec) as [string, ParamSpec][]) {
     if (given[k] !== undefined) continue;
     if (exId === "signin.cli" && k === "token" && given.flow !== "secret") continue; // only the secret flow takes one
+    // A channel: WhatsApp is linked by a QR code (no token), only Slack has an app-level token beside its bot token.
+    if (exId === "channel.connect" && ((k === "token" && given.channel === "whatsapp") || (k === "app_token" && given.channel !== "slack"))) continue;
     const kind = paramKind(s);
     const optional = (s as { required?: boolean }).required === false;
-    if (kind === "secret") inputs.push({ id: k, kind: "secret", ...(optional ? { required: false } : {}), label: t("Paste it here", "À coller ici") } as Input);
+    if (kind === "secret") inputs.push({ id: k, kind: "secret", ...(optional ? { required: false } : {}), label: secretLabel(exId, k, given) } as Input);
     else if (optional) continue;
     // The account's address (connector.connect): typed at the sign-in itself, so an account already connected asks
     // nothing. Never a value of the chart.

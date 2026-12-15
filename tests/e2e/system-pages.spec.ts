@@ -67,7 +67,7 @@ test("channels, sources and accounts: the document's connections; a connector's 
   await expect(page.locator("#system h1")).toHaveText("Channels");
   const row = (id: string) => page.locator(`alta-connection-list [data-part="row"][data-id="${id}"]`);
   await expect(row("provider/telegram").locator('[data-part="state-word"]')).toHaveText("Works");
-  await expect(row("chart/slack").locator('[data-part="tag"]')).toHaveText("Soon");
+  await expect(row("provider/slack").locator('[data-part="state-word"]')).toHaveText("Not connected");
 
   await page.locator('.nav-sub[href="#system/sources"]').click();
   await expect(page.locator("#system h1")).toHaveText("Sources and devices");

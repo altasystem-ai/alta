@@ -1,5 +1,5 @@
 // <alta-connection-list> in a browser, over the demo source of ui-core: the demo machine's alta.system/1 as it is
-// (Maya's Mac: Telegram set at setup and used to talk, the local inbox and Slack available, Google mail and calendar
+// (Maya's Mac: Telegram set at setup and used to talk, the local inbox, WhatsApp, Slack and Discord available, Google mail and calendar
 // set by hand, three accounts). What each direction means, the groups, a row's directions (used: solid, possible:
 // dashed), its state in the standard's words, who set it up and who uses it, the one action that exists (a todo's
 // step, a connector's page, the drawer that adds it) as an event, "Soon" for what is announced, French, and the states
@@ -19,7 +19,7 @@ test("the channels: the legend, connected then available, the directions, the st
   await expect(list(page)).toHaveAttribute("data-state", "ready");
   await expect(list(page)).toHaveAttribute("data-kind", "channel");
   await expect(page.locator('[data-part="legend-dir"]')).toHaveText(["Talk", "Read"]);
-  await expect(page.locator('[data-part="group-title"]')).toHaveText(["Connected · 1", "Available · 2"]);
+  await expect(page.locator('[data-part="group-title"]')).toHaveText(["Connected · 1", "Available · 4"]);
 
   const tg = row(page, "provider/telegram");
   await expect(tg).toHaveAttribute("data-group", "connected");
@@ -35,9 +35,9 @@ test("the channels: the legend, connected then available, the directions, the st
   await expect(tg.locator('[data-part="row-action"]')).toHaveCount(0);
 
   await expect(row(page, "provider/inbox").locator('[data-part="state-word"]')).toHaveText("Not connected");
-  const slack = row(page, "chart/slack");
-  await expect(slack).toHaveAttribute("data-status", "soon");
-  await expect(slack.locator('[data-part="tag"]')).toHaveText("Soon");
+  const slack = row(page, "provider/slack");
+  await expect(slack).toHaveAttribute("data-status", "available");
+  await expect(slack.locator('[data-part="dir"]')).toHaveText(["Talk", "Read"]);
   await expect(slack.locator('[data-part="row-action"]')).toHaveCount(0);
 });
 

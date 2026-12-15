@@ -11,6 +11,7 @@ import type { Lang } from "../i18n/strings";
 import type { Session } from "../journey/session";
 import type { SystemRoute } from "../chrome/pages";
 import { TELEGRAM_CONNECTION, TelegramPage } from "./channels/TelegramPage";
+import { ChannelPage, channelOf } from "./channels/ChannelPage";
 
 export interface ConnectionPageProps {
   session: Session;
@@ -32,6 +33,8 @@ export interface ConnectionPage { match(id: string): boolean; Page: ComponentTyp
 export const CONNECTION_PAGES: ConnectionPage[] = [
   // Telegram for a workspace's agents: a group per workspace, a topic per agent (channels/TelegramPage.tsx).
   { match: id => id === TELEGRAM_CONNECTION, Page: TelegramPage },
+  // Slack, Discord and WhatsApp, carried by the runtime: one account for the machine (channels/ChannelPage.tsx).
+  { match: id => channelOf(id) !== undefined, Page: ChannelPage },
 ];
 
 /** The page registered for a connection, or undefined. */

@@ -68,7 +68,13 @@ export const PROVIDER_HOSTS: Readonly<Record<string, readonly string[]>> = {
 export const CHANNEL_HOSTS: Readonly<Record<string, readonly string[]>> = {
   telegram: ["api.telegram.org"],
   whatsapp: ["web.whatsapp.com", "*.whatsapp.net"],
+  // Socket Mode: an outbound WebSocket to Slack, nothing inbound.
+  slack: ["slack.com", "*.slack.com"],
+  discord: ["discord.com", "gateway.discord.gg", "cdn.discordapp.com"],
 };
+/** Where a channel's plugin of the runtime comes from the first time (the runtime's catalog, then npm). */
+export const CHANNEL_PLUGIN_HOSTS: readonly string[] = ["clawhub.ai", "registry.npmjs.org"];
+const channelNet = (id: string): NetRow => ({ net: "run", hosts: [...CHANNEL_HOSTS[id], ...(id === "telegram" ? [] : CHANNEL_PLUGIN_HOSTS)] });
 
 type NetRow = { net: ExecutorInfo["net"] | null; hosts?: readonly string[] };
 /**
@@ -105,8 +111,8 @@ export const NET_BY_ARG: Readonly<Record<string, readonly { arg: string; values:
   "backup.run": [{ arg: "connector", values: { "local-disk": { net: null } } }],
   "backup.restore-test": [{ arg: "connector", values: { "local-disk": { net: null } } }],
   "tablet.pair": [{ arg: "device", values: { ipad: { net: null } } }],
-  "channel.connect": [{ arg: "channel", values: { telegram: { net: "run", hosts: CHANNEL_HOSTS.telegram }, whatsapp: { net: "run", hosts: CHANNEL_HOSTS.whatsapp } } }],
-  "channel.reconnect": [{ arg: "channel", values: { telegram: { net: "run", hosts: CHANNEL_HOSTS.telegram }, whatsapp: { net: "run", hosts: CHANNEL_HOSTS.whatsapp } } }],
+  "channel.connect": [{ arg: "channel", values: Object.fromEntries(Object.keys(CHANNEL_HOSTS).map(id => [id, channelNet(id)])) }],
+  "channel.reconnect": [{ arg: "channel", values: Object.fromEntries(Object.keys(CHANNEL_HOSTS).map(id => [id, { net: "run" as const, hosts: CHANNEL_HOSTS[id] }])) }],
   "runtime.read": [{ arg: "what", values: { memory: { net: null } } }],
   // A runtime's installer reaches its own hosts (its manifest's installHosts), not those of every runtime.
   ...Object.fromEntries((["runtime.install", "runtime.update"] as const).map(id => [id, [{ arg: "runtime",

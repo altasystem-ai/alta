@@ -167,7 +167,7 @@ export const CONFIG_PATHS: readonly string[] = runtimeSettings();
 /** System Settings panes `mac.open-pane` opens. */
 export const PANES = ["microphone", "speech", "accessibility", "screen", "notifications", "full-disk"] as const;
 /** Chat channels a step may connect (through the bound runtime). */
-export const CHANNELS = ["telegram", "whatsapp"] as const;
+export const CHANNELS = ["telegram", "whatsapp", "slack", "discord"] as const;
 
 const KEY = "^[a-z0-9][a-z0-9._-]{0,63}$";
 
@@ -180,7 +180,8 @@ const ALTA_APPLY_HOSTS = [...BASE_HOSTS, "api.github.com", "bun.sh", "astral.sh"
   "huggingface.co", "*.huggingface.co"] as const;
 const CLAUDE_SIGNIN_HOSTS = ["claude.ai", "claude.com", "platform.claude.com", "console.anthropic.com", "api.anthropic.com"] as const;
 const OPENAI_SIGNIN_HOSTS = ["auth.openai.com", "api.openai.com", "chatgpt.com"] as const;
-const CHANNEL_NET_HOSTS = ["api.telegram.org", "web.whatsapp.com", "*.whatsapp.net"] as const;
+// Telegram, WhatsApp, Slack and Discord, and where their runtime plugin comes from the first time (core/charts/external.ts).
+const CHANNEL_NET_HOSTS = ["api.telegram.org", "web.whatsapp.com", "*.whatsapp.net", "slack.com", "*.slack.com", "discord.com", "gateway.discord.gg", "cdn.discordapp.com", "clawhub.ai", "registry.npmjs.org"] as const;
 /** A channel group of a space (RFC 0020 §8): the space and the group's id; the adapter keeps it as `<space>--<talk id>`. */
 const TALK_ARGS = {
   space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false },
@@ -287,10 +288,11 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // Opens a pane of System Settings, or an app: changes nothing, so no card.
   { id: "mac.open-pane", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["gui"], card: "none", args: { pane: PANES } },
   { id: "app.open", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },
-  // Telegram: the bot token typed in the card (standard input or a 0600 file), or in a Terminal window; WhatsApp: the
-  // channel's own login. `--token <value>` is never used (argv).
+  // Telegram and Discord: the bot token typed in the card (standard input), or for Telegram in a Terminal window; Slack:
+  // the bot token and the app-level token (`app_token`, Socket Mode) typed in the card; WhatsApp: the channel's own
+  // login (a QR code in a Terminal window). `--token <value>` is never used (argv).
   { id: "channel.connect", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "run", hosts: CHANNEL_NET_HOSTS, undo: "command", secret: { via: ["tool", "page", "terminal"] },
-    args: { channel: CHANNELS, token: { kind: "secret", required: false }, ...TALK_ARGS } },
+    args: { channel: CHANNELS, token: { kind: "secret", required: false }, app_token: { kind: "secret", required: false }, ...TALK_ARGS } },
   { id: "channel.pair-approve", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
     args: { channel: CHANNELS, code: { kind: "text", max: 16, pattern: "^[A-Za-z0-9][A-Za-z0-9-]{0,15}$" }, ...TALK_ARGS } },
   // A space's channel group (alta-spaces-0.1 §3 `talk`) on the bot already connected: the group the owner created,

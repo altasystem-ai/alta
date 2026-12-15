@@ -1421,6 +1421,9 @@
                   "gemini",
                   "local",
                   "telegram",
+                  "whatsapp",
+                  "slack",
+                  "discord",
                   "inbox",
                   "agent-chrome",
                   "vm-chromium",
@@ -1437,7 +1440,7 @@
                 ]
               },
               "minItems": 1,
-              "description": "The providers for which it holds (claude, codex, gemini, local, telegram, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, postgres-own, postgres-existing, qwen3-tts, openai-speech, whisper, openai-transcription). Absent: whenever the need is bound, to any provider."
+              "description": "The providers for which it holds (claude, codex, gemini, local, telegram, whatsapp, slack, discord, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, postgres-own, postgres-existing, qwen3-tts, openai-speech, whisper, openai-transcription). Absent: whenever the need is bound, to any provider."
             }
           },
           "required": [
@@ -1485,6 +1488,9 @@
                   "gemini",
                   "local",
                   "telegram",
+                  "whatsapp",
+                  "slack",
+                  "discord",
                   "inbox",
                   "agent-chrome",
                   "vm-chromium",
@@ -1501,7 +1507,7 @@
                 ]
               },
               "minItems": 1,
-              "description": "The providers allowed (absent: all of its kind): claude, codex, gemini, local, telegram, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, postgres-own, postgres-existing, qwen3-tts, openai-speech, whisper, openai-transcription."
+              "description": "The providers allowed (absent: all of its kind): claude, codex, gemini, local, telegram, whatsapp, slack, discord, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, postgres-own, postgres-existing, qwen3-tts, openai-speech, whisper, openai-transcription."
             },
             "model": {
               "type": "string",
@@ -1546,6 +1552,9 @@
                   "gemini",
                   "local",
                   "telegram",
+                  "whatsapp",
+                  "slack",
+                  "discord",
                   "inbox",
                   "agent-chrome",
                   "vm-chromium",
@@ -1571,6 +1580,9 @@
                 "gemini",
                 "local",
                 "telegram",
+                "whatsapp",
+                "slack",
+                "discord",
                 "inbox",
                 "agent-chrome",
                 "vm-chromium",
@@ -2158,7 +2170,9 @@
                   {
                     "enum": [
                       "telegram",
-                      "whatsapp"
+                      "whatsapp",
+                      "slack",
+                      "discord"
                     ]
                   },
                   {
@@ -2167,7 +2181,7 @@
                   }
                 ]
               },
-              "description": "Channels it may write to: \"need:<id>\" (a channel need), or pinned (telegram, whatsapp)."
+              "description": "Channels it may write to: \"need:<id>\" (a channel need), or pinned (telegram, whatsapp, slack, discord)."
             }
           },
           "required": [

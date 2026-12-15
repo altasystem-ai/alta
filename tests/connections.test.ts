@@ -25,7 +25,7 @@ describe("a connector chart (connects)", () => {
       "modules/google": { kind: "source", directions: ["read", "send"] }, "modules/ipad": { kind: "source", directions: ["send"] },
       "modules/remarkable": { kind: "source", directions: ["read", "send"] }, "modules/external-drive-ingest": { kind: "source", directions: ["read"] },
       "modules/local-voice": { kind: "account" }, "modules/local-transcription": { kind: "account" },
-      "announced/slack": { kind: "channel", directions: ["read", "talk"] }, "announced/notion": { kind: "source", directions: ["read", "send"] },
+      "announced/notion": { kind: "source", directions: ["read", "send"] },
     };
     for (const [dir, k] of Object.entries(want)) {
       const c = json(`${dir}/chart.json`);
@@ -60,8 +60,8 @@ describe("a connector chart (connects)", () => {
     const google = json("modules/google/chart.json");
     expect(google.categories?.length).toBeGreaterThan(0);
     expect(listingOf(google)).toMatchObject({ listed: false, connects: { kind: "source", directions: ["read", "send"] } });
-    const slack = json("announced/slack/chart.json");
-    expect(listingOf(slack)).toMatchObject({ status: "soon", listed: false, connects: { kind: "channel" } });
+    const notion = json("announced/notion/chart.json");
+    expect(listingOf(notion)).toMatchObject({ status: "soon", listed: false, connects: { kind: "source" } });
     expect(listingOf(json("modules/briefing/chart.json")).listed).toBe(true);
     expect(listingOf(json("modules/briefing/chart.json")).connects).toBeUndefined();
   });
@@ -136,7 +136,7 @@ describe("what a chart uses (uses)", () => {
 });
 
 describe("the document's connections (RFC 0031 §4)", () => {
-  const google = json("modules/google/chart.json"), voice = json("modules/local-voice/chart.json"), slack = json("announced/slack/chart.json");
+  const google = json("modules/google/chart.json"), voice = json("modules/local-voice/chart.json"), notion = json("announced/notion/chart.json");
   const cat = (c: any) => ({ id: c.id, title: c.title, summary: c.summary, connects: connectsOf(c)!, ...(c.status === "soon" ? { soon: true } : {}) });
   const rel = (chart: string, space: string, bindings: Record<string, string>, more: Partial<ConnRelease> = {}): ConnRelease =>
     ({ chart, space, bindings, health: "healthy", needs: Object.fromEntries(Object.keys(bindings).map(n => [n, { health: "healthy" as const }])), ...more });
@@ -148,7 +148,7 @@ describe("the document's connections (RFC 0031 §4)", () => {
     rel("google", "machine", {}, { connects: connectsOf(google), title: google.title, summary: google.summary }),
   ];
   const rows = connectionRows({
-    releases, catalog: [cat(google), cat(voice), cat(slack)],
+    releases, catalog: [cat(google), cat(voice), cat(notion)],
     spaces: [{ id: "default", channels: [{ provider: "telegram", uses: ["talk", "read"], layout: "per-person" }], bindings: { channel: "inbox" } }, { id: "bakery", sites: 3 }],
     carries: p => !p.optIn && p.id !== "vm-chromium" && p.id !== "postgres-existing",
   });
@@ -174,7 +174,9 @@ describe("the document's connections (RFC 0031 §4)", () => {
     // The voice of local-voice is the chart's row, never a provider's of its own.
     expect(rows.find(r => r.id === "provider/qwen3-tts")).toBeUndefined();
     expect(row("chart/local-voice")).toMatchObject({ kind: "account", status: "available", usedBy: [] });
-    expect(row("chart/slack")).toMatchObject({ status: "soon", kind: "channel" });
+    expect(row("chart/notion")).toMatchObject({ status: "soon", kind: "source" });
+    // WhatsApp, Slack and Discord are channels of the table the runtime carries: available until one is connected.
+    for (const id of ["whatsapp", "slack", "discord"]) expect(row(`provider/${id}`)).toMatchObject({ kind: "channel", status: "available", directions: { can: ["talk", "read"], uses: [] } });
   });
   it("a space's sites: a source that reads", () => {
     expect(row("sites/bakery")).toMatchObject({ kind: "source", space: "bakery", status: "connected", from: "owner", usedBy: ["bakery/people-digest"], detail: { en: "Signed in to 3 sites.", fr: "Connecté à 3 sites." } });

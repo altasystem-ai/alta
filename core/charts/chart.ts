@@ -115,7 +115,7 @@ export interface Signin {
 export interface Permissions {
   tools: { allow: string[]; deny: string[] };
   exec?: { mode: "deny" | "allowlist"; allow?: { bin: string }[] };
-  /** Channels it may write to: a pinned kind (telegram, whatsapp) or a channel need ("need:<id>"). */
+  /** Channels it may write to: a pinned kind (telegram, whatsapp, slack, discord) or a channel need ("need:<id>"). */
   channels?: string[];
 }
 export interface ChartAgent {
@@ -915,7 +915,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     }
     for (const ch of perm?.channels ?? []) {
       if (typeof ch === "string" && ch.startsWith("need:")) needOf(`${at}.permissions.channels`, ch, "channel");
-      else if (!["telegram", "whatsapp"].includes(ch)) say("chart.agent", `${at}.permissions.channels`, `unknown channel ${ch}: "need:<id>" (a channel need), or telegram, whatsapp`);
+      else if (!["telegram", "whatsapp", "slack", "discord"].includes(ch)) say("chart.agent", `${at}.permissions.channels`, `unknown channel ${ch}: "need:<id>" (a channel need), or telegram, whatsapp, slack, discord`);
     }
     if (typeof a?.channel === "string") needOf(`${at}.channel`, a.channel, "channel");
     else if (a?.channel !== undefined && !["telegram", "whatsapp", "none"].includes(a.channel?.kind)) say("chart.agent", `${at}.channel.kind`, "\"need:<id>\" (a channel need), or { kind: telegram, whatsapp or none }");

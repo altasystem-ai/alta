@@ -243,6 +243,52 @@ export const PROVIDERS: readonly Provider[] = [
     // with a topic per agent, or a private chat per agent (one bot each).
     directions: ["talk", "read"], layouts: ["per-person", "per-agent"],
   },
+  // WhatsApp, Slack and Discord go through the bound runtime's own channels (its plugins), connected for the
+  // machine: the main agent answers there. The engine has no channel of its own for them (its word `none`), so they
+  // are never the engine's answer `channel` (ownerAnswer).
+  {
+    id: "whatsapp", kind: "channel", label: t("WhatsApp", "WhatsApp"), features: ["push", "reply", "files", "voice"], local: false, word: "none",
+    service: { name: "WhatsApp", hosts: ["web.whatsapp.com", "*.whatsapp.net"], account: "free", homepage: "https://www.whatsapp.com" },
+    // A linked device of the owner's own number: the owner writes in their own chat ("Message yourself"), which the
+    // runtime admits; anyone else is held for a pairing code. No token: the QR code is scanned in a Terminal window.
+    signins: [
+      { id: "need-whatsapp", use: "channel.connect", args: { channel: "whatsapp" }, proof: { type: "channel", id: "whatsapp" } as Check,
+        why: t("Link WhatsApp: scan the QR code with the phone.", "Relier WhatsApp : scanner le QR code avec le téléphone.") },
+    ],
+    proof: { type: "channel", id: "whatsapp" } as Check,
+    repairs: [{ id: "need-whatsapp-reconnect", kind: "channel.reconnect", args: { channel: "whatsapp" } }],
+    has: ["terminal", "gui"], hosted: false,
+    phrase: t("on WhatsApp", "sur WhatsApp"),
+    directions: ["talk", "read"],
+  },
+  {
+    id: "slack", kind: "channel", label: t("Slack", "Slack"), features: ["push", "reply", "files", "buttons"], local: false, word: "none",
+    service: { name: "Slack", hosts: ["slack.com", "*.slack.com"], account: "free", homepage: "https://slack.com" },
+    signins: [
+      { id: "need-slack", use: "channel.connect", args: { channel: "slack" }, proof: { type: "channel", id: "slack" } as Check,
+        why: t("Connect the Slack app: its bot token and its app-level token.", "Connecter l'app Slack : son jeton de bot et son jeton d'app.") },
+      { id: "need-slack-pair", use: "channel.pair-approve", args: { channel: "slack" }, proof: { type: "channel", id: "slack", state: "paired" } as Check,
+        why: t("Only the owner may talk to the agents: the code the app sent in Slack.", "Seul le propriétaire peut parler aux agents : le code envoyé par l'app dans Slack."), requires: ["signin:need-slack"] },
+    ],
+    proof: { type: "channel", id: "slack", state: "paired" } as Check,
+    repairs: [{ id: "need-slack-pair", kind: "channel.pair", args: { channel: "slack" } }],
+    phrase: t("on Slack", "sur Slack"),
+    directions: ["talk", "read"],
+  },
+  {
+    id: "discord", kind: "channel", label: t("Discord", "Discord"), features: ["push", "reply", "files", "buttons"], local: false, word: "none",
+    service: { name: "Discord", hosts: ["discord.com", "gateway.discord.gg", "cdn.discordapp.com"], account: "free", homepage: "https://discord.com" },
+    signins: [
+      { id: "need-discord", use: "channel.connect", args: { channel: "discord" }, proof: { type: "channel", id: "discord" } as Check,
+        why: t("Connect the Discord bot.", "Connecter le bot Discord.") },
+      { id: "need-discord-pair", use: "channel.pair-approve", args: { channel: "discord" }, proof: { type: "channel", id: "discord", state: "paired" } as Check,
+        why: t("Only the owner may talk to the agents: the code the bot sent in Discord.", "Seul le propriétaire peut parler aux agents : le code envoyé par le bot dans Discord."), requires: ["signin:need-discord"] },
+    ],
+    proof: { type: "channel", id: "discord", state: "paired" } as Check,
+    repairs: [{ id: "need-discord-pair", kind: "channel.pair", args: { channel: "discord" } }],
+    phrase: t("on Discord", "sur Discord"),
+    directions: ["talk", "read"],
+  },
   {
     // The local inbox: the messages a renderer on the machine shows. Nothing to connect, no account, none of it leaves
     // the machine; the engine's word is `none` (no channel of its own).
@@ -560,7 +606,8 @@ export function ownerAnswer(kind: NeedKind, providerId: string): Record<string, 
   const p = provider(providerId);
   if (!p || p.kind !== kind) return undefined;
   if (kind === "mind") return { model: p.word };
-  if (kind === "channel") return { channel: p.word };
+  // A channel the engine has no word of its own for (WhatsApp, Slack, Discord: the runtime's): not an answer.
+  if (kind === "channel") return p.word !== "none" || p.local ? { channel: p.word } : undefined;
   if (kind === "embeddings") return { embeddings: p.word };
   if (kind === "database") return { database: p.word };
   if (kind === "browser") return { browser: p.id };
@@ -651,7 +698,10 @@ export function hostCarries(p: Provider, host: Host): boolean {
  */
 export function bind(chart: { needs?: unknown }, setup: Setup = {}, machine?: Host): Record<string, Binding> {
   const out: Record<string, Binding> = {};
-  const connected = new Set([...(setup.connected ?? []), ...Object.values(setup.owner ?? {}).filter((x): x is string => !!x)]);
+  // The owner's choice of a kind counts as connected (the setup connects it), except a channel the runtime carries and
+  // the engine never connects (WhatsApp, Slack, Discord: its word `none`, not local): its sign-ins stay to do.
+  const bySetup = (x: string) => { const p = provider(x); return !p || p.kind !== "channel" || p.local || p.word !== "none"; };
+  const connected = new Set([...(setup.connected ?? []), ...Object.values(setup.owner ?? {}).filter((x): x is string => !!x && bySetup(x))]);
   // A provider whose sign-ins are those of a provider already connected (the same tool: the OpenAI API key of the
   // memory also speaks the briefs) is connected too.
   const toolOf = (s: Provider["signins"][number]) => String((s.args as { tool?: unknown } | undefined)?.tool ?? "");

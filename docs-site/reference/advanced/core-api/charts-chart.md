@@ -183,7 +183,7 @@ interface Signin {
 interface Permissions {
   tools: { allow: string[]; deny: string[] };
   exec?: { mode: "deny" | "allowlist"; allow?: { bin: string }[] };
-  /** Channels it may write to: a pinned kind (telegram, whatsapp) or a channel need ("need:<id>"). */
+  /** Channels it may write to: a pinned kind (telegram, whatsapp, slack, discord) or a channel need ("need:<id>"). */
   channels?: string[];
 }
 ```

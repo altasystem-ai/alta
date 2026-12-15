@@ -70,6 +70,9 @@ A value never picks a provider. A choice "Claude or local?" is a need; lint says
 | `gemini` | mind | no: the prompts go to the Gemini API | a paid Gemini API key |
 | `local` | mind | yes; needs 16 GB of memory | none |
 | `telegram` | channel | no: messages go through Telegram | a free Telegram account |
+| `whatsapp` | channel | no: messages go through WhatsApp | a WhatsApp number, linked by a QR code |
+| `slack` | channel | no: messages go through Slack | a Slack workspace and an app made in it (two tokens) |
+| `discord` | channel | no: messages go through Discord | a Discord server and a bot made for it (a token) |
 | `inbox` | channel | yes: the local inbox, shown on the machine; none of it leaves it | none |
 | `agent-chrome` | browser | yes, on a Mac: a Chrome profile of the agent's own, apart from the owner's | one per site, the owner's own |
 | `vm-chromium` | browser | yes, on a hosted machine: the server's browser, signed in through a live view | one per site, the owner's own |

@@ -70,6 +70,9 @@ Une valeur ne choisit jamais un fournisseur. Un choix « Claude ou local ? » es
 | `gemini` | esprit | non : les demandes partent vers l'API Gemini | une clé de l'API Gemini payante |
 | `local` | esprit | oui ; il faut 16 Go de mémoire | aucun |
 | `telegram` | canal | non : les messages passent par Telegram | un compte Telegram gratuit |
+| `whatsapp` | canal | non : les messages passent par WhatsApp | un numéro WhatsApp, relié par un QR code |
+| `slack` | canal | non : les messages passent par Slack | un espace Slack et une app créée dedans (deux jetons) |
+| `discord` | canal | non : les messages passent par Discord | un serveur Discord et un bot créé pour lui (un jeton) |
 | `inbox` | canal | oui : la boîte de réception locale, montrée sur la machine ; rien n'en sort | aucun |
 | `agent-chrome` | navigateur | oui, sur un Mac : un profil Chrome à l'agent, à part de celui du propriétaire | un par site, celui du propriétaire |
 | `vm-chromium` | navigateur | oui, sur une machine hébergée : le navigateur du serveur, où l'on se connecte par une vue en direct | un par site, celui du propriétaire |

@@ -14,7 +14,7 @@ const data = { doc: DEMO_SYSTEM, catalog: DEMO_CATALOG };
 describe("the connections of the demo machine", () => {
   it("grouped connected then available, in the document's order; an announced one is available", () => {
     const ids = (k: (typeof CONNECTION_KINDS)[number]) => connectionGroups(data, k).map(g => [g.group, g.rows.map(r => r.id)]);
-    expect(ids("channel")).toEqual([["connected", ["provider/telegram"]], ["available", ["provider/inbox", "chart/slack"]]]);
+    expect(ids("channel")).toEqual([["connected", ["provider/telegram"]], ["available", ["provider/whatsapp", "provider/slack", "provider/discord", "provider/inbox"]]]);
     expect(ids("source")[0]).toEqual(["connected", ["chart/google"]]);
     expect(connectionGroups(data, "source")[1].rows.find(r => r.id === "chart/notion")).toMatchObject({ status: "soon", group: "available" });
     expect(ids("account")[0]).toEqual(["connected", ["provider/claude", "provider/gemini", "provider/ollama"]]);

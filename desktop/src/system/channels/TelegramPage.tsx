@@ -33,7 +33,7 @@ export const telegramHash = (space?: string): string =>
   systemHash({ view: "channels", connection: TELEGRAM_CONNECTION, ...(space ? { tail: [space] } : {}) });
 
 /** Whether the server may install (`caps.install` of GET /api/game). */
-function useInstallOn(session: Session, demo: boolean): boolean | undefined {
+export function useInstallOn(session: Session, demo: boolean): boolean | undefined {
   const [on, setOn] = useState<boolean>();
   useEffect(() => {
     if (demo) { setOn(false); return; }
