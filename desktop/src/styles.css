@@ -535,6 +535,7 @@ h1 { margin: 0; font-family: var(--aui-font-display); font-weight: var(--aui-tit
 .space-member-state { font-size: 13px; }
 .space-member-todo { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--aui-color-ink-soft); }
 .space-member-todo > span { display: flex; flex-direction: column; }
-.instance-head .space-member-todo { margin-top: 6px; }
+.instance-head .space-member-todo { margin-top: 6px; gap: 8px; font-size: 13px; }
+.instance-head .space-member-todo a { margin-top: 2px; }
 .space-member-open { margin-top: auto; padding-top: 8px; font-size: 13px; font-weight: 600; }
 .space-member-add { border-style: dashed; background: transparent; justify-content: center; align-items: center; text-align: center; }

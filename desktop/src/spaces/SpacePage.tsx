@@ -3,7 +3,7 @@
 // others are their own files, each with the props of props.ts: KnowledgeTab.tsx (and KnowledgeDocument.tsx for a
 // document open), DecisionsTab.tsx, ThreadsTab.tsx. The decisions that wait are the queue's count, never the page's.
 import { statusWord, type InstanceRow } from "@altasystem/ui-core";
-import { SPACE_TABS, spacesHash, type SpaceTab, type SpacesRoute } from "../chrome/pages";
+import { SPACE_TABS, setupHash, spacesHash, type SpaceTab, type SpacesRoute } from "../chrome/pages";
 import { textIn, type Lang } from "../i18n/strings";
 import { t } from "./strings";
 import { Back, Frame } from "./frame";
@@ -60,14 +60,16 @@ function Tab(p: SpaceProps & { tab: SpaceTab; route: Extract<SpacesRoute, { view
  * What is left to do for an instance, in the document's words (its `todo`: the step's title, and the titles of the
  * objects it is about, such as a skill that is missing). Nothing when the document has none: a page never works it out.
  */
-export function InstanceTodos({ lang, todos }: { lang: Lang; todos: InstanceRow["todos"] }) {
+/** What is left to do for an instance. `resume`: each todo links to its step in Setup (never inside a card, itself a link). */
+export function InstanceTodos({ lang, todos, resume }: { lang: Lang; todos: InstanceRow["todos"]; resume?: boolean }) {
   if (!todos.length) return null;
   return (
     <span className="space-member-todo" data-part="todo">
       {todos.map(x => (
-        <span key={x.step} data-step={x.step}>
+        <span key={`${x.chart}/${x.step}`} data-step={x.step}>
           {x.about.length > 0 && <span data-part="about">{t(lang, "team.about", { what: x.about.map(a => textIn(a, lang)).join(", ") })}</span>}
           <span data-part="todo-title">{t(lang, "team.todo", { title: textIn(x.title, lang) })}</span>
+          {resume && <a className="link link-strong" data-part="todo-resume" href={setupHash(x.chart, x.step, x.space)}>{t(lang, "team.resume")} →</a>}
         </span>
       ))}
     </span>

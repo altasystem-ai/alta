@@ -96,7 +96,7 @@ export function InstancePage({ lang, source, space, system, example, chart, inst
             <span>{t(lang, "chart", { chart })} · {t(lang, "version", { version: instance.version })}</span>
             <span data-part="health"><span className="spaces-dot" data-health={instance.health} aria-hidden="true" />{statusWord("health", instance.health, lang)}</span>
           </p>
-          <InstanceTodos lang={lang} todos={instance.todos} />
+          <InstanceTodos lang={lang} todos={instance.todos} resume />
         </div>
       </header>
       {example && <p className="notice" role="note">{t(lang, "example")}</p>}

@@ -102,6 +102,8 @@ test.describe("on the demo machine", () => {
     await lead.locator("a").click();
     await expect(page.locator('#space-instance [data-part="about"]')).toHaveText("About: The interview of the owner");
     await expect(page.locator('#space-instance [data-part="todo-title"]')).toHaveText("To do: Create the agent director");
+    // On its page, the todo leads to its step (in the card, itself a link, it does not).
+    await expect(page.locator('#space-instance [data-part="todo-resume"]')).toHaveAttribute("href", "#setup/team-lead/part-agent?space=bakery");
     expect(errors).toEqual([]);
   });
 
