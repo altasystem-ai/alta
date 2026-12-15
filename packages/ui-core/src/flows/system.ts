@@ -58,6 +58,8 @@ export interface CatalogChart {
   installable?: { ok: true } | { ok: false; reason: ConditionReason; detail: string };
   /** The tabs of the page of an instance (`extensions["alta.os"]`, alta-os-extension-0.1), as the server checked them. */
   views?: OsView[];
+  /** For each flow a section of `views` lists: its title, and the value that turns it on (alta-os-extension-0.1 §3). */
+  viewFlows?: Record<string, { title?: Text; value?: string }>;
   /** Installed at a lower version than the catalog's: `pinned` while its automatic updates are off, `due` until the next one takes it. */
   update?: "due" | "pinned";
 }

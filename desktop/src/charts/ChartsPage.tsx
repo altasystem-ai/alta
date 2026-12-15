@@ -246,6 +246,9 @@ function ChartDetailPage({ session, lang, source, agent, example, chart }: P & {
       const c = catalog.find(x => x.id === chart);
       if (gone) return;
       if (!c) { setMissing(true); return; }
+      // Not added anywhere on this machine (no release in the document, none listed here): its page is the drawer that
+      // adds it, never the page of a chart added.
+      if (doc && !c.installed && !doc.releases.some(x => x.chart === chart)) { location.replace(chartsHash({ chart, act: "add" })); return; }
       setTitle(c.title);
       const history = !session.demo && session.client.chartHistory ? (await session.client.chartHistory(chart).catch(() => null))?.releases ?? [] : [];
       if (!gone) d.detail = chartDetailOf(c, doc, history, catalog);
@@ -269,8 +272,33 @@ function ChartDetailPage({ session, lang, source, agent, example, chart }: P & {
 type JourneyEl = HTMLElement & { onboarding?: unknown; view?: { complete?: boolean; missing?: string[] } };
 
 /** Removes a chart: asked once, then its remove quest undoes what it made, each step with its plan; then it is forgotten. */
+/** The title of a space as the machine's document names it (`spaces[].title`); its id until it is read, or when absent. */
+function useSpaceTitle(source: SystemSource, space?: string): string | undefined {
+  const [title, setTitle] = useState<string>();
+  useEffect(() => {
+    if (!space) return;
+    let gone = false;
+    source.system().then(d => { const t = d?.spaces?.find(x => x.id === space)?.title; if (!gone && t) setTitle(t); }, () => {});
+    return () => { gone = true; };
+  }, [source, space]);
+  return space ? title ?? space : undefined;
+}
+
+/** The title of a chart of the catalog, in the page's language; its id until it is read. */
+function useChartTitle(source: SystemSource, chart: string, lang: Lang): string {
+  const [title, setTitle] = useState<unknown>();
+  useEffect(() => {
+    let gone = false;
+    source.charts().then(cs => { const c = cs.find(x => x.id === chart); if (!gone && c) setTitle(c.title); }, () => {});
+    return () => { gone = true; };
+  }, [source, chart]);
+  return title ? textOf(title as never, lang) : chart;
+}
+
 function ChartRemove({ session, lang, source, chart, space }: P & { chart: string; space?: string }) {
   const box = useRef<HTMLDivElement>(null);
+  const spaceTitle = useSpaceTitle(source, space);
+  const chartTitle = useChartTitle(source, chart, lang);
   const [asked, setAsked] = useState(false);
   const [failed, setFailed] = useState(false);
   // Refused because other agents use this connector (409 InUse): who, as the document says it (its connection's `usedBy`).
@@ -306,7 +334,7 @@ function ChartRemove({ session, lang, source, chart, space }: P & { chart: strin
   return (
     <main className="main charts" id="charts" data-space={space}>
       <div className="page">
-        <p className="eyebrow">{space ? <a className="link" href={backOf(chart, space)}>{space}</a> : <a className="link" href="#charts">{tr(lang, "charts.back")}</a>} / <a className="link" href={space ? spacesHash({ view: "instance", space, chart }) : chartsHash({ chart })}>{chart}</a></p>
+        <p className="eyebrow">{space ? <a className="link" href={backOf(chart, space)}>{spaceTitle}</a> : <a className="link" href="#charts">{tr(lang, "charts.back")}</a>} / <a className="link" href={space ? spacesHash({ view: "instance", space, chart }) : chartsHash({ chart })}>{chartTitle}</a></p>
         {!asked && (
           <div className="charts-remove">
             <p className="lead">{tr(lang, "charts.removeAsk", { chart })}</p>
@@ -330,6 +358,7 @@ type ChoiceEl = HTMLElement & { choices?: unknown[] };
 function ChartValue({ session, lang, source, chart, value, space }: P & { chart: string; value: string; space?: string }) {
   const client = clientIn(session, space);
   const after = space ? spacesHash({ view: "instance", space, chart }) : chartsHash({ chart });
+  const spaceTitle = useSpaceTitle(source, space);
   const [edit, setEdit] = useState<ValueEdit | null>();
   const [name, setName] = useState<unknown>();
   const [picked, setPicked] = useState("");
@@ -387,7 +416,7 @@ function ChartValue({ session, lang, source, chart, value, space }: P & { chart:
   return (
     <main className="main charts" id="charts">
       <div className="page charts-value">
-        <p className="eyebrow">{space ? <a className="link" href={backOf(chart, space)}>{space}</a> : <a className="link" href="#charts">{tr(lang, "charts.back")}</a>} / <a className="link" href={after}>{title}</a></p>
+        <p className="eyebrow">{space ? <a className="link" href={backOf(chart, space)}>{spaceTitle}</a> : <a className="link" href="#charts">{tr(lang, "charts.back")}</a>} / <a className="link" href={after}>{title}</a></p>
         {edit === null && <p className="notice" role="note">{tr(lang, "charts.missing")}</p>}
         {edit && (
           <>

@@ -102,7 +102,7 @@ export function InstancePage({ lang, source, space, system, example, chart, inst
       {example && <p className="notice" role="note">{t(lang, "example")}</p>}
       <Tabs lang={lang} space={space.id} chart={chart} listed={listed} tab={tab}>
         {view => view
-          ? <View lang={lang} space={space.id} chart={chart} view={view} example={example} source={source} queue={queue} flows={flows} detail={detail} />
+          ? <View lang={lang} space={space.id} chart={chart} view={view} named={listed?.viewFlows} example={example} source={source} queue={queue} flows={flows} detail={detail} />
           : overview()}
       </Tabs>
     </Frame>
@@ -255,28 +255,30 @@ function Tabs({ lang, space, chart, listed, tab, children }: { lang: Lang; space
 }
 
 /** One view of the chart: its lead, then its sections in order, each drawn from what the routes answer. */
-function View({ lang, space, chart, view, example, source, queue, flows, detail }: {
-  lang: Lang; space: string; chart: string; view: OsView; example: boolean; source: InstanceProps["source"];
+type Named = ListedChart["viewFlows"];
+function View({ lang, space, chart, view, named, example, source, queue, flows, detail }: {
+  lang: Lang; space: string; chart: string; view: OsView; named?: Named; example: boolean; source: InstanceProps["source"];
   queue: Read<Decisions | null>; flows: Read<FlowsIndex>; detail: Read<ChartDetail | null>;
 }) {
   return (
     <div className="instance-view" data-view={view.id}>
       {view.lead && <p className="lead instance-lead">{textIn(view.lead, lang)}</p>}
       <div className="instance-view-sections">
-        {view.sections.map((sec, i) => <ViewSection key={i} lang={lang} space={space} chart={chart} section={sec} example={example} source={source} queue={queue} flows={flows} detail={detail} />)}
+        {view.sections.map((sec, i) => <ViewSection key={i} lang={lang} space={space} chart={chart} section={sec} named={named} example={example} source={source} queue={queue} flows={flows} detail={detail} />)}
       </div>
     </div>
   );
 }
 
-function ViewSection({ lang, space, chart, section, example, source, queue, flows, detail }: {
+function ViewSection({ lang, space, chart, section, named, example, source, queue, flows, detail }: {
+  named?: Named;
   lang: Lang; space: string; chart: string; section: OsSection; example: boolean; source: InstanceProps["source"];
   queue: Read<Decisions | null>; flows: Read<FlowsIndex>; detail: Read<ChartDetail | null>;
 }) {
   const title = textIn(section.title, lang);
   if (section.kind === "documents") return <ViewDocuments lang={lang} space={space} chart={chart} title={title} kinds={section.kinds} source={source} />;
   if (section.kind === "flows") {
-    return <Section lang={lang} title={title} part="view-flows" read={flows}>{index => <ViewFlows lang={lang} rows={sectionFlows(index, space, chart, section.flows)} />}</Section>;
+    return <Section lang={lang} title={title} part="view-flows" read={flows}>{index => <ViewFlows lang={lang} space={space} chart={chart} named={named} example={example} rows={sectionFlows(index, space, chart, section.flows)} />}</Section>;
   }
   if (section.kind === "decisions") {
     return <Section lang={lang} title={title} part="view-decisions" read={queue}>{q => { const rows = sectionDecisions(q, space, chart, section.flows); return rows.length ? <Waits lang={lang} space={space} rows={rows} /> : <p>{t(lang, "view.waits.none")}</p>; }}</Section>;
@@ -307,18 +309,22 @@ function ViewDocuments({ lang, space, chart, title, kinds, source }: { lang: Lan
   );
 }
 
-function ViewFlows({ lang, rows }: { lang: Lang; rows: SectionFlow[] }) {
+/** The flows of a section. A flow the machine does not list is named by its chart (`viewFlows`): its title, and the value
+ *  that turns it on, with the way to change it; else its id. */
+function ViewFlows({ lang, space, chart, named, example, rows }: { lang: Lang; space: string; chart: string; named?: Named; example: boolean; rows: SectionFlow[] }) {
   const runs = (n: number) => (n === 0 ? t(lang, "view.flows.idle") : n === 1 ? t(lang, "work.runs.one") : t(lang, "work.runs.many", { n }));
   return (
     <ul className="instance-rows">
       {rows.map(({ id, key, flow: f }) => (
         <li key={id} data-flow={key} data-present={f ? "yes" : "no"}>
           <span className="instance-main">
-            {f ? <a href={flowsHash({ flow: key })}>{textIn(f.title, lang)}</a> : <span>{id}</span>}
+            {f ? <a href={flowsHash({ flow: key })}>{textIn(f.title, lang)}</a> : <span>{named?.[id]?.title ? textIn(named[id].title!, lang) : id}</span>}
             {f?.last && <a className="instance-small" href={flowsHash({ flow: key, run: f.last.id })}>{t(lang, "work.last", { state: stateWord(f.last.state, lang, "run"), when: whenWords(f.last.startedAt, Date.now(), lang) })}</a>}
             {f && f.runs.asking > 0 && <span className="instance-small">{t(lang, "work.asking", { n: f.runs.asking })}</span>}
           </span>
-          <span className="instance-side">{f ? runs(f.runs.total) : t(lang, "view.flows.missing")}</span>
+          <span className="instance-side">{f ? runs(f.runs.total) : named?.[id]?.value
+            ? <>{t(lang, "view.flows.off")}{!example && <> <a data-change={named[id].value} href={chartsHash({ chart, act: "change", value: named[id].value!, space })}>{t(lang, "view.flows.turnOn")}</a></>}</>
+            : t(lang, "view.flows.missing")}</span>
         </li>
       ))}
     </ul>
