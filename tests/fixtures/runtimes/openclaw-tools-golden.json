@@ -324,7 +324,7 @@
     ]
    }
   },
-  "tests/fixtures/cli/invalid/teaser-editor/chart.json": {
+  "tests/fixtures/cli/invalid/video-editor/chart.json": {
    "agents[0]": {
     "allow": [
      "read",
