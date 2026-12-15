@@ -42,6 +42,7 @@ About fifty lines fewer, and an owner whose machine thinks with a model on the m
 - **Constrained**: `accept` lists the providers allowed, `features` what the provider must offer. A mind: `tools`, `vision`, `long-context`, `json`. A channel: `push` (it can write first), `reply`, `files`, `voice`, `buttons`. A browser: `downloads`, `uploads`, `headful` (a window on the owner's screen).
 - **A browser names its sites**: `"browser": { "sites": ["mail.google.com"] }`, the host names where the agent must be signed in. Each one is a sign-in step the owner does and an online service on the consent step ([Sign an agent in to a site](/charts/guides/browser-signin)).
 - **Pinned**: `model` puts a mind on one model, such as `"anthropic/claude-sonnet-4-6"`.
+- **A tier**: `tier` says how strong a model an agent needs, never which one: `light`, `mid`, `strong` (the default) or `strongest`. The agent is given that tier of the provider the owner picks; a team gives each agent its own mind need (`"mind-reviewer": { "tier": "strong" }`, `"mind-developer": { "tier": "mid" }`). Never with `model` (<ErrorRef id="chart.need-tier" />).
 - `why` is optional: the engine has a sentence for each kind. `prefer` orders the providers when the owner must choose. `optional: true` when the chart works without it. `reuse: "ask"` asks each time, even when the owner has a default.
 
 Leave the defaults out: no `"reuse": "owner"`, no `"optional": false`. Lint warns about them.
@@ -66,6 +67,7 @@ A value never picks a provider. A choice "Claude or local?" is a need; lint says
 |---|---|---|---|
 | `claude` | mind | no: what you ask goes to Claude | a paid Claude subscription |
 | `codex` | mind | no: what you ask goes to ChatGPT | a paid ChatGPT subscription |
+| `gemini` | mind | no: the prompts go to the Gemini API | a paid Gemini API key |
 | `local` | mind | yes; needs 16 GB of memory | none |
 | `telegram` | channel | no: messages go through Telegram | a free Telegram account |
 | `inbox` | channel | yes: the local inbox, shown on the machine; none of it leaves it | none |

@@ -20,6 +20,7 @@
 //   repair            runtime.recover                            exec/recover.mjs
 //   send              agent.message                              exec/agent-message.mjs
 //   config.set        runtime.config-set (a `settings` path)     exec/config-set.mjs
+//                     runtime.config-unset (`unset: true`)       exec/config-set.mjs
 //   mcp.set           mcp.add | mcp.remove (an MCP server)       exec/mcp-set.mjs
 //   read              runtime.read                               exec/read.mjs
 //   locate            { agent }                                  exec/agent-chart.mjs (one folder: home = work)
@@ -37,6 +38,7 @@
 
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
+import { isAbsolute, resolve } from "node:path";
 import agentChart, { cronArgs, locate, workspace } from "./exec/agent-chart.mjs";
 import agentMessage from "./exec/agent-message.mjs";
 import automationRun from "./exec/automation-run.mjs";
@@ -44,7 +46,7 @@ import toggle from "./exec/automation-toggle.mjs";
 import channelConnect, { botToken } from "./exec/channel-connect.mjs";
 import channelGroup from "./exec/channel-group.mjs";
 import channelPair from "./exec/channel-pair.mjs";
-import configSet from "./exec/config-set.mjs";
+import configSet, { unset as configUnset } from "./exec/config-set.mjs";
 import mainName from "./exec/main-name.mjs";
 import mcpSet, { remove as mcpRemove } from "./exec/mcp-set.mjs";
 import mindBind from "./exec/mind-bind.mjs";
@@ -83,7 +85,7 @@ const EXECUTORS = {
   "channel.connect": channelConnect, "channel.pair-approve": channelPair, "channel.group": channelGroup,
   "runtime.bind": mindBind,
   "runtime.recover": recover, "agent.message": agentMessage,
-  "runtime.config-set": configSet, "runtime.read": read, "transcription.connect": transcriptionConnect,
+  "runtime.config-set": configSet, "runtime.config-unset": configUnset, "runtime.read": read, "transcription.connect": transcriptionConnect,
   "mcp.add": mcpSet, "mcp.remove": mcpRemove,
 };
 
@@ -127,6 +129,12 @@ function spaced(id, args, i) {
   return { picked, problems };
 }
 
+/** RemoveInput.archive (alta-runtime §3): { dir (absolute), shown }, or null when the input has none well formed. */
+function archiveOf(i) {
+  const a = i?.archive;
+  return a && typeof a.dir === "string" && isAbsolute(a.dir) && resolve(a.dir) === a.dir && typeof a.shown === "string" && a.shown.length <= 300 ? { dir: a.dir, shown: a.shown } : null;
+}
+
 /**
  * The owner labels a step writes once it went well (lib/owners.mjs): [kind, name][] for the verb's input and the
  * executor's arguments. agent.create labels the agent and each automation it created; skill.install the skill;
@@ -154,7 +162,9 @@ function verb(steps, pick) {
     if (!steps.includes(id) || !EXECUTORS[id]) fail(`openclaw: ${String(id)} is not a step of this verb`);
     const { picked, problems } = spaced(id, given, i ?? {});
     const whole = WHOLE.has(id) ? Object.fromEntries(Object.entries(i ?? {}).filter(([k]) => !ENVELOPE.includes(k))) : null;
-    return { id, ex: EXECUTORS[id], args: whole ?? picked, checked: picked, problems };
+    // agent.archive gets the folder of the archive the server names (RemoveInput.archive), beside the step's arguments.
+    const archive = id === "agent.archive" ? archiveOf(i) : null;
+    return { id, ex: EXECUTORS[id], args: whole ?? (archive ? { ...picked, archive } : picked), checked: picked, problems };
   };
   const card = async (id, ex, args, probe, env, i) => labelled(id, i, await ex.plan(args, probe, env));
   return {
@@ -231,7 +241,7 @@ const verbs = {
   // A space's group (`args.group`, its runtime name) routed to one agent (`args.agent`), the whole group or one topic;
   // `args.group` alone (channel.connect, channel.pair-approve of a group) acts on the one bot every group shares.
   bind: verb(["channel.connect", "channel.pair-approve", "channel.group", "runtime.bind", "transcription.connect"], i =>
-    i.kind === "mind" ? ["runtime.bind", { kind: "mind", provider: i.provider }]
+    i.kind === "mind" ? ["runtime.bind", { kind: "mind", provider: i.provider, ...(i.primary === true ? { primary: true } : {}) }]
       : i.kind === "transcription" ? (i.provider === "local" ? ["transcription.connect", { provider: "local", ...(i.args ?? {}) }] : null)
       : i.kind !== "channel" ? null : i.args?.agent !== undefined ? ["channel.group", { channel: i.provider, ...i.args }] : i.args?.code !== undefined ? ["channel.pair-approve", { channel: i.provider, code: i.args.code }] : ["channel.connect", { channel: i.provider }]),
   repair: verb(["runtime.recover"], i => [i.kind, i.args ?? {}]),
@@ -239,7 +249,8 @@ const verbs = {
   send: verb(["agent.message"], i => ["agent.message", { agent: i.agent, text: i.text, ...(typeof i.session === "string" && i.session ? { session: i.session } : {}), ...(Number.isFinite(i.timeoutMs) && i.timeoutMs > 0 ? { timeoutMs: i.timeoutMs } : {}) }]),
   // McpInput (§3): one MCP server of an installed chart, resolved by the server; its secrets only in ctx.secrets.
   "mcp.set": verb(["mcp.add", "mcp.remove"], i => [i.state === "off" ? "mcp.remove" : "mcp.add", { chart: i.chart, server: i.server }]),
-  "config.set": verb(["runtime.config-set"], i => ["runtime.config-set", { path: i.path, value: i.value }]),
+  // `unset: true` in place of a value: the setting taken out (runtime.config-unset).
+  "config.set": verb(["runtime.config-set", "runtime.config-unset"], i => (i.unset === true ? ["runtime.config-unset", { path: i.path }] : ["runtime.config-set", { path: i.path, value: i.value }])),
   read: verb(["runtime.read"], i => ["runtime.read", { what: i.what }]),
   locate: (i, ctx) => locate(i, ctx),
   check,

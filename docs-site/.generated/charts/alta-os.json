@@ -146,7 +146,13 @@
     "setup"
   ],
   "needs": {
-    "mind": {},
+    "mind": {
+      "accept": [
+        "claude",
+        "codex",
+        "local"
+      ]
+    },
     "channel": {
       "prefer": [
         "inbox"
@@ -509,7 +515,8 @@
         },
         {
           "type": "model",
-          "mind": "need:mind"
+          "mind": "need:mind",
+          "primary": true
         }
       ]
     },

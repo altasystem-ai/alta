@@ -191,6 +191,13 @@ def module(folder):
     if c.get("hooks"):
         d["hooks"] = {k: _hook(h) for k, h in c["hooks"].items()}
     d["platforms"] = platforms(c, scripts)
+    # An agent or team chart in modules/ ships no install script: its agents are rendered into the runtime by its
+    # parts (agent.create), on every system the chart lists.
+    if c.get("kind") in ("agent", "team"):
+        for o in d["platforms"]["os"]:
+            row = d["platforms"].setdefault(o, {})
+            if not row.get("install"):
+                row["instructions"] = CHART_AGENT_INSTALL
     rr = requires_runtime(c)
     if rr:
         d["requires_runtime"] = rr
@@ -225,6 +232,7 @@ def index(modules_dir):
 
 
 TEAM = "core-agents"
+CHART_AGENT_INSTALL = "Rendered into the runtime by the chart's own parts (agent.create): no install script."
 AGENT_INSTALL = ("Installed by `alta-step agents apply` (alta-bootstrap: owner phase O1-O8, then agent steps 1-8: workspace "
                  "render, links, Gateway entry, exec approvals, topic, automations, probe, decisions).")
 

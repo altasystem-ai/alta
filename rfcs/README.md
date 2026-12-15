@@ -63,4 +63,6 @@ RFC's header table.
 | [0024](0024-each-over-a-list.md) | A step per item of a list a step writes (`each` on a name a step writes, `items.json`) | draft |
 | [0025](0025-learned-skills.md) | A skill made on the machine, kept by revision, and the agent that gets it (`alta.skill/0.1`, a flow's `skills`, `skill.give`) | accepted |
 | [0027](0027-agent-skills.md) | The skills an agent of a chart gets (`agents[].skills`) | accepted |
+| [0028](0028-a-mind-per-agent.md) | A mind per agent: its tier, Gemini, and the model each agent is given (`tier`, the provider `gemini`, `bind { primary }`) | accepted |
 | [0029](0029-projects.md) | Projects: the folders a space works on, and charts installed once per project (`projects`, scope `project`, kits) | draft |
+| [0030](0030-agent-skills-proven.md) | The skills of a chart reach an agent, and are proven (`chart.skill-unlisted`, `skill { agent }`, `todo[].objects`) | accepted |

@@ -34,7 +34,7 @@ import { SEAL } from "../../../core/knowledge/seal";
 import { MAX_REQUIRED_BLOCKS, REQUIRED_BLOCK } from "../../../core/flows/flow";
 import { ENGINE_LIMITS as THREAD_ENGINE, TASK_NAME as THREAD_TASK, THREAD_AGENT, THREAD_CHART, THREAD_DURATION, THREAD_ID, THREAD_KINDS, THREAD_LIMITS, THREAD_RESULTS, THREAD_SCHEMA, THREAD_STATES } from "../../../core/threads/thread";
 import {
-  SYSTEM_FORMAT, KNOWLEDGE_SEARCH, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
+  SYSTEM_FORMAT, KNOWLEDGE_SEARCH, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, TODO_OBJECTS_MAX, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
 } from "../../../core/system/document";
 import { RESERVED_SPACE_IDS, MAX_SPACE_SITES, MAX_SPACES, MAX_TALK, SPACE_ID_PATTERN, SPACE_ROLE, SPACE_TITLE_MAX, SPACES_FORMAT, TALK_FOR, TALK_ID } from "../../../core/spaces/spaces";
 
@@ -104,7 +104,7 @@ export const stepDefs = (app: AppStepsSchema = {}): Record<string, Schema> => ({
             { required: ["tool"], not: { required: ["mind"] }, properties: { tool: { enum: [...SIGNIN_TOOL_IDS] } } },
             { required: ["mind"], not: { required: ["tool"] }, properties: { mind: { enum: [...SIGNIN_MINDS] } } },
           ] }),
-          when(isType("model"), { required: ["mind"], properties: { mind: { enum: [...MINDS] } } }),
+          when(isType("model"), { required: ["mind"], properties: { mind: { enum: [...MINDS] }, primary: { type: "boolean" } } }),
           when(isType("bin"), { required: ["name"], properties: { name: str({ pattern: BIN_NAME.source }) } }),
           when(isType("permission"), { required: ["name"], properties: { name: { enum: [...PERMISSIONS] } } }),
           when(isType("channel"), { required: ["id"], properties: { id: str({ pattern: "^[a-z][a-z0-9-]{1,31}$" }), state: { enum: [...CHANNEL_STATES] } } }),
@@ -347,6 +347,7 @@ const SYSTEM: Schema = obj({
   outside: arr(obj({ kind: { enum: [...OUTSIDE_KINDS] }, id: str({ pattern: "\\S", maxLength: 128 }), name: str({ pattern: "\\S", maxLength: 128 }) }, ["kind", "id"], { additionalProperties: false })),
   todo: arr(obj({
     chart: str({ pattern: CHART_ID }), space: str({ pattern: `^${scopeUntil("$")}$` }), step: str({ pattern: TODO_STEP.source }), title: SYS_TEXT(), why: { enum: [...SYSTEM_REASONS] }, needs: { enum: [...TODO_NEEDS] },
+    objects: { ...arr(str({ pattern: SYS_OBJECT_ID })), minItems: 1, maxItems: TODO_OBJECTS_MAX, uniqueItems: true },
   }, ["chart", "space", "step", "title", "why", "needs"], { additionalProperties: false })),
 }, ["format", "at", "target", "repair", "alert", "spaces", "releases", "todo"], { additionalProperties: false });
 

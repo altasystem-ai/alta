@@ -76,14 +76,14 @@ test.describe("on the demo machine", () => {
     await expect(page.locator('[data-part="refused"]')).toHaveText("Refused by the server: turned off.");
 
     await page.goto(demo("spaces/bakery/threads/th-000000000000"));
-    await expect(page.locator('[data-part="missing"]')).toHaveText("No thread th-000000000000 in this space.");
+    await expect(page.locator('[data-part="missing"]')).toHaveText("No thread th-000000000000 in this company.");
     expect(errors).toEqual([]);
   });
 
   test("the page of an instance: what waits from it, what it wrote by kind, its threads", async ({ page }) => {
     const errors = errorsOf(page);
     await page.goto(demo("spaces/bakery/agents/marketing-machine"));
-    await expect(page.locator('[data-part="role"]')).toHaveText("Member of the space");
+    await expect(page.locator('[data-part="role"]')).toHaveText("Member of the company");
     await expect(page.locator('[data-part="agents"]')).toHaveText("Agents: Iris");
     const waits = page.locator('[data-part="waits"] [data-decision]');
     await expect(waits).toHaveCount(2);
@@ -97,13 +97,13 @@ test.describe("on the demo machine", () => {
     await expect(threads.nth(0).locator("a")).toHaveAttribute("href", "#spaces/bakery/threads/th-p7w2n5c8r4ze");
 
     await page.goto(demo("spaces/bakery/agents/team-lead"));
-    await expect(page.locator('[data-part="role"]')).toHaveText("Lead of the space");
+    await expect(page.locator('[data-part="role"]')).toHaveText("Lead of the company");
     await expect(page.locator('[data-part="waits"]')).toContainText("Nothing waits from this agent.");
     await expect(page.locator('[data-part="documents"] [data-document]')).toHaveCount(2);
     await expect(page.locator('[data-part="documents"] [data-kind]').first()).toHaveAttribute("data-kind", "team-lead.decision-note");
 
     await page.goto(demo("spaces/bakery/agents/nothing-here"));
-    await expect(page.locator('[data-part="missing"]')).toHaveText("The space bakery has no instance of nothing-here.");
+    await expect(page.locator('[data-part="missing"]')).toHaveText("The company bakery has no instance of nothing-here.");
     expect(errors).toEqual([]);
   });
 

@@ -20,8 +20,8 @@
       "undo": {
         "how": "archive",
         "text": {
-          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
-          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+          "en": "Removing it copies its folder to the archive, then OpenClaw deletes the agent, its folder and its conversations.",
+          "fr": "Le retirer copie son dossier aux archives, puis OpenClaw efface l'agent, son dossier et ses conversations."
         }
       },
       "note": {
@@ -106,8 +106,8 @@
       "undo": {
         "how": "archive",
         "text": {
-          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
-          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+          "en": "Removing it copies its folder to the archive, then OpenClaw deletes the agent, its folder and its conversations.",
+          "fr": "Le retirer copie son dossier aux archives, puis OpenClaw efface l'agent, son dossier et ses conversations."
         }
       },
       "note": {
@@ -171,8 +171,8 @@
       "undo": {
         "how": "archive",
         "text": {
-          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
-          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+          "en": "Removing it copies its folder to the archive, then OpenClaw deletes the agent, its folder and its conversations.",
+          "fr": "Le retirer copie son dossier aux archives, puis OpenClaw efface l'agent, son dossier et ses conversations."
         }
       },
       "note": {
@@ -299,8 +299,8 @@
       "undo": {
         "how": "archive",
         "text": {
-          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
-          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+          "en": "Removing it copies its folder to the archive, then OpenClaw deletes the agent, its folder and its conversations.",
+          "fr": "Le retirer copie son dossier aux archives, puis OpenClaw efface l'agent, son dossier et ses conversations."
         }
       },
       "note": {
@@ -364,8 +364,8 @@
       "undo": {
         "how": "archive",
         "text": {
-          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
-          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+          "en": "Removing it copies its folder to the archive, then OpenClaw deletes the agent, its folder and its conversations.",
+          "fr": "Le retirer copie son dossier aux archives, puis OpenClaw efface l'agent, son dossier et ses conversations."
         }
       }
     },
@@ -437,8 +437,8 @@
       "undo": {
         "how": "archive",
         "text": {
-          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
-          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+          "en": "Removing it copies its folder to the archive, then OpenClaw deletes the agent, its folder and its conversations.",
+          "fr": "Le retirer copie son dossier aux archives, puis OpenClaw efface l'agent, son dossier et ses conversations."
         }
       }
     },
@@ -510,8 +510,8 @@
       "undo": {
         "how": "archive",
         "text": {
-          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
-          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+          "en": "Removing it copies its folder to the archive, then OpenClaw deletes the agent, its folder and its conversations.",
+          "fr": "Le retirer copie son dossier aux archives, puis OpenClaw efface l'agent, son dossier et ses conversations."
         }
       }
     },
@@ -604,8 +604,8 @@
       "undo": {
         "how": "archive",
         "text": {
-          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
-          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+          "en": "Removing it copies its folder to the archive, then OpenClaw deletes the agent, its folder and its conversations.",
+          "fr": "Le retirer copie son dossier aux archives, puis OpenClaw efface l'agent, son dossier et ses conversations."
         }
       }
     },
@@ -699,8 +699,8 @@
       "undo": {
         "how": "archive",
         "text": {
-          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
-          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+          "en": "Removing it copies its folder to the archive, then OpenClaw deletes the agent, its folder and its conversations.",
+          "fr": "Le retirer copie son dossier aux archives, puis OpenClaw efface l'agent, son dossier et ses conversations."
         }
       }
     },
@@ -791,8 +791,8 @@
       "undo": {
         "how": "archive",
         "text": {
-          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
-          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+          "en": "Removing it copies its folder to the archive, then OpenClaw deletes the agent, its folder and its conversations.",
+          "fr": "Le retirer copie son dossier aux archives, puis OpenClaw efface l'agent, son dossier et ses conversations."
         }
       }
     },
@@ -864,8 +864,8 @@
       "undo": {
         "how": "archive",
         "text": {
-          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
-          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+          "en": "Removing it copies its folder to the archive, then OpenClaw deletes the agent, its folder and its conversations.",
+          "fr": "Le retirer copie son dossier aux archives, puis OpenClaw efface l'agent, son dossier et ses conversations."
         }
       }
     },
@@ -937,8 +937,8 @@
       "undo": {
         "how": "archive",
         "text": {
-          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
-          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+          "en": "Removing it copies its folder to the archive, then OpenClaw deletes the agent, its folder and its conversations.",
+          "fr": "Le retirer copie son dossier aux archives, puis OpenClaw efface l'agent, son dossier et ses conversations."
         }
       }
     },
@@ -1009,8 +1009,8 @@
       "undo": {
         "how": "archive",
         "text": {
-          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
-          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+          "en": "Removing it copies its folder to the archive, then OpenClaw deletes the agent, its folder and its conversations.",
+          "fr": "Le retirer copie son dossier aux archives, puis OpenClaw efface l'agent, son dossier et ses conversations."
         }
       }
     },
@@ -1082,8 +1082,8 @@
       "undo": {
         "how": "archive",
         "text": {
-          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
-          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+          "en": "Removing it copies its folder to the archive, then OpenClaw deletes the agent, its folder and its conversations.",
+          "fr": "Le retirer copie son dossier aux archives, puis OpenClaw efface l'agent, son dossier et ses conversations."
         }
       }
     },
@@ -1176,8 +1176,8 @@
       "undo": {
         "how": "archive",
         "text": {
-          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
-          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+          "en": "Removing it copies its folder to the archive, then OpenClaw deletes the agent, its folder and its conversations.",
+          "fr": "Le retirer copie son dossier aux archives, puis OpenClaw efface l'agent, son dossier et ses conversations."
         }
       }
     },
@@ -1270,8 +1270,8 @@
       "undo": {
         "how": "archive",
         "text": {
-          "en": "Removing it moves its folder to the archive and takes it out of OpenClaw's list.",
-          "fr": "Le retirer déplace son dossier aux archives et le sort de la liste d'OpenClaw."
+          "en": "Removing it copies its folder to the archive, then OpenClaw deletes the agent, its folder and its conversations.",
+          "fr": "Le retirer copie son dossier aux archives, puis OpenClaw efface l'agent, son dossier et ses conversations."
         }
       }
     },

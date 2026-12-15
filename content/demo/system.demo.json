@@ -676,7 +676,7 @@
     {
       "chart": "team-lead",
       "space": "bakery",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "revision": 1,
       "target": "maya-mac",
       "objects": [
@@ -703,7 +703,7 @@
     {
       "chart": "marketing-machine",
       "space": "bakery",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "revision": 1,
       "target": "maya-mac",
       "objects": [

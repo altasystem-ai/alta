@@ -18,8 +18,10 @@ loaded by name; a lot adds its own file). Provided: `agent.mjs` (reply `FAKE_OPE
 (`list`, `add`, `login`, `remove`; `FAKE_OPENCLAW_CHANNELS`, `FAKE_OPENCLAW_GUIDED`), `secrets.mjs` (`store set|list|rm`;
 keeps the size of a value, never the value; `FAKE_OPENCLAW_SECRETS_ECHO` prints it back), `cron.mjs` (`list`, `enable`,
 `disable`, `run`; `FAKE_OPENCLAW_CRON`), `nodes.mjs` (`status`; `FAKE_OPENCLAW_PERMISSIONS`, `FAKE_OPENCLAW_NODES`),
-`pairing.mjs` (`list`, `approve`; `FAKE_OPENCLAW_PAIRING`), `agents.mjs` (`list`, `set-identity`;
-`FAKE_OPENCLAW_AGENT_NAME`), `update.mjs` (`status` only), `memory.mjs` (`search`, which needs `--agent` as on a Mac
+`pairing.mjs` (`list`, `approve`; `FAKE_OPENCLAW_PAIRING`), `agents.mjs` (`list`, `set-identity`, `add`, which also
+makes `~/.openclaw/agents/<id>/agent/` and `sessions/`, and `delete --force`, which, as the real one, deletes the
+agent's workspace folder and those two folders, leaving `~/.openclaw/agents/<id>/` empty, never outside the test's
+home; `FAKE_OPENCLAW_AGENT_NAME`), `update.mjs` (`status` only), `memory.mjs` (`search`, which needs `--agent` as on a Mac
 with several agents; `FAKE_OPENCLAW_MEMORY`). A fake that changes state keeps it in `$ALTA_USER_HOME/.fake-openclaw-*.json`,
 in the shapes OpenClaw 2026.12.2 prints. [`tests/fakes/bin/`](https://github.com/altasystem-ai/alta/tree/main/tests/fakes/bin) holds `claude`, `brew`, `git`, `python3.13` and a link to the fake
 `openclaw`, all through `fake-bin.mjs`.

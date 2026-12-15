@@ -218,6 +218,7 @@
      "values": [
       "claude",
       "codex",
+      "gemini",
       "local",
       "telegram",
       "inbox",
@@ -291,10 +292,11 @@
      "depth": 0,
      "type": "enum[]",
      "required": false,
-     "description": "The providers allowed (absent: all of its kind): claude, codex, local, telegram, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, postgres-own, postgres-existing, qwen3-tts, openai-speech, whisper, openai-transcription.",
+     "description": "The providers allowed (absent: all of its kind): claude, codex, gemini, local, telegram, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, postgres-own, postgres-existing, qwen3-tts, openai-speech, whisper, openai-transcription.",
      "values": [
       "claude",
       "codex",
+      "gemini",
       "local",
       "telegram",
       "inbox",
@@ -321,6 +323,20 @@
      "required": false,
      "description": "An exact model, provider/model (a mind only); excludes accept.",
      "bounds": "matches `^[a-z0-9][a-z0-9-]*/[A-Za-z0-9._:-]+$`"
+    },
+    {
+     "name": "tier",
+     "anchor": "need-tier",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "How strong a model the agent needs (a mind only; excludes model; absent: strong): light, mid, strong, strongest. The agent is given the model of that tier of the provider the need is bound to.",
+     "values": [
+      "light",
+      "mid",
+      "strong",
+      "strongest"
+     ]
     },
     {
      "name": "features",
@@ -354,6 +370,7 @@
      "values": [
       "claude",
       "codex",
+      "gemini",
       "local",
       "telegram",
       "inbox",
@@ -382,6 +399,7 @@
      "values": [
       "claude",
       "codex",
+      "gemini",
       "local",
       "telegram",
       "inbox",
@@ -1597,6 +1615,7 @@
       "signin.cli",
       "pkg.install",
       "runtime.config-set",
+      "runtime.config-unset",
       "mac.open-pane",
       "app.open",
       "channel.connect",

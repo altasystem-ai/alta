@@ -92,13 +92,14 @@ alta search --locality local
 
 ```text [Output]
 CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
+cto                      0.1.0      agent       local           modules        The technical lead of a space: keeps the picture of its software projects and the decisions that cross them, answers the lead, and writes the requests each project's development team works on.
 external-drive-ingest    0.2.3      module      local           modules        Import photos, video and audio from mounted external drives into the owner's library.
 flows-inngest            0.5.0      module      local           modules        Runs the flows of this machine on Inngest, hosted here: a run survives a restart, waits days for a person, and shows each step in a dashboard.
 local-transcription      0.1.2      module      local           modules        Voice notes turned into text on this machine (whisper, local): nothing said leaves it.
 local-tts                0.2.2      package     local           modules        Turn a long text into one audio file (Opus, MP3 or WAV) with a local OpenAI-compatible TTS server.
 local-voice              0.1.2      module      local           modules        The Daemon's own voice, made and spoken on this Mac (Qwen3-TTS, local): a preset, a described voice, or the owner's own.
 rhythms                  0.1.2      module      local           modules        Maintenance checkpoints on a fixed calendar: Planning, Check-in, Scorecard, Cleanup, quarterly and charter reviews, proposed to the owner.
-team-lead                0.1.0      agent       local           modules        The lead agent of a space: it holds the profile of the space with the owner, hands work to the other agents of the space, and writes the weekly report.
+team-lead                0.1.1      agent       local           modules        The lead agent of a space: it holds the profile of the space with the owner, hands work to the other agents of the space, and writes the weekly report.
 alta-os                  0.9.0      system      local           engine         The base of Alta: the Mac's base programs, the machine, the mind, the memory, the agents, the map and the modules, each a part to plan, apply and check.
 ```
 
@@ -117,6 +118,18 @@ alta search --kind agent --json
   "charts": [
     {
       "repo": "modules",
+      "chart": "cto",
+      "version": "0.1.0",
+      "kind": "agent",
+      "summary": "The technical lead of a space: keeps the picture of its software projects and the decisions that cross them, answers the lead, and writes the requests each project's development team works on.",
+      "title": "CTO",
+      "locality": "local",
+      "tier": "official",
+      "installable": true,
+      "installableVersion": "0.1.0"
+    },
+    {
+      "repo": "modules",
       "chart": "doctor",
       "version": "0.1.0",
       "kind": "agent",
@@ -130,14 +143,14 @@ alta search --kind agent --json
     {
       "repo": "modules",
       "chart": "marketing-machine",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "kind": "agent",
       "summary": "A marketing member of a space: audits the site, drafts blog articles, follows the brand in AI answers, reviews and prepares Meta ads, reads the social media accounts, and hands its part of the week to the lead.",
       "title": "Marketing",
       "locality": "cloud",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.1.0"
+      "installableVersion": "0.1.1"
     },
     {
       "repo": "modules",
@@ -154,14 +167,14 @@ alta search --kind agent --json
     {
       "repo": "modules",
       "chart": "team-lead",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "kind": "agent",
       "summary": "The lead agent of a space: it holds the profile of the space with the owner, hands work to the other agents of the space, and writes the weekly report.",
       "title": "Director of a space",
       "locality": "local",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.1.0"
+      "installableVersion": "0.1.1"
     }
   ]
 }

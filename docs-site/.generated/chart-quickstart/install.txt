@@ -1,6 +1,6 @@
 morning-brief 0.1.0 (agent) on http://127.0.0.1:8790: installable
 needs:
-  Thinking with the Claude subscription · change
+  Thinking with the Claude subscription, a strong model · change
 risk:
   Risk: medium. The reasons are below.
   - It installs programs on this machine.

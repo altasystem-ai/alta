@@ -75,7 +75,8 @@ test("clicks and drags never select the guide card's chrome; the narrator's line
   const picked = await page.evaluate(() => String(window.getSelection() ?? ""));
   expect(picked.replace(/\s+/g, "")).not.toMatch(/Wake|Iagree/);
   await shot(page, "wake-0-no-selection");
-  // The narrator's line can still be selected (to copy it).
+  // The narrator's line can still be selected (to copy it), once its typing is over (each typed letter redraws it).
+  await page.waitForFunction(() => { const b = document.getElementById("gSay"); return !!b?.dataset.full && b.textContent === b.dataset.full; });
   await page.locator("#gSay").click({ clickCount: 3 });
   expect((await page.evaluate(() => String(window.getSelection() ?? ""))).trim().length).toBeGreaterThan(0);
   expect(errors).toEqual([]);

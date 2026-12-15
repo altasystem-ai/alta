@@ -36,6 +36,7 @@
           "providers": [
             "claude",
             "codex",
+            "gemini",
             "local"
           ],
           "local": true

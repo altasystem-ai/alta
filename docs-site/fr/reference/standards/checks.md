@@ -22,10 +22,10 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`automation`](#automation) | an automation matching the key exists in the runtime (and is on or off, and ran recently, when asked); unverifiable when the runtime cannot tell. | le serveur du propriétaire, en lisant la machine | 0.1 |
 | [`config`](#config) | that setting of the runtime is set (to this value, when asked). The value is never sent back. | le serveur du propriétaire, en lisant la machine | 0.1 |
 | [`file`](#file) | that file exists under the owner's home folder. | le serveur du propriétaire, en lisant la machine | 0.1 |
-| [`skill`](#skill) | that skill is installed on the runtime. | le serveur du propriétaire, en lisant la machine | 0.1 |
+| [`skill`](#skill) | that skill is installed on the runtime, for that agent when one is named. | le serveur du propriétaire, en lisant la machine | 0.1 |
 | [`service`](#service) | a local service answers on that address (127.0.0.1 only), or the chart service `id` is registered and answers on its port. | le serveur du propriétaire, en lisant la machine | 0.1 |
 | [`agent`](#agent) | that agent is in the runtime's list of agents. | le serveur du propriétaire, en lisant la machine | 0.3 |
-| [`mcp`](#mcp) | that MCP server is registered in the runtime and on. It reads the runtime's config only: it never starts the server. | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`mcp`](#mcp) | that MCP server is registered in the runtime and on, and saved at `url` when given. It reads the runtime's config only: it never starts the server. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`alta-mcp`](#alta-mcp) | the runtime holds the chart's own Alta server (its tools: events, knowledge, threads) and the owner's server holds a token for it. It reads the runtime's config and the token's record only: never the token. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`flow`](#flow) | that flow is among the flows of the machine, valid, and approved as its files are now. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`chart`](#chart) | that Agent Chart is installed on this machine (at a version in the range, when given). | le serveur du propriétaire, en lisant la machine | 0.3 |
@@ -36,7 +36,7 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`embeddings`](#embeddings) | the embeddings model the memory indexes with, through that provider, is on this machine (`ollama list`). Not the runtime's mind: see `model`. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`database`](#database) | that Postgres answers and lets Alta in (Alta's own: on the loopback only), holds the database when one is named, and can create the extension when a feature is given. Read only; the password is never read or returned. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`alert`](#alert) | the owner's alert channel (`~/.config/alta/alert.json`, mode 600) is set and usable, names that provider when one is given, and holds no token: only a reference to where the token is kept. Read only: the file's channel, never its destination. | le serveur du propriétaire, en lisant la machine | 0.3 |
-| [`model`](#model) | the runtime's default model thinks with that mind. | le serveur du propriétaire, en lisant la machine | 0.2 |
+| [`model`](#model) | the runtime can think with that mind (with `primary`: its default model thinks with it). | le serveur du propriétaire, en lisant la machine | 0.2 |
 | [`bin`](#bin) | the program is installed (and, for a known one, its version command answers). | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`permission`](#permission) | the runtime's app on this Mac has that permission. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`channel`](#channel) | the channel has an account (`configured`), and no pairing request waits (`paired`); with `group`, for that group of the space. | le serveur du propriétaire, en lisant la machine | 0.3 |
@@ -147,11 +147,12 @@ Passe quand : that file exists under the owner's home folder.
 
 ## `skill` {#skill}
 
-Passe quand : that skill is installed on the runtime.
+Passe quand : that skill is installed on the runtime, for that agent when one is named.
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
 | `name` | a skill name | oui |
+| `agent` | an agent of the chart, e.g. `writer`: the skill is read among that agent's own skills (default: the main agent's) | non |
 
 **Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.1
 
@@ -190,11 +191,12 @@ Passe quand : that agent is in the runtime's list of agents.
 
 ## `mcp` {#mcp}
 
-Passe quand : that MCP server is registered in the runtime and on. It reads the runtime's config only: it never starts the server.
+Passe quand : that MCP server is registered in the runtime and on, and saved at `url` when given. It reads the runtime's config only: it never starts the server.
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
 | `server` | the name the runtime knows the server by, e.g. `linear` | oui |
+| `url` | the address the server must be saved at (https, or http on 127.0.0.1); a server saved at another one fails | non |
 
 **Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 
@@ -352,11 +354,12 @@ Passe quand : the owner's alert channel (`~/.config/alta/alert.json`, mode 600) 
 
 ## `model` {#model}
 
-Passe quand : the runtime's default model thinks with that mind.
+Passe quand : the runtime can think with that mind (with `primary`: its default model thinks with it).
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
-| `mind` | `claude`, `codex` or `local`; in a chart's proof, `need:<id>`: the provider that need is bound to | oui |
+| `mind` | `claude`, `codex`, `gemini` or `local`; in a chart's proof, `need:<id>`: the provider that need is bound to | oui |
+| `primary` | `true`: the runtime's default model is that mind (the bind of a system chart); absent or `false`: the runtime can think with it, its default unchanged | non |
 
 **Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.2
 

@@ -1,6 +1,6 @@
 Asked by Morning Brief: 1 agent: Morning Brief; 1 sign-in. Each change shows its own card before it runs.
 
-- Thinking with the Claude subscription · change
+- Thinking with the Claude subscription, a strong model · change
 
 Risk: medium. The reasons are below.
 - It installs programs on this machine.

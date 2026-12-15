@@ -60,7 +60,7 @@ test.describe("on the demo machine", () => {
     const errors = errorsOf(page);
     await open(page, "#spaces/bakery/knowledge");
     await expect(rows(page)).toHaveCount(4);
-    await expect(page.locator('[data-part="counts"]')).toContainText("4 documents in the space");
+    await expect(page.locator('[data-part="counts"]')).toContainText("4 documents in the company");
     await page.locator('.kn-search input[name="q"]').fill("article acidity");
     await page.locator(".kn-search").getByRole("button", { name: "Search" }).click();
     await expect(rows(page)).toHaveCount(2);
@@ -91,7 +91,7 @@ test.describe("on the demo machine", () => {
   test("the page alone shows the example: it says so and offers no gesture", async ({ page }) => {
     const errors = errorsOf(page);
     await page.goto(`${SERVERS.demo.base}/?demo#spaces/bakery/knowledge`);
-    await expect(page.locator('.kn [data-part="example"]').first()).toHaveText("An example space: nothing can be changed here.");
+    await expect(page.locator('.kn [data-part="example"]').first()).toHaveText("An example company: nothing can be changed here.");
     await expect(block(page, "audience").getByRole("button", { name: "Confirm" })).toBeDisabled();
     await expect(page.getByRole("button", { name: "Add a note" })).toBeDisabled();
     await expect(rows(page)).toHaveCount(4);

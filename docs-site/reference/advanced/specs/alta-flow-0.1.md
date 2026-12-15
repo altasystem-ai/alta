@@ -636,6 +636,11 @@ a script that calls a sandbox as a service (§3).
 `status [run]`, `answer <run> <step> yes | no "<comment>" | --files <path>… | --text "<text>" | --pick <id,id> ["<comment>"]`, `retry <run>`,
 `cancel <run>`, `resume`. A choices or files input takes `name=a,b`.
 
+`alta flow` (the CLI, through the machine's server and the routes of §12) names a flow by its key: its id, or
+`<space>--<id>` for the flow of an instance of a space other than default. `alta flow list` shows that key and the
+space; `show`, `start`, `runs` and `approve` take the key, or the id with `--space <space>`; every command the CLI
+prints names the flow by its key, so it can be typed as printed.
+
 ## 10. What a flow is not
 
 - Not an install: what a flow's agents and programs need is installed by a chart (its parts, needs, sign-ins).
@@ -663,9 +668,10 @@ never needs a capability; every action needs **`flows`**, given when the server 
 ```
 GET  /api/flows                          FlowsIndex { flows: FlowSummary[], engines, asking: AskingRow[], can: { write }, demo? }
 GET  /api/flows/<id>                     FlowDetail { flow, files, problems, warnings, unapproved, secrets, secretsPlace, summary }
+                                         (<id> in these routes: the flow's key, FlowSummary.key; summary carries key and space)
 GET  /api/flows/<id>/file?path=<path>    FileView { path, size, text?, truncated?, binary? }: a file of the flow's folder
 GET  /api/flows/<id>/digests             { files: { <path>: sha256 } }: what an approval covers
-GET  /api/flows/runs?flow=<id>           RunsIndex { runs: RunSummary[] }, newest first
+GET  /api/flows/runs?flow=<id>           RunsIndex { runs: RunSummary[] }, newest first; <id>: the flow's key
 GET  /api/flows/runs/<run>               RunDetail { run, flow, summary, files, dashboard? }
 GET  /api/flows/runs/<run>/file?path=    FileView of flow/…, work/… or inputs/… of the run's folder
 GET  /api/flows/runs/<run>/pick?key=     PickView { key, folder, items, min, max, verdict }: what a pick instance offers;
@@ -691,9 +697,10 @@ FlowSummary { id, version, title, summary?, key?, space?, chart?, steps, by: { a
                                                    key: `<space>--<id>`, its id in these routes, for a flow of a space
                                                    other than default; space: that space; chart: the flow's `chart`
                                                    (with space, the instance whose flow it is)
-RunSummary  { id, title?, flow: { id, version }, state, engine?, error?, startedAt, endedAt?,
+RunSummary  { id, title?, flow: { id, version }, space?, state, engine?, error?, startedAt, endedAt?,
               progress: { done, total }            instances done or skipped / all instances
-              asking }                             instances waiting for a person
+              asking }                             instances waiting for a person; space: the run's, a space other
+                                                   than default (its flow's key is `<space>--<flow.id>`)
 AskingRow   { run, runTitle?, flow, flowTitle, key, step, item?, title, ask?, block?, to?, since, count?, space? }
                                                    oldest first; count: a pick, how many items are proposed; block: an
                                                    agent step held for a block of its space (§3.2, the key it waits

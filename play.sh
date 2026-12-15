@@ -12,4 +12,9 @@ fi
 ASK=--allow-ask
 for a in "$@"; do [ "$a" = "--no-ask" ] && ASK=""; done
 args=(); for a in "$@"; do [ "$a" != "--no-ask" ] && args+=("$a"); done
-exec node server/server.mjs --open --open-at '#app/alta.world' $ASK "${args[@]+"${args[@]}"}"
+# The port this Mac keeps from launch to launch, the Mac app's too (server/lib/port.mjs): the agents reach Alta's tools
+# at it. `--port <n>` or ALTA_PORT chooses another one for this launch only.
+PORT_ARGS=(--port kept)
+for a in "$@"; do [ "$a" = "--port" ] && PORT_ARGS=(); done
+[ -n "${ALTA_PORT:-}" ] && PORT_ARGS=()
+exec node server/server.mjs "${PORT_ARGS[@]+"${PORT_ARGS[@]}"}" --open --open-at '#app/alta.world' $ASK "${args[@]+"${args[@]}"}"

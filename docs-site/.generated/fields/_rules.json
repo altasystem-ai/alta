@@ -864,8 +864,15 @@
   "id": "chart.need-pin",
   "standard": "chart",
   "space": "protocol",
-  "summary": "`model` is on a channel, is not provider/model of a known provider, or comes with `accept`.",
+  "summary": "`model` is on a channel, is not provider/model of a known provider (anthropic, openai, google, ollama), or comes with `accept`.",
   "anchor": "chart-need-pin"
+ },
+ {
+  "id": "chart.need-tier",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "`tier` is on a need that is not a mind, is not one of light, mid, strong, strongest, or comes with `model`.",
+  "anchor": "chart-need-tier"
  },
  {
   "id": "chart.need-unreachable",
@@ -992,6 +999,13 @@
   "space": "protocol",
   "summary": "An agent lacks files, a model or permissions, or names a missing file.",
   "anchor": "chart-agent"
+ },
+ {
+  "id": "chart.skill-unlisted",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "A skill the chart ships (`skills[]` `{ slug, path }`) is given to no agent: no agent lists it in its `skills` and no part `workflow.install` installs it, so nothing puts it on the runtime and the release would never be as wanted.",
+  "anchor": "chart-skill-unlisted"
  },
  {
   "id": "chart.main-kind",

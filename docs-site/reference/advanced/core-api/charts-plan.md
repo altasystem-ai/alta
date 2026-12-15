@@ -47,10 +47,11 @@ const inverseOf = (executor: string): string | undefined => …
 
 ### `partTitle` <Badge type="info" text="function" />
 
-A step title for a part, from its own title or from what its executor does.
+A step title for a part, from its own title or from what its executor does. An automation is named by the title the
+chart declares for it (`automations[].title`, found by the part's own `args.key`; `c`: the chart), its key otherwise.
 
 ```ts
-function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false): T2
+function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false, c?: Pick<Chart, "automations">): T2
 ```
 
 ### `signinTitle` <Badge type="info" text="function" />
@@ -76,6 +77,16 @@ one row per online service that applies to these values. Empty for a content cha
 
 ```ts
 function networkLines(c: Chart, chosen: Record<string, unknown>): { en: string[]; fr: string[] }
+```
+
+### `agentSkillChecks` <Badge type="info" text="function" />
+
+The skills a part gives to an agent, as checks (alta-chart §9, RFC 0027): for a part `agent.create`, one `skill {
+name, agent }` per skill its agent's entry lists, unless the part's proofs already check it. They join the check of
+the part's step: a part that creates an agent is done only when the agent has every skill its chart lists.
+
+```ts
+function agentSkillChecks(chart: Pick<Chart, "agents">, p: Pick<ChartPart, "do" | "args" | "proof">): Check[]
 ```
 
 ### `PlanOptions` <Badge type="info" text="interface" />
@@ -130,6 +141,10 @@ interface PlanOptions {
   /** The shared servers of its space this chart uses that no other instance declares or uses any more (RFC 0020 §9,
    *  core/charts/owners.ts `usedLast`): its removal takes each away (a step `undo-uses-<server>`, `mcp.remove`). */
   usedLast?: readonly string[];
+  /** The settings of the runtime's `separation` this instance changed at its install, with their value before
+   *  (`{ set: false }`: not set), when no other installed instance still needs them (alta-runtime §2.2a): its removal
+   *  puts each back last (a step `undo-separate-<path>`: `runtime.config-set`, or `runtime.config-unset` when it was not set). */
+  restore?: Readonly<Record<string, SettingBefore>>;
   /** The channel group of its space each channel need goes to (RFC 0020 §8, the release's `talk`): the provider's
    *  connection steps run for that group (`space`, `talk`), each proven by `channel { id, group }`. */
   talk?: Readonly<Record<string, string>>;
@@ -250,6 +265,24 @@ The consent of a chart's install, as data (PlanConsent): the same options as ins
 
 ```ts
 function planConsent(chart: Chart, o: PlanOptions = {}): PlanConsent
+```
+
+### `SettingBefore` <Badge type="info" text="interface" />
+
+The install steps of a chart in the order of RFC 0003 §3 (each with its selector), and what the rest of the plan reads. 
+ An automation's step names it by its key, the runtime's own name: `<space>--<key>` in a space other than default (RFC 0020 §5). 
+ The value a setting of the runtime had before an instance changed it (alta-runtime §2.2a); never a secret.
+
+```ts
+interface SettingBefore { set: boolean; value?: unknown }
+```
+
+### `separateStepId` <Badge type="info" text="const" />
+
+The install step that sets one setting of the runtime's `separation`: `separate-<path, its other characters as ->`.
+
+```ts
+const separateStepId = (path: string) => …
 ```
 
 ### `installPlan` <Badge type="info" text="function" />

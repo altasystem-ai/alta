@@ -26,7 +26,7 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 | [`setup.alta-os`](#setup-alta-os) | Runs the Alta OS installer, in a Terminal window the owner watches. | carte de plan | macos, linux | non |
 | [`setup.machine`](#setup-machine) | Prepares the whole machine, in a Terminal window the owner watches. | carte de plan | macos | non |
 | [`setup.fresh-start`](#setup-fresh-start) | Sets a previous Alta OS install and its runtime aside before a clean install: stops its services, backs up and renames its database, moves its folders to `~/Alta Backups/<time>/`. Deletes nothing; undone by `alta-fresh-start restore`. | carte de plan | macos | non |
-| [`runtime.bind`](#runtime-bind) | Binds a provider into the runtime: today a mind (`{ kind: "mind", provider: "claude" \| "codex" \| "local" }`), which the runtime then thinks with (Claude: the runtime's own login, run by the server, nothing to type; ChatGPT: its own login in a Terminal window, also the fallback; local: a model on this machine, downloaded first when it is missing). A chart generates it for each mind need, proven by `model { mind: "need:<id>" }`: a new provider makes it a step to do again. | carte de plan | macos, linux | oui |
+| [`runtime.bind`](#runtime-bind) | Binds a provider into the runtime: today a mind (`{ kind: "mind", provider: "claude" \| "codex" \| "gemini" \| "local", primary? }`), which the runtime can then think with (Claude: the runtime's own login, run by the server, nothing to type; ChatGPT: its own login in a Terminal window, also the fallback; Gemini: the runtime reads the key its sign-in kept; local: a model on this machine, downloaded first when it is missing). `primary: true` makes it the runtime's default model: only the bind a system chart generates passes it; another chart's agents are each given their own model. A chart generates it for each mind need, proven by `model { mind: "need:<id>" }` (with `primary` on a system chart): a new provider makes it a step to do again. | carte de plan | macos, linux | oui |
 | [`setup.other-signin`](#setup-other-signin) | Gives the runtime an API key for another provider: typed in the card (sent on standard input) or in a Terminal window. | carte de plan | macos, linux | oui |
 | [`agent.render-main`](#agent-render-main) | Gives the main agent its name, through the runtime; the old name comes back on undo. | carte de plan | macos, linux | oui |
 | [`setup.alta-plan`](#setup-alta-plan) | Reads what an install part would do (`alta-step <part> plan`); changes nothing. | carte de plan | macos, linux | oui |
@@ -36,6 +36,7 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 | [`signin.cli`](#signin-cli) | Signs the owner in with a tool's own command line (claude, codex, gh…), from the browser they are looking at: the link (and a device code) shows in the page, a code is pasted in the page, a token typed in the card, or the tool's own flow in a Terminal window. | carte de plan | macos, linux | oui |
 | [`pkg.install`](#pkg-install) | Installs a program of a closed list with Homebrew (`brew install`), with progress. | carte de plan | macos, linux | oui |
 | [`runtime.config-set`](#runtime-config-set) | Changes one setting of the runtime, from the closed list of its manifest; the old value comes back on undo. | carte de plan | macos, linux | oui |
+| [`runtime.config-unset`](#runtime-config-unset) | Takes one setting of the runtime out, from the closed list of its manifest, so the runtime's own default applies again; the old value comes back on undo. | carte de plan | macos, linux | oui |
 | [`mac.open-pane`](#mac-open-pane) | Opens a pane of System Settings (microphone, accessibility…). Changes nothing: no card. | aucune (un clic) | macos | non |
 | [`app.open`](#app-open) | Opens an app (the runtime's, Alta). Changes nothing: no card. | aucune (un clic) | macos | non |
 | [`channel.connect`](#channel-connect) | Connects a chat channel (Telegram, WhatsApp): the bot token typed in the card, or the channel's own login. | carte de plan | macos, linux | oui |
@@ -55,7 +56,7 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 | [`voice.say`](#voice-say) | Plays a line of a closed list in the agent's voice. Changes nothing: no card. | aucune (un clic) | macos | non |
 | [`memory.import`](#memory-import) | Imports notes into the agent's memory (an Obsidian vault, read only). | carte de plan | macos | non |
 | [`agent.create`](#agent-create) | Creates an agent of an installed Agent Chart: its text files go into its own workspace, then the runtime adds it with the tools the chart allows; undone by moving it to the archive. | carte de plan | macos, linux | oui |
-| [`agent.archive`](#agent-archive) | Puts an agent of a chart away: its workspace moves to the archive (never deleted) and the runtime no longer lists it. | carte de plan | macos, linux | oui |
+| [`agent.archive`](#agent-archive) | Puts an agent of a chart away: its workspace is copied into the archive of the removed instance, then the runtime deletes the agent (its workspace and state included) and no longer lists it. | carte de plan | macos, linux | oui |
 | [`flow.add`](#flow-add) | Adds a flow the chart ships (`flows/<id>/`) to the flows of the machine and keeps the owner's approval of its files; the card lists them, and what starts the flow. Undone by removing the flow; its runs stay. | carte de plan | macos, linux | oui |
 | [`flow.remove`](#flow-remove) | Takes a flow the chart added off the flows of the machine when the chart is removed. Its runs stay. | carte de plan | macos, linux | oui |
 | [`mcp.add`](#mcp-add) | Connects an MCP server the chart declares (`mcp`) to the runtime, under its name: a pinned npm or PyPI package the runtime starts, or an online address. The secrets it asks are typed at the step and go to the runtime's secret store. Undone by putting back what was there and taking those secrets away. | carte de plan | macos, linux | oui |
@@ -214,12 +215,13 @@ Aucun argument : écris `"args": {}`.
 
 ## `runtime.bind` {#runtime-bind}
 
-Binds a provider into the runtime: today a mind (`{ kind: "mind", provider: "claude" | "codex" | "local" }`), which the runtime then thinks with (Claude: the runtime's own login, run by the server, nothing to type; ChatGPT: its own login in a Terminal window, also the fallback; local: a model on this machine, downloaded first when it is missing). A chart generates it for each mind need, proven by `model { mind: "need:<id>" }`: a new provider makes it a step to do again.
+Binds a provider into the runtime: today a mind (`{ kind: "mind", provider: "claude" | "codex" | "gemini" | "local", primary? }`), which the runtime can then think with (Claude: the runtime's own login, run by the server, nothing to type; ChatGPT: its own login in a Terminal window, also the fallback; Gemini: the runtime reads the key its sign-in kept; local: a model on this machine, downloaded first when it is missing). `primary: true` makes it the runtime's default model: only the bind a system chart generates passes it; another chart's agents are each given their own model. A chart generates it for each mind need, proven by `model { mind: "need:<id>" }` (with `primary` on a system chart): a new provider makes it a step to do again.
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
 | `kind` | choice | `mind` | oui |
-| `provider` | choice | `claude`, `codex`, `local` | oui |
+| `provider` | choice | `claude`, `codex`, `gemini`, `local` | oui |
+| `primary` | boolean |  | non |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé · **Besoins** terminal, gui · **Secret** tool · **Progression** oui
 
@@ -367,7 +369,7 @@ Signs the owner in with a tool's own command line (claude, codex, gh…), from t
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `postgres`, `wacli`, `rmapi`, `practice` | oui |
+| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `postgres`, `wacli`, `rmapi`, `practice` | oui |
 | `flow` | choice | `link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser` | non |
 | `hosts` | text | at most 2000 characters, `^[a-z0-9.-]{3,253}(,[a-z0-9.-]{3,253}){0,7}$` | non |
 | `token` | secret |  | non |
@@ -389,6 +391,7 @@ Une liste fermée, ajoutée dans le code du moteur. Le premier parcours est celu
 | `gh` | `gh` | `device-code`, `secret`, `tool-browser` | `github.com` | `gh auth status --hostname github.com` |
 | `openai` | `alta-memory-key` | `secret` | – | `alta-memory-key status openai` |
 | `voyage` | `alta-memory-key` | `secret` | – | `alta-memory-key status voyage` |
+| `gemini` | `alta-mind-key` | `secret` | – | `alta-mind-key status gemini` |
 | `postgres` | `alta-database` | `secret` | – | `alta-database status` |
 | `wacli` | `wacli` | `tool-browser` | – | `wacli --read-only --json auth status` |
 | `rmapi` | `rmapi` | `page-code` | `my.remarkable.com` | `rmapi` |
@@ -421,6 +424,20 @@ Changes one setting of the runtime, from the closed list of its manifest; the ol
 
 ```json
 "run":  { "do": "runtime.config-set", "args": { "path": "cron.catch_up_missed", "value": { "input": "value" }} }
+```
+
+## `runtime.config-unset` {#runtime-config-unset}
+
+Takes one setting of the runtime out, from the closed list of its manifest, so the runtime's own default applies again; the old value comes back on undo.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `path` | choice | `cron.catch_up_missed`, `display.language`, `talk.provider`, `talk.speechLocale`, `tools.sessions.visibility`, `update.channel`, `update.checkOnStart` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** par le moteur · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "runtime.config-unset", "args": { "path": "cron.catch_up_missed" }}
 ```
 
 ## `mac.open-pane` {#mac-open-pane}
@@ -713,7 +730,7 @@ Creates an agent of an installed Agent Chart: its text files go into its own wor
 
 ## `agent.archive` {#agent-archive}
 
-Puts an agent of a chart away: its workspace moves to the archive (never deleted) and the runtime no longer lists it.
+Puts an agent of a chart away: its workspace is copied into the archive of the removed instance, then the runtime deletes the agent (its workspace and state included) and no longer lists it.
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
@@ -875,7 +892,7 @@ Renews a tool's session with its own refresh command: same account, nothing type
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `postgres`, `wacli`, `rmapi`, `practice` | oui |
+| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `postgres`, `wacli`, `rmapi`, `practice` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 

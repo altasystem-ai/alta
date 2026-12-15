@@ -15,7 +15,8 @@
 // The compared fields (RFC 0004 §2), and nothing else (an agent's files, tools and model are not compared):
 //   agent        present; its owner label names this chart and revision, or the revision that last wrote it when
 //                later revisions kept it (`carried`) (a label of another chart or another revision: `ObjectModified`)
-//   skill        present; its version, when the chart pins one (a version the runtime does not give: `unknown`)
+//   skill        present (a skill a chart gives to its agents: in each one's own skills); its version, when the chart
+//                pins one (a version the runtime does not give: `unknown`)
 //   automation   present; `on` or `off`, "on" only when a part of the chart turns it on (`automation.enable`)
 // The rules shared by every kind:
 //   - a list the runtime answered "unknown" (it could not read it, or a duplicate made it unbelievable): `unknown`
@@ -75,6 +76,12 @@ export interface WantedObject {
   on?: boolean;
   /** A skill: the version the chart pins, when it pins one. */
   version?: string;
+  /**
+   * A skill the chart gives to its agents (`agents[].skills`, RFC 0027): the runtime names of those agents. It is read
+   * among each one's own skills (the runtime's entries with that `agent`); absent: among the skills of the runtime's
+   * main agent (entries with no `agent`), else any.
+   */
+  agents?: readonly string[];
 }
 
 /** The comparison of one object. */
@@ -120,9 +127,15 @@ const sameName = (kind: ObservedKind, e: Entry, local: string) => {
   return !!m && `${m[1]}-${m[2]}` === local;
 };
 
-function find(kind: ObservedKind, entries: Entry[], local: string, who: Who): Entry | undefined {
+/** The agent an entry of the answer belongs to (a skill or an automation), "" when none. */
+const agentOf = (e: Entry) => ("agent" in e && typeof e.agent === "string" ? e.agent : "");
+
+function find(kind: ObservedKind, entries: Entry[], local: string, who: Who, agent?: string): Entry | undefined {
   const name = nameIn(kind, local, who);
-  const hits = entries.filter(e => sameName(kind, e, name));
+  const named = entries.filter(e => sameName(kind, e, name));
+  // A skill: an agent's own (`agent` given), else the main agent's (entries with no agent) first.
+  const hits = kind !== "skill" ? named : agent !== undefined ? named.filter(e => agentOf(e) === agent)
+    : named.some(e => !agentOf(e)) ? named.filter(e => !agentOf(e)) : named;
   return hits.find(e => sameOwner(e.owner, who) && presentOf(kind, e)) ?? hits.find(e => presentOf(kind, e)) ?? hits.find(e => sameOwner(e.owner, who)) ?? hits[0];
 }
 
@@ -142,7 +155,14 @@ export function compareObject(w: WantedObject, seen: Observe | undefined, owner:
   const entries = list(seen, w.kind);
   const onOff = w.kind === "automation" ? { wanted: (w.on ? "on" : "off") as Compared } : {};
   if (entries === "unknown") return notObserved(false, onOff);
-  const e = find(w.kind, entries, w.local, owner);
+  // A skill given to agents: each of them must hold it.
+  if (w.kind === "skill" && w.agents?.length) {
+    for (const agent of w.agents) {
+      const x = find("skill", entries, w.local, owner, agent);
+      if (!x || !presentOf("skill", x)) return { sync: { status: "out-of-sync", reason: "ObjectMissing", message: `not in the skills of the agent ${agent}` }, missing: true, wanted: true, seen: false, read: true };
+    }
+  }
+  const e = find(w.kind, entries, w.local, owner, w.kind === "skill" ? w.agents?.[0] : undefined);
   if (!e || !presentOf(w.kind, e))
     return { sync: { status: "out-of-sync", reason: "ObjectMissing" }, missing: true, wanted: true, seen: false, read: true };
 
@@ -213,10 +233,10 @@ export function observedRevision(owner: Owner, seen: Observe | undefined, carrie
 }
 
 /** The key by which a release claims an entry with no label it compared (`claimKey`), for `outsideObjects`. */
-export function claimKey(kind: ObservedKind, seen: Observe | undefined, local: string, chart: Who): string | null {
+export function claimKey(kind: ObservedKind, seen: Observe | undefined, local: string, chart: Who, agent?: string): string | null {
   const entries = list(seen, kind);
   if (entries === "unknown") return null;
-  const e = find(kind, entries, local, chart);
+  const e = find(kind, entries, local, chart, agent);
   return e && !e.owner ? keyOf(kind, e) : null;
 }
 

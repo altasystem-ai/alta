@@ -59,7 +59,8 @@ describe("a cause that makes proofs unreadable makes one proof fail", () => {
     install("core-agents", join(ROOT, "agents"));
     mkdirSync(join(HOME, ".config/alta"), { recursive: true });
     writeFileSync(join(HOME, ".config/alta/system.toml"), `target = "m-test01"\n`);   // policy auto (the default)
-    writeFileSync(join(HOME, ".fake-ollama.json"), JSON.stringify([MODEL]));
+    // The embeddings model and the local mind's model (RFC 0028: `model { mind: "local" }` reads Ollama, not the Gateway).
+    writeFileSync(join(HOME, ".fake-ollama.json"), JSON.stringify([MODEL, (await import("../server/lib/local-model.mjs" as any)).localModel()]));
     ollama = createServer((_q, s) => { s.end("Ollama is running"); });
     await new Promise<void>(r => ollama.listen(0, "127.0.0.1", () => r()));
     port = (ollama.address() as any).port;
@@ -95,9 +96,11 @@ describe("a cause that makes proofs unreadable makes one proof fail", () => {
     const rs = await rounds(2);
     expect(row(rs[0], "runtime-alive")).toMatchObject({ status: "fail", decision: "wait" });
     expect(row(rs[1], "runtime-alive")).toMatchObject({ status: "fail", decision: "run", result: "ran" });
-    for (const p of ["guardian-present", "operator-present", "reviewer-present", "architect-present", "need-local", "need-telegram"]) {
+    for (const p of ["guardian-present", "operator-present", "reviewer-present", "architect-present", "need-telegram"]) {
       expect(row(rs[0], p), p).toEqual({ chart: expect.any(String), proof: p, status: "unverifiable" });
     }
+    // The local mind is served by Ollama, which still answers: its proof does not read the Gateway (RFC 0028 §4).
+    expect(row(rs[0], "need-local")).toMatchObject({ status: "pass" });
     // alta-os restarts the service it watches; a runtime chart installed on its own adds its own repair.
     expect(ran).toEqual(["restart-openclaw", "recover-runtime"]);
     // The skill check (no chart carries one as an alive proof) answers the same way.

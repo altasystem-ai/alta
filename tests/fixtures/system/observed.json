@@ -180,7 +180,10 @@
     "fr": "Comment il envoie ses messages"
    },
    "why": "NeedUnmet",
-   "needs": "person"
+   "needs": "person",
+   "objects": [
+    "m-test01/default/morning-brief/connection/channel"
+   ]
   }
  ],
  "outside": [

@@ -3,14 +3,18 @@
 // the name into the config (`agents.entries.<id>.identity`, docs/cli/agents.md): like the real one it does NOT write
 // IDENTITY.md. Names: FAKE_OPENCLAW_AGENT_NAME (main's, default none), then $ALTA_USER_HOME/.fake-openclaw-agents.json.
 // `agents add <id> --workspace <dir> [--model <m>] --non-interactive --json` adds an agent (its workspace must exist),
-// `agents delete <id> --force --json` removes one it added (the five of the base install stay); both kept in the same
-// file under "__added": { <id>: { workspace, model } }.
+// `agents add` also makes the agent's own folder of state, <home>/agents/<id>/agent/ and sessions/ (<home>: ~/.openclaw,
+// or ~/.openclaw-<OPENCLAW_PROFILE>), as the real one does. `agents delete <id> --force --json` removes one it added
+// (the five of the base install stay) and, as the real one (docs/cli/agents.md: workspace, agent state and session
+// transcripts go to the Trash), deletes its workspace folder and <home>/agents/<id>/agent/ and sessions/, leaving
+// <home>/agents/<id>/ empty; it answers the paths it removed. Both kept in the same file under
+// "__added": { <id>: { workspace, model } }.
 // Ids as the real program takes them (packages/normalization-core/src/agent-id.ts, src/commands/agents.commands.add.ts):
 // `agents add` never refuses a malformed id, it rewrites it in silence (lower case, a run of other characters becomes -,
 // leading and trailing - dropped, cut at 64) and answers the id it kept in `agentId`; only `openclaw` and `crestodian`
 // are refused (its own).
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve, sep } from "node:path";
 
 const IDS = ["main", "operator", "reviewer", "guardian", "architect"];
 const file = env => (env.ALTA_USER_HOME ? join(env.ALTA_USER_HOME, ".fake-openclaw-agents.json") : null);
@@ -27,6 +31,8 @@ export function normalizeAgentId(raw) {
   const dashed = s.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^[-_]+/, "").replace(/-+$/, "").slice(0, 64).replace(/-+$/, "");
   return dashed || null;
 }
+/** OpenClaw's home in the fake: $ALTA_USER_HOME/.openclaw, or .openclaw-<profile>. */
+const ocHome = env => join(env.ALTA_USER_HOME ?? "/nonexistent", env.OPENCLAW_PROFILE ? `.openclaw-${env.OPENCLAW_PROFILE}` : ".openclaw");
 const opt = (argv, name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
 
 export default async ({ argv, env }) => {
@@ -54,16 +60,22 @@ export default async ({ argv, env }) => {
     if (!argv.includes("--non-interactive")) return { code: 2, stderr: "fake openclaw: agents add needs --non-interactive\n" };
     n.__added = { ...added, [id]: { workspace, model: opt(argv, "--model") ?? null } };
     save(env, n);
+    if (env.ALTA_USER_HOME) for (const sub of ["agent", "sessions"]) mkdirSync(join(ocHome(env), "agents", id, sub), { recursive: true });
     return { stdout: argv.includes("--json") ? JSON.stringify({ agentId: id, workspace }) + "\n" : `Added ${id}\n` };
   }
   if (argv[0] === "delete") {
     const id = argv[1];
     if (!added[id]) return { code: 1, stderr: IDS.includes(id) ? "fake openclaw: the base agents are not deleted\n" : "Unknown agent.\n" };
     if (!argv.includes("--force")) return { code: 2, stderr: "fake openclaw: agents delete needs --force\n" };
+    const removed = [];
+    if (env.ALTA_USER_HOME) for (const p of [added[id].workspace, join(ocHome(env), "agents", id, "agent"), join(ocHome(env), "agents", id, "sessions")]) {
+      // Never outside the test's own home (a fake never touches a real folder).
+      if (p && resolve(p).startsWith(resolve(env.ALTA_USER_HOME) + sep) && existsSync(p)) { rmSync(p, { recursive: true, force: true }); removed.push(p); }
+    }
     delete added[id]; delete n[id];
     n.__added = added;
     save(env, n);
-    return { stdout: argv.includes("--json") ? JSON.stringify({ agentId: id, deleted: true }) + "\n" : `Deleted ${id}\n` };
+    return { stdout: argv.includes("--json") ? JSON.stringify({ agentId: id, deleted: true, removed, failed: [] }) + "\n" : `Deleted ${id}\n` };
   }
   return { code: 2, stderr: "only `agents list|set-identity|add|delete` is faked\n" };
 };

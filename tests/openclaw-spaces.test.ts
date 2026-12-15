@@ -173,9 +173,31 @@ describe("the machine-wide setting a second space needs", () => {
     expect(checkRuntime(m)).toEqual([]);
     expect(checkRuntime({ ...m, separation: { "nope.path": "x" } }).map(p => p.at)).toEqual(["separation.nope.path"]);
     const card = await call("config.set", { path: "tools.sessions.visibility", value: "agent" }, "plan");
-    expect(card.body.en).toMatch(/only its own sessions/);
-    expect(card.body.fr).toMatch(/que ses propres sessions/);
+    // Global to OpenClaw, and what it changes for the owner's other agents, in both languages.
+    expect(card.body.en).toMatch(/global to OpenClaw: it applies to every agent of OpenClaw/);
+    expect(card.body.en).toMatch(/the owner's own agents outside any space \(the main agent included\), then lists, reads and searches only its own conversations/);
+    expect(card.body.fr).toMatch(/global à OpenClaw : il vaut pour tous les agents d'OpenClaw/);
+    expect(card.body.fr).toMatch(/l'agent principal compris\), ne liste, ne lit et ne cherche alors que dans ses propres conversations/);
+    expect(card.writes).toEqual(["OpenClaw's config: tools.sessions.visibility (every agent of OpenClaw)"]);
     expect(await call("config.set", { path: "tools.sessions.visibility", value: "everyone" }, "validate")).toHaveLength(1);
+    // Taking it out (a removal putting back "not set"): `unset` in place of a value, never both.
+    expect(await call("config.set", { path: "tools.sessions.visibility", unset: true }, "validate")).toEqual([]);
+    expect(await call("config.set", { step: { do: "runtime.config-unset", args: { path: "tools.sessions.visibility", value: "all" } } }, "validate")).toHaveLength(1);
+    const back = await call("config.set", { path: "tools.sessions.visibility", unset: true }, "plan");
+    expect(back.command).toBe("openclaw config unset tools.sessions.visibility");
+    expect(back.body.en).toMatch(/taken out .*OpenClaw's own default applies again\. This setting is global to OpenClaw.* may then list, read and search the conversations of every other agent again/);
+    expect(back.body.fr).toMatch(/est retiré .*s'applique de nouveau\. Ce réglage est global à OpenClaw.* de nouveau lister, lire et chercher/);
+  });
+  it("the removal of the last instance that changed it puts the value before back, last; none without a value kept", () => {
+    const c = JSON.parse(readFileSync(join(ROOT, "runtimes/conformance/hello/chart.json"), "utf8"));
+    const rm = (restore?: Record<string, { set: boolean; value?: unknown }>) => installPlan(c, { runtime: "openclaw", space: SPACE, ...(restore ? { restore } : {}) }).remove.steps as any[];
+    expect(rm().some(x => String(x.run?.do).startsWith("runtime.config"))).toBe(false);
+    const unset = rm({ "tools.sessions.visibility": { set: false } });
+    expect(unset.at(-1)).toMatchObject({ id: "undo-separate-tools-sessions-visibility", run: { do: "runtime.config-unset", args: { path: "tools.sessions.visibility" } },
+      check: { type: "chart", id: c.id, undone: "undo-separate-tools-sessions-visibility", space: SPACE } });
+    expect(unset.at(-1).hint.en).toMatch(/global to the runtime/);
+    expect(unset.at(-1).hint.fr).toMatch(/global au runtime/);
+    expect(rm({ "tools.sessions.visibility": { set: true, value: "tree" } }).at(-1).run.args).toEqual({ path: "tools.sessions.visibility", value: "tree" });
   });
   it("the plan of an instance in a space other than default sets it before the first agent; default does not", () => {
     const c = JSON.parse(readFileSync(join(ROOT, "runtimes/conformance/hello/chart.json"), "utf8"));
