@@ -73,10 +73,17 @@ export function installability(c: Chart, host: Host, setup?: Setup): { ok: true 
 export const inverseOf = (executor: string): string | undefined => INVERSE[executor];
 const INVERSE: Record<string, string> = { "agent.create": "agent.archive", "flow.add": "flow.remove", "mcp.add": "mcp.remove", "alta.connect": "alta.disconnect", "automation.enable": "automation.disable", "automation.disable": "automation.enable" };
 
-/** A step title for a part, from its own title or from what its executor does. */
-export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false): T2 {
+/**
+ * A step title for a part, from its own title or from what its executor does. An automation is named by the title the
+ * chart declares for it (`automations[].title`, found by the part's own `args.key`; `c`: the chart), its key otherwise.
+ */
+export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false, c?: Pick<Chart, "automations">): T2 {
   if (p.title && !undo) return p.title as T2;
   const x = String(args.agent ?? args.flow ?? args.server ?? args.key ?? args.id ?? args.model ?? args.ref ?? args.pkg ?? "");
+  const auto = (c?.automations ?? []).find(a => a?.key === (p.args as Record<string, unknown> | undefined)?.key)?.title as T2 | undefined;
+  if (auto && (p.do === "automation.enable" || p.do === "automation.disable")) {
+    return (undo ? INVERSE[p.do] : p.do) === "automation.enable" ? t(`Turn on: ${auto.en}`, `Activer : ${auto.fr ?? auto.en}`) : t(`Turn off: ${auto.en}`, `Désactiver : ${auto.fr ?? auto.en}`);
+  }
   switch (undo ? INVERSE[p.do] : p.do) {
     case "agent.create": return t(`Create the agent ${x}`, `Créer l'agent ${x}`);
     case "agent.archive": return t(`Put the agent ${x} away`, `Ranger l'agent ${x}`);
@@ -571,7 +578,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     // With no host known, a part that exists only on some hosts or systems says so on its step.
     const exOs = EXECUTORS.find(e => e.id === p.do)?.os ?? [];
     const narrower = !o.host && platforms.length > 0 && platforms.some(x => !exOs.includes(x));
-    return { id: `part-${p.id}`, kind: "action", title: partTitle(p, args), ...(p.host && !o.host ? { host: p.host } : {}), ...(narrower ? { os: platforms.filter(x => exOs.includes(x)) } : {}),
+    return { id: `part-${p.id}`, kind: "action", title: partTitle(p, args, false, c), ...(p.host && !o.host ? { host: p.host } : {}), ...(narrower ? { os: platforms.filter(x => exOs.includes(x)) } : {}),
       ...(inputs.length ? { inputs } : {}),
       run: { do: p.do, args }, ...(checkOf(p) ? { check: checkOf(p) } : {}) } as Step;
   };
@@ -678,7 +685,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove" || inv === "alta.disconnect") args.chart = c.id;
     if (args.chart && o.space && o.space !== "default") args.space = o.space;
     spacedKey(o.space, inv, args);
-    push({ id: `retire-${p.id}`, kind: "action", title: partTitle(p, args, true), run: { do: inv, args } } as Step);
+    push({ id: `retire-${p.id}`, kind: "action", title: partTitle(p, args, true, c), run: { do: inv, args } } as Step);
   }
 
   // 5. Ready: one check per proof; a chart with none is ready once installed.
@@ -710,7 +717,7 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
     if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove" || inv === "alta.disconnect") args.chart = c.id;
     if (args.chart && o.space && o.space !== "default") args.space = o.space;
     spacedKey(o.space, inv, args);
-    undo.push({ id: `undo-${p.id}`, kind: "action", title: partTitle(p, args, true), run: { do: inv, args }, check: undone(`undo-${p.id}`) } as Step);
+    undo.push({ id: `undo-${p.id}`, kind: "action", title: partTitle(p, args, true, c), run: { do: inv, args }, check: undone(`undo-${p.id}`) } as Step);
   }
   // The last instance that uses a server of the space takes it away (RFC 0020 §9): its declarer was removed before it.
   for (const server of o.usedLast ?? []) {

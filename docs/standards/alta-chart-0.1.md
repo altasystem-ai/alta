@@ -1451,6 +1451,11 @@ Rules:
   (`chart.part-os`): on none of them, an error; on some only, a warning, and the part is left out on the others (its
   step is not generated there). On a hosted machine the executor must be hosted if `support.hosted` is `ok`, unless the
   part says `"host": "local"`.
+- A part's step is titled by its `title`, else from what its executor does ("Create the agent director"). A part
+  `automation.enable` or `automation.disable` without a `title` names the automation by the `title` the chart declares
+  for it (`automations[]`, found by the part's `args.key`): "Turn on: Weekly report" / « Activer : Rapport de la
+  semaine », its key only when the chart declares none. A todo of the machine's document and an item of the queue of
+  decisions carry the same words ([alta-system-1](alta-system-1.md) §6, [alta-decisions-0.1](alta-decisions-0.1.md)).
 - `host` is the type of a step's and a choice's `host` (`HostCond` of [platform](platform.md)): the part exists only on
   those hosts. It is a host condition, and a host the chart supports: a part `"host": "hosted"` on a chart that does
   not run hosted exists nowhere (`chart.part-host`). The part `base` of `alta-os` (the base programs of the Mac) is

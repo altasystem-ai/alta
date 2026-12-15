@@ -129,7 +129,7 @@ export function stepTitle(r: Pick<TodoRelease, "chart" | "raw" | "record" | "cho
   const [, kind, id] = /^([a-z]+)-(.*)$/.exec(step) ?? [];
   if (kind === "part") {
     const p = withMainPart(chart).find(x => x.id === id);
-    if (p) return partTitle(p, resolveRefs(p.args as Record<string, unknown>, chosen));
+    if (p) return partTitle(p, resolveRefs(p.args as Record<string, unknown>, chosen), false, chart);
   }
   if (kind === "need") {
     const n = needsOf(r.raw ?? chart)[id];

@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { proofStep, releaseTodos, stepTitle, todos, type TodoRelease } from "../core/system/todo";
 import { checkSystem } from "../core/system/document";
+import { installPlan } from "../core/charts/plan";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -129,6 +130,18 @@ describe("one todo per chart and step, with the step's words", () => {
     expect(stepTitle(r, "value-city")).toEqual({ en: "Your city", fr: "Ta ville" });
     expect(stepTitle(r, "signin-need-telegram").en).toMatch(/Telegram/);
     expect(stepTitle(r, "ready-1")).toEqual({ en: "Morning brief: proven", fr: "Point du matin : prouvé" });
+  });
+  it("an automation's step without a title of its own: the automation's title the chart declares, then its key", () => {
+    const r = rel({});
+    expect(stepTitle(r, "part-schedule")).toEqual({ en: "Turn the morning brief on", fr: "Allumer le point du matin" });
+    expect(stepTitle(r, "part-tidy")).toEqual({ en: "Turn on: Tidy", fr: "Activer : Rangement" });
+    const bare = rel({ chart: { ...CHART, automations: [] } });
+    expect(stepTitle(bare, "part-tidy")).toEqual({ en: "Turn on tidy", fr: "Activer tidy" });
+  });
+  it("the plan's steps carry the same words, its removal too", () => {
+    const plan = installPlan(CHART, { values: { city: "Paris" } } as any);
+    expect(plan.install.steps.find(s => s.id === "part-tidy")?.title).toEqual({ en: "Turn on: Tidy", fr: "Activer : Rangement" });
+    expect(plan.remove.steps.find(s => s.id === "undo-tidy")?.title).toEqual({ en: "Turn off: Tidy", fr: "Désactiver : Rangement" });
   });
   it("the example document's todos name steps of the chart's install quest", () => {
     const ex = JSON.parse(readFileSync(join(__dirname, "../examples/system/system.json"), "utf8"));
