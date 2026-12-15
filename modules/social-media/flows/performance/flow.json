@@ -1,0 +1,286 @@
+{
+  "$comment": "Each morning: the figures of the own videos. Instagram and Facebook through Meta's Graph API and YouTube through YouTube Analytics, read only, a token each; TikTok and a LinkedIn page from the statistics screens of their app, by an agent that may look and move but never type (no covers); the first 3 seconds of each video transcribed on this machine. The agent compares the hooks and says what to do next.",
+  "schema": "alta.flow/0.1",
+  "id": "performance",
+  "version": "0.1.0",
+  "title": {
+    "en": "Read the figures of the videos",
+    "fr": "Lire les chiffres des vidéos"
+  },
+  "summary": {
+    "en": "Reads the figures of the videos of the last 30 days on each network, transcribes their hooks, compares them and says what to try next.",
+    "fr": "Lit les chiffres des vidéos des 30 derniers jours sur chaque réseau, transcrit leurs accroches, les compare et dit quoi essayer ensuite."
+  },
+  "chart": "social-media",
+  "requires": {
+    "blocks": {
+      "social-media/accounts": "proposed"
+    }
+  },
+  "inputs": {},
+  "on": [
+    {
+      "schedule": "30 6 * * *"
+    }
+  ],
+  "services": [
+    {
+      "id": "instagram",
+      "title": {
+        "en": "Instagram and Facebook (read)",
+        "fr": "Instagram et Facebook (lecture)"
+      },
+      "hosts": [
+        "graph.facebook.com"
+      ],
+      "data": [],
+      "secret": "INSTAGRAM_TOKEN",
+      "spends": "none"
+    },
+    {
+      "id": "youtube",
+      "title": {
+        "en": "YouTube Analytics (read)",
+        "fr": "YouTube Analytics (lecture)"
+      },
+      "hosts": [
+        "youtubeanalytics.googleapis.com",
+        "www.googleapis.com"
+      ],
+      "data": [],
+      "secret": "YOUTUBE_TOKEN",
+      "spends": "none"
+    }
+  ],
+  "steps": [
+    {
+      "id": "accounts",
+      "title": {
+        "en": "Find the accounts to read",
+        "fr": "Trouver les comptes à lire"
+      },
+      "by": "agent",
+      "agent": "social",
+      "brief": "briefs/accounts.md",
+      "writes": [
+        "accounts"
+      ],
+      "tools": [
+        "fs.write",
+        "knowledge.read"
+      ],
+      "spends": "model",
+      "timeout": "10m"
+    },
+    {
+      "id": "own",
+      "title": {
+        "en": "List the videos published",
+        "fr": "Lister les vidéos publiées"
+      },
+      "by": "script",
+      "run": "scripts/own.mjs",
+      "writes": [
+        "videos",
+        "tiktok",
+        "linkedin"
+      ],
+      "spends": "none",
+      "timeout": "2m"
+    },
+    {
+      "id": "fetch-meta",
+      "title": {
+        "en": "Read Instagram and Facebook",
+        "fr": "Lire Instagram et Facebook"
+      },
+      "by": "script",
+      "run": "scripts/fetch-instagram.mjs",
+      "service": "instagram",
+      "after": [
+        "accounts"
+      ],
+      "reads": [
+        "accounts"
+      ],
+      "writes": [
+        "meta"
+      ],
+      "spends": "none",
+      "timeout": "10m",
+      "retry": {
+        "times": 2,
+        "wait": "5m"
+      }
+    },
+    {
+      "id": "fetch-youtube",
+      "title": {
+        "en": "Read YouTube",
+        "fr": "Lire YouTube"
+      },
+      "by": "script",
+      "run": "scripts/fetch-youtube.mjs",
+      "service": "youtube",
+      "writes": [
+        "youtube"
+      ],
+      "spends": "none",
+      "timeout": "5m",
+      "retry": {
+        "times": 2,
+        "wait": "5m"
+      }
+    },
+    {
+      "id": "stats-tiktok",
+      "title": {
+        "en": "Read TikTok's statistics on the phone",
+        "fr": "Lire les statistiques TikTok sur le téléphone"
+      },
+      "by": "agent",
+      "agent": "social",
+      "brief": "briefs/stats.md",
+      "after": [
+        "own"
+      ],
+      "each": "tiktok",
+      "reads": [
+        "tiktok"
+      ],
+      "writes": [
+        "stats-tiktok"
+      ],
+      "tools": [
+        "fs.write",
+        "phone.see",
+        "phone.act"
+      ],
+      "phone": {
+        "node": {
+          "item": "phone"
+        },
+        "apps": [
+          "com.zhiliaoapp.musically",
+          "com.ss.android.ugc.trill"
+        ],
+        "acts": 30
+      },
+      "spends": "model",
+      "timeout": "20m",
+      "retry": {
+        "times": 5,
+        "wait": "4m"
+      }
+    },
+    {
+      "id": "stats-linkedin",
+      "title": {
+        "en": "Read the LinkedIn page's statistics on the phone",
+        "fr": "Lire les statistiques de la page LinkedIn sur le téléphone"
+      },
+      "by": "agent",
+      "agent": "social",
+      "brief": "briefs/stats.md",
+      "after": [
+        "own"
+      ],
+      "each": "linkedin",
+      "reads": [
+        "linkedin"
+      ],
+      "writes": [
+        "stats-linkedin"
+      ],
+      "tools": [
+        "fs.write",
+        "phone.see",
+        "phone.act"
+      ],
+      "phone": {
+        "node": {
+          "item": "phone"
+        },
+        "apps": [
+          "com.linkedin.android"
+        ],
+        "acts": 30
+      },
+      "spends": "model",
+      "timeout": "20m",
+      "retry": {
+        "times": 5,
+        "wait": "4m"
+      }
+    },
+    {
+      "id": "hooks",
+      "title": {
+        "en": "Transcribe the first 3 seconds",
+        "fr": "Transcrire les 3 premières secondes"
+      },
+      "by": "script",
+      "run": "scripts/hooks.mjs",
+      "after": [
+        "own"
+      ],
+      "reads": [
+        "videos"
+      ],
+      "writes": [
+        "hooks"
+      ],
+      "spends": "none",
+      "timeout": "30m"
+    },
+    {
+      "id": "report",
+      "title": {
+        "en": "Say what worked",
+        "fr": "Dire ce qui a marché"
+      },
+      "by": "agent",
+      "agent": "social",
+      "brief": "briefs/report.md",
+      "after": [
+        "fetch-meta",
+        "fetch-youtube",
+        "stats-tiktok",
+        "stats-linkedin",
+        "hooks"
+      ],
+      "reads": [
+        "videos",
+        "meta",
+        "youtube",
+        "stats-tiktok",
+        "stats-linkedin",
+        "hooks"
+      ],
+      "writes": [
+        "report"
+      ],
+      "tools": [
+        "fs.read",
+        "fs.write",
+        "knowledge.read",
+        "knowledge.search",
+        "knowledge.write"
+      ],
+      "spends": "model",
+      "timeout": "30m",
+      "retry": {
+        "times": 1,
+        "wait": "5m"
+      },
+      "emits": [
+        {
+          "event": "chart.social-media.performance.ready"
+        }
+      ]
+    }
+  ],
+  "outputs": [
+    "report"
+  ]
+}

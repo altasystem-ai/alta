@@ -1,0 +1,47 @@
+// After the owner's pick, before anything goes on a phone: the accounts kept, held by the cadence (at most so many
+// posts a day per account, counted from the runs of this flow on the machine, never from an agent's word), then the
+// wait for the hour the owner kept (24 hours at most). Writes one list per network (`tiktok`, `instagram`, `youtube`,
+// `linkedin`: items.json, the steps that publish run once per item of it, on the item's phone) and `plan` (plan.json:
+// what was kept, what the cadence refused and why).
+import { join } from "node:path";
+import { LISTS, NETWORKS, accountKey, done, fail, fileIn, folder, localDay, postsOnMachine, readJson, step, writeJson } from "./lib.mjs";
+
+/** The most posts a day per account: the flow's input `per-day` lowers it, never raises it. */
+export const MAX_PER_DAY = 2;
+
+const input = step();
+const targets = readJson(fileIn(input.reads.targets, "targets.json") ?? fail("targets/targets.json is missing: the step propose writes it."));
+const picked = readJson(fileIn(input.reads.kept, "picked.json") ?? fail("kept/picked.json is missing: the owner's pick."));
+const perDay = Math.min(MAX_PER_DAY, Math.max(1, ({ one: 1, two: 2 })[input.inputs?.["per-day"]] ?? MAX_PER_DAY));
+const aiMade = String(input.inputs?.["ai-made"] ?? "") === "true";
+
+// picked.json (alta-flow §5.4): the items kept, each { id, title, file? }, in the order of items.json.
+const ids = new Set((picked.picked ?? []).map(x => x?.id));
+const kept = (targets.targets ?? []).filter(it => ids.has(it.id));
+
+// The hour: today at HH:MM, local time; once it is past, now. The wait is held here, before any phone is touched.
+const [h, m] = String(kept[0]?.at ?? "00:00").split(":").map(Number);
+const when = new Date();
+when.setHours(h, m, 0, 0);
+const wait = when.getTime() - Date.now();
+if (wait > 24 * 3600_000) fail("The hour is more than a day away.");
+if (wait > 0) await new Promise(r => setTimeout(r, wait));
+
+// The cadence, counted once the hour has come: every post of the day of each account, published, going or failed
+// (a failed step may have posted), in every run of this flow on the machine but this one.
+const today = localDay(Date.now());
+const others = postsOnMachine(input.dir, { space: input.space }).filter(p => p.run !== input.run && localDay(p.at) === today);
+const lists = Object.fromEntries(LISTS.map(l => [l, []]));
+const refused = [];
+for (const it of kept) {
+  const net = NETWORKS[it.network];
+  if (!net) { refused.push({ id: it.id, why: `unknown network ${it.network}` }); continue; }
+  const count = others.filter(p => p.key === accountKey(it.network, it.handle)).length;
+  if (count >= perDay) { refused.push({ id: it.id, why: `${net.name} ${it.handle} already has ${count} post${count > 1 ? "s" : ""} today (at most ${perDay} a day)` }); continue; }
+  lists[net.list].push({ ...it, aiMade });
+}
+for (const l of LISTS) writeJson(join(folder(input.writes[l]), "items.json"), { items: lists[l] });
+const plan = { at: new Date().toISOString(), perDay, aiMade, kept: LISTS.flatMap(l => lists[l].map(x => x.id)), refused };
+writeJson(join(folder(input.writes.plan), "plan.json"), plan);
+const n = plan.kept.length;
+done(`${n} post${n === 1 ? "" : "s"} to publish${refused.length ? `; refused by the cadence: ${refused.map(r => r.why).join("; ")}` : ""}`);

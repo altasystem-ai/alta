@@ -1,0 +1,23 @@
+{
+  "$comment": "The member's part of the weekly report: started by the lead's event report.requested (any lead chart that declares it as team-lead does), it writes a document of kind social-media.week and says report.ready with the facts week and file (the document's id), which the agent says itself with the events tool, since a flow's emit carries no fact a step wrote.",
+  "schema": "alta.flow/0.1",
+  "id": "week",
+  "version": "0.1.0",
+  "title": { "en": "Social media's part of the week", "fr": "La part des réseaux sociaux dans la semaine" },
+  "summary": {
+    "en": "When the lead asks for the week, writes what was published, what the figures and the watch said and what is proposed, as one document for the lead's report.",
+    "fr": "Quand le responsable demande la semaine, écrit ce qui a été publié, ce que disent les chiffres et la veille et ce qui est proposé, en un document pour le rapport du responsable."
+  },
+  "chart": "social-media",
+  "requires": { "blocks": { "goals": "proposed" } },
+  "inputs": {
+    "week": { "kind": "text", "label": { "en": "The week", "fr": "La semaine" }, "hint": { "en": "The week asked for: 2026-W50", "fr": "La semaine demandée : 2026-W50" } }
+  },
+  "on": [{ "event": "chart.team-lead.report.requested", "inputs": { "week": { "from": "week" } } }],
+  "steps": [
+    { "id": "write", "title": { "en": "Write the part of the week", "fr": "Écrire la part de la semaine" }, "by": "agent", "agent": "social", "brief": "briefs/write.md",
+      "reads": ["week"], "writes": ["part"], "tools": ["fs.write", "knowledge.read", "knowledge.search", "knowledge.write", "mcp.alta.event_emit"],
+      "spends": "model", "timeout": "30m", "retry": { "times": 1, "wait": "5m" } }
+  ],
+  "outputs": ["part"]
+}
