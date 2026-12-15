@@ -567,9 +567,9 @@ from a chart.
 | `postgres-own` | database | yes | vector | none | none | `database { provider: postgres-own }` | `service.restart { id: postgres }` |
 | `postgres-existing` | database | yes; only where a Postgres was found on the machine (`found`) | vector | none | `signin.cli` postgres, flow `secret` (a password, only when that Postgres asks for one) | `database { provider: postgres-existing }` | `signin.again` |
 | `voyage` | embeddings | no | none | Voyage AI (`api.voyageai.com`), paid, files | `signin.cli` voyage, flow `secret` (a key) | `embeddings { provider: voyage }` | `signin.again` |
-| `qwen3-tts` | speech | yes; needs 16 GB of memory and 4 GB of disk | none | none | none | `service { url: http://127.0.0.1:8797/ }` (the server of `local-voice`) | none |
+| `qwen3-tts` | speech | yes; needs 16 GB of memory and 4 GB of disk; put there by the chart `local-voice` | none | none | none | `service { url: http://127.0.0.1:8797/ }` (the server of `local-voice`) | none |
 | `openai-speech` | speech | no | none | OpenAI API (`api.openai.com`), paid, prompts | `signin.cli` openai, flow `secret` (a key) | `signin { tool: openai }` | `signin.again` |
-| `whisper` | transcription | yes; about 600 MB of disk | none | none | none | `transcription { local: true }` | none |
+| `whisper` | transcription | yes; about 600 MB of disk; put there by the chart `local-transcription` | none | none | none | `transcription { local: true }` | none |
 | `openai-transcription` | transcription | no | none | OpenAI API (`api.openai.com`), paid, audio | `signin.cli` openai, flow `secret` (a key) | `signin { tool: openai }` | `signin.again` |
 
 - `agent-chrome`: the agent's own Chrome profile on the Mac, apart from the owner's: no popup, the owner signs in
@@ -665,6 +665,9 @@ Guardrails:
 `expandChart(chart, bindings)` ([`core/charts/bindings.ts`](/reference/advanced/core-api/charts-bindings), pure) writes into the chart what the bound provider brings,
 before the install plan is drawn. The chart on disk never holds it.
 
+- **Required chart**: a provider a chart puts on the machine (its row's `chart`: `qwen3-tts` → `local-voice`,
+  `whisper` → `local-transcription`) adds that chart to `requires.charts` (any version), so the install puts it there
+  first, with its own consent (section 7). Bound to another provider, or not used, nothing is added.
 - **Sign-ins**: the provider's sign-ins (`need-claude`; `need-telegram` then `need-telegram-pair`) when it is not
   connected yet. A part's `"need:<id>"` requirement becomes the last of them (or the bind below, when there is one). A browser has none in its row: its
   sign-ins are one step per site (`siteSignins`, rendered after the chart's own sign-ins), and a part's

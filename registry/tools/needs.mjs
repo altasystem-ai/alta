@@ -659,6 +659,7 @@ var PROVIDERS = [
 		features: [],
 		local: true,
 		word: "local",
+		chart: "local-voice",
 		signins: [],
 		proof: {
 			type: "service",
@@ -715,6 +716,7 @@ var PROVIDERS = [
 		features: [],
 		local: true,
 		word: "local",
+		chart: "local-transcription",
 		signins: [],
 		proof: {
 			type: "transcription",

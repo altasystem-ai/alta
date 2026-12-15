@@ -14,7 +14,7 @@ share or sell.
 
 <img src="docs/media/alta-os-setup.gif" alt="The Alta OS setup on a Mac: pick the agent, pick Claude and sign in, pick a memory, name the agent, install. The agent is ready." width="900">
 
-<sub>The setup of Alta OS 0.2.12, in demo mode: nothing is installed.</sub>
+<sub>The setup of Alta OS 0.2.13, in demo mode: nothing is installed.</sub>
 
 </div>
 

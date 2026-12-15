@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartProblems, previewKind } from "../core/charts/chart";
 import { bind, bindingWords, canPick, NEED_DATA, NEED_KINDS, NEED_WHY, needService, provider, providersOf } from "../core/charts/needs";
-import { installability, needStep } from "../core/charts/plan";
+import { installability, installPlan, needStep } from "../core/charts/plan";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
 import { checkProblems } from "../core/steps/checks";
 import { CHART_ROOT } from "../packages/sdk/src/chart-schema";
@@ -114,6 +114,19 @@ describe("the kinds speech and transcription", () => {
   it("a chart declares them like any need", () => {
     expect(rules({ ...brief(), needs: { ...brief().needs, speech: { optional: true, prefer: ["qwen3-tts", "openai-speech"] }, transcription: { prefer: ["whisper", "openai-transcription"] } } })).toEqual([]);
     expect(rules({ ...brief(), needs: { speech: { prefer: ["whisper"] } } })).not.toEqual([]);
+  });
+});
+
+describe("a voice a chart puts on the machine", () => {
+  it("bound to the voice on this machine, the install puts local-voice there first; online, nothing more", () => {
+    const c = JSON.parse(readFileSync(join(ROOT, "modules/briefing/chart.json"), "utf8"));
+    const ids = (picked: string, installed: Record<string, string> = {}) => installPlan(c, { host: host(24), setup: { picked: { speech: picked } }, installed: { "alta-os": "0.9.0", ...installed } }).install.steps.map(s => s.id);
+    expect(ids("qwen3-tts").slice(0, 2)).toEqual(["consent", "requires-local-voice"]);
+    expect(ids("qwen3-tts", { "local-voice": "0.1.2" })).not.toContain("requires-local-voice");
+    expect(ids("openai-speech")).not.toContain("requires-local-voice");
+    expect(ids("none")).not.toContain("requires-local-voice");
+    expect(provider("qwen3-tts")!.chart).toBe("local-voice");
+    expect(provider("whisper")!.chart).toBe("local-transcription");
   });
 });
 
