@@ -203,7 +203,7 @@ describe("the templates (video-editor.template/1) and their values", () => {
 
 // ---- The scripts, run as the engine runs them: node, the step's input on stdin, a temporary HOME. ----
 
-const FFMPEG = ["/usr/bin/ffmpeg", "/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"].find(p => existsSync(p)) ?? (spawnSync("ffmpeg", ["-version"]).status === 0 ? "ffmpeg" : undefined);
+const FFMPEG = ["/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg", "/usr/local/opt/ffmpeg-full/bin/ffmpeg", "/usr/bin/ffmpeg", "/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"].find(p => existsSync(p)) ?? (spawnSync("ffmpeg", ["-version"]).status === 0 ? "ffmpeg" : undefined);
 const FFPROBE = FFMPEG === "ffmpeg" ? "ffprobe" : FFMPEG ? join(dirname(FFMPEG), "ffprobe") : undefined;
 if (!FFMPEG) console.warn("video-editor: ffmpeg is not installed, the renders are skipped");
 
