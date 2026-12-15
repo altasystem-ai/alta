@@ -48,6 +48,8 @@ export interface GameAnswer {
   os?: OS;
   /** What the owner turned on for this server (`--allow-<cap>`); given, a capability absent or false is off. */
   caps?: Partial<Record<Capability, boolean>>;
+  /** Some results are the last ones read, served while their checks run again: read the game again in a moment. */
+  checking?: boolean;
 }
 /** What GET /api/save answers, as far as the journey reads it (answers keyed by the step's `saves`, `answers.…`). */
 export type SaveAnswer = Save & Record<string, unknown>;
@@ -439,7 +441,8 @@ export type JourneyX =
   | { type: "load"; fresh: boolean }
   | { type: "store"; key: string; value: string }
   | { type: "bind"; binds: JourneyView["binds"] }
-  | { type: "agree"; charts: string[] };
+  | { type: "agree"; charts: string[] }
+  | { type: "later" };
 
 const settle = (s: JourneyS): JourneyS => {
   if (!s.game) return s;
@@ -462,6 +465,8 @@ export const journeyMachine: Machine<JourneyS, JourneyE, JourneyX, { onboarding:
         const fx: JourneyX[] = [];
         if (next.view?.agree.length) fx.push({ type: "agree", charts: next.view.agree });
         if (next.view?.binds.length) fx.push({ type: "bind", binds: next.view.binds });
+        // Results served from the last read while the server reads them again: shown at once, read again in a moment.
+        if (e.game.checking) fx.push({ type: "later" });
         return { s: next, fx };
       }
       case "failed": return { s: patch(s, { state: "error", error: e.code }) };
@@ -487,16 +492,23 @@ export interface JourneyStoreOptions {
 
 /**
  * The journey over a client: reads GET /api/game and GET /api/save, recomputes, keeps an answer (`answer`) and reads
- * again; `refresh` with `fresh: true` asks the server to run every check again.
+ * again; `refresh` with `fresh: true` asks the server to run every check again. A game served while its checks run
+ * again (`checking`) is shown at once and read again a moment later.
  */
 export function createJourneyStore(o: JourneyStoreOptions): Store<JourneyS, JourneyE> {
   // Each hidden need is answered once by this store: a refusal (no release yet, 409) is not sent again in a loop.
   const sent = new Set<string>();
+  // The reads again while the server checks behind: a few, spaced out, one at a time.
+  let again = 0, waiting: ReturnType<typeof setTimeout> | undefined;
   const store = start(journeyMachine, { onboarding: o.onboarding as Onboarding, ...(o.shipped ? { shipped: o.shipped } : {}) }, (fx, ctx) => {
     const fail = (e: unknown) => ctx.send({ type: "failed", code: (e as { code?: string })?.code ?? "network" });
     if (fx.type === "load") {
       Promise.all([o.client.game(fx.fresh, guideInstalls(o.onboarding)) as Promise<GameAnswer>, o.client.save() as Promise<SaveAnswer>])
         .then(([game, save]) => ctx.send({ type: "loaded", game, save: save ?? {} }), fail);
+    } else if (fx.type === "later") {
+      if (waiting !== undefined || again >= 20) return;
+      waiting = setTimeout(() => { waiting = undefined; again++; if (!ctx.stopped) ctx.send({ type: "refresh" }); }, Math.min(1000 + again * 500, 5000));
+      ctx.onStop(() => clearTimeout(waiting));
     } else if (fx.type === "agree") {
       const todo = fx.charts.filter(c => !sent.has(c));
       for (const c of todo) sent.add(c);
