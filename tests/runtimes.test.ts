@@ -46,8 +46,8 @@ describe("the manifest", () => {
     expect(MANIFEST.repairs).toContain("runtime.recover");
   });
   it("the validator's tool lists come from the Alta tools, never from a manifest", () => {
-    expect(T.toolsFloor()).toEqual(["shell.session", "agent.spawn", "runtime.admin", "secrets.use", "computer.use"]);
-    expect(T.netTools()).toEqual(["web.browse", "web.search", "web.fetch", "channel.send", "media.make"]);
+    expect(T.toolsFloor()).toEqual(["shell.session", "agent.spawn", "runtime.admin", "devices.use", "secrets.use", "computer.use", "phone.see", "phone.act"]);
+    expect(T.netTools()).toEqual(["web.browse", "web.search", "web.fetch", "channel.send", "media.make", "phone.act"]);
     expect(T.multiTools()).toEqual(["agent.start", "agent.send", "agent.spawn", "agent.wait"]);
     expect(runtimeSettings(RT)).toEqual(["talk.provider", "talk.speechLocale", "update.channel", "update.checkOnStart"]);
     expect([...CONFIG_PATHS]).toEqual(runtimeSettings());
@@ -369,10 +369,13 @@ describe("the Alta tools (§6)", () => {
     for (const no of ["read", "exec", "fs.delete", "mcp.gbrain", "mcp.Gbrain.recall", "mcp.a.b.c", "", 3]) expect(T.isAltaTool(no), String(no)).toBe(false);
   });
   it("the OpenClaw manifest maps every Alta tool of its column, one unit each, runtime.admin to two", () => {
-    expect(Object.keys(MANIFEST.tools.map).length).toBe(39);
+    expect(Object.keys(MANIFEST.tools.map).length).toBe(41);
     // The tools Alta's own server serves are units of the server `alta`, written per instance at agent.render.
     for (const [t, n] of Object.entries(T.ALTA_SERVED)) expect(MANIFEST.tools.map[t], t).toBe(`alta__${n}`);
     expect(MANIFEST.tools.map["runtime.admin"]).toEqual(["gateway", RT]);
+    // A phone only through Alta's guards (RFC 0036): OpenClaw's own node tools are the units of a floor tool.
+    expect(MANIFEST.tools.map["devices.use"]).toEqual(["nodes", "mobile_ui"]);
+    expect(T.toolsFloor()).toEqual(expect.arrayContaining(["devices.use", "phone.see", "phone.act"]));
     expect(MANIFEST.tools.map["board.claim"]).toBe("workboard_claim");
     expect(MANIFEST.tools.mcp).toBe("{server}__{tool}");
     expect(T.unitsOf("mcp.gbrain.recall", MANIFEST)).toEqual(["gbrain__recall"]);
@@ -387,7 +390,7 @@ describe("the Alta tools (§6)", () => {
     expect(t.on).toEqual(["terminal"]);
     expect(t.off).toEqual(["file", "browser", "web", "memory"]);
     expect(T.translateTools({ allow: ["fs.read", "fs.write"], deny: [] }, GROUPED).on).toEqual(["file"]);
-    expect(T.translateTools({ allow: ["fs.read"], deny: [] }, MANIFEST).off.length).toBe(39);
+    expect(T.translateTools({ allow: ["fs.read"], deny: [] }, MANIFEST).off.length).toBe(42);
   });
   it("rule 3: an allowed tool with a unit off, or that the runtime does not map, is narrowed; never widened", () => {
     expect(T.translateTools({ allow: ["fs.read", "code.run"], deny: [] }, GROUPED)).toMatchObject({ on: [], narrowed: ["fs.read", "code.run"] });

@@ -9,6 +9,7 @@ import { RUNTIME_CAPABILITIES } from "../runtimes/runtime";
 import { isAltaTool } from "../runtimes/tools";
 import { isVersion } from "../charts/semver";
 import { BLOCK_KEY } from "../knowledge/profile";
+import { ANDROID_PACKAGE, MAX_PHONE_ACTS, MAX_PHONE_APPS, PHONE_NODE, type FlowPhone } from "../phones/phone";
 import { EVENT_KEY, eventKeys, isEventName, isSayable, MAX_EVENT_KEYS, MAX_EVENT_TEXT, RUN_FACTS, type EventValue } from "../events/events";
 
 export const FLOW_SCHEMA = "alta.flow/0.1";
@@ -141,6 +142,8 @@ export interface FlowStep {
   timeout?: string;
   /** by agent: the blocks of the space's profile that must hold before the step starts; else it waits (alta-knowledge-0.1 §7). */
   requires?: FlowRequires;
+  /** by agent: the one phone the agent drives during the step, through the engine's guards (RFC 0036). */
+  phone?: FlowPhone;
 }
 
 /** What must hold before a flow or a step starts (alta-knowledge-0.1 §7): blocks of the space's profile, each at least proposed or confirmed. */
@@ -242,7 +245,7 @@ export const MAX_BATCH_WAIT_MS = 60_000;
 /** The most events a flow may start on. */
 export const MAX_TRIGGERS = 8;
 const INPUT_KEYS = new Set(["$comment", "kind", "label", "hint", "required", "accept", "choices"]);
-const STEP_KEYS = new Set(["$comment", "id", "title", "by", "agent", "run", "service", "retry", "ask", "items", "pick", "agreeable", "to", "emits", "brief", "after", "each", "when", "reads", "writes", "verdict", "needs", "tools", "spends", "timeout", "requires"]);
+const STEP_KEYS = new Set(["$comment", "id", "title", "by", "agent", "run", "service", "retry", "ask", "items", "pick", "agreeable", "to", "emits", "brief", "after", "each", "when", "reads", "writes", "verdict", "needs", "tools", "spends", "timeout", "requires", "phone"]);
 /** The most items a pick proposes (its `items.json`), and so the bounds of `pick.min` and `pick.max`. */
 export const MAX_PICK = 50;
 
@@ -348,6 +351,54 @@ function requiresProblems(at: string, r: unknown, blocks: ReadonlySet<string> | 
     else if (blocks && !blocks.has(k)) p.push(`${at}: requires.blocks.${k}: a block the chart ${chart ?? ""} neither declares nor reads (knowledge) (flow.requires)`.replace("  (", " ("));
     if (v !== "proposed" && v !== "confirmed") p.push(`${at}: requires.blocks.${k}: proposed (at least proposed) or confirmed (flow.requires)`);
   }
+  return p;
+}
+
+/** The tools a step with `phone` is allowed, and only such a step (RFC 0036). */
+export const PHONE_TOOLS = ["phone.see", "phone.act"] as const;
+
+/**
+ * Problems of a step's `phone` (RFC 0036, rule flow.phone): on an agent step only; the phone named, or taken from a
+ * text or choice input; 1 to 8 Android packages; 1 to 200 acts; `covers` a name the step reads that a person agreed
+ * (an input of kind file, or a name written by a step a human review comes after, before this step); `tools` naming
+ * both phone tools, and only on a step with `phone`.
+ */
+function phoneProblems(flow: Flow, s: FlowStep, steps: FlowStep[], anc: Map<string, Set<string>>): string[] {
+  const p: string[] = [];
+  const at = `steps.${s.id}`;
+  const tools = strings(s.tools) ? s.tools : [];
+  const named = PHONE_TOOLS.filter(t => tools.includes(t));
+  if (s.phone === undefined) {
+    if (named.length) p.push(`${at}: tools names ${named.join(", ")}, which only a step with phone is allowed (flow.phone)`);
+    return p;
+  }
+  if (s.by !== "agent") return [`${at}: phone is for an agent step (flow.phone)`];
+  const ph = s.phone as unknown as Record<string, unknown>;
+  if (!ph || typeof ph !== "object" || Array.isArray(ph)) return [`${at}: phone is { node, apps, acts?, covers? } (flow.phone)`];
+  for (const k of Object.keys(ph)) if (!["$comment", "node", "apps", "acts", "covers"].includes(k)) p.push(`${at}.phone.${k}: unknown key (flow.unknown-key)`);
+  const node = ph.node;
+  if (typeof node === "string") { if (!PHONE_NODE.test(node)) p.push(`${at}: phone.node is the phone's id or name (${PHONE_NODE.source}), or { from: <input> } (flow.phone)`); }
+  else if (node && typeof node === "object" && !Array.isArray(node) && Object.keys(node).length === 1 && typeof (node as { from?: unknown }).from === "string") {
+    const from = (node as { from: string }).from;
+    const input = Object.hasOwn(flow.inputs ?? {}, from) ? flow.inputs[from] : undefined;
+    if (!input || (input.kind !== "text" && input.kind !== "choice")) p.push(`${at}: phone.node.from names a text or choice input of the flow (flow.phone)`);
+  } else p.push(`${at}: phone.node is the phone's id or name, or { from: <input> } (flow.phone)`);
+  const apps = ph.apps;
+  if (!strings(apps) || !apps.length || apps.length > MAX_PHONE_APPS || apps.some(a => !ANDROID_PACKAGE.test(a)) || new Set(apps).size !== apps.length)
+    p.push(`${at}: phone.apps lists 1 to ${MAX_PHONE_APPS} Android package ids, each once (com.example.app) (flow.phone)`);
+  if (ph.acts !== undefined && (!Number.isInteger(ph.acts) || (ph.acts as number) < 1 || (ph.acts as number) > MAX_PHONE_ACTS)) p.push(`${at}: phone.acts is a whole number from 1 to ${MAX_PHONE_ACTS} (flow.phone)`);
+  if (ph.covers !== undefined) {
+    const c = ph.covers;
+    if (typeof c !== "string" || !NAME.test(c) || !(strings(s.reads) && s.reads.includes(c))) p.push(`${at}: phone.covers is a name the step reads (reads) (flow.phone)`);
+    else {
+      const input = Object.hasOwn(flow.inputs ?? {}, c) ? flow.inputs[c] : undefined;
+      const w = steps.find(x => strings(x.writes) && x.writes.includes(c));
+      const before = anc.get(s.id) ?? new Set<string>();
+      const reviewed = !!w && steps.some(r => r.by === "human" && r.ask === "review" && before.has(r.id) && (anc.get(r.id) ?? new Set<string>()).has(w.id));
+      if (input ? input.kind !== "file" : !reviewed) p.push(`${at}: phone.covers ${c} holds what the owner agreed: an input of kind file, or a name written by a step that a person's review comes after, before this step (flow.phone)`);
+    }
+  }
+  if (named.length !== PHONE_TOOLS.length) p.push(`${at}: a step with phone names ${PHONE_TOOLS.join(" and ")} in tools (flow.phone)`);
   return p;
 }
 
@@ -643,6 +694,7 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
     if (s.tools !== undefined && (!strings(s.tools) || s.tools.some(t => !isAltaTool(t)))) p.push(`${at}: tools lists Alta tools (alta-runtime §6) (flow.tools)`);
     if (s.spends !== undefined && !(STEP_SPENDS as readonly string[]).includes(s.spends)) p.push(`${at}: spends must be one of ${STEP_SPENDS.join(", ")} (flow.spends)`);
     if (s.timeout !== undefined && durationMs(s.timeout) === null) p.push(`${at}: timeout is a duration like 90s, 30m, 2h or 7d (flow.timeout)`);
+    p.push(...phoneProblems(flow, s, steps, anc));
     if (s.requires !== undefined) {
       if (s.by !== "agent") p.push(`${at}: requires is for an agent step (flow.requires)`);
       else if (!flow.chart) p.push(`${at}: a step that waits for blocks of a space is in a flow that names its chart (flow.requires)`);

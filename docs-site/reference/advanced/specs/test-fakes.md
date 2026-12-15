@@ -45,6 +45,12 @@ The sign-in fakes (state in `$ALTA_USER_HOME/.fake-<program>-login`, never a rea
   `runInPty`: only `script -q /dev/null <path> <args…>`; it prints `^D` first and CR LF line ends, as macOS's does). With
   `--set-default` it refuses while the fake launchd lists `ai.openclaw.gateway`; `openclaw gateway start|restart`
   loads it again.
+- `openclaw nodes status --json` and `nodes invoke` (`nodes.mjs`, RFC 0036): `FAKE_OPENCLAW_PHONE` adds an Android node
+  `fake-phone-1` ("Fake Pixel"; `1` with its screen control on, `off` without, `gone` not connected). `nodes invoke
+  --node fake-phone-1 --command mobile.ui.observe|mobile.ui.act --params <json>` drives a small phone of screens
+  ([`tests/fakes/openclaw/lib/phone.mjs`](https://github.com/altasystem-ai/alta/blob/main/tests/fakes/openclaw/lib/phone.mjs): home screen, an app `com.example.video` with a gallery, a caption screen and a
+  Post button, a profile; another app `com.example.messages`), kept in `$ALTA_USER_HOME/.fake-openclaw-phone.json`
+  (what was posted included), and answers as OpenClaw does (`{ ok, payloadJSON }`).
 - `alta-signin-practice` (the `practice` tool, the docs' example pack): every flow (`login --link|--device|--email|--token|--browser`,
   `status`); `PRACTICE-OK` and `practice-token` sign in; `FAKE_PRACTICE_WAIT_MS` is how long the device and e-mail
   flows wait.

@@ -1612,6 +1612,66 @@
      "bounds": "at least 0"
     },
     {
+     "name": "phones",
+     "anchor": "system-phones",
+     "depth": 0,
+     "type": "object[]",
+     "required": false,
+     "description": "The phones paired to the machine's runtime (RFC 0036), read through its adapter at each round. Absent when the runtime reaches none or cannot tell."
+    },
+    {
+     "name": "phones.id",
+     "anchor": "system-phones-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The runtime's id of the phone.",
+     "bounds": "at most 128 characters"
+    },
+    {
+     "name": "phones.name",
+     "anchor": "system-phones-name",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "Its name, as the owner gave it, 64 characters at most.",
+     "bounds": "at most 64 characters, matches `\\S`"
+    },
+    {
+     "name": "phones.model",
+     "anchor": "system-phones-model",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "Its model, as the device says it.",
+     "bounds": "at most 64 characters"
+    },
+    {
+     "name": "phones.connected",
+     "anchor": "system-phones-connected",
+     "depth": 1,
+     "type": "boolean",
+     "required": true,
+     "description": "Reachable now."
+    },
+    {
+     "name": "phones.accessibility",
+     "anchor": "system-phones-accessibility",
+     "depth": 1,
+     "type": "boolean",
+     "required": true,
+     "description": "It can be seen and acted on: the owner turned its screen control on."
+    },
+    {
+     "name": "phones.lastSeen",
+     "anchor": "system-phones-lastseen",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "When it was last connected or seen (ISO 8601).",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+    },
+    {
      "name": "defaults",
      "anchor": "system-defaults",
      "depth": 0,

@@ -11,6 +11,7 @@ import { REPAIR_KIND_IDS, type RepairKind } from "../charts/repairs";
 import { isVersion } from "../charts/semver";
 import { chartSegment, isProjectId, PROJECT_TITLE_MAX } from "../projects/project";
 import { chartMainRole, chartRequires, chartRoles, chartScope, DEFAULT_SPACE, MAIN_AGENT, mainHolder, DEFAULT_SPACE_TITLE, isOneLine, isRole, isScope, isSpaceId, MACHINE_SCOPE, MAX_TALK, SPACE_TITLE_MAX, TALK_FOR, TALK_ID, type Talk } from "../spaces/spaces";
+import { phonesProblems, type SystemPhone } from "../phones/phone";
 import { connectionsProblems, instanceRef, setupProblems, type SystemConnection, type SystemSetup } from "./connections";
 import { defaultsProblems, type SystemDefault } from "./defaults";
 import { channelsProblems, type SpaceChannel } from "../spaces/spaces";
@@ -220,6 +221,8 @@ export interface SystemDocument {
   connections: SystemConnection[];
   /** The first setup of the machine (RFC 0031 §5). */
   setup: SystemSetup;
+  /** The phones paired to the machine's runtime (RFC 0036); absent when it reaches none or cannot tell. */
+  phones?: SystemPhone[];
   /** The machine's default provider of each kind of account, who follows it and who keeps their own (RFC 0031 §6). */
   defaults: SystemDefault[];
 }
@@ -402,12 +405,12 @@ export const isTodoStep = (s: unknown): s is string => typeof s === "string" && 
 export interface SystemProblem { rule: SystemRule; field: string; msg: string }
 /** The most objects one todo names. */
 export const TODO_OBJECTS_MAX = 64;
-export const SYSTEM_RULES = ["system.format", "system.key", "system.status", "system.id", "system.todo-step", "system.diff", "system.space", "system.project", "system.connection", "system.setup", "system.defaults"] as const;
+export const SYSTEM_RULES = ["system.format", "system.key", "system.status", "system.id", "system.todo-step", "system.diff", "system.space", "system.project", "system.connection", "system.setup", "system.defaults", "system.phone"] as const;
 export type SystemRule = (typeof SYSTEM_RULES)[number];
 export const formatSystemProblem = (p: SystemProblem) => `${p.field || "document"}: ${p.msg} (${p.rule})`;
 
 const KEYS = {
-  document: ["format", "at", "target", "repair", "alert", "spaces", "releases", "outside", "todo", "connections", "setup", "defaults"],
+  document: ["format", "at", "target", "repair", "alert", "spaces", "releases", "outside", "todo", "connections", "setup", "defaults", "phones"],
   space: ["id", "title", "sync", "health", "roles", "missing", "idle", "knowledge", "talk", "channels", "projects"],
   project: ["id", "title", "sync", "health"],
   talk: ["id", "title", "provider", "for"],
@@ -754,6 +757,8 @@ export function systemProblems(doc: unknown): SystemProblem[] {
   for (const p of setupProblems(doc.setup)) say(p.rule, p.field, p.msg);
   // The machine's defaults (RFC 0031 §6).
   for (const p of defaultsProblems(doc.defaults, { instances })) say(p.rule, p.field, p.msg);
+  // The phones of the machine's runtime (RFC 0036, section 3d).
+  for (const p of phonesProblems((doc as { phones?: unknown }).phones)) say(p.rule as SystemRule, p.field, p.msg);
   const connectionIds = new Set(Array.isArray(doc.connections) ? doc.connections.filter(isObj).map(c => c.id) : []);
 
   const steps = new Set<string>();

@@ -30,7 +30,7 @@
 | `schedule.manage` |  | `automations` | `cronjob` |
 | `skills.manage` |  | `skill_workshop` | `skills` |
 | `runtime.admin` | floor | `gateway`, `openclaw` | – |
-| `devices.use` |  | `nodes` | – |
+| `devices.use` | floor | `nodes`, `mobile_ui` | – |
 | `canvas.draw` |  | `canvas` | – |
 | `secrets.use` | floor | `secrets` | – |
 | `computer.use` | floor | `computer` | `computer_use` |
@@ -47,4 +47,6 @@
 | `knowledge.propose` |  | `alta__knowledge_propose` | – |
 | `project.list` |  | `alta__project_list` | – |
 | `project.read` |  | `alta__project_read` | – |
+| `phone.see` | floor | `alta__phone_see` | – |
+| `phone.act` | floor, net | `alta__phone_act` | – |
 | `mcp.<server>.<tool>` |  | `{server}__{tool}` | `mcp__{server}__{tool}` |

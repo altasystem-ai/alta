@@ -70,3 +70,4 @@ RFC's header table.
 | [0032](0032-main-agent-leads-default.md) | The machine's main agent leads the space `default`, and its directing is an option (`main.roles`, `space.main`, `through`, `idle`) | accepted |
 | [0033](0033-a-lock-per-target.md) | A lock per target: the team of a project no longer stops the machine (`lock`) | accepted |
 | [0034](0034-activity-and-cap.md) | What the agents of a space did on a day, and a cap on their messages (`alta.activity/0.1`, `agent.capped`, `[activity]`) | accepted |
+| [0036](0036-phones.md) | Phones: an agent step drives one phone, through the engine's guards (`phones`, `phone.see`, `phone.act`, a step's `phone`, `alta.system/1` `phones`) | draft |

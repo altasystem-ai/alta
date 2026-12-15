@@ -41,7 +41,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/events/events.ts`](./events-events) | 32 | alta.event/0.1: |
 | [`core/events/run-events.ts`](./events-run-events) | 2 | What a run says as it moves (alta-event-0.1 §3): |
 | [`core/flows/engine.ts`](./flows-engine) | 6 | alta.flow-engine/0.1: |
-| [`core/flows/flow.ts`](./flows-flow) | 58 | alta.flow/0.1: |
+| [`core/flows/flow.ts`](./flows-flow) | 59 | alta.flow/0.1: |
 | [`core/flows/pick.ts`](./flows-pick) | 17 | A pick (alta-flow-0.1 §5.4): |
 | [`core/flows/run.ts`](./flows-run) | 45 | The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): |
 | [`core/install/alta-os.ts`](./install-alta-os) | 15 | The contract of the single Alta OS install script (`alta.install/0.1`), shared by the Mac (native, no Docker) and the cloud image (its Dockerfile runs the same script): |
@@ -51,6 +51,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/knowledge/seal.ts`](./knowledge-seal) | 7 | The seal of what the owner confirmed (alta-knowledge-0.1 §6): |
 | [`core/knowledge/search.ts`](./knowledge-search) | 19 | Search by words in a space's documents (docs/standards/alta-knowledge-0.1.md §4): |
 | [`core/os/extension.ts`](./os-extension) | 24 | Alta OS's extension of a chart (docs/standards/alta-os-extension-0.1.md): |
+| [`core/phones/phone.ts`](./phones-phone) | 31 | Phones (RFC 0036): |
 | [`core/platform/entities.ts`](./platform-entities) | 4 | What a machine has, by kind, and the roles of its agents: |
 | [`core/platform/platform.ts`](./platform-platform) | 31 | Compatibility by operating system (PLAN-V2 §2.6): |
 | [`core/platform/resources.ts`](./platform-resources) | 13 | What a step, a choice or an executor needs of the machine, written like Kubernetes resources (docs/standards/ resources.md): |

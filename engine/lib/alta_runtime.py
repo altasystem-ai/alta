@@ -43,7 +43,7 @@ DEFAULT = "openclaw"   # the runtime of every world and release that names none 
 ID_RE = re.compile(r"^[a-z][a-z0-9-]{1,31}$")
 CAPABILITIES = ("agent.persistent", "agent.files", "skills", "schedule", "channel", "browser", "mcp", "multi-agent",
                 "permissions.tools", "exec.allowlist", "mind.choice", "mind.local",
-                "transcription")
+                "transcription", "phones")
 LEVELS = ("native", "assisted", "none")
 KEYS = ("$comment", "schema", "id", "title", "adapter", "runtime", "chart", "hosts", "local", "capabilities", "provides", "repairs", "installHosts",
         "tools", "home", "profile", "bin", "settings", "extension")
@@ -74,14 +74,16 @@ TOOLS = (
     + [_tool("board." + v) for v in _BOARD]
     + [_tool("schedule.manage"), _tool("skills.manage"),
        _tool("runtime.admin", floor=1),
-       _tool("devices.use"), _tool("canvas.draw"),
+       _tool("devices.use", floor=1), _tool("canvas.draw"),
        _tool("secrets.use", floor=1), _tool("computer.use", floor=1),
        _tool("media.see"), _tool("media.make", net=1), _tool("speech.say"),
        _tool("memory.use", inner=1), _tool("todo.use", inner=1), _tool("owner.ask", inner=1), _tool("skills.read", inner=1),
        # The knowledge of the agent's space (alta-knowledge-0.1 §4), served by its instance's Alta server.
        _tool("knowledge.read"), _tool("knowledge.search"), _tool("knowledge.write"), _tool("knowledge.propose"),
        # The projects of the agent's space (RFC 0029 §6), read only, served by its instance's Alta server.
-       _tool("project.list"), _tool("project.read")])
+       _tool("project.list"), _tool("project.read"),
+       # One phone, through the engine's guards (RFC 0036), served by its instance's Alta server.
+       _tool("phone.see", floor=1), _tool("phone.act", floor=1, net=1)])
 TOOL_IDS = tuple(x["id"] for x in TOOLS)
 MCP_TOOL = re.compile(r"^mcp\.([a-z0-9][a-z0-9_-]*)\.([a-z0-9][a-z0-9_-]*)$")
 UNIT = re.compile(r"^[a-z][a-z0-9_.-]*$")
@@ -100,11 +102,12 @@ DEFAULT_TOOLS = {"map": {
     "board.comment": "workboard_comment", "board.move": "workboard_move", "board.block": "workboard_block",
     "board.claim": "workboard_claim", "board.complete": "workboard_complete", "board.dispatch": "workboard_dispatch",
     "schedule.manage": "automations", "skills.manage": "skill_workshop", "runtime.admin": ["gateway", "openclaw"],
-    "devices.use": "nodes", "canvas.draw": "canvas", "secrets.use": "secrets", "computer.use": "computer",
+    "devices.use": ["nodes", "mobile_ui"], "canvas.draw": "canvas", "secrets.use": "secrets", "computer.use": "computer",
     "knowledge.read": "alta__knowledge_read", "knowledge.search": "alta__knowledge_search",
     "knowledge.write": "alta__knowledge_write", "knowledge.propose": "alta__knowledge_propose",
     "thread.open": "alta__thread_open", "thread.read": "alta__thread_read",
-    "project.list": "alta__project_list", "project.read": "alta__project_read"
+    "project.list": "alta__project_list", "project.read": "alta__project_read",
+    "phone.see": "alta__phone_see", "phone.act": "alta__phone_act"
 }, "mcp": "{server}__{tool}"}
 
 

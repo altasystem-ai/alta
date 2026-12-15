@@ -51,7 +51,7 @@
         "config",
         "set",
         "agents.entries.guardian.tools",
-        "{\"allow\":[\"exec\",\"sessions_send\",\"message\",\"workboard_list\",\"workboard_read\",\"workboard_create\",\"workboard_comment\"],\"deny\":[\"read\",\"write\",\"edit\",\"apply_patch\",\"process\",\"browser\",\"computer\",\"automations\",\"gateway\",\"openclaw\",\"secrets\",\"sessions_spawn\",\"sessions_create\",\"skill_workshop\",\"gbrain__remember\",\"gbrain__forget\",\"workboard_complete\",\"workboard_move\",\"workboard_block\",\"workboard_dispatch\",\"workboard_claim\",\"canvas\",\"nodes\",\"terminal\"],\"agentToAgent\":{\"send\":[\"operator\",\"reviewer\",\"architect\"]}}",
+        "{\"allow\":[\"exec\",\"sessions_send\",\"message\",\"workboard_list\",\"workboard_read\",\"workboard_create\",\"workboard_comment\"],\"deny\":[\"read\",\"write\",\"edit\",\"apply_patch\",\"process\",\"browser\",\"computer\",\"automations\",\"gateway\",\"openclaw\",\"secrets\",\"sessions_spawn\",\"sessions_create\",\"skill_workshop\",\"gbrain__remember\",\"gbrain__forget\",\"workboard_complete\",\"workboard_move\",\"workboard_block\",\"workboard_dispatch\",\"workboard_claim\",\"canvas\",\"nodes\",\"mobile_ui\",\"terminal\"],\"agentToAgent\":{\"send\":[\"operator\",\"reviewer\",\"architect\"]}}",
         "--strict-json"
       ],
       [
@@ -137,7 +137,7 @@
         "config",
         "set",
         "agents.entries.operator.tools",
-        "{\"allow\":[\"read\",\"exec\",\"sessions_send\",\"message\",\"workboard_list\",\"workboard_read\",\"workboard_create\",\"workboard_comment\",\"workboard_block\"],\"deny\":[\"write\",\"edit\",\"apply_patch\",\"process\",\"browser\",\"computer\",\"automations\",\"gateway\",\"openclaw\",\"secrets\",\"sessions_spawn\",\"sessions_create\",\"skill_workshop\",\"gbrain__remember\",\"gbrain__forget\",\"workboard_complete\",\"workboard_move\",\"canvas\",\"nodes\"],\"agentToAgent\":{\"send\":[\"guardian\",\"reviewer\",\"architect\"]}}",
+        "{\"allow\":[\"read\",\"exec\",\"sessions_send\",\"message\",\"workboard_list\",\"workboard_read\",\"workboard_create\",\"workboard_comment\",\"workboard_block\"],\"deny\":[\"write\",\"edit\",\"apply_patch\",\"process\",\"browser\",\"computer\",\"automations\",\"gateway\",\"openclaw\",\"secrets\",\"sessions_spawn\",\"sessions_create\",\"skill_workshop\",\"gbrain__remember\",\"gbrain__forget\",\"workboard_complete\",\"workboard_move\",\"canvas\",\"nodes\",\"mobile_ui\"],\"agentToAgent\":{\"send\":[\"guardian\",\"reviewer\",\"architect\"]}}",
         "--strict-json"
       ],
       [
@@ -202,7 +202,7 @@
         "config",
         "set",
         "agents.entries.reviewer.tools",
-        "{\"allow\":[\"read\",\"exec\",\"sessions_send\",\"message\",\"sessions_spawn\",\"agents_wait\",\"workboard_list\",\"workboard_read\",\"workboard_create\",\"workboard_comment\",\"workboard_block\",\"workboard_move\"],\"deny\":[\"write\",\"edit\",\"apply_patch\",\"process\",\"browser\",\"computer\",\"automations\",\"gateway\",\"openclaw\",\"secrets\",\"sessions_create\",\"skill_workshop\",\"gbrain__remember\",\"gbrain__forget\",\"workboard_complete\",\"canvas\",\"nodes\"],\"agentToAgent\":{\"send\":[\"guardian\",\"operator\",\"architect\"]}}",
+        "{\"allow\":[\"read\",\"exec\",\"sessions_send\",\"message\",\"sessions_spawn\",\"agents_wait\",\"workboard_list\",\"workboard_read\",\"workboard_create\",\"workboard_comment\",\"workboard_block\",\"workboard_move\"],\"deny\":[\"write\",\"edit\",\"apply_patch\",\"process\",\"browser\",\"computer\",\"automations\",\"gateway\",\"openclaw\",\"secrets\",\"sessions_create\",\"skill_workshop\",\"gbrain__remember\",\"gbrain__forget\",\"workboard_complete\",\"canvas\",\"nodes\",\"mobile_ui\"],\"agentToAgent\":{\"send\":[\"guardian\",\"operator\",\"architect\"]}}",
         "--strict-json"
       ],
       [
@@ -330,7 +330,7 @@
         "config",
         "set",
         "agents.entries.architect.tools",
-        "{\"allow\":[\"read\",\"write\",\"edit\",\"apply_patch\",\"exec\",\"sessions_send\",\"message\",\"workboard_list\",\"workboard_read\",\"workboard_create\",\"workboard_comment\",\"workboard_block\",\"workboard_move\"],\"deny\":[\"process\",\"browser\",\"computer\",\"automations\",\"gateway\",\"openclaw\",\"secrets\",\"sessions_spawn\",\"sessions_create\",\"skill_workshop\",\"gbrain__remember\",\"gbrain__forget\",\"workboard_complete\",\"canvas\",\"nodes\",\"terminal\"],\"agentToAgent\":{\"send\":[\"guardian\",\"operator\",\"reviewer\"]}}",
+        "{\"allow\":[\"read\",\"write\",\"edit\",\"apply_patch\",\"exec\",\"sessions_send\",\"message\",\"workboard_list\",\"workboard_read\",\"workboard_create\",\"workboard_comment\",\"workboard_block\",\"workboard_move\"],\"deny\":[\"process\",\"browser\",\"computer\",\"automations\",\"gateway\",\"openclaw\",\"secrets\",\"sessions_spawn\",\"sessions_create\",\"skill_workshop\",\"gbrain__remember\",\"gbrain__forget\",\"workboard_complete\",\"canvas\",\"nodes\",\"mobile_ui\",\"terminal\"],\"agentToAgent\":{\"send\":[\"guardian\",\"operator\",\"reviewer\"]}}",
         "--strict-json"
       ],
       [

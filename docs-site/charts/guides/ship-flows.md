@@ -85,6 +85,27 @@ A step that proposes several things (ideas, titles, drafts) lists them in `items
 
 `agreeable: true` on a review lets the owner answer it yes from then on, within limits they set (a count per day, week or month, and an end date within 90 days). A chart never gives that yes: it only allows the owner to offer it. `alta lint` refuses `agreeable` on a step that is not a review, and on a review followed, before the next person, by a step that spends on a paid service (`flow.agreeable`). A new version of the flow ends every such yes. The complete example is `examples/flow/weekly-posts`; the format is [alta.decisions/0.1](/reference/advanced/specs/alta-decisions-0.1).
 
+## 7. Let an agent drive a phone
+
+An agent step can drive one phone paired to the machine's runtime, through the engine's guards only. The step names
+the phone, the apps it may act in, how many acts it gets, and the texts the owner agreed; its `tools` name
+`phone.see` and `phone.act`, which the agent's chart allows (both are kept for Alta's own charts for now):
+
+```json [flows/post-video/flow.json]
+{ "id": "approve", "by": "human", "ask": "review", "after": ["caption"], "reads": ["caption"],
+  "verdict": { "back": "caption" } },
+{ "id": "post", "by": "agent", "agent": "social", "brief": "briefs/post.md", "after": ["approve"],
+  "reads": ["caption"], "tools": ["phone.see", "phone.act"], "timeout": "20m",
+  "phone": { "node": { "from": "phone" }, "apps": ["com.example.video"], "acts": 40, "covers": "caption" } }
+```
+
+The step `caption` writes `covers.json` in its folder, `{ "texts": ["Morning light over the bay"] }`, and the owner's
+review comes after it: the agent may type only those texts, exactly as written, never into a password or code field.
+While the step runs, the engine lends the phone to the agent; when it ends, the engine takes it back. Every act needs a
+fresh look (`phone.see`), counts against `acts`, and goes in the run's journal. From the phone's home screen the agent
+may only open one of the step's apps; a screen outside them stops the step, and the run says why. `alta lint` checks
+the field (`flow.phone`); the format is [alta.flow/0.1](/reference/advanced/specs/alta-flow-0.1) §4.1.
+
 <NextSteps :items="[
   { title: 'Say what happens with events', text: 'Declare events, say them from code, a flow or a terminal, and pace the starts.', link: '/charts/guides/emit-events', kind: 'guide' },
   { title: 'alta.flow/0.1', text: 'The format of a flow: steps, verdicts, triggers.', link: '/reference/advanced/specs/alta-flow-0.1', kind: 'reference' },

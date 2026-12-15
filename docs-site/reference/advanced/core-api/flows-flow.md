@@ -231,6 +231,8 @@ interface FlowStep {
   timeout?: string;
   /** by agent: the blocks of the space's profile that must hold before the step starts; else it waits (alta-knowledge-0.1 §7). */
   requires?: FlowRequires;
+  /** by agent: the one phone the agent drives during the step, through the engine's guards (RFC 0036). */
+  phone?: FlowPhone;
 }
 ```
 
@@ -515,6 +517,14 @@ interface FlowEnv {
   /** The blocks its chart declares or reads (`requirableBlocks`, core/charts/knowledge.ts). Absent: the blocks of `requires` are not checked. */
   blocks?: readonly string[];
 }
+```
+
+### `PHONE_TOOLS` <Badge type="info" text="const" />
+
+The tools a step with `phone` is allowed, and only such a step (RFC 0036).
+
+```ts
+const PHONE_TOOLS = ["phone.see", "phone.act"] as const
 ```
 
 ### `checkFlow` <Badge type="info" text="function" />
