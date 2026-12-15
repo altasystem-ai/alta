@@ -27,7 +27,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/owners.ts`](./charts-owners) | 15 | What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "One owner per object"): |
 | [`core/charts/plan-ids.ts`](./charts-plan-ids) | 1 | The ids of the steps an install plan generates (core/charts/plan.ts). |
 | [`core/charts/plan-uid.ts`](./charts-plan-uid) | 3 | The uid of an instance's generated plan sections (alta-onboarding-0.3, "A chart's install"; RFC 0020 §3): |
-| [`core/charts/plan.ts`](./charts-plan) | 27 |  |
+| [`core/charts/plan.ts`](./charts-plan) | 25 |  |
 | [`core/charts/repairs.ts`](./charts-repairs) | 42 | Repairs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §13): |
 | [`core/charts/repos.ts`](./charts-repos) | 12 | The repositories a machine reads charts from (alta.repos/0.1, docs/standards/alta-index-0.1.md §7): |
 | [`core/charts/risk.ts`](./charts-risk) | 10 | The risk level of a chart (docs/standards/alta-chart-0.1.md §8, "Risk level"): |
@@ -55,11 +55,11 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/platform/resources.ts`](./platform-resources) | 13 | What a step, a choice or an executor needs of the machine, written like Kubernetes resources (docs/standards/ resources.md): |
 | [`core/platform/sha256.ts`](./platform-sha256) | 1 | sha256 (FIPS 180-4), synchronous and pure: |
 | [`core/projects/chart.ts`](./projects-chart) | 8 | What a chart of scope `project` may say (RFC 0029 §3, §4; alta-chart-0.1 §3b, §9): |
-| [`core/projects/kits.ts`](./projects-kits) | 9 | The kits a project chart installs into a project's folder (RFC 0029 §4, alta-spaces-0.1 §6): |
+| [`core/projects/kits.ts`](./projects-kits) | 20 | The kits a project chart installs into a project's folder (RFC 0029 §4, alta-spaces-0.1 §6): |
 | [`core/projects/project.ts`](./projects-project) | 16 | Projects (RFC 0029 §2, alta-spaces-0.1 §6): |
 | [`core/runs/card.ts`](./runs-card) | 23 | The plan card an executor's `plan` returns (POST /api/runs/plan → `card`), as the page reads it, and the words of a run's report lines. |
 | [`core/runs/executors.ts`](./runs-executors) | 26 | The closed list of executors (PLAN-V2 §3.3), as the core knows it: |
-| [`core/runs/inputs.ts`](./runs-inputs) | 30 | What a step asks the owner before its executor runs (steps format 0.3, `Step.inputs`), and how the answers become the executor's arguments. |
+| [`core/runs/inputs.ts`](./runs-inputs) | 33 | What a step asks the owner before its executor runs (steps format 0.3, `Step.inputs`), and how the answers become the executor's arguments. |
 | [`core/runs/phases.ts`](./runs-phases) | 11 | The phases of the executors that report progress (the `phases` of their row in core/runs/executors.ts): |
 | [`core/runs/signin.ts`](./runs-signin) | 20 | Sign-in with a program's own command line, as the standard declares it (docs/standards/runs-routes-checks.md, "Sign-in"). |
 | [`core/runtimes/capabilities.ts`](./runtimes-capabilities) | 9 | What a chart asks of a runtime, computed from what it names (alta-runtime §5.2), and what an install does when the bound runtime lacks some of it (§5.3). |
@@ -72,7 +72,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/runtimes/tools.ts`](./runtimes-tools) | 21 | The Alta tools (alta-runtime §6): |
 | [`core/skills/store.ts`](./skills-store) | 18 | The skills made on this machine (docs/standards/alta-skill-0.1.md, RFC 0025): |
 | [`core/spaces/space-id.ts`](./spaces-space-id) | 4 | The id of a space (RFC 0020 §1): |
-| [`core/spaces/spaces.ts`](./spaces-spaces) | 76 | alta.spaces/0.1: |
+| [`core/spaces/spaces.ts`](./spaces-spaces) | 82 | alta.spaces/0.1: |
 | [`core/steps/checks.ts`](./steps-checks) | 33 | Checks, the proofs of a step or a chart, and the closed list of their types. |
 | [`core/steps/step.ts`](./steps-step) | 28 | Steps, what a chart's install plan, or any file that holds steps, asks of the owner, one at a time. |
 | [`core/steps/text.ts`](./steps-text) | 3 | The words of a step, a check or a chart, in the reader's language. |

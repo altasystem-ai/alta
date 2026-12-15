@@ -47,6 +47,8 @@ describe("riskOf: one rule at a time", () => {
     }), "high"],
     // A browser need that may take the extension driving the owner's own Chrome (no site: no other reason).
     ["risk.owner-browser", base({ needs: { browser: { accept: ["owner-chrome"] } } }), "high"],
+    // A project's team started on a request (RFC 0029 §6): a coding tool that runs as the owner in the project's folder.
+    ["risk.project-run", base({ capabilities: ["projects"] }), "high"],
     ["risk.install", base({ capabilities: ["install"] }), "medium"],
     ["risk.signin", base({ capabilities: ["setup"], signins: { gh: { use: "signin.cli", args: { tool: "gh" }, proof: { type: "signin", tool: "gh" }, why: { en: "w", fr: "w" } } } }), "medium"],
     ["risk.channel", agentWith({}, { channel: { kind: "telegram" } }), "medium"],

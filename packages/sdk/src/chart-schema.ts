@@ -312,6 +312,7 @@ export const CHART_ROOT: Schema = {
       roles: d(`The role each of 1 to ${MAX_ROLES} of its agents holds in its space, by role: \`lead\` (the one agent that speaks for the space) or a word of the author's; never \`member\`.`, { type: "object", minProperties: 1, maxProperties: MAX_ROLES, propertyNames: { pattern: SPACE_ROLE.source }, additionalProperties: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }) }),
       requires: d("Roles another instance of the same space must hold before this one installs.", arr(str({ pattern: SPACE_ROLE.source }), { minItems: 1, maxItems: MAX_ROLES, uniqueItems: true })),
       uses: d("Shared MCP servers of the space that another instance declares (`share: \"space\"`): `mcp:<server>`.", arr(str({ pattern: "^mcp:[a-z][a-z0-9-]{0,27}$" }), { minItems: 1, maxItems: 8, uniqueItems: true })),
+      main: d("A role of `roles`: where the machine's main agent holds that role in the space, the agent of the role is the main agent: the instance gives it its skills, automations, flows and Alta tools, and creates no agent.", str({ pattern: SPACE_ROLE.source })),
     }, [], { additionalProperties: false })),
     connects: d("A module chart only: it is a connector (alta-chart §3c). Installing it connects the machine to something of the owner's: a `channel` (read, talk), a `source` (read, send) or an `account` (no direction). A catalog never lists it as a card: it is set up with the machine's connections, and the charts that use it require it.", obj({
       kind: d("What it connects: `channel` (where the agents talk with the owner, or messages they read), `source` (mail, a calendar, a tablet, a drive), `account` (a voice, a transcription, what they work with).", { enum: [...CONNECTION_KINDS] }),
@@ -321,6 +322,7 @@ export const CHART_ROOT: Schema = {
     main: d("A system chart only: the runtime's own main agent, which the runtime already has; the chart never creates nor removes it.", obj({
       name: d("Its name: a reference \"$<id>\" to a text value, or a name in English and French.", { anyOf: [str({ pattern: "^\\$[a-z][a-z0-9-]{0,31}$" }), ref("text2")] }),
       requires: d("What its generated part `main` comes after, as a part's `requires`: ids of this chart's parts (the part that sets the main agent up), \"signin:<id>\", \"need:<id>\".", arr(str())),
+      roles: d("The role the main agent holds in the space `default`: one entry, `{ \"default\": \"lead\" }`. A chart of `default` that requires that role is satisfied by the main agent.", { type: "object", minProperties: 1, maxProperties: 1, properties: { default: d("The role the main agent holds in `default`, such as `lead`.", str({ pattern: SPACE_ROLE.source })) }, additionalProperties: false }),
     })),
     parts: d("Its units of work, each with plan, apply and check.", arr(ref("part"))),
     proofs: d("How it is proven: installed, ready, alive.", obj({

@@ -911,6 +911,12 @@ A skill the chart ships (`skills[]` `{ slug, path }`) is given to no agent: no a
 
 **Fix:** Write `"main": { "name": "$name" }` with a value `name` of kind `text` in `values`.
 
+### `chart.main-role` {#chart-main-role}
+
+`main.roles` is not one entry `{ "default": "<role>" }`: another space is named, or the role is not a word (or is `member`).
+
+**Fix:** Write `"main": { "name": "$name", "roles": { "default": "lead" } }`: the main agent holds that role in the space default.
+
 ### `chart.mcp` {#chart-mcp}
 
 An MCP server of `mcp` is malformed: its id, where it comes from (`from`: an npm or PyPI package pinned to an exact version, an https address, Alta's own), its arguments, variables or headers, its tools, or a chart kind that installs none.
@@ -1585,7 +1591,7 @@ A key the manifest does not have.
 
 ### `chart.space` {#chart-space}
 
-`space` is malformed: an unknown key or scope, `space` scope on a system, runtime, package or skill chart or on one with `services` or `hooks`, a role that is not a word (or `member`), more than 4 roles, a role naming an unknown agent, one agent with two roles, `requires` naming a role the chart holds, `roles`, `requires` or `uses` on a chart of the machine scope, a `uses` that is not `mcp:<server>`, or a server's `share` that is not `space`.
+`space` is malformed: an unknown key or scope, `space` scope on a system, runtime, package or skill chart or on one with `services` or `hooks`, a role that is not a word (or `member`), more than 4 roles, a role naming an unknown agent, one agent with two roles, `requires` naming a role the chart holds, a `main` that is not one of its roles, `roles`, `requires`, `uses` or `main` on a chart of the machine scope, a `uses` that is not `mcp:<server>`, or a server's `share` that is not `space`.
 
 **Fix:** Write `"space": { "roles": { "lead": "<agent id>" } }` on an agent or team chart, or `"space": { "scope": "machine" }` without roles.
 

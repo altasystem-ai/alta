@@ -98,7 +98,12 @@
                 "agent": {
                   "type": "string",
                   "minLength": 1,
-                  "description": "The agent that holds the role, by its id in its chart."
+                  "description": "The agent that holds the role, by its id in its chart; `main` for the machine's main agent, which holds the role its machine chart gives it in `default`."
+                },
+                "through": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{1,40}$",
+                  "description": "Optional, with the agent `main`: the release of the space whose agent works as the main agent (its chart's `space.main`); absent while none gives the main agent the work of the role."
                 }
               },
               "required": [
@@ -133,6 +138,31 @@
             },
             "minItems": 1,
             "description": "Optional: each role an instance requires and no instance of the space holds; that instance is greyed in the catalog."
+          },
+          "idle": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "chart": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{1,40}$",
+                  "description": "The chart of the instance that requires the role."
+                },
+                "role": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{1,31}$",
+                  "description": "The role the main agent holds without its work."
+                }
+              },
+              "required": [
+                "chart",
+                "role"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "description": "Optional: each role an instance requires that the main agent holds with no release giving it its work; a thread to that role is refused until one is added."
           },
           "knowledge": {
             "type": "object",

@@ -1,4 +1,4 @@
-Audit the site for Google, write the audit as a document of the company, and propose fixes.
+Audit the site for Google, write the audit as a document of the workspace, and propose fixes.
 
 Read first:
 

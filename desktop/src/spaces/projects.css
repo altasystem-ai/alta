@@ -17,3 +17,5 @@
 .space-project-ask { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 14px; }
 .space-project-ask p { margin: 0; max-width: 62ch; }
 #space-project [data-part="folder"] .spaces-rows > div { grid-template-columns: 72px minmax(0, 1fr); }
+/* The team's answer to a request (AskTeam.tsx): its text as written, wrapped, bounded in height. */
+.space-project-answer { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 24em; overflow: auto; padding: 10px 12px; border-radius: 8px; background: var(--aui-color-canvas); border: 1px solid var(--aui-color-line); font-family: var(--aui-font-mono); font-size: 0.88em; }

@@ -920,6 +920,11 @@
           "maxItems": 8,
           "uniqueItems": true,
           "description": "Shared MCP servers of the space that another instance declares (`share: \"space\"`): `mcp:<server>`."
+        },
+        "main": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,31}$",
+          "description": "A role of `roles`: where the machine's main agent holds that role in the space, the agent of the role is the main agent: the instance gives it its skills, automations, flows and Alta tools, and creates no agent."
         }
       },
       "additionalProperties": false,
@@ -991,6 +996,20 @@
             "type": "string"
           },
           "description": "What its generated part `main` comes after, as a part's `requires`: ids of this chart's parts (the part that sets the main agent up), \"signin:<id>\", \"need:<id>\"."
+        },
+        "roles": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 1,
+          "properties": {
+            "default": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{1,31}$",
+              "description": "The role the main agent holds in `default`, such as `lead`."
+            }
+          },
+          "additionalProperties": false,
+          "description": "The role the main agent holds in the space `default`: one entry, `{ \"default\": \"lead\" }`. A chart of `default` that requires that role is satisfied by the main agent."
         }
       },
       "additionalProperties": false,
@@ -2643,6 +2662,7 @@
             "skill.install",
             "skill.give",
             "project.kit",
+            "project.run",
             "setup.base",
             "setup.brew",
             "setup.alta-os",
@@ -2658,7 +2678,6 @@
             "signin.cli",
             "pkg.install",
             "runtime.config-set",
-            "runtime.config-unset",
             "mac.open-pane",
             "app.open",
             "channel.connect",

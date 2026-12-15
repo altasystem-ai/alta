@@ -18,12 +18,12 @@ import { RUNTIME_IDS, runtimeById, runtimeInstallHosts, runtimeSettings } from "
 import { RUNTIME_BOUND_MINDS } from "../charts/needs";
 import { REPAIR_CLASSES, REPAIR_KINDS, type RepairKindInfo } from "../charts/repairs";
 
-export type Capability = "ask" | "setup" | "install" | "forge" | "pay" | "repair";
+export type Capability = "ask" | "setup" | "install" | "forge" | "pay" | "repair" | "projects";
 /**
  * The server capabilities (`--allow-<name>`). `repair` is a machine switch, not an executor's: with it on, the guard
  * loop may run a repair the owner granted (docs/standards/alta-chart-0.1.md §13); without it, every repair is asked.
  */
-export const CAPABILITIES: readonly Capability[] = ["ask", "setup", "install", "forge", "pay", "repair"];
+export const CAPABILITIES: readonly Capability[] = ["ask", "setup", "install", "forge", "pay", "repair", "projects"];
 
 /**
  * One argument an executor takes from a step's `run.args`:
@@ -43,6 +43,11 @@ export type ParamSpec = readonly string[] | {
   pattern?: string;
   /** Default true. */
   required?: boolean;
+  /**
+   * text: free text a person wrote for a program (the request of `project.run`): up to 4000 characters (`PROSE_CAP`),
+   * lines allowed, and only a value shaped like a credential is refused, not a word about one.
+   */
+  prose?: boolean;
 };
 
 /** How a secret reaches the program (AGENTS.md §2), in the order the card offers them. */
@@ -131,6 +136,11 @@ export interface ExecutorInfo {
    * core/charts/external.ts (NET_BY_ARG).
    */
   hosts?: readonly string[];
+  /**
+   * "model": each run spends calls of the model the owner's subscription or key pays for (a coding tool's team started
+   * on a request, `project.run`). The card says so; such an executor is never a repair.
+   */
+  spends?: "model";
 }
 
 const MAC_LINUX: OS[] = ["macos", "linux"];
@@ -182,6 +192,11 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // generate and check. `minds`: the providers of the needs the part names, filled by the install plan; `chart`,
   // `space` and `project`: the instance's, filled by the install plan too. Undone `none`: the team's files stay.
   { id: "project.kit", cap: "install", os: MAC_LINUX, hosted: false, writes: true, net: "install", hosts: ["github.com"], undo: "none", args: { kit: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" }, minds: { kind: "text", pattern: "^(claude|codex|gemini)(,(claude|codex|gemini)){0,3}$", required: false }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
+  // A project's team started on the owner's request (RFC 0029 §6): the kit's coding tool run once, headless, in the
+  // project's folder, with a constant argv and the request on its standard input. Capability `projects`
+  // (--allow-projects); it talks to the tool's model online each time (the hosts are the tool's). `request` is free
+  // text a person wrote (`prose`); `tool` is a tool word of the kit, absent: the project's own tool list says.
+  { id: "project.run", cap: "projects", os: MAC_LINUX, hosted: false, writes: true, net: "run", spends: "model", undo: "none", args: { space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, request: { kind: "text", max: 4000, prose: true }, tool: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   // The machine's base (engine/install-alta-os.sh). setup.base runs it from the Mac app (server/exec/setup-base.mjs):
   // the Mac password is typed in macOS's own dialog (sudo's askpass), never in the page. The other three, with no
   // screen needed (no GUI session, as over SSH): the Mac password typed in the card (sudo -A through a private
@@ -254,9 +269,6 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // Changes one setting of the bound runtime (its manifest's `settings`), after a dry run in the plan.
   { id: "runtime.config-set", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "auto",
     args: { path: CONFIG_PATHS, value: { kind: "text", max: 500 } } },
-  // Takes one setting of the bound runtime out, so the runtime's own default applies again (a removal putting back a
-  // setting that was not set before, alta-runtime §2.2a).
-  { id: "runtime.config-unset", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", args: { path: CONFIG_PATHS } },
   // Opens a pane of System Settings, or an app: changes nothing, so no card.
   { id: "mac.open-pane", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["gui"], card: "none", args: { pane: PANES } },
   { id: "app.open", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },
@@ -266,14 +278,16 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
     args: { channel: CHANNELS, token: { kind: "secret", required: false }, ...TALK_ARGS } },
   { id: "channel.pair-approve", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
     args: { channel: CHANNELS, code: { kind: "text", max: 16, pattern: "^[A-Za-z0-9][A-Za-z0-9-]{0,15}$" }, ...TALK_ARGS } },
-  // A space's channel group (alta-spaces-0.1 §3 `talk`) on the bot already connected: the group the owner created and
-  // added the bot to (a bot cannot create one), named by its runtime name `<space>--<talk id>` (`group`), routed to one
-  // agent's runtime name (`agent`), the whole group or one forum topic (`topic`). `chat`: the group's chat id, given
-  // once; the adapter keeps its own map from the name to it. Without it, the card waits for the group. The undo puts
-  // back the routes before.
-  { id: "channel.group", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "auto",
+  // A space's channel group (alta-spaces-0.1 §3 `talk`) on the bot already connected: the group the owner created,
+  // added the bot to (a bot cannot create one) and sent /start in, named by its runtime name `<space>--<talk id>`
+  // (`group`), routed to one agent's runtime name (`agent`): the whole group, one forum topic (`topic`), or a topic the
+  // bot makes once, named `name` (`topic: "new"`). `chat`: the group's chat id; without it (and none kept), the run
+  // finds the group from its /start through the Bot API, the runtime's own poller paused meanwhile. The person who
+  // sent /start may write in the group. The undo puts back the routes and senders before; a topic made stays.
+  { id: "channel.group", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "run", hosts: CHANNEL_NET_HOSTS, undo: "auto",
     args: { channel: ["telegram"], group: { kind: "text", max: 64, pattern: "^[a-z][a-z0-9-]{0,63}$" }, agent: { kind: "text", max: 64, pattern: "^[a-z][a-z0-9-]{0,63}$" },
-      chat: { kind: "text", max: 24, pattern: "^-[1-9][0-9]{4,20}$", required: false }, topic: { kind: "text", max: 10, pattern: "^[1-9][0-9]{0,9}$", required: false } } },
+      chat: { kind: "text", max: 24, pattern: "^-[1-9][0-9]{4,20}$", required: false }, topic: { kind: "text", max: 10, pattern: "^(new|[1-9][0-9]{0,9})$", required: false },
+      name: { kind: "text", max: 64, required: false } } },
   // The owner's alert channel (alta-chart §13, "Telling"): ~/.config/alta/alert.json written from the provider a need
   // is bound to (the chart alta-os, its need `alert`), the destination the engine recorded, the token a reference to
   // where Alta keeps it. Nothing sent, nothing typed; the undo puts back the file before. `provider` is any provider id
@@ -314,9 +328,12 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // chart into its workspace and adds the agent to the bound runtime; agent.archive moves the workspace to the archive
   // and removes the agent from the runtime's list. `chart` is filled by the install plan of the chart.
   { id: "agent.create", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "archive",
-    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" }, main: { kind: "boolean" as const, required: false } } },
   { id: "agent.archive", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
-    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" }, main: { kind: "boolean" as const, required: false } } },
+  // `main: true` on agent.create and agent.archive (RFC 0032): the agent is the machine's main agent in its space (the
+  // chart's `space.main`); the plan adds it, never a chart. The runtime gives the main agent the agent's skills and
+  // automations, and takes back exactly those; it creates, renames and removes no agent.
   // `space` on the executors of an instance's parts (agent.create, agent.archive, skill.install, flow.add, flow.remove,
   // mcp.add, mcp.remove; RFC 0020 §5): the instance's space, given by the install plan of an instance of a space other than
   // `default`; the server resolves the runtime names from it (`<space>--<id>`). Absent: the machine scope, else `default`.
@@ -492,7 +509,9 @@ export function executorTableProblems(list: readonly ExecutorInfo[] = EXECUTORS,
       if (e.needs?.includes("sudo")) p.push(`${e.id}: a repair never needs sudo`);
       if (e.cap === "pay" || e.cap === "forge") p.push(`${e.id}: a repair never pays or forges`);
       if (e.undo === "archive") p.push(`${e.id}: a repair never archives`);
+      if (e.spends) p.push(`${e.id}: a repair never spends a model`);
     }
+    if (e.spends !== undefined && e.spends !== "model") p.push(`${e.id}: spends is "model" or absent`);
     for (const [k, s] of Object.entries(e.args ?? {})) {
       if (Array.isArray(s)) continue;
       const o = s as Exclude<ParamSpec, readonly string[]>;

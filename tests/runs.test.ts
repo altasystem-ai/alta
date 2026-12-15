@@ -152,7 +152,8 @@ describe("run engine: progress, undo, one click, missing, step inputs", () => {
     for (const v of ["fr-FR-unique-7731", "en-US", "talk.", "system"]) expect(j).not.toContain(v);
     const events = j.trim().split("\n").map(l => JSON.parse(l));
     expect(events.map(x => x.event)).toEqual(expect.arrayContaining(["start", "end", "undo-start", "undo-end"]));
-    for (const x of events) expect(Object.keys(x).every(k => ["at", "event", "executor", "run", "state"].includes(k))).toBe(true);
+    // A failed run adds `error`, its result's error (one cleaned line): never an argument value (checked above).
+    for (const x of events) expect(Object.keys(x).every(k => ["at", "event", "executor", "run", "state", ...(x.state === "failed" ? ["error"] : [])].includes(k))).toBe(true);
   });
   it("only undoes what declares undo auto, once it finished", async () => {
     const e = fx({ stepMs: 5 });
@@ -295,7 +296,7 @@ describe("the server, local mode", () => {
   afterAll(() => s?.stop());
   it("/api/game says what the server may do and where it runs", async () => {
     const g = await (await fetch(`${s.base}/api/game`, { headers: H(s) })).json();
-    expect(g.caps).toEqual({ ask: true, setup: false, install: false, forge: false, pay: false, repair: false, flows: false });
+    expect(g.caps).toEqual({ ask: true, setup: false, install: false, forge: false, pay: false, repair: false, flows: false, projects: false });
     expect(g.host).toMatchObject({ mode: "local", os: expect.stringMatching(/macos|linux|windows/) });
     expect(g.allowAsk).toBe(true);
     expect(g).toHaveProperty("sources");

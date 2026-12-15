@@ -74,6 +74,9 @@ export function kitMarker(path, kit) {
   try { const m = JSON.parse(readFileSync(f, "utf8")); return typeof m?.version === "string" && m.version ? { version: m.version } : null; } catch { return null; }
 }
 
+/** Whether what only the kit's `generate` writes is in the folder (true for a kit that names no such file). */
+export const kitGenerated = (path, kit) => !kit.generated || !!projectFile(path, kit.generated);
+
 /** The kit's own check, in the project's folder: true when it exits 0, false when it does not, null when not run. */
 export async function kitCheck(path, kit, { signal } = {}) {
   if (!existsSync(path)) return null;

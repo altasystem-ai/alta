@@ -268,6 +268,10 @@ function differs(o: Json): string {
 }
 
 /** The lines of a document: one per release, or one per object of one release, or the todos. */
+/** The lead of a space in `alta status`: the chart that holds it, or the machine's main agent and its directing (RFC 0032). */
+const leadWords = (h: Json | undefined): string =>
+  !h ? "" : h.agent === "main" ? `; lead the main agent (${h.chart}), directing ${h.through ? `on (${h.through})` : "off"}` : `; lead ${h.chart}`;
+
 export function systemLines(doc: Json, o: { chart?: string; todo?: boolean; space?: string }, now = Date.now()): string[] {
   const inSpace = (x: Json) => !o.space || x.space === o.space;
   const releases = ((doc.releases ?? []) as Json[]).filter(inSpace), todo = ((doc.todo ?? []) as Json[]).filter(inSpace), outside = (doc.outside ?? []) as Json[];
@@ -298,7 +302,7 @@ export function systemLines(doc: Json, o: { chart?: string; todo?: boolean; spac
   const spaces = (doc.spaces ?? []) as Json[];
   if (spaces.length > 1 || o.space) {
     // The space rows are named by their `id` (a release and a todo by their `space`).
-    const groups = [...spaces.filter(x => !o.space || x.id === o.space).map(x => ({ id: String(x.id), head: `${x.title} (${x.id}): ${statusWord("sync", x.sync)}, ${statusWord("health", x.health)}${x.roles?.lead ? `; lead ${x.roles.lead.chart}` : ""}${(x.missing ?? []).length ? `; missing ${(x.missing as Json[]).map(m => `${m.role} (${m.chart})`).join(", ")}` : ""}` })),
+    const groups = [...spaces.filter(x => !o.space || x.id === o.space).map(x => ({ id: String(x.id), head: `${x.title} (${x.id}): ${statusWord("sync", x.sync)}, ${statusWord("health", x.health)}${leadWords(x.roles?.lead)}${(x.missing ?? []).length ? `; missing ${(x.missing as Json[]).map(m => `${m.role} (${m.chart})`).join(", ")}` : ""}${(x.idle ?? []).length ? `; directing off, needed by ${(x.idle as Json[]).map(m => String(m.chart)).join(", ")}` : ""}` })),
       ...(o.space && o.space !== "machine" ? [] : [{ id: "machine", head: "machine" }])];
     const lines = [head];
     for (const g of groups) {
@@ -451,7 +455,9 @@ async function runStep(s: Server, quest: string, step: Json, io: ChartIO, timeou
     const v = (await s.get(`/api/runs/${r.body.id}`)).body;
     if (v.state && v.state !== "running") {
       if (v.state === "ok") { io.out("      done"); return true; }
-      io.err(`      ${v.state}: ${v.error ?? "see the run journal"}`);
+      // A failed run says why in its result (`error`; the executor's own words in `message` when it gives them).
+      const reason = en(v.result?.message).trim() || (typeof v.result?.error === "string" ? v.result.error : "") || (typeof v.error === "string" ? v.error : "");
+      io.err(`      ${v.state}: ${reason || "see the run journal"}`);
       return false;
     }
     await pause(250);
@@ -476,8 +482,8 @@ export async function drive(s: Server, uid: string, io: ChartIO, timeoutMs: numb
       if (String(step.id).startsWith("requires-") && !passes(step.check)) { io.err(`  ${step.id}: install ${step.check?.id ?? "it"} first`); return 1; }
       continue;
     }
-    // A step's notice (its hint: a setting global to the runtime, what it changes for the other agents) is printed
-    // even when the step is already there: the setting stays and still applies.
+    // A step's notice (its hint, the words its card has the owner read before it) is printed even when the step is
+    // already there: what it says still holds.
     if (passes(step.check) && !rewrite.includes(String(step.id))) { io.out(`  ${step.id}: already there${notice(step)}`); continue; }
     if ((step.inputs ?? []).some((i: Json) => i.required !== false)) {
       io.err(`  ${step.id}: it asks ${(step.inputs as Json[]).map(i => i.id).join(", ")}, which this command does not take in this version; give it in the app, then run the command again`);
@@ -543,7 +549,14 @@ export async function install(arg: string, o: { values?: string; yes?: boolean; 
   const rel = t.body.release as Json | undefined;
   const where = whereOf(t.body);
   if (rel?.removing) { io.err(`${id} is being uninstalled${where}: finish with \`alta uninstall ${id}${inSpace(sp)} --yes\``); return 1; }
-  if (!o.upgrade && rel) { io.err(`${id} ${rel.version} is installed${where || " here"} (revision ${rel.revision}): \`alta upgrade ${id}${inSpace(sp)}\` makes a new revision`); return 1; }
+  if (!o.upgrade && rel) {
+    // A release is recorded at its consent, before its steps run: one whose steps did not all end well is recorded,
+    // not installed. The machine's document says which (its health), never this command.
+    const health = await releaseHealth(s, id, t.body);
+    if (health === "degraded" || health === "missing" || health === "progressing") { io.err(`${id} ${rel.version} is recorded${where || " here"} (revision ${rel.revision}) but does not work yet (health: ${health})\n${resumeHint(id, sp)}`); return 1; }
+    io.err(`${id} ${rel.version} is installed${where || " here"} (revision ${rel.revision}): \`alta upgrade ${id}${inSpace(sp)}\` makes a new revision`);
+    return 1;
+  }
   if (o.upgrade && !rel) { io.err(`${id} is not installed${where || " here"}: \`alta install ${id}${inSpace(sp)}\``); return 1; }
   // A pinned release is never upgraded, not even with --yes: it is skipped with its reason.
   if (rel?.pinned) { io.err(`${id} skipped: pinned at ${rel.version}${rel.pinReason ? ` (${rel.pinReason})` : ""}; \`alta chart unpin ${id}\` first`); return 1; }
@@ -570,15 +583,35 @@ export async function install(arg: string, o: { values?: string; yes?: boolean; 
   const a = await s.post("/api/charts/install", { id, values, ...need, ...sp, ...(o.replaceEdited ? { replaceEdited: true } : {}) });
   if (a.status !== 200) { io.err(`${id}: ${why(a.body)}`); return 1; }
   io.out(`\nrelease ${id} ${a.body.version}, revision ${a.body.revision}${whereOf(a.body)}: recorded`);
-  return drive(s, a.body.quest, io, (o.timeout ?? 600) * 1000, rewrite);
+  const code = await drive(s, a.body.quest, io, (o.timeout ?? 600) * 1000, rewrite);
+  // A step that did not end well leaves the release recorded, not installed: say so, and how to go on.
+  if (code !== 0) io.err(`release ${id} ${a.body.version}, revision ${a.body.revision}${whereOf(a.body)}: recorded, not installed\n${resumeHint(id, sp)}`);
+  return code;
+}
+
+/** How to go on with a release whose steps did not all end well. */
+const resumeHint = (id: string, sp: { space?: string; project?: string }) =>
+  `  \`alta status --todo\` says what is left; once it is fixed, \`alta upgrade ${id}${inSpace(sp)} --yes\` runs its steps again (the ones already there are kept)`;
+
+/** The health of one release in the machine's document (GET /api/system, alta.system/1), or undefined when unread. */
+async function releaseHealth(s: Server, id: string, b: Json): Promise<string | undefined> {
+  try {
+    const r = await s.get("/api/system");
+    if (r.status !== 200) return undefined;
+    const space = typeof b.space === "string" ? b.space.split("@")[0] : undefined;
+    const row = ((r.body?.releases ?? []) as Json[]).find(x => x.chart === id && (b.project ? x.project === b.project : !x.project) && (!space || space === "default" || x.space === space));
+    return typeof row?.health === "string" ? row.health : undefined;
+  } catch { return undefined; }
 }
 
 /** `alta rollback <chart> [<revision>] [--yes] [--replace-edited]`: a new revision with an earlier one's version, values and files. */
-export async function rollback(id: string, revision: number | undefined, o: { yes?: boolean; server?: string; timeout?: number; replaceEdited?: boolean }, io: ChartIO): Promise<number> {
+export async function rollback(id: string, revision: number | undefined, o: { yes?: boolean; server?: string; timeout?: number; replaceEdited?: boolean; space?: string; project?: string }, io: ChartIO): Promise<number> {
+  const sp = spaceField(o.space, io, o.project);
+  if (!sp) return 2;
   const s = server(o.server);
   if (typeof s === "string") { io.err(s); return 2; }
   let p;
-  try { p = await s.post("/api/charts/rollback/plan", { id, ...(revision !== undefined ? { revision } : {}) }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
+  try { p = await s.post("/api/charts/rollback/plan", { id, ...sp, ...(revision !== undefined ? { revision } : {}) }); } catch { io.err(`no server answers at ${s.base}: start it, or give --server`); return 2; }
   if (p.status !== 200) { io.err(`${id}: ${why(p.body)}`); return 1; }
   const b = p.body;
   if (b.refused) { io.err(`${id} skipped: ${b.refused.detail}${b.refused.reason === "Pinned" ? `; \`alta chart unpin ${id}\` first` : ""}`); return 1; }
@@ -591,9 +624,9 @@ export async function rollback(id: string, revision: number | undefined, o: { ye
   if (ed.stop) return 1;
   if (!b.installable?.ok) return 1;
   if (!o.yes) { io.out("\nNothing changed. Run it again with --yes to go back: each part runs as planned above, nothing else; nothing is deleted."); return 0; }
-  const a = await s.post("/api/charts/rollback", { id, ...(revision !== undefined ? { revision } : {}), ...(o.replaceEdited ? { replaceEdited: true } : {}) });
+  const a = await s.post("/api/charts/rollback", { id, ...sp, ...(revision !== undefined ? { revision } : {}), ...(o.replaceEdited ? { replaceEdited: true } : {}) });
   if (a.status !== 200) { io.err(`${id}: ${why(a.body)}`); return 1; }
-  io.out(`\nrelease ${id} ${a.body.version}, revision ${a.body.revision} (back to revision ${a.body.from}): recorded`);
+  io.out(`\nrelease ${id} ${a.body.version}, revision ${a.body.revision}${whereOf(a.body)} (back to revision ${a.body.from}): recorded`);
   return drive(s, a.body.quest, io, (o.timeout ?? 600) * 1000, rewrite);
 }
 

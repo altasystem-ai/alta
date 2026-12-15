@@ -23,7 +23,7 @@ What a step can prove: `check.type` names one of these. A check only reads the m
 | [`file`](#file) | that file exists under the owner's home folder. | the owner's server, by reading the machine | 0.1 |
 | [`skill`](#skill) | that skill is installed on the runtime, for that agent when one is named. | the owner's server, by reading the machine | 0.1 |
 | [`service`](#service) | a local service answers on that address (127.0.0.1 only), or the chart service `id` is registered and answers on its port. | the owner's server, by reading the machine | 0.1 |
-| [`agent`](#agent) | that agent is in the runtime's list of agents. | the owner's server, by reading the machine | 0.3 |
+| [`agent`](#agent) | that agent is in the runtime's list of agents (and, with `server`, reaches that server). | the owner's server, by reading the machine | 0.3 |
 | [`mcp`](#mcp) | that MCP server is registered in the runtime and on, and saved at `url` when given. It reads the runtime's config only: it never starts the server. | the owner's server, by reading the machine | 0.3 |
 | [`alta-mcp`](#alta-mcp) | the runtime holds the chart's own Alta server (its tools: events, knowledge, threads) and the owner's server holds a token for it. It reads the runtime's config and the token's record only: never the token. | the owner's server, by reading the machine | 0.3 |
 | [`project`](#project) | the project's folder still exists and is the top of a git work tree. Generated first for every project instance; it never reads a file of the project. | the owner's server, by reading the machine | 0.3 |
@@ -40,7 +40,7 @@ What a step can prove: `check.type` names one of these. A check only reads the m
 | [`model`](#model) | the runtime can think with that mind (with `primary`: its default model thinks with it). | the owner's server, by reading the machine | 0.2 |
 | [`bin`](#bin) | the program is installed (and, for a known one, its version command answers). | the owner's server, by reading the machine | 0.3 |
 | [`permission`](#permission) | the runtime's app on this Mac has that permission. | the owner's server, by reading the machine | 0.3 |
-| [`channel`](#channel) | the channel has an account (`configured`), and no pairing request waits (`paired`); with `group`, for that group of the space. | the owner's server, by reading the machine | 0.3 |
+| [`channel`](#channel) | the channel has an account (`configured`), and no pairing request waits (`paired`); with `group`, that group of the space is found; with `agent`, that agent's route in it (its topic, or the whole group) is in place. | the owner's server, by reading the machine | 0.3 |
 | [`account`](#account) | the account is connected (with that scope). | the owner's server, by reading the machine | 0.3 |
 | [`backup`](#backup) | a backup younger than `maxAgeHours` exists (and its restore test passed). | the owner's server, by reading the machine | 0.3 |
 | [`part`](#part) | the install engine says that part is done (its marker), applied with these `inputs` when given: a part applied with another provider is to apply again. | the owner's server, by reading the machine | 0.3 |
@@ -178,11 +178,12 @@ Passes when: a local service answers on that address (127.0.0.1 only), or the ch
 
 ## `agent` {#agent}
 
-Passes when: that agent is in the runtime's list of agents.
+Passes when: that agent is in the runtime's list of agents (and, with `server`, reaches that server).
 
 | Field | What it is | Required |
 |---|---|---|
 | `id` | an agent id, e.g. `writer` | yes |
+| `server` | the runtime name of an MCP server: the agent's tools also reach a tool of it | no |
 
 **Answered by** the owner's server, by reading the machine · **Since** 0.3
 
@@ -429,13 +430,14 @@ Passes when: the runtime's app on this Mac has that permission.
 
 ## `channel` {#channel}
 
-Passes when: the channel has an account (`configured`), and no pairing request waits (`paired`); with `group`, for that group of the space.
+Passes when: the channel has an account (`configured`), and no pairing request waits (`paired`); with `group`, that group of the space is found; with `agent`, that agent's route in it (its topic, or the whole group) is in place.
 
 | Field | What it is | Required |
 |---|---|---|
 | `id` | a chat channel, e.g. `telegram` | yes |
 | `state` | `configured` (default) or `paired` | no |
 | `group` | a channel group of a space, by its runtime name (`<space>--<talk id>`; set by the engine) | no |
+| `agent` | with `group`: an agent's runtime name, whose route in the group is read (set by the engine) | no |
 
 **Answered by** the owner's server, by reading the machine · **Since** 0.3
 

@@ -111,7 +111,7 @@ Chart {
 | `resources` | `Resources` of [resources](resources.md) | no | section 6 |
 | `needs` | `{ <id>: Need \| true }` | no | a mind, a channel, a browser: what the chart needs, bound by the owner to a provider (section 4a, `chart.need-*`); `runtime`: section 4b |
 | `runtime` | runtime id | kind `runtime`: yes; else never | the adapter this chart installs (section 4b, `chart.runtime`) |
-| `main` | `{ name?, requires? }` | kind `system` only | the runtime's own main agent: described, never created nor removed (section 9, [The main agent](#the-main-agent), `chart.main-kind`, `chart.main-name`) |
+| `main` | `{ name?, requires?, roles? }` | kind `system` only | the runtime's own main agent: described, never created nor removed; the role it holds in the space `default` (section 9, [The main agent](#the-main-agent), `chart.main-kind`, `chart.main-name`, `chart.main-role`) |
 | `knowledge` | `{ blocks?, reads?, writes? }` | no | the knowledge of its space: the blocks of the profile its agents may propose, the blocks they read, the kinds of documents they write; a chart installed per space only (section 9, [alta-knowledge-0.1](alta-knowledge-0.1.md) §3, `chart.knowledge*`) |
 | `mcp` | `{ <server>: McpServer }` | no | the MCP servers it gives its agents, each installed, proven and removed by a generated part (section 10a, `chart.mcp*`) |
 | `extensions` | `{ <app id>: object }` | kind `content`: yes; else no | data for apps, by app id: checked by its app, never run, never widening the chart (section 3a, `chart.extension`) |
@@ -243,6 +243,7 @@ space?: {
   roles?: { <role>: <agent id> }   1 to 4; a role is ^[a-z][a-z0-9-]{1,31}$, no "--", never "member"
   requires?: <role>[]              roles another instance of the same space holds before this one installs
   uses?: "mcp:<server>"[]          shared MCP servers of the space another instance declares (section 10a)
+  main?: <role>                    a role of `roles`: where the machine's main agent holds it, its agent is the main agent
 }
 ```
 
@@ -271,6 +272,15 @@ space?: {
   `space.roles` is apart from `agents[].role` (section 9). A chart with `requires: ["lead"]` is greyed in the catalog
   of a space with no lead (`Blocked`, reason `RoleMissing`); a role another instance holds is refused at consent
   (`RoleTaken`); an instance whose role another instance requires is not removed (`RoleNeeded`).
+- **The machine's main agent as a holder.** A system chart's `main.roles` (section 9, "The main agent") gives the
+  runtime's main agent a role of the space `default` (Alta's machine chart: `lead`). There, a chart that requires that
+  role is satisfied by the main agent, and a chart that gives it to an agent of its own is refused (`RoleTaken`),
+  unless it says `main` with that role: then, in `default`, its agent of that role **is the main agent**. Its part
+  `agent.create` runs with `main: true` and gives the main agent the agent's skills and automations only (no file, no
+  model, no identity, no tool policy); its flows' agent steps, its automations, its Alta server and the threads to its
+  agent go to the runtime's `main`; its removal takes back exactly what it gave, and the main agent stays (RFC 0032,
+  [alta-spaces-0.1](alta-spaces-0.1.md) §4). In a space where no main agent holds the role, the chart creates its agent
+  as usual. `main` names a role of `roles` (`chart.space`).
 - **Names.** `--` separates a space from a name in the runtime (`atelier-nord--writer`): an agent id, an automation
   key, an MCP server id, a role or a flow id never holds `--` (`chart.name-dash`). The chart always names its own ids;
   the server resolves them to runtime names (`runtimeName`): the id as written in the machine scope and in the space
@@ -1010,6 +1020,7 @@ providers bound. A need's sign-ins, its channel and its service count as if the 
 | `risk.run-service` | medium | a service of `external` with the phase `run` |
 | `risk.mcp-code` | high | an MCP server from a package registry (`mcp.<server>.from.npm` or `.pypi`, section 10a): its code runs on the machine with the agents' calls |
 | `risk.space-shell` | high | a chart of space scope (section 3b) whose agent allows `shell.run` or runs programs (`exec.mode: "allowlist"`): it runs them as the owner, and can read the files of every space. Its words: "Can read the files of every space on this machine." / « Peut lire les fichiers de tous les espaces de cette machine. » |
+| `risk.project-run` | high | the capability `projects` (`project.run`, which starts a project's development team, RFC 0029 §6: a coding tool that runs as the owner in the project's folder). A chart that names `project.run` is refused (`chart.capabilities`: `projects` is refused in a chart): the owner starts a team, from its plan card; the rule says the risk wherever a chart is read as written. Its words: "It starts a project's development team: a coding tool that runs as the owner in the project's folder, may change its code and run its commands." / « Il lance l'équipe de développement d'un projet : un outil de développement qui tourne au nom du propriétaire dans le dossier du projet, peut changer son code et lancer ses commandes. » |
 | `risk.mcp-online` | medium | an MCP server at an online address (`mcp.<server>.from.url`, not the loopback): it receives what the agents send it |
 | `risk.threads-outward` | medium | an agent answers threads (`threads.answer`, §9) and allows a tool of the column Net or an MCP tool (Alta's own server excepted): "Another agent of the space can ask it for work, and it can reach the internet (writer)." / « Un autre agent de l'espace peut lui demander du travail, et il peut joindre Internet (writer). » |
 
@@ -1398,19 +1409,23 @@ with `main`:
 main?: {
   name?: Text | "$<value id>"           its name: a reference to ONE value of kind text, or a name written in the chart
   requires?: string[]                   what its generated part comes after: the part that sets the main agent up
+  roles?: { "default": <role> }         the role the main agent holds in the space default (section 3b)
 }
 ```
 
 ```json
 "values": { "name": { "kind": "text", "label": { "en": "Its name", "fr": "Son nom" }, "max": 40 } },
-"main": { "name": "$name", "requires": ["mind"] }
+"main": { "name": "$name", "requires": ["mind"], "roles": { "default": "lead" } }
 ```
 
 Rules:
 
 - Only on kind `system` (`chart.main-kind`). An agent or team chart declares its own agents in `agents`; `main` is
   never an id of `agents[]` (`chart.agent`).
-- A closed object: `name` and `requires` only today (`chart.unknown-key`). It is written so that it can take more fields of the same
+- `roles`: one entry, the key `default` (the one space every machine has; the main agent's runtime name is bare, like
+  every name of `default`), the value a role (`chart.main-role`). The main agent then holds that role in `default`
+  (section 3b).
+- A closed object: `name`, `requires` and `roles` only today (`chart.unknown-key`). It is written so that it can take more fields of the same
   shape later, such as `model: "need:<id>"` (the mind the main agent thinks with), without breaking a chart.
 - `name` is a reference `"$<id>"` to one value of kind `text` (`chart.main-name`; an unknown id is `chart.ref-unknown`),
   or a Text with English. The part id `main` is reserved in a system chart (`chart.main-kind`). The runtime takes letters, digits, spaces and `. ' _ -`, 40 characters at most, never starting with `-`.
@@ -2101,6 +2116,14 @@ so the steps of its install plan run with the owner's earlier yes: each step tha
 whose proof fails, one after the other, until one does not succeed; that step then waits for the owner. Pinning a release turns its automatic updates off (a chart's
 page has the switch, which pins with a reason or unpins).
 
+**An install goes on without its page.** The owner's yes at the `consent` step (the Add button) covers the whole
+install, and the install screen says the computer stays usable meanwhile. The client drives the steps while its page
+is open; when that page goes away before the end of the install, it asks the server to carry on (`POST
+/api/charts/drive { id, space? }`, capability `install`, answered 202 at once, 404 `NotInstalled` when the instance
+has no release). The server then runs the steps left the same way as for an automatic update: each step that has a
+`run`, needs no input and whose proof fails, one after the other, after the run going ends, until one does not
+succeed; that step, and every step that asks for an input, waits for the owner as a card.
+
 **Written at the consent.** A chart installed through a renderer of its plan (its generated steps, or an app's steps that render them) gets its release
 record when the owner agrees at the `consent` step (`POST /api/charts/consent`), before any part runs: revision 1,
 reason `install`, with the values `from` fills and the bindings answered with no question (rules 0, 3 and 4 of
@@ -2212,9 +2235,9 @@ runtime deletes the agent, and ends well only once the copy holds every file and
 its card says where the copy goes and what the runtime then deletes (alta-runtime §4, "Nothing is lost"), and the
 summary of the removal names that folder, relative to the home. The removal plan is the release's: its installed chart
 and its values (a part whose `when` did not hold was never installed and has no `undo-` step), whatever the chart
-offered now or the values asked for an upgrade (`plan.remove` in the answer of `POST /api/charts/template`). The last
-instance that needed a setting global to the runtime puts its value before back, last (`undo-separate-<path>`,
-alta-runtime §2.2a). An upgrade shows
+offered now or the values asked for an upgrade (`plan.remove` in the answer of `POST /api/charts/template`). Nothing
+global to the runtime is put back: installing in a space changed none of the runtime's settings (alta-runtime §2.2a).
+An upgrade shows
 the difference between the two plans and, when `widens()` is true, the consent again: each part of the new chart is
 `kept`, `changed` (the part differs, an agent's files or a shipped flow's files differ) or `new` against the installed
 revision, and each part of the installed revision the new chart no longer has is `removed` (`changes` in the answer of
@@ -2373,11 +2396,12 @@ object accepts.
 | `chart.range` | a version range that is not in the grammar |
 | `chart.main-kind` | `main` on a chart that is not of kind `system`, or a part of a system chart with the id `main` |
 | `chart.main-name` | `main` that is not an object, or a `main.name` that is neither a Text with English nor a reference to one text value |
+| `chart.main-role` | `main.roles` that is not one entry `{ "default": <role> }`: another space, or a role that is not a word (or `member`) |
 | `chart.runtime` | `runtime` on a kind other than `runtime`, a missing one on kind `runtime`, or a runtime id that is not in the registry (`runtime`, `requires.runtime`, `needs.runtime`) |
 | `chart.need-runtime` | `needs.runtime` with a key other than `accept`, `prefer`, `why`, `reuse`, or on a kind with no agent |
 | `chart.runtime-extension` | an `x-<id>` block of an unknown runtime, or an automation that only that block starts, not `optional`, in a chart that accepts other runtimes |
 | `chart.requires-cycle` | charts that require each other |
-| `chart.capabilities` | the list differs from what the named executors need, or holds `forge` or `pay` |
+| `chart.capabilities` | the list differs from what the named executors need, or holds `forge`, `pay` or `projects` |
 | `chart.tool` | `permissions.tools` names a tool that is not an Alta tool (the message names the one to write), or names a knowledge tool or `thread.open` or `thread.read` by its MCP name (`mcp.alta.knowledge_read`: write `knowledge.read`; `mcp.alta.thread_open`, `mcp.alta.thread_read`) |
 | `chart.tools-floor` | a community agent allowed a tool of the floor list |
 | `chart.exec-alta` | an exec allowlist outside origin `alta`, or a `bin` outside the agent's folder |

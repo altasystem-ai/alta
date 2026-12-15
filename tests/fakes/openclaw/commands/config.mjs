@@ -1,7 +1,8 @@
 // Fake `openclaw config …`, as OpenClaw 2026.12.2 answers it. Values: gateway.port = 18789, then FAKE_OPENCLAW_CONFIG
 // (a JSON object, dotted paths as keys), then what the tests wrote, kept in $ALTA_USER_HOME/.fake-openclaw-config.json
 // (never the real OpenClaw; an unset path is kept there as null).
-//   config get <path> [--json]                        the value as JSON; an unset path prints nothing and fails
+//   config get <path> [--json]                        the value as JSON, nested paths read as the real config (`resolved`);
+//                                                      an unset path prints nothing and fails
 //                                                      (with --json: {"ok":false,…} and exit 1, like the real one)
 //   config set <path> <json> --strict-json [--dry-run] sets the value (--dry-run: validates only)
 //   config set <path> --ref-source S --ref-provider P --ref-id I   sets a SecretRef { source, provider, id }
@@ -24,17 +25,41 @@ export function values(env) {
   return v;
 }
 
+/**
+ * The value at a dotted path, as the real `config get` reads its nested config: a value set at that path, inside one
+ * set at a shorter path (`agents.entries.<id>.tools.deny` inside `agents.entries.<id>.tools`), or made of those set
+ * under it (`agents.entries.<id>` from its `tools` and `subagents`). `{ value }`, or undefined when unset.
+ */
+export function resolved(v, path) {
+  if (path in v) return { value: v[path] };
+  for (const k of Object.keys(v)) if (path.startsWith(`${k}.`)) {
+    let x = v[k];
+    for (const seg of path.slice(k.length + 1).split(".")) { if (!x || typeof x !== "object" || !(seg in x)) return undefined; x = x[seg]; }
+    return { value: x };
+  }
+  const under = Object.keys(v).filter(k => k.startsWith(`${path}.`));
+  if (!under.length) return undefined;
+  const out = {};
+  for (const k of under) {
+    const segs = k.slice(path.length + 1).split(".");
+    let o = out;
+    for (const seg of segs.slice(0, -1)) o = o[seg] = o[seg] && typeof o[seg] === "object" ? o[seg] : {};
+    o[segs.at(-1)] = v[k];
+  }
+  return { value: out };
+}
+
 export default async ({ argv, env }) => {
   const [sub, path] = argv;
   if (!["get", "set", "unset"].includes(sub)) return { code: 2, stderr: "only `config get|set|unset` is faked\n" };
   if (!path || !PATH_RE.test(path)) return { code: 2, stderr: "fake openclaw: config path needed\n" };
   const dry = argv.includes("--dry-run");
   if (sub === "get") {
-    const v = values(env);
-    if (!(path in v)) return argv.includes("--json")
+    const v = resolved(values(env), path);
+    if (v === undefined) return argv.includes("--json")
       ? { code: 1, stdout: JSON.stringify({ ok: false, error: { type: "cli_error", message: `Config path is valid but unset: ${path}.` } }, null, 2) + "\n" }
       : { code: 1 };
-    return { stdout: JSON.stringify(v[path]) + "\n" };
+    return { stdout: JSON.stringify(v.value) + "\n" };
   }
   if (sub === "unset") {
     if (dry) return { stdout: JSON.stringify({ ok: true, dryRun: true, path }) + "\n" };

@@ -24,6 +24,8 @@ export type SpaceChart = ListedChart & {
   blocked?: { state: "Blocked"; reason: "RoleMissing" | "ConnectionMissing" | string; detail?: string; roles?: string[]; servers?: string[] };
   /** The roles its agents would hold in the space (`space.roles`): none, a member. */
   roles?: Record<string, string>;
+  /** Its agents that are, or would be, the machine's main agent in the space (`space.main`, alta-spaces-0.1 §4). */
+  onMain?: string[];
   removing?: true;
 };
 
@@ -39,6 +41,8 @@ export interface AddRow {
   id: string; version: string; title: Text; summary?: Text;
   /** `lead` when one of its agents holds the role `lead`, else `member`; `roles`: every role word it gives. */
   role: "lead" | "member"; roles: string[];
+  /** It gives the machine's main agent the work of its role in this space (its directing), creating no agent of its own. */
+  onMain: boolean;
   agents: { id: string; name: Text; summary?: Text }[];
   /** Its needs as the catalog binds them for this machine: kind, the provider proposed, whether it is asked. */
   needs: { need: string; kind: string; provider?: string; label?: Text; status?: string; optional?: boolean }[];
@@ -76,7 +80,7 @@ export function addRows(catalog: readonly SpaceChart[], space: string, project?:
     const not = whyNot(c);
     return {
       id: c.id, version: c.version, title: textOr(c.title, c.id), ...(c.summary ? { summary: c.summary } : {}),
-      role: roles.includes(LEAD_ROLE) ? "lead" as const : "member" as const, roles,
+      role: roles.includes(LEAD_ROLE) ? "lead" as const : "member" as const, roles, onMain: (c.onMain ?? []).length > 0,
       agents: (c.agents ?? []).map(a => ({ id: a.id, name: a.name, ...(a.summary ? { summary: a.summary } : {}) })),
       needs: Object.entries(c.needs ?? {}).map(([need, b]) => {
         const x = b as { kind?: string; provider?: string; status?: string; optional?: boolean };
@@ -136,7 +140,7 @@ export interface TalkPick { chart: string; need: string; talk: string; provider:
 
 /**
  * The client of the setup for one space: every request about an instance names the space (`space` of
- * `/api/charts/consent`, `/answer`, `/change/plan`, `/change`, `/remove`, `/forget`, `/install`, `/pin`, `/unpin`, and
+ * `/api/charts/consent`, `/answer`, `/drive`, `/change/plan`, `/change`, `/remove`, `/forget`, `/install`, `/pin`, `/unpin`, and
  * `?space=` of `/history`); the rest goes through as it is. A chart of the machine scope is found there whatever space
  * is named (alta-spaces-0.1 §7). `talk`: the groups picked, each sent once its need is bound to the group's provider
  * (`POST /api/charts/answer { id, space, need, talk }`) after the consent wrote the release; `said` hears the answer.
@@ -175,6 +179,7 @@ export function spaceClient(base: AltaClient, space: string, o: { transport?: Tr
       if ("need" in a) { bound.set(`${a.id}/${a.need}`, a.provider); consented.add(a.id); await sendTalk(a.id); }
       return r;
     },
+    chartDrive: id => call("POST", "/api/charts/drive", { id, space }),
     chartChangePlan: a => call("POST", "/api/charts/change/plan", { ...a, space }),
     chartChange: a => call("POST", "/api/charts/change", { ...a, space }),
     chartHistory: id => call("GET", `/api/charts/history?id=${encodeURIComponent(id)}&${where}`),

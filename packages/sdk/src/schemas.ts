@@ -290,7 +290,6 @@ const RUNTIME: Schema = obj({
   bin: arr(str({ pattern: "^(~/|/)" }), { description: "Folders where the runtime keeps the programs it installs (`~/` allowed)." }),
   installHosts: arr(str({ pattern: "^(\\*\\.)?[a-z0-9.-]+$" }), { description: "The hosts its installer reaches." }),
   settings: arr(str(), { description: "The runtime settings a step may change (`runtime.config-set`); never a credential." }),
-  separation: { type: "object", minProperties: 1, additionalProperties: str({ minLength: 1, maxLength: 500 }), description: "The settings that keep the agents of one space from another's where the runtime has no per-agent switch: each path of `settings` with its value, set by the plan of an instance of a space other than `default`." },
   extension: str({ pattern: "^x-[a-z][a-z0-9-]{1,31}$", description: "The key of its private block in a chart; default `x-<id>`." }),
 }, ["schema", "id", "title", "adapter", "runtime", "chart", "hosts", "local", "capabilities", "provides", "repairs", "tools", "home"], { additionalProperties: false });
 
@@ -317,8 +316,9 @@ const SYSTEM: Schema = obj({
   spaces: arr(obj({
     id: str({ pattern: SPACE_ID_PATTERN }), title: str({ pattern: "^[^\\u0000-\\u001f]*\\S[^\\u0000-\\u001f]*$", maxLength: SPACE_TITLE_MAX }),
     sync: { enum: [...SYNC_STATUSES] }, health: { enum: [...HEALTH_STATUSES] },
-    roles: { type: "object", propertyNames: { pattern: SPACE_ROLE.source }, additionalProperties: obj({ chart: str({ pattern: CHART_ID }), agent: str({ minLength: 1 }) }, ["chart", "agent"], { additionalProperties: false }) },
+    roles: { type: "object", propertyNames: { pattern: SPACE_ROLE.source }, additionalProperties: obj({ chart: str({ pattern: CHART_ID }), agent: str({ minLength: 1 }), through: str({ pattern: CHART_ID }) }, ["chart", "agent"], { additionalProperties: false }) },
     missing: arr(obj({ chart: str({ pattern: CHART_ID }), role: str({ pattern: SPACE_ROLE.source }) }, ["chart", "role"], { additionalProperties: false }), { minItems: 1 }),
+    idle: arr(obj({ chart: str({ pattern: CHART_ID }), role: str({ pattern: SPACE_ROLE.source }) }, ["chart", "role"], { additionalProperties: false }), { minItems: 1 }),
     // What the space knows (alta-knowledge-0.1 §9): the states of its blocks and counts, never a text.
     knowledge: obj({
       blocks: arr(obj({

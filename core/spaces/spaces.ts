@@ -258,8 +258,12 @@ export interface ChartSpace {
   requires?: string[];
   /** Shared MCP servers of the space another instance declares: `mcp:<server>`. */
   uses?: string[];
+  /** A role of `roles`: where the machine's main agent holds it, the agent of that role is the main agent (RFC 0032). */
+  main?: string;
 }
-export const SPACE_KEYS = ["$comment", "scope", "roles", "requires", "uses"] as const;
+export const SPACE_KEYS = ["$comment", "scope", "roles", "requires", "uses", "main"] as const;
+/** The runtime's own main agent, as a holder of a role names it (RFC 0032). */
+export const MAIN_AGENT = "main";
 /** A role: a word of the author's, or `lead`. */
 export const SPACE_ROLE = /^[a-z][a-z0-9-]{1,31}$/;
 export const LEAD_ROLE = "lead";
@@ -302,6 +306,41 @@ export function chartScope(c: { kind?: unknown; space?: unknown; services?: unkn
 /** The roles a chart gives its agents (role → agent id), empty when it gives none. */
 export const chartRoles = (c: { space?: unknown }): Record<string, string> =>
   (isObj(c?.space) && isObj(c.space.roles) ? Object.fromEntries(Object.entries(c.space.roles).filter(([r, a]) => isRole(r) && typeof a === "string")) as Record<string, string> : {});
+/** The role whose agent is the machine's main agent where the main agent holds it (`space.main`, RFC 0032), or null. */
+export const chartMainRole = (c: { space?: unknown }): string | null => {
+  const r = isObj(c?.space) ? c.space.main : undefined;
+  return typeof r === "string" && Object.hasOwn(chartRoles(c), r) ? r : null;
+};
+/**
+ * The roles a system chart's main agent holds in the spaces (`main.roles`, RFC 0032): `{ default: <role> }`, empty when
+ * it says none. Only `default` is read: the one space every machine has, whose runtime names are bare like the main agent's.
+ */
+export function mainRoles(c: { kind?: unknown; main?: unknown } | null | undefined): Record<string, string> {
+  if (c?.kind !== "system" || !isObj(c.main) || !isObj((c.main as { roles?: unknown }).roles)) return {};
+  const r = ((c.main as { roles: Record<string, unknown> }).roles)[DEFAULT_SPACE];
+  return isRole(r) ? { [DEFAULT_SPACE]: r } : {};
+}
+/**
+ * The machine chart's main agent as a holder in the checks of `scope` (RFC 0032 §2): a SpaceChart whose role is held by
+ * the agent `main`, or null when no installed machine chart gives its main agent a role there.
+ */
+export function mainHolder(machineCharts: readonly ({ id: string; kind?: unknown; main?: unknown } | null | undefined)[], scope: string): SpaceChart | null {
+  for (const c of machineCharts) {
+    const role = c ? mainRoles(c)[scope] : undefined;
+    if (c && role) return { id: c.id, space: { roles: { [role]: MAIN_AGENT } } };
+  }
+  return null;
+}
+/**
+ * The agents of `chart` that are the main agent in a space whose holders are `instances` (RFC 0032 §3): the agent of its
+ * `space.main` role when the holder of that role there is the main agent. Empty otherwise.
+ */
+export function onMainAgents(chart: SpaceChart, instances: readonly SpaceChart[]): string[] {
+  const role = chartMainRole(chart);
+  if (!role) return [];
+  const held = rolesOf(instances.filter(c => c.id !== chart.id))[role];
+  return held && held.agent === MAIN_AGENT ? [chartRoles(chart)[role]] : [];
+}
 /** The roles a chart requires of another instance of its space. */
 export const chartRequires = (c: { space?: unknown }): string[] =>
   (isObj(c?.space) && Array.isArray(c.space.requires) ? c.space.requires.filter(isRole) : []);
@@ -327,7 +366,7 @@ export function chartSpaceProblems(c: {
   const machineOnly = (MACHINE_KINDS as readonly unknown[]).includes(c.kind);
   const s = c.space;
   if (s !== undefined) {
-    if (!isObj(s)) say("chart.space", "space", "{ scope?, roles?, requires?, uses? }");
+    if (!isObj(s)) say("chart.space", "space", "{ scope?, roles?, requires?, uses?, main? }");
     else {
       for (const k of Object.keys(s)) if (!(SPACE_KEYS as readonly string[]).includes(k)) say("chart.space", `space.${k}`, `unknown key ${k}; this object accepts ${SPACE_KEYS.filter(x => x !== "$comment").join(", ")}`);
       if (s.scope !== undefined && !(SCOPES as readonly unknown[]).includes(s.scope)) say("chart.space", "space.scope", `${String(s.scope)} is not a scope (space, machine or project)`);
@@ -338,7 +377,7 @@ export function chartSpaceProblems(c: {
         if (hasList(c.hooks)) say("chart.space", "space.scope", "a chart with hooks is installed once per machine");
       }
       const scope = chartScope(c);
-      if (scope === "machine") for (const k of ["roles", "requires", "uses"] as const) if (s[k] !== undefined) say("chart.space", `space.${k}`, `a chart of the machine scope has no ${k}: roles, requires and uses are for a chart of space scope`);
+      if (scope === "machine") for (const k of ["roles", "requires", "uses", "main"] as const) if (s[k] !== undefined) say("chart.space", `space.${k}`, `a chart of the machine scope has no ${k}: roles, requires and uses are for a chart of space scope`);
       if (s.roles !== undefined) {
         if (!isObj(s.roles)) say("chart.space", "space.roles", "{ <role>: <agent id> }");
         else {
@@ -366,6 +405,9 @@ export function chartSpaceProblems(c: {
           });
           if (new Set(s.requires).size !== s.requires.length) say("chart.space", "space.requires", "a role is listed twice");
         }
+      }
+      if (s.main !== undefined && scope !== "machine") {
+        if (typeof s.main !== "string" || !isObj(s.roles) || !Object.hasOwn(s.roles, s.main) || s.main === "$comment") say("chart.space", "space.main", `${String(s.main)}: a role of this chart's space.roles, whose agent is the machine's main agent where the main agent holds that role`);
       }
       if (s.uses !== undefined) {
         if (!Array.isArray(s.uses) || !s.uses.length || s.uses.length > 8) say("chart.space", "space.uses", "a list of 1 to 8 shared servers, mcp:<server>");
@@ -469,6 +511,18 @@ export function runtimeCheck<K extends { type?: unknown }>(scope: string | undef
   return k;
 }
 /**
+ * A proof of an instance whose agents in `onMain` are the main agent (RFC 0032 §3): `agent { id }` and the agent of
+ * `skill { agent }` read `main` (each check of an `all` too). Any other check is returned as it is.
+ */
+export function onMainCheck<K extends { type?: unknown }>(onMain: readonly string[] | undefined, k: K): K {
+  if (!onMain?.length || !k || typeof k !== "object") return k;
+  const x = k as K & { id?: unknown; agent?: unknown; of?: unknown };
+  if (x.type === "agent" && typeof x.id === "string" && onMain.includes(x.id)) return { ...x, id: MAIN_AGENT };
+  if (x.type === "skill" && typeof x.agent === "string" && onMain.includes(x.agent)) return { ...x, agent: MAIN_AGENT };
+  if (x.type === "all" && Array.isArray(x.of)) return { ...x, of: x.of.map(c => onMainCheck(onMain, c)) };
+  return k;
+}
+/**
  * The key of an instance's proof or part in the guard's state and in a round (`<chart>/<local>`, RFC 0020 §5): bare in
  * the machine scope and in `default`, as before spaces; `<space>/<chart>/<local>` in another space, so that two
  * instances of one chart never share a reading, an incident or a failure count.
@@ -489,7 +543,7 @@ export function altaServerName(scope: string, chart: string): string {
  * declared another way, a scope changed by an upgrade; a machine of 16 spaces, a space whose instances are not removed
  * yet, a removal of `default`; a runtime name of the instance too long for the runtime (`runtimeNamesTooLong`).
  */
-export const SPACE_REFUSALS = ["SpaceMissing", "SpaceExists", "SpacesFull", "RoleTaken", "RoleNeeded", "ConnectionDiffers", "ScopeChanged", "InstancesLeft", "DefaultSpace", "NameTooLong", "TalkExists", "TalkFull", "TalkUnsupported",
+export const SPACE_REFUSALS = ["SpaceMissing", "SpaceExists", "SpacesFull", "RoleTaken", "RoleNeeded", "ConnectionDiffers", "ScopeChanged", "InstancesLeft", "DefaultSpace", "NameTooLong", "TalkExists", "TalkFull", "TalkUnsupported", "MainChanged",
   // A space's projects (RFC 0029 §2, §3): a project id taken, 32 projects, a path registered (or inside or around one),
   // a path refused (the home, a hidden folder of it, a link, outside the home, no .git), a project chart without its project.
   "ProjectExists", "ProjectsFull", "ProjectPathTaken", "ProjectPathRefused", "ProjectMissing"] as const;
@@ -508,7 +562,9 @@ export function rolesOf(instances: readonly SpaceChart[]): Record<string, { char
 /** The roles `chart` would take that another instance of the space already holds (`RoleTaken`, before anything is written). */
 export function rolesTaken(chart: SpaceChart, instances: readonly SpaceChart[]): { role: string; chart: string; agent: string }[] {
   const held = rolesOf(instances.filter(c => c.id !== chart.id));
-  return Object.keys(chartRoles(chart)).filter(r => Object.hasOwn(held, r)).map(r => ({ role: r, ...held[r] }));
+  // A role held by the machine's main agent is not taken from a chart that lends its agent to it (`space.main`, RFC 0032).
+  const lent = chartMainRole(chart);
+  return Object.keys(chartRoles(chart)).filter(r => Object.hasOwn(held, r) && !(r === lent && held[r].agent === MAIN_AGENT)).map(r => ({ role: r, ...held[r] }));
 }
 
 /** The roles `chart` requires that no other instance of the space holds (`Blocked`, reason `RoleMissing`). */

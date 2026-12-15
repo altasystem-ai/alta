@@ -294,6 +294,8 @@ export function checkProblems(at: string, c: Check): string[] {
   if (c.type === "channel" && (!CHANNEL_ID.test(String(c.id ?? "")) || (c.state !== undefined && !(CHANNEL_STATES as readonly unknown[]).includes(c.state)))) p.push(`${at}: channel check needs an id and a state of ${CHANNEL_STATES.join(", ")}`);
   // A channel group of a space (RFC 0020 §8): its runtime name, `<talk id>` in default, `<space>--<talk id>` elsewhere.
   if (c.type === "channel" && c.group !== undefined && (typeof c.group !== "string" || !/^[a-z][a-z0-9-]{0,63}$/.test(c.group))) p.push(`${at}: a channel check's group is the runtime name of a channel group of a space`);
+  // With `group`, `agent`: that agent's route in the group (its topic, or the whole group), by the agent's runtime name.
+  if (c.type === "channel" && c.agent !== undefined && (c.group === undefined || typeof c.agent !== "string" || !/^[a-z][a-z0-9-]{0,63}$/.test(c.agent))) p.push(`${at}: a channel check's agent is an agent's runtime name, with a group`);
   if (c.type === "account") {
     const scopes = ACCOUNT_SCOPES[String(c.service)];
     if (!scopes || (c.scope !== undefined && !scopes.includes(String(c.scope)))) p.push(`${at}: account check needs service ${Object.keys(ACCOUNT_SCOPES).join(", ")} and a scope it has`);

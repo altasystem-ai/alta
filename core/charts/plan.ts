@@ -37,7 +37,7 @@ import { knowledgeLines, type Knowledge } from "./knowledge";
 import { threadsConsentLines, type ThreadsConsentOptions } from "./threads";
 import { ownedByPart, ownedKey } from "./owners";
 import { holds, prefilled, fromsOf, refOf, resolveRefs, suggested, valueInput, valueSource, withDefaults, type ValueSources } from "./values";
-import { runtimeCheck, runtimeName } from "../spaces/spaces";
+import { onMainCheck, runtimeCheck, runtimeName } from "../spaces/spaces";
 import { kitById } from "../projects/kits";
 
 /** The checks that read one instance: in a project instance (RFC 0029 §3) they name its space and project. */
@@ -49,7 +49,6 @@ export function projectCheck<K extends { type?: unknown }>(space: string | undef
   if (x.type === "all" && Array.isArray(x.of)) return { ...x, of: x.of.map(c => projectCheck(space, project, c)) };
   return INSTANCE_CHECKS.includes(String(x.type)) && x.project === undefined ? { ...x, space: space ?? "default", project } : k;
 }
-import { runtimeById } from "../runtimes/registry";
 
 type T2 = { en: string; fr: string };
 const t = (en: string, fr: string): T2 => ({ en, fr });
@@ -95,6 +94,9 @@ export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = fa
   if (auto && (p.do === "automation.enable" || p.do === "automation.disable")) {
     return (undo ? INVERSE[p.do] : p.do) === "automation.enable" ? t(`Turn on: ${auto.en}`, `Activer : ${auto.fr ?? auto.en}`) : t(`Turn off: ${auto.en}`, `Désactiver : ${auto.fr ?? auto.en}`);
   }
+  // An agent that is the machine's main agent (RFC 0032): its work goes to the main agent, which stays.
+  if (args.main === true && (p.do === "agent.create" || p.do === "agent.archive"))
+    return (undo ? INVERSE[p.do] : p.do) === "agent.create" ? t(`Give the main agent the work of ${x}`, `Donner à l'agent principal le travail de ${x}`) : t(`Take the work of ${x} back from the main agent`, `Reprendre à l'agent principal le travail de ${x}`);
   switch (undo ? INVERSE[p.do] : p.do) {
     case "agent.create": return t(`Create the agent ${x}`, `Créer l'agent ${x}`);
     case "agent.archive": return t(`Put the agent ${x} away`, `Ranger l'agent ${x}`);
@@ -257,6 +259,9 @@ export function agentSkillChecks(chart: Pick<Chart, "agents" | "skills">, p: Pic
 
 /** What the plan is computed for: the release, the machine, the owner's choices. */
 export interface PlanOptions {
+  /** The agents of the chart that are the machine's main agent in its space (RFC 0032, `space.main`): their
+   *  agent.create and agent.archive run with `main: true`, and their proofs read `main`. */
+  onMain?: string[];
   /** The owner's values (the release's); defaults fill the rest. */
   values?: Record<string, unknown>;
   /** The charts installed on this machine, id → version. */
@@ -309,14 +314,6 @@ export interface PlanOptions {
   /** The shared servers of its space this chart uses that no other instance declares or uses any more (RFC 0020 §9,
    *  core/charts/owners.ts `usedLast`): its removal takes each away (a step `undo-uses-<server>`, `mcp.remove`). */
   usedLast?: readonly string[];
-  /** The settings of the runtime's `separation` this instance changed at its install, with their value before
-   *  (`{ set: false }`: not set), when no other installed instance still needs them (alta-runtime §2.2a): its removal
-   *  puts each back last (a step `undo-separate-<path>`: `runtime.config-set`, or `runtime.config-unset` when it was not set). */
-  restore?: Readonly<Record<string, SettingBefore>>;
-  /** The settings of the runtime's `separation` this instance needs that its removal leaves as they are (alta-runtime
-   *  §2.2a), with why: `needed`, another installed instance still needs it; `unchanged`, this instance kept no value
-   *  before (the setting already held that value at its install). The removal's summary says each one stays. */
-  stays?: Readonly<Record<string, "needed" | "unchanged">>;
   /** The channel group of its space each channel need goes to (RFC 0020 §8, the release's `talk`): the provider's
    *  connection steps run for that group (`space`, `talk`), each proven by `channel { id, group }`. */
   talk?: Readonly<Record<string, string>>;
@@ -557,10 +554,11 @@ export function planConsent(chart: Chart, o: PlanOptions = {}): PlanConsent {
 
 /** The install steps of a chart in the order of RFC 0003 §3 (each with its selector), and what the rest of the plan reads. */
 /** An automation's step names it by its key, the runtime's own name: `<space>--<key>` in a space other than default (RFC 0020 §5). */
-/** The value a setting of the runtime had before an instance changed it (alta-runtime §2.2a); never a secret. */
-export interface SettingBefore { set: boolean; value?: unknown }
-/** The install step that sets one setting of the runtime's `separation`: `separate-<path, its other characters as ->`. */
-export const separateStepId = (path: string) => `separate-${path.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`;
+
+/** An agent of the instance that is the machine's main agent (RFC 0032): its create and archive say `main: true`. */
+function mainArg(onMain: readonly string[] | undefined, d: string, args: Record<string, unknown>) {
+  if ((d === "agent.create" || d === "agent.archive") && typeof args.agent === "string" && onMain?.includes(args.agent)) args.main = true;
+}
 
 function spacedKey(space: string | undefined, d: string, args: Record<string, unknown>) {
   if (space && space !== "default" && (d === "automation.enable" || d === "automation.disable" || d === "automation.run") && typeof args.key === "string") args.key = runtimeName(space, args.key);
@@ -625,6 +623,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
       const providers = [...new Set(named.map(m => resolveRefs({ m }, chosen).m).filter((w): w is string => typeof w === "string" && w !== "" && w !== "none"))];
       if (providers.length) args.minds = providers.join(","); else delete args.minds;
     }
+    mainArg(o.onMain, p.do, args);
     // An automation's step names it by its key, which is the runtime's own name there: `<space>--<key>`.
     spacedKey(o.space, p.do, args);
     // The secrets an MCP server asks are typed at its step (§10a): one input each, feeding secret1 … secret4.
@@ -644,7 +643,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const ownParts = new Map(withMainPart(chart).map(x => [x.id, x]));
   // In a space other than default, a proof names the runtime names of the instance's objects (RFC 0020 §5); in a
   // project instance, each check that reads the instance names its space and project (RFC 0029 §3).
-  const inSpace = (k: Check | undefined): Check | undefined => (k ? projectCheck(o.space, o.project, runtimeCheck(o.project ? undefined : o.space, k)) : k);
+  const inSpace = (k: Check | undefined): Check | undefined => (k ? projectCheck(o.space, o.project, runtimeCheck(o.project ? undefined : o.space, onMainCheck(o.onMain, k))) : k);
   const checkOf = (p: ChartPart): Check | undefined => inSpace(stepCheck(ownParts.get(p.id)?.proof ?? p.proof, k => boundProof(chart, bindings, k), agentSkillChecks(chart, p, chosen)));
   const ownSignins = new Map(signins);
   const chartSignins = new Set(Object.keys(chart.signins ?? {}));
@@ -654,7 +653,9 @@ function installSteps(chart: Chart, o: PlanOptions) {
     if (!s || placed.has(`signin-${id}`)) return;
     for (const r of s.requires ?? []) if (r.startsWith("signin:")) placeSignin(r.slice(7), group);
     const args = resolveRefs(s.args as Record<string, unknown>, chosen);
-    // A channel group of the space (RFC 0020 §8): its connection names the group; its proof reads that group.
+    // A channel group of the space (RFC 0020 §8): its connection names the group.
+    // A group's people are allowed by the group step (the sender of its /start), never by a DM pairing code: no pairing.
+    if (group && s.use === "channel.pair-approve") return;
     const grouped = group && (s.use === "channel.connect" || s.use === "channel.pair-approve");
     if (grouped) { args.space = o.space ?? "default"; args.talk = group; }
     const asked = askedInputs(s.use, args);
@@ -670,9 +671,30 @@ function installSteps(chart: Chart, o: PlanOptions) {
       id: `signin-${id}`, kind: "action",
       ...(chartSignins.has(id) ? { title: signinTitle(s.use, s.args ?? {}, id), ...(s.why ? { hint: s.why as T2 } : {}) } : { title: (s.why as T2) ?? t(`Sign in: ${id}`, `Connexion : ${id}`) }),
       ...(asked.inputs.length ? { inputs: asked.inputs } : {}),
-      run: { do: s.use, args: { ...args, ...asked.args } }, check: grouped && s.proof?.type === "channel" ? { ...s.proof, group: runtimeName(o.space ?? "default", group) } as Check : s.proof,
+      // The bot's own proof: the group is proven by the group step (placeGroup), once it is found.
+      run: { do: s.use, args: { ...args, ...asked.args } }, check: s.proof,
     } as Step);
     owner = before;
+  };
+  // The group of the space a channel need goes to (RFC 0020 §8), routed to the instance's agent: the group the owner
+  // created and sent /start in, found by the run, and a topic of its own for the agent, made by the bot (channel.group).
+  const placeGroup = (n: string, prov: string, group: string) => {
+    // A provider whose groups a runtime routes (the executor's `channel`); `inbox` has no group to connect.
+    if (prov !== "telegram") return;
+    // The agent that talks on this need (its `channel`), else the chart's first agent.
+    const agent = (chart.agents ?? []).find(x => x.channel === `need:${n}`) ?? (chart.agents ?? [])[0];
+    if (!agent) return;
+    const space = o.space ?? "default";
+    const g = runtimeName(space, group), ag = runtimeName(space, agent.id);
+    const nm = (typeof agent.name === "string" ? agent.name : agent.name?.en) || agent.id;
+    push({
+      id: `need-${n}-group`, kind: "action",
+      title: t(`Give ${nm} a topic in the Telegram group`, `Donner à ${nm} un sujet dans le groupe Telegram`),
+      hint: t("In Telegram: create the group, add the bot, turn Topics on, make the bot an admin with “Manage topics”, then send /start in the group. Alta finds the group by itself; a group already found is used again.",
+        "Dans Telegram : créer le groupe, y ajouter le bot, activer les sujets, rendre le bot admin avec « Gérer les sujets », puis envoyer /start dans le groupe. Alta trouve le groupe tout seul ; un groupe déjà trouvé sert de nouveau."),
+      run: { do: "channel.group", args: { channel: prov, group: g, agent: ag, topic: "new", name: nm.slice(0, 64) } },
+      check: { type: "channel", id: prov, group: g, agent: ag } as Check,
+    } as Step);
   };
   const placeNeed = (n: string) => {
     const b = bindings[n];
@@ -685,7 +707,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     // The provider's sign-ins (when it must be connected), then the sites of a browser, then the bind into the runtime.
     // A channel need that goes to a group of its space connects that group, once per space (RFC 0020 §8).
     const group = b.kind === "channel" ? o.talk?.[n] : undefined;
-    if (group) for (const ps of provider(b.provider)?.signins ?? []) placeSignin(ps.id, group);
+    if (group) { for (const ps of provider(b.provider)?.signins ?? []) placeSignin(ps.id, group); placeGroup(n, b.provider as string, group); }
     else if (connects(b)) for (const ps of provider(b.provider)?.signins ?? []) placeSignin(ps.id);
     // The sites of a browser need: the owner signs in to each one in the bound browser, by hand (`human: external`:
     // the password goes to the site only). No read-only check sees a browser session yet: the owner's word proves it.
@@ -709,18 +731,6 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const partOwner = (id: string): PlanSelector => id !== MAIN_PART_ID || (chart.parts ?? []).some(p => p.id === id) ? `part:${id}`
     : mainRef !== undefined && Object.hasOwn(values, mainRef) ? `value:${mainRef}` : "consent";
   const bindIds = new Set(Object.keys(bindings).map(bindPartId));
-  // An instance of a space other than default whose agents the runtime holds: the settings of the runtime's manifest
-  // that keep one space's agents from another's where it has no per-agent switch (`separation`, alta-runtime §2), each
-  // with its own card (runtime.config-set), before the first agent; skipped once set (its check passes).
-  const separation = o.space && o.space !== "default" && o.runtime && applied.some(p => expanded.get(p.id)?.do === "agent.create") ? runtimeById(o.runtime)?.separation ?? {} : {};
-  for (const [path, value] of Object.entries(separation)) {
-    owner = "consent";
-    push({ id: separateStepId(path), kind: "action",
-      title: t("Keep the agents of each space apart", "Garder les agents de chaque espace à part"),
-      hint: t(`A setting global to the runtime (${path}), for every agent of the machine, not only this space's: each agent, the owner's other agents included, then reads only its own conversations, so one space's agents never read another's. When this install changes it, its value before is kept with this instance, and removing the last instance that needs it puts it back; when it already holds this value, it stays as it is, and still applies to every agent.`,
-        `Un réglage global au runtime (${path}), pour tous les agents de la machine, pas seulement ceux de cet espace : chaque agent, les autres agents du propriétaire compris, ne lit alors que ses propres conversations, donc les agents d'un espace ne lisent jamais celles d'un autre. Quand cette installation le change, sa valeur d'avant est gardée avec cette instance, et retirer la dernière instance qui en a besoin la remet ; quand il a déjà cette valeur, il reste tel quel, et vaut toujours pour tous les agents.`),
-      run: { do: "runtime.config-set", args: { path, value } }, check: { type: "config", path, equals: value } } as Step);
-  }
   // The generated part `main` takes its place among the chart's parts, its value step right before it (RFC 0003 §8).
   for (const p of applied) {
     const refs = partRefs(chart, p);
@@ -743,6 +753,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     const args = { ...(p.args as Record<string, unknown> ?? {}) };
     if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove" || inv === "alta.disconnect") args.chart = c.id;
     if (args.chart && o.space && o.space !== "default") args.space = o.space;
+    mainArg(o.onMain, inv, args);
     spacedKey(o.space, inv, args);
     push({ id: `retire-${p.id}`, kind: "action", title: partTitle(p, args, true, c), run: { do: inv, args } } as Step);
   }
@@ -756,7 +767,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     push({ id: `ready-${i + 1}`, kind: "check", title: readyTitle(title, i + 1, proofs.length), check: inSpace(k as Check) } as Step));
   // In a space other than default, every check of the plan reads that space's instance (the consent's record, a value
   // or need answered, the charts it requires there): `runtimeCheck` adds `space` (RFC 0020 §5).
-  return { c, chosen, title, steps: (o.space && o.space !== "default") || o.project ? steps.map(s => (s.check ? { ...s, check: inSpace(s.check as Check) } as Step : s)) : steps };
+  return { c, chosen, title, steps: (o.space && o.space !== "default") || o.project || o.onMain?.length ? steps.map(s => (s.check ? { ...s, check: inSpace(s.check as Check) } as Step : s)) : steps };
 }
 
 /** The install plan of a chart (alta-chart §15): install, remove and, after `alta rollback`, rollback. */
@@ -775,6 +786,7 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
     if (held && o.keep?.[ownedKey(held)]) continue;   // another installed chart declares it too: it stays
     if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove" || inv === "alta.disconnect") args.chart = c.id;
     if (args.chart && o.space && o.space !== "default") args.space = o.space;
+    mainArg(o.onMain, inv, args);
     spacedKey(o.space, inv, args);
     undo.push({ id: `undo-${p.id}`, kind: "action", title: partTitle(p, args, true, c), run: { do: inv, args }, check: undone(`undo-${p.id}`) } as Step);
   }
@@ -783,23 +795,6 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
     const args: Record<string, unknown> = { chart: c.id, server, ...(o.space && o.space !== "default" ? { space: o.space } : {}) };
     undo.push({ id: `undo-uses-${server}`, kind: "action", title: t(`Take the space's MCP server ${server} away`, `Retirer le serveur MCP ${server} de l'espace`), run: { do: "mcp.remove", args }, check: undone(`undo-uses-${server}`) } as Step);
   }
-  // The last instance that needed a setting of the runtime's `separation` puts its value before back, once its agents
-  // are gone (alta-runtime §2.2a).
-  for (const [path, before] of Object.entries(o.restore ?? {})) {
-    const id = `undo-${separateStepId(path)}`;
-    const run = before.set ? { do: "runtime.config-set", args: { path, value: typeof before.value === "string" ? before.value : JSON.stringify(before.value) } }
-      : { do: "runtime.config-unset", args: { path } };
-    undo.push({ id, kind: "action", title: t(`Put the runtime's setting ${path} back as it was`, `Remettre le réglage ${path} du runtime comme avant`),
-      hint: t("A setting global to the runtime, for every agent of the machine: no other instance of a space needs it any more.",
-        "Un réglage global au runtime, pour tous les agents de la machine : plus aucune instance d'un espace n'en a besoin."),
-      run, check: undone(id) } as Step);
-  }
-  // A setting of the runtime's `separation` the removal leaves in place: the summary says it stays, and why.
-  const stays = Object.entries(o.stays ?? {}).filter(([path]) => !o.restore?.[path]).map(([path, why]) => why === "needed"
-    ? t(` The runtime's setting ${path} stays as it is: another instance of a space still needs it, and it still applies to every agent of the runtime.`,
-      ` Le réglage ${path} du runtime reste tel quel : une autre instance d'un espace en a encore besoin, et il vaut toujours pour tous les agents du runtime.`)
-    : t(` The runtime's setting ${path} stays as it is: it already held this value when this instance was installed, so there is no value before to put back, and it still applies to every agent of the runtime.`,
-      ` Le réglage ${path} du runtime reste tel quel : il avait déjà cette valeur quand cette instance a été installée, donc il n'y a pas de valeur d'avant à remettre, et il vaut toujours pour tous les agents du runtime.`));
   const summary = o.archive
     ? t(`Each change is undone, the newest first. What an agent wrote is copied to the archive, in ${o.archive}/, before the runtime deletes the agent; each card says what goes to the archive and what the runtime deletes.`,
       `Chaque changement est défait, le plus récent d'abord. Ce qu'un agent a écrit est copié aux archives, dans ${o.archive}/, avant que le runtime efface l'agent ; chaque carte dit ce qui part aux archives et ce que le runtime efface.`)
@@ -810,7 +805,7 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
     install: { title: t(`Install ${title.en}`, `Installer ${title.fr}`), summary: c.summary as T2, steps },
     remove: {
       title: t(`Remove ${title.en}`, `Retirer ${title.fr}`),
-      summary: t(summary.en + stays.map(x => x.en).join(""), summary.fr + stays.map(x => x.fr).join("")),
+      summary,
       steps: undo,
     },
     ...(o.rollback ? { rollback: {

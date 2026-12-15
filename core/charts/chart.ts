@@ -29,7 +29,7 @@ import { altaToolFor, isAltaTool, toolsFloor } from "../runtimes/tools";
 import { RUNTIME_NEED_KEYS } from "../runtimes/select";
 import { extensionProblems, type ExtensionValidator } from "./extensions";
 import { altaPart, mcpParts, mcpProblems, mcpWidenings, type McpServers } from "./mcp";
-import { chartRequires, chartRoles, chartSpaceProblems, chartUses, type ChartSpace } from "../spaces/spaces";
+import { chartRequires, chartRoles, chartSpaceProblems, chartUses, DEFAULT_SPACE, isRole, type ChartSpace } from "../spaces/spaces";
 import { chartProjectProblems, isProjectChart, projectMarkProblems, PROJECT_RENDER_NAMES } from "../projects/chart";
 import { connectsProblems, type Connects } from "./connects";
 import { knowledgeProblems, knowledgeToolFor, knowledgeWidenings, requirableBlocks, type Knowledge } from "./knowledge";
@@ -149,9 +149,11 @@ export interface MainAgent {
   name?: Text | string;
   /** What the generated part `main` requires: the chart's part that sets the main agent up, as a part's `requires`. */
   requires?: string[];
+  /** The role the main agent holds in the space `default` (`{ "default": "lead" }`, RFC 0032). */
+  roles?: Record<string, string>;
 }
 /** The fields `main` accepts. */
-export const MAIN_KEYS = ["name", "requires"] as const;
+export const MAIN_KEYS = ["name", "requires", "roles"] as const;
 
 export interface Automation {
   key: string; title: Text; agent: string;
@@ -833,7 +835,8 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   // A chart that is soon is only its card: what it installs and proves comes with its first ready version.
   const soon = c.status === "soon";
   if (!Array.isArray(c.capabilities) && !soon) say("chart.capabilities", "capabilities", "a list of server capabilities (ask, setup, install), empty for a data chart");
-  for (const x of caps) if (x === "forge" || x === "pay") say("chart.capabilities", "capabilities", `${x} is refused in a chart`);
+  // `projects` (project.run): a project's team is started by the owner, from its plan card, never by a chart (RFC 0029 §6).
+  for (const x of caps) if (x === "forge" || x === "pay" || x === "projects") say("chart.capabilities", "capabilities", `${x} is refused in a chart`);
 
   // ---- sign-ins
   const signins: Record<string, Signin> = isObj(c.signins) ? (c.signins as Record<string, Signin>) : {};
@@ -957,6 +960,19 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
         else if (!values[r]) say("chart.ref-unknown", "main.name", `$${r} is not a value of this chart`);
         else if (values[r].kind !== "text") say("chart.main-name", "main.name", `$${r} is a ${values[r].kind} value; the main agent's name is a text value`);
       } else if (n !== undefined && !(isObj(n) && typeof n.en === "string" && !!n.en.trim())) say("chart.main-name", "main.name", "a reference \"$<value>\" to a text value, or a name with English ({ \"en\": … })");
+      // The role the main agent holds in `default` (RFC 0032): one entry, the key default, the value a role.
+      const roles = (c.main as MainAgent).roles as unknown;
+      if (roles !== undefined) {
+        if (!isObj(roles)) say("chart.main-role", "main.roles", "{ \"default\": \"<role>\" }");
+        else {
+          const entries = Object.entries(roles).filter(([k]) => k !== "$comment");
+          if (entries.length !== 1) say("chart.main-role", "main.roles", "one entry: { \"default\": \"<role>\" }");
+          for (const [space, role] of entries) {
+            if (space !== DEFAULT_SPACE) say("chart.main-role", `main.roles.${space}`, `${space}: only the space default, the one every machine has, takes the main agent as a holder`);
+            else if (!isRole(role)) say("chart.main-role", `main.roles.${space}`, `${String(role)}: a role is a word, never member`);
+          }
+        }
+      }
     }
   }
 
@@ -1228,7 +1244,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     const cap = k && k.executor !== "part" && k.executor !== "signin" ? exInfo(k.executor)?.cap : null;
     if (cap) mayCap.add(cap);
   }
-  const missingCaps = [...need].filter(x => !caps.includes(x as Capability)), extra = caps.filter(x => !need.has(x) && !mayCap.has(x) && x !== "forge" && x !== "pay");
+  const missingCaps = [...need].filter(x => !caps.includes(x as Capability)), extra = caps.filter(x => !need.has(x) && !mayCap.has(x) && x !== "forge" && x !== "pay" && x !== "projects");
   if (missingCaps.length || extra.length) say("chart.capabilities", "capabilities", `the executors this chart names need [${[...need].sort().join(", ")}]${missingCaps.length ? `; missing ${missingCaps.join(", ")}` : ""}${extra.length ? `; not needed ${extra.join(", ")}` : ""}`);
 
   // ---- proofs

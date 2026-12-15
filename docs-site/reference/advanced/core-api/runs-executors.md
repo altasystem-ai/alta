@@ -17,7 +17,7 @@ The closed list of executors (PLAN-V2 §3.3), as the core knows it: steps (`run.
 ### `Capability` <Badge type="info" text="type" />
 
 ```ts
-type Capability = "ask" | "setup" | "install" | "forge" | "pay" | "repair";
+type Capability = "ask" | "setup" | "install" | "forge" | "pay" | "repair" | "projects";
 ```
 
 ### `CAPABILITIES` <Badge type="info" text="const" />
@@ -49,6 +49,11 @@ type ParamSpec = readonly string[] | {
   pattern?: string;
   /** Default true. */
   required?: boolean;
+  /**
+   * text: free text a person wrote for a program (the request of `project.run`): up to 4000 characters (`PROSE_CAP`),
+   * lines allowed, and only a value shaped like a credential is refused, not a word about one.
+   */
+  prose?: boolean;
 };
 ```
 
@@ -166,6 +171,11 @@ interface ExecutorInfo {
    * core/charts/external.ts (NET_BY_ARG).
    */
   hosts?: readonly string[];
+  /**
+   * "model": each run spends calls of the model the owner's subscription or key pays for (a coding tool's team started
+   * on a request, `project.run`). The card says so; such an executor is never a repair.
+   */
+  spends?: "model";
 }
 ```
 

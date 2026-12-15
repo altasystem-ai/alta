@@ -33,7 +33,7 @@ test.describe("on the demo machine", () => {
     await expect(page.locator('[data-part="shown"]')).toBeVisible();
     const lead = card(page, "team-lead");
     await expect(lead.locator('[data-part="role"]')).toHaveText("Lead");
-    await expect(lead.locator('[data-part="not"]')).toHaveText("Already in this company (version 0.1.2).");
+    await expect(lead.locator('[data-part="not"]')).toHaveText("Already in this workspace (version 0.2.0).");
     await expect(card(page, "marketing-machine").locator('[data-part="role"]')).toHaveText("Member");
     // Shown only: no Add anywhere, a link to see each.
     await expect(page.locator(".space-add-open")).toHaveCount(0);
@@ -120,7 +120,7 @@ test.describe("on a machine of its own", () => {
     // Before a lead: the member is greyed with the catalog's reason, and the server refuses its consent.
     const member = card(page, "marketing-machine");
     await expect(member.locator('[data-part="not"]')).toHaveAttribute("data-why", "RoleMissing");
-    await expect(member.locator('[data-part="not"]')).toHaveText("Needs an agent of the company with the role lead: add it first.");
+    await expect(member.locator('[data-part="not"]')).toHaveText("Needs an agent of the workspace with the role lead: add it first.");
     await expect(member.locator(".space-add-open")).toHaveCount(0);
     const refused = await post("/api/charts/consent", { id: "marketing-machine", space: "atelier" });
     expect(refused).toMatchObject({ status: 409, body: { reason: "RoleMissing" } });
@@ -181,7 +181,7 @@ test.describe("on a machine of its own", () => {
 
     // The Charts page: a chart of space scope, on a machine of two spaces, asks which space first.
     await page.goto(`${BASE}/?t=${TOKEN}#charts/spirit-guide/add`);
-    await expect(page.locator(".charts-spaces h1")).toHaveText("In which company for Spirit guide?");
+    await expect(page.locator(".charts-spaces h1")).toHaveText("In which workspace for Spirit guide?");
     await expect(page.locator('.charts-space-list [data-space="atelier"] a')).toHaveAttribute("href", "#spaces/atelier/add/spirit-guide");
     await expect(page.locator(".charts-space-list li")).toHaveCount(2);
     expect(errors).toEqual([]);

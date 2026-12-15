@@ -84,7 +84,7 @@ export function AddChart(p: AddChartProps) {
       <h1>{title}</h1>
       <p className="lead">{t(lang, project ? "project.lead" : "lead")}</p>
       {why && <p className="notice" role="note" data-part="shown">{why}</p>}
-      {!project && !space.instances.some(i => i.lead) && <p className="spaces-missing" data-part="lead-first">{t(lang, "leadFirst")}</p>}
+      {!project && !space.instances.some(i => i.lead) && !space.mainLead && <p className="spaces-missing" data-part="lead-first">{t(lang, "leadFirst")}</p>}
       {error !== undefined ? <p className="notice" role="alert">{t(lang, "failed", { error: refusalOf(error, lang) })}</p>
         : !rows || on === undefined ? <p className="lead" aria-busy="true">{t(lang, "loading")}</p>
         : !rows.length ? <p className="notice" role="note">{t(lang, project ? "project.none" : "none")}</p>
@@ -105,6 +105,7 @@ function notWords(row: AddRow, lang: Lang, project?: string): string | undefined
   if (n.why === "removing") return t(lang, "not.removing");
   if (n.why === "blocked") {
     if (n.reason === "RoleMissing") return t(lang, "not.RoleMissing", { roles: (n.roles ?? []).join(", ") });
+    if (n.reason === "RoleTaken") return t(lang, "not.RoleTaken", { roles: (n.roles ?? []).join(", ") });
     if (n.reason === "ConnectionMissing") return t(lang, "not.ConnectionMissing", { servers: (n.servers ?? []).join(", ") });
     return t(lang, "not.blocked", { detail: n.detail ?? n.reason });
   }
@@ -123,12 +124,13 @@ function ChartCard({ lang, row, space, project, example, full }: { lang: Lang; r
         {/* A chart made for a project holds no role in the space (RFC 0029 §3). */}
         {!project && (
           <span className="space-member-role" data-lead={row.role === "lead" || undefined} data-part="role">
-            {t(lang, row.role === "lead" ? "role.lead" : "role.member")}
+            {t(lang, row.onMain ? "role.main" : row.role === "lead" ? "role.lead" : "role.member")}
             {row.roles.some(r => r !== "lead") ? ` · ${t(lang, "role.words", { roles: row.roles.filter(r => r !== "lead").join(", ") })}` : ""}
           </span>
         )}
       </header>
       {row.summary && <p className="space-add-summary">{said(row.summary, lang)}</p>}
+      {row.onMain && <p className="space-add-summary" data-part="main-note">{t(lang, "main.note")}</p>}
       <dl className="spaces-rows">
         {row.agents.length > 0 && <div><dt>{t(lang, "agents")}</dt><dd>{row.agents.map(a => said(a.name, lang)).join(", ")}</dd></div>}
         {row.needs.length > 0 && <div data-part="needs"><dt>{t(lang, "needs")}</dt><dd>{row.needs.map(n => `${kindWord(n.kind, lang)}${n.label ? ` · ${said(n.label, lang)}` : ""}`).join(lang === "fr" ? " ; " : "; ")}</dd></div>}

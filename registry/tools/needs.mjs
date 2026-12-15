@@ -1222,6 +1222,7 @@ function bindingLines(b, words = true) {
 		en: [],
 		fr: []
 	};
+	const seen = /* @__PURE__ */ new Set();
 	for (const x of Object.values(b)) {
 		if (x.status === "unmet" || x.status === "skip") {
 			const r = x.reason ?? t("No provider fits.", "Aucun fournisseur ne convient.");
@@ -1231,8 +1232,13 @@ function bindingLines(b, words = true) {
 		}
 		const w = bindingWords(x);
 		const more = words && x.candidates.length > 1;
-		out.en.push(`- ${w.en}${more ? " · change" : ""}`);
-		out.fr.push(`- ${w.fr}${more ? " · changer" : ""}`);
+		const twice = seen.has(w.en) ? x.optional ? t(" (optional)", " (facultatif)") : t(` (${x.need})`, ` (${x.need})`) : {
+			en: "",
+			fr: ""
+		};
+		seen.add(w.en);
+		out.en.push(`- ${w.en}${twice.en}${more ? " · change" : ""}`);
+		out.fr.push(`- ${w.fr}${twice.fr}${more ? " · changer" : ""}`);
 		const consent = provider(x.provider)?.consent;
 		if (consent) {
 			out.en.push(`  ${consent.en}`);

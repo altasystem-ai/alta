@@ -6,7 +6,7 @@ import { describeHost, HOSTED, PUBLIC_ORIGIN } from "../lib/mode.mjs";
 import { SAVE_DIR } from "../lib/paths.mjs";
 import { createEngine } from "./engine.mjs";
 import { refreshSoon } from "../system/refresh.mjs";
-import { partEnded, partStarted, separationEnded, undoEnded } from "../charts/conditions.mjs";
+import { partEnded, partStarted, undoEnded } from "../charts/conditions.mjs";
 
 // `https`: a secret typed in the page is taken on a hosted machine only when the machine's public origin is HTTPS.
 export const engine = createEngine({ caps: CAPS, host: describeHost(), https: !HOSTED || PUBLIC_ORIGIN.startsWith("https:"), journal: join(SAVE_DIR, "logs", "runs.jsonl"),
@@ -15,4 +15,5 @@ export const engine = createEngine({ caps: CAPS, host: describeHost(), https: !H
   // A run of a chart's part step (its tag, server/routes/runs.mjs) writes the part's condition into the release record
   // (alta-chart §14): Running as it starts, then Ready, Failed or Unknown (server/charts/conditions.mjs).
   onStart: r => partStarted(r.tag),
-  onEnd: r => { if (r.writes) refreshSoon(); if (r.tag?.undo) undoEnded(r.tag, r); else if (r.tag?.separation) separationEnded(r.tag, r); else if (r.tag) partEnded(r.tag, r).catch(() => {}); } });
+  // A run that wrote also drops the results of the checks: the proof read next sees what it wrote.
+  onEnd: r => { if (r.writes) { refreshSoon(); import("../game.mjs").then(g => g.freshen(true), () => {}); } if (r.tag?.undo) undoEnded(r.tag, r); else if (r.tag) partEnded(r.tag, r).catch(() => {}); } });

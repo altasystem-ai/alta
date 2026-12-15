@@ -22,6 +22,7 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 | [`skill.install`](#skill-install) | Installs a skill by its `@owner/name` from the runtime's skill registry, through the runtime. | carte de plan | macos, linux | oui |
 | [`skill.give`](#skill-give) | Gives an agent a skill made on this machine (a flow's `skills`), by its name and a revision, through the runtime. | carte de plan | macos, linux | oui |
 | [`project.kit`](#project-kit) | Installs a kit of the engine's list into a project's folder (a project chart's part): fetches its pinned source once, runs its installer (it never replaces a file the project changed and deletes nothing), sets the repository's hooks path to the kit's, writes the tools of the bound minds into its tool list once, then runs its generate and its check. Undone `none`: the kit's files stay, they are the project's history. | carte de plan | macos, linux | non |
+| [`project.run`](#project-run) | Starts a project's development team once on a request (capability `projects`, `--allow-projects`): runs the kit's coding tool in the project's folder as the owner, the request on its standard input, at most 60 minutes. It may change the project's code and run its commands, and spends the model of the owner's subscription. Its result: the team's answer, whether it ends on a question, and the git state after. Only Claude Code is verified. | carte de plan | macos, linux | non |
 | [`setup.base`](#setup-base) | Installs the base programs of the machine, in a Terminal window the owner watches. | carte de plan | macos | non |
 | [`setup.brew`](#setup-brew) | Installs Homebrew, in a Terminal window the owner watches (it asks for the Mac's password once). | carte de plan | macos | non |
 | [`setup.alta-os`](#setup-alta-os) | Runs the Alta OS installer, in a Terminal window the owner watches. | carte de plan | macos, linux | non |
@@ -37,12 +38,11 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 | [`signin.cli`](#signin-cli) | Signs the owner in with a tool's own command line (claude, codex, gh…), from the browser they are looking at: the link (and a device code) shows in the page, a code is pasted in the page, a token typed in the card, or the tool's own flow in a Terminal window. | carte de plan | macos, linux | oui |
 | [`pkg.install`](#pkg-install) | Installs a program of a closed list with Homebrew (`brew install`), with progress. | carte de plan | macos, linux | oui |
 | [`runtime.config-set`](#runtime-config-set) | Changes one setting of the runtime, from the closed list of its manifest; the old value comes back on undo. | carte de plan | macos, linux | oui |
-| [`runtime.config-unset`](#runtime-config-unset) | Takes one setting of the runtime out, from the closed list of its manifest, so the runtime's own default applies again; the old value comes back on undo. | carte de plan | macos, linux | oui |
 | [`mac.open-pane`](#mac-open-pane) | Opens a pane of System Settings (microphone, accessibility…). Changes nothing: no card. | aucune (un clic) | macos | non |
 | [`app.open`](#app-open) | Opens an app (the runtime's, Alta). Changes nothing: no card. | aucune (un clic) | macos | non |
 | [`channel.connect`](#channel-connect) | Connects a chat channel (Telegram, WhatsApp): the bot token typed in the card, or the channel's own login. | carte de plan | macos, linux | oui |
 | [`channel.pair-approve`](#channel-pair-approve) | Approves the pairing code a chat channel sent, through the runtime. | carte de plan | macos, linux | oui |
-| [`channel.group`](#channel-group) | Routes a space's chat group to one agent, on the bot already connected: the whole group or one forum topic. The owner creates the group and adds the bot (a bot cannot create one); the card waits for the group's id until it is given. Undone by putting the routes before back. | carte de plan | macos, linux | oui |
+| [`channel.group`](#channel-group) | Routes a space's chat group to one agent, on the bot already connected: the whole group, one forum topic, or a topic the bot makes for the agent (`topic: "new"`, named `name`). The owner creates the group, adds the bot and sends /start in it (a bot cannot create one); the run finds the group from that /start, no id to copy, and lets its sender write there. Undone by putting the routes and senders before back. | carte de plan | macos, linux | oui |
 | [`alert.connect`](#alert-connect) | Sets the owner's alert channel (`~/.config/alta/alert.json`, mode 600) from the provider a need is bound to (`provider`, any provider id, such as `need:alert`): the guard then tells the owner there by itself, even when the runtime is down. For Telegram: the owner's group the install recorded, and a reference to where Alta keeps the bot token, never the token. A provider with no alert form: the card says so and the step is Unsupported, not a failure. Undone by putting the file before back. | carte de plan | macos, linux | oui |
 | [`transcription.connect`](#transcription-connect) | Lets the runtime transcribe voice notes on this machine, with whisper-cli and the voice model the module `local-transcription` installs. Keeps an audio model or a Talk voice already set; undone by putting the settings before back. | carte de plan | macos, linux | non |
 | [`connector.connect`](#connector-connect) | Connects a Google account: Google's page opens in the browser, the token goes to the Keychain. | carte de plan | macos | non |
@@ -170,6 +170,23 @@ Installs a kit of the engine's list into a project's folder (a project chart's p
 
 ```json
 "run":  { "do": "project.kit", "args": { "kit": { "input": "kit" }} }
+```
+
+## `project.run` {#project-run}
+
+Starts a project's development team once on a request (capability `projects`, `--allow-projects`): runs the kit's coding tool in the project's folder as the owner, the request on its standard input, at most 60 minutes. It may change the project's code and run its commands, and spends the model of the owner's subscription. Its result: the team's answer, whether it ends on a question, and the git state after. Only Claude Code is verified.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | non |
+| `project` | text | `^[a-z][a-z0-9-]{1,31}$` | oui |
+| `request` | text | at most 4000 characters | oui |
+| `tool` | text | `^[a-z][a-z0-9-]{1,31}$` | non |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `projects` (`--allow-projects`) · **Systèmes** macos, linux
+
+```json
+"run":  { "do": "project.run", "args": { "project": { "input": "project" }, "request": { "input": "request" }} }
 ```
 
 ## `setup.base` {#setup-base}
@@ -436,27 +453,13 @@ Changes one setting of the runtime, from the closed list of its manifest; the ol
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `path` | choice | `cron.catch_up_missed`, `display.language`, `talk.provider`, `talk.speechLocale`, `tools.sessions.visibility`, `update.channel`, `update.checkOnStart` | oui |
+| `path` | choice | `cron.catch_up_missed`, `display.language`, `talk.provider`, `talk.speechLocale`, `update.channel`, `update.checkOnStart` | oui |
 | `value` | text | at most 500 characters | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** par le moteur · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 
 ```json
 "run":  { "do": "runtime.config-set", "args": { "path": "cron.catch_up_missed", "value": { "input": "value" }} }
-```
-
-## `runtime.config-unset` {#runtime-config-unset}
-
-Takes one setting of the runtime out, from the closed list of its manifest, so the runtime's own default applies again; the old value comes back on undo.
-
-| Argument | Sorte | Valeurs ou bornes | Requis |
-|---|---|---|---|
-| `path` | choice | `cron.catch_up_missed`, `display.language`, `talk.provider`, `talk.speechLocale`, `tools.sessions.visibility`, `update.channel`, `update.checkOnStart` | oui |
-
-**Carte** carte de plan · **Écrit** oui · **Annuler** par le moteur · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
-
-```json
-"run":  { "do": "runtime.config-unset", "args": { "path": "cron.catch_up_missed" }}
 ```
 
 ## `mac.open-pane` {#mac-open-pane}
@@ -523,7 +526,7 @@ Approves the pairing code a chat channel sent, through the runtime.
 
 ## `channel.group` {#channel-group}
 
-Routes a space's chat group to one agent, on the bot already connected: the whole group or one forum topic. The owner creates the group and adds the bot (a bot cannot create one); the card waits for the group's id until it is given. Undone by putting the routes before back.
+Routes a space's chat group to one agent, on the bot already connected: the whole group, one forum topic, or a topic the bot makes for the agent (`topic: "new"`, named `name`). The owner creates the group, adds the bot and sends /start in it (a bot cannot create one); the run finds the group from that /start, no id to copy, and lets its sender write there. Undone by putting the routes and senders before back.
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
@@ -531,7 +534,8 @@ Routes a space's chat group to one agent, on the bot already connected: the whol
 | `group` | text | at most 64 characters, `^[a-z][a-z0-9-]{0,63}$` | oui |
 | `agent` | text | at most 64 characters, `^[a-z][a-z0-9-]{0,63}$` | oui |
 | `chat` | text | at most 24 characters, `^-[1-9][0-9]{4,20}$` | non |
-| `topic` | text | at most 10 characters, `^[1-9][0-9]{0,9}$` | non |
+| `topic` | text | at most 10 characters, `^(new\|[1-9][0-9]{0,9})$` | non |
+| `name` | text | at most 64 characters | non |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** par le moteur · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 
@@ -740,6 +744,7 @@ Creates an agent of an installed Agent Chart: its text files go into its own wor
 | `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | non |
 | `space` | text | `^[a-z][a-z0-9-]{1,31}$` | non |
 | `agent` | text | `^[a-z][a-z0-9-]{0,31}$` | oui |
+| `main` | boolean |  | non |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** undefined · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
 
@@ -756,6 +761,7 @@ Puts an agent of a chart away: its workspace is copied into the archive of the r
 | `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | non |
 | `space` | text | `^[a-z][a-z0-9-]{1,31}$` | non |
 | `agent` | text | `^[a-z][a-z0-9-]{0,31}$` | oui |
+| `main` | boolean |  | non |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
 

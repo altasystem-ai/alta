@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "alta-os",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "kind": "system",
   "title": {
     "en": "Alta OS",
@@ -395,11 +395,14 @@
     }
   },
   "main": {
-    "$comment": "The runtime's own main agent: the chart describes it, never creates nor removes it. Its name reaches the runtime through the part main it generates (agent.render of the main agent), after the part mind, which sets the main agent up.",
+    "$comment": "The runtime's own main agent: the chart describes it, never creates nor removes it. It holds the role lead of the space default (a chart there that requires a lead is satisfied by it). Its name reaches the runtime through the part main it generates (agent.render of the main agent), after the part mind, which sets the main agent up.",
     "name": "$name",
     "requires": [
       "mind"
-    ]
+    ],
+    "roles": {
+      "default": "lead"
+    }
   },
   "services": [
     {

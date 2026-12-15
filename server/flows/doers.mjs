@@ -216,7 +216,10 @@ export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime",
       const rt = await import("../runtimes/index.mjs");
       // A run of a space other than default speaks to the agent of its instance, `<space>--<agent>` (RFC 0020 §5, §7).
       const space = input?.space && input.space !== "default" ? input.space : null;
-      r = await rt.call(rt.boundRuntime(chart, space ?? undefined), "send", { agent: space ? `${space}--${step.agent}` : step.agent, text, ...(session ? { session } : {}), timeoutMs }, "apply", { signal });
+      // An agent of the instance that is the machine's main agent (RFC 0032, its release's `main`) is the runtime's `main`.
+      const { agentRuntimeName } = await import("../lib/charts.mjs");
+      const agent = typeof chart === "string" ? agentRuntimeName(chart, space ?? "default", step.agent) : space ? `${space}--${step.agent}` : step.agent;
+      r = await rt.call(rt.boundRuntime(chart, space ?? undefined), "send", { agent, text, ...(session ? { session } : {}), timeoutMs }, "apply", { signal });
     } else r = { ok: false, error: `unknown agent doer ${via}` };
   } catch (e) { r = { ok: false, error: String(e?.message ?? e) }; }
   // What was sent and what came back is kept in the run's logs/ (§7), as for Claude Code and scripts.

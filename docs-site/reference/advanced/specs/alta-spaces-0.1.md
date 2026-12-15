@@ -26,6 +26,14 @@ A machine holds one or more **spaces**: named partitions, each with its chart in
 to talk. The protocol never says what a space is for: its title is the owner's own word. A machine where the owner
 never made another space has one space, `default`.
 
+**What a space keeps apart, and what it does not.** Each instance's files, its knowledge, its connections and Alta's
+own tools (knowledge, threads, decisions, events) are per space: Alta's own server holds every call to the space of
+the instance's token (section 8, Alta's own server of an instance). The runtime's own tools are not narrowed by a
+space: installing a chart in a space changes nothing in the runtime's settings and adds nothing to an agent's tool
+policy beyond its chart's own ([alta-runtime-0.1](alta-runtime-0.1) §2.2a). On a runtime whose session tools reach
+every agent's conversations (OpenClaw today), an agent of a space can list, read and write the sessions of the owner's
+other agents and of the agents of other spaces through them, unless its chart denies them.
+
 ## 1. Words
 
 | Word | Meaning |
@@ -92,10 +100,12 @@ Channel { provider: <channel provider id>, uses: ("talk" | "read")[], layout?: "
   answered (`setSpaceBinding`); `none` is never written.
 - **A channel group.** An instance's channel needs bound to the group's provider go to the first group `for` `lead`
   or `all` (the lead's instance) or `members` or `all` (a member's) (`talkFor`, `talkOfInstance`); its release keeps
-  `talk: { <need id>: <talk id> }`. The need's connection steps (`channel.connect`, `channel.pair-approve`) then take
-  `space` and `talk`, the adapter keeps the group under `runtimeName(space, talk id)` (the bind's `args.group`,
-  alta-runtime-0.1 §3), and their proofs read `channel { id, group }`. A group already connected passes its proof:
-  it is connected once per space.
+  `talk: { <need id>: <talk id> }`. The bot's connection step (`channel.connect`) then takes `space` and `talk`, with
+  no DM pairing (the group's people are allowed by the group step), then the step `need-<need id>-group`
+  (`channel.group`) routes the group to the instance's agent (the one whose `channel` is the need, else the first):
+  a topic of its own, made once by the bot and named after the agent (`topic: "new"`). The adapter keeps the group
+  under `runtimeName(space, talk id)` (the bind's `args.group`, alta-runtime-0.1 §3): the first run finds it from the
+  /start the owner sends in it, a later instance uses it again. Its proof reads `channel { id, group, agent }`.
 - **Adding a group.** `POST /api/spaces/<space>/talk { id, title, provider, for }` (capability `install`; `alta space
   talk <space> <id> --title "<title>" --provider <id> --for lead|members|all`) adds a group at the end of the space's
   `talk`: 404 for a space not on the machine, 400 for a group the file's check refuses, 409 `TalkExists`, `TalkFull`,
@@ -132,6 +142,18 @@ A chart says its scope and the roles of its agents in its field `space` ([alta-c
   `parseInstanceId`). A space holds one instance of a chart id at most.
 - A role is held by one agent of a space at most, and an agent holds one role at most. A chart that `requires` a role
   waits until another instance of its space holds it.
+- **The machine's main agent holds a role of `default`** (RFC 0032). When the installed machine chart (kind `system`)
+  says `main.roles: { "default": "<role>" }`, the functions below read the instances of `default` with the main agent
+  first, as the holder of that role (`mainHolder`: `{ chart: <machine chart>, agent: "main" }`). A member chart that
+  requires it is satisfied; a chart that gives that role to an agent of its own is refused (`RoleTaken`, said "the role
+  lead of default is held by the main agent of `<chart>`"), unless its `space.main` names that role: then its agent of
+  that role is the main agent there (`onMainAgents`). The server records such agents at the consent in the release's
+  `main` (`["<agent id>"]`), and later plans, the guard, the threads and the flows read the record: the part
+  `agent.create` and its undo run with `main: true`, the proofs `agent { id }` and `skill { agent }` read `main`
+  (`onMainCheck`), and the agent's runtime name is `main`. An upgrade or a rollback that would move an instance onto
+  the main agent, or off it, is refused (`MainChanged`): it is removed, then added again. An instance of `default`
+  recorded before the machine chart gave its main agent the role keeps its own agent; the document names the main
+  agent as the holder.
 - A server of a chart with `mcp.<server>.share: "space"` is registered once for its space; another instance names it
   in `space.uses` (`mcp:<server>`).
 
@@ -140,7 +162,8 @@ space, each read from its chart (`SpaceChart { id, kind, space, mcp }`):
 
 | Function | Answer | Said as |
 |---|---|---|
-| `rolesTaken` | the roles a chart would take that another instance of its space holds | refusal `RoleTaken`, condition reason `RoleTaken` |
+| `rolesTaken` | the roles a chart would take that another instance of its space holds (or the main agent, unless the chart's `space.main` lends its agent to it) | refusal `RoleTaken`, condition reason `RoleTaken`, a catalog row greyed (`blocked: { reason: "RoleTaken" }`) |
+| `onMainAgents` | the agents of a chart that are the main agent in its space (its `space.main` role, held by the main agent) | the release's `main`; the catalog row's `onMain` |
 | `rolesMissing` | the roles a chart requires that no other instance of its space holds | condition `Blocked`, reason `RoleMissing` |
 | `rolesNeeded` | the roles of an instance that another instance of its space requires | refusal `RoleNeeded` (a removal) |
 | `connectionsMissing` | the shared servers a chart uses that no instance of its space declares | condition `Blocked`, reason `ConnectionMissing` |
@@ -154,7 +177,8 @@ The refusals (`SPACE_REFUSALS`) are `SpaceMissing` (a space is needed and none i
 (`default` is never removed), `NameTooLong` (a runtime name of the instance would be too long, section 5),
 `ProjectExists`, `ProjectsFull`, `ProjectPathTaken`, `ProjectPathRefused` and `ProjectMissing` (section 9),
 `TalkExists` (a channel group with that id is in the space), `TalkFull` (4 groups already) and `TalkUnsupported` (a
-second group of a provider the machine's runtime cannot keep several groups of, section 3).
+second group of a provider the machine's runtime cannot keep several groups of, section 3), and `MainChanged` (an
+upgrade or a rollback that would move an instance onto the main agent, or off it, section 4).
 
 ## 5. Names in the runtime
 
@@ -232,9 +256,11 @@ POST /api/spaces/<space>/remove       { digest }      200 { removed }   capabili
   `GET /api/charts/history` take `?space=<id>`. A chart of the machine scope is found there whatever space is named; a
   chart of space scope is installed in the space named, else `default`; with two spaces or more, an install or its
   consent that names none answers 400 `SpaceMissing`. The catalog of a space says each chart's `scope`, `blocked`
-  (`Blocked`, `RoleMissing` or `ConnectionMissing`) when its space lacks what it needs: greyed, never hidden, and
+  (`Blocked`, `RoleMissing` or `ConnectionMissing`) when its space lacks what it needs, or `RoleTaken` when it would
+  take a role another holder has (the main agent, in `default`): greyed, never hidden, with the words of `detail`;
   `roles` (`{ <role>: <agent id> }`, the chart's `space.roles`) for a chart of space scope that gives its agents a role
-  there: `lead`, or the author's words; a chart without it adds a member.
+  there: `lead`, or the author's words; a chart without it adds a member; and `onMain` (`["<agent id>"]`) for a chart
+  whose agent is, or would be, the main agent there (section 4): a page offers it as the main agent's option.
 - The plan of a space's removal lists its instances, members first and the lead last, each removed with its own plan
   (`POST /api/charts/remove { id, space }`), then the space's own steps: its folders moved to the archive, then the
   space leaves the file. `digest` is the sha256 of the plan as canonical JSON. The removal itself is refused while an
@@ -387,8 +413,15 @@ ProjectKit {
   generate?: argv              the kit's adapter
   check: argv                  read only: exit 0 when the kit is in place and consistent
   marker: path                 a JSON file the kit writes in the folder, with its version
+  generated?: path             a file only `generate` writes (never `install`): the check needs it too
   hooks?: path                 set as the repository's core.hooksPath after the install
   tools: { <mind provider>: <tool word> }
+  run: { <tool word>: { argv, verified, output, permissions? } }   how the team is started once, headless
+                               (project.run): constant words, the request on standard input; only a verified entry
+                               runs. permissions { file, allow, deny }: the team's own permission rules (its settings
+                               file in the project, permissions.allow / deny), each checked (a tool name, a pattern of
+                               plain words, 64 a list at most), passed after the two flags: a headless run in a folder
+                               never trusted ignores the folder's settings
   toolList?: { file, template } the tool list Alta seeds once, while it is still the template byte for byte
   reads: { backlog?, decisions?, reports?, questions?, models? }   where project.read reads each, inside the folder
 }
@@ -396,9 +429,28 @@ ProjectKit {
 
 The one kit is `alta-architecture` (commit `db6ee958a2adf3ed27e29d21e10f9626334e45ed`, version 4.2.1): `install`
 `python3 {kit}/scripts/install {path} --apply`, `generate` `python3 agents-structure/adapters/generate.py`, `check`
-the same with `--check`, marker `agents-structure/.alta.json`, hooks `agents-structure/hooks`, tool list
+the same with `--check`, marker `agents-structure/.alta.json`, generated `agents-structure/docs/agent-registry.md` (the
+kit's own `--check` reads the consistency of what is generated, not whether it was), hooks `agents-structure/hooks`, tool list
 `agents-structure/adapters/tools.json` (template `core/file-templates/tools.json`), tools `claude` → `claude-code`,
-`codex` → `codex`, `gemini` → `gemini-cli`.
+`codex` → `codex`, `gemini` → `gemini-cli`, run `claude-code` (verified): `claude -p --output-format json
+--permission-mode acceptEdits --append-system-prompt <note>` (`HEADLESS_NOTE`: nobody answers while the run goes, so a
+question for the owner ends it). `kitTableProblems` refuses a run argv that is not plain words, that holds a
+placeholder (the request is never an argument) or that skips the team's permissions (`bypassPermissions`,
+`--dangerously-skip-permissions`).
+
+**Starting the team.** The executor `project.run { space, project, request, tool? }` (capability `projects`, given
+when the server starts: `--allow-projects`, off by default; always a plan card; `spends: "model"`; risk
+`risk.project-run`, high) runs the kit's coding tool once in the project's folder, as the owner, on a request of 1 to
+4000 characters of plain text. It needs a project instance whose kit is in place (what the check `project-kit` reads),
+else its card is `blocked` and the run refuses. The tool is `tool`, else the first tool of the project's own tool list
+whose run is verified; a tool whose run is not verified is `unsupported`. The request goes on the tool's standard
+input, never on its argv and never in a file. The run takes 60 minutes at most and can be cancelled. Its result says
+the tool's final text (8 KB at most, never the folder's path or the home), whether it ends on a question for the owner
+(a team that waits for its launch interview does: a normal end), and the git state after (`branch`, `changed`,
+`commit`, `committed`). The run journal says its `space` and `project`; its record is kept in
+`~/.local/state/alta/spaces/<space>/projects/<project>/runs/<run>.json`, never the request. An agent never starts it.
+`alta project ask <id> --space <space> "<request>"` (or `--file <path>`) shows the card, asks the owner's yes (or
+`--yes`), follows the run and prints its result.
 
 **Reading projects.** Two Alta tools, served by an instance's own Alta server (section 8), the space read from its
 token: `project.list {}` (each project of the space: `id`, `title`, `kit { id, version }` when one is installed, its

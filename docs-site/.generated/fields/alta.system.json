@@ -298,7 +298,16 @@
      "depth": 2,
      "type": "string",
      "required": true,
-     "description": "The agent that holds the role, by its id in its chart."
+     "description": "The agent that holds the role, by its id in its chart; `main` for the machine's main agent, which holds the role its machine chart gives it in `default`."
+    },
+    {
+     "name": "spaces.roles.<id>.through",
+     "anchor": "system-spaces-roles-through",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "Optional, with the agent `main`: the release of the space whose agent works as the main agent (its chart's `space.main`); absent while none gives the main agent the work of the role.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
     },
     {
      "name": "spaces.missing",
@@ -325,6 +334,33 @@
      "type": "string",
      "required": true,
      "description": "The role no instance holds.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`"
+    },
+    {
+     "name": "spaces.idle",
+     "anchor": "system-spaces-idle",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "Optional: each role an instance requires that the main agent holds with no release giving it its work; a thread to that role is refused until one is added.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "spaces.idle.chart",
+     "anchor": "system-spaces-idle-chart",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The chart of the instance that requires the role.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
+    },
+    {
+     "name": "spaces.idle.role",
+     "anchor": "system-spaces-idle-role",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The role the main agent holds without its work.",
      "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`"
     },
     {

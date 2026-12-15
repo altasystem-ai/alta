@@ -46,6 +46,8 @@ export const EXECUTORS = [
   { id: "skill.give", file: "skill-give.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "none", args: { skill: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,39}$" }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" }, revision: { kind: "text", pattern: "^[1-9][0-9]{0,5}$", required: false } } },
   // A project's kit (RFC 0029 §4; core/runs/executors.ts).
   { id: "project.kit", file: "project-kit.mjs", cap: "install", os: MAC_LINUX, hosted: false, writes: true, lot: "C", undo: "none", args: { kit: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" }, minds: { kind: "text", pattern: "^(claude|codex|gemini)(,(claude|codex|gemini)){0,3}$", required: false }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
+  // A project's team started on the owner's request (RFC 0029 §6; core/runs/executors.ts): capability projects.
+  { id: "project.run", file: "project-run.mjs", cap: "projects", os: MAC_LINUX, hosted: false, writes: true, lot: "C", spends: "model", undo: "none", args: { space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, request: { kind: "text", max: 4000, prose: true }, tool: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   // The machine's base (engine/install-alta-os.sh). setup.base runs it from the Mac app (server/exec/setup-base.mjs):
   // the Mac password is typed in macOS's own dialog (sudo's askpass), never in the game. The other three, with no
   // screen needed (no GUI session, as over SSH): the Mac password typed in the card (sudo -A through a pipe the
@@ -107,7 +109,6 @@ export const EXECUTORS = [
   { id: "pkg.install", file: "pkg-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "B", undo: "command", progress: true, args: { pkg: PKGS } },
   { id: "runtime.config-set", file: "runtime-config-set.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "auto",
     args: { path: CONFIG_PATHS, value: { kind: "text", max: 500 } } },
-  { id: "runtime.config-unset", file: "runtime-config-unset.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "auto", args: { path: CONFIG_PATHS } },
   { id: "mac.open-pane", file: "mac-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lot: "B", needs: ["gui"], card: "none", args: { pane: PANES } },
   { id: "app.open", file: "app-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lot: "B", needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },
   { id: "channel.connect", file: "channel-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "command", secret: { via: ["tool", "page", "terminal"] },
@@ -116,7 +117,8 @@ export const EXECUTORS = [
     args: { channel: CHANNELS, code: { kind: "text", max: 16, pattern: "^[A-Za-z0-9][A-Za-z0-9-]{0,15}$" }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, talk: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$", required: false } } },
   { id: "channel.group", file: "channel-group.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "RT", undo: "auto",
     args: { channel: ["telegram"], group: { kind: "text", max: 64, pattern: "^[a-z][a-z0-9-]{0,63}$" }, agent: { kind: "text", max: 64, pattern: "^[a-z][a-z0-9-]{0,63}$" },
-      chat: { kind: "text", max: 24, pattern: "^-[1-9][0-9]{4,20}$", required: false }, topic: { kind: "text", max: 10, pattern: "^[1-9][0-9]{0,9}$", required: false } } },
+      chat: { kind: "text", max: 24, pattern: "^-[1-9][0-9]{4,20}$", required: false }, topic: { kind: "text", max: 10, pattern: "^(new|[1-9][0-9]{0,9})$", required: false },
+      name: { kind: "text", max: 64, required: false } } },
   // The owner's alert channel, from the provider a need is bound to: any provider id; the executor's own table says
   // which have an alert form (the others: its card is unsupported, never a failure).
   { id: "alert.connect", file: "alert-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "RT", undo: "auto", args: { provider: { kind: "text", max: 32, pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
@@ -144,9 +146,9 @@ export const EXECUTORS = [
   { id: "memory.import", file: "memory-import.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lot: "E", undo: "none", args: { source: ["obsidian"], path: { kind: "path" } } },
   // Agent Charts (docs/standards/alta-chart-0.1.md §19): agents of a chart, and the repairs a grant may run.
   { id: "agent.create", file: "agent-chart.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "archive",
-    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" }, main: { kind: "boolean", required: false } } },
   { id: "agent.archive", file: "agent-chart.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none",
-    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
+    args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" }, main: { kind: "boolean", required: false } } },
   { id: "flow.add", file: "flow-add.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "auto", args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, flow: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" } } },
   { id: "flow.remove", file: "flow-remove.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, flow: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" } } },
   { id: "mcp.add", file: "mcp-add.mjs", lot: "C", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", secret: { via: ["page"] },

@@ -366,16 +366,6 @@
       },
       "description": "The runtime settings a step may change (`runtime.config-set`); never a credential."
     },
-    "separation": {
-      "type": "object",
-      "minProperties": 1,
-      "additionalProperties": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 500
-      },
-      "description": "The settings that keep the agents of one space from another's where the runtime has no per-agent switch: each path of `settings` with its value, set by the plan of an instance of a space other than `default`."
-    },
     "extension": {
       "type": "string",
       "pattern": "^x-[a-z][a-z0-9-]{1,31}$",

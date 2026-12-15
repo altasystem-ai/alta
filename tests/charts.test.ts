@@ -170,7 +170,7 @@ describe("the main agent (kind system only)", () => {
   const os = () => load("engine");
   it("alta-os describes the runtime's main agent with its value name, and the values the engine detects", () => {
     const c = os();
-    expect(c.main).toEqual({ $comment: expect.any(String), name: "$name", requires: ["mind"] });
+    expect(c.main).toEqual({ $comment: expect.any(String), name: "$name", requires: ["mind"], roles: { default: "lead" } });
     expect(c.values.name).toMatchObject({ kind: "text", max: 40 });
     expect(Object.fromEntries(["slug", "display-name", "language", "timezone"].map(k => [k, c.values[k].from])))
       .toEqual({ slug: ["answers.slug", "values.display-name"], "display-name": "answers.display_name", language: ["answers.language", "owner.language"], timezone: ["answers.timezone", "owner.timezone"] });

@@ -10,7 +10,7 @@ import { CONDITION_REASONS, type ConditionReason, type ConditionState } from "..
 import { REPAIR_KIND_IDS, type RepairKind } from "../charts/repairs";
 import { isVersion } from "../charts/semver";
 import { chartSegment, isProjectId, PROJECT_TITLE_MAX } from "../projects/project";
-import { chartRequires, chartRoles, chartScope, DEFAULT_SPACE, DEFAULT_SPACE_TITLE, isOneLine, isRole, isScope, isSpaceId, MACHINE_SCOPE, MAX_TALK, SPACE_TITLE_MAX, TALK_FOR, TALK_ID, type Talk } from "../spaces/spaces";
+import { chartMainRole, chartRequires, chartRoles, chartScope, DEFAULT_SPACE, MAIN_AGENT, mainHolder, DEFAULT_SPACE_TITLE, isOneLine, isRole, isScope, isSpaceId, MACHINE_SCOPE, MAX_TALK, SPACE_TITLE_MAX, TALK_FOR, TALK_ID, type Talk } from "../spaces/spaces";
 import { connectionsProblems, instanceRef, setupProblems, type SystemConnection, type SystemSetup } from "./connections";
 import { channelsProblems, type SpaceChannel } from "../spaces/spaces";
 import { BLOCK_KEY, BLOCK_REASONS, BLOCK_STATES, type BlockReason, type BlockState } from "../knowledge/profile";
@@ -153,8 +153,12 @@ export interface Todo { chart: string; space: string; project?: string; step: st
 /** A project of a space, as the machine's document says it (RFC 0029 §8): its id, its title, the worst of its instances'; never its path. */
 export interface SystemProject { id: string; title: string; sync: SyncStatus; health: HealthStatus }
 
-/** Who holds a role in a space: an agent of a release of that space. */
-export interface RoleHolder { chart: string; agent: string }
+/**
+ * Who holds a role in a space: an agent of a release of that space, or the machine chart's main agent (`agent: "main"`,
+ * a release of the machine scope, RFC 0032). `through`: the release of the space whose agent of that role works as the
+ * main agent (its `space.main`): the main agent's directing is on.
+ */
+export interface RoleHolder { chart: string; agent: string; through?: string }
 /** A space of the machine (RFC 0020 §11): its axes, the worst of its releases', who holds each role, what is missing. */
 export interface SystemSpace {
   id: string;
@@ -165,6 +169,8 @@ export interface SystemSpace {
   roles: Record<string, RoleHolder>;
   /** A role an instance requires and no instance of the space holds. */
   missing?: { chart: string; role: string }[];
+  /** A role an instance requires that the main agent holds with no release giving it its work (no `through`, RFC 0032). */
+  idle?: { chart: string; role: string }[];
   /** What the space knows (RFC 0021, alta-knowledge-0.1 §9): the states of its blocks and counts, never a text. */
   knowledge?: SpaceKnowledge;
   /** Its channel groups as the spaces file names them (alta-spaces-0.1 §3): never a group's address. */
@@ -245,11 +251,18 @@ export function spaceRows(
   return ordered.map(({ id, title, talk, channels, projects }) => {
     const mine = releases.filter(r => r.space === id);
     const roles: Record<string, RoleHolder> = {};
-    for (const r of mine) for (const [role, agent] of Object.entries(chartRoles(chartOf(r.chart) ?? {}))) if (!Object.hasOwn(roles, role)) roles[role] = { chart: r.chart, agent };
+    // The machine chart's main agent holds its role of `default` first (RFC 0032 §2).
+    const main = mainHolder(releases.filter(r => r.space === MACHINE_SCOPE).map(r => chartOf(r.chart) as never), id);
+    for (const [role, agent] of Object.entries(chartRoles(main ?? {}))) roles[role] = { chart: main!.id, agent };
+    for (const r of mine) for (const [role, agent] of Object.entries(chartRoles(chartOf(r.chart) ?? {}))) {
+      if (!Object.hasOwn(roles, role)) roles[role] = { chart: r.chart, agent };
+      else if (roles[role].agent === MAIN_AGENT && !roles[role].through && chartMainRole(chartOf(r.chart) ?? {}) === role) roles[role] = { ...roles[role], through: r.chart };
+    }
     // A chart installed in several projects of the space says a missing role once.
     const missing = mine.flatMap(r => chartRequires(chartOf(r.chart) ?? {}).filter(role => !Object.hasOwn(roles, role) || roles[role].chart === r.chart).map(role => ({ chart: r.chart, role })))
       .filter((m, i, all) => all.findIndex(x => x.chart === m.chart && x.role === m.role) === i);
-    return { id, title, sync: worstSync(mine.map(r => r.sync)), health: worstHealth(mine.map(r => r.health)), roles, ...(missing.length ? { missing } : {}),
+    const idle = mine.flatMap(r => chartRequires(chartOf(r.chart) ?? {}).filter(role => roles[role]?.agent === MAIN_AGENT && !roles[role].through).map(role => ({ chart: r.chart, role })));
+    return { id, title, sync: worstSync(mine.map(r => r.sync)), health: worstHealth(mine.map(r => r.health)), roles, ...(missing.length ? { missing } : {}), ...(idle.length ? { idle } : {}),
       ...(talk?.length ? { talk: talk.map(g => ({ id: g.id, title: g.title, provider: g.provider, for: g.for })) } : {}),
       ...(channels?.length ? { channels: channels.map(c => ({ provider: c.provider, uses: [...c.uses], ...(c.layout ? { layout: c.layout } : {}) })) } : {}),
       // Its projects (RFC 0029 §8): the id and title only, never the path; the axes the worst of their instances'.
@@ -385,13 +398,13 @@ export const formatSystemProblem = (p: SystemProblem) => `${p.field || "document
 
 const KEYS = {
   document: ["format", "at", "target", "repair", "alert", "spaces", "releases", "outside", "todo", "connections", "setup"],
-  space: ["id", "title", "sync", "health", "roles", "missing", "knowledge", "talk", "channels", "projects"],
+  space: ["id", "title", "sync", "health", "roles", "missing", "idle", "knowledge", "talk", "channels", "projects"],
   project: ["id", "title", "sync", "health"],
   talk: ["id", "title", "provider", "for"],
   knowledge: ["blocks", "documents", "search", "full"],
   block: ["key", "title", "scope", "state", "change", "reason", "since"],
   documents: ["total", "stale", "disputed", "bytes"],
-  holder: ["chart", "agent"],
+  holder: ["chart", "agent", "through"],
   missing: ["chart", "role"],
   alert: ["status", "provider"],
   release: ["chart", "space", "project", "version", "revision", "pinned", "observedRevision", "target", "sync", "health", "objects"],
@@ -517,6 +530,15 @@ export function systemProblems(doc: unknown): SystemProblem[] {
           if (!isObj(m) || typeof m.chart !== "string" || !CHART_ID.test(m.chart) || !isRole(m.role)) { say("system.space", `${at}.missing[${j}]`, "{ chart, role }"); return; }
           keys(m, KEYS.missing, `${at}.missing[${j}]`);
           if (isObj(x.roles) && Object.hasOwn(x.roles, m.role as string)) say("system.space", `${at}.missing[${j}]`, `${String(m.role)} is held: a missing role is held by no instance`);
+        });
+      }
+      if (x.idle !== undefined) {
+        if (!Array.isArray(x.idle) || !x.idle.length) say("system.space", `${at}.idle`, "a list of { chart, role }, or left out");
+        else x.idle.forEach((m, j) => {
+          if (!isObj(m) || typeof m.chart !== "string" || !CHART_ID.test(m.chart) || !isRole(m.role)) { say("system.space", `${at}.idle[${j}]`, "{ chart, role }"); return; }
+          keys(m, KEYS.missing, `${at}.idle[${j}]`);
+          const h = isObj(x.roles) ? x.roles[m.role as string] : undefined;
+          if (!isObj(h) || h.agent !== MAIN_AGENT || h.through !== undefined) say("system.space", `${at}.idle[${j}]`, `${String(m.role)}: an idle role is held by the main agent, with no through`);
         });
       }
       if (x.knowledge !== undefined) knowledgeProblems(x.knowledge, `${at}.knowledge`);
@@ -682,7 +704,14 @@ export function systemProblems(doc: unknown): SystemProblem[] {
       if (inList(SYNC_STATUSES, p.sync) && worstSync(of.map(r => r.sync as SyncStatus)) !== p.sync) say("system.project", `${at}.projects[${j}].sync`, `the worst of its instances': ${worstSync(of.map(r => r.sync as SyncStatus))}`);
       if (inList(HEALTH_STATUSES, p.health) && worstHealth(of.map(r => r.health as HealthStatus)) !== p.health) say("system.project", `${at}.projects[${j}].health`, `the worst of its instances': ${worstHealth(of.map(r => r.health as HealthStatus))}`);
     });
-    for (const [role, h] of Object.entries(isObj(x.roles) ? x.roles : {})) if (isObj(h) && typeof h.chart === "string" && !has(h.chart)) say("system.space", `${at}.roles.${role}`, `${h.chart} is not a release of ${String(x.id)}`);
+    // The main agent is a release of the machine scope (RFC 0032); `through` names a release of the space.
+    const machine = (chart: unknown) => rels.some(r => r.space === MACHINE_SCOPE && r.chart === chart);
+    for (const [role, h] of Object.entries(isObj(x.roles) ? x.roles : {})) {
+      if (!isObj(h) || typeof h.chart !== "string") continue;
+      if (!(has(h.chart) || (h.agent === MAIN_AGENT && machine(h.chart)))) say("system.space", `${at}.roles.${role}`, `${h.chart} is not a release of ${String(x.id)}`);
+      if (h.through !== undefined && (h.agent !== MAIN_AGENT || typeof h.through !== "string" || !has(h.through))) say("system.space", `${at}.roles.${role}.through`, `${String(h.through)}: a release of ${String(x.id)} whose agent works as the main agent`);
+    }
+    if (Array.isArray(x.idle)) x.idle.forEach((m, j) => { if (isObj(m) && typeof m.chart === "string" && !has(m.chart)) say("system.space", `${at}.idle[${j}]`, `${m.chart} is not a release of ${String(x.id)}`); });
     if (Array.isArray(x.missing)) x.missing.forEach((m, j) => { if (isObj(m) && typeof m.chart === "string" && !has(m.chart)) say("system.space", `${at}.missing[${j}]`, `${m.chart} is not a release of ${String(x.id)}`); });
   });
 

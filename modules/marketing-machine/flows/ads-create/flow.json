@@ -13,7 +13,7 @@
   "inputs": {
     "draft": { "kind": "text", "required": false,
       "label": { "en": "Prepared ad", "fr": "Pub préparée" },
-      "hint": { "en": "The id of a prepared-ad document of the company: d-20261214-k3p9qa", "fr": "L'identifiant d'un document de pub préparée de l'entreprise : d-20261214-k3p9qa" } },
+      "hint": { "en": "The id of a prepared-ad document of the workspace: d-20261214-k3p9qa", "fr": "L'identifiant d'un document de pub préparée de l'espace de travail : d-20261214-k3p9qa" } },
     "brief": { "kind": "text", "required": false,
       "label": { "en": "What the ad is about", "fr": "Le sujet de la pub" },
       "hint": { "en": "When no prepared ad is named: the subject, for whom, until when.", "fr": "Quand aucune pub préparée n'est nommée : le sujet, pour qui, jusqu'à quand." } }
