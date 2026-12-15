@@ -5,7 +5,7 @@
 import teamLead from "../../../../modules/team-lead/chart.json";
 import marketingMachine from "../../../../modules/marketing-machine/chart.json";
 import coreAgents from "../../../../agents/chart.json";
-import { chartRoles, chartScope } from "../../../../core/spaces/spaces";
+import { chartMainRole, chartRoles, chartScope, MAIN_AGENT } from "../../../../core/spaces/spaces";
 import { AltaError } from "../client";
 import type { SpaceCatalogSource, SpaceChart } from "../flows/spaces-add";
 import { DEMO_CATALOG, DEMO_SYSTEM } from "./system-demo";
@@ -23,7 +23,10 @@ export function spaceCatalogOf(space: string): SpaceChart[] {
     const scope = own ? space : "machine";
     const r = DEMO_SYSTEM.releases.find(x => x.chart === c.id && x.space === scope);
     const roles = own ? chartRoles(own) : {};
-    return { ...structuredClone(c), scope, ...(r ? { installed: r.version } : {}), ...(Object.keys(roles).length ? { roles } : {}) } as SpaceChart;
+    // Its agent that would be the main agent there: the role its `space.main` names, held by the main agent in the demo's document.
+    const lent = own ? chartMainRole(own) : null;
+    const onMain = lent && DEMO_SYSTEM.spaces.find(s => s.id === space)?.roles?.[lent]?.agent === MAIN_AGENT ? [roles[lent]] : [];
+    return { ...structuredClone(c), scope, ...(r ? { installed: r.version } : {}), ...(Object.keys(roles).length ? { roles } : {}), ...(onMain.length ? { onMain } : {}) } as SpaceChart;
   });
 }
 

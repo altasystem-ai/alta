@@ -104,6 +104,9 @@ What the plan is computed for: the release, the machine, the owner's choices.
 
 ```ts
 interface PlanOptions {
+  /** The agents of the chart that are the machine's main agent in its space (RFC 0031, `space.main`): their
+   *  agent.create and agent.archive run with `main: true`, and their proofs read `main`. */
+  onMain?: string[];
   /** The owner's values (the release's); defaults fill the rest. */
   values?: Record<string, unknown>;
   /** The charts installed on this machine, id → version. */

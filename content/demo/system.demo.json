@@ -5,7 +5,7 @@
   "repair": "auto",
   "alert": { "status": "none" },
   "spaces": [
-    { "id": "default", "title": "This machine", "sync": "synced", "health": "healthy", "roles": {} },
+    { "id": "default", "title": "This machine", "sync": "synced", "health": "healthy", "roles": { "lead": { "chart": "alta-os", "agent": "main" } } },
     {
       "id": "bakery", "title": "Corner Bakery", "sync": "synced", "health": "healthy",
       "roles": { "lead": { "chart": "team-lead", "agent": "director" } },

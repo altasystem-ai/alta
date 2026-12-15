@@ -24,7 +24,8 @@ export function SpacePage(p: SpaceProps & { route: Extract<SpacesRoute, { view: 
         <h1>{space.title}</h1>
         <p className="space-head-line">
           <span><span className="spaces-dot" data-health={space.health} aria-hidden="true" />{statusWord("health", space.health, lang)}</span>
-          {lead && <span>{t(lang, "row.lead")} · {agents(lead, lang)}</span>}
+          {space.mainLead ? <span data-part="lead">{t(lang, "row.lead")} · {textIn(space.mainLead.title, lang)} <span className="spaces-muted">· {t(lang, "row.mainLead")}</span></span>
+            : lead && <span>{t(lang, "row.lead")} · {agents(lead, lang)}</span>}
           <span className="spaces-muted">{t(lang, "row.id", { id: space.id })}</span>
         </p>
       </header>
@@ -79,9 +80,10 @@ export function TeamTab({ lang, space }: SpaceProps) {
   const add = spacesHash({ view: "add", space: space.id });
   return (
     <section className="space-team" aria-label={t(lang, "tab.team")}>
-      {space.instances.length === 0 && <p className="lead">{t(lang, "team.empty")}</p>}
+      {space.instances.length === 0 && !space.mainLead && <p className="lead">{t(lang, "team.empty")}</p>}
       <ul className="space-team-grid">
-        {space.instances.map(i => (
+        {space.mainLead && <MainLeadCard lang={lang} space={space} />}
+        {space.instances.filter(i => !i.through.length).map(i => (
           <li key={i.chart} data-chart={i.chart}>
             <a className="space-member-card" href={spacesHash({ view: "instance", space: space.id, chart: i.chart })}>
               <span className="space-member-role" data-lead={i.lead || undefined}>{roleOf(i)}</span>
@@ -95,11 +97,36 @@ export function TeamTab({ lang, space }: SpaceProps) {
         ))}
         <li>
           <a className="space-member-card space-member-add" href={add} data-part="add">
-            <span className="space-member-name">{space.instances.some(i => i.lead) ? t(lang, "team.add") : t(lang, "team.addLead")}</span>
+            <span className="space-member-name">{space.instances.some(i => i.lead) || space.mainLead ? t(lang, "team.add") : t(lang, "team.addLead")}</span>
             <span className="space-member-chart">{t(lang, "team.addNote")}</span>
           </a>
         </li>
       </ul>
     </section>
+  );
+}
+
+/**
+ * The machine's main agent as the lead of the space (the document's `roles.lead` with the agent `main`): its name as the
+ * document names it, and its directing, on (`through`: the instance that gives it the work of a lead, removed from its
+ * own page to turn it off) or off (turned on by adding that chart, from the catalog of the space). Read, never computed.
+ */
+function MainLeadCard({ lang, space }: Pick<SpaceProps, "lang" | "space">) {
+  const m = space.mainLead!;
+  const through = m.through ? space.instances.find(i => i.chart === m.through) : undefined;
+  return (
+    <li data-chart={m.chart} data-part="main-lead" data-directing={m.through ? "on" : "off"}>
+      <div className="space-member-card">
+        <span className="space-member-role" data-lead>{t(lang, "team.lead")}</span>
+        <span className="space-member-name">{textIn(m.title, lang)}</span>
+        <span className="space-member-chart">{t(lang, "team.main")}</span>
+        {through && <span className="space-member-state"><span className="spaces-dot" data-health={through.health} aria-hidden="true" />{statusWord("health", through.health, lang)}</span>}
+        <span className="space-member-chart" data-part="directing">{m.through ? t(lang, "team.directingOn", { chart: m.through }) : t(lang, "team.directingOff")}</span>
+        {through && <InstanceTodos lang={lang} todos={through.todos} />}
+        {m.through
+          ? <a className="link" data-part="directing-off" href={spacesHash({ view: "instance", space: space.id, chart: m.through })}>{t(lang, "team.turnOff")} →</a>
+          : <a className="link link-strong" data-part="directing-on" href={spacesHash({ view: "add", space: space.id })}>{t(lang, "team.turnOn")} →</a>}
+      </div>
+    </li>
   );
 }

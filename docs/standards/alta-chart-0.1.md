@@ -110,7 +110,7 @@ Chart {
 | `resources` | `Resources` of [resources](resources.md) | no | section 6 |
 | `needs` | `{ <id>: Need \| true }` | no | a mind, a channel, a browser: what the chart needs, bound by the owner to a provider (section 4a, `chart.need-*`); `runtime`: section 4b |
 | `runtime` | runtime id | kind `runtime`: yes; else never | the adapter this chart installs (section 4b, `chart.runtime`) |
-| `main` | `{ name?, requires? }` | kind `system` only | the runtime's own main agent: described, never created nor removed (section 9, [The main agent](#the-main-agent), `chart.main-kind`, `chart.main-name`) |
+| `main` | `{ name?, requires?, roles? }` | kind `system` only | the runtime's own main agent: described, never created nor removed; the role it holds in the space `default` (section 9, [The main agent](#the-main-agent), `chart.main-kind`, `chart.main-name`, `chart.main-role`) |
 | `knowledge` | `{ blocks?, reads?, writes? }` | no | the knowledge of its space: the blocks of the profile its agents may propose, the blocks they read, the kinds of documents they write; a chart installed per space only (section 9, [alta-knowledge-0.1](alta-knowledge-0.1.md) §3, `chart.knowledge*`) |
 | `mcp` | `{ <server>: McpServer }` | no | the MCP servers it gives its agents, each installed, proven and removed by a generated part (section 10a, `chart.mcp*`) |
 | `extensions` | `{ <app id>: object }` | kind `content`: yes; else no | data for apps, by app id: checked by its app, never run, never widening the chart (section 3a, `chart.extension`) |
@@ -241,6 +241,7 @@ space?: {
   roles?: { <role>: <agent id> }   1 to 4; a role is ^[a-z][a-z0-9-]{1,31}$, no "--", never "member"
   requires?: <role>[]              roles another instance of the same space holds before this one installs
   uses?: "mcp:<server>"[]          shared MCP servers of the space another instance declares (section 10a)
+  main?: <role>                    a role of `roles`: where the machine's main agent holds it, its agent is the main agent
 }
 ```
 
@@ -269,6 +270,15 @@ space?: {
   `space.roles` is apart from `agents[].role` (section 9). A chart with `requires: ["lead"]` is greyed in the catalog
   of a space with no lead (`Blocked`, reason `RoleMissing`); a role another instance holds is refused at consent
   (`RoleTaken`); an instance whose role another instance requires is not removed (`RoleNeeded`).
+- **The machine's main agent as a holder.** A system chart's `main.roles` (section 9, "The main agent") gives the
+  runtime's main agent a role of the space `default` (Alta's machine chart: `lead`). There, a chart that requires that
+  role is satisfied by the main agent, and a chart that gives it to an agent of its own is refused (`RoleTaken`),
+  unless it says `main` with that role: then, in `default`, its agent of that role **is the main agent**. Its part
+  `agent.create` runs with `main: true` and gives the main agent the agent's skills and automations only (no file, no
+  model, no identity, no tool policy); its flows' agent steps, its automations, its Alta server and the threads to its
+  agent go to the runtime's `main`; its removal takes back exactly what it gave, and the main agent stays (RFC 0031,
+  [alta-spaces-0.1](alta-spaces-0.1.md) §4). In a space where no main agent holds the role, the chart creates its agent
+  as usual. `main` names a role of `roles` (`chart.space`).
 - **Names.** `--` separates a space from a name in the runtime (`atelier-nord--writer`): an agent id, an automation
   key, an MCP server id, a role or a flow id never holds `--` (`chart.name-dash`). The chart always names its own ids;
   the server resolves them to runtime names (`runtimeName`): the id as written in the machine scope and in the space
@@ -1335,19 +1345,23 @@ with `main`:
 main?: {
   name?: Text | "$<value id>"           its name: a reference to ONE value of kind text, or a name written in the chart
   requires?: string[]                   what its generated part comes after: the part that sets the main agent up
+  roles?: { "default": <role> }         the role the main agent holds in the space default (section 3b)
 }
 ```
 
 ```json
 "values": { "name": { "kind": "text", "label": { "en": "Its name", "fr": "Son nom" }, "max": 40 } },
-"main": { "name": "$name", "requires": ["mind"] }
+"main": { "name": "$name", "requires": ["mind"], "roles": { "default": "lead" } }
 ```
 
 Rules:
 
 - Only on kind `system` (`chart.main-kind`). An agent or team chart declares its own agents in `agents`; `main` is
   never an id of `agents[]` (`chart.agent`).
-- A closed object: `name` and `requires` only today (`chart.unknown-key`). It is written so that it can take more fields of the same
+- `roles`: one entry, the key `default` (the one space every machine has; the main agent's runtime name is bare, like
+  every name of `default`), the value a role (`chart.main-role`). The main agent then holds that role in `default`
+  (section 3b).
+- A closed object: `name`, `requires` and `roles` only today (`chart.unknown-key`). It is written so that it can take more fields of the same
   shape later, such as `model: "need:<id>"` (the mind the main agent thinks with), without breaking a chart.
 - `name` is a reference `"$<id>"` to one value of kind `text` (`chart.main-name`; an unknown id is `chart.ref-unknown`),
   or a Text with English. The part id `main` is reserved in a system chart (`chart.main-kind`). The runtime takes letters, digits, spaces and `. ' _ -`, 40 characters at most, never starting with `-`.
@@ -2317,6 +2331,7 @@ object accepts.
 | `chart.range` | a version range that is not in the grammar |
 | `chart.main-kind` | `main` on a chart that is not of kind `system`, or a part of a system chart with the id `main` |
 | `chart.main-name` | `main` that is not an object, or a `main.name` that is neither a Text with English nor a reference to one text value |
+| `chart.main-role` | `main.roles` that is not one entry `{ "default": <role> }`: another space, or a role that is not a word (or `member`) |
 | `chart.runtime` | `runtime` on a kind other than `runtime`, a missing one on kind `runtime`, or a runtime id that is not in the registry (`runtime`, `requires.runtime`, `needs.runtime`) |
 | `chart.need-runtime` | `needs.runtime` with a key other than `accept`, `prefer`, `why`, `reuse`, or on a kind with no agent |
 | `chart.runtime-extension` | an `x-<id>` block of an unknown runtime, or an automation that only that block starts, not `optional`, in a chart that accepts other runtimes |

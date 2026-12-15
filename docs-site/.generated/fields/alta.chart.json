@@ -2999,6 +2999,15 @@
      "bounds": "1 to 8 items"
     },
     {
+     "name": "space.main",
+     "anchor": "chart-space-main",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A role of `roles`: where the machine's main agent holds that role in the space, the agent of the role is the main agent: the instance gives it its skills, automations, flows and Alta tools, and creates no agent.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`"
+    },
+    {
      "name": "runtime",
      "anchor": "chart-runtime",
      "depth": 0,
@@ -3040,6 +3049,23 @@
      "type": "string[]",
      "required": false,
      "description": "What its generated part `main` comes after, as a part's `requires`: ids of this chart's parts (the part that sets the main agent up), \"signin:<id>\", \"need:<id>\"."
+    },
+    {
+     "name": "main.roles",
+     "anchor": "chart-main-roles",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "The role the main agent holds in the space `default`: one entry, `{ \"default\": \"lead\" }`. A chart of `default` that requires that role is satisfied by the main agent."
+    },
+    {
+     "name": "main.roles.default",
+     "anchor": "chart-main-roles-default",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,31}$`"
     },
     {
      "name": "parts",
