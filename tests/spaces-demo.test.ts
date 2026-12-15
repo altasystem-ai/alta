@@ -54,7 +54,12 @@ describe("a demo server", () => {
     const all = await get("/api/decisions");
     expect(all.body.waiting).toEqual({ total: 3, spaces: { bakery: 2 } });
     const asks = (await get("/api/decisions?space=bakery")).body.open.map((d: { ask: string }) => d.ask);
-    expect(asks).toEqual(expect.arrayContaining(["review", "pick"]));
+    expect(asks).toEqual(["pick", "pick", "confirm"]);
+    // Each step that waits is a run the demo holds, with what its pick offers.
+    for (const d of (await get("/api/decisions?space=bakery")).body.open.filter((x: { kind: string }) => x.kind === "step")) {
+      expect((await get(`/api/flows/runs/${d.ref.run}`)).body.run.steps[d.ref.key].state).toBe("asking");
+      expect((await get(`/api/flows/runs/${d.ref.run}/pick?key=${d.ref.key}`)).body.items).toHaveLength(d.count);
+    }
   });
   it("serves the threads of the space, one open and one closed, and their turns", async () => {
     const list = await get("/api/threads?space=bakery");

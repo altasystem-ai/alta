@@ -48,9 +48,13 @@ describe("decisionsSource", () => {
     expect(calls[10].body).toEqual({ id: "a_123456" });
   });
 
-  it("the demo: no run holds the queue's steps, no agreement, every gesture refused as the demo server refuses it", async () => {
+  it("the demo: the runs of the queue's steps and what their picks offer, no agreement, every gesture refused as the demo server refuses it", async () => {
     const d = decisionsDemo();
-    await expect(d.run("wk51-bakery-seo")).rejects.toMatchObject({ status: 404, code: "no run wk51-bakery-seo" });
+    expect((await d.run("wk51-bakery-seo")).run.steps.choose.state).toBe("asking");
+    const pick = await d.pick("wk51-bakery-seo", "choose");
+    expect([pick.folder, pick.items.length, pick.min, pick.max]).toEqual(["work/fixes", 6, 0, 6]);
+    expect((await d.runFile("wk51-bakery-seo", `work/fixes/${pick.items[0].file}`)).text).toContain("Proposed:");
+    await expect(d.run("wk51-none")).rejects.toMatchObject({ status: 404, code: "no run wk51-none" });
     expect(await d.agreements()).toEqual({ paused: false, agreements: [] });
     for (const f of [() => d.answer("r", { key: "k", decision: "yes" }), () => d.later("x", "y"), () => d.notify({}), () => d.give({} as never), () => d.revoke("a"), () => d.pause(true), () => d.offer({ chart: "c", flow: "f", step: "s" })]) {
       const e = await f().catch(x => x);

@@ -174,7 +174,9 @@ describe("one chart installed in two spaces", () => {
     expect(g.branches.flatMap((b: any) => b.quests).some((q: any) => q.uid === "core.atelier-sud.posts-writer.remove")).toBe(false);
     for (const st of rm.steps.filter((x: any) => x.id === "undo-alta")) {
       const p = await engine.planStep(st, {}, {}, { tag: partTag(rm, st) });
-      expect(partTag(rm, st)).toBeNull();   // a removal writes no part condition
+      // A removal writes no part condition: its tag names the step, whose run, ended well, the release notes.
+      expect(partTag(rm, st)).toEqual({ undo: { chart: "posts-writer", space: "atelier-nord", step: "undo-alta" } });
+      expect(st.check).toEqual({ type: "chart", id: "posts-writer", undone: "undo-alta", space: "atelier-nord" });
       expect(await engine.run(p.planId, { agree: true, wait: true })).toMatchObject({ state: "ok" });
     }
     expect(R.forget("posts-writer", "atelier-nord")).toMatchObject({ space: "atelier-nord" });

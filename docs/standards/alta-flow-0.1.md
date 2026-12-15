@@ -707,7 +707,7 @@ Engine      { id, title, available, default?, dashboard? }   default: the engine
   offers from `/pick`, never from the folder itself: `items` as the engine reads them (`pickItemsOf`), `folder` the
   run's relative folder they are in (`work/<items>`, or `work/<items>@<item>` when the step that wrote it went through
   the same list; an item's `file` is read with the file view at `<folder>/<file>`), `min` and `max` as `pickBounds`
-  gives them, `verdict` true when keeping nothing is a no that needs a comment. With `--demo` it answers 404.
+  gives them, `verdict` true when keeping nothing is a no that needs a comment. With `--demo` it answers from the demo's `picks`.
 - **Files stay in their folder.** A file view takes a relative path, never `..`, an absolute path, a dot folder or a
   symbolic link on the way; it gives the text of a UTF-8 file, at most 256 KB (`truncated` beyond), else `binary`.
 - **A file a page gives is a file it sent.** A file input of a run and a person's `files` are paths the server gave
@@ -725,6 +725,8 @@ Engine      { id, title, available, default?, dashboard? }   default: the engine
   of the engines' interfaces it was configured with (`frame-src 'self' <origin of INNGEST_BASE_URL>`, read when it
   starts), never an origin from a request or a flow's file.
 - **Demo.** With `--demo`, every read comes from `content/demo/flows.demo.json`
-  (`{ index, flows, files, runs, runFiles, digests }`, keyed by flow id, `"<id>:<path>"`, run id, `"<run>:<path>"`),
-  built by `scripts/flows-demo.mjs` with the functions of §6 on a fake clock; every action answers 403 `turned off`.
+  (`{ index, flows, files, runs, runFiles, picks, digests }`, keyed by flow id (its key for a flow of a space),
+  `"<id>:<path>"`, run id, `"<run>:<path>"`, `"<run>:<key>"`), built by `scripts/flows-demo.mjs` with the functions of
+  §6 on a fake clock: two example flows, and two flows of the demo's example space, each with a run that waits on a
+  pick (what the demo's queue of decisions points to); every action answers 403 `turned off`.
   The UI library's `flowsDemo()` serves the same document and plays the actions in memory with the same refusals.

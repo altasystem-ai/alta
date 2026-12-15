@@ -42,6 +42,7 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   "step.check.maxAgeHours": "How recent the last backup must be, in hours (at most a year).",
   "step.check.restoreTested": "`true`: a restore of the backup must also have been tested.",
   "step.check.value": "A value of the chart (`chart`): passes when the chart's release has an accepted answer for it.",
+  "step.check.undone": "A step of the chart's removal (`chart`, `undo-…`): passes when the release being removed notes that the step ran and ended well.",
   "step.check.need": "A need of the chart (`chart`): passes when its provider is chosen (the release's binding, or the owner's default for a system chart).",
   "step.check.inputs": "What a part must have been applied with (`part`): `model`, `channel`, `embeddings` or `database`, a word, or `need:<id>` in a chart (the provider the need is bound to). The part's marker keeps them; another value fails.",
   "step.check.inputs.model": "The model the part must have been applied with: a word, or `need:<id>` in a chart (the provider the need is bound to).",

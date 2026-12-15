@@ -81,6 +81,100 @@
           "done": 0,
           "cancelled": 0
         }
+      },
+      {
+        "id": "seo-audit",
+        "version": "0.1.0",
+        "title": {
+          "en": "Audit the site for Google",
+          "fr": "Auditer le site pour Google"
+        },
+        "summary": {
+          "en": "Reads the site's source and a Search Console export, writes the audit, proposes fixes, and writes the fixes the owner keeps on a branch of the site's git folder.",
+          "fr": "Lit la source du site et un export de la Search Console, écrit l'audit, propose des corrections, et écrit celles que le propriétaire garde sur une branche du dossier git du site."
+        },
+        "key": "bakery--seo-audit",
+        "space": "bakery",
+        "chart": "marketing-machine",
+        "steps": 7,
+        "by": {
+          "agent": 4,
+          "script": 2,
+          "human": 1
+        },
+        "problems": [],
+        "unapproved": [],
+        "runs": {
+          "total": 1,
+          "running": 0,
+          "asking": 1,
+          "failed": 0,
+          "done": 0,
+          "cancelled": 0
+        },
+        "last": {
+          "id": "wk51-bakery-seo",
+          "title": "Week 51",
+          "flow": {
+            "id": "seo-audit",
+            "version": "0.1.0"
+          },
+          "state": "asking",
+          "engine": "local",
+          "startedAt": "2026-12-14T07:40:00.000Z",
+          "progress": {
+            "done": 3,
+            "total": 7
+          },
+          "asking": 1
+        }
+      },
+      {
+        "id": "ads-create",
+        "version": "0.1.0",
+        "title": {
+          "en": "Prepare a Meta ad, paused",
+          "fr": "Préparer une pub Meta, en pause"
+        },
+        "summary": {
+          "en": "Creates a prepared ad paused in the Meta ad account; it goes online only when the owner keeps it, on an account with a spending limit.",
+          "fr": "Crée une pub préparée en pause dans le compte publicitaire Meta ; elle passe en ligne seulement si le propriétaire la garde, sur un compte qui a un plafond de dépenses."
+        },
+        "key": "bakery--ads-create",
+        "space": "bakery",
+        "chart": "marketing-machine",
+        "steps": 4,
+        "by": {
+          "agent": 1,
+          "script": 2,
+          "human": 1
+        },
+        "problems": [],
+        "unapproved": [],
+        "runs": {
+          "total": 1,
+          "running": 0,
+          "asking": 1,
+          "failed": 0,
+          "done": 0,
+          "cancelled": 0
+        },
+        "last": {
+          "id": "wk51-bakery-ads",
+          "title": "Brunch box, December",
+          "flow": {
+            "id": "ads-create",
+            "version": "0.1.0"
+          },
+          "state": "asking",
+          "engine": "local",
+          "startedAt": "2026-12-14T08:35:00.000Z",
+          "progress": {
+            "done": 2,
+            "total": 4
+          },
+          "asking": 1
+        }
       }
     ],
     "engines": [
@@ -211,6 +305,52 @@
           "fr": "la relectrice"
         },
         "since": "2026-12-08T10:06:00.000Z"
+      },
+      {
+        "run": "wk51-bakery-seo",
+        "runTitle": "Week 51",
+        "flow": "seo-audit",
+        "flowTitle": {
+          "en": "Audit the site for Google",
+          "fr": "Auditer le site pour Google"
+        },
+        "key": "choose",
+        "step": "choose",
+        "title": {
+          "en": "Keep the fixes to write",
+          "fr": "Garder les corrections à écrire"
+        },
+        "ask": "pick",
+        "to": {
+          "en": "the owner",
+          "fr": "le propriétaire"
+        },
+        "count": 6,
+        "space": "bakery",
+        "since": "2026-12-14T08:12:00.000Z"
+      },
+      {
+        "run": "wk51-bakery-ads",
+        "runTitle": "Brunch box, December",
+        "flow": "ads-create",
+        "flowTitle": {
+          "en": "Prepare a Meta ad, paused",
+          "fr": "Préparer une pub Meta, en pause"
+        },
+        "key": "golive",
+        "step": "golive",
+        "title": {
+          "en": "Put the ad online, or leave it paused",
+          "fr": "Mettre la pub en ligne, ou la laisser en pause"
+        },
+        "ask": "pick",
+        "to": {
+          "en": "the owner",
+          "fr": "le propriétaire"
+        },
+        "count": 1,
+        "space": "bakery",
+        "since": "2026-12-14T09:00:00.000Z"
       }
     ],
     "can": {
@@ -1096,6 +1236,576 @@
           "cancelled": 0
         }
       }
+    },
+    "bakery--seo-audit": {
+      "flow": {
+        "$comment": "Once a month: the site's source is read from its git folder (the block site names it), the audit is written as a document, fixes are proposed, the owner keeps some, and only those are written, on a new branch of the site's git folder. Nothing is pushed: the site changes when that branch is merged, as the site is set up.",
+        "schema": "alta.flow/0.1",
+        "id": "seo-audit",
+        "version": "0.1.0",
+        "title": {
+          "en": "Audit the site for Google",
+          "fr": "Auditer le site pour Google"
+        },
+        "summary": {
+          "en": "Reads the site's source and a Search Console export, writes the audit, proposes fixes, and writes the fixes the owner keeps on a branch of the site's git folder.",
+          "fr": "Lit la source du site et un export de la Search Console, écrit l'audit, propose des corrections, et écrit celles que le propriétaire garde sur une branche du dossier git du site."
+        },
+        "chart": "marketing-machine",
+        "requires": {
+          "blocks": {
+            "offer": "proposed",
+            "audience": "proposed",
+            "goals": "proposed",
+            "marketing-machine/site": "proposed"
+          }
+        },
+        "inputs": {
+          "export": {
+            "kind": "files",
+            "required": false,
+            "accept": [
+              "csv"
+            ],
+            "label": {
+              "en": "Search Console export",
+              "fr": "Export de la Search Console"
+            },
+            "hint": {
+              "en": "The CSV files of the Performance report (queries and pages, last 28 days). Without them the audit reads the site only.",
+              "fr": "Les fichiers CSV du rapport Performances (requêtes et pages, 28 derniers jours). Sans eux l'audit lit seulement le site."
+            }
+          },
+          "page": {
+            "kind": "text",
+            "required": false,
+            "label": {
+              "en": "One page only",
+              "fr": "Une seule page"
+            },
+            "hint": {
+              "en": "The path of a page to audit alone: /hotels",
+              "fr": "Le chemin d'une page à auditer seule : /hotels"
+            }
+          }
+        },
+        "on": [
+          {
+            "schedule": "0 8 1 * *"
+          }
+        ],
+        "steps": [
+          {
+            "id": "locate",
+            "title": {
+              "en": "Find the site's folder",
+              "fr": "Trouver le dossier du site"
+            },
+            "by": "agent",
+            "agent": "marketer",
+            "brief": "briefs/locate.md",
+            "writes": [
+              "target"
+            ],
+            "tools": [
+              "knowledge.read",
+              "fs.write"
+            ],
+            "spends": "model",
+            "timeout": "10m"
+          },
+          {
+            "id": "read-site",
+            "title": {
+              "en": "Read the site's pages",
+              "fr": "Lire les pages du site"
+            },
+            "by": "script",
+            "run": "scripts/read-site.mjs",
+            "after": [
+              "locate"
+            ],
+            "reads": [
+              "target",
+              "export"
+            ],
+            "writes": [
+              "pages"
+            ],
+            "spends": "none",
+            "timeout": "5m"
+          },
+          {
+            "id": "audit",
+            "title": {
+              "en": "Write the audit and propose fixes",
+              "fr": "Écrire l'audit et proposer des corrections"
+            },
+            "by": "agent",
+            "agent": "marketer",
+            "brief": "briefs/audit.md",
+            "after": [
+              "read-site"
+            ],
+            "reads": [
+              "target",
+              "pages",
+              "page"
+            ],
+            "writes": [
+              "report",
+              "fixes"
+            ],
+            "tools": [
+              "fs.read",
+              "fs.write",
+              "knowledge.read",
+              "knowledge.search",
+              "knowledge.write"
+            ],
+            "spends": "model",
+            "timeout": "1h",
+            "retry": {
+              "times": 1,
+              "wait": "2m"
+            },
+            "emits": [
+              {
+                "event": "chart.marketing-machine.audit.ready"
+              }
+            ]
+          },
+          {
+            "id": "choose",
+            "title": {
+              "en": "Keep the fixes to write",
+              "fr": "Garder les corrections à écrire"
+            },
+            "by": "human",
+            "ask": "pick",
+            "items": "fixes",
+            "brief": "briefs/choose.md",
+            "to": {
+              "en": "the owner",
+              "fr": "le propriétaire"
+            },
+            "after": [
+              "audit"
+            ],
+            "writes": [
+              "kept"
+            ]
+          },
+          {
+            "id": "recheck",
+            "title": {
+              "en": "Check the site's folder again",
+              "fr": "Revérifier le dossier du site"
+            },
+            "by": "agent",
+            "agent": "marketer",
+            "brief": "briefs/recheck.md",
+            "after": [
+              "choose"
+            ],
+            "reads": [
+              "target",
+              "kept"
+            ],
+            "writes": [
+              "confirmed"
+            ],
+            "tools": [
+              "knowledge.read",
+              "fs.read",
+              "fs.write"
+            ],
+            "spends": "model",
+            "timeout": "10m",
+            "requires": {
+              "blocks": {
+                "marketing-machine/site": "confirmed"
+              }
+            }
+          },
+          {
+            "id": "apply",
+            "title": {
+              "en": "Write the kept fixes on a branch",
+              "fr": "Écrire les corrections gardées sur une branche"
+            },
+            "by": "script",
+            "run": "scripts/apply.mjs",
+            "after": [
+              "recheck"
+            ],
+            "reads": [
+              "target",
+              "confirmed",
+              "fixes",
+              "kept"
+            ],
+            "writes": [
+              "applied"
+            ],
+            "spends": "none",
+            "timeout": "5m"
+          },
+          {
+            "id": "record",
+            "title": {
+              "en": "Say what was written",
+              "fr": "Dire ce qui a été écrit"
+            },
+            "by": "agent",
+            "agent": "marketer",
+            "brief": "briefs/record.md",
+            "after": [
+              "apply"
+            ],
+            "reads": [
+              "report",
+              "kept",
+              "applied"
+            ],
+            "writes": [
+              "outcome"
+            ],
+            "tools": [
+              "fs.read",
+              "fs.write",
+              "knowledge.read",
+              "knowledge.search",
+              "knowledge.write"
+            ],
+            "spends": "model",
+            "timeout": "15m"
+          }
+        ],
+        "outputs": [
+          "report",
+          "applied",
+          "outcome"
+        ]
+      },
+      "files": [
+        "briefs/audit.md",
+        "briefs/choose.md",
+        "briefs/locate.md",
+        "briefs/recheck.md",
+        "briefs/record.md",
+        "flow.json",
+        "scripts/apply.mjs",
+        "scripts/lib.mjs",
+        "scripts/read-site.mjs"
+      ],
+      "problems": [],
+      "warnings": [
+        "the agents of the chart marketing-machine are not known to this check: the agents of the steps are not checked (flow.agent)"
+      ],
+      "unapproved": [],
+      "summary": {
+        "id": "seo-audit",
+        "version": "0.1.0",
+        "title": {
+          "en": "Audit the site for Google",
+          "fr": "Auditer le site pour Google"
+        },
+        "summary": {
+          "en": "Reads the site's source and a Search Console export, writes the audit, proposes fixes, and writes the fixes the owner keeps on a branch of the site's git folder.",
+          "fr": "Lit la source du site et un export de la Search Console, écrit l'audit, propose des corrections, et écrit celles que le propriétaire garde sur une branche du dossier git du site."
+        },
+        "key": "bakery--seo-audit",
+        "space": "bakery",
+        "chart": "marketing-machine",
+        "steps": 7,
+        "by": {
+          "agent": 4,
+          "script": 2,
+          "human": 1
+        },
+        "problems": [],
+        "unapproved": [],
+        "runs": {
+          "total": 1,
+          "running": 0,
+          "asking": 1,
+          "failed": 0,
+          "done": 0,
+          "cancelled": 0
+        },
+        "last": {
+          "id": "wk51-bakery-seo",
+          "title": "Week 51",
+          "flow": {
+            "id": "seo-audit",
+            "version": "0.1.0"
+          },
+          "state": "asking",
+          "engine": "local",
+          "startedAt": "2026-12-14T07:40:00.000Z",
+          "progress": {
+            "done": 3,
+            "total": 7
+          },
+          "asking": 1
+        }
+      }
+    },
+    "bakery--ads-create": {
+      "flow": {
+        "$comment": "An ad is prepared from a prepared-ad document (the event ad.drafted, or a start by a person), created PAUSED in the Meta ad account, and put online only when the owner keeps it in the pick, by a script step after it, and only on an account whose spending limit is set. The agent itself has no tool that reaches Meta.",
+        "schema": "alta.flow/0.1",
+        "id": "ads-create",
+        "version": "0.1.0",
+        "title": {
+          "en": "Prepare a Meta ad, paused",
+          "fr": "Préparer une pub Meta, en pause"
+        },
+        "summary": {
+          "en": "Creates a prepared ad paused in the Meta ad account; it goes online only when the owner keeps it, on an account with a spending limit.",
+          "fr": "Crée une pub préparée en pause dans le compte publicitaire Meta ; elle passe en ligne seulement si le propriétaire la garde, sur un compte qui a un plafond de dépenses."
+        },
+        "chart": "marketing-machine",
+        "requires": {
+          "blocks": {
+            "offer": "proposed",
+            "audience": "proposed",
+            "voice": "proposed",
+            "marketing-machine/budget": "proposed"
+          }
+        },
+        "inputs": {
+          "draft": {
+            "kind": "text",
+            "required": false,
+            "label": {
+              "en": "Prepared ad",
+              "fr": "Pub préparée"
+            },
+            "hint": {
+              "en": "The id of a prepared-ad document of the space: d-20261214-k3p9qa",
+              "fr": "L'identifiant d'un document de pub préparée de l'espace : d-20261214-k3p9qa"
+            }
+          },
+          "brief": {
+            "kind": "text",
+            "required": false,
+            "label": {
+              "en": "What the ad is about",
+              "fr": "Le sujet de la pub"
+            },
+            "hint": {
+              "en": "When no prepared ad is named: the subject, for whom, until when.",
+              "fr": "Quand aucune pub préparée n'est nommée : le sujet, pour qui, jusqu'à quand."
+            }
+          }
+        },
+        "on": [
+          {
+            "event": "chart.marketing-machine.ad.drafted",
+            "inputs": {
+              "draft": {
+                "from": "file"
+              }
+            },
+            "limit": {
+              "runs": 5,
+              "per": "24h",
+              "over": "drop"
+            }
+          }
+        ],
+        "services": [
+          {
+            "id": "meta-ads",
+            "title": {
+              "en": "Meta ad account",
+              "fr": "Compte publicitaire Meta"
+            },
+            "hosts": [
+              "graph.facebook.com"
+            ],
+            "data": [
+              "prompts",
+              "media"
+            ],
+            "secret": "META_ADS_TOKEN",
+            "spends": "service",
+            "limit": {
+              "atOnce": 1
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "prepare",
+            "title": {
+              "en": "Prepare the ad",
+              "fr": "Préparer la pub"
+            },
+            "by": "agent",
+            "agent": "marketer",
+            "brief": "briefs/prepare.md",
+            "reads": [
+              "draft",
+              "brief"
+            ],
+            "writes": [
+              "spec"
+            ],
+            "tools": [
+              "fs.write",
+              "knowledge.read",
+              "knowledge.search",
+              "knowledge.write"
+            ],
+            "spends": "model",
+            "timeout": "30m",
+            "requires": {
+              "blocks": {
+                "offer": "confirmed",
+                "voice": "confirmed",
+                "marketing-machine/budget": "confirmed"
+              }
+            }
+          },
+          {
+            "id": "create",
+            "title": {
+              "en": "Create the ad, paused",
+              "fr": "Créer la pub, en pause"
+            },
+            "by": "script",
+            "run": "scripts/create.mjs",
+            "service": "meta-ads",
+            "after": [
+              "prepare"
+            ],
+            "reads": [
+              "spec"
+            ],
+            "writes": [
+              "created"
+            ],
+            "spends": "none",
+            "timeout": "5m"
+          },
+          {
+            "id": "golive",
+            "title": {
+              "en": "Put the ad online, or leave it paused",
+              "fr": "Mettre la pub en ligne, ou la laisser en pause"
+            },
+            "by": "human",
+            "ask": "pick",
+            "items": "created",
+            "pick": {
+              "min": 0,
+              "max": 1
+            },
+            "brief": "briefs/golive.md",
+            "to": {
+              "en": "the owner",
+              "fr": "le propriétaire"
+            },
+            "after": [
+              "create"
+            ],
+            "writes": [
+              "answer"
+            ]
+          },
+          {
+            "id": "activate",
+            "title": {
+              "en": "Put the kept ad online",
+              "fr": "Mettre en ligne la pub gardée"
+            },
+            "by": "script",
+            "run": "scripts/activate.mjs",
+            "service": "meta-ads",
+            "after": [
+              "golive"
+            ],
+            "reads": [
+              "spec",
+              "created",
+              "answer"
+            ],
+            "writes": [
+              "online"
+            ],
+            "spends": "service",
+            "timeout": "5m"
+          }
+        ],
+        "outputs": [
+          "created",
+          "online"
+        ]
+      },
+      "files": [
+        "briefs/golive.md",
+        "briefs/prepare.md",
+        "flow.json",
+        "scripts/activate.mjs",
+        "scripts/create.mjs",
+        "scripts/lib.mjs",
+        "scripts/meta.mjs"
+      ],
+      "problems": [],
+      "warnings": [
+        "the agents of the chart marketing-machine are not known to this check: the agents of the steps are not checked (flow.agent)"
+      ],
+      "unapproved": [],
+      "summary": {
+        "id": "ads-create",
+        "version": "0.1.0",
+        "title": {
+          "en": "Prepare a Meta ad, paused",
+          "fr": "Préparer une pub Meta, en pause"
+        },
+        "summary": {
+          "en": "Creates a prepared ad paused in the Meta ad account; it goes online only when the owner keeps it, on an account with a spending limit.",
+          "fr": "Crée une pub préparée en pause dans le compte publicitaire Meta ; elle passe en ligne seulement si le propriétaire la garde, sur un compte qui a un plafond de dépenses."
+        },
+        "key": "bakery--ads-create",
+        "space": "bakery",
+        "chart": "marketing-machine",
+        "steps": 4,
+        "by": {
+          "agent": 1,
+          "script": 2,
+          "human": 1
+        },
+        "problems": [],
+        "unapproved": [],
+        "runs": {
+          "total": 1,
+          "running": 0,
+          "asking": 1,
+          "failed": 0,
+          "done": 0,
+          "cancelled": 0
+        },
+        "last": {
+          "id": "wk51-bakery-ads",
+          "title": "Brunch box, December",
+          "flow": {
+            "id": "ads-create",
+            "version": "0.1.0"
+          },
+          "state": "asking",
+          "engine": "local",
+          "startedAt": "2026-12-14T08:35:00.000Z",
+          "progress": {
+            "done": 2,
+            "total": 4
+          },
+          "asking": 1
+        }
+      }
     }
   },
   "files": {
@@ -1198,9 +1908,721 @@
       "path": "scripts/measure.mjs",
       "size": 495,
       "text": "// Reads the step's JSON on standard input, counts the words of the source, writes stats/words.json.\nimport { readFileSync, writeFileSync } from \"node:fs\";\nimport { join } from \"node:path\";\nconst step = JSON.parse(readFileSync(0, \"utf8\"));\nconst text = readFileSync(step.reads.source, \"utf8\");\nconst words = text.split(/\\s+/).filter(Boolean).length;\nwriteFileSync(join(step.writes.stats, \"words.json\"), JSON.stringify({ words }) + \"\\n\");\nconsole.log(JSON.stringify({ note: `${words} words` }));\n"
+    },
+    "bakery--seo-audit:briefs/audit.md": {
+      "path": "briefs/audit.md",
+      "size": 2882,
+      "text": "Audit the site for Google, write the audit as a document of the space, and propose fixes.\n\nRead first:\n\n- the profile, with `knowledge.read`: `offer`, `audience`, `positioning`, `goals`, `voice`;\n- the last audit (`knowledge.search`, kind `marketing-machine.seo-audit`) and the lead's last weekly report;\n- `target/target.json`, then `pages/index.json`: the site's pages copied from its git folder, under `pages/files/`;\n- `pages/search-console/`, when there: the Search Console export the owner gave (queries, pages, clicks,\n  impressions, positions). Without it, say in the audit that the figures of Google are missing and why.\n- The choice `page`, when given: audit that page alone.\n\nThe audit covers, page by page, what matters for the space's goals: titles and descriptions (missing, too long,\ntwice the same), the headings, a direct answer near the top of a page for the search it aims at, internal links,\nimages with no text or too heavy, pages that compete for the same search, the searches the export shows on page 2\n(positions 8 to 20). Every figure says where it comes from: \"position 11 for “candle hotel” (Search Console export,\nlast 28 days)\".\n\n1. Write the audit in `report/report.md`, then as a document with `knowledge.write`: kind `seo-audit`, a title with\n   the month, `about: [\"goals\", \"marketing-machine/site\"]`, `supersedes` the last audit when there is one.\n2. Propose at most 30 fixes, the highest expected gain first. For each, write `fixes/<id>.json`:\n\n```json\n{ \"id\": \"hotels-title\", \"page\": \"/hotels\", \"file\": \"src/pages/hotels.html\", \"field\": \"Title of the page\",\n  \"find\": \"<title>Our candles for hotel and restaurant professionals in France</title>\",\n  \"replace\": \"<title>Scented candles for hotels · Shop</title>\",\n  \"before\": \"Our candles for hotel and restaurant professionals in France\", \"after\": \"Scented candles for hotels · Shop\",\n  \"gain\": \"Position 11\", \"source\": \"Search Console export, last 28 days\" }\n```\n\n   `file` is a path of `pages/files/` relative to that folder (the same path in the site's git folder); `find` is\n   text copied exactly from that file, found there once and only once; `replace` is what takes its place. A fix that\n   cannot be written that way (an image to compress, a page to create) still gets its file, with `find` and\n   `replace` left out: it is reported, never written.\n3. Write `fixes/items.json`, the list the owner picks from, one item per fix, in the same order:\n\n```json\n{ \"items\": [ { \"id\": \"hotels-title\", \"title\": \"/hotels · Title of the page · Position 11\", \"file\": \"hotels-title.json\" } ] }\n```\n\nA pick needs one item at least: when the site needs no fix, write the audit, then end with\n`{\"refused\":\"The audit proposes no fix.\"}` instead (the audit document stays). Change nothing in the site: the fixes are written only after the owner keeps them. End with\n`{\"note\":\"<n> fixes proposed\"}`.\n"
+    },
+    "bakery--seo-audit:briefs/choose.md": {
+      "path": "briefs/choose.md",
+      "size": 326,
+      "text": "The fixes proposed by the audit, the highest expected gain first. Each one names its page, what changes, before and\nafter, and the gain expected. Keep the fixes to write: they are written on a new branch of the site's git folder,\nnever pushed. A fix left out is not written. The audit itself is in the documents of the space.\n"
+    },
+    "bakery--seo-audit:briefs/locate.md": {
+      "path": "briefs/locate.md",
+      "size": 994,
+      "text": "Find where the site's source is kept.\n\nRead the block `marketing-machine/site` with `knowledge.read` (its confirmed text first, else its proposal). Write\none file, `target.json`, in the folder `target`:\n\n```json\n{ \"folder\": \"/Users/name/sites/shop\", \"articles\": \"content/blog\", \"address\": \"https://shop.example\", \"property\": \"sc-domain:shop.example\", \"state\": \"confirmed\" }\n```\n\n- `folder`: the absolute path of the git folder that holds the site's source, exactly as the block says it.\n- `articles`: the folder of the articles inside it, relative, when the block says it; else leave it out.\n- `address` and `property`: the site's address and its Search Console property, when the block says them.\n- `state`: `confirmed` or `proposed`, the state of the text you read.\n\nCopy only what the block says; never guess a path. When the block names no git folder, write nothing and end with\n`{\"refused\":\"The block site names no git folder of the site.\"}`. Otherwise end with `{\"note\":\"<the folder>\"}`.\n"
+    },
+    "bakery--seo-audit:briefs/recheck.md": {
+      "path": "briefs/recheck.md",
+      "size": 490,
+      "text": "Check the site's folder again before the kept fixes are written.\n\nRead the block `marketing-machine/site` with `knowledge.read`: its confirmed text only. Read `target/target.json`.\nWrite `confirmed/target.json` with the same shape as `target.json`, from the confirmed text, `state` set to\n`confirmed`.\n\nWhen the confirmed text names another folder than `target.json`, still write the confirmed one: the next step\nwrites only to a folder both files name. End with `{\"note\":\"<the folder>\"}`.\n"
+    },
+    "bakery--seo-audit:briefs/record.md": {
+      "path": "briefs/record.md",
+      "size": 670,
+      "text": "Say what was written to the site.\n\nRead `kept/picked.json` (the fixes the owner kept), `applied/applied.json` (the branch, the fixes written, those\nleft out and why) and `report/report.md`. Search the audit of this month (`knowledge.search`, kind\n`marketing-machine.seo-audit`).\n\nWrite a new version of that audit with `knowledge.write` (kind `seo-audit`, `supersedes` it): the same text, then a\nsection \"Written to the site\" with the branch, each fix written, each fix left out and why, and what to look at in\nSearch Console in the coming weeks. Write the same section in `outcome/outcome.md`.\n\nEnd with `{\"note\":\"<n> fixes on <branch>\"}`, or `{\"note\":\"no fix kept\"}`.\n"
+    },
+    "bakery--seo-audit:flow.json": {
+      "path": "flow.json",
+      "size": 4370,
+      "text": "{\n  \"$comment\": \"Once a month: the site's source is read from its git folder (the block site names it), the audit is written as a document, fixes are proposed, the owner keeps some, and only those are written, on a new branch of the site's git folder. Nothing is pushed: the site changes when that branch is merged, as the site is set up.\",\n  \"schema\": \"alta.flow/0.1\",\n  \"id\": \"seo-audit\",\n  \"version\": \"0.1.0\",\n  \"title\": { \"en\": \"Audit the site for Google\", \"fr\": \"Auditer le site pour Google\" },\n  \"summary\": {\n    \"en\": \"Reads the site's source and a Search Console export, writes the audit, proposes fixes, and writes the fixes the owner keeps on a branch of the site's git folder.\",\n    \"fr\": \"Lit la source du site et un export de la Search Console, écrit l'audit, propose des corrections, et écrit celles que le propriétaire garde sur une branche du dossier git du site.\"\n  },\n  \"chart\": \"marketing-machine\",\n  \"requires\": { \"blocks\": { \"offer\": \"proposed\", \"audience\": \"proposed\", \"goals\": \"proposed\", \"marketing-machine/site\": \"proposed\" } },\n  \"inputs\": {\n    \"export\": { \"kind\": \"files\", \"required\": false, \"accept\": [\"csv\"],\n      \"label\": { \"en\": \"Search Console export\", \"fr\": \"Export de la Search Console\" },\n      \"hint\": { \"en\": \"The CSV files of the Performance report (queries and pages, last 28 days). Without them the audit reads the site only.\", \"fr\": \"Les fichiers CSV du rapport Performances (requêtes et pages, 28 derniers jours). Sans eux l'audit lit seulement le site.\" } },\n    \"page\": { \"kind\": \"text\", \"required\": false,\n      \"label\": { \"en\": \"One page only\", \"fr\": \"Une seule page\" },\n      \"hint\": { \"en\": \"The path of a page to audit alone: /hotels\", \"fr\": \"Le chemin d'une page à auditer seule : /hotels\" } }\n  },\n  \"on\": [{ \"schedule\": \"0 8 1 * *\" }],\n  \"steps\": [\n    { \"id\": \"locate\", \"title\": { \"en\": \"Find the site's folder\", \"fr\": \"Trouver le dossier du site\" }, \"by\": \"agent\", \"agent\": \"marketer\", \"brief\": \"briefs/locate.md\",\n      \"writes\": [\"target\"], \"tools\": [\"knowledge.read\", \"fs.write\"], \"spends\": \"model\", \"timeout\": \"10m\" },\n    { \"id\": \"read-site\", \"title\": { \"en\": \"Read the site's pages\", \"fr\": \"Lire les pages du site\" }, \"by\": \"script\", \"run\": \"scripts/read-site.mjs\",\n      \"after\": [\"locate\"], \"reads\": [\"target\", \"export\"], \"writes\": [\"pages\"], \"spends\": \"none\", \"timeout\": \"5m\" },\n    { \"id\": \"audit\", \"title\": { \"en\": \"Write the audit and propose fixes\", \"fr\": \"Écrire l'audit et proposer des corrections\" }, \"by\": \"agent\", \"agent\": \"marketer\", \"brief\": \"briefs/audit.md\",\n      \"after\": [\"read-site\"], \"reads\": [\"target\", \"pages\", \"page\"], \"writes\": [\"report\", \"fixes\"],\n      \"tools\": [\"fs.read\", \"fs.write\", \"knowledge.read\", \"knowledge.search\", \"knowledge.write\"], \"spends\": \"model\", \"timeout\": \"1h\",\n      \"retry\": { \"times\": 1, \"wait\": \"2m\" },\n      \"emits\": [{ \"event\": \"chart.marketing-machine.audit.ready\" }] },\n    { \"id\": \"choose\", \"title\": { \"en\": \"Keep the fixes to write\", \"fr\": \"Garder les corrections à écrire\" }, \"by\": \"human\", \"ask\": \"pick\", \"items\": \"fixes\",\n      \"brief\": \"briefs/choose.md\", \"to\": { \"en\": \"the owner\", \"fr\": \"le propriétaire\" }, \"after\": [\"audit\"], \"writes\": [\"kept\"] },\n    { \"id\": \"recheck\", \"title\": { \"en\": \"Check the site's folder again\", \"fr\": \"Revérifier le dossier du site\" }, \"by\": \"agent\", \"agent\": \"marketer\", \"brief\": \"briefs/recheck.md\",\n      \"after\": [\"choose\"], \"reads\": [\"target\", \"kept\"], \"writes\": [\"confirmed\"], \"tools\": [\"knowledge.read\", \"fs.read\", \"fs.write\"], \"spends\": \"model\", \"timeout\": \"10m\",\n      \"requires\": { \"blocks\": { \"marketing-machine/site\": \"confirmed\" } } },\n    { \"id\": \"apply\", \"title\": { \"en\": \"Write the kept fixes on a branch\", \"fr\": \"Écrire les corrections gardées sur une branche\" }, \"by\": \"script\", \"run\": \"scripts/apply.mjs\",\n      \"after\": [\"recheck\"], \"reads\": [\"target\", \"confirmed\", \"fixes\", \"kept\"], \"writes\": [\"applied\"], \"spends\": \"none\", \"timeout\": \"5m\" },\n    { \"id\": \"record\", \"title\": { \"en\": \"Say what was written\", \"fr\": \"Dire ce qui a été écrit\" }, \"by\": \"agent\", \"agent\": \"marketer\", \"brief\": \"briefs/record.md\",\n      \"after\": [\"apply\"], \"reads\": [\"report\", \"kept\", \"applied\"], \"writes\": [\"outcome\"],\n      \"tools\": [\"fs.read\", \"fs.write\", \"knowledge.read\", \"knowledge.search\", \"knowledge.write\"], \"spends\": \"model\", \"timeout\": \"15m\" }\n  ],\n  \"outputs\": [\"report\", \"applied\", \"outcome\"]\n}\n"
+    },
+    "bakery--seo-audit:scripts/apply.mjs": {
+      "path": "scripts/apply.mjs",
+      "size": 3968,
+      "text": "// Writes the fixes the owner kept, and only those, on a new branch of the site's git folder. It works in a worktree\n// of its own, so the owner's checkout and any change in progress stay as they are; it never pushes. A fix is written\n// only when its text is found once in its file; any other fix is left out, with why.\nimport { existsSync, readFileSync, writeFileSync } from \"node:fs\";\nimport { join } from \"node:path\";\nimport { done, fail, fileIn, folder, git, inside, readJson, siteFolder, step, today, writeJson } from \"./lib.mjs\";\n\nconst input = step();\nconst out = folder(input.writes.applied);\nconst picked = readJson(fileIn(input.reads.kept, \"picked.json\") ?? fail(\"picked.json is missing: the owner's choice was not kept.\"));\n// picked.json holds the items kept ({ id, title, file? }, alta-flow-0.1 §5.4), in the order they were offered.\nconst kept = (picked.picked ?? []).map(x => x?.id).filter(id => typeof id === \"string\" && /^[a-z][a-z0-9-]{0,31}$/.test(id));\nif (!kept.length) { writeJson(join(out, \"applied.json\"), { branch: null, applied: [], left: [] }); done(\"no fix kept: nothing written\"); }\n\nconst first = readJson(fileIn(input.reads.target, \"target.json\") ?? fail(\"target.json is missing.\"));\nconst second = readJson(fileIn(input.reads.confirmed, \"target.json\") ?? fail(\"The confirmed target.json is missing.\"));\nconst site = siteFolder(second);\nif (siteFolder(first) !== site) fail(\"The confirmed block site names another folder than the audit read: start the audit again.\");\n\nconst status = git(site, \"rev-parse\", \"--verify\", \"HEAD\");\nif (status.code !== 0) fail(\"The site's git folder has no commit to start a branch from.\");\nconst run = String(input.run ?? \"run\").replace(/[^a-z0-9-]/gi, \"\").slice(-8) || \"run\";\nconst branch = `alta/seo-${today()}-${run}`;\nconst tree = join(out, \"tree\");\nconst added = git(site, \"worktree\", \"add\", \"-b\", branch, tree, \"HEAD\");\nif (added.code !== 0) fail(`git could not make the branch ${branch}: ${added.out}`);\n\nconst applied = [], left = [], changed = new Set();\nconst stop = why => { git(site, \"worktree\", \"remove\", \"--force\", tree); git(site, \"branch\", \"-D\", branch); fail(why); };\ntry {\n  for (const id of kept) {\n    const f = fileIn(input.reads.fixes, `${id}.json`);\n    if (!f) { left.push({ id, why: \"no fix file\" }); continue; }\n    const fix = readJson(f);\n    if (typeof fix.find !== \"string\" || typeof fix.replace !== \"string\" || !fix.find) { left.push({ id, why: \"a fix to do by hand\" }); continue; }\n    const file = inside(tree, fix.file);\n    if (!file || !existsSync(file)) { left.push({ id, why: `no file ${fix.file}` }); continue; }\n    const text = readFileSync(file, \"utf8\");\n    const at = text.indexOf(fix.find);\n    if (at < 0 || text.indexOf(fix.find, at + 1) >= 0) { left.push({ id, why: at < 0 ? \"its text is no longer in the file\" : \"its text is in the file more than once\" }); continue; }\n    writeFileSync(file, text.slice(0, at) + fix.replace + text.slice(at + fix.find.length));\n    changed.add(fix.file);\n    applied.push({ id, file: fix.file, field: fix.field ?? null });\n  }\n  if (applied.length) {\n    const add = git(tree, \"add\", \"--\", ...changed);\n    if (add.code !== 0) stop(`git could not add the files: ${add.out}`);\n    const msg = `SEO fixes kept from the audit of ${today()}\\n\\n${applied.map(a => `- ${a.id}: ${a.file}`).join(\"\\n\")}\\n`;\n    const commit = git(tree, \"-c\", \"user.name=Alta marketing\", \"-c\", \"user.email=marketing@alta.invalid\", \"commit\", \"--no-verify\", \"-m\", msg);\n    if (commit.code !== 0) stop(`git could not commit: ${commit.out}`);\n  }\n} finally {\n  git(site, \"worktree\", \"remove\", \"--force\", tree);\n}\nif (!applied.length) git(site, \"branch\", \"-D\", branch);\nwriteJson(join(out, \"applied.json\"), { branch: applied.length ? branch : null, applied, left });\ndone(applied.length ? `${applied.length} fixes written on the branch ${branch}${left.length ? `, ${left.length} left out` : \"\"}` : `no fix could be written (${left.length} left out)`);\n"
+    },
+    "bakery--seo-audit:scripts/lib.mjs": {
+      "path": "scripts/lib.mjs",
+      "size": 5088,
+      "text": "// What the scripts of this flow share: the step's input, files, the site's git folder, the online services.\n// A flow is copied alone onto the machine, so each flow of the chart marketing-machine carries its own copy.\nimport { spawnSync } from \"node:child_process\";\nimport { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from \"node:fs\";\nimport { homedir } from \"node:os\";\nimport { isAbsolute, join, relative, sep } from \"node:path\";\n\n/** The step's input (alta.flow-step/0.1), read from standard input. */\nexport const step = () => JSON.parse(readFileSync(0, \"utf8\"));\n\nexport const readJson = file => JSON.parse(readFileSync(file, \"utf8\"));\nexport function writeJson(file, value) { writeFileSync(file, `${JSON.stringify(value, null, 2)}\\n`); }\nexport function folder(path) { mkdirSync(path, { recursive: true }); return path; }\n\n/** Ends the step with a failure, its reason on the last line. */\nexport function fail(why) {\n  process.stdout.write(`${why}\\n`);\n  process.exit(1);\n}\n\n/** Ends the step with a short note shown to people. */\nexport function done(note) {\n  process.stdout.write(`${JSON.stringify({ note: String(note).slice(0, 300) })}\\n`);\n  process.exit(0);\n}\n\n/** The first file of a folder a step wrote, by name, or undefined. */\nexport function fileIn(dir, name) {\n  const p = dir ? join(dir, name) : \"\";\n  return p && existsSync(p) ? p : undefined;\n}\n\n/** Runs git with a constant argv (never a shell); returns { code, out }. */\nexport function git(dir, ...args) {\n  const r = spawnSync(\"git\", [\"-C\", dir, ...args], {\n    encoding: \"utf8\", maxBuffer: 16 * 1024 * 1024,\n    env: { PATH: process.env.PATH, HOME: process.env.HOME, LANG: \"C\", GIT_TERMINAL_PROMPT: \"0\" },\n  });\n  if (r.error) return { code: 127, out: `git did not start (${r.error.code ?? r.error.message})` };\n  return { code: r.status ?? 1, out: `${r.stdout ?? \"\"}${r.stderr ?? \"\"}`.trim() };\n}\n\n/**\n * The site's git folder named in target.json, checked: an absolute path in the owner's home, a folder that is the top\n * of a git work tree, not a hidden folder of the home (.ssh, .config, …). Returns its real path, or fails the step.\n */\nexport function siteFolder(target) {\n  const raw = target?.folder;\n  if (typeof raw !== \"string\" || !raw.trim()) fail(\"The block site gives no git folder for the site: write its path there, then start again.\");\n  const given = raw.trim().replace(/^~(?=\\/|$)/, homedir());\n  if (!isAbsolute(given)) fail(`The site's folder must be an absolute path: ${given}`);\n  let real;\n  try { real = realpathSync(given); } catch { fail(`The site's folder does not exist: ${given}`); }\n  if (!statSync(real).isDirectory()) fail(`The site's folder is not a folder: ${given}`);\n  const home = realpathSync(homedir());\n  const rel = relative(home, real);\n  if (!rel || rel.startsWith(\"..\") || isAbsolute(rel)) fail(`The site's folder must be inside the home folder: ${given}`);\n  if (rel.split(sep)[0].startsWith(\".\")) fail(`The site's folder is in a hidden folder of the home: ${given}`);\n  const top = git(real, \"rev-parse\", \"--show-toplevel\");\n  if (top.code !== 0) fail(`The site's folder is not a git folder: ${given}`);\n  if (realpathSync(top.out.split(\"\\n\").pop()) !== real) fail(`The site's folder must be the top of its git folder: ${top.out}`);\n  return real;\n}\n\n/** A relative path inside a folder, or undefined when it would leave it. */\nexport function inside(root, rel) {\n  if (typeof rel !== \"string\" || !rel || isAbsolute(rel) || rel.split(/[\\\\/]/).includes(\"..\")) return undefined;\n  const p = join(root, rel);\n  const r = relative(root, p);\n  return r && !r.startsWith(\"..\") && !isAbsolute(r) ? p : undefined;\n}\n\n/** The secret of the step's service, from its environment; the step fails when it is missing. Never printed. */\nexport function secret(name) {\n  const v = process.env[name];\n  if (!v) fail(`The secret ${name} is not set: add it where the flows' secrets are kept.`);\n  return v;\n}\n\n/** One call to an online service: JSON in, JSON out, 60 s at most. A secret never appears in what is printed. */\nexport async function call(url, { method = \"GET\", headers = {}, body, form } = {}) {\n  const init = { method, headers: { accept: \"application/json\", ...headers }, signal: AbortSignal.timeout(60_000) };\n  if (form) { init.body = new URLSearchParams(form); }\n  else if (body !== undefined) { init.body = JSON.stringify(body); init.headers[\"content-type\"] = \"application/json\"; }\n  let res;\n  try { res = await fetch(url, init); } catch (e) { return { ok: false, status: 0, error: `no answer from ${new URL(url).host} (${e.name})` }; }\n  let data;\n  try { data = await res.json(); } catch { data = undefined; }\n  if (!res.ok) {\n    const msg = data?.error?.message ?? data?.error?.error_user_msg ?? data?.message ?? res.statusText;\n    return { ok: false, status: res.status, error: `${new URL(url).host} answered ${res.status}: ${String(msg).slice(0, 200)}`, data };\n  }\n  return { ok: true, status: res.status, data };\n}\n\n/** Today, as YYYY-MM-DD in UTC. */\nexport const today = () => new Date().toISOString().slice(0, 10);\n"
+    },
+    "bakery--seo-audit:scripts/read-site.mjs": {
+      "path": "scripts/read-site.mjs",
+      "size": 2484,
+      "text": "// Copies the text of the site's pages from its git folder into the run, for the audit to read. Reads only the files\n// git tracks, of the kinds a page is made of; writes nothing in the site's folder. No network.\nimport { copyFileSync, readFileSync, statSync } from \"node:fs\";\nimport { basename, dirname, extname, join } from \"node:path\";\nimport { done, fail, fileIn, folder, git, inside, readJson, siteFolder, step, writeJson } from \"./lib.mjs\";\n\nconst KINDS = new Set([\".html\", \".htm\", \".md\", \".mdx\", \".markdown\", \".astro\", \".njk\", \".liquid\", \".hbs\", \".vue\", \".svelte\", \".jsx\", \".tsx\", \".php\", \".twig\", \".erb\", \".json\", \".yml\", \".yaml\", \".toml\", \".xml\", \".txt\"]);\nconst SKIP = /(^|\\/)(node_modules|vendor|\\.git|dist|build|\\.next|\\.cache|coverage)\\//;\nconst MAX_FILES = 400, MAX_FILE = 256 * 1024, MAX_TOTAL = 24 * 1024 * 1024;\n\nconst input = step();\nconst target = readJson(fileIn(input.reads.target, \"target.json\") ?? fail(\"target.json is missing: the step locate wrote no target.\"));\nconst site = siteFolder(target);\nconst out = folder(input.writes.pages);\n\nconst listed = git(site, \"ls-files\", \"-z\");\nif (listed.code !== 0) fail(`git could not list the site's files: ${listed.out}`);\nconst files = listed.out.split(\"\\0\").filter(f => f && !SKIP.test(f) && KINDS.has(extname(f).toLowerCase()));\nconst index = [];\nlet total = 0, left = 0;\nfor (const rel of files) {\n  const from = inside(site, rel);\n  if (!from) continue;\n  let size;\n  try { const s = statSync(from); if (!s.isFile()) continue; size = s.size; } catch { continue; }\n  if (size > MAX_FILE || index.length >= MAX_FILES || total + size > MAX_TOTAL) { left++; continue; }\n  const to = join(out, \"files\", rel);\n  folder(dirname(to));\n  copyFileSync(from, to);\n  total += size;\n  index.push({ path: rel, bytes: size });\n}\n\nconst given = [].concat(input.reads.export ?? []);\nfor (const csv of given) {\n  folder(join(out, \"search-console\"));\n  copyFileSync(csv, join(out, \"search-console\", basename(csv)));\n}\nconst head = git(site, \"rev-parse\", \"--short\", \"HEAD\");\nwriteJson(join(out, \"index.json\"), { site: target.address ?? null, commit: head.code === 0 ? head.out : null, files: index, left, searchConsole: given.map(f => basename(f)) });\nif (!index.length) fail(\"The site's git folder holds no page this audit can read.\");\ndone(`${index.length} files of the site read${left ? `, ${left} left out (too many or too large)` : \"\"}${given.length ? `, ${given.length} Search Console files` : \", no Search Console export\"}`);\n"
+    },
+    "bakery--ads-create:briefs/golive.md": {
+      "path": "briefs/golive.md",
+      "size": 296,
+      "text": "The ad was created paused in the Meta ad account: it spends nothing. Keep it to put it online now, with the daily\nbudget and the end date it shows; leave it to keep it paused (it can still be put online later in Meta's Ads\nManager). It goes online only on an account whose spending limit is set.\n"
+    },
+    "bakery--ads-create:briefs/prepare.md": {
+      "path": "briefs/prepare.md",
+      "size": 1790,
+      "text": "Prepare the ad, to be created paused in the Meta ad account.\n\nRead, with `knowledge.read`, the confirmed blocks `offer`, `audience`, `voice`, `material` and\n`marketing-machine/budget`, and the prepared-ad document named by the choice `draft` when given (else the choice\n`brief`).\n\nRefuse, writing nothing, when:\n\n- the block budget does not say a spending limit is set on the ad account itself:\n  `{\"refused\":\"Set a spending limit on the Meta ad account, and say so in the block budget.\"}`;\n- the block budget names no ad account or no Facebook page: say which in the refusal;\n- the ad would spend more this month than the monthly budget of the block allows, after what the last ads review\n  says was spent.\n\nWrite `spec/ad.json`:\n\n```json\n{ \"adAccount\": \"act_1234567890\", \"pageId\": \"1234567890\", \"name\": \"Business gift boxes · before the 23rd\",\n  \"objective\": \"OUTCOME_TRAFFIC\", \"currency\": \"EUR\", \"dailyBudget\": 1500, \"endTime\": \"2026-12-23T23:00:00+0100\",\n  \"maxTotal\": 13500, \"monthlyBudget\": 60000,\n  \"targeting\": { \"geo_locations\": { \"countries\": [\"FR\"] }, \"age_min\": 25, \"age_max\": 65 },\n  \"link\": \"https://shop.example/gift-boxes\", \"message\": \"…\", \"headline\": \"…\", \"imageUrl\": \"https://shop.example/img/boxes.jpg\" }\n```\n\nAmounts are in the currency's smallest unit (cents). `maxTotal` is `dailyBudget` times the days until `endTime`.\n`imageUrl` is an image already online on the space's site, named in `material`, never one `material` says not to\nreuse. The text follows `voice`, claims nothing `offer` does not support, and fits Meta's ad policies.\n\nWrite the ad as a document with `knowledge.write`, kind `ad-draft` (`supersedes` the draft read, when there is one):\nwho it is for, the text, the budget, the dates, and that it is created paused. End with `{\"note\":\"<name>\"}`.\n"
+    },
+    "bakery--ads-create:flow.json": {
+      "path": "flow.json",
+      "size": 3500,
+      "text": "{\n  \"$comment\": \"An ad is prepared from a prepared-ad document (the event ad.drafted, or a start by a person), created PAUSED in the Meta ad account, and put online only when the owner keeps it in the pick, by a script step after it, and only on an account whose spending limit is set. The agent itself has no tool that reaches Meta.\",\n  \"schema\": \"alta.flow/0.1\",\n  \"id\": \"ads-create\",\n  \"version\": \"0.1.0\",\n  \"title\": { \"en\": \"Prepare a Meta ad, paused\", \"fr\": \"Préparer une pub Meta, en pause\" },\n  \"summary\": {\n    \"en\": \"Creates a prepared ad paused in the Meta ad account; it goes online only when the owner keeps it, on an account with a spending limit.\",\n    \"fr\": \"Crée une pub préparée en pause dans le compte publicitaire Meta ; elle passe en ligne seulement si le propriétaire la garde, sur un compte qui a un plafond de dépenses.\"\n  },\n  \"chart\": \"marketing-machine\",\n  \"requires\": { \"blocks\": { \"offer\": \"proposed\", \"audience\": \"proposed\", \"voice\": \"proposed\", \"marketing-machine/budget\": \"proposed\" } },\n  \"inputs\": {\n    \"draft\": { \"kind\": \"text\", \"required\": false,\n      \"label\": { \"en\": \"Prepared ad\", \"fr\": \"Pub préparée\" },\n      \"hint\": { \"en\": \"The id of a prepared-ad document of the space: d-20261214-k3p9qa\", \"fr\": \"L'identifiant d'un document de pub préparée de l'espace : d-20261214-k3p9qa\" } },\n    \"brief\": { \"kind\": \"text\", \"required\": false,\n      \"label\": { \"en\": \"What the ad is about\", \"fr\": \"Le sujet de la pub\" },\n      \"hint\": { \"en\": \"When no prepared ad is named: the subject, for whom, until when.\", \"fr\": \"Quand aucune pub préparée n'est nommée : le sujet, pour qui, jusqu'à quand.\" } }\n  },\n  \"on\": [{ \"event\": \"chart.marketing-machine.ad.drafted\", \"inputs\": { \"draft\": { \"from\": \"file\" } }, \"limit\": { \"runs\": 5, \"per\": \"24h\", \"over\": \"drop\" } }],\n  \"services\": [\n    { \"id\": \"meta-ads\", \"title\": { \"en\": \"Meta ad account\", \"fr\": \"Compte publicitaire Meta\" }, \"hosts\": [\"graph.facebook.com\"], \"data\": [\"prompts\", \"media\"], \"secret\": \"META_ADS_TOKEN\", \"spends\": \"service\", \"limit\": { \"atOnce\": 1 } }\n  ],\n  \"steps\": [\n    { \"id\": \"prepare\", \"title\": { \"en\": \"Prepare the ad\", \"fr\": \"Préparer la pub\" }, \"by\": \"agent\", \"agent\": \"marketer\", \"brief\": \"briefs/prepare.md\",\n      \"reads\": [\"draft\", \"brief\"], \"writes\": [\"spec\"], \"tools\": [\"fs.write\", \"knowledge.read\", \"knowledge.search\", \"knowledge.write\"], \"spends\": \"model\", \"timeout\": \"30m\",\n      \"requires\": { \"blocks\": { \"offer\": \"confirmed\", \"voice\": \"confirmed\", \"marketing-machine/budget\": \"confirmed\" } } },\n    { \"id\": \"create\", \"title\": { \"en\": \"Create the ad, paused\", \"fr\": \"Créer la pub, en pause\" }, \"by\": \"script\", \"run\": \"scripts/create.mjs\", \"service\": \"meta-ads\",\n      \"after\": [\"prepare\"], \"reads\": [\"spec\"], \"writes\": [\"created\"], \"spends\": \"none\", \"timeout\": \"5m\" },\n    { \"id\": \"golive\", \"title\": { \"en\": \"Put the ad online, or leave it paused\", \"fr\": \"Mettre la pub en ligne, ou la laisser en pause\" }, \"by\": \"human\", \"ask\": \"pick\", \"items\": \"created\",\n      \"pick\": { \"min\": 0, \"max\": 1 }, \"brief\": \"briefs/golive.md\", \"to\": { \"en\": \"the owner\", \"fr\": \"le propriétaire\" }, \"after\": [\"create\"], \"writes\": [\"answer\"] },\n    { \"id\": \"activate\", \"title\": { \"en\": \"Put the kept ad online\", \"fr\": \"Mettre en ligne la pub gardée\" }, \"by\": \"script\", \"run\": \"scripts/activate.mjs\", \"service\": \"meta-ads\",\n      \"after\": [\"golive\"], \"reads\": [\"spec\", \"created\", \"answer\"], \"writes\": [\"online\"], \"spends\": \"service\", \"timeout\": \"5m\" }\n  ],\n  \"outputs\": [\"created\", \"online\"]\n}\n"
+    },
+    "bakery--ads-create:scripts/activate.mjs": {
+      "path": "scripts/activate.mjs",
+      "size": 1713,
+      "text": "// Puts the ad online only when the owner kept it in the pick before this step, and only while the ad account has a\n// spending limit. Left, the ad stays paused and nothing is called.\nimport { join } from \"node:path\";\nimport { done, fail, fileIn, folder, readJson, secret, step, writeJson } from \"./lib.mjs\";\nimport { adAccount, graphGet, graphPost } from \"./meta.mjs\";\n\nconst input = step();\nconst out = folder(input.writes.online);\nconst answer = readJson(fileIn(input.reads.answer, \"picked.json\") ?? fail(\"picked.json is missing: the owner's answer was not kept.\"));\nconst created = readJson(fileIn(input.reads.created, \"created.json\") ?? fail(\"created.json is missing.\"));\nif (!(answer.picked ?? []).some(x => x?.id === \"online\")) { writeJson(join(out, \"online.json\"), { online: false, ad: created.ad }); done(\"left paused: nothing put online\"); }\n\nconst id = adAccount(created.account) ?? fail(\"The ad account id is not one Meta gives.\");\nconst token = secret(\"META_ADS_TOKEN\");\nconst account = await graphGet(token, id, { fields: \"spend_cap,amount_spent\" });\nif (!account.ok) fail(account.error);\nif (!(Number(account.data?.spend_cap) > 0)) fail(\"The ad account has no spending limit any more: the ad stays paused.\");\nfor (const [what, oid] of [[\"campaign\", created.campaign], [\"ad set\", created.adset], [\"ad\", created.ad]]) {\n  if (!/^\\d{5,25}$/.test(String(oid ?? \"\"))) fail(`The ${what} id is missing: the ad stays paused.`);\n  const r = await graphPost(token, String(oid), { status: \"ACTIVE\" });\n  if (!r.ok) fail(`${r.error} (the ${what} could not be put online)`);\n}\nwriteJson(join(out, \"online.json\"), { online: true, ad: created.ad, at: new Date().toISOString() });\ndone(`ad ${created.ad} online`);\n"
+    },
+    "bakery--ads-create:scripts/create.mjs": {
+      "path": "scripts/create.mjs",
+      "size": 3890,
+      "text": "// Creates the prepared ad in the Meta ad account, every object PAUSED: the campaign, the ad set, the creative, the\n// ad. It refuses an account without a spending limit. It writes the pick's one item: put this ad online.\nimport { join } from \"node:path\";\nimport { done, fail, fileIn, folder, readJson, secret, step, writeJson } from \"./lib.mjs\";\nimport { adAccount, graphGet, graphPost } from \"./meta.mjs\";\n\nconst input = step();\nconst spec = readJson(fileIn(input.reads.spec, \"ad.json\") ?? fail(\"ad.json is missing.\"));\nconst id = adAccount(spec.adAccount) ?? fail(\"The ad account id is not one Meta gives (act_ and digits).\");\nconst daily = Number(spec.dailyBudget), total = Number(spec.maxTotal), monthly = Number(spec.monthlyBudget);\nif (!Number.isInteger(daily) || daily <= 0) fail(\"The daily budget is not a whole amount above zero.\");\nif (!Number.isInteger(total) || total < daily) fail(\"The most the ad may spend is missing.\");\nif (Number.isFinite(monthly) && monthly > 0 && total > monthly) fail(\"The ad would spend more than the monthly budget.\");\nconst end = new Date(spec.endTime);\nif (Number.isNaN(end.getTime()) || end <= new Date() || end - Date.now() > 92 * 864e5) fail(\"The end date is missing, past, or more than three months away.\");\nif (!/^\\d{5,20}$/.test(String(spec.pageId ?? \"\"))) fail(\"The Facebook page id is missing.\");\nif (!/^https:\\/\\//.test(String(spec.link ?? \"\")) || !/^https:\\/\\//.test(String(spec.imageUrl ?? \"\"))) fail(\"The ad's link and image must be https addresses.\");\n\nconst token = secret(\"META_ADS_TOKEN\");\nconst account = await graphGet(token, id, { fields: \"currency,account_status,spend_cap,amount_spent\" });\nif (!account.ok) fail(account.error);\nif (!(Number(account.data?.spend_cap) > 0)) fail(\"The ad account has no spending limit: set one in Meta's Billing settings, then start again.\");\n\nconst PAUSED = \"PAUSED\";\nconst created = {};\nconst step1 = await graphPost(token, `${id}/campaigns`, { name: String(spec.name).slice(0, 200), objective: spec.objective || \"OUTCOME_TRAFFIC\", status: PAUSED, special_ad_categories: \"[]\" });\nif (!step1.ok) fail(step1.error);\ncreated.campaign = step1.data.id;\nconst step2 = await graphPost(token, `${id}/adsets`, {\n  name: String(spec.name).slice(0, 200), campaign_id: created.campaign, status: PAUSED, daily_budget: String(daily), end_time: end.toISOString(),\n  billing_event: \"IMPRESSIONS\", optimization_goal: \"LINK_CLICKS\", bid_strategy: \"LOWEST_COST_WITHOUT_CAP\", targeting: JSON.stringify(spec.targeting ?? {}) });\nif (!step2.ok) fail(`${step2.error} (campaign ${created.campaign} stays paused)`);\ncreated.adset = step2.data.id;\nconst step3 = await graphPost(token, `${id}/adcreatives`, {\n  name: String(spec.name).slice(0, 200),\n  object_story_spec: JSON.stringify({ page_id: String(spec.pageId), link_data: { link: spec.link, message: String(spec.message ?? \"\"), name: String(spec.headline ?? \"\"), picture: spec.imageUrl } }) });\nif (!step3.ok) fail(`${step3.error} (campaign ${created.campaign} stays paused)`);\ncreated.creative = step3.data.id;\nconst step4 = await graphPost(token, `${id}/ads`, { name: String(spec.name).slice(0, 200), adset_id: created.adset, creative: JSON.stringify({ creative_id: created.creative }), status: PAUSED });\nif (!step4.ok) fail(`${step4.error} (campaign ${created.campaign} stays paused)`);\ncreated.ad = step4.data.id;\n\nconst out = folder(input.writes.created);\nconst money = n => `${(n / 100).toFixed(2)} ${spec.currency ?? account.data?.currency ?? \"\"}`.trim();\nwriteJson(join(out, \"created.json\"), { account: id, ...created, status: PAUSED, dailyBudget: daily, maxTotal: total, endTime: end.toISOString() });\nwriteJson(join(out, \"items.json\"), { items: [{ id: \"online\", title: `Put online: ${String(spec.name).slice(0, 60)} · ${money(daily)} a day · at most ${money(total)}`.slice(0, 120), file: \"created.json\" }] });\ndone(`ad ${created.ad} created, paused`);\n"
+    },
+    "bakery--ads-create:scripts/lib.mjs": {
+      "path": "scripts/lib.mjs",
+      "size": 5088,
+      "text": "// What the scripts of this flow share: the step's input, files, the site's git folder, the online services.\n// A flow is copied alone onto the machine, so each flow of the chart marketing-machine carries its own copy.\nimport { spawnSync } from \"node:child_process\";\nimport { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from \"node:fs\";\nimport { homedir } from \"node:os\";\nimport { isAbsolute, join, relative, sep } from \"node:path\";\n\n/** The step's input (alta.flow-step/0.1), read from standard input. */\nexport const step = () => JSON.parse(readFileSync(0, \"utf8\"));\n\nexport const readJson = file => JSON.parse(readFileSync(file, \"utf8\"));\nexport function writeJson(file, value) { writeFileSync(file, `${JSON.stringify(value, null, 2)}\\n`); }\nexport function folder(path) { mkdirSync(path, { recursive: true }); return path; }\n\n/** Ends the step with a failure, its reason on the last line. */\nexport function fail(why) {\n  process.stdout.write(`${why}\\n`);\n  process.exit(1);\n}\n\n/** Ends the step with a short note shown to people. */\nexport function done(note) {\n  process.stdout.write(`${JSON.stringify({ note: String(note).slice(0, 300) })}\\n`);\n  process.exit(0);\n}\n\n/** The first file of a folder a step wrote, by name, or undefined. */\nexport function fileIn(dir, name) {\n  const p = dir ? join(dir, name) : \"\";\n  return p && existsSync(p) ? p : undefined;\n}\n\n/** Runs git with a constant argv (never a shell); returns { code, out }. */\nexport function git(dir, ...args) {\n  const r = spawnSync(\"git\", [\"-C\", dir, ...args], {\n    encoding: \"utf8\", maxBuffer: 16 * 1024 * 1024,\n    env: { PATH: process.env.PATH, HOME: process.env.HOME, LANG: \"C\", GIT_TERMINAL_PROMPT: \"0\" },\n  });\n  if (r.error) return { code: 127, out: `git did not start (${r.error.code ?? r.error.message})` };\n  return { code: r.status ?? 1, out: `${r.stdout ?? \"\"}${r.stderr ?? \"\"}`.trim() };\n}\n\n/**\n * The site's git folder named in target.json, checked: an absolute path in the owner's home, a folder that is the top\n * of a git work tree, not a hidden folder of the home (.ssh, .config, …). Returns its real path, or fails the step.\n */\nexport function siteFolder(target) {\n  const raw = target?.folder;\n  if (typeof raw !== \"string\" || !raw.trim()) fail(\"The block site gives no git folder for the site: write its path there, then start again.\");\n  const given = raw.trim().replace(/^~(?=\\/|$)/, homedir());\n  if (!isAbsolute(given)) fail(`The site's folder must be an absolute path: ${given}`);\n  let real;\n  try { real = realpathSync(given); } catch { fail(`The site's folder does not exist: ${given}`); }\n  if (!statSync(real).isDirectory()) fail(`The site's folder is not a folder: ${given}`);\n  const home = realpathSync(homedir());\n  const rel = relative(home, real);\n  if (!rel || rel.startsWith(\"..\") || isAbsolute(rel)) fail(`The site's folder must be inside the home folder: ${given}`);\n  if (rel.split(sep)[0].startsWith(\".\")) fail(`The site's folder is in a hidden folder of the home: ${given}`);\n  const top = git(real, \"rev-parse\", \"--show-toplevel\");\n  if (top.code !== 0) fail(`The site's folder is not a git folder: ${given}`);\n  if (realpathSync(top.out.split(\"\\n\").pop()) !== real) fail(`The site's folder must be the top of its git folder: ${top.out}`);\n  return real;\n}\n\n/** A relative path inside a folder, or undefined when it would leave it. */\nexport function inside(root, rel) {\n  if (typeof rel !== \"string\" || !rel || isAbsolute(rel) || rel.split(/[\\\\/]/).includes(\"..\")) return undefined;\n  const p = join(root, rel);\n  const r = relative(root, p);\n  return r && !r.startsWith(\"..\") && !isAbsolute(r) ? p : undefined;\n}\n\n/** The secret of the step's service, from its environment; the step fails when it is missing. Never printed. */\nexport function secret(name) {\n  const v = process.env[name];\n  if (!v) fail(`The secret ${name} is not set: add it where the flows' secrets are kept.`);\n  return v;\n}\n\n/** One call to an online service: JSON in, JSON out, 60 s at most. A secret never appears in what is printed. */\nexport async function call(url, { method = \"GET\", headers = {}, body, form } = {}) {\n  const init = { method, headers: { accept: \"application/json\", ...headers }, signal: AbortSignal.timeout(60_000) };\n  if (form) { init.body = new URLSearchParams(form); }\n  else if (body !== undefined) { init.body = JSON.stringify(body); init.headers[\"content-type\"] = \"application/json\"; }\n  let res;\n  try { res = await fetch(url, init); } catch (e) { return { ok: false, status: 0, error: `no answer from ${new URL(url).host} (${e.name})` }; }\n  let data;\n  try { data = await res.json(); } catch { data = undefined; }\n  if (!res.ok) {\n    const msg = data?.error?.message ?? data?.error?.error_user_msg ?? data?.message ?? res.statusText;\n    return { ok: false, status: res.status, error: `${new URL(url).host} answered ${res.status}: ${String(msg).slice(0, 200)}`, data };\n  }\n  return { ok: true, status: res.status, data };\n}\n\n/** Today, as YYYY-MM-DD in UTC. */\nexport const today = () => new Date().toISOString().slice(0, 10);\n"
+    },
+    "bakery--ads-create:scripts/meta.mjs": {
+      "path": "scripts/meta.mjs",
+      "size": 966,
+      "text": "// Meta's Graph API (the Marketing API and Instagram), with the token of the step's service in a header, never in an\n// address or a log.\nimport { call } from \"./lib.mjs\";\n\nexport const GRAPH = `https://graph.facebook.com/${/^v\\d+\\.\\d+$/.test(process.env.FLOW_META_GRAPH_VERSION ?? \"\") ? process.env.FLOW_META_GRAPH_VERSION : \"v23.0\"}`;\n\n/** GET a path of the Graph API with query fields. */\nexport const graphGet = (token, path, query = {}) =>\n  call(`${GRAPH}/${path}?${new URLSearchParams(query)}`, { headers: { authorization: `Bearer ${token}` } });\n\n/** POST a form to a path of the Graph API. */\nexport const graphPost = (token, path, form) =>\n  call(`${GRAPH}/${path}`, { method: \"POST\", headers: { authorization: `Bearer ${token}` }, form });\n\n/** An ad account id as the API names it: act_<digits>, or undefined. */\nexport function adAccount(id) {\n  const m = /^(?:act_)?(\\d{5,20})$/.exec(String(id ?? \"\").trim());\n  return m ? `act_${m[1]}` : undefined;\n}\n"
     }
   },
   "runs": {
+    "wk51-bakery-ads": {
+      "run": {
+        "schema": "alta.run/0.1",
+        "id": "wk51-bakery-ads",
+        "flow": {
+          "id": "ads-create",
+          "version": "0.1.0"
+        },
+        "title": "Brunch box, December",
+        "inputs": {},
+        "state": "asking",
+        "steps": {
+          "prepare": {
+            "step": "prepare",
+            "state": "done",
+            "round": 1,
+            "tries": 0,
+            "attempt": 1,
+            "comments": [],
+            "startedAt": "2026-12-14T08:35:00.000Z",
+            "endedAt": "2026-12-14T08:50:00.000Z",
+            "note": "one ad specified"
+          },
+          "create": {
+            "step": "create",
+            "state": "done",
+            "round": 1,
+            "tries": 0,
+            "attempt": 1,
+            "comments": [],
+            "startedAt": "2026-12-14T08:50:00.000Z",
+            "endedAt": "2026-12-14T09:00:00.000Z",
+            "note": "1 ad created, paused"
+          },
+          "golive": {
+            "step": "golive",
+            "state": "asking",
+            "round": 1,
+            "tries": 0,
+            "attempt": 1,
+            "comments": [],
+            "startedAt": "2026-12-14T09:00:00.000Z"
+          },
+          "activate": {
+            "step": "activate",
+            "state": "waiting",
+            "round": 1,
+            "tries": 0,
+            "attempt": 0,
+            "comments": []
+          }
+        },
+        "space": "bakery",
+        "startedAt": "2026-12-14T08:35:00.000Z",
+        "engine": "local"
+      },
+      "flow": {
+        "$comment": "An ad is prepared from a prepared-ad document (the event ad.drafted, or a start by a person), created PAUSED in the Meta ad account, and put online only when the owner keeps it in the pick, by a script step after it, and only on an account whose spending limit is set. The agent itself has no tool that reaches Meta.",
+        "schema": "alta.flow/0.1",
+        "id": "ads-create",
+        "version": "0.1.0",
+        "title": {
+          "en": "Prepare a Meta ad, paused",
+          "fr": "Préparer une pub Meta, en pause"
+        },
+        "summary": {
+          "en": "Creates a prepared ad paused in the Meta ad account; it goes online only when the owner keeps it, on an account with a spending limit.",
+          "fr": "Crée une pub préparée en pause dans le compte publicitaire Meta ; elle passe en ligne seulement si le propriétaire la garde, sur un compte qui a un plafond de dépenses."
+        },
+        "chart": "marketing-machine",
+        "requires": {
+          "blocks": {
+            "offer": "proposed",
+            "audience": "proposed",
+            "voice": "proposed",
+            "marketing-machine/budget": "proposed"
+          }
+        },
+        "inputs": {
+          "draft": {
+            "kind": "text",
+            "required": false,
+            "label": {
+              "en": "Prepared ad",
+              "fr": "Pub préparée"
+            },
+            "hint": {
+              "en": "The id of a prepared-ad document of the space: d-20261214-k3p9qa",
+              "fr": "L'identifiant d'un document de pub préparée de l'espace : d-20261214-k3p9qa"
+            }
+          },
+          "brief": {
+            "kind": "text",
+            "required": false,
+            "label": {
+              "en": "What the ad is about",
+              "fr": "Le sujet de la pub"
+            },
+            "hint": {
+              "en": "When no prepared ad is named: the subject, for whom, until when.",
+              "fr": "Quand aucune pub préparée n'est nommée : le sujet, pour qui, jusqu'à quand."
+            }
+          }
+        },
+        "on": [
+          {
+            "event": "chart.marketing-machine.ad.drafted",
+            "inputs": {
+              "draft": {
+                "from": "file"
+              }
+            },
+            "limit": {
+              "runs": 5,
+              "per": "24h",
+              "over": "drop"
+            }
+          }
+        ],
+        "services": [
+          {
+            "id": "meta-ads",
+            "title": {
+              "en": "Meta ad account",
+              "fr": "Compte publicitaire Meta"
+            },
+            "hosts": [
+              "graph.facebook.com"
+            ],
+            "data": [
+              "prompts",
+              "media"
+            ],
+            "secret": "META_ADS_TOKEN",
+            "spends": "service",
+            "limit": {
+              "atOnce": 1
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "prepare",
+            "title": {
+              "en": "Prepare the ad",
+              "fr": "Préparer la pub"
+            },
+            "by": "agent",
+            "agent": "marketer",
+            "brief": "briefs/prepare.md",
+            "reads": [
+              "draft",
+              "brief"
+            ],
+            "writes": [
+              "spec"
+            ],
+            "tools": [
+              "fs.write",
+              "knowledge.read",
+              "knowledge.search",
+              "knowledge.write"
+            ],
+            "spends": "model",
+            "timeout": "30m",
+            "requires": {
+              "blocks": {
+                "offer": "confirmed",
+                "voice": "confirmed",
+                "marketing-machine/budget": "confirmed"
+              }
+            }
+          },
+          {
+            "id": "create",
+            "title": {
+              "en": "Create the ad, paused",
+              "fr": "Créer la pub, en pause"
+            },
+            "by": "script",
+            "run": "scripts/create.mjs",
+            "service": "meta-ads",
+            "after": [
+              "prepare"
+            ],
+            "reads": [
+              "spec"
+            ],
+            "writes": [
+              "created"
+            ],
+            "spends": "none",
+            "timeout": "5m"
+          },
+          {
+            "id": "golive",
+            "title": {
+              "en": "Put the ad online, or leave it paused",
+              "fr": "Mettre la pub en ligne, ou la laisser en pause"
+            },
+            "by": "human",
+            "ask": "pick",
+            "items": "created",
+            "pick": {
+              "min": 0,
+              "max": 1
+            },
+            "brief": "briefs/golive.md",
+            "to": {
+              "en": "the owner",
+              "fr": "le propriétaire"
+            },
+            "after": [
+              "create"
+            ],
+            "writes": [
+              "answer"
+            ]
+          },
+          {
+            "id": "activate",
+            "title": {
+              "en": "Put the kept ad online",
+              "fr": "Mettre en ligne la pub gardée"
+            },
+            "by": "script",
+            "run": "scripts/activate.mjs",
+            "service": "meta-ads",
+            "after": [
+              "golive"
+            ],
+            "reads": [
+              "spec",
+              "created",
+              "answer"
+            ],
+            "writes": [
+              "online"
+            ],
+            "spends": "service",
+            "timeout": "5m"
+          }
+        ],
+        "outputs": [
+          "created",
+          "online"
+        ]
+      },
+      "summary": {
+        "id": "wk51-bakery-ads",
+        "title": "Brunch box, December",
+        "flow": {
+          "id": "ads-create",
+          "version": "0.1.0"
+        },
+        "state": "asking",
+        "engine": "local",
+        "startedAt": "2026-12-14T08:35:00.000Z",
+        "progress": {
+          "done": 2,
+          "total": 4
+        },
+        "asking": 1
+      },
+      "files": [
+        "work/created/brunch-december.md",
+        "work/created/items.json",
+        "work/spec/text.md"
+      ]
+    },
+    "wk51-bakery-seo": {
+      "run": {
+        "schema": "alta.run/0.1",
+        "id": "wk51-bakery-seo",
+        "flow": {
+          "id": "seo-audit",
+          "version": "0.1.0"
+        },
+        "title": "Week 51",
+        "inputs": {},
+        "state": "asking",
+        "steps": {
+          "locate": {
+            "step": "locate",
+            "state": "done",
+            "round": 1,
+            "tries": 0,
+            "attempt": 1,
+            "comments": [],
+            "startedAt": "2026-12-14T07:40:00.000Z",
+            "endedAt": "2026-12-14T07:45:00.000Z",
+            "note": "the site's folder found"
+          },
+          "read-site": {
+            "step": "read-site",
+            "state": "done",
+            "round": 1,
+            "tries": 0,
+            "attempt": 1,
+            "comments": [],
+            "startedAt": "2026-12-14T07:45:00.000Z",
+            "endedAt": "2026-12-14T07:57:00.000Z",
+            "note": "14 pages read"
+          },
+          "audit": {
+            "step": "audit",
+            "state": "done",
+            "round": 1,
+            "tries": 0,
+            "attempt": 1,
+            "comments": [],
+            "startedAt": "2026-12-14T07:57:00.000Z",
+            "endedAt": "2026-12-14T08:12:00.000Z",
+            "note": "6 fixes proposed"
+          },
+          "choose": {
+            "step": "choose",
+            "state": "asking",
+            "round": 1,
+            "tries": 0,
+            "attempt": 1,
+            "comments": [],
+            "startedAt": "2026-12-14T08:12:00.000Z"
+          },
+          "recheck": {
+            "step": "recheck",
+            "state": "waiting",
+            "round": 1,
+            "tries": 0,
+            "attempt": 0,
+            "comments": []
+          },
+          "apply": {
+            "step": "apply",
+            "state": "waiting",
+            "round": 1,
+            "tries": 0,
+            "attempt": 0,
+            "comments": []
+          },
+          "record": {
+            "step": "record",
+            "state": "waiting",
+            "round": 1,
+            "tries": 0,
+            "attempt": 0,
+            "comments": []
+          }
+        },
+        "space": "bakery",
+        "startedAt": "2026-12-14T07:40:00.000Z",
+        "engine": "local"
+      },
+      "flow": {
+        "$comment": "Once a month: the site's source is read from its git folder (the block site names it), the audit is written as a document, fixes are proposed, the owner keeps some, and only those are written, on a new branch of the site's git folder. Nothing is pushed: the site changes when that branch is merged, as the site is set up.",
+        "schema": "alta.flow/0.1",
+        "id": "seo-audit",
+        "version": "0.1.0",
+        "title": {
+          "en": "Audit the site for Google",
+          "fr": "Auditer le site pour Google"
+        },
+        "summary": {
+          "en": "Reads the site's source and a Search Console export, writes the audit, proposes fixes, and writes the fixes the owner keeps on a branch of the site's git folder.",
+          "fr": "Lit la source du site et un export de la Search Console, écrit l'audit, propose des corrections, et écrit celles que le propriétaire garde sur une branche du dossier git du site."
+        },
+        "chart": "marketing-machine",
+        "requires": {
+          "blocks": {
+            "offer": "proposed",
+            "audience": "proposed",
+            "goals": "proposed",
+            "marketing-machine/site": "proposed"
+          }
+        },
+        "inputs": {
+          "export": {
+            "kind": "files",
+            "required": false,
+            "accept": [
+              "csv"
+            ],
+            "label": {
+              "en": "Search Console export",
+              "fr": "Export de la Search Console"
+            },
+            "hint": {
+              "en": "The CSV files of the Performance report (queries and pages, last 28 days). Without them the audit reads the site only.",
+              "fr": "Les fichiers CSV du rapport Performances (requêtes et pages, 28 derniers jours). Sans eux l'audit lit seulement le site."
+            }
+          },
+          "page": {
+            "kind": "text",
+            "required": false,
+            "label": {
+              "en": "One page only",
+              "fr": "Une seule page"
+            },
+            "hint": {
+              "en": "The path of a page to audit alone: /hotels",
+              "fr": "Le chemin d'une page à auditer seule : /hotels"
+            }
+          }
+        },
+        "on": [
+          {
+            "schedule": "0 8 1 * *"
+          }
+        ],
+        "steps": [
+          {
+            "id": "locate",
+            "title": {
+              "en": "Find the site's folder",
+              "fr": "Trouver le dossier du site"
+            },
+            "by": "agent",
+            "agent": "marketer",
+            "brief": "briefs/locate.md",
+            "writes": [
+              "target"
+            ],
+            "tools": [
+              "knowledge.read",
+              "fs.write"
+            ],
+            "spends": "model",
+            "timeout": "10m"
+          },
+          {
+            "id": "read-site",
+            "title": {
+              "en": "Read the site's pages",
+              "fr": "Lire les pages du site"
+            },
+            "by": "script",
+            "run": "scripts/read-site.mjs",
+            "after": [
+              "locate"
+            ],
+            "reads": [
+              "target",
+              "export"
+            ],
+            "writes": [
+              "pages"
+            ],
+            "spends": "none",
+            "timeout": "5m"
+          },
+          {
+            "id": "audit",
+            "title": {
+              "en": "Write the audit and propose fixes",
+              "fr": "Écrire l'audit et proposer des corrections"
+            },
+            "by": "agent",
+            "agent": "marketer",
+            "brief": "briefs/audit.md",
+            "after": [
+              "read-site"
+            ],
+            "reads": [
+              "target",
+              "pages",
+              "page"
+            ],
+            "writes": [
+              "report",
+              "fixes"
+            ],
+            "tools": [
+              "fs.read",
+              "fs.write",
+              "knowledge.read",
+              "knowledge.search",
+              "knowledge.write"
+            ],
+            "spends": "model",
+            "timeout": "1h",
+            "retry": {
+              "times": 1,
+              "wait": "2m"
+            },
+            "emits": [
+              {
+                "event": "chart.marketing-machine.audit.ready"
+              }
+            ]
+          },
+          {
+            "id": "choose",
+            "title": {
+              "en": "Keep the fixes to write",
+              "fr": "Garder les corrections à écrire"
+            },
+            "by": "human",
+            "ask": "pick",
+            "items": "fixes",
+            "brief": "briefs/choose.md",
+            "to": {
+              "en": "the owner",
+              "fr": "le propriétaire"
+            },
+            "after": [
+              "audit"
+            ],
+            "writes": [
+              "kept"
+            ]
+          },
+          {
+            "id": "recheck",
+            "title": {
+              "en": "Check the site's folder again",
+              "fr": "Revérifier le dossier du site"
+            },
+            "by": "agent",
+            "agent": "marketer",
+            "brief": "briefs/recheck.md",
+            "after": [
+              "choose"
+            ],
+            "reads": [
+              "target",
+              "kept"
+            ],
+            "writes": [
+              "confirmed"
+            ],
+            "tools": [
+              "knowledge.read",
+              "fs.read",
+              "fs.write"
+            ],
+            "spends": "model",
+            "timeout": "10m",
+            "requires": {
+              "blocks": {
+                "marketing-machine/site": "confirmed"
+              }
+            }
+          },
+          {
+            "id": "apply",
+            "title": {
+              "en": "Write the kept fixes on a branch",
+              "fr": "Écrire les corrections gardées sur une branche"
+            },
+            "by": "script",
+            "run": "scripts/apply.mjs",
+            "after": [
+              "recheck"
+            ],
+            "reads": [
+              "target",
+              "confirmed",
+              "fixes",
+              "kept"
+            ],
+            "writes": [
+              "applied"
+            ],
+            "spends": "none",
+            "timeout": "5m"
+          },
+          {
+            "id": "record",
+            "title": {
+              "en": "Say what was written",
+              "fr": "Dire ce qui a été écrit"
+            },
+            "by": "agent",
+            "agent": "marketer",
+            "brief": "briefs/record.md",
+            "after": [
+              "apply"
+            ],
+            "reads": [
+              "report",
+              "kept",
+              "applied"
+            ],
+            "writes": [
+              "outcome"
+            ],
+            "tools": [
+              "fs.read",
+              "fs.write",
+              "knowledge.read",
+              "knowledge.search",
+              "knowledge.write"
+            ],
+            "spends": "model",
+            "timeout": "15m"
+          }
+        ],
+        "outputs": [
+          "report",
+          "applied",
+          "outcome"
+        ]
+      },
+      "summary": {
+        "id": "wk51-bakery-seo",
+        "title": "Week 51",
+        "flow": {
+          "id": "seo-audit",
+          "version": "0.1.0"
+        },
+        "state": "asking",
+        "engine": "local",
+        "startedAt": "2026-12-14T07:40:00.000Z",
+        "progress": {
+          "done": 3,
+          "total": 7
+        },
+        "asking": 1
+      },
+      "files": [
+        "work/fixes/bread-title.md",
+        "work/fixes/brunch-description.md",
+        "work/fixes/contact-description.md",
+        "work/fixes/delivery-heading.md",
+        "work/fixes/home-title.md",
+        "work/fixes/items.json",
+        "work/fixes/pastries-title.md",
+        "work/pages/text.md",
+        "work/report/text.md",
+        "work/target/text.md"
+      ]
+    },
     "20261208-incend": {
       "run": {
         "schema": "alta.run/0.1",
@@ -6113,6 +7535,126 @@
       "path": "work/video-out@nl-be/video.mp4",
       "size": 49200000,
       "binary": true
+    },
+    "wk51-bakery-seo:work/fixes/bread-title.md": {
+      "path": "work/fixes/bread-title.md",
+      "size": 108,
+      "text": "# /bread · Title of the page · Position 12\n\nNow: Our bread. Proposed: Sourdough bread baked each morning.\n"
+    },
+    "wk51-bakery-seo:work/fixes/brunch-description.md": {
+      "path": "work/fixes/brunch-description.md",
+      "size": 144,
+      "text": "# /brunch-box · Description · Position 14\n\nNow: none. Proposed: The Sunday brunch box for four: bread, pastries, jam. Ordered by Friday noon.\n"
+    },
+    "wk51-bakery-seo:work/fixes/contact-description.md": {
+      "path": "work/fixes/contact-description.md",
+      "size": 109,
+      "text": "# /contact · Description · Position 21\n\nNow: none. Proposed: Opening hours, address and phone of the shop.\n"
+    },
+    "wk51-bakery-seo:work/fixes/delivery-heading.md": {
+      "path": "work/fixes/delivery-heading.md",
+      "size": 118,
+      "text": "# /delivery · First heading · Position 18\n\nNow: Delivery. Proposed: Bread delivered within 5 km, Tuesday to Sunday.\n"
+    },
+    "wk51-bakery-seo:work/fixes/home-title.md": {
+      "path": "work/fixes/home-title.md",
+      "size": 138,
+      "text": "# / · Title of the page · Position 9\n\nNow: Corner Bakery. Proposed: Corner Bakery: sourdough bread and pastries, delivered within 5 km.\n"
+    },
+    "wk51-bakery-seo:work/fixes/items.json": {
+      "path": "work/fixes/items.json",
+      "size": 847,
+      "text": "{\n  \"items\": [\n    {\n      \"id\": \"home-title\",\n      \"title\": \"/ · Title of the page · Position 9\",\n      \"file\": \"home-title.md\"\n    },\n    {\n      \"id\": \"brunch-description\",\n      \"title\": \"/brunch-box · Description · Position 14\",\n      \"file\": \"brunch-description.md\"\n    },\n    {\n      \"id\": \"bread-title\",\n      \"title\": \"/bread · Title of the page · Position 12\",\n      \"file\": \"bread-title.md\"\n    },\n    {\n      \"id\": \"delivery-heading\",\n      \"title\": \"/delivery · First heading · Position 18\",\n      \"file\": \"delivery-heading.md\"\n    },\n    {\n      \"id\": \"contact-description\",\n      \"title\": \"/contact · Description · Position 21\",\n      \"file\": \"contact-description.md\"\n    },\n    {\n      \"id\": \"pastries-title\",\n      \"title\": \"/pastries · Title of the page · Position 16\",\n      \"file\": \"pastries-title.md\"\n    }\n  ]\n}\n"
+    },
+    "wk51-bakery-seo:work/fixes/pastries-title.md": {
+      "path": "work/fixes/pastries-title.md",
+      "size": 129,
+      "text": "# /pastries · Title of the page · Position 16\n\nNow: Pastries. Proposed: Pastries of the day, made with butter from the region.\n"
+    },
+    "wk51-bakery-seo:work/pages/text.md": {
+      "path": "work/pages/text.md",
+      "size": 17,
+      "text": "# pages\n\nTour 1.\n"
+    },
+    "wk51-bakery-seo:work/report/text.md": {
+      "path": "work/report/text.md",
+      "size": 55,
+      "text": "# SEO audit, week 51\n\n14 pages read, 6 fixes proposed.\n"
+    },
+    "wk51-bakery-seo:work/target/text.md": {
+      "path": "work/target/text.md",
+      "size": 18,
+      "text": "# target\n\nTour 1.\n"
+    },
+    "wk51-bakery-ads:work/created/brunch-december.md": {
+      "path": "work/created/brunch-december.md",
+      "size": 150,
+      "text": "# Brunch box, December · 6 € a day · paused\n\nAudience: families within 5 km. Text: The Sunday brunch box, ordered by Friday noon. Created paused.\n"
+    },
+    "wk51-bakery-ads:work/created/items.json": {
+      "path": "work/created/items.json",
+      "size": 163,
+      "text": "{\n  \"items\": [\n    {\n      \"id\": \"brunch-december\",\n      \"title\": \"Brunch box, December · 6 € a day · paused\",\n      \"file\": \"brunch-december.md\"\n    }\n  ]\n}\n"
+    },
+    "wk51-bakery-ads:work/spec/text.md": {
+      "path": "work/spec/text.md",
+      "size": 16,
+      "text": "# spec\n\nTour 1.\n"
+    }
+  },
+  "picks": {
+    "wk51-bakery-seo:choose": {
+      "key": "choose",
+      "folder": "work/fixes",
+      "items": [
+        {
+          "id": "home-title",
+          "title": "/ · Title of the page · Position 9",
+          "file": "home-title.md"
+        },
+        {
+          "id": "brunch-description",
+          "title": "/brunch-box · Description · Position 14",
+          "file": "brunch-description.md"
+        },
+        {
+          "id": "bread-title",
+          "title": "/bread · Title of the page · Position 12",
+          "file": "bread-title.md"
+        },
+        {
+          "id": "delivery-heading",
+          "title": "/delivery · First heading · Position 18",
+          "file": "delivery-heading.md"
+        },
+        {
+          "id": "contact-description",
+          "title": "/contact · Description · Position 21",
+          "file": "contact-description.md"
+        },
+        {
+          "id": "pastries-title",
+          "title": "/pastries · Title of the page · Position 16",
+          "file": "pastries-title.md"
+        }
+      ],
+      "min": 0,
+      "max": 6,
+      "verdict": false
+    },
+    "wk51-bakery-ads:golive": {
+      "key": "golive",
+      "folder": "work/created",
+      "items": [
+        {
+          "id": "brunch-december",
+          "title": "Brunch box, December · 6 € a day · paused",
+          "file": "brunch-december.md"
+        }
+      ],
+      "min": 0,
+      "max": 1,
+      "verdict": false
     }
   },
   "digests": {
@@ -6139,6 +7681,26 @@
       "flow.json": "fa6b47021de3ff42dec39b42c60e0594effb5655a47517a1d996f6026b8a7471",
       "scripts/bundle.mjs": "b7838214be4f92c2570e036be980ae157803c907eb74cf535089b2d26bb4bd88",
       "scripts/measure.mjs": "40d9f818969af5575b6dadf4d72699b1fde26706bc10eeb0b69a54ef81f7fe22"
+    },
+    "bakery--seo-audit": {
+      "briefs/audit.md": "a57867b7c9310948a26007dcf93ecdd890dc106ecd530c6062244b2cc0280ca5",
+      "briefs/choose.md": "1deef59d5923de4ddd9e94086432723b146eb237c4bccd30fa8b763f7fec7146",
+      "briefs/locate.md": "565f134c8e9a62ef3e93227ffe3a17f3d07feb37f4151490e985846e44c4d9bb",
+      "briefs/recheck.md": "995bdcffc6808aab0a7a7c975a5594ab0ece959232c0102ba5049f8364be266a",
+      "briefs/record.md": "be4d7218854c33532a6dcbabc63d491e2c026b41e004c7f3db94a439ab865f91",
+      "flow.json": "903c42b1d8b42586c84cd72de9109d2797ca45b699843b5ec695fc175f5f462c",
+      "scripts/apply.mjs": "7ded06b874b2a50baea21334e848b6cf5c1695ef8c264a18633a2492f897b6ec",
+      "scripts/lib.mjs": "65aeb5ce68e29f4460eb0a61fb4088e56e9a54e47f96350799fe2db956b03ace",
+      "scripts/read-site.mjs": "098bec18c50a3b1ef7ae2c43b8f63f0362c490fddbb153294f074fb3dcc21a9e"
+    },
+    "bakery--ads-create": {
+      "briefs/golive.md": "82a5e959f0807301579f91f588e76ed3ac5722b341cf1fb266e75ee9599a8ada",
+      "briefs/prepare.md": "e939ff97c15dc53196555bbc10ab28fa34b5f807e8d0919c4756b14b97da3f3d",
+      "flow.json": "1339c613f495ec39a20acffbd14f72584266890bf4e89c28f28028a3366f8940",
+      "scripts/activate.mjs": "8d833cc0af32bb6b98d8a12cf3b732101eb1e18e649949add1d6f41748533e13",
+      "scripts/create.mjs": "a46559d7ca643f43b6b1462f879784b3a6f18144a06060336eb8d1593e7c7c67",
+      "scripts/lib.mjs": "65aeb5ce68e29f4460eb0a61fb4088e56e9a54e47f96350799fe2db956b03ace",
+      "scripts/meta.mjs": "a7f64d8323787136aceede3ea95611c93ed7f45d054813d097f925279c7f0590"
     }
   }
 }

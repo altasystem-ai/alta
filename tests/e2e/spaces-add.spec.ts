@@ -81,16 +81,21 @@ test.describe("on a machine of its own", () => {
     expect((await post("/api/charts/install", { id: "alta-os", values: { name: "Nova", slug: "nova", "display-name": "Maya", language: "en", timezone: "Europe/Paris" } })).status).toBe(200);
     expect((await post("/api/charts/install", { id: "flows-inngest" })).status).toBe(200);
   });
-  test.afterAll(() => { server?.kill(); rmSync(home, { recursive: true, force: true }); });
+  // The server is gone before its home is: a write of its last moments would leave the folder not empty.
+  test.afterAll(async () => {
+    if (server && server.exitCode === null) { const gone = new Promise(ok => server!.once("exit", ok)); server.kill(); await gone; }
+    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  });
 
   /** Plays the drawer: each question kept as proposed unless a pick is given, then the one agreement; until the page leaves. */
   async function playDrawer(page: Page, picks: string[], agree: string) {
     const drawer = page.locator("alta-setup");
     for (let i = 0; i < 20; i++) {
       const add = drawer.getByRole("button", { name: agree, exact: true });
-      if (await add.isVisible().catch(() => false)) { await add.click(); return; }
       const next = drawer.getByRole("button", { name: "Continue", exact: true });
-      await expect(next).toBeVisible({ timeout: 15_000 });
+      // The card that follows a question is either another question or the agreement: wait for whichever comes.
+      await expect(add.or(next).first()).toBeVisible({ timeout: 15_000 });
+      if (await add.isVisible()) { await add.click(); return; }
       const texts = await drawer.locator("button").allInnerTexts();
       const pick = picks.find(p => texts.some(x => x.trim().startsWith(p)));
       if (pick) { await drawer.locator("button", { hasText: pick }).first().click(); picks.splice(picks.indexOf(pick), 1); }
@@ -160,6 +165,18 @@ test.describe("on a machine of its own", () => {
     await expect(journey).toContainText("Take the flow week off this machine", { timeout: 15_000 });
     await journey.getByRole("button", { name: "Go ahead" }).click();
     await expect.poll(() => existsSync(join(home, ".local/state/alta/flows/spaces/atelier/week")), { timeout: 15_000 }).toBe(false);
+    // Each step of the removal is proven by its own run (the release notes it), so the quest goes on to its end: the
+    // instance is forgotten and the page is back on the space, where only the lead is left.
+    await expect.poll(() => release("marketing-machine")?.undone?.["undo-flow-week"], { timeout: 15_000 }).toBeTruthy();
+    for (const until = Date.now() + 90_000; release("marketing-machine") && Date.now() < until;) {
+      const go = journey.getByRole("button", { name: /^(Go ahead|Install)$/ });
+      if (await go.isVisible().catch(() => false)) await go.click().catch(() => undefined);
+      await page.waitForTimeout(400);
+    }
+    await expect.poll(() => release("marketing-machine"), { timeout: 20_000 }).toBeNull();
+    await expect(page).toHaveURL(/#spaces\/atelier$/, { timeout: 15_000 });
+    await expect(page.locator('[data-chart="team-lead"]')).toBeVisible();
+    await expect(page.locator('[data-chart="marketing-machine"]')).toHaveCount(0);
 
     // The Charts page: a chart of space scope, on a machine of two spaces, asks which space first.
     await page.goto(`${BASE}/?t=${TOKEN}#charts/spirit-guide/add`);

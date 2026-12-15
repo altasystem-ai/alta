@@ -204,11 +204,18 @@ describe("/api/flows in demo, and without --allow-flows", () => {
   afterAll(() => demo?.stop());
   const dget = async (p: string) => { const r = await fetch(demo.base + p, { headers: T }); return { status: r.status, body: await r.json() }; };
 
-  it("serves the demo: the two examples, five runs, the people asked", async () => {
+  it("serves the demo: the two examples and the two flows of its space, their runs, the people asked", async () => {
     const idx = await dget("/api/flows");
     expect(idx.body.demo).toBe(true);
     expect(idx.body.can).toEqual({ write: false });
-    expect(idx.body.flows.map((f: any) => f.id)).toEqual(["course-localization", "translate-review"]);
+    expect(idx.body.flows.map((f: any) => f.id)).toEqual(["course-localization", "translate-review", "seo-audit", "ads-create"]);
+    expect(idx.body.flows.slice(2).map((f: any) => [f.key, f.space, f.chart, f.runs.asking])).toEqual([["bakery--seo-audit", "bakery", "marketing-machine", 1], ["bakery--ads-create", "bakery", "marketing-machine", 1]]);
+    // A pick of the space's run: what it offers, as the engine would read it, and an item's file.
+    const pick = await dget("/api/flows/runs/wk51-bakery-seo/pick?key=choose");
+    expect(pick.body).toMatchObject({ key: "choose", folder: "work/fixes", min: 0, max: 6 });
+    expect(pick.body.items).toHaveLength(6);
+    expect((await dget(`/api/flows/runs/wk51-bakery-seo/file?path=${encodeURIComponent(`work/fixes/${pick.body.items[0].file}`)}`)).body.text).toContain("Proposed:");
+    expect((await dget("/api/flows/bakery--seo-audit")).body.flow.id).toBe("seo-audit");
     const runs = (await dget("/api/flows/runs?flow=course-localization")).body.runs;
     expect(runs.map((r: any) => r.state).sort()).toEqual(["asking", "cancelled", "done", "failed", "running"]);
     const one = await dget(`/api/flows/runs/${runs[0].id}`);

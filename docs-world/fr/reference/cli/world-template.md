@@ -90,7 +90,7 @@ core.my-agent.install  Install My Agent
   ready-1                  check   My Agent: proven  [achievement: agent my-agent]
 
 core.my-agent.remove  Remove My Agent
-  undo-agent               action  Put the agent my-agent away  [runs agent.archive]
+  undo-agent               action  Put the agent my-agent away  [runs agent.archive]  [achievement: chart my-agent]
 ```
 
 </template>
@@ -481,6 +481,11 @@ alta world template my-agent --json
                 "agent": "my-agent",
                 "chart": "my-agent"
               }
+            },
+            "check": {
+              "type": "chart",
+              "id": "my-agent",
+              "undone": "undo-agent"
             }
           }
         ]
