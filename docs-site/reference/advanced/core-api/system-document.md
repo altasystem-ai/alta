@@ -314,7 +314,26 @@ interface SystemRelease {
   sync: SyncStatus;
   health: HealthStatus;
   objects: SystemObject[];
+  /** A bundle's members (RFC 0037): each chart it lists, and its instance's axes here, or `installed: false`. */
+  members?: SystemMember[];
 }
+```
+
+### `SystemMember` <Badge type="info" text="interface" />
+
+A member of a bundle as the machine's document says it (RFC 0037 §3.2): its instance's axes, read, never computed by a page.
+
+```ts
+interface SystemMember { chart: string; optional?: true; installed: boolean; version?: string; sync?: SyncStatus; health?: HealthStatus }
+```
+
+### `bundleMemberStates` <Badge type="info" text="function" />
+
+The members of a bundle release, from the other releases of the document: each member's instance in the bundle's
+space (or the machine scope), its version and axes; `installed: false` when the machine has none.
+
+```ts
+function bundleMemberStates(members: readonly { id: string; optional?: boolean }[], space: string, releases: readonly Pick<SystemRelease, "chart" | "space" | "project" | "version" | "sync" | "health">[]): SystemMember[]
 ```
 
 ### `OutsideObject` <Badge type="info" text="interface" />

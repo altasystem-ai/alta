@@ -164,7 +164,20 @@ interface PlanOptions {
   talk?: Readonly<Record<string, string>>;
   /** The space blocks some chart of that space declares: a read of another block gets a line that says no chart fills it. */
   filledBlocks?: readonly string[];
+  /** A bundle's members as the caller found them (RFC 0037): each chart of the catalog with its own consent, computed
+   *  for this space; a member the caller could not find is absent (its step still proves it, by its id). */
+  members?: readonly PlanMember[];
+  /** A bundle's optional members the owner unticked at the consent: not installed (RFC 0037 §3.2). */
+  without?: readonly string[];
 }
+```
+
+### `PlanMember` <Badge type="info" text="interface" />
+
+A member of a bundle, as the caller resolved it: its chart and the consent of its own install here.
+
+```ts
+interface PlanMember { chart: Chart; consent: PlanConsent }
 ```
 
 ### `NEED_TITLE` <Badge type="info" text="const" />
@@ -213,7 +226,7 @@ into the runtime), `value:<id>` (its step, and `part-main` when the main agent's
 an app's own files name to render a part of the plan.
 
 ```ts
-type PlanSelector = "consent" | "ready" | `part:${string}` | `need:${string}` | `value:${string}` | `signin:${string}`;
+type PlanSelector = "consent" | "ready" | `member:${string}` | `part:${string}` | `need:${string}` | `value:${string}` | `signin:${string}`;
 ```
 
 ### `PlanSection` <Badge type="info" text="interface" />
@@ -324,4 +337,14 @@ interface ChangePlan { need: string; from?: string; to: string; line: T2; steps:
 
 ```ts
 function changePlan(chart: Chart, o: PlanOptions & { bindings: Record<string, Binding> }, next: Record<string, Binding>, need: string): ChangePlan
+```
+
+### `bundleConsent` <Badge type="info" text="function" />
+
+The consent of a bundle: the sum of its members' (each member's own consent, computed by the caller for this space):
+what each asks for, the highest risk and every reason once, each need line, what leaves the machine and what repairs
+itself once. A member already installed at a version in its range is said to be here, and asks nothing.
+
+```ts
+function bundleConsent(chart: Chart, o: PlanOptions = {}): PlanConsent
 ```

@@ -182,12 +182,51 @@ value or need is refused (`chart.when`). A chart without previews is shown with 
 | `system` | a layer of Alta OS itself (the chart `alta-os`: the part `base`, then the six parts of the engine) | origin `alta` | |
 | `runtime` | the runtime agents run on, and its adapter (`runtime-<id>`) | origin `alta`, `runtime`, a part `runtime.install`, proofs `{ type: runtime }` | `agents`, `automations`, `skills` |
 | `content` | data for one app or several, and nothing else | one extension at least (section 3a) | anything that acts on the machine (below) |
+| `bundle` | several published charts, each as its own instance, after one consent (RFC 0037) | `requires.charts` with 2 to 12 entries | anything of its own (below) |
 
 A **content chart** is data for an app: everything it carries is in its `extensions`. It has no `parts` (`"parts": []`),
 no `agents`, `automations`, `services`, `signins`, `skills`, `needs`, `hooks`, `repairs`, `models`, `uses`, `runtime`
 or `main`, its `capabilities` are `[]`, and its `package` is absent or `{ "type": "data" }` (`chart.data-only`). It writes
 nothing on the machine: its install plan is the consent and its `ready` proofs, its risk is `low`, and it is local by
 construction (section 8). The app its extension names reads the data once the release exists.
+
+### Bundles
+
+Code: `core/charts/bundle.ts` (`bundleMembers`, `bundleProblems`, `bundleReady`), `core/charts/plan.ts`
+(`bundleConsent`). Proposal: RFC 0037 (`rfcs/0037-bundles.md`).
+
+A **bundle** installs a whole service in one go: a sales team, the agents of a restaurant. Its only content is the list
+of its **members**, `requires.charts`: 2 to 12 published charts, in order, each `{ id, version, optional? }`. It copies
+nothing. Each member is installed as its own instance of the space, with its own release, role, values, needs and
+updates, exactly as if it were installed alone.
+
+- It has `"parts": []` and `"capabilities": []`, and no `agents`, `automations`, `skills`, `services`, `signins`,
+  `needs`, `values`, `mcp`, `flows`, `hooks`, `repairs`, `extensions`, `main`, `runtime`, `models`, `uses`, `events`,
+  `knowledge`, `connects`, `package`, `locality`, `external` or `privacy` (`chart.bundle`, `chart.locality`,
+  `chart.privacy`). What it asks for is what its members ask for.
+- It declares no proofs: its `proofs.ready` are generated, one `chart { id, version }` per member that is not optional
+  (`bundleReady`). A member is listed once; at least one member is not optional.
+- Its scope is `space` by default. A bundle of the machine scope lists no member of space scope.
+- A member is a chart of kind `agent`, `team`, `module`, `skill` or `content`; never `system`, `runtime`, `package` or
+  another `bundle`. Where the reader knows the other charts (the catalog, `alta lint --repo`, the index), each member
+  is one of them (`chart.bundle`), and no two members give the same role in the space (`chart.bundle-roles`: one of
+  them would be refused at its install, `RoleTaken`). A member that requires a role a member listed after it gives is a
+  warning: list the lead first.
+- `optional: true`: ticked by default; the owner may leave it out at the consent (`without`, below).
+
+**Its install** (section 15): one consent, the sum of the consents of the members to install (what each asks for, the
+highest risk and every reason once, each need, what leaves the machine, what repairs itself); a member already
+installed at a version in its range is said to be here and asks nothing. Agreeing writes the bundle's release, then the
+release of each member to install, as if each one's own consent were given (`POST /api/charts/consent` and
+`POST /api/charts/install` take `without`, a list of optional member ids left out). Each member then goes on with its own
+plan, driven like an install the owner agreed to (what needs an answer waits for the owner, in that member's page). The
+bundle's plan has one step `member-<id>` per member (selector `member:<id>`), proven by its release, then its ready
+proofs. A member that cannot be recorded is said with its reason; the others go on, and the bundle is not ready.
+
+**Afterwards.** The members follow their own versions; the bundle only fixes ranges. A new version that adds a member
+or widens a range is a widening (section 8). Removing a bundle removes its release only: the members stay, each removed
+on its own. Removing a member alone is allowed; the bundle's proof of it then fails. The machine's document lists a
+bundle's members and their axes (alta-system-1 §3, `members`).
 
 ## 3a. Extensions
 
@@ -239,7 +278,7 @@ their space, in one optional top-level field:
 
 ```
 space?: {
-  scope?: "space" | "machine" | "project"   default: "space" for kinds agent and team (see Scope), "machine" for every other kind
+  scope?: "space" | "machine" | "project"   default: "space" for kinds agent, team and bundle (see Scope), "machine" for every other kind
   roles?: { <role>: <agent id> }   1 to 4; a role is ^[a-z][a-z0-9-]{1,31}$, no "--", never "member"
   requires?: <role>[]              roles another instance of the same space holds before this one installs
   uses?: "mcp:<server>"[]          shared MCP servers of the space another instance declares (section 10a)
@@ -2186,6 +2225,7 @@ an app's page, a dashboard, a phone):
 | consent: `capabilities`, each agent's `permissions`, `signins`, `services`, `repairs` | the owner's yes to "what this asks for": the block of what it repairs by itself and what is always asked (§13), and the "Repairs I allow" boxes |
 | each need, bound (section 4a) | on the consent step, one line per need: "Thinking with the Claude subscription · change", "Messages sent on Telegram", "Browsing with a dedicated browser, signed in to mail.google.com"; an opt-in provider adds its consent line; an unmet need greys the chart with its reason; then one sign-in step per site of a browser need |
 | each missing entry of `requires.charts` | that chart is installed first |
+| a bundle's members (§3, "Bundles") | one consent for all of them, then a step `member-<id>` per member, proven by its release; each member goes on with its own plan |
 | each need bound (section 4a) | a step `need-<id>`: a choice whose ids are provider ids (words, `resources` from the provider table); answered with no question by rules 0, 3 and 4 of `bind` (it shows the binding, and "change" when there is another candidate), asked by rules 5 and 6 with the preselected provider first and recommended; proven by `chart { id, need }` |
 | each value | a step `value-<id>`: a `choice` for a `choice` or `boolean` value, else an `action` with one input and no `run`; `saves: "values.<id>"` (only a generated step has it); answered at the consent when `from` fills it (shown with "change"); proven by `chart { id, value }` (an optional value, `required: false`, left empty is an answer: its step keeps `""`); or given at install (`--values`, the renderer's form) |
 | each sign-in whose `when` holds | runs `use`, with its `why`; its secret or one-time code is asked at that step, never as a value; proven by `proof` |
@@ -2439,6 +2479,8 @@ object accepts.
 | `service.owner` | a service, label or port owned twice; `uses` of a service nothing owns |
 | `chart.hook` | a hook point with an unknown kind or without `doc` |
 | `chart.scripts-alta` | `alta-module` scripts outside origin `alta` |
+| `chart.bundle` | a bundle with fewer than 2 or more than 12 members, a member twice or only optional ones, a section of its own, a capability or declared proofs; or, where the catalog is known, a member it does not have, or of a kind or scope a bundle cannot hold |
+| `chart.bundle-roles` | two members of a bundle give the same role in the space; a warning when a member requires a role a member listed after it gives |
 | `chart.data-only` | a content chart with a part, an agent, a sign-in, a need or another section that acts on the machine, with a capability, or with a package other than `data` |
 | `chart.extension` | `extensions` not an object of app ids, an id that is not dotted lower-case words, a value that is not an object or is larger than 128 KB, more than 8, or a file under `extensions/` outside the folder of an extension the chart carries |
 | `chart.extension-unknown` | (warning) no app this reader knows reads the extension: it is left out, and the chart installs without it |

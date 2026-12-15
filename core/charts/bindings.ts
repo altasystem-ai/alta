@@ -3,6 +3,7 @@
 // from its row of the closed table (core/charts/needs.ts), never from the chart; a chart that names "need:mind" never
 // learns which provider it is. Pure: no disk, no network.
 
+import { isBundle, withBundleProofs } from "./bundle";
 import { isProjectChart } from "../projects/chart";
 import type { Check } from "../steps/checks";
 import type { AliveProof, Chart, ChartAgent, ChartPart, Signin } from "./chart";
@@ -132,6 +133,8 @@ export function boundProof(c: Pick<Chart, "id">, bindings: Record<string, Bindin
  * the generated sign-ins, alive proofs and repairs are added. The needs stay: their services are generated from them.
  */
 export function expandChart(c: Chart, bindings: Record<string, Binding>, o: ExpandOptions = {}): Chart {
+  // A bundle (RFC 0037): nothing to bind, its ready proofs generated, one chart check per member.
+  if (isBundle(c)) return withBundleProofs(c);
   const carries = o.carries ?? (() => true);
   const needs = needsOf(c);
   const signins: Record<string, Signin> = { ...(c.signins ?? {}) };

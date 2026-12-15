@@ -1,0 +1,35 @@
+{
+  "$comment": "A bundle chart (RFC 0037): a whole service in one install. It names published charts and copies nothing; each member is installed as its own instance of the space, with its own role, values and needs, after one consent.",
+  "schema": "alta.chart/0.1",
+  "id": "space-starter",
+  "version": "0.1.0",
+  "kind": "bundle",
+  "title": { "en": "Space starter", "fr": "Espace prêt à l'emploi" },
+  "summary": {
+    "en": "A lead for the space and a writer for its posts, installed together.",
+    "fr": "Un responsable pour l'espace et une plume pour ses publications, installés ensemble."
+  },
+  "why": {
+    "en": "A bundle installs several published charts after one consent: the lead first, then the charts that work with it.",
+    "fr": "Un bundle installe plusieurs charts publiés après un seul accord : le responsable d'abord, puis les charts qui travaillent avec lui."
+  },
+  "author": "Example",
+  "license": "MIT",
+  "price": "free",
+  "origin": "community",
+  "source": {
+    "git": "https://git.example.org/someone/space-starter",
+    "commit": "2123456789abcdef0123456789abcdef01234567",
+    "sha256": "2123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  "support": { "platforms": [{ "os": "macos" }, { "os": "linux" }], "hosted": "ok" },
+  "capabilities": [],
+  "parts": [],
+  "requires": {
+    "charts": [
+      { "id": "space-lead", "version": "^0.1.0" },
+      { "id": "social-posts", "version": "^0.1.0" },
+      { "id": "morning-brief", "version": ">=0.4.0 <1.0.0", "optional": true }
+    ]
+  }
+}
