@@ -1,6 +1,6 @@
 // The community and governance documents of the repository (README, CONTRIBUTING, SECURITY, ..., rfcs/, docs/oss/):
 // every one exists, every relative link and anchor resolves, they read as written for an outside reader (no
-// internal names), they hold no e-mail address (contacts are TODO(owner) placeholders), and the licence switch
+// internal names), the only e-mail address they hold is the project's contact, and the licence switch
 // script is a dry run unless told otherwise. No network.
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -59,11 +59,10 @@ describe("community documents", () => {
     expect(found).toEqual([]);
   });
 
-  it("holds no e-mail address: contacts are placeholders marked TODO(owner)", () => {
-    const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/;
-    for (const f of FILES) expect(EMAIL.exec(read(f))?.[0], f).toBeUndefined();
-    expect(read("SECURITY.md")).toMatch(/security@….*TODO\(owner\)/);
-    expect(read("CODE_OF_CONDUCT.md")).toMatch(/conduct@….*TODO\(owner\)/);
+  it("names one contact address, the project's own, and no other", () => {
+    const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+    for (const f of FILES) for (const m of read(f).matchAll(EMAIL)) expect(m[0], f).toBe("security@altasystem.ai");
+    for (const f of ["SECURITY.md", "CODE_OF_CONDUCT.md", "TRADEMARKS.md"]) expect(read(f), f).toContain("mailto:security@altasystem.ai");
   });
 
   it("every decision has the owner's answer, dated", () => {

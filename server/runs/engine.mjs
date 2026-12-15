@@ -99,13 +99,13 @@ function undoOf(info, card) {
   const how = info.undo ?? "none";
   const command = how === "command" && typeof card?.undo?.command === "string" ? card.undo.command : undefined;
   const text = {
-    auto: { en: "The game can undo this: an Undo button appears once it is done.", fr: "Le jeu peut l'annuler : un bouton Annuler apparaît une fois que c'est fait." },
-    archive: { en: "The game can undo this: an Undo button appears once it is done. What it made goes to the archive (~/.local/share/archive/), never deleted.", fr: "Le jeu peut l'annuler : un bouton Annuler apparaît une fois que c'est fait. Ce qu'il a créé part aux archives (~/.local/share/archive/), jamais effacé." },
+    auto: { en: "Alta can undo this: an Undo button appears once it is done.", fr: "Alta peut l'annuler : un bouton Annuler apparaît une fois que c'est fait." },
+    archive: { en: "Alta can undo this: an Undo button appears once it is done. What it made goes to the archive (~/.local/share/archive/), never deleted.", fr: "Alta peut l'annuler : un bouton Annuler apparaît une fois que c'est fait. Ce qu'il a créé part aux archives (~/.local/share/archive/), jamais effacé." },
     command: command
       ? { en: `To undo it later, run: ${command}`, fr: `Pour revenir en arrière plus tard, lancer : ${command}` }
       : { en: "It can be undone later with a command, shown when it is done.", fr: "On peut revenir en arrière plus tard avec une commande, montrée une fois que c'est fait." },
     none: info.writes
-      ? { en: "This cannot be undone by the game.", fr: "Le jeu ne peut pas l'annuler." }
+      ? { en: "This cannot be undone by Alta.", fr: "Alta ne peut pas l'annuler." }
       : { en: "Nothing to undo: this changes nothing.", fr: "Rien à annuler : ça ne change rien." },
   }[how];
   return { how, ...(command ? { command } : {}), text };
@@ -447,7 +447,7 @@ export function createEngine(env) {
     const r = runs.get(String(id));
     if (!r || r.undoOf) throw err(404, "unknown run");
     const info = executorInfo(r.executor);
-    if ((info.undo !== "auto" && info.undo !== "archive") || !r.undo?.can) throw err(409, "this run cannot be undone by the game", { undo: info.undo ?? "none" });
+    if ((info.undo !== "auto" && info.undo !== "archive") || !r.undo?.can) throw err(409, "this run cannot be undone by Alta", { undo: info.undo ?? "none" });
     if (r.state !== "ok") throw err(409, "only a run that finished can be undone");
     if (undone(r)) throw err(409, "already undone", { by: r.undo.by });
     const { ex } = await admit(r.executor); // capability and support again
@@ -465,7 +465,7 @@ export function createEngine(env) {
   }
 
   /**
-   * Plan then run at once. For an executor with `card: "none"` (it writes nothing: one click, the game says what it
+   * Plan then run at once. For an executor with `card: "none"` (it writes nothing: one click, Alta says what it
    * opened), or one whose caller shows what goes out and takes the click as the agreement (POST /api/ask: the owner
    * clicked "Send" under the shown text). The page's one click passes `click: true`: card "none" only.
    */

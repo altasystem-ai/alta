@@ -71,8 +71,8 @@ function words(flow, t) {
       `The token is typed in the card. It goes from this page to the owner's own server, then straight to ${P} on its standard input: never saved, never logged, erased once used.`,
       `Le jeton se tape dans la carte. Il va de cette page au serveur du propriétaire, puis directement à ${P} par son entrée standard : jamais gardé, jamais écrit dans un journal, effacé une fois utilisé.`),
     "tool-browser": t2(
-      `A Terminal window opens and runs ${P}'s own sign-in, which opens the browser on this Mac. Nothing typed there passes through the game.`,
-      `Une fenêtre Terminal s'ouvre et lance la connexion de ${P}, qui ouvre le navigateur sur ce Mac. Rien de ce qui s'y tape ne passe par le jeu.`),
+      `A Terminal window opens and runs ${P}'s own sign-in, which opens the browser on this Mac. Nothing typed there passes through Alta.`,
+      `Une fenêtre Terminal s'ouvre et lance la connexion de ${P}, qui ouvre le navigateur sur ce Mac. Rien de ce qui s'y tape ne passe par Alta.`),
   }[flow];
 }
 
@@ -115,7 +115,7 @@ const make = id => ({
       ...(flow === "secret" ? { secret: { input: "token", via: "stdin" } } : {}),
     };
     if (probe?.absent) card.blocked = t2(`${t.product} is not installed on this machine (the ${t.program} command was not found). Needs it installed first.`, `${t.product} n'est pas installé sur cette machine (la commande ${t.program} est introuvable). Demande d'abord son installation.`);
-    else if (own && !terminalHere(env)) card.blocked = t2("This sign-in opens a Terminal window and a browser on the machine of the game, and there is none here.", "Cette connexion ouvre une fenêtre Terminal et un navigateur sur la machine du jeu, et il n'y en a pas ici.");
+    else if (own && !terminalHere(env)) card.blocked = t2("This sign-in opens a Terminal window and a browser on the machine that runs Alta, and there is none here.", "Cette connexion ouvre une fenêtre Terminal et un navigateur sur la machine qui fait tourner Alta, et il n'y en a pas ici.");
     return card;
   },
   async run(a, ctx) {
@@ -222,7 +222,7 @@ function linkSession({ t, flow, way, hosts, path, ctx }) {
       if (offHost) resolve({ ok: false, error: "Error: the sign-in program gave a link to a host this step does not allow, so it was not shown" });
       else if (timedOut) resolve({ ok: false, error: "Error: the sign-in link expired before the sign-in was done" });
       else if (sent) resolve({ ok: false, error: `Error: the sign-in code was refused, wrong or expired${own}` });
-      else if (!url && S.LINK_FLOWS.includes(flow) && flow !== "email-link") resolve({ ok: false, error: `Error: the sign-in program gave no link the game can show${own}` });
+      else if (!url && S.LINK_FLOWS.includes(flow) && flow !== "email-link") resolve({ ok: false, error: `Error: the sign-in program gave no link Alta can show${own}` });
       else resolve({ ok: false, error: `Error: the sign-in program ended before the sign-in was done${own}` });
     };
     child.on("error", () => end(-1));
