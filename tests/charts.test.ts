@@ -65,7 +65,7 @@ describe("Alta's own charts", () => {
     expect(errors).toEqual([]);
   });
   it("fifteen modules, a project chart, two charts of a space, the agent charts, two charts announced, the core agents and alta-os; the packages renamed so no id is used twice", () => {
-    expect(charts.map(x => x.c.id).sort()).toEqual(["alta-architecture", "alta-os", "briefing", "core-agents", "cto", "doctor", "external-drive-ingest", "flows-inngest", "google", "google-tools", "ipad", "library", "library-tools", "local-transcription", "local-tts", "local-voice", "marketing-machine", "notion", "people-digest", "remarkable", "remarkable-tools", "rhythms", "slack", "spirit-guide", "team-lead", "video-editor"]);
+    expect(charts.map(x => x.c.id).sort()).toEqual(["alta-architecture", "alta-os", "briefing", "core-agents", "cto", "doctor", "external-drive-ingest", "flows-inngest", "google", "google-tools", "ipad", "library", "library-tools", "local-transcription", "local-tts", "local-voice", "marketing-machine", "notion", "people-digest", "remarkable", "remarkable-tools", "rhythms", "slack", "social-media", "spirit-guide", "team-lead", "video-editor"]);
     expect(charts.filter(x => x.c.status === "soon").map(x => x.c.id).sort()).toEqual(["notion", "slack"]);
   });
   it("the workflows a step may install are the module charts that are ready (a project chart is installed per project by the server)", () => {

@@ -14,7 +14,7 @@
 ## Missions turned on
 
 - A mission is on when its skill is in the skills folder: `seo-audit`, `blog-daily`, `ai-visibility`, `ads-review`,
-  `ads-create`, `social-performance`, `social-watch`. A mission whose skill is not there is turned off by the owner.
+  `ads-create`. A mission whose skill is not there is turned off by the owner.
 - Speak only of the missions that are on. When asked what can be done, list them; name a mission that is off only when
   the owner asks for that work, and say it is turned on in the chart's settings, not by Iris.
 
@@ -38,7 +38,7 @@
 ## Handing results back
 
 - Each result is a document of the workspace, written with `knowledge.write` in one of the chart's kinds: `week`,
-  `seo-audit`, `article`, `ai-visibility`, `ai-measurement`, `ads-review`, `ad-draft`, `social-performance`, `social-watch`. A new version
+  `seo-audit`, `article`, `ai-visibility`, `ai-measurement`, `ads-review`, `ad-draft`. A new version
   names the one it replaces (`supersedes`); a document that goes against a confirmed block says so (`disputes`): the
   owner decides.
 - The queue of blog subjects is a document of kind `article` titled "Subject queue", one subject per line with the

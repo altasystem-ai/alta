@@ -3,8 +3,7 @@ Write marketing's part of the week the choice `week` names, for the lead's weekl
 Read the profile (`goals` first, then `offer`, `audience`) with `knowledge.read`. Search this chart's documents of
 that week with `knowledge.search` (`since` the Monday of that week): the kinds `marketing-machine.seo-audit`,
 `marketing-machine.article`, `marketing-machine.ai-visibility`, `marketing-machine.ads-review`,
-`marketing-machine.ad-draft`, `marketing-machine.social-performance`, `marketing-machine.social-watch`. Read the ones
-you use.
+`marketing-machine.ad-draft`. Read the ones you use.
 
 The part, one page at most:
 

@@ -21,7 +21,7 @@ const ROOT = join(import.meta.dirname, "..");
 const MODULE = join(ROOT, "modules/marketing-machine");
 const chart = () => JSON.parse(readFileSync(join(MODULE, "chart.json"), "utf8")) as Chart & Record<string, any>;
 const flowOf = (id: string) => JSON.parse(readFileSync(join(MODULE, "flows", id, "flow.json"), "utf8")) as Flow;
-const MISSIONS = ["seo-audit", "blog-daily", "ai-visibility", "ads-review", "ads-create", "social-performance", "social-watch"] as const;
+const MISSIONS = ["seo-audit", "blog-daily", "ai-visibility", "ads-review", "ads-create"] as const;
 const FLOWS = [...MISSIONS, "week"];
 
 // The contract between the lead chart team-lead and this chart (the brief both were written from). Both charts are
@@ -37,9 +37,9 @@ const CONTRACT = {
     id: "marketing-machine", agent: "marketer", requires: ["lead"],
     reads: ["offer", "audience", "positioning", "goals", "voice", "material"],
     chartBlocks: ["budget"],
-    kinds: ["week", "seo-audit", "article", "ai-visibility", "ai-measurement", "ads-review", "ad-draft", "social-performance", "social-watch"],
+    kinds: ["week", "seo-audit", "article", "ai-visibility", "ai-measurement", "ads-review", "ad-draft"],
     tasks: ["article", "page-fix", "ad"],
-    events: { "report.ready": ["week", "file"], "audit.ready": [], "article.drafted": [], "article.published": [], "ads.review-ready": [], "ad.drafted": [], "watch.ready": [] } as Record<string, string[]>,
+    events: { "report.ready": ["week", "file"], "audit.ready": [], "article.drafted": [], "article.published": [], "ads.review-ready": [], "ad.drafted": [], "visibility.ready": [] } as Record<string, string[]>,
     weekFlow: { id: "week", on: "chart.team-lead.report.requested" },
   },
 };
@@ -126,10 +126,10 @@ describe("the install plan follows the missions", () => {
     const consent = (values: Record<string, boolean>) => (installPlan(chart(), { values, space: "maison-lune" } as never).install.steps.find((s: any) => s.id === "consent") as any).hint.en as string;
     const needs = (v: Record<string, boolean>) => consent(v).split("Needs online services")[1] ?? "";
     expect(needs(off)).not.toMatch(/OpenAI|Perplexity|Meta|Instagram|TikTok|Google/);
+    expect(JSON.stringify(chart())).not.toMatch(/instagram|tiktok|social-performance|social-watch/i);
     expect(needs({ ...off, "seo-audit": true })).toMatch(/Google: Reads the site's Search Console figures/);
     expect(needs({ ...off, "ai-visibility": true })).toMatch(/OpenAI[\s\S]*Anthropic[\s\S]*Perplexity/);
     expect(needs({ ...off, "ads-create": true })).toMatch(/Meta: Creates each prepared ad paused/);
-    expect(needs({ ...off, "social-performance": true })).toMatch(/Instagram[\s\S]*TikTok/);
     for (const p of installPlan(chart(), { values: off } as never).install.steps) expect((p as any).run?.do ?? "", p.id).not.toBe("automation.enable");
   });
   it("the agent and the instance's Alta server come before the flows; each flow part requires the agent", () => {
@@ -219,8 +219,6 @@ describe("consent, risk and the guard rails held outside the agent's words", () 
     expect(emitted("ai-visibility")).toEqual(["chart.marketing-machine.visibility.ready"]);
     expect(emitted("ads-review")).toEqual(["chart.marketing-machine.ads.review-ready"]);
     expect(flowOf("ads-create").on?.[0].event).toBe("chart.marketing-machine.ad.drafted");
-    expect(emitted("social-performance")).toEqual(["chart.marketing-machine.social.ready"]);
-    expect(emitted("social-watch")).toEqual(["chart.marketing-machine.watch.ready"]);
   });
 });
 
@@ -519,17 +517,11 @@ describe("ai-visibility: each assistant is asked, and the answers that name the 
   });
 });
 
-describe("ads-review and the social flows only read", () => {
-  it("their scripts make GET calls only", () => {
+describe("ads-review only reads", () => {
+  it("its script makes GET calls only", () => {
     const meta = [{ match: "GET", json: { data: [] } }];
     const review = runStep("ads-review", "fetch.mjs", { reads: { account: folderWith("a", { "account.json": { adAccount: "act_123456789" } }) }, writes: ["insights"], answers: meta, env: { META_ADS_TOKEN: "t" } });
     expect(review.code, review.last).toBe(0);
     expect(review.calls.every(c => c.method === "GET")).toBe(true);
-    const ig = runStep("social-performance", "fetch-instagram.mjs", { reads: { accounts: folderWith("a", { "accounts.json": { instagramUserId: "17841400000000000" } }) }, writes: ["instagram"], answers: meta, env: { INSTAGRAM_TOKEN: "t" } });
-    expect(ig.code, ig.last).toBe(0);
-    expect(ig.calls.every(c => c.method === "GET")).toBe(true);
-    const watch = runStep("social-watch", "fetch.mjs", { reads: { list: folderWith("l", { "list.json": { instagramUserId: "17841400000000000", competitors: [{ name: "K", instagram: "kerzon" }] } }) }, writes: ["posts"], answers: [{ match: "GET", json: { business_discovery: { followers_count: 10, media: { data: [] } } } }], env: { INSTAGRAM_TOKEN: "t" } });
-    expect(watch.code, watch.last).toBe(0);
-    expect(watch.calls.every(c => c.method === "GET")).toBe(true);
   });
 });
