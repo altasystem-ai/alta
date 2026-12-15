@@ -634,5 +634,6 @@
    "kind": "automation",
    "id": "by-hand"
   }
- ]
+ ],
+ "phones": []
 }

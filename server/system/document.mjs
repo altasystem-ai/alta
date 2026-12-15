@@ -43,7 +43,7 @@ import { spacesOfDocument } from "../spaces/store.mjs";
 import { isProjectScope, projectScope, scopeOfRecord, scopeParts, spaceOfScope } from "../spaces/paths.mjs";
 import { readTarget } from "../lib/target.mjs";
 import { readPolicy } from "../charts/grants.mjs";
-import { boundRuntime, observe, machineRuntime } from "../runtimes/index.mjs";
+import { answers, boundRuntime, call, observe, machineRuntime } from "../runtimes/index.mjs";
 import { lastRepairs } from "../charts/tell.mjs";
 import { withKnowledge } from "../knowledge/store.mjs";
 import { catalogFolders } from "../lib/releases.mjs";
@@ -61,6 +61,7 @@ const SP = await core("spaces/spaces.ts");
 const Y = await core("system/sync.ts");
 const CN = await core("system/connections.ts");
 const K = await core("charts/connects.ts");
+const PH = await core("phones/phone.ts");
 
 export const systemPath = () => join(HOME, ".local/state/alta/system.json");
 /**
@@ -192,7 +193,7 @@ const createdBy = (p, chart) => T.createdBy(p ?? {}, chart ?? {});
  *   journal   the repairs journal's lines (guard.mjs `ledgerLines`): each object's `lastRepair` (tell.mjs `lastRepairs`)
  * The caller checks it (`checkSystem`) before anything reads it.
  */
-export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, spaces = S.DEFAULT_SPACES, releases, guard, round = [], observed = [], journal = [], connectors = [], carries, setupDoneAt, systemChart }) {
+export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, spaces = S.DEFAULT_SPACES, releases, guard, round = [], observed = [], journal = [], connectors = [], carries, setupDoneAt, systemChart, phones }) {
   const answerOf = runtime => observed.find(o => o.runtime === runtime)?.answer;
   const atMs = Date.parse(at);
   const readOf = runtime => observed.find(o => o.runtime === runtime)?.at ?? at;
@@ -457,7 +458,9 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
   const setupParts = (sysChart?.parts ?? []).filter(p => V.holds(p.when, chosenSys)).map(p => ({ ready: sys?.record?.conditions?.[`part-${p.id}`]?.state === "Ready" }));
   const setup = CN.setupState({ parts: setupParts, ...(typeof setupDoneAt === "string" ? { doneAt: setupDoneAt } : {}), now: at });
 
-  return { ...S.emptyDocument(target, at, repair, alert), spaces: rowsOfSpaces, releases: docReleases, ...(outside.length ? { outside } : {}), todo: withConnection, connections, setup };
+  // The phones of the machine's runtime (RFC 0036, alta-system-1 §3d): its answer to `phones`, when it gives a list.
+  const phoneList = PH.phoneRows(phones);
+  return { ...S.emptyDocument(target, at, repair, alert), spaces: rowsOfSpaces, releases: docReleases, ...(outside.length ? { outside } : {}), todo: withConnection, connections, setup, ...(phoneList ? { phones: phoneList } : {}) };
 }
 
 /** The guard's `objects` from a document (RFC 0004 §5f): per object id, `{ sync?, health, reason?, since }`. */
@@ -533,6 +536,19 @@ export async function observeRuntimes(releases, ask = observe, { cached = false 
   }));
 }
 
+/** The last answer of the machine's runtime to `phones` in this process. */
+let lastPhones;
+/**
+ * What the machine's runtime says of its phones (alta-runtime §3.3, read only): its answer to `phones`, or undefined when
+ * it has no such verb, fails or cannot tell. With `cached`, the last answer this process holds, with no call.
+ */
+export async function observePhones({ cached = false, runtime = machineRuntime() } = {}) {
+  if (cached) return lastPhones;
+  if (!runtime || !answers(runtime, "phones", "check")) return (lastPhones = undefined);
+  try { lastPhones = await call(runtime, "phones", {}, "check"); } catch { lastPhones = undefined; }
+  return lastPhones;
+}
+
 /** Writes in the order they start: a write never replaces the document of one that started after it. */
 let started = 0, written = 0;
 
@@ -554,7 +570,8 @@ export async function writeSystem({ guard, round = [], now = Date.now(), repair 
   const observed = await observeRuntimes(releases, ask, { cached });
   // Each space's knowledge (alta-knowledge-0.1 §9): the states of its blocks and counts of its documents.
   const setupDoneAt = readSetupDone();
-  const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), spaces, releases, guard, round, observed, journal, ...connectionInputs(), setupDoneAt }), { now: iso(now) });
+  const phones = await observePhones({ cached });
+  const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), spaces, releases, guard, round, observed, journal, ...connectionInputs(), setupDoneAt, phones }), { now: iso(now) });
   const problems = S.checkSystem(doc);
   if (problems.length) return { written: false, path, doc, problems };
   if (ticket < written) return { written: false, path, doc, stale: true };
