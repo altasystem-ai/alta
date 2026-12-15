@@ -1,0 +1,73 @@
+// The channel's own connection, before any agent moves to it (System › Channels, Telegram and the others): the card
+// of the executor `channel.connect` itself (POST /api/runs/plan { executor, args }), the token typed in its secret field
+// and sent with the agreement only (server/lib/secrets.mjs), the run followed, and its proof. Nothing of an agent
+// changes here: the page moves its agents only once this card is proven, so leaving the page halfway leaves every
+// agent where it was.
+//
+// The proof reads the machine again: the executor's plan says `already` once the runtime holds an account of the
+// channel (its read-only probe), the same thing the install's sign-in step checks; that step is then already in place.
+import { useEffect, useRef } from "react";
+import { createRunStore, type AltaClient, type RunS, type Text } from "@altasystem/ui-core";
+
+/** A secret field of the card: the executor's argument it feeds, and its label. */
+export interface ConnectInput { id: "token" | "app_token"; label: Text }
+
+/** The executor that connects a channel to the runtime (core/runs/executors.ts). */
+const CONNECT = "channel.connect";
+
+type El = HTMLElement & Record<string, unknown>;
+
+/**
+ * Whether the channel's connection is in place: the plan of `channel.connect` with these arguments says `already`.
+ * A refusal or an error reads as not in place.
+ */
+export async function connectedNow(client: AltaClient, args: Record<string, unknown>): Promise<boolean> {
+  try { return !!(await client.plan({ executor: CONNECT, args })).card?.already; } catch { return false; }
+}
+
+/** The run's state that lets the agents move: connected before (`already`) or by this run (`done`). */
+export const readyOf = (s: RunS): boolean => s.state === "already" || s.state === "done";
+
+export function ConnectCard({ client, lang, args, inputs, onReady }: {
+  client: AltaClient; lang: string; args: Record<string, unknown>; inputs: readonly ConnectInput[];
+  onReady: (ready: boolean) => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const ready = useRef(onReady);
+  ready.current = onReady;
+  const key = JSON.stringify(args);
+
+  useEffect(() => {
+    const at = box.current;
+    if (!at) return;
+    const target = { executor: CONNECT, args: JSON.parse(key) as Record<string, unknown> };
+    const store = createRunStore({
+      client, target, auto: true,
+      prove: async () => ((await connectedNow(client, target.args)) ? "pass" : "fail"),
+    });
+    const make = (tag: string, part: string) => { const e = document.createElement(tag) as El; e.dataset.part = part; e.setAttribute("lang", lang); return e; };
+    const nodes: El[] = [];
+    let form: El | null = null;
+    if (inputs.length) {
+      form = make("alta-values-form", "values");
+      form.setAttribute("submit", "none");
+      form.schema = inputs.map(x => ({ id: x.id, kind: "secret", label: x.label }));
+      nodes.push(form);
+    }
+    const card = make("alta-plan-card", "plan");
+    card.setAttribute("no-title", "");
+    // The secret fields go with the agreement only, read when it is pressed (never in a plan).
+    if (form) { const f = form; Object.defineProperty(card, "secrets", { get: () => f.secrets, configurable: true }); card.form = f; }
+    const progress = make("alta-run-progress", "progress");
+    const proof = make("alta-proof-badge", "proof");
+    proof.setAttribute("recheck", "");
+    for (const e of [card, progress, proof]) e.store = store;
+    nodes.push(card, progress, proof);
+    at.replaceChildren(...nodes);
+    const off = store.subscribe((s: RunS) => ready.current(readyOf(s)));
+    ready.current(readyOf(store.get()));
+    return () => { off(); store.stop(); at.replaceChildren(); };
+  }, [client, key, inputs, lang]);
+
+  return <div className="channels-connect" ref={box} />;
+}
