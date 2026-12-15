@@ -44,7 +44,7 @@ export default [
     method: "GET", path: "/api/host", handler: async (req, res) => {
       if (!HOSTED || !local(process.env.ALTA_LEASE_URL)) return send(res, 200, { mode: "local" });
       try {
-        const l = await (await fetch(process.env.ALTA_LEASE_URL)).json();
+        const l = /** @type {any} */ (await (await fetch(process.env.ALTA_LEASE_URL)).json());
         const left = typeof l.energy?.left === "number" ? l.energy.left : null;
         return send(res, 200, { mode: "hosted", tier: l.tier === "paid" ? "paid" : "free", endsAt: typeof l.expiresAt === "string" ? l.expiresAt : null, energy: left === null ? null : { left } });
       } catch { return send(res, 200, { mode: "hosted" }); }
@@ -64,7 +64,7 @@ export default [
       if (!url) return send(res, 200, { plans: [] });
       try {
         const r = await fetch(url);
-        const j = await r.json();
+        const j = /** @type {any} */ (await r.json());
         const plans = (Array.isArray(j.plans) ? j.plans : []).filter(p => p && PLAN.test(p.id ?? "") && p.priceMonthly > 0)
           .map(p => ({ id: p.id, label: p.label, explains: p.explains, cpu: p.cpu, memMb: p.memMb, diskGb: p.diskGb, priceMonthly: p.priceMonthly, currency: p.currency }));
         return send(res, 200, { plans });
@@ -79,7 +79,7 @@ export default [
       if (!PLAN.test(b?.plan ?? "")) return send(res, 400, { error: "choose a plan" });
       try {
         const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ plan: b.plan }) });
-        const j = await r.json();
+        const j = /** @type {any} */ (await r.json());
         if (!r.ok || typeof j.url !== "string" || !/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1):\d+\/)/.test(j.url)) return send(res, r.ok ? 502 : r.status, { error: j.error ?? "payments are not open yet" });
         return send(res, 200, { url: j.url });
       } catch { return send(res, 502, { error: "payments are not reachable" }); }
@@ -97,7 +97,7 @@ export default [
       const cdp = process.env.ALTA_BROWSER_CDP;
       try {
         const r = await fetch(`${cdp}/json/new?${encodeURIComponent(url)}`, { method: "PUT" });
-        const t = await r.json();
+        const t = /** @type {any} */ (await r.json());
         if (/^[A-Za-z0-9-]{1,64}$/.test(t?.id ?? "")) await fetch(`${cdp}/json/activate/${t.id}`).catch(() => {});
         return send(res, r.ok ? 200 : 502, r.ok ? { ok: true } : { error: "the browser did not open it" });
       } catch { return send(res, 502, { error: "the browser is not running" }); }

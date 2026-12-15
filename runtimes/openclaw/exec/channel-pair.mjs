@@ -43,6 +43,10 @@ export default {
       undo: { how: "none", text: say("OpenClaw has no command to take an approval back: the sender is removed in OpenClaw's settings.", "OpenClaw n'a pas de commande pour reprendre un accord : l'expéditeur se retire dans les réglages d'OpenClaw.") },
     };
   },
+  /**
+   * @param {any} a
+   * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+   */
   async run(a, { signal, log } = {}) {
     const r = await oc(["pairing", "approve", a.channel, a.code.trim()], { signal, timeout: 30000 });
     log?.(r.ok ? "pairing approved" : "pairing not approved", { channel: a.channel });

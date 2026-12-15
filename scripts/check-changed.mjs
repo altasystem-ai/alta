@@ -11,7 +11,8 @@
 //
 // The changed files: committed since the base, staged, unstaged and untracked. The lanes are CI's
 // (scripts/ci/changed-lanes.mjs), so what CI would run is what this narrows:
-//   code      tsc --noEmit, then `vitest related` on the changed sources plus the changed test files
+//   code      npm run typecheck (both tsconfigs), eslint on the changed server/ and runtimes/ files, then
+//             `vitest related` on the changed sources plus the changed test files
 //   content   npm run check:content when a game file changed
 //   docs      npm run docs:build when the docs lane is on (a page of any space of the docs, a standard, a generated
 //             reference, README.md), then tests/docs-no-game.test.ts (no game word in the global and Company spaces)
@@ -58,7 +59,9 @@ const steps = [];
 const add = (label, cmd, argv, env) => steps.push({ label, cmd, argv, env });
 
 if (lanes.code) {
-  add("types", "npx", ["tsc", "--noEmit"]);
+  add("types", "npm", ["run", "typecheck"]);
+  const linted = present.filter((f) => /^(server|runtimes)\/.*\.mjs$/.test(f));
+  if (linted.length || present.some((f) => f === "eslint.config.mjs")) add("lint", "npx", ["eslint", ...(linted.length ? linted : ["server", "runtimes"])]);
   const tests = present.filter((f) => /^tests\/.*\.test\.ts$/.test(f));
   const sources = present.filter((f) => /\.(m?[jt]sx?|json)$/.test(f) && !f.startsWith("tests/e2e/") && !tests.includes(f));
   // `vitest related` runs the tests that import a changed source, directly or not; a changed test file runs itself.

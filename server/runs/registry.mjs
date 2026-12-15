@@ -37,6 +37,17 @@ const SIGNIN_FLOWS = ["link-code", "page-code", "device-code", "email-link", "se
 // The minds a runtime is pointed at by `bind` (bindsRuntime in core/charts/needs.ts): every mind.
 const RUNTIME_BOUND_MINDS = ["claude", "codex", "gemini", "local"];
 
+/**
+ * A row of the table.
+ * @typedef {{
+ *   id: string, file: string, cap: string | null, os: string[], hosted: boolean, writes: boolean, lot: string,
+ *   undo?: string, progress?: boolean, args?: Record<string, any>, repair?: string, spends?: string, lock?: string,
+ *   needs?: string[], secret?: { via: string[] }, resources?: Record<string, string>, asks?: string,
+ *   installs?: { pkg?: string, pkgArg?: string, workflow?: string }, card?: string, capture?: string, job?: boolean,
+ * }} ExecutorInfo
+ */
+
+/** @type {ExecutorInfo[]} */
 export const EXECUTORS = [
   { id: "agent.message", file: "agent-message.mjs", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, lot: "P0" },
   { id: "workflow.install", file: "workflow-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "command", progress: true, args: { id: WORKFLOWS } },
@@ -187,6 +198,7 @@ export const EXECUTORS = [
   { id: "runtime.read", file: "runtime-read.mjs", cap: null, os: MAC_LINUX, hosted: true, writes: false, lot: "A", card: "none", args: { what: ["update", "memory"] } },
 ];
 
+/** @param {string} id @returns {ExecutorInfo | null} */
 export const executorInfo = id => EXECUTORS.find(e => e.id === id) ?? null;
 
 /** Can this executor run on this host? Decided before any probe. */

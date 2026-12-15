@@ -22,10 +22,10 @@ export default async function transcription(k, env, via = "") {
   if (k.local !== true) return { status: "unverifiable", detail: `transcription: only local: true is checked${via}` };
   const m = await run(env.openclaw, argv.models, 30000);
   let explicit = null;
-  try { explicit = m.ok ? explicitAudio(JSON.parse(m.out.slice(m.out.indexOf("[")))) : null; } catch {}
+  try { explicit = m.ok ? explicitAudio(JSON.parse(m.out.slice(m.out.indexOf("[")))) : null; } catch { /* not JSON: no explicit audio model */ }
   const r = await run(env.openclaw, argv.providers, 30000);
   let list = null;
-  try { list = JSON.parse(r.out.slice(r.out.indexOf("["))); } catch {}
+  try { list = JSON.parse(r.out.slice(r.out.indexOf("["))); } catch { /* not JSON: no providers read */ }
   const v = r.ok ? verdictOf(list, explicit) : null;
   if (!v) return { status: "fail", detail: `OpenClaw did not say how it transcribes${via}` };
   if (v.cloud.length) return { status: "fail", detail: `voice notes would go to an online service first (${v.cloud.length})${via}` };

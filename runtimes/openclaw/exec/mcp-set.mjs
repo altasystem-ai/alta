@@ -171,6 +171,10 @@ export default {
         text: say("The game puts back what was there before and takes the secrets it wrote away.", "Le jeu remet ce qu'il y avait avant et retire les secrets qu'il a écrits.") },
     };
   },
+  /**
+   * @param {any} a
+   * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+   */
   async run(a, { signal, log, secrets } = {}) {
     const bad = inputProblems(a).join("; ");
     if (bad) return { ok: false, error: bad };
@@ -183,6 +187,7 @@ export default {
     const slots = secretSlots(a);
     const lines = envLines();
     const have = new Set(lines.map(lineVar).filter(Boolean));
+    /** @type {[string, Buffer][]} */
     const given = [];
     try {
       for (const [, k, arg] of slots) {
@@ -223,7 +228,11 @@ export default {
     }
   },
   async verify(a) { return { ok: (await saved(a.name))?.present === true }; },
-  /** Puts the entry before back (or removes the server), and takes away the lines of .env this chart's server used. */
+  /**
+   * Puts the entry before back (or removes the server), and takes away the lines of .env this chart's server used.
+   * @param {any} a
+   * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+   */
   async undo(a, { result, signal, log } = {}) {
     if (!result?.ok) return { ok: false, error: "nothing to undo" };
     const name = String(result.server ?? a.name);
@@ -285,6 +294,10 @@ export const remove = {
       undo: { how: "none", text: say("Installing the chart again connects it again (its secrets are typed again).", "Réinstaller le chart le rebranche (ses secrets sont à retaper).") },
     };
   },
+  /**
+   * @param {any} a
+   * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+   */
   async run(a, { signal, log } = {}) {
     const p = await remove.probe(a);
     if (p.error) return { ok: false, error: p.error };

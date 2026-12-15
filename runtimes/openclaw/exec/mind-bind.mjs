@@ -90,6 +90,7 @@ export { localModel };
 /**
  * The local bind: the model downloaded when missing, then (primary) OpenClaw's default model set to it. No terminal
  * needed.
+ * @param {import("../../lib/home.mjs").RunCtx & { primary?: boolean }} [opts]
  */
 async function bindLocal({ log, progress, signal, primary = false } = {}) {
   const model = localModel(), ref = `ollama/${model}`;
@@ -116,6 +117,7 @@ async function bindLocal({ log, progress, signal, primary = false } = {}) {
  * The Gemini bind: the key is already where OpenClaw reads it (~/.openclaw/.env, `alta-mind-key set gemini`); with
  * primary, OpenClaw's default model becomes Gemini's strong tier; then the Gateway restarts so it reads the key. No
  * terminal, nothing typed, the key never read here.
+ * @param {import("../../lib/home.mjs").RunCtx & { primary?: boolean }} [opts]
  */
 async function bindGemini({ log, progress, signal, primary = false } = {}) {
   const command = commandsOf("gemini", primary).map(a => shown("openclaw", a)).join(" && ");
@@ -150,6 +152,9 @@ export const BUSY_ERROR = "OpenClaw is still finishing its own upkeep (a migrati
  * The quiet bind: wait for a starting Gateway, gateway stop, the login, gateway start, each under a pseudo-terminal.
  * Resolves the run's result when the login succeeded; a failed result (BUSY_ERROR) when OpenClaw stayed busy with its
  * own upkeep; else null (the Gateway is started again first) so the caller opens a Terminal window.
+ * @param {string} path
+ * @param {{ args: string[], label?: string }} c
+ * @param {Omit<import("../../lib/home.mjs").RunCtx, "run"> & { os?: string, run?: typeof runInPty, waitMs?: number }} [opts]
  */
 export async function bindQuietly(path, c, { log, progress, signal, os = PLATFORM, run = runInPty, waitMs = BUSY_WAIT_MS } = {}) {
   const command = shown("openclaw", c.args);
@@ -274,6 +279,10 @@ export default {
       ...notInstalled(probe),
     };
   },
+  /**
+   * @param {any} a
+   * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+   */
   async run(a, { log, progress, signal } = {}) {
     const primary = a.primary === true;
     if (a.provider === "local") return bindLocal({ log, progress, signal, primary });

@@ -54,7 +54,7 @@ export function payloadOf(out) {
 export async function phones(_i, ctx = {}) {
   const r = await oc(["nodes", "status", "--json"], { timeout: 20000, signal: ctx.signal });
   let j = null;
-  try { j = r.ok ? JSON.parse(r.out) : null; } catch {}
+  try { j = r.ok ? JSON.parse(r.out) : null; } catch { /* not JSON: status unknown */ }
   return j ? { phones: phonesOf(j) } : { phones: "unknown" };
 }
 

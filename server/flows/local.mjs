@@ -72,7 +72,7 @@ export function createLocalEngine({ agents } = {}) {
       const inflight = new Map();
       const ctl = new AbortController();
       controllers.set(id, ctl);
-      let run = loadRun(id);
+      let run;
       for (;;) {
         run = loadRun(id);
         if (["done", "failed", "cancelled"].includes(run.state)) break;
@@ -126,6 +126,7 @@ export function createLocalEngine({ agents } = {}) {
 
   return {
     /** Starts a run of the flow in `folder` with `inputs` (and a `title`); returns the run as saved (its steps then move by themselves). */
+    /** @param {{ folder: string, inputs?: object, id?: string, title?: string, space?: string }} opts */
     start({ folder, inputs = {}, id = newRunId(), title, space }) {
       const problems = flowProblems(folder);
       if (problems.length) throw new Error(problems.join("\n"));

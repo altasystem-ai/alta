@@ -76,7 +76,7 @@ const TEXT_EXT = /\.(md|json|txt|toml|ya?ml|sh|py|js|mjs|ts)$/i;
 function tree(dir) {
   const out = [];
   let top = dir;
-  try { top = realpathSync(dir); } catch {}
+  try { top = realpathSync(dir); } catch { /* unresolvable: the folder as given */ }
   const walk = d => {
     for (const name of readdirSync(d).sort()) {
       const p = join(d, name), rel = relative(dir, p).split(sep).join("/");
@@ -88,7 +88,7 @@ function tree(dir) {
         // A link to a file of the same chart folder is that file (as `alta lint` reads it, and the copy holds it as a
         // plain file); a link that leaves the folder is never followed.
         let to = null;
-        try { to = realpathSync(p); } catch {}
+        try { to = realpathSync(p); } catch { /* a broken link: kept with no content below */ }
         if (to && to.startsWith(top + sep) && statSync(to).isFile()) out.push({ path: rel, bytes: readFileSync(to), mode: statSync(to).mode & 0o755 });
         else out.push({ path: rel, bytes: null });
       }
@@ -128,7 +128,7 @@ function catalogEntries() {
   for (const r of roots()) {
     if (!existsSync(r.path)) continue;
     if (existsSync(join(r.path, "chart.json"))) take(r.path, r.from);
-    for (const n of readdirSync(r.path)) { const d = join(r.path, n); try { if (statSync(d).isDirectory() && existsSync(join(d, "chart.json"))) take(d, r.from); } catch {} }
+    for (const n of readdirSync(r.path)) { const d = join(r.path, n); try { if (statSync(d).isDirectory() && existsSync(join(d, "chart.json"))) take(d, r.from); } catch { /* unreadable entry: not a chart */ } }
   }
   return out;
 }
@@ -337,7 +337,7 @@ export function catalog(host, space, demo) {
   const everywhere = demo ? [...new Set(demo.releases.map(x => x.chart))] : [...new Set(instances().map(x => x.id))];
   // The owner's choices and what is connected: this machine's, or the demo machine's (its defaults, its connections).
   const setup = demo ? demoSetup(demo) : ownerSetup();
-  return folders.map(([id, folder]) => {
+  return folders.map(([id]) => {
     const c = charts[id];
     const perProject = SP.chartScope(c) === "project";
     const scope = SP.chartScope(c) === "machine" ? MACHINE : sp;
@@ -440,6 +440,9 @@ const refuseOwned = (c, scope) => {
 /**
  * A chart of the catalog (or the kept copy a rollback installs again: `kept`), checked for this machine and these
  * values, as `alta lint` checks it: { c, folder } or an error with its status.
+ * @param {{ id: string, values?: Record<string, any>, bindings?: any, localOnly?: boolean, partial?: boolean, space?: string }} req
+ * @param {any} host
+ * @param {string} [kept]
  */
 function vet({ id, values = {}, bindings, localOnly, partial = false, space }, host, kept) {
   if (!CHART_ID.test(String(id ?? ""))) throw err(400, "id: a chart id");
@@ -583,7 +586,7 @@ export function editedFiles(r) {
     for (const [rel, want] of Object.entries(agentTexts(src, a, render))) {
       const p = at.get(rel);
       let have = null;
-      try { have = p ? readFileSync(p, "utf8") : null; } catch {}
+      try { have = p ? readFileSync(p, "utf8") : null; } catch { /* unreadable: counts as missing */ }
       if (have !== want) files.push({ agent: a.id, file: rel, state: have === null ? "missing" : "changed" });
     }
   }
@@ -632,7 +635,7 @@ function skillsDigest(folder, chart, a, chosen) {
     if (!decl || typeof folder !== "string") continue;
     const root = join(folder, decl.path);
     const walk = (dir, depth) => {
-      let names = [];
+      let names;
       try { names = readdirSync(dir).sort(); } catch { return; }
       for (const n of names) {
         const p = join(dir, n);
@@ -934,6 +937,9 @@ export const NOT_SERVED = (id, scope) => `this server does not serve the plan of
  * The owner installs a chart, or upgrades its release (a new revision): the checks of `alta lint`, the machine, the
  * values, the services it would own, then the refusals (pinned, lower version, files edited by hand); writes the release
  * and history records and keeps a copy of the chart folder; each change is then planned and agreed as a quest step.
+ * @param {{ id: string, values?: Record<string, any>, grants?: any[], replaceEdited?: boolean, bindings?: any, localOnly?: boolean, space?: string, without?: string[] }} req
+ * @param {any} host
+ * @param {{ drivable?: (id: string, scope: string) => boolean | Promise<boolean>, auto?: boolean }} [opts]
  */
 export async function admit({ id, values = {}, grants = [], replaceEdited = false, bindings: picked, localOnly, space, without }, host, { drivable, auto = false } = {}) {
   const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly, space }, host);
@@ -974,6 +980,9 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
  * Automatic updates: each installed chart the catalog has in a newer version, and whose updates are on (not pinned),
  * is upgraded with its values and bindings, as the owner's upgrade would (a new revision, `auto` in its record); the
  * steps of the new revision are then planned and agreed like any other. Returns what was tried, one row per chart.
+ * @param {any} host
+ * @param {{ drivable?: (id: string, scope: string) => boolean | Promise<boolean> }} [opts]
+ * @returns {Promise<Array<{ id: string, space?: string, from: string, to: string, ok: boolean, error?: string, widens?: string[] }>>}
  */
 export async function updateDueCharts(host, { drivable } = {}) {
   const out = [];
@@ -1006,6 +1015,8 @@ export async function updateDueCharts(host, { drivable } = {}) {
  * its release is written now, before any part runs, with the values `from` fills (each passing its rules) and the
  * bindings answered with no question (rules 0, 3, 4 of `bind`); a value or a need still to be asked waits for its
  * step. A chart already installed is left as it is (its install dialog was the consent).
+ * @param {{ id: string, space?: string, without?: string[] }} req
+ * @param {any} host
  */
 export async function consent({ id, space, without }, host) {
   const probe = vet({ id, values: {}, partial: true, space }, host);
@@ -1084,6 +1095,8 @@ export function writeDefault(kind, provider) {
  * upgrade, a need's provider with a new revision (changePlan, then change).
  * `{ id, value, answer }`: a value of the chart, checked by its rules. `{ id, need, provider }`: a provider this machine
  * can bind to that need; for a chart of kind `system` it becomes the player's default of the kind (the owner profile).
+ * @param {{ id: string, value?: string, answer?: any, need?: string, provider?: string, talk?: string, space?: string }} req
+ * @param {any} host
  */
 export async function answer({ id, value, answer: x, need, provider, talk, space }, host) {
   const scope = releaseScope(id, spaceArg(space));
@@ -1265,6 +1278,10 @@ export function unpin(id, space) {
  * engine as the part's install step runs (server/charts/conditions.mjs): `{ state, reason?, since }`, `since` kept
  * while the state and the reason stay the same. Written in place, atomically; nothing when the release is gone, being
  * removed, or no longer the revision the run was planned for (`revision`). Returns the condition written, or null.
+ * @param {string} id
+ * @param {string} step
+ * @param {{ state: string, reason?: string }} condition
+ * @param {{ revision?: number, now?: string, space?: string }} [opts]
  */
 export function setPartCondition(id, step, { state, reason }, { revision, now = new Date().toISOString(), space } = {}) {
   const scope = releaseScope(id, SP.isScope(space) || isProjectScope(space) ? space : undefined);
@@ -1280,6 +1297,9 @@ export function setPartCondition(id, step, { state, reason }, { revision, now = 
 /**
  * A step of a chart's removal ran and ended well: the release being removed notes it (`undone["undo-…"]`: when), which
  * is what proves that step (`chart { id, undone }`). Nothing when the release is gone or is not being removed.
+ * @param {string} id
+ * @param {string} step
+ * @param {{ space?: string, now?: string }} [opts]
  */
 export function setUndone(id, step, { space, now = new Date().toISOString() } = {}) {
   const scope = releaseScope(id, SP.isScope(space) || isProjectScope(space) ? space : undefined);

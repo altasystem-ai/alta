@@ -46,6 +46,7 @@ export default {
       ...(probe?.there ? { already: say("This model is already here: it is checked again.", "Ce modèle est déjà là : il est vérifié à nouveau.") } : {}),
     };
   },
+  /** @param {any} a @param {import("./proc.mjs").RunCtx} [ctx] */
   async run(a, { signal, log, progress } = {}) {
     const job = startJob();
     log?.(`pull of ${a.model} started`);

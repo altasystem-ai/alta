@@ -93,6 +93,10 @@ export default {
       ...(missing ? { blocked: missing } : {}),
     };
   },
+  /**
+   * @param {any} a
+   * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+   */
   async run(a, { signal, log } = {}) {
     if (!a.program || !existsSync(a.model)) return { ok: false, error: "whisper-cli or the voice model is missing on this machine" };
     const before = {};
@@ -113,7 +117,11 @@ export default {
     const m = await current("tools.media.models");
     return { ok: audioSet(m?.value) };
   },
-  /** Puts back each value this run changed. `ctx.result` is the result of the run being undone. */
+  /**
+   * Puts back each value this run changed. `ctx.result` is the result of the run being undone.
+   * @param {any} a
+   * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+   */
   async undo(a, { result, signal, log } = {}) {
     if (!result?.ok || !Array.isArray(result.done)) return { ok: false, error: "nothing to undo" };
     for (const path of [...result.done].reverse()) {

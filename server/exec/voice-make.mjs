@@ -46,7 +46,7 @@ export const argv = {
   status: ["status"],
 };
 const shown = (a, lang) => a.mode === "design" ? `local-voice design "…" --lang ${lang}` : a.mode === "clone" ? `local-voice clone <recording> --lang ${lang}` : `local-voice ${argv.preset(a, lang).join(" ")}`;
-const langOf = async () => ((await readSave().catch(() => ({}))).lang === "fr" ? "fr" : "en");
+const langOf = async () => (/** @type {{ lang?: string }} */ (await readSave().catch(() => ({}))).lang === "fr" ? "fr" : "en");
 
 /** Copies (or moves) the voice files to the archive; the copies' paths, or null when there is no voice. */
 async function archive(tag, move = false) {

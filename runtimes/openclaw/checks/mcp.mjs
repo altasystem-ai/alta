@@ -12,7 +12,7 @@ export default async function mcp(k, env, via = "") {
   if (!NAME.test(name)) return { status: "unverifiable", detail: "malformed MCP server name" };
   const r = await run(env.openclaw, ["mcp", "status", "--json"]);
   let j = null;
-  try { j = JSON.parse(r.out); } catch {}
+  try { j = JSON.parse(r.out); } catch { /* not JSON: no status read */ }
   if (!r.ok || !j || !Array.isArray(j.servers)) return { status: "unverifiable", detail: `openclaw mcp status did not answer${via}` };
   const s = j.servers.find(x => x?.name === name);
   if (!s) return { status: "fail", detail: `MCP server ${name} not registered${via}` };
@@ -21,7 +21,7 @@ export default async function mcp(k, env, via = "") {
   if (k.url !== undefined) {
     const sh = await run(env.openclaw, ["mcp", "show", name, "--json"]);
     let e = null;
-    try { e = JSON.parse(sh.out); } catch {}
+    try { e = JSON.parse(sh.out); } catch { /* not JSON: no entry read */ }
     if (!sh.ok || !e || typeof e !== "object") return { status: "unverifiable", detail: `openclaw mcp show did not answer${via}` };
     if (e.url !== String(k.url)) return { status: "fail", detail: `MCP server ${name} is saved at another address than ${String(k.url)}${via}` };
   }

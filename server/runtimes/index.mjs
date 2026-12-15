@@ -79,7 +79,7 @@ function firstInstalled() {
   installedFirst = null;
   for (const id of ordered()) {
     let yes = false;
-    try { yes = adapter(id)?.helpers?.installed?.() === true; } catch {}
+    try { yes = adapter(id)?.helpers?.installed?.() === true; } catch { /* an adapter that fails says not installed */ }
     if (yes) { installedFirst = id; break; }
   }
   return installedFirst;
@@ -214,6 +214,6 @@ export async function runtimeRecord(id) {
   const a = adapter(id);
   if (!a) return null;
   let d = null;
-  try { d = await call(id, "detect", {}, "check"); } catch {}
+  try { d = await call(id, "detect", {}, "check"); } catch { /* a detect that fails says nothing */ }
   return { id, ...(typeof d?.version === "string" && d.version ? { version: d.version } : {}), adapter: String(a.manifest?.adapter ?? "0.0.0"), target: LOCAL_TARGET };
 }

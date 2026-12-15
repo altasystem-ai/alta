@@ -27,6 +27,7 @@ export default {
       reversible: false,
     };
   },
+  /** @param {any} a @param {import("./proc.mjs").RunCtx} [ctx] */
   async run(a, { log } = {}) {
     try {
       const gone = removeFlow(keyed(a));

@@ -23,7 +23,7 @@ export const updater = createUpdater({
 export function startUpdates(send) {
   shell = send || null;
   if (!ON) return;
-  try { updater.tidy(); } catch {}
+  try { updater.tidy(); } catch { /* tidying old downloads is best effort */ }
   setTimeout(() => void updater.check(), 15_000).unref();
   setInterval(() => void updater.check(), CHECK_EVERY_MS).unref();
 }

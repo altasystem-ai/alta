@@ -35,7 +35,7 @@ export default async function service(k, env, via = "") {
     const id = String(k.id);
     if (!ID.test(id)) return { status: "unverifiable", detail: "service: not a service id" };
     let s = null;
-    try { s = JSON.parse(readFileSync(join(env?.home ?? HOME, ".local", "state", "alta", "services", `${id}.json`), "utf8")); } catch {}
+    try { s = JSON.parse(readFileSync(join(env?.home ?? HOME, ".local", "state", "alta", "services", `${id}.json`), "utf8")); } catch { /* no state of the service yet */ }
     if (!s || s.id !== id) return { status: "fail", detail: `the service ${id} is not registered${via}` };
     if (Number.isInteger(s.port) && s.port > 0 && s.port < 65536) return s.protocol === "tcp" ? accepts(s.port) : answers(`http://127.0.0.1:${s.port}/`);
     return { status: "pass", detail: `the service ${id} is registered${via}` };

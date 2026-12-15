@@ -32,6 +32,9 @@ export const shown = args => ["hermes", ...args].join(" ");
  * Runs `hermes <args>`. `stdin`: written then closed (none: closed at once, so nothing waits on a prompt). Resolves
  * { ok, code, out, err, aborted }; never throws. HERMES_HOME is set to the home the server runs in, so a test home and
  * the player's home are never mixed; NO_COLOR and HERMES_ACCEPT_HOOKS=0 keep the output plain and never approve a hook.
+ * @param {string[]} args
+ * @param {{ stdin?: string | Buffer | null, signal?: AbortSignal, timeout?: number, quiet?: boolean }} [opts]
+ * @returns {Promise<{ ok: boolean, code: number, out: string, err: string, aborted: boolean }>}
  */
 export function hm(args, { stdin, signal, timeout = 60000, quiet = false } = {}) {
   return new Promise(resolve => {
@@ -74,7 +77,7 @@ export async function setEnv(dir, values) {
   await mkdir(dir, { recursive: true, mode: 0o700 });
   const file = join(dir, ".env");
   let lines = [];
-  try { lines = (await readFile(file, "utf8")).split("\n"); } catch {}
+  try { lines = (await readFile(file, "utf8")).split("\n"); } catch { /* no .env yet: start empty */ }
   const left = new Set(Object.keys(values));
   lines = lines.map(l => { const k = /^([A-Z][A-Z0-9_]*)=/.exec(l)?.[1]; if (k && left.has(k)) { left.delete(k); return `${k}=${values[k]}`; } return l; });
   if (lines.length && lines.at(-1) === "") lines.pop();
@@ -89,7 +92,7 @@ export async function setEnv(dir, values) {
 export async function envHas(dir, keys) {
   const { readFile } = await import("node:fs/promises");
   let text = "";
-  try { text = await readFile(join(dir, ".env"), "utf8"); } catch {}
+  try { text = await readFile(join(dir, ".env"), "utf8"); } catch { /* no .env: nothing set */ }
   const set = new Set(text.split("\n").map(l => /^([A-Z][A-Z0-9_]*)=(.+)$/.exec(l.trim())).filter(Boolean).map(m => m[1]));
   return keys.filter(k => set.has(k));
 }

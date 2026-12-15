@@ -41,6 +41,8 @@ export function kitFetched(kit, home = HOME) {
  * Fetches the kit's pinned commit once: `git clone --no-checkout <source> <tmp>`, `git -C <tmp> checkout --detach
  * <commit>`, `git -C <tmp> rev-parse HEAD` must say the commit; then the folder takes its place. Resolves { ok, dir } or
  * { ok: false, error }.
+ * @param {any} kit
+ * @param {{ home?: string, signal?: AbortSignal, log?: (msg: string, data?: any) => void }} [opts]
  */
 export async function fetchKit(kit, { home = HOME, signal, log } = {}) {
   const dir = kitDir(kit, home);
@@ -48,7 +50,7 @@ export async function fetchKit(kit, { home = HOME, signal, log } = {}) {
   mkdirSync(dirname(dir), { recursive: true, mode: 0o700 });
   const tmp = `${dir}.${randomBytes(3).toString("hex")}`;
   const git = bin("git");
-  const fail = (error) => { try { rmSync(tmp, { recursive: true, force: true }); } catch {} return { ok: false, error }; };
+  const fail = (error) => { try { rmSync(tmp, { recursive: true, force: true }); } catch { /* best-effort cleanup */ } return { ok: false, error }; };
   log?.(`fetching the kit ${kit.id} at ${kit.source.commit.slice(0, 12)}`);
   let r = await runProgram(git, ["clone", "--quiet", "--no-checkout", kitSource(kit), tmp], { signal, timeoutMs: 10 * 60 * 1000 });
   if (r.code !== 0) return fail(r.stderrTail.at(-1) ?? "the kit could not be fetched");
@@ -77,7 +79,12 @@ export function kitMarker(path, kit) {
 /** Whether what only the kit's `generate` writes is in the folder (true for a kit that names no such file). */
 export const kitGenerated = (path, kit) => !kit.generated || !!projectFile(path, kit.generated);
 
-/** The kit's own check, in the project's folder: true when it exits 0, false when it does not, null when not run. */
+/**
+ * The kit's own check, in the project's folder: true when it exits 0, false when it does not, null when not run.
+ * @param {string} path
+ * @param {any} kit
+ * @param {{ signal?: AbortSignal }} [opts]
+ */
 export async function kitCheck(path, kit, { signal } = {}) {
   if (!existsSync(path)) return null;
   const [prog, ...args] = kit.check;

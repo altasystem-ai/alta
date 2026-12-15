@@ -110,7 +110,7 @@ export default {
     if (!form) return { form: false, had };
     const r = form.read();
     let current = null;
-    try { current = JSON.parse(readText(alertPath()) ?? "null"); } catch {}
+    try { current = JSON.parse(readText(alertPath()) ?? "null"); } catch { /* not JSON: compared as no file */ }
     const want = form.conf(r);
     // What the file holds is compared, never returned: the card says only its channel.
     return { form: true, group: !!r.group, token: !!r.token, had, same: !!want && same(current, want) };
@@ -132,6 +132,7 @@ export default {
       };
     }
     const had = probe?.had;
+    /** @type {import("./proc.mjs").PlanCard} */
     const card = {
       summary: `Set the owner's alert channel to ${name.en}`,
       title: form.title,
@@ -152,6 +153,7 @@ export default {
     if (blocked) card.blocked = blocked;
     return card;
   },
+  /** @param {any} a @param {import("./proc.mjs").RunCtx} [ctx] */
   async run(a, { log, keep } = {}) {
     const form = formOf(a.provider);
     if (!form) return { ok: false, error: `${providerId(a.provider)} has no alert form` };
@@ -170,6 +172,7 @@ export default {
     const now = readAlert();
     return { ok: !!form && now.channel === form.channel && !now.problem };
   },
+  /** @param {any} a @param {import("./proc.mjs").RunCtx} [ctx] */
   async undo(a, { state } = {}) {
     const p = alertPath();
     if (typeof state?.before === "string") {

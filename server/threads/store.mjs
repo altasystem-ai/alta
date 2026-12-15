@@ -78,7 +78,7 @@ export function readTurns(t, home) {
 /** Every thread kept in a space's folder (not the archive), newest first. */
 export function listThreads(space, home) {
   const dir = threadsDir(space, home);
-  let ids = [];
+  let ids;
   try { ids = readdirSync(dir).filter(x => T.THREAD_ID.test(x)); } catch { return []; }
   return ids.map(id => readThread(space, id, home)).filter(Boolean).sort((a, b) => (a.opened < b.opened ? 1 : a.opened > b.opened ? -1 : 0));
 }
@@ -114,7 +114,7 @@ export function archiveOld(space, home, now = new Date()) {
     const to = join(home, ".local/share/archive", now.toISOString().slice(0, 10), "spaces", space, "threads", t.id);
     if (existsSync(to)) continue;
     mkdir700(dirname(to));
-    try { renameSync(threadDir(space, t.id, home), to); moved.push(t.id); } catch {}
+    try { renameSync(threadDir(space, t.id, home), to); moved.push(t.id); } catch { /* not moved: tried again at the next archive */ }
   }
   return moved;
 }

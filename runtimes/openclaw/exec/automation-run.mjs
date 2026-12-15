@@ -31,6 +31,10 @@ export default {
       ...(probe?.error ? { blocked: say(`Not found: ${probe.error}.`, `Introuvable : ${probe.error}.`) } : {}),
     };
   },
+  /**
+   * @param {any} a
+   * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+   */
   async run(a, { signal, log } = {}) {
     const f = await findJob(a.key, signal);
     if (!f?.job) return { ok: false, error: f?.error ?? "openclaw cron list did not answer" };

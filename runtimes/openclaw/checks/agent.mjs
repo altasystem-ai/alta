@@ -27,14 +27,14 @@ export default async function agent(k, env, via = "") {
   if (!env.openclaw) return { status: "unverifiable", detail: `OpenClaw is not here${via}` };
   const r = await run(env.openclaw, ["agents", "list", "--json"], 20000);
   let list = null;
-  try { const j = JSON.parse(r.out); list = Array.isArray(j) ? j : Array.isArray(j?.agents) ? j.agents : null; } catch {}
+  try { const j = JSON.parse(r.out); list = Array.isArray(j) ? j : Array.isArray(j?.agents) ? j.agents : null; } catch { /* not JSON: the list stays unknown */ }
   if (!r.ok || !list) return { status: "unverifiable", detail: `openclaw agents list did not answer${via}` };
   if (!list.some(a => a?.id === id)) return { status: "fail", detail: `no agent ${id} in OpenClaw${via}` };
   if (k.server === undefined) return { status: "pass", detail: `agent ${id} is in OpenClaw${via}` };
   const server = String(k.server);
   const t = await run(env.openclaw, ["config", "get", `agents.entries.${id}.tools`, "--json"], 20000);
   let tools = null;
-  try { tools = JSON.parse(t.out); } catch {}
+  try { tools = JSON.parse(t.out); } catch { /* not JSON: no tools read */ }
   const unset = !t.ok || tools === null || (typeof tools === "object" && tools?.ok === false);
   const allow = !unset && Array.isArray(tools?.allow) ? tools.allow : null;
   const deny = !unset && Array.isArray(tools?.deny) ? tools.deny : [];

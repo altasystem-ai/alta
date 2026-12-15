@@ -93,6 +93,7 @@ const make = id => ({
     const term = terminalHere(env) && !!t.ways["tool-browser"];
     const own = flow === "tool-browser";
     const command = shown(t.program, way.argv);
+    /** @type {import("./proc.mjs").PlanCard} */
     const card = {
       summary: own ? `Open a Terminal window that runs ${command}` : `Run ${command} and show its sign-in in the page`,
       title: t2(`Sign in to ${t.label.en}`, `Connexion à ${t.label.fr}`),

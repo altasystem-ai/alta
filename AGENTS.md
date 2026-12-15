@@ -51,7 +51,7 @@ that covers it (`docs/standards/README.md` lists one page per contract, with its
 Before you say a change is done, run:
 
 ```sh
-npm run build && npx tsc --noEmit && npx vitest run && npm run check:content && npm run docs:build
+npm run build && npm run lint && npx vitest run && npm run check:content && npm run docs:build
 npx playwright test --trace off   # ports 8799/8798, or set ALTA_E2E_PORTS=<demo>,<write>
 zsh engine/tests/run.sh           # when you touch engine/
 ```

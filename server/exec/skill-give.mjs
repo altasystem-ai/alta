@@ -27,6 +27,7 @@ export default {
     if (revisionOf(a) === null) return [`revision: ${a.skill} has no revision ${String(a.revision)}`];
     return base.validate(a);
   },
+  /** @param {any} a @param {import("./proc.mjs").RunCtx} [ctx] */
   async run(a, ctx = {}) {
     const n = revisionOf(a);
     if (n === null) return { ok: false, error: `no revision of ${String(a?.skill)} to give` };

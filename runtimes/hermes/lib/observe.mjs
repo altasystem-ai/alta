@@ -24,7 +24,7 @@ import { agentHome, hermesHome } from "./hm.mjs";
 
 const OWNER_FILE = "alta-owner.json";
 /** A name `observe` may answer (core/runtimes/observe.ts OBJECT_NAME): one word. */
-const NAME = /^[A-Za-z0-9][A-Za-z0-9._:@\/-]{0,127}$/;
+const NAME = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
 const VERSION = /^[A-Za-z0-9][A-Za-z0-9.+_-]{0,63}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/;
 const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
@@ -41,7 +41,7 @@ const same = (a, b) => !!a && !!b && a.chart === b.chart && a.revision === b.rev
 /** The labels of one profile (`main`: the default profile). */
 export function labelsOf(agent) {
   let x = null;
-  try { x = JSON.parse(readFileSync(join(agentHome(agent), OWNER_FILE), "utf8")); } catch {}
+  try { x = JSON.parse(readFileSync(join(agentHome(agent), OWNER_FILE), "utf8")); } catch { /* no labels file, or not JSON: no labels */ }
   return { agent: ownerOf(x?.agent), jobs: isObj(x?.jobs) ? x.jobs : {}, skills: isObj(x?.skills) ? x.skills : {} };
 }
 
@@ -86,7 +86,7 @@ const okOf = s => (s === "ok" || s === "success" ? true : s === "error" || s ===
 function profiles() {
   const out = existsSync(join(hermesHome(), "config.yaml")) ? ["main"] : [];
   let names = [];
-  try { names = readdirSync(join(hermesHome(), "profiles")).sort(); } catch {}
+  try { names = readdirSync(join(hermesHome(), "profiles")).sort(); } catch { /* no profiles folder: main only */ }
   for (const n of names) if (n !== "main" && n !== "default" && NAME.test(n) && existsSync(join(hermesHome(), "profiles", n, "config.yaml"))) out.push(n);
   return out;
 }
@@ -108,7 +108,7 @@ const isOnce = job => typeof job?.name === "string" && /^alta:.*:once$/.test(job
 
 /** The version a skill's SKILL.md declares in its front matter (`version: 1.2.0`), or undefined. Nothing else is read. */
 function versionOf(dir) {
-  let head = "";
+  let head;
   try { head = readFileSync(join(dir, "SKILL.md"), "utf8").slice(0, 4096); } catch { return undefined; }
   const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(head)?.[1] ?? "";
   const v = /^version:[ \t]*['"]?([^'"\s]+)['"]?[ \t]*$/m.exec(fm)?.[1];
@@ -119,12 +119,12 @@ function versionOf(dir) {
 function skillsAt(agent) {
   const root = join(agentHome(agent), "skills");
   const found = new Map();
-  let top = [];
+  let top;
   try { top = readdirSync(root, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name).sort(); } catch { return found; }
   for (const n of top) {
     if (existsSync(join(root, n, "SKILL.md"))) { if (!found.has(n)) found.set(n, join(root, n)); continue; }
     let inner = [];
-    try { inner = readdirSync(join(root, n), { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name).sort(); } catch {}
+    try { inner = readdirSync(join(root, n), { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name).sort(); } catch { /* unreadable folder: no hub skills there */ }
     for (const m of inner) if (!found.has(m) && existsSync(join(root, n, m, "SKILL.md"))) found.set(m, join(root, n, m));
   }
   return found;
@@ -133,6 +133,7 @@ function skillsAt(agent) {
 /** observe {}: every agent, automation and skill Hermes holds on this machine, with their owner labels. Read only. */
 export function observe() {
   const agents = [], skills = [];
+  /** @type {any[] | "unknown"} */
   let automations = [];
   for (const agent of profiles()) {
     const labels = labelsOf(agent);
@@ -149,7 +150,7 @@ export function observe() {
         keys.add(key);
         const owner = typeof j.id === "string" ? ownerOf(labels.jobs[j.id]) : null;
         const at = dateOf(j.last_run_at), next = dateOf(j.next_run_at);
-        automations.push({ key, agent, ...(owner ? { owner } : {}), state: j.enabled === true ? "on" : j.enabled === false ? "off" : "unknown",
+        /** @type {any[]} */ (automations).push({ key, agent, ...(owner ? { owner } : {}), state: j.enabled === true ? "on" : j.enabled === false ? "off" : "unknown",
           ...(at ? { lastRun: { at, ok: okOf(j.last_status) } } : {}), ...(next && j.enabled === true ? { next } : {}) });
       }
     }

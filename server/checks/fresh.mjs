@@ -25,7 +25,7 @@ const expand = (home, p) => (p.startsWith("~/") ? join(home, p.slice(2)) : p);
 
 /** The marker, when it says done and its backup is there; else null. */
 export function freshMarker(home) {
-  let m = null;
+  let m;
   try { m = JSON.parse(readFileSync(join(home, ".local", "state", "alta", "fresh-start.json"), "utf8")); } catch { return null; }
   if (m?.schema !== "alta.fresh-start/1" || m.status !== "done") return null;
   // The clean-start note of the first part that writes (the base, or `machine`): nothing was set aside.

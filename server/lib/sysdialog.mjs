@@ -25,7 +25,7 @@ export function setWaiting(v) {
   const next = v ? { what: v.what, executor: v.executor, since: v.since ?? new Date().toISOString() } : null;
   if ((now === null) === (next === null) && (!now || (now.what === next.what && now.executor === next.executor))) return;
   now = next;
-  for (const f of listeners) { try { f(now); } catch {} }
+  for (const f of listeners) { try { f(now); } catch { /* a listener's failure never stops the others */ } }
 }
 
 export function onWaiting(fn) { listeners.add(fn); return () => listeners.delete(fn); }
@@ -36,7 +36,7 @@ export function setShell(send) {
   unshell?.();
   unshell = null;
   shell = send || null;
-  if (send) unshell = onWaiting(w => { try { send({ type: "system-dialog", waiting: !!w, what: w?.what ?? null }); } catch {} });
+  if (send) unshell = onWaiting(w => { try { send({ type: "system-dialog", waiting: !!w, what: w?.what ?? null }); } catch { /* the app is gone: nothing to tell */ } });
 }
 export const hasShell = () => !!shell;
 
@@ -50,14 +50,14 @@ const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { re
 
 /** The open dialogs of the folder: `waiting.<pid>` files of live processes (stale ones are removed). */
 export function openDialogs(dir) {
-  let names = [];
+  let names;
   try { names = readdirSync(dir); } catch { return 0; }
   let n = 0;
   for (const f of names) {
     const m = /^waiting\.(\d+)$/.exec(f);
     if (!m) continue;
     if (alive(Number(m[1]))) n++;
-    else try { unlinkSync(join(dir, f)); } catch {}
+    else try { unlinkSync(join(dir, f)); } catch { /* already gone */ }
   }
   return n;
 }

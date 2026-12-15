@@ -88,7 +88,7 @@ const TODO_WORDS = {
 /** The words of one chart's things: its title, a proof's, a repair's (null when the chart is gone or has none). */
 export function chartWords(chartId, lookup = installedChart) {
   let c = null;
-  try { c = lookup(chartId)?.chart ?? null; } catch {}
+  try { c = lookup(chartId)?.chart ?? null; } catch { /* an unknown chart: no chart */ }
   const title = isText(c?.title) ? c.title : null;
   return {
     chart: title,
@@ -100,7 +100,7 @@ export function chartWords(chartId, lookup = installedChart) {
 /** The owner's language: "fr" or "en". */
 export function ownerLang() {
   let l = "";
-  try { l = String(sources().owner.language ?? ""); } catch {}
+  try { l = String(sources().owner.language ?? ""); } catch { /* no sources: no language */ }
   if (!l) l = String(readJson(SAVE)?.lang ?? "");
   return /^(fr|fran[cç]ais|french)/i.test(l.trim()) ? "fr" : "en";
 }
@@ -109,7 +109,7 @@ export function ownerZone() {
   try {
     const z = sources().owner.timezone;
     if (typeof z === "string" && z) { new Intl.DateTimeFormat("en", { timeZone: z }); return z; }
-  } catch {}
+  } catch { /* not a time zone: the next one */ }
   return undefined;
 }
 const clock = (at, zone) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, ...(zone ? { timeZone: zone } : {}) }).format(new Date(at));
@@ -225,6 +225,7 @@ export function summaryText(fixed, lang, { words = chartWords, zone = ownerZone(
  * Tells what this round wrote to the journal (the guard calls it at the end of each round). `{ now, guard, send?,
  * words?, lang?, zone? }`: `guard` the guard's state (to know each incident), `send` the channel (channelSender()
  * by default; tests pass a fake). Returns { sent: [{ about, where }], pending }.
+ * @param {{ now?: number, guard?: any, send?: (text: string) => any, words?: any, lang?: string, zone?: string }} [opts]
  */
 export async function tellRound({ now = Date.now(), guard = {}, send = channelSender(), words = chartWords, lang = ownerLang(), zone = ownerZone() } = {}) {
   const G = await import("./guard.mjs");

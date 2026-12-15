@@ -16,7 +16,7 @@ if (typeof nodeModule.registerHooks === "function" && !globalThis.__worldCoreHoo
   nodeModule.registerHooks({
     resolve(spec, ctx, next) {
       if (spec.startsWith(".") && !/\.[cm]?[jt]s$/.test(spec) && ctx.parentURL?.startsWith(CORE_URL) && ctx.parentURL.endsWith(".ts")) {
-        try { return next(spec + ".ts", ctx); } catch {}
+        try { return next(spec + ".ts", ctx); } catch { /* no such .ts file: resolved as written below */ }
       }
       return next(spec, ctx);
     },

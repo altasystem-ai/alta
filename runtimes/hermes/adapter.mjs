@@ -117,6 +117,7 @@ const send = {
       command: ["hermes", ...pflag(f.agent), "chat", "-Q", "--query-file", "-"].join(" "), writes: ["one session of the agent"], spends: "model",
       undo: { how: "none", text: say("A message once sent stays in the agent's sessions.", "Un message envoyé reste dans les sessions de l'agent.") } };
   },
+  /** @param {any} i @param {import("../lib/home.mjs").RunCtx} [ctx] */
   apply: async (i, { signal } = {}) => {
     const f = fieldsOf(i);
     const p = send.validate(i);

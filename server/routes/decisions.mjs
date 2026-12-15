@@ -92,7 +92,8 @@ export default [
   { method: "GET", path: "/api/agreements", handler: async (req, res) => send(res, 200, DEMO ? { paused: false, agreements: [] } : agreementsView()) },
   { method: "GET", path: "/api/agreements/offer", handler: async (req, res, url) => {
     if (DEMO) return off(res);
-    const q = Object.fromEntries(["space", "chart", "flow", "step"].map(k => [k, url.searchParams.get(k) ?? undefined]));
+    const param = k => url.searchParams.get(k) ?? undefined;
+    const q = { space: param("space"), chart: param("chart"), flow: param("flow"), step: param("step") };
     if (!q.chart || !q.flow || !q.step || (q.space !== undefined && !SID.isSpaceId(q.space))) return bad(res, ["chart, flow and step (and space, for an instance of a space)"]);
     return send(res, 200, offerOf(q));
   } },

@@ -67,7 +67,7 @@ function agentsVia() {
   if (SANDBOX && via === "claude") {
     const prog = process.env.ALTA_FLOW_CLAUDE ?? "claude";
     let real = prog;
-    try { real = realpathSync(prog); } catch {}
+    try { real = realpathSync(prog); } catch { /* not on disk as a path: checked as written */ }
     if (!isAbsolute(prog) || !real.startsWith(realpathSync(FAKES) + sep)) return async () => ({ ok: false, error: `sandbox: ${prog} is not a fake program` });
   }
   return via;
@@ -90,7 +90,12 @@ const EMPTY_DEMO = { index: { flows: [], engines: [], asking: [], can: { write: 
 /** The demo document; empty when this copy of the server does not carry it. */
 const demo = () => (demoData ??= (() => { try { return JSON.parse(readFileSync(DEMO_FLOWS, "utf8")); } catch { return EMPTY_DEMO; } })());
 
-/** A file under `root`, read without leaving it: a relative path, no `..`, no dot folder, no symbolic link on the way. */
+/**
+ * A file under `root`, read without leaving it: a relative path, no `..`, no dot folder, no symbolic link on the way.
+ * @param {string} root
+ * @param {unknown} rel
+ * @param {{ prefixes?: string[] }} [opts]
+ */
 export function safeFile(root, rel, { prefixes } = {}) {
   if (typeof rel !== "string" || !rel || rel.length > 512 || rel.includes("\0") || rel.includes("\\") || isAbsolute(rel)) return null;
   const parts = rel.split("/");
@@ -117,7 +122,7 @@ const flowCopies = new Map();
 function runFlowOf(id) {
   if (flowCopies.has(id)) return flowCopies.get(id);
   let flow = null;
-  try { flow = JSON.parse(readFileSync(join(runDir(id), "flow", "flow.json"), "utf8")); } catch {}
+  try { flow = JSON.parse(readFileSync(join(runDir(id), "flow", "flow.json"), "utf8")); } catch { /* no copy of the flow in the run: null */ }
   if (flow) flowCopies.set(id, flow);
   return flow;
 }
@@ -127,7 +132,7 @@ function flowInfo(entry) {
   if (!entry.flow) return null;
   const problems = F.checkFlow(entry.flow, { files: entry.files });
   let todo = [];
-  try { todo = unapproved(entry.dir, entry.flow); } catch {}
+  try { todo = unapproved(entry.dir, entry.flow); } catch { /* files not readable: nothing listed to approve */ }
   return { ...entry, problems, unapproved: todo };
 }
 
@@ -150,7 +155,7 @@ async function index() {
 function flowDetail(id) {
   const dir = libraryDir(id);
   if (!dir) return null;
-  const entry = flowInfo({ id, dir, ...readFlowFolder(dir), dir });
+  const entry = flowInfo({ id, ...readFlowFolder(dir), dir });
   if (!entry) return null;
   const runs = listRuns().filter(r => r.flow?.id && flowKey(r.flow.id, r.space) === id);
   return {
@@ -166,7 +171,7 @@ async function dashboardOf(run) {
   let runId = ref?.runID;
   if (!runId && ref?.event && await inngestAvailable()) {
     runId = await inngestRunOf(ref.event);
-    if (runId) { try { saveEngineRef(run.id, { ...ref, runID: runId }); } catch {} }
+    if (runId) { try { saveEngineRef(run.id, { ...ref, runID: runId }); } catch { /* a cache only: looked up again next time */ } }
   }
   return inngestRunPage(run.id, runId);
 }
@@ -214,7 +219,7 @@ function uploaded(p) {
     return real;
   } catch { return null; }
 }
-const forget = paths => { for (const p of paths) { try { rmSync(dirname(p), { recursive: true, force: true }); } catch {} } };
+const forget = paths => { for (const p of paths) { try { rmSync(dirname(p), { recursive: true, force: true }); } catch { /* best-effort cleanup */ } } };
 
 async function start(req, res, id) {
   const dir = libraryDir(id);
@@ -338,7 +343,7 @@ async function cancel(res, id) {
   const run = loadRun(id);
   if (!run) return notFound(res, `run ${id}`);
   if (["done", "failed", "cancelled"].includes(run.state)) return send(res, 409, { error: `the run is ${run.state}` });
-  if (run.engine === "inngest") { try { await sendEvent("alta/flow.cancel", { run: id }); } catch {} }
+  if (run.engine === "inngest") { try { await sendEvent("alta/flow.cancel", { run: id }); } catch { /* Inngest not reachable: the run is cancelled here all the same */ } }
   return send(res, 200, { run: runSummary(local().cancel(id)) });
 }
 

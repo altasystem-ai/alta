@@ -33,9 +33,9 @@ export function taskFile({ demo = DEMO, home = HOME, file = chosen() } = {}) {
   const inHome = p => p === home || p.startsWith(home.endsWith(sep) ? home : home + sep);
   // The real path (links followed); a file not there yet is placed by its folder's real path.
   let real = full;
-  try { real = realpathSync(full); } catch { try { real = join(realpathSync(dirname(full)), basename(full)); } catch {} }
+  try { real = realpathSync(full); } catch { try { real = join(realpathSync(dirname(full)), basename(full)); } catch { /* no folder: the path as given */ } }
   let realHome = home;
-  try { realHome = realpathSync(home); } catch {}
+  try { realHome = realpathSync(home); } catch { /* no home: the path as given */ }
   if (!inHome(full) || !(real === realHome || real.startsWith(realHome + sep))) return { path: null, why: "outside the home folder" };
   return { path: full, shown: full.startsWith(home) ? "~" + full.slice(home.length) : full };
 }

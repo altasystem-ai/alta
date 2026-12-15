@@ -32,7 +32,7 @@ export default async function signin(k) {
   const r = await run(path, [...t.status.argv], 10000);
   let ok = false;
   if (t.status.read === "exit-0") ok = r.ok;
-  else if (t.status.read === "json-authenticated") { try { ok = r.ok && JSON.parse(r.out)?.data?.authenticated === true; } catch {} }
-  else { try { ok = JSON.parse(r.out).loggedIn === true; } catch {} }
+  else if (t.status.read === "json-authenticated") { try { ok = r.ok && JSON.parse(r.out)?.data?.authenticated === true; } catch { /* not JSON: not signed in */ } }
+  else { try { ok = JSON.parse(r.out).loggedIn === true; } catch { /* not JSON: not signed in */ } }
   return ok ? { status: "pass", detail: `signed in to ${t.product}` } : { status: "fail", detail: `not signed in to ${t.product} yet` };
 }

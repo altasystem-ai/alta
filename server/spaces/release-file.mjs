@@ -12,6 +12,8 @@ const SPACE = /^[a-z][a-z0-9-]{1,31}$/;
 /**
  * The release.json of `chart`: in the machine scope, else in `space` (a space id, or a project instance's scope word
  * `<space>@<project>`; `default` when none), in `project` of that space first when one is named.
+ * @param {string} chart
+ * @param {{ home?: string, space?: string, project?: string }} [opts]
  */
 export function releaseFile(chart, { home = HOME, space, project } = {}) {
   const machine = join(home, ".local/state/alta/charts", chart, "release.json");

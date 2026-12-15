@@ -72,6 +72,7 @@ const readProcesses = {
   commands: async () => (await out("/bin/ps", ["-axo", "pid=,command="])).split("\n").map(l => /^\s*(\d+)\s+(.+)$/.exec(l)).filter(Boolean).map(m => ({ pid: Number(m[1]), command: m[2] })),
 };
 /** Where each maker puts its Postgres, the version in the path when it is there. */
+/** @type {[string | undefined, RegExp][]} */
 const MAKERS = [
   ["Homebrew", /\/(?:homebrew|linuxbrew|Cellar|usr\/local\/opt)\b.*?\/postgresql(?:@(\d+))?\//],
   ["Postgres.app", /\/Postgres\.app\/.*?\/Versions\/(\d+)\//],

@@ -6,12 +6,19 @@
 import { join } from "node:path";
 import { HOME, RUNTIME_PROFILE } from "../../server/lib/paths.mjs";
 
+/**
+ * What the server lends a verb or an executor's run and undo (server/exec/proc.mjs RunCtx), with what an adapter is
+ * also given: the secrets typed in the card, the runtime profile, the host's services.
+ * @typedef {import("../../server/exec/proc.mjs").RunCtx & { secrets?: Record<string, string | Buffer>, profile?: string, host?: any }} RunCtx
+ */
+
 const PROFILE = /^[a-z][a-z0-9-]{0,31}$/;
 const expand = (p, home) => (p.startsWith("~/") ? join(home, p.slice(2)) : p === "~" ? home : p);
 
 /**
  * The runtime's home: { home (absolute), shown (as the manifest writes it, for a plan card), profile?, env? }. Throws
  * (code RuntimeProfile) when a profile is asked of a runtime that has none, or its name is malformed.
+ * @returns {{ home: string, shown: string, profile?: string, env?: string }}
  */
 export function runtimeHome(manifest, profile = RUNTIME_PROFILE, home = HOME) {
   if (profile === null || profile === undefined || profile === "") return { home: expand(manifest.home, home), shown: manifest.home };

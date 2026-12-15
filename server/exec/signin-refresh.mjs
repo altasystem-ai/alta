@@ -37,6 +37,7 @@ export default {
       writes: [say(`${t.product}'s own session`, `la session de ${t.product}`)],
     };
   },
+  /** @param {any} a @param {import("./proc.mjs").RunCtx} [ctx] */
   async run(a, { signal, log } = {}) {
     const t = S.signinTool(a.tool);
     const r = await runProgram(bin(t.program), [...t.refresh.argv], { signal, timeoutMs: 120000 });

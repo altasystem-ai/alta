@@ -26,6 +26,8 @@ const ownSpace = space => (space && space !== "default" && space !== "machine" ?
 /**
  * Drives the install plan of the instance `id` (in `space`, a space other than default: `<space>/<id>`):
  * { ran: [step ids], stopped?: { step, state }, busy?: true } (`busy`: a drive of that instance is already going).
+ * @param {string} id
+ * @param {{ space?: string, timeoutMs?: number, run?: typeof engine }} [opts]
  */
 export async function driveAgreed(id, { space, timeoutMs = 20 * 60 * 1000, run = engine } = {}) {
   const sp = ownSpace(space);

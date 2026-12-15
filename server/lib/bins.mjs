@@ -48,4 +48,8 @@ export const PROFILE_ENV = Object.freeze(profileEnvs(RUNTIME_PROFILE));
 // In the Mac app the server runs on Electron, which is no `node`: a test of the built app names the folder of a real
 // node for the fakes (ALTA_NODE_DIR, read only with the sandbox on).
 const NODE_DIR = SANDBOX && process.env.ALTA_NODE_DIR ? process.env.ALTA_NODE_DIR : dirname(process.execPath);
+/**
+ * @param {Record<string, string | undefined>} [extra]
+ * @returns {NodeJS.ProcessEnv}
+ */
 export const childEnv = (extra = {}) => ({ ...process.env, PATH: [...new Set([...BIN_PATH, NODE_DIR])].join(delimiter), ...PROFILE_ENV, ...extra });

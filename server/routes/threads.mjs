@@ -29,6 +29,7 @@ export function demoRelay(file = DEMO_THREADS, now = () => new Date()) {
   const refuse = () => { throw Object.assign(new Error("turned off"), { status: 403 }); };
   return {
     demo: true,
+    /** @param {{ space?: string, state?: string, n?: number }} [q] */
     list({ space = "default", state, n = 50 } = {}) {
       const all = (read().threads ?? []).filter(t => t.space === space);
       const today = now().toISOString().slice(0, 10);

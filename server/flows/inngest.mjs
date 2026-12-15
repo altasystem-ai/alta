@@ -29,7 +29,7 @@ export function inngestEnvFile() {
       const m = /^([A-Z_]+)=(.*)$/.exec(line.trim());
       if (m && INNGEST_ENV_KEYS.includes(m[1]) && m[2]) values[m[1]] = m[2];
     }
-  } catch {}
+  } catch { /* unreadable: the settings read so far */ }
   return (fileSeen = { path, mtimeMs, values }).values;
 }
 const setting = name => process.env[name] || inngestEnvFile()[name];
@@ -48,16 +48,22 @@ export const sendTimeoutMs = () => {
   return Math.round(1000 * (Number.isFinite(s) && s > 0 ? Math.min(120, Math.max(0.05, s)) : 20));
 };
 
-/** Sends an event; throws with Inngest's answer when it refuses. Returns the ids Inngest gave the event(s). */
+/**
+ * Sends an event; throws with Inngest's answer when it refuses. Returns the ids Inngest gave the event(s).
+ * @param {string} name
+ * @param {any} data
+ * @param {{ id?: string, ts?: number }} [opts]
+ * @returns {Promise<string[]>}
+ */
 export async function sendEvent(name, data, { id, ts } = {}) {
   const key = setting("INNGEST_EVENT_KEY") ?? "dev";
   // `id`: Inngest keeps one event per id (a send tried twice counts once); `ts`: when it happened, in ms.
   const body = { name, data, ...(id ? { id } : {}), ...(Number.isFinite(ts) ? { ts } : {}) };
   let r;
   try { r = await fetch(`${inngestBase()}/e/${encodeURIComponent(key)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(sendTimeoutMs()) }); }
-  catch (e) { throw new Error(`Inngest at ${inngestBase()} does not answer (${String(e?.cause?.code ?? e?.message ?? e)}): start it again (systemctl --user status alta-inngest on a Linux server)`); }
+  catch (e) { throw new Error(`Inngest at ${inngestBase()} does not answer (${String(e?.cause?.code ?? e?.message ?? e)}): start it again (systemctl --user status alta-inngest on a Linux server)`, { cause: e }); }
   if (!r.ok) throw new Error(`Inngest refused the event ${name}: ${r.status} ${(await r.text()).slice(0, 300)}`);
-  try { return (await r.json())?.ids ?? []; } catch { return []; }
+  try { return /** @type {any} */ (await r.json())?.ids ?? []; } catch { return []; }
 }
 
 /** The worker's own address (runners/inngest/worker.mjs): 127.0.0.1, its port from ALTA_FLOW_WORKER_PORT (3939). */
@@ -75,7 +81,7 @@ export async function notServed(flowId, { waitMs = Math.max(0, Number(process.en
     let flows;
     try {
       const r = await fetch(`${workerBase()}/health`, { signal: AbortSignal.timeout(1500) });
-      const j = r.ok ? await r.json() : null;
+      const j = r.ok ? /** @type {any} */ (await r.json()) : null;
       if (j?.worker !== "alta-flows" || !Array.isArray(j.flows)) return null;
       flows = j.flows;
     } catch { return null; }
@@ -90,7 +96,7 @@ let seen = { at: 0, ok: false, base: "" };
 export async function inngestAvailable({ now = Date.now(), timeoutMs = 600 } = {}) {
   const base = inngestBase();
   if (seen.base === base && now - seen.at < 10_000) return seen.ok;
-  let ok = false;
+  let ok;
   try { const r = await fetch(`${base}/`, { signal: AbortSignal.timeout(timeoutMs) }); ok = r.status < 500; } catch { ok = false; }
   seen = { at: now, ok, base };
   return ok;
@@ -108,7 +114,7 @@ export async function inngestRunOf(eventId, { timeoutMs = 1500 } = {}) {
     const key = setting("INNGEST_SIGNING_KEY");
     const r = await fetch(`${inngestBase()}/v1/events/${eventId}/runs`, { headers: key ? { authorization: `Bearer ${key}` } : {}, signal: AbortSignal.timeout(timeoutMs) });
     if (!r.ok) return null;
-    const id = (await r.json())?.data?.[0]?.run_id;
+    const id = /** @type {any} */ (await r.json())?.data?.[0]?.run_id;
     return typeof id === "string" && /^[A-Za-z0-9_-]{6,64}$/.test(id) ? id : null;
   } catch { return null; }
 }
@@ -121,7 +127,7 @@ export async function inngestRunsOf(eventId, { timeoutMs = 3000 } = {}) {
     const key = setting("INNGEST_SIGNING_KEY");
     const r = await fetch(`${inngestBase()}/v1/events/${eventId}/runs`, { headers: key ? { authorization: `Bearer ${key}` } : {}, signal: AbortSignal.timeout(timeoutMs) });
     if (!r.ok) return null;
-    const data = (await r.json())?.data;
+    const data = /** @type {any} */ (await r.json())?.data;
     if (!Array.isArray(data)) return null;
     const runs = data.map(x => ({ id: String(x?.run_id ?? ""), status: String(x?.status ?? ""), endedAt: x?.ended_at ?? null }));
     // `inngest start` 1.53 lists a run that still goes on as "Completed" here, with no end: the run itself says.
@@ -130,7 +136,7 @@ export async function inngestRunsOf(eventId, { timeoutMs = 3000 } = {}) {
       if (!/^[A-Za-z0-9_-]{6,64}$/.test(x.id)) { x.status = "Running"; continue; }
       const one = await fetch(`${inngestBase()}/v1/runs/${x.id}`, { headers: key ? { authorization: `Bearer ${key}` } : {}, signal: AbortSignal.timeout(timeoutMs) });
       if (!one.ok) return null;
-      const d = (await one.json())?.data;
+      const d = /** @type {any} */ (await one.json())?.data;
       x.endedAt = d?.ended_at ?? null;
       x.status = String(d?.status ?? "Running");
       if (!x.endedAt && x.status === "Completed") x.status = "Running";   // completed with no end: not ended

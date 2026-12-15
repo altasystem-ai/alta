@@ -70,6 +70,7 @@ export default {
       ...(pr?.why ? { blocked: say(`Not possible: ${pr.why}.`, `Pas possible : ${pr.why}.`) } : {}),
     };
   },
+  /** @param {any} a @param {import("./proc.mjs").RunCtx} [ctx] */
   async run(a, { signal, keep, log } = {}) {
     const t = await target(a);
     if (t.why) return { ok: false, error: t.why };
@@ -77,6 +78,7 @@ export default {
     if (put.names.length) keep?.({ serial: t.serial, names: put.names });
     return put.ok ? { ok: true, name: t.file.name } : { ok: false, error: put.error };
   },
+  /** @param {any} _a @param {import("./proc.mjs").RunCtx} [ctx] */
   async undo(_a, { state, signal } = {}) {
     if (!state?.names?.length) return { ok: true };
     return removeFiles(state.serial, state.names, { signal });

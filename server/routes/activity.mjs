@@ -24,7 +24,11 @@ export const DEMO_ACTIVITY = join(ROOT, "content/demo/activity.demo.json");
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const SPACE = /^[a-z][a-z0-9-]{1,31}$/;
 
-/** The demo's document: the events of the demo file, on its day, its team shown. */
+/**
+ * The demo's document: the events of the demo file, on its day, its team shown.
+ * @param {{ space?: string, day?: string }} [q]
+ * @param {string} [file]
+ */
 export function demoActivity({ space, day } = {}, file = DEMO_ACTIVITY) {
   let d;
   try { d = JSON.parse(readFileSync(file, "utf8")); } catch { d = { day: "2026-01-01", tz: "UTC", teams: {}, events: [] }; }

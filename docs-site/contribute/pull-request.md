@@ -50,7 +50,8 @@ These are the checks the CI runs. Run them before you push: a reviewer asks for 
 
 ```sh [Terminal]
 npm run build
-npx tsc --noEmit
+npm run typecheck              # tsc: the page, core/, the packages, and the server (tsconfig.server.json)
+npm run lint                   # ESLint: server/ and runtimes/
 npx vitest run
 npm run check:content
 npm run docs:build

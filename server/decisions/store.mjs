@@ -41,17 +41,23 @@ export function appendLine(file, entry) {
 
 /** The lines of a JSON-lines file, the unreadable ones left out (the last `max`). */
 export function readLines(file, max = 5000) {
-  let text = "";
+  let text;
   try { text = readFileSync(file, "utf8"); } catch { return []; }
   const out = [];
-  for (const l of text.split("\n").slice(-max - 1)) { if (!l.trim()) continue; try { out.push(JSON.parse(l)); } catch {} }
+  for (const l of text.split("\n").slice(-max - 1)) { if (!l.trim()) continue; try { out.push(JSON.parse(l)); } catch { /* a line that is not JSON is skipped */ } }
   return out;
 }
 
 // ---------------------------------------------------------------- the journal of agreements
 
 export const JOURNAL_RESULTS = ["given", "used", "over", "void", "ended", "revoked"];
-/** One line of the journal: `{ at, verb: "agreement", result, agreement, space?, chart, flow, step, run?, key? }`. Never a comment, an item or a text. */
+/**
+ * One line of the journal: `{ at, verb: "agreement", result, agreement, space?, chart, flow, step, run?, key? }`. Never a comment, an item or a text.
+ * @param {string} result
+ * @param {any} a
+ * @param {{ run?: string, key?: string, at?: string }} [where]
+ * @param {string} [home]
+ */
 export function journal(result, a, { run, key, at = new Date().toISOString() } = {}, home = HOME) {
   if (!JOURNAL_RESULTS.includes(result)) throw new Error(`journal: ${result} is not a result`);
   appendLine(journalPath(home), { at, verb: "agreement", result, agreement: a.id, ...(a.space ? { space: a.space } : {}), chart: a.chart, flow: a.flow, step: a.step, ...(run ? { run } : {}), ...(key ? { key } : {}) });
@@ -65,12 +71,14 @@ const OUTCOME_OF = { review: null, pick: "picked", files: "given", text: "given"
  * Notes who answered a person's step and how (`answered.jsonl`), for the next build to close its item with it:
  * `{ id: step:<run>:<key>, outcome, by, agreement?, picked?, at }`. Written by whatever took the answer (the flows
  * route, `alta-flow answer`, an agreement), in this process or another.
+ * @param {{ run: string, key: string, ask?: string, answer?: any, by: string, agreement?: string, at?: string }} note
+ * @param {string} [home]
  */
 export function noteAnswer({ run, key, ask, answer, by, agreement, at = new Date().toISOString() }, home = HOME) {
   const outcome = ask === "review" ? (answer?.decision === "no" ? "no" : "yes") : OUTCOME_OF[ask];
   if (!outcome || !["owner", "cli", "agreement"].includes(by)) return;
   const picked = ask === "pick" && Array.isArray(answer?.picked) ? answer.picked.length : undefined;
-  try { appendLine(answeredPath(home), { id: `step:${run}:${key}`, outcome, by, ...(agreement ? { agreement } : {}), ...(picked !== undefined ? { picked } : {}), at }); } catch {}
+  try { appendLine(answeredPath(home), { id: `step:${run}:${key}`, outcome, by, ...(agreement ? { agreement } : {}), ...(picked !== undefined ? { picked } : {}), at }); } catch { /* best effort: the answer itself is taken */ }
 }
 
 /**
@@ -82,7 +90,7 @@ export function noteBlockAnswer({ space, key, event, at = new Date().toISOString
   const name = typeof event === "string" ? event : event?.name;
   const outcome = name === "knowledge.block.confirmed" ? "confirmed" : name === "knowledge.block.declined" ? "declined" : null;
   if (!outcome || typeof space !== "string" || typeof key !== "string") return;
-  try { appendLine(answeredPath(home), { id: `block:${space}:${key}`, outcome, by: "owner", at }); } catch {}
+  try { appendLine(answeredPath(home), { id: `block:${space}:${key}`, outcome, by: "owner", at }); } catch { /* best effort: the gesture itself is taken */ }
 }
 
 /** Takes every answer noted (the file is renamed first: a note written meanwhile goes to a new file, never lost). */
@@ -97,5 +105,5 @@ export function takeAnswered(home = HOME) {
 }
 /** Gives back the notes a build did not use (their item is still open: an engine elsewhere has not taken the answer yet). */
 export function keepAnswered(lines, home = HOME) {
-  for (const l of lines) { try { appendLine(answeredPath(home), l); } catch {} }
+  for (const l of lines) { try { appendLine(answeredPath(home), l); } catch { /* best effort: the next build lists the item again */ } }
 }

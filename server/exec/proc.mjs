@@ -19,6 +19,32 @@ import { bin, childEnv } from "../lib/bins.mjs";
 import { PLATFORM, SANDBOX } from "../lib/sandbox.mjs";
 import { SECRETISH } from "./args.mjs";
 
+/**
+ * What the engine gives an executor's `run(args, ctx)` and `undo(args, ctx)` (server/runs/engine.mjs): the run's
+ * AbortSignal and id, its log, live progress, what the undo needs (`keep`, back as `state`), the secrets typed in the
+ * card, the recording, the card agreed to. Every field is optional: a caller such as the guard passes only some.
+ * @typedef {object} RunCtx
+ * @property {AbortSignal} [signal]
+ * @property {string} [run]
+ * @property {(msg: string, data?: any) => void} [log]
+ * @property {(phase: string, within?: number) => void} [progress]
+ * @property {(state: any) => void} [keep]
+ * @property {any} [state]
+ * @property {any} [result]
+ * @property {any} [env]
+ * @property {(name: string) => Buffer | null} [secret]
+ * @property {{ file: string, bytes: number, seconds: number } | null} [capture]
+ * @property {any} [card]
+ * @property {(state: any) => void} [live]
+ * @property {(fn: ((input: Buffer) => any) | null) => void} [onInput]
+ * @property {string} [way]
+ */
+
+/**
+ * A plan card an executor's `plan()` builds (core/runs/card.ts): open data, with the fields set after the literal.
+ * @typedef {{ blocked?: { en: string, fr: string } | null, [field: string]: any }} PlanCard
+ */
+
 const CTRL = /\u001b\[[0-9;]*[A-Za-z]|[\u0000-\u0008\u000b-\u001f\u007f]/g;
 
 /** A line fit for the run's journal and the page, or null when it must not be shown. */
@@ -30,14 +56,20 @@ export function cleanLine(line, hide = []) {
   return s.slice(0, 300);
 }
 
+/** The environment without the variables whose names `unset` (a RegExp) matches: what a parent session must not pass on. */
+const unsetEnv = (env, unset) => (unset instanceof RegExp ? Object.fromEntries(Object.entries(env).filter(([k]) => !unset.test(k))) : env);
+
 /**
  * Runs `path` with `args`. Resolves { code, stdout, stderrTail[], timedOut, aborted } and never rejects.
  * `stdin`: a Buffer or a string written once, then closed (the caller zeroes its Buffer afterwards). `cwd`: the folder
  * it runs in (a project's folder, for a kit's installer), else the server's.
+ * @param {string} path
+ * @param {string[]} args
+ * @param {{ stdin?: string | Buffer | null, noStdin?: boolean, timeoutMs?: number, signal?: AbortSignal,
+ *   onLine?: (line: string) => void, hide?: string[], env?: Record<string, string | undefined>, maxOut?: number,
+ *   lines?: string, cwd?: string, unset?: RegExp }} [opts]
+ * @returns {Promise<{ code: number, stdout: string, stderrTail: string[], timedOut: boolean, aborted: boolean }>}
  */
-/** The environment without the variables whose names `unset` (a RegExp) matches: what a parent session must not pass on. */
-const unsetEnv = (env, unset) => (unset instanceof RegExp ? Object.fromEntries(Object.entries(env).filter(([k]) => !unset.test(k))) : env);
-
 export function runProgram(path, args, { stdin = null, noStdin = false, timeoutMs = 30 * 60 * 1000, signal, onLine, hide = [], env = {}, maxOut = 8 * 1024 * 1024, lines = "stderr", cwd, unset } = {}) {
   return new Promise(resolve => {
     let out = "", size = 0, buf = "", obuf = "", settled = false, timedOut = false;
@@ -101,6 +133,10 @@ export function ptyProgram(os = PLATFORM) {
 /**
  * Runs `path` with `args` under a pseudo-terminal (`script -q /dev/null <path> <args…>`), standard input /dev/null,
  * every output line cleaned as by runProgram. Resolves as runProgram does, or null when no pseudo-terminal is at hand.
+ * @param {string} path
+ * @param {string[]} args
+ * @param {{ os?: string, timeoutMs?: number, signal?: AbortSignal, onLine?: (line: string) => void, hide?: string[],
+ *   env?: Record<string, string | undefined>, maxOut?: number, cwd?: string, unset?: RegExp }} [opts]
  */
 export async function runInPty(path, args, { os, ...opts } = {}) {
   const script = ptyProgram(os);
@@ -112,7 +148,7 @@ export async function runInPty(path, args, { os, ...opts } = {}) {
 export function lastJson(stdout) {
   const lines = String(stdout).trim().split("\n").map(l => l.trim()).filter(Boolean);
   for (let i = lines.length - 1; i >= 0; i--) {
-    try { const j = JSON.parse(lines[i]); if (j && typeof j === "object") return j; } catch {}
+    try { const j = JSON.parse(lines[i]); if (j && typeof j === "object") return j; } catch { /* not JSON: try the line before */ }
   }
   try { const j = JSON.parse(String(stdout)); return j && typeof j === "object" ? j : null; } catch { return null; }
 }

@@ -68,6 +68,7 @@ export default {
       ...(pr?.error ? { blocked: say(`Not possible: ${pr.error.en}.`, `Pas possible : ${pr.error.fr}.`) } : {}),
     };
   },
+  /** @param {any} a @param {import("./proc.mjs").RunCtx} [ctx] */
   async run(a, { signal, log } = {}) {
     const pr = await probe(a);
     if (pr.error) return { ok: false, error: pr.error.en };

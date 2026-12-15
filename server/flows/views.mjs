@@ -24,6 +24,8 @@ export const newestFirst = runs => [...runs].sort((a, b) => String(b.startedAt).
 /**
  * Every instance that waits for a person, all runs, oldest first. `pairs`: `{ run, flow }` (the run's own copy of the
  * flow). `countOf(run, key)`: how many items a pick offers (the caller reads its items.json), absent when unknown.
+ * @param {{ run: any, flow: any }[]} pairs
+ * @param {{ countOf?: (run: any, key: string) => number | undefined }} [opts]
  */
 export function askingRows(pairs, { countOf } = {}) {
   const rows = [];

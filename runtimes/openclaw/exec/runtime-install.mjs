@@ -37,7 +37,7 @@ export async function detect(manifest) {
   const version = v.ok ? VERSION.exec(v.out)?.[1] ?? null : null;
   if (!version) return { present: false, detail: "openclaw did not say its version" };
   let inRange = false;
-  try { inRange = SV.satisfies(version, String(manifest?.runtime ?? "*")); } catch {}
+  try { inRange = SV.satisfies(version, String(manifest?.runtime ?? "*")); } catch { /* not a version the range reads: out of range */ }
   const g = await oc(["gateway", "status", "--require-rpc"], { timeout: 60000 });
   return { present: true, version, inRange, healthy: g.ok,
     detail: `OpenClaw ${version}${inRange ? "" : `, outside ${manifest?.runtime}`}${g.ok ? ", the Gateway answers" : ", the Gateway does not answer"}` };
@@ -72,7 +72,7 @@ export const make = (manifest, update) => {
         return { ...base, already: true, writes: [],
           body: say(`Nothing to do: OpenClaw ${d.version} is here and its Gateway answers.`, `Rien à faire : OpenClaw ${d.version} est là et sa Gateway répond.`) };
       }
-      const card = await apply().plan(args, apply().probe());
+      const card = /** @type {import("../../../server/exec/proc.mjs").PlanCard} */ (await apply().plan(args, apply().probe()));
       return { ...card, ...base, items: card.items,
         body: d.present
           ? say(`OpenClaw ${d.version} is here${d.inRange ? "" : `, outside ${manifest.runtime}`}${d.healthy ? "" : ", and its Gateway does not answer"}. The install engine puts it right.`,
@@ -80,6 +80,10 @@ export const make = (manifest, update) => {
           : say("OpenClaw is not on this machine yet: the install engine installs the app and its command line.", "OpenClaw n'est pas encore sur cette machine : le moteur d'installation installe l'app et sa ligne de commande."),
         ...(card.blocked ? { blocked: card.blocked } : {}) };
     },
+    /**
+     * @param {any} a
+     * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+     */
     async run(a, { signal, log, progress } = {}) {
       const before = await detect(manifest);
       if (ready(before)) { log?.("nothing to do"); return { ok: true, changed: false, version: before.version }; }

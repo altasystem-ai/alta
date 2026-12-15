@@ -79,6 +79,7 @@ export default {
     if (probe?.error) card.blocked = probe.error;
     return card;
   },
+  /** @param {any} a @param {import("./proc.mjs").RunCtx} [ctx] */
   async run(a, { log } = {}) {
     const s = shipped(a);
     if (s.error) return { ok: false, error: s.error.en };

@@ -53,6 +53,10 @@ export function freshStart() {
 }
 
 /** Runs the engine once and gives its alta.step/1 answer (or a made-up `engine` one when it said nothing). */
+/**
+ * @param {string} mode
+ * @param {{ signal?: AbortSignal, onLine?: (line: string) => void, timeoutMs?: number, backup?: string | null }} [opts]
+ */
 async function engine(mode, { signal, onLine, timeoutMs, backup = null } = {}) {
   const s = freshStart();
   if (!s?.cmd) return { status: "engine", steps: [], error: s?.missing ? `${s.missing} is missing` : "alta-fresh-start was not found" };
@@ -145,6 +149,7 @@ export function cardOf(j) {
     "~/.local/state/alta/fresh-start.json (the note that this machine was set aside)",
   ];
   const owners = found.ownerPaths.map(o => `${o.path}`).join(", ");
+  /** @type {import("./proc.mjs").PlanCard} */
   const out = {
     ...card, items, writes,
     body: t(
@@ -183,6 +188,7 @@ export default {
     // The engine's plan: read only by its contract (launchctl list, file sizes, pg_isready, two SELECTs).
     return cardOf(await engine("plan", { timeoutMs: PLAN_TIMEOUT_MS }));
   },
+  /** @param {any} _a @param {import("./proc.mjs").RunCtx} [ctx] */
   async run(_a, { signal, log, progress, card } = {}) {
     const onLine = line => {
       log?.(line);

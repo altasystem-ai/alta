@@ -12,6 +12,9 @@ const P = await core("knowledge/profile.ts");
 /**
  * The names of `requires.blocks` that do not hold for a flow of the chart `chart`, in the requirement's order (empty:
  * it holds). `space`: the run's space. A chart installed in no space holds none of them.
+ * @param {any} chart
+ * @param {any} blocks
+ * @param {{ home?: string, space?: string }} [opts]
  */
 export function waitingBlocks(chart, blocks, { home = HOME, space: given } = {}) {
   const names = Object.keys(blocks ?? {});

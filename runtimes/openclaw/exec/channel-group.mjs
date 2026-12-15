@@ -169,6 +169,10 @@ export default {
       ...(!probe.answered ? { blocked: say("OpenClaw did not answer: start it, then try again.", "OpenClaw n'a pas répondu : le démarrer, puis réessayer.") } : {}),
     };
   },
+  /**
+   * @param {any} a
+   * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+   */
   async run(a, { signal, log } = {}) {
     let chat = chatOf(a);
     const before = { map: groupMap()[a.group] ?? null };
@@ -256,6 +260,10 @@ export default {
     const b = await get("bindings");
     return { ok: Array.isArray(b?.value) && b.value.some(x => isRoute(x, chat) && x.agentId === a.agent) };
   },
+  /**
+   * @param {any} a
+   * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+   */
   async undo(a, { result, signal, log } = {}) {
     if (!result?.ok || !result.before || !CHAT.test(String(result.chat))) return { ok: false, error: "nothing to undo" };
     const { chat, before } = result;

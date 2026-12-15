@@ -56,6 +56,7 @@ export function partTag(quest, step) {
   return { chart, ...(space ? { space } : {}), step: sid, revision: ic.release.revision ?? 1, ...(step.check ? { check: step.check } : {}) };
 }
 
+/** @param {any} tag @param {string} state @param {string} [reason] */
 const write = (tag, state, reason) => {
   setPartCondition(tag.chart, tag.step, { state, reason }, { revision: tag.revision, ...(tag.space ? { space: tag.space } : {}) });
   refreshSoon();
@@ -66,7 +67,11 @@ function systemMap() {
   try { return JSON.parse(readFileSync(MAP, "utf8")); } catch { return null; }
 }
 
-/** A run of a step of a chart's removal ended: ended well, the release notes the step (`chart { id, undone }` then passes). */
+/**
+ * A run of a step of a chart's removal ended: ended well, the release notes the step (`chart { id, undone }` then passes).
+ * @param {any} tag
+ * @param {{ state?: string }} [end]
+ */
 export function undoEnded(tag, { state } = {}) {
   const u = tag?.undo;
   if (!u || state !== "ok") return null;
@@ -84,6 +89,9 @@ export function partStarted(tag) {
  * The part's run ended (`state`: ok, failed, cancelled; `job`: what it left going). Resolves once the condition is
  * written (after the job's end and the proof). `check(k)`: reads a proof (tests give a fake); the server's checks by
  * default.
+ * @param {any} tag
+ * @param {{ state?: string, job?: any }} [end]
+ * @param {{ check?: (k: any) => any }} [opts]
  */
 export async function partEnded(tag, { state, job } = {}, { check } = {}) {
   if (!tag?.chart) return null;

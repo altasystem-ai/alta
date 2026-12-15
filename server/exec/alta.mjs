@@ -241,7 +241,11 @@ export const NEEDS = {
   confirm_apply: { retry: true, text: t("The card asks for agreement first.", "La carte demande d'abord un accord.") },
 };
 
-/** One engine need in Alta's terms: never more than its key, the field or action, and the engine's question. */
+/**
+ * One engine need in Alta's terms: never more than its key, the field or action, and the engine's question.
+ * @param {any} n
+ * @param {{ model?: string }} [opts]
+ */
 export function mapNeed(n, { model } = {}) {
   const key = String(n?.key ?? "");
   const question = String(n?.question ?? "").slice(0, 300);

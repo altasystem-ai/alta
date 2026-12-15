@@ -26,7 +26,7 @@ function save(id, rec) {
     const tmp = join(dir(), `.${id}.${randomBytes(3).toString("hex")}`);
     writeFileSync(tmp, JSON.stringify(rec), { mode: 0o600 });
     renameSync(tmp, join(dir(), `${id}.json`));
-  } catch {}
+  } catch { /* best effort: the job itself goes on */ }
 }
 
 function prune() {
@@ -37,7 +37,7 @@ function prune() {
     const to = join(HOME, ".local/share/archive", new Date().toISOString().slice(0, 10), "alta-jobs");
     mkdirSync(to, { recursive: true, mode: 0o700 });
     for (const { f } of old) renameSync(join(dir(), f), join(to, f));
-  } catch {}
+  } catch { /* best effort: old records are tried again next time */ }
 }
 
 /** A new job, running. `end(ok, error?)` says how it ended (once). */

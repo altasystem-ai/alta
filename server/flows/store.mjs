@@ -316,6 +316,8 @@ export function takeAnswers(id, keys) {
  * Adds the flow of `folder` to the machine (replaces the one of the same key). Symbolic links and dot files are left
  * out. `space`: the space of the instance that adds it (RFC 0020 §7); a space other than default keeps it apart, under
  * the key `<space>--<id>`.
+ * @param {string} folder
+ * @param {{ space?: string }} [opts]
  */
 export function addFlow(folder, { space } = {}) {
   const { flow, dir } = readFlowFolder(folder);

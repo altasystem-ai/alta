@@ -44,6 +44,10 @@ export default {
       undo: { how: "none", text: say("OpenClaw has no command to remove a skill: its folder can be deleted by hand.", "OpenClaw n'a pas de commande pour retirer une compétence : on peut effacer son dossier à la main.") },
     };
   },
+  /**
+   * @param {any} a
+   * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+   */
   async run(a, { signal, log } = {}) {
     const r = await oc(["skills", "install", a.ref], { signal, timeout: 5 * 60 * 1000 });
     log?.(r.ok ? "skill installed" : "skill not installed", { skill: slug(a.ref) });

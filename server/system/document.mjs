@@ -107,7 +107,7 @@ const COPY = { en: readJson(join(ROOT, "content/copy/en/system.json")) ?? {}, fr
 
 /** The `name:` a skill's SKILL.md writes in its front matter (the first 4 KB only), or undefined. */
 export function skillMdName(file) {
-  let head = "";
+  let head;
   try { head = readFileSync(file, "utf8").slice(0, 4096); } catch { return undefined; }
   const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(head)?.[1] ?? "";
   const n = /^name:[ \t]*['"]?([^'"\r\n]{1,80}?)['"]?[ \t]*$/m.exec(fm)?.[1]?.trim();
@@ -577,6 +577,7 @@ let started = 0, written = 0;
  * `observe`, read only) and `cached` (the last observation this process holds, no call: `observeRuntimes`). Nothing
  * is written while the machine has no name (no `target` in system.toml), when the document fails `checkSystem`, or
  * when a write that started later already wrote (`stale`). Resolves to `{ written, path, doc?, problems?, stale? }`.
+ * @param {{ guard?: any, round?: any[], now?: number, repair?: any, journal?: any[], observe?: (id?: any, ctx?: any) => Promise<any>, cached?: boolean }} [opts]
  */
 export async function writeSystem({ guard, round = [], now = Date.now(), repair = readPolicy().policy, journal = [], observe: ask = observe, cached = false } = {}) {
   const ticket = ++started;

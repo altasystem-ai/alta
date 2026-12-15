@@ -4,7 +4,6 @@
 // elsewhere (a quest that names a chart's need). A provider with no proof (the local inbox, `inbox`) is always met. Read only.
 
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
 import { releaseFile } from "../spaces/release-file.mjs";
 import { core } from "../lib/core.mjs";
@@ -17,7 +16,7 @@ export default async function need(k, env, via = "") {
   const id = String(k.id ?? ""), chart = String(k.chart ?? "");
   if (!NEED.test(id) || !ID.test(chart)) return { status: "unverifiable", detail: "need: the id of a need and the chart that declares it" };
   let r = null;
-  try { r = JSON.parse(readFileSync(releaseFile(chart, { home: env?.home ?? HOME, space: k.space ?? env?.space, project: k.project ?? env?.project }), "utf8")); } catch {}
+  try { r = JSON.parse(readFileSync(releaseFile(chart, { home: env?.home ?? HOME, space: k.space ?? env?.space, project: k.project ?? env?.project }), "utf8")); } catch { /* not installed or not JSON: no release */ }
   if (!r || r.chart !== chart) return { status: "fail", detail: `the chart ${chart} is not installed${via}` };
   const p = N.provider(r.bindings?.[id]);
   if (!p) return { status: "fail", detail: `the need ${id} of ${chart} is not bound${via}` };

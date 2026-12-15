@@ -140,6 +140,7 @@ export function altaOf(c, chart, space) {
 /**
  * RenderInput for one agent of an installed instance, or { error } (no chart named, not installed there, no such agent,
  * a runtime name too long for the runtime). `space`: the instance's (absent: the machine scope, else `default`).
+ * @param {{ chart?: string, agent?: string, space?: string }} [args]
  */
 export function renderInput({ chart, agent, space } = {}) {
   if (!chart) return { error: "no chart named" };

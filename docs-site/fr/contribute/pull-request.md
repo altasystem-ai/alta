@@ -50,7 +50,8 @@ Ce sont les vérifications que lance la CI. Lance-les avant de pousser : un rele
 
 ```sh [Terminal]
 npm run build
-npx tsc --noEmit
+npm run typecheck              # tsc : la page, core/, les paquets et le serveur (tsconfig.server.json)
+npm run lint                   # ESLint : server/ et runtimes/
 npx vitest run
 npm run check:content
 npm run docs:build

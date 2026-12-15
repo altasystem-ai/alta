@@ -43,6 +43,12 @@ export const argv = {
   whisper: (model, file, lang) => ["-m", model, "-f", file, "-l", lang, "-nt", "-np"],
 };
 
+/**
+ * @param {string} bin
+ * @param {string[]} args
+ * @param {{ timeout?: number, signal?: AbortSignal }} [opts]
+ * @returns {Promise<{ ok: boolean, out: string }>}
+ */
 const exec = (bin, args, { timeout, signal } = {}) => new Promise(resolve => {
   execFile(bin, args, { timeout, signal, maxBuffer: 4 * 1024 * 1024, env: childEnv({ NO_COLOR: "1" }) }, (e, stdout) =>
     resolve({ ok: !e, out: String(stdout ?? "") }));
@@ -104,7 +110,7 @@ export default {
   async run(a, { signal, log, capture }) {
     if (!capture?.file) return { ok: false, error: "nothing was recorded" };
     if (loudness(await readFile(capture.file)) < QUIET) { log("the recording is silent"); return { ok: true, pass: false, seconds: capture.seconds, once: { heard: "", greeting: false } }; }
-    const lang = (await readSave().catch(() => ({}))).lang === "fr" ? "fr" : "en";
+    const lang = /** @type {{ lang?: string }} */ (await readSave().catch(() => ({}))).lang === "fr" ? "fr" : "en";
     // The way is read again at run time: the plan's probe may be five minutes old.
     const p = await this.probe();
     let text = null;

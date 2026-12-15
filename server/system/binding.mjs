@@ -83,7 +83,7 @@ function demoPlan(kind) {
  */
 export async function bindingPlan(body, host) {
   const { kind, provider, row: p } = asked(body ?? {});
-  let def, connected, follow = [], kept = [];
+  let def, connected, follow = [], kept;
   if (DEMO) {
     const d = demoPlan(kind);
     def = d.row; connected = d.connected;

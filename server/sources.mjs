@@ -30,7 +30,7 @@ export async function liveProbes({ controlUi = null, world = null, now = Date.no
   if (SANDBOX || !/^http:\/\/127\.0\.0\.1:\d{2,5}$/.test(String(controlUi))) out.push({ id: "gateway", ok: null });
   else {
     let ok = false;
-    try { ok = (await fetch(controlUi, { signal: AbortSignal.timeout(2500), redirect: "manual" })).status < 500; } catch {}
+    try { ok = (await fetch(controlUi, { signal: AbortSignal.timeout(2500), redirect: "manual" })).status < 500; } catch { /* not reachable: not ok */ }
     out.push({ id: "gateway", ok });
   }
   // The system map is there and recent.
@@ -55,7 +55,7 @@ let cache = { at: 0, value: [] };
 export async function sources({ controlUi = null, world = null, demo = DEMO } = {}) {
   if (!cache.at || Date.now() - cache.at > 30_000) {
     let value = [];
-    try { value = demo ? await demoProbes() : await liveProbes({ controlUi, world }); } catch {}
+    try { value = demo ? await demoProbes() : await liveProbes({ controlUi, world }); } catch { /* a probe that fails shows nothing */ }
     cache = { at: Date.now(), value };
   }
   const probes = cache.value;

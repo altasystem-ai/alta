@@ -51,13 +51,13 @@ export async function doStep({ flow, flowDir, dir, run, key, agents, signal }) {
     const written = outcome => listsWritten(flow, step, dir, offersItems(flow, key, wroteSince(outcome, input, since), input));
     if (step.by === "script") {
       const secret = step.service ? flow.services?.find(s => s.id === step.service)?.secret : undefined;
-      return written(await doScript({ flowDir, step, secret, input, timeoutMs, parse, signal }), input);
+      return written(await doScript({ flowDir, step, secret, input, timeoutMs, parse, signal }));
     }
     if (step.by === "agent") {
       const brief = readFileSync(join(flowDir, step.brief), "utf8");
       const text = R.agentMessage(flow, run, key, dir, brief, filesIn);
       const ask = () => doAgent({ via: agents, chart: flow.chart, flowDir, step, input, text, session: R.sessionOf(run, key), timeoutMs, parse, signal });
-      return written(step.phone ? await withPhone({ flow, run, key, step, input, dir, timeoutMs, signal }, ask) : await ask(), input);
+      return written(step.phone ? await withPhone({ flow, run, key, step, input, dir, timeoutMs, signal }, ask) : await ask());
     }
     return { ok: false, error: `${key}: a person's step is not done by the engine` };
   } catch (e) {
@@ -81,7 +81,7 @@ export async function withPhone({ flow, run, key, step, input, dir, timeoutMs, s
     const at = input.reads?.[step.phone.covers];
     const file = typeof at !== "string" ? null : flow.inputs?.[step.phone.covers] ? at : join(at, PH.COVERS_FILE);
     let doc = null;
-    try { doc = JSON.parse(readFileSync(file, "utf8")); } catch {}
+    try { doc = JSON.parse(readFileSync(file, "utf8")); } catch { /* missing or not JSON: coversOf says what is wrong */ }
     const got = file ? PH.coversOf(doc) : { problem: "nothing to read" };
     if (got.problem) return { ok: false, final: true, error: `${key}: the texts the owner agreed (${step.phone.covers}) cannot be read: ${got.problem}` };
     covers = { texts: got.texts };
@@ -104,7 +104,7 @@ export async function withPhone({ flow, run, key, step, input, dir, timeoutMs, s
   };
   const lent = lend(lease, { now });
   if (lent.error) return { ok: false, error: `${key}: ${lent.error}` };
-  let outcome, held = null;
+  let outcome, held;
   try {
     if (files) {
       const put = await pushFiles(files.serial, files.list, { signal });
@@ -139,7 +139,7 @@ function journalPush(lease, put) {
   try {
     mkdirSync(dirname(lease.journal), { recursive: true });
     writeFileSync(lease.journal, JSON.stringify({ at: new Date().toISOString(), files: put.names, ...(put.ok ? { code: "ok" } : { error: put.error }) }) + "\n", { flag: "a", mode: 0o600 });
-  } catch {}
+  } catch { /* the phone's journal is best effort */ }
 }
 
 /** The files under a folder, relative names, sorted (dot files left out); null when the path is not a folder. */
@@ -180,7 +180,7 @@ function offersItems(flow, key, outcome, input) {
   for (const p of flow.steps) {
     if (p.by !== "human" || p.ask !== "pick" || !p.items || !(p.items in (input.writes ?? {}))) continue;
     let doc = null;
-    try { doc = JSON.parse(readFileSync(join(input.writes[p.items], P.ITEMS_FILE), "utf8")); } catch {}
+    try { doc = JSON.parse(readFileSync(join(input.writes[p.items], P.ITEMS_FILE), "utf8")); } catch { /* missing or not JSON: readItems refuses it below */ }
     if (!P.readItems(doc)) return { ok: false, error: P.itemsError(key, p.items) };
   }
   return outcome;

@@ -83,7 +83,7 @@ A layer imports only from the layers below it; [`tests/layers.test.ts`](tests/la
 ```sh
 npm ci
 npm run app -- --demo        # the Mac app on demo data; nothing runs on the machine
-npm run build && npx tsc --noEmit && npx vitest run && npm run check:content && npm run docs:build
+npm run build && npm run lint && npx vitest run && npm run check:content && npm run docs:build
 npx playwright test --trace off
 ```
 

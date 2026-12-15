@@ -52,7 +52,10 @@ export const scanArgv = (serial, name) => ["-s", serial, "shell", "am", "broadca
 export const removeArgv = (serial, name) => ["-s", serial, "shell", "rm", "-f", `${PH.PHONE_FILES_DIR}/${name}`];
 export const devicesArgv = () => ["devices"];
 
-/** The serials adb sees and their state (`device`, `offline`, `unauthorized`), or `{ error }` when adb does not run. */
+/**
+ * The serials adb sees and their state (`device`, `offline`, `unauthorized`), or `{ error }` when adb does not run.
+ * @param {{ signal?: AbortSignal }} [opts]
+ */
 export async function devices({ signal } = {}) {
   const r = await runProgram(bin("adb"), devicesArgv(), { signal, timeoutMs: 20_000 });
   if (r.code !== 0) return { error: r.code === -1 ? "adb is not installed" : (r.stderrTail.at(-1) ?? `adb ended with ${r.code}`) };
@@ -87,6 +90,9 @@ export function phoneFiles(paths, run) {
 /**
  * Puts files in the gallery of a linked phone: for each, `push` then the media scan, so the phone's apps see it.
  * Resolves `{ ok: true, names }` or `{ ok: false, error, names }` (the files already put); never throws.
+ * @param {string} serial
+ * @param {any[]} files
+ * @param {{ signal?: AbortSignal, log?: (message: string, data?: any) => void }} [opts]
  */
 export async function pushFiles(serial, files, { signal, log } = {}) {
   const names = [];
@@ -104,7 +110,12 @@ export async function pushFiles(serial, files, { signal, log } = {}) {
   return { ok: true, names };
 }
 
-/** Takes files a push put away again (an undo). */
+/**
+ * Takes files a push put away again (an undo).
+ * @param {string} serial
+ * @param {string[]} names
+ * @param {{ signal?: AbortSignal }} [opts]
+ */
 export async function removeFiles(serial, names, { signal } = {}) {
   for (const n of names) {
     const r = await runProgram(bin("adb"), removeArgv(serial, n), { signal, timeoutMs: 60_000 });

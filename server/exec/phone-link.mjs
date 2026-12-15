@@ -45,6 +45,7 @@ export default {
       ...(pr?.already ? { already: say(`The phone ${a.phone} is already linked to this device.`, `Le téléphone ${a.phone} est déjà relié à cet appareil.`) } : {}),
     };
   },
+  /** @param {any} a @param {import("./proc.mjs").RunCtx} [ctx] */
   async run(a, { keep, log } = {}) {
     const pr = await probe(a);
     if (pr.why) return { ok: false, error: pr.why };
@@ -54,6 +55,7 @@ export default {
     log?.(`phone ${a.phone} linked`);
     return { ok: true };
   },
+  /** @param {any} a @param {import("./proc.mjs").RunCtx} [ctx] */
   async undo(a, { state } = {}) {
     const links = readLinks();
     if (state?.before) links[a.phone] = state.before; else delete links[a.phone];

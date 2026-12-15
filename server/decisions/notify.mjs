@@ -46,7 +46,7 @@ export function parseNotify(text) {
 /** The budget's settings of a home (with no table, or a wrong one: the defaults, and the problems said). */
 export function readNotify(home = HOME) {
   let text = "";
-  try { text = readFileSync(systemTomlPath(home), "utf8"); } catch {}
+  try { text = readFileSync(systemTomlPath(home), "utf8"); } catch { /* no system.toml: the defaults */ }
   const { settings, problems } = parseNotify(text);
   return { settings: N.notifySettings(settings), problems };
 }
@@ -107,7 +107,7 @@ export function maybeTell(queue, { now, send, tz, lang = "en", settings, home = 
   const m = N.nextMessage(settings, q, { sent, now, tz });
   if (m.now && send) {
     const { digest, queue: counted } = N.digestOf(q, now, spaceTitles(home));
-    let r = null;
+    let r;
     try { r = send(N.digestText(digest, lang === "fr" ? "fr" : "en")); } catch { r = null; }
     if (r?.ok) {
       sent = [...sent, now];

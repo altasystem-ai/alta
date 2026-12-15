@@ -88,7 +88,12 @@ const titleOf = title => {
   return title.trim();
 };
 
-/** A new space: `{ id, title }` → the space written. */
+/**
+ * A new space: `{ id, title }` → the space written.
+ * @param {{ id?: string, title?: string }} [space]
+ * @param {string} [home]
+ * @param {Date} [now]
+ */
 export function addSpace({ id, title } = {}, home = HOME, now = new Date()) {
   const bad = SP.spaceIdProblem(id);
   if (bad) throw err(400, `id: ${bad}`);
@@ -106,6 +111,10 @@ export function addSpace({ id, title } = {}, home = HOME, now = new Date()) {
  * end of its `talk`. `several(provider)`: whether the machine's runtime keeps several groups of that provider (the
  * caller asks the adapter); a second group of one provider it cannot keep is refused, `TalkUnsupported`. The file's
  * own check refuses a malformed group (400). No release changes: an instance installed before keeps its group.
+ * @param {string} id
+ * @param {{ id?: string, title?: string, provider?: string, for?: any }} [group]
+ * @param {{ several?: (provider: string) => boolean }} [opts]
+ * @param {string} [home]
  */
 export function addTalk(id, group = {}, { several = () => true } = {}, home = HOME) {
   const doc = current(home);
@@ -128,6 +137,10 @@ export function addTalk(id, group = {}, { several = () => true } = {}, home = HO
  * How a space uses a channel provider (RFC 0031 §3): `uses` (`talk`, `read`, or both) and, for a provider that offers
  * several, its `layout` (`per-person` or `per-agent`). The entry is replaced as a whole; `uses` empty takes it out.
  * Checked with the whole file before it is written (rule `spaces.channels`).
+ * @param {string} id
+ * @param {string} provider
+ * @param {{ uses?: string[], layout?: string }} [entry]
+ * @param {string} [home]
  */
 export function setChannel(id, provider, { uses, layout } = {}, home = HOME) {
   const doc = current(home);
@@ -181,7 +194,7 @@ export function spaceBindings(id, home = HOME) {
 /** The instances of one project of a space on disk: [{ chart, project, removing? }]. */
 function projectInstances(space, project, home) {
   const dir = join(projectState(space, project, home), "charts");
-  let ids = [];
+  let ids;
   try { ids = readdirSync(dir).sort(); } catch { return []; }
   return ids.flatMap(chart => {
     const r = readJson(join(dir, chart, "release.json"));
@@ -192,7 +205,7 @@ function projectInstances(space, project, home) {
 /** The instances of one space on disk: [{ chart, removing }] (their release records). */
 function spaceInstances(id, home) {
   const dir = join(spaceState(id, home), "charts");
-  let ids = [];
+  let ids;
   try { ids = readdirSync(dir).sort(); } catch { return []; }
   return ids.flatMap(chart => {
     const r = readJson(join(dir, chart, "release.json"));
@@ -304,7 +317,13 @@ export function projectPath(path, home = HOME) {
   return real;
 }
 
-/** A new project of a space: `{ id, title, path }` → the project written. The folder is read, never written. */
+/**
+ * A new project of a space: `{ id, title, path }` → the project written. The folder is read, never written.
+ * @param {string} space
+ * @param {{ id?: string, title?: string, path?: string }} [project]
+ * @param {string} [home]
+ * @param {Date} [now]
+ */
 export function addProject(space, { id, title, path } = {}, home = HOME, now = new Date()) {
   const bad = PJ.projectIdProblem(id);
   if (bad) throw err(400, `id: ${bad}`);

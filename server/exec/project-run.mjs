@@ -80,7 +80,7 @@ const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catc
 /** The kits of a project's instances: each instance's chart (its release's folder) names its kit in a part `project.kit`. */
 export function projectKits(space, project, home = HOME) {
   const dir = join(projectState(space, project, home), "charts");
-  let charts = [];
+  let charts;
   try { charts = readdirSync(dir).sort(); } catch { return []; }
   const kits = [];
   for (const chart of charts) {
@@ -102,6 +102,8 @@ function listedTools(kit, path) {
 /**
  * Whether the team is ready in the project: `{ ok: true, kit }` or `{ ok: false, why: { en, fr } }`. `check`: run the
  * kit's own check too (read only); the probe of a plan and the start of a run both do.
+ * @param {any} a
+ * @param {{ check?: boolean, signal?: AbortSignal }} [opts]
  */
 export async function teamReady(a, { check = true, signal } = {}) {
   const proj = projectOfArgs(a);
@@ -127,7 +129,7 @@ export function shownText(text, path, home = HOME) {
   if (path) s = s.split(path + sep).join("").split(path).join(".");
   // The home as the server knows it and as it is on the disk (on macOS a temporary home goes through a link).
   let real = home;
-  try { real = home ? realpathSync(home) : home; } catch {}
+  try { real = home ? realpathSync(home) : home; } catch { /* the home is not on the disk: its name as given */ }
   for (const h of new Set([real, home].filter(Boolean))) s = s.split(h + sep).join("~/").split(h).join("~");
   return s.split("\n").filter(l => !IN.looksCredential(l)).join("\n").trim();
 }
@@ -218,6 +220,7 @@ export default {
     else if (probe?.unsupported) card.unsupported = say(`The team cannot be started in ${name} yet: ${probe.unsupported}. Only Claude Code is verified.`, `L'équipe ne peut pas encore être lancée dans ${name} : ${probe.unsupported}. Seul Claude Code est vérifié.`);
     return card;
   },
+  /** @param {any} a @param {import("./proc.mjs").RunCtx} [ctx] */
   async run(a, { signal, log, run: runId } = {}) {
     const ready = await teamReady(a, { signal });
     if (!ready.ok) return { ok: false, error: ready.why.en, message: ready.why };
@@ -257,7 +260,7 @@ export default {
       mkdirSync(dir, { recursive: true, mode: 0o700 });
       const id = typeof runId === "string" && /^[A-Za-z0-9_-]{8,40}$/.test(runId) ? runId : randomBytes(12).toString("base64url");
       writeFileSync(join(dir, `${id}.json`), JSON.stringify({ run: id, space: spaceOf(a), project: proj.id, startedAt, endedAt: new Date().toISOString(), ...result }, null, 2) + "\n", { mode: 0o600 });
-    } catch {}
+    } catch (e) { log?.(`the run's record could not be written (${e?.code ?? "error"})`); }
     return result;
   },
 };

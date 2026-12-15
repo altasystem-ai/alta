@@ -43,6 +43,10 @@ export default {
     const r = READS[a.what];
     return { summary: r.title.en, title: r.title, command: shown(r.args), writes: [], reversible: true };
   },
+  /**
+   * @param {any} a
+   * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+   */
   async run(a, { signal, log } = {}) {
     const r = await ocJson(READS[a.what].args, { signal, timeout: 45000 });
     const summary = r.ok ? summaries[a.what](r.json) : null;

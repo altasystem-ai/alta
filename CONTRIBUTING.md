@@ -71,7 +71,8 @@ universe): `tests/purity.test.ts` checks it.
 ```sh
 npm install
 npm run build
-npx tsc --noEmit
+npm run typecheck              # tsc: the page, core/, the packages, and the server (tsconfig.server.json)
+npm run lint                   # ESLint: server/ and runtimes/
 npx vitest run
 npm run check:content          # alta lint on all the content of the repository
 npm run docs:build             # fails on a dead link or a stale generated page

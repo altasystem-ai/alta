@@ -65,6 +65,10 @@ export default {
       ...(probe?.there && probe?.same && !error ? { already: true } : {}),
     };
   },
+  /**
+   * @param {any} a
+   * @param {import("../../lib/home.mjs").RunCtx} [ctx]
+   */
   async run(a, { log } = {}) {
     const k = skillOf(a);
     if (!k || !existsSync(join(k.dir, "SKILL.md"))) return { ok: false, error: "no such skill in this machine's store" };

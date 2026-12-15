@@ -54,7 +54,7 @@ export function migrateSpaces(home = HOME) {
   const defaultDir = join(spaceState(DEFAULT_SPACE, home), "charts");
   const scopes = new Map();
   let ids = [];
-  try { ids = readdirSync(machineDir).filter(id => CHART_ID.test(id)); } catch {}
+  try { ids = readdirSync(machineDir).filter(id => CHART_ID.test(id)); } catch { /* no machine folder: nothing to move */ }
   for (const id of ids) {
     const file = join(machineDir, id, "release.json");
     const r = readJson(file);
@@ -75,7 +75,7 @@ export function migrateSpaces(home = HOME) {
     out.moved.push(id);
   }
   // The instances of `default` already there count too, for the grants and the guard's keys.
-  try { for (const id of readdirSync(defaultDir)) if (!scopes.has(id) && readJson(join(defaultDir, id, "release.json"))?.chart === id) scopes.set(id, DEFAULT_SPACE); } catch {}
+  try { for (const id of readdirSync(defaultDir)) if (!scopes.has(id) && readJson(join(defaultDir, id, "release.json"))?.chart === id) scopes.set(id, DEFAULT_SPACE); } catch { /* no default folder yet */ }
 
   // The grants of a chart now in `default`.
   const gFile = join(home, ".config/alta/grants.json");

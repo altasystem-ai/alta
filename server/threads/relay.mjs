@@ -195,8 +195,8 @@ export function createThreads(deps = {}) {
     const dir = S.threadDir(t.space, t.id, home);
     mkdirSync(join(here, "turns"), { recursive: true, mode: 0o700 });
     for (const x of t.turns) {
-      try { copyFileSync(join(dir, "turns", `${x.n}.md`), join(here, "turns", `${x.n}.md`)); } catch {}
-      for (const f of x.files ?? []) { mkdirSync(join(here, f, ".."), { recursive: true, mode: 0o700 }); try { copyFileSync(join(dir, f), join(here, f)); } catch {} }
+      try { copyFileSync(join(dir, "turns", `${x.n}.md`), join(here, "turns", `${x.n}.md`)); } catch { /* a turn's file may be missing */ }
+      for (const f of x.files ?? []) { mkdirSync(join(here, f, ".."), { recursive: true, mode: 0o700 }); try { copyFileSync(join(dir, f), join(here, f)); } catch { /* a file may be missing */ } }
     }
     mkdirSync(join(here, "result"), { recursive: true, mode: 0o700 });
     return here;
@@ -290,7 +290,7 @@ export function createThreads(deps = {}) {
     let document;
     if (t.result.state === "done" && typeof writeDocument === "function") {
       const body = [t.result.note ?? "", ...(t.result.files ?? []).map(f => `- ${join(S.threadDir(t.space, t.id, home), f)}`)].filter(Boolean).join("\n") || t.subject;
-      try { document = (await writeDocument(t.space, { title: t.subject, kind: "thread.result", source: "thread", by: "engine", thread: t.id, body }))?.id; } catch {}
+      try { document = (await writeDocument(t.space, { title: t.subject, kind: "thread.result", source: "thread", by: "engine", thread: t.id, body }))?.id; } catch { /* no document: the thread closes without it */ }
     }
     const ms = Date.parse(t.closed) - Date.parse(t.opened);
     const cut = typeof reason === "string" && reason ? [...reason].slice(0, T.ENGINE_LIMITS.reason).join("") : undefined;
@@ -301,7 +301,7 @@ export function createThreads(deps = {}) {
     const opener = find(t.space, t.from);
     if (byOpener || t.result.state === "stopped" || !opener || !moving() || S.isPaused(t.space, home)) return;
     const here = shareWith(t, opener);
-    if (here) for (const f of t.result.files ?? []) { try { copyFileSync(join(S.threadDir(t.space, t.id, home), f), join(here, f)); } catch {} }
+    if (here) for (const f of t.result.files ?? []) { try { copyFileSync(join(S.threadDir(t.space, t.id, home), f), join(here, f)); } catch { /* a file may be missing */ } }
     const r = await sendTimed(t, opener, closingMessage(t, here));
     if (r.ok && !T.secretProblem(r.reply)) S.writeTurn(t.space, t.id, "close", String(r.reply ?? "").slice(0, T.ENGINE_LIMITS.turnChars), home);
   }
@@ -436,7 +436,10 @@ export function createThreads(deps = {}) {
     return { peers, threads, ...(S.isPaused(ctx.space, home) ? { paused: true } : {}), ...(!moving() ? { running: false } : {}) };
   }
 
-  /** The threads of a space for the owner: { threads, counts: { waiting, today, stopped, paused } }. */
+  /**
+   * The threads of a space for the owner: { threads, counts: { waiting, today, stopped, paused } }.
+   * @param {{ space?: string, state?: string, n?: number }} [opts]
+   */
   function list({ space = SP.DEFAULT_SPACE, state, n = 50 } = {}) {
     const all = S.listThreads(space, home);
     const today = day(now());

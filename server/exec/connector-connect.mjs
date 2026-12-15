@@ -48,7 +48,7 @@ function clientFile(p) {
 export async function oauthClient(altaGoogle) {
   const conf = join(process.env.XDG_CONFIG_HOME || join(HOME, ".config"), "alta", "google", "client.json");
   let pkg = null;
-  try { pkg = join(dirname(realpathSync(altaGoogle)), "config", "client.json"); } catch {}
+  try { pkg = join(dirname(realpathSync(altaGoogle)), "config", "client.json"); } catch { /* no program to resolve: no package file */ }
   if ([process.env.ALTA_GOOGLE_CLIENT, conf, pkg].some(clientFile)) return true;
   const gog = bin("gog");
   if (!gog.includes("/")) return null;
@@ -97,7 +97,7 @@ export default {
       onLine: l => log?.(l),
     });
     for (const line of String(r.stdout).split("\n")) {
-      try { const j = JSON.parse(line); if (j?.event === "open" && !opened) { opened = true; log?.("Google's page is open in the browser"); } } catch {}
+      try { const j = JSON.parse(line); if (j?.event === "open" && !opened) { opened = true; log?.("Google's page is open in the browser"); } } catch { /* a line that is not JSON: plain output */ }
     }
     const j = lastJson(r.stdout);
     if (r.code === 0 && j?.event === "connected") {

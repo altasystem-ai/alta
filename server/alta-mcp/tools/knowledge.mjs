@@ -24,6 +24,7 @@ export default [
     name: "knowledge_read",
     description: `Reads the profile of this space (each block it may read: its state, its confirmed text, a proposal), one block, or one document by its id. ${DATA}`,
     inputSchema: { type: "object", properties: { block: BLOCK, document: DOC, as: AS }, additionalProperties: false },
+    /** @param {any} ctx @param {any} [args] */
     async handler(ctx, args = {}) {
       if (args.block !== undefined && args.document !== undefined) throw { code: "BadInput", message: "block or document, not both" };
       if (args.document !== undefined) {
@@ -44,6 +45,7 @@ export default [
       properties: { q: { type: "string", maxLength: 200 }, kind: { type: "string" }, about: BLOCK, since: { type: "string" }, n: { type: "integer", minimum: 1, maximum: 20 }, from: { type: "integer", minimum: 0, maximum: 5000 }, as: AS },
       additionalProperties: false,
     },
+    /** @param {any} ctx @param {any} [args] */
     async handler(ctx, args = {}) {
       throwIfRefused(agentBlocks(store(ctx), ctx.chart));
       const { as: _as, ...q } = args;
@@ -65,6 +67,7 @@ export default [
       required: ["kind", "title", "body"],
       additionalProperties: false,
     },
+    /** @param {any} ctx @param {any} [args] */
     async handler(ctx, args = {}) {
       const { as: _as, ...a } = args;
       return throwIfRefused(agentWrite(store(ctx), { ...a, chart: ctx.chart, agent: ctx.agent ?? undefined }, { now: nowOf(ctx) }));
@@ -80,6 +83,7 @@ export default [
       required: ["block", "text"],
       additionalProperties: false,
     },
+    /** @param {any} ctx @param {any} [args] */
     async handler(ctx, args = {}) {
       const { as: _as, ...a } = args;
       return throwIfRefused(propose(store(ctx), { ...a, chart: ctx.chart, agent: ctx.agent ?? undefined }, { now: nowOf(ctx) }));

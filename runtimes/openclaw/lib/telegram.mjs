@@ -45,7 +45,14 @@ export function botTokenKept() {
   });
 }
 
-/** One Bot API call: { ok: true, result } or { ok: false, error, code }. The token never appears in what comes back. */
+/**
+ * One Bot API call: { ok: true, result } or { ok: false, error, code }. The token never appears in what comes back.
+ * @param {Buffer} token
+ * @param {string} method
+ * @param {Record<string, any>} [params]
+ * @param {{ signal?: AbortSignal, timeout?: number }} [opts]
+ * @returns {Promise<{ ok: boolean, result?: any, code?: number, error?: string, migrate?: any }>}
+ */
 export async function tg(token, method, params = {}, { signal, timeout = 20000 } = {}) {
   const t = token.toString("utf8");
   const scrub = s => String(s ?? "").split(t).join("<token>").slice(0, 200);
@@ -54,9 +61,9 @@ export async function tg(token, method, params = {}, { signal, timeout = 20000 }
   const timer = setTimeout(stop, timeout);
   signal?.addEventListener("abort", stop, { once: true });
   try {
-    const body = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, typeof v === "string" ? v : JSON.stringify(v)]));
+    const body = new URLSearchParams(Object.entries(params).map(([k, v]) => /** @type {[string, string]} */ ([k, typeof v === "string" ? v : JSON.stringify(v)])));
     const r = await fetch(`${base()}/bot${t}/${method}`, { method: "POST", body, signal: ctl.signal });
-    const j = await r.json().catch(() => ({}));
+    const j = /** @type {any} */ (await r.json().catch(() => ({})));
     if (j?.ok) return { ok: true, result: j.result };
     return { ok: false, code: j?.error_code ?? r.status, error: scrub(j?.description ?? `HTTP ${r.status}`), migrate: j?.parameters?.migrate_to_chat_id };
   } catch (e) {
@@ -67,7 +74,10 @@ export async function tg(token, method, params = {}, { signal, timeout = 20000 }
   }
 }
 
-/** Pauses OpenClaw's Telegram channel when it is on; resolves whether it was (so the caller turns it back on). */
+/**
+ * Pauses OpenClaw's Telegram channel when it is on; resolves whether it was (so the caller turns it back on).
+ * @param {{ signal?: AbortSignal }} [opts]
+ */
 export async function pausePolling({ signal } = {}) {
   const cur = await ocJson(["config", "get", "channels.telegram.enabled", "--json"], { signal, timeout: 20000 });
   if (cur.json !== true) return false;
@@ -99,6 +109,9 @@ export function groupFix(chat, member, me, { topics }) {
  * Waits up to `wait` ms for a /start (or /start@bot) sent in a group by a person, in a group that `skip` does not hold.
  * Resolves { ok: true, chat: "<id>", sender: "<user id>", title } or { ok: false, error }. Follows a group that became
  * a supergroup (its id changes when Topics are turned on). The caller pauses OpenClaw's poller first.
+ * @param {Buffer} token
+ * @param {any} me
+ * @param {{ wait?: number, skip?: Set<string>, signal?: AbortSignal }} [opts]
  */
 export async function findGroup(token, me, { wait = 180000, skip = new Set(), signal } = {}) {
   const deadline = Date.now() + wait;

@@ -25,7 +25,7 @@ let dir = null;
 export function audioDir() {
   if (!dir) {
     dir = mkdtempSync(join(tmpdir(), "alta-audio-"));
-    process.once("exit", () => { try { rmSync(dir, { recursive: true, force: true }); } catch {} });
+    process.once("exit", () => { try { rmSync(dir, { recursive: true, force: true }); } catch { /* the process ends anyway: the temporary folder is left */ } });
   }
   return dir;
 }
