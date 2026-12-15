@@ -245,7 +245,7 @@ interface PhoneLease {
   left: number;
   covers?: { texts: string[] };
   run: string;
-  /** The step's instance (`post`, `post@tiktok`). */
+  /** The step's instance (`post`, `post@first`). */
   step: string;
   /** The run's folder: the lease holds while its run says the instance runs. */
   dir: string;

@@ -319,9 +319,10 @@ Proposal: RFC 0036 (`rfcs/0036-phones.md`). An agent step may drive **one phone*
   `covers`, nothing is typed. A `covers` that cannot be read fails the step before the agent is asked.
 - **Files put on the phone** (`files`, RFC 0036 §7). Before the agent is asked, the engine puts the videos and
   pictures the name holds (a file input; a files input; or the files at the top of a folder, `.mp4`, `.mov`, `.m4v`,
-  `.webm`, `.jpg`, `.jpeg`, `.png`, `.webp`; 1 to 4, 4 GB each at most) in the phone's gallery: `adb -s <serial> push
-  <file> /sdcard/Movies/Alta/<run>-<name>`, then `adb -s <serial> shell am broadcast -a
-  android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Movies/Alta/<run>-<name>`, constant argv. What it
+  `.webm`, `.jpg`, `.jpeg`, `.png`, `.webp`; 1 to 4, 4 GB each at most) in the phone's gallery, each with two
+  commands of constant argv: `adb -s SERIAL push FILE /sdcard/Movies/Alta/RUN-NAME`, then
+  `adb -s SERIAL shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Movies/Alta/RUN-NAME`
+  (the media scan, so that the apps' pickers see it). What it
   puts is what the owner agreed, as for `covers` (`flow.phone`), on a phone the owner linked to adb on this machine
   (the executor `phone.link`, capability `phone-files`, a plan card): a phone not linked, a file that is not a video
   or a picture, or adb that fails, fails the step before the agent is asked. The lease names the files as they are on

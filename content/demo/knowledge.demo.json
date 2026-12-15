@@ -159,8 +159,8 @@
       "marketing-machine/budget": {
         "key": "marketing-machine/budget",
         "title": {
-          "en": "Budget, accounts and competitors",
-          "fr": "Budget, comptes et concurrents"
+          "en": "Budget and ad account",
+          "fr": "Budget et compte publicitaire"
         },
         "scope": "chart",
         "state": "empty",
@@ -170,12 +170,12 @@
         ],
         "max": 1500,
         "hint": {
-          "en": "The monthly ad budget and its currency, the ids of the Meta ad account and of the Instagram and TikTok accounts, and the competitors' accounts to watch.",
-          "fr": "Le budget mensuel de publicité et sa devise, les identifiants du compte publicitaire Meta et des comptes Instagram et TikTok, et les comptes des concurrents à suivre."
+          "en": "The monthly ad budget and its currency, and the id of the Meta ad account.",
+          "fr": "Le budget mensuel de publicité et sa devise, et l'identifiant du compte publicitaire Meta."
         },
         "ask": {
-          "en": "What may be spent on ads each month, on which accounts, and which competitors are worth watching?",
-          "fr": "Combien peut être dépensé en publicité chaque mois, sur quels comptes, et quels concurrents valent d'être suivis ?"
+          "en": "What may be spent on ads each month, and on which ad account?",
+          "fr": "Combien peut être dépensé en publicité chaque mois, et sur quel compte publicitaire ?"
         }
       },
       "marketing-machine/site": {
