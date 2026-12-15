@@ -25,7 +25,8 @@ import { pathToFileURL } from "node:url";
 import { spawn } from "node:child_process";
 import { DEMO, PACKAGED, PORT, PORT_KEPT, flag, opt } from "./lib/args.mjs";
 import { listenKept } from "./lib/port.mjs";
-import { DESKTOP_UI, HOME, MAP, UI_DIR, runtimeProfileProblem, uiDirProblem } from "./lib/paths.mjs";
+import { DESKTOP_UI, HOME, MAP, SAVE_DIR, UI_DIR, runtimeProfileProblem, uiDirProblem } from "./lib/paths.mjs";
+import { createErrorLog, errorsFileOf, processError, setErrorLog } from "./lib/errors.mjs";
 import { APPS } from "./lib/apps.mjs";
 import { CAPS } from "./lib/caps.mjs";
 import { refreshFound } from "./lib/found.mjs";
@@ -78,6 +79,10 @@ if (main) {
   const problems = modeProblems();
   if (problems.length) { console.error(problems.join("\n")); process.exit(2); }
   assertSandbox({ home: HOME });
+  // The error journal (lib/errors.mjs): every answer 500 and every failed run, read by `alta diagnose`. A demo writes
+  // none and says the error on its standard error. An error nothing caught is written before Node stops the server.
+  setErrorLog(createErrorLog(DEMO ? { file: null, echo: m => console.error(m) } : { file: errorsFileOf(SAVE_DIR), home: HOME }));
+  process.on("uncaughtExceptionMonitor", e => processError(e));
   // This machine's name (RFC 0004 §8): written once when system.toml has none (never in --demo); the guard round
   // writes it too. A name that is there and is not one is kept, and said here.
   const named = ensureTarget();

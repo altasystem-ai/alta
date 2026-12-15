@@ -13,7 +13,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { readBody, send } from "../http.mjs";
+import { fail, readBody, send } from "../http.mjs";
 import { DEMO } from "../lib/args.mjs";
 import { ROOT } from "../lib/paths.mjs";
 import { threads } from "../threads/index.mjs";
@@ -74,7 +74,7 @@ export function threadRoutes(relay = threads) {
     } },
     { method: "POST", path: "/api/threads/:id/stop", handler: async (req, res, url, p) => {
       if (!ID.test(p.id)) return send(res, 404, { error: "unknown thread" });
-      try { return send(res, 200, { thread: await relay.stop(p.id) }); } catch (e) { return send(res, e.status ?? 500, { error: e.status ? e.message : "server error" }); }
+      try { return send(res, 200, { thread: await relay.stop(p.id) }); } catch (e) { return fail(res, e, { error: e.status ? e.message : "server error" }); }
     } },
   ];
 }

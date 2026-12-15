@@ -17,14 +17,14 @@
 //   POST /api/repairs/resume {} → { ok, paused: false }
 //   POST /api/repairs/seen   {} → { ok, upTo? }                   the owner saw the inbox: one `told` line, where "inbox"
 
-import { readBody, send } from "../http.mjs";
+import { fail, readBody, send } from "../http.mjs";
 import { instances } from "../lib/charts.mjs";
 import { grantRepair, readGrants, readPolicy, repairsOf, revokeRepair, setPaused, setPolicy, switchView } from "../charts/grants.mjs";
 import { ledgerLines } from "../charts/guard.mjs";
 import { inbox, markSeen } from "../charts/tell.mjs";
 
 const reply = async (res, fn) => {
-  try { return send(res, 200, await fn()); } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: e.status ? e.message : "server error" }); }
+  try { return send(res, 200, await fn()); } catch (e) { return fail(res, e, e.body ?? { error: e.status ? e.message : "server error" }); }
 };
 const ID = /^[a-z][a-z0-9-]{0,40}$/;
 const bad = (status, error) => Object.assign(new Error(error), { status, body: { error } });

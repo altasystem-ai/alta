@@ -543,6 +543,26 @@ A `planId` is single-use and bound to its arguments. One run at a time (an undo 
 most: why it stopped), and, for an executor that says where it acts (`where(args)`: `project.run`), the ids `space` and
 `project`: no other argument value, no log line, no other part of the result.
 
+### The error journal
+
+[`server/lib/errors.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/errors.mjs). Every answer 500 (or above) of the server and every failed run of an executor (or of its
+undo) writes one JSON line in `<save dir>/logs/errors.jsonl` (mode 600, its folder 700; past 1 MB the file becomes
+`errors.1.jsonl`, the one before is dropped). A line: `at`, `kind` (`http`, `run`, `process`: an error nothing caught,
+written before Node stops the server), for `http` the `method`, the route's pattern (`route`, such as
+`/api/runs/:id`, never the address as requested: no id, no query) and `status`, for `run` the `executor`, the `run`
+id and `state` (`failed`, `undo-failed`), then the error's `name`, its `message` (500 characters at most), its `code`
+when it has one and `stack`, the first 12 lines below the message. Never a request's body or headers, an argument of
+a run, its log or its result besides its `error`. Every text passes through the secret filter (the values of the
+server's secret-named environment variables, the well-known shapes of a key or a token: [`server/lib/mcp.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/mcp.mjs)
+`redactor`), a run's own secrets (scrubbed by the engine before they are zeroed), control characters removed, the
+home folder written `~`. A route answers an error with `fail(res, e, body?)` ([`server/http.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/http.mjs)): its status, and the
+error journaled from 500 on; an answer 500 sent another way is journaled with its route and status alone. A demo
+server (`--demo`) writes none and says each error on its standard error.
+
+`alta diagnose [--last <n>] [--json]` reads it (and `errors.1.jsonl`), with no server and no network:
+the counts of the last 24 hours and in all, then the last errors, newest first, each with where it happened and the
+first line of its stack (`--json`: `alta.diagnose/0.1`, `{ file, total, skipped, errors }`, the whole lines).
+
 ## Routes
 
 [`server/routes/index.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/index.mjs), `TABLE`: one file per area with its paths, capability and lot. All areas are declared;

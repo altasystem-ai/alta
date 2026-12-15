@@ -9,6 +9,7 @@
 // in a response. The body of an agreement is 16 KB at most.
 
 import { readBody, send } from "../http.mjs";
+import { httpError } from "../lib/errors.mjs";
 import { askedBy, quests } from "../game.mjs";
 import { readSave } from "../save.mjs";
 import { engine } from "../runs/index.mjs";
@@ -25,6 +26,7 @@ const reply = async (res, fn, what = "") => {
     const status = e.status ?? 500, body = e.body ?? { error: e.status ? e.message : "server error" };
     const problems = Array.isArray(body.problems) ? ` (${body.problems.slice(0, 3).map(String).join("; ").slice(0, 300)})` : "";
     if (what) console.error(`${new Date().toISOString()} ${what} refused ${status}: ${String(body.error ?? "").slice(0, 120)}${problems}${status >= 500 && e.message ? ` [${String(e.message).slice(0, 200)}]` : ""}`);
+    httpError(e, status);
     return send(res, status, body);
   }
 };

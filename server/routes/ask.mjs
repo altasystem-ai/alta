@@ -2,7 +2,7 @@
 // the live system: capability `ask` (the route table refuses it unless the owner started the server with
 // --allow-ask). The owner's click on "Send", under the shown text, is the agreement: plan and run happen at once.
 
-import { readBody, send } from "../http.mjs";
+import { fail, readBody, send } from "../http.mjs";
 import { engine } from "../runs/index.mjs";
 import { hostEvent } from "./host.mjs";
 
@@ -19,7 +19,7 @@ export default [
         if (r.result?.ok && !replied) { replied = true; hostEvent("first-reply"); }
         return send(res, 200, r.result?.ok ? { ok: true, reply: r.result.reply } : { ok: false, error: r.result?.error ?? "the agent did not answer" });
       } catch (e) {
-        return send(res, e.status ?? 500, e.body ?? { error: "server error" });
+        return fail(res, e, e.body ?? { error: "server error" });
       }
     },
   },

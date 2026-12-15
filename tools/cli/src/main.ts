@@ -23,6 +23,7 @@
 //   alta agreements list|give…  standing agreements: a yes with limits to one review of one flow (through its server)
 //   alta runtime list|new|test the runtimes agents run on: the registry's adapters, a skeleton adapter, the conformance charts
 //   alta telemetry on|off|status   anonymous usage counts: off until you answer (docs/oss/TELEMETRY.md)
+//   alta diagnose              the server's error journal: its answers 500 and its failed runs (read only, no server needed)
 //
 // An app adds its own command group with `registerGroup` (and options of `alta lint` with `registerLintOption`):
 // The World app's `alta world new|dev|template` is in world/, registered by the `alta` command as published
@@ -59,6 +60,7 @@ import { flow } from "./flow";
 import { knowledge } from "./knowledge";
 import { repoRoot } from "./repo";
 import { telemetryCommand } from "./telemetry";
+import { diagnose } from "./diagnose";
 import { runtimeList, runtimeNew, runtimeTest } from "./runtime";
 import { RUNTIME_IDS } from "../../../core/runtimes/registry";
 export { askOnce } from "./telemetry";
@@ -69,7 +71,7 @@ export const EXIT = { ok: 0, problems: 1, usage: 2, notYet: 3 } as const;
 export const REPO_CONTENT = ["content", "universes", "examples", "modules", "agents", "engine/chart.json", "announced", "apps"];
 
 /** The verbs of `alta`; ALIASES name the same command. */
-export const VERBS = ["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "flow", "space", "project", "knowledge", "decisions", "agreements", "runtime", "publish", "schemas", "telemetry", "help", "version"] as const;
+export const VERBS = ["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "flow", "space", "project", "knowledge", "decisions", "agreements", "runtime", "publish", "schemas", "telemetry", "diagnose", "help", "version"] as const;
 export const ALIASES: Readonly<Record<string, string>> = { check: "lint", pack: "package" };
 /** Verbs kept for later, each with what is missing. Disjoint from VERBS. */
 export const RESERVED_VERBS: Readonly<Record<string, string>> = {
@@ -533,6 +535,18 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "Turn it off", command: "alta telemetry off", network: true },
     ],
     docs: `${DOCS_URL}/reference/cli/telemetry` },
+  { verb: "diagnose", usage: "alta diagnose [--last <n>] [--json]",
+    summary: "what went wrong on this machine: the server's error journal (its answers 500 and its failed runs, with where in the code), with no secret; read only, works when the server is stopped",
+    args: [],
+    options: [
+      { name: "last", type: "number", default: "10", description: "How many of the last errors to show, 1 to 1000." },
+      JSON_OPT("the last errors, whole (alta.diagnose/0.1)"),
+    ],
+    examples: [
+      { title: "What went wrong lately", command: "alta diagnose" },
+      { title: "The last 50, whole, for a bug report", command: "alta diagnose --last 50 --json" },
+    ],
+    docs: `${DOCS_URL}/reference/cli/diagnose` },
 ];
 
 /** `alta mcp --author`: handled by the launcher (bin/alta.mjs) before this file; listed here for help and the docs. */
@@ -696,6 +710,13 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
     if (sub === "new") { if (opt.json) return usage(); return runtimeNew(id, io); }
     if (sub === "test") return runtimeTest(id, { json: !!opt.json, live: !!opt.live }, io);
     return usage();
+  }
+
+  if (verb === "diagnose") {
+    if (pos.length) return usage();
+    const last = str(opt.last) !== undefined ? Number(opt.last) : 10;
+    if (!(Number.isInteger(last) && last >= 1 && last <= 1000)) { io.err("--last: a whole number from 1 to 1000"); return EXIT.usage; }
+    return diagnose({ json: !!opt.json, last }, io);
   }
 
   if (verb === "telemetry") {

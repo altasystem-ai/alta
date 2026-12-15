@@ -10,7 +10,7 @@
 //
 // Nothing here is logged, saved or sent anywhere: no recording, no transcript.
 
-import { readBody, send } from "../http.mjs";
+import { fail, readBody, send } from "../http.mjs";
 import { HOSTED, describeHost } from "../lib/mode.mjs";
 import { keepRecording, MAX_BYTES, recordingProblem, takeSaid, wavInfo } from "../lib/audio.mjs";
 import { engine } from "../runs/index.mjs";
@@ -43,7 +43,7 @@ export default [
       if (problem) return send(res, 400, { error: "bad recording", problems: [problem] });
       try {
         return send(res, 200, await engine.attach(planId, await keepRecording(buf, info)));
-      } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: "server error" }); }
+      } catch (e) { return fail(res, e, e.body ?? { error: "server error" }); }
     },
   },
   {

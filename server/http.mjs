@@ -16,6 +16,7 @@ import { HOSTED, hostOk, originOk, signedOk } from "./lib/mode.mjs";
 import { inngestBase } from "./flows/inngest.mjs";
 import { DEMO } from "./lib/args.mjs";
 import { MCP_PATH, mcpHandler } from "./alta-mcp/server.mjs";
+import { httpAnswered, httpError, withRequest } from "./lib/errors.mjs";
 
 export const TOKEN = process.env.ALTA_TOKEN ?? randomBytes(24).toString("base64url");
 
@@ -42,6 +43,8 @@ export const cspOf = (frames = frameOrigins()) =>
 const CSP = cspOf();
 
 export function send(res, code, body = "", type = "application/json") {
+  // An answer 500 is journaled (lib/errors.mjs), with its error when the code that answered gave it (`fail`).
+  if (code >= 500) httpAnswered(code);
   const buf = Buffer.isBuffer(body) ? body : Buffer.from(typeof body === "string" ? body : JSON.stringify(body));
   res.writeHead(code, {
     "Content-Type": type, "Content-Length": buf.length, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
@@ -49,6 +52,13 @@ export function send(res, code, body = "", type = "application/json") {
     "Content-Security-Policy": CSP,
   });
   res.end(buf);
+}
+
+/** Answers an error: its `status` (500 when it has none), `body`; from 500 on, the error goes to the error journal. */
+export function fail(res, e, body = { error: e?.status ? e.message : "server error" }) {
+  const status = e?.status ?? 500;
+  httpError(e, status);
+  return send(res, status, body);
 }
 
 function tokenOk(req) {
@@ -81,7 +91,7 @@ export function handler(routes) {
     try {
       // Alta's own MCP server (RFC 0020 §6): the runtime's agents, on the loopback, with an instance's token; its own
       // checks (alta-mcp/server.mjs), never the page's token. A demo server serves none.
-      if (String(req.url ?? "").split("?")[0] === MCP_PATH) return DEMO ? send(res, 403, { error: "demo" }) : await altaMcp(req, res);
+      if (String(req.url ?? "").split("?")[0] === MCP_PATH) return DEMO ? send(res, 403, { error: "demo" }) : await withRequest({ method: req.method, route: MCP_PATH }, () => altaMcp(req, res));
       if (!hostOk(req.headers.host)) return send(res, 403, { error: "host" });
       // Hosted: nothing is served without the gateway's signature, static files included.
       if (HOSTED && !signedOk(req)) return send(res, 403, { error: "gateway" });
@@ -98,7 +108,10 @@ export function handler(routes) {
           const params = r.match(url.pathname);
           if (!params) continue;
           if (r.cap && !CAPS[r.cap]) return send(res, 403, turnedOff(r.cap));
-          return await r.handler(req, res, url, params);
+          // The route's pattern and method go with the request: an error 500 of the route is journaled with them.
+          return await withRequest({ method: req.method, route: r.path }, async () => {
+            try { return await r.handler(req, res, url, params); } catch (e) { return answerThrown(res, e); }
+          });
         }
         return send(res, 404, { error: "not found" });
       }
@@ -117,9 +130,13 @@ export function handler(routes) {
       if (!file.startsWith(STATIC + sep)) return send(res, 403, "");
       if (!existsSync(file)) return send(res, 404, "not found", "text/plain");
       return send(res, 200, await readFile(file), TYPES[extname(file)] ?? "application/octet-stream");
-    } catch (e) {
-      if (e?.status === 413 || e?.status === 400) return send(res, e.status, { error: e.message });
-      return send(res, 500, { error: "server error" });
-    }
+    } catch (e) { return answerThrown(res, e); }
   };
+}
+
+/** What a request that threw answers: 413 and 400 as they are (a body too large, not JSON), anything else 500, journaled. */
+function answerThrown(res, e) {
+  if (e?.status === 413 || e?.status === 400) return send(res, e.status, { error: e.message });
+  httpError(e, 500);
+  return send(res, 500, { error: "server error" });
 }

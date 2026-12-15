@@ -8,7 +8,7 @@
 //   POST /api/update/install    replaces the app with the downloaded version; the app quits and opens again → the same
 //                               (409 { error, problem } when nothing is ready or the app cannot be replaced here)
 
-import { send } from "../http.mjs";
+import { fail, send } from "../http.mjs";
 import { updater } from "../lib/updater.mjs";
 
 export default [
@@ -18,7 +18,7 @@ export default [
   {
     method: "POST", path: "/api/update/install", handler: (req, res) => {
       try { return send(res, 200, updater.install()); }
-      catch (e) { return send(res, e.status ?? 500, { error: e.message, problem: e.problem ?? null }); }
+      catch (e) { return fail(res, e, { error: e.message, problem: e.problem ?? null }); }
     },
   },
 ];

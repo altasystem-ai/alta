@@ -6,11 +6,11 @@
 //   POST /api/universes/:id/activate    the world enters the switcher (only if it passes its check: else 422)
 //   POST /api/universes/:id/archive     the world leaves the switcher and stays on disk
 
-import { send } from "../http.mjs";
+import { fail, send } from "../http.mjs";
 import { universes } from "../universes/instance.mjs";
 
 const reply = async (res, fn) => {
-  try { return send(res, 200, await fn()); } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: e.status ? e.message : "server error" }); }
+  try { return send(res, 200, await fn()); } catch (e) { return fail(res, e, e.body ?? { error: e.status ? e.message : "server error" }); }
 };
 
 export default [

@@ -4,12 +4,12 @@
 //   GET /api/market?words=&locality=&kind=&tier=&free=&fits=   { repos, charts: [{ repo, id, …, versions: [{ installable, pulled, installed }] }] }
 //   GET /api/market/chart?id=&repo=                            one chart, every version
 
-import { send } from "../http.mjs";
+import { fail, send } from "../http.mjs";
 import { describeHost } from "../lib/mode.mjs";
 import { market, marketChart } from "../lib/market.mjs";
 
 const reply = async (res, fn) => {
-  try { return send(res, 200, await fn()); } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: e.status ? e.message : "server error" }); }
+  try { return send(res, 200, await fn()); } catch (e) { return fail(res, e, e.body ?? { error: e.status ? e.message : "server error" }); }
 };
 
 export default [

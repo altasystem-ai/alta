@@ -8,7 +8,7 @@
 //   POST /api/missions/:id/archive   hides a mission that came back from the board (never erased)
 
 import { join } from "node:path";
-import { readBody, send } from "../http.mjs";
+import { fail, readBody, send } from "../http.mjs";
 import { DEMO } from "../lib/args.mjs";
 import { CAPS } from "../lib/caps.mjs";
 import { describeHost } from "../lib/mode.mjs";
@@ -24,7 +24,7 @@ export const missions = createMissions({
 });
 
 const reply = async (res, fn) => {
-  try { return send(res, 200, await fn()); } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: "server error" }); }
+  try { return send(res, 200, await fn()); } catch (e) { return fail(res, e, e.body ?? { error: "server error" }); }
 };
 
 export default [

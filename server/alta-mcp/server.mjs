@@ -19,6 +19,7 @@ import { resolveAgent } from "./as.mjs";
 import { instanceChart, instanceId, agentsAllowing } from "./instance.mjs";
 import { tools as buildTools } from "./loader.mjs";
 import { instanceOfToken } from "./tokens.mjs";
+import { httpError } from "../lib/errors.mjs";
 
 export const MCP_PATH = "/mcp";
 export const MAX_BODY = 1024 * 1024;
@@ -106,6 +107,7 @@ export function mcpHandler({ home = HOME, tools = buildTools, now = () => new Da
       return out === undefined ? answer(res, 202) : answer(res, 200, out);
     } catch (e) {
       if (e?.status === 413 || e?.status === 400) return answer(res, e.status, { error: e.message });
+      httpError(e, 500);
       return answer(res, 500, { error: "server error" });
     }
   };

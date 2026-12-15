@@ -7,11 +7,11 @@
 //   GET  /api/forge    { mode: "offline" | "claude", model, keySet, axes, limits }
 //   POST /api/forge    { description, axes?, consent: true } → the draft (summary + pack + variants), or 422 + problems
 
-import { readBody, send } from "../http.mjs";
+import { fail, readBody, send } from "../http.mjs";
 import { universes } from "../universes/instance.mjs";
 
 const reply = async (res, fn) => {
-  try { return send(res, 200, await fn()); } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: e.status ? e.message : "server error" }); }
+  try { return send(res, 200, await fn()); } catch (e) { return fail(res, e, e.body ?? { error: e.status ? e.message : "server error" }); }
 };
 
 export default [

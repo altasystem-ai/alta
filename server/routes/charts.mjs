@@ -62,7 +62,7 @@
 // ProjectMissing; a project the space does not have, 404. The answers then say `space` and `project`.
 
 import { readFileSync } from "node:fs";
-import { readBody, send } from "../http.mjs";
+import { fail, readBody, send } from "../http.mjs";
 import { DEMO } from "../lib/args.mjs";
 import { join } from "node:path";
 import { ROOT } from "../lib/paths.mjs";
@@ -82,7 +82,7 @@ import { isProjectScope, projectScope, scopeFields } from "../spaces/paths.mjs";
 /** An answer that names a project instance's scope word says its `space` and `project` instead (RFC 0029 §3). */
 const scoped = r => (r && typeof r === "object" && !Array.isArray(r) && isProjectScope(r.space) ? { ...r, ...scopeFields(r.space) } : r);
 const reply = async (res, fn) => {
-  try { return send(res, 200, scoped(await fn())); } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: e.status ? e.message : "server error" }); }
+  try { return send(res, 200, scoped(await fn())); } catch (e) { return fail(res, e, e.body ?? { error: e.status ? e.message : "server error" }); }
 };
 /**
  * After a release record is written (install, upgrade, rollback, an answer, pin, remove, uninstall): the game's checks
@@ -148,7 +148,7 @@ export default [
     try {
       if (!type) return send(res, 404, { error: "not found" });
       return send(res, 200, catalogFile(q.get("id") ?? "", file), type);
-    } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: "server error" }); }
+    } catch (e) { return fail(res, e, e.body ?? { error: "server error" }); }
   } },
   { method: "GET", path: "/api/charts/history", handler: (req, res) => reply(res, () => {
     const id = new URL(req.url, "http://x").searchParams.get("id") ?? "", space = querySpace(req);
@@ -170,7 +170,7 @@ export default [
         changed();
       }, e => console.error(`chart ${id}: its install did not go on (${e.message})`));
       return send(res, 202, { ok: true, chart: id, space, driving: true });
-    } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: e.status ? e.message : "server error" }); }
+    } catch (e) { return fail(res, e, e.body ?? { error: e.status ? e.message : "server error" }); }
   } },
   { method: "POST", path: "/api/charts/consent", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = await consent({ id: idOf(b), space: spaceOf(b) }, describeHost()); if (r.written) { changed(); count("chart.installed", { locality: installedChart(r.chart, r.space)?.chart?.locality }); } return r; }) },
   { method: "POST", path: "/api/charts/answer", cap: "install", handler: (req, res) => reply(res, async () => {

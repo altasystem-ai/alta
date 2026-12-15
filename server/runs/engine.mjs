@@ -55,6 +55,7 @@ import { cleanLine } from "../exec/proc.mjs";
 import { jobState } from "../lib/jobs.mjs";
 import { count, RUN_EVENTS } from "../lib/telemetry.mjs";
 import { turnedOff } from "../lib/caps.mjs";
+import { runError } from "../lib/errors.mjs";
 
 // The core's TypeScript is read by Node itself (type stripping). Its relative imports name no extension (the bundler's
 // rule): this hook adds `.ts` for them, and only for a module of core/ that imports another one.
@@ -351,6 +352,8 @@ export function createEngine(env) {
     await journal({ at: r.startedAt, run: r.id, executor: r.executor, ...where, event: of ? "undo-start" : "start" });
     try { if (tag) env.onStart?.({ executor: r.executor, tag }); } catch {}
     const done = (async () => {
+      // What a failed run threw, scrubbed of the run's secrets before they are zeroed: for the error journal.
+      let thrown = null;
       try {
         r.result = secrets.scrub(await work(ctx));
         if (r.result && typeof r.result === "object" && r.result.once && typeof r.result.once === "object") {
@@ -361,6 +364,8 @@ export function createEngine(env) {
       } catch (e) {
         r.state = ac.signal.aborted ? "cancelled" : "failed";
         r.result = { ok: false, error: secrets.scrub(String(e?.message ?? e)).slice(0, 300) };
+        thrown = Object.assign(new Error(r.result.error), { name: String(e?.name ?? "Error"), stack: secrets.scrub(String(e?.stack ?? "")),
+          ...(e?.code !== undefined ? { code: secrets.scrub(String(e.code)) } : {}) });
       } finally {
         secrets.zero();
         r.onInput = null; r.live = undefined;
@@ -375,6 +380,9 @@ export function createEngine(env) {
         // owner reads afterwards to know why it stopped.
         const why = r.state === "failed" && typeof r.result?.error === "string" ? cleanLine(r.result.error) : null;
         await journal({ at: r.endedAt, run: r.id, executor: r.executor, ...where, event: of ? "undo-end" : "end", state: r.state, ...(why ? { error: why } : {}) });
+        // Every failed run in the error journal too (server/lib/errors.mjs): what it threw, with where in the code, or
+        // its result's error.
+        if (r.state === "failed") runError(thrown ?? (typeof r.result?.error === "string" ? r.result.error : "failed without a reason"), { executor: r.executor, run: r.id, state: of ? "undo-failed" : "failed" });
         // What the server does once a run ended (the machine's document computed again): it never fails the run.
         // `tag`: what the caller attached to the plan (a chart's part step), with the run's result (scrubbed) when it
         // ended well; `job`: the job the run left going, if any.

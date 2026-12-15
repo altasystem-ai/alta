@@ -30,7 +30,7 @@
 //   POST /api/spaces/<space>/projects/<project>/remove  { digest }  200 { removed }  capability install; 409 Stale,
 //                                                                           409 InstancesLeft; the folder is kept
 
-import { readBody, send } from "../http.mjs";
+import { fail, readBody, send } from "../http.mjs";
 import { DEMO } from "../lib/args.mjs";
 import { addProject, addSpace, addTalk, listProjects, projectRemovePlan, removePlan, removeProject, removeSpace, renameProject, renameSpace } from "../spaces/store.mjs";
 import { answers, call, machineRuntime } from "../runtimes/index.mjs";
@@ -70,7 +70,7 @@ export function keepsSeveral(provider) {
 
 const reply = async (res, fn, status = 200) => {
   if (DEMO) return send(res, 403, { error: "the demo machine has no spaces or projects to change" });
-  try { return send(res, status, await fn()); } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: e.status ? e.message : "server error" }); }
+  try { return send(res, status, await fn()); } catch (e) { return fail(res, e, e.body ?? { error: e.status ? e.message : "server error" }); }
 };
 /** After the spaces file changed: the machine's document again (its `spaces`). */
 const changed = () => { refreshSystem(undefined, { cached: true }); refreshSoon(); };

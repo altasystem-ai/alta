@@ -37,6 +37,7 @@ type: "index"
 | [`alta publish`](/fr/reference/cli/publish) | dry run: checks the folder is committed and pushed, prints the source block; sends nothing |
 | [`alta schemas`](/fr/reference/cli/schemas) | writes the JSON Schemas (default docs/standards/schemas/) |
 | [`alta telemetry`](/fr/reference/cli/telemetry) | turns the anonymous usage counts on or off, or says whether they are sent; off until you answer, DO_NOT_TRACK=1 wins |
+| [`alta diagnose`](/fr/reference/cli/diagnose) | what went wrong on this machine: the server's error journal (its answers 500 and its failed runs, with where in the code), with no secret; read only, works when the server is stopped |
 | `alta mcp` | Le serveur MCP auteur : [installation du MCP](/fr/reference/mcp/setup). |
 | `alta <app> …` | Les commandes d'une app, dans sa propre doc : [/world/](/world/fr/reference/cli/). |
 
