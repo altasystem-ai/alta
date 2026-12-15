@@ -149,6 +149,8 @@ describe("the cut list (video-editor.cut/1)", () => {
     expect(caps.map((c: any) => c.text)).toEqual(["one two three", "four", "hello."]);
     expect(caps[0].start).toBeCloseTo(0.2);
     expect(caps[2].start).toBeCloseTo(2.5);
+    // whisper hears a lone "." in a tone or a silence: no caption made of punctuation alone.
+    expect(captionsOf(good, { "a.mov": [[".", 1, 2], ["…", 2, 2.2], ["go", 2.3, 2.5]] }).map((c: any) => c.text)).toEqual(["go"]);
     const ass = assOf(good, caps, { fontName: "Arial", colors: { primary: "#112233", secondary: "#445566", text: "#FFFFFF" } });
     expect(ass).toMatch(/Dialogue: 0,0:00:00\.20,0:00:01\.10,Caption,,0,0,0,,one two three/);
     expect(ass).toMatch(/Band,,0,0,0,,fault 1/);

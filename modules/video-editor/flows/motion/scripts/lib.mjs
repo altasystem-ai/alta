@@ -43,9 +43,12 @@ export const extOf = p => extname(p).slice(1).toLowerCase();
 
 // ---- Programs ----
 
+/** Homebrew's ffmpeg-full is kept apart from the plain formula (which may lack libass and freetype): it comes first. */
+const FFMPEG_FULL = ["/opt/homebrew/opt/ffmpeg-full/bin", "/usr/local/opt/ffmpeg-full/bin"];
+
 /** Where a program is: the PATH first, then the places Homebrew and the owner's own bin put it (an engine's PATH is short). */
 export function tool(name) {
-  const dirs = [...String(process.env.PATH ?? "").split(delimiter).filter(Boolean), join(homedir(), ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"];
+  const dirs = [...(name === "ffmpeg" || name === "ffprobe" ? FFMPEG_FULL : []), ...String(process.env.PATH ?? "").split(delimiter).filter(Boolean), join(homedir(), ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"];
   for (const d of dirs) {
     const p = join(d, name);
     try { if (statSync(p).isFile()) return p; } catch { /* next */ }
@@ -66,7 +69,7 @@ export function run(bin, args, { timeout = 30 * 60_000, cwd } = {}) {
 /** ffmpeg and ffprobe, or the step fails saying what is missing. */
 export function ffmpegTools() {
   const ffmpeg = tool("ffmpeg"), ffprobe = tool("ffprobe");
-  if (!ffmpeg || !ffprobe) fail(`${!ffmpeg ? "ffmpeg" : "ffprobe"} is not installed on this machine (Homebrew: brew install ffmpeg).`);
+  if (!ffmpeg || !ffprobe) fail(`${!ffmpeg ? "ffmpeg" : "ffprobe"} is not installed on this machine (Homebrew: brew install ffmpeg-full).`);
   return { ffmpeg, ffprobe };
 }
 

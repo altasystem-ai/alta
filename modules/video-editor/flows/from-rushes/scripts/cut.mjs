@@ -76,7 +76,8 @@ export const totalOf = cut => round(cut.clips.reduce((s, c) => s + (c.out - c.in
 export function captionsOf(cut, words) {
   const chunks = [];
   for (const c of timeline(cut)) {
-    const kept = (words[c.file] ?? []).filter(([, s, e]) => e > c.in + 0.05 && s < c.out - 0.05)
+    // A "word" with no letter or digit (whisper hears a lone "." in a tone or a silence) is never shown.
+    const kept = (words[c.file] ?? []).filter(([w, s, e]) => /[\p{L}\p{N}]/u.test(w) && e > c.in + 0.05 && s < c.out - 0.05)
       .map(([w, s, e]) => [w, round(Math.max(s, c.in) - c.in + c.start), round(Math.min(e, c.out) - c.in + c.start)]);
     let cur = [];
     const flush = () => { if (cur.length) chunks.push({ start: cur[0][1], end: cur[cur.length - 1][2], text: cur.map(x => x[0]).join(" ") }); cur = []; };

@@ -12,7 +12,6 @@ const input = step();
 const out = folder(input.writes.video);
 const settings = settingsOf(input.reads.settings, "rushes");
 const { ffmpeg, ffprobe } = ffmpegTools();
-needFilters(ffmpeg, ["ass", "loudnorm", "amix"]);
 
 let cut;
 try { cut = readJson(fileIn(input.reads.cut, "cut.json") ?? fail("cut.json is missing: the agent wrote no cut list.")); } catch { fail("cut.json is not JSON."); }
@@ -25,6 +24,8 @@ if (problems.length) fail(`The cut list cannot be rendered: ${problems.slice(0, 
 const words = Object.fromEntries(stored.map(r => [r.name, r.words]));
 const captions = cut.captions ? captionsOf(cut, words) : [];
 const ass = assOf(cut, captions, settings);
+// libass only when there is text to burn in: a cut without title, bands or captions renders with the plain filters.
+needFilters(ffmpeg, ["loudnorm", "amix", ...(ass ? ["ass"] : [])]);
 const fonts = folder(join(out, "fonts"));
 if (ass) {
   writeFileSync(join(out, "subs.ass"), ass);
