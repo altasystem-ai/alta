@@ -38,8 +38,21 @@ const SECRET_ID = /^[a-z][a-z0-9-]{0,31}$/;
 const SECRET_REF = /^secret:([a-z][a-z0-9-]{0,31})$/;
 /** A header's value may put the scheme before the secret, as most online servers ask: "Bearer secret:<id>". */
 const BEARER_REF = /^Bearer secret:([a-z][a-z0-9-]{0,31})$/;
-/** Environment variables a server never sets: what changes how a program is found or loaded. */
-const ENV_DENIED = ["PATH", "HOME", "NODE_OPTIONS", "NODE_PATH", "PYTHONPATH", "PYTHONSTARTUP", "LD_PRELOAD", "LD_LIBRARY_PATH", "DYLD_INSERT_LIBRARIES", "DYLD_LIBRARY_PATH", "NPM_CONFIG_REGISTRY", "UV_INDEX_URL", "PIP_INDEX_URL"];
+/**
+ * Environment variables a server never sets: what changes how a program is found, downloaded, loaded or trusted. A
+ * chart's consent says "runs <package>@<version> from npm (or PyPI)": a variable that points npx or uvx at another
+ * registry, adds an index, loads code before the package's own, or trusts another certificate authority would make
+ * that line untrue. Whole families by prefix (every setting of npm, uv and pip, every loader variable), then names.
+ */
+const ENV_DENIED_PREFIXES = ["NPM_CONFIG_", "UV_", "PIP_", "PYTHON", "LD_", "DYLD_", "COREPACK_", "BUN_", "DENO_"];
+const ENV_DENIED = ["PATH", "HOME", "NODE_OPTIONS", "NODE_PATH", "NODE_EXTRA_CA_CERTS", "NODE_TLS_REJECT_UNAUTHORIZED", "NODE_REPL_EXTERNAL_MODULE",
+  "SSL_CERT_FILE", "SSL_CERT_DIR", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
+  "BASH_ENV", "ENV", "SHELL", "TMPDIR", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"];
+/** What a prefix above covers but changes only how a program writes its output. */
+const ENV_ALLOWED = ["PYTHONUNBUFFERED", "PYTHONIOENCODING", "PYTHONDONTWRITEBYTECODE", "PYTHONUTF8"];
+/** Is this environment variable one a server never sets? */
+export const envDenied = (name: string): boolean =>
+  !ENV_ALLOWED.includes(name) && (ENV_DENIED.includes(name) || ENV_DENIED_PREFIXES.some(p => name.startsWith(p)));
 
 export type McpFrom =
   | { npm: string; version: string }
@@ -261,7 +274,7 @@ export function mcpProblems(c: { mcp?: unknown; origin?: unknown; kind?: unknown
         if (Object.keys(m).length > 16) say("chart.mcp", `${at}.${key}`, "16 entries at most");
         for (const [k, v] of Object.entries(m)) {
           if (!re.test(k)) say("chart.mcp", `${at}.${key}.${k}`, what);
-          if (key === "env" && ENV_DENIED.includes(k)) say("chart.mcp", `${at}.env.${k}`, `${k} changes how programs are found or loaded: a server never sets it`);
+          if (key === "env" && envDenied(k)) say("chart.mcp", `${at}.env.${k}`, `${k} changes how programs are found or loaded: a server never sets it`);
           literal(`${at}.${key}.${k}`, v, key === "headers");
         }
       }

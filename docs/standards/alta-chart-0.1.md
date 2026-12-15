@@ -1499,6 +1499,14 @@ that writes its own part `mcp-<server>` or its own proof of that id keeps its ow
 `npx -y <package>@<version> …args`; PyPI, `uvx <package>==<version> …args`; an address, as written. Each `"$<value>"` is the release's
 value, as in a part's arguments; the value steps it names come right before the server's step.
 
+**What `env` never sets** (`envDenied`, `chart.mcp`): what changes how the program is found, downloaded, loaded or
+trusted, so that the consent's "runs <package>@<version> from npm" stays true. Every name that starts with
+`NPM_CONFIG_`, `UV_`, `PIP_`, `PYTHON`, `LD_`, `DYLD_`, `COREPACK_`, `BUN_` or `DENO_` (but `PYTHONUNBUFFERED`,
+`PYTHONIOENCODING`, `PYTHONDONTWRITEBYTECODE`, `PYTHONUTF8`), and `PATH`, `HOME`, `NODE_OPTIONS`, `NODE_PATH`,
+`NODE_EXTRA_CA_CERTS`, `NODE_TLS_REJECT_UNAUTHORIZED`, `NODE_REPL_EXTERNAL_MODULE`, `SSL_CERT_FILE`, `SSL_CERT_DIR`,
+`REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`, `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY`, `BASH_ENV`, `ENV`,
+`SHELL`, `TMPDIR`, `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`, `XDG_DATA_HOME`.
+
 **Secrets.** A key or a token is never in the chart and never a value (`chart.value-secret`). It is a secret of the
 server, named where it goes by `"secret:<id>"` as the whole text of a variable or a header (or `"Bearer secret:<id>"`
 for a header). The server's step asks one input per secret, with its `label` and `hint` (kind `secret`, the
