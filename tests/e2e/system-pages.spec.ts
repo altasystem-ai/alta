@@ -82,7 +82,7 @@ test("channels, sources and accounts: the document's connections; a connector's 
   await expect(page.locator("#system h1")).toHaveText("Comptes");
   await expect(page.locator('alta-connection-list [data-part="group-title"]').first()).toHaveText(/^Connectés · \d+$/);
   // A connection with no page of its own yet: its row alone, the way back.
-  await open(page, "#system/channels/provider/telegram");
+  await open(page, "#system/channels/provider/inbox");
   await expect(page.locator('alta-connection-list [data-part="row"]')).toHaveCount(1);
   await expect(page.locator(".system-back a")).toHaveAttribute("href", "#system/channels");
   expect(errors).toEqual([]);
