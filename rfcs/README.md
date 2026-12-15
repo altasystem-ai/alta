@@ -67,3 +67,4 @@ RFC's header table.
 | [0029](0029-projects.md) | Projects: the folders a space works on, and charts installed once per project (`projects`, scope `project`, kits) | accepted |
 | [0030](0030-agent-skills-proven.md) | The skills of a chart reach an agent, and are proven (`chart.skill-unlisted`, `skill { agent }`, `todo[].objects`) | accepted |
 | [0032](0032-main-agent-leads-default.md) | The machine's main agent leads the space `default`, and its directing is an option (`main.roles`, `space.main`, `through`, `idle`) | accepted |
+| [0034](0034-activity-and-cap.md) | What the agents of a space did on a day, and a cap on their messages (`alta.activity/0.1`, `agent.capped`, `[activity]`) | accepted |
