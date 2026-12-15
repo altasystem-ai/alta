@@ -1,10 +1,12 @@
-// System › Channels: its words (the same keys in English and French, nobody addressed), its routes, and the agents of a
+// System › Channels › Telegram: its words (the same keys in English and French, nobody addressed), its address, and the agents of a
 // workspace the Telegram flow offers (the instances of the catalog that talk on a channel).
 import { describe, expect, it } from "vitest";
 import { addressWords } from "@alta/core/charts/chart";
 import type { SpaceChart } from "@altasystem/ui-core";
 import { t } from "../src/system/channels/strings";
-import { channelsHash, channelsRouteOf, talkersOf } from "../src/system/channels/ChannelsPage";
+import { TelegramPage, talkersOf, telegramHash } from "../src/system/channels/TelegramPage";
+import { connectionPageOf } from "../src/system/connection-pages";
+import { systemRouteOf } from "../src/chrome/pages";
 
 const W = (words: string) => `(?<![\\p{L}])(${words})(?![\\p{L}])`;
 const FR_MORE = new RegExp(`-toi${W("")}|(?<![\\p{L}])[Jj]'(?=\\p{L})|${W("[Jj]e|Ouvre|Ouvrez|Crée|Créez|Envoie|Envoyez|Copie|Copiez")}`, "u");
@@ -26,16 +28,13 @@ describe("the words of System › Channels", () => {
   });
 });
 
-describe("the routes of System › Channels", () => {
-  it("reads the list and the Telegram flow, with or without a workspace", () => {
-    expect(channelsRouteOf("#system/channels")).toEqual({ view: "list" });
-    expect(channelsRouteOf("#system/channels/telegram")).toEqual({ view: "telegram" });
-    expect(channelsRouteOf("#system/channels/telegram?space=altacross")).toEqual({ view: "telegram", space: "altacross" });
-    expect(channelsRouteOf("#system")).toBeUndefined();
-    expect(channelsRouteOf("#system/channels/slack")).toBeUndefined();
-  });
-  it("writes them back", () => {
-    for (const h of ["#system/channels", "#system/channels/telegram", "#system/channels/telegram?space=altacross"]) expect(channelsHash(channelsRouteOf(h)!)).toBe(h);
+describe("the address of the Telegram page", () => {
+  it("is the page of the connection provider/telegram, a workspace after it", () => {
+    expect(telegramHash()).toBe("#system/channels/provider/telegram");
+    expect(telegramHash("altacross")).toBe("#system/channels/provider/telegram/altacross");
+    expect(systemRouteOf(telegramHash("altacross"))).toEqual({ view: "channels", connection: "provider/telegram", tail: ["altacross"] });
+    expect(connectionPageOf("provider/telegram")?.Page).toBe(TelegramPage);
+    expect(connectionPageOf("provider/inbox")).toBeUndefined();
   });
 });
 

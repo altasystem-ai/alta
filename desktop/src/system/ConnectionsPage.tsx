@@ -4,7 +4,8 @@
 // connector chart's "Manage" its page (`#charts/<chart>`), its "Connect" the drawer that adds it (`#charts/<chart>/add`).
 import { useEffect, useRef } from "react";
 import type { CatalogChart, SystemDocument } from "@altasystem/ui-core";
-import { CONNECTION_VIEWS, type ConnectionView } from "../chrome/pages";
+import { CONNECTION_VIEWS, systemHash, type ConnectionView } from "../chrome/pages";
+import { connectionPageOf } from "./connection-pages";
 import { tr, type Key, type Lang } from "../i18n/strings";
 
 type ListEl = HTMLElement & { view?: { doc: SystemDocument | null; catalog: CatalogChart[] } };
@@ -35,11 +36,18 @@ export function ConnectionsPage({ view, lang, doc, catalog }: { view: Connection
   useEffect(() => { el.current?.setAttribute("kind", CONNECTION_VIEWS[view]); }, [view]);
   useEffect(() => { el.current?.setAttribute("lang", lang); }, [lang]);
   useEffect(() => { if (el.current) el.current.view = { doc, catalog }; }, [doc, catalog]);
+  // The connections of this page that have a page of their own (connection-pages.ts): a way to it.
+  const own = (doc?.connections ?? []).filter(c => c.kind === CONNECTION_VIEWS[view] && c.status !== "soon" && connectionPageOf(c.id));
   return (
     <>
       <p className="eyebrow">{tr(lang, "system.crumb", { page: tr(lang, `nav.system.${view}` as Key) })}</p>
       <h1>{tr(lang, `system.${view}.title` as Key)}</h1>
       <p className="lead">{tr(lang, `system.${view}.lead` as Key)}</p>
+      {own.length > 0 && (
+        <p className="system-connection-pages">
+          {own.map(c => <a key={c.id} className="setup-button" data-connection={c.id} href={systemHash({ view, connection: c.id })}>{tr(lang, "system.connection.open", { title: c.title[lang] })}</a>)}
+        </p>
+      )}
       <div className="system-connections" ref={box} />
     </>
   );

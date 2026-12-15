@@ -1,5 +1,5 @@
-// System › Channels, from Alta OS's own page. On the demo server: the machine's channels as its document lists them,
-// Telegram with its action. On a server of its own (a temporary home, the fakes, the sandbox, the capability install):
+// System › Channels › Telegram, from Alta OS's own page. On the demo server: the page of channels leads to Telegram's
+// own page. On a server of its own (a temporary home, the fakes, the sandbox, the capability install):
 // a workspace whose lead talks on the local inbox; the Telegram flow moves it to Telegram in three steps, the bot's
 // guide in between: the workspace gets its Telegram group and says it talks there, the lead's channel need is bound to
 // Telegram and goes to that group, and its install plays the bot's token card then the agent's topic in the group.
@@ -21,14 +21,13 @@ const errorsOf = (page: Page) => {
 };
 
 test.describe("on the demo machine", () => {
-  test("the machine's channels, Telegram with its action", async ({ page }) => {
+  test("the page of channels leads to Telegram's own page", async ({ page }) => {
     const errors = errorsOf(page);
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#system/channels`);
-    await expect(page.locator("#system h1")).toHaveText("Channels");
-    const tg = page.locator('.channels-row[data-connection="provider/telegram"]');
-    await expect(tg).toHaveAttribute("data-status", "connected");
-    await expect(tg.locator(".channels-act")).toHaveAttribute("href", "#system/channels/telegram");
-    await expect(page.locator('.channels-row[data-status="soon"] .channels-act')).toHaveCount(0);
+    const open = page.locator('.system-connection-pages a[data-connection="provider/telegram"]');
+    await expect(open).toHaveAttribute("href", "#system/channels/provider/telegram");
+    await open.click();
+    await expect(page.locator("#system h1")).toHaveText("Connect Telegram");
     expect(errors).toEqual([]);
   });
 });
@@ -75,7 +74,7 @@ test.describe("on a server of its own", () => {
   test("moves the workspace's lead to Telegram: its group, its token card, its topic", async ({ page }) => {
     test.setTimeout(120_000);
     const errors = errorsOf(page);
-    await page.goto(`${BASE}/?t=${TOKEN}#system/channels/telegram?space=atelier`);
+    await page.goto(`${BASE}/?t=${TOKEN}#system/channels/provider/telegram/atelier`);
     await expect(page.locator("#system h1")).toHaveText("Connect Telegram");
     // Step 1: the workspace's agents that talk on a channel, the machine's own charts left out.
     const agents = page.locator(".channels-steps > li[data-step='1'] label[data-chart]");
