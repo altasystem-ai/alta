@@ -48,6 +48,9 @@ export { alertText, statusWord, systemReasonWords } from "./flows/system-words";
 // The connections of the machine (RFC 0031): its channels, sources and accounts, as the settings list them.
 export { CONNECTION_GROUPS, CONNECTION_KINDS, SHOWN_DIRECTIONS, connectionById, connectionGroups, connectionRow, loadConnections, userOf } from "./flows/connections";
 export type { ConnectionAction, ConnectionGroup, ConnectionGroupView, ConnectionKind, ConnectionRowView, ConnectionUser, ConnectionsData, Direction, SystemConnection } from "./flows/connections";
+// The machine's defaults (RFC 0031 §6): which provider does what, who keeps their own, and changing one.
+export { accountsView, planRevisions, providerTitle } from "./flows/accounts";
+export type { BindingChoice, BindingFollow, BindingKept, BindingPlan, BindingResult, BindingService, DefaultRowView, OwnReason, OwnRowView, SystemDefault } from "./flows/accounts";
 // The Charts view: the catalog (RFC 0019), the guide that adds a chart, the page of a chart added.
 export { CHART_CATEGORIES, addable, cardLine, catalogView, chartDetailOf, chartGuideOf, providerSigninSteps, valueEditOf, valuesWith, installQuestOf, sizeWords } from "./flows/charts";
 export type { CardLine, CatalogView, ChartCategory, ChartDetail, DetailLately, DetailSetting, ValueEdit, OnMac } from "./flows/charts";

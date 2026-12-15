@@ -54,6 +54,7 @@ import { search } from "./search";
 import { repairs } from "./repairs";
 import { agreements, decisions } from "./decisions";
 import { space as spaceCommand } from "./spaces";
+import { systemCommand } from "./system";
 import { project as projectCommand } from "./projects";
 import { flow } from "./flow";
 import { knowledge } from "./knowledge";
@@ -69,7 +70,7 @@ export const EXIT = { ok: 0, problems: 1, usage: 2, notYet: 3 } as const;
 export const REPO_CONTENT = ["content", "universes", "examples", "modules", "agents", "engine/chart.json", "announced", "apps"];
 
 /** The verbs of `alta`; ALIASES name the same command. */
-export const VERBS = ["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "flow", "space", "project", "knowledge", "decisions", "agreements", "runtime", "publish", "schemas", "telemetry", "help", "version"] as const;
+export const VERBS = ["chart", "lint", "package", "template", "install", "upgrade", "rollback", "uninstall", "status", "repo", "search", "pull", "verify", "attest", "repairs", "flow", "space", "system", "project", "knowledge", "decisions", "agreements", "runtime", "publish", "schemas", "telemetry", "help", "version"] as const;
 export const ALIASES: Readonly<Record<string, string>> = { check: "lint", pack: "package" };
 /** Verbs kept for later, each with what is missing. Disjoint from VERBS. */
 export const RESERVED_VERBS: Readonly<Record<string, string>> = {
@@ -415,6 +416,22 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "Remove it", command: "alta space remove atelier-nord --yes", server: true },
     ],
     docs: `${DOCS_URL}/reference/cli/space` },
+  { verb: "system", usage: "alta system bind <kind> <provider> [--yes] [--json] [--server <url>]",
+    summary: "the machine's settings, through its server: which provider each kind of account goes to by default (what the agents think, speak, listen and search with); the plan of a change first, then, with --yes, the change for every agent that follows the default",
+    args: [
+      { name: "bind", required: true, description: "bind: the machine's default provider of a kind. The plan says the agents that follow the default and change with it (each a new revision, its steps listed), those that keep their own and why, what leaves the machine through the new provider, and its sign-in when it is not connected yet. With --yes, the default is written and each of those agents changed; a failure on one is said and leaves the others changed. The server must be started with --allow-install." },
+      { name: "kind", required: true, description: "The kind of account: mind, browser, embeddings, database, speech or transcription (a channel is set on the channel's own page, alta space channel)." },
+      { name: "provider", required: true, description: "A provider of that kind (claude, codex, gemini, local; ollama, openai, voyage; qwen3-tts, openai-speech; whisper, openai-transcription; …)." },
+    ],
+    options: [
+      { name: "yes", type: "flag", description: "The owner's yes to the plan. Without it, nothing changes." },
+      JSON_OPT("the plan, or the server's answer"), SERVER_OPTS[0],
+    ],
+    examples: [
+      { title: "What thinking with Gemini by default changes, nothing changed", command: "alta system bind mind gemini", server: "read" },
+      { title: "Change it", command: "alta system bind mind gemini --yes", server: true },
+    ],
+    docs: `${DOCS_URL}/reference/cli/system` },
   { verb: "project", usage: "alta project list --space <id> [--json] | add <id> --space <id> --title \"<title>\" --path <dir> | rename <id> --space <id> \"<title>\" | remove <id> --space <id> [--yes] | ask <id> --space <id> \"<request>\" | --file <path> [--tool <tool>] [--yes] [--server <url>]",
     summary: "the projects of a space, through its server: the folders of the owner's, under git, that the space works on; a chart installed once per project (a development team) goes into one. Add one, rename one, remove one once its charts are removed (its folder is never moved or deleted), ask its development team to do something",
     args: [
@@ -762,6 +779,10 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
 
   if (verb === "space") {
     return spaceCommand(pos, { json: !!opt.json, server: str(opt.server), title: str(opt.title), yes: !!opt.yes, provider: str(opt.provider), for: str(opt.for), uses: str(opt.uses), layout: str(opt.layout) }, io);
+  }
+
+  if (verb === "system") {
+    return systemCommand(pos, { json: !!opt.json, server: str(opt.server), yes: !!opt.yes }, io);
   }
 
   if (verb === "project") {

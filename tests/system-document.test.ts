@@ -26,7 +26,7 @@ const example = (): SystemDocument => ({
     ],
   }],
   todo: [{ chart: "morning-brief", space: "default", step: "signin-need-telegram", why: "SigninMissing", needs: "person", title: { en: "Reconnect Telegram", fr: "Rebrancher Telegram" } }],
-  connections: [], setup: { done: true, at: T0, steps: 8, left: 0 },
+  connections: [], setup: { done: true, at: T0, steps: 8, left: 0 }, defaults: [],
 });
 const rules = (d: unknown) => systemProblems(d).map(p => p.rule);
 const edit = (f: (d: any) => void) => { const d: any = example(); f(d); return d; };
