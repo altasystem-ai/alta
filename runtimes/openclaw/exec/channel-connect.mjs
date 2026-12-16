@@ -5,9 +5,10 @@
 // `ctx.secret("token")`, a Buffer given once):
 //   1. openclaw secrets store set TELEGRAM_BOT_TOKEN --kind secret --value-file -
 //        the token on standard input only; the command's output is dropped; the Buffer is zeroed after
-//   2. openclaw config set channels.telegram.botToken --ref-source store --ref-provider default --ref-id TELEGRAM_BOT_TOKEN
-//        the config holds a reference to the store entry, never the token
-//   3. openclaw config set channels.telegram.enabled true --strict-json
+//   2. openclaw config set --batch-json '[{ path: channels.telegram.botToken, ref: { source: store, … } },
+//        { path: channels.telegram.enabled, value: true }]'
+//        the config holds a reference to the store entry, never the token, and the switch, in ONE write: two writes a
+//        second apart leave the Gateway stuck in its reload. A write that ends badly is read back (`config get`).
 // Telegram, way `terminal` (no token given, a local Mac): a Terminal window runs `openclaw channels add --channel
 //   telegram`, OpenClaw's guided setup, where the owner pastes the token themselves (server/exec/terminal.mjs).
 // Slack (Socket Mode, docs/channels/slack/setup.md) and Discord (docs/channels/discord/setup.md), way `page`: their
@@ -18,7 +19,8 @@
 // WhatsApp, way `page`: its plugin first when OpenClaw does not have it yet, then the Gateway's own QR login, the one
 //   OpenClaw's Control UI uses (`openclaw gateway call web.login.start` then `web.login.wait`, scope operator.admin):
 //   the QR code comes back as a PNG data URL, shown in the page through the run's `live` state (never a terminal text),
-//   and replaced as WhatsApp renews it (`wait` returns the new one; an expired login starts again). The QR is the
+//   and replaced as WhatsApp renews it (`wait` returns the new one; an expired login starts again). A Gateway busy
+//   applying a config change is waited for, and restarted once when it stays so (`openclaw gateway restart`). The QR is the
 //   pairing code the phone scans, shown on screen: not a secret. Nothing secret passes through Alta.
 //
 // Why not `channels add --token-file`: OpenClaw keeps the PATH of that file in its config (`channels.telegram.tokenFile`,
@@ -52,16 +54,46 @@ export const TOKENS = {
 /** The OpenClaw plugin of a channel that does not ship with it (docs/channels/<id>.md "Install"). */
 export const PLUGINS = { whatsapp: "@openclaw/whatsapp", slack: "@openclaw/slack", discord: "@openclaw/discord" };
 const storeSet = name => ["secrets", "store", "set", name, "--kind", "secret", "--value-file", "-"];
-const refSet = (path, name) => ["config", "set", path, "--ref-source", "store", "--ref-provider", "default", "--ref-id", name];
+/** The settings that turn a channel on, beside its tokens' references: [path, value]. */
 const SETTINGS = {
-  telegram: [["config", "set", "channels.telegram.enabled", "true", "--strict-json"]],
-  slack: [["config", "set", "channels.slack.mode", '"socket"', "--strict-json"], ["config", "set", "channels.slack.enabled", "true", "--strict-json"]],
-  discord: [["config", "set", "channels.discord.enabled", "true", "--strict-json"]],
+  telegram: [["channels.telegram.enabled", true]],
+  slack: [["channels.slack.mode", "socket"], ["channels.slack.enabled", true]],
+  discord: [["channels.discord.enabled", true]],
 };
+/** What a channel's connection writes in the config: its tokens' references, then its settings. */
+const writes = channel => [
+  ...(TOKENS[channel] ?? []).map(x => ({ path: x.path, ref: { source: "store", provider: "default", id: x.store } })),
+  ...(SETTINGS[channel] ?? []).map(([path, value]) => ({ path, value })),
+];
+/**
+ * The channel's whole config in ONE write (`config set --batch-json`). Two writes a second apart do not work: the
+ * second reaches the Gateway while it reloads the first, the reload is given up ("superseded"), the command is
+ * aborted after its wait though the value is written, and the Gateway then refuses every setup call (a WhatsApp QR
+ * included) until it restarts.
+ */
+const batchSet = channel => ["config", "set", "--batch-json", JSON.stringify(writes(channel))];
+
+/**
+ * The batched write, trusted by what the config then says and not by how the command ended: OpenClaw writes, then
+ * reloads the channel and may answer late. A command that did not end well is read back (`config get` of each path):
+ * it holds when every value is the one asked for (a reference reads back with its id hidden: its source and provider
+ * say it).
+ */
+/** @param {string} channel @param {{ signal?: AbortSignal }} [opts] */
+async function configWrite(channel, { signal } = {}) {
+  const r = await oc(batchSet(channel), { signal, timeout: 90000, quiet: true });
+  if (r.ok || r.aborted) return r;
+  for (const w of writes(channel)) {
+    const back = await ocJson(["config", "get", w.path, "--json"], { signal, timeout: 20000 });
+    const held = back.ok && (w.ref ? back.json?.source === w.ref.source && back.json?.provider === w.ref.provider : JSON.stringify(back.json) === JSON.stringify(w.value));
+    if (!held) return r;
+  }
+  return { ...r, ok: true, readBack: true };
+}
 
 /** The commands of each way, in order. `page[channel]`: each token stored then referred to, then the settings. */
 export const COMMANDS = {
-  page: Object.fromEntries(Object.entries(TOKENS).map(([c, ts]) => [c, [...ts.flatMap(x => [storeSet(x.store), refSet(x.path, x.store)]), ...SETTINGS[c]]])),
+  page: Object.fromEntries(Object.entries(TOKENS).map(([c, ts]) => [c, [...ts.map(x => storeSet(x.store)), batchSet(c)]])),
   plugin: Object.fromEntries(Object.entries(PLUGINS).map(([c, p]) => [c, ["plugins", "install", p]])),
   terminal: { telegram: ["channels", "add", "--channel", "telegram"] },
 };
@@ -72,6 +104,8 @@ export const QR = {
   wait: gatewayCall("web.login.wait", 35000),
   /** How long `wait` waits for a scan or a new QR, how long the whole link may take, how many failed calls in a row. */
   waitMs: 20000, totalMs: 6 * 60 * 1000, tries: 6,
+  /** How long a busy Gateway is waited for before it is restarted (once). */
+  busyMs: Number(process.env.ALTA_QR_BUSY_MS) || 20000,
 };
 export const undoCommands = (channel, page) => [["channels", "remove", "--channel", channel, "--delete"], ...(page ? (TOKENS[channel] ?? []).map(x => ["secrets", "store", "rm", x.store, "--yes"]) : [])];
 
@@ -189,21 +223,21 @@ function tokenCard(a, probe, label, already, undo) {
     title: say(slack ? "Connect the Slack app" : "Connect the Discord bot", slack ? "Brancher l'app Slack" : "Brancher le bot Discord"),
     body: say(
       (slack ? "The app's two tokens go here: the bot token (xoxb-…) and the app-level token (xapp-…)." : "The bot's token goes here.")
-        + " They go from this page to the owner's own server, then into OpenClaw's secret store through its standard input. Alta never shows them, logs them or keeps them."
+        + " They go from this page to this Mac only, where the agents' program keeps them locked. They are never shown, logged or kept anywhere else."
         + (plugin ? ` OpenClaw first adds its ${label} plugin, from its own catalog.` : ""),
       (slack ? "Les deux jetons de l'app se collent ici : le jeton du bot (xoxb-…) et le jeton d'app (xapp-…)." : "Le jeton du bot se colle ici.")
-        + " Ils vont de cette page au serveur du propriétaire, puis dans le coffre à secrets d'OpenClaw par son entrée standard. Alta ne les affiche pas, ne les note pas et ne les garde pas."
+        + " Ils vont de cette page à ce Mac seulement, où le programme des agents les garde sous clé. Ils ne sont jamais affichés, notés ni gardés ailleurs."
         + (plugin ? ` OpenClaw ajoute d'abord son extension ${label}, depuis son propre catalogue.` : "")),
     ways: ["page"],
     secret: { input: "token", ...(slack ? { inputs: ["token", "app_token"] } : {}), via: "stdin" },
     command: cmds.map(shown).join("\n"),
     items: [
       ...(plugin ? [{ name: say(`The ${label} plugin`, `L'extension ${label}`), what: say("added to OpenClaw", "ajoutée à OpenClaw") }] : []),
-      { name: say(slack ? "The app's tokens" : "The bot's token", slack ? "Les jetons de l'app" : "Le jeton du bot"), what: say("in OpenClaw's secret store", "dans le coffre d'OpenClaw") },
+      { name: say(slack ? "The app's tokens" : "The bot's token", slack ? "Les jetons de l'app" : "Le jeton du bot"), what: say("kept locked on this Mac", "gardé sous clé sur ce Mac") },
       { name: say(`The ${label} channel`, `Le canal ${label}`), what: say("turned on in OpenClaw", "allumé dans OpenClaw") },
     ],
     duration: say(plugin ? "about 1 min" : "a few seconds", plugin ? "environ 1 min" : "quelques secondes"),
-    writes: [...(plugin ? [`OpenClaw's plugins: ${PLUGINS[a.channel]}`] : []), `OpenClaw's secret store: ${TOKENS[a.channel].map(x => x.store).join(", ")}`, `OpenClaw's config: channels.${a.channel}`],
+    writes: [...(plugin ? [`OpenClaw's plugins: ${PLUGINS[a.channel]}`] : []), `OpenClaw's locked values: ${TOKENS[a.channel].map(x => x.store).join(", ")}`, `OpenClaw's config: channels.${a.channel}`],
     reversible: true, ...(already ? { already: true } : {}), undo,
   };
 }
@@ -227,15 +261,11 @@ async function connectWithTokens(a, ctx) {
     }
     for (const x of taken) {
       const stored = await oc(storeSet(x.store), { stdin: x.value, signal, timeout: 30000, quiet: true });
-      if (!stored.ok) { log?.("token not stored"); return { ok: false, error: stored.aborted ? "cancelled" : "OpenClaw did not take the token into its secret store" }; }
-      const ref = await oc(refSet(x.path, x.store), { signal, timeout: 30000, quiet: true });
-      if (!ref.ok) return { ok: false, error: `the token is in OpenClaw's secret store, but ${shown(refSet(x.path, x.store).slice(0, 3))} failed` };
+      if (!stored.ok) { log?.("token not stored"); return { ok: false, error: stored.aborted ? "cancelled" : "OpenClaw did not take the token" }; }
     }
-    log?.("tokens stored in OpenClaw's secret store");
-    for (const args of SETTINGS[a.channel]) {
-      const r = await oc(args, { signal, timeout: 30000, quiet: true });
-      if (!r.ok) { log?.("channel not set"); return { ok: false, error: `the tokens are in OpenClaw's secret store, but ${shown(args.slice(0, 3))} failed` }; }
-    }
+    log?.("tokens kept locked on this Mac");
+    const r = await configWrite(a.channel, { signal });
+    if (!r.ok) { log?.("channel not turned on"); return { ok: false, error: r.aborted ? "cancelled" : `the tokens are kept, but ${label} could not be turned on (openclaw config set failed)` }; }
     log?.("channel set", { channel: a.channel });
     return { ok: true, set: true, way: "page" };
   } finally {
@@ -258,9 +288,16 @@ export function jsonOut(out) {
   }
   return null;
 }
+/**
+ * One call of the Gateway's QR login. A refusal comes as JSON too ({ ok: false, error: { message, details } }):
+ * `said` is its message, `busy` that the Gateway is still applying a config change (it refuses setup calls until
+ * then).
+ */
 async function qrCall(base, params, signal) {
   const r = await oc([...base, JSON.stringify(params)], { signal, timeout: 60000 });
-  return { ...r, json: r.ok ? jsonOut(r.out) : null };
+  const j = jsonOut(r.out);
+  const refused = j && j.ok === false && j.error ? j.error : null;
+  return { ...r, json: r.ok && !refused ? j : null, said: refused?.message ?? (r.ok ? undefined : errorLine(r.err)), busy: refused?.details?.code === "SETUP_ADMISSION_BUSY" };
 }
 
 /**
@@ -280,6 +317,7 @@ async function linkWhatsApp(ctx) {
   }
   const until = Date.now() + QR.totalMs;
   let qr = null, key, force = false, failed = 0, said = "";
+  let busySince = 0, restarted = false;
   const fail = async (what) => {
     failed++; said = what || said;
     if (failed >= QR.tries) return true;
@@ -293,8 +331,24 @@ async function linkWhatsApp(ctx) {
       if (s.aborted) return { ok: false, error: "cancelled" };
       force = false;
       if (s.json?.connected === true) { log?.("already linked"); live(null); return { ok: true, set: true, way: "page" }; }
+      if (s.busy) {
+        // The Gateway is applying a config change: wait for it; one that stays so is stuck (a reload it gave up), and
+        // only its restart frees it. Once.
+        if (!busySince) busySince = Date.now();
+        const waited = Date.now() - busySince;
+        if (restarted && waited >= 3 * QR.busyMs) { said = s.said; failed = QR.tries; break; }
+        if (!restarted && waited >= QR.busyMs) {
+          restarted = true; busySince = Date.now();
+          log?.("OpenClaw stayed busy: restarting it");
+          const g = await oc(["gateway", "restart"], { signal, timeout: 120000, quiet: true });
+          if (g.aborted) return { ok: false, error: "cancelled" };
+          continue;
+        }
+        await sleep(Math.min(3000, QR.busyMs / 4), undefined, { signal }).catch(() => {});
+        continue;
+      }
       qr = qrImage(s.json?.qrDataUrl);
-      if (!qr) { if (await fail(s.ok ? s.json?.message : errorLine(s.err))) break; continue; }
+      if (!qr) { if (await fail(s.json?.message ?? s.said)) break; continue; }
       key = typeof s.json?.sessionKey === "string" ? s.json.sessionKey : undefined;
       failed = 0;
       log?.("QR shown");
@@ -302,7 +356,7 @@ async function linkWhatsApp(ctx) {
     }
     const w = await qrCall(QR.wait, { channel: "whatsapp", timeoutMs: QR.waitMs, currentQrDataUrl: qr, ...(key ? { sessionKey: key } : {}) }, signal);
     if (w.aborted) return { ok: false, error: "cancelled" };
-    if (!w.ok || !w.json) { qr = null; if (await fail(errorLine(w.err))) break; continue; }
+    if (!w.ok || !w.json) { qr = null; if (await fail(w.said)) break; continue; }
     if (w.json.connected === true) { log?.("linked"); live({ flow: "whatsapp", phase: "checking", label }); return { ok: true, set: true, way: "page" }; }
     if (w.json.code === "qr-expired" || w.json.code === "signed-out") { qr = null; force = w.json.code === "signed-out"; continue; }
     const next = qrImage(w.json.qrDataUrl);
@@ -343,7 +397,7 @@ export default {
           "Un QR code apparaît ici, à scanner avec WhatsApp sur le téléphone (Appareils connectés). Il se renouvelle tout seul jusqu'au scan. Rien de secret ne passe par Alta."
           + (plugin ? " OpenClaw ajoute d'abord son extension WhatsApp, depuis son propre catalogue." : "")),
         ways: ["page"],
-        command: [...(plugin ? [COMMANDS.plugin.whatsapp] : []), [...QR.start, '{"channel":"whatsapp"}'], [...QR.wait, '{"channel":"whatsapp"}']].map(shown).join("\n"),
+        command: [...(plugin ? [COMMANDS.plugin.whatsapp] : []), [...QR.start, '{"channel":"whatsapp"}'], [...QR.wait, '{"channel":"whatsapp"}']].map(shown).join("\n") + "\nopenclaw gateway restart   (only when OpenClaw stays busy and gives no QR code)",
         items: [
           ...(plugin ? [{ name: say("The WhatsApp plugin", "L'extension WhatsApp"), what: say("added to OpenClaw", "ajoutée à OpenClaw") }] : []),
           { name: say("WhatsApp link", "Lien WhatsApp"), what: say("the phone as a linked device", "le téléphone comme appareil connecté") },
@@ -356,20 +410,20 @@ export default {
       summary: "Connect a Telegram bot to OpenClaw",
       title: say("Connect the Telegram bot", "Brancher le bot Telegram"),
       body: say(
-        "The token BotFather gave goes here. It goes from this page to the owner's own server, then into OpenClaw's secret store through its standard input. The game never shows it, logs it or keeps it."
-          + (term ? " OpenClaw can also ask for it in a Terminal window." : ""),
-        "Le jeton donné par BotFather se colle ici. Il va de cette page au serveur du propriétaire, puis dans le coffre à secrets d'OpenClaw par son entrée standard. Le jeu ne l'affiche pas, ne le note pas et ne le garde pas."
-          + (term ? " OpenClaw peut aussi le demander dans une fenêtre Terminal." : "")),
+        "The token goes from this page to this Mac only, where the agents' program keeps it locked. It is never shown, logged or kept anywhere else."
+          + (term ? " It can also be typed in a Terminal window." : ""),
+        "Le jeton va de cette page à ce Mac seulement, où le programme des agents le garde sous clé. Il n'est jamais affiché, noté ni gardé ailleurs."
+          + (term ? " Il peut aussi se taper dans une fenêtre Terminal." : "")),
       ways: term ? ["page", "terminal"] : ["page"],
       secret: { input: "token", via: "stdin" },
       command: COMMANDS.page.telegram.map(shown).join("\n"),
       ...(term ? { terminalCommand: shown(COMMANDS.terminal.telegram) } : {}),
       items: [
-        { name: say("The bot's token", "Le jeton du bot"), what: say("in OpenClaw's secret store", "dans le coffre d'OpenClaw") },
-        { name: say("The Telegram channel", "Le canal Telegram"), what: say("turned on in OpenClaw", "allumé dans OpenClaw") },
+        { name: say("The bot's token", "Le jeton du bot"), what: say("kept locked on this Mac", "gardé sous clé sur ce Mac") },
+        { name: say("Telegram", "Telegram"), what: say("turned on for the agents", "allumé pour les agents") },
       ],
       duration: say("a few seconds", "quelques secondes"),
-      writes: ["OpenClaw's secret store: TELEGRAM_BOT_TOKEN", "OpenClaw's config: channels.telegram", "the login keychain: the bot token, for the later Telegram steps"],
+      writes: ["OpenClaw's locked values: TELEGRAM_BOT_TOKEN", "OpenClaw's config: channels.telegram", "this Mac's passwords: the bot token, for the later Telegram steps"],
       reversible: true, ...(already ? { already: true } : {}), undo,
     };
   },
@@ -384,14 +438,12 @@ export default {
         const token = botToken(secret);
         if (!token) return { ok: false, error: "this does not look like a Telegram bot token (digits, a colon, then letters and digits)" };
         const stored = await oc(COMMANDS.page.telegram[0], { stdin: token, signal, timeout: 30000, quiet: true });
-        if (!stored.ok) { log?.("token not stored"); return { ok: false, error: stored.aborted ? "cancelled" : "OpenClaw did not take the token into its secret store" }; }
-        log?.("token stored in OpenClaw's secret store");
-        if (await keepInKeychain(token)) log?.("token kept in the login keychain for the later Telegram steps");
-        for (const args of COMMANDS.page.telegram.slice(1)) {
-          const r = await oc(args, { signal, timeout: 30000, quiet: true });
-          if (!r.ok) { log?.("channel not set"); return { ok: false, error: `the token is in OpenClaw's secret store, but ${shown(args.slice(0, 3))} failed` }; }
-        }
-        log?.("channel set", { channel: a.channel });
+        if (!stored.ok) { log?.("token not stored"); return { ok: false, error: stored.aborted ? "cancelled" : "OpenClaw did not take the token" }; }
+        log?.("token kept locked on this Mac");
+        if (await keepInKeychain(token)) log?.("token ready for the next Telegram steps");
+        const r = await configWrite("telegram", { signal });
+        if (!r.ok) { log?.("Telegram could not be turned on"); return { ok: false, error: r.aborted ? "cancelled" : "the token is kept, but Telegram could not be turned on (openclaw config set failed)" }; }
+        log?.("Telegram turned on for the agents", { channel: a.channel });
         return { ok: true, set: true, way: "page" };
       }
       if (!terminalHere(env)) return { ok: false, error: "the bot token goes in the card: there is no Terminal window here" };

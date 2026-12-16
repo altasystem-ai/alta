@@ -22,6 +22,7 @@ export default async ({ argv, env }) => {
   }
   if (argv[0] === "start" || argv[0] === "restart") {
     launchd(env, l => [...l, LABEL]);
+    if (argv[0] === "restart") try { writeFileSync(join(env.ALTA_USER_HOME ?? "/nonexistent", ".fake-openclaw-restarted"), "1"); } catch {}
     return { stdout: `${argv[0] === "start" ? "Started" : "Restarted"} LaunchAgent: gui/501/${LABEL}\n` };
   }
   if (argv[0] === "call") return webLogin({ argv, env });

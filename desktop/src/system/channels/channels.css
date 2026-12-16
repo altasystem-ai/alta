@@ -11,3 +11,4 @@
 /* A block to copy into the service (Slack's manifest), folded until opened. */
 .channels-copy summary { cursor: pointer; font-size: 13px; }
 .channels-copy pre { margin: 8px 0 0; padding: 12px 14px; max-height: 260px; overflow: auto; font-size: 12px; line-height: 1.45; background: var(--aui-color-canvas); border: 1px solid var(--aui-color-line); user-select: all; }
+.channels-back { align-self: flex-start; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; color: var(--aui-color-muted); text-decoration: underline; cursor: pointer; }

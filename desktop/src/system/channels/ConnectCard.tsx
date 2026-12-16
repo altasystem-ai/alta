@@ -54,15 +54,16 @@ export function ConnectCard({ client, lang, args, inputs, onReady }: {
       form.schema = inputs.map(x => ({ id: x.id, kind: "secret", label: x.label }));
       nodes.push(form);
     }
+    // One thing to do: the field, then one button. What the card writes and the run's lines stay folded (Details).
     const card = make("alta-plan-card", "plan");
     card.setAttribute("no-title", "");
+    card.setAttribute("density", "brief");
     // The secret fields go with the agreement only, read when it is pressed (never in a plan).
     if (form) { const f = form; Object.defineProperty(card, "secrets", { get: () => f.secrets, configurable: true }); card.form = f; }
     const progress = make("alta-run-progress", "progress");
-    const proof = make("alta-proof-badge", "proof");
-    proof.setAttribute("recheck", "");
-    for (const e of [card, progress, proof]) e.store = store;
-    nodes.push(card, progress, proof);
+    progress.setAttribute("density", "brief");
+    for (const e of [card, progress]) e.store = store;
+    nodes.push(card, progress);
     at.replaceChildren(...nodes);
     const off = store.subscribe((s: RunS) => ready.current(readyOf(s)));
     ready.current(readyOf(store.get()));
