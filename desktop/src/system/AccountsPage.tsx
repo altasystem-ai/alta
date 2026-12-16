@@ -4,7 +4,7 @@
 // a default's opens the drawer that changes it for every agent that follows it (ChangeDrawer); an agent's own opens
 // its chart's own change of that need (`#setup/<chart>/need-<need>`).
 import { useCallback, useState } from "react";
-import { accountsView, providerTitle, tierWords, type AltaClient, type CatalogChart, type SystemDocument, type SystemSource } from "@altasystem/ui-core";
+import { accountsView, providerSection, providerTitle, tierWords, type AltaClient, type CatalogChart, type SystemDocument, type SystemSource } from "@altasystem/ui-core";
 import { setupHash } from "../chrome/pages";
 import { textIn, type Lang } from "../i18n/strings";
 import { AddDrawer } from "./AddDrawer";
@@ -75,7 +75,7 @@ export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload, cl
  */
 export function WhichDoesWhat({ where, lang, doc, catalog, change }: { where: "account" | "machine"; lang: Lang; doc: SystemDocument | null; catalog: CatalogChart[]; change(kind: Kind): void }) {
   const all = accountsView(doc, catalog);
-  const sectionOf = (provider?: string) => (provider && doc?.connections?.find(c => c.provider === provider)?.kind === "machine" ? "machine" : "account");
+  const sectionOf = (provider?: string) => (provider && providerSection(provider) === "machine" ? "machine" : "account");
   const v = { defaults: all.defaults.filter(d => sectionOf(d.provider) === where), own: all.own.filter(o => sectionOf(o.provider) === where) };
   if (where === "machine" && !v.defaults.length && !v.own.length) return null;
   const said = (title: unknown, tier: unknown) => [textIn(title as never, lang), textIn(tierWords(tier as never), lang)].filter(Boolean).join(" · ");

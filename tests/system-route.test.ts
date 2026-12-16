@@ -73,10 +73,13 @@ describe("GET /api/system", () => {
     expect(r.body).toEqual(d);
   });
 
-  it("never serves a document that fails checkSystem", async () => {
+  it("never serves a document that fails checkSystem: an older Alta's is written again at once, then served", async () => {
     writeFileSync(docPath(), JSON.stringify({ ...doc("m-test01", "2026-12-01T00:00:00.000Z"), secret: "x" }));
     const r = await get();
-    expect(r).toEqual({ status: 500, body: { error: expect.any(String), reason: "Invalid" } });
+    expect(r.status).toBe(200);
+    expect(r.body.secret).toBeUndefined();
+    expect(r.body.target).toBe("m-test01");
+    expect(JSON.parse(readFileSync(docPath(), "utf8")).secret).toBeUndefined();
     writeFileSync(docPath(), "{ not json");
     expect((await get()).body.reason).toBe("NoDocument");
   });

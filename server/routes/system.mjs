@@ -7,8 +7,9 @@
 //                       404 { error, reason: "NoTarget", problem }   the machine has no name yet (system.toml)
 //                       404 { error, reason: "NoDocument" }          not written yet, unreadable, or written for
 //                                                                    another machine name: the next round writes it
-//                       500 { error, reason: "Invalid" }             the file fails `checkSystem` (an older Alta
-//                                                                    wrote it): never served, written again at once
+//                       500 { error, reason: "Invalid" }             the file fails `checkSystem`: never served. An
+//                                                                    older Alta's is first written again (cached),
+//                                                                    then served; 500 only if that fails too
 //
 // In demo (`--demo`), nothing of this machine is read: 200 the demo document (content/demo/system.demo.json, the
 // demo machine's charts on Maya's invented machine), its `at` set to the moment it is served so that it reads as fresh,
@@ -92,7 +93,13 @@ function afterBind(r) {
 }
 
 export default [
-  { method: "GET", path: "/api/system", handler: (req, res) => { const v = systemView(); return send(res, v.status, v.body); } },
+  { method: "GET", path: "/api/system", handler: async (req, res) => {
+    let v = systemView();
+    // A document an older Alta wrote: written again at once from what the server holds (no call to a runtime), then
+    // served; a fresh observation follows in the background.
+    if (v.body?.reason === "Invalid" && !DEMO) { await refreshSystem(undefined, { cached: true }); v = systemView(); }
+    return send(res, v.status, v.body);
+  } },
   { method: "POST", path: "/api/system/binding/plan", handler: (req, res) => reply(res, async () => bindingPlan(await readBody(req), describeHost())) },
   { method: "POST", path: "/api/system/signins/check", handler: (req, res) => reply(res, async () => {
     if (DEMO) return { read: 0, written: false };

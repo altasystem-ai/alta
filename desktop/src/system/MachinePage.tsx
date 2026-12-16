@@ -118,14 +118,19 @@ export function MachinePage({ session, lang, setLang, doc, catalog, update, chec
               <dl className="system-kv" data-part="machine-local">
                 {local.map(c => {
                   const kind = doc.defaults?.find(d => c.provider && kindProviders(d.kind).includes(c.provider))?.kind as Kind | undefined;
+                  const browser = !!c.provider && kindProviders("browser").includes(c.provider);
                   const s = c.signins?.find(x => x.renew);
                   const action = c.chart
                     ? <a className="system-link" href={c.status === "connected" ? `#charts/${c.chart}` : `#charts/${c.chart}/add`}>{tr(lang, c.status === "connected" ? "system.machine.manage" : "system.machine.add")}</a>
                     : s?.renew
                       ? <button type="button" className="system-link" data-act="signin" onClick={() => setSignin({ use: s.renew!.use, args: s.renew!.args, title: c.title, renew: s.state !== "missing" })}>{tr(lang, s.state !== "missing" ? "system.machine.renew" : "system.machine.connect")}</button>
-                      : c.status !== "connected" && kind
-                        ? <button type="button" className="system-link" data-act="use" onClick={() => setChanging({ kind, to: c.provider })}>{tr(lang, "system.machine.use")}</button>
-                        : undefined;
+                      : kind
+                        ? <button type="button" className="system-link" data-act={c.status === "connected" ? "change" : "use"} onClick={() => setChanging(c.status === "connected" ? { kind } : { kind, to: c.provider })}>{tr(lang, c.status === "connected" ? "system.machine.change" : "system.machine.use")}</button>
+                        : browser && c.status === "connected"
+                          ? <a className="system-link" href="#system/sources">{tr(lang, "system.machine.sites")}</a>
+                          : undefined;
+                  // A part with nothing to do with it yet (a browser no chart uses) waits for the chart that needs it.
+                  if (!action && c.status !== "connected") return null;
                   return (
                     <Row key={c.id} label={textIn(c.title, lang)}
                       value={<><span className="system-dot" data-ok={c.status === "connected" && c.health !== "degraded" && c.health !== "missing" ? "" : undefined} aria-hidden="true" />{[

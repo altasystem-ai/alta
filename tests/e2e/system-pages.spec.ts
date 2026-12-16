@@ -127,7 +127,12 @@ test("machine: the system chart, the language switch, the guard, what the server
   // What runs on this machine is here, used or not, each with what can be done with it.
   const local = page.locator('[data-part="machine-local"] .system-kv-row');
   await expect(local.filter({ hasText: "Ollama, on this machine" })).toContainText("Works");
-  await expect(local.filter({ hasText: "A dedicated Chrome" })).toContainText("Not used");
+  // Every row has its button: a part in use changes like its default; a part nothing can use yet is not listed.
+  await local.filter({ hasText: "Ollama, on this machine" }).getByRole("button", { name: "Change" }).click();
+  await expect(page.getByRole("dialog", { name: /^Change/ })).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(local.filter({ hasText: "A dedicated Chrome" })).toHaveCount(0);
+  for (const row of await local.all()) expect(await row.locator("a, button").count(), await row.innerText()).toBeGreaterThan(0);
   await local.filter({ hasText: "A model on this machine" }).getByRole("button", { name: "Use" }).click();
   const change = page.getByRole("dialog", { name: "Change what the agents think with" });
   await expect(change.locator('.sys-choice[data-provider="local"] input')).toBeChecked();

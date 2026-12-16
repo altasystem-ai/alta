@@ -597,8 +597,9 @@ through `/api/charts`, and within a second after a run that wrote, `server/syste
 the route, so its `at` says how old it is and a reader shows it;
 `404 { reason: "NoTarget", problem }` while the machine has no name; `404 { reason: "NoDocument" }` when none is
 written yet, or one written under another machine name; `500 { reason: "Invalid" }` for a file that fails
-`checkSystem` (an older Alta wrote it), which is never served and is written again at once: a page waits for it as for
-a machine not read yet. With `--demo` it reads nothing of the machine and answers `200` the demo
+`checkSystem`, which is never served. A file an older Alta wrote is first written again from what the server holds
+(no call to a runtime) and then served; `500` only when that fails too, and a page then waits as for a machine not
+read yet. With `--demo` it reads nothing of the machine and answers `200` the demo
 document (`content/demo/system.demo.json`, the demo machine's charts), its `at` set to the moment it is served.
 The document holds the machine's `connections`, its first `setup` and its `defaults` ([alta-system-1](alta-system-1.md)
 §3b, §3c, §3d).
