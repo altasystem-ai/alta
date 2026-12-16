@@ -14,7 +14,7 @@ describe("the todos of an instance", () => {
       status: "connected", health: "degraded", reason: "ProofFails", usedBy: ["bakery/team-lead"] } as (typeof d.connections)[number]];
     d.todo = [{ chart: "alta-os", space: "machine", step: "signin-need-telegram", title: { en: "Connect the Telegram bot.", fr: "Connecter le bot Telegram." }, why: "SigninMissing", needs: "person", connection: "provider/telegram" }];
     const row = spaceInstances(d, "bakery").find(i => i.chart === lead.chart)!;
-    expect(row.todos).toEqual([{ step: "signin-need-telegram", chart: "alta-os", space: "machine", title: { en: "Connect the Telegram bot.", fr: "Connecter le bot Telegram." }, about: [] }]);
+    expect(row.todos).toEqual([{ step: "signin-need-telegram", chart: "alta-os", space: "machine", connection: "provider/telegram", title: { en: "Connect the Telegram bot.", fr: "Connecter le bot Telegram." }, about: [] }]);
     // An instance that does not use it has nothing to do.
     expect(spaceInstances(d, "bakery").filter(i => i.chart !== lead.chart).every(i => i.todos.length === 0)).toBe(true);
   });

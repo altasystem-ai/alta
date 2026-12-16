@@ -10,7 +10,7 @@
 //   el.view = { doc, catalog }      or the page gives them
 //   kind="channel"                  which connections (channel, source or account; default channel)
 //
-//   alta-connection-action  { id, do: "step" | "open" | "add", chart, step?, space? }
+//   alta-connection-action  { id, do: "step" | "open" | "add", chart, step?, space?, connection? (a step's: the row's id) }
 import {
   CONNECTION_KINDS, HEALTH_MARK, SHOWN_DIRECTIONS, connectionGroups, loadConnections, statusWord, systemReasonWords, textOf,
   type ConnectionKind, type ConnectionRowView, type ConnectionsData, type ConnectionUser, type Direction, type StringKey, type SystemSource,
@@ -268,6 +268,6 @@ export class AltaConnectionList extends AltaElement {
     const r = this.shown.get(id);
     const a = r?.action;
     if (!a) return;
-    this.emit("alta-connection-action", a.do === "step" ? { id, do: a.do, chart: a.chart, step: a.step, space: a.space } : { id, do: a.do, chart: a.chart });
+    this.emit("alta-connection-action", a.do === "step" ? { id, do: a.do, chart: a.chart, step: a.step, space: a.space, connection: id } : { id, do: a.do, chart: a.chart });
   }
 }

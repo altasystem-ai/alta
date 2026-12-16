@@ -349,6 +349,17 @@ export const NEED_TITLE: Readonly<Record<NeedKind, T2>> = {
   speech: t("The voice it reads aloud with", "La voix avec laquelle il lit à voix haute"),
   transcription: t("How it turns voice notes into text", "Comment il transforme les messages vocaux en texte"),
 };
+/**
+ * The title of a need's step: its kind's (NEED_TITLE), numbered from the second need of that kind on, in the order the
+ * needs are listed ("The mind it thinks with (2)"): two steps of one plan never read the same.
+ */
+export function needTitle(needs: Readonly<Record<string, { kind?: unknown }>>, id: string): T2 {
+  const kind = needs[id]?.kind as NeedKind;
+  const base = NEED_TITLE[kind];
+  if (!base) return t(id, id);
+  const rank = Object.entries(needs).filter(([, n]) => n?.kind === kind).findIndex(([k]) => k === id);
+  return rank > 0 ? t(`${base.en} (${rank + 1})`, `${base.fr} (${rank + 1})`) : base;
+}
 
 /** One provider in a need step's words: "Thinks with the Claude subscription". */
 function providerLine(p: Provider, facts?: FoundFacts): T2 {
@@ -380,7 +391,7 @@ const notUsed = { id: NO_PROVIDER, label: t("Not used", "Non utilisé"), hint: t
  * table. Answered with no question, it shows the binding and "change" when there is another candidate; asked, the
  * preselected provider comes first and is the recommended one. Proven by `chart { id, need }`.
  */
-export function needStep(chartId: string, b: Binding, words = true): Step | undefined {
+export function needStep(chartId: string, b: Binding, words = true, all: Readonly<Record<string, { kind?: unknown }>> = { [b.need]: b }): Step | undefined {
   if (b.status === "unmet" || !b.candidates.length) return undefined;
   const answered = answeredBinding(b);
   const off = b.status === "skip";
@@ -403,7 +414,7 @@ export function needStep(chartId: string, b: Binding, words = true): Step | unde
     : answered && chosen
     ? t(`${providerLine(chosen, b.facts?.[chosen.id]).en}${more ? " · change" : ""}`, `${providerLine(chosen, b.facts?.[chosen.id]).fr}${more ? " · changer" : ""}`)
     : why;
-  return { id: `need-${b.need}`, kind: "choice", title: NEED_TITLE[b.kind], hint, choices, check: { type: "chart", id: chartId, need: b.need } } as Step;
+  return { id: `need-${b.need}`, kind: "choice", title: needTitle(all, b.need), hint, choices, check: { type: "chart", id: chartId, need: b.need } } as Step;
 }
 
 /** How a value reads once answered: "Timezone: Europe/Paris". */
@@ -667,11 +678,13 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const checkOf = (p: ChartPart): Check | undefined => inSpace(stepCheck(ownParts.get(p.id)?.proof ?? p.proof, k => boundProof(chart, bindings, k), agentSkillChecks(chart, p, chosen)));
   const ownSignins = new Map(signins);
   const chartSignins = new Set(Object.keys(chart.signins ?? {}));
-  const placeSignin = (id: string, group?: string) => {
+  // `again`: the sign-in of a provider already connected for the machine. Its step is in the plan, done while its proof
+  // holds, so that a todo naming it (its alive proof failing: alta.system/1 §6) is a step to do again, like any other.
+  const placeSignin = (id: string, group?: string, again = false) => {
     // A channel group connects even when its provider is connected for the machine: the provider's row gives its steps.
-    const s = ownSignins.get(id) ?? (group ? Object.values(bindings).flatMap(b => provider(b.provider)?.signins ?? []).find(ps => ps.id === id) as (typeof signins)[number][1] | undefined : undefined);
+    const s = ownSignins.get(id) ?? (group || again ? Object.values(bindings).flatMap(b => provider(b.provider)?.signins ?? []).find(ps => ps.id === id) as (typeof signins)[number][1] | undefined : undefined);
     if (!s || placed.has(`signin-${id}`)) return;
-    for (const r of s.requires ?? []) if (r.startsWith("signin:")) placeSignin(r.slice(7), group);
+    for (const r of s.requires ?? []) if (r.startsWith("signin:")) placeSignin(r.slice(7), group, again);
     const args = resolveRefs(s.args as Record<string, unknown>, chosen);
     // A channel group of the space (RFC 0020 §8): its connection names the group.
     // A group's people are allowed by the group step (the sender of its /start), never by a DM pairing code: no pairing.
@@ -716,10 +729,13 @@ function installSteps(chart: Chart, o: PlanOptions) {
       check: { type: "channel", id: prov, group: g, agent: ag } as Check,
     } as Step);
   };
+  // A provider already connected whose alive proof this chart carries (expandChart: `need-<provider>`): its sign-ins
+  // stay steps of the plan, done while their proof holds, as a todo of that proof names one (alta.system/1 §6).
+  const again = (b: Binding) => b.status === "bound" && !!b.provider && (c.proofs?.alive ?? []).some(a => a.id === `need-${b.provider}`);
   const placeNeed = (n: string) => {
     const b = bindings[n];
     if (!b || placed.has(`need-${n}`)) return;
-    const st = needStep(c.id, b, words);
+    const st = needStep(c.id, b, words, needsOf(chart));
     if (!st) return;
     const before = owner;
     owner = `need:${n}`;
@@ -728,7 +744,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     // A channel need that goes to a group of its space connects that group, once per space (RFC 0020 §8).
     const group = b.kind === "channel" ? o.talk?.[n] : undefined;
     if (group) { for (const ps of provider(b.provider)?.signins ?? []) placeSignin(ps.id, group); placeGroup(n, b.provider as string, group); }
-    else if (connects(b)) for (const ps of provider(b.provider)?.signins ?? []) placeSignin(ps.id);
+    else if (connects(b) || again(b)) for (const ps of provider(b.provider)?.signins ?? []) placeSignin(ps.id, undefined, !connects(b));
     // The sites of a browser need: the owner signs in to each one in the bound browser, by hand (`human: external`:
     // the password goes to the site only). No read-only check sees a browser session yet: the owner's word proves it.
     for (const x of siteSignins(b)) push({ id: `signin-${x.id}`, kind: "manual", human: "external", title: x.title, hint: x.hint } as Step);

@@ -188,6 +188,15 @@ The title of a need step, by kind.
 const NEED_TITLE: Readonly<Record<NeedKind, T2>>
 ```
 
+### `needTitle` <Badge type="info" text="function" />
+
+The title of a need's step: its kind's (NEED_TITLE), numbered from the second need of that kind on, in the order the
+needs are listed ("The mind it thinks with (2)"): two steps of one plan never read the same.
+
+```ts
+function needTitle(needs: Readonly<Record<string, { kind?: unknown }>>, id: string): T2
+```
+
 ### `answeredBinding` <Badge type="info" text="const" />
 
 Is a binding answered with no question (rules 0, 3, 4, 4b of `bind`)? Rules 5 and 6 ask, preselected; so does an
@@ -204,7 +213,7 @@ table. Answered with no question, it shows the binding and "change" when there i
 preselected provider comes first and is the recommended one. Proven by `chart { id, need }`.
 
 ```ts
-function needStep(chartId: string, b: Binding, words = true): Step | undefined
+function needStep(chartId: string, b: Binding, words = true, all: Readonly<Record<string, { kind?: unknown }>> = { [b.need]: b }): Step | undefined
 ```
 
 ### `valueStep` <Badge type="info" text="function" />

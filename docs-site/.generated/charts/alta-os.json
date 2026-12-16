@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "alta-os",
-  "version": "0.9.2",
+  "version": "0.9.3",
   "kind": "system",
   "title": {
     "en": "Alta OS",
@@ -258,8 +258,8 @@
     "memory": {
       "kind": "choice",
       "label": {
-        "en": "The memory",
-        "fr": "La mémoire"
+        "en": "Which memory",
+        "fr": "Quelle mémoire"
       },
       "hint": {
         "en": "Where what the agents learn is kept",

@@ -299,6 +299,7 @@ export const fr: Record<StringKey, string> = {
   "setup.signin.failed": "{what} n'a pas pu être téléchargé",
   "setup.details": "Voir le détail",
   "setup.details.hide": "Masquer le détail",
+  "setup.details.silent": "Rien n'a été affiché dans cette fenêtre. L'étape s'est arrêtée : sa vérification ne passe pas encore.",
   "setup.trouble.title": "{what} : l'installation s'est arrêtée",
   "setup.trouble.auto": "Un nouvel essai démarre tout seul dans {n} s. Tout ce qui est déjà installé est conservé.",
   "setup.trouble.wait": "Plusieurs essais n'ont pas marché. Tout ce qui est déjà installé est conservé.",

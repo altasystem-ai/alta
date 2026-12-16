@@ -192,6 +192,8 @@ export interface InstanceTodo {
   /** The chart and space of the step (`todo` of the document): the instance's own, or, for a connection it uses that
    *  needs a person (`connection` of the todo, `usedBy` of the connection), the chart that holds that step. */
   chart: string; space: string;
+  /** The connection the todo is about (`connection` of the todo), when it has one. */
+  connection?: string;
 }
 /** One instance of a space: its chart, the role it holds (`lead`, an author's word, or none: a member), its agents. */
 export interface InstanceRow {
@@ -247,7 +249,7 @@ export function spaceInstances(doc: Pick<SystemDocument, "releases" | "spaces"> 
     const me = `${space}/${r.chart}${project !== undefined ? `@${project}` : ""}`;
     const uses = new Set((doc.connections ?? []).filter(c => c.usedBy.includes(me)).map(c => c.id));
     const todos = (doc.todo ?? []).filter(x => (x.space === space && x.chart === r.chart) || (x.connection !== undefined && uses.has(x.connection)))
-      .map(x => ({ step: x.step, title: x.title, chart: x.chart, space: x.space, about: (x.objects ?? []).flatMap(id => (titles.has(id) ? [titles.get(id)!] : [])) }));
+      .map(x => ({ step: x.step, title: x.title, chart: x.chart, space: x.space, ...(x.connection ? { connection: x.connection } : {}), about: (x.objects ?? []).flatMap(id => (titles.has(id) ? [titles.get(id)!] : [])) }));
     const through = Object.entries(s?.roles ?? {}).filter(([, h]) => h.through === r.chart).map(([x]) => x).sort();
     return {
       chart: r.chart, version: r.version, sync: r.sync, health: r.health, roles, lead: roles.includes(LEAD_ROLE), through,

@@ -5,7 +5,7 @@
 import { CHART_CATEGORIES, type ChartCategory } from "../../../../core/charts/chart";
 import { parseBytes } from "../../../../core/platform/resources";
 import { PROVIDERS } from "../../../../core/charts/needs";
-import { NEED_TITLE } from "../../../../core/charts/plan";
+import { needTitle } from "../../../../core/charts/plan";
 import { planUid } from "../../../../core/charts/plan-uid";
 import type { ReleaseRecord } from "../../../../core/charts/catalog";
 import type { GuideScreens, InstallRow, QuestionScreen } from "../../../../core/onboarding/onboarding";
@@ -144,7 +144,7 @@ export interface SetupUse { key: string; title: Text; provider?: string; connect
 export function setupUses(c: ListedChart, catalog: readonly ListedChart[] = [], doc?: SystemDocument | null): SetupUse[] {
   const on = (doc?.connections ?? []).filter(x => x.status === "connected" && x.provider).map(x => x.provider!);
   return (c.uses ?? []).map((u): SetupUse => "need" in u
-    ? { key: `need:${u.need}`, title: NEED_TITLE[u.kind] as Text, ...(u.provider ? { provider: u.provider } : {}), connected: u.connected, ...(u.optional ? { optional: true as const } : {}),
+    ? { key: `need:${u.need}`, title: needTitle(Object.fromEntries((c.uses ?? []).flatMap(x => ("need" in x ? [[x.need, { kind: x.kind }]] : []))), u.need) as Text, ...(u.provider ? { provider: u.provider } : {}), connected: u.connected, ...(u.optional ? { optional: true as const } : {}),
         ask: `${c.id}/need-${u.need}`, connectedWith: on.filter(p => PROVIDERS.find(x => x.id === p)?.kind === u.kind) }
     : { key: `chart:${u.chart}`, title: (catalog.find(x => x.id === u.chart)?.title as Text | undefined) ?? u.chart, connected: u.connected, ...(u.optional ? { optional: true as const } : {}) });
 }
@@ -262,8 +262,8 @@ export function chartDetailOf(c: ListedChart, doc: SystemDocument | null | undef
   for (const [need, b] of Object.entries(c.needs ?? {})) {
     const p = current?.bindings?.[need] ?? b.provider;
     // An optional need left out reads "Not used": ticking it is its change.
-    if (p && p !== "none") settings.push({ id: `need:${need}`, label: NEED_TITLE[b.kind] ?? need, value: PROVIDERS.find(x => x.id === p)?.label ?? p, need });
-    else if (b.optional && b.candidates?.length) settings.push({ id: `need:${need}`, label: NEED_TITLE[b.kind] ?? need, value: { en: "Not used", fr: "Non utilisé" }, need });
+    if (p && p !== "none") settings.push({ id: `need:${need}`, label: needTitle(c.needs ?? {}, need), value: PROVIDERS.find(x => x.id === p)?.label ?? p, need });
+    else if (b.optional && b.candidates?.length) settings.push({ id: `need:${need}`, label: needTitle(c.needs ?? {}, need), value: { en: "Not used", fr: "Non utilisé" }, need });
   }
   const byId = new Map(catalog.map(x => [x.id, x]));
   const comesWith = (c.comesWith ?? []).filter(r => r.id !== "alta-os").map(r => {

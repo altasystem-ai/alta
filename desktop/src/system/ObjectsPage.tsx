@@ -7,7 +7,7 @@
 // It reads the system state document (alta.system/1) and the catalog from Alta OS's server (GET /api/system and
 // GET /api/charts). While the server has no GET /api/system yet (it answers 404), and in the demo, the page shows the
 // standard's example and says so; it reads the server as soon as the route answers.
-import { setupHash } from "../chrome/pages";
+import { resumeHash } from "./resume";
 import { useEffect, useRef, useState } from "react";
 import { liveOrDemo, systemSource } from "@altasystem/ui-core";
 import { systemDemo } from "@altasystem/ui-core/testing";
@@ -30,12 +30,13 @@ export function ObjectsPage({ session, lang, go }: { session: Session; lang: Lan
     // The row's action names its chart ({ chart, do, step? }): a todo (`do: "step"`) opens Setup over that one step;
     // an available chart (`do: "install"`), the Charts page's drawer that adds it.
     const onAction = (e: Event) => {
-      const d = (e as CustomEvent<{ chart?: string; do?: string; step?: string; space?: string }>).detail;
+      const d = (e as CustomEvent<{ chart?: string; do?: string; step?: string; space?: string; connection?: string }>).detail;
       // An available chart is added from the Charts page's drawer: its questions, one agreement, its install.
       if (d?.do === "install" && d.chart) { location.hash = `#charts/${d.chart}/add`; return; }
       // A step of an instance of a space is played in that instance's own install (`?space=`).
-      if (d?.do === "step" && d.chart && d.step && d.space) { location.hash = setupHash(d.chart, d.step, d.space); return; }
-      go("setup", d?.chart, d?.do === "step" ? d.step : undefined);
+      // A todo opens what is left to do (resume.ts): its connection's page, or Setup over that one step.
+      if (d?.do === "step" && d.chart && d.step) { location.hash = resumeHash({ chart: d.chart, step: d.step, space: d.space, connection: d.connection }); return; }
+      go("setup", d?.chart);
     };
     el.addEventListener("alta-system-action", onAction);
     box.current!.append(el);

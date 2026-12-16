@@ -83,6 +83,14 @@ The words of a step, as the install plan titles it (core/charts/plan.ts).
 function stepTitle(r: Pick<TodoRelease, "chart" | "raw" | "record" | "chosen">, step: string): Text
 ```
 
+### `hasStep` <Badge type="info" text="function" />
+
+Can this step be a todo of the release (a step id its install plan generates for it)?
+
+```ts
+function hasStep(r: Pick<TodoRelease, "chart" | "raw" | "project"> & Partial<Pick<TodoRelease, "record" | "chosen">>, step: string): boolean
+```
+
 ### `releaseTodos` <Badge type="info" text="function" />
 
 The todos of one release, one per step, in the order of the causes above.

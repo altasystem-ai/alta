@@ -337,11 +337,14 @@ describe("a mind signed in to is bound into the runtime: one generated step", ()
       expect(ids.indexOf("part-bind-need-mind")).toBeLessThan(ids.indexOf("part-agent"));
     });
   }
-  it("already connected: the bind is still there, its proof says when it is done; the sign-in is not", () => {
+  it("already connected: the bind is still there, its proof says when it is done; the sign-in only where its proof is carried", () => {
     const b = bind(chart(), { owner: { mind: "claude" } });
-    const ids = (chartToQuests(chart(), { bindings: b }).quests[0].steps as any[]).map(s => s.id);
-    expect(ids).toContain("part-bind-need-mind");
-    expect(ids).not.toContain("signin-need-claude");
+    const ids = (carries: (p: string) => boolean) => (chartToQuests(chart(), { bindings: b, carries }).quests[0].steps as any[]).map(s => s.id);
+    expect(ids(() => false)).toContain("part-bind-need-mind");
+    expect(ids(() => false)).not.toContain("signin-need-claude");
+    // The chart that carries the provider's alive proof keeps its sign-in as a step (done while it holds): a todo of
+    // that proof names it (alta.system/1 §6).
+    expect(ids(() => true)).toContain("signin-need-claude");
   });
   it("local: the same bind with no sign-in, proven by model { mind: local }; an unmet or left-out need: none", () => {
     const local = expandChart(chart(), bind(chart(), { owner: { mind: "local" } }, big), { runtime: "openclaw" });

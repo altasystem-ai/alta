@@ -84,9 +84,10 @@ describe("alta-os: the generated install of RFC 0003", () => {
     for (const h of ["hosted-free", "hosted-paid"] as const) expect(setupLine({ host: REF_HOSTS[h], installed: HAVE_RUNTIME }).en, h).not.toMatch(/\bbase\b/);
   });
 
-  it("the player's default mind: answered with no question, no sign-in, the bind still there", () => {
+  it("the player's default mind: answered with no question, the bind still there, its sign-in a step done while it holds", () => {
     const o = { host: REF_HOSTS.local, installed: HAVE_RUNTIME, setup: { owner: { mind: "claude" } } };
-    expect(ids(os(), o)).toEqual(expected(os(), ["signin-need-claude"]));
+    // The system chart carries the provider's alive proof: its sign-in stays in the plan, the step a todo of it names.
+    expect(ids(os(), o)).toEqual(expected(os()));
     expect(step(os(), "need-mind", o).hint).toEqual({ en: "Thinks with the Claude subscription · change", fr: "Pense avec l'abonnement Claude · changer" });
   });
 
