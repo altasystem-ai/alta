@@ -77,7 +77,8 @@ library: `rail.toggle()`, `rail.focusCurrent()`.
 
 **On demand** (`mode="on-demand"`). The panel is closed while the guide talks and opens only when the step in front
 needs the person: an agreement, a choice, something to type or open, a failure (`panelMachine` of
-`@altasystem/ui-core`, the step's need given by the chain's `alta-step-need`). While a run goes it closes and a chip
+`@altasystem/ui-core`, the step's need given by the chain's `alta-step-need`). A step whose plan is being read asks
+already (`agree`): the panel opens on its card, which says the plan is read, so the wait is never an empty page. While a run goes it closes and a chip
 (`run-chip`: the step's title, the percentage, the part now, the minutes left) keeps the progress in sight; the chip
 opens it again. Once the run ended the chip says its proof is being read ("Done. Checking it worked…", never
 "Working…"); a proof that is late or cannot be read here asks the person (`need` `input`): the panel opens on the
