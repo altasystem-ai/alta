@@ -21,7 +21,7 @@
 #   - the Gateway runs in the foreground of this script, never as a service: nothing is installed in launchd or
 #     systemd, and the end checks that no service of the profile exists;
 #   - no mind is signed in (auth skipped); telemetry is off;
-#   - the only channel set up is the test profile's own Telegram, removed at the end, with a made-up token, or with the
+#   - the only channel set up is the test profile's own Telegram, removed at the end, with a made-up token (the run must then be refused in clear), or with the
 #     token of a bot kept for tests when the account holds one in ~/.alta-live/telegram-token (a file of the owner's,
 #     mode 600, read here and nowhere else, never printed). ALTA_LIVE_WHATSAPP=1 also asks WhatsApp for a QR code;
 #   - the token never goes to the login keychain: ALTA_PLATFORM_SECURITY names a program that does nothing.

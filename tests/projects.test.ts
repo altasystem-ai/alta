@@ -604,11 +604,13 @@ describe("project.run: the team of a project started on the owner's request", ()
     p = await plan({ request: "Add a contact page" });
     expect(p.body.card.blocked.en).toBe("The development team is in Site vitrine but its files are not generated yet: run its install again (alta upgrade).");
     // Agreed anyway: the run refuses and starts no coding tool.
-    const before = calls(home).filter(c => c.bin === "claude").length;
+    // The server's own sign-in check (`claude auth status`) may fall at any moment: it is not a run of the team.
+    const teamRuns = () => calls(home).filter(c => c.bin === "claude" && c.argv[0] !== "auth");
+    const before = teamRuns().length;
     const run = await ask({ request: "Add a contact page" });
     expect(run.state).toBe("failed");
     expect(run.result.message.fr).toMatch(/^L'équipe de développement est dans Site vitrine/);
-    expect(calls(home).filter(c => c.bin === "claude")).toHaveLength(before);
+    expect(teamRuns()).toHaveLength(before);
     writeFileSync(registry, kept);
   }, 60000);
 
@@ -646,7 +648,7 @@ describe("project.run: the team of a project started on the owner's request", ()
     expect(JSON.stringify(run)).not.toContain(home);
     expect(readFileSync(join(site, "TEAM-NOTES.md"), "utf8")).toContain("Asked: Add a contact page");
     const c = calls(home);
-    const claude = c.filter(x => x.bin === "claude").at(-1)!;
+    const claude = c.filter(x => x.bin === "claude" && x.argv[0] !== "auth").at(-1)!;
     expect(claude.argv).toEqual(PROJECT_KITS["alta-architecture"].run["claude-code"].argv.slice(1));
     expect(c.some(x => x.argv.some(a => a.includes("contact page")))).toBe(false);
     const stdin = c.filter(x => x.bin === "claude-stdin").at(-1) as any;
