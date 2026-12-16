@@ -160,10 +160,74 @@ describe("channel.connect for Slack and Discord", () => {
 });
 
 describe("channel.connect for WhatsApp", () => {
-  it("links in a Terminal window (a QR code), nothing typed in the page", async () => {
+  const STATE_WA = join(home, ".fake-openclaw-walogin.json");
+  /** A run context that keeps every `live` state the run gave the page. */
+  const liveCtx = () => { const c: any = ctx({}); c.lives = []; c.live = (v: unknown) => c.lives.push(v); return c; };
+  beforeEach(() => rmSync(STATE_WA, { force: true }));
+  afterEach(() => { for (const k of ["FAKE_OPENCLAW_WA_SCAN", "FAKE_OPENCLAW_WA_EXPIRE", "FAKE_OPENCLAW_WA_NOQR"]) delete process.env[k]; });
+
+  it("the card: a QR code shown in the page, nothing typed, no Terminal; the plugin first when missing", async () => {
     const p = await engine().plan("channel.connect", { channel: "whatsapp" });
-    expect(p.card.ways).toEqual(["tool"]);
-    expect(p.card.command).toBe("openclaw channels login --channel whatsapp");
+    expect(p.card.ways).toEqual(["page"]);
     expect(p.card.secret).toBeUndefined();
+    expect(p.card.blocked).toBeUndefined();
+    expect(p.card.command.split("\n")).toEqual([
+      "openclaw plugins install @openclaw/whatsapp",
+      'openclaw gateway call web.login.start --admin --json --timeout 45000 --params {"channel":"whatsapp"}',
+      'openclaw gateway call web.login.wait --admin --json --timeout 35000 --params {"channel":"whatsapp"}',
+    ]);
+    process.env.FAKE_OPENCLAW_PLUGINS = "whatsapp";
+    expect((await engine().plan("channel.connect", { channel: "whatsapp" })).card.command).not.toContain("plugins install");
+    const hosted = createEngine({ caps, host: { ...mac, mode: "hosted", has: [] } });
+    expect((await hosted.plan("channel.connect", { channel: "whatsapp" })).card.blocked).toBeUndefined();
+  });
+
+  it("adds the plugin, shows each QR code as a PNG image (renewed), links, and the proof passes", async () => {
+    expect(await check({ type: "channel", id: "whatsapp" })).toBe("fail");
+    const n = calls(home).length;
+    const c = liveCtx();
+    const r = await connect.run({ channel: "whatsapp" }, c);
+    expect(r).toMatchObject({ ok: true, way: "page" });
+    const argv = since(n).map(x => x.argv);
+    expect(argv).toContainEqual(["plugins", "install", "@openclaw/whatsapp"]);
+    expect(argv.filter(a => a[2] === "web.login.start")).toHaveLength(1);
+    expect(argv.filter(a => a[2] === "web.login.wait")).toHaveLength(2);
+    expect(argv.some(a => a[0] === "channels" && a[1] === "login")).toBe(false);
+    expect(calls(home).slice(n).some(x => x.bin === "open")).toBe(false);
+    const qrs = c.lives.filter((v: any) => v?.phase === "qr").map((v: any) => v.qr);
+    expect(qrs).toHaveLength(2);
+    expect(new Set(qrs).size).toBe(2);
+    for (const q of qrs) expect(oc.qrImage(q)).toBe(q);
+    expect(c.lives.at(-1)).toMatchObject({ phase: "checking" });
+    expect(await check({ type: "channel", id: "whatsapp" })).toBe("pass");
+  });
+
+  it("an expired login starts again with a new QR code", async () => {
+    process.env.FAKE_OPENCLAW_PLUGINS = "whatsapp";
+    process.env.FAKE_OPENCLAW_WA_EXPIRE = "1";
+    process.env.FAKE_OPENCLAW_WA_SCAN = "2";
+    const n = calls(home).length;
+    const c = liveCtx();
+    expect(await connect.run({ channel: "whatsapp" }, c)).toMatchObject({ ok: true });
+    expect(since(n).filter(x => x.argv[2] === "web.login.start")).toHaveLength(2);
+    expect(new Set(c.lives.filter((v: any) => v?.phase === "qr").map((v: any) => v.qr)).size).toBeGreaterThanOrEqual(2);
+  });
+
+  it("no QR code from the Gateway: a failure in words, after a few tries", async () => {
+    process.env.FAKE_OPENCLAW_PLUGINS = "whatsapp";
+    process.env.FAKE_OPENCLAW_WA_NOQR = "1";
+    const tries = oc.QR.tries;
+    oc.QR.tries = 2;
+    try {
+      const r = await connect.run({ channel: "whatsapp" }, liveCtx());
+      expect(r).toMatchObject({ ok: false, error: expect.stringMatching(/no WhatsApp QR code.*Timed out waiting/) });
+    } finally { oc.QR.tries = tries; }
+  });
+
+  it("reads the JSON a command printed after other lines, and takes only PNG data URLs", () => {
+    expect(oc.jsonOut('Plugin runtime compatibility: noise\n{\n  "connected": true\n}\n')).toEqual({ connected: true });
+    expect(oc.jsonOut("nothing")).toBeNull();
+    expect(oc.qrImage("data:image/png;base64,iVBORw0KGgo=")).toBeTruthy();
+    for (const bad of ["javascript:alert(1)", "data:image/svg+xml;base64,PHN2Zz4=", "data:image/png;base64,<script>", 42]) expect(oc.qrImage(bad)).toBeNull();
   });
 });

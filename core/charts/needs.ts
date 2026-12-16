@@ -250,14 +250,13 @@ export const PROVIDERS: readonly Provider[] = [
     id: "whatsapp", kind: "channel", label: t("WhatsApp", "WhatsApp"), features: ["push", "reply", "files", "voice"], local: false, word: "none",
     service: { name: "WhatsApp", hosts: ["web.whatsapp.com", "*.whatsapp.net"], account: "free", homepage: "https://www.whatsapp.com" },
     // A linked device of the owner's own number: the owner writes in their own chat ("Message yourself"), which the
-    // runtime admits; anyone else is held for a pairing code. No token: the QR code is scanned in a Terminal window.
+    // runtime admits; anyone else is held for a pairing code. No token: the QR code shows in the page, to scan.
     signins: [
       { id: "need-whatsapp", use: "channel.connect", args: { channel: "whatsapp" }, proof: { type: "channel", id: "whatsapp" } as Check,
         why: t("Link WhatsApp: scan the QR code with the phone.", "Relier WhatsApp : scanner le QR code avec le téléphone.") },
     ],
     proof: { type: "channel", id: "whatsapp" } as Check,
     repairs: [{ id: "need-whatsapp-reconnect", kind: "channel.reconnect", args: { channel: "whatsapp" } }],
-    has: ["terminal", "gui"], hosted: false,
     phrase: t("on WhatsApp", "sur WhatsApp"),
     directions: ["talk", "read"],
   },

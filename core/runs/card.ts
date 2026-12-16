@@ -103,13 +103,14 @@ export interface PlanCard {
 /**
  * What a sign-in run going shows the owner (the run view's `live`, server/exec/signin-cli.mjs): its phase, the link
  * (already checked by the server against the step's hosts), a device code to type on the provider's page, and the
- * key of a problem with a pasted code.
+ * key of a problem with a pasted code. A QR code to scan with a phone (`qr`, phase `qr`: a PNG data URL, as a channel's
+ * link gives it, channel.connect WhatsApp), replaced each time it is renewed.
  */
 export interface SigninLive {
   flow: string;
-  phase: "starting" | "link" | "code" | "checking" | "device" | "email";
+  phase: "starting" | "link" | "code" | "checking" | "device" | "email" | "qr";
   label?: CardText; product?: string;
-  url?: string; host?: string; code?: string; problem?: string;
+  url?: string; host?: string; code?: string; problem?: string; qr?: string;
 }
 
 /** A card's text in a language (English when that language is not written). */

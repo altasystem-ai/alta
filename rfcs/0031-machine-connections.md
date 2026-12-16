@@ -301,7 +301,8 @@ WhatsApp, Slack and Discord (open question 1), as they landed with their pages i
 
 - **Three channel providers of the table**, carried by the bound runtime (OpenClaw's own channels, one account each
   per machine; the engine's word `none`, so never the answers file's `channel`, `ownerAnswer`): `whatsapp` (a linked
-  device of the owner's number, by a QR code in a Terminal window; no token; the number's chat with itself talks with
+  device of the owner's number, by a QR code shown in the page from the runtime's own QR login and renewed
+  until scanned; no token; the number's chat with itself talks with
   the agents, anyone else waits for a pairing code), `slack` (Socket Mode: the app's bot token and app-level token
   typed in the card, then the owner's pairing code) and `discord` (the bot's token typed in the card, then the owner's
   pairing code). Each `talk` and `read`, no layout.
