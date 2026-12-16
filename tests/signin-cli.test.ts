@@ -292,3 +292,22 @@ describe("a hosted machine", () => {
     vi.unstubAllEnvs();
   });
 });
+
+describe("a sign-in going on", () => {
+  it("is followed by a card of the same tool only: another tool's sign-in gets its own card", async () => {
+    // A link-code sign-in waits for its code; while it waits, the page asks to connect another tool.
+    for (const [k, v] of Object.entries(sandboxEnv())) vi.stubEnv(k, v);
+    vi.resetModules();
+    const { createEngine } = await import("../server/runs/engine.mjs" as any);
+    const e = createEngine({ caps: { setup: true }, host: { os: "macos", arch: "arm64", mode: "local", has: ["gui"] } });
+    try {
+      const p = await e.plan("signin.cli", { tool: "claude", flow: "link-code", hosts: "claude.ai" });
+      const r = await e.run(p.planId, { agree: true, way: "page" });
+      expect(e.get(r.id).state).toBe("running");
+      expect((await e.plan("signin.cli", { tool: "claude", flow: "link-code", hosts: "claude.ai" })).card.following).toBe(r.id);
+      const other = await e.plan("signin.cli", { tool: "openai", flow: "secret" });
+      expect(other.card.following).toBeUndefined();
+      e.cancel(r.id);
+    } finally { vi.unstubAllEnvs(); }
+  });
+});

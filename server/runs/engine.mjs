@@ -117,6 +117,16 @@ export function targetsOf(info, where) {
   return named ? ["machine", named] : ["machine"];
 }
 
+/**
+ * Whether a run going on acts on what a new plan names: every closed-list argument of the executor (which tool, which
+ * mind, which channel) is the same. Free text (a request) is not what is acted on, so a run of the same executor on the
+ * same targets with another text is still the one to follow.
+ */
+export function sameSubject(info, a, b) {
+  return Object.entries(info?.args ?? {}).every(([k, spec]) =>
+    !(Array.isArray(spec) || spec?.kind === "choice") || (a?.[k] ?? null) === (b?.[k] ?? null));
+}
+
 /** Two targets clash: the same, or a space and a project of that space. */
 export function clash(a, b) {
   const inSpace = (s, p) => s.startsWith("space:") && p.startsWith(`project:${s.slice(6)}/`);
@@ -294,9 +304,9 @@ export function createEngine(env) {
     const card = { ...(await ex.plan(args, probe, env)) };
     delete card.following;
     // The same executor already going on the same targets (its run, or the job it left going): the page follows it,
-    // never a silent card. The team of another project is another run.
+    // never a silent card. The team of another project is another run, and so is the sign-in of another tool.
     const targets = targetsOf(info, whereOf(ex, args)).join(" ");
-    const same = [...runs.values()].reverse().find(r => r.executor === id && !r.undoOf && r.targets.join(" ") === targets &&
+    const same = [...runs.values()].reverse().find(r => r.executor === id && !r.undoOf && r.targets.join(" ") === targets && sameSubject(info, r.args, args) &&
       (r.state === "running" || (r.state === "ok" && r.result?.job && jobState(r.result.job)?.running)));
     if (same) card.following = same.id;
     card.undo = undoOf(info, card);
