@@ -92,6 +92,8 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-add-command", '& [data-part="add-command"]');
   addVariant("aui-part-after", '& [data-part="after"]');
   addVariant("aui-part-again", '& [data-part="again"]');
+  addVariant("aui-part-agent-name", '& [data-part="agent-name"]');
+  addVariant("aui-part-agent-said", '& [data-part="agent-said"]');
   addVariant("aui-part-agreement", '& [data-part="agreement"]');
   addVariant("aui-part-alert", '& [data-part="alert"]');
   addVariant("aui-part-all-steps", '& [data-part="all-steps"]');

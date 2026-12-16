@@ -885,7 +885,7 @@ says in its title whether it is connected.
 **Purpose.** What a chart makes, beside the questions that add it, in place of the agent's card.
 
 **Renders.** The chart's `previews` whose `when` holds for the answers given so far (each value's default otherwise),
-the first one shown with its caption and, when several hold, a button per preview. Without previews: what it takes of
+the first one shown with its caption and, when several hold, a button per preview. Without previews, under the title "What it adds": its agents (`agents`, each with its line), what it takes of
 this machine (`resources` against `host.machine`, as bars), what goes online (`external.services`), what comes with
 it (`requires.charts`). It runs nothing.
 
