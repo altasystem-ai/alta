@@ -1,0 +1,22 @@
+{
+  "name": "@altasystem/release-tester",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Plays the reference flows of Alta OS on a real Mac with Codex (ChatGPT) before a release.",
+  "type": "module",
+  "license": "FSL-1.1-ALv2",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test-release": "node run.mjs",
+    "worker": "node worker.mjs"
+  },
+  "dependencies": {
+    "inngest": "^4.27.0"
+  },
+  "overrides": {
+    "zod": "^4.6.6",
+    "rimraf": "^6.1.2"
+  }
+}

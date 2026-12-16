@@ -67,7 +67,10 @@ the worlds on `*.altaworlds.com`. DNS is the owner's.
   `gh release create v<version> "dist-app/Alta-OS-<version>-arm64.dmg" "dist-app/Alta-OS-<version>-arm64.dmg.sha256"
   "dist-app/Alta-OS-<version>.live.txt" --repo altasystem-ai/alta --draft --title "Alta OS <version> (alpha)"`, install
   the draft's DMG, play to the end the flows the version changes on the installed app (AGENTS.md §4, level 4), then
-  publish it. While Alta OS is
+  publish it. That pass is the release tester: `node qa/tester/run.mjs --app <the DMG> --flows
+  telegram,whatsapp,claude-renew` ([qa/tester/README.md](../../qa/tester/README.md)): another agent (Codex, signed in
+  with ChatGPT) clicks through the installed app and writes a report in three parts; attach its `report.md` to the
+  draft, and publish only when it exits 0. While Alta OS is
   in alpha, the title says so ("(alpha)"), but the release is never marked as a prerelease: the updater below skips
   prereleases. (The `publish` block lets electron-builder do the upload itself with `--publish always`
   and a `GH_TOKEN`, but only through `scripts/dist-mac.mjs`, which adds the signing: never from the bare config.)
