@@ -88,9 +88,11 @@ export function usesOf(c: unknown, { host, setup = {}, charts = {}, installed = 
   const out: ListedUse[] = [];
   if (isObj(o.needs)) for (const b of Object.values(bind(o as never, setup, host))) {
     const goes = host && b.provider && b.status !== "skip" && b.status !== "unmet" ? b.provider : undefined;
-    // Connected: bound with nothing left to connect, and the chart that puts the provider on the machine installed.
+    // Connected: nothing left to connect, and the chart that puts the provider on the machine installed.
     const via = goes ? provider(goes)?.chart : undefined;
-    out.push({ need: b.need, kind: b.kind, ...(goes ? { provider: goes } : {}), connected: !!goes && b.status === "bound" && (!via || installed.includes(via)), ...(b.optional ? { optional: true as const } : {}) });
+    // A provider proposed because it is already connected (rule 5), or one that needs no sign-in, is connected too.
+    const ready = b.status === "bound" || (b.status === "choose" && b.rule === 5) || (!!goes && !provider(goes)?.signins.length);
+    out.push({ need: b.need, kind: b.kind, ...(goes ? { provider: goes } : {}), connected: !!goes && ready && (!via || installed.includes(via)), ...(b.optional ? { optional: true as const } : {}) });
   }
   const req = isObj(o.requires) && Array.isArray(o.requires.charts) ? o.requires.charts : [];
   for (const r of req.filter(isObj)) {

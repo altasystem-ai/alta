@@ -172,6 +172,17 @@ describe("locality and risk from needs", () => {
     expect(local.reasons.map(r => r.rule)).not.toContain("risk.signin");
     expect(local.reasons.map(r => r.rule)).not.toContain("risk.run-service");
     expect(riskOf(editor, {}, { mind: "claude" }).reasons.find(r => r.rule === "risk.run-service")!.en).toContain("Claude");
+    // A provider already connected on the machine asks no sign-in: the consent does not say it needs one.
+    expect(riskOf(editor, {}, { mind: "claude" }, ["claude"]).reasons.map(r => r.rule)).not.toContain("risk.signin");
+  });
+  it("the consent of a chart on a machine where Claude is connected: no Claude sign-in asked, an optional sign-in said optional", () => {
+    const mm = load("modules/marketing-machine");
+    const consent = (setup: object) => (chartToQuests(mm, { setup, host: big, values: { "seo-audit": true } } as never).quests[0].steps as any[])[0].hint.en as string;
+    const connected = consent({ owner: { mind: "claude", channel: "inbox" }, connected: ["claude"] });
+    expect(connected).not.toContain("It needs a sign-in (Claude)");
+    expect(connected).toContain("1 optional sign-in");
+    expect(connected).not.toMatch(/; 1 sign-in/);
+    expect(consent({})).toMatch(/It needs a sign-in \(.*Claude/);
   });
 });
 

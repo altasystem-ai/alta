@@ -527,15 +527,19 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
   if (c.agents?.length) asks.push(`${count(c.agents.length, "agent", "agents")}: ${c.agents.map(a => (a.name as T2).en).join(", ")}`);
   // A sign-in whose executor does not run on this host's system is left out there, as a part is (alta-chart §5).
   const runsHere = (use: string) => !o.host || (EXECUTORS.find(e => e.id === use)?.os ?? []).includes(o.host.os);
-  const signins = Object.entries(c.signins ?? {}).filter(([, s]) => holds(s.when, chosen) && runsHere(s.use));
+  // An optional sign-in is counted apart: it is offered, never asked.
+  const held = Object.entries(c.signins ?? {}).filter(([, s]) => holds(s.when, chosen) && runsHere(s.use));
+  const signins = held.filter(([, s]) => s.optional !== true), optSignins = held.length - signins.length;
   const sites = Object.values(bindings).flatMap(siteSignins);
   if (signins.length + sites.length) asks.push(count(signins.length + sites.length, "sign-in", "sign-ins"));
+  if (optSignins) asks.push(count(optSignins, "optional sign-in", "optional sign-ins"));
   if (c.services?.length) asks.push(count(c.services.length, "service", "services"));
   const servers = Object.values(mcpOf(c)).filter(s => holds(s.when, chosen)).length;
   if (servers) asks.push(count(servers, "MCP server", "MCP servers"));
   const fr: string[] = [];
   if (c.agents?.length) fr.push(`${count(c.agents.length, "agent", "agents")} : ${c.agents.map(a => (a.name as T2).fr).join(", ")}`);
   if (signins.length + sites.length) fr.push(count(signins.length + sites.length, "connexion", "connexions"));
+  if (optSignins) fr.push(count(optSignins, "connexion facultative", "connexions facultatives"));
   if (c.services?.length) fr.push(count(c.services.length, "service", "services"));
   if (servers) fr.push(count(servers, "serveur MCP", "serveurs MCP"));
   const net = networkLines(c, chosen);
@@ -547,7 +551,9 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
   // (a part another host runs, such as `base` on a hosted server, is never listed).
   const applied = partOrder({ ...chart, parts: withMainPart(chart) }, chosen, o.host);
   const appliedIds = new Set(applied.map(p => p.id));
-  const r = riskOf({ ...chart, parts: (chart.parts ?? []).filter(p => appliedIds.has(p.id)) }, {}, bindingIds(bindings));
+  // A provider already connected on the machine (bound, not to connect) asks no sign-in of this install.
+  const connected = Object.values(bindings).filter(b => b.status === "bound" && b.provider).map(b => b.provider as string);
+  const r = riskOf({ ...chart, parts: (chart.parts ?? []).filter(p => appliedIds.has(p.id)) }, {}, bindingIds(bindings), connected);
   const risk = riskLines(r);
   // Reuse is never invisible: one line per need says which provider it goes with, and "change" when there is a choice.
   const words = o.change !== "control";
@@ -573,7 +579,7 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
     threads: threads.lines,
     repairs: fix,
   };
-  return { ...consent, signins };
+  return { ...consent, signins: held };
 }
 
 /** The threads of the consent (RFC 0023 §9): the lines, and the paragraph they add to the step's words. */

@@ -7,7 +7,8 @@
 import { CHART_ID } from "../charts/catalog";
 import { KIND_DIRECTIONS, NEED_CONNECTION, PROVIDERS, provider, providerDirections, CONNECTION_KINDS, DIRECTIONS, type ConnectionKind, type Direction, type NeedKind, type Provider } from "../charts/needs";
 import type { Connects } from "../charts/connects";
-import { isSpaceId, type SpaceChannel } from "../spaces/spaces";
+import { isSpaceId, MACHINE_SCOPE, type SpaceChannel } from "../spaces/spaces";
+import { DEFAULT_SPACE } from "../spaces/space-id";
 import { signinsProblems, type ConnectionSignin } from "./signins";
 
 type Text = { en: string; fr: string };
@@ -178,7 +179,8 @@ export function connectionRows(input: ConnInput): SystemConnection[] {
   // ---- the sites of each space's browser
   for (const s of input.spaces) {
     if (!s.sites) continue;
-    const users = rels.filter(r => r.space === s.id && Object.values(r.bindings ?? {}).some(v => provider(v)?.kind === "browser"));
+    // A chart of the machine scope keeps its sites in `default` (core/system/signins.ts sitesSpace).
+    const users = rels.filter(r => (r.space === MACHINE_SCOPE ? DEFAULT_SPACE : r.space) === s.id && Object.values(r.bindings ?? {}).some(v => provider(v)?.kind === "browser"));
     out.push({ id: sitesConnectionId(s.id), kind: "source", title: WORDS.sitesTitle, directions: { can: ["read"], uses: ["read"] }, status: "connected", from: "owner",
       usedBy: [...new Set(users.map(ref))].sort(), space: s.id, detail: WORDS.sites(s.sites) });
   }

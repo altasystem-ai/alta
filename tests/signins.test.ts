@@ -87,6 +87,20 @@ describe("the connections that list them", () => {
   });
 });
 
+describe("what an instance keeps, wherever it is installed", () => {
+  it("a chart of the machine scope keeps its sites in default", () => {
+    const digest: SigninRelease = { chart: "people-digest", space: "machine", bindings: { browser: "agent-chrome" }, signins: [], sites: [{ need: "browser", sites: ["www.facebook.com"] }] };
+    const [r] = withSignins([row("sites/default", { space: "default" })], { releases: [digest], readings: {}, now: NOW, spaces: [{ id: "default" }] });
+    expect(r.signins!.map(s => [s.title.en, s.state, s.renew!.space])).toEqual([["www.facebook.com", "missing", "machine"]]);
+  });
+  it("a channel that goes to a group of the space lists no DM pairing", () => {
+    const lead = (talk?: Record<string, string>): SigninRelease => ({ chart: "team-lead", space: "atelier", bindings: { channel: "telegram" }, ...(talk ? { talk } : {}), signins: [], sites: [] });
+    const ids = (r: SigninRelease) => withSignins([row("provider/telegram", { kind: "channel", provider: "telegram" })], { releases: [r], readings: {}, now: NOW, spaces: [] })[0].signins!.map(s => s.id);
+    expect(ids(lead())).toEqual(["signin-need-telegram", "signin-need-telegram-pair"]);
+    expect(ids(lead({ channel: "main" }))).toEqual(["signin-need-telegram"]);
+  });
+});
+
 describe("the readings the server keeps", () => {
   const chart = { chart: "social", version: "1.0.0", needs: { browser: { kind: "browser", sites: ["www.instagram.com"] } } };
   const rel = (space: string) => ({ raw: chart, chosen: {}, record: { chart: "social", space, bindings: { browser: "agent-chrome" } } });

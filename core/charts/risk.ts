@@ -59,9 +59,10 @@ type Loose = Partial<Chart> & { external?: { services?: { phase?: unknown; data?
 
 /**
  * The risk level of a chart and every reason for it. `bindings` (need id → provider): the real case after binding,
- * for the consent step; absent, the worst case among each need's providers, for the catalogue.
+ * for the consent step; absent, the worst case among each need's providers, for the catalogue. `connected`: the
+ * providers already connected on the machine (their sign-in holds), whose sign-in the install does not ask again.
  */
-export function riskOf(chart: Chart | Loose, tables: RiskTables = {}, bindings?: Record<string, string | undefined>): Risk {
+export function riskOf(chart: Chart | Loose, tables: RiskTables = {}, bindings?: Record<string, string | undefined>, connected: readonly string[] = []): Risk {
   const c = chart as Loose;
   // A content chart is data for an app: it does nothing on the machine. Its extensions never count (§3a).
   if (isContentChart(c)) return { level: "low", reasons: [] };
@@ -96,7 +97,7 @@ export function riskOf(chart: Chart | Loose, tables: RiskTables = {}, bindings?:
   const capOf = tables.capOf ?? ((ex: unknown) => EXECUTORS.find(e => e.id === ex)?.cap ?? undefined);
   const setupParts = (Array.isArray(c.parts) ? c.parts : []).filter(p => capOf(p?.do) === "setup").map(p => p.id);
   const needSignins = [
-    ...needProviders.filter(({ n, ps }) => !n.optional && ps.some(p => p.signins.length)).flatMap(({ ps }) => ps.filter(p => p.signins.length).map(providerName)),
+    ...needProviders.filter(({ n, ps }) => !n.optional && ps.some(p => p.signins.length && !connected.includes(p.id))).flatMap(({ ps }) => ps.filter(p => p.signins.length && !connected.includes(p.id)).map(providerName)),
     ...needProviders.filter(({ n, ps }) => !n.optional && ps.length).flatMap(({ n }) => sitesOf(n)),
   ];
   const explained = Object.keys(c.signins ?? {}).length > 0 || (Array.isArray(c.repairs) && c.repairs.length > 0) || needProviders.some(({ ps }) => ps.some(p => p.signins.length));

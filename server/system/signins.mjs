@@ -41,7 +41,8 @@ export function signinReleases(releases) {
     const signins = Object.entries(c.signins ?? {}).filter(([, s]) => s && typeof s.use === "string" && V.holds(s.when, chosen))
       .map(([id, s]) => ({ id, use: s.use, args: s.args && typeof s.args === "object" ? s.args : {}, ...(s.proof ? { proof: s.proof } : {}) }));
     const sites = Object.entries(N.needsOf(c)).filter(([, n]) => n.kind === "browser").map(([need, n]) => ({ need, sites: N.sitesOf(n) })).filter(x => x.sites.length);
-    return { chart: r.record.chart, ...whereOf(r), ...(c.connects ? { connector: true } : {}), ...(isText(c.title) ? { title: { en: c.title.en, fr: c.title.fr } } : {}), bindings, signins, sites };
+    const talk = r.record.talk && typeof r.record.talk === "object" ? Object.fromEntries(Object.entries(r.record.talk).filter(([, v]) => typeof v === "string")) : null;
+    return { chart: r.record.chart, ...whereOf(r), ...(c.connects ? { connector: true } : {}), ...(talk && Object.keys(talk).length ? { talk } : {}), ...(isText(c.title) ? { title: { en: c.title.en, fr: c.title.fr } } : {}), bindings, signins, sites };
   });
 }
 
@@ -50,7 +51,7 @@ export function signinTargets(rels) {
   const out = [];
   for (const r of rels) {
     const env = { chart: r.chart, space: r.space };
-    for (const p of new Set(Object.values(r.bindings))) for (const s of N.provider(p)?.signins ?? []) if (s.proof) out.push({ key: SI.signinKey(r, `signin-${s.id}`), check: s.proof, ...env });
+    for (const p of new Set(Object.values(r.bindings))) for (const s of SI.providerSignins(r, p)) if (s.proof) out.push({ key: SI.signinKey(r, `signin-${s.id}`), check: s.proof, ...env });
     for (const s of r.signins) if (s.proof && typeof s.proof === "object") out.push({ key: SI.signinKey(r, `signin-${s.id}`), check: s.proof, ...env });
     for (const n of r.sites) {
       if (r.bindings[n.need] !== N.SIGNIN_BROWSER) continue;

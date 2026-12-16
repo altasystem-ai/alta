@@ -397,8 +397,9 @@ is not a module or that is of scope `project`.
 
 **A catalog row says what a chart uses** (`uses`, `usesOf`, [`core/charts/listing.ts`](/reference/advanced/core-api/charts-listing)): each need, in the chart's
 order, `{ need, kind, provider?, connected, optional? }` with the provider it goes with on this machine (`bind`:
-bound, to connect or preselected) and `connected` when it is bound with nothing left to connect (for a provider a chart
-puts on the machine, that chart installed); then each chart of `requires.charts` that is a connector,
+bound, to connect or preselected) and `connected` when nothing is left to connect: bound, preselected because it is
+already connected (rule 5), or a provider with no sign-in (for a provider a chart puts on the machine, that chart
+installed); then each chart of `requires.charts` that is a connector,
 `{ chart, connects, connected, optional? }`, `connected` when it has a release on this machine. A store shows it as
 the card's "Uses" line.
 
