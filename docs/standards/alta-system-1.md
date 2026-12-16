@@ -304,13 +304,14 @@ the space is reached. A closed list out of its values is `system.status`; a key 
 Proposal: RFC 0031 (`rfcs/0031-machine-connections.md`). Code: `core/system/connections.ts` (`connectionRows`,
 `todoConnection`, `connectionsProblems`).
 
-What the machine is connected to, for a settings page that lists its channels, its sources and its accounts, each with
-what uses it. The server builds the rows; a page never computes them.
+What the machine is connected to, for a settings page that lists its channels, its sources and its accounts (only what
+asks a sign-in), and the parts of the machine its charts use (a local model, database, browser or service: nothing to
+sign in to), each with what uses it. The server builds the rows; a page never computes them.
 
 ```
 connections: [ {
   id: "provider/<provider id>" | "chart/<chart id>[@<space>]" | "sites/<space>"
-  kind: "channel" | "source" | "account"
+  kind: "channel" | "source" | "account" | "machine"
   provider?: <provider id>                                 a provider of the table: its id says it
   chart?: <chart id>                                       a connector chart: its id says it
   title: Text
@@ -321,17 +322,17 @@ connections: [ {
   usedBy: [ "<space or machine>/<chart>[@<project>]" ]     the instances that use it; empty unless connected
   space?: <space id>                                       a connector installed in a space, a space's sites
   detail?: Text                                            one sentence of the server
-  signins?: [ Signin ]                                     connected only: the sign-ins that keep it (below)
+  signins?: [ Signin ]                                     a connected row's, or an account's: the sign-ins that keep it (below)
 } ]
 ```
 
 | Field | Required | Rule |
 |---|---|---|
 | `id` | yes | `provider/<provider id>` for a provider of the table ([alta-chart-0.1](alta-chart-0.1.md) §4a), `chart/<chart id>` for a connector chart ([alta-chart-0.1](alta-chart-0.1.md) §3c), `chart/<chart id>@<space>` for one installed in a space, `sites/<space>` for the sites a space's browser is signed in to; each once (`CONNECTION_ID`) |
-| `kind` | yes | `channel`, `source` or `account`: a provider's from its need kind (`NEED_CONNECTION`), a chart's from its `connects`, a space's sites `source` |
+| `kind` | yes | `channel`, `source`, `account` or `machine`: a provider's from its row (`providerConnection`: a channel provider is a `channel`, one with a sign-in an `account`, one with none a `machine`), a chart's from its `connects`, a space's sites `source` |
 | `provider`, `chart` | one of them, as the id says | the provider or the chart the id names; neither for a space's sites |
 | `title` | yes | the provider's name, the chart's title, or the fixed words "Sites of the agents' browser" / « Sites du navigateur des agents » |
-| `directions` | yes | `can`: what it can be used for (`read`, `talk` for a channel; `read`, `send` for a source; none for an account), a provider's exactly its row's; `uses`: what it is used for, within `can`, empty unless connected |
+| `directions` | yes | `can`: what it can be used for (`read`, `talk` for a channel; `read`, `send` for a source; none for an account or a part of the machine), a provider's exactly its row's; `uses`: what it is used for, within `can`, empty unless connected |
 | `status` | yes | `connected`, `available` (it can be set up on this machine) or `soon` (an announced connector chart only) |
 | `health`, `reason` | no | connected only: the worst of the objects bound to it, or the release's for a chart; a reason only with a health that is not `healthy` |
 | `from` | connected: yes | who set it up: `setup` (the system chart), `owner`, or the id of the chart that brought it; absent on a row that is not connected |
@@ -344,8 +345,11 @@ How the server builds them:
 - **A provider bound by a release**, or that a space says it uses (`channels`): `connected`. `usedBy`: the instances
   bound to it. `from`: `setup` when the system chart binds it, else `owner` when a space's `bindings` or `channels`
   names it, else the first chart, by id, bound to it. A channel's `uses` are those its spaces say, `talk` when none says.
+- **An account bound by none whose sign-in is in place** (its proof as last read, `accountSignedIn`): `connected`,
+  `from: "owner"`, used by none: it was signed in from System.
 - **A provider bound by none**: `available` only when this machine can carry it (`hostCarries`); an opt-in provider is
-  never offered here.
+  never offered here; a part of the machine is not listed (a chart that needs it puts it there); an account whose
+  sign-in another row already shows (the OpenAI key serves embeddings, a voice and a transcription) is not listed again.
 - **A provider a connector chart puts on the machine** (a provider row's `chart`: the voice of `local-voice`, the
   transcription of `local-transcription`) is that chart's row, never one of its own; the instances bound to it are in
   the chart's `usedBy`.
@@ -356,7 +360,7 @@ How the server builds them:
 - **A space's sites**: `connected`, `uses: ["read"]`, `from: "owner"`, used by the instances of the space bound to a
   browser; `detail` says how many sites; its sign-ins name each site (below).
 
-Order: channels, then sources, then accounts; in each, the connected first, then the available, then those to come;
+Order: channels, then sources, then accounts, then the parts of the machine; in each, the connected first, then the available, then those to come;
 providers in the table's order before charts.
 
 ### The sign-ins of a connection
@@ -364,7 +368,8 @@ providers in the table's order before charts.
 Proposal: RFC 0038 (`rfcs/0038-account-sign-ins.md`). Code: `core/system/signins.ts` (`withSignins`, `signinState`,
 `signinsProblems`), `server/system/signins.mjs` (the readings).
 
-A connected row lists the sign-ins that keep it, so a page shows where each stands and opens the step that renews it.
+A connected row, and every account, lists the sign-ins that keep it, so a page shows where each stands and plays the
+sign-in again (Renew), or for the first time (Connect on an available account), from the page itself.
 
 ```
 Signin = {
@@ -374,28 +379,32 @@ Signin = {
   at?: <ISO date>                           when it was last done
   expires?: <ISO date>                      until when its session is kept, when its proof can tell
   readAt?: <ISO date>                       when its proof was last read
-  renew?: { chart, space, step, project? }  the instance and its step: a page opens #setup/<chart>/<step> in the space
+  renew?: { use, args }                     the sign-in's own action: a page plays it alone, with its plan card
 }
 ```
 
 | Field | Rule |
 |---|---|
-| `signins` | 1 to 16 entries (`MAX_SIGNINS`), only on a connected row; an `id` once per instance |
+| `signins` | 1 to 16 entries (`MAX_SIGNINS`), only on a connected row or an account; the same `id` and `renew` once |
 | `id` | `signin-<id>` (`SIGNIN_STEP`): `signin-need-<need>` for a provider's, `signin-<id>` for a chart's own `signins`, `signin-need-<need>-site-<n>` for a site |
 | `title` | the provider's name; a chart's sign-in, its connection's title, with the services a `connector.connect` adds ("Google: Search Console and Analytics"); a site, its host |
 | `state` | from its proof's reading: passing is `ok`, `expiring` when its session ends within 7 days (`EXPIRING_DAYS`), `expired` once ended; failing is `expired` once it was done, else `missing`; with no reading, the session's end or `unknown` once done |
-| `renew` | an instance of the document (`releases`); its `step` is the entry's `id` |
+| `renew` | the executor (`use`: `signin.cli`, `signin.refresh`, `connector.connect`, `browser.signin`, `SIGNIN_USES`) and its `args`, as the install's step runs it; absent on a channel's sign-ins (its own page signs it in). No chart and no step: the same plan card, the owner agrees, the run, its proof |
 
 Which sign-ins a row lists:
 
-- **A provider**: the sign-ins of its table row, through the first instance (by id) bound to it.
-- **A connector chart**: its own `signins`, then those of the other installed charts that `connector.connect` it.
+- **An account**: the sign-ins of its table row, once for the machine, connected or not (their readings are the
+  machine's, `provider/<id>#<step>`).
+- **A channel**: the sign-ins of its table row, through the first instance (by id) bound to it (no DM pairing for a
+  channel that goes to a group of the space).
+- **A connector chart**: its own `signins`, then those of the other installed charts that `connector.connect` it, each
+  once (a chart in two spaces asks the same service once).
 - **A space's sites**: one per site that its instances' browser needs ask, when the need is bound to the agent's own
   browser (`agent-chrome`); the space's record (`sites`, [alta-spaces-0.1](alta-spaces-0.1.md) §3) says when each was
   done and until when.
 
-The server reads each sign-in's proof (a read-only check, [runs-routes-checks](runs-routes-checks.md)) at most once
-every 30 minutes, the same check of a space once for every instance, and keeps the readings in
+The server reads each sign-in's proof (a read-only check, [runs-routes-checks](runs-routes-checks.md)), every account's
+whether a chart uses it or not, at most once every 30 minutes, the same check of a space once for every instance, and keeps the readings in
 `~/.local/state/alta/signins.json` (mode 600). An unverifiable reading keeps what was known. `POST
 /api/system/signins/check` reads them all again and writes the document.
 

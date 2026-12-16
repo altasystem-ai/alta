@@ -75,7 +75,7 @@ describe("the connections of a machine, through its server", () => {
     const { body } = await get(srv, "/api/charts");
     const row = (id: string) => body.charts.find((c: any) => c.id === id);
     expect(row("google")).toMatchObject({ listed: false, connects: { kind: "source", directions: ["read", "send"] } });
-    expect(row("local-voice")).toMatchObject({ listed: false, connects: { kind: "account" } });
+    expect(row("local-voice")).toMatchObject({ listed: false, connects: { kind: "machine" } });
     expect(row("briefing").listed).toBe(true);
     expect(row("briefing").uses.map((u: any) => u.need)).toEqual(expect.arrayContaining(["mind", "channel"]));
     expect(row("briefing").uses.every((u: any) => typeof u.connected === "boolean")).toBe(true);

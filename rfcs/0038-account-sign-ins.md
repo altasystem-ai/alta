@@ -111,6 +111,25 @@ A button "Check sign-ins" asks the server to read every proof again: `POST /api/
 capability, it only reads), which reads them, writes the document and answers `{ read, written }`. Otherwise a proof
 is read at most once every 30 minutes, when the document is written.
 
+## 5. Amendment (2026-12-16): accounts are what asks a sign-in, a sign-in is played alone
+
+Seen on a real machine: System › Accounts listed a local model and a dedicated database as accounts, offered no way
+to connect an account no chart uses yet, and Renew opened the install of the chart that uses a connection, where
+the sign-in step is often not placed (the account was already connected when it was installed): "nothing to resume".
+
+- **A fourth kind of connection, `machine`.** A provider with no sign-in (a local model, Ollama, a dedicated
+  database, a dedicated browser, a local voice or transcription) is a part of the machine, not an account
+  (`providerConnection`); a connector chart may say `connects: { kind: "machine" }`. It is listed only when a chart
+  uses it, on the Machine page with the defaults that name one. Accounts lists only what asks a sign-in.
+- **Every account is read for the machine.** The proof of each account's sign-in is read whether a chart uses it or
+  not, under `provider/<id>#<step>`; an account signed in and used by none is `connected`, set up by the owner.
+  Every account lists its sign-ins, connected or not. One row per sign-in: the OpenAI key is one account.
+- **`renew` is the sign-in's own action**: `{ use, args }`, the executor and arguments the install's step runs
+  (`signin.cli`, `signin.refresh`, `connector.connect`, `browser.signin`). A page plays it alone, with its plan card,
+  the owner's agreement and its proof: Connect on an available account, Renew on a sign-in. No chart, no step. A
+  channel's sign-ins carry none: its own page signs it in.
+- The same sign-in asked by a chart in two spaces is listed once.
+
 ## Alternatives
 
 - **A new chart field `accounts`.** Rejected: the three places a chart already says what it signs in to cover OAuth

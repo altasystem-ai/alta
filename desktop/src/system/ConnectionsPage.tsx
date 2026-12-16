@@ -1,7 +1,8 @@
 // System › Channels, Sources, Accounts: the machine's connections of one kind, drawn by the UI library's
 // <alta-connection-list> over the document the window read (alta.system/1 `connections`, RFC 0031). Here, only the
 // page's words around it and what an action opens: a todo's step opens Setup on it (`#setup/<chart>/<step>`), a
-// connector chart's "Manage" its page (`#charts/<chart>`), its "Connect" the drawer that adds it (`#charts/<chart>/add`).
+// connector chart's "Manage" its page (`#charts/<chart>`), its "Connect" the drawer that adds it (`#charts/<chart>/add`);
+// an account's Connect and a sign-in's Renew the page's sign-in drawer (`signin`, SigninDrawer.tsx).
 import { useEffect, useRef } from "react";
 import type { CatalogChart, SystemDocument } from "@altasystem/ui-core";
 import { CONNECTION_VIEWS, systemHash, type ConnectionView } from "../chrome/pages";
@@ -21,18 +22,32 @@ export function actionHash(d: { do?: string; chart?: string; step?: string; spac
   return undefined;
 }
 
-/** `action`: the button beside the title (AccountsPage.tsx: add one); `aside`: what goes beside the list (the accounts' defaults). */
-export function ConnectionsPage({ view, lang, doc, catalog, action, aside }: {
+/** A sign-in the list asks to play alone (Connect, Renew; RFC 0038 §5): its action, and the connection and sign-in it is. */
+export interface SigninAsk { id: string; use: string; args: Record<string, unknown>; signin?: string }
+
+/**
+ * `action`: the button beside the title (AccountsPage.tsx: add one); `aside`: what goes beside the list (the accounts'
+ * defaults); `signin`: what plays a sign-in alone (the page's drawer).
+ */
+export function ConnectionsPage({ view, lang, doc, catalog, action, aside, signin }: {
   view: ConnectionView; lang: Lang; doc: SystemDocument | null; catalog: CatalogChart[]; action?: React.ReactNode; aside?: React.ReactNode;
+  signin?: (ask: SigninAsk) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const el = useRef<ListEl | null>(null);
   const viewRef = useRef(view);
   viewRef.current = view;
+  const signinRef = useRef(signin);
+  signinRef.current = signin;
   useEffect(() => {
     const list = document.createElement("alta-connection-list") as ListEl;
     const onAction = (e: Event) => {
-      const to = actionHash((e as CustomEvent<{ do?: string; chart?: string; step?: string; space?: string; connection?: string }>).detail ?? {}, el.current?.view?.doc?.connections);
+      const d = (e as CustomEvent<{ id?: string; do?: string; chart?: string; step?: string; space?: string; connection?: string; use?: string; args?: Record<string, unknown>; signin?: string }>).detail ?? {};
+      if (d.do === "signin") {
+        if (d.id && d.use && d.args) signinRef.current?.({ id: d.id, use: d.use, args: d.args, ...(d.signin ? { signin: d.signin } : {}) });
+        return;
+      }
+      const to = actionHash(d, el.current?.view?.doc?.connections);
       if (to) location.hash = to;
     };
     list.addEventListener("alta-connection-action", onAction);

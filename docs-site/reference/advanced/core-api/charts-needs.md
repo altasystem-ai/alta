@@ -78,11 +78,12 @@ const TIER_WORDS: Readonly<Record<MindTier, Text>>
 ### `CONNECTION_KINDS` <Badge type="info" text="const" />
 
 The connections of a machine (RFC 0031): each one is a channel (where the agents talk with the owner, or messages
-they read), a source (where they read the owner's files, mail, calendar, notes; where they send files) or an account
-(what they think, speak, transcribe, browse or keep data with). Closed lists.
+they read), a source (where they read the owner's files, mail, calendar, notes; where they send files), an account
+(an online service the owner signs in to: what they think, speak, transcribe or index with) or a part of the machine
+(a local model, a local database, a local browser or service: nothing to sign in to). Closed lists.
 
 ```ts
-const CONNECTION_KINDS = ["channel", "source", "account"] as const
+const CONNECTION_KINDS = ["channel", "source", "account", "machine"] as const
 ```
 
 ### `ConnectionKind` <Badge type="info" text="type" />
@@ -107,7 +108,7 @@ type Direction = (typeof DIRECTIONS)[number];
 
 ### `KIND_DIRECTIONS` <Badge type="info" text="const" />
 
-The directions a connection of each kind may have: a channel reads or talks, a source reads or receives, an account none.
+The directions a connection of each kind may have: a channel reads or talks, a source reads or receives, an account or a part of the machine none.
 
 ```ts
 const KIND_DIRECTIONS: Readonly<Record<ConnectionKind, readonly Direction[]>>
@@ -115,9 +116,9 @@ const KIND_DIRECTIONS: Readonly<Record<ConnectionKind, readonly Direction[]>>
 
 ### `NEED_CONNECTION` <Badge type="info" text="const" />
 
-The section of the machine's connections a provider of the table is in, by its need kind (RFC 0031 §2): a channel
-provider is a channel; every other one (a mind, a voice, a transcription, embeddings, a browser, a database) is an
-account.
+The section of the machine's settings where a need kind's defaults are chosen (RFC 0031 §2): a channel's on its own
+page; every other one (a mind, a voice, a transcription, embeddings, a browser, a database) with the accounts. Where
+one provider's connection is listed is `providerConnection`.
 
 ```ts
 const NEED_CONNECTION: Readonly<Record<NeedKind, ConnectionKind>>
@@ -346,7 +347,9 @@ const providersOf = (kind: NeedKind) => …
 
 ### `providerConnection` <Badge type="info" text="const" />
 
-The section of the machine's connections a provider is in (RFC 0031 §2), or undefined for an unknown id.
+The section of the machine's connections a provider is in (RFC 0031 §2, RFC 0038 §5), or undefined for an unknown id:
+a channel provider is a channel; one with a sign-in an account; one with none (a local model, database, browser or
+service) a part of the machine.
 
 ```ts
 const providerConnection = (id: unknown): ConnectionKind | undefined => …

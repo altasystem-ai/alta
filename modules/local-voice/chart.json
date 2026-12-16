@@ -3,7 +3,7 @@
   "id": "local-voice",
   "version": "0.1.3",
   "kind": "module",
-  "connects": { "kind": "account" },
+  "connects": { "kind": "machine" },
   "title": {
     "en": "Local voice",
     "fr": "Voix locale"

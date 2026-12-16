@@ -17,15 +17,21 @@ describe("the connections of the demo machine", () => {
     expect(ids("channel")).toEqual([["connected", ["provider/telegram"]], ["available", ["provider/whatsapp", "provider/slack", "provider/discord", "provider/inbox"]]]);
     expect(ids("source")[0]).toEqual(["connected", ["chart/google", "sites/bakery"]]);
     expect(connectionGroups(data, "source")[1].rows.find(r => r.id === "chart/notion")).toMatchObject({ status: "soon", group: "available" });
-    expect(ids("account")[0]).toEqual(["connected", ["provider/claude", "provider/gemini", "provider/ollama"]]);
+    expect(ids("account")[0]).toEqual(["connected", ["provider/claude", "provider/gemini"]]);
+    expect(ids("machine")[0]).toEqual(["connected", ["provider/ollama"]]);
   });
-  it("the sign-ins of a connection, as the document says them, each with the step that renews it", () => {
+  it("the sign-ins of a connection, as the document says them, each with its own action played alone", () => {
     expect(connectionById(data, "sites/bakery")!.signins!.map(s => [s.title.en, s.state, s.action])).toEqual([
-      ["www.instagram.com", "expiring", { do: "step", chart: "marketing-machine", step: "signin-need-browser-site-1", space: "bakery" }],
-      ["www.linkedin.com", "expired", { do: "step", chart: "marketing-machine", step: "signin-need-browser-site-2", space: "bakery" }],
+      ["www.instagram.com", "expiring", { do: "signin", use: "browser.signin", args: { site: "www.instagram.com", space: "bakery" } }],
+      ["www.linkedin.com", "expired", { do: "signin", use: "browser.signin", args: { site: "www.linkedin.com", space: "bakery" } }],
     ]);
     expect(connectionById(data, "chart/google")!.signins!.map(s => s.state)).toEqual(["ok", "missing"]);
-    expect(connectionById(data, "provider/gemini")!.signins).toBeUndefined();
+    expect(connectionById(data, "provider/gemini")!.signins!.map(s => s.action)).toEqual([{ do: "signin", use: "signin.cli", args: { tool: "gemini", flow: "secret" } }]);
+  });
+  it("an available account: Connect, its sign-in played alone, and no sign-in rows", () => {
+    const codex = connectionById(data, "provider/codex")!;
+    expect(codex.action).toMatchObject({ do: "signin", use: "signin.cli", args: { tool: "codex" } });
+    expect(codex.signins).toBeUndefined();
   });
   it("the directions its kind shows, in their order, used or only possible; an account has none", () => {
     expect(connectionById(data, "provider/telegram")!.directions).toEqual([{ dir: "talk", used: true }, { dir: "read", used: false }]);

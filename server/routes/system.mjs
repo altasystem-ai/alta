@@ -42,7 +42,7 @@ import { HOME, ROOT } from "../lib/paths.mjs";
 import { DEMO } from "../lib/args.mjs";
 import { core } from "../lib/core.mjs";
 import { readTarget } from "../lib/target.mjs";
-import { installedReleases, systemPath } from "../system/document.mjs";
+import { connectionInputs, installedReleases, systemPath } from "../system/document.mjs";
 import { readSignins } from "../system/signins.mjs";
 
 const S = await core("system/document.ts");
@@ -90,7 +90,7 @@ export default [
   { method: "POST", path: "/api/system/binding/plan", handler: (req, res) => reply(res, async () => bindingPlan(await readBody(req), describeHost())) },
   { method: "POST", path: "/api/system/signins/check", handler: (req, res) => reply(res, async () => {
     if (DEMO) return { read: 0, written: false };
-    const readings = await readSignins(installedReleases(), { force: true });
+    const readings = await readSignins(installedReleases(), { force: true, carries: connectionInputs().carries });
     const w = await refreshSystem(undefined, { cached: true });
     return { read: Object.keys(readings).length, written: !!w?.written };
   }) },

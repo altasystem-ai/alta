@@ -41,7 +41,7 @@ import {
 } from "../../../core/system/document";
 import { MAX_PROJECTS, PROJECT_TITLE_MAX } from "../../../core/projects/project";
 import { CONNECTION_FROM, CONNECTION_ID, CONNECTION_STATUSES, DETAIL_MAX, INSTANCE_REF } from "../../../core/system/connections";
-import { MAX_SIGNINS, SIGNIN_STATES, SIGNIN_STEP } from "../../../core/system/signins";
+import { MAX_SIGNINS, SIGNIN_STATES, SIGNIN_STEP, SIGNIN_USES } from "../../../core/system/signins";
 import { DEFAULT_KINDS, OWN_REASONS } from "../../../core/system/defaults";
 import { CHANNEL_LAYOUTS, CONNECTION_KINDS, DIRECTIONS, KIND_DIRECTIONS, MIND_TIERS, NEED_ID } from "../../../core/charts/needs";
 import { KIT_IDS } from "../../../core/projects/kits";
@@ -391,11 +391,11 @@ const SYSTEM: Schema = obj({
     usedBy: { ...arr(str({ pattern: INSTANCE_REF.source })), uniqueItems: true },
     space: str({ pattern: SPACE_ID_PATTERN }),
     detail: obj({ en: str({ pattern: "\\S", maxLength: DETAIL_MAX }), fr: str({ pattern: "\\S", maxLength: DETAIL_MAX }) }, ["en", "fr"], { additionalProperties: false }),
-    // Its sign-ins (RFC 0038 §3): a `renew` naming a release of the document is `checkSystem`'s.
+    // Its sign-ins (RFC 0038 §3, §5): `renew` is the sign-in's own action, played alone.
     signins: { ...arr(obj({
       id: str({ pattern: SIGNIN_STEP.source }), title: SYS_TEXT(), state: { enum: [...SIGNIN_STATES] },
       at: str({ pattern: SYS_DATE }), expires: str({ pattern: SYS_DATE }), readAt: str({ pattern: SYS_DATE }),
-      renew: obj({ chart: str({ pattern: CHART_ID }), space: str({ pattern: `^${scopeUntil("$")}$` }), step: str({ pattern: SIGNIN_STEP.source }), project: str({ pattern: SPACE_ID_PATTERN }) }, ["chart", "space", "step"], { additionalProperties: false }),
+      renew: obj({ use: { enum: [...SIGNIN_USES] }, args: { type: "object" } }, ["use", "args"], { additionalProperties: false }),
     }, ["id", "title", "state"], { additionalProperties: false })), minItems: 1, maxItems: MAX_SIGNINS },
   }, ["id", "kind", "title", "directions", "status", "usedBy"], { additionalProperties: false })),
   // The first setup of the machine (RFC 0031 §5).

@@ -167,7 +167,7 @@ test("accounts: which does what, an agent on its own, the change drawer (this se
 
   // French: the same, in its words.
   await page.getByRole("button", { name: "FR", exact: true }).click();
-  await expect(page.locator("#sys-which")).toHaveText("Qui fait quoi");
+  await expect(page.locator("#sys-which-account")).toHaveText("Qui fait quoi");
   await expect(page.getByRole("button", { name: "Ajouter un compte" })).toBeVisible();
   expect(errors).toEqual([]);
 });

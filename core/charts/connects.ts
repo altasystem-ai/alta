@@ -1,7 +1,7 @@
 // A chart that is a connector (alta.chart/0.1 §3c, RFC 0031 §1): `connects` says that installing it connects the
 // machine to something of the owner's: a channel (where the agents talk with the owner, or messages they read), a
-// source (mail, a calendar, a tablet, a drive: what they read, where they send files) or an account (a voice, a
-// transcription: what they work with). A connector adds no capability of its own: a catalog never lists it as a card,
+// source (mail, a calendar, a tablet, a drive: what they read, where they send files), an account (an online service
+// the owner signs in to) or a part of the machine (a local voice, a local transcription: nothing to sign in to). A connector adds no capability of its own: a catalog never lists it as a card,
 // it is set up where the machine's connections are, and the charts that use it bring it (`requires.charts`). Pure.
 
 import { CONNECTION_KINDS, DIRECTIONS, KIND_DIRECTIONS, type ConnectionKind, type Direction } from "./needs";
@@ -9,7 +9,7 @@ import { CONNECTION_KINDS, DIRECTIONS, KIND_DIRECTIONS, type ConnectionKind, typ
 export { CONNECTION_KINDS, DIRECTIONS, KIND_DIRECTIONS };
 export type { ConnectionKind, Direction };
 
-/** A chart's `connects`. `directions`: what the connection is used for; required for a channel and a source, never for an account. */
+/** A chart's `connects`. `directions`: what the connection is used for; required for a channel and a source, never for an account or a part of the machine. */
 export interface Connects { kind: ConnectionKind; directions?: Direction[] }
 export const CONNECTS_KEYS = ["$comment", "kind", "directions"] as const;
 /** The kinds of chart that may be a connector: a module (it installs a program, a sign-in, a sync). */
@@ -42,7 +42,7 @@ export function connectsProblems(c: { kind?: unknown; connects?: unknown; space?
   const kind = x.kind as ConnectionKind;
   const allowed = KIND_DIRECTIONS[kind];
   if (!allowed.length) {
-    if (x.directions !== undefined) say("connects.directions", `an ${kind} has no direction: leave directions out`);
+    if (x.directions !== undefined) say("connects.directions", `${kind === "account" ? "an account" : "a part of the machine"} has no direction: leave directions out`);
     return out;
   }
   if (!Array.isArray(x.directions) || !x.directions.length) { say("connects.directions", `a ${kind} says what it is used for: 1 to ${allowed.length} of ${allowed.join(", ")}`); return out; }

@@ -8,9 +8,10 @@
 //
 //   el.source = systemDemo()       reads the document and the catalog (a SystemSource)
 //   el.view = { doc, catalog }      or the page gives them
-//   kind="channel"                  which connections (channel, source or account; default channel)
+//   kind="channel"                  which connections (channel, source, account or machine; default channel)
 //
 //   alta-connection-action  { id, do: "step" | "open" | "add", chart, step?, space?, connection? (a step's: the row's id) }
+//                           { id, do: "signin", use, args, signin? }: a sign-in played alone (Connect, Renew; RFC 0038 §5)
 import {
   CONNECTION_KINDS, HEALTH_MARK, SHOWN_DIRECTIONS, connectionGroups, loadConnections, statusWord, systemReasonWords, textOf,
   type ConnectionKind, type ConnectionRowView, type ConnectionsData, type ConnectionUser, type Direction, type StringKey, type SystemSource,
@@ -229,7 +230,7 @@ export class AltaConnectionList extends AltaElement {
       const id = r.id;
       const b = this.button(k("action"), "row-action", () => this.press(id));
       this.data("do", r.action.do, b);
-      this.data("variant", r.action.do === "open" ? "link" : "quiet", b);
+      this.data("variant", r.action.do === "open" ? "link" : r.action.do === "signin" ? "primary" : "quiet", b);
       this.text(b, this.t(`connection.action.${r.action.do}` as StringKey));
       this.attr(b, "aria-label", `${this.t(`connection.action.${r.action.do}` as StringKey)}: ${textOf(r.title, lang)}`);
       action = b;
@@ -267,7 +268,8 @@ export class AltaConnectionList extends AltaElement {
       let b: HTMLElement | null = null;
       if (s.action) {
         const a = s.action, id = r.id;
-        b = this.button(k(`si-act:${i}`), "signin-action", () => this.emit("alta-connection-action", { id, do: "step", chart: a.chart, step: a.step, space: a.space }));
+        const sid = s.id;
+        b = this.button(k(`si-act:${i}`), "signin-action", () => this.emit("alta-connection-action", { id, do: "signin", use: a.use, args: a.args, signin: sid }));
         const label = this.t(s.state === "missing" ? "connection.signin.connect" : "connection.signin.renew");
         this.data("variant", s.state === "ok" ? "quiet" : "primary", b);
         this.text(b, label);
@@ -317,6 +319,7 @@ export class AltaConnectionList extends AltaElement {
     const r = this.shown.get(id);
     const a = r?.action;
     if (!a) return;
-    this.emit("alta-connection-action", a.do === "step" ? { id, do: a.do, chart: a.chart, step: a.step, space: a.space, connection: id } : { id, do: a.do, chart: a.chart });
+    this.emit("alta-connection-action", a.do === "step" ? { id, do: a.do, chart: a.chart, step: a.step, space: a.space, connection: id }
+      : a.do === "signin" ? { id, do: a.do, use: a.use, args: a.args } : { id, do: a.do, chart: a.chart });
   }
 }

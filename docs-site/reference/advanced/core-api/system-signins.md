@@ -74,9 +74,26 @@ interface ConnectionSignin {
   expires?: string;
   /** When its proof was last read. */
   readAt?: string;
-  /** The instance and the step a page opens to sign in again (`#setup/<chart>/<step>`, in the space). */
-  renew?: { chart: string; space: string; step: string; project?: string };
+  /**
+   * The sign-in's own action, played alone from the page (RFC 0038 §5): its executor and arguments, the same the
+   * install's step runs, with a plan card the owner agrees to. Absent for a channel's (its own page signs it in).
+   */
+  renew?: SigninAction;
 }
+```
+
+### `SIGNIN_USES` <Badge type="info" text="const" />
+
+The executors a sign-in is played with (closed): an account's tool, a connector's access, a site in the agent's browser.
+
+```ts
+const SIGNIN_USES = ["signin.cli", "signin.refresh", "connector.connect", "browser.signin"] as const
+```
+
+### `SigninAction` <Badge type="info" text="interface" />
+
+```ts
+interface SigninAction { use: (typeof SIGNIN_USES)[number]; args: Record<string, unknown> }
 ```
 
 ### `SigninReading` <Badge type="info" text="interface" />
@@ -138,6 +155,30 @@ The key a reading of one instance's sign-in is kept under.
 const signinKey = (r: { chart: string; space: string; project?: string }, step: string) => …
 ```
 
+### `accountSigninKey` <Badge type="info" text="const" />
+
+The key a reading of an account's sign-in is kept under: one per machine, whatever uses it (RFC 0038 §5).
+
+```ts
+const accountSigninKey = (providerId: string, step: string) => …
+```
+
+### `accountSignins` <Badge type="info" text="function" />
+
+The accounts of the table and their sign-ins with a proof: what the server reads for every account, used or not.
+
+```ts
+function accountSignins(carries?: (p: Provider) => boolean): { provider: string; step: string; proof: unknown }[]
+```
+
+### `accountSignedIn` <Badge type="info" text="function" />
+
+Is every sign-in of this account in place, as last read? (None read: no.)
+
+```ts
+function accountSignedIn(providerId: string, readings: Readonly<Record<string, SigninReading>>): boolean
+```
+
 ### `signinState` <Badge type="info" text="function" />
 
 A sign-in's state: its proof's reading first (passing: `ok`, or `expiring`/`expired` by its session's end; failing:
@@ -163,5 +204,5 @@ function withSignins(rows: readonly SystemConnection[], input: SigninInput): (Sy
 The problems of a connection's `signins` (rule `system.connection`).
 
 ```ts
-function signinsProblems(list: unknown, at: string, ctx: { instances: ReadonlySet<string> }): { field: string; msg: string }[]
+function signinsProblems(list: unknown, at: string): { field: string; msg: string }[]
 ```

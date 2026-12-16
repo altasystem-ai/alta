@@ -164,18 +164,23 @@ interface ConnInput {
   spaces: readonly { id: string; bindings?: Partial<Record<NeedKind, string>>; channels?: readonly SpaceChannel[]; sites?: number }[];
   /** Can this machine take this provider (`hostCarries`, not opt-in unless turned on)? Absent: every provider. */
   carries?: (p: Provider) => boolean;
+  /** Is this account's sign-in in place on the machine (its proof as last read, RFC 0038 §5)? Absent: none is. */
+  signedIn?: (providerId: string) => boolean;
 }
 ```
 
 ### `connectionRows` <Badge type="info" text="function" />
 
-The document's `connections` (RFC 0031 §4), one row per known connection, channels then sources then accounts, the
+The document's `connections` (RFC 0031 §4), one row per known connection, channels then sources then accounts then
+the parts of the machine, the
 connected first, then the available, then those to come; providers in the table's order, charts by id:
 - a provider of the table bound by a release, or that a space says it uses (`channels`): `connected`, used by the
   instances bound to it, set up by `setup` when the system chart binds it, else by the `owner` when a space's
   `bindings` or `channels` names it, else by the first chart bound to it; its health the worst of the connection
   objects bound to it; a channel's `uses` those its spaces say, `talk` when none says;
-- a provider of the table bound by none: `available`, when this machine can take it (`carries`);
+- an account bound by none whose sign-in is in place (`signedIn`): `connected`, set up by the `owner`, used by none;
+- a provider of the table bound by none: `available`, when this machine can take it (`carries`), unless it is a part
+  of the machine (nothing to sign in to: a chart that needs it puts it there);
 - a provider a connector chart puts on the machine (its row's `chart`) is that chart's row, never one of its own;
 - a connector chart installed (a release whose chart says `connects`): `connected`, one row per instance, its health
   the release's, used by the instances that require it or are bound to a provider it puts on the machine (in its

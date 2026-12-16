@@ -3,7 +3,7 @@
 // the step a page opens to sign in again. Pure: the server gives the releases, the readings of the sign-ins' proofs
 // (server/system/signins.mjs) and the spaces' sites; a page reads the rows and never computes a state or a date.
 
-import { provider, SIGNIN_BROWSER, type Provider } from "../charts/needs";
+import { PROVIDERS, provider, providerConnection, SIGNIN_BROWSER, type Provider } from "../charts/needs";
 import { instanceRef, type SystemConnection } from "./connections";
 import { MACHINE_SCOPE } from "../spaces/spaces";
 import { DEFAULT_SPACE } from "../spaces/space-id";
@@ -35,9 +35,16 @@ export interface ConnectionSignin {
   expires?: string;
   /** When its proof was last read. */
   readAt?: string;
-  /** The instance and the step a page opens to sign in again (`#setup/<chart>/<step>`, in the space). */
-  renew?: { chart: string; space: string; step: string; project?: string };
+  /**
+   * The sign-in's own action, played alone from the page (RFC 0038 §5): its executor and arguments, the same the
+   * install's step runs, with a plan card the owner agrees to. Absent for a channel's (its own page signs it in).
+   */
+  renew?: SigninAction;
 }
+
+/** The executors a sign-in is played with (closed): an account's tool, a connector's access, a site in the agent's browser. */
+export const SIGNIN_USES = ["signin.cli", "signin.refresh", "connector.connect", "browser.signin"] as const;
+export interface SigninAction { use: (typeof SIGNIN_USES)[number]; args: Record<string, unknown> }
 
 /** What the server read of a sign-in's proof (server/system/signins.mjs): its status, when, since when it is so. */
 export interface SigninReading { status: "pass" | "fail" | "unverifiable"; readAt: string; since?: string; expires?: string }
@@ -80,6 +87,22 @@ export function providerSignins(r: Pick<SigninRelease, "bindings" | "talk">, pro
 
 /** The key a reading of one instance's sign-in is kept under. */
 export const signinKey = (r: { chart: string; space: string; project?: string }, step: string) => `${instanceRef(r)}#${step}`;
+/** The key a reading of an account's sign-in is kept under: one per machine, whatever uses it (RFC 0038 §5). */
+export const accountSigninKey = (providerId: string, step: string) => `provider/${providerId}#${step}`;
+
+/** The accounts of the table and their sign-ins with a proof: what the server reads for every account, used or not. */
+export function accountSignins(carries?: (p: Provider) => boolean): { provider: string; step: string; proof: unknown }[] {
+  return PROVIDERS.filter(p => providerConnection(p.id) === "account" && (!carries || carries(p)))
+    .flatMap(p => p.signins.filter(s => s.proof).map(s => ({ provider: p.id, step: `signin-${s.id}`, proof: s.proof })));
+}
+/** Is every sign-in of this account in place, as last read? (None read: no.) */
+export function accountSignedIn(providerId: string, readings: Readonly<Record<string, SigninReading>>): boolean {
+  const p = provider(providerId);
+  const ss = p?.signins.filter(s => s.proof) ?? [];
+  return ss.length > 0 && ss.every(s => readings[accountSigninKey(providerId, `signin-${s.id}`)]?.status === "pass");
+}
+const actionOf = (use: string, args: Record<string, unknown>): SigninAction | undefined =>
+  (SIGNIN_USES as readonly string[]).includes(use) ? { use: use as SigninAction["use"], args: { ...args } } : undefined;
 
 const DAY = 86400000;
 /**
@@ -119,28 +142,33 @@ function signinWords(s: { id: string; use: string; args: Record<string, unknown>
  */
 export function withSignins(rows: readonly SystemConnection[], input: SigninInput): (SystemConnection & { signins?: ConnectionSignin[] })[] {
   const byRef = [...input.releases].sort((a, b) => (instanceRef(a) < instanceRef(b) ? -1 : 1));
-  const one = (r: SigninRelease, step: string, title: Text, extra: { expires?: string; at?: string } = {}): ConnectionSignin => {
-    const reading = input.readings[signinKey(r, step)];
+  const one = (r: SigninRelease | string, step: string, title: Text, renew: SigninAction | undefined, extra: { expires?: string; at?: string } = {}): ConnectionSignin => {
+    const reading = input.readings[typeof r === "string" ? accountSigninKey(r, step) : signinKey(r, step)];
     const expires = reading?.expires ?? extra.expires;
     const at = reading?.status === "pass" ? reading.since ?? extra.at : extra.at;
     return {
       id: step, title, state: signinState({ reading, done: !!at || reading?.status === "pass", expires, now: input.now }),
       ...(at ? { at } : {}), ...(expires ? { expires } : {}), ...(reading ? { readAt: reading.readAt } : {}),
-      renew: { chart: r.chart, space: r.space, step, ...(r.project ? { project: r.project } : {}) },
+      ...(renew ? { renew } : {}),
     };
   };
   return rows.map(row => {
     const out: ConnectionSignin[] = [];
-    if (row.provider && row.status === "connected") {
+    if (row.provider && row.kind === "account") {
+      // An account's sign-ins are the machine's, connected or not: read once, played alone (RFC 0038 §5).
+      const p = provider(row.provider);
+      if (p) p.signins.forEach((s, i) => out.push(one(p.id, `signin-${s.id}`, i === 0 ? label(p) : (s.why as Text), actionOf(s.use, s.args))));
+    } else if (row.provider && row.status === "connected") {
+      // A channel's: through the first instance bound to it; its own page signs it in again.
       const p = provider(row.provider);
       const first = byRef.find(r => Object.values(r.bindings).includes(row.provider!));
-      if (p && first) providerSignins(first, p.id).forEach((s, i) => out.push(one(first, `signin-${s.id}`, i === 0 ? label(p) : (s.why as Text))));
+      if (p && first) providerSignins(first, p.id).forEach((s, i) => out.push(one(first, `signin-${s.id}`, i === 0 ? label(p) : (s.why as Text), undefined)));
     } else if (row.chart && row.status === "connected") {
       const own = byRef.find(r => r.chart === row.chart && (row.space ? r.space === row.space : true) && r.connector);
-      if (own) for (const s of own.signins) out.push(one(own, `signin-${s.id}`, signinWords(s, row.title)));
+      if (own) for (const s of own.signins) out.push(one(own, `signin-${s.id}`, signinWords(s, row.title), actionOf(s.use, s.args)));
       for (const r of byRef) {
         if (r === own || r.connector) continue;
-        for (const s of r.signins) if (s.use === "connector.connect" && s.args.id === row.chart) out.push(one(r, `signin-${s.id}`, signinWords(s, row.title)));
+        for (const s of r.signins) if (s.use === "connector.connect" && s.args.id === row.chart) out.push(one(r, `signin-${s.id}`, signinWords(s, row.title), actionOf(s.use, s.args)));
       }
     } else if (row.id.startsWith("sites/")) {
       const space = row.id.slice(6);
@@ -153,17 +181,21 @@ export function withSignins(rows: readonly SystemConnection[], input: SigninInpu
             if (seen.has(host)) return;
             seen.add(host);
             const kept = rec.find(x => x.host === host);
-            out.push(one(r, `signin-need-${n.need}-site-${i + 1}`, t(host, host), kept ? { at: kept.at, ...(kept.expires ? { expires: kept.expires } : {}) } : {}));
+            const renew = actionOf("browser.signin", { site: host, ...(space !== DEFAULT_SPACE ? { space } : {}) });
+            out.push(one(r, `signin-need-${n.need}-site-${i + 1}`, t(host, host), renew, kept ? { at: kept.at, ...(kept.expires ? { expires: kept.expires } : {}) } : {}));
           });
         }
       }
     }
-    return out.length ? { ...row, signins: out.slice(0, MAX_SIGNINS) } : { ...row };
+    // One sign-in once: the same step with the same action asked by several instances (a chart in two spaces).
+    const seen = new Set<string>();
+    const once = out.filter(x => { const k = `${x.id}|${JSON.stringify(x.renew ?? null)}`; if (seen.has(k)) return false; seen.add(k); return true; });
+    return once.length ? { ...row, signins: once.slice(0, MAX_SIGNINS) } : { ...row };
   });
 }
 
 /** The problems of a connection's `signins` (rule `system.connection`). */
-export function signinsProblems(list: unknown, at: string, ctx: { instances: ReadonlySet<string> }): { field: string; msg: string }[] {
+export function signinsProblems(list: unknown, at: string): { field: string; msg: string }[] {
   const out: { field: string; msg: string }[] = [];
   const say = (field: string, msg: string) => out.push({ field, msg });
   const isDate = (x: unknown) => typeof x === "string" && /^\d{4}-\d{2}-\d{2}T/.test(x) && !Number.isNaN(Date.parse(x));
@@ -184,8 +216,10 @@ export function signinsProblems(list: unknown, at: string, ctx: { instances: Rea
     for (const k of ["at", "expires", "readAt"] as const) if (o[k] !== undefined && !isDate(o[k])) say(`${sat}.${k}`, "an ISO date");
     if (o.renew !== undefined) {
       const r = o.renew as Record<string, unknown>;
-      if (!r || typeof r !== "object" || typeof r.chart !== "string" || typeof r.space !== "string" || r.step !== o.id) say(`${sat}.renew`, "{ chart, space, step, project? }: the instance and the sign-in's own step");
-      else if (!ctx.instances.has(instanceRef({ chart: r.chart, space: r.space, ...(typeof r.project === "string" ? { project: r.project } : {}) }))) say(`${sat}.renew`, `${r.space}/${r.chart} is not a release of the document`);
+      if (!r || typeof r !== "object" || Array.isArray(r) || Object.keys(r).some(k => k !== "use" && k !== "args")
+        || !(SIGNIN_USES as readonly unknown[]).includes(r.use) || !r.args || typeof r.args !== "object" || Array.isArray(r.args)) {
+        say(`${sat}.renew`, `{ use, args }: the sign-in's action (${SIGNIN_USES.join(", ")})`);
+      }
     }
   });
   return out;

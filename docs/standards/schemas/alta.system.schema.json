@@ -1087,7 +1087,8 @@
             "enum": [
               "channel",
               "source",
-              "account"
+              "account",
+              "machine"
             ],
             "description": "Its section: `channel` (where the agents talk with the owner, or messages they read), `source` (what they read, where they send files) or `account` (what they work with)."
           },
@@ -1319,34 +1320,26 @@
                 "renew": {
                   "type": "object",
                   "properties": {
-                    "chart": {
-                      "type": "string",
-                      "pattern": "^[a-z][a-z0-9-]{1,40}$",
-                      "description": "The chart of the instance."
+                    "use": {
+                      "enum": [
+                        "signin.cli",
+                        "signin.refresh",
+                        "connector.connect",
+                        "browser.signin"
+                      ],
+                      "description": "The executor: `signin.cli` (an account's tool), `signin.refresh`, `connector.connect` (a connector's access), `browser.signin` (a site in the agent's browser)."
                     },
-                    "space": {
-                      "type": "string",
-                      "pattern": "^(?:machine|(?!(?:machine|all|any|spaces|charts|member)$)(?![^/]*--)[a-z][a-z0-9-]{0,30}[a-z0-9])$",
-                      "description": "The space of the instance, or `machine`."
-                    },
-                    "step": {
-                      "type": "string",
-                      "pattern": "^signin-[a-z0-9][a-z0-9-]{0,63}$",
-                      "description": "The sign-in's own step."
-                    },
-                    "project": {
-                      "type": "string",
-                      "pattern": "^(?!(?:machine|all|any|spaces|charts|member)$)(?!.*--)[a-z][a-z0-9-]{0,30}[a-z0-9]$",
-                      "description": "The project of a project instance."
+                    "args": {
+                      "type": "object",
+                      "description": "Its arguments, as the install's step gives them."
                     }
                   },
                   "required": [
-                    "chart",
-                    "space",
-                    "step"
+                    "use",
+                    "args"
                   ],
                   "additionalProperties": false,
-                  "description": "The instance and the step a page opens to sign in again: the same card as the first time."
+                  "description": "The sign-in's own action, played alone from a page (Connect, Renew): the same plan card as the install's step, with no chart involved. Absent for a channel's, which its own page signs in."
                 }
               },
               "required": [

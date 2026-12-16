@@ -1435,7 +1435,8 @@
      "values": [
       "channel",
       "source",
-      "account"
+      "account",
+      "machine"
      ]
     },
     {
@@ -1736,43 +1737,29 @@
      "depth": 2,
      "type": "object",
      "required": false,
-     "description": "The instance and the step a page opens to sign in again: the same card as the first time."
+     "description": "The sign-in's own action, played alone from a page (Connect, Renew): the same plan card as the install's step, with no chart involved. Absent for a channel's, which its own page signs in."
     },
     {
-     "name": "connections.signins.renew.chart",
-     "anchor": "system-connections-signins-renew-chart",
+     "name": "connections.signins.renew.use",
+     "anchor": "system-connections-signins-renew-use",
      "depth": 3,
-     "type": "string",
+     "type": "enum",
      "required": true,
-     "description": "The chart of the instance.",
-     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
+     "description": "The executor: `signin.cli` (an account's tool), `signin.refresh`, `connector.connect` (a connector's access), `browser.signin` (a site in the agent's browser).",
+     "values": [
+      "signin.cli",
+      "signin.refresh",
+      "connector.connect",
+      "browser.signin"
+     ]
     },
     {
-     "name": "connections.signins.renew.space",
-     "anchor": "system-connections-signins-renew-space",
+     "name": "connections.signins.renew.args",
+     "anchor": "system-connections-signins-renew-args",
      "depth": 3,
-     "type": "string",
+     "type": "object",
      "required": true,
-     "description": "The space of the instance, or `machine`.",
-     "bounds": "matches `^(?:machine|(?!(?:machine|all|any|spaces|charts|member)$)(?![^/]*--)[a-z][a-z0-9-]{0,30}[a-z0-9])$`"
-    },
-    {
-     "name": "connections.signins.renew.step",
-     "anchor": "system-connections-signins-renew-step",
-     "depth": 3,
-     "type": "string",
-     "required": true,
-     "description": "The sign-in's own step.",
-     "bounds": "matches `^signin-[a-z0-9][a-z0-9-]{0,63}$`"
-    },
-    {
-     "name": "connections.signins.renew.project",
-     "anchor": "system-connections-signins-renew-project",
-     "depth": 3,
-     "type": "string",
-     "required": false,
-     "description": "The project of a project instance.",
-     "bounds": "matches `^(?!(?:machine|all|any|spaces|charts|member)$)(?!.*--)[a-z][a-z0-9-]{0,30}[a-z0-9]$`"
+     "description": "Its arguments, as the install's step gives them."
     },
     {
      "name": "setup",

@@ -151,13 +151,15 @@ var TIER_WORDS = {
 };
 /**
 * The connections of a machine (RFC 0031): each one is a channel (where the agents talk with the owner, or messages
-* they read), a source (where they read the owner's files, mail, calendar, notes; where they send files) or an account
-* (what they think, speak, transcribe, browse or keep data with). Closed lists.
+* they read), a source (where they read the owner's files, mail, calendar, notes; where they send files), an account
+* (an online service the owner signs in to: what they think, speak, transcribe or index with) or a part of the machine
+* (a local model, a local database, a local browser or service: nothing to sign in to). Closed lists.
 */
 var CONNECTION_KINDS = [
 	"channel",
 	"source",
-	"account"
+	"account",
+	"machine"
 ];
 /** What a connection is used for: `read` (the agents read from it), `talk` (they talk with the owner there), `send` (they put files there). */
 var DIRECTIONS = [
@@ -165,16 +167,17 @@ var DIRECTIONS = [
 	"talk",
 	"send"
 ];
-/** The directions a connection of each kind may have: a channel reads or talks, a source reads or receives, an account none. */
+/** The directions a connection of each kind may have: a channel reads or talks, a source reads or receives, an account or a part of the machine none. */
 var KIND_DIRECTIONS = {
 	channel: ["read", "talk"],
 	source: ["read", "send"],
-	account: []
+	account: [],
+	machine: []
 };
 /**
-* The section of the machine's connections a provider of the table is in, by its need kind (RFC 0031 §2): a channel
-* provider is a channel; every other one (a mind, a voice, a transcription, embeddings, a browser, a database) is an
-* account.
+* The section of the machine's settings where a need kind's defaults are chosen (RFC 0031 §2): a channel's on its own
+* page; every other one (a mind, a voice, a transcription, embeddings, a browser, a database) with the accounts. Where
+* one provider's connection is listed is `providerConnection`.
 */
 var NEED_CONNECTION = {
 	mind: "account",
@@ -967,10 +970,14 @@ var ALERT_PROVIDERS = PROVIDERS.filter((p) => p.alert).map((p) => p.id);
 /** The provider of an alert file's `channel` word (telegram-bot → telegram); a channel no provider has: the word as is. */
 var alertProvider = (channel) => PROVIDERS.find((p) => p.alert === channel)?.id ?? channel;
 var providersOf = (kind) => PROVIDERS.filter((p) => p.kind === kind);
-/** The section of the machine's connections a provider is in (RFC 0031 §2), or undefined for an unknown id. */
+/**
+* The section of the machine's connections a provider is in (RFC 0031 §2, RFC 0038 §5), or undefined for an unknown id:
+* a channel provider is a channel; one with a sign-in an account; one with none (a local model, database, browser or
+* service) a part of the machine.
+*/
 var providerConnection = (id) => {
 	const p = provider(id);
-	return p ? NEED_CONNECTION[p.kind] : void 0;
+	return !p ? void 0 : p.kind === "channel" ? "channel" : p.signins.length ? "account" : "machine";
 };
 /** What a connection of this provider can be used for (RFC 0031 §3): a channel's `directions` (`talk` when it says none); none for an account. */
 var providerDirections = (id) => {

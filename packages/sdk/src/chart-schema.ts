@@ -315,7 +315,7 @@ export const CHART_ROOT: Schema = {
       main: d("A role of `roles`: where the machine's main agent holds that role in the space, the agent of the role is the main agent: the instance gives it its skills, automations, flows and Alta tools, and creates no agent.", str({ pattern: SPACE_ROLE.source })),
     }, [], { additionalProperties: false })),
     connects: d("A module chart only: it is a connector (alta-chart §3c). Installing it connects the machine to something of the owner's: a `channel` (read, talk), a `source` (read, send) or an `account` (no direction). A catalog never lists it as a card: it is set up with the machine's connections, and the charts that use it require it.", obj({
-      kind: d("What it connects: `channel` (where the agents talk with the owner, or messages they read), `source` (mail, a calendar, a tablet, a drive), `account` (a voice, a transcription, what they work with).", { enum: [...CONNECTION_KINDS] }),
+      kind: d("What it connects: `channel` (where the agents talk with the owner, or messages they read), `source` (mail, a calendar, a tablet, a drive), `account` (an online service the owner signs in to), `machine` (a part of the machine, nothing to sign in to: a local voice, a local transcription).", { enum: [...CONNECTION_KINDS] }),
       directions: d("What it is used for, each once: a channel `read` and/or `talk`, a source `read` and/or `send`; an account has none (leave it out).", arr({ enum: [...DIRECTIONS] }, { minItems: 1, maxItems: 2, uniqueItems: true })),
     }, ["kind"], { additionalProperties: false })),
     runtime: d("A runtime chart only: the id of the runtime it installs (`alta runtime list`).", str({ pattern: RUNTIME_ID.source })),
