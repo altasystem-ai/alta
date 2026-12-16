@@ -6,7 +6,8 @@
 //                                                      (with --json: {"ok":false,…} and exit 1, like the real one)
 //   config set <path> <json> --strict-json [--dry-run] sets the value (--dry-run: validates only)
 //   config set <path> --ref-source S --ref-provider P --ref-id I   sets a SecretRef { source, provider, id }
-//   config unset <path> [--dry-run]                    removes the value
+//   config unset <path> [--dry-run]                    removes the value and what is under it
+//   A SecretRef read with --json has its id hidden, as the real one prints it.
 // A value that is not JSON is refused with --strict-json. A key of `agents.entries` outside the real program's grammar
 // (`^[a-z0-9_][a-z0-9_-]{0,63}$`, case ignored: 64 characters at most) fails its validation, as on the real one. Nothing here ever holds a secret: a ref only names a store entry.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -72,11 +73,18 @@ export default async ({ argv, env }) => {
     if (v === undefined) return argv.includes("--json")
       ? { code: 1, stdout: JSON.stringify({ ok: false, error: { type: "cli_error", message: `Config path is valid but unset: ${path}.` } }, null, 2) + "\n" }
       : { code: 1 };
-    return { stdout: JSON.stringify(v.value) + "\n" };
+    // A SecretRef reads back with its id hidden (OpenClaw 2026.12.13, `config get <path> --json`, read on a real one).
+    const ref = v.value && typeof v.value === "object" && typeof v.value.source === "string" && typeof v.value.id === "string";
+    return { stdout: JSON.stringify(ref && argv.includes("--json") ? { ...v.value, id: "__OPENCLAW_REDACTED__" } : v.value) + "\n" };
   }
   if (sub === "unset") {
     if (dry) return { stdout: JSON.stringify({ ok: true, dryRun: true, path }) + "\n" };
-    const s = stored(env); s[path] = null; save(env, s);
+    // Everything under the path goes with it; a whole channel unset has no account left (as the real one).
+    const s = stored(env); s[path] = null;
+    for (const k of Object.keys({ ...JSON.parse(env.FAKE_OPENCLAW_CONFIG ?? "{}"), ...s })) if (k.startsWith(`${path}.`)) s[k] = null;
+    save(env, s);
+    const channel = /^channels\.([a-z]+)$/.exec(path)?.[1], f = env.ALTA_USER_HOME ? join(env.ALTA_USER_HOME, ".fake-openclaw-channels.json") : null;
+    if (channel && f && existsSync(f)) { const c = JSON.parse(readFileSync(f, "utf8")); if (c[channel]) { c[channel] = []; writeFileSync(f, JSON.stringify(c)); } }
     return { stdout: `Removed ${path}\n` };
   }
   let value;
