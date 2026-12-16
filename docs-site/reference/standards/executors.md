@@ -627,12 +627,13 @@ Connects a Google account: Google's page opens in the browser, the token goes to
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
 | `id` | choice | `google` | yes |
-| `email` | email |  | yes |
+| `email` | email |  | no |
+| `services` | text | `search-console`, `search-console-analytics` | no |
 
 **Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `setup` (`--allow-setup`) · **Runs on** macos · **Needs** gui, keychain · **Secret** tool · **Installs what is missing** google
 
 ```json
-"run":  { "do": "connector.connect", "args": { "id": "google", "email": { "input": "email" }} }
+"run":  { "do": "connector.connect", "args": { "id": "google" }}
 ```
 
 ## `automation.run` {#automation-run}

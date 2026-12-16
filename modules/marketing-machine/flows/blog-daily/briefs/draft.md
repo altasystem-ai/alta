@@ -11,7 +11,7 @@ a subject that a current article already covers.
 The draft:
 
 - aims at one search the company's audience types, said at the top with where it comes from ("bougie parfumée hôtel,
-  position 11, Search Console export of 1 December");
+  position 11, Search Console, read from Google on 1 December");
 - answers that search in its first paragraph, then goes into detail; 700 to 1,200 words, in the language of the
   company's site, in the company's `voice` (when it is only proposed, say so in the note);
 - has a title of 60 characters at most, a description of 155 at most, headings, two or three links to pages of the

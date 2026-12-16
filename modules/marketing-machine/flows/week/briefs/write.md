@@ -10,7 +10,7 @@ The part, one page at most:
 1. Four figures at most that say where the goals stand, each with its source and period (clicks from Google, answers
    of the assistants that cite the brand, ad spend against the budget, requests the site received).
 2. Three priorities for next week, each in one line with why ("Rework the hotels page: position 11 for “candle
-   hotel”, one place from page 1 (Search Console export)").
+   hotel”, one place from page 1 (Search Console, read from Google)").
 3. What waits for the owner: fixes to keep, drafts to review, an ad paused.
 4. What was not done and why (a missing key, an empty block).
 

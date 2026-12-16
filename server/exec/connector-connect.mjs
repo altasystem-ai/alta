@@ -1,7 +1,11 @@
-// Executor connector.connect { id: "google", email }: connects the player's Google account for Gmail and Calendar,
-// read only, with the Google package of Alta (modules/google-tools/alta-google, on gogcli):
+// Executor connector.connect { id: "google", email?, services? }: connects the player's Google account for Gmail and
+// Calendar, read only, with the Google package of Alta (modules/google-tools/alta-google, on gogcli):
 //
 //   alta-google connect --email <address> --json --timeout 300
+//
+// With `services` ("search-console" or "search-console-analytics"), the same connection also asks Search Console
+// (webmasters.readonly) and Google Analytics (analytics.readonly), read only: `--search-console [--analytics]`. The
+// address may then be left out: alta-google uses the account already connected (none connected: the card is blocked).
 //
 // gog opens Google's consent page in the player's browser (secret way `tool`: Alta sees no password, no code and
 // no token); the refresh token goes to the macOS Keychain, kept by gog. The address is an argument (it names the
@@ -58,6 +62,40 @@ export async function oauthClient(altaGoogle) {
   return Array.isArray(j.clients) && j.clients.length > 0;
 }
 
+/** The flags of alta-google connect for each value of `services` (a constant argv: never a string from a step). */
+const SERVICE_FLAGS = { "": [], "search-console": ["--search-console"], "search-console-analytics": ["--search-console", "--analytics"] };
+
+/** The card of a service added to the connection: Search Console (and Analytics), read only. */
+function servicesCard(a, probe) {
+  const analytics = a.services === "search-console-analytics";
+  const card = {
+    summary: analytics ? "Allow Search Console and Google Analytics, read only, on the Google connection" : "Allow Search Console, read only, on the Google connection",
+    title: analytics ? t("Allow Search Console and Analytics", "Autoriser la Search Console et Analytics") : t("Allow Search Console", "Autoriser la Search Console"),
+    body: analytics
+      ? t("Google's page opens in the browser and asks to read the sites' Search Console figures and the Google Analytics visits. Read only: nothing is submitted to Google, nothing changes on the sites. Mail and calendar stay as they are. The access stays on this Mac, in its Keychain.",
+        "La page de Google s'ouvre dans le navigateur et demande de lire les chiffres Search Console des sites et les visites Google Analytics. En lecture seule : rien n'est envoyé à Google, rien ne change sur les sites. Le courrier et l'agenda restent comme avant. L'accès reste sur ce Mac, dans son Trousseau.")
+      : t("Google's page opens in the browser and asks to read the sites' Search Console figures. Read only: nothing is submitted to Google, nothing changes on the sites. Mail and calendar stay as they are. The access stays on this Mac, in its Keychain.",
+        "La page de Google s'ouvre dans le navigateur et demande de lire les chiffres Search Console des sites. En lecture seule : rien n'est envoyé à Google, rien ne change sur les sites. Le courrier et l'agenda restent comme avant. L'accès reste sur ce Mac, dans son Trousseau."),
+    command: `alta-google connect ${SERVICE_FLAGS[a.services].join(" ")} --json`,
+    writes: ["the Google access of this Mac, kept in the Keychain by gog"],
+    items: [
+      { name: t("Search Console", "Search Console"), what: t("queries, pages, clicks and positions of the sites, read only", "requêtes, pages, clics et positions des sites, en lecture") },
+      ...(analytics ? [{ name: t("Google Analytics", "Google Analytics"), what: t("visits by source, read only", "visites par source, en lecture") }] : []),
+    ],
+    duration: t("about 1 min", "environ 1 min"),
+    reversible: true,
+    undo: { how: "command", command: "alta-google disconnect", text: t("Disconnects the account on this Mac (and myaccount.google.com/permissions revokes it at Google).", "Débranche le compte sur ce Mac (et myaccount.google.com/permissions le révoque chez Google).") },
+  };
+  const has = probe?.status?.services ?? {};
+  if (probe?.status?.connected && has.search_console && (!analytics || has.analytics)) card.already = t("Already allowed: asking again renews the access.", "Déjà autorisé : le demander à nouveau renouvelle l'accès.");
+  if (!probe?.installed) {
+    card.missing = { workflow: "google", text: t("The Google module is not installed yet.", "Le module Google n'est pas encore installé.") };
+    card.blocked = t("Needs the Google module installed first.", "Demande d'abord le module Google installé.");
+  } else if (!a.email && !probe?.status?.connected) card.blocked = t("No Google account is connected on this machine yet: its address is needed.", "Aucun compte Google n'est encore branché sur cette machine : son adresse est nécessaire.");
+  else if (probe.client === false) card.blocked = NO_CLIENT;
+  return card;
+}
+
 export const NO_CLIENT = t("Google sign-in is not ready in this version yet.", "La connexion Google n'est pas encore prête dans cette version.");
 
 export default {
@@ -68,6 +106,7 @@ export default {
     return { installed: !!p, status: p ? await googleStatus(p) : null, client: p ? await oauthClient(p) : null };
   },
   plan(a, probe) {
+    if (a?.services) return servicesCard(a, probe);
     const card = {
       summary: "Connect a Google account for Gmail and Calendar, read only",
       title: t("Connect a Google account", "Brancher un compte Google"),
@@ -91,9 +130,11 @@ export default {
   async run(a, { signal, log }) {
     const p = program();
     if (!p) return { ok: false, error: "the Google module is not installed" };
+    if (!a.email && !a.services) return { ok: false, error: "the account's address is missing" };
     let opened = false;
-    const r = await runProgram(p, ["connect", "--email", a.email, "--json", "--timeout", String(TIMEOUT_S)], {
-      signal, timeoutMs: (TIMEOUT_S + 30) * 1000, hide: [a.email],
+    const argv = ["connect", ...(a.email ? ["--email", a.email] : []), ...SERVICE_FLAGS[a.services ?? ""] ?? [], "--json", "--timeout", String(TIMEOUT_S)];
+    const r = await runProgram(p, argv, {
+      signal, timeoutMs: (TIMEOUT_S + 30) * 1000, hide: a.email ? [a.email] : [],
       onLine: l => log?.(l),
     });
     for (const line of String(r.stdout).split("\n")) {
@@ -103,7 +144,7 @@ export default {
     if (r.code === 0 && j?.event === "connected") {
       return { ok: true, services: Object.fromEntries(Object.entries(j.services ?? {}).map(([k, v]) => [k, v === true])) };
     }
-    const why = j?.event === "error" ? String(j.error ?? "").split(a.email).join("•••").slice(0, 200) : r.timedOut ? "Google's page was not finished in time" : "the connection did not finish";
+    const why = j?.event === "error" ? (a.email ? String(j.error ?? "").split(a.email).join("•••") : String(j.error ?? "")).replace(/[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}/gi, "•••").slice(0, 200) : r.timedOut ? "Google's page was not finished in time" : "the connection did not finish";
     return { ok: false, error: why };
   },
 };

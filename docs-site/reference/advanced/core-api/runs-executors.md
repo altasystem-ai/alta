@@ -71,6 +71,15 @@ type SecretVia = "tool" | "page" | "terminal";
 const SECRET_VIAS: readonly SecretVia[]
 ```
 
+### `CONNECTOR_SERVICES` <Badge type="info" text="const" />
+
+What `connector.connect` adds to the Google connection, read only, beside mail and calendar: Search Console, or
+Search Console and Google Analytics (`alta-google connect --search-console [--analytics]`). Absent: mail and calendar.
+
+```ts
+const CONNECTOR_SERVICES = ["search-console", "search-console-analytics"] as const
+```
+
 ### `TRANSCRIPTION_PROVIDERS` <Badge type="info" text="const" />
 
 Who transcribes voice notes for `transcription.connect`: a program of this machine (the only one today).

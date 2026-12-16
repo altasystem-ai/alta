@@ -628,12 +628,13 @@ Connects a Google account: Google's page opens in the browser, the token goes to
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
 | `id` | choice | `google` | oui |
-| `email` | email |  | oui |
+| `email` | email |  | non |
+| `services` | text | `search-console`, `search-console-analytics` | non |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos · **Besoins** gui, keychain · **Secret** tool · **Installe ce qui manque** google
 
 ```json
-"run":  { "do": "connector.connect", "args": { "id": "google", "email": { "input": "email" }} }
+"run":  { "do": "connector.connect", "args": { "id": "google" }}
 ```
 
 ## `automation.run` {#automation-run}

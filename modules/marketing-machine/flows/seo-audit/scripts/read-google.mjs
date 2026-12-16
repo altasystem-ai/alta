@@ -5,8 +5,9 @@
 // the folder `google` as CSV files and source.json, for read-site to lay out beside the site's pages.
 //
 // It never fails the run for Google: not installed, not connected, Search Console not allowed, a property it cannot
-// read, Google out of reach: source.json says so (`used: "none"`, `why`) and the audit works from the owner's export,
-// as before. It runs alta-google with a constant argv, never a write command; no token passes through it.
+// read, Google out of reach: source.json says so (`used: "none"`, `why`) and the audit says why and asks the owner for
+// the one thing that unblocks it (allow Search Console on the connection, name the property), never for an export.
+// It runs alta-google with a constant argv, never a write command; no token passes through it.
 import { spawnSync } from "node:child_process";
 import { accessSync, constants, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
@@ -90,6 +91,16 @@ source.periods = { now, before };
 source.totals = { now: totals(t1.json), before: totals(t0.json) };
 writeCsv("queries.csv", ["query", "clicks", "impressions", "ctr", "position", "clicks_before", "impressions_before", "position_before"], joined(first.json.rows, q0.json.rows, "query"));
 writeCsv("pages.csv", ["page", "clicks", "impressions", "ctr", "position", "clicks_before", "impressions_before", "position_before"], joined(p1.json.rows, p0.json.rows, "page"));
+
+// The 16 months Search Console keeps, day by day: each audit holds the whole history, so nothing is asked of the
+// owner to keep what came before the first reading. Missing it never fails the reading.
+const h = ag(bin, ["searchconsole", "query", "--property", property, "--days", "480", "--scope", "web", "--dimensions", "date", "--max", "500"]);
+if (h.error) source.history = { state: "unavailable", detail: h.error };
+else {
+  const days = [...(h.json.rows ?? [])].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  source.history = { state: "read", from: h.json.from, to: h.json.to, days: days.length };
+  writeCsv("history.csv", ["date", "clicks", "impressions", "ctr", "position"], days.map(r => [r.date, r.clicks, r.impressions, r.ctr, r.position]));
+}
 
 // The generative AI report (AI Overviews, AI Mode): Google answers it only for some properties and search types.
 const g1 = sc(null, "generative-ai", ""), g0 = sc(beforeEnd, "generative-ai", ""), gp1 = sc(null, "generative-ai", "page"), gp0 = sc(beforeEnd, "generative-ai", "page");
