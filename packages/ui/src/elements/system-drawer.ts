@@ -143,7 +143,7 @@ export class AltaSystemDrawer extends AltaElement {
       const a = i.action;
       const b = this.button("action", "action", () => {
         const now = this.item?.action;
-        if (now) this.emit("alta-system-action", { chart: now.chart, do: now.do, ...(now.step ? { step: now.step } : {}), ...(now.space ? { space: now.space } : {}) });
+        if (now) this.emit("alta-system-action", { chart: now.chart, do: now.do, ...(now.step ? { step: now.step } : {}), ...(now.space ? { space: now.space } : {}), ...(now.connection ? { connection: now.connection } : {}) });
       });
       this.data("do", a.do, b);
       this.text(b, a.label ? textOf(a.label, lang) : this.t(`system.action.${a.do}` as StringKey));

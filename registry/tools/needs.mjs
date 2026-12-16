@@ -507,8 +507,6 @@ var PROVIDERS = [
 			kind: "channel.reconnect",
 			args: { channel: "whatsapp" }
 		}],
-		has: ["terminal", "gui"],
-		hosted: false,
 		phrase: t("on WhatsApp", "sur WhatsApp"),
 		directions: ["talk", "read"]
 	},

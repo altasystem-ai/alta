@@ -116,8 +116,8 @@ describe("the channel groups of a space (pure)", () => {
     expect(group.run!.args).toMatchObject({ channel: "telegram", group: "atelier-nord--heads", agent: `atelier-nord--${LEAD.agents[0].id}`, topic: "new" });
     expect(group.check).toEqual({ type: "channel", id: "telegram", group: "atelier-nord--heads", agent: `atelier-nord--${LEAD.agents[0].id}` });
     expect(steps.indexOf(group)).toBeGreaterThan(steps.indexOf(connect));
-    // Without a group, a provider already connected asks for no connection step
-    expect(installPlan(LEAD, { space: "atelier-nord", setup }).install.steps.some(s => s.run?.do === "channel.connect")).toBe(false);
+    // Without a group, a provider already connected asks for no connection step (where another chart carries its proof)
+    expect(installPlan(LEAD, { space: "atelier-nord", setup, carries: () => false }).install.steps.some(s => s.run?.do === "channel.connect")).toBe(false);
   });
 
   it("are handed to the adapter as the bind's group", async () => {

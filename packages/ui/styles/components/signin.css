@@ -51,6 +51,11 @@
   :where([data-aui="signin"], [data-aui="run-progress"]) :where([data-part="qr"]) { flex-basis: 100%; margin: var(--aui-space-2) 0 0; display: flex; align-items: center; gap: var(--aui-space-3); }
   :where([data-aui="signin"], [data-aui="run-progress"]) :where([data-part="qr"]) svg { width: 132px; height: 132px; border-radius: var(--aui-radius-sm, 6px); flex: none; }
   :where([data-aui="signin"], [data-aui="run-progress"]) :where([data-part="qr"]) figcaption { font-size: var(--aui-text-xs); color: var(--aui-color-muted); }
+  /* A QR code to scan with a phone (a channel's link): black on white whatever the theme, big enough to scan. */
+  :where([data-aui="run-progress"]) :where([data-part="scan"]) { flex-basis: 100%; margin: var(--aui-space-2) 0 0; display: flex; align-items: center; gap: var(--aui-space-4); flex-wrap: wrap; }
+  :where([data-aui="run-progress"]) :where([data-part="scan-img"]) { width: 264px; height: 264px; padding: var(--aui-space-3); background: var(--aui-qr-bg); border-radius: var(--aui-radius-md, 10px); image-rendering: pixelated; flex: none; }
+  :where([data-aui="run-progress"]) :where([data-part="scan-cap"]) { display: flex; flex-direction: column; gap: var(--aui-space-1); max-width: 28ch; }
+  :where([data-aui="run-progress"]) :where([data-part="scan-renew"]) { font-size: var(--aui-text-xs); color: var(--aui-color-muted); }
 
   /* The code to paste: the field and its button on one line. */
   :where([data-aui="signin"]) :where([data-part="code-form"]) { display: flex; flex-direction: column; gap: var(--aui-space-2); margin: 0; }

@@ -43,7 +43,7 @@
 // No state, event or effect of this machine holds a secret: the agreement's secret fields travel as handles in the
 // `agree` effect and are read only by the client (packages/ui-core/src/secret.ts).
 import type { PlanCard } from "../../../../core/runs/card";
-import { failReasons, knownActivity, phaseNow, reportLine } from "../../../../core/runs/card";
+import { cardText, failReasons, knownActivity, phaseNow, reportLine } from "../../../../core/runs/card";
 import type { AltaClient, Plan, RunView, Target } from "../client";
 import { AltaError, SECRETS_COMING, TURNED_OFF } from "../client";
 import { patch, run as start, type Machine, type Perform, type Store } from "../machine";
@@ -373,6 +373,20 @@ export function activity(r: RunView | undefined): string {
 }
 /** The FAIL lines of a run that stopped, in the program's own words (English). */
 export const failLines = (r: RunView | undefined) => failReasons(r as never).reasons;
+/**
+ * What a run printed, as a step's details show it: the command of its plan, its last 12 lines, then why it failed
+ * (each once). Kept by a page once the run is stopped, so a step that failed never shows an empty log.
+ */
+export function runPrinted(s: RunS | undefined, lang: string): string[] {
+  if (!s) return [];
+  const lines = (s.run?.log ?? []).slice(-12).map(l => reportLine(l.msg).text).filter(Boolean);
+  // Why it failed: the reasons the engine marked, else the error the run ended on, as it says it.
+  const error = String((s.run?.result as { error?: unknown } | undefined)?.error ?? "").split("\n").map(l => reportLine(l).text).filter(Boolean);
+  const why = failLines(s.run);
+  const failed = (why.length ? why : error).filter(l => !lines.includes(l));
+  const command = s.plan?.card.command ? `$ ${cardText(s.plan.card.command as never, lang as never)}` : "";
+  return [command, ...lines, ...failed].filter(Boolean);
+}
 
 // ------------------------------------------------------------------------------------------ the store
 

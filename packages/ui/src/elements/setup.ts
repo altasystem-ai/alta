@@ -17,11 +17,11 @@
 // Install button, only for the charts in `shipped`: a step of another chart waits for its own card. A plan that asks
 // for a secret is never agreed to here. A sign-in asked after its question is agreed to by that question's Continue
 // button: the screen says first what it downloads and opens (the line's `asks`). A step that fails is tried again by itself, later each time.
-import { cardText, reportLine } from "../../../../core/runs/card";
+import { cardText } from "../../../../core/runs/card";
 import { signinTool, splitHosts } from "../../../../core/runs/signin";
 import type { Choice } from "../../../../core/quests/standard";
 import {
-  answersOf, cardOf, createJourneyStore, createRunStore, createSigninStore, failLines, fieldOf, fieldProblem, givenAnswer, journeyClient, nextOf, proposed,
+  answersOf, cardOf, createJourneyStore, createRunStore, createSigninStore, failLines, runPrinted, fieldOf, fieldProblem, givenAnswer, journeyClient, nextOf, proposed,
   providerTitle, questionsOf, refOfStep, releaseOf, rowsOf, runNow, screensOf, textOf, weightOf, type SetupUse,
   type AltaClient, type Asked, type AskedScreen, type GuideScreens, type JourneyE, type JourneyS, type JourneyStep, type RowView, type RunE, type RunS,
   type SetupPhase, type SigninFlow, type SigninS, type SigninStores, type Store, type StringKey, type Text,
@@ -29,7 +29,11 @@ import {
 import { AltaElement } from "../base";
 import { iconTile } from "../icons";
 
-interface Trouble { ref: string; title: string; why?: string; /** When the next try starts by itself; absent: it waits for the person. */ at?: number }
+interface Trouble {
+  ref: string; title: string; why?: string;
+  /** When the next try starts by itself; absent: it waits for the person. */ at?: number;
+  /** What the step's last run printed (its command, then its last lines), kept once the run is stopped. */ log?: string[];
+}
 
 /** Minutes between two tries of a step that failed, in milliseconds; after the last one it waits for the person. */
 const RETRY_MS = [8_000, 30_000, 120_000];
@@ -79,6 +83,8 @@ export class AltaSetup extends AltaElement {
   private clock?: ReturnType<typeof setInterval>;
   private asking?: Asked;
   private details = false;
+  /** What the last run of a step printed, once it ended: shown if that step then stops (proof still failing). */
+  private printed?: { ref: string; log: string[] };
   private top = 0;
   private focusTitle = false;
   private width = DRAWER.normal as number;
@@ -330,6 +336,8 @@ export class AltaSetup extends AltaElement {
   }
 
   private ended(ref: string) {
+    // Done here but maybe not proven when read again: what it printed is kept for the details of a trouble to come.
+    if (this.run) this.printed = { ref, log: runPrinted(this.run.get(), this.langOf) };
     this.stopStep();
     if (this.connecting) { this.passed.add(ref); this.settling = true; this.reread(); this.requestRender(); return; }
     // Done here and not proven when read again: the same step comes back, counted as a try.
@@ -402,6 +410,8 @@ export class AltaSetup extends AltaElement {
 
   /** The step stopped: tried again by itself after a moment (`auto`), else it waits for the person. `quiet`: it is only read again. */
   private fail(ref: string, why?: string, auto = true, quiet = false) {
+    // What the run printed goes with the trouble: the run is stopped here, and its details must still show why.
+    const log = this.run ? runPrinted(this.run.get(), this.langOf) : this.printed?.ref === ref ? this.printed.log : [];
     this.stopStep();
     const n = this.tries.get(ref) ?? 0;
     this.tries.set(ref, n + 1);
@@ -409,7 +419,7 @@ export class AltaSetup extends AltaElement {
     const row = this.rowOf(ref);
     const timed = auto && wait !== undefined;
     if (quiet && n < 3) { clearTimeout(this.timer); this.timer = setTimeout(() => this.reread(), wait); return; }
-    this.trouble = { ref, title: row ? textOf(row.row.title, this.langOf) : this.step ? textOf(this.step.title, this.langOf) : "", ...(why ? { why } : {}), ...(timed ? { at: Date.now() + wait } : {}) };
+    this.trouble = { ref, title: row ? textOf(row.row.title, this.langOf) : this.step ? textOf(this.step.title, this.langOf) : "", ...(why ? { why } : {}), ...(timed ? { at: Date.now() + wait } : {}), ...(log.length ? { log } : {}) };
     clearTimeout(this.timer);
     if (timed) this.timer = setTimeout(() => this.again(), wait);
     else if (this.step) this.need("question", this.step);
@@ -758,11 +768,15 @@ export class AltaSetup extends AltaElement {
       this.kids(trouble, [h, why, p]);
       const b = this.button("try", "try", this.tryNow); this.text(b, this.t("setup.trouble.now")); this.data("variant", "quiet", b); now_ = b;
     }
-    const lines = (s?.run?.log ?? []).slice(-12).map(l => reportLine(l.msg).text).filter(Boolean);
+
     const more = this.button("details", "details", () => { this.details = !this.details; this.requestRender(); });
     this.text(more, this.t(this.details ? "setup.details.hide" : "setup.details")); this.data("variant", "link", more); this.attr(more, "aria-expanded", String(this.details));
     const log = this.details ? this.node("log", "pre", "log", { tabindex: "0" }) : null;
-    if (log) { const all = [s?.plan?.card.command ? `$ ${cardText(s.plan.card.command as never, lang)}` : "", ...lines].filter(Boolean).join("\n"); this.text(log, all || this.t("terminal.empty")); }
+    // The run going now; else, for a step that stopped, what its last run printed and why it stopped: a failure never
+    // shows an empty log.
+    const tr = this.trouble, going = s ? runPrinted(s, lang) : [];
+    const printed = going.length ? going : tr ? [...(tr.log ?? []), ...(tr.why && !(tr.log ?? []).includes(tr.why) ? [tr.why] : [])] : [];
+    if (log) this.text(log, printed.join("\n") || this.t(tr ? "setup.details.silent" : "terminal.empty"));
     void g;
     return { screen: "install", title: this.t("setup.install.title"), lead: this.t(this.trouble && !this.trouble.at ? "setup.install.stopped" : "setup.install.lead"), body: [wait, head, bar, trouble, list, log], foot: [now_, more] };
   }

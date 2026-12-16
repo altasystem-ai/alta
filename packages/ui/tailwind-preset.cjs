@@ -434,6 +434,11 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-run-error", '& [data-part="run-error"]');
   addVariant("aui-part-run-id", '& [data-part="run-id"]');
   addVariant("aui-part-run-title", '& [data-part="run-title"]');
+  addVariant("aui-part-scan", '& [data-part="scan"]');
+  addVariant("aui-part-scan-cap", '& [data-part="scan-cap"]');
+  addVariant("aui-part-scan-img", '& [data-part="scan-img"]');
+  addVariant("aui-part-scan-lead", '& [data-part="scan-lead"]');
+  addVariant("aui-part-scan-renew", '& [data-part="scan-renew"]');
   addVariant("aui-part-seal", '& [data-part="seal"]');
   addVariant("aui-part-seal-bar", '& [data-part="seal-bar"]');
   addVariant("aui-part-seal-fill", '& [data-part="seal-fill"]');

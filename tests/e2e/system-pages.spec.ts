@@ -50,11 +50,14 @@ test("the overview: the todo opens its step, the cards open their pages, what ru
   await page.route("**/api/system", async route => {
     const doc = await (await route.fetch()).json();
     doc.todo.push({ chart: "team-lead", space: "bakery", step: "part-agent", title: { en: "Create the agent director", fr: "Créer l'agent director" }, why: "ObjectModified", needs: "person" });
+    // A channel's sign-in opens that channel's own page, where its bot is connected (desktop/src/system/resume.ts).
+    doc.todo.push({ chart: "alta-os", space: "machine", step: "signin-need-telegram", title: { en: "Connect the Telegram bot.", fr: "Connecter le bot Telegram." }, why: "SigninMissing", needs: "person", connection: "provider/telegram" });
     await route.fulfill({ json: doc });
   });
   await page.reload();
-  await expect(page.locator(".system-todo-row")).toHaveCount(2);
+  await expect(page.locator(".system-todo-row")).toHaveCount(3);
   await expect(page.getByRole("link", { name: "Resume: Create the agent director" })).toHaveAttribute("href", "#setup/team-lead/part-agent?space=bakery");
+  await expect(page.getByRole("link", { name: "Resume: Connect the Telegram bot." })).toHaveAttribute("href", "#system/channels/provider/telegram");
   await page.unroute("**/api/system");
   await page.reload();
   await expect(page.locator(".system-todo-row")).toHaveCount(1);
@@ -71,6 +74,14 @@ test("the overview: the todo opens its step, the cards open their pages, what ru
   await page.locator('.system-card[data-kind="source"]').click();
   await expect(page).toHaveURL(/#system\/sources$/);
   expect(errors).toEqual([]);
+});
+
+test("a step Setup cannot find: a notice and a way to System, never the whole install in its place", async ({ page }) => {
+  await open(page, "#setup/briefing/part-not-in-the-plan");
+  await expect(page.locator('[data-part="step-lost"]')).toContainText("This step (part-not-in-the-plan) is not in the install of briefing");
+  await expect(page.locator("alta-journey")).toHaveCount(0);
+  await page.locator('[data-part="step-lost"]').getByRole("link", { name: "Open System" }).click();
+  await expect(page).toHaveURL(/#system$/);
 });
 
 test("channels, sources and accounts: the document's connections; a connector's Connect opens its drawer", async ({ page }) => {
