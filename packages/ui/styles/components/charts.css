@@ -132,7 +132,10 @@
     min-width: 32px; min-height: 32px; border: var(--aui-border) solid var(--aui-color-line); border-radius: var(--aui-radius-pill); background: none; color: inherit; font: inherit; cursor: pointer;
   }
   :where([data-aui="chart-preview"]) :where([data-part="pick-one"][aria-pressed="true"]) { background: var(--aui-color-ink); border-color: var(--aui-color-ink); color: var(--aui-color-canvas); }
-  :where([data-aui="chart-preview"]) :where([data-part="takes"]) { display: flex; flex-direction: column; gap: var(--aui-space-3); width: 100%; max-width: 520px; margin: auto; }
+  :where([data-aui="chart-preview"]) :where([data-part="takes"]) { display: flex; flex-direction: column; gap: var(--aui-space-3); width: 100%; max-width: 520px; margin: 0 auto auto 0; }
+  :where([data-aui="chart-preview"]) :where([data-part="takes"]) > :where([data-part="takes-title"]:first-child) { margin-top: 0; }
+  :where([data-aui="chart-preview"]) :where([data-part="agent-name"]) { display: block; font-weight: var(--aui-weight-medium); color: var(--aui-color-ink); }
+  :where([data-aui="chart-preview"]) :where([data-part="agent-said"]) { display: block; font-size: var(--aui-text-sm); }
   :where([data-aui="chart-preview"]) :where([data-part="takes-title"]) { margin: var(--aui-space-4) 0 0; font-size: var(--aui-text-xs); font-weight: var(--aui-weight-normal); letter-spacing: var(--aui-tracking-eyebrow); text-transform: uppercase; color: var(--aui-color-muted); }
   :where([data-aui="chart-preview"]) :where([data-part="gauge"]) { display: grid; grid-template-columns: 1fr auto; gap: 6px var(--aui-space-3); }
   :where([data-aui="chart-preview"]) :where([data-part="gauge-amount"]) { color: var(--aui-color-ink-soft); font-size: var(--aui-text-sm); }

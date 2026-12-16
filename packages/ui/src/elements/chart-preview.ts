@@ -58,7 +58,9 @@ export class AltaChartPreview extends AltaElement {
     const chosen = this.chosen;
     const shown = (c.previews ?? []).filter(p => holds(p.when as When | undefined, chosen));
     if (shown.length) { this.setState("previews"); this.root([heading, this.previews(c, shown)]); return; }
+    // No preview to show: the pane says what the chart adds, under a title that says so.
     this.setState("takes");
+    this.text(heading, this.t("charts.preview.contents"));
     this.root([heading, this.takes(c)]);
   }
 
@@ -114,6 +116,19 @@ export class AltaChartPreview extends AltaElement {
       this.kids(row, [label, amount, track, of]);
       return [row];
     });
+    // Its agents, each with its one line: what the chart brings first.
+    const agents = (c.agents ?? []).filter(a => a.id !== "main");
+    const agentsTitle = agents.length ? this.node("agents-title", "h3", "takes-title") : null;
+    if (agentsTitle) this.text(agentsTitle, this.t("charts.preview.agents"));
+    const agentsList = agents.length ? this.node("agents", "ul", "online") : null;
+    if (agentsList) this.kids(agentsList, agents.map(a => {
+      const li = this.node(`agent:${a.id}`, "li", "online-item");
+      const name = this.node(`agent-name:${a.id}`, "b", "agent-name"); this.text(name, textOf(a.name as never, lang));
+      const said = a.summary ? this.node(`agent-said:${a.id}`, "span", "agent-said") : null;
+      if (said) this.text(said, textOf(a.summary as never, lang));
+      this.kids(li, [name, said]);
+      return li;
+    }));
     const takes = bars.length ? this.node("takes-title", "h3", "takes-title") : null;
     if (takes) this.text(takes, this.t("charts.preview.takes"));
     const online = this.node("online-title", "h3", "takes-title"); this.text(online, this.t("charts.preview.online"));
@@ -131,7 +146,7 @@ export class AltaChartPreview extends AltaElement {
       this.text(li, `${row?.title ? textOf(row.title as never, lang) : r.id}${r.optional ? ` (${this.t("charts.preview.optional")})` : ""}`);
       return li;
     }));
-    this.kids(box, [takes, ...bars, online, list, comes, comesList]);
+    this.kids(box, [agentsTitle, agentsList, takes, ...bars, online, list, comes, comesList]);
     return box;
   }
 }

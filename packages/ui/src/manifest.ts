@@ -447,7 +447,7 @@ export const MANIFEST: ComponentEntry[] = [
     events: [],
     parts: [
       "preview-title", "stage", "media", "caption", "caption-words", "pick", "pick-one", "takes", "takes-title", "gauge", "gauge-label", "gauge-amount", "gauge-track", "gauge-fill",
-      "gauge-have", "online", "online-item",
+      "gauge-have", "online", "online-item", "agent-name", "agent-said",
     ],
     strings: ["charts.preview"],
     files: ["src/elements/chart-preview.ts", "src/elements/charts-common.ts", "styles/components/charts.css"],

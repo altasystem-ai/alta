@@ -214,6 +214,20 @@ export function view(j, a) {
   };
 }
 
+/**
+ * The sentence of a card whose plan already holds FAIL lines (the engine read the machine and something in the way is
+ * never overwritten): how many, and the first four as the engine says them (English). Undefined when the plan holds none.
+ */
+export function failLead(v) {
+  const fails = Array.isArray(v?.fails) ? v.fails : [];
+  if (v?.status !== "fail" || !fails.length) return undefined;
+  const n = fails.length, shown = fails.slice(0, 4).map(f => `${f.where}: ${f.text}`.trim()).join("; "), more = n - Math.min(n, 4);
+  return {
+    en: `As this machine stands, ${n === 1 ? "one line of this step would fail" : `${n} lines of this step would fail`}: ${shown}${more ? `; and ${more} more` : ""}.`,
+    fr: `Dans l'état actuel de cette machine, ${n === 1 ? "une ligne de cette étape échouerait" : `${n} lignes de cette étape échoueraient`} : ${shown}${more ? ` ; et ${more} de plus` : ""}.`,
+  };
+}
+
 const make = id => {
   const mode = MODES[id];
   const ex = {
@@ -255,6 +269,9 @@ const make = id => {
       const secretArgs = mode !== "apply" ? [] : [...new Set([...v.needs.filter(n => n.secret).map(n => n.arg),
         ...(a.part === "agents" && channelOf(a) !== "none" && a.telegram !== "skip" && v.steps.some(s => s.kind === "DIFF" && /^O[78]\b/.test(s.where)) && !tokenKept() ? ["telegram_token"] : [])])];
       if (secretArgs.length) Object.assign(out, { ways: ["page"], secret: { input: secretArgs[0], inputs: secretArgs, via: "stdin" } });
+      // The plan already says what would fail: the card says it before the button, never after a run that fails again.
+      const lead = mode === "apply" ? failLead(v) : undefined;
+      if (lead) out.lead = lead;
       if (mode === "apply") {
         out.undo = { how: "command", command: "engine/uninstall.sh", text: { en: "Alta's own uninstaller removes what the install added; Alta never deletes anything.", fr: "Le désinstalleur d'Alta retire ce que l'installation a ajouté ; Alta n'efface jamais rien." } };
         if (v.missing.length) out.blocked = { en: `Needs these parts first: ${v.missing.join(", ")}.`, fr: `Demande d'abord ces parties : ${v.missing.join(", ")}.` };
