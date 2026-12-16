@@ -299,4 +299,14 @@ describe("a chart's own sign-ins: what they connect, asked at their step", () =>
       run: { do: "signin.cli", args: { tool: "rmapi", flow: "page-code", hosts: "my.remarkable.com" } }, check: { type: "signin", tool: "rmapi" } });
     expect(rs.inputs ?? []).toEqual([]);
   });
+  it("a service added to the Google connection (Search Console) asks the address as optional: the account already there is used", () => {
+    const o = { host: REF_HOSTS.local, installed: { "runtime-openclaw": "0.1.0", "alta-os": "0.5.0", "google": "0.2.0" } };
+    const m = json("modules/marketing-machine/chart.json") as Chart;
+    expect(chartProblems(m).filter(x => /error/.test(String(x)))).toEqual([]);
+    expect(step(m, "signin-search-console", o)).toMatchObject({
+      title: { en: "Allow Search Console and Analytics on the Google account", fr: "Autoriser la Search Console et Analytics sur le compte Google" }, optional: true,
+      inputs: [{ id: "email", kind: "email", required: false }],
+      run: { do: "connector.connect", args: { id: "google", services: "search-console-analytics", email: { input: "email" } } },
+      check: { type: "account", service: "google", scope: "search_console" } });
+  });
 });

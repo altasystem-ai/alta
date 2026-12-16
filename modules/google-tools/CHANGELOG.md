@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.5 (2026-12-16)
+`connect --search-console` (or `--analytics`) needs no `--email` on a Mac already connected: the address is the one
+`connect` saved, else the account gog already holds (a connection made before `account.json` existed). This is what
+the sign-in "Allow Search Console on the Google account" runs (executor `connector.connect`, argument `services`).
+
 ## 0.2.4 (2026-12-15)
 Search Console and Google Analytics (GA4), opt-in and read only, on the same Google connection:
 `connect --search-console` (scope `webmasters.readonly`) and `connect --analytics` (`analytics.readonly`), kept on the

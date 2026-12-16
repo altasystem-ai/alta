@@ -51,7 +51,9 @@ const CONTRACT = {
 describe("the chart passes alta lint --strict", () => {
   it("no error, and only the warning it means: the marketer answers the lead and reads Meta through its MCP server", () => {
     const problems = chartProblems(chart(), { files: readChartFolder(MODULE), folder: "marketing-machine" } as never);
-    expect(problems.map(p => `${p.level ?? "error"} ${p.rule} ${p.field}`)).toEqual(["warning chart.threads-outward agents[0].threads.answer"]);
+    // The sign-in that allows Search Console runs on macOS only (the Google tools keep their token in its Keychain):
+    // left out on Linux, a warning.
+    expect(problems.map(p => `${p.level ?? "error"} ${p.rule} ${p.field}`)).toEqual(["warning chart.part-os signins.search-console.use", "warning chart.threads-outward agents[0].threads.answer"]);
   });
   it("every flow passes, with its files and the chart's agent", () => {
     for (const id of ALL_FLOWS) {
@@ -290,15 +292,14 @@ function makeSite() {
 }
 
 describe("seo-audit: the site is read, and only the kept fixes are written, on a branch", () => {
-  it("read-site copies the tracked pages and the Search Console export; nothing outside a git folder of the home", () => {
+  it("read-site copies the tracked pages; nothing outside a git folder of the home; no export is ever asked", () => {
     const site = makeSite();
-    const csv = join(HOME, "Queries.csv");
-    writeFileSync(csv, "Top queries,Clicks\ncandle hotel,41\n");
-    const ok = runStep("seo-audit", "read-site.mjs", { reads: { target: folderWith("target", { "target.json": { folder: site } }), export: [csv] }, writes: ["pages"] });
+    const ok = runStep("seo-audit", "read-site.mjs", { reads: { target: folderWith("target", { "target.json": { folder: site } }) }, writes: ["pages"] });
     expect(ok.code, ok.last).toBe(0);
     const index = JSON.parse(readFileSync(join(ok.writes.pages, "index.json"), "utf8"));
     expect(index.files.map((f: any) => f.path)).toEqual(["src/pages/hotels.html"]);
-    expect(existsSync(join(ok.writes.pages, "search-console/Queries.csv"))).toBe(true);
+    expect(index.searchConsoleFrom).toBe("none");
+    expect(Object.keys(flowOf("seo-audit").inputs ?? {})).toEqual(["page"]);
     for (const folder of ["/etc", join(HOME, ".ssh"), join(HOME, "nowhere"), tmpdir()]) {
       mkdirSync(join(HOME, ".ssh"), { recursive: true });
       const r = runStep("seo-audit", "read-site.mjs", { reads: { target: folderWith("target", { "target.json": { folder } }) }, writes: ["pages"] });
@@ -359,7 +360,7 @@ function googleEnv(scopes: string[] | null) {
 const gogLog = (d: string) => existsSync(join(d, "log.jsonl")) ? readFileSync(join(d, "log.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l) as string[]) : [];
 const hasPython = spawnSync("/usr/bin/python3", ["-c", "1"]).status === 0;
 
-describe.runIf(hasPython)("seo-audit: Google's figures, read only through the Google connection, else the export", () => {
+describe.runIf(hasPython)("seo-audit: Google's figures, read only through the Google connection, never an export", () => {
   const target = (t: Record<string, unknown>) => folderWith("target", { "target.json": t });
   it("connected with Search Console and Analytics: two periods of queries and pages, the generative AI report, the visits by source", () => {
     const g = googleEnv([G + "webmasters.readonly", G + "analytics.readonly"]);
@@ -384,14 +385,16 @@ describe.runIf(hasPython)("seo-audit: Google's figures, read only through the Go
       if (c.includes("searchconsole") || c.includes("analytics")) expect(c).toContain("--readonly");
     }
     expect(calls.some(c => c.join(" ").includes("GENERATIVE_AI"))).toBe(true);
-    // read-site lays them out where the audit reads, and says Google was used; an export given too is kept apart.
+    // The 16 months Search Console keeps, day by day.
+    expect(src.history).toMatchObject({ state: "read" });
+    expect(readFileSync(join(r.writes.google, "history.csv"), "utf8").split("\n")[0]).toBe("date,clicks,impressions,ctr,position");
+    expect(calls.some(c => c.join(" ").includes('"date"'))).toBe(true);
+    // read-site lays them out where the audit reads, and says Google was used.
     const site = makeSite();
-    const name = `Queries-${n}.csv`, csv = join(HOME, name);
-    writeFileSync(csv, "Top queries,Clicks\ncandle hotel,41\n");
-    const s = runStep("seo-audit", "read-site.mjs", { reads: { target: target({ folder: site }), export: [csv], google: r.writes.google }, writes: ["pages"] });
+    const s = runStep("seo-audit", "read-site.mjs", { reads: { target: target({ folder: site }), google: r.writes.google }, writes: ["pages"] });
     expect(s.code, s.last).toBe(0);
-    expect(s.last).toMatch(/Search Console read from Google \(sc-domain:shop.example\) and 1 export files/);
-    for (const f of ["source.json", "queries.csv", "pages.csv", "generative-ai.csv", "sources.csv", `export/${name}`]) expect(existsSync(join(s.writes.pages, "search-console", f)), f).toBe(true);
+    expect(s.last).toMatch(/Search Console read from Google \(sc-domain:shop.example\)"/);
+    for (const f of ["source.json", "queries.csv", "pages.csv", "generative-ai.csv", "sources.csv", "history.csv"]) expect(existsSync(join(s.writes.pages, "search-console", f)), f).toBe(true);
     expect(JSON.parse(readFileSync(join(s.writes.pages, "index.json"), "utf8"))).toMatchObject({ searchConsoleFrom: "google", google: { used: "search-console" } });
   });
   it("no property in the block: the only property of the account that matches the site's address", () => {
@@ -400,7 +403,7 @@ describe.runIf(hasPython)("seo-audit: Google's figures, read only through the Go
     expect(r.code).toBe(0);
     expect(JSON.parse(readFileSync(join(r.writes.google, "source.json"), "utf8"))).toMatchObject({ used: "search-console", property: "sc-domain:shop.example", propertyFrom: "address", analytics: { state: "not-asked" } });
   });
-  it("not connected, or connected without Search Console: nothing asked of Google but its state, the export used as before", () => {
+  it("not connected, or connected without Search Console: nothing asked of Google but its state, the audit says why", () => {
     for (const [scopes, why] of [[null, "not-connected"], [[], "no-search-console"]] as const) {
       const g = googleEnv(scopes as string[] | null);
       const r = runStep("seo-audit", "read-google.mjs", { reads: { target: target({ folder: "/x", property: "sc-domain:shop.example" }) }, writes: ["google"], env: g.env });
@@ -408,12 +411,9 @@ describe.runIf(hasPython)("seo-audit: Google's figures, read only through the Go
       expect(JSON.parse(readFileSync(join(r.writes.google, "source.json"), "utf8")), why).toMatchObject({ used: "none", why });
       expect(gogLog(g.dir).filter(c => c.includes("searchconsole")), why).toEqual([]);
       const site = makeSite();
-      const name = `Queries-${n}.csv`, csv = join(HOME, name);
-      writeFileSync(csv, "Top queries,Clicks\ncandle hotel,41\n");
-      const s = runStep("seo-audit", "read-site.mjs", { reads: { target: target({ folder: site }), export: [csv], google: r.writes.google }, writes: ["pages"] });
-      expect(s.last, why).toMatch(new RegExp(`1 Search Console files \\(export; Google not read: ${why}\\)`));
-      expect(existsSync(join(s.writes.pages, `search-console/${name}`)), why).toBe(true);
-      expect(JSON.parse(readFileSync(join(s.writes.pages, "index.json"), "utf8")), why).toMatchObject({ searchConsoleFrom: "export", google: { used: "none", why } });
+      const s = runStep("seo-audit", "read-site.mjs", { reads: { target: target({ folder: site }), google: r.writes.google }, writes: ["pages"] });
+      expect(s.last, why).toMatch(new RegExp(`no Search Console figures \\(Google not read: ${why}\\)`));
+      expect(JSON.parse(readFileSync(join(s.writes.pages, "index.json"), "utf8")), why).toMatchObject({ searchConsoleFrom: "none", google: { used: "none", why } });
     }
     // The Google tools not installed at all: the same, without a program to run.
     const r = runStep("seo-audit", "read-google.mjs", { reads: { target: target({ folder: "/x", property: "sc-domain:shop.example" }) }, writes: ["google"], env: { PATH: "/usr/bin:/bin" } });
@@ -431,7 +431,7 @@ describe.runIf(hasPython)("seo-audit: Google's figures, read only through the Go
     expect(existsSync(join(r.writes.google, "queries.csv"))).toBe(false);
     const s = runStep("seo-audit", "read-site.mjs", { reads: { target: target({ folder: makeSite() }), google: r.writes.google }, writes: ["pages"] });
     expect(s.code).toBe(0);
-    expect(s.last).toMatch(/no Search Console figures \(Google not read: property-unreadable; no export\)/);
+    expect(s.last).toMatch(/no Search Console figures \(Google not read: property-unreadable\)/);
   });
   it("the generative AI report not given for the property: said, never a zero", () => {
     const g = googleEnv([G + "webmasters.readonly"]);

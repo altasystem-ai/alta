@@ -2,7 +2,7 @@
   "$comment": "The marketing member of a space: one agent, one recipe per mission (a skill, a flow, a source, an event, a switch). Every write to the site and every spend is a script step after a step the owner answers; the agent itself has no tool that reaches the network.",
   "schema": "alta.chart/0.1",
   "id": "marketing-machine",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "kind": "agent",
   "title": {
     "en": "Marketing",
@@ -44,8 +44,12 @@
         "hosts": [
           "searchconsole.googleapis.com",
           "analyticsdata.googleapis.com",
-          "oauth2.googleapis.com"
+          "oauth2.googleapis.com",
+          "accounts.google.com",
+          "*.googleapis.com",
+          "os.altasystem.ai"
         ],
+        "signin": "search-console",
         "phase": [
           "run"
         ],
@@ -267,7 +271,8 @@
     ]
   },
   "capabilities": [
-    "install"
+    "install",
+    "setup"
   ],
   "space": {
     "scope": "space",
@@ -283,6 +288,31 @@
     },
     "channel": {}
   },
+  "signins": {
+    "search-console": {
+      "use": "connector.connect",
+      "args": {
+        "id": "google",
+        "services": "search-console-analytics"
+      },
+      "proof": {
+        "type": "account",
+        "service": "google",
+        "scope": "search_console"
+      },
+      "optional": true,
+      "why": {
+        "en": "The marketer reads the site's Search Console figures and its Google Analytics visits itself, read only, each month: Google asks for consent once in the browser, the access stays in this Mac's keychain.",
+        "fr": "Le marketeur lit lui-même les chiffres Search Console du site et ses visites Google Analytics, en lecture seule, chaque mois : Google demande l'accord une fois dans le navigateur, l'accès reste dans le trousseau de ce Mac."
+      },
+      "when": {
+        "value": "seo-audit",
+        "is": [
+          true
+        ]
+      }
+    }
+  },
   "values": {
     "seo-audit": {
       "kind": "boolean",
@@ -291,8 +321,8 @@
         "fr": "Référencement sur Google : un audit du site chaque mois"
       },
       "hint": {
-        "en": "Reads the site's source and its Search Console figures (through the Google connection when Search Console is allowed on it, else an export), writes a report, then proposes fixes; only the fixes kept are written, on a branch of the site's git folder (sent to the synced branch of a Lovable site).",
-        "fr": "Lit la source du site et ses chiffres Search Console (par la connexion Google quand la Search Console y est autorisée, sinon un export), écrit un rapport, puis propose des corrections ; seules les corrections gardées sont écrites, sur une branche du dossier git du site (envoyées sur la branche synchronisée d'un site Lovable)."
+        "en": "Reads the site's source and its Search Console figures (through the machine's Google connection, read only), writes a report, then proposes fixes; only the fixes kept are written, on a branch of the site's git folder (sent to the synced branch of a Lovable site).",
+        "fr": "Lit la source du site et ses chiffres Search Console (par la connexion Google de la machine, en lecture seule), écrit un rapport, puis propose des corrections ; seules les corrections gardées sont écrites, sur une branche du dossier git du site (envoyées sur la branche synchronisée d'un site Lovable)."
       },
       "default": true
     },

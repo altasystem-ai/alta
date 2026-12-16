@@ -952,7 +952,12 @@ Rules:
 - The sign-in rules apply unchanged: `signin.tool`, `signin.flow`, `signin.hosts`, `signin.token`, `signin.proof`.
 - A chart never gives a secret argument (`token`, `key`, `code`, `password`): the generated step adds the secret input
   itself (`chart.signin-secret`). The account's address (`connector.connect` `email`) is asked at the sign-in step too,
-  never as a value: an account already connected asks nothing.
+  never as a value: an account already connected asks nothing. A sign-in that adds a service to the Google connection
+  (`connector.connect` `services`: `search-console`, `search-console-analytics`, read only) asks it as optional:
+  left empty, the account already connected is used; its proof names the service (`account` `scope:
+  "search_console"`).
+- An `optional` sign-in is an optional step of the plan (`optional: true`): offered with its card, never waited for,
+  so the install ends without it; its proof says later whether it was done.
 - The step's title says what it connects (`Connect the Google account`, `Pair the reMarkable`); `why` is written under
   it.
 - The proof of a `signin.cli` sign-in is `{ "type": "signin", "tool": "<same tool>" }` (`signin.proof`).

@@ -267,6 +267,13 @@ describe("Google: connector.connect and the account check", () => {
       rmSync(join(home, ".config/alta"), { recursive: true, force: true });
     }
   });
+  it("services: Search Console (and Analytics) added to the connection, the address left out, a constant argv", async () => {
+    const p = await engine.plan("connector.connect", { id: "google", services: "search-console-analytics" });
+    expect(p.card.title).toEqual({ en: "Allow Search Console and Analytics", fr: "Autoriser la Search Console et Analytics" });
+    expect(p.card.command).toBe("alta-google connect --search-console --analytics --json");
+    const { argsProblems } = await import("../server/exec/args.mjs");
+    expect(argsProblems("connector.connect", { id: "google", services: "sitemaps" })).toEqual(["services must be one of search-console, search-console-analytics"]);
+  });
   it("the verdict, from the package's JSON", () => {
     expect(account.verdict({ service: "google" }, null).status).toBe("unverifiable");
     expect(account.verdict({ service: "google" }, { connected: false, state: "revoked" })).toEqual({ status: "fail", detail: "no Google account connected (revoked)" });

@@ -141,7 +141,7 @@ export const EXECUTORS = [
   { id: "transcription.connect", file: "transcription-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: false, writes: true, lot: "RT", undo: "auto",
     installs: { workflow: "local-transcription" }, args: { provider: ["local"] } },
   { id: "connector.connect", file: "connector-connect.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lot: "E", needs: ["gui", "keychain"], undo: "command",
-    secret: { via: ["tool"] }, installs: { workflow: "google" }, args: { id: ["google"], email: { kind: "email" } } },
+    secret: { via: ["tool"] }, installs: { workflow: "google" }, args: { id: ["google"], email: { kind: "email", required: false }, services: { kind: "text", values: ["search-console", "search-console-analytics"], required: false } } },
   { id: "automation.run", file: "automation-run.mjs", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "none", args: { key: { kind: "text", pattern: KEY } } },
   { id: "prefs.set", file: "prefs-set.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "E", undo: "auto",
     args: { tool: ["briefing", "profile"], key: { kind: "text", pattern: "^[a-z][a-z0-9_-]{0,47}$" }, value: { kind: "text", max: 2000 } } },

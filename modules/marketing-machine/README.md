@@ -16,7 +16,7 @@ alta install modules/marketing-machine --space <space>   # the plan first; --yes
 | `agents/marketer/` | the marketer (`SOUL.md`, `IDENTITY.md`, `AGENTS.md`): knowledge, thread and event tools, files of its workspace, the read tools of Meta's ads MCP server (value `ads-review`); no web, no command, no `channel.send` |
 | `mcp.meta-ads` | value `ads-review`: Meta's ads MCP server (`https://mcp.facebook.com/ads`, a user access token as a bearer, kept in the runtime's secret store); the marketer may call its read tools only |
 | `skills/<mission>/` | how the agent does each mission's agent steps |
-| `flows/seo-audit/` | value `seo-audit` (on): once a month, the site's source and its Search Console figures read (through the machine's Google connection, read only, when Search Console is allowed on it: `alta-google connect --search-console --analytics`, chart `google-tools`; else an export the owner gives), the audit written, fixes proposed; the owner keeps some (`ask: "pick"`), and only those are written on a new branch of the site's git folder (pushed to the synced branch of a Lovable site, never by force) |
+| `flows/seo-audit/` | value `seo-audit` (on): once a month, the site's source and its Search Console figures read (through the machine's Google connection, read only: the chart's sign-in `search-console` allows Search Console on it once, chart `google-tools`; nothing is exported by hand), the audit written, fixes proposed; the owner keeps some (`ask: "pick"`), and only those are written on a new branch of the site's git folder (pushed to the synced branch of a Lovable site, never by force) |
 | `flows/blog-daily/` | value `blog-daily` (on): a draft with a search aim each working day, in every language the block site names; the same morning the owner keeps some drafts (`ask: "pick"`) and only those are written in the site's git folder, on a branch (pushed to the synced branch of a Lovable site) |
 | `flows/site-publish/` | value `lovable` (off): once kept articles or fixes reached the Lovable project, the owner keeps or leaves "publish" (`ask: "pick"`), and only then the project is published through Lovable's API |
 | `flows/ai-visibility/` | value `ai-visibility` (on): a fixed list of questions sent each week to OpenAI, Anthropic and Perplexity through their APIs (paid by use, a key each), the answers that cite the brand counted |
@@ -76,9 +76,10 @@ The marketer never asks Lovable's own agent to edit the project.
 The step `read-google` of `seo-audit` runs `alta-google` (chart `google-tools`) with a constant argv, read only:
 `status`, `searchconsole sites`, `searchconsole query` (the last 28 days and the 28 before; the generative AI report
 with `--scope generative-ai`), `analytics sources`. It needs nothing from the chart's install: when the program is
-missing, Google is not connected, Search Console is not allowed on the connection (`alta-google connect
---search-console --analytics` on the Mac), no property is named, or Google refuses the property, it says why in
-`source.json` and the audit works from the owner's export as before. Bing Webmaster Tools, Clarity and ChatGPT's
+missing, Google is not connected, Search Console is not allowed on the connection (the sign-in `search-console`), no
+property is named, or Google refuses the property, it says why in `source.json` and the audit reads the site only,
+saying what unblocks it; it never asks for a Search Console export. It also reads the 16 months Search Console keeps,
+day by day (`history.csv`). Bing Webmaster Tools, Clarity and ChatGPT's
 business hub are not read: the owner gives an export (document kind `ai-measurement`).
 
 ## Limits of this version
