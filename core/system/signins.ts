@@ -5,6 +5,11 @@
 
 import { provider, SIGNIN_BROWSER, type Provider } from "../charts/needs";
 import { instanceRef, type SystemConnection } from "./connections";
+import { MACHINE_SCOPE } from "../spaces/spaces";
+import { DEFAULT_SPACE } from "../spaces/space-id";
+
+/** The space whose sites an instance's browser keeps: a chart of the machine scope signs in for `default`. */
+export const sitesSpace = (scope: string) => (scope === MACHINE_SCOPE ? DEFAULT_SPACE : scope);
 
 type Text = { en: string; fr: string };
 const t = (en: string, fr: string): Text => ({ en, fr });
@@ -45,6 +50,8 @@ export interface SigninRelease {
   title?: Text;
   /** need id → provider id (its record's bindings). */
   bindings: Record<string, string>;
+  /** need id → the channel group of its space it goes to (its record's `talk`, RFC 0020 §8). */
+  talk?: Record<string, string>;
   /** Its chart's own sign-ins that hold (their `when`), in the chart's order. */
   signins: readonly { id: string; use: string; args: Record<string, unknown>; proof?: unknown }[];
   /** Each browser need's sites, in the need's order. */
@@ -58,6 +65,17 @@ export interface SigninInput {
   /** The readings, by `signinKey`. */
   readings: Readonly<Record<string, SigninReading>>;
   now: string;
+}
+
+/**
+ * The sign-ins of a provider an instance keeps: its row's, but no DM pairing for a channel that goes to a group of the
+ * space (the group's people are allowed by its group step, core/charts/plan.ts placeSignin).
+ */
+export function providerSignins(r: Pick<SigninRelease, "bindings" | "talk">, providerId: string): Provider["signins"] {
+  const p = provider(providerId);
+  if (!p) return [];
+  const grouped = Object.entries(r.bindings).some(([need, pid]) => pid === providerId && !!r.talk?.[need]);
+  return p.signins.filter(s => !(grouped && s.use === "channel.pair-approve"));
 }
 
 /** The key a reading of one instance's sign-in is kept under. */
@@ -116,7 +134,7 @@ export function withSignins(rows: readonly SystemConnection[], input: SigninInpu
     if (row.provider && row.status === "connected") {
       const p = provider(row.provider);
       const first = byRef.find(r => Object.values(r.bindings).includes(row.provider!));
-      if (p && first) p.signins.forEach((s, i) => out.push(one(first, `signin-${s.id}`, i === 0 ? label(p) : (s.why as Text))));
+      if (p && first) providerSignins(first, p.id).forEach((s, i) => out.push(one(first, `signin-${s.id}`, i === 0 ? label(p) : (s.why as Text))));
     } else if (row.chart && row.status === "connected") {
       const own = byRef.find(r => r.chart === row.chart && (row.space ? r.space === row.space : true) && r.connector);
       if (own) for (const s of own.signins) out.push(one(own, `signin-${s.id}`, signinWords(s, row.title)));
@@ -128,7 +146,7 @@ export function withSignins(rows: readonly SystemConnection[], input: SigninInpu
       const space = row.id.slice(6);
       const rec = input.spaces.find(s => s.id === space)?.sites ?? [];
       const seen = new Set<string>();
-      for (const r of byRef.filter(x => x.space === space)) {
+      for (const r of byRef.filter(x => sitesSpace(x.space) === space)) {
         for (const n of r.sites) {
           if (r.bindings[n.need] !== SIGNIN_BROWSER) continue;
           n.sites.forEach((host, i) => {

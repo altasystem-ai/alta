@@ -453,7 +453,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
   // The sign-ins of each connection (RFC 0038 §3): its releases' sign-ins, their proofs as last read, the spaces' sites.
   const siRels = signinReleases(releases);
   const siteHosts = id => new Set([...(spaces.find(x => x.id === id)?.sites ?? []).map(x => x.host),
-    ...siRels.filter(r => r.space === id).flatMap(r => r.sites.filter(n => r.bindings[n.need] === N.SIGNIN_BROWSER).flatMap(n => n.sites))]).size;
+    ...siRels.filter(r => SI.sitesSpace(r.space) === id).flatMap(r => r.sites.filter(n => r.bindings[n.need] === N.SIGNIN_BROWSER).flatMap(n => n.sites))]).size;
   const connRows = CN.connectionRows({
     releases: connRels,
     catalog: connectors.flatMap(c => (K.connectsOf(c) && isText(c.title) ? [{ id: c.id, title: { en: c.title.en, fr: c.title.fr }, ...(isText(c.summary) ? { summary: { en: c.summary.en, fr: c.summary.fr } } : {}), connects: K.connectsOf(c), ...(c.status === "soon" ? { soon: true } : {}) }] : [])),

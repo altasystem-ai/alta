@@ -7,6 +7,7 @@ import { parseBytes } from "../../../../core/platform/resources";
 import { PROVIDERS } from "../../../../core/charts/needs";
 import { needTitle } from "../../../../core/charts/plan";
 import { planUid } from "../../../../core/charts/plan-uid";
+import { checkKey, type Check } from "../../../../core/steps/checks";
 import type { ReleaseRecord } from "../../../../core/charts/catalog";
 import type { GuideScreens, InstallRow, QuestionScreen } from "../../../../core/onboarding/onboarding";
 import type { HealthStatus, SyncStatus, SystemDocument, SystemRelease } from "../../../../core/system/document";
@@ -149,7 +150,7 @@ export function setupUses(c: ListedChart, catalog: readonly ListedChart[] = [], 
     : { key: `chart:${u.chart}`, title: (catalog.find(x => x.id === u.chart)?.title as Text | undefined) ?? u.chart, connected: u.connected, ...(u.optional ? { optional: true as const } : {}) });
 }
 
-type ServedStep = { id: string; kind?: string; title?: Text; hint?: Text; choices?: unknown[]; inputs?: { default?: unknown; required?: boolean }[]; run?: { do?: string }; selector?: string; optional?: boolean };
+type ServedStep = { id: string; kind?: string; title?: Text; hint?: Text; choices?: unknown[]; inputs?: { default?: unknown; required?: boolean }[]; run?: { do?: string }; selector?: string; optional?: boolean; check?: unknown };
 type ServedGame = { game?: { branches?: { quests?: { uid: string; steps?: ServedStep[] }[] }[] } };
 
 /**
@@ -174,6 +175,10 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
   const at = (id: string) => (typeof space === "function" ? space(id) : space);
   const beats = ids.map(id => ({ id, kind: "quest", quest: planUid(id, at(id)) }));
   const questions: QuestionScreen[] = [], install: InstallRow[] = [], answers: NonNullable<GuideScreens["answers"]> = [];
+  // A sign-in whose proof already passes on this machine (an account connected for another chart, a site the agent's
+  // browser keeps) asks nothing: it is not listed, and its step proves itself during the install.
+  const results = ((game as { checks?: Record<string, { status?: string }> })?.checks) ?? {};
+  const proven = (s: { check?: unknown }) => !!s.check && results[checkKey(s.check as Check)]?.status === "pass";
   for (const id of ids) {
     const steps = installQuestOf(game, id, at(id));
     if (!steps) return undefined;
@@ -198,7 +203,10 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
         if (open) {
           questions.push({ id: `${id}-${s.id}`, title: ct(s.title ?? s.id), ...(s.hint ? { lead: ct(s.hint) } : {}), asks: [{ step: ref }] });
           asked.set(s.id.slice(5), ref);
+          // A provider already connected here (said so by the server, or its sign-in's proof passing) asks nothing.
+          const here = (pid: string) => (c?.uses ?? []).some(u => "need" in u && u.need === s.id.slice(5) && u.provider === pid && u.connected);
           for (const ch of (s.choices ?? []) as { id: string }[]) for (const ps of PROVIDERS.find(x => x.id === ch.id)?.signins ?? []) {
+            if (here(ch.id) || proven({ check: ps.proof })) continue;
             if (!steps.some(x => x.id === `signin-${ps.id}`)) signins.push(signinRow(`signin-${ps.id}`, ps.why, s.id.slice(5)));
           }
         } else if (b?.provider) answers.push({ step: ref, is: b.provider });
@@ -214,7 +222,7 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
         else if (given !== undefined && given !== null && given !== "") answers.push({ step: ref, is: String(given) });
         else questions.push({ id: `${id}-${s.id}`, title: ct(v?.label ?? s.title ?? s.id), asks: [{ step: ref }] });
       } else if (s.id.startsWith("signin-")) {
-        if (said.has(s.id)) continue;
+        if (said.has(s.id) || proven(s)) continue;
         const row = signinRow(s.id, s.title ?? { en: s.id, fr: s.id }, s.selector?.startsWith("need:") ? s.selector.slice(5) : undefined);
         // An optional sign-in of the chart (alta-chart §5): an option of the install, unticked; ticked, it is done there.
         signins.push(s.optional ? { ...row, optional: { on: false } } : row);

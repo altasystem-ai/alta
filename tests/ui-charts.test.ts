@@ -193,3 +193,19 @@ describe("the catalog's tabs and its Uses line (RFC 0031 §7)", () => {
     expect(mind?.connectedWith).toContain("claude");
   });
 });
+
+describe("chartGuideOf: a sign-in already proven here", () => {
+  it("lists a sign-in only while its proof does not pass on this machine", () => {
+    const check = { type: "account", service: "google", scope: "search_console" };
+    const quest = (status?: string) => ({ checks: status ? { [JSON.stringify({ scope: "search_console", service: "google", type: "account" })]: { status } } : {},
+      game: { branches: [{ quests: [{ uid: "core.mm.install", steps: [
+        { id: "part-agent", kind: "action", run: { do: "agent.create" } },
+        { id: "signin-search-console", kind: "action", optional: true, title: { en: "Search Console", fr: "Search Console" }, run: { do: "connector.connect" }, check },
+      ] }] }] } });
+    const rows = (g: unknown) => (g as { screens: { install: { id: string }[] } }).screens.install.map(r => r.id);
+    const listed = { id: "mm", version: "1", kind: "module" } as unknown as ListedChart;
+    expect(rows(chartGuideOf(quest(), ["mm"], [listed]))).toContain("mm-signin-search-console");
+    expect(rows(chartGuideOf(quest("fail"), ["mm"], [listed]))).toContain("mm-signin-search-console");
+    expect(rows(chartGuideOf(quest("pass"), ["mm"], [listed]))).not.toContain("mm-signin-search-console");
+  });
+});
