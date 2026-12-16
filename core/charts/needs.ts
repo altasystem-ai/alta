@@ -838,9 +838,15 @@ export function siteService(needId: string, site: string, index: number, optiona
 /** A generated sign-in step of a browser need: one per site. */
 export interface SiteSignin { id: string; need: string; provider: string; site: string; title: Text; hint: Text }
 /**
+ * The browser whose sites are signed in to by a window of its own and read by a check (RFC 0038 §2): the agent's own
+ * (`browser.signin`, `browser { site }`). Another browser's sites are signed in to by hand, the owner's word proving it.
+ */
+export const SIGNIN_BROWSER = "agent-chrome";
+/**
  * "Sign in to mail.google.com in the agent's browser": one per site of a bound browser. The owner types their
- * password into the real site, in the bound browser; nothing passes through the engine. Proven by the owner's word: no
- * read-only check of a browser session exists in this version (the step says so).
+ * password into the real site, in the bound browser; nothing passes through the engine. With the agent's own browser a
+ * window of it opens on the site and its check reads the session it keeps (RFC 0038 §2); with another, the owner's
+ * word proves it (the step says so).
  */
 export function siteSignins(b: Binding): SiteSignin[] {
   const p = provider(b.provider);
@@ -849,7 +855,10 @@ export function siteSignins(b: Binding): SiteSignin[] {
   return (b.sites ?? []).map((site, i) => ({
     id: `need-${b.need}-site-${i + 1}`, need: b.need, provider: p.id, site,
     title: t(`Sign in to ${site} ${where.en}`, `Se connecter à ${site} ${where.fr}`),
-    hint: t(`Open https://${site} ${where.en} and sign in as usual: the password goes to the site only. Then mark it done: no check can see the session, so the owner's word is the proof.`,
+    hint: p.id === SIGNIN_BROWSER
+      ? t(`A window of the agent's browser opens on ${site}: sign in as usual, then quit the window. The password goes to the site only; the agent's browser keeps the session.`,
+        `Une fenêtre du navigateur de l'agent s'ouvre sur ${site} : s'y connecter comme d'habitude, puis quitter la fenêtre. Le mot de passe va au site seulement ; le navigateur de l'agent garde la session.`)
+      : t(`Open https://${site} ${where.en} and sign in as usual: the password goes to the site only. Then mark it done: no check can see the session, so the owner's word is the proof.`,
       `Ouvrir https://${site} ${where.fr} et se connecter comme d'habitude : le mot de passe va au site seulement. Puis marquer comme fait : aucune vérification ne voit la session, la parole du propriétaire fait foi.`),
   }));
 }

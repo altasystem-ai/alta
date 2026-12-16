@@ -140,6 +140,9 @@ export const EXECUTORS = [
   { id: "alert.connect", file: "alert-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "RT", undo: "auto", args: { provider: { kind: "text", max: 32, pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
   { id: "transcription.connect", file: "transcription-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: false, writes: true, lot: "RT", undo: "auto",
     installs: { workflow: "local-transcription" }, args: { provider: ["local"] } },
+  // RFC 0038 §2: a site signed in to in the agent's own browser (core/runs/executors.ts).
+  { id: "browser.signin", file: "browser-signin.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lot: "RT", needs: ["gui"], undo: "none", secret: { via: ["tool"] },
+    args: { site: { kind: "text", max: 253, pattern: "^(?=.{3,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$" }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   { id: "connector.connect", file: "connector-connect.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lot: "E", needs: ["gui", "keychain"], undo: "command",
     secret: { via: ["tool"] }, installs: { workflow: "google" }, args: { id: ["google"], email: { kind: "email", required: false }, services: { kind: "text", values: ["search-console", "search-console-analytics"], required: false } } },
   { id: "automation.run", file: "automation-run.mjs", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "none", args: { key: { kind: "text", pattern: KEY } } },

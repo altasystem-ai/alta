@@ -647,11 +647,21 @@ A generated sign-in step of a browser need: one per site.
 interface SiteSignin { id: string; need: string; provider: string; site: string; title: Text; hint: Text }
 ```
 
+### `SIGNIN_BROWSER` <Badge type="info" text="const" />
+
+The browser whose sites are signed in to by a window of its own and read by a check (RFC 0038 §2): the agent's own
+(`browser.signin`, `browser { site }`). Another browser's sites are signed in to by hand, the owner's word proving it.
+
+```ts
+const SIGNIN_BROWSER = "agent-chrome"
+```
+
 ### `siteSignins` <Badge type="info" text="function" />
 
 "Sign in to mail.google.com in the agent's browser": one per site of a bound browser. The owner types their
-password into the real site, in the bound browser; nothing passes through the engine. Proven by the owner's word: no
-read-only check of a browser session exists in this version (the step says so).
+password into the real site, in the bound browser; nothing passes through the engine. With the agent's own browser a
+window of it opens on the site and its check reads the session it keeps (RFC 0038 §2); with another, the owner's
+word proves it (the step says so).
 
 ```ts
 function siteSignins(b: Binding): SiteSignin[]

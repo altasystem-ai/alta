@@ -1,0 +1,112 @@
+// The sign-ins of the machine's connections, read (RFC 0038 §3): each installed instance's sign-ins (its bound
+// providers' rows, its chart's own `signins`, the sites of its browser needs bound to the agent's own browser) and
+// their proofs, read read-only and kept with when they were read and since when they are so, in
+// ~/.local/state/alta/signins.json (mode 600). The machine's document lists them under its connections
+// (core/system/signins.ts). A proof is read at most once every READ_EVERY_MS, unless the owner asks
+// (`POST /api/system/signins/check`); the same check of one space is read once for every instance that asks it.
+//
+//   signinReleases(releases)        the releases as the core's `withSignins` reads them
+//   signinTargets(releases)         [{ key, check, chart, space }] every sign-in with its proof
+//   storedReadings()                the readings kept, by key
+//   readSignins(releases, { force?, now?, check? })   reads the stale ones (all with force), keeps them, returns all
+
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { randomBytes } from "node:crypto";
+import { HOME } from "../lib/paths.mjs";
+import { core } from "../lib/core.mjs";
+
+const N = await core("charts/needs.ts");
+const V = await core("charts/values.ts");
+const SI = await core("system/signins.ts");
+const S = await core("system/document.ts");
+
+export const READ_EVERY_MS = 30 * 60 * 1000;
+export const signinsPath = (home = HOME) => join(home, ".local/state/alta/signins.json");
+const readJson = f => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
+const isText = t => t && typeof t === "object" && typeof t.en === "string" && t.en.trim() && typeof t.fr === "string" && t.fr.trim();
+
+/** The scope of a release as the document names it: its space (or `machine`), and its project. */
+function whereOf({ record, raw, chart }) {
+  const project = typeof record.project === "string" ? record.project : undefined;
+  return { space: project ? record.space : S.releaseScope(raw ?? chart, record), ...(project ? { project } : {}) };
+}
+
+/** The releases of the machine as `withSignins` reads them (core/system/signins.ts SigninRelease). */
+export function signinReleases(releases) {
+  return releases.filter(r => r.record && (r.raw ?? r.chart)).map(r => {
+    const c = r.raw ?? r.chart;
+    const chosen = r.chosen ?? {};
+    const bindings = Object.fromEntries(Object.entries(r.record.bindings ?? {}).filter(([, v]) => typeof v === "string" && N.provider(v)));
+    const signins = Object.entries(c.signins ?? {}).filter(([, s]) => s && typeof s.use === "string" && V.holds(s.when, chosen))
+      .map(([id, s]) => ({ id, use: s.use, args: s.args && typeof s.args === "object" ? s.args : {}, ...(s.proof ? { proof: s.proof } : {}) }));
+    const sites = Object.entries(N.needsOf(c)).filter(([, n]) => n.kind === "browser").map(([need, n]) => ({ need, sites: N.sitesOf(n) })).filter(x => x.sites.length);
+    return { chart: r.record.chart, ...whereOf(r), ...(c.connects ? { connector: true } : {}), ...(isText(c.title) ? { title: { en: c.title.en, fr: c.title.fr } } : {}), bindings, signins, sites };
+  });
+}
+
+/** Every sign-in of every instance, with the proof that says whether it holds. */
+export function signinTargets(rels) {
+  const out = [];
+  for (const r of rels) {
+    const env = { chart: r.chart, space: r.space };
+    for (const p of new Set(Object.values(r.bindings))) for (const s of N.provider(p)?.signins ?? []) if (s.proof) out.push({ key: SI.signinKey(r, `signin-${s.id}`), check: s.proof, ...env });
+    for (const s of r.signins) if (s.proof && typeof s.proof === "object") out.push({ key: SI.signinKey(r, `signin-${s.id}`), check: s.proof, ...env });
+    for (const n of r.sites) {
+      if (r.bindings[n.need] !== N.SIGNIN_BROWSER) continue;
+      n.sites.forEach((site, i) => out.push({ key: SI.signinKey(r, `signin-need-${n.need}-site-${i + 1}`), check: { type: "browser", site }, ...env }));
+    }
+  }
+  return out;
+}
+
+export function storedReadings(home = HOME) {
+  const d = readJson(signinsPath(home));
+  return d && typeof d === "object" && d.readings && typeof d.readings === "object" ? d.readings : {};
+}
+
+function keep(readings, home) {
+  const path = signinsPath(home);
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+  const tmp = `${path}.${randomBytes(3).toString("hex")}`;
+  writeFileSync(tmp, JSON.stringify({ readings }) + "\n", { mode: 0o600 });
+  renameSync(tmp, path);
+}
+
+/**
+ * Reads the proofs not read for READ_EVERY_MS (every one with `force`), keeps the readings (those of sign-ins no
+ * longer on the machine are dropped) and returns them. `check(k, env)`: how one check is run (the server's runCheck).
+ * Never throws: a check that throws is `unverifiable`.
+ */
+/**
+ * @param {any[]} releases
+ * @param {{ force?: boolean, now?: number, check?: (k: any, env: any) => Promise<any>, home?: string }} [opts]
+ */
+export async function readSignins(releases, { force = false, now = Date.now(), check, home = HOME } = {}) {
+  const run = check ?? (await import("../checks/index.mjs")).runCheck;
+  const targets = signinTargets(signinReleases(releases));
+  const before = storedReadings(home);
+  const at = new Date(now).toISOString();
+  const shared = new Map();
+  const next = {};
+  for (const tg of targets) {
+    const old = before[tg.key];
+    const fresh = old && typeof old.readAt === "string" && now - Date.parse(old.readAt) < READ_EVERY_MS;
+    if (!force && fresh) { next[tg.key] = old; continue; }
+    const same = `${tg.space}|${JSON.stringify(tg.check)}`;
+    if (!shared.has(same)) {
+      shared.set(same, (async () => {
+        try { return await run(tg.check, { home, map: null, bridges: null, chart: tg.chart, ...(tg.space !== "default" && tg.space !== "machine" ? { space: tg.space } : {}) }); }
+        catch { return { status: "unverifiable" }; }
+      })());
+    }
+    const res = await shared.get(same);
+    const status = ["pass", "fail", "unverifiable"].includes(res?.status) ? res.status : "unverifiable";
+    // An unverifiable reading keeps what was known: a sign-in is not said lost because a program did not answer.
+    if (status === "unverifiable" && old) { next[tg.key] = { ...old, readAt: at }; continue; }
+    const since = old?.status === status && old.since ? old.since : at;
+    next[tg.key] = { status, readAt: at, since, ...(typeof res?.expires === "string" && !Number.isNaN(Date.parse(res.expires)) ? { expires: res.expires } : {}) };
+  }
+  try { keep(next, home); } catch { /* the readings are kept next time */ }
+  return next;
+}

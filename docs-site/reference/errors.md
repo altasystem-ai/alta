@@ -1721,7 +1721,7 @@ The document's `spaces` or a `space`: its shape, a space listed twice, `default`
 
 ### `system.connection` {#system-connection}
 
-The document's `connections` is malformed: an id that is not `provider/…`, `chart/…` or `sites/…` or listed twice, a field that does not match its id, a provider in the wrong section, `directions` (a direction the kind does not have, `uses` outside `can`, `uses` on a connection that is not connected), `health`, `reason` or `from` on one that is not connected, `from` missing on one that is, `usedBy` naming no release of the document, `soon` on anything but a connector chart, a `detail` that holds an address, a link or a token; or a todo's `connection` that is not one of them.
+The document's `connections` is malformed: an id that is not `provider/…`, `chart/…` or `sites/…` or listed twice, a field that does not match its id, a provider in the wrong section, `directions` (a direction the kind does not have, `uses` outside `can`, `uses` on a connection that is not connected), `health`, `reason` or `from` on one that is not connected, `from` missing on one that is, `usedBy` naming no release of the document, `soon` on anything but a connector chart, a `detail` that holds an address, a link or a token, `signins` on one that is not connected or malformed (a step that is not `signin-…`, a state outside the list, a date that is not ISO, a `renew` that names no release of the document); or a todo's `connection` that is not one of them.
 
 **Fix:** Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it.
 

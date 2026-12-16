@@ -314,11 +314,13 @@ export const MANIFEST: ComponentEntry[] = [
       "group:group": ["connected", "available"], "row:group": ["connected", "available"], "row:status": ["connected", "available", "soon"], "row:id": [],
       "legend-dir:dir": ["talk", "read", "send"], "dir:dir": ["talk", "read", "send"], "dir:used": [""],
       "state-word:health": ["healthy", "progressing", "degraded", "missing", "unknown"], "row-action:do": ["step", "open", "add"],
+      "signin:state": ["ok", "expiring", "expired", "missing", "unknown"], "signin-state:state": ["ok", "expiring", "expired", "missing", "unknown"],
     },
     events: ["alta-connection-action"],
     parts: [
       "legend", "legend-dir", "legend-note", "panel", "loading", "error", "retry", "empty", "unread", "group", "group-title", "rows", "row", "icon",
       "row-words", "row-name", "row-detail", "dirs", "dir", "state", "mark", "state-word", "state-todo", "who", "more", "from", "used", "user", "act", "row-action", "tag",
+      "signins", "signin", "signin-name", "signin-state", "signin-when", "signin-action",
     ],
     nests: ["condition"],
     strings: ["connection."],

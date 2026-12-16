@@ -10,7 +10,7 @@
 // `validateSchema` is a small validator of the subset these schemas use (no dependency).
 
 import { OS_EXTENSION_DEFS } from "./os-extension-schema";
-import { CHECK_TYPE_IDS, ACCOUNT_SCOPES, BIN_NAME, CHANNEL_STATES, INSTALL_PARTS, PART_INPUTS, MINDS, EMBEDDINGS_PROVIDERS, DATABASE_PROVIDERS, DATABASE_FEATURES, DATABASE_NAME, PERMISSIONS, SIGNIN_MINDS } from "../../../core/steps/checks";
+import { CHECK_TYPE_IDS, ACCOUNT_SCOPES, BIN_NAME, CHANNEL_STATES, INSTALL_PARTS, PART_INPUTS, MINDS, EMBEDDINGS_PROVIDERS, DATABASE_PROVIDERS, DATABASE_FEATURES, DATABASE_NAME, PERMISSIONS, SIGNIN_MINDS, BROWSER_SITE } from "../../../core/steps/checks";
 import { CHOICE_ICON, STEP_KINDS, HUMAN_REASONS } from "../../../core/steps/step";
 import { ANSWER_REF, INPUT_ID, INPUT_KINDS, NOT_MAX, TEXT_CAP } from "../../../core/runs/inputs";
 import { OSES, ARCHES, NEEDS, HOST_CONDS } from "../../../core/platform/platform";
@@ -41,6 +41,7 @@ import {
 } from "../../../core/system/document";
 import { MAX_PROJECTS, PROJECT_TITLE_MAX } from "../../../core/projects/project";
 import { CONNECTION_FROM, CONNECTION_ID, CONNECTION_STATUSES, DETAIL_MAX, INSTANCE_REF } from "../../../core/system/connections";
+import { MAX_SIGNINS, SIGNIN_STATES, SIGNIN_STEP } from "../../../core/system/signins";
 import { DEFAULT_KINDS, OWN_REASONS } from "../../../core/system/defaults";
 import { CHANNEL_LAYOUTS, CONNECTION_KINDS, DIRECTIONS, KIND_DIRECTIONS, MIND_TIERS, NEED_ID } from "../../../core/charts/needs";
 import { KIT_IDS } from "../../../core/projects/kits";
@@ -126,6 +127,7 @@ export const stepDefs = (app: AppStepsSchema = {}): Record<string, Schema> => ({
           when(isType("embeddings"), { required: ["provider"], properties: { provider: { enum: [...EMBEDDINGS_PROVIDERS] } } }),
           when(isType("database"), { required: ["provider"], properties: { provider: { enum: [...DATABASE_PROVIDERS] }, feature: { enum: [...DATABASE_FEATURES] }, name: str({ pattern: DATABASE_NAME.source }) } }),
           when(isType("transcription"), { required: ["local"], properties: { local: { const: true } } }),
+          when(isType("browser"), { required: ["site"], properties: { site: { type: "string", pattern: BROWSER_SITE.source } } }),
           when(isType("alert"), { properties: { provider: { enum: [...ALERT_PROVIDERS] } } }),
           // project-kit { kit }: a kit of the engine's list (RFC 0029 §4).
           when(isType("project-kit"), { required: ["kit"], properties: { kit: { enum: [...KIT_IDS] } } }),
@@ -389,6 +391,12 @@ const SYSTEM: Schema = obj({
     usedBy: { ...arr(str({ pattern: INSTANCE_REF.source })), uniqueItems: true },
     space: str({ pattern: SPACE_ID_PATTERN }),
     detail: obj({ en: str({ pattern: "\\S", maxLength: DETAIL_MAX }), fr: str({ pattern: "\\S", maxLength: DETAIL_MAX }) }, ["en", "fr"], { additionalProperties: false }),
+    // Its sign-ins (RFC 0038 §3): a `renew` naming a release of the document is `checkSystem`'s.
+    signins: { ...arr(obj({
+      id: str({ pattern: SIGNIN_STEP.source }), title: SYS_TEXT(), state: { enum: [...SIGNIN_STATES] },
+      at: str({ pattern: SYS_DATE }), expires: str({ pattern: SYS_DATE }), readAt: str({ pattern: SYS_DATE }),
+      renew: obj({ chart: str({ pattern: CHART_ID }), space: str({ pattern: `^${scopeUntil("$")}$` }), step: str({ pattern: SIGNIN_STEP.source }), project: str({ pattern: SPACE_ID_PATTERN }) }, ["chart", "space", "step"], { additionalProperties: false }),
+    }, ["id", "title", "state"], { additionalProperties: false })), minItems: 1, maxItems: MAX_SIGNINS },
   }, ["id", "kind", "title", "directions", "status", "usedBy"], { additionalProperties: false })),
   // The first setup of the machine (RFC 0031 §5).
   setup: obj({ done: { type: "boolean" }, at: str({ pattern: SYS_DATE }), steps: { type: "integer", minimum: 0 }, left: { type: "integer", minimum: 0 } }, ["done", "steps", "left"], { additionalProperties: false }),

@@ -1645,6 +1645,136 @@
      "bounds": "at most 160 characters, matches `\\S`"
     },
     {
+     "name": "connections.signins",
+     "anchor": "system-connections-signins",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "A connected connection only (RFC 0038 §3): the sign-ins that keep it, in the order of their steps; absent when it has none.",
+     "bounds": "1 to 16 items"
+    },
+    {
+     "name": "connections.signins.id",
+     "anchor": "system-connections-signins-id",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The sign-in's step in its instance's plan: `signin-need-claude`, `signin-google`, `signin-need-browser-site-1`.",
+     "bounds": "matches `^signin-[a-z0-9][a-z0-9-]{0,63}$`"
+    },
+    {
+     "name": "connections.signins.title",
+     "anchor": "system-connections-signins-title",
+     "depth": 2,
+     "type": "object",
+     "required": true,
+     "description": "What is signed in to: a provider, a service of an account, a site of the agent's browser."
+    },
+    {
+     "name": "connections.signins.title.en",
+     "anchor": "system-connections-signins-title-en",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "In English.",
+     "bounds": "matches `\\S`"
+    },
+    {
+     "name": "connections.signins.title.fr",
+     "anchor": "system-connections-signins-title-fr",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "In French.",
+     "bounds": "matches `\\S`"
+    },
+    {
+     "name": "connections.signins.state",
+     "anchor": "system-connections-signins-state",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "`ok`, `expiring` (its session ends within 7 days), `expired` (it ended, or its proof fails after it was done), `missing` (never done) or `unknown`.",
+     "values": [
+      "ok",
+      "expiring",
+      "expired",
+      "missing",
+      "unknown"
+     ]
+    },
+    {
+     "name": "connections.signins.at",
+     "anchor": "system-connections-signins-at",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "When it was last done: since when its proof passes, or the site's record.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+    },
+    {
+     "name": "connections.signins.expires",
+     "anchor": "system-connections-signins-expires",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "Until when its session is kept, when its proof can tell (a site of the agent's browser). Never a value of the session.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+    },
+    {
+     "name": "connections.signins.readAt",
+     "anchor": "system-connections-signins-readat",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "When its proof was last read.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+    },
+    {
+     "name": "connections.signins.renew",
+     "anchor": "system-connections-signins-renew",
+     "depth": 2,
+     "type": "object",
+     "required": false,
+     "description": "The instance and the step a page opens to sign in again: the same card as the first time."
+    },
+    {
+     "name": "connections.signins.renew.chart",
+     "anchor": "system-connections-signins-renew-chart",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "The chart of the instance.",
+     "bounds": "matches `^[a-z][a-z0-9-]{1,40}$`"
+    },
+    {
+     "name": "connections.signins.renew.space",
+     "anchor": "system-connections-signins-renew-space",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "The space of the instance, or `machine`.",
+     "bounds": "matches `^(?:machine|(?!(?:machine|all|any|spaces|charts|member)$)(?![^/]*--)[a-z][a-z0-9-]{0,30}[a-z0-9])$`"
+    },
+    {
+     "name": "connections.signins.renew.step",
+     "anchor": "system-connections-signins-renew-step",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "The sign-in's own step.",
+     "bounds": "matches `^signin-[a-z0-9][a-z0-9-]{0,63}$`"
+    },
+    {
+     "name": "connections.signins.renew.project",
+     "anchor": "system-connections-signins-renew-project",
+     "depth": 3,
+     "type": "string",
+     "required": false,
+     "description": "The project of a project instance.",
+     "bounds": "matches `^(?!(?:machine|all|any|spaces|charts|member)$)(?!.*--)[a-z][a-z0-9-]{0,30}[a-z0-9]$`"
+    },
+    {
      "name": "setup",
      "anchor": "system-setup",
      "depth": 0,

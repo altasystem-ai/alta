@@ -464,6 +464,11 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-show", '& [data-part="show"]');
   addVariant("aui-part-show-window", '& [data-part="show-window"]');
   addVariant("aui-part-signin", '& [data-part="signin"]');
+  addVariant("aui-part-signin-action", '& [data-part="signin-action"]');
+  addVariant("aui-part-signin-name", '& [data-part="signin-name"]');
+  addVariant("aui-part-signin-state", '& [data-part="signin-state"]');
+  addVariant("aui-part-signin-when", '& [data-part="signin-when"]');
+  addVariant("aui-part-signins", '& [data-part="signins"]');
   addVariant("aui-part-since", '& [data-part="since"]');
   addVariant("aui-part-size-button", '& [data-part="size-button"]');
   addVariant("aui-part-sizer", '& [data-part="sizer"]');

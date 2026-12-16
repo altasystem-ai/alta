@@ -76,3 +76,4 @@ an RFC is mostly about; its header lists every format it touches. No file carrie
 | [0035](0035-mcp-when-and-space-names.md) | An MCP server under a value reaches the network only then; an agent names it by the space's name (`mcp.<server>.when`) | `alta.chart/0.1`, `alta.runtime/0.1` | accepted |
 | [0036](0036-phones.md) | Phones: an agent step drives one phone | `alta.runtime/0.1`, `alta.flow/0.1` | draft |
 | [0037](0037-bundles.md) | Bundles: a whole service in one install (`kind: "bundle"`) | `alta.chart/0.1`, `alta.system/1` | accepted |
+| [0038](0038-account-sign-ins.md) | The sign-ins of a machine: what a chart asks, their state, renewing them | `alta.system/1`, `alta.spaces/0.1` | accepted |

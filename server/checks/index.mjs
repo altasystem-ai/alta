@@ -42,6 +42,8 @@ export const TABLE = {
   runtime: "runtime.mjs",
   // Voice notes are transcribed on this machine by the bound runtime (alta-runtime §4).
   transcription: "transcription.mjs",
+  // The agent's own browser keeps a session for a site (RFC 0038 §2; answered by the runtime).
+  browser: "browser.mjs",
   // The owner's alert channel is set, to a provider (alta-chart §13, "Telling").
   alert: "alert.mjs",
   // Every check of a list (declared, or the step the install plan builds for a chart's part, core/charts/plan.ts).
@@ -57,7 +59,7 @@ export const TABLE = {
   "project-kit": "project-kit.mjs",
 };
 // The checks the bound runtime answers through its adapter (server/runtimes/route.mjs): agent, channel, config,
-// identity, mcp, model, permission, skill, runtime, transcription.
+// identity, mcp, model, permission, skill, runtime, transcription, browser.
 
 const loaded = new Map();
 async function checker(type) {

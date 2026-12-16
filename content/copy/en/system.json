@@ -66,6 +66,7 @@
  "system.check.runtime": "The runtime {id} is installed",
  "system.check.runtime.alive": "The runtime {id} answers",
  "system.check.transcription": "Voice notes are transcribed on this machine",
+ "system.check.browser": "The agent's browser keeps a session for {site}",
  "system.check.embeddings": "The embeddings model of {provider} is on this machine",
  "system.check.database": "The database answers",
  "system.check.database.feature": "The database answers, with {feature}",

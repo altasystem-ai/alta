@@ -98,10 +98,29 @@
     border-radius: var(--aui-radius-pill); font-size: var(--aui-text-xs); letter-spacing: var(--aui-tracking-eyebrow); text-transform: uppercase; color: var(--aui-color-muted);
   }
 
+  /* Its sign-ins (RFC 0038 §3): one line each under the row, its state in a word, its date, its button on the right. */
+  :where([data-aui="connection-list"]) :where([data-part="signins"]) {
+    grid-column: 2 / -1; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--aui-space-1);
+  }
+  :where([data-aui="connection-list"]) :where([data-part="signin"]) {
+    display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: center; gap: var(--aui-space-3);
+    min-height: 36px; padding: var(--aui-space-1) 0 var(--aui-space-1) var(--aui-space-3); border-left: 2px solid var(--aui-color-line); font-size: var(--aui-text-sm);
+  }
+  :where([data-aui="connection-list"]) :where([data-part="signin"]):where([data-state="expiring"]) { border-left-color: var(--aui-color-warn); }
+  :where([data-aui="connection-list"]) :where([data-part="signin"]):where([data-state="expired"], [data-state="missing"]) { border-left-color: var(--aui-color-bad); }
+  :where([data-aui="connection-list"]) :where([data-part="signin-name"]) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--aui-color-ink); }
+  :where([data-aui="connection-list"]) :where([data-part="signin-state"]) { color: var(--aui-color-ink-soft); }
+  :where([data-aui="connection-list"]) :where([data-part="signin-state"]):where([data-state="expired"], [data-state="missing"]) { color: var(--aui-color-bad); font-weight: var(--aui-weight-medium); }
+  :where([data-aui="connection-list"]) :where([data-part="signin-state"][data-state="expiring"]) { font-weight: var(--aui-weight-medium); }
+  :where([data-aui="connection-list"]) :where([data-part="signin-when"]) { color: var(--aui-color-muted); font-size: var(--aui-text-xs); }
+  :where([data-aui="connection-list"]) :where([data-part="signin-action"]) { grid-column: 4; min-height: 30px; padding: 0 var(--aui-space-3); font-size: var(--aui-text-sm); }
+  :where([data-aui="connection-list"]) :where([data-part="signin-action"][data-variant="primary"]) { border: var(--aui-border) solid var(--aui-color-ink); }
+
   /* Narrow: the row folds under its name. */
   @media (max-width: 960px) {
     :where([data-aui="connection-list"]) :where([data-part="row"]) { grid-template-columns: 40px 1fr auto; }
-    :where([data-aui="connection-list"]) :where([data-part="dirs"], [data-part="state"], [data-part="who"], [data-part="more"]) { grid-column: 2 / 4; }
+    :where([data-aui="connection-list"]) :where([data-part="dirs"], [data-part="state"], [data-part="who"], [data-part="more"], [data-part="signins"]) { grid-column: 2 / 4; }
+    :where([data-aui="connection-list"]) :where([data-part="signin"]) { grid-template-columns: minmax(0, 1fr) auto; }
     :where([data-aui="connection-list"]) :where([data-part="act"]) { grid-column: 3; grid-row: 1; }
   }
 }

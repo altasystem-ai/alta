@@ -23,6 +23,12 @@
 //                                                      changed, failed, signins }; 409 Stale (the plan moved), Refused
 //                                                      (this host cannot take it); 403 on a demo server
 //
+// The sign-ins of the machine's connections (RFC 0038 §3), read again on the owner's request:
+//
+//   POST /api/system/signins/check   read only, no capability: every sign-in's proof is read now (each one read only,
+//                                    never a secret), then the document is written again; 200 { read, written }.
+//                                    On a demo server nothing is read: 200 { read: 0, written: false }
+//
 // GET /api/system writes nothing; the document is built and written by server/system/document.mjs.
 
 import { readFileSync } from "node:fs";
@@ -36,7 +42,8 @@ import { HOME, ROOT } from "../lib/paths.mjs";
 import { DEMO } from "../lib/args.mjs";
 import { core } from "../lib/core.mjs";
 import { readTarget } from "../lib/target.mjs";
-import { systemPath } from "../system/document.mjs";
+import { installedReleases, systemPath } from "../system/document.mjs";
+import { readSignins } from "../system/signins.mjs";
 
 const S = await core("system/document.ts");
 
@@ -81,6 +88,12 @@ function afterBind(r) {
 export default [
   { method: "GET", path: "/api/system", handler: (req, res) => { const v = systemView(); return send(res, v.status, v.body); } },
   { method: "POST", path: "/api/system/binding/plan", handler: (req, res) => reply(res, async () => bindingPlan(await readBody(req), describeHost())) },
+  { method: "POST", path: "/api/system/signins/check", handler: (req, res) => reply(res, async () => {
+    if (DEMO) return { read: 0, written: false };
+    const readings = await readSignins(installedReleases(), { force: true });
+    const w = await refreshSystem(undefined, { cached: true });
+    return { read: Object.keys(readings).length, written: !!w?.written };
+  }) },
   { method: "POST", path: "/api/system/binding", cap: "install", handler: (req, res) => reply(res, async () => {
     const r = await bind(await readBody(req), describeHost());
     if (r.written || r.changed.length) afterBind(r);

@@ -8,6 +8,7 @@ import { CHART_ID } from "../charts/catalog";
 import { KIND_DIRECTIONS, NEED_CONNECTION, PROVIDERS, provider, providerDirections, CONNECTION_KINDS, DIRECTIONS, type ConnectionKind, type Direction, type NeedKind, type Provider } from "../charts/needs";
 import type { Connects } from "../charts/connects";
 import { isSpaceId, type SpaceChannel } from "../spaces/spaces";
+import { signinsProblems, type ConnectionSignin } from "./signins";
 
 type Text = { en: string; fr: string };
 type Health = "healthy" | "progressing" | "degraded" | "missing" | "unknown";
@@ -48,6 +49,8 @@ export interface SystemConnection {
   space?: string;
   /** One sentence of the server about it: never a secret, a token, an address or a destination. */
   detail?: Text;
+  /** Connected only: the sign-ins that keep it, their state and how to sign in again (RFC 0038 §3, core/system/signins.ts). */
+  signins?: ConnectionSignin[];
 }
 
 /** The first setup of the machine (the first install of its system chart). */
@@ -70,7 +73,7 @@ const WORDS = {
   local: t("On this machine: nothing leaves it.", "Sur cette machine : rien n'en sort."),
   online: (name: string) => t(`Online, through ${name}.`, `En ligne, par ${name}.`),
   sitesTitle: t("Sites of the agents' browser", "Sites du navigateur des agents"),
-  sites: (n: number) => (n === 1 ? t("Signed in to 1 site.", "Connecté à 1 site.") : t(`Signed in to ${n} sites.`, `Connecté à ${n} sites.`)),
+  sites: (n: number) => (n === 1 ? t("1 site.", "1 site.") : t(`${n} sites.`, `${n} sites.`)),
 };
 
 /** The server's sentence about a provider: where it runs, never an address. */
@@ -215,7 +218,7 @@ export function setupState({ parts, doneAt, now }: { parts: readonly { ready: bo
 // ---------------------------------------------------------------- problems
 
 export interface ConnProblem { rule: "system.connection" | "system.setup" | "system.key" | "system.status"; field: string; msg: string }
-const CONN_KEYS = ["id", "kind", "provider", "chart", "title", "directions", "status", "health", "reason", "from", "usedBy", "space", "detail"] as const;
+const CONN_KEYS = ["id", "kind", "provider", "chart", "title", "directions", "status", "health", "reason", "from", "usedBy", "space", "detail", "signins"] as const;
 const SETUP_KEYS = ["done", "at", "steps", "left"] as const;
 const isDate = (x: unknown) => typeof x === "string" && /^\d{4}-\d{2}-\d{2}T/.test(x) && !Number.isNaN(Date.parse(x));
 /** A detail that would carry what the document never holds: an address, an e-mail, a link, a token-like word. */
@@ -299,6 +302,11 @@ export function connectionsProblems(list: unknown, ctx: { spaces: ReadonlySet<st
       });
       if (new Set(c.usedBy).size !== c.usedBy.length) say("system.connection", `${at}.usedBy`, "an instance is listed twice");
       if (!connected && c.usedBy.length) say("system.connection", `${at}.usedBy`, "only a connected connection is used");
+    }
+    // Its sign-ins (RFC 0038 §3): a connected connection's only.
+    if (c.signins !== undefined) {
+      if (!connected) say("system.connection", `${at}.signins`, "only a connected connection lists its sign-ins");
+      for (const p of signinsProblems(c.signins, `${at}.signins`, ctx)) say("system.connection", p.field, p.msg);
     }
     if (c.space !== undefined && (!isSpaceId(c.space) || !ctx.spaces.has(c.space))) say("system.connection", `${at}.space`, `${String(c.space)} is not a space of the document`);
     if (c.detail !== undefined) {

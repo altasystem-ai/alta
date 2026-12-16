@@ -46,6 +46,7 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 | [`channel.group`](#channel-group) | Routes a space's chat group to one agent, on the bot already connected: the whole group, one forum topic, or a topic the bot makes for the agent (`topic: "new"`, named `name`). The owner creates the group, adds the bot and sends /start in it (a bot cannot create one); the run finds the group from that /start, no id to copy, and lets its sender write there. Undone by putting the routes and senders before back. | plan card | macos, linux | yes |
 | [`alert.connect`](#alert-connect) | Sets the owner's alert channel (`~/.config/alta/alert.json`, mode 600) from the provider a need is bound to (`provider`, any provider id, such as `need:alert`): the guard then tells the owner there by itself, even when the runtime is down. For Telegram: the owner's group the install recorded, and a reference to where Alta keeps the bot token, never the token. A provider with no alert form: the card says so and the step is Unsupported, not a failure. Undone by putting the file before back. | plan card | macos, linux | yes |
 | [`transcription.connect`](#transcription-connect) | Lets the runtime transcribe voice notes on this machine, with whisper-cli and the voice model the module `local-transcription` installs. Keeps an audio model or a Talk voice already set; undone by putting the settings before back. | plan card | macos, linux | no |
+| [`browser.signin`](#browser-signin) | Opens a window of the agent's own browser on a site of a browser need: the owner signs in there and quits the window; the password goes to the site only. The session the browser keeps is read afterwards (RFC 0038). | plan card | macos | no |
 | [`connector.connect`](#connector-connect) | Connects a Google account: Google's page opens in the browser, the token goes to the Keychain. | plan card | macos | no |
 | [`automation.run`](#automation-run) | Runs an automation once and waits for it (may send a message, may cost a model call). | plan card | macos, linux | yes |
 | [`prefs.set`](#prefs-set) | Sets a preference of a tool of a closed list (`alta-prefs set`); undone by unsetting it. | plan card | macos, linux | yes |
@@ -602,6 +603,21 @@ Lets the runtime transcribe voice notes on this machine, with whisper-cli and th
 
 ```json
 "run":  { "do": "transcription.connect", "args": { "provider": "local" }}
+```
+
+## `browser.signin` {#browser-signin}
+
+Opens a window of the agent's own browser on a site of a browser need: the owner signs in there and quits the window; the password goes to the site only. The session the browser keeps is read afterwards (RFC 0038).
+
+| Argument | Kind | Values or bounds | Required |
+|---|---|---|---|
+| `site` | text | at most 253 characters, `^(?=.{3,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$` | yes |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
+
+**Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `setup` (`--allow-setup`) · **Runs on** macos · **Needs** gui · **Secret** tool
+
+```json
+"run":  { "do": "browser.signin", "args": { "site": { "input": "site" }} }
 ```
 
 ## `connector.connect` {#connector-connect}

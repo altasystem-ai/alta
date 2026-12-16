@@ -2706,6 +2706,7 @@
             "channel.group",
             "alert.connect",
             "transcription.connect",
+            "browser.signin",
             "connector.connect",
             "automation.run",
             "prefs.set",

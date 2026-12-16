@@ -41,6 +41,7 @@ import { readAlert } from "../lib/alert.mjs";
 import { core } from "../lib/core.mjs";
 import { answersPath, inside, installedChart, instances, MACHINE, release, releaseBindings } from "../lib/charts.mjs";
 import { spacesOfDocument } from "../spaces/store.mjs";
+import { readSignins, signinReleases, storedReadings } from "./signins.mjs";
 import { isProjectScope, projectScope, scopeOfRecord, scopeParts, spaceOfScope } from "../spaces/paths.mjs";
 import { readTarget } from "../lib/target.mjs";
 import { readPolicy } from "../charts/grants.mjs";
@@ -61,6 +62,7 @@ const T = await core("system/todo.ts");
 const SP = await core("spaces/spaces.ts");
 const Y = await core("system/sync.ts");
 const CN = await core("system/connections.ts");
+const SI = await core("system/signins.ts");
 const K = await core("charts/connects.ts");
 const PH = await core("phones/phone.ts");
 const DF = await core("system/defaults.ts");
@@ -195,7 +197,7 @@ const createdBy = (p, chart) => T.createdBy(p ?? {}, chart ?? {});
  *   journal   the repairs journal's lines (guard.mjs `ledgerLines`): each object's `lastRepair` (tell.mjs `lastRepairs`)
  * The caller checks it (`checkSystem`) before anything reads it.
  */
-export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, spaces = S.DEFAULT_SPACES, releases, guard, round = [], observed = [], journal = [], connectors = [], carries, setupDoneAt, systemChart, owner = {}, phones, phoneLinks = [] }) {
+export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, spaces = S.DEFAULT_SPACES, releases, guard, round = [], observed = [], journal = [], connectors = [], carries, setupDoneAt, systemChart, owner = {}, phones, phoneLinks = [], signinReadings = {} }) {
   const answerOf = runtime => observed.find(o => o.runtime === runtime)?.answer;
   const atMs = Date.parse(at);
   const readOf = runtime => observed.find(o => o.runtime === runtime)?.at ?? at;
@@ -448,12 +450,17 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
       bindings, health: d?.health ?? "unknown", ...(worstObj ? { reason: worstObj.reason } : {}), needs };
   };
   const connRels = releases.filter(r => r.record).map(connRelease);
-  const connections = CN.connectionRows({
+  // The sign-ins of each connection (RFC 0038 §3): its releases' sign-ins, their proofs as last read, the spaces' sites.
+  const siRels = signinReleases(releases);
+  const siteHosts = id => new Set([...(spaces.find(x => x.id === id)?.sites ?? []).map(x => x.host),
+    ...siRels.filter(r => r.space === id).flatMap(r => r.sites.filter(n => r.bindings[n.need] === N.SIGNIN_BROWSER).flatMap(n => n.sites))]).size;
+  const connRows = CN.connectionRows({
     releases: connRels,
     catalog: connectors.flatMap(c => (K.connectsOf(c) && isText(c.title) ? [{ id: c.id, title: { en: c.title.en, fr: c.title.fr }, ...(isText(c.summary) ? { summary: { en: c.summary.en, fr: c.summary.fr } } : {}), connects: K.connectsOf(c), ...(c.status === "soon" ? { soon: true } : {}) }] : [])),
-    spaces: spaces.map(x => ({ id: x.id, ...(x.bindings ? { bindings: x.bindings } : {}), ...(x.channels?.length ? { channels: x.channels } : {}), ...(x.sites ? { sites: x.sites } : {}) })),
+    spaces: spaces.map(x => ({ id: x.id, ...(x.bindings ? { bindings: x.bindings } : {}), ...(x.channels?.length ? { channels: x.channels } : {}), ...(siteHosts(x.id) ? { sites: siteHosts(x.id) } : {}) })),
     ...(carries ? { carries } : {}),
   });
+  const connections = SI.withSignins(connRows, { releases: siRels, spaces: spaces.map(x => ({ id: x.id, ...(Array.isArray(x.sites) ? { sites: x.sites } : {}) })), readings: signinReadings, now: at });
   // A todo about a connection names it (RFC 0031 §4).
   const withConnection = todo.map(t => {
     const r = connRels.find(x => x.chart === t.chart && x.space === t.space && x.project === t.project);
@@ -591,7 +598,9 @@ export async function writeSystem({ guard, round = [], now = Date.now(), repair 
   const setupDoneAt = readSetupDone();
   const owner = N.ownerFromAnswers(readJson(answersPath()));
   const phones = await observePhones({ cached });
-  const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), spaces, releases, guard, round, observed, journal, ...connectionInputs(), setupDoneAt, owner, phones, phoneLinks: Object.keys(readLinks()) }), { now: iso(now) });
+  // The proofs of the sign-ins (RFC 0038 §3): those not read for a while, unless only the last readings are wanted.
+  const signinReadings = cached ? storedReadings() : await readSignins(releases, { now });
+  const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), spaces, releases, guard, round, observed, journal, ...connectionInputs(), setupDoneAt, owner, phones, phoneLinks: Object.keys(readLinks()), signinReadings }), { now: iso(now) });
   const problems = S.checkSystem(doc);
   if (problems.length) return { written: false, path, doc, problems };
   if (ticket < written) return { written: false, path, doc, stale: true };

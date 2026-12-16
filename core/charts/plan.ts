@@ -29,7 +29,7 @@ import { DATA_WORDS, externalWidenings, LOCALITIES, LOCALITY_WORDS, localityOf, 
 import { canonicalJson } from "./catalog";
 import { riskLines, riskOf, type Risk } from "./risk";
 import { repairLines, repairPlan, type RepairPolicy } from "./repairs";
-import { bind, bindingLines, bindingWords, checkNeedRefs, factsWords, needRefOf, needsOf, NO_PROVIDER, provider, siteSignins, type Binding, type NeedKind, type Provider, type Setup } from "./needs";
+import { bind, bindingLines, bindingWords, checkNeedRefs, factsWords, needRefOf, needsOf, NO_PROVIDER, provider, SIGNIN_BROWSER, siteSignins, type Binding, type NeedKind, type Provider, type Setup } from "./needs";
 import { allOf, bindingIds, bindPartId, boundProof, connects, expandChart, MAIN_PART_ID, withBindings, withMainPart } from "./bindings";
 import { satisfies } from "./semver";
 import { mcpLines, mcpOf, mcpSecrets, type McpServer } from "./mcp";
@@ -762,9 +762,14 @@ function installSteps(chart: Chart, o: PlanOptions) {
     const group = b.kind === "channel" ? o.talk?.[n] : undefined;
     if (group) { for (const ps of provider(b.provider)?.signins ?? []) placeSignin(ps.id, group); placeGroup(n, b.provider as string, group); }
     else if (connects(b) || again(b)) for (const ps of provider(b.provider)?.signins ?? []) placeSignin(ps.id, undefined, !connects(b));
-    // The sites of a browser need: the owner signs in to each one in the bound browser, by hand (`human: external`:
-    // the password goes to the site only). No read-only check sees a browser session yet: the owner's word proves it.
-    for (const x of siteSignins(b)) push({ id: `signin-${x.id}`, kind: "manual", human: "external", title: x.title, hint: x.hint } as Step);
+    // The sites of a browser need (RFC 0038 §2): with the agent's own browser, a window of it opens on the site and the
+    // owner signs in there (`browser.signin`: the password goes to the site only), proven by what the browser keeps
+    // (`browser { site }`). With another browser, by hand (`human: external`), the owner's word proving it.
+    for (const x of siteSignins(b)) {
+      if (x.provider === SIGNIN_BROWSER) push({ id: `signin-${x.id}`, kind: "action", title: x.title, hint: x.hint,
+        run: { do: "browser.signin", args: { site: x.site, ...(o.space && o.space !== "default" ? { space: o.space } : {}) } }, check: { type: "browser", site: x.site } as Check } as Step);
+      else push({ id: `signin-${x.id}`, kind: "manual", human: "external", title: x.title, hint: x.hint } as Step);
+    }
     const bp = expanded.get(bindPartId(n));
     if (bp && bp.do === "runtime.bind") push(partStep(bp));
     owner = before;

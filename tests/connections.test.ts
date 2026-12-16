@@ -179,7 +179,7 @@ describe("the document's connections (RFC 0031 §4)", () => {
     for (const id of ["whatsapp", "slack", "discord"]) expect(row(`provider/${id}`)).toMatchObject({ kind: "channel", status: "available", directions: { can: ["talk", "read"], uses: [] } });
   });
   it("a space's sites: a source that reads", () => {
-    expect(row("sites/bakery")).toMatchObject({ kind: "source", space: "bakery", status: "connected", from: "owner", usedBy: ["bakery/people-digest"], detail: { en: "Signed in to 3 sites.", fr: "Connecté à 3 sites." } });
+    expect(row("sites/bakery")).toMatchObject({ kind: "source", space: "bakery", status: "connected", from: "owner", usedBy: ["bakery/people-digest"], detail: { en: "3 sites.", fr: "3 sites." } });
   });
   it("channels, then sources, then accounts; the connected first", () => {
     const kinds = rows.map(r => r.kind);

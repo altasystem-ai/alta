@@ -70,7 +70,7 @@ Space {
   bindings?: { <need kind>: <provider id> }     the space's default provider per need kind
   talk?: Talk[]                                 its channel groups, 1 to 4
   channels?: Channel[]                          what it uses each channel provider for, 1 to 8 (RFC 0031)
-  sites?: { host, at: ISO date }[]              the sites signed in to in the space's browser, 64 at most
+  sites?: { host, at: ISO date, expires?: ISO date }[]   the sites signed in to in the space's browser, 64 at most
   projects?: Project[]                          its projects, 1 to 32 (section 9)
 }
 Talk { id: ^[a-z][a-z0-9-]{0,31}$, title: string, provider: <channel provider id>, for: "lead" | "members" | "all" }
@@ -91,6 +91,11 @@ Channel { provider: <channel provider id>, uses: ("talk" | "read")[], layout?: "
 
 - A binding names a need kind and a provider of that kind ([alta-chart-0.1](alta-chart-0.1) §4a). A group's
   provider is a channel provider. A site is one host, no wildcard.
+- **A site signed in to** (RFC 0038). When the step `browser.signin { site }` of an instance succeeds, the server
+  writes the site in the instance's space (`setSite`): `at` when it was done, `expires` the latest expiry of the
+  persistent cookies the agent's browser keeps for it, when it can tell. A site already there is replaced. The
+  machine's document lists each site with its state under the connection `sites/<space>`
+  ([alta-system-1](alta-system-1) §3b).
 - The file never holds a secret, a group's address or a site's session: those stay in the runtime and the browser.
 - The server writes `default` the first time it starts, with the title "This machine" (« Cette machine » in French),
   which the owner may change. `default` is never removed.
