@@ -30,7 +30,7 @@ sw_vers -productVersion
 
 The first line must say `arm64` (Apple silicon), the second 13 or later.
 
-Then download `Alta-OS-0.2.18-arm64.dmg` from the [Alta OS 0.2.18 release](https://github.com/altasystem-ai/alta/releases/tag/v0.2.18) on GitHub. The app is signed with a Developer ID and notarized by Apple.
+Then download `Alta-OS-0.2.19-arm64.dmg` from the [Alta OS 0.2.19 release](https://github.com/altasystem-ai/alta/releases/tag/v0.2.19) on GitHub. The app is signed with a Developer ID and notarized by Apple.
 
 </Step>
 
