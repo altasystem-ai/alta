@@ -60,7 +60,9 @@ export default async ({ argv, env }) => {
     const s = accounts(env);
     const ids = (channel ? [channel] : Object.keys(s)).filter(id => s[id]?.length);
     const channelAccounts = Object.fromEntries(ids.map(id => [id, s[id].map(accountId => ({ accountId, configured: true, enabled: true,
-      ...(id === "whatsapp" ? { linked: waLinked(env), running: waLinked(env) } : { running: true }) }))]));
+      ...(id === "whatsapp" ? { linked: waLinked(env), running: waLinked(env) } : { running: true }),
+      // --probe asks the service with the token. FAKE_OPENCLAW_TOKEN_BAD=1: a token well formed and false.
+      ...(id !== "whatsapp" && argv.includes("--probe") ? { probe: env.FAKE_OPENCLAW_TOKEN_BAD === "1" ? { ok: false, status: 401, error: "Unauthorized" } : { ok: true, status: null, error: null } } : {}) }))]));
     return { stdout: JSON.stringify({ channelOrder: ids, channelAccounts }) + "\n" };
   }
   if (!channel || !LABELS[channel]) return { code: 1, stderr: "fake openclaw: unknown channel\n" };

@@ -38,6 +38,8 @@ import { openInTerminal } from "../../../server/exec/terminal.mjs";
 import { errorLine, oc, ocJson, say, shown } from "../lib/oc.mjs";
 import { STATUS, linkedOf } from "../lib/linked.mjs";
 
+/** How long a bot's service is asked again before its refusal of the token is believed. */
+export const ACCEPT = { ms: 20000 };
 export const CHANNELS = ["telegram", "whatsapp", "slack", "discord"];
 export const STORE_NAME = "TELEGRAM_BOT_TOKEN";
 const LABEL = { telegram: "Telegram", whatsapp: "WhatsApp", slack: "Slack", discord: "Discord" };
@@ -202,15 +204,34 @@ async function pluginHere(channel, signal) {
   return r.json.chat[channel]?.installed === true;
 }
 
-/** The channel's accounts in OpenClaw; WhatsApp's only once linked (an account left without a session does not count). */
+/**
+ * The channel's accounts in OpenClaw that answer: WhatsApp's once linked, a bot's once its service accepts the token
+ * (lib/linked.mjs); an account left without a session, or holding a false token, does not count. A channel whose
+ * status does not say counts by its account; null: unknown.
+ */
 async function accounts(channel, signal) {
   const r = await ocJson(["channels", "list", "--json"], { signal, timeout: 20000 });
   if (!r.ok || !r.json?.chat) return null;
   const a = r.json.chat[channel]?.accounts;
   const n = Array.isArray(a) ? a.length : 0;
-  if (channel !== "whatsapp" || !n) return n;
+  if (!n) return n;
   const st = await ocJson(STATUS(channel), { signal, timeout: 30000 });
-  return st.ok ? linkedOf(st.json, channel) : null;
+  const answers = st.ok ? linkedOf(st.json, channel) : null;
+  return channel === "whatsapp" || channel === "telegram" ? answers : answers ?? n;
+}
+
+/**
+ * After the tokens are in: does the service accept them? OpenClaw starts the channel after the write, so a "no" is
+ * asked again for a while before it is believed. true, false (refused), or null when OpenClaw does not say.
+ */
+async function accepted(channel, signal) {
+  const until = Date.now() + ACCEPT.ms;
+  for (;;) {
+    const n = await accounts(channel, signal);
+    if (n) return true;
+    if (signal?.aborted || Date.now() >= until) return n === null ? null : false;
+    await sleep(Math.min(2000, ACCEPT.ms / 4), undefined, { signal }).catch(() => {});
+  }
 }
 
 /** The card of Slack or Discord: its tokens typed here, its plugin first when it is missing. */
@@ -267,6 +288,7 @@ async function connectWithTokens(a, ctx) {
     const r = await configWrite(a.channel, { signal });
     if (!r.ok) { log?.("channel not turned on"); return { ok: false, error: r.aborted ? "cancelled" : `the tokens are kept, but ${label} could not be turned on (openclaw config set failed)` }; }
     log?.("channel set", { channel: a.channel });
+    if ((await accepted(a.channel, signal)) === false) { log?.("token refused"); return { ok: false, error: `${label} does not accept ${TOKENS[a.channel].length > 1 ? "these tokens" : "this token"}: copy ${TOKENS[a.channel].length > 1 ? "them" : "it"} again and paste ${TOKENS[a.channel].length > 1 ? "them" : "it"} once more` }; }
     return { ok: true, set: true, way: "page" };
   } finally {
     for (const x of taken) x.buf?.fill(0);
@@ -443,6 +465,7 @@ export default {
         if (await keepInKeychain(token)) log?.("token ready for the next Telegram steps");
         const r = await configWrite("telegram", { signal });
         if (!r.ok) { log?.("Telegram could not be turned on"); return { ok: false, error: r.aborted ? "cancelled" : "the token is kept, but Telegram could not be turned on (openclaw config set failed)" }; }
+        if ((await accepted("telegram", signal)) === false) { log?.("Telegram refuses this token"); return { ok: false, error: "Telegram does not accept this token: copy it again from BotFather and paste it once more" }; }
         log?.("Telegram turned on for the agents", { channel: a.channel });
         return { ok: true, set: true, way: "page" };
       }

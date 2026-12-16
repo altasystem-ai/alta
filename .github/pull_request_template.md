@@ -18,6 +18,8 @@ See CONTRIBUTING.md, sections "The pull request" and "Review".
 <!--
 The commands you ran and what they printed (the end of the output is enough). A screenshot for anything a person
 sees. For anything the docs tell a person to do, say that you ran it as they would.
+Then the level it was tried at (CONTRIBUTING.md, step 4) and what was not tried. "Works" and "verified" are words for
+the last level only.
 -->
 
 ```
@@ -30,6 +32,9 @@ npm run docs:build
 zsh engine/tests/run.sh
 npx playwright test --trace off
 ```
+
+- Tried at: coded | tried on the fakes | opened on a real machine | played to the end on a real machine
+- Not tried:
 
 ## Format page
 
