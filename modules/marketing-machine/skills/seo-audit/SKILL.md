@@ -17,15 +17,16 @@ site", "what to fix on /hotels?".
 - **Search Console is read by the flow itself**, read only, when the machine's Google connection allows it: the last
   28 days and the 28 before (queries, pages, clicks, impressions, CTR, positions), the generative AI report (AI
   Overviews, AI Mode) when Google gives it for the property, and, when the block names a GA4 property and the
-  connection allows Analytics, the visits by source with the AI assistants marked. No export is needed then.
+  connection allows Analytics, the visits by source with the AI assistants marked, and the 16 months Search Console
+  keeps, day by day.
 - What it needs, once: the property (and the GA4 property id, for the visits) written in the block
-  `marketing-machine/site`, and Search Console allowed on the Google connection. The owner does it on the Mac with
-  `alta-google connect --search-console --analytics` (Google's page opens; read-only scopes). Never sign in for them.
+  `marketing-machine/site`, and Search Console allowed on the Google connection: the chart's sign-in "Allow Search
+  Console on the Google account" (one click on Google's page, read-only scopes). Never sign in for the owner.
 - When Google cannot be read (not connected, Search Console not allowed, no property, a property the account cannot
-  read), the audit works from an export the owner gives (Search Console, Performance, Export, CSV) and says why
-  Google was not read and what to do; without either, it says the Google figures are missing.
-- A question about a page: answer from the last audit (its figures read from Google, or the export), with the source
-  and the period of every figure.
+  read), the audit reads the site only and says why Google was not read and the one thing that unblocks it. **Never
+  ask the owner for a Search Console export or a CSV**: the flow reads Google itself once it is allowed.
+- A question about a page: answer from the last audit (its figures read from Google), with the source and the period
+  of every figure.
 - `page-fix` from the lead: write each fix with the page, the file, the exact text to find, its replacement, before,
   after and the gain expected. The fixes are written only through the audit's pick.
 - Measure before changing. Before fixes are kept for the first time, look for a document of kind `ai-measurement` (a
@@ -36,9 +37,8 @@ site", "what to fix on /hotels?".
   (above), AI Performance in Bing Webmaster Tools, Citations in Microsoft Clarity, a channel group for AI assistants
   in the site's analytics; for those the flow does not read, the owner gives an export, written as an
   `ai-measurement` document with the source, the period and the date. Do not block the audit on it.
-- Search Console keeps 16 months of data. With Search Console read each month, each audit keeps that month's figures;
-  once, ask for a full export of the Performance report so the history before the first reading is not lost. Without
-  it, ask for that export once a quarter.
+- Search Console keeps 16 months of data. Each audit reads them day by day (`history.csv`): nothing is lost before the
+  first reading, and nothing needs to be exported.
 - WordPress is not a target yet: a site on WordPress gets the audit and the fixes as a list, applied by hand.
 - A Lovable site is changed through its GitHub repository only: the marketer never asks Lovable's own agent to edit
   the project.

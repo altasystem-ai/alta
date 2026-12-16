@@ -72,8 +72,13 @@ async function install(space: string, chart: string) {
   const q = await quest(space, chart);
   expect(q, `${space}/${chart}`).toBeDefined();
   const ran: string[] = [];
-  for (const s of q.steps.filter((x: any) => x.run && x.kind !== "check")) { await runStep(q, s.id); ran.push(s.id); }
-  return { q, ran };
+  // Google's consent page is the owner's to answer: the Search Console sign-in is listed, never run here.
+  const signins: string[] = [];
+  for (const s of q.steps.filter((x: any) => x.run && x.kind !== "check")) {
+    if (s.run.do === "connector.connect") { signins.push(s.id); continue; }
+    await runStep(q, s.id); ran.push(s.id);
+  }
+  return { q, ran, signins };
 }
 
 /** Alta's MCP server over HTTP, as OpenClaw calls it: the instance's token from the runtime's .env. */
@@ -152,9 +157,11 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
       expect((await post("/api/charts/consent", { id: "marketing-machine", space })).body).toMatchObject({ written: true, quest: `core.${space}.marketing-machine.install` });
       for (const [v, x] of [["seo-audit", seo], ["blog-daily", blog], ["ai-visibility", false]] as const)
         expect((await post("/api/charts/answer", { id: "marketing-machine", space, value: v, answer: x })).status, `${space} ${v}`).toBe(200);
-      const { ran } = await install(space, "marketing-machine");
+      const { ran, signins } = await install(space, "marketing-machine");
       expect(ran).toContain("part-agent");
       expect(ran.includes("part-flow-seo-audit")).toBe(seo);
+      // The audit reads Search Console itself: its sign-in comes with the audit, and only with it.
+      expect(signins).toEqual(seo ? ["signin-search-console"] : []);
       expect(ran).toContain("part-flow-week");
       expect(ran).not.toContain("part-flow-ai-visibility");
     }
@@ -262,7 +269,7 @@ describe("two spaces, each with a director and a marketer, on the fake OpenClaw"
     const lines = systemLines(d, { space: A });
     expect(lines.join("\n")).toMatch(/Maison Lune \(maison-lune\)/);
     expect(lines.some(l => /^ +team-lead +0\.2\.0/.test(l))).toBe(true);
-    expect(lines.some(l => /^ +marketing-machine +0\.2\.1/.test(l))).toBe(true);
+    expect(lines.some(l => /^ +marketing-machine +0\.2\.2/.test(l))).toBe(true);
 
     // A skill taken out of the director's folder: missing, and a todo of the step that creates the agent names it.
     const ws = added()[`${A}--director`].workspace;

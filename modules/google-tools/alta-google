@@ -202,7 +202,12 @@ def wanted_extras(o):
 # ---------------------------------------------------------------- connect / status / disconnect
 
 def connect(o):
+    # The address: the one given, else the one connect saved, else the account gog already holds (a Mac connected
+    # before account.json existed): adding a service to a connection asks no address again.
     email = (o.email or account().get("email") or "").strip()
+    if not email and (o.search_console or o.analytics):
+        a = the_account(gog_accounts())
+        email = (a or {}).get("email") or ""
     if not EMAIL.fullmatch(email):
         raise Fail("which Google address? alta-google connect --email you@gmail.com", 2)
     ensure_client(o.client)

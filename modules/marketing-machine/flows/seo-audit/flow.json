@@ -1,19 +1,16 @@
 {
-  "$comment": "Once a month: Google's figures are read through the machine's Google connection when it allows Search Console (else the owner's export is used), the site's source is read from its git folder (the block site names it), the audit is written as a document, fixes are proposed, the owner keeps some, and only those are written, on a new branch of the site's git folder. When the block site names the branch a site builder syncs with (Lovable), the branch starts from it and the commit is pushed to it, never by force; else nothing is pushed and the site changes when that branch is merged, as the site is set up.",
+  "$comment": "Once a month: Google's figures are read through the machine's Google connection (Search Console allowed on it by the chart's sign-in, read only; nothing is asked of the owner each month), the site's source is read from its git folder (the block site names it), the audit is written as a document, fixes are proposed, the owner keeps some, and only those are written, on a new branch of the site's git folder. When the block site names the branch a site builder syncs with (Lovable), the branch starts from it and the commit is pushed to it, never by force; else nothing is pushed and the site changes when that branch is merged, as the site is set up.",
   "schema": "alta.flow/0.1",
   "id": "seo-audit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "title": { "en": "Audit the site for Google", "fr": "Auditer le site pour Google" },
   "summary": {
-    "en": "Reads the site's source and its Search Console figures (through the Google connection, or an export), writes the audit, proposes fixes, and writes the fixes the owner keeps on a branch of the site's git folder.",
-    "fr": "Lit la source du site et ses chiffres Search Console (par la connexion Google, ou un export), écrit l'audit, propose des corrections, et écrit celles que le propriétaire garde sur une branche du dossier git du site."
+    "en": "Reads the site's source and its Search Console figures (through the machine's Google connection), writes the audit, proposes fixes, and writes the fixes the owner keeps on a branch of the site's git folder.",
+    "fr": "Lit la source du site et ses chiffres Search Console (par la connexion Google de la machine), écrit l'audit, propose des corrections, et écrit celles que le propriétaire garde sur une branche du dossier git du site."
   },
   "chart": "marketing-machine",
   "requires": { "blocks": { "offer": "proposed", "audience": "proposed", "goals": "proposed", "marketing-machine/site": "proposed" } },
   "inputs": {
-    "export": { "kind": "files", "required": false, "accept": ["csv"],
-      "label": { "en": "Search Console export", "fr": "Export de la Search Console" },
-      "hint": { "en": "The CSV files of the Performance report (queries and pages, last 28 days), needed only when Search Console is not allowed on the Google connection. Without either, the audit reads the site only.", "fr": "Les fichiers CSV du rapport Performances (requêtes et pages, 28 derniers jours), utiles seulement quand la Search Console n'est pas autorisée sur la connexion Google. Sans l'un ni l'autre, l'audit lit seulement le site." } },
     "page": { "kind": "text", "required": false,
       "label": { "en": "One page only", "fr": "Une seule page" },
       "hint": { "en": "The path of a page to audit alone: /hotels", "fr": "Le chemin d'une page à auditer seule : /hotels" } }
@@ -29,7 +26,7 @@
     { "id": "read-google", "title": { "en": "Read the site's figures at Google", "fr": "Lire les chiffres du site chez Google" }, "by": "script", "run": "scripts/read-google.mjs", "service": "google",
       "after": ["locate"], "reads": ["target"], "writes": ["google"], "spends": "none", "timeout": "10m" },
     { "id": "read-site", "title": { "en": "Read the site's pages", "fr": "Lire les pages du site" }, "by": "script", "run": "scripts/read-site.mjs",
-      "after": ["locate", "read-google"], "reads": ["target", "export", "google"], "writes": ["pages"], "spends": "none", "timeout": "5m" },
+      "after": ["locate", "read-google"], "reads": ["target", "google"], "writes": ["pages"], "spends": "none", "timeout": "5m" },
     { "id": "audit", "title": { "en": "Write the audit and propose fixes", "fr": "Écrire l'audit et proposer des corrections" }, "by": "agent", "agent": "marketer", "brief": "briefs/audit.md",
       "after": ["read-site"], "reads": ["target", "pages", "page"], "writes": ["report", "fixes"],
       "tools": ["fs.read", "fs.write", "knowledge.read", "knowledge.search", "knowledge.write"], "spends": "model", "timeout": "1h",

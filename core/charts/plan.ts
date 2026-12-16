@@ -127,7 +127,10 @@ const signinToolLabel = (tool: unknown) => signinTool(tool)?.label;
 export function signinTitle(use: string, args: Record<string, unknown>, id: string): T2 {
   const name = (x: unknown) => { const w = String(x ?? id); return w === "remarkable" ? "reMarkable" : w === "ipad" ? "iPad" : w.charAt(0).toUpperCase() + w.slice(1); };
   switch (use) {
-    case "connector.connect": return t(`Connect the ${name(args.id)} account`, `Brancher le compte ${name(args.id)}`);
+    case "connector.connect":
+      if (args.services === "search-console") return t("Allow Search Console on the Google account", "Autoriser la Search Console sur le compte Google");
+      if (args.services === "search-console-analytics") return t("Allow Search Console and Analytics on the Google account", "Autoriser la Search Console et Analytics sur le compte Google");
+      return t(`Connect the ${name(args.id)} account`, `Brancher le compte ${name(args.id)}`);
     case "tablet.pair": return args.device === "ipad" ? t("Set up the iPad", "Préparer l'iPad") : t(`Pair the ${name(args.device)}`, `Appairer la ${name(args.device)}`);
     case "channel.connect": return t(`Connect ${name(args.channel)}`, `Brancher ${name(args.channel)}`);
     case "channel.pair-approve": return t(`Approve the pairing on ${name(args.channel)}`, `Valider l'appairage sur ${name(args.channel)}`);
@@ -189,16 +192,22 @@ function askedInputs(exId: string, given: Record<string, unknown>): { inputs: In
     // A channel: WhatsApp is linked by a QR code (no token), only Slack has an app-level token beside its bot token.
     if (exId === "channel.connect" && ((k === "token" && given.channel === "whatsapp") || (k === "app_token" && given.channel !== "slack"))) continue;
     const kind = paramKind(s);
-    const optional = (s as { required?: boolean }).required === false;
+    // connector.connect: the address is asked for a new connection; a service added to it (Search Console) uses the
+    // account already connected, so its address may be left empty.
+    const addsService = exId === "connector.connect" && k === "email" && given.services !== undefined;
+    const optional = (s as { required?: boolean }).required === false && !(exId === "connector.connect" && k === "email");
     if (kind === "secret") inputs.push({ id: k, kind: "secret", ...(optional ? { required: false } : {}), label: secretLabel(exId, k, given) } as Input);
     else if (optional) continue;
     // The account's address (connector.connect): typed at the sign-in itself, so an account already connected asks
     // nothing. Never a value of the chart.
     // Its hint says why it is asked before the provider's page: the tool (gog) keeps the account under this address,
     // opens the page on it, and refuses any other account the page would return.
-    else if (kind === "email") inputs.push({ id: k, kind: "email", label: t("The account's address", "L'adresse du compte"),
+    else if (kind === "email" && !addsService) inputs.push({ id: k, kind: "email", label: t("The account's address", "L'adresse du compte"),
       hint: t("The sign-in page then opens on this account, and only this account is accepted: another one the page would return is refused.",
         "La page de connexion s'ouvre alors sur ce compte, et seul ce compte est accepté : un autre que la page renverrait est refusé.") } as Input);
+    else if (kind === "email") inputs.push({ id: k, kind: "email", required: false, label: t("The account's address", "L'adresse du compte"),
+      hint: t("Left empty, the Google account already connected on this machine is used.",
+        "Laissée vide, le compte Google déjà branché sur cette machine est utilisé.") } as Input);
     else if (/^(code|token|key|password)$/.test(k)) {
       const o = s as { max?: number; pattern?: string };
       inputs.push({ id: k, kind: "text", ...(o.max ? { max: o.max } : {}), ...(o.pattern ? { pattern: o.pattern } : {}), label: t("The code received", "Le code reçu") } as Input);
@@ -505,7 +514,9 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
   const title = c.title as T2;
   const asks: string[] = [];
   if (c.agents?.length) asks.push(`${count(c.agents.length, "agent", "agents")}: ${c.agents.map(a => (a.name as T2).en).join(", ")}`);
-  const signins = Object.entries(c.signins ?? {}).filter(([, s]) => holds(s.when, chosen));
+  // A sign-in whose executor does not run on this host's system is left out there, as a part is (alta-chart §5).
+  const runsHere = (use: string) => !o.host || (EXECUTORS.find(e => e.id === use)?.os ?? []).includes(o.host.os);
+  const signins = Object.entries(c.signins ?? {}).filter(([, s]) => holds(s.when, chosen) && runsHere(s.use));
   const sites = Object.values(bindings).flatMap(siteSignins);
   if (signins.length + sites.length) asks.push(count(signins.length + sites.length, "sign-in", "sign-ins"));
   if (c.services?.length) asks.push(count(c.services.length, "service", "services"));
@@ -686,9 +697,13 @@ function installSteps(chart: Chart, o: PlanOptions) {
       const n = Object.values(bindings).find(b => (provider(b.provider)?.signins ?? []).some(ps => ps.id === id))?.need;
       owner = n !== undefined ? `need:${n}` : `signin:${id}`;
     }
+    // With no host known, a sign-in that exists only on some of the chart's systems says so on its step.
+    const signinOs = EXECUTORS.find(e => e.id === s.use)?.os ?? [];
+    const narrowerSignin = !o.host && platforms.length > 0 && platforms.some(x => !signinOs.includes(x));
     push({
       // A chart's own sign-in says what it connects, its `why` under it; a provider's sign-in keeps its row's words.
       id: `signin-${id}`, kind: "action",
+      ...(narrowerSignin ? { os: platforms.filter(x => signinOs.includes(x)) } : {}),
       ...(chartSignins.has(id) ? { title: signinTitle(s.use, s.args ?? {}, id), ...(s.why ? { hint: s.why as T2 } : {}) } : { title: (s.why as T2) ?? t(`Sign in: ${id}`, `Connexion : ${id}`) }),
       ...(asked.inputs.length ? { inputs: asked.inputs } : {}),
       // The bot's own proof: the group is proven by the group step (placeGroup), once it is found.

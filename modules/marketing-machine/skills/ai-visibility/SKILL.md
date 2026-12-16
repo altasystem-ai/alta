@@ -35,7 +35,7 @@ dashboards. Those figures are the reference: the weekly check only explains them
   owner, with the table above and what each line asks of them, and write what they answer (kind `owner.said`). A change
   made before any measure cannot be judged afterwards: say it, do not block the work on it.
 - **Search Console and GA4 are read by the flow `seo-audit`**, read only, through the machine's Google connection,
-  once the owner allowed them on the Mac (`alta-google connect --search-console --analytics`) and wrote the
+  once the owner allowed them (the chart's sign-in "Allow Search Console on the Google account") and wrote the
   properties in the block `marketing-machine/site`. The audit writes what it read as an `ai-measurement` document
   itself. The others (Bing, Clarity, ChatGPT's business hub) are not read directly: the owner sets each one up in their
   own account and gives an export (a CSV or a screen's figures) in the conversation. Never ask for a password, never
@@ -45,8 +45,8 @@ dashboards. Those figures are the reference: the weekly check only explains them
   one is the baseline: title it "Baseline" and keep its date in every later comparison.
 - **Opportunity Queries** (Bing) and the questions of the weekly check where a competitor is cited and the company is
   not are subjects for the blog queue: add them with the page of the site that should answer, or "no page yet".
-- **Search Console keeps 16 months.** When the audit reads it each month, its documents keep each month; ask once for
-  a full export of the Performance report, for the history before the first reading. Without that reading, ask for
-  it once a quarter and write its period in an `ai-measurement` document, so the history before that is not lost.
+- **Search Console keeps 16 months.** The audit reads them day by day each month: never ask for a Search Console
+  export. When Google cannot be read, ask for the one thing that unblocks it (the sign-in "Allow Search Console on
+  the Google account", or the property in the block `marketing-machine/site`).
 - A figure from a dashboard is the engine's own count in its own product: name the dashboard with every figure, never
   add figures of two engines together, and never call a share a rank.

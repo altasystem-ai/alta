@@ -430,7 +430,9 @@
      "description": "What the account must allow, e.g. `gmail` or `calendar`.",
      "values": [
       "gmail",
-      "calendar"
+      "calendar",
+      "search_console",
+      "analytics"
      ],
      "when": "when `type` is `account`"
     },

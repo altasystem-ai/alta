@@ -54,6 +54,12 @@ export type ParamSpec = readonly string[] | {
 export type SecretVia = "tool" | "page" | "terminal";
 export const SECRET_VIAS: readonly SecretVia[] = ["tool", "page", "terminal"];
 
+/**
+ * What `connector.connect` adds to the Google connection, read only, beside mail and calendar: Search Console, or
+ * Search Console and Google Analytics (`alta-google connect --search-console [--analytics]`). Absent: mail and calendar.
+ */
+export const CONNECTOR_SERVICES = ["search-console", "search-console-analytics"] as const;
+
 /** Who transcribes voice notes for `transcription.connect`: a program of this machine (the only one today). */
 export const TRANSCRIPTION_PROVIDERS = ["local"] as const;
 
@@ -315,9 +321,11 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // the runtime's settings before.
   { id: "transcription.connect", cap: "setup", os: MAC_LINUX, hosted: false, writes: true, undo: "auto",
     installs: { workflow: "local-transcription" }, args: { provider: TRANSCRIPTION_PROVIDERS } },
-  // `alta-google connect --email <address>`: Google's page opens in the browser, the token goes to the Keychain.
+  // `alta-google connect --email <address>`: Google's page opens in the browser, the token goes to the Keychain. With
+  // `services`, the same connection also asks Search Console (and Analytics), read only; the address may then be left
+  // out: the account already connected is used.
   { id: "connector.connect", cap: "setup", os: ["macos"], hosted: false, writes: true, net: "run", hosts: ["accounts.google.com", "oauth2.googleapis.com", "*.googleapis.com", "os.altasystem.ai"], needs: ["gui", "keychain"], undo: "command",
-    secret: { via: ["tool"] }, installs: { workflow: "google" }, args: { id: ["google"], email: { kind: "email" } } },
+    secret: { via: ["tool"] }, installs: { workflow: "google" }, args: { id: ["google"], email: { kind: "email", required: false }, services: { kind: "text", values: CONNECTOR_SERVICES, required: false } } },
   // The runtime runs the automation once and waits: may send a brief, may cost a model call.
   { id: "automation.run", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, net: "run", undo: "none", args: { key: { kind: "text", pattern: KEY } } },
   // `alta-prefs set <tool>.<key> <json>`.

@@ -542,7 +542,9 @@
                       "scope": {
                         "enum": [
                           "gmail",
-                          "calendar"
+                          "calendar",
+                          "search_console",
+                          "analytics"
                         ],
                         "description": "What the account must allow, e.g. `gmail` or `calendar`."
                       }
