@@ -102,7 +102,7 @@ Push the branch to your fork and open the pull request against `main`. The templ
 
 1. **What problem this solves**, and the issue it closes (`Closes #123`).
 2. **What changed**, in a few lines.
-3. **Evidence**: the commands you ran and the end of what they printed; a screenshot for anything a person sees.
+3. **Evidence**: the commands you ran and the end of what they printed; a screenshot for anything a person sees; the level the change was tried at (coded, tried on the fakes, opened on a real machine, played to the end on a real machine) and what was not tried. Only the last level lets a pull request say "works" or "verified".
 4. **The standard** you read, and whether you changed one.
 5. **Contributor licence agreement**: the box that says you signed it.
 

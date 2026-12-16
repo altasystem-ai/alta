@@ -251,6 +251,14 @@ describe("ownership, labels and templates", () => {
     const t = read(".github/pull_request_template.md");
     for (const h of ["## What problem this solves", "## What changed", "## Evidence", "## Format page", "## CLA", "CONTRIBUTING.md#sign-the-cla", ".github/cla/signatures.json"]) expect(t).toContain(h);
   });
+
+  // A green run only meets the fakes: the level a change was tried at is said, in the template and in the rules.
+  it("the template asks the level a change was tried at and what was not tried; the rules name the four levels", () => {
+    const t = read(".github/pull_request_template.md");
+    expect(t).toContain("- Tried at: coded | tried on the fakes | opened on a real machine | played to the end on a real machine");
+    expect(t).toContain("- Not tried:");
+    for (const f of ["AGENTS.md", "CONTRIBUTING.md"]) for (const level of ["tried on the fakes", "pened on a real machine", "layed to the end on a real machine"]) expect(read(f).replace(/\s+/g, " ")).toContain(level);
+  });
 });
 
 describe("proposed rulesets", () => {

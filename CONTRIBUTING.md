@@ -85,6 +85,12 @@ then take the ports just below, or a third and a fourth value of the list. The `
 
 For anything a person sees, look at it in a browser. For anything the docs tell a person to do, run it as they would.
 
+These tests meet the fake programs of `tests/fakes`, never the real ones. So say how far a change was tried, with one
+of four levels: **coded** (the commands above pass), **tried on the fakes** (played in a sandbox), **opened on a real
+machine** (the screen shows with real data, nothing was run), **played to the end on a real machine** (the flow ran to
+its last step with the real programs and its effect was seen afterwards). Only the last one lets a pull request say
+"works" or "verified". [AGENTS.md](AGENTS.md#4-done-means-checked) has the whole rule.
+
 ### 5. Open the pull request
 
 Push your branch to your fork and open a pull request against `main`. [The pull request](#the-pull-request) says
@@ -152,7 +158,7 @@ The template asks for:
 - **What problem this solves**, in a sentence or two.
 - **What changed.**
 - **Evidence**: the commands you ran and what they printed (the end of the output is enough); a screenshot for
-  anything a person sees.
+  anything a person sees; the level the change was tried at, and what was not tried.
 - **Which format page** you read or changed.
 - **The CLA**, signed once (see below).
 
