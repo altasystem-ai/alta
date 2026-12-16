@@ -21,7 +21,7 @@ import { spacesSourceOf } from "../../spaces/source";
 import type { ConnectionPageProps } from "../connection-pages";
 import { moveNeed, talkersOf, useInstallOn } from "./TelegramPage";
 import { ConnectCard, type ConnectInput } from "./ConnectCard";
-import { t, type Key } from "./strings";
+import { spaceName, t, type Key } from "./strings";
 import "./channels.css";
 
 /**
@@ -161,7 +161,7 @@ export function ChannelPage({ session, lang, route, doc, reload }: ConnectionPag
                 <label className="spaces-field">
                   <span className="spaces-label">{t(lang, "tg.where.space")}</span>
                   <select value={space ?? ""} onChange={e => setSpace(e.target.value)}>
-                    {spaces.map(s => <option key={s.id} value={s.id}>{s.title ?? s.id}</option>)}
+                    {spaces.map(s => <option key={s.id} value={s.id}>{spaceName(s, lang)}</option>)}
                   </select>
                 </label>
                 <fieldset className="spaces-field spaces-choice">
@@ -177,7 +177,7 @@ export function ChannelPage({ session, lang, route, doc, reload }: ConnectionPag
                 </fieldset>
                 <p><button type="button" className="setup-button" disabled={!chosen.length} onClick={() => setStep(2)}>{t(lang, "tg.where.go")}</button></p>
               </>
-            ) : <p className="spaces-hint">{spaces.find(s => s.id === space)?.title ?? space} · {chosen.map(x => x.title).join(", ")}</p>}
+            ) : <p className="spaces-hint">{spaceName(spaces.find(s => s.id === space), lang, space)} · {chosen.map(x => x.title).join(", ")}</p>}
           </section>
         </li>
         <li data-step="2" data-state={step === 2 ? "now" : step > 2 ? "done" : "later"}>

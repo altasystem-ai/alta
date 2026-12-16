@@ -24,7 +24,7 @@ import { refusalOf } from "../../spaces/SpacesPage";
 import { spacesSourceOf } from "../../spaces/source";
 import type { ConnectionPageProps } from "../connection-pages";
 import { ConnectCard, type ConnectInput } from "./ConnectCard";
-import { t, type Key } from "./strings";
+import { spaceName, t, type Key } from "./strings";
 import "./channels.css";
 
 export const TELEGRAM_CONNECTION = "provider/telegram";
@@ -129,6 +129,9 @@ export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPa
   }, [catalog, space, lang]);
 
   const chosen = (talkers ?? []).filter(x => picked.has(x.chart));
+  // Agents bound to Telegram while the machine's document says its connection does not hold (no bot, or one that no
+  // longer answers): "already on Telegram" alone would read as if nothing were left to do.
+  const noBot = (talkers ?? []).some(x => x.provider === TELEGRAM) && (doc.connections.find(c => c.id === TELEGRAM_CONNECTION)?.health ?? "healthy") !== "healthy";
   const off = demo || installOn === false;
 
   // Step 2: the workspace's Telegram group, for the bot's card to connect for (made once; no agent moves with it).
@@ -198,7 +201,7 @@ export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPa
                 <label className="spaces-field">
                   <span className="spaces-label">{t(lang, "tg.where.space")}</span>
                   <select value={space ?? ""} onChange={e => setSpace(e.target.value)}>
-                    {spaces.map(s => <option key={s.id} value={s.id}>{s.title ?? s.id}</option>)}
+                    {spaces.map(s => <option key={s.id} value={s.id}>{spaceName(s, lang)}</option>)}
                   </select>
                 </label>
                 <fieldset className="spaces-field spaces-choice">
@@ -212,9 +215,10 @@ export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPa
                       </label>
                     ))}
                 </fieldset>
+                {noBot && <p className="notice" role="note" data-part="no-bot">{t(lang, "tg.where.noBot")}</p>}
                 <p><button type="button" className="setup-button" disabled={!chosen.length} onClick={() => setStep(2)}>{t(lang, "tg.where.go")}</button></p>
               </>
-            ) : <p className="spaces-hint">{spaces.find(s => s.id === space)?.title ?? space} · {chosen.map(x => x.title).join(", ")}</p>}
+            ) : <p className="spaces-hint">{spaceName(spaces.find(s => s.id === space), lang, space)} · {chosen.map(x => x.title).join(", ")}</p>}
           </section>
         </li>
         <li data-step="2" data-state={step === 2 ? "now" : step > 2 ? "done" : "later"}>
