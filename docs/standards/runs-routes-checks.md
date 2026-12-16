@@ -483,7 +483,7 @@ The check and the taking of the targets happen with no wait in between, so two a
 
 What a lock never changes: every run has its own plan card and its own explicit agreement, its own secrets (held and
 zeroed per run), its own cancel, journal lines and result. A lock decides when a run may start, never whether it needs
-the owner's yes. A plan's card `following` names a run going of the same executor on the same targets only.
+the owner's yes. A plan's card `following` names a run going of the same executor on the same targets, with the same values of its closed-list arguments (the tool, the mind, the channel), only: the sign-in of another tool gets its own card.
 
 `project.kit` names its project in `where`: it holds the machine and that project, so a project's kit and its team
 never work at once.
