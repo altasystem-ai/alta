@@ -186,7 +186,7 @@ export function MachinePage({ session, lang, setLang, doc, catalog, update, chec
           )}
         </div>
       </div>
-      {changing && <ChangeDrawer kind={changing.kind} to={changing.to} lang={lang} source={source} doc={doc} catalog={catalog} onClose={() => setChanging(null)} onDone={reload} />}
+      {changing && <ChangeDrawer kind={changing.kind} to={changing.to} where="machine" lang={lang} source={source} doc={doc} catalog={catalog} onClose={() => setChanging(null)} onDone={reload} />}
       {signin && <SigninDrawer open={signin} lang={lang} client={session.client} onClose={closeSignin} />}
     </>
   );
