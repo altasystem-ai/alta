@@ -28,6 +28,7 @@
 /packages/                          @altasystem-ai/maintainers
 /registry/                          @altasystem-ai/maintainers
 /runners/                           @altasystem-ai/maintainers
+/qa/                                @altasystem-ai/maintainers
 /runtimes/                          @altasystem-ai/maintainers
 /rfcs/                              @altasystem-ai/maintainers
 /scripts/                           @altasystem-ai/maintainers

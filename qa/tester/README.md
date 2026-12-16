@@ -30,7 +30,7 @@ failed.
 
 - **Telegram never touches the owner's bot**: the app is started with `OPENCLAW_PROFILE=alta-test`, so every
   `openclaw` its server runs uses a separate OpenClaw profile (`~/.openclaw-alta-test`). The test bot's token is read
-  from the login keychain (service `alta-test-telegram-bot`; `ALTA_TESTER_TELEGRAM_BOT` names the bot) and put on the
+  from the login keychain (service `alta-test-telegram-bot`), else from `~/.alta-live/telegram-token` (0600, the file the release gate's live lane reads); `ALTA_TESTER_TELEGRAM_BOT` names the bot, and put on the
   clipboard only while the flow runs: it is never in a prompt, a file or a report.
 - The tester never presses Remove, Delete, Uninstall, Reset, Sign out or Disconnect, and sends messages only to the
   test bot.

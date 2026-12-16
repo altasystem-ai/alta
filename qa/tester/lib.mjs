@@ -83,6 +83,14 @@ export function keychain(service) {
   return r.status === 0 ? r.stdout.trim() : null;
 }
 
+/** The test bot's token: the keychain (service alta-test-telegram-bot), else ~/.alta-live/telegram-token (0600), the
+ *  file the release gate's live lane reads, so one test bot serves both. */
+export function telegramToken() {
+  const k = keychain(process.env.ALTA_TESTER_TELEGRAM_KEYCHAIN ?? "alta-test-telegram-bot");
+  if (k) return k;
+  try { return readFileSync(join(homedir(), ".alta-live", "telegram-token"), "utf8").trim() || null; } catch { return null; }
+}
+
 /** Puts a value on the clipboard for the length of `fn` (the tester pastes it with Cmd+V), then empties it. */
 export async function withClipboard(value, fn) {
   if (!value) return fn();
@@ -202,9 +210,9 @@ export async function testRelease({ candidate, flows = FLOWS, vars = {}, onLine 
   try {
     for (const flow of flows) {
     if (!FLOWS.includes(flow)) throw new Error(`unknown flow ${flow}: ${FLOWS.join(", ")}`);
-    const secret = flow === "telegram" ? keychain(process.env.ALTA_TESTER_TELEGRAM_KEYCHAIN ?? "alta-test-telegram-bot") : null;
+    const secret = flow === "telegram" ? telegramToken() : null;
     if (flow === "telegram" && !secret) {
-      results.push({ flow, exitCode: null, status: "blocked", summary: "no test bot: its token is not in the keychain (service alta-test-telegram-bot)", steps: [], proof: { final_screen_text: "", screenshots: [] }, not_tried: ["the whole Telegram flow"], gesture: "create a Telegram test bot with BotFather and keep its token in the keychain (service alta-test-telegram-bot)" });
+      results.push({ flow, exitCode: null, status: "blocked", summary: "no test bot: its token is neither in the keychain (service alta-test-telegram-bot) nor in ~/.alta-live/telegram-token", steps: [], proof: { final_screen_text: "", screenshots: [] }, not_tried: ["the whole Telegram flow"], gesture: "create a Telegram test bot with BotFather; its token in ~/.alta-live/telegram-token (chmod 600)" });
       continue;
     }
     launchApp(flowEnv(flow));
