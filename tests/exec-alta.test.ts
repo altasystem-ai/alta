@@ -84,6 +84,18 @@ describe("the whole install, part by part, from a virgin machine", () => {
     } finally { delete process.env.FAKE_ALTA_STEP_FAIL; }
   });
 
+  it("a plan that already holds FAIL lines: the card says how many would fail and which, in both languages", async () => {
+    const { failLead } = await import("../server/exec/setup-alta.mjs");
+    expect(failLead({ status: "diff", fails: [] })).toBeUndefined();
+    expect(failLead({ status: "fail", fails: [] })).toBeUndefined();
+    const one = failLead({ status: "fail", fails: [{ kind: "FAIL", where: "operator 3 entry", text: "live entry differs from the chart" }] });
+    expect(one.en).toBe("As this machine stands, one line of this step would fail: operator 3 entry: live entry differs from the chart.");
+    expect(one.fr).toBe("Dans l'état actuel de cette machine, une ligne de cette étape échouerait : operator 3 entry: live entry differs from the chart.");
+    const six = failLead({ status: "fail", fails: [1, 2, 3, 4, 5, 6].map(i => ({ kind: "FAIL", where: `a ${i}`, text: "x" })) });
+    expect(six.en).toBe("As this machine stands, 6 lines of this step would fail: a 1: x; a 2: x; a 3: x; a 4: x; and 2 more.");
+    expect(six.fr).toBe("Dans l'état actuel de cette machine, 6 lignes de cette étape échoueraient : a 1: x; a 2: x; a 3: x; a 4: x ; et 2 de plus.");
+  });
+
   it("the card's short list: what the part installs, a few words each, what is already there ticked; chips", async () => {
     const p = await engine.plan("setup.alta-apply", { part: "machine" });
     expect(p.card.items.map((i: any) => i.name.en ?? i.name)).toEqual(["Command line tools", "Google Chrome, Obsidian, Tailscale", "OpenClaw", "Power settings", "Alta's folders and commands"]);
