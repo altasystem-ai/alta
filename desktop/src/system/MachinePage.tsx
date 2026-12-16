@@ -3,9 +3,15 @@
 // language of the pages (the switch the left bar has too), the guard's repair policy and alert channel (the document's
 // `repair` and `alert`, in the standard's words), what the server may do (the capabilities GET /api/game reports, each
 // turned on when the server starts), the owner's telemetry answer (GET /api/telemetry), and the first install (the
-// document's `setup`) with a link that opens its steps in Setup. No other change is offered here.
+// document's `setup`) with a link that opens its steps in Setup, and the parts of the machine its charts use (the
+// document's connections of kind `machine`: a local model, database, browser or service). Each part says what can be
+// done with it: Manage or Add its chart, Use it (the default of its kind changes, in one agreement), or sign in again
+// to it (the password of a Postgres already there), played alone in a drawer. No other change is offered here.
 import { useEffect, useState } from "react";
-import { alertText, statusWord, type CatalogChart, type SystemDocument } from "@altasystem/ui-core";
+import { alertText, kindProviders, statusWord, type CatalogChart, type SystemDocument, type SystemSource } from "@altasystem/ui-core";
+import { WhichDoesWhat } from "./AccountsPage";
+import { ChangeDrawer } from "./ChangeDrawer";
+import { SigninDrawer, type SigninOpen } from "./SigninDrawer";
 import { tr, textIn, type Key, type Lang } from "../i18n/strings";
 import type { Session } from "../journey/session";
 import type { Update } from "../chrome/update";
@@ -59,10 +65,14 @@ function Row({ label, value, action }: { label: string; value: React.ReactNode; 
   );
 }
 
-export function MachinePage({ session, lang, setLang, doc, catalog, update, check }: {
+export function MachinePage({ session, lang, setLang, doc, catalog, update, check, source, reload }: {
   session: Session; lang: Lang; setLang(l: Lang): void; doc: SystemDocument; catalog: CatalogChart[];
-  update: Update | null; check(): void;
+  update: Update | null; check(): void; source: SystemSource; reload(): void;
 }) {
+  type Kind = Parameters<typeof ChangeDrawer>[0]["kind"];
+  const [changing, setChanging] = useState<{ kind: Kind; to?: string } | null>(null);
+  const [signin, setSignin] = useState<SigninOpen | null>(null);
+  const closeSignin = () => { setSignin(null); if (source.checkSignins) source.checkSignins().then(reload, reload); else reload(); };
   const [caps, setCaps] = useState<Record<string, boolean> | undefined>();
   const [telemetry, setTelemetry] = useState<Telemetry | undefined>();
   useEffect(() => {
@@ -71,6 +81,8 @@ export function MachinePage({ session, lang, setLang, doc, catalog, update, chec
     readTelemetry(session.token).then(t => { if (!gone) setTelemetry(t); });
     return () => { gone = true; };
   }, [session]);
+  // The parts of the machine (alta.system/1 §3b, kind `machine`): local models, databases, browsers, services.
+  const local = (doc.connections ?? []).filter(c => c.kind === "machine" && c.status !== "soon");
   const systemChart = doc.releases.find(r => catalog.find(c => c.id === r.chart)?.kind === "system");
   const setup = doc.setup;
   const date = setup.at ? new Date(setup.at).toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric" }) : "";
@@ -100,6 +112,38 @@ export function MachinePage({ session, lang, setLang, doc, catalog, update, chec
                 action={<button type="button" className="system-link" lang={lang === "en" ? "fr" : "en"} aria-label={tr(lang, "system.machine.languageChangeLabel")} onClick={() => setLang(lang === "en" ? "fr" : "en")}>{tr(lang, "system.machine.languageChange")}</button>} />
             </dl>
           </section>
+          {local.length > 0 && (
+            <section className="system-section" aria-labelledby="machine-local">
+              <h2 className="system-sec" id="machine-local">{tr(lang, "system.machine.local")}</h2>
+              <dl className="system-kv" data-part="machine-local">
+                {local.map(c => {
+                  const kind = doc.defaults?.find(d => c.provider && kindProviders(d.kind).includes(c.provider))?.kind as Kind | undefined;
+                  const browser = !!c.provider && kindProviders("browser").includes(c.provider);
+                  const s = c.signins?.find(x => x.renew);
+                  const action = c.chart
+                    ? <a className="system-link" href={c.status === "connected" ? `#charts/${c.chart}` : `#charts/${c.chart}/add`}>{tr(lang, c.status === "connected" ? "system.machine.manage" : "system.machine.add")}</a>
+                    : s?.renew
+                      ? <button type="button" className="system-link" data-act="signin" onClick={() => setSignin({ use: s.renew!.use, args: s.renew!.args, title: c.title, renew: s.state !== "missing" })}>{tr(lang, s.state !== "missing" ? "system.machine.renew" : "system.machine.connect")}</button>
+                      : kind
+                        ? <button type="button" className="system-link" data-act={c.status === "connected" ? "change" : "use"} onClick={() => setChanging(c.status === "connected" ? { kind } : { kind, to: c.provider })}>{tr(lang, c.status === "connected" ? "system.machine.change" : "system.machine.use")}</button>
+                        : browser && c.status === "connected"
+                          ? <a className="system-link" href="#system/sources">{tr(lang, "system.machine.sites")}</a>
+                          : undefined;
+                  // A part with nothing to do with it yet (a browser no chart uses) waits for the chart that needs it.
+                  if (!action && c.status !== "connected") return null;
+                  return (
+                    <Row key={c.id} label={textIn(c.title, lang)}
+                      value={<><span className="system-dot" data-ok={c.status === "connected" && c.health !== "degraded" && c.health !== "missing" ? "" : undefined} aria-hidden="true" />{[
+                        c.status !== "connected" ? tr(lang, c.chart ? "system.machine.notAdded" : "system.machine.notUsed") : c.health ? statusWord("health", c.health, lang) : "",
+                        c.usedBy.length ? tr(lang, c.usedBy.length === 1 ? "system.machine.usedOne" : "system.machine.usedN", { n: c.usedBy.length }) : "",
+                      ].filter(Boolean).join(" · ")}</>}
+                      action={action} />
+                  );
+                })}
+              </dl>
+            </section>
+          )}
+          <WhichDoesWhat where="machine" lang={lang} doc={doc} catalog={catalog} change={kind => setChanging({ kind })} />
           <section className="system-section" aria-labelledby="machine-setup">
             <h2 className="system-sec" id="machine-setup">{tr(lang, "system.machine.setup")}</h2>
             <div className="system-runs" data-done={setup.done ? "" : undefined}>
@@ -142,6 +186,8 @@ export function MachinePage({ session, lang, setLang, doc, catalog, update, chec
           )}
         </div>
       </div>
+      {changing && <ChangeDrawer kind={changing.kind} to={changing.to} where="machine" lang={lang} source={source} doc={doc} catalog={catalog} onClose={() => setChanging(null)} onDone={reload} />}
+      {signin && <SigninDrawer open={signin} lang={lang} client={session.client} onClose={closeSignin} />}
     </>
   );
 }

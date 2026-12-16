@@ -5,8 +5,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { BROWSER_SITE } from "../core/steps/checks";
-import { EXPIRING_DAYS, signinKey, signinState, signinsProblems, withSignins, type SigninRelease } from "../core/system/signins";
-import type { SystemConnection } from "../core/system/connections";
+import { EXPIRING_DAYS, accountSigninKey, accountSignedIn, signinKey, signinState, signinsProblems, withSignins, type SigninRelease } from "../core/system/signins";
+import { connectionRows, type SystemConnection } from "../core/system/connections";
+import { PROVIDERS, providerConnection } from "../core/charts/needs";
+import { connectionRow } from "../packages/ui-core/src/flows/connections";
 
 const lib = await import("../runtimes/openclaw/lib/browser.mjs" as any);
 const server = await import("../server/system/signins.mjs" as any);
@@ -53,7 +55,7 @@ describe("the connections that list them", () => {
     row("sites/bakery", { space: "bakery" }), row("provider/openai", { kind: "account", provider: "openai", status: "available" }),
   ];
   const readings = {
-    [signinKey(mm, "signin-need-claude")]: { status: "pass" as const, readAt: NOW, since: days(-3) },
+    [accountSigninKey("claude", "signin-need-claude")]: { status: "pass" as const, readAt: NOW, since: days(-3) },
     [signinKey(google, "signin-google")]: { status: "fail" as const, readAt: NOW },
     [signinKey(mm, "signin-need-browser-site-1")]: { status: "pass" as const, readAt: NOW, since: days(-10), expires: days(3) },
   };
@@ -61,28 +63,34 @@ describe("the connections that list them", () => {
     spaces: [{ id: "bakery", sites: [{ host: "www.linkedin.com", at: days(-60), expires: days(-1) }] }] });
   const by = Object.fromEntries(out.map(r => [r.id, r.signins]));
 
-  it("a provider lists its sign-in through the first instance bound to it", () => {
+  it("an account lists its sign-in once for the machine, its action played alone, connected or not", () => {
     expect(by["provider/claude"]).toEqual([{ id: "signin-need-claude", title: { en: "Claude", fr: "Claude" }, state: "ok", at: days(-3), readAt: NOW,
-      renew: { chart: "marketing-machine", space: "bakery", step: "signin-need-claude" } }]);
-    expect(by["provider/openai"]).toBeUndefined();
+      renew: { use: "signin.cli", args: { tool: "claude", flow: "link-code", hosts: "claude.ai,claude.com,platform.claude.com" } } }]);
+    expect(by["provider/openai"]).toEqual([{ id: "signin-need-openai", title: { en: "OpenAI API", fr: "API OpenAI" }, state: "missing",
+      renew: { use: "signin.cli", args: { tool: "openai", flow: "secret" } } }]);
   });
-  it("a connector lists its own sign-in and the services other charts ask of it", () => {
-    expect(by["chart/google"]!.map(s => [s.id, s.title.en, s.state, s.renew!.chart])).toEqual([
-      ["signin-google", "Google", "missing", "google"],
-      ["signin-search-console", "Google: Search Console and Analytics", "missing", "marketing-machine"],
+  it("a connector lists its own sign-in and the services other charts ask of it, each action played alone", () => {
+    expect(by["chart/google"]!.map(s => [s.id, s.title.en, s.state, s.renew])).toEqual([
+      ["signin-google", "Google", "missing", { use: "connector.connect", args: { id: "google" } }],
+      ["signin-search-console", "Google: Search Console and Analytics", "missing", { use: "connector.connect", args: { id: "google", services: "search-console-analytics" } }],
     ]);
     expect(by["chart/google"]![1].title.fr).toBe("Google : Search Console et Analytics");
   });
-  it("a space's sites list one sign-in per site, from the proof or the space's record", () => {
-    expect(by["sites/bakery"]!.map(s => [s.title.en, s.state, s.expires])).toEqual([
-      ["www.instagram.com", "expiring", days(3)], ["www.linkedin.com", "expired", days(-1)],
+  it("a space's sites list one sign-in per site, from the proof or the space's record, each with its browser.signin", () => {
+    expect(by["sites/bakery"]!.map(s => [s.title.en, s.state, s.expires, s.renew])).toEqual([
+      ["www.instagram.com", "expiring", days(3), { use: "browser.signin", args: { site: "www.instagram.com", space: "bakery" } }],
+      ["www.linkedin.com", "expired", days(-1), { use: "browser.signin", args: { site: "www.linkedin.com", space: "bakery" } }],
     ]);
   });
+  it("a chart in two spaces asking the same service of a connector lists it once", () => {
+    const mm2: SigninRelease = { ...mm, space: "studio" };
+    const [g] = withSignins([row("chart/google", { chart: "google", title: { en: "Google", fr: "Google" } })], { releases: [google, mm, mm2], readings: {}, now: NOW, spaces: [] });
+    expect(g.signins!.map(s => s.id)).toEqual(["signin-google", "signin-search-console"]);
+  });
   it("the rows pass the rule, and a broken list does not", () => {
-    const instances = new Set(["machine/google", "bakery/marketing-machine"]);
-    for (const r of out) if (r.signins) expect(signinsProblems(r.signins, "c", { instances })).toEqual([]);
-    expect(signinsProblems([], "c", { instances })).toHaveLength(1);
-    const bad = signinsProblems([{ id: "x", title: { en: "a" }, state: "fine", at: "yesterday", renew: { chart: "nope", space: "bakery", step: "x" }, extra: 1 }], "c", { instances });
+    for (const r of out) if (r.signins) expect(signinsProblems(r.signins, "c")).toEqual([]);
+    expect(signinsProblems([], "c")).toHaveLength(1);
+    const bad = signinsProblems([{ id: "x", title: { en: "a" }, state: "fine", at: "yesterday", renew: { chart: "nope", space: "bakery", step: "x" }, extra: 1 }], "c");
     expect(bad.map(p => p.field)).toEqual(["c[0].extra", "c[0].id", "c[0].title", "c[0].state", "c[0].at", "c[0].renew"]);
   });
 });
@@ -91,13 +99,15 @@ describe("what an instance keeps, wherever it is installed", () => {
   it("a chart of the machine scope keeps its sites in default", () => {
     const digest: SigninRelease = { chart: "people-digest", space: "machine", bindings: { browser: "agent-chrome" }, signins: [], sites: [{ need: "browser", sites: ["www.facebook.com"] }] };
     const [r] = withSignins([row("sites/default", { space: "default" })], { releases: [digest], readings: {}, now: NOW, spaces: [{ id: "default" }] });
-    expect(r.signins!.map(s => [s.title.en, s.state, s.renew!.space])).toEqual([["www.facebook.com", "missing", "machine"]]);
+    expect(r.signins!.map(s => [s.title.en, s.state, s.renew])).toEqual([["www.facebook.com", "missing", { use: "browser.signin", args: { site: "www.facebook.com" } }]]);
   });
   it("a channel that goes to a group of the space lists no DM pairing", () => {
     const lead = (talk?: Record<string, string>): SigninRelease => ({ chart: "team-lead", space: "atelier", bindings: { channel: "telegram" }, ...(talk ? { talk } : {}), signins: [], sites: [] });
-    const ids = (r: SigninRelease) => withSignins([row("provider/telegram", { kind: "channel", provider: "telegram" })], { releases: [r], readings: {}, now: NOW, spaces: [] })[0].signins!.map(s => s.id);
-    expect(ids(lead())).toEqual(["signin-need-telegram", "signin-need-telegram-pair"]);
-    expect(ids(lead({ channel: "main" }))).toEqual(["signin-need-telegram"]);
+    const list = (r: SigninRelease) => withSignins([row("provider/telegram", { kind: "channel", provider: "telegram" })], { releases: [r], readings: {}, now: NOW, spaces: [] })[0].signins!;
+    expect(list(lead()).map(s => s.id)).toEqual(["signin-need-telegram", "signin-need-telegram-pair"]);
+    expect(list(lead({ channel: "main" })).map(s => s.id)).toEqual(["signin-need-telegram"]);
+    // A channel is signed in again on its own page: no action here.
+    expect(list(lead()).every(s => s.renew === undefined)).toBe(true);
   });
 });
 
@@ -111,25 +121,82 @@ describe("the readings the server keeps", () => {
     let answer: any = { status: "pass", expires: days(20) };
     const check = async (k: unknown, env: any) => { asked.push([k, env.space]); return answer; };
     const t0 = Date.parse(NOW);
-    const first = await server.readSignins([rel("bakery")], { now: t0, check, home });
+    const none = () => false;
+    const first = await server.readSignins([rel("bakery")], { now: t0, check, home, carries: none });
     const key = "bakery/social#signin-need-browser-site-1";
     expect(first[key]).toEqual({ status: "pass", readAt: NOW, since: NOW, expires: days(20) });
     expect(asked).toEqual([[{ type: "browser", site: "www.instagram.com" }, "bakery"]]);
     expect(statSync(server.signinsPath(home)).mode & 0o777).toBe(0o600);
     // Not stale yet: no read.
-    await server.readSignins([rel("bakery")], { now: t0 + 60000, check, home });
+    await server.readSignins([rel("bakery")], { now: t0 + 60000, check, home, carries: none });
     expect(asked).toHaveLength(1);
     // Asked by the owner: read again; unverifiable keeps the pass, with its first `since`.
     answer = { status: "unverifiable" };
-    const again = await server.readSignins([rel("bakery")], { now: t0 + 120000, force: true, check, home });
+    const again = await server.readSignins([rel("bakery")], { now: t0 + 120000, force: true, check, home, carries: none });
     expect(again[key]).toMatchObject({ status: "pass", since: NOW, expires: days(20) });
     expect(asked).toHaveLength(2);
     // A fail is kept with its own `since`; a sign-in no longer on the machine is dropped.
     answer = { status: "fail" };
-    const lost = await server.readSignins([rel("bakery")], { now: t0 + 180000, force: true, check, home });
+    const lost = await server.readSignins([rel("bakery")], { now: t0 + 180000, force: true, check, home, carries: none });
     expect(lost[key]).toMatchObject({ status: "fail", since: new Date(t0 + 180000).toISOString() });
-    expect(await server.readSignins([], { now: t0 + 240000, force: true, check, home })).toEqual({});
+    expect(await server.readSignins([], { now: t0 + 240000, force: true, check, home, carries: none })).toEqual({});
     expect(JSON.parse(readFileSync(server.signinsPath(home), "utf8"))).toEqual({ readings: {} });
+  });
+});
+
+describe("every account is read once for the machine, used or not", () => {
+  it("each account's sign-in proof is a target of its own; a part of the machine has none", async () => {
+    const home = dir();
+    const asked: string[] = [];
+    const got = await server.readSignins([], { now: Date.parse(NOW), home, check: async (k: any) => { asked.push(k.tool); return { status: k.tool === "claude" ? "pass" : "fail" }; } });
+    const accounts = PROVIDERS.filter(p => providerConnection(p.id) === "account");
+    for (const p of accounts) for (const s of p.signins) expect(got[accountSigninKey(p.id, `signin-${s.id}`)]).toBeDefined();
+    expect(Object.keys(got).some(k => k.startsWith("provider/ollama") || k.startsWith("provider/postgres-own"))).toBe(false);
+    expect(accountSignedIn("claude", got)).toBe(true);
+    expect(accountSignedIn("codex", got)).toBe(false);
+    // One check per tool: the OpenAI key is asked once for its three uses.
+    expect(asked.filter(x => x === "openai")).toHaveLength(1);
+  });
+});
+
+describe("Accounts lists only what asks a sign-in (RFC 0038 §5)", () => {
+  const rows = (signedIn: (id: string) => boolean = () => false, releases: any[] = []) => connectionRows({ releases, catalog: [], spaces: [{ id: "default" }], signedIn });
+  it("what runs on this machine is a part of the machine, never an account, even with a password; listed used or not", () => {
+    for (const id of ["local", "ollama", "postgres-own", "postgres-existing", "agent-chrome", "whisper", "qwen3-tts"]) expect(providerConnection(id)).toBe("machine");
+    for (const id of ["claude", "codex", "gemini", "openai", "voyage", "openai-speech"]) expect(providerConnection(id)).toBe("account");
+    const all = rows();
+    expect(all.filter(r => r.kind === "account").map(r => r.provider)).not.toContain("postgres-existing");
+    expect(all.find(r => r.id === "provider/ollama")).toMatchObject({ kind: "machine", status: "available", usedBy: [] });
+    expect(all.find(r => r.id === "provider/agent-chrome")).toMatchObject({ kind: "machine", status: "available" });
+    const used = rows(undefined, [{ chart: "brief", space: "default", bindings: { embeddings: "ollama" }, health: "healthy", needs: {} }]);
+    expect(used.find(r => r.id === "provider/ollama")).toMatchObject({ kind: "machine", status: "connected", usedBy: ["default/brief"] });
+  });
+  it("a chart that puts a provider on the machine is on Machine, whatever an older copy of it declared", () => {
+    const old = rows(undefined, [{ chart: "local-voice", space: "machine", connects: { kind: "account" }, bindings: {}, health: "healthy", needs: {} }]);
+    expect(old.find(r => r.id === "chart/local-voice")).toMatchObject({ kind: "machine", status: "connected" });
+    const listed = connectionRows({ releases: [], catalog: [{ id: "local-transcription", title: { en: "T", fr: "T" }, connects: { kind: "account" } } as any], spaces: [{ id: "default" }] });
+    expect(listed.find(r => r.id === "chart/local-transcription")).toMatchObject({ kind: "machine", status: "available" });
+  });
+  it("the Postgres already on the machine keeps its password sign-in, on Machine", () => {
+    const withS = withSignins(rows(), { releases: [], readings: {}, now: NOW, spaces: [] });
+    const pg = withS.find(r => r.id === "provider/postgres-existing");
+    expect(pg).toMatchObject({ kind: "machine" });
+    expect(pg?.signins?.[0]).toMatchObject({ id: "signin-need-postgres", renew: { use: "signin.cli", args: { tool: "postgres" } } });
+  });
+  it("one row per sign-in: the OpenAI key is listed once; a signed-in account used by none is connected", () => {
+    const ids = rows().map(r => r.id);
+    expect(ids.filter(id => id.startsWith("provider/openai"))).toEqual(["provider/openai"]);
+    expect(rows(id => id === "codex").find(r => r.id === "provider/codex")).toMatchObject({ status: "connected", from: "owner", usedBy: [] });
+  });
+  it("every available account has Connect, every sign-in of a connected one Renew: its own action, never a chart's step", () => {
+    const base = rows(id => id === "claude");
+    const withS = withSignins(base, { releases: [], readings: { [accountSigninKey("claude", "signin-need-claude")]: { status: "pass", readAt: NOW } }, now: NOW, spaces: [] });
+    for (const c of withS.filter(x => x.kind === "account")) {
+      const v = connectionRow(c, null);
+      if (c.status === "available") expect(v.action, c.id).toMatchObject({ do: "signin", use: "signin.cli" });
+      else for (const s of v.signins ?? []) expect(s.action, `${c.id} ${s.id}`).toMatchObject({ do: "signin", use: "signin.cli" });
+      expect(JSON.stringify(v)).not.toMatch(/"do":"step"/);
+    }
   });
 });
 

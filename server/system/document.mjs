@@ -459,6 +459,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     catalog: connectors.flatMap(c => (K.connectsOf(c) && isText(c.title) ? [{ id: c.id, title: { en: c.title.en, fr: c.title.fr }, ...(isText(c.summary) ? { summary: { en: c.summary.en, fr: c.summary.fr } } : {}), connects: K.connectsOf(c), ...(c.status === "soon" ? { soon: true } : {}) }] : [])),
     spaces: spaces.map(x => ({ id: x.id, ...(x.bindings ? { bindings: x.bindings } : {}), ...(x.channels?.length ? { channels: x.channels } : {}), ...(siteHosts(x.id) ? { sites: siteHosts(x.id) } : {}) })),
     ...(carries ? { carries } : {}),
+    signedIn: id => SI.accountSignedIn(id, signinReadings),
   });
   const connections = SI.withSignins(connRows, { releases: siRels, spaces: spaces.map(x => ({ id: x.id, ...(Array.isArray(x.sites) ? { sites: x.sites } : {}) })), readings: signinReadings, now: at });
   // A todo about a connection names it (RFC 0031 §4).
@@ -599,8 +600,9 @@ export async function writeSystem({ guard, round = [], now = Date.now(), repair 
   const owner = N.ownerFromAnswers(readJson(answersPath()));
   const phones = await observePhones({ cached });
   // The proofs of the sign-ins (RFC 0038 §3): those not read for a while, unless only the last readings are wanted.
-  const signinReadings = cached ? storedReadings() : await readSignins(releases, { now });
-  const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), spaces, releases, guard, round, observed, journal, ...connectionInputs(), setupDoneAt, owner, phones, phoneLinks: Object.keys(readLinks()), signinReadings }), { now: iso(now) });
+  const inputs = connectionInputs();
+  const signinReadings = cached ? storedReadings() : await readSignins(releases, { now, carries: inputs.carries });
+  const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), spaces, releases, guard, round, observed, journal, ...inputs, setupDoneAt, owner, phones, phoneLinks: Object.keys(readLinks()), signinReadings }), { now: iso(now) });
   const problems = S.checkSystem(doc);
   if (problems.length) return { written: false, path, doc, problems };
   if (ticket < written) return { written: false, path, doc, stale: true };

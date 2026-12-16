@@ -24,7 +24,7 @@ describe("a connector chart (connects)", () => {
     const want: Record<string, unknown> = {
       "modules/google": { kind: "source", directions: ["read", "send"] }, "modules/ipad": { kind: "source", directions: ["send"] },
       "modules/remarkable": { kind: "source", directions: ["read", "send"] }, "modules/external-drive-ingest": { kind: "source", directions: ["read"] },
-      "modules/local-voice": { kind: "account" }, "modules/local-transcription": { kind: "account" },
+      "modules/local-voice": { kind: "machine" }, "modules/local-transcription": { kind: "machine" },
       "announced/notion": { kind: "source", directions: ["read", "send"] },
     };
     for (const [dir, k] of Object.entries(want)) {
@@ -68,11 +68,13 @@ describe("a connector chart (connects)", () => {
 });
 
 describe("the section of a provider of the table (RFC 0031 §2)", () => {
-  it("a channel provider is a channel; every other kind an account", () => {
+  it("a channel provider is a channel; one with a sign-in an account; one with none a part of the machine", () => {
     for (const k of NEED_KINDS) expect(NEED_CONNECTION[k]).toBe(k === "channel" ? "channel" : "account");
     expect(providerConnection("telegram")).toBe("channel");
     expect(providerConnection("claude")).toBe("account");
-    expect(providerConnection("whisper")).toBe("account");
+    expect(providerConnection("whisper")).toBe("machine");
+    expect(providerConnection("ollama")).toBe("machine");
+    expect(providerConnection("openai")).toBe("account");
     expect(providerConnection("nope")).toBeUndefined();
   });
   it("what a channel can be used for: Telegram talks and reads, the local inbox only talks; an account nothing", () => {
@@ -173,7 +175,7 @@ describe("the document's connections (RFC 0031 §4)", () => {
     expect(row("chart/google")).toMatchObject({ kind: "source", status: "connected", from: "people-digest", usedBy: ["bakery/people-digest"], directions: { can: ["read", "send"], uses: ["read", "send"] }, detail: google.summary });
     // The voice of local-voice is the chart's row, never a provider's of its own.
     expect(rows.find(r => r.id === "provider/qwen3-tts")).toBeUndefined();
-    expect(row("chart/local-voice")).toMatchObject({ kind: "account", status: "available", usedBy: [] });
+    expect(row("chart/local-voice")).toMatchObject({ kind: "machine", status: "available", usedBy: [] });
     expect(row("chart/notion")).toMatchObject({ status: "soon", kind: "source" });
     // WhatsApp, Slack and Discord are channels of the table the runtime carries: available until one is connected.
     for (const id of ["whatsapp", "slack", "discord"]) expect(row(`provider/${id}`)).toMatchObject({ kind: "channel", status: "available", directions: { can: ["talk", "read"], uses: [] } });

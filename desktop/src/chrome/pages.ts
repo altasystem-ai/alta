@@ -115,9 +115,9 @@ export function systemHash(r: SystemRoute = { view: "overview" }): string {
   if (!r.connection || !(r.view in CONNECTION_VIEWS)) return base;
   return `${base}/${r.connection}${r.tail?.length ? `/${r.tail.map(encodeURIComponent).join("/")}` : ""}`;
 }
-/** The page of connections a kind is listed on. */
-export const connectionViewOf = (kind: "channel" | "source" | "account"): ConnectionView =>
-  (Object.entries(CONNECTION_VIEWS).find(([, k]) => k === kind)![0]) as ConnectionView;
+/** The page of System a kind of connection is listed on: a part of the machine on Machine. */
+export const connectionViewOf = (kind: "channel" | "source" | "account" | "machine"): ConnectionView | "machine" =>
+  kind === "machine" ? "machine" : (Object.entries(CONNECTION_VIEWS).find(([, k]) => k === kind)![0]) as ConnectionView;
 
 /** What `#app/<app id>[/<nav id>]` opens: an app, on one of its nav entries (its first when none is named). */
 export interface AppRoute { app: string; nav?: string }

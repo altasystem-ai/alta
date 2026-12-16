@@ -6,7 +6,7 @@
 // (`POST /api/system/signins/check`); the same check of one space is read once for every instance that asks it.
 //
 //   signinReleases(releases)        the releases as the core's `withSignins` reads them
-//   signinTargets(releases)         [{ key, check, chart, space }] every sign-in with its proof
+//   signinTargets(releases, carries) [{ key, check, chart, space }] every sign-in with its proof (the accounts' once)
 //   storedReadings()                the readings kept, by key
 //   readSignins(releases, { force?, now?, check? })   reads the stale ones (all with force), keeps them, returns all
 
@@ -46,12 +46,18 @@ export function signinReleases(releases) {
   });
 }
 
-/** Every sign-in of every instance, with the proof that says whether it holds. */
-export function signinTargets(rels) {
-  const out = [];
+/**
+ * Every sign-in with the proof that says whether it holds: each account's once for the machine (used or not, RFC 0038
+ * §5), and each instance's channels, own sign-ins and sites.
+ */
+export function signinTargets(rels, carries) {
+  const out = SI.accountSignins(carries).map(a => ({ key: SI.accountSigninKey(a.provider, a.step), check: a.proof, chart: "", space: "machine" }));
   for (const r of rels) {
     const env = { chart: r.chart, space: r.space };
-    for (const p of new Set(Object.values(r.bindings))) for (const s of SI.providerSignins(r, p)) if (s.proof) out.push({ key: SI.signinKey(r, `signin-${s.id}`), check: s.proof, ...env });
+    for (const p of new Set(Object.values(r.bindings))) {
+      if (N.providerConnection(p) !== "channel") continue;
+      for (const s of SI.providerSignins(r, p)) if (s.proof) out.push({ key: SI.signinKey(r, `signin-${s.id}`), check: s.proof, ...env });
+    }
     for (const s of r.signins) if (s.proof && typeof s.proof === "object") out.push({ key: SI.signinKey(r, `signin-${s.id}`), check: s.proof, ...env });
     for (const n of r.sites) {
       if (r.bindings[n.need] !== N.SIGNIN_BROWSER) continue;
@@ -81,11 +87,11 @@ function keep(readings, home) {
  */
 /**
  * @param {any[]} releases
- * @param {{ force?: boolean, now?: number, check?: (k: any, env: any) => Promise<any>, home?: string }} [opts]
+ * @param {{ force?: boolean, now?: number, check?: (k: any, env: any) => Promise<any>, home?: string, carries?: (p: any) => boolean }} [opts]
  */
-export async function readSignins(releases, { force = false, now = Date.now(), check, home = HOME } = {}) {
+export async function readSignins(releases, { force = false, now = Date.now(), check, home = HOME, carries } = {}) {
   const run = check ?? (await import("../checks/index.mjs")).runCheck;
-  const targets = signinTargets(signinReleases(releases));
+  const targets = signinTargets(signinReleases(releases), carries);
   const before = storedReadings(home);
   const at = new Date(now).toISOString();
   const shared = new Map();
@@ -97,7 +103,7 @@ export async function readSignins(releases, { force = false, now = Date.now(), c
     const same = `${tg.space}|${JSON.stringify(tg.check)}`;
     if (!shared.has(same)) {
       shared.set(same, (async () => {
-        try { return await run(tg.check, { home, map: null, bridges: null, chart: tg.chart, ...(tg.space !== "default" && tg.space !== "machine" ? { space: tg.space } : {}) }); }
+        try { return await run(tg.check, { home, map: null, bridges: null, ...(tg.chart ? { chart: tg.chart } : {}), ...(tg.space !== "default" && tg.space !== "machine" ? { space: tg.space } : {}) }); }
         catch { return { status: "unverifiable" }; }
       })());
     }

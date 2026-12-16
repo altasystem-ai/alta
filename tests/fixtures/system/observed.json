@@ -444,9 +444,12 @@
      "state": "missing",
      "readAt": "2026-12-07T13:00:00.000Z",
      "renew": {
-      "chart": "morning-brief",
-      "space": "default",
-      "step": "signin-need-claude"
+      "use": "signin.cli",
+      "args": {
+       "tool": "claude",
+       "flow": "link-code",
+       "hosts": "claude.ai,claude.com,platform.claude.com"
+      }
      }
     }
    ]
@@ -468,7 +471,26 @@
     "uses": []
    },
    "status": "available",
-   "usedBy": []
+   "usedBy": [],
+   "signins": [
+    {
+     "id": "signin-need-codex",
+     "title": {
+      "en": "ChatGPT",
+      "fr": "ChatGPT"
+     },
+     "state": "missing",
+     "readAt": "2026-12-07T13:00:00.000Z",
+     "renew": {
+      "use": "signin.cli",
+      "args": {
+       "tool": "codex",
+       "flow": "device-code",
+       "hosts": "auth.openai.com"
+      }
+     }
+    }
+   ]
   },
   {
    "id": "provider/gemini",
@@ -487,64 +509,25 @@
     "uses": []
    },
    "status": "available",
-   "usedBy": []
-  },
-  {
-   "id": "provider/local",
-   "kind": "account",
-   "provider": "local",
-   "title": {
-    "en": "A model on this machine",
-    "fr": "Un modèle sur cette machine"
-   },
-   "detail": {
-    "en": "On this machine: nothing leaves it.",
-    "fr": "Sur cette machine : rien n'en sort."
-   },
-   "directions": {
-    "can": [],
-    "uses": []
-   },
-   "status": "available",
-   "usedBy": []
-  },
-  {
-   "id": "provider/agent-chrome",
-   "kind": "account",
-   "provider": "agent-chrome",
-   "title": {
-    "en": "A dedicated Chrome",
-    "fr": "Un Chrome dédié"
-   },
-   "detail": {
-    "en": "On this machine: nothing leaves it.",
-    "fr": "Sur cette machine : rien n'en sort."
-   },
-   "directions": {
-    "can": [],
-    "uses": []
-   },
-   "status": "available",
-   "usedBy": []
-  },
-  {
-   "id": "provider/ollama",
-   "kind": "account",
-   "provider": "ollama",
-   "title": {
-    "en": "Ollama, on this machine",
-    "fr": "Ollama, sur cette machine"
-   },
-   "detail": {
-    "en": "On this machine: nothing leaves it.",
-    "fr": "Sur cette machine : rien n'en sort."
-   },
-   "directions": {
-    "can": [],
-    "uses": []
-   },
-   "status": "available",
-   "usedBy": []
+   "usedBy": [],
+   "signins": [
+    {
+     "id": "signin-need-gemini",
+     "title": {
+      "en": "Gemini",
+      "fr": "Gemini"
+     },
+     "state": "missing",
+     "readAt": "2026-12-07T13:00:00.000Z",
+     "renew": {
+      "use": "signin.cli",
+      "args": {
+       "tool": "gemini",
+       "flow": "secret"
+      }
+     }
+    }
+   ]
   },
   {
    "id": "provider/openai",
@@ -563,7 +546,25 @@
     "uses": []
    },
    "status": "available",
-   "usedBy": []
+   "usedBy": [],
+   "signins": [
+    {
+     "id": "signin-need-openai",
+     "title": {
+      "en": "OpenAI API",
+      "fr": "API OpenAI"
+     },
+     "state": "missing",
+     "readAt": "2026-12-07T13:00:00.000Z",
+     "renew": {
+      "use": "signin.cli",
+      "args": {
+       "tool": "openai",
+       "flow": "secret"
+      }
+     }
+    }
+   ]
   },
   {
    "id": "provider/voyage",
@@ -582,11 +583,86 @@
     "uses": []
    },
    "status": "available",
+   "usedBy": [],
+   "signins": [
+    {
+     "id": "signin-need-voyage",
+     "title": {
+      "en": "Voyage AI",
+      "fr": "Voyage AI"
+     },
+     "state": "missing",
+     "readAt": "2026-12-07T13:00:00.000Z",
+     "renew": {
+      "use": "signin.cli",
+      "args": {
+       "tool": "voyage",
+       "flow": "secret"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "provider/local",
+   "kind": "machine",
+   "provider": "local",
+   "title": {
+    "en": "A model on this machine",
+    "fr": "Un modèle sur cette machine"
+   },
+   "detail": {
+    "en": "On this machine: nothing leaves it.",
+    "fr": "Sur cette machine : rien n'en sort."
+   },
+   "directions": {
+    "can": [],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": []
+  },
+  {
+   "id": "provider/agent-chrome",
+   "kind": "machine",
+   "provider": "agent-chrome",
+   "title": {
+    "en": "A dedicated Chrome",
+    "fr": "Un Chrome dédié"
+   },
+   "detail": {
+    "en": "On this machine: nothing leaves it.",
+    "fr": "Sur cette machine : rien n'en sort."
+   },
+   "directions": {
+    "can": [],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": []
+  },
+  {
+   "id": "provider/ollama",
+   "kind": "machine",
+   "provider": "ollama",
+   "title": {
+    "en": "Ollama, on this machine",
+    "fr": "Ollama, sur cette machine"
+   },
+   "detail": {
+    "en": "On this machine: nothing leaves it.",
+    "fr": "Sur cette machine : rien n'en sort."
+   },
+   "directions": {
+    "can": [],
+    "uses": []
+   },
+   "status": "available",
    "usedBy": []
   },
   {
    "id": "provider/postgres-own",
-   "kind": "account",
+   "kind": "machine",
    "provider": "postgres-own",
    "title": {
     "en": "A dedicated Postgres",
@@ -604,46 +680,8 @@
    "usedBy": []
   },
   {
-   "id": "provider/openai-speech",
-   "kind": "account",
-   "provider": "openai-speech",
-   "title": {
-    "en": "OpenAI voice",
-    "fr": "Voix OpenAI"
-   },
-   "detail": {
-    "en": "Online, through OpenAI API.",
-    "fr": "En ligne, par OpenAI API."
-   },
-   "directions": {
-    "can": [],
-    "uses": []
-   },
-   "status": "available",
-   "usedBy": []
-  },
-  {
-   "id": "provider/openai-transcription",
-   "kind": "account",
-   "provider": "openai-transcription",
-   "title": {
-    "en": "OpenAI transcription",
-    "fr": "Transcription OpenAI"
-   },
-   "detail": {
-    "en": "Online, through OpenAI API.",
-    "fr": "En ligne, par OpenAI API."
-   },
-   "directions": {
-    "can": [],
-    "uses": []
-   },
-   "status": "available",
-   "usedBy": []
-  },
-  {
    "id": "chart/local-transcription",
-   "kind": "account",
+   "kind": "machine",
    "chart": "local-transcription",
    "title": {
     "en": "Local transcription",
@@ -662,7 +700,7 @@
   },
   {
    "id": "chart/local-voice",
-   "kind": "account",
+   "kind": "machine",
    "chart": "local-voice",
    "title": {
     "en": "Local voice",

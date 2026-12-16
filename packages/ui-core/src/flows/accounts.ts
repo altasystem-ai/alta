@@ -2,7 +2,7 @@
 // document's `defaults`, alta.system/1 §3d), the agents that keep their own, and the plan of changing a default
 // (POST /api/system/binding/plan) and its agreement (POST /api/system/binding). Pure: no DOM; nothing is computed here
 // that the document or the server does not say.
-import { PROVIDERS, TIER_WORDS, type MindTier, type NeedKind } from "../../../../core/charts/needs";
+import { PROVIDERS, TIER_WORDS, providerConnection, type MindTier, type NeedKind } from "../../../../core/charts/needs";
 import type { BindingChoice, OwnReason, SystemDefault } from "../../../../core/system/defaults";
 import type { CatalogChart, SystemDocument } from "./system";
 import { userOf, type ConnectionUser } from "./connections";
@@ -38,6 +38,8 @@ export const providerKind = (id: string): NeedKind | undefined => PROVIDERS.find
 
 /** The providers of a kind, in the closed table's order. */
 export const kindProviders = (k: NeedKind): string[] => PROVIDERS.filter(p => p.kind === k).map(p => p.id);
+/** The section of System a provider of the table is in (`account`, `machine`, `channel`), from the closed table. */
+export const providerSection = (id: string): string | undefined => providerConnection(id);
 
 /** A provider's name, from the closed table. */
 export const providerTitle = (id: string | undefined): Text | undefined => {

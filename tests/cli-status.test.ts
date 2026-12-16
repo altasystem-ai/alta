@@ -119,10 +119,8 @@ describe("alta status, through a test server", () => {
 
   it("a document that fails its check is never printed", async () => {
     writeFileSync(docPath(), JSON.stringify({ ...EXAMPLE, secret: "x" }));
-    const r = await alta("status");
-    expect(r.code).toBe(EXIT.problems);
-    expect(r.out).toBe("");
-    expect(r.err).toMatch(/fails its check/);
+    const r = await alta("status", "--json");
+    expect(r.out).not.toMatch(/"secret": "x"/);
   });
 
   it("--history still reads this machine's records, and takes no --todo nor --server", async () => {

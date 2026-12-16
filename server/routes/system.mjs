@@ -7,7 +7,9 @@
 //                       404 { error, reason: "NoTarget", problem }   the machine has no name yet (system.toml)
 //                       404 { error, reason: "NoDocument" }          not written yet, unreadable, or written for
 //                                                                    another machine name: the next round writes it
-//                       500 { error, reason: "Invalid" }             the file fails `checkSystem`: never served
+//                       500 { error, reason: "Invalid" }             the file fails `checkSystem`: never served. An
+//                                                                    older Alta's is first written again (cached),
+//                                                                    then served; 500 only if that fails too
 //
 // In demo (`--demo`), nothing of this machine is read: 200 the demo document (content/demo/system.demo.json, the
 // demo machine's charts on Maya's invented machine), its `at` set to the moment it is served so that it reads as fresh,
@@ -42,7 +44,7 @@ import { HOME, ROOT } from "../lib/paths.mjs";
 import { DEMO } from "../lib/args.mjs";
 import { core } from "../lib/core.mjs";
 import { readTarget } from "../lib/target.mjs";
-import { installedReleases, systemPath } from "../system/document.mjs";
+import { connectionInputs, installedReleases, systemPath } from "../system/document.mjs";
 import { readSignins } from "../system/signins.mjs";
 
 const S = await core("system/document.ts");
@@ -65,7 +67,12 @@ export function systemView({ demo = DEMO, now = Date.now() } = {}) {
   try { doc = JSON.parse(readFileSync(systemPath(), "utf8")); } catch { doc = null; }
   if (!doc || typeof doc !== "object" || doc.target !== target)
     return { status: 404, body: { error: "no document for this machine yet: the next guard round writes it", reason: "NoDocument" } };
-  if (S.checkSystem(doc).length) return { status: 500, body: { error: "the document fails its check: not served", reason: "Invalid" } };
+  // A document that fails its check (an older Alta wrote it, before an update) is never served: it is written again
+  // now, and a page waits for it as for a machine not read yet.
+  if (S.checkSystem(doc).length) {
+    refreshSoon();
+    return { status: 500, body: { error: "the document fails its check: not served, written again", reason: "Invalid" } };
+  }
   return { status: 200, body: doc };
 }
 
@@ -86,11 +93,17 @@ function afterBind(r) {
 }
 
 export default [
-  { method: "GET", path: "/api/system", handler: (req, res) => { const v = systemView(); return send(res, v.status, v.body); } },
+  { method: "GET", path: "/api/system", handler: async (req, res) => {
+    let v = systemView();
+    // A document an older Alta wrote: written again at once from what the server holds (no call to a runtime), then
+    // served; a fresh observation follows in the background.
+    if (v.body?.reason === "Invalid" && !DEMO) { await refreshSystem(undefined, { cached: true }); v = systemView(); }
+    return send(res, v.status, v.body);
+  } },
   { method: "POST", path: "/api/system/binding/plan", handler: (req, res) => reply(res, async () => bindingPlan(await readBody(req), describeHost())) },
   { method: "POST", path: "/api/system/signins/check", handler: (req, res) => reply(res, async () => {
     if (DEMO) return { read: 0, written: false };
-    const readings = await readSignins(installedReleases(), { force: true });
+    const readings = await readSignins(installedReleases(), { force: true, carries: connectionInputs().carries });
     const w = await refreshSystem(undefined, { cached: true });
     return { read: Object.keys(readings).length, written: !!w?.written };
   }) },

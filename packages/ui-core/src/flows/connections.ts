@@ -16,17 +16,23 @@ import type { Text } from "../model";
 export { CONNECTION_KINDS };
 export type { ConnectionKind, ConnectionSigninState, Direction, SystemConnection };
 
-/** The directions a page shows for each kind, in the order it shows them (an account has none). */
-export const SHOWN_DIRECTIONS: Readonly<Record<ConnectionKind, readonly Direction[]>> = { channel: ["talk", "read"], source: ["read", "send"], account: [] };
+/** The directions a page shows for each kind, in the order it shows them (an account or a part of the machine has none). */
+export const SHOWN_DIRECTIONS: Readonly<Record<ConnectionKind, readonly Direction[]>> = { channel: ["talk", "read"], source: ["read", "send"], account: [], machine: [] };
 /** The groups of a list, in order. */
 export const CONNECTION_GROUPS = ["connected", "available"] as const;
 export type ConnectionGroup = (typeof CONNECTION_GROUPS)[number];
 
-/** What a row's button does: the step of a todo (Setup over it), a connector chart's page, or the drawer that adds it. */
+/** A sign-in's own action (RFC 0038 §5): its executor and arguments, played alone with a plan card. */
+export interface SigninPlay { do: "signin"; use: string; args: Record<string, unknown> }
+/**
+ * What a row's button does: the step of a todo (Setup over it), a connector chart's page, the drawer that adds it, or
+ * an account's sign-in played alone (Connect).
+ */
 export type ConnectionAction =
   | { do: "step"; chart: string; step: string; space: string; label: Text }
   | { do: "open"; chart: string }
-  | { do: "add"; chart: string };
+  | { do: "add"; chart: string }
+  | SigninPlay;
 
 export interface ConnectionUser { ref: string; chart: string; space: string; project?: string; title: Text; spaceTitle?: Text }
 
@@ -51,10 +57,10 @@ export interface ConnectionRowView {
   /** The sign-ins that keep it (RFC 0038 §3), in the document's order: each one's state and dates, and its step to sign in again. */
   signins?: ConnectionSigninView[];
 }
-/** A sign-in of a connection as a page shows it: the document's words and dates, its button the step that signs in again. */
+/** A sign-in of a connection as a page shows it: the document's words and dates, its button the sign-in played again. */
 export interface ConnectionSigninView {
   id: string; title: Text; state: ConnectionSigninState; at?: string; expires?: string;
-  action?: { do: "step"; chart: string; step: string; space: string };
+  action?: SigninPlay;
 }
 export interface ConnectionGroupView { group: ConnectionGroup; rows: ConnectionRowView[] }
 
@@ -92,7 +98,10 @@ export function connectionRow(c: SystemConnection, doc: SystemDocument | null, c
   const from: ConnectionRowView["from"] = c.from === undefined ? undefined
     : c.from === "owner" || c.from === "setup" ? { by: c.from }
     : { by: "chart" as const, chart: c.from, title: titles.get(c.from) ?? c.from };
-  const action: ConnectionAction | undefined = todo ? { do: "step", chart: todo.chart, step: todo.step, space: todo.space, label: todo.title }
+  // An account not connected: its first sign-in, played alone from the list (Connect).
+  const first = c.kind === "account" && c.status === "available" ? c.signins?.find(s => s.renew)?.renew : undefined;
+  const action: ConnectionAction | undefined = first ? { do: "signin", use: first.use, args: first.args }
+    : todo ? { do: "step", chart: todo.chart, step: todo.step, space: todo.space, label: todo.title }
     : c.chart && c.status === "connected" ? { do: "open", chart: c.chart }
     : c.chart && c.status === "available" ? { do: "add", chart: c.chart }
     : undefined;
@@ -101,9 +110,9 @@ export function connectionRow(c: SystemConnection, doc: SystemDocument | null, c
     directions: SHOWN_DIRECTIONS[c.kind].filter(d => c.directions.can.includes(d)).map(d => ({ dir: d, used: c.directions.uses.includes(d) })),
     ...(c.health ? { health: c.health } : {}), ...(c.reason ? { reason: c.reason } : {}), ...(from ? { from } : {}),
     usedBy: c.usedBy.map(r => userOf(r, doc, titles)), ...(todo ? { todo } : {}), ...(action ? { action } : {}),
-    ...(c.signins?.length ? { signins: c.signins.map(s => ({
+    ...(c.signins?.length && c.status === "connected" ? { signins: c.signins.map(s => ({
       id: s.id, title: s.title, state: s.state, ...(s.at ? { at: s.at } : {}), ...(s.expires ? { expires: s.expires } : {}),
-      ...(s.renew ? { action: { do: "step" as const, chart: s.renew.chart, step: s.renew.step, space: s.renew.project ? `${s.renew.space}@${s.renew.project}` : s.renew.space } } : {}),
+      ...(s.renew ? { action: { do: "signin" as const, use: s.renew.use, args: s.renew.args } } : {}),
     })) } : {}),
   };
 }

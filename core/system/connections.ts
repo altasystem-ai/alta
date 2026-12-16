@@ -5,7 +5,7 @@
 // A page reads these rows; it never computes what is connected.
 
 import { CHART_ID } from "../charts/catalog";
-import { KIND_DIRECTIONS, NEED_CONNECTION, PROVIDERS, provider, providerDirections, CONNECTION_KINDS, DIRECTIONS, type ConnectionKind, type Direction, type NeedKind, type Provider } from "../charts/needs";
+import { KIND_DIRECTIONS, PROVIDERS, providerConnection, provider, providerDirections, CONNECTION_KINDS, DIRECTIONS, type ConnectionKind, type Direction, type NeedKind, type Provider } from "../charts/needs";
 import type { Connects } from "../charts/connects";
 import { isSpaceId, MACHINE_SCOPE, type SpaceChannel } from "../spaces/spaces";
 import { DEFAULT_SPACE } from "../spaces/space-id";
@@ -106,6 +106,8 @@ export interface ConnInput {
   spaces: readonly { id: string; bindings?: Partial<Record<NeedKind, string>>; channels?: readonly SpaceChannel[]; sites?: number }[];
   /** Can this machine take this provider (`hostCarries`, not opt-in unless turned on)? Absent: every provider. */
   carries?: (p: Provider) => boolean;
+  /** Is this account's sign-in in place on the machine (its proof as last read, RFC 0038 §5)? Absent: none is. */
+  signedIn?: (providerId: string) => boolean;
 }
 
 const HEALTH_ORDER: readonly Health[] = ["degraded", "missing", "progressing", "unknown", "healthy"];
@@ -113,17 +115,20 @@ const worst = (xs: readonly { health: Health; reason?: string }[]) => {
   for (const h of HEALTH_ORDER) { const x = xs.find(y => y.health === h); if (x) return x; }
   return undefined;
 };
-const KIND_ORDER: Record<ConnectionKind, number> = { channel: 0, source: 1, account: 2 };
+const KIND_ORDER: Record<ConnectionKind, number> = { channel: 0, source: 1, account: 2, machine: 3 };
 const STATUS_ORDER: Record<ConnectionStatus, number> = { connected: 0, available: 1, soon: 2 };
 
 /**
- * The document's `connections` (RFC 0031 §4), one row per known connection, channels then sources then accounts, the
+ * The document's `connections` (RFC 0031 §4), one row per known connection, channels then sources then accounts then
+ * the parts of the machine, the
  * connected first, then the available, then those to come; providers in the table's order, charts by id:
  * - a provider of the table bound by a release, or that a space says it uses (`channels`): `connected`, used by the
  *   instances bound to it, set up by `setup` when the system chart binds it, else by the `owner` when a space's
  *   `bindings` or `channels` names it, else by the first chart bound to it; its health the worst of the connection
  *   objects bound to it; a channel's `uses` those its spaces say, `talk` when none says;
- * - a provider of the table bound by none: `available`, when this machine can take it (`carries`);
+ * - an account bound by none whose sign-in is in place (`signedIn`): `connected`, set up by the `owner`, used by none;
+ * - a provider of the table bound by none: `available`, when this machine can take it (`carries`): an account to
+ *   connect, a part of the machine to use (System › Machine);
  * - a provider a connector chart puts on the machine (its row's `chart`) is that chart's row, never one of its own;
  * - a connector chart installed (a release whose chart says `connects`): `connected`, one row per instance, its health
  *   the release's, used by the instances that require it or are bound to a provider it puts on the machine (in its
@@ -140,9 +145,17 @@ export function connectionRows(input: ConnInput): SystemConnection[] {
   // A provider that a connector chart puts on the machine (its `chart`: the voice of local-voice) is that chart's row.
   const viaChart = (p: Provider) => !!p.chart && (input.catalog.some(c => c.id === p.chart) || rels.some(r => r.chart === p.chart && r.connects));
   // ---- providers of the table
+  // One account per sign-in (RFC 0038 §5): the OpenAI key serves its embeddings, voice and transcription; a provider
+  // bound by none whose sign-in another row already shows is not listed again.
+  const toolOf = (p: Provider) => (p.signins[0] ? `${p.signins[0].use}:${String(p.signins[0].args.tool ?? p.id)}` : undefined);
+  const isBound = (p: Provider) => rels.some(r => Object.values(r.bindings ?? {}).includes(p.id)) || input.spaces.some(s => (s.channels ?? []).some(c => c.provider === p.id));
+  const shown = new Set(PROVIDERS.filter(p => providerConnection(p.id) === "account" && isBound(p)).map(toolOf).filter(Boolean));
   for (const p of PROVIDERS) {
     if (viaChart(p)) continue;
-    const kind = NEED_CONNECTION[p.kind];
+    const tool = providerConnection(p.id) === "account" && !isBound(p) ? toolOf(p) : undefined;
+    if (tool && shown.has(tool)) continue;
+    if (tool) shown.add(tool);
+    const kind = providerConnection(p.id)!;
     const bound = rels.filter(r => Object.values(r.bindings ?? {}).includes(p.id));
     const said = input.spaces.flatMap(s => (s.channels ?? []).filter(c => c.provider === p.id));
     const byOwner = input.spaces.some(s => s.bindings?.[p.kind] === p.id) || said.length > 0;
@@ -155,11 +168,20 @@ export function connectionRows(input: ConnInput): SystemConnection[] {
       const from = bound.some(r => r.system) ? "setup" : byOwner ? "owner" : [...bound].sort((a, b) => (a.chart < b.chart ? -1 : 1))[0].chart;
       out.push({ ...base, directions: { can, uses: kind === "channel" && !uses.length ? ["talk"] : uses }, status: "connected",
         ...(w ? { health: w.health, ...(w.reason ? { reason: w.reason } : {}) } : {}), from, usedBy: [...new Set(bound.map(ref))].sort() });
+    } else if (kind === "account" && input.signedIn?.(p.id)) {
+      // Signed in from System, used by no chart yet (RFC 0038 §5).
+      out.push({ ...base, directions: { can, uses: [] }, status: "connected", from: "owner", usedBy: [] });
     } else if (!input.carries || input.carries(p)) {
+      // Not used yet: an account to connect, a part of the machine to choose (System › Machine).
       out.push({ ...base, directions: { can, uses: [] }, status: "available", usedBy: [] });
     }
   }
-  // ---- connector charts: installed, then the catalog's others
+  // ---- connector charts: installed, then the catalog's others. A chart that puts a provider of the table on the
+  // machine (local-voice) is in that provider's section, whatever an older copy of it declared.
+  const kindOfChart = (chart: string, declared: ConnectionKind): ConnectionKind => {
+    const p = PROVIDERS.find(x => x.chart === chart);
+    return p ? providerConnection(p.id)! : declared;
+  };
   const installed = rels.filter(r => r.connects);
   for (const r of installed) {
     const mine = PROVIDERS.filter(p => p.chart === r.chart).map(p => p.id);
@@ -167,14 +189,14 @@ export function connectionRows(input: ConnInput): SystemConnection[] {
       && ((u.requires ?? []).includes(r.chart) || Object.values(u.bindings ?? {}).some(v => mine.includes(v))));
     const first = [...users].sort((a, b) => (a.chart < b.chart ? -1 : 1))[0];
     const can = [...(r.connects!.directions ?? [])];
-    out.push({ id: chartConnectionId(r.chart, r.space), kind: r.connects!.kind, chart: r.chart, title: r.title ?? t(r.chart, r.chart), directions: { can, uses: can },
+    out.push({ id: chartConnectionId(r.chart, r.space), kind: kindOfChart(r.chart, r.connects!.kind), chart: r.chart, title: r.title ?? t(r.chart, r.chart), directions: { can, uses: can },
       status: "connected", health: r.health, ...(r.reason ? { reason: r.reason } : {}), from: !first ? "owner" : first.system ? "setup" : first.chart,
       usedBy: [...new Set(users.map(ref))].sort(), ...(r.space !== "machine" ? { space: r.space } : {}), ...(isText(r.summary) ? { detail: r.summary } : {}) });
   }
   for (const c of [...input.catalog].sort((a, b) => (a.id < b.id ? -1 : 1))) {
     if (installed.some(r => r.chart === c.id)) continue;
     const can = [...(c.connects.directions ?? [])];
-    out.push({ id: chartConnectionId(c.id), kind: c.connects.kind, chart: c.id, title: c.title, directions: { can, uses: [] }, status: c.soon ? "soon" : "available", usedBy: [], ...(isText(c.summary) ? { detail: c.summary } : {}) });
+    out.push({ id: chartConnectionId(c.id), kind: kindOfChart(c.id, c.connects.kind), chart: c.id, title: c.title, directions: { can, uses: [] }, status: c.soon ? "soon" : "available", usedBy: [], ...(isText(c.summary) ? { detail: c.summary } : {}) });
   }
   // ---- the sites of each space's browser
   for (const s of input.spaces) {
@@ -252,7 +274,7 @@ export function connectionsProblems(list: unknown, ctx: { spaces: ReadonlySet<st
       if (c.provider !== id.slice(9)) say("system.connection", `${at}.provider`, `the provider its id names (${id.slice(9)})`);
       if (c.chart !== undefined) say("system.connection", `${at}.chart`, "a provider's connection names no chart");
       if (!p) say("system.connection", `${at}.provider`, `${id.slice(9)} is not a provider of the table`);
-      else if (okKind && NEED_CONNECTION[p.kind] !== c.kind) say("system.connection", `${at}.kind`, `${p.id} is a provider of ${p.kind}: a ${NEED_CONNECTION[p.kind]}`);
+      else if (okKind && providerConnection(p.id) !== c.kind) say("system.connection", `${at}.kind`, `${p.id} is a provider of ${p.kind}: a ${providerConnection(p.id)}`);
     } else if (id.startsWith("chart/")) {
       const [chart, space] = id.slice(6).split("@");
       if (c.chart !== chart || !CHART_ID.test(chart)) say("system.connection", `${at}.chart`, `the chart its id names (${chart})`);
@@ -305,10 +327,10 @@ export function connectionsProblems(list: unknown, ctx: { spaces: ReadonlySet<st
       if (new Set(c.usedBy).size !== c.usedBy.length) say("system.connection", `${at}.usedBy`, "an instance is listed twice");
       if (!connected && c.usedBy.length) say("system.connection", `${at}.usedBy`, "only a connected connection is used");
     }
-    // Its sign-ins (RFC 0038 §3): a connected connection's only.
+    // Its sign-ins (RFC 0038 §3): a connected connection's, or an account's or a part of the machine's, connected or not (§5).
     if (c.signins !== undefined) {
-      if (!connected) say("system.connection", `${at}.signins`, "only a connected connection lists its sign-ins");
-      for (const p of signinsProblems(c.signins, `${at}.signins`, ctx)) say("system.connection", p.field, p.msg);
+      if (!connected && c.kind !== "account" && c.kind !== "machine") say("system.connection", `${at}.signins`, "only a connected connection, an account or a part of the machine lists its sign-ins");
+      for (const p of signinsProblems(c.signins, `${at}.signins`)) say("system.connection", p.field, p.msg);
     }
     if (c.space !== undefined && (!isSpaceId(c.space) || !ctx.spaces.has(c.space))) say("system.connection", `${at}.space`, `${String(c.space)} is not a space of the document`);
     if (c.detail !== undefined) {

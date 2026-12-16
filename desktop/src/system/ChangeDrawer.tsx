@@ -24,8 +24,8 @@ type State =
   | { at: "done"; plan: BindingPlan; result: BindingResult }
   | { at: "error"; error: string };
 
-export function ChangeDrawer({ kind, to, lang, source, doc, catalog, onClose, onDone }: {
-  kind: NeedKind; to?: string; lang: Lang; source: SystemSource; doc: SystemDocument | null; catalog: CatalogChart[]; onClose(): void; onDone(): void;
+export function ChangeDrawer({ kind, to, where = "accounts", lang, source, doc, catalog, onClose, onDone }: {
+  kind: NeedKind; to?: string; where?: "accounts" | "machine"; lang: Lang; source: SystemSource; doc: SystemDocument | null; catalog: CatalogChart[]; onClose(): void; onDone(): void;
 }) {
   const [state, setState] = useState<State>({ at: "reading" });
   const [pick, setPick] = useState<string | undefined>(to);
@@ -107,7 +107,7 @@ export function ChangeDrawer({ kind, to, lang, source, doc, catalog, onClose, on
   }
 
   return (
-    <Drawer name="change" label={t(lang, `change.title.${kind}` as Key)} crumb={t(lang, "change.crumb")} title={t(lang, `change.title.${kind}` as Key)} lead={today} onClose={onClose} foot={foot}>
+    <Drawer name="change" label={t(lang, `change.title.${kind}` as Key)} crumb={t(lang, where === "machine" ? "change.crumbMachine" : "change.crumb")} title={t(lang, `change.title.${kind}` as Key)} lead={today} onClose={onClose} foot={foot}>
       {state.at === "plan" && state.note && <p className="notice sys-note" role="note">{state.note}</p>}
       {state.at === "error" && <p className="system-error" role="alert">{t(lang, "change.failed", { error: state.error })}</p>}
       {plan && state.at !== "done" && (

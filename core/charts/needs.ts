@@ -42,20 +42,21 @@ export const TIER_WORDS: Readonly<Record<MindTier, Text>> = {
 };
 /**
  * The connections of a machine (RFC 0031): each one is a channel (where the agents talk with the owner, or messages
- * they read), a source (where they read the owner's files, mail, calendar, notes; where they send files) or an account
- * (what they think, speak, transcribe, browse or keep data with). Closed lists.
+ * they read), a source (where they read the owner's files, mail, calendar, notes; where they send files), an account
+ * (an online service the owner signs in to: what they think, speak, transcribe or index with) or a part of the machine
+ * (what runs on it: a local model, a database, a local browser or service). Closed lists.
  */
-export const CONNECTION_KINDS = ["channel", "source", "account"] as const;
+export const CONNECTION_KINDS = ["channel", "source", "account", "machine"] as const;
 export type ConnectionKind = (typeof CONNECTION_KINDS)[number];
 /** What a connection is used for: `read` (the agents read from it), `talk` (they talk with the owner there), `send` (they put files there). */
 export const DIRECTIONS = ["read", "talk", "send"] as const;
 export type Direction = (typeof DIRECTIONS)[number];
-/** The directions a connection of each kind may have: a channel reads or talks, a source reads or receives, an account none. */
-export const KIND_DIRECTIONS: Readonly<Record<ConnectionKind, readonly Direction[]>> = { channel: ["read", "talk"], source: ["read", "send"], account: [] };
+/** The directions a connection of each kind may have: a channel reads or talks, a source reads or receives, an account or a part of the machine none. */
+export const KIND_DIRECTIONS: Readonly<Record<ConnectionKind, readonly Direction[]>> = { channel: ["read", "talk"], source: ["read", "send"], account: [], machine: [] };
 /**
- * The section of the machine's connections a provider of the table is in, by its need kind (RFC 0031 §2): a channel
- * provider is a channel; every other one (a mind, a voice, a transcription, embeddings, a browser, a database) is an
- * account.
+ * The section of the machine's settings where a need kind's defaults are chosen (RFC 0031 §2): a channel's on its own
+ * page; every other one (a mind, a voice, a transcription, embeddings, a browser, a database) with the accounts. Where
+ * one provider's connection is listed is `providerConnection`.
  */
 export const NEED_CONNECTION: Readonly<Record<NeedKind, ConnectionKind>> = {
   mind: "account", channel: "channel", browser: "account", embeddings: "account", database: "account", speech: "account", transcription: "account",
@@ -417,8 +418,15 @@ export const ALERT_PROVIDERS: readonly string[] = PROVIDERS.filter(p => p.alert)
 /** The provider of an alert file's `channel` word (telegram-bot → telegram); a channel no provider has: the word as is. */
 export const alertProvider = (channel: string): string => PROVIDERS.find(p => p.alert === channel)?.id ?? channel;
 export const providersOf = (kind: NeedKind) => PROVIDERS.filter(p => p.kind === kind);
-/** The section of the machine's connections a provider is in (RFC 0031 §2), or undefined for an unknown id. */
-export const providerConnection = (id: unknown): ConnectionKind | undefined => { const p = provider(id); return p ? NEED_CONNECTION[p.kind] : undefined; };
+/**
+ * The section of the machine's connections a provider is in (RFC 0031 §2, RFC 0038 §5), or undefined for an unknown id:
+ * a channel provider is a channel; one that runs on this machine (`local`: a model, a database, a browser, a service,
+ * even one that asks a password) a part of the machine; any other an account.
+ */
+export const providerConnection = (id: unknown): ConnectionKind | undefined => {
+  const p = provider(id);
+  return !p ? undefined : p.kind === "channel" ? "channel" : p.local ? "machine" : "account";
+};
 /** What a connection of this provider can be used for (RFC 0031 §3): a channel's `directions` (`talk` when it says none); none for an account. */
 export const providerDirections = (id: unknown): readonly Direction[] => { const p = provider(id); return !p || p.kind !== "channel" ? [] : p.directions ?? ["talk"]; };
 /**

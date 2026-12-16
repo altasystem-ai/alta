@@ -362,7 +362,7 @@ a **connector** in one optional top-level field:
 
 ```
 connects?: {
-  kind: "channel" | "source" | "account"
+  kind: "channel" | "source" | "account" | "machine"
   directions?: ("read" | "talk" | "send")[]     what the connection is used for
 }
 ```
@@ -371,7 +371,8 @@ connects?: {
 |---|---|---|
 | `channel` | where the agents talk with the owner, or messages they read | `read`, `talk`: 1 or 2, each once (required) |
 | `source` | what the agents read of the owner's (mail, a calendar, a tablet, a drive), where they send files | `read`, `send`: 1 or 2, each once (required) |
-| `account` | what the agents work with (a voice, a transcription) | none: left out |
+| `account` | an online service the owner signs in to (a mind, a voice, a transcription, embeddings) | none: left out |
+| `machine` | a part of the machine, what runs on it (a local voice, a local transcription, a local database) | none: left out |
 
 - **A module only.** Only a chart of kind `module` may say `connects` (it installs a program, a sign-in, a sync), and
   never one of scope `project` (a connector is installed once per machine or per space).
@@ -384,7 +385,7 @@ connects?: {
 - An announced connector (`status: "soon"`) may say `connects`: the machine's connections list it as one to come.
 
 Every problem is `chart.connects` (an error): an unknown key, a kind outside the list, no `directions` for a channel or
-a source, a direction twice or one its kind does not have, any `directions` on an account, `connects` on a chart that
+a source, a direction twice or one its kind does not have, any `directions` on an account or a part of the machine, `connects` on a chart that
 is not a module or that is of scope `project`.
 
 ```json
@@ -392,7 +393,7 @@ is not a module or that is of scope `project`.
 ```
 
 ```json
-"connects": { "kind": "account" }
+"connects": { "kind": "machine" }
 ```
 
 **A catalog row says what a chart uses** (`uses`, `usesOf`, [`core/charts/listing.ts`](/reference/advanced/core-api/charts-listing)): each need, in the chart's
@@ -2421,7 +2422,7 @@ object accepts.
 | `chart.soon` | a chart that is `soon` has no `icon` |
 | `chart.previews` | `previews` is empty or holds more than 6, or a file is not a picture or a sound of the chart folder, or too large |
 | `chart.texts` | `title` or `summary` without English and French (the chart's, an agent's `name` and `summary`, a skill's or a proof's `title`) |
-| `chart.connects` | `connects` malformed: an unknown key, a kind outside `channel`, `source`, `account`, no `directions` for a channel or a source, a direction twice or one its kind does not have, any `directions` on an account, or `connects` on a chart that is not a module or that is of scope `project` (section 3c) |
+| `chart.connects` | `connects` malformed: an unknown key, a kind outside `channel`, `source`, `account`, no `directions` for a channel or a source, a direction twice or one its kind does not have, any `directions` on an account or a part of the machine, or `connects` on a chart that is not a module or that is of scope `project` (section 3c) |
 | `chart.skill-unlisted` | in a chart with `agents`, a skill of its own (`{ slug, path }`) that no agent lists in its `skills` and no part `workflow.install` installs (section 9) |
 | `chart.texts-address` | a Text that says tu or vous in French (an error), or you or your in English (a warning): a chart's text addresses nobody ([Texts address nobody](#texts-address-nobody)) |
 | `chart.author`, `chart.license`, `chart.price` | missing, or an amount in the chart |
