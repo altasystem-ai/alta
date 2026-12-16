@@ -37,6 +37,13 @@ export async function webLogin({ argv, env }) {
   if (!plugins(env).includes("whatsapp")) return { code: 1, stderr: "Error: web login provider is not available. Install the WhatsApp plugin.\n" };
   const s = read(env);
   if (method === "web.login.start") {
+    // FAKE_OPENCLAW_WA_BUSY=<n>: the first n starts are refused as the real Gateway does while it applies a config
+    // change (JSON on standard output, exit 1); "stuck": every start, until `gateway restart` ran.
+    const stuck = env.FAKE_OPENCLAW_WA_BUSY === "stuck" && !existsSync(join(env.ALTA_USER_HOME ?? "/nonexistent", ".fake-openclaw-restarted"));
+    if (stuck || (s.busy ?? 0) < Number(env.FAKE_OPENCLAW_WA_BUSY || 0)) {
+      s.busy = (s.busy ?? 0) + 1; write(env, s);
+      return { code: 1, stdout: JSON.stringify({ ok: false, error: { type: "gateway_request_error", code: "UNAVAILABLE", message: "OpenClaw setup is already in progress; try again when it finishes.", details: { code: "SETUP_ADMISSION_BUSY" }, retryable: true } }, null, 2) + "\n" };
+    }
     if (env.FAKE_OPENCLAW_WA_NOQR === "1") return { code: 1, stderr: "Error: Failed to get QR: Error: Timed out waiting for WhatsApp QR\n" };
     s.starts++;
     if (!s.active || params.force) { s.qr++; s.active = true; }

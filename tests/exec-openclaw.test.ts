@@ -142,8 +142,8 @@ describe("channel.connect", () => {
     const ran = since(n);
     expect(ran.map(x => x.argv)).toEqual([
       ["secrets", "store", "set", "TELEGRAM_BOT_TOKEN", "--kind", "secret", "--value-file", "-"],
-      ["config", "set", "channels.telegram.botToken", "--ref-source", "store", "--ref-provider", "default", "--ref-id", "TELEGRAM_BOT_TOKEN"],
-      ["config", "set", "channels.telegram.enabled", "true", "--strict-json"],
+      // One write for the reference and the switch: two a second apart leave the Gateway stuck in its reload.
+      ["config", "set", "--batch-json", JSON.stringify([{ path: "channels.telegram.botToken", ref: { source: "store", provider: "default", id: "TELEGRAM_BOT_TOKEN" } }, { path: "channels.telegram.enabled", value: true }])],
     ]);
     expect(ran[0].stdinBytes).toBe(TOKEN.length); // the trailing newline is trimmed, the token is whole
     expect(c.buf!.every(b => b === 0)).toBe(true); // the Buffer is zeroed after the run
@@ -152,6 +152,19 @@ describe("channel.connect", () => {
     expect(JSON.stringify(calls(home))).not.toContain(TOKEN);
     expect(JSON.stringify([r, c.logs])).not.toContain(TOKEN);
     for (const f of files(home)) expect(readFileSync(f, "utf8"), f).not.toContain(TOKEN);
+  });
+
+  it("a write that ends badly though the config holds the values is a success (read back), with no word of jargon", async () => {
+    process.env.FAKE_OPENCLAW_CONFIG_LATE = "1";
+    try {
+      const c = ctx(TOKEN);
+      const n = calls(home).length;
+      expect(await connect.run({ channel: "telegram" }, c)).toEqual({ ok: true, set: true, way: "page" });
+      expect(since(n).map(x => x.argv.slice(0, 3))).toContainEqual(["config", "get", "channels.telegram.enabled"]);
+      expect(await check({ type: "channel", id: "telegram" })).toBe("pass");
+      const p = await engine().plan("channel.connect", { channel: "telegram" });
+      expect(JSON.stringify([c.logs, p.card.items, p.card.title])).not.toMatch(/secret store|keychain|coffre|trousseau/i);
+    } finally { delete process.env.FAKE_OPENCLAW_CONFIG_LATE; }
   });
 
   it("a program that prints the token back does not leak it into the result or the log", async () => {

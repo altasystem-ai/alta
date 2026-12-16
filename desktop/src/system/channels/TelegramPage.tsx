@@ -23,7 +23,7 @@ import { systemHash } from "../../chrome/pages";
 import { refusalOf } from "../../spaces/SpacesPage";
 import { spacesSourceOf } from "../../spaces/source";
 import type { ConnectionPageProps } from "../connection-pages";
-import { ConnectCard, type ConnectInput } from "./ConnectCard";
+import { ConnectCard, connectedNow, type ConnectInput } from "./ConnectCard";
 import { spaceName, t, type Key } from "./strings";
 import "./channels.css";
 
@@ -104,7 +104,7 @@ export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPa
   const catalog = useMemo<SpaceCatalogSource>(() => (demo ? spaceCatalogDemo() : spaceCatalogSource({ token: session.token })), [demo, session]);
   const [talkers, setTalkers] = useState<Talker[]>();
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [going, setGoing] = useState(false);
   const [moving, setMoving] = useState<{ agent: string; n: number }>();
   const [refused, setRefused] = useState<string[]>([]);
@@ -146,6 +146,14 @@ export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPa
     return () => { gone = true; };
   }, [step, space, known, off, session, lang, reload]);
 
+  // Whether the bot is already connected on this machine (the machine's own answer): its token step is then skipped.
+  useEffect(() => {
+    if (step !== 2 || !space || !group) return;
+    let gone = false;
+    void connectedNow(session.client, { channel: TELEGRAM, space, talk: group }).then(yes => { if (!gone && yes) setBotReady(true); });
+    return () => { gone = true; };
+  }, [step, space, group, session]);
+
   const go = async () => {
     if (!space || !group || !botReady) return;
     setGoing(true); setRefused([]);
@@ -168,12 +176,12 @@ export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPa
       }
     } catch (e) { said.push(refusalOf(e, lang)); }
     setRefused(said); setMoved(ok); setGoing(false); setMoving(undefined);
-    if (ok.length) { setStep(3); reload(); }
+    if (ok.length) { setStep(5); reload(); }
   };
 
   // Step 3: the install of each agent moved, step by step (the token's card, then its topic in the group).
   useEffect(() => {
-    if (step !== 3 || !space || !moved.length) return;
+    if (step !== 5 || !space || !moved.length) return;
     const j = document.createElement("alta-journey") as JourneyEl;
     j.setAttribute("play", ""); j.setAttribute("hide-skipped", "");
     j.addEventListener("alta-journey-change", () => { if (j.view?.complete) setDone(true); });
@@ -224,12 +232,16 @@ export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPa
         <li data-step="2" data-state={step === 2 ? "now" : step > 2 ? "done" : "later"}>
           <section className="channels-panel">
             <p className="spaces-label">{t(lang, "tg.step", { n: 2 })} · {t(lang, "tg.bot.title")}</p>
-            {step === 2 && (
+            {step === 2 && (botReady ? (
+              <>
+                <p className="notice" role="note">{t(lang, "tg.bot.done")}</p>
+                <p><button type="button" className="setup-button" onClick={() => setStep(4)}>{t(lang, "tg.where.go")}</button></p>
+              </>
+            ) : (
               <>
                 <p className="spaces-hint">{t(lang, "tg.bot.lead")}</p>
-                {botReady && <p className="notice" role="note">{t(lang, "tg.bot.done")}</p>}
                 <ol className="channels-howto">
-                  {(["s1", "s2", "s3"] as const).filter(() => !botReady).map(s => (
+                  {(["s1", "s2", "s3"] as const).map(s => (
                     <li key={s} data-howto={s}>
                       <p className="channels-howto-do">{t(lang, `tg.bot.${s}` as Key)}</p>
                       <p className="spaces-hint">{t(lang, `tg.bot.${s}.more` as Key)}</p>
@@ -237,9 +249,31 @@ export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPa
                     </li>
                   ))}
                 </ol>
-                {group && <ConnectCard client={session.client} lang={lang} args={{ channel: TELEGRAM, space, talk: group }} inputs={TOKEN} onReady={setBotReady} />}
-                {!botReady && <p className="spaces-hint" data-part="wait-bot">{t(lang, "tg.bot.first")}</p>}
-                <ol className="channels-howto" start={4}>
+                {refused.map((r, i) => <p key={i} className="notice" role="alert">{r}</p>)}
+                <p><button type="button" className="setup-button" data-act="have-token" disabled={!group} onClick={() => setStep(3)}>{t(lang, "tg.bot.have")}</button></p>
+              </>
+            ))}
+            {step > 2 && <p className="spaces-hint">{t(lang, "tg.bot.made")}</p>}
+          </section>
+        </li>
+        <li data-step="3" data-state={step === 3 ? "now" : step > 3 ? "done" : "later"}>
+          <section className="channels-panel">
+            <p className="spaces-label">{t(lang, "tg.step", { n: 3 })} · {t(lang, "tg.token.title")}</p>
+            {step === 3 && (
+              <>
+                {group && <ConnectCard client={session.client} lang={lang} args={{ channel: TELEGRAM, space, talk: group }} inputs={TOKEN} onReady={ready => { setBotReady(ready); if (ready) setStep(4); }} />}
+                <p><button type="button" className="channels-back" data-act="back" onClick={() => setStep(2)}>{t(lang, "tg.back")}</button></p>
+              </>
+            )}
+            {step > 3 && <p className="spaces-hint">{t(lang, "tg.token.done")}</p>}
+          </section>
+        </li>
+        <li data-step="4" data-state={step === 4 ? "now" : step > 4 ? "done" : "later"}>
+          <section className="channels-panel">
+            <p className="spaces-label">{t(lang, "tg.step", { n: 4 })} · {t(lang, "tg.group.title")}</p>
+            {step === 4 && (
+              <>
+                <ol className="channels-howto">
                   {(["s4", "s5"] as const).map(s => (
                     <li key={s} data-howto={s}>
                       <p className="channels-howto-do">{t(lang, `tg.bot.${s}` as Key)}</p>
@@ -253,10 +287,10 @@ export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPa
             )}
           </section>
         </li>
-        <li data-step="3" data-state={step === 3 ? (done ? "done" : "now") : "later"}>
+        <li data-step="5" data-state={step === 5 ? (done ? "done" : "now") : "later"}>
           <section className="channels-panel">
-            <p className="spaces-label">{t(lang, "tg.step", { n: 3 })} · {t(lang, "tg.run.title")}</p>
-            {step === 3 && (
+            <p className="spaces-label">{t(lang, "tg.step", { n: 5 })} · {t(lang, "tg.run.title")}</p>
+            {step === 5 && (
               <>
                 <p className="spaces-hint">{t(lang, "tg.run.lead")}</p>
                 {refused.map((r, i) => <p key={i} className="notice" role="alert">{r}</p>)}

@@ -85,7 +85,8 @@ describe("channel.connect for Slack and Discord", () => {
     process.env.FAKE_OPENCLAW_PLUGINS = "discord";
     const d = await engine().plan("channel.connect", { channel: "discord" });
     expect(d.card.command).not.toContain("plugins install");
-    expect(d.card.command).toContain("channels.discord.token --ref-source store");
+    expect(d.card.command).toContain("openclaw config set --batch-json");
+    expect(d.card.command).toContain("channels.discord.token");
   });
 
   it("Slack: the plugin added once, both tokens on stdin only, references in the config; the proof passes", async () => {
@@ -98,11 +99,12 @@ describe("channel.connect for Slack and Discord", () => {
     expect(ran.map(x => x.argv).filter(a => a[0] !== "channels")).toEqual([
       ["plugins", "install", "@openclaw/slack"],
       ["secrets", "store", "set", "SLACK_BOT_TOKEN", "--kind", "secret", "--value-file", "-"],
-      ["config", "set", "channels.slack.botToken", "--ref-source", "store", "--ref-provider", "default", "--ref-id", "SLACK_BOT_TOKEN"],
       ["secrets", "store", "set", "SLACK_APP_TOKEN", "--kind", "secret", "--value-file", "-"],
-      ["config", "set", "channels.slack.appToken", "--ref-source", "store", "--ref-provider", "default", "--ref-id", "SLACK_APP_TOKEN"],
-      ["config", "set", "channels.slack.mode", "\"socket\"", "--strict-json"],
-      ["config", "set", "channels.slack.enabled", "true", "--strict-json"],
+      ["config", "set", "--batch-json", JSON.stringify([
+        { path: "channels.slack.botToken", ref: { source: "store", provider: "default", id: "SLACK_BOT_TOKEN" } },
+        { path: "channels.slack.appToken", ref: { source: "store", provider: "default", id: "SLACK_APP_TOKEN" } },
+        { path: "channels.slack.mode", value: "socket" }, { path: "channels.slack.enabled", value: true },
+      ])],
     ]);
     expect(ran.find(x => x.argv[3] === "SLACK_BOT_TOKEN")!.stdinBytes).toBe(SLACK_BOT.length);
     expect(c.bufs.every(b => b.every(x => x === 0))).toBe(true);
@@ -124,8 +126,7 @@ describe("channel.connect for Slack and Discord", () => {
     expect(r.ok).toBe(true);
     expect(since(n).map(x => x.argv).filter(a => a[0] !== "channels")).toEqual([
       ["secrets", "store", "set", "DISCORD_BOT_TOKEN", "--kind", "secret", "--value-file", "-"],
-      ["config", "set", "channels.discord.token", "--ref-source", "store", "--ref-provider", "default", "--ref-id", "DISCORD_BOT_TOKEN"],
-      ["config", "set", "channels.discord.enabled", "true", "--strict-json"],
+      ["config", "set", "--batch-json", JSON.stringify([{ path: "channels.discord.token", ref: { source: "store", provider: "default", id: "DISCORD_BOT_TOKEN" } }, { path: "channels.discord.enabled", value: true }])],
     ]);
     expect(await check({ type: "channel", id: "discord" })).toBe("pass");
   });
@@ -175,6 +176,7 @@ describe("channel.connect for WhatsApp", () => {
       "openclaw plugins install @openclaw/whatsapp",
       'openclaw gateway call web.login.start --admin --json --timeout 45000 --params {"channel":"whatsapp"}',
       'openclaw gateway call web.login.wait --admin --json --timeout 35000 --params {"channel":"whatsapp"}',
+      "openclaw gateway restart   (only when OpenClaw stays busy and gives no QR code)",
     ]);
     process.env.FAKE_OPENCLAW_PLUGINS = "whatsapp";
     expect((await engine().plan("channel.connect", { channel: "whatsapp" })).card.command).not.toContain("plugins install");
@@ -211,6 +213,25 @@ describe("channel.connect for WhatsApp", () => {
     expect(await connect.run({ channel: "whatsapp" }, c)).toMatchObject({ ok: true });
     expect(since(n).filter(x => x.argv[2] === "web.login.start")).toHaveLength(2);
     expect(new Set(c.lives.filter((v: any) => v?.phase === "qr").map((v: any) => v.qr)).size).toBeGreaterThanOrEqual(2);
+  });
+
+  it("a Gateway busy applying a config change is waited for; one that stays busy is restarted once, then the QR comes", async () => {
+    process.env.FAKE_OPENCLAW_PLUGINS = "whatsapp";
+    const busy = oc.QR.busyMs;
+    oc.QR.busyMs = 400;
+    try {
+      process.env.FAKE_OPENCLAW_WA_BUSY = "2";
+      let n = calls(home).length;
+      expect(await connect.run({ channel: "whatsapp" }, liveCtx())).toMatchObject({ ok: true });
+      expect(since(n).map(x => x.argv.slice(0, 2))).not.toContainEqual(["gateway", "restart"]);
+      process.env.FAKE_OPENCLAW_WA_BUSY = "stuck";
+      process.env.FAKE_OPENCLAW_WA_UNLINKED = "1";
+      n = calls(home).length;
+      const c = liveCtx();
+      expect(await connect.run({ channel: "whatsapp" }, c)).toMatchObject({ ok: true });
+      expect(since(n).filter(x => x.argv[0] === "gateway" && x.argv[1] === "restart")).toHaveLength(1);
+      expect(c.lives.some((v: any) => v?.phase === "qr")).toBe(true);
+    } finally { oc.QR.busyMs = busy; delete process.env.FAKE_OPENCLAW_WA_BUSY; }
   });
 
   it("no QR code from the Gateway: a failure in words, after a few tries", async () => {

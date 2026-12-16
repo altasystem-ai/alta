@@ -52,6 +52,19 @@ export function resolved(v, path) {
 export default async ({ argv, env }) => {
   const [sub, path] = argv;
   if (!["get", "set", "unset"].includes(sub)) return { code: 2, stderr: "only `config get|set|unset` is faked\n" };
+  // config set --batch-json '[{ path, value } | { path, ref }]': one validated write. FAKE_OPENCLAW_CONFIG_LATE=1: the
+  // values are written and the command still ends badly (a Gateway that reloads and answers late).
+  if (sub === "set" && argv.includes("--batch-json")) {
+    let ops;
+    try { ops = JSON.parse(opt(argv, "--batch-json")); } catch { return { code: 1, stderr: "fake openclaw: --batch-json: not JSON\n" }; }
+    if (!Array.isArray(ops) || !ops.length || ops.some(o => !o || !PATH_RE.test(o.path ?? "") || (("ref" in o) === ("value" in o)))) return { code: 1, stderr: "fake openclaw: bad batch\n" };
+    if (argv.includes("--dry-run")) return { stdout: `Dry run successful: ${ops.length} update(s) validated\n` };
+    const s = stored(env);
+    for (const o of ops) s[o.path] = "ref" in o ? o.ref : o.value;
+    save(env, s);
+    if (env.FAKE_OPENCLAW_CONFIG_LATE === "1") return { code: 1, stderr: "Gateway could not complete config.patch: gateway request aborted. The outcome may be partial.\n" };
+    return { stdout: `Updated ${ops.length} config paths\n` };
+  }
   if (!path || !PATH_RE.test(path)) return { code: 2, stderr: "fake openclaw: config path needed\n" };
   const dry = argv.includes("--dry-run");
   if (sub === "get") {

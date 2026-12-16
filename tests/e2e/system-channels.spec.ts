@@ -52,22 +52,28 @@ test.describe("on the demo machine", () => {
     let n = 0;
     await page.route("**/api/runs/plan", route => route.fulfill({ json: {
       planId: `p${++n}`, executor: "channel.connect",
-      card: { title: { en: "Connect the Telegram bot", fr: "Brancher le bot Telegram" }, items: [{ name: { en: "The bot's token", fr: "Le jeton du bot" }, what: { en: "in OpenClaw's secret store", fr: "dans le coffre d'OpenClaw" } }], ...(signedIn ? { already: true } : {}) },
+      card: { title: { en: "Connect the Telegram bot", fr: "Brancher le bot Telegram" }, items: [{ name: { en: "The bot's token", fr: "Le jeton du bot" }, what: { en: "kept locked on this Mac", fr: "gardé sous clé sur ce Mac" } }], ...(signedIn ? { already: true } : {}) },
     } }));
     const step2 = async () => {
       await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#system/channels/provider/telegram`);
       await page.getByRole("button", { name: "Continue" }).click();
-      await expect(page.getByText("Make the group, with Topics on")).toBeVisible();
+      await expect(page.locator(".channels-steps > li[data-step='2'][data-state='now']")).toBeVisible();
     };
     await step2();
-    await expect(page.locator(".channels-connect alta-plan-card")).toContainText("Connect the Telegram bot");
+    // One thing at a time: the bot's guide alone, then the token's card alone; the group comes after.
     await expect(page.getByText("Copy the token BotFather answers with")).toBeVisible();
+    await expect(page.getByText("Make the group, with Topics on")).toHaveCount(0);
+    await expect(page.locator(".channels-connect")).toHaveCount(0);
+    await page.getByRole("button", { name: "The token is copied" }).click();
+    await expect(page.locator(".channels-connect alta-plan-card")).toContainText("Connect the Telegram bot");
+    await expect(page.getByText("Copy the token BotFather answers with")).toHaveCount(0);
     await expect(page.getByText("The bot is connected on this machine")).toHaveCount(0);
-    await expect(page.getByText("none of them changes")).toBeVisible();
     signedIn = true;
     await step2();
-    await expect(page.getByText("The bot is connected on this machine")).toBeVisible();
+    await expect(page.getByText("The bot is connected on this machine: only the group remains.")).toBeVisible();
     await expect(page.getByText("Copy the token BotFather answers with")).toHaveCount(0);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByText("Make the group, with Topics on")).toBeVisible();
     expect(errors).toEqual([]);
   });
   test("WhatsApp, Slack and Discord each have a page: Slack's guide carries the app's manifest", async ({ page }) => {
@@ -138,11 +144,12 @@ test.describe("on a server of its own", () => {
     await page.getByRole("button", { name: "Continue" }).click();
     // Step 2: the bot made with BotFather, its own card (the token typed there), then the group with Topics on, the /start.
     const how = page.locator(".channels-howto > li");
-    await expect(how).toHaveCount(5);
+    await expect(how).toHaveCount(3);
     await expect(page.getByRole("link", { name: "Open @BotFather" })).toHaveAttribute("href", "https://t.me/BotFather");
-    // No agent moves before the bot is connected: the button waits for the card, and leaving now changes nothing.
+    // No agent moves before the bot is connected: its button comes only with the group's step, and leaving now changes nothing.
     const move = page.getByRole("button", { name: "Connect these agents" });
-    await expect(move).toBeDisabled();
+    await expect(move).toHaveCount(0);
+    await page.getByRole("button", { name: "The token is copied" }).click();
     expect(read(".local/state/alta/spaces/atelier/charts/team-lead/release.json")).toMatchObject({ bindings: { channel: "inbox" } });
     const card = page.locator(".channels-connect");
     // The token goes in the card's secret field (a password input in a closed root), sent with the agreement only.
@@ -150,7 +157,10 @@ test.describe("on a server of its own", () => {
     await card.locator("alta-secret-field").click();
     await page.keyboard.type("123456789:S3CR3T-e2e-never-kept_0123456789abcdef");
     await card.locator('alta-agreement [data-part="action"]').first().click();
-    await expect(page.getByText("The bot is connected on this machine")).toBeVisible({ timeout: 30_000 });
+    // Connected: the page goes on by itself to the group's step, the only thing then shown.
+    await expect(page.getByText("The bot is connected on this machine.")).toBeVisible({ timeout: 30_000 });
+    await expect(how).toHaveCount(2);
+    await expect(page.locator(".channels-connect")).toHaveCount(0);
     await move.click();
     // Step 3: the lead's install, with the bot's connection (already in place) then its topic in the group.
     const journey = page.locator("alta-journey");
@@ -172,13 +182,14 @@ test.describe("on a server of its own", () => {
     const agents = page.locator(".channels-steps > li[data-step='1'] label[data-chart]");
     await expect(agents).toHaveCount(1, { timeout: 15_000 });
     await page.getByRole("button", { name: "Continue" }).click();
-    await expect(page.locator(".channels-howto > li")).toHaveCount(5);
+    await expect(page.locator(".channels-howto > li")).toHaveCount(4);
     await expect(page.getByRole("link", { name: "Open api.slack.com/apps" })).toHaveAttribute("href", "https://api.slack.com/apps/new");
     await page.locator(".channels-copy summary").click();
     await expect(page.locator(".channels-copy pre")).toContainText('"socket_mode_enabled": true');
     // The app's card takes its two tokens; no agent moves before it is connected.
     const move = page.getByRole("button", { name: "Move these agents to Slack" });
-    await expect(move).toBeDisabled();
+    await expect(move).toHaveCount(0);
+    await page.getByRole("button", { name: "The two tokens are copied" }).click();
     const card = page.locator(".channels-connect");
     const fields = card.locator("alta-secret-field");
     await expect(fields).toHaveCount(2);
@@ -206,6 +217,7 @@ test.describe("on a server of its own", () => {
     await expect(page.locator("#system h1")).toHaveText("Connect WhatsApp");
     await expect(page.locator(".channels-steps > li[data-step='1'] label[data-chart]")).toHaveCount(1, { timeout: 15_000 });
     await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByRole("button", { name: "Show the QR code" }).click();
     const card = page.locator(".channels-connect");
     await expect(card.locator("alta-plan-card")).toContainText("Link WhatsApp");
     await expect(card.locator("alta-secret-field")).toHaveCount(0);

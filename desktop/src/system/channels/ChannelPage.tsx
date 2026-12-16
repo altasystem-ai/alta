@@ -20,7 +20,7 @@ import { refusalOf } from "../../spaces/SpacesPage";
 import { spacesSourceOf } from "../../spaces/source";
 import type { ConnectionPageProps } from "../connection-pages";
 import { moveNeed, talkersOf, useInstallOn } from "./TelegramPage";
-import { ConnectCard, type ConnectInput } from "./ConnectCard";
+import { ConnectCard, connectedNow, type ConnectInput } from "./ConnectCard";
 import { spaceName, t, type Key } from "./strings";
 import "./channels.css";
 
@@ -49,7 +49,7 @@ export const CHANNEL_PAGES: Readonly<Record<string, Channel>> = {
   slack: { name: "Slack", words: "slack", steps: ["s1", "s2", "s3", "s4", "s5"], before: 4, link: "https://api.slack.com/apps/new", copy: SLACK_MANIFEST,
     inputs: [{ id: "token", label: { en: "The bot token (xoxb-…)", fr: "Le jeton du bot (xoxb-…)" } }, { id: "app_token", label: { en: "The app-level token (xapp-…)", fr: "Le jeton d'app (xapp-…)" } }] },
   discord: { name: "Discord", words: "discord", steps: ["s1", "s2", "s3", "s4", "s5"], before: 4, link: "https://discord.com/developers/applications", inputs: [BOT_TOKEN] },
-  whatsapp: { name: "WhatsApp", words: "wa", steps: ["s1", "s2", "s3"], before: 2, inputs: [] },
+  whatsapp: { name: "WhatsApp", words: "wa", steps: ["s1", "s3"], before: 1, inputs: [] },
 };
 /** The connections this page serves: `provider/<id>`. */
 export const channelOf = (connection: string): string | undefined => {
@@ -76,7 +76,7 @@ export function ChannelPage({ session, lang, route, doc, reload }: ConnectionPag
   const catalog = useMemo<SpaceCatalogSource>(() => (demo ? spaceCatalogDemo() : spaceCatalogSource({ token: session.token })), [demo, session]);
   const [talkers, setTalkers] = useState<ReturnType<typeof talkersOf>>();
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [going, setGoing] = useState(false);
   const [refused, setRefused] = useState<string[]>([]);
   const [moved, setMoved] = useState<string[]>([]);
@@ -116,12 +116,12 @@ export function ChannelPage({ session, lang, route, doc, reload }: ConnectionPag
       }
     } catch (e) { said.push(refusalOf(e, lang)); }
     setRefused(said); setMoved(ok); setGoing(false);
-    if (ok.length) { setStep(3); reload(); }
+    if (ok.length) { setStep(5); reload(); }
   };
 
   // Step 3: the install of each agent moved, step by step (the channel's card, then its pairing code).
   useEffect(() => {
-    if (step !== 3 || !space || !moved.length) return;
+    if (step !== 5 || !space || !moved.length) return;
     const j = document.createElement("alta-journey") as JourneyEl;
     j.setAttribute("play", ""); j.setAttribute("hide-skipped", "");
     j.addEventListener("alta-journey-change", () => { if (j.view?.complete) setDone(true); });
@@ -132,6 +132,13 @@ export function ChannelPage({ session, lang, route, doc, reload }: ConnectionPag
   }, [step, space, moved, id]);
 
   const off = demo || installOn === false;
+  // Whether the channel is already connected on this machine (the machine's own answer): its card is then skipped.
+  useEffect(() => {
+    if (step !== 2) return;
+    let gone = false;
+    void connectedNow(session.client, { channel: id }).then(yes => { if (!gone && yes) setReady(true); });
+    return () => { gone = true; };
+  }, [step, session, id]);
   const how = (s: string) => (
     <li key={s} data-howto={s}>
       <p className="channels-howto-do">{w(`how.${s}`)}</p>
@@ -183,23 +190,49 @@ export function ChannelPage({ session, lang, route, doc, reload }: ConnectionPag
         <li data-step="2" data-state={step === 2 ? "now" : step > 2 ? "done" : "later"}>
           <section className="channels-panel">
             <p className="spaces-label">{t(lang, "ch.step", { n: 2 })} · {w("how.title")}</p>
-            {step === 2 && (
+            {step === 2 && (ready ? (
               <>
-                {ready && <p className="notice" role="note">{t(lang, "ch.done", named)}</p>}
-                {!ready && <ol className="channels-howto">{ch.steps.slice(0, ch.before).map(how)}</ol>}
-                <ConnectCard client={session.client} lang={lang} args={{ channel: id }} inputs={ch.inputs} onReady={setReady} />
-                {!ready && <p className="spaces-hint" data-part="wait-bot">{t(lang, "ch.first", named)}</p>}
-                <ol className="channels-howto" start={ch.before + 1}>{ch.steps.slice(ch.before).map(how)}</ol>
+                <p className="notice" role="note">{t(lang, "ch.done", named)}</p>
+                <p><button type="button" className="setup-button" onClick={() => setStep(4)}>{t(lang, "tg.where.go")}</button></p>
+              </>
+            ) : (
+              <>
+                <ol className="channels-howto">{ch.steps.slice(0, ch.before).map(how)}</ol>
+                <p><button type="button" className="setup-button" data-act="have-token" onClick={() => setStep(3)}>{w("have")}</button></p>
+              </>
+            ))}
+            {step > 2 && <p className="spaces-hint">{t(lang, "ch.prepared")}</p>}
+          </section>
+        </li>
+        <li data-step="3" data-state={step === 3 ? "now" : step > 3 ? "done" : "later"}>
+          <section className="channels-panel">
+            <p className="spaces-label">{t(lang, "ch.step", { n: 3 })} · {w("card.title")}</p>
+            {step === 3 && (
+              <>
+                {id === "whatsapp" && <p className="spaces-hint">{w("card.lead")}</p>}
+                <ConnectCard client={session.client} lang={lang} args={{ channel: id }} inputs={ch.inputs} onReady={r => { setReady(r); if (r) setStep(4); }} />
+                <p><button type="button" className="channels-back" data-act="back" onClick={() => setStep(2)}>{t(lang, "tg.back")}</button></p>
+              </>
+            )}
+            {step > 3 && <p className="spaces-hint">{t(lang, "ch.connected", named)}</p>}
+          </section>
+        </li>
+        <li data-step="4" data-state={step === 4 ? "now" : step > 4 ? "done" : "later"}>
+          <section className="channels-panel">
+            <p className="spaces-label">{t(lang, "ch.step", { n: 4 })} · {t(lang, "ch.agents.title")}</p>
+            {step === 4 && (
+              <>
+                <ol className="channels-howto">{ch.steps.slice(ch.before).map(how)}</ol>
                 {refused.map((r, i) => <p key={i} className="notice" role="alert">{r}</p>)}
                 <p><button type="button" className="setup-button" disabled={off || going || !ready || !chosen.length} onClick={() => void go()}>{going ? t(lang, "ch.going", named) : t(lang, "ch.go", named)}</button></p>
               </>
             )}
           </section>
         </li>
-        <li data-step="3" data-state={step === 3 ? (done ? "done" : "now") : "later"}>
+        <li data-step="5" data-state={step === 5 ? (done ? "done" : "now") : "later"}>
           <section className="channels-panel">
-            <p className="spaces-label">{t(lang, "ch.step", { n: 3 })} · {t(lang, "ch.run.title")}</p>
-            {step === 3 && (
+            <p className="spaces-label">{t(lang, "ch.step", { n: 5 })} · {t(lang, "ch.run.title")}</p>
+            {step === 5 && (
               <>
                 <p className="spaces-hint">{w("run.lead")}</p>
                 {refused.map((r, i) => <p key={i} className="notice" role="alert">{r}</p>)}
