@@ -16,6 +16,7 @@ import { tr, textIn, type Key, type Lang } from "../i18n/strings";
 import type { Session } from "../journey/session";
 import type { Update } from "../chrome/update";
 import { ActivityCap } from "./ActivityCap";
+import { resumeHash } from "./resume";
 
 /**
  * The capabilities a page shows, in this order (server/lib/caps.mjs; `forge` and `pay` belong to an app). `repair` is
@@ -84,6 +85,8 @@ export function MachinePage({ session, lang, setLang, doc, catalog, update, chec
   // The parts of the machine (alta.system/1 §3b, kind `machine`): local models, databases, browsers, services.
   const local = (doc.connections ?? []).filter(c => c.kind === "machine" && c.status !== "soon");
   const systemChart = doc.releases.find(r => catalog.find(c => c.id === r.chart)?.kind === "system");
+  // What the document says is left to do for the system chart: the reason it does not read healthy.
+  const chartTodo = systemChart ? doc.todo.filter(x => x.chart === systemChart.chart && x.space === systemChart.space) : [];
   const setup = doc.setup;
   const date = setup.at ? new Date(setup.at).toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric" }) : "";
   const yes = (on: boolean) => tr(lang, on ? "system.machine.yes" : "system.machine.no");
@@ -106,7 +109,14 @@ export function MachinePage({ session, lang, setLang, doc, catalog, update, chec
               )}
               {systemChart && (
                 <Row label={tr(lang, "system.machine.chart")}
-                  value={<><span className="system-dot" data-ok={systemChart.health === "healthy" ? "" : undefined} aria-hidden="true" />{`${textIn(catalog.find(c => c.id === systemChart.chart)?.title ?? systemChart.chart, lang)} ${systemChart.version} · ${statusWord("health", systemChart.health, lang)}`}</>} />
+                  value={<><span className="system-dot" data-ok={systemChart.health === "healthy" ? "" : undefined} aria-hidden="true" />{[
+                    `${textIn(catalog.find(c => c.id === systemChart.chart)?.title ?? systemChart.chart, lang)} ${systemChart.version}`,
+                    statusWord("health", systemChart.health, lang),
+                    // Why it is not healthy: what the document says is left to do for it, by name.
+                    chartTodo.length ? tr(lang, "system.machine.chartTodo", { n: chartTodo.length, list: chartTodo.map(x => textIn(x.title, lang).replace(/\.$/, "")).join(", ") }) : "",
+                  ].filter(Boolean).join(" · ")}</>}
+                  action={chartTodo.length ? <a className="system-link" data-part="chart-resume" href={resumeHash(chartTodo[0], doc.connections)}>{tr(lang, "system.todo.resume")}</a>
+                    : systemChart.health !== "healthy" ? <a className="system-link" data-part="chart-open" href={`#charts/${systemChart.chart}`}>{tr(lang, "system.machine.manage")}</a> : undefined} />
               )}
               <Row label={tr(lang, "system.machine.language")} value={tr(lang, "system.machine.languageName")}
                 action={<button type="button" className="system-link" lang={lang === "en" ? "fr" : "en"} aria-label={tr(lang, "system.machine.languageChangeLabel")} onClick={() => setLang(lang === "en" ? "fr" : "en")}>{tr(lang, "system.machine.languageChange")}</button>} />
@@ -149,7 +159,7 @@ export function MachinePage({ session, lang, setLang, doc, catalog, update, chec
             <div className="system-runs" data-done={setup.done ? "" : undefined}>
               <div className="system-todo-words">
                 <b>{setup.done && date ? tr(lang, "system.machine.setupDone", { date }) : tr(lang, "system.machine.setupLeft", { done: setup.steps - setup.left, steps: setup.steps })}</b>
-                <small>{tr(lang, "system.machine.setupSteps", { steps: setup.steps })}</small>
+                <small>{setup.done && setup.left > 0 ? tr(lang, "system.machine.setupRedo", { left: setup.left, steps: setup.steps }) : tr(lang, "system.machine.setupSteps", { steps: setup.steps })}</small>
               </div>
               {systemChart && <a className="system-link" href={`#setup/${systemChart.chart}`}>{tr(lang, "system.machine.setupOpen")}</a>}
             </div>
