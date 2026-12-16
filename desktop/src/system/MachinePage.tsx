@@ -104,7 +104,9 @@ export function MachinePage({ session, lang, setLang, doc, catalog, update, chec
                 <Row label={tr(lang, "system.machine.version")}
                   value={<><span className="system-dot" data-ok={update.state !== "error" ? "" : undefined} aria-hidden="true" />{[update.current,
                     update.state === "available" && update.latest ? tr(lang, "system.version.available", { version: update.latest.version })
-                      : update.state === "idle" && update.checkedAt ? tr(lang, "system.version.upToDate") : ""].filter(Boolean).join(" · ")}</>}
+                      : update.state === "idle" && update.checkedAt ? tr(lang, "system.version.upToDate") : "",
+                    // When it was last looked at: the answer of "Check" when nothing is new.
+                    update.state === "idle" && update.checkedAt ? tr(lang, "system.version.checkedAt", { time: new Date(update.checkedAt).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" }) }) : ""].filter(Boolean).join(" · ")}</>}
                   action={update.state === "idle" ? <button type="button" className="system-link" onClick={check}>{tr(lang, "system.machine.check")}</button> : undefined} />
               )}
               {systemChart && (
