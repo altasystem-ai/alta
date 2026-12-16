@@ -113,6 +113,9 @@ test("System › Accounts: the default mind changed for every agent that follows
   expect(release("morning-brief")).toMatchObject({ revision: 1, bindings: { mind: "local" } });
 
   await d.getByRole("button", { name: "Close" }).click();
-  await expect(mind.locator("dd").first()).toHaveText(/^A model on this machine/, { timeout: 30_000 });
+  // A model on this machine is no account: the default is now said on Machine, with its Change, and no longer here.
+  await expect(mind).toHaveCount(0, { timeout: 30_000 });
+  await page.goto(`${srv!.base}/?t=e2e-default-token#system/machine`);
+  await expect(page.locator('.sys-which .system-kv-row[data-kind="mind"] dd').first()).toHaveText(/^A model on this machine/, { timeout: 30_000 });
   expect(errors).toEqual([]);
 });

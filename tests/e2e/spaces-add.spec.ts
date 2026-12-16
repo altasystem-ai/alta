@@ -199,7 +199,7 @@ test.describe("on a machine of its own", () => {
   test("a connector, never a card, still opens its add drawer from #charts/<chart>/add", async ({ page }) => {
     const errors = errorsOf(page);
     const charts = (await (await fetch(`${BASE}/api/charts`, { headers: H })).json() as { charts: { id: string; listed: boolean; connects?: unknown }[] }).charts;
-    expect(charts.find(c => c.id === "local-voice")).toMatchObject({ listed: false, connects: { kind: "account" } });
+    expect(charts.find(c => c.id === "local-voice")).toMatchObject({ listed: false, connects: { kind: "machine" } });
     await page.goto(`${BASE}/?t=${TOKEN}#charts/local-voice/add`);
     await expect(page.locator("main.charts-add alta-setup")).toBeAttached({ timeout: 15_000 });
     await expect(page.locator("main.charts-add alta-chart-preview")).toBeAttached();

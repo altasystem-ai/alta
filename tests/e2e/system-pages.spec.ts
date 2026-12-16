@@ -159,11 +159,20 @@ test("accounts: which does what, an agent on its own, the change drawer (this se
   // Add an account: those the Mac can take; a provider is used for its kind (the same drawer), a chart is added.
   await page.getByRole("button", { name: "Add an account" }).click();
   const add = page.getByRole("dialog", { name: "Add an account" });
-  await expect(add.locator('li[data-id="chart/local-voice"] a')).toHaveAttribute("href", "#charts/local-voice/add");
+  // A part of the machine (a local voice) is no account: it is added from Machine.
+  await expect(add.locator('li[data-id="chart/local-voice"]')).toHaveCount(0);
   await add.locator('li[data-id="provider/codex"]').getByRole("button", { name: "Use ChatGPT for thinking" }).click();
   await expect(page.getByRole("dialog", { name: "Change what the agents think with" }).locator('.sys-choice[data-provider="codex"] input')).toBeChecked();
   await expect(page.locator('[data-line="signin"] b')).toHaveText("ChatGPT is connected next");
   await page.getByRole("button", { name: "Close" }).click();
+
+  // Accounts lists only what asks a sign-in; an available one has Connect, played alone in a drawer.
+  await expect(page.locator('alta-connection-list li[data-id="provider/ollama"]')).toHaveCount(0);
+  await page.locator('alta-connection-list li[data-id="provider/codex"]').getByRole("button", { name: "Connect: ChatGPT" }).click();
+  const si = page.getByRole("dialog", { name: "Connect ChatGPT" });
+  await expect(si.locator("alta-signin")).toBeAttached();
+  await si.getByRole("button", { name: "Done" }).click();
+  await expect(si).toHaveCount(0);
 
   // French: the same, in its words.
   await page.getByRole("button", { name: "FR", exact: true }).click();
@@ -184,7 +193,7 @@ test("sources: add a source lists what can be connected, each with what adds it"
   expect(errors).toEqual([]);
 });
 
-test("sources: each connection's sign-ins with their state and date; Renew opens its step in Setup", async ({ page }) => {
+test("sources: each connection's sign-ins with their state and date; Renew plays the sign-in alone, in a drawer", async ({ page }) => {
   const errors = errorsOf(page);
   await open(page, "#system/sources");
   const sites = page.locator('li[data-id="sites/bakery"] [data-part="signin"]');
@@ -199,7 +208,15 @@ test("sources: each connection's sign-ins with their state and date; Renew opens
   await page.getByRole("button", { name: "Check the sign-ins" }).click();
   await expect(page.getByRole("button", { name: "Check the sign-ins" })).toBeEnabled();
   await sites.nth(1).getByRole("button", { name: "Renew: www.linkedin.com" }).click();
-  await expect(page).toHaveURL(/#setup\/marketing-machine\/signin-need-browser-site-2/);
+  const d = page.getByRole("dialog", { name: "Renew www.linkedin.com" });
+  await expect(d).toBeVisible();
+  await expect(d.locator("alta-plan-card")).toBeAttached();
+  await expect(page).toHaveURL(/#system\/sources$/);
+  await d.getByRole("button", { name: "Done" }).click();
+  await expect(d).toHaveCount(0);
+  // Google's Search Console, never signed in: Sign in, the connector's access played alone.
+  await google.nth(1).getByRole("button", { name: /^Sign in/ }).click();
+  await expect(page.getByRole("dialog", { name: /^Connect Google/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

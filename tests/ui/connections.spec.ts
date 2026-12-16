@@ -81,7 +81,7 @@ test("the accounts: no direction, brought by a chart; a todo about a connection 
 test("in French, words that address nobody", async ({ page }) => {
   await open(page, "&lang=fr&kind=source");
   await expect(page.locator('[data-part="legend-dir"]')).toHaveText(["Lire", "Envoyer"]);
-  await expect(page.locator('[data-part="group-title"]')).toHaveText(["Connectés · 1", "Disponibles · 4"]);
+  await expect(page.locator('[data-part="group-title"]')).toHaveText(["Connectés · 2", "Disponibles · 4"]);
   await row(page, "chart/google").getByRole("button", { name: "Pas encore utilisé" }).click();
   await expect(row(page, "chart/google").locator('[data-part="from"]')).toHaveText("Réglé à la main");
   await expect(row(page, "chart/notion").locator('[data-part="tag"]')).toHaveText("Bientôt");
