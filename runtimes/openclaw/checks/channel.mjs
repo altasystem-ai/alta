@@ -1,8 +1,9 @@
 // channel { id, state? }: a chat channel of OpenClaw has an account. Read only, OpenClaw 2026.12.2:
 //   configured (default)  `openclaw channels list --json` → `chat.<id>.accounts` is not empty (shape read on the
 //                         owner's Mac; the command reads the local inventory, without contacting the Gateway)
-//                         WhatsApp: also linked, `openclaw channels status --channel whatsapp --json` (lib/linked.mjs):
-//                         an account left without a WhatsApp Web session does not count
+//                         and it answers, `openclaw channels status --channel <id> --probe --json` (lib/linked.mjs):
+//                         WhatsApp linked, a bot's token accepted by its service; an account left without a
+//                         WhatsApp Web session, or a token well formed and false, does not count
 //   paired                configured, and `openclaw pairing list <id> --json` → `requests` is empty (no sender waits)
 // `channels list` runs once for every channel check of a round (cached 5 s). The result never carries an account id, a
 // sender or a code. With `group` (a space's channel group, its runtime name `<space>--<talk id>`, RFC 0020 §8), the
@@ -33,12 +34,17 @@ export default async function channel(k, env, via = "") {
   if (!j || typeof j.chat !== "object") return { status: "unverifiable", detail: `openclaw channels list did not answer${via}` };
   const n = Array.isArray(j.chat[id]?.accounts) ? j.chat[id].accounts.length : 0;
   if (!n) return { status: "fail", detail: `${id} has no account in OpenClaw yet${via}` };
+  // An account in the config is not a channel that answers: WhatsApp must be linked, a bot's token accepted by its
+  // service (lib/linked.mjs). A channel whose status does not say (a plugin that has no probe) counts by its account.
+  const r = await run(env.openclaw, STATUS(id), 30000);
+  let answers = null;
+  try { answers = r.ok ? linkedOf(JSON.parse(r.out), id) : null; } catch { /* not JSON: not read */ }
   if (id === "whatsapp") {
-    const r = await run(env.openclaw, STATUS(id), 30000);
-    let linked = null;
-    try { linked = r.ok ? linkedOf(JSON.parse(r.out), id) : null; } catch { /* not JSON: not read */ }
-    if (linked === null) return { status: "unverifiable", detail: `openclaw channels status did not say whether WhatsApp is linked${via}` };
-    if (!linked) return { status: "fail", detail: `whatsapp is not linked yet (no QR code scanned)${via}` };
+    if (answers === null) return { status: "unverifiable", detail: `openclaw channels status did not say whether WhatsApp is linked${via}` };
+    if (!answers) return { status: "fail", detail: `whatsapp is not linked yet (no QR code scanned)${via}` };
+  } else {
+    if (answers === null && id === "telegram") return { status: "unverifiable", detail: `openclaw channels status did not say whether ${id} accepts the token${via}` };
+    if (answers === 0) return { status: "fail", detail: `${id} does not accept the token OpenClaw holds${via}` };
   }
   if (k.group !== undefined) {
     if (typeof k.group !== "string" || !/^[a-z][a-z0-9-]{0,63}$/.test(k.group)) return { status: "unverifiable", detail: "channel: group is a runtime name" };

@@ -17,6 +17,7 @@ const { runCheck } = await import("../server/checks/index.mjs" as any);
 const channelCheck = await import("../server/checks/channel.mjs" as any);
 const permissionCheck = await import("../server/checks/permission.mjs" as any);
 const { default: connect, botToken } = await import("../server/exec/channel-connect.mjs" as any);
+const { ACCEPT } = await import("../runtimes/openclaw/exec/channel-connect.mjs" as any);
 const { default: configSet } = await import("../server/exec/runtime-config-set.mjs" as any);
 const { default: mainName } = await import("../server/exec/agent-render-main.mjs" as any);
 const { default: toggle } = await import("../server/exec/automation-toggle.mjs" as any);
@@ -140,7 +141,8 @@ describe("channel.connect", () => {
     const r = await connect.run({ channel: "telegram" }, c);
     expect(r).toEqual({ ok: true, set: true, way: "page" });
     const ran = since(n);
-    expect(ran.map(x => x.argv)).toEqual([
+    // Then the service is asked whether it accepts the token (channels list, channels status --probe): read only.
+    expect(ran.map(x => x.argv).filter(a => a[0] !== "channels")).toEqual([
       ["secrets", "store", "set", "TELEGRAM_BOT_TOKEN", "--kind", "secret", "--value-file", "-"],
       // One write for the reference and the switch: two a second apart leave the Gateway stuck in its reload.
       ["config", "set", "--batch-json", JSON.stringify([{ path: "channels.telegram.botToken", ref: { source: "store", provider: "default", id: "TELEGRAM_BOT_TOKEN" } }, { path: "channels.telegram.enabled", value: true }])],
@@ -165,6 +167,24 @@ describe("channel.connect", () => {
       const p = await engine().plan("channel.connect", { channel: "telegram" });
       expect(JSON.stringify([c.logs, p.card.items, p.card.title])).not.toMatch(/secret store|keychain|coffre|trousseau/i);
     } finally { delete process.env.FAKE_OPENCLAW_CONFIG_LATE; }
+  });
+
+  it("a token well formed and false is not a connection: the run fails in words, the card is not already, the proof fails", async () => {
+    process.env.FAKE_OPENCLAW_TOKEN_BAD = "1";
+    const ms = ACCEPT.ms;
+    ACCEPT.ms = 300;
+    try {
+      const c = ctx(TOKEN);
+      const n = calls(home).length;
+      const r = await connect.run({ channel: "telegram" }, c);
+      expect(r).toMatchObject({ ok: false, error: expect.stringContaining("Telegram does not accept this token") });
+      expect(since(n).map(x => x.argv)).toContainEqual(["channels", "status", "--channel", "telegram", "--probe", "--json"]);
+      expect(JSON.stringify([r, c.logs])).not.toContain(TOKEN);
+      channelCheck.forget();
+      expect((await engine().plan("channel.connect", { channel: "telegram" })).card.already).toBeUndefined();
+      expect(await check({ type: "channel", id: "telegram" })).toBe("fail");
+    } finally { delete process.env.FAKE_OPENCLAW_TOKEN_BAD; ACCEPT.ms = ms; channelCheck.forget(); }
+    expect(await check({ type: "channel", id: "telegram" })).toBe("pass");
   });
 
   it("a program that prints the token back does not leak it into the result or the log", async () => {
