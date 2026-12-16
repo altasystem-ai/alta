@@ -31,10 +31,17 @@ test.describe("on the demo machine", () => {
     // The row itself opens the same page.
     await page.locator('alta-connection-list [data-part="row"][data-id="provider/telegram"] [data-part="row-name"]').click();
     await expect(page).toHaveURL(/#system\/channels\/provider\/telegram$/);
-    await expect(page.locator("#system h1")).toHaveText("Connect Telegram");
+    // A connection that holds opens on what is connected, never on its steps played again.
+    await expect(page.locator("#system h1")).toHaveText("Telegram");
+    await expect(page.locator(".channels-steps")).toHaveCount(0);
     await page.goBack();
     await open.click();
+    await expect(page.locator("#system h1")).toHaveText("Telegram");
+    await expect(page.locator('[data-part="connected"] [data-space]').first()).toBeVisible({ timeout: 15_000 });
+    // The steps are one button away, for other agents.
+    await page.getByRole("button", { name: "Connect other agents" }).click();
     await expect(page.locator("#system h1")).toHaveText("Connect Telegram");
+    await expect(page.locator(".channels-steps > li[data-step='1'][data-state='now']")).toBeVisible();
     expect(errors).toEqual([]);
   });
   test("the bot is said connected from the machine itself, not from the document: until then its token card stays", async ({ page }) => {
@@ -56,6 +63,7 @@ test.describe("on the demo machine", () => {
     } }));
     const step2 = async () => {
       await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#system/channels/provider/telegram`);
+      await page.getByRole("button", { name: "Connect other agents" }).click();
       await page.getByRole("button", { name: "Continue" }).click();
       await expect(page.locator(".channels-steps > li[data-step='2'][data-state='now']")).toBeVisible();
     };

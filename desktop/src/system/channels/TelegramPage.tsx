@@ -12,6 +12,9 @@
 //      is made when the card opens: the bot connects for it, and it is no agent's channel until one moves;
 //   3. the install of each agent moved, played in <alta-journey>: the bot's step, already in place, then the agent's
 //      topic in the group (channel.group: the group found from a /start).
+// Once the machine's document says the connection holds (connected and healthy), the page opens on what is connected:
+// each workspace's agents that talk on Telegram, and one button to connect others (the steps above). It never replays
+// the connection of a bot that answers.
 // The demo shows the steps and connects nothing.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AltaError, spaceCatalogSource, spaceClient, spaceTalk, textOf, type AltaClient, type SpaceCatalogSource, type SpaceChart } from "@altasystem/ui-core";
@@ -24,6 +27,7 @@ import { refusalOf } from "../../spaces/SpacesPage";
 import { spacesSourceOf } from "../../spaces/source";
 import type { ConnectionPageProps } from "../connection-pages";
 import { ConnectCard, connectedNow, type ConnectInput } from "./ConnectCard";
+import { ConnectedChannel, holdsIn } from "./ConnectedChannel";
 import { spaceName, t, type Key } from "./strings";
 import "./channels.css";
 
@@ -128,6 +132,9 @@ export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPa
     return () => { gone = true; };
   }, [catalog, space, lang]);
 
+  // Decided when the page opens: a connection that starts to hold while its steps are played does not close them.
+  const [adding, setAdding] = useState(() => !holdsIn(doc, TELEGRAM_CONNECTION));
+
   const chosen = (talkers ?? []).filter(x => picked.has(x.chart));
   // Agents bound to Telegram while the machine's document says its connection does not hold (no bot, or one that no
   // longer answers): "already on Telegram" alone would read as if nothing were left to do.
@@ -192,6 +199,8 @@ export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPa
     box.current?.append(j);
     return () => j.remove();
   }, [step, space, moved, talkers]);
+
+  if (!adding) return <ConnectedChannel lang={lang} doc={doc} catalog={catalog} provider={TELEGRAM} name="Telegram" lead={t(lang, "tg.on.lead")} onAdd={() => setAdding(true)} />;
 
   return (
     <>
