@@ -145,8 +145,6 @@ h1 { margin: 0; font-family: var(--aui-font-display); font-weight: var(--aui-tit
 .system-back { margin: 0 0 16px; font-size: 14px; }
 .system-back a { color: var(--aui-color-ink-soft); }
 .system-connections { margin-top: 32px; }
-.system-connection-pages { margin: 24px 0 0; display: flex; flex-wrap: wrap; gap: 12px; }
-.system-connection-pages .setup-button { display: inline-flex; align-items: center; text-decoration: none; min-height: 44px; padding: 0 22px; font-size: 14px; }
 .system:has(alta-system-list[data-drawer="open"]) .page { padding-right: calc(var(--aui-system-drawer-width, 440px) + 48px); max-width: calc(1040px + var(--aui-system-drawer-width, 440px)); }
 
 /* ---------------------------------------------------------------- sections, links and "how to add one" (chrome/HowTo) */

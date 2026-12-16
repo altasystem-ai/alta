@@ -138,7 +138,8 @@ function signinWords(s: { id: string; use: string; args: Record<string, unknown>
  * The connections with their sign-ins (RFC 0038 §3): a provider's connection lists its row's sign-ins, through the
  * first instance bound to it; a connector chart's, its own sign-ins and the `connector.connect` sign-ins of the other
  * installed charts that name it; a space's sites, one per site its instances ask for or its record keeps. A row with
- * none keeps no `signins`.
+ * none keeps no `signins`. A connected channel whose first sign-in was read and never done has the health `missing` and the
+ * reason `SigninMissing`.
  */
 export function withSignins(rows: readonly SystemConnection[], input: SigninInput): (SystemConnection & { signins?: ConnectionSignin[] })[] {
   const byRef = [...input.releases].sort((a, b) => (instanceRef(a) < instanceRef(b) ? -1 : 1));
@@ -191,7 +192,11 @@ export function withSignins(rows: readonly SystemConnection[], input: SigninInpu
     // One sign-in once: the same step with the same action asked by several instances (a chart in two spaces).
     const seen = new Set<string>();
     const once = out.filter(x => { const k = `${x.id}|${JSON.stringify(x.renew ?? null)}`; if (seen.has(k)) return false; seen.add(k); return true; });
-    return once.length ? { ...row, signins: once.slice(0, MAX_SIGNINS) } : { ...row };
+    if (!once.length) return { ...row };
+    // A channel chosen whose first sign-in was read and never done is not there yet: `missing` with `SigninMissing`,
+    // whatever its proofs last said (a proof that fails reads as "was working": it never was).
+    const never = row.kind === "channel" && row.status === "connected" && once[0].state === "missing" && !!once[0].readAt;
+    return { ...row, ...(never ? { health: "missing" as const, reason: "SigninMissing" } : {}), signins: once.slice(0, MAX_SIGNINS) };
   });
 }
 

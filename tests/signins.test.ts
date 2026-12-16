@@ -109,6 +109,15 @@ describe("what an instance keeps, wherever it is installed", () => {
     // A channel is signed in again on its own page: no action here.
     expect(list(lead()).every(s => s.renew === undefined)).toBe(true);
   });
+  it("a channel chosen whose sign-in was read and never done is missing, not broken; one that passes keeps its health", () => {
+    const lead: SigninRelease = { chart: "team-lead", space: "atelier", bindings: { channel: "telegram" }, signins: [], sites: [] };
+    const tg = row("provider/telegram", { kind: "channel", provider: "telegram", health: "degraded", reason: "ProofFails" });
+    const read = (status: "pass" | "fail") => withSignins([tg], { releases: [lead], readings: { [signinKey(lead, "signin-need-telegram")]: { status, readAt: NOW } }, now: NOW, spaces: [] })[0];
+    expect([read("fail").health, read("fail").reason]).toEqual(["missing", "SigninMissing"]);
+    expect([read("pass").health, read("pass").reason]).toEqual(["degraded", "ProofFails"]);
+    // Not read yet: nothing is said of it.
+    expect(withSignins([tg], { releases: [lead], readings: {}, now: NOW, spaces: [] })[0].health).toBe("degraded");
+  });
 });
 
 describe("the readings the server keeps", () => {

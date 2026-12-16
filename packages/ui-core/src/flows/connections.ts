@@ -5,8 +5,8 @@
 // It reads the system document's `connections` and `todo` (alta.system/1 §3b) and the catalog's titles (GET
 // /api/charts): the rows, their order, their status, their health and their directions are the document's; nothing is
 // computed here. A row's action is one that exists: the step of a todo about it (`todo[].connection`), or, for a row
-// a connector chart backs, its page (connected) or the drawer that adds it (available). A provider of the table and
-// what is announced have none.
+// a connector chart backs, its page (connected) or the drawer that adds it (available); for a row the page says has a
+// page of its own (`pages`), that page. Another provider of the table and what is announced have none.
 import { CONNECTION_KINDS, type ConnectionKind, type Direction } from "../../../../core/charts/needs";
 import { checkSystem, SYSTEM_FORMAT, type CatalogChart, type SystemDocument, type SystemSource, type Todo } from "./system";
 import type { SystemConnection } from "../../../../core/system/connections";
@@ -25,13 +25,15 @@ export type ConnectionGroup = (typeof CONNECTION_GROUPS)[number];
 /** A sign-in's own action (RFC 0038 §5): its executor and arguments, played alone with a plan card. */
 export interface SigninPlay { do: "signin"; use: string; args: Record<string, unknown> }
 /**
- * What a row's button does: the step of a todo (Setup over it), a connector chart's page, the drawer that adds it, or
- * an account's sign-in played alone (Connect).
+ * What a row's button does: the step of a todo (Setup over it), a connector chart's page, the drawer that adds it, an
+ * account's sign-in played alone (Connect), or the connection's own page (`there`: it is in place, so "Manage"; else
+ * "Connect").
  */
 export type ConnectionAction =
   | { do: "step"; chart: string; step: string; space: string; label: Text }
   | { do: "open"; chart: string }
   | { do: "add"; chart: string }
+  | { do: "page"; there: boolean }
   | SigninPlay;
 
 export interface ConnectionUser { ref: string; chart: string; space: string; project?: string; title: Text; spaceTitle?: Text }
@@ -91,16 +93,18 @@ export function userOf(ref: string, doc: SystemDocument | null, titles: Readonly
 }
 
 /** The view of one connection row of the document. */
-export function connectionRow(c: SystemConnection, doc: SystemDocument | null, catalog: readonly CatalogChart[] = []): ConnectionRowView {
+export function connectionRow(c: SystemConnection, doc: SystemDocument | null, catalog: readonly CatalogChart[] = [], pages: readonly string[] = []): ConnectionRowView {
   const titles = new Map<string, Text>(catalog.map(x => [x.id, x.title ?? x.id]));
   const todo = doc?.todo?.find(t => t.connection === c.id);
-  const group: ConnectionGroup = c.status === "connected" ? "connected" : "available";
+  // Chosen but not in place yet (its health `missing`: a channel whose sign-in was never done) is not listed as connected.
+  const group: ConnectionGroup = c.status === "connected" && c.health !== "missing" ? "connected" : "available";
   const from: ConnectionRowView["from"] = c.from === undefined ? undefined
     : c.from === "owner" || c.from === "setup" ? { by: c.from }
     : { by: "chart" as const, chart: c.from, title: titles.get(c.from) ?? c.from };
   // An account not connected: its first sign-in, played alone from the list (Connect).
   const first = c.kind === "account" && c.status === "available" ? c.signins?.find(s => s.renew)?.renew : undefined;
   const action: ConnectionAction | undefined = first ? { do: "signin", use: first.use, args: first.args }
+    : pages.includes(c.id) && c.status !== "soon" ? { do: "page", there: group === "connected" }
     : todo ? { do: "step", chart: todo.chart, step: todo.step, space: todo.space, label: todo.title }
     : c.chart && c.status === "connected" ? { do: "open", chart: c.chart }
     : c.chart && c.status === "available" ? { do: "add", chart: c.chart }
@@ -117,9 +121,9 @@ export function connectionRow(c: SystemConnection, doc: SystemDocument | null, c
   };
 }
 
-/** The rows of one kind, in the document's order, grouped connected then available (the empty group left out). */
-export function connectionGroups(data: ConnectionsData, kind: ConnectionKind): ConnectionGroupView[] {
-  const rows = (data.doc?.connections ?? []).filter(c => c.kind === kind).map(c => connectionRow(c, data.doc, data.catalog));
+/** The rows of one kind, in the document's order, grouped connected then available (the empty group left out). `pages`: the ids of the connections that have a page of their own. */
+export function connectionGroups(data: ConnectionsData, kind: ConnectionKind, pages: readonly string[] = []): ConnectionGroupView[] {
+  const rows = (data.doc?.connections ?? []).filter(c => c.kind === kind).map(c => connectionRow(c, data.doc, data.catalog, pages));
   return CONNECTION_GROUPS.map(group => ({ group, rows: rows.filter(r => r.group === group) })).filter(g => g.rows.length);
 }
 
