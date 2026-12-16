@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { BROWSER_SITE } from "../core/steps/checks";
-import { EXPIRING_DAYS, accountSigninKey, accountSignedIn, signinKey, signinState, signinsProblems, withSignins, type SigninRelease } from "../core/system/signins";
+import { EXPIRING_DAYS, accountSigninKey, accountSignedIn, channelHeld, channelSignins, signinKey, signinState, signinsProblems, withSignins, type SigninRelease } from "../core/system/signins";
 import { connectionRows, type SystemConnection } from "../core/system/connections";
 import { PROVIDERS, providerConnection } from "../core/charts/needs";
 import { connectionRow } from "../packages/ui-core/src/flows/connections";
@@ -196,6 +196,16 @@ describe("Accounts lists only what asks a sign-in (RFC 0038 §5)", () => {
     const ids = rows().map(r => r.id);
     expect(ids.filter(id => id.startsWith("provider/openai"))).toEqual(["provider/openai"]);
     expect(rows(id => id === "codex").find(r => r.id === "provider/codex")).toMatchObject({ status: "connected", from: "owner", usedBy: [] });
+  });
+  it("a channel the machine holds that no agent talks on is connected, used by none; not read, it stays available", () => {
+    const held = { [accountSigninKey("whatsapp", "signin-need-whatsapp")]: { status: "pass" as const, readAt: NOW } };
+    expect(channelSignins().map(x => x.provider)).toContain("whatsapp");
+    expect(channelHeld("whatsapp", held)).toBe(true);
+    expect(channelHeld("whatsapp", {})).toBe(false);
+    expect(channelHeld("claude", { [accountSigninKey("claude", "signin-need-claude")]: { status: "pass", readAt: NOW } })).toBe(false);
+    const wa = rows(id => channelHeld(id, held)).find(r => r.id === "provider/whatsapp")!;
+    expect(wa).toMatchObject({ kind: "channel", status: "connected", from: "owner", usedBy: [], directions: { uses: [] } });
+    expect(rows().find(r => r.id === "provider/whatsapp")).toMatchObject({ status: "available" });
   });
   it("every available account has Connect, every sign-in of a connected one Renew: its own action, never a chart's step", () => {
     const base = rows(id => id === "claude");

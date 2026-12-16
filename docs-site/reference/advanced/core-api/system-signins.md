@@ -157,7 +157,7 @@ const signinKey = (r: { chart: string; space: string; project?: string }, step: 
 
 ### `accountSigninKey` <Badge type="info" text="const" />
 
-The key a reading of an account's sign-in is kept under: one per machine, whatever uses it (RFC 0038 §5).
+The key a reading of an account's sign-in, or of the sign-in that connects a channel, is kept under: one per machine, whatever uses it (RFC 0038 §5).
 
 ```ts
 const accountSigninKey = (providerId: string, step: string) => …
@@ -169,6 +169,23 @@ The sign-ins with a proof of the accounts and parts of the machine of the table:
 
 ```ts
 function accountSignins(carries?: (p: Provider) => boolean): { provider: string; step: string; proof: unknown }[]
+```
+
+### `channelSignins` <Badge type="info" text="function" />
+
+The channels of the table and the sign-in that connects each (its first, with a proof): what the server reads for
+every channel this machine can take, used or not, under the same key as an account's.
+
+```ts
+function channelSignins(carries?: (p: Provider) => boolean): { provider: string; step: string; proof: unknown }[]
+```
+
+### `channelHeld` <Badge type="info" text="function" />
+
+Does the machine hold this channel's account, as last read (the sign-in that connects it passes)? (Not read: no.)
+
+```ts
+function channelHeld(providerId: string, readings: Readonly<Record<string, SigninReading>>): boolean
 ```
 
 ### `accountSignedIn` <Badge type="info" text="function" />

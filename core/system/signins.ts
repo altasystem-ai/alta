@@ -87,13 +87,27 @@ export function providerSignins(r: Pick<SigninRelease, "bindings" | "talk">, pro
 
 /** The key a reading of one instance's sign-in is kept under. */
 export const signinKey = (r: { chart: string; space: string; project?: string }, step: string) => `${instanceRef(r)}#${step}`;
-/** The key a reading of an account's sign-in is kept under: one per machine, whatever uses it (RFC 0038 §5). */
+/** The key a reading of an account's sign-in, or of the sign-in that connects a channel, is kept under: one per machine, whatever uses it (RFC 0038 §5). */
 export const accountSigninKey = (providerId: string, step: string) => `provider/${providerId}#${step}`;
 
 /** The sign-ins with a proof of the accounts and parts of the machine of the table: read for each, used or not. */
 export function accountSignins(carries?: (p: Provider) => boolean): { provider: string; step: string; proof: unknown }[] {
   return PROVIDERS.filter(p => providerConnection(p.id) !== "channel" && (!carries || carries(p)))
     .flatMap(p => p.signins.filter(s => s.proof).map(s => ({ provider: p.id, step: `signin-${s.id}`, proof: s.proof })));
+}
+/**
+ * The channels of the table and the sign-in that connects each (its first, with a proof): what the server reads for
+ * every channel this machine can take, used or not, under the same key as an account's.
+ */
+export function channelSignins(carries?: (p: Provider) => boolean): { provider: string; step: string; proof: unknown }[] {
+  return PROVIDERS.filter(p => providerConnection(p.id) === "channel" && p.signins[0]?.proof && (!carries || carries(p)))
+    .map(p => ({ provider: p.id, step: `signin-${p.signins[0].id}`, proof: p.signins[0].proof }));
+}
+/** Does the machine hold this channel's account, as last read (the sign-in that connects it passes)? (Not read: no.) */
+export function channelHeld(providerId: string, readings: Readonly<Record<string, SigninReading>>): boolean {
+  const p = provider(providerId);
+  const s = p && providerConnection(p.id) === "channel" && p.signins[0]?.proof ? p.signins[0] : undefined;
+  return !!s && readings[accountSigninKey(providerId, `signin-${s.id}`)]?.status === "pass";
 }
 /** Is every sign-in of this account in place, as last read? (None read: no.) */
 export function accountSignedIn(providerId: string, readings: Readonly<Record<string, SigninReading>>): boolean {
