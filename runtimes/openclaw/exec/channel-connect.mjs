@@ -79,6 +79,7 @@ const batchSet = channel => ["config", "set", "--batch-json", JSON.stringify(wri
  * it holds when every value is the one asked for (a reference reads back with its id hidden: its source and provider
  * say it).
  */
+/** @param {string} channel @param {{ signal?: AbortSignal }} [opts] */
 async function configWrite(channel, { signal } = {}) {
   const r = await oc(batchSet(channel), { signal, timeout: 90000, quiet: true });
   if (r.ok || r.aborted) return r;
