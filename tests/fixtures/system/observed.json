@@ -433,6 +433,22 @@
    "from": "morning-brief",
    "usedBy": [
     "default/morning-brief"
+   ],
+   "signins": [
+    {
+     "id": "signin-need-claude",
+     "title": {
+      "en": "Claude",
+      "fr": "Claude"
+     },
+     "state": "missing",
+     "readAt": "2026-12-07T13:00:00.000Z",
+     "renew": {
+      "chart": "morning-brief",
+      "space": "default",
+      "step": "signin-need-claude"
+     }
+    }
    ]
   },
   {

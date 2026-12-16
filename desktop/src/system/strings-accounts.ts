@@ -5,6 +5,9 @@ import { wordsOf } from "../spaces/words";
 
 const EN = {
   "accounts.add": "Add an account",
+  "signins.check": "Check the sign-ins",
+  "signins.checking": "Checking…",
+  "signins.failed": "The check did not answer.",
   "accounts.which": "Which does what",
   "accounts.own": "An agent on its own",
   "accounts.ownNote": "The other agents follow “{kind}”.",
@@ -102,6 +105,9 @@ const EN = {
 
 const FR: Record<keyof typeof EN, string> = {
   "accounts.add": "Ajouter un compte",
+  "signins.check": "Vérifier les connexions",
+  "signins.checking": "Vérification…",
+  "signins.failed": "La vérification n'a pas répondu.",
   "accounts.which": "Qui fait quoi",
   "accounts.own": "Un agent à part",
   "accounts.ownNote": "Les autres agents suivent « {kind} ».",

@@ -173,7 +173,8 @@ export class AltaConnectionList extends AltaElement {
       this.kids(dirs, r.directions.map(d => this.pill(k, d.dir, d.used)));
     }
 
-    // Its state: the health and its reason in the standard's words; "Not connected" for one that is not.
+    // Its state: the health and its reason in the standard's words; "Connected" for one connected with no health (a
+    // space's sites); "Not connected" for one that is not.
     const state = this.node(k("state"), "span", "state");
     let mark: HTMLElement | null = null;
     if (r.health) {
@@ -188,7 +189,7 @@ export class AltaConnectionList extends AltaElement {
     const reason = r.reason ? systemReasonWords(r.reason as never, lang) : "";
     // The reason is said beside a health that asks for a hand; otherwise it is the word's title.
     const loud = r.health === "degraded" || r.health === "missing";
-    this.text(word, r.health ? [statusWord("health", r.health, lang), loud ? reason : ""].filter(Boolean).join(" · ") : this.t("connection.notConnected"));
+    this.text(word, r.health ? [statusWord("health", r.health, lang), loud ? reason : ""].filter(Boolean).join(" · ") : this.t(r.status === "connected" ? "connection.signin.ok" : "connection.notConnected"));
     this.attr(word, "title", reason && !loud ? reason : null);
     const todo = this.node(k("todo"), "span", "state-todo");
     this.text(todo, r.todo ? this.t("connection.todo", { title: textOf(r.todo.title, lang) }) : "");
@@ -238,8 +239,56 @@ export class AltaConnectionList extends AltaElement {
     }
     this.kids(act, [action]);
 
-    this.kids(li, [icon, words, dirs, state, who, act, more]);
+    this.kids(li, [icon, words, dirs, state, who, act, more, this.signins(r, k)]);
     return li;
+  }
+
+  /**
+   * The sign-ins that keep a connection (RFC 0038 §3): each one's title, its state in one word, its date (since when,
+   * until when its session is kept, when it ended) and one button, "Sign in" when it was never done, else "Renew",
+   * which opens its step (the same card as the first time).
+   */
+  private signins(r: ConnectionRowView, k: (p: string) => string): HTMLElement | null {
+    if (!r.signins?.length) return null;
+    const lang = this.langOf;
+    const ul = this.node(k("signins"), "ul", "signins");
+    this.attr(ul, "aria-label", this.t("connection.signins"));
+    this.kids(ul, r.signins.map((s, i) => {
+      const li = this.node(k(`si:${i}`), "li", "signin");
+      this.data("state", s.state, li);
+      const name = this.node(k(`si-name:${i}`), "span", "signin-name");
+      this.text(name, textOf(s.title, lang));
+      const word = this.node(k(`si-state:${i}`), "span", "signin-state");
+      this.data("state", s.state, word);
+      this.text(word, this.t(`connection.signin.${s.state}` as StringKey));
+      const when = this.node(k(`si-when:${i}`), "span", "signin-when");
+      const said = this.signinWhen(s.state, s.at, s.expires);
+      this.text(when, said);
+      let b: HTMLElement | null = null;
+      if (s.action) {
+        const a = s.action, id = r.id;
+        b = this.button(k(`si-act:${i}`), "signin-action", () => this.emit("alta-connection-action", { id, do: "step", chart: a.chart, step: a.step, space: a.space }));
+        const label = this.t(s.state === "missing" ? "connection.signin.connect" : "connection.signin.renew");
+        this.data("variant", s.state === "ok" ? "quiet" : "primary", b);
+        this.text(b, label);
+        this.attr(b, "aria-label", `${label}: ${textOf(s.title, lang)}`);
+      }
+      this.kids(li, [name, word, said ? when : null, b]);
+      return li;
+    }));
+    return ul;
+  }
+
+  /** The date a sign-in shows: until when its session is kept, when it ended, or since when it is done. */
+  private signinWhen(state: string, at?: string, expires?: string): string {
+    const day = (iso: string) => {
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(this.langOf, { day: "numeric", month: "short", ...(d.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) });
+    };
+    if (expires && state === "expired") return this.t("connection.signin.ended", { date: day(expires) });
+    if (expires && (state === "ok" || state === "expiring")) return this.t("connection.signin.until", { date: day(expires) });
+    if (at && state !== "missing") return this.t("connection.signin.since", { date: day(at) });
+    return "";
   }
 
   private pill(k: (p: string) => string, d: Direction, used: boolean): HTMLElement {

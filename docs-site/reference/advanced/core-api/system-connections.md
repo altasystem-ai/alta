@@ -84,6 +84,8 @@ interface SystemConnection {
   space?: string;
   /** One sentence of the server about it: never a secret, a token, an address or a destination. */
   detail?: Text;
+  /** Connected only: the sign-ins that keep it, their state and how to sign in again (RFC 0038 §3, core/system/signins.ts). */
+  signins?: ConnectionSignin[];
 }
 ```
 

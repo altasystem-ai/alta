@@ -15,9 +15,17 @@ describe("the connections of the demo machine", () => {
   it("grouped connected then available, in the document's order; an announced one is available", () => {
     const ids = (k: (typeof CONNECTION_KINDS)[number]) => connectionGroups(data, k).map(g => [g.group, g.rows.map(r => r.id)]);
     expect(ids("channel")).toEqual([["connected", ["provider/telegram"]], ["available", ["provider/whatsapp", "provider/slack", "provider/discord", "provider/inbox"]]]);
-    expect(ids("source")[0]).toEqual(["connected", ["chart/google"]]);
+    expect(ids("source")[0]).toEqual(["connected", ["chart/google", "sites/bakery"]]);
     expect(connectionGroups(data, "source")[1].rows.find(r => r.id === "chart/notion")).toMatchObject({ status: "soon", group: "available" });
     expect(ids("account")[0]).toEqual(["connected", ["provider/claude", "provider/gemini", "provider/ollama"]]);
+  });
+  it("the sign-ins of a connection, as the document says them, each with the step that renews it", () => {
+    expect(connectionById(data, "sites/bakery")!.signins!.map(s => [s.title.en, s.state, s.action])).toEqual([
+      ["www.instagram.com", "expiring", { do: "step", chart: "marketing-machine", step: "signin-need-browser-site-1", space: "bakery" }],
+      ["www.linkedin.com", "expired", { do: "step", chart: "marketing-machine", step: "signin-need-browser-site-2", space: "bakery" }],
+    ]);
+    expect(connectionById(data, "chart/google")!.signins!.map(s => s.state)).toEqual(["ok", "missing"]);
+    expect(connectionById(data, "provider/gemini")!.signins).toBeUndefined();
   });
   it("the directions its kind shows, in their order, used or only possible; an account has none", () => {
     expect(connectionById(data, "provider/telegram")!.directions).toEqual([{ dir: "talk", used: true }, { dir: "read", used: false }]);

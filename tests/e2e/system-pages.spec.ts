@@ -173,6 +173,25 @@ test("sources: add a source lists what can be connected, each with what adds it"
   expect(errors).toEqual([]);
 });
 
+test("sources: each connection's sign-ins with their state and date; Renew opens its step in Setup", async ({ page }) => {
+  const errors = errorsOf(page);
+  await open(page, "#system/sources");
+  const sites = page.locator('li[data-id="sites/bakery"] [data-part="signin"]');
+  await expect(sites).toHaveCount(2);
+  await expect(sites.nth(0).locator('[data-part="signin-name"]')).toHaveText("www.instagram.com");
+  await expect(sites.nth(0).locator('[data-part="signin-state"]')).toHaveText("Ends soon");
+  await expect(sites.nth(0).locator('[data-part="signin-when"]')).toContainText("kept until");
+  await expect(sites.nth(1).locator('[data-part="signin-state"]')).toHaveText("Expired");
+  const google = page.locator('li[data-id="chart/google"] [data-part="signin"]');
+  await expect(google.nth(1).getByRole("button")).toHaveText("Sign in");
+  await expect(page.getByRole("button", { name: "Check the sign-ins" })).toBeVisible();
+  await page.getByRole("button", { name: "Check the sign-ins" }).click();
+  await expect(page.getByRole("button", { name: "Check the sign-ins" })).toBeEnabled();
+  await sites.nth(1).getByRole("button", { name: "Renew: www.linkedin.com" }).click();
+  await expect(page).toHaveURL(/#setup\/marketing-machine\/signin-need-browser-site-2/);
+  expect(errors).toEqual([]);
+});
+
 test("charts: three tabs with their own addresses, a Uses line on each card, the search in every tab", async ({ page }) => {
   const errors = errorsOf(page);
   await open(page, "#charts");

@@ -3,7 +3,7 @@
 // Its format, its checks and the refusals are the core's (core/spaces/spaces.ts); this module reads and writes it.
 //
 //   readSpaces(home)                the file when it passes `checkSpaces`, else null (a broken file is never written over)
-//   spacesOfDocument(home)          [{ id, title, talk?, channels?, bindings?, sites? (a count), projects? }] for the
+//   spacesOfDocument(home)          [{ id, title, talk?, channels?, bindings?, sites?, projects? }] for the
 //                                   machine's document: the file's, else `default` with its title
 //   ensureSpaces(home, now)         writes the file with `default` when there is none (the first start)
 //   addSpace({ id, title })         a new space (409 SpaceExists, 409 SpacesFull, 400 a bad id or title)
@@ -15,6 +15,7 @@
 //   setChannel(id, provider, { uses, layout? })  how the space uses a channel provider (RFC 0031 §3): what for (talk,
 //                                   read) and its layout; `uses` empty takes the entry out (404, 400 a provider that is
 //                                   not a channel, a use or a layout it does not have)
+//   setSite(id, host, { at, expires? })  a site signed in to in the agent's browser (RFC 0038 §2): its record
 //   removePlan(id)                  read only: what removing a space does, and its digest
 //   removeSpace(id, digest)         the space's own steps, once its instances are removed: its folders to the archive,
 //                                   then it leaves the file (409 Stale, 409 InstancesLeft; `default` is never removed)
@@ -52,9 +53,9 @@ const broken = home => existsSync(spacesFile(home)) && !readSpaces(home);
 export function spacesOfDocument(home = HOME) {
   const doc = readSpaces(home);
   return doc ? doc.spaces.map(s => ({ id: s.id, title: s.title, ...(s.talk?.length ? { talk: s.talk } : {}),
-    // How it uses each channel, its default providers and how many sites its browser keeps (RFC 0031 §3, §4): the
-    // connections of the document; never a site's address.
-    ...(s.channels?.length ? { channels: s.channels } : {}), ...(s.bindings && Object.keys(s.bindings).length ? { bindings: s.bindings } : {}), ...(s.sites?.length ? { sites: s.sites.length } : {}),
+    // How it uses each channel, its default providers and the sites its browser keeps (RFC 0031 §3, §4; RFC 0038 §3):
+    // the connections of the document and their sign-ins.
+    ...(s.channels?.length ? { channels: s.channels } : {}), ...(s.bindings && Object.keys(s.bindings).length ? { bindings: s.bindings } : {}), ...(s.sites?.length ? { sites: s.sites } : {}),
     // Its projects: id and title only, never the path (RFC 0029 §8).
     ...(s.projects?.length ? { projects: s.projects.map(p => ({ id: p.id, title: p.title })) } : {}) })) : [{ id: DEFAULT_SPACE, title: SP.DEFAULT_SPACE_TITLE.en }];
 }
@@ -158,6 +159,28 @@ export function setChannel(id, provider, { uses, layout } = {}, home = HOME) {
   if (problems.length) throw err(400, "the channel is not valid", { problems });
   writeSpaces(next, home);
   return { space: { id, channels: space.channels ?? [] } };
+}
+
+/**
+ * A site signed in to in the agent's own browser (RFC 0038 §2): its record in the space, `at` when, `expires` until
+ * when the browser keeps the session (what the run read). Replaces the site's record; the file holds no session.
+ * @param {string} id
+ * @param {string} host
+ * @param {{ at: string, expires?: string }} rec
+ * @param {string} [home]
+ */
+export function setSite(id, host, { at, expires }, home = HOME) {
+  const doc = current(home);
+  const s = doc.spaces.find(x => x.id === id);
+  if (!s) throw err(404, `no space ${String(id)} on this machine`);
+  const entry = { host, at, ...(expires ? { expires } : {}) };
+  const others = (s.sites ?? []).filter(x => x.host !== host);
+  const space = { ...s, sites: [...others, entry].slice(-SP.MAX_SPACE_SITES) };
+  const next = { ...doc, spaces: doc.spaces.map(x => (x.id === id ? space : x)) };
+  const problems = SP.checkSpaces(next);
+  if (problems.length) throw err(400, "the site is not valid", { problems });
+  writeSpaces(next, home);
+  return { space: { id, sites: space.sites } };
 }
 
 /** The owner renames a space: its title only. */

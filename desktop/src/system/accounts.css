@@ -18,6 +18,15 @@
 .sys-primary:disabled { cursor: default; opacity: .45; }
 .sys-primary:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 3px; }
 .sys-add { margin-top: 4px; }
+/* The head's buttons: checking the sign-ins again (RFC 0038 §3) beside adding one. */
+.sys-actions { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; }
+.sys-actions .sys-add { margin-top: 0; }
+.sys-secondary {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--aui-color-ink); border-radius: 0; flex: none;
+  background: none; color: var(--aui-color-ink); font: inherit; font-size: 15px; cursor: pointer;
+}
+.sys-secondary:disabled { cursor: default; opacity: .45; }
+.sys-secondary:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 3px; }
 .sys-tag {
   display: inline-block; margin-left: 10px; padding: 1px 8px; font-size: 11px; font-weight: 400; text-transform: uppercase; letter-spacing: .12em;
   border: 1px solid var(--aui-color-line-strong); border-radius: 999px; color: var(--aui-color-ink-soft); vertical-align: 2px;

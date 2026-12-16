@@ -633,14 +633,15 @@ the sites stay the same whichever browser is bound:
 - **Each site is one sign-in step**, generated after the chart's own sign-ins: "Sign in to mail.google.com in the
   agent's browser (a Chrome profile of its own, apart from the owner's)" / « Se connecter à mail.google.com dans le
   navigateur de l'agent (un profil Chrome à lui, à part de celui du propriétaire) ». The owner types their password into the real
-  site, in the bound browser; nothing passes through the app, the server or Alta. The step is `manual` with
-  `human: "external"`.
-- **Its proof is the owner's word, in this version.** A read-only check that the browser's profile holds a session
-  cookie for the host, without reading any cookie's value, is the intended proof: it would open the profile's cookie
-  store read-only and look at the host column only. No such check exists yet (the agent's profile is not created by
-  any executor of this build, and the extension of `owner-chrome` exposes no store), so the step is done when the
-  owner says so, and the step says the engine cannot see the session. A `need` proof of a browser need is met once
-  bound, for the same reason. When the check lands it becomes the provider's proof, with no change to any chart.
+  site, in the bound browser; nothing passes through the app, the server or Alta.
+- **Bound to the agent's own browser (`agent-chrome`), the step is an action** (RFC 0038): `browser.signin { site,
+  space? }` opens a window of the agent's browser profile on the site, the owner signs in and quits it, and its proof
+  is `browser { site }`, a read-only check that the profile keeps a persistent cookie of the host or a parent domain,
+  never reading a cookie's name or value ([runs-routes-checks](runs-routes-checks)). The check says until when the
+  session is kept; the machine's document lists each site with its state and the step that renews it
+  ([alta-system-1](alta-system-1) §3b). Bound to the owner's own Chrome (`owner-chrome`), whose store no check can
+  read, the step stays `manual` with `human: "external"`, done when the owner says so. A `need` proof of a browser need
+  is met once bound.
 - **Each site is an online service**, generated like a provider's (`need-<id>-site-<n>`): the site's host, phase
   `run`, an account, data `browsing` ("what the agent does on the site, in the owner's name"). The browser runs on the host, but
   a browser need with sites is never local once bound: `cloud`, or `local-first` when the need is optional (§8; an

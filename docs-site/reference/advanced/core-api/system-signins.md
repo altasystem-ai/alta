@@ -1,0 +1,148 @@
+---
+title: "core/system/signins.ts"
+type: "reference"
+outline: [2,3]
+---
+
+# `core/system/signins.ts`
+
+<p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/system/signins.ts"><code>core/system/signins.ts</code></a> · <code>npm run docs:gen</code></p>
+
+The sign-ins of a machine's connections (RFC 0038 §3, docs/standards/alta-system-1.md §3b): for each connection of the document, the sign-ins that keep it, with their state, when they were done, until when a session is kept, and the step a page opens to sign in again. Pure: the server gives the releases, the readings of the sign-ins' proofs (server/system/signins.mjs) and the spaces' sites; a page reads the rows and never computes a state or a date.
+
+**Standards that cite this file**: [alta.system/1: the state of a machine](/reference/advanced/specs/alta-system-1)
+
+## Exports
+
+### `SIGNIN_STATES` <Badge type="info" text="const" />
+
+Where a sign-in stands (closed).
+
+```ts
+const SIGNIN_STATES = ["ok", "expiring", "expired", "missing", "unknown"] as const
+```
+
+### `SigninState` <Badge type="info" text="type" />
+
+```ts
+type SigninState = (typeof SIGNIN_STATES)[number];
+```
+
+### `EXPIRING_DAYS` <Badge type="info" text="const" />
+
+A session that ends within this many days is `expiring` (the runtime adapter's own value is tested equal).
+
+```ts
+const EXPIRING_DAYS = 7
+```
+
+### `MAX_SIGNINS` <Badge type="info" text="const" />
+
+The most sign-ins one connection lists.
+
+```ts
+const MAX_SIGNINS = 16
+```
+
+### `SIGNIN_STEP` <Badge type="info" text="const" />
+
+A sign-in's step: `signin-<id>`, as the install plan names it (core/charts/plan.ts).
+
+```ts
+const SIGNIN_STEP = /^signin-[a-z0-9][a-z0-9-]{0,63}$/
+```
+
+### `ConnectionSignin` <Badge type="info" text="interface" />
+
+```ts
+interface ConnectionSignin {
+  /** The step of the instance's plan: `signin-need-claude`, `signin-google`, `signin-need-browser-site-1`. */
+  id: string;
+  title: Text;
+  state: SigninState;
+  /** When it was last done: its proof passing since then, or the site's record. */
+  at?: string;
+  /** Until when its session is kept, when its proof can tell (a site of the agent's browser). */
+  expires?: string;
+  /** When its proof was last read. */
+  readAt?: string;
+  /** The instance and the step a page opens to sign in again (`#setup/<chart>/<step>`, in the space). */
+  renew?: { chart: string; space: string; step: string; project?: string };
+}
+```
+
+### `SigninReading` <Badge type="info" text="interface" />
+
+What the server read of a sign-in's proof (server/system/signins.mjs): its status, when, since when it is so.
+
+```ts
+interface SigninReading { status: "pass" | "fail" | "unverifiable"; readAt: string; since?: string; expires?: string }
+```
+
+### `SigninRelease` <Badge type="info" text="interface" />
+
+A release, as the sign-ins read it.
+
+```ts
+interface SigninRelease {
+  chart: string; space: string; project?: string;
+  /** Its chart is a connector (`connects`): its own sign-ins are its connection's. */
+  connector?: boolean;
+  title?: Text;
+  /** need id → provider id (its record's bindings). */
+  bindings: Record<string, string>;
+  /** Its chart's own sign-ins that hold (their `when`), in the chart's order. */
+  signins: readonly { id: string; use: string; args: Record<string, unknown>; proof?: unknown }[];
+  /** Each browser need's sites, in the need's order. */
+  sites: readonly { need: string; sites: readonly string[] }[];
+}
+```
+
+### `SigninInput` <Badge type="info" text="interface" />
+
+```ts
+interface SigninInput {
+  releases: readonly SigninRelease[];
+  /** Each space's sites signed in to (alta-spaces-0.1 §3). */
+  spaces: readonly { id: string; sites?: readonly { host: string; at: string; expires?: string }[] }[];
+  /** The readings, by `signinKey`. */
+  readings: Readonly<Record<string, SigninReading>>;
+  now: string;
+}
+```
+
+### `signinKey` <Badge type="info" text="const" />
+
+The key a reading of one instance's sign-in is kept under.
+
+```ts
+const signinKey = (r: { chart: string; space: string; project?: string }, step: string) => …
+```
+
+### `signinState` <Badge type="info" text="function" />
+
+A sign-in's state: its proof's reading first (passing: `ok`, or `expiring`/`expired` by its session's end; failing:
+`expired` once it was done, else `missing`), then what is known without a reading (a session's end, a record).
+
+```ts
+function signinState({ reading, done, expires, now }: { reading?: SigninReading; done: boolean; expires?: string; now: string }): SigninState
+```
+
+### `withSignins` <Badge type="info" text="function" />
+
+The connections with their sign-ins (RFC 0038 §3): a provider's connection lists its row's sign-ins, through the
+first instance bound to it; a connector chart's, its own sign-ins and the `connector.connect` sign-ins of the other
+installed charts that name it; a space's sites, one per site its instances ask for or its record keeps. A row with
+none keeps no `signins`.
+
+```ts
+function withSignins(rows: readonly SystemConnection[], input: SigninInput): (SystemConnection & { signins?: ConnectionSignin[] })[]
+```
+
+### `signinsProblems` <Badge type="info" text="function" />
+
+The problems of a connection's `signins` (rule `system.connection`).
+
+```ts
+function signinsProblems(list: unknown, at: string, ctx: { instances: ReadonlySet<string> }): { field: string; msg: string }[]
+```

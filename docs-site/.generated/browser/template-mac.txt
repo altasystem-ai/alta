@@ -8,5 +8,5 @@ network:
   - my.remarkable.com: The agent signs in to my.remarkable.com in its browser and uses it for the owner. An account is needed. What leaves this machine: what the agent does on the site, in the owner's name.
 sign-ins:
   need-claude          signin.cli
-  need-browser-site-1  by you: Sign in to mail.google.com in the agent's browser (a Chrome profile of its own, apart from the owner's)
-  need-browser-site-2  by you: Sign in to my.remarkable.com in the agent's browser (a Chrome profile of its own, apart from the owner's)
+  need-browser-site-1  browser.signin
+  need-browser-site-2  browser.signin

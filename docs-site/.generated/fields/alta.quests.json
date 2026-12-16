@@ -299,6 +299,7 @@
       "flow",
       "mcp",
       "transcription",
+      "browser",
       "alert",
       "all",
       "embeddings",
@@ -580,6 +581,16 @@
      "when": "when `type` is `transcription`"
     },
     {
+     "name": "check.site",
+     "anchor": "step-check-site",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "`browser` only: the host name of the site the agent's own browser must keep a session for (lower case, no scheme, no path).",
+     "bounds": "matches `^(?=.{3,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$`",
+     "when": "when `type` is `browser`"
+    },
+    {
      "name": "check.kit",
      "anchor": "step-check-kit",
      "depth": 1,
@@ -845,6 +856,7 @@
       "channel.group",
       "alert.connect",
       "transcription.connect",
+      "browser.signin",
       "connector.connect",
       "automation.run",
       "prefs.set",

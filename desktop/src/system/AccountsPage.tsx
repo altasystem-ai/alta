@@ -22,7 +22,26 @@ export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload }: 
   const [open, setOpen] = useState<Open>(null);
   const close = useCallback(() => setOpen(null), []);
   const addLabel = view === "accounts" ? t(lang, "accounts.add") : t(lang, "sources.add");
-  const action = <button type="button" className="sys-primary sys-add" data-act="add" onClick={() => setOpen({ drawer: "add" })}><span aria-hidden="true">+</span> {addLabel}</button>;
+  // The sign-ins of these connections read again now (RFC 0038 §3): only when one of them lists sign-ins.
+  const [checking, setChecking] = useState<"idle" | "busy" | "failed">("idle");
+  const kind = view === "accounts" ? "account" : "source";
+  const signed = (doc?.connections ?? []).some(c => c.kind === kind && c.signins?.length);
+  const check = useCallback(() => {
+    if (!source.checkSignins) return;
+    setChecking("busy");
+    source.checkSignins().then(() => { setChecking("idle"); reload(); }, () => setChecking("failed"));
+  }, [source, reload]);
+  const action = (
+    <span className="sys-actions">
+      {signed && source.checkSignins && (
+        <button type="button" className="sys-secondary" data-act="check-signins" disabled={checking === "busy"} onClick={check}>
+          {t(lang, checking === "busy" ? "signins.checking" : "signins.check")}
+        </button>
+      )}
+      <button type="button" className="sys-primary sys-add" data-act="add" onClick={() => setOpen({ drawer: "add" })}><span aria-hidden="true">+</span> {addLabel}</button>
+      {checking === "failed" && <span className="system-quiet" role="alert">{t(lang, "signins.failed")}</span>}
+    </span>
+  );
   const aside = view === "accounts" ? <WhichDoesWhat lang={lang} doc={doc} catalog={catalog} change={(kind: Kind) => setOpen({ drawer: "change", kind })} /> : undefined;
   return (
     <>

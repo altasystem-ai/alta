@@ -328,6 +328,7 @@ connections: [ {
   usedBy: [ "<space or machine>/<chart>[@<project>]" ]     the instances that use it; empty unless connected
   space?: <space id>                                       a connector installed in a space, a space's sites
   detail?: Text                                            one sentence of the server
+  signins?: [ Signin ]                                     connected only: the sign-ins that keep it (below)
 } ]
 ```
 
@@ -343,7 +344,7 @@ connections: [ {
 | `from` | connected: yes | who set it up: `setup` (the system chart), `owner`, or the id of the chart that brought it; absent on a row that is not connected |
 | `usedBy` | yes | the instances that use it, each once, each a release of the document; empty unless connected |
 | `space` | no | the space of a connector installed in a space, or of a space's sites; a space of the document |
-| `detail` | no | one sentence, 160 characters at most in each language: where a provider runs ("On this machine: nothing leaves it." / « Sur cette machine : rien n'en sort. », "Online, through Claude." / « En ligne, par Claude. »), a connector's `summary`, how many sites a browser keeps ("Signed in to 3 sites." / « Connecté à 3 sites. »); never an `@`, a `://`, a token-like word or a long number |
+| `detail` | no | one sentence, 160 characters at most in each language: where a provider runs ("On this machine: nothing leaves it." / « Sur cette machine : rien n'en sort. », "Online, through Claude." / « En ligne, par Claude. »), a connector's `summary`, how many sites a browser keeps ("3 sites." / « 3 sites. »); never an `@`, a `://`, a token-like word or a long number |
 
 How the server builds them:
 
@@ -360,10 +361,50 @@ How the server builds them:
   `from` the first of them (`setup` for the system chart), else `owner`.
 - **A connector chart of the catalog with no release**: `available`, or `soon` when it is announced.
 - **A space's sites**: `connected`, `uses: ["read"]`, `from: "owner"`, used by the instances of the space bound to a
-  browser; `detail` says how many sites, never which.
+  browser; `detail` says how many sites; its sign-ins name each site (below).
 
 Order: channels, then sources, then accounts; in each, the connected first, then the available, then those to come;
 providers in the table's order before charts.
+
+### The sign-ins of a connection
+
+Proposal: RFC 0038 (`rfcs/0038-account-sign-ins.md`). Code: [`core/system/signins.ts`](/reference/advanced/core-api/system-signins) (`withSignins`, `signinState`,
+`signinsProblems`), [`server/system/signins.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/system/signins.mjs) (the readings).
+
+A connected row lists the sign-ins that keep it, so a page shows where each stands and opens the step that renews it.
+
+```
+Signin = {
+  id: "signin-<id>"                         the step of the instance's install plan
+  title: Text
+  state: "ok" | "expiring" | "expired" | "missing" | "unknown"
+  at?: <ISO date>                           when it was last done
+  expires?: <ISO date>                      until when its session is kept, when its proof can tell
+  readAt?: <ISO date>                       when its proof was last read
+  renew?: { chart, space, step, project? }  the instance and its step: a page opens #setup/<chart>/<step> in the space
+}
+```
+
+| Field | Rule |
+|---|---|
+| `signins` | 1 to 16 entries (`MAX_SIGNINS`), only on a connected row; an `id` once per instance |
+| `id` | `signin-<id>` (`SIGNIN_STEP`): `signin-need-<need>` for a provider's, `signin-<id>` for a chart's own `signins`, `signin-need-<need>-site-<n>` for a site |
+| `title` | the provider's name; a chart's sign-in, its connection's title, with the services a `connector.connect` adds ("Google: Search Console and Analytics"); a site, its host |
+| `state` | from its proof's reading: passing is `ok`, `expiring` when its session ends within 7 days (`EXPIRING_DAYS`), `expired` once ended; failing is `expired` once it was done, else `missing`; with no reading, the session's end or `unknown` once done |
+| `renew` | an instance of the document (`releases`); its `step` is the entry's `id` |
+
+Which sign-ins a row lists:
+
+- **A provider**: the sign-ins of its table row, through the first instance (by id) bound to it.
+- **A connector chart**: its own `signins`, then those of the other installed charts that `connector.connect` it.
+- **A space's sites**: one per site that its instances' browser needs ask, when the need is bound to the agent's own
+  browser (`agent-chrome`); the space's record (`sites`, [alta-spaces-0.1](alta-spaces-0.1) §3) says when each was
+  done and until when.
+
+The server reads each sign-in's proof (a read-only check, [runs-routes-checks](runs-routes-checks)) at most once
+every 30 minutes, the same check of a space once for every instance, and keeps the readings in
+`~/.local/state/alta/signins.json` (mode 600). An unverifiable reading keeps what was known. `POST
+/api/system/signins/check` reads them all again and writes the document.
 
 A todo about a connection says which (`connection`, section 6). Every problem is `system.connection`; a value outside
 a closed list is `system.status`, an unknown key `system.key`.

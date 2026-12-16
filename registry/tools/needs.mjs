@@ -1427,9 +1427,15 @@ function siteService(needId, site, index, optional = false) {
 	};
 }
 /**
+* The browser whose sites are signed in to by a window of its own and read by a check (RFC 0038 §2): the agent's own
+* (`browser.signin`, `browser { site }`). Another browser's sites are signed in to by hand, the owner's word proving it.
+*/
+var SIGNIN_BROWSER = "agent-chrome";
+/**
 * "Sign in to mail.google.com in the agent's browser": one per site of a bound browser. The owner types their
-* password into the real site, in the bound browser; nothing passes through the engine. Proven by the owner's word: no
-* read-only check of a browser session exists in this version (the step says so).
+* password into the real site, in the bound browser; nothing passes through the engine. With the agent's own browser a
+* window of it opens on the site and its check reads the session it keeps (RFC 0038 §2); with another, the owner's
+* word proves it (the step says so).
 */
 function siteSignins(b) {
 	const p = provider(b.provider);
@@ -1441,7 +1447,7 @@ function siteSignins(b) {
 		provider: p.id,
 		site,
 		title: t(`Sign in to ${site} ${where.en}`, `Se connecter à ${site} ${where.fr}`),
-		hint: t(`Open https://${site} ${where.en} and sign in as usual: the password goes to the site only. Then mark it done: no check can see the session, so the owner's word is the proof.`, `Ouvrir https://${site} ${where.fr} et se connecter comme d'habitude : le mot de passe va au site seulement. Puis marquer comme fait : aucune vérification ne voit la session, la parole du propriétaire fait foi.`)
+		hint: p.id === "agent-chrome" ? t(`A window of the agent's browser opens on ${site}: sign in as usual, then quit the window. The password goes to the site only; the agent's browser keeps the session.`, `Une fenêtre du navigateur de l'agent s'ouvre sur ${site} : s'y connecter comme d'habitude, puis quitter la fenêtre. Le mot de passe va au site seulement ; le navigateur de l'agent garde la session.`) : t(`Open https://${site} ${where.en} and sign in as usual: the password goes to the site only. Then mark it done: no check can see the session, so the owner's word is the proof.`, `Ouvrir https://${site} ${where.fr} et se connecter comme d'habitude : le mot de passe va au site seulement. Puis marquer comme fait : aucune vérification ne voit la session, la parole du propriétaire fait foi.`)
 	}));
 }
 /** The online service a bound provider adds (external.services shape), or undefined for a local one. */
@@ -1461,4 +1467,4 @@ function needService(needId, p, optional = false) {
 		need: needId
 	};
 }
-export { ALERT_PROVIDERS, CHANNEL_LAYOUTS, CONNECTION_KINDS, DEFAULT_TIER, DIRECTIONS, KIND_DIRECTIONS, MAX_SITES, MIND_TIERS, NEED_CONNECTION, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, NO_PROVIDER, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_MINDS, TIER_WORDS, alertProvider, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, canPick, candidates, checkNeedRefs, factsWords, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providerConnection, providerDirections, providerWord, providersOf, resolveCheckNeeds, siteService, siteSignins, sitesOf, tierModel, tooBig, withCheckArg };
+export { ALERT_PROVIDERS, CHANNEL_LAYOUTS, CONNECTION_KINDS, DEFAULT_TIER, DIRECTIONS, KIND_DIRECTIONS, MAX_SITES, MIND_TIERS, NEED_CONNECTION, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, NO_PROVIDER, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_MINDS, SIGNIN_BROWSER, TIER_WORDS, alertProvider, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, canPick, candidates, checkNeedRefs, factsWords, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providerConnection, providerDirections, providerWord, providersOf, resolveCheckNeeds, siteService, siteSignins, sitesOf, tierModel, tooBig, withCheckArg };

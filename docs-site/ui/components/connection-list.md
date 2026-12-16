@@ -35,6 +35,8 @@ On the element, or on a part (`part: attribute`). A list of values is closed.
 | `data-used` | `dir` | present or absent |
 | `data-health` | `state-word` | `healthy`, `progressing`, `degraded`, `missing`, `unknown` |
 | `data-do` | `row-action` | `step`, `open`, `add` |
+| `data-state` | `signin` | `ok`, `expiring`, `expired`, `missing`, `unknown` |
+| `data-state` | `signin-state` | `ok`, `expiring`, `expired`, `missing`, `unknown` |
 
 ## Events
 
@@ -46,7 +48,7 @@ Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 Every node you can style, as `[data-part="…"]`.
 
-`legend` · `legend-dir` · `legend-note` · `panel` · `loading` · `error` · `retry` · `empty` · `unread` · `group` · `group-title` · `rows` · `row` · `icon` · `row-words` · `row-name` · `row-detail` · `dirs` · `dir` · `state` · `mark` · `state-word` · `state-todo` · `who` · `more` · `from` · `used` · `user` · `act` · `row-action` · `tag`
+`legend` · `legend-dir` · `legend-note` · `panel` · `loading` · `error` · `retry` · `empty` · `unread` · `group` · `group-title` · `rows` · `row` · `icon` · `row-words` · `row-name` · `row-detail` · `dirs` · `dir` · `state` · `mark` · `state-word` · `state-todo` · `who` · `more` · `from` · `used` · `user` · `act` · `row-action` · `tag` · `signins` · `signin` · `signin-name` · `signin-state` · `signin-when` · `signin-action`
 
 ## Draws inside itself
 

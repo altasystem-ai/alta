@@ -40,7 +40,8 @@ export interface Talk { id: string; title: string; provider: string; for: TalkFo
 export interface SpaceChannel { provider: string; uses: Direction[]; layout?: ChannelLayout }
 /** The most channel providers one space says how it uses: one entry per channel provider of the table at most. */
 export const MAX_CHANNELS = 8;
-export interface SpaceSite { host: string; at: string }
+/** A site signed in to in the agent's browser (RFC 0038 §2): when, and until when the browser keeps the session (its check's reading). */
+export interface SpaceSite { host: string; at: string; expires?: string }
 export interface Space {
   id: string;
   /** The owner's own name for it: one line, 1 to 60 characters, shown as written. */
@@ -103,7 +104,7 @@ const KEYS = {
   space: ["id", "title", "createdAt", "bindings", "talk", "channels", "sites", "projects"],
   talk: ["id", "title", "provider", "for"],
   channel: ["provider", "uses", "layout"],
-  site: ["host", "at"],
+  site: ["host", "at", "expires"],
 } as const;
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
@@ -190,6 +191,8 @@ export function spacesProblems(doc: unknown, { home }: { home?: string } = {}): 
           else if (hosts.has(x.host as string)) say("spaces.format", `${sat}.host`, `${String(x.host)} is listed twice`);
           else hosts.add(x.host as string);
           if (!isDate(x.at)) say("spaces.format", `${sat}.at`, "an ISO date");
+          // RFC 0038 §2: until when the agent's browser keeps its session, as its check last read it.
+          if (x.expires !== undefined && !isDate(x.expires)) say("spaces.format", `${sat}.expires`, "an ISO date");
         });
       }
     }

@@ -272,7 +272,7 @@ describe("the browser: a third kind of need, its sites, and the owner's own Chro
     expect(errors(onMind)).toContain("chart.need-sites");
     expect(errors(withBrowser({ sites: ["mail.google.com"], accept: ["telegram"], optional: true }))).toContain("chart.need-accept");
   });
-  it("expand and quests: one manual sign-in step per site, after the chart's own sign-ins, in a valid fragment", () => {
+  it("expand and quests: one sign-in step per site, after the chart's own sign-ins, in a valid fragment", () => {
     const c = { ...brief(), needs: { ...brief().needs, browser: { sites: ["mail.google.com", "my.remarkable.com"] } } } as Chart;
     expect(errors(c)).toEqual([]);
     const f = chartToQuests(c, { host: mac, setup: { owner: { mind: "claude", channel: "telegram" } } });
@@ -280,10 +280,18 @@ describe("the browser: a third kind of need, its sites, and the owner's own Chro
     const steps = f.quests[0].steps as any[];
     const sites = steps.filter(s => s.id.startsWith("signin-need-browser-site-"));
     expect(sites.map(s => s.id)).toEqual(["signin-need-browser-site-1", "signin-need-browser-site-2"]);
-    expect(sites[0]).toMatchObject({ kind: "manual", human: "external", title: { en: "Sign in to mail.google.com in the agent's browser (a Chrome profile of its own, apart from the owner's)" } });
-    expect(sites[0].run).toBeUndefined();
-    expect(sites[0].hint.en).toContain("no check can see the session");
-    expect(sites[0].hint.fr).toContain("aucune vérification ne voit la session");
+    // The agent's own browser (RFC 0038 §2): a window of it opens on the site, its check reads the session it keeps.
+    expect(sites[0]).toMatchObject({ kind: "action", title: { en: "Sign in to mail.google.com in the agent's browser (a Chrome profile of its own, apart from the owner's)" },
+      run: { do: "browser.signin", args: { site: "mail.google.com" } }, check: { type: "browser", site: "mail.google.com" } });
+    expect(sites[0].hint.en).toContain("quit the window");
+    expect(sites[0].hint.fr).toContain("quitter la fenêtre");
+    // Another browser (the owner's own Chrome, turned on): by hand, the owner's word proving it.
+    const own = chartToQuests({ ...c, needs: { ...c.needs, browser: { sites: ["mail.google.com"], accept: ["owner-chrome"] } } } as Chart,
+      { host: mac, setup: { owner: { mind: "claude", channel: "telegram", browser: "owner-chrome" } } }).quests[0].steps as any[];
+    const mine = own.find(s => s.id === "signin-need-browser-site-1");
+    expect(mine).toMatchObject({ kind: "manual", human: "external" });
+    expect(mine.run).toBeUndefined();
+    expect(mine.hint.en).toContain("no check can see the session");
     expect(steps[0].hint.en).toContain("- Browsing with a dedicated browser, signed in to mail.google.com and my.remarkable.com");
     expect(steps[0].hint.en).toContain("2 sign-ins");
     // The part's "need:browser" is met by the order of the steps: nothing is left in its requires.

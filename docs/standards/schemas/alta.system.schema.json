@@ -1259,6 +1259,106 @@
             ],
             "additionalProperties": false,
             "description": "One sentence of the server about it, in English and French: never a secret, a token, an address or a destination."
+          },
+          "signins": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^signin-[a-z0-9][a-z0-9-]{0,63}$",
+                  "description": "The sign-in's step in its instance's plan: `signin-need-claude`, `signin-google`, `signin-need-browser-site-1`."
+                },
+                "title": {
+                  "type": "object",
+                  "properties": {
+                    "en": {
+                      "type": "string",
+                      "pattern": "\\S",
+                      "description": "In English."
+                    },
+                    "fr": {
+                      "type": "string",
+                      "pattern": "\\S",
+                      "description": "In French."
+                    }
+                  },
+                  "required": [
+                    "en",
+                    "fr"
+                  ],
+                  "additionalProperties": false,
+                  "description": "What is signed in to: a provider, a service of an account, a site of the agent's browser."
+                },
+                "state": {
+                  "enum": [
+                    "ok",
+                    "expiring",
+                    "expired",
+                    "missing",
+                    "unknown"
+                  ],
+                  "description": "`ok`, `expiring` (its session ends within 7 days), `expired` (it ended, or its proof fails after it was done), `missing` (never done) or `unknown`."
+                },
+                "at": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T",
+                  "description": "When it was last done: since when its proof passes, or the site's record."
+                },
+                "expires": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T",
+                  "description": "Until when its session is kept, when its proof can tell (a site of the agent's browser). Never a value of the session."
+                },
+                "readAt": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T",
+                  "description": "When its proof was last read."
+                },
+                "renew": {
+                  "type": "object",
+                  "properties": {
+                    "chart": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{1,40}$",
+                      "description": "The chart of the instance."
+                    },
+                    "space": {
+                      "type": "string",
+                      "pattern": "^(?:machine|(?!(?:machine|all|any|spaces|charts|member)$)(?![^/]*--)[a-z][a-z0-9-]{0,30}[a-z0-9])$",
+                      "description": "The space of the instance, or `machine`."
+                    },
+                    "step": {
+                      "type": "string",
+                      "pattern": "^signin-[a-z0-9][a-z0-9-]{0,63}$",
+                      "description": "The sign-in's own step."
+                    },
+                    "project": {
+                      "type": "string",
+                      "pattern": "^(?!(?:machine|all|any|spaces|charts|member)$)(?!.*--)[a-z][a-z0-9-]{0,30}[a-z0-9]$",
+                      "description": "The project of a project instance."
+                    }
+                  },
+                  "required": [
+                    "chart",
+                    "space",
+                    "step"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The instance and the step a page opens to sign in again: the same card as the first time."
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "state"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 16,
+            "description": "A connected connection only (RFC 0038 §3): the sign-ins that keep it, in the order of their steps; absent when it has none."
           }
         },
         "required": [

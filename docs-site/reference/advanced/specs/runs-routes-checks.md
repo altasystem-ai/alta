@@ -383,6 +383,7 @@ Each runs `openclaw` (found by [`server/lib/bins.mjs`](https://github.com/altasy
 | `automation.enable`, `automation.disable { key }` | `cron list --all --json` (the one job whose id or declaration key is `key`, else whose name contains it) | `cron enable <id>` / `cron disable <id>` | auto: the other one, when the run changed the state | `automation { key, enabled }` |
 | `automation.run { key }` | same | `cron run <id> --wait --wait-timeout 10m` | none | the step's check |
 | `openclaw.read { what }` (card `none`) | | `update status --json`, or `memory search --agent main --json --max-results 3 <fixed query>` | | `seen` |
+| `browser.signin { site, space? }` (macOS, `gui`; RFC 0038) | `browser --json status` (running, the program it names); whether the profile `openclaw` keeps a session for the site (`sessionOf`, below) | when the profile is fresh, `browser --browser-profile openclaw start --headless` then `stop` (OpenClaw writes its profile); when it runs, `browser --browser-profile openclaw stop`; then the browser program itself, a visible window on the profile's data: `--user-data-dir=<~/.openclaw/browser/openclaw/user-data> --no-first-run --no-default-browser-check --disable-sync --password-store=basic [--use-mock-keychain] --new-window https://<site>/`, never a debugging port. The owner signs in and quits the window (15 minutes at most); the session is then read again. The server writes the site in the space (`setSite`, [alta-spaces-0.1](alta-spaces-0.1) §3) | none | `browser { site }` |
 
 A secret never goes in argv (`channels add --token` is never used) nor in the program's environment (`--use-env` is never
 used), and `--token-file` is not used either: OpenClaw keeps the path of that file in its config, so a temporary file
@@ -591,7 +592,7 @@ are the engine's; the table also holds the areas of the apps the server serves, 
 | setup | `/api/setup` | | D1 |
 | host | `/api/host` | | H1 |
 | capture | `/api/capture/:planId` (POST), `/api/capture/said/:id` | the plan's executor's | V |
-| system | `/api/system` (GET), `/api/system/binding/plan` (POST), `/api/system/binding` (POST) | install for `/api/system/binding` | C |
+| system | `/api/system` (GET), `/api/system/binding/plan` (POST), `/api/system/binding` (POST), `/api/system/signins/check` (POST) | install for `/api/system/binding` | C |
 | skills | `/api/skills` (GET): the skills made on this machine ([alta-skill-0.1](alta-skill-0.1)), read only | | C |
 
 `GET /api/system` ([`server/routes/system.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/system.mjs)) answers this machine's [alta.system/1](alta-system-1) document,
@@ -605,6 +606,10 @@ written yet, or one written under another machine name; `500 { reason: "Invalid"
 document ([`content/demo/system.demo.json`](https://github.com/altasystem-ai/alta/blob/main/content/demo/system.demo.json), the demo machine's charts), its `at` set to the moment it is served.
 The document holds the machine's `connections`, its first `setup` and its `defaults` ([alta-system-1](alta-system-1)
 §3b, §3c, §3d).
+
+`POST /api/system/signins/check` (no capability, no body: it only reads) reads every sign-in's proof again
+([`server/system/signins.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/system/signins.mjs), RFC 0038) and writes the document: `200 { read, written }`, `read` the number of
+sign-ins read. With `--demo` it reads nothing: `200 { read: 0, written: false }`.
 
 The machine's default provider of a kind of account ([alta-system-1](alta-system-1) §3d, RFC 0031 §6) is changed
 through two routes of [`server/routes/system.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/system.mjs) ([`server/system/binding.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/system/binding.mjs)). `POST /api/system/binding/plan { kind,
@@ -778,6 +783,7 @@ passes, fails with the first that fails (`of[<i>] <type>: <its message>`, with i
 fails but one cannot be read ([`server/checks/all.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/checks/all.mjs)). An author may declare it; the engine builds one for the step of a
 chart's part: its first proof and each proof that names a need.
 | `permission { name }` | `openclaw nodes status --json`: the node of the Mac app (`clientId: "openclaw-macos"` or `deviceFamily: "Mac"`, the connected one first) has `permissions.<key>` true (`speech` → `speechRecognition`, `screen` → `screenRecording`, the others by their name) | "the OpenClaw app is not connected on this Mac", or "may not use … yet" |
+| `browser { site }` (RFC 0038) | the agent's own browser keeps a session for the site: OpenClaw's profile `openclaw`, its Cookies database read by `sqlite3 -readonly "file:<Cookies>?mode=ro&immutable=1"`, only the columns `host_key`, `is_persistent` and `expires_utc`: at least one persistent cookie of the host or a parent domain not yet expired. The result's `expires` is their latest expiry. A database that cannot be read is unverifiable | "no session kept for `<site>` in the agent's browser"; never a cookie's name or value |
 | `channel { id, state? }` | `openclaw channels list --json`: `chat.<id>.accounts` is not empty; with `state: "paired"` also `openclaw pairing list <id> --json` has no `requests` | "`<id>` has no account in OpenClaw yet", or "a pairing request still waits" |
 | `alert { provider? }` | `~/.config/alta/alert.json` (read by the server, no program): there, mode 600, with `provider` its `channel` the provider's alert word (`telegram` → `telegram-bot`), the fields the engine's sender needs, no inline token. Never the destination nor where the token is kept | "no alert channel yet", "the alert channel cannot be used: …", or "the alert channel is ntfy, not telegram-bot" |
 | `transcription { local: true }` | `openclaw infer audio providers --json`: a provider `local/…` with the audio capability is `configured`, and no provider outside `local/…` is configured or selected (OpenClaw would pick that one first). Answered by the bound runtime; a runtime without transcription answers unverifiable | "voice notes would go to an online service first", or "no transcription on this machine yet" |

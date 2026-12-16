@@ -43,6 +43,8 @@ export const INSTALL_PARTS = ["machine", "mind", "memory", "agents", "map", "mod
  */
 export const PART_INPUTS = ["model", "channel", "embeddings", "database"] as const;
 const CHANNEL_ID = /^[a-z][a-z0-9-]{1,31}$/;
+/** A site a `browser` check reads and `browser.signin` opens: one host name, lower case, no port, no wildcard. */
+export const BROWSER_SITE = /^(?=.{3,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 
 /** The minds a Daemon can think with, as checks and executors name them (the mind providers of core/charts/needs.ts). */
 export const MINDS = ["claude", "codex", "gemini", "local"] as const;
@@ -79,6 +81,8 @@ export const CHECK_TYPE_IDS = [
   "mcp",
   // Voice notes are transcribed on this machine by the bound runtime (alta-runtime §4).
   "transcription",
+  // The agent's own browser keeps a session for a site (RFC 0038 §2): the bound runtime reads its cookies' expiry only.
+  "browser",
   // The owner's alert channel is set, to a provider (alta-chart §13, "Telling").
   "alert",
   // Every check of a list passes (one list, never nested): declared by an author, and what the install plan builds for
@@ -99,6 +103,8 @@ export interface CheckResult {
   status: "pass" | "fail" | "unverifiable"; detail: string;
   /** Why it fails, as a word a renderer can say to the owner in their language ("not-installed": the program is missing). */
   reason?: "not-installed";
+  /** Until when a session is kept, as the check read it (the check `browser`, RFC 0038 §2): an ISO date, never a value of the session. */
+  expires?: string;
   /**
    * What to do when it does not pass, in the owner's words (en, fr): the server fills it with `checkFix` when the check
    * itself says nothing more precise. A screen shows it in place of a bare "not yet", so the screen alone is enough.
@@ -165,6 +171,7 @@ export function checkFix(c: Check, r: Pick<CheckResult, "status" | "detail" | "r
     case "backup":
       if (c.restoreTested === true) return fx("The restore test has not passed yet. Run it with its step above,", "Le test de restauration n'est pas encore passé. Le lancer avec son étape au-dessus,");
       return fx("No recent backup yet. Run a backup with its step above,", "Pas de sauvegarde récente. En lancer une avec son étape au-dessus,");
+    case "browser": return fx("The agent's browser keeps no session for this site, or it ended. Sign in again with its step above,", "Le navigateur de l'agent ne garde pas de session pour ce site, ou elle a pris fin. Se reconnecter avec son étape au-dessus,");
     case "channel": return fx("The channel is not connected yet. Do its connection step above again,", "Le canal n'est pas encore branché. Refaire son étape de connexion au-dessus,");
     case "permission": return fx("The permission is not given yet. Allow it in System Settings, Privacy & Security,", "L'autorisation n'est pas encore donnée. L'accorder dans Réglages Système, Confidentialité et sécurité,");
     default: return fx("Not in place yet. Do the step above again,", "Pas encore en place. Refaire l'étape au-dessus,");
@@ -346,6 +353,7 @@ export function checkProblems(at: string, c: Check): string[] {
   if (c.type === "database" && (!(DATABASE_PROVIDERS as readonly unknown[]).includes(c.provider)
     || (c.feature !== undefined && !(DATABASE_FEATURES as readonly unknown[]).includes(c.feature))
     || (c.name !== undefined && !DATABASE_NAME.test(String(c.name))))) p.push(`${at}: database check needs provider ${DATABASE_PROVIDERS.join(", ")}, and when given a feature (${DATABASE_FEATURES.join(", ")}) and a database name`);
+  if (c.type === "browser" && (typeof c.site !== "string" || !BROWSER_SITE.test(c.site) || Object.keys(c).some(k => k !== "type" && k !== "site"))) p.push(`${at}: browser check needs site: one host name, such as www.instagram.com`);
   if (c.type === "transcription" && c.local !== true) p.push(`${at}: transcription check needs local: true (the only form today)`);
   if (c.type === "alert" && c.provider !== undefined && !ALERT_PROVIDERS.includes(String(c.provider))) p.push(`${at}: an alert check's provider is one the guard can alert on (${ALERT_PROVIDERS.join(", ")}), or absent (any)`);
   if (c.type === "service" && (c.url === undefined) === (c.id === undefined)) p.push(`${at}: service check needs url or id, one of them`);

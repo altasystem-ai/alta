@@ -75,6 +75,14 @@ The inputs a part of the Alta install is applied with, that its marker keeps (en
 const PART_INPUTS = ["model", "channel", "embeddings", "database"] as const
 ```
 
+### `BROWSER_SITE` <Badge type="info" text="const" />
+
+A site a `browser` check reads and `browser.signin` opens: one host name, lower case, no port, no wildcard.
+
+```ts
+const BROWSER_SITE = /^(?=.{3,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/
+```
+
 ### `MINDS` <Badge type="info" text="const" />
 
 The minds a Daemon can think with, as checks and executors name them (the mind providers of core/charts/needs.ts).
@@ -156,6 +164,8 @@ interface CheckResult {
   status: "pass" | "fail" | "unverifiable"; detail: string;
   /** Why it fails, as a word a renderer can say to the owner in their language ("not-installed": the program is missing). */
   reason?: "not-installed";
+  /** Until when a session is kept, as the check read it (the check `browser`, RFC 0038 §2): an ISO date, never a value of the session. */
+  expires?: string;
   /**
    * What to do when it does not pass, in the owner's words (en, fr): the server fills it with `checkFix` when the check
    * itself says nothing more precise. A screen shows it in place of a bare "not yet", so the screen alone is enough.

@@ -10,10 +10,11 @@
 import { CONNECTION_KINDS, type ConnectionKind, type Direction } from "../../../../core/charts/needs";
 import { checkSystem, SYSTEM_FORMAT, type CatalogChart, type SystemDocument, type SystemSource, type Todo } from "./system";
 import type { SystemConnection } from "../../../../core/system/connections";
+import type { SigninState as ConnectionSigninState } from "../../../../core/system/signins";
 import type { Text } from "../model";
 
 export { CONNECTION_KINDS };
-export type { ConnectionKind, Direction, SystemConnection };
+export type { ConnectionKind, ConnectionSigninState, Direction, SystemConnection };
 
 /** The directions a page shows for each kind, in the order it shows them (an account has none). */
 export const SHOWN_DIRECTIONS: Readonly<Record<ConnectionKind, readonly Direction[]>> = { channel: ["talk", "read"], source: ["read", "send"], account: [] };
@@ -47,6 +48,13 @@ export interface ConnectionRowView {
   /** The todo about it, when the document has one. */
   todo?: Todo;
   action?: ConnectionAction;
+  /** The sign-ins that keep it (RFC 0038 §3), in the document's order: each one's state and dates, and its step to sign in again. */
+  signins?: ConnectionSigninView[];
+}
+/** A sign-in of a connection as a page shows it: the document's words and dates, its button the step that signs in again. */
+export interface ConnectionSigninView {
+  id: string; title: Text; state: ConnectionSigninState; at?: string; expires?: string;
+  action?: { do: "step"; chart: string; step: string; space: string };
 }
 export interface ConnectionGroupView { group: ConnectionGroup; rows: ConnectionRowView[] }
 
@@ -93,6 +101,10 @@ export function connectionRow(c: SystemConnection, doc: SystemDocument | null, c
     directions: SHOWN_DIRECTIONS[c.kind].filter(d => c.directions.can.includes(d)).map(d => ({ dir: d, used: c.directions.uses.includes(d) })),
     ...(c.health ? { health: c.health } : {}), ...(c.reason ? { reason: c.reason } : {}), ...(from ? { from } : {}),
     usedBy: c.usedBy.map(r => userOf(r, doc, titles)), ...(todo ? { todo } : {}), ...(action ? { action } : {}),
+    ...(c.signins?.length ? { signins: c.signins.map(s => ({
+      id: s.id, title: s.title, state: s.state, ...(s.at ? { at: s.at } : {}), ...(s.expires ? { expires: s.expires } : {}),
+      ...(s.renew ? { action: { do: "step" as const, chart: s.renew.chart, step: s.renew.step, space: s.renew.project ? `${s.renew.space}@${s.renew.project}` : s.renew.space } } : {}),
+    })) } : {}),
   };
 }
 

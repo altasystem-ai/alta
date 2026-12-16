@@ -315,6 +315,11 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // the runtime's settings before.
   { id: "transcription.connect", cap: "setup", os: MAC_LINUX, hosted: false, writes: true, undo: "auto",
     installs: { workflow: "local-transcription" }, args: { provider: TRANSCRIPTION_PROVIDERS } },
+  // A site signed in to in the agent's own browser (RFC 0038 §2; the bound runtime's verb `bind { kind: "browser" }`):
+  // the browser opens on the site in a window of its own profile, the owner signs in there and quits the window; the
+  // password goes to the site only. `space`: the space whose sites keep the record. Nothing to undo (sign out on the site).
+  { id: "browser.signin", cap: "setup", os: ["macos"], hosted: false, writes: true, needs: ["gui"], undo: "none", secret: { via: ["tool"] },
+    args: { site: { kind: "text", max: 253, pattern: "^(?=.{3,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$" }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   // `alta-google connect --email <address>`: Google's page opens in the browser, the token goes to the Keychain.
   { id: "connector.connect", cap: "setup", os: ["macos"], hosted: false, writes: true, net: "run", hosts: ["accounts.google.com", "oauth2.googleapis.com", "*.googleapis.com", "os.altasystem.ai"], needs: ["gui", "keychain"], undo: "command",
     secret: { via: ["tool"] }, installs: { workflow: "google" }, args: { id: ["google"], email: { kind: "email" } } },

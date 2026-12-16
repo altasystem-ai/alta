@@ -120,8 +120,10 @@ const MAX_CHANNELS = 8
 
 ### `SpaceSite` <Badge type="info" text="interface" />
 
+A site signed in to in the agent's browser (RFC 0038 §2): when, and until when the browser keeps the session (its check's reading).
+
 ```ts
-interface SpaceSite { host: string; at: string }
+interface SpaceSite { host: string; at: string; expires?: string }
 ```
 
 ### `Space` <Badge type="info" text="interface" />
