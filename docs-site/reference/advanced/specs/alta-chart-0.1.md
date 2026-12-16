@@ -2314,6 +2314,11 @@ summary of the removal names that folder, relative to the home. The removal plan
 and its values (a part whose `when` did not hold was never installed and has no `undo-` step), whatever the chart
 offered now or the values asked for an upgrade (`plan.remove` in the answer of `POST /api/charts/template`). Nothing
 global to the runtime is put back: installing in a space changed none of the runtime's settings (alta-runtime §2.2a).
+
+An upgrade keeps the values of the release that the new version still declares. A value the release holds and the
+new version no longer declares is left behind: the new revision does not record it, and a client that sends the
+release's values as they are is not refused for it. A key that neither the chart nor the release has is refused (400).
+
 An upgrade shows
 the difference between the two plans and, when `widens()` is true, the consent again: each part of the new chart is
 `kept`, `changed` (the part differs, an agent's files or a shipped flow's files differ) or `new` against the installed
