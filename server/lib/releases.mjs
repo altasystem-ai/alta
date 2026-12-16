@@ -483,7 +483,12 @@ function vet({ id, values = {}, bindings, localOnly, partial = false, space }, h
     if (!N.canPick(b, p)) throw err(400, `bindings: ${p} cannot be bound to ${need} here (${b.candidates.join(", ") || "none"})`);
   }
   // At the consent a value may still wait for its step (partial): only the answers given are checked.
-  const vp = V.chosenProblems(c.values, values).filter(x => !partial || !/: a value is needed$/.test(x));
+  // A value the installed release holds and this version no longer declares is left behind by the upgrade (§14, as an
+  // automatic update does): the new revision does not record it. A key no release holds is still refused.
+  let held = {};
+  try { held = release(id, scopeFor(c, spaceArg(space)))?.values ?? {}; } catch { /* no instance named yet: nothing held */ }
+  const gone = k => !Object.hasOwn(c.values ?? {}, k) && Object.hasOwn(held, k);
+  const vp = V.chosenProblems(c.values, Object.fromEntries(Object.entries(values).filter(([k]) => !gone(k)))).filter(x => !partial || !/: a value is needed$/.test(x));
   if (vp.length) throw err(400, "values", { problems: vp });
   return { c, folder, bindings: N.bind(c, w, host) };
 }

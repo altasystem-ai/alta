@@ -57,6 +57,24 @@ describe("updateDueCharts", () => {
   });
 });
 
+describe("an upgrade to a version that dropped a value", () => {
+  it("leaves the dropped value behind, by the owner's upgrade as by itself; a key no release holds is still refused", async () => {
+    const f = join(folder, "chart.json"), c = JSON.parse(readFileSync(f, "utf8"));
+    const extra = { kind: "boolean", label: { en: "A weekend edition", fr: "Une édition du week-end" }, default: false };
+    writeFileSync(f, JSON.stringify({ ...c, values: { ...c.values, weekend: extra } }, null, 2));
+    await releases.admit({ id: "morning-brief", values: { ...rel().values, weekend: true } }, mac);
+    expect(rel()).toMatchObject({ version: "1.2.0", values: { weekend: true } });
+    writeFileSync(f, JSON.stringify({ ...c, version: "1.3.0" }, null, 2));
+    // What a client sends for an upgrade: the release's values, as they are.
+    expect(releases.template({ id: "morning-brief", values: rel().values }, mac).values).not.toHaveProperty("weekend");
+    await releases.admit({ id: "morning-brief", values: rel().values }, mac);
+    expect(rel().version).toBe("1.3.0");
+    expect(rel().values).not.toHaveProperty("weekend");
+    expect(rel().values.hour).toBe("06:45");
+    await expect(releases.admit({ id: "morning-brief", values: { ...rel().values, nope: 1 } }, mac)).rejects.toMatchObject({ status: 400 });
+  });
+});
+
 describe("the chart page", () => {
   it("says an update was made by itself, and its switch is on unless pinned", () => {
     const row = { id: "x", version: "1.1.0", kind: "agent", title: { en: "X", fr: "X" }, installed: "1.1.0" } as never;
