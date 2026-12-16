@@ -2,6 +2,8 @@
 // nobody addressed (the impersonal register: French instructions in the infinitive). Checked by
 // desktop/tests/channels.test.ts: the same keys in both languages, and words that address nobody.
 import { wordsOf } from "../../spaces/words";
+import { DEFAULT_SPACE, DEFAULT_SPACE_TITLE } from "@alta/core/spaces/spaces";
+import type { Lang } from "../../i18n/strings";
 
 const EN = {
   "loading": "Reading the workspace's agents…",
@@ -15,6 +17,7 @@ const EN = {
   "tg.where.agents": "Agents",
   "tg.where.none": "No agent of this workspace talks on a channel. Its charts that talk come with Telegram when they are added.",
   "tg.where.already": "already on Telegram",
+  "tg.where.noBot": "These agents were set to talk on Telegram, but no bot is connected on this machine yet, so they hear nothing there. The next step creates the bot and connects it.",
   "tg.where.go": "Continue",
   "tg.bot.title": "Create the bot in Telegram",
   "tg.bot.lead": "A bot is the agents' account in Telegram. BotFather, Telegram's own bot, makes one in a minute.",
@@ -107,6 +110,7 @@ const FR: Record<keyof typeof EN, string> = {
   "tg.where.agents": "Agents",
   "tg.where.none": "Aucun agent de cet espace ne parle sur un canal. Ses charts qui parlent viennent avec Telegram quand ils sont ajoutés.",
   "tg.where.already": "déjà sur Telegram",
+  "tg.where.noBot": "Ces agents sont réglés pour parler sur Telegram, mais aucun bot n'est encore connecté sur cette machine : ils n'y entendent rien. L'étape suivante crée le bot et le connecte.",
   "tg.where.go": "Continuer",
   "tg.bot.title": "Créer le bot dans Telegram",
   "tg.bot.lead": "Un bot est le compte des agents dans Telegram. BotFather, le bot officiel de Telegram, en crée un en une minute.",
@@ -188,3 +192,7 @@ const FR: Record<keyof typeof EN, string> = {
 
 export type Key = keyof typeof EN;
 export const t = wordsOf<Key>(EN, FR);
+
+/** A workspace's name in the page's language: the machine's own workspace is stored under its English name. */
+export const spaceName = (s: { id: string; title?: string } | undefined, lang: Lang, fallback = ""): string =>
+  !s ? fallback : s.id === DEFAULT_SPACE && (!s.title || s.title === DEFAULT_SPACE_TITLE.en) ? DEFAULT_SPACE_TITLE[lang] : s.title ?? s.id;
