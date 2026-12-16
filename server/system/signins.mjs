@@ -48,10 +48,11 @@ export function signinReleases(releases) {
 
 /**
  * Every sign-in with the proof that says whether it holds: each account's once for the machine (used or not, RFC 0038
- * §5), and each instance's channels, own sign-ins and sites.
+ * §5), the sign-in that connects each channel once for the machine too, and each instance's channels, own sign-ins and
+ * sites.
  */
 export function signinTargets(rels, carries) {
-  const out = SI.accountSignins(carries).map(a => ({ key: SI.accountSigninKey(a.provider, a.step), check: a.proof, chart: "", space: "machine" }));
+  const out = [...SI.accountSignins(carries), ...SI.channelSignins(carries)].map(a => ({ key: SI.accountSigninKey(a.provider, a.step), check: a.proof, chart: "", space: "machine" }));
   for (const r of rels) {
     const env = { chart: r.chart, space: r.space };
     for (const p of new Set(Object.values(r.bindings))) {

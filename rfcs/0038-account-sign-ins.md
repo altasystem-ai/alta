@@ -150,3 +150,7 @@ the sign-in step is often not placed (the account was already connected when it 
 - A browser profile per space (the study of a runtime per space, 2026-12-16).
 - Expiry of an OAuth token: Google gives none for a refresh token; a revoked one shows only when the live check
   fails (`expired`).
+
+A channel follows the same rule for the sign-in that connects it (its first, with a proof): the server reads it once
+for the machine, used or not, under `provider/<id>#<step>`. A channel bound by none whose account the machine holds is
+`connected`, set up by the `owner`, used by none: it is never said "not connected" while the runtime holds its account.

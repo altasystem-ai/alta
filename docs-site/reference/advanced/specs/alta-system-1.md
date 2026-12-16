@@ -354,6 +354,9 @@ How the server builds them:
   names it, else the first chart, by id, bound to it. A channel's `uses` are those its spaces say, `talk` when none says.
 - **An account bound by none whose sign-in is in place** (its proof as last read, `accountSignedIn`): `connected`,
   `from: "owner"`, used by none: it was signed in from System.
+- **A channel bound by none whose account the machine holds** (the proof of the sign-in that connects it, read once
+  for the machine, `channelHeld`): `connected`, `from: "owner"`, used by none, `uses` empty: it is there, no agent
+  talks on it yet.
 - **A provider bound by none**: `available` only when this machine can carry it (`hostCarries`); an opt-in provider is
   never offered here; a part of the machine is not listed (a chart that needs it puts it there); an account whose
   sign-in another row already shows (the OpenAI key serves embeddings, a voice and a transcription) is not listed again.
