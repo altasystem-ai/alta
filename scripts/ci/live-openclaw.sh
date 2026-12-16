@@ -8,7 +8,9 @@
 # meets the real program: it installs OpenClaw from npm, sets it up without a mind, starts its Gateway in the
 # foreground and runs `alta runtime test openclaw --live` against it: each conformance chart's agents rendered,
 # checked, located, their automations turned on and off, observed, then removed (hello, clock, drill: two agents
-# that talk to each other), and the two instances of one space kept apart (threads).
+# that talk to each other), and the two instances of one space kept apart (threads). Then the channel connections of
+# the app's cards are played on that same OpenClaw and compared with the fake of the tests (scripts/ci/live-channels.mjs).
+# A release of the Mac app waits for this script to pass on the machine that builds it (docs/oss/RELEASE-PROCESS.md).
 #
 # Nothing of the account's own OpenClaw is read or changed:
 #   - HOME and ALTA_USER_HOME are a new folder under RUNNER_TEMP (or TMPDIR), removed at the end;
@@ -18,7 +20,11 @@
 #     something already listens there;
 #   - the Gateway runs in the foreground of this script, never as a service: nothing is installed in launchd or
 #     systemd, and the end checks that no service of the profile exists;
-#   - no mind is signed in (auth skipped), no secret is read, no channel is set up; telemetry is off.
+#   - no mind is signed in (auth skipped); telemetry is off;
+#   - the only channel set up is the test profile's own Telegram, removed at the end, with a made-up token, or with the
+#     token of a bot kept for tests when the account holds one in ~/.alta-live/telegram-token (a file of the owner's,
+#     mode 600, read here and nowhere else, never printed). ALTA_LIVE_WHATSAPP=1 also asks WhatsApp for a QR code;
+#   - the token never goes to the login keychain: ALTA_PLATFORM_SECURITY names a program that does nothing.
 
 set -euo pipefail
 
@@ -45,6 +51,16 @@ case "$WORK" in
   "$OWN_HOME"|"$OWN_HOME/.openclaw"*) die "the work folder $WORK is the account's own home" ;;
 esac
 GW_PID=""
+# The test bot's token, from the account's own home, before HOME changes. Only a file the owner alone can read.
+LIVE_TOKEN_FILE="$OWN_HOME/.alta-live/telegram-token"
+ALTA_LIVE_TELEGRAM_TOKEN=""
+if [ -f "$LIVE_TOKEN_FILE" ]; then
+  case "$(ls -l "$LIVE_TOKEN_FILE" | cut -c5-10)" in
+    ------) ALTA_LIVE_TELEGRAM_TOKEN="$(head -n 1 "$LIVE_TOKEN_FILE" | tr -d '[:space:]')" ;;
+    *) die "$LIVE_TOKEN_FILE can be read by others: chmod 600 it" ;;
+  esac
+fi
+export ALTA_LIVE_TELEGRAM_TOKEN
 
 cleanup() {
   local code=$?
@@ -72,6 +88,7 @@ mkdir -p "$WORK/home" "$WORK/prefix"
 export HOME="$WORK/home" ALTA_USER_HOME="$WORK/home" ALTA_RUNTIME_PROFILE="$PROFILE" OPENCLAW_PROFILE="$PROFILE"
 export OPENCLAW_TELEMETRY=0 DO_NOT_TRACK=1 NO_COLOR=1 npm_config_cache="$WORK/npm-cache" npm_config_update_notifier=false
 export PATH="$WORK/prefix/bin:$PATH"
+export ALTA_PLATFORM_SECURITY="$(command -v true)"
 
 say "== OpenClaw $VERSION from npm, in $WORK/prefix"
 npm install --global --prefix "$WORK/prefix" "openclaw@$VERSION" \
@@ -102,6 +119,11 @@ cd "$ROOT"
 set +e
 node tools/cli/bin/alta.mjs runtime test openclaw --live
 result=$?
+
+say "== the app's channel connections on the same OpenClaw"
+node scripts/ci/live-channels.mjs
+channels=$?
+[ "$channels" -eq 0 ] || result=1
 set -e
 
 # No service of the profile was left behind (the Gateway ran in the foreground only).
@@ -115,7 +137,8 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     say ""
     say "OpenClaw \`$("$OC" --version 2>/dev/null | head -n 1)\`, profile \`$PROFILE\`, a throwaway home, Gateway on port $PORT."
     say ""
-    if [ "$result" -eq 0 ]; then say "Result: conformant."; else say "Result: **failed** (exit $result), see the job's log."; fi
+    if [ "$result" -eq 0 ]; then say "Result: conformant, channels connected."; else say "Result: **failed** (exit $result; channels: exit $channels), see the job's log."; fi
+    if [ -n "$ALTA_LIVE_TELEGRAM_TOKEN" ]; then say "Telegram: played with the test bot."; else say "Telegram: a made-up token; the bot's answer was not tried."; fi
   } >>"$GITHUB_STEP_SUMMARY"
 fi
 exit "$result"

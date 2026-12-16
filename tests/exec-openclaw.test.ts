@@ -128,7 +128,9 @@ describe("channel.connect", () => {
     expect(since(n).map(c => c.argv)).toEqual([["channels", "list", "--json"]]);
     expect(p.card.ways).toEqual(["page", "terminal"]);
     expect(p.card.command).toContain("openclaw secrets store set TELEGRAM_BOT_TOKEN --kind secret --value-file -");
-    expect(p.card.undo.command).toContain("openclaw channels remove --channel telegram --delete");
+    // The undo of a channel that holds a reference to the secret store: its config first, then the store entry.
+    // `channels remove` cannot read the reference on a real OpenClaw (scripts/ci/live-channels.mjs plays both).
+    expect(p.card.undo.command).toBe("openclaw config unset channels.telegram\nopenclaw secrets store rm TELEGRAM_BOT_TOKEN --yes");
     expect(JSON.stringify(p)).not.toMatch(/--token\b/);
     const h = await engine(hosted).plan("channel.connect", { channel: "telegram" });
     expect(h.card.ways).toEqual(["page"]);

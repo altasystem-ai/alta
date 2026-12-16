@@ -29,8 +29,8 @@
 // token in argv (seen by `ps`): never. `--use-env` would put it in the program's environment: never. OpenClaw's own
 // secret store, fed on standard input, is the documented safe input (docs/cli/secrets.md "Set values safely").
 //
-// Undo (shown on the card): `openclaw channels remove --channel <id> --delete`, and for the page way
-// `openclaw secrets store rm <NAME> --yes` for each token. Proof: the `channel { id }` check.
+// Undo (shown on the card), for the page way: `openclaw config unset channels.<id>`, then
+// `openclaw secrets store rm <NAME> --yes` for each token; WhatsApp: `openclaw channels remove --channel whatsapp --delete`. Proof: the `channel { id }` check.
 
 import { spawn } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -109,7 +109,15 @@ export const QR = {
   /** How long a busy Gateway is waited for before it is restarted (once). */
   busyMs: Number(process.env.ALTA_QR_BUSY_MS) || 20000,
 };
-export const undoCommands = (channel, page) => [["channels", "remove", "--channel", channel, "--delete"], ...(page ? (TOKENS[channel] ?? []).map(x => ["secrets", "store", "rm", x.store, "--yes"]) : [])];
+/**
+ * The undo shown on the card. A channel connected from the page holds references to the secret store: `channels remove`
+ * cannot read them and ends badly, and removing the store entries first leaves OpenClaw unable to list its channels
+ * (OpenClaw 2026.12.13, played on a real one: scripts/ci/live-channels.mjs). So the channel's config goes first, whole,
+ * then each store entry. WhatsApp holds no reference: `channels remove`.
+ */
+export const undoCommands = (channel, page) => (page
+  ? [["config", "unset", `channels.${channel}`], ...(TOKENS[channel] ?? []).map(x => ["secrets", "store", "rm", x.store, "--yes"])]
+  : [["channels", "remove", "--channel", channel, "--delete"]]);
 
 /** Can a Terminal window open here? A local Mac or Linux desktop with a terminal and a screen. */
 const terminalHere = env => env?.host?.mode !== "hosted" && ["terminal", "gui"].every(n => (env?.host?.has ?? []).includes(n));
