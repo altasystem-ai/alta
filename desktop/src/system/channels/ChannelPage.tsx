@@ -20,6 +20,7 @@ import { refusalOf } from "../../spaces/SpacesPage";
 import { spacesSourceOf } from "../../spaces/source";
 import type { ConnectionPageProps } from "../connection-pages";
 import { moveNeed, talkersOf, useInstallOn } from "./TelegramPage";
+import { ConnectedChannel, holdsIn } from "./ConnectedChannel";
 import { ConnectCard, connectedNow, type ConnectInput } from "./ConnectCard";
 import { spaceName, t, type Key } from "./strings";
 import "./channels.css";
@@ -77,6 +78,8 @@ export function ChannelPage({ session, lang, route, doc, reload }: ConnectionPag
   const [talkers, setTalkers] = useState<ReturnType<typeof talkersOf>>();
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
+  // Decided when the page opens: a connection that holds opens on what is connected, not on its steps played again.
+  const [adding, setAdding] = useState(() => !holdsIn(doc, route.connection ?? ""));
   const [going, setGoing] = useState(false);
   const [refused, setRefused] = useState<string[]>([]);
   const [moved, setMoved] = useState<string[]>([]);
@@ -152,6 +155,7 @@ export function ChannelPage({ session, lang, route, doc, reload }: ConnectionPag
       )}
     </li>
   );
+  if (!adding) return <ConnectedChannel lang={lang} doc={doc} catalog={catalog} provider={id} name={ch.name} lead={t(lang, "ch.on.lead", named)} onAdd={() => setAdding(true)} />;
   return (
     <div data-channel={id}>
       <p className="eyebrow"><a className="link" href={systemHash({ view: "channels" })}>{t(lang, "tg.eyebrow")}</a></p>
