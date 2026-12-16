@@ -189,6 +189,21 @@ describe("channel.connect", () => {
     expect(await check({ type: "channel", id: "telegram" })).toBe("pass");
   });
 
+  it("a machine that cannot reach Telegram is not told its token is false: the run names the network, the proof is unverifiable", async () => {
+    process.env.FAKE_OPENCLAW_TOKEN_BAD = "net";
+    const ms = ACCEPT.ms;
+    ACCEPT.ms = 300;
+    try {
+      const c = ctx(TOKEN);
+      const r = await connect.run({ channel: "telegram" }, c);
+      expect(r).toMatchObject({ ok: false, error: expect.stringContaining("Telegram could not be reached from this Mac") });
+      expect(r.error).not.toContain("does not accept");
+      expect(JSON.stringify([r, c.logs])).not.toContain(TOKEN);
+      channelCheck.forget();
+      expect(await check({ type: "channel", id: "telegram" })).toBe("unverifiable");
+    } finally { delete process.env.FAKE_OPENCLAW_TOKEN_BAD; ACCEPT.ms = ms; channelCheck.forget(); }
+  });
+
   it("a program that prints the token back does not leak it into the result or the log", async () => {
     process.env.FAKE_OPENCLAW_SECRETS_ECHO = "1";
     const c = ctx(TOKEN);

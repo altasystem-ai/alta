@@ -13,7 +13,7 @@
 
 import { run } from "../../../server/checks/run.mjs";
 import { groupMap, routedInMap } from "../exec/channel-group.mjs";
-import { STATUS, linkedOf } from "../lib/linked.mjs";
+import { STATUS, linkedOf, whyNot } from "../lib/linked.mjs";
 
 const ID = /^[a-z][a-z0-9-]{0,31}$/;
 let memo = { at: 0, p: null };
@@ -37,13 +37,14 @@ export default async function channel(k, env, via = "") {
   // An account in the config is not a channel that answers: WhatsApp must be linked, a bot's token accepted by its
   // service (lib/linked.mjs). A channel whose status does not say (a plugin that has no probe) counts by its account.
   const r = await run(env.openclaw, STATUS(id), 30000);
-  let answers = null;
-  try { answers = r.ok ? linkedOf(JSON.parse(r.out), id) : null; } catch { /* not JSON: not read */ }
+  let answers = null, why = null;
+  try { const st = r.ok ? JSON.parse(r.out) : null; answers = linkedOf(st, id); why = whyNot(st, id); } catch { /* not JSON: not read */ }
   if (id === "whatsapp") {
     if (answers === null) return { status: "unverifiable", detail: `openclaw channels status did not say whether WhatsApp is linked${via}` };
     if (!answers) return { status: "fail", detail: `whatsapp is not linked yet (no QR code scanned)${via}` };
   } else {
     if (answers === null && id === "telegram") return { status: "unverifiable", detail: `openclaw channels status did not say whether ${id} accepts the token${via}` };
+    if (answers === 0 && why === "unreachable") return { status: "unverifiable", detail: `${id} could not be reached from this machine: its token is not checked${via}` };
     if (answers === 0) return { status: "fail", detail: `${id} does not accept the token OpenClaw holds${via}` };
   }
   if (k.group !== undefined) {
