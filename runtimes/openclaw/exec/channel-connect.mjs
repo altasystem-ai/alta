@@ -36,7 +36,7 @@ import { spawn } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { openInTerminal } from "../../../server/exec/terminal.mjs";
 import { errorLine, oc, ocJson, say, shown } from "../lib/oc.mjs";
-import { STATUS, linkedOf } from "../lib/linked.mjs";
+import { STATUS, linkedOf, whyNot } from "../lib/linked.mjs";
 
 /** How long a bot's service is asked again before its refusal of the token is believed. */
 export const ACCEPT = { ms: 20000 };
@@ -230,17 +230,25 @@ async function accounts(channel, signal) {
 
 /**
  * After the tokens are in: does the service accept them? OpenClaw starts the channel after the write, so a "no" is
- * asked again for a while before it is believed. true, false (refused), or null when OpenClaw does not say.
+ * asked again for a while before it is believed. true, "refused" (the service answered no), "unreachable" (the
+ * service was not reached from this machine: nothing says the token is false), or null when OpenClaw does not say.
  */
 async function accepted(channel, signal) {
   const until = Date.now() + ACCEPT.ms;
   for (;;) {
     const n = await accounts(channel, signal);
     if (n) return true;
-    if (signal?.aborted || Date.now() >= until) return n === null ? null : false;
+    if (signal?.aborted || Date.now() >= until) {
+      if (n === null) return null;
+      const st = await ocJson(STATUS(channel), { signal, timeout: 30000 });
+      return (st.ok ? whyNot(st.json, channel) : null) ?? "refused";
+    }
     await sleep(Math.min(2000, ACCEPT.ms / 4), undefined, { signal }).catch(() => {});
   }
 }
+
+/** What the card says when the service was not reached: the token is kept, and nothing says it is false. */
+const unreachable = (label, many) => `${label} could not be reached from this Mac, so ${many ? "these tokens are" : "this token is"} not checked yet: ${many ? "they are" : "it is"} kept. Check the internet connection, then run this again`;
 
 /** The card of Slack or Discord: its tokens typed here, its plugin first when it is missing. */
 function tokenCard(a, probe, label, already, undo) {
@@ -296,7 +304,10 @@ async function connectWithTokens(a, ctx) {
     const r = await configWrite(a.channel, { signal });
     if (!r.ok) { log?.("channel not turned on"); return { ok: false, error: r.aborted ? "cancelled" : `the tokens are kept, but ${label} could not be turned on (openclaw config set failed)` }; }
     log?.("channel set", { channel: a.channel });
-    if ((await accepted(a.channel, signal)) === false) { log?.("token refused"); return { ok: false, error: `${label} does not accept ${TOKENS[a.channel].length > 1 ? "these tokens" : "this token"}: copy ${TOKENS[a.channel].length > 1 ? "them" : "it"} again and paste ${TOKENS[a.channel].length > 1 ? "them" : "it"} once more` }; }
+    const answer = await accepted(a.channel, signal);
+    const many = TOKENS[a.channel].length > 1;
+    if (answer === "unreachable") { log?.("service not reached"); return { ok: false, error: unreachable(label, many) }; }
+    if (answer === "refused") { log?.("token refused"); return { ok: false, error: `${label} does not accept ${many ? "these tokens" : "this token"}: copy ${many ? "them" : "it"} again and paste ${many ? "them" : "it"} once more` }; }
     return { ok: true, set: true, way: "page" };
   } finally {
     for (const x of taken) x.buf?.fill(0);
@@ -473,7 +484,9 @@ export default {
         if (await keepInKeychain(token)) log?.("token ready for the next Telegram steps");
         const r = await configWrite("telegram", { signal });
         if (!r.ok) { log?.("Telegram could not be turned on"); return { ok: false, error: r.aborted ? "cancelled" : "the token is kept, but Telegram could not be turned on (openclaw config set failed)" }; }
-        if ((await accepted("telegram", signal)) === false) { log?.("Telegram refuses this token"); return { ok: false, error: "Telegram does not accept this token: copy it again from BotFather and paste it once more" }; }
+        const answer = await accepted("telegram", signal);
+        if (answer === "unreachable") { log?.("Telegram not reached"); return { ok: false, error: unreachable("Telegram", false) }; }
+        if (answer === "refused") { log?.("Telegram refuses this token"); return { ok: false, error: "Telegram does not accept this token: copy it again from BotFather and paste it once more" }; }
         log?.("Telegram turned on for the agents", { channel: a.channel });
         return { ok: true, set: true, way: "page" };
       }

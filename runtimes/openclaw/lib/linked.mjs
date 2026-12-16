@@ -4,6 +4,9 @@
 // 2026.12.10, read on the owner's Mac) says it per account, `channelAccounts.<id>[]`:
 //   WhatsApp   `linked` (true once the phone scanned the QR code)
 //   a bot      `probe.ok` (--probe asks the service with the token: Telegram's getMe; false with its `error`)
+// A probe that fails says why: `probe.status` is the service's HTTP answer (401 or 404: Telegram refuses the token),
+// null when the service was never reached (no network, a timeout: `error` holds "fetch failed" or the like). A machine
+// that cannot reach the service has not been told its token is false.
 
 /** The status command of a channel, its token checked with the service. */
 export const STATUS = channel => ["channels", "status", "--channel", channel, "--probe", "--json"];
@@ -15,4 +18,19 @@ export function linkedOf(json, channel) {
   if (!list.length) return 0;
   const said = list.map(a => (typeof a?.linked === "boolean" ? a.linked : typeof a?.probe?.ok === "boolean" ? a.probe.ok : null)).filter(x => x !== null);
   return said.length ? said.filter(Boolean).length : null;
+}
+
+const REFUSED = /invalid_auth|not_authed|token_revoked|account_inactive|unauthori[sz]ed|invalid token/i;
+
+/**
+ * Why no account of the channel answers: "refused" (the service answered and does not accept the token),
+ * "unreachable" (the service was not reached from this machine), null when the status does not say.
+ */
+export function whyNot(json, channel) {
+  const list = json?.channelAccounts?.[channel];
+  if (!Array.isArray(list)) return null;
+  const failed = list.map(a => a?.probe).filter(p => p && p.ok === false);
+  if (!failed.length) return null;
+  const refused = p => [401, 403, 404].includes(p.status) || (typeof p.status !== "number" && REFUSED.test(String(p.error ?? "")));
+  return failed.some(refused) ? "refused" : "unreachable";
 }
