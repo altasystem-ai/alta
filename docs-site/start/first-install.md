@@ -19,7 +19,7 @@ By the end of this page, the chart of the [Quickstart](/start/quickstart) runs a
 
 <Step title="Install Alta OS" id="install-alta-os">
 
-Download the app from the [Alta OS 0.2.20 release](https://github.com/altasystem-ai/alta/releases/tag/v0.2.20), drag it to Applications and open it.
+Download the app from the [Alta OS 0.2.21 release](https://github.com/altasystem-ai/alta/releases/tag/v0.2.21), drag it to Applications and open it.
 
 The app opens on its **Setup** page. **Start** begins it: answer its questions and let the install finish. The app gives its own estimate: 20 minutes to 1 hour.
 
