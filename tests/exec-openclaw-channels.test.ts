@@ -163,8 +163,8 @@ describe("channel.connect for WhatsApp", () => {
   const STATE_WA = join(home, ".fake-openclaw-walogin.json");
   /** A run context that keeps every `live` state the run gave the page. */
   const liveCtx = () => { const c: any = ctx({}); c.lives = []; c.live = (v: unknown) => c.lives.push(v); return c; };
-  beforeEach(() => rmSync(STATE_WA, { force: true }));
-  afterEach(() => { for (const k of ["FAKE_OPENCLAW_WA_SCAN", "FAKE_OPENCLAW_WA_EXPIRE", "FAKE_OPENCLAW_WA_NOQR"]) delete process.env[k]; });
+  beforeEach(() => { rmSync(STATE_WA, { force: true }); rmSync(join(home, ".fake-openclaw-walinked"), { force: true }); });
+  afterEach(() => { for (const k of ["FAKE_OPENCLAW_CHANNELS", "FAKE_OPENCLAW_WA_UNLINKED", "FAKE_OPENCLAW_WA_SCAN", "FAKE_OPENCLAW_WA_EXPIRE", "FAKE_OPENCLAW_WA_NOQR"]) delete process.env[k]; });
 
   it("the card: a QR code shown in the page, nothing typed, no Terminal; the plugin first when missing", async () => {
     const p = await engine().plan("channel.connect", { channel: "whatsapp" });
@@ -222,6 +222,17 @@ describe("channel.connect for WhatsApp", () => {
       const r = await connect.run({ channel: "whatsapp" }, liveCtx());
       expect(r).toMatchObject({ ok: false, error: expect.stringMatching(/no WhatsApp QR code.*Timed out waiting/) });
     } finally { oc.QR.tries = tries; }
+  });
+
+  it("an account left without a WhatsApp session is not connected: the card is not already, the proof fails until linked", async () => {
+    process.env.FAKE_OPENCLAW_PLUGINS = "whatsapp";
+    process.env.FAKE_OPENCLAW_CHANNELS = "whatsapp";
+    process.env.FAKE_OPENCLAW_WA_UNLINKED = "1";
+    expect((await engine().plan("channel.connect", { channel: "whatsapp" })).card.already).toBeUndefined();
+    expect(await check({ type: "channel", id: "whatsapp" })).toBe("fail");
+    expect(await connect.run({ channel: "whatsapp" }, liveCtx())).toMatchObject({ ok: true });
+    expect(await check({ type: "channel", id: "whatsapp" })).toBe("pass");
+    expect((await engine().plan("channel.connect", { channel: "whatsapp" })).card.already).toBe(true);
   });
 
   it("reads the JSON a command printed after other lines, and takes only PNG data URLs", () => {

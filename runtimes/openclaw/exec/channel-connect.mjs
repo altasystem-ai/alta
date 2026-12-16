@@ -34,6 +34,7 @@ import { spawn } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { openInTerminal } from "../../../server/exec/terminal.mjs";
 import { errorLine, oc, ocJson, say, shown } from "../lib/oc.mjs";
+import { STATUS, linkedOf } from "../lib/linked.mjs";
 
 export const CHANNELS = ["telegram", "whatsapp", "slack", "discord"];
 export const STORE_NAME = "TELEGRAM_BOT_TOKEN";
@@ -167,11 +168,15 @@ async function pluginHere(channel, signal) {
   return r.json.chat[channel]?.installed === true;
 }
 
+/** The channel's accounts in OpenClaw; WhatsApp's only once linked (an account left without a session does not count). */
 async function accounts(channel, signal) {
   const r = await ocJson(["channels", "list", "--json"], { signal, timeout: 20000 });
   if (!r.ok || !r.json?.chat) return null;
   const a = r.json.chat[channel]?.accounts;
-  return Array.isArray(a) ? a.length : 0;
+  const n = Array.isArray(a) ? a.length : 0;
+  if (channel !== "whatsapp" || !n) return n;
+  const st = await ocJson(STATUS(channel), { signal, timeout: 30000 });
+  return st.ok ? linkedOf(st.json, channel) : null;
 }
 
 /** The card of Slack or Discord: its tokens typed here, its plugin first when it is missing. */

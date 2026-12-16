@@ -24,7 +24,7 @@ function link(env) {
   let s = {};
   try { if (existsSync(f)) s = JSON.parse(readFileSync(f, "utf8")); } catch {}
   s.whatsapp = [...new Set([...(s.whatsapp ?? []), "default"])];
-  try { writeFileSync(f, JSON.stringify(s)); } catch {}
+  try { writeFileSync(f, JSON.stringify(s)); writeFileSync(join(env.ALTA_USER_HOME ?? "/nonexistent", ".fake-openclaw-walinked"), "1"); } catch {}
 }
 
 export async function webLogin({ argv, env }) {
