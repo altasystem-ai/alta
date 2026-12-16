@@ -209,3 +209,12 @@ describe("chartGuideOf: a sign-in already proven here", () => {
     expect(rows(chartGuideOf(quest("pass"), ["mm"], [listed]))).not.toContain("mm-signin-search-console");
   });
 });
+
+describe("setupUses: a connection whose proof fails", () => {
+  it("is not said connected, so that its sign-in asked again does not contradict it", () => {
+    const c = { id: "mm", version: "1", kind: "module", uses: [{ need: "channel", kind: "channel", provider: "telegram", connected: true }] } as unknown as ListedChart;
+    const doc = (health: string) => ({ connections: [{ id: "provider/telegram", kind: "channel", provider: "telegram", status: "connected", health }] }) as never;
+    expect(setupUses(c, [], doc("healthy"))[0]).toMatchObject({ connected: true, connectedWith: ["telegram"] });
+    expect(setupUses(c, [], doc("degraded"))[0]).toMatchObject({ connected: false, connectedWith: [] });
+  });
+});

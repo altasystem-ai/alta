@@ -143,9 +143,11 @@ export function providerSigninSteps(providers: readonly string[]): string[] {
  */
 export interface SetupUse { key: string; title: Text; provider?: string; connected: boolean; optional?: true; ask?: string; connectedWith?: string[] }
 export function setupUses(c: ListedChart, catalog: readonly ListedChart[] = [], doc?: SystemDocument | null): SetupUse[] {
-  const on = (doc?.connections ?? []).filter(x => x.status === "connected" && x.provider).map(x => x.provider!);
+  // A connection whose proof fails (health degraded or missing) is not said connected: its sign-in is asked again.
+  const broken = new Set((doc?.connections ?? []).filter(x => x.provider && (x.health === "degraded" || x.health === "missing")).map(x => x.provider!));
+  const on = (doc?.connections ?? []).filter(x => x.status === "connected" && x.provider && !broken.has(x.provider)).map(x => x.provider!);
   return (c.uses ?? []).map((u): SetupUse => "need" in u
-    ? { key: `need:${u.need}`, title: needTitle(Object.fromEntries((c.uses ?? []).flatMap(x => ("need" in x ? [[x.need, { kind: x.kind }]] : []))), u.need) as Text, ...(u.provider ? { provider: u.provider } : {}), connected: u.connected, ...(u.optional ? { optional: true as const } : {}),
+    ? { key: `need:${u.need}`, title: needTitle(Object.fromEntries((c.uses ?? []).flatMap(x => ("need" in x ? [[x.need, { kind: x.kind }]] : []))), u.need) as Text, ...(u.provider ? { provider: u.provider } : {}), connected: u.connected && !(u.provider && broken.has(u.provider)), ...(u.optional ? { optional: true as const } : {}),
         ask: `${c.id}/need-${u.need}`, connectedWith: on.filter(p => PROVIDERS.find(x => x.id === p)?.kind === u.kind) }
     : { key: `chart:${u.chart}`, title: (catalog.find(x => x.id === u.chart)?.title as Text | undefined) ?? u.chart, connected: u.connected, ...(u.optional ? { optional: true as const } : {}) });
 }
