@@ -704,6 +704,8 @@ function installSteps(chart: Chart, o: PlanOptions) {
       // A chart's own sign-in says what it connects, its `why` under it; a provider's sign-in keeps its row's words.
       id: `signin-${id}`, kind: "action",
       ...(narrowerSignin ? { os: platforms.filter(x => signinOs.includes(x)) } : {}),
+      // An optional sign-in (alta-chart §5) is offered on its step, never waited for: the install ends without it.
+      ...(s.optional ? { optional: true } : {}),
       ...(chartSignins.has(id) ? { title: signinTitle(s.use, s.args ?? {}, id), ...(s.why ? { hint: s.why as T2 } : {}) } : { title: (s.why as T2) ?? t(`Sign in: ${id}`, `Connexion : ${id}`) }),
       ...(asked.inputs.length ? { inputs: asked.inputs } : {}),
       // The bot's own proof: the group is proven by the group step (placeGroup), once it is found.

@@ -300,6 +300,7 @@
         "service": "google",
         "scope": "search_console"
       },
+      "optional": true,
       "why": {
         "en": "The marketer reads the site's Search Console figures and its Google Analytics visits itself, read only, each month: Google asks for consent once in the browser, the access stays in this Mac's keychain.",
         "fr": "Le marketeur lit lui-même les chiffres Search Console du site et ses visites Google Analytics, en lecture seule, chaque mois : Google demande l'accord une fois dans le navigateur, l'accès reste dans le trousseau de ce Mac."

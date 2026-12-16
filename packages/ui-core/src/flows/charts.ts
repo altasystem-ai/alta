@@ -149,7 +149,7 @@ export function setupUses(c: ListedChart, catalog: readonly ListedChart[] = [], 
     : { key: `chart:${u.chart}`, title: (catalog.find(x => x.id === u.chart)?.title as Text | undefined) ?? u.chart, connected: u.connected, ...(u.optional ? { optional: true as const } : {}) });
 }
 
-type ServedStep = { id: string; kind?: string; title?: Text; hint?: Text; choices?: unknown[]; inputs?: { default?: unknown; required?: boolean }[]; run?: { do?: string }; selector?: string };
+type ServedStep = { id: string; kind?: string; title?: Text; hint?: Text; choices?: unknown[]; inputs?: { default?: unknown; required?: boolean }[]; run?: { do?: string }; selector?: string; optional?: boolean };
 type ServedGame = { game?: { branches?: { quests?: { uid: string; steps?: ServedStep[] }[] }[] } };
 
 /**
@@ -215,7 +215,9 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
         else questions.push({ id: `${id}-${s.id}`, title: ct(v?.label ?? s.title ?? s.id), asks: [{ step: ref }] });
       } else if (s.id.startsWith("signin-")) {
         if (said.has(s.id)) continue;
-        signins.push(signinRow(s.id, s.title ?? { en: s.id, fr: s.id }, s.selector?.startsWith("need:") ? s.selector.slice(5) : undefined));
+        const row = signinRow(s.id, s.title ?? { en: s.id, fr: s.id }, s.selector?.startsWith("need:") ? s.selector.slice(5) : undefined);
+        // An optional sign-in of the chart (alta-chart §5): an option of the install, unticked; ticked, it is done there.
+        signins.push(s.optional ? { ...row, optional: { on: false } } : row);
       } else if (s.kind === "action" || s.run) parts.push(ref);
     }
     const disk = c?.resources?.disk !== undefined ? parseBytes(c.resources.disk) : null;

@@ -107,6 +107,14 @@ describe("chartGuideOf: the sign-in of a provider picked", () => {
     expect(g.screens.install.find(r => r.id === "scout-signin-need-claude")).toMatchObject({ when: { step: "scout/need-mind", is: ["claude"] } });
     expect(g.screens.install.find(r => r.id === "scout-signin-need-codex")).toMatchObject({ when: { step: "scout/need-mind", is: ["codex"] } });
   });
+  it("an optional sign-in of the chart is an option of the install, unticked: the install ends without it", () => {
+    const quest = { game: { branches: [{ quests: [{ uid: "core.mm.install", steps: [
+      { id: "part-agent", kind: "action", run: { do: "agent.create" } },
+      { id: "signin-search-console", kind: "action", optional: true, run: { do: "connector.connect" }, title: { en: "Allow Search Console", fr: "Autoriser la Search Console" } },
+    ] }] }] } };
+    const g = chartGuideOf(quest, ["mm"], [{ id: "mm", version: "1", kind: "module" } as unknown as ListedChart]) as { screens: { install: { id: string; optional?: unknown }[] } };
+    expect(g.screens.install.find(r => r.id === "mm-signin-search-console")).toMatchObject({ optional: { on: false } });
+  });
 });
 
 describe("chartDetailOf", () => {
