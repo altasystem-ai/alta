@@ -103,6 +103,7 @@ export const frImpersonal: Table = {
   "signin.code.problem": "Ce code a été refusé. Le recopier depuis la page, puis le coller ici.",
   "signin.code.sending": "Vérification…",
   "signin.device.lead": "Sur {host}, taper ce code :",
+  "signin.qr.lead": "Scanner ce code avec {label} sur le téléphone.",
   "signin.email.lead": "Ouvrir le lien de l'e-mail qui vient d'arriver.",
   "signin.secret.phrase": "la clé",
   "signin.secret.label": "Clé",

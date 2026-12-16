@@ -4,7 +4,7 @@
 // read (alta.system/1: `spaces`, `connections`); it computes nothing of the machine's state. Three steps, as Telegram's:
 //   1. a workspace (`spaces` of the document) and its agents that talk on a channel (talkersOf);
 //   2. how to make the app, the bot or the link in the service, then the channel's own card (ConnectCard:
-//      channel.connect, the tokens typed in the card, never here; WhatsApp: a QR code in a Terminal window). Only once
+//      channel.connect, the tokens typed in the card, never here; WhatsApp: a QR code shown in the card, renewed until scanned). Only once
 //      it is connected, one gesture moves the agents: the workspace says it talks on the channel
 //      (`POST /api/spaces/<space>/channels/<id>`), and each agent's channel need moves to it (moveNeed, as Telegram's).
 //      Leaving before that changes no agent;

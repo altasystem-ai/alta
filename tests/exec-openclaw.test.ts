@@ -131,7 +131,6 @@ describe("channel.connect", () => {
     expect(JSON.stringify(p)).not.toMatch(/--token\b/);
     const h = await engine(hosted).plan("channel.connect", { channel: "telegram" });
     expect(h.card.ways).toEqual(["page"]);
-    expect((await engine(hosted).plan("channel.connect", { channel: "whatsapp" })).card.blocked).toBeTruthy();
   });
 
   it("way page: the token goes on stdin only, into OpenClaw's secret store; the config holds a reference; the proof passes", async () => {
@@ -189,14 +188,6 @@ describe("channel.connect", () => {
     expect(await connect.run({ channel: "telegram" }, ctx(null, hosted))).toMatchObject({ ok: false, error: expect.stringMatching(/the bot token goes in the card/) });
   });
 
-  it("WhatsApp: the tool's own link in a Terminal window", async () => {
-    const n = calls(home).length;
-    const r = await connect.run({ channel: "whatsapp" }, ctx(null));
-    expect(r).toMatchObject({ ok: true, way: "tool" });
-    for (let i = 0; i < 50 && (await check({ type: "channel", id: "whatsapp" })) !== "pass"; i++) await new Promise(res => setTimeout(res, 100));
-    expect(since(n).map(c => c.argv)).toContainEqual(["channels", "login", "--channel", "whatsapp"]);
-    expect(await check({ type: "channel", id: "whatsapp" })).toBe("pass");
-  });
 });
 
 describe("channel.pair-approve and channel { state: paired }", () => {

@@ -15,8 +15,11 @@
 //   catalog), then each token into the secret store on standard input and a reference to it in the config, as for
 //   Telegram: Slack's bot token (xoxb-…) and app-level token (xapp-…, `ctx.secret("app_token")`), `mode` socket;
 //   Discord's bot token (`channels.discord.token`).
-// WhatsApp, way `tool`: a Terminal window runs `openclaw channels login --channel whatsapp` (a QR code to scan with the
-//   phone; OpenClaw offers to install its plugin there first). No secret passes through Alta.
+// WhatsApp, way `page`: its plugin first when OpenClaw does not have it yet, then the Gateway's own QR login, the one
+//   OpenClaw's Control UI uses (`openclaw gateway call web.login.start` then `web.login.wait`, scope operator.admin):
+//   the QR code comes back as a PNG data URL, shown in the page through the run's `live` state (never a terminal text),
+//   and replaced as WhatsApp renews it (`wait` returns the new one; an expired login starts again). The QR is the
+//   pairing code the phone scans, shown on screen: not a secret. Nothing secret passes through Alta.
 //
 // Why not `channels add --token-file`: OpenClaw keeps the PATH of that file in its config (`channels.telegram.tokenFile`,
 // read at every start; the setup adapter's patch is `{ tokenFile }`), so a temporary file deleted after the run would
@@ -28,8 +31,10 @@
 // `openclaw secrets store rm <NAME> --yes` for each token. Proof: the `channel { id }` check.
 
 import { spawn } from "node:child_process";
+import { setTimeout as sleep } from "node:timers/promises";
 import { openInTerminal } from "../../../server/exec/terminal.mjs";
-import { oc, ocJson, say, shown } from "../lib/oc.mjs";
+import { errorLine, oc, ocJson, say, shown } from "../lib/oc.mjs";
+import { STATUS, linkedOf } from "../lib/linked.mjs";
 
 export const CHANNELS = ["telegram", "whatsapp", "slack", "discord"];
 export const STORE_NAME = "TELEGRAM_BOT_TOKEN";
@@ -59,7 +64,14 @@ export const COMMANDS = {
   page: Object.fromEntries(Object.entries(TOKENS).map(([c, ts]) => [c, [...ts.flatMap(x => [storeSet(x.store), refSet(x.path, x.store)]), ...SETTINGS[c]]])),
   plugin: Object.fromEntries(Object.entries(PLUGINS).map(([c, p]) => [c, ["plugins", "install", p]])),
   terminal: { telegram: ["channels", "add", "--channel", "telegram"] },
-  tool: { whatsapp: ["channels", "login", "--channel", "whatsapp"] },
+};
+/** The Gateway's QR login (WhatsApp): `--params` is JSON built here from constants and the QR shown. */
+const gatewayCall = (method, timeout) => ["gateway", "call", method, "--admin", "--json", "--timeout", String(timeout), "--params"];
+export const QR = {
+  start: gatewayCall("web.login.start", 45000),
+  wait: gatewayCall("web.login.wait", 35000),
+  /** How long `wait` waits for a scan or a new QR, how long the whole link may take, how many failed calls in a row. */
+  waitMs: 20000, totalMs: 6 * 60 * 1000, tries: 6,
 };
 export const undoCommands = (channel, page) => [["channels", "remove", "--channel", channel, "--delete"], ...(page ? (TOKENS[channel] ?? []).map(x => ["secrets", "store", "rm", x.store, "--yes"]) : [])];
 
@@ -156,11 +168,15 @@ async function pluginHere(channel, signal) {
   return r.json.chat[channel]?.installed === true;
 }
 
+/** The channel's accounts in OpenClaw; WhatsApp's only once linked (an account left without a session does not count). */
 async function accounts(channel, signal) {
   const r = await ocJson(["channels", "list", "--json"], { signal, timeout: 20000 });
   if (!r.ok || !r.json?.chat) return null;
   const a = r.json.chat[channel]?.accounts;
-  return Array.isArray(a) ? a.length : 0;
+  const n = Array.isArray(a) ? a.length : 0;
+  if (channel !== "whatsapp" || !n) return n;
+  const st = await ocJson(STATUS(channel), { signal, timeout: 30000 });
+  return st.ok ? linkedOf(st.json, channel) : null;
 }
 
 /** The card of Slack or Discord: its tokens typed here, its plugin first when it is missing. */
@@ -227,6 +243,76 @@ async function connectWithTokens(a, ctx) {
   }
 }
 
+/** A QR code as the Gateway gives it: a PNG data URL of a sane size, or null. */
+export function qrImage(v) {
+  return typeof v === "string" && v.length < 200000 && /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(v) ? v : null;
+}
+/** The JSON object a command printed (the last line that starts one onwards, when something printed before it). */
+export function jsonOut(out) {
+  const text = String(out ?? "").trim();
+  try { return JSON.parse(text); } catch { /* something printed before it */ }
+  const lines = text.split("\n");
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (!lines[i].startsWith("{")) continue;
+    try { return JSON.parse(lines.slice(i).join("\n")); } catch { /* not this one */ }
+  }
+  return null;
+}
+async function qrCall(base, params, signal) {
+  const r = await oc([...base, JSON.stringify(params)], { signal, timeout: 60000 });
+  return { ...r, json: r.ok ? jsonOut(r.out) : null };
+}
+
+/**
+ * WhatsApp: the plugin when missing, then the Gateway's QR login until the phone scanned it. Each QR goes to the page
+ * (`ctx.live`, phase `qr`); a renewed one replaces it; an expired login starts a new one, until `QR.totalMs`.
+ */
+async function linkWhatsApp(ctx) {
+  const { signal, log } = ctx;
+  const live = v => { try { ctx.live?.(v); } catch { /* the page only */ } };
+  const label = say("WhatsApp", "WhatsApp");
+  live({ flow: "whatsapp", phase: "starting", label });
+  const here = await pluginHere("whatsapp", signal);
+  if (here === false) {
+    const r = await oc(COMMANDS.plugin.whatsapp, { signal, timeout: 300000, quiet: true });
+    if (!r.ok) { log?.("plugin not installed"); return { ok: false, error: r.aborted ? "cancelled" : `OpenClaw did not add its WhatsApp plugin (${shown(COMMANDS.plugin.whatsapp)})` }; }
+    log?.("plugin installed", { plugin: PLUGINS.whatsapp });
+  }
+  const until = Date.now() + QR.totalMs;
+  let qr = null, key, force = false, failed = 0, said = "";
+  const fail = async (what) => {
+    failed++; said = what || said;
+    if (failed >= QR.tries) return true;
+    await sleep(Math.min(3000, 300 * 2 ** failed), undefined, { signal }).catch(() => {});
+    return false;
+  };
+  while (Date.now() < until) {
+    if (signal?.aborted) return { ok: false, error: "cancelled" };
+    if (!qr) {
+      const s = await qrCall(QR.start, { channel: "whatsapp", timeoutMs: 30000, ...(force ? { force: true } : {}) }, signal);
+      if (s.aborted) return { ok: false, error: "cancelled" };
+      force = false;
+      if (s.json?.connected === true) { log?.("already linked"); live(null); return { ok: true, set: true, way: "page" }; }
+      qr = qrImage(s.json?.qrDataUrl);
+      if (!qr) { if (await fail(s.ok ? s.json?.message : errorLine(s.err))) break; continue; }
+      key = typeof s.json?.sessionKey === "string" ? s.json.sessionKey : undefined;
+      failed = 0;
+      log?.("QR shown");
+      live({ flow: "whatsapp", phase: "qr", label, qr });
+    }
+    const w = await qrCall(QR.wait, { channel: "whatsapp", timeoutMs: QR.waitMs, currentQrDataUrl: qr, ...(key ? { sessionKey: key } : {}) }, signal);
+    if (w.aborted) return { ok: false, error: "cancelled" };
+    if (!w.ok || !w.json) { qr = null; if (await fail(errorLine(w.err))) break; continue; }
+    if (w.json.connected === true) { log?.("linked"); live({ flow: "whatsapp", phase: "checking", label }); return { ok: true, set: true, way: "page" }; }
+    if (w.json.code === "qr-expired" || w.json.code === "signed-out") { qr = null; force = w.json.code === "signed-out"; continue; }
+    const next = qrImage(w.json.qrDataUrl);
+    if (next) { qr = next; live({ flow: "whatsapp", phase: "qr", label, qr }); continue; }
+    if (w.json.code !== "wait-timeout") { qr = null; if (await fail(w.json.message)) break; }
+  }
+  log?.("not linked");
+  return { ok: false, error: failed >= QR.tries ? `OpenClaw gave no WhatsApp QR code${said ? ` (${String(said).slice(0, 160)})` : ""}` : "the QR code was not scanned in time" };
+}
+
 export default {
   id: "channel.connect",
   validate(a) {
@@ -239,7 +325,7 @@ export default {
     return p;
   },
   async probe(a, env) {
-    return { accounts: await accounts(a.channel), terminal: terminalHere(env), ...(TOKENS[a.channel] && PLUGINS[a.channel] ? { plugin: await pluginHere(a.channel) } : {}) };
+    return { accounts: await accounts(a.channel), terminal: terminalHere(env), ...(PLUGINS[a.channel] ? { plugin: await pluginHere(a.channel) } : {}) };
   },
   plan(a, probe, env) {
     const term = probe?.terminal ?? terminalHere(env), label = LABEL[a.channel];
@@ -248,16 +334,22 @@ export default {
       text: say(`To undo: the command shown removes the ${label} account from OpenClaw.`, `Pour revenir en arrière : la commande affichée retire le compte ${label} d'OpenClaw.`) };
     if (a.channel === "slack" || a.channel === "discord") return tokenCard(a, probe, label, already, undo);
     if (a.channel === "whatsapp") {
+      const plugin = probe?.plugin === false;
       return {
-        summary: "Link WhatsApp in a Terminal window",
+        summary: "Link WhatsApp with a QR code shown here",
         title: say("Link WhatsApp", "Relier WhatsApp"),
-        body: say("A Terminal window opens and shows a QR code to scan with WhatsApp on the phone (Linked devices). OpenClaw may first offer to add its WhatsApp plugin there. Nothing secret passes through Alta.",
-          "Une fenêtre Terminal s'ouvre et affiche un QR code, à scanner avec WhatsApp sur le téléphone (Appareils connectés). OpenClaw peut d'abord y proposer d'ajouter son extension WhatsApp. Rien de secret ne passe par Alta."),
-        ways: ["tool"], command: shown(COMMANDS.tool.whatsapp),
-        items: [{ name: say("WhatsApp link", "Lien WhatsApp"), what: say("the phone as a linked device", "le téléphone comme appareil connecté") }],
+        body: say("A QR code appears here, to scan with WhatsApp on the phone (Linked devices). It renews by itself until it is scanned. Nothing secret passes through Alta."
+          + (plugin ? " OpenClaw first adds its WhatsApp plugin, from its own catalog." : ""),
+          "Un QR code apparaît ici, à scanner avec WhatsApp sur le téléphone (Appareils connectés). Il se renouvelle tout seul jusqu'au scan. Rien de secret ne passe par Alta."
+          + (plugin ? " OpenClaw ajoute d'abord son extension WhatsApp, depuis son propre catalogue." : "")),
+        ways: ["page"],
+        command: [...(plugin ? [COMMANDS.plugin.whatsapp] : []), [...QR.start, '{"channel":"whatsapp"}'], [...QR.wait, '{"channel":"whatsapp"}']].map(shown).join("\n"),
+        items: [
+          ...(plugin ? [{ name: say("The WhatsApp plugin", "L'extension WhatsApp"), what: say("added to OpenClaw", "ajoutée à OpenClaw") }] : []),
+          { name: say("WhatsApp link", "Lien WhatsApp"), what: say("the phone as a linked device", "le téléphone comme appareil connecté") },
+        ],
         duration: say("about 1 min", "environ 1 min"),
-        writes: ["OpenClaw's channels: a WhatsApp account and its link"], reversible: true, ...(already ? { already: true } : {}), undo,
-        ...(term ? {} : { blocked: say("Linking WhatsApp needs a Terminal window on this machine.", "Relier WhatsApp demande une fenêtre Terminal sur cette machine.") }),
+        writes: [...(plugin ? [`OpenClaw's plugins: ${PLUGINS.whatsapp}`] : []), "OpenClaw's channels: a WhatsApp account and its link"], reversible: true, ...(already ? { already: true } : {}), undo,
       };
     }
     return {
@@ -283,6 +375,7 @@ export default {
   },
   async run(a, ctx = {}) {
     if (a.channel === "slack" || a.channel === "discord") return connectWithTokens(a, ctx);
+    if (a.channel === "whatsapp") return linkWhatsApp(ctx);
     const { signal, log, env } = ctx;
     const label = LABEL[a.channel];
     const secret = a.channel === "telegram" ? takeSecret(ctx) : null;
@@ -301,10 +394,9 @@ export default {
         log?.("channel set", { channel: a.channel });
         return { ok: true, set: true, way: "page" };
       }
-      if (!terminalHere(env)) return { ok: false, error: a.channel === "telegram" ? "the bot token goes in the card: there is no Terminal window here" : `${label} needs a Terminal window on this machine` };
-      const args = a.channel === "telegram" ? COMMANDS.terminal.telegram : COMMANDS.tool.whatsapp;
-      const r = await openInTerminal({ name: "openclaw", args, banner: `Alta: connect ${label} to OpenClaw. This window can be closed when it is done.`, log });
-      return { ...r, way: a.channel === "telegram" ? "terminal" : "tool" };
+      if (!terminalHere(env)) return { ok: false, error: "the bot token goes in the card: there is no Terminal window here" };
+      const r = await openInTerminal({ name: "openclaw", args: COMMANDS.terminal.telegram, banner: `Alta: connect ${label} to OpenClaw. This window can be closed when it is done.`, log });
+      return { ...r, way: "terminal" };
     } finally {
       secret?.fill(0);
     }

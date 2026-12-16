@@ -65,7 +65,7 @@ export const MANIFEST: ComponentEntry[] = [
     states: ["idle", "starting", "running", "waiting", "stopping", "proving", "done", "failed", "cancelled", "lost", "undoing", "undone"],
     data: { progress: ["known", "unknown"], job: [""], density: ["brief"], "log-line:mark": ["ok", "warn", "fail", "todo", "note"], "part:state": ["done", "running", "todo"] },
     events: ["alta-run-state", "alta-run-done", "alta-run-failed", "alta-cancel", "alta-undo", "alta-retry", "alta-show-dialog"],
-    parts: ["head", "mark", "line", "percent", "elapsed", "bar", "bar-fill", "live", "device", "code", "copy", "link", "qr", "waiting", "show", "fail", "fail-title", "fail-line", "needs", "note", "bottom", "foot", "stop", "undo", "retry", "log-toggle", "log", "log-line",
+    parts: ["head", "mark", "line", "percent", "elapsed", "bar", "bar-fill", "live", "device", "code", "copy", "link", "qr", "scan", "scan-img", "scan-cap", "scan-lead", "scan-renew", "waiting", "show", "fail", "fail-title", "fail-line", "needs", "note", "bottom", "foot", "stop", "undo", "retry", "log-toggle", "log", "log-line",
       "meta", "left", "parts", "part", "close-hint", "nothing", "terminal"],
     nests: ["terminal"],
     strings: ["run.", "signin.link.open", "signin.device.lead"],

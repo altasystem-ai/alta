@@ -2,10 +2,12 @@
 // (exit 1, as the real command does when its RPC probe fails). `gateway stop` (the fresh start, engine/scripts/install/
 // alta-fresh-start; runtime.bind with --force) unloads ai.openclaw.gateway from the fake launchd
 // ($ALTA_USER_HOME/.fake-launchd.json); `gateway start` and `gateway restart` (runtime.bind, after the sign-in) load it
-// again (only when that file exists: a test without a fake launchd only sees the call). Any other `gateway` command
-// is refused: the game never installs the Gateway from here.
+// again (only when that file exists: a test without a fake launchd only sees the call). `gateway call web.login.start`
+// and `web.login.wait` play WhatsApp's QR login as the plugin answers it (../lib/whatsapp-login.mjs). Any other `gateway`
+// command is refused: the game never installs the Gateway from here.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { webLogin } from "../lib/whatsapp-login.mjs";
 
 const LABEL = "ai.openclaw.gateway";
 function launchd(env, change) {
@@ -22,6 +24,7 @@ export default async ({ argv, env }) => {
     launchd(env, l => [...l, LABEL]);
     return { stdout: `${argv[0] === "start" ? "Started" : "Restarted"} LaunchAgent: gui/501/${LABEL}\n` };
   }
+  if (argv[0] === "call") return webLogin({ argv, env });
   if (argv[0] !== "status") return { code: 2, stderr: "only `gateway status`, `stop`, `start` and `restart` are faked\n" };
   const up = env.FAKE_OPENCLAW_GATEWAY !== "down";
   if (argv.includes("--json")) return { code: up ? 0 : 1, stdout: JSON.stringify({ service: { loaded: true }, rpc: { ok: up } }) + "\n" };

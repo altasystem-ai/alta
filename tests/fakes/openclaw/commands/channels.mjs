@@ -11,6 +11,9 @@
 //                                                    player who typed the token in it
 //   channels login --channel whatsapp                links WhatsApp (the player scanned the QR code)
 //   channels remove --channel <id> [--delete]
+//   channels status [--channel <id>] --json          `channelAccounts.<id>[]` with `linked` for WhatsApp (true, unless
+//                                                    FAKE_OPENCLAW_WA_UNLINKED=1: an account left without a session, until
+//                                                    the fake QR login links it, $ALTA_USER_HOME/.fake-openclaw-walinked)
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { values } from "./config.mjs";
@@ -34,6 +37,7 @@ function configWrite(env, patch) {
   writeFileSync(f, JSON.stringify({ ...s, ...patch }));
 }
 
+const waLinked = env => env.FAKE_OPENCLAW_WA_UNLINKED !== "1" || (!!env.ALTA_USER_HOME && existsSync(join(env.ALTA_USER_HOME, ".fake-openclaw-walinked")));
 function accounts(env) {
   const s = state(env), cfg = values(env);
   for (const id of Object.keys(LABELS)) {
@@ -51,6 +55,13 @@ export default async ({ argv, env }) => {
     const chat = Object.fromEntries(ids.map(id => [id, { accounts: s[id] ?? [], label: LABELS[id] ?? id, installed: !!s[id]?.length || id === "telegram" || plugins(env).includes(id),
       origin: s[id]?.length ? "configured" : id === "telegram" ? "available" : "installable" }]));
     return { stdout: argv.includes("--json") ? JSON.stringify({ chat }) + "\n" : ids.map(id => `${LABELS[id] ?? id}: ${(s[id] ?? []).length} account(s)`).join("\n") + "\n" };
+  }
+  if (sub === "status") {
+    const s = accounts(env);
+    const ids = (channel ? [channel] : Object.keys(s)).filter(id => s[id]?.length);
+    const channelAccounts = Object.fromEntries(ids.map(id => [id, s[id].map(accountId => ({ accountId, configured: true, enabled: true,
+      ...(id === "whatsapp" ? { linked: waLinked(env), running: waLinked(env) } : { running: true }) }))]));
+    return { stdout: JSON.stringify({ channelOrder: ids, channelAccounts }) + "\n" };
   }
   if (!channel || !LABELS[channel]) return { code: 1, stderr: "fake openclaw: unknown channel\n" };
   const s = state(env);

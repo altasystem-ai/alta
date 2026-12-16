@@ -22,6 +22,25 @@ const sayOf = (state: ProgressState, s: RunS | undefined): StringKey => (state =
 export class AltaRunProgress extends AltaElement {
   static component = "run-progress";
   static get observedAttributes() { return ["lang", "log", "what", "density"]; }
+
+  /** A QR code the run gives to scan with a phone (a channel's link, phase `qr`): a PNG data URL only, shown as an
+   *  image, replaced when it is renewed. Null when there is none. */
+  private scanOf(lv: { phase: string; qr?: string; label?: unknown }): HTMLElement | null {
+    const qr = lv.phase === "qr" && typeof lv.qr === "string" && lv.qr.length < 200000 && /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(lv.qr) ? lv.qr : null;
+    if (!qr) return null;
+    const label = cardText(lv.label as never, this.langOf) || "";
+    const fig = this.node("live-scan", "figure", "scan");
+    const img = this.node("live-scan-img", "img", "scan-img") as HTMLImageElement;
+    if (img.getAttribute("src") !== qr) img.src = qr;
+    img.alt = this.t("signin.qr.label", { label });
+    img.width = 264; img.height = 264;
+    const cap = this.node("live-scan-cap", "figcaption", "scan-cap");
+    const lead = this.node("live-scan-lead", "strong", "scan-lead"); this.text(lead, this.t("signin.qr.lead", { label }));
+    const renew = this.node("live-scan-renew", "span", "scan-renew"); this.text(renew, this.t("signin.qr.renew"));
+    this.kids(cap, [lead, renew]);
+    this.kids(fig, [img, cap]);
+    return fig;
+  }
   private logOpen = false;
   /** When this run was first seen going (for the minutes left). */
   private started?: number;
@@ -139,6 +158,8 @@ export class AltaRunProgress extends AltaElement {
         }
         kids.push(qr);
       }
+      const scan = this.scanOf(lv);
+      if (scan) kids.push(scan);
       this.kids(live, kids);
     }
 
@@ -297,14 +318,20 @@ export class AltaRunProgress extends AltaElement {
     if (lv && lv.phase !== "starting" && lv.phase !== "checking") {
       const hosts = s?.plan?.card.signin?.hosts ?? [];
       const url = lv.url && isAllowedLink(lv.url, hosts) ? lv.url : undefined;
-      if (url) {
+      const scan = this.scanOf(lv);
+      if (url || scan) {
         live = this.node("live", "div", "live");
-        const a = this.node("live-link", "a", "link") as HTMLAnchorElement;
-        if (a.href !== url) a.href = url;
-        a.target = "_blank"; a.rel = "noopener noreferrer";
-        this.data("variant", "primary", a);
-        this.text(a, this.t("signin.link.open", { host: lv.host ?? new URL(url).hostname }));
-        this.kids(live, [a]);
+        const kids: HTMLElement[] = [];
+        if (url) {
+          const a = this.node("live-link", "a", "link") as HTMLAnchorElement;
+          if (a.href !== url) a.href = url;
+          a.target = "_blank"; a.rel = "noopener noreferrer";
+          this.data("variant", "primary", a);
+          this.text(a, this.t("signin.link.open", { host: lv.host ?? new URL(url).hostname }));
+          kids.push(a);
+        }
+        if (scan) kids.push(scan);
+        this.kids(live, kids);
       }
     }
     let waiting: HTMLElement | null = null;
