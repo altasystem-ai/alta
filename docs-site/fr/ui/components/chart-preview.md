@@ -36,7 +36,7 @@ Aucun événement.
 
 Chaque nœud stylable, en `[data-part="…"]`.
 
-`preview-title` · `stage` · `media` · `caption` · `caption-words` · `pick` · `pick-one` · `takes` · `takes-title` · `gauge` · `gauge-label` · `gauge-amount` · `gauge-track` · `gauge-fill` · `gauge-have` · `online` · `online-item`
+`preview-title` · `stage` · `media` · `caption` · `caption-words` · `pick` · `pick-one` · `takes` · `takes-title` · `gauge` · `gauge-label` · `gauge-amount` · `gauge-track` · `gauge-fill` · `gauge-have` · `online` · `online-item` · `agent-name` · `agent-said`
 
 ## Le styliser
 

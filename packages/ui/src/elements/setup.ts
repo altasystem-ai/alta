@@ -665,8 +665,9 @@ export class AltaSetup extends AltaElement {
       return this.line(r, "r", there(r) && !r.row.optional?.answer ? there(r) : sw, [why(r)]);
     }));
     const asks = rows.filter(r => r.on && r.row.asks && r.state !== "done" && !this.signed(r));
-    const box = this.node("asked", "div", "asked"), ah = this.node("asked-title", "h3", "asked-title"); this.text(ah, this.t("setup.asked"));
-    const rest = this.node("asked-rest", "p", "asked-line"); this.text(rest, this.t("setup.asked.rest"));
+    const box = this.node("asked", "div", "asked"), ah = this.node("asked-title", "h3", "asked-title"); this.text(ah, this.t(asks.length ? "setup.asked" : "setup.asked.none"));
+    // Nothing asked: the box says so, never "the rest" under a title that announces questions.
+    const rest = this.node("asked-rest", "p", "asked-line"); this.text(rest, this.t(asks.length ? "setup.asked.rest" : "setup.asked.alone"));
     this.kids(box, [ah, ...asks.map(r => { const p = this.node(`a:${r.row.id}`, "p", "asked-line"); this.text(p, textOf(r.row.asks, lang)); return p; }), rest]);
     const bad = this.sendFailed ? this.node("refused", "p", "refused", { role: "alert" }) : null;
     if (bad) this.text(bad, this.t("setup.refused"));
