@@ -257,6 +257,8 @@ export class AltaPlanCard extends AltaElement {
       const text = s?.note && state === "planned" ? `${this.t(s.note)} ${sentence}`.trim() : sentence;
       if (text) { lead = this.node("lead", "p", "lead"); this.text(lead, text); }
     }
+    // The plan is being read: said in words (the title is for a screen reader only here), over the quiet lines.
+    if (state === "planning" && !card) { lead = this.node("reading", "p", "lead", { role: "status" }); this.text(lead, this.t("plan.planning")); }
     let skeleton: HTMLElement | null = null;
     if (state === "planning") {
       skeleton = this.node("skeleton", "div", "skeleton", { "aria-hidden": "true" });

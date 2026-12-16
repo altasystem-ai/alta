@@ -70,6 +70,9 @@ describe("panel: what a step needs", () => {
   const r = (state: RunS["state"], more: Partial<RunS> = {}) => ({ state, ...more }) as RunS;
   it("a run: planned asks to agree, going runs, failed fails, done seals; a late proof asks", () => {
     expect(runNeed(undefined)).toBe("none");
+    expect(runNeed(r("idle"))).toBe("none");
+    // The plan is being read: the panel opens on the card that says so, never a page with nothing to press.
+    expect(runNeed(r("planning"))).toBe("agree");
     expect(runNeed(r("planned"))).toBe("agree");
     expect(runNeed(r("running"))).toBe("running");
     expect(runNeed(r("waiting"))).toBe("running");
@@ -83,6 +86,8 @@ describe("panel: what a step needs", () => {
   });
   it("a sign-in: waiting for the person is input, checking runs, failed or expired fails", () => {
     const si = (state: SigninS["state"]) => ({ state }) as SigninS;
+    expect(signinNeed(si("idle"))).toBe("none");
+    expect(signinNeed(si("planning"))).toBe("agree");
     expect(signinNeed(si("waiting"))).toBe("input");
     expect(signinNeed(si("checking"))).toBe("running");
     expect(signinNeed(si("expired"))).toBe("failed");

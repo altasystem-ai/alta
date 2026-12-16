@@ -3,7 +3,7 @@
 // the progress in sight) and, when the step is proven, shows the seal for a moment, then closes and the guide goes on.
 // Pure: the element gives each step's need as an event, and runs the timers the effects ask for.
 //
-//   need (step, n)   agree | choose | input | failed → open (brief view)
+//   need (step, n)   agree | choose | input | failed → open (brief view); a plan being read is `agree` already
 //                    running → closed, unless the person opened it (the chip keeps the progress in sight)
 //                    done    → sealing [seal timer]; a need of another step that comes meanwhile waits for the end
 //                    none    → closed
@@ -116,7 +116,10 @@ export const panelMachine: Machine<PanelS, PanelE, PanelX, { sealMs?: number }> 
 /** What a step that runs (a plan card, its agreement, its run, its proof) needs of the person now. */
 export function runNeed(s: RunS | undefined): PanelNeed {
   switch (s?.state) {
-    case undefined: case "idle": case "planning": return "none";
+    case undefined: case "idle": return "none";
+    // Its plan is being read (seconds, for a part that looks at the whole machine): the panel opens on the card, which
+    // says so, and the agreement follows in the same place. A wait never goes without visible progress.
+    case "planning":
     case "planned": case "already": case "stale": case "missing": case "blocked": case "refused": case "declined": case "unavailable": case "off": case "undone": return "agree";
     case "plan-error": case "failed": case "cancelled": return "failed";
     case "done": return "done";
@@ -128,7 +131,7 @@ export function runNeed(s: RunS | undefined): PanelNeed {
 /** What a sign-in needs of the person now. */
 export function signinNeed(s: SigninS | undefined): PanelNeed {
   switch (s?.state) {
-    case undefined: case "idle": case "planning": return "none";
+    case undefined: case "idle": return "none";
     case "waiting": return "input";
     case "starting": case "checking": case "proving": return "running";
     case "done": return "done";
