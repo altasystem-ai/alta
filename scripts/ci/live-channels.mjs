@@ -14,8 +14,9 @@
 //   - the executor's own proof passes; the undo commands of the card bring the machine back.
 // Telegram, with a real bot (ALTA_LIVE_TELEGRAM_TOKEN, a bot kept for tests, never the owner's own):
 //   - OpenClaw's own credential check passes and the bot is connected (`channels status --probe`).
-//   Without it the token is a made-up one of the right shape: the write is tried, the bot's answer is not, and the
-//   last line says so.
+//   Without it the token is a made-up one of the right shape, which Telegram refuses: the run must then end badly and
+//   say so in clear, its proof must not pass, and the last line says the bot's answer was not tried. A machine that
+//   cannot reach Telegram gets the same refusal from OpenClaw's check: the detail printed names which it was.
 // The fake, always: the same run is played on the fake `openclaw` of tests/fakes in a sandbox of its own, and what the
 //   two programs then say is compared (accounts, the reference read back, the fields of the status Alta reads, the
 //   undo). Where they differ, the tests on the fake prove nothing: the check fails and names the difference.
@@ -26,7 +27,7 @@
 // does nothing: the token is never written to the login keychain of the machine that runs this).
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -61,11 +62,17 @@ const fieldsOf = st => Object.fromEntries(FIELDS.map(k => [k, typeof st?.channel
 /** The same run on the fake openclaw, in a sandbox home of its own: what it says, or null. */
 function fakeSays() {
   const here = dirname(fileURLToPath(import.meta.url)), root = join(here, "..", "..");
-  const home = mkdtempSync(join(tmpdir(), "alta-fake-channels-"));
+  // The sandbox wants a home inside the temporary folder it sees: the child gets the same one, by its real path
+  // (macOS: $TMPDIR is under /var, a link to /private/var, and a child with no TMPDIR would look in /tmp).
+  const tmp = realpathSync(tmpdir());
+  const home = mkdtempSync(join(tmp, "alta-fake-channels-"));
   try {
-    const env = { PATH: process.env.PATH, HOME: home, ALTA_USER_HOME: home, ALTA_SANDBOX: "1", ALTA_OPENCLAW: join(root, "tests", "fakes", "openclaw", "openclaw") };
+    const env = { PATH: process.env.PATH, HOME: home, TMPDIR: tmp, ALTA_USER_HOME: home, ALTA_SANDBOX: "1", ALTA_OPENCLAW: join(root, "tests", "fakes", "openclaw", "openclaw"),
+      // The fake's Telegram refuses the token when the real run has no real bot, as Telegram does.
+      ...(real ? {} : { FAKE_OPENCLAW_TOKEN_BAD: "1" }) };
     const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), "--observe"], { env, encoding: "utf8", timeout: 120000 });
-    return r.status === 0 ? JSON.parse(r.stdout.trim().split("\n").pop()) : null;
+    if (r.status !== 0) { out(`      the fake's run ended with ${r.status}: ${String(r.stderr ?? "").trim().split("\n").pop()}`); return null; }
+    return JSON.parse(r.stdout.trim().split("\n").pop());
   } catch { return null; } finally { rmSync(home, { recursive: true, force: true }); }
 }
 
@@ -79,7 +86,10 @@ async function telegram() {
   const t0 = Date.now();
   const r = await connect.run(a, { secret: () => Buffer.from(token, "utf8"), log, env: {} });
   seen.run = r.ok === true;
-  check(r.ok === true, "the run ends well", r.ok ? `${Math.round((Date.now() - t0) / 1000)} s` : String(r.error));
+  const refused = r.ok === false && /does not accept this token/.test(String(r.error));
+  seen.refused = refused;
+  if (real || OBSERVE && process.env.FAKE_OPENCLAW_TOKEN_BAD !== "1") check(r.ok === true, "the run ends well", r.ok ? `${Math.round((Date.now() - t0) / 1000)} s` : String(r.error));
+  else check(refused, "a made-up token is refused, in clear", r.ok ? "the run ended well with a token of no bot" : String(r.error));
 
   const ref = (await ocJson(["config", "get", "channels.telegram.botToken", "--json"], { timeout: 20000 })).json;
   seen.ref = { source: ref?.source ?? null, provider: ref?.provider ?? null, id: ref?.id ?? null };
@@ -103,7 +113,7 @@ async function telegram() {
     JSON.stringify({ configured: s1?.channels?.telegram?.configured, enabled: s1?.channels?.telegram?.enabled, lastError: s1?.channels?.telegram?.lastError ?? null }));
   seen.status = fieldsOf(s1);
   seen.proof = (await connect.verify(a)).ok === true;
-  check(seen.proof, "the executor's proof passes");
+  check(seen.proof === !!real, real ? "the executor's proof passes" : "the executor's proof does not pass on a refused token");
 
   if (real) {
     let s = null;
@@ -150,7 +160,7 @@ if (check(fake !== null, "the fake plays the run")) {
 if (process.env.ALTA_LIVE_WHATSAPP === "1") await whatsapp();
 
 out("");
-out(`Telegram: ${real ? "played to the end with a real bot (connected)" : "the write tried on the real OpenClaw with a made-up token; the bot's answer NOT tried (no ALTA_LIVE_TELEGRAM_TOKEN)"}.`);
+out(`Telegram: ${real ? "played to the end with a real bot (connected)" : "the write, the refusal of a made-up token and the undo tried on the real OpenClaw; a real bot's answer NOT tried (no ~/.alta-live/telegram-token)"}.`);
 out(`WhatsApp: ${process.env.ALTA_LIVE_WHATSAPP === "1" ? "a QR code asked; the scan NOT tried" : "NOT tried (ALTA_LIVE_WHATSAPP=1 asks for it)"}. Slack and Discord: NOT tried.`);
 out(failed ? `live-channels: ${failed} check(s) failed` : "live-channels: every check passed");
 process.exit(failed ? 1 : 0);
