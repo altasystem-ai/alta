@@ -2043,6 +2043,24 @@ def step3_entry(aid, ctx, opts):
     have, _ = oc_json(["config", "get", f"agents.entries.{aid}"])
     if have:
         d = subset_diff(want, have)
+        # The chart denies more than the live entry does and nothing else differs (a tool the runtime gained since
+        # the entry was written): the missing denials are added. It only tightens; any other difference is the
+        # owner's and is never overwritten.
+        w_deny = (want.get("tools") or {}).get("deny") or []
+        h_deny = ((have.get("tools") or {}).get("deny") if isinstance(have.get("tools"), dict) else None) or []
+        added = [x for x in w_deny if x not in h_deny]
+        if d == ["tools.deny"] and added and all(x in w_deny for x in h_deny):
+            R.line("DIFF", f"{aid} 3 entry", "the chart now denies more tools: add to tools.deny " + ", ".join(added))
+            if opts["mode"] != "apply":
+                return "diff"
+            snapshot(ctx)
+            rc, out, err = run([oc_bin(), "config", "set", f"agents.entries.{aid}.tools.deny", json.dumps(w_deny), "--strict-json"])
+            have, _ = oc_json(["config", "get", f"agents.entries.{aid}"])   # trust the read back, not the exit
+            if have and not subset_diff(want, have):
+                R.line("OK", f"{aid} 3 entry", "denied tools added and read back: " + ", ".join(added))
+                return "ok"
+            R.line("FAIL", f"{aid} 3 entry", f"read back differs after config set (exit {rc}: {(err or out).strip()[:120]})")
+            return "fail"
         if d:
             R.line("FAIL", f"{aid} 3 entry", "live entry differs from the chart + fillers (never overwritten): " + ", ".join(d))
             return "fail"
@@ -7848,6 +7866,25 @@ def selftest(section=None):
     t("drift in a live entry is reported and not overwritten", rc == 1 and "live entry differs" in out
       and "read" in st()["config"]["agents"]["entries"]["architect"]["tools"]["allow"], out[-400:])
     t("approvals for an id without agent entry FAIL (old id inherited)", "oldid" in out and "no agent entry" in out)
+    # 5a. the chart denies one more tool than a live entry (a tool the runtime gained): added, nothing else touched
+    s = st()
+    s["config"]["agents"]["entries"]["architect"]["tools"]["allow"].remove("read")
+    gone = s["config"]["agents"]["entries"]["reviewer"]["tools"]["deny"].pop()
+    json.dump(s, open(state, "w"))
+    rc, out = bs("check")
+    t("a denied tool the live entry lacks is a DIFF in check, never a FAIL", "the chart now denies more tools" in out and gone in out
+      and gone not in st()["config"]["agents"]["entries"]["reviewer"]["tools"]["deny"], out[-400:])
+    rc, out = bs("apply", "--yes", "--non-interactive")
+    t("apply adds the denied tool the live entry lacked", gone in st()["config"]["agents"]["entries"]["reviewer"]["tools"]["deny"]
+      and "denied tools added and read back" in out, out[-400:])
+    s = st()
+    s["config"]["agents"]["entries"]["reviewer"]["tools"]["deny"].append("an-owner-denial")
+    json.dump(s, open(state, "w"))
+    rc, out = bs("check")
+    t("a denial the owner added is theirs: reported, never overwritten", "reviewer 3 entry" in out and "live entry differs" in out, out[-400:])
+    s = st()
+    s["config"]["agents"]["entries"]["reviewer"]["tools"]["deny"].remove("an-owner-denial")
+    json.dump(s, open(state, "w"))
     _selftest_lap(clock, '5b')
     # 5b. step 1 render with owner fillers (plan 2026-11-28 core-agent overlays and hooks §4.6)
     _fl = os.path.join(_core, "agents", "operator")
