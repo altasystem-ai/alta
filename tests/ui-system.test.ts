@@ -205,10 +205,10 @@ describe("the sources", () => {
     expect(modes).toEqual(["demo", "live"]);
     expect(after.demo).toBeUndefined();
   });
-  it("a machine the route has not read yet (404 NoTarget, NoDocument): what is available, said so; never the demo", async () => {
-    for (const reason of ["NoTarget", "NoDocument"]) {
+  it("a machine the route has not read yet (404 NoTarget, NoDocument; 500 Invalid, an older Alta's file written again): what is available, said so; never the demo", async () => {
+    for (const [status, reason] of [[404, "NoTarget"], [404, "NoDocument"], [500, "Invalid"]] as const) {
       const modes: string[] = [];
-      const s = server({ "/api/system": { status: 404, json: { error: "not yet", reason } }, "/api/charts": charts });
+      const s = server({ "/api/system": { status, json: { error: "not yet", reason } }, "/api/charts": charts });
       const v = await loadSystem(liveOrDemo(systemSourceOver(s.transport), systemDemo(), m => modes.push(m)));
       expect(modes).toEqual(["live"]);
       expect(v.unread).toBe(true);

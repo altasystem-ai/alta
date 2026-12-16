@@ -322,14 +322,14 @@ connections: [ {
   usedBy: [ "<space or machine>/<chart>[@<project>]" ]     the instances that use it; empty unless connected
   space?: <space id>                                       a connector installed in a space, a space's sites
   detail?: Text                                            one sentence of the server
-  signins?: [ Signin ]                                     a connected row's, or an account's: the sign-ins that keep it (below)
+  signins?: [ Signin ]                                     a connected row's, or an account's or a part of the machine's: the sign-ins that keep it (below)
 } ]
 ```
 
 | Field | Required | Rule |
 |---|---|---|
 | `id` | yes | `provider/<provider id>` for a provider of the table ([alta-chart-0.1](alta-chart-0.1.md) §4a), `chart/<chart id>` for a connector chart ([alta-chart-0.1](alta-chart-0.1.md) §3c), `chart/<chart id>@<space>` for one installed in a space, `sites/<space>` for the sites a space's browser is signed in to; each once (`CONNECTION_ID`) |
-| `kind` | yes | `channel`, `source`, `account` or `machine`: a provider's from its row (`providerConnection`: a channel provider is a `channel`, one with a sign-in an `account`, one with none a `machine`), a chart's from its `connects`, a space's sites `source` |
+| `kind` | yes | `channel`, `source`, `account` or `machine`: a provider's from its row (`providerConnection`: a channel provider is a `channel`, one that runs on the machine (`local`) a `machine`, any other an `account`), a chart's from its `connects` (or from the provider of the table it puts on the machine), a space's sites `source` |
 | `provider`, `chart` | one of them, as the id says | the provider or the chart the id names; neither for a space's sites |
 | `title` | yes | the provider's name, the chart's title, or the fixed words "Sites of the agents' browser" / « Sites du navigateur des agents » |
 | `directions` | yes | `can`: what it can be used for (`read`, `talk` for a channel; `read`, `send` for a source; none for an account or a part of the machine), a provider's exactly its row's; `uses`: what it is used for, within `can`, empty unless connected |
@@ -385,7 +385,7 @@ Signin = {
 
 | Field | Rule |
 |---|---|
-| `signins` | 1 to 16 entries (`MAX_SIGNINS`), only on a connected row or an account; the same `id` and `renew` once |
+| `signins` | 1 to 16 entries (`MAX_SIGNINS`), only on a connected row, an account or a part of the machine; the same `id` and `renew` once |
 | `id` | `signin-<id>` (`SIGNIN_STEP`): `signin-need-<need>` for a provider's, `signin-<id>` for a chart's own `signins`, `signin-need-<need>-site-<n>` for a site |
 | `title` | the provider's name; a chart's sign-in, its connection's title, with the services a `connector.connect` adds ("Google: Search Console and Analytics"); a site, its host |
 | `state` | from its proof's reading: passing is `ok`, `expiring` when its session ends within 7 days (`EXPIRING_DAYS`), `expired` once ended; failing is `expired` once it was done, else `missing`; with no reading, the session's end or `unknown` once done |

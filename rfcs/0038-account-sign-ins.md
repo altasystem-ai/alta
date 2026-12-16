@@ -117,10 +117,12 @@ Seen on a real machine: System › Accounts listed a local model and a dedicated
 to connect an account no chart uses yet, and Renew opened the install of the chart that uses a connection, where
 the sign-in step is often not placed (the account was already connected when it was installed): "nothing to resume".
 
-- **A fourth kind of connection, `machine`.** A provider with no sign-in (a local model, Ollama, a dedicated
-  database, a dedicated browser, a local voice or transcription) is a part of the machine, not an account
-  (`providerConnection`); a connector chart may say `connects: { kind: "machine" }`. It is listed only when a chart
-  uses it, on the Machine page with the defaults that name one. Accounts lists only what asks a sign-in.
+- **A fourth kind of connection, `machine`.** A provider that runs on the machine (`local`: a local model, Ollama, a
+  database, even the Postgres already there that asks a password, a dedicated browser, a local voice or
+  transcription) is a part of the machine, not an account (`providerConnection`); a connector chart that puts a
+  provider of the table on the machine is in that provider's section, whatever its `connects` says. Each part the
+  machine can carry is listed, used or not, on the Machine page with the defaults that name one: Use (the default of
+  its kind changes), Manage or Add (its chart), Renew (its sign-in). Accounts lists only what runs elsewhere.
 - **Every account is read for the machine.** The proof of each account's sign-in is read whether a chart uses it or
   not, under `provider/<id>#<step>`; an account signed in and used by none is `connected`, set up by the owner.
   Every account lists its sign-ins, connected or not. One row per sign-in: the OpenAI key is one account.

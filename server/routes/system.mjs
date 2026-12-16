@@ -7,7 +7,8 @@
 //                       404 { error, reason: "NoTarget", problem }   the machine has no name yet (system.toml)
 //                       404 { error, reason: "NoDocument" }          not written yet, unreadable, or written for
 //                                                                    another machine name: the next round writes it
-//                       500 { error, reason: "Invalid" }             the file fails `checkSystem`: never served
+//                       500 { error, reason: "Invalid" }             the file fails `checkSystem` (an older Alta
+//                                                                    wrote it): never served, written again at once
 //
 // In demo (`--demo`), nothing of this machine is read: 200 the demo document (content/demo/system.demo.json, the
 // demo machine's charts on Maya's invented machine), its `at` set to the moment it is served so that it reads as fresh,
@@ -65,7 +66,12 @@ export function systemView({ demo = DEMO, now = Date.now() } = {}) {
   try { doc = JSON.parse(readFileSync(systemPath(), "utf8")); } catch { doc = null; }
   if (!doc || typeof doc !== "object" || doc.target !== target)
     return { status: 404, body: { error: "no document for this machine yet: the next guard round writes it", reason: "NoDocument" } };
-  if (S.checkSystem(doc).length) return { status: 500, body: { error: "the document fails its check: not served", reason: "Invalid" } };
+  // A document that fails its check (an older Alta wrote it, before an update) is never served: it is written again
+  // now, and a page waits for it as for a machine not read yet.
+  if (S.checkSystem(doc).length) {
+    refreshSoon();
+    return { status: 500, body: { error: "the document fails its check: not served, written again", reason: "Invalid" } };
+  }
   return { status: 200, body: doc };
 }
 

@@ -179,8 +179,8 @@ connected first, then the available, then those to come; providers in the table'
   `bindings` or `channels` names it, else by the first chart bound to it; its health the worst of the connection
   objects bound to it; a channel's `uses` those its spaces say, `talk` when none says;
 - an account bound by none whose sign-in is in place (`signedIn`): `connected`, set up by the `owner`, used by none;
-- a provider of the table bound by none: `available`, when this machine can take it (`carries`), unless it is a part
-  of the machine (nothing to sign in to: a chart that needs it puts it there);
+- a provider of the table bound by none: `available`, when this machine can take it (`carries`): an account to
+  connect, a part of the machine to use (System › Machine);
 - a provider a connector chart puts on the machine (its row's `chart`) is that chart's row, never one of its own;
 - a connector chart installed (a release whose chart says `connects`): `connected`, one row per instance, its health
   the release's, used by the instances that require it or are bound to a provider it puts on the machine (in its

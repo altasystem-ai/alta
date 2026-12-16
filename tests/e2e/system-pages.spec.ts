@@ -124,6 +124,18 @@ test("machine: the system chart, the language switch, the guard, what the server
   await expect(page.locator(".system-kv-row", { hasText: "Install and change charts" })).toContainText(/Yes|No/);
   await expect(page.locator(".system-runs")).toContainText("Finished on");
   await expect(page.getByRole("link", { name: "See the steps" })).toHaveAttribute("href", "#setup/alta-os");
+  // What runs on this machine is here, used or not, each with what can be done with it.
+  const local = page.locator('[data-part="machine-local"] .system-kv-row');
+  await expect(local.filter({ hasText: "Ollama, on this machine" })).toContainText("Works");
+  await expect(local.filter({ hasText: "A dedicated Chrome" })).toContainText("Not used");
+  await local.filter({ hasText: "A model on this machine" }).getByRole("button", { name: "Use" }).click();
+  const change = page.getByRole("dialog", { name: "Change what the agents think with" });
+  await expect(change.locator('.sys-choice[data-provider="local"] input')).toBeChecked();
+  await page.keyboard.press("Escape");
+  // The Postgres already there asks a password: given from here, played alone in a drawer.
+  await local.filter({ hasText: "The Postgres already on this machine" }).getByRole("button", { name: "Connect" }).click();
+  await expect(page.getByRole("dialog", { name: "Connect The Postgres already on this machine" }).locator("alta-signin")).toHaveCount(1);
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Show the pages in French" }).click();
   await expect(page.locator("#system h1")).toHaveText("Ce Mac");
   await expect(page.locator(".nav-sub")).toHaveText(["Vue d'ensemble", "Canaux", "Sources", "Comptes", "Machine"]);
@@ -167,7 +179,8 @@ test("accounts: which does what, an agent on its own, the change drawer (this se
   await page.getByRole("button", { name: "Close" }).click();
 
   // Accounts lists only what asks a sign-in; an available one has Connect, played alone in a drawer.
-  await expect(page.locator('alta-connection-list li[data-id="provider/ollama"]')).toHaveCount(0);
+  for (const id of ["provider/ollama", "provider/postgres-existing", "provider/agent-chrome", "provider/local", "chart/local-voice", "chart/local-transcription"])
+    await expect(page.locator(`alta-connection-list li[data-id="${id}"]`), id).toHaveCount(0);
   await page.locator('alta-connection-list li[data-id="provider/codex"]').getByRole("button", { name: "Connect: ChatGPT" }).click();
   const si = page.getByRole("dialog", { name: "Connect ChatGPT" });
   await expect(si.locator("alta-signin")).toBeAttached();

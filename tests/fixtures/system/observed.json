@@ -604,6 +604,82 @@
    ]
   },
   {
+   "id": "provider/local",
+   "kind": "machine",
+   "provider": "local",
+   "title": {
+    "en": "A model on this machine",
+    "fr": "Un modèle sur cette machine"
+   },
+   "detail": {
+    "en": "On this machine: nothing leaves it.",
+    "fr": "Sur cette machine : rien n'en sort."
+   },
+   "directions": {
+    "can": [],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": []
+  },
+  {
+   "id": "provider/agent-chrome",
+   "kind": "machine",
+   "provider": "agent-chrome",
+   "title": {
+    "en": "A dedicated Chrome",
+    "fr": "Un Chrome dédié"
+   },
+   "detail": {
+    "en": "On this machine: nothing leaves it.",
+    "fr": "Sur cette machine : rien n'en sort."
+   },
+   "directions": {
+    "can": [],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": []
+  },
+  {
+   "id": "provider/ollama",
+   "kind": "machine",
+   "provider": "ollama",
+   "title": {
+    "en": "Ollama, on this machine",
+    "fr": "Ollama, sur cette machine"
+   },
+   "detail": {
+    "en": "On this machine: nothing leaves it.",
+    "fr": "Sur cette machine : rien n'en sort."
+   },
+   "directions": {
+    "can": [],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": []
+  },
+  {
+   "id": "provider/postgres-own",
+   "kind": "machine",
+   "provider": "postgres-own",
+   "title": {
+    "en": "A dedicated Postgres",
+    "fr": "Un Postgres dédié"
+   },
+   "detail": {
+    "en": "On this machine: nothing leaves it.",
+    "fr": "Sur cette machine : rien n'en sort."
+   },
+   "directions": {
+    "can": [],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": []
+  },
+  {
    "id": "chart/local-transcription",
    "kind": "machine",
    "chart": "local-transcription",

@@ -80,7 +80,7 @@ const TIER_WORDS: Readonly<Record<MindTier, Text>>
 The connections of a machine (RFC 0031): each one is a channel (where the agents talk with the owner, or messages
 they read), a source (where they read the owner's files, mail, calendar, notes; where they send files), an account
 (an online service the owner signs in to: what they think, speak, transcribe or index with) or a part of the machine
-(a local model, a local database, a local browser or service: nothing to sign in to). Closed lists.
+(what runs on it: a local model, a database, a local browser or service). Closed lists.
 
 ```ts
 const CONNECTION_KINDS = ["channel", "source", "account", "machine"] as const
@@ -348,8 +348,8 @@ const providersOf = (kind: NeedKind) => …
 ### `providerConnection` <Badge type="info" text="const" />
 
 The section of the machine's connections a provider is in (RFC 0031 §2, RFC 0038 §5), or undefined for an unknown id:
-a channel provider is a channel; one with a sign-in an account; one with none (a local model, database, browser or
-service) a part of the machine.
+a channel provider is a channel; one that runs on this machine (`local`: a model, a database, a browser, a service,
+even one that asks a password) a part of the machine; any other an account.
 
 ```ts
 const providerConnection = (id: unknown): ConnectionKind | undefined => …

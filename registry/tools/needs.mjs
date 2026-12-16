@@ -153,7 +153,7 @@ var TIER_WORDS = {
 * The connections of a machine (RFC 0031): each one is a channel (where the agents talk with the owner, or messages
 * they read), a source (where they read the owner's files, mail, calendar, notes; where they send files), an account
 * (an online service the owner signs in to: what they think, speak, transcribe or index with) or a part of the machine
-* (a local model, a local database, a local browser or service: nothing to sign in to). Closed lists.
+* (what runs on it: a local model, a database, a local browser or service). Closed lists.
 */
 var CONNECTION_KINDS = [
 	"channel",
@@ -972,12 +972,12 @@ var alertProvider = (channel) => PROVIDERS.find((p) => p.alert === channel)?.id 
 var providersOf = (kind) => PROVIDERS.filter((p) => p.kind === kind);
 /**
 * The section of the machine's connections a provider is in (RFC 0031 §2, RFC 0038 §5), or undefined for an unknown id:
-* a channel provider is a channel; one with a sign-in an account; one with none (a local model, database, browser or
-* service) a part of the machine.
+* a channel provider is a channel; one that runs on this machine (`local`: a model, a database, a browser, a service,
+* even one that asks a password) a part of the machine; any other an account.
 */
 var providerConnection = (id) => {
 	const p = provider(id);
-	return !p ? void 0 : p.kind === "channel" ? "channel" : p.signins.length ? "account" : "machine";
+	return !p ? void 0 : p.kind === "channel" ? "channel" : p.local ? "machine" : "account";
 };
 /** What a connection of this provider can be used for (RFC 0031 §3): a channel's `directions` (`talk` when it says none); none for an account. */
 var providerDirections = (id) => {

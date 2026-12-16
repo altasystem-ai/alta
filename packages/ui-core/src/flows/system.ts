@@ -252,9 +252,11 @@ export function systemSource(o: ClientOptions = {}): SystemSource {
 export function systemSourceOver(transport: Transport, o: Pick<ClientOptions, "token"> = {}): SystemSource {
   const call = callerOver(transport, { token: () => (typeof o.token === "function" ? o.token() : o.token) ?? "" });
   return {
-    // A 404 with the route's reason (NoTarget, NoDocument): the route is there, the machine is not read yet.
+    // A 404 with the route's reason (NoTarget, NoDocument): the route is there, the machine is not read yet. A 500
+    // Invalid too: the file an older Alta wrote, being written again.
     system: () => call<SystemDocument>("GET", "/api/system").catch(e => {
-      if ((e as AltaError).status === 404 && UNREAD.has((e as AltaError).reason ?? "")) return null;
+      const err = e as AltaError;
+      if ((err.status === 404 && UNREAD.has(err.reason ?? "")) || (err.status === 500 && err.reason === "Invalid")) return null;
       throw e;
     }),
     charts: () => call<{ charts?: ListedChart[] }>("GET", "/api/charts").then(r => r.charts ?? []),

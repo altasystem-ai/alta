@@ -161,15 +161,27 @@ describe("every account is read once for the machine, used or not", () => {
 
 describe("Accounts lists only what asks a sign-in (RFC 0038 §5)", () => {
   const rows = (signedIn: (id: string) => boolean = () => false, releases: any[] = []) => connectionRows({ releases, catalog: [], spaces: [{ id: "default" }], signedIn });
-  it("a local model, database, browser is a part of the machine, listed only when a chart uses it", () => {
-    for (const id of ["local", "ollama", "postgres-own", "agent-chrome", "whisper"]) expect(providerConnection(id)).toBe("machine");
-    for (const id of ["claude", "codex", "gemini", "openai", "voyage", "postgres-existing"]) expect(providerConnection(id)).toBe("account");
-    const ids = rows().map(r => r.id);
-    expect(ids).not.toContain("provider/ollama");
-    expect(ids).not.toContain("provider/postgres-own");
-    expect(rows().filter(r => r.kind === "machine")).toEqual([]);
+  it("what runs on this machine is a part of the machine, never an account, even with a password; listed used or not", () => {
+    for (const id of ["local", "ollama", "postgres-own", "postgres-existing", "agent-chrome", "whisper", "qwen3-tts"]) expect(providerConnection(id)).toBe("machine");
+    for (const id of ["claude", "codex", "gemini", "openai", "voyage", "openai-speech"]) expect(providerConnection(id)).toBe("account");
+    const all = rows();
+    expect(all.filter(r => r.kind === "account").map(r => r.provider)).not.toContain("postgres-existing");
+    expect(all.find(r => r.id === "provider/ollama")).toMatchObject({ kind: "machine", status: "available", usedBy: [] });
+    expect(all.find(r => r.id === "provider/agent-chrome")).toMatchObject({ kind: "machine", status: "available" });
     const used = rows(undefined, [{ chart: "brief", space: "default", bindings: { embeddings: "ollama" }, health: "healthy", needs: {} }]);
     expect(used.find(r => r.id === "provider/ollama")).toMatchObject({ kind: "machine", status: "connected", usedBy: ["default/brief"] });
+  });
+  it("a chart that puts a provider on the machine is on Machine, whatever an older copy of it declared", () => {
+    const old = rows(undefined, [{ chart: "local-voice", space: "machine", connects: { kind: "account" }, bindings: {}, health: "healthy", needs: {} }]);
+    expect(old.find(r => r.id === "chart/local-voice")).toMatchObject({ kind: "machine", status: "connected" });
+    const listed = connectionRows({ releases: [], catalog: [{ id: "local-transcription", title: { en: "T", fr: "T" }, connects: { kind: "account" } } as any], spaces: [{ id: "default" }] });
+    expect(listed.find(r => r.id === "chart/local-transcription")).toMatchObject({ kind: "machine", status: "available" });
+  });
+  it("the Postgres already on the machine keeps its password sign-in, on Machine", () => {
+    const withS = withSignins(rows(), { releases: [], readings: {}, now: NOW, spaces: [] });
+    const pg = withS.find(r => r.id === "provider/postgres-existing");
+    expect(pg).toMatchObject({ kind: "machine" });
+    expect(pg?.signins?.[0]).toMatchObject({ id: "signin-need-postgres", renew: { use: "signin.cli", args: { tool: "postgres" } } });
   });
   it("one row per sign-in: the OpenAI key is listed once; a signed-in account used by none is connected", () => {
     const ids = rows().map(r => r.id);

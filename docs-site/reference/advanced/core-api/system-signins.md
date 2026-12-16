@@ -165,7 +165,7 @@ const accountSigninKey = (providerId: string, step: string) => …
 
 ### `accountSignins` <Badge type="info" text="function" />
 
-The accounts of the table and their sign-ins with a proof: what the server reads for every account, used or not.
+The sign-ins with a proof of the accounts and parts of the machine of the table: read for each, used or not.
 
 ```ts
 function accountSignins(carries?: (p: Provider) => boolean): { provider: string; step: string; proof: unknown }[]

@@ -3046,7 +3046,7 @@
      "depth": 1,
      "type": "enum",
      "required": true,
-     "description": "What it connects: `channel` (where the agents talk with the owner, or messages they read), `source` (mail, a calendar, a tablet, a drive), `account` (an online service the owner signs in to), `machine` (a part of the machine, nothing to sign in to: a local voice, a local transcription).",
+     "description": "What it connects: `channel` (where the agents talk with the owner, or messages they read), `source` (mail, a calendar, a tablet, a drive), `account` (an online service the owner signs in to), `machine` (a part of the machine, what runs on it: a local voice, a local transcription).",
      "values": [
       "channel",
       "source",

@@ -90,9 +90,9 @@ export const signinKey = (r: { chart: string; space: string; project?: string },
 /** The key a reading of an account's sign-in is kept under: one per machine, whatever uses it (RFC 0038 §5). */
 export const accountSigninKey = (providerId: string, step: string) => `provider/${providerId}#${step}`;
 
-/** The accounts of the table and their sign-ins with a proof: what the server reads for every account, used or not. */
+/** The sign-ins with a proof of the accounts and parts of the machine of the table: read for each, used or not. */
 export function accountSignins(carries?: (p: Provider) => boolean): { provider: string; step: string; proof: unknown }[] {
-  return PROVIDERS.filter(p => providerConnection(p.id) === "account" && (!carries || carries(p)))
+  return PROVIDERS.filter(p => providerConnection(p.id) !== "channel" && (!carries || carries(p)))
     .flatMap(p => p.signins.filter(s => s.proof).map(s => ({ provider: p.id, step: `signin-${s.id}`, proof: s.proof })));
 }
 /** Is every sign-in of this account in place, as last read? (None read: no.) */
@@ -154,8 +154,9 @@ export function withSignins(rows: readonly SystemConnection[], input: SigninInpu
   };
   return rows.map(row => {
     const out: ConnectionSignin[] = [];
-    if (row.provider && row.kind === "account") {
-      // An account's sign-ins are the machine's, connected or not: read once, played alone (RFC 0038 §5).
+    if (row.provider && row.kind !== "channel") {
+      // An account's sign-ins (a part of the machine's too: the password of a Postgres) are the machine's, connected
+      // or not: read once, played alone (RFC 0038 §5).
       const p = provider(row.provider);
       if (p) p.signins.forEach((s, i) => out.push(one(p.id, `signin-${s.id}`, i === 0 ? label(p) : (s.why as Text), actionOf(s.use, s.args))));
     } else if (row.provider && row.status === "connected") {

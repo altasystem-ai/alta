@@ -372,7 +372,7 @@ connects?: {
 | `channel` | where the agents talk with the owner, or messages they read | `read`, `talk`: 1 or 2, each once (required) |
 | `source` | what the agents read of the owner's (mail, a calendar, a tablet, a drive), where they send files | `read`, `send`: 1 or 2, each once (required) |
 | `account` | an online service the owner signs in to (a mind, a voice, a transcription, embeddings) | none: left out |
-| `machine` | a part of the machine, nothing to sign in to (a local voice, a local transcription, a local database) | none: left out |
+| `machine` | a part of the machine, what runs on it (a local voice, a local transcription, a local database) | none: left out |
 
 - **A module only.** Only a chart of kind `module` may say `connects` (it installs a program, a sign-in, a sync), and
   never one of scope `project` (a connector is installed once per machine or per space).
