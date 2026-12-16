@@ -57,10 +57,17 @@ the worlds on `*.altaworlds.com`. DNS is the owner's.
   (`core/charts/repos.ts`).
 - **Mac app** (`electron-builder.yml`, `publish`: GitHub Releases of `altasystem-ai/alta`, as a draft): a local
   `npm run dist` never publishes (`--publish never`). To publish a release, on the owner's Mac with the Developer ID
-  identity: `npm run dist` (signed and notarized), then
+  identity: first `bash scripts/ci/app-release-gate.sh <version>`, which plays the conformance charts and the app's
+  channel connections on a real OpenClaw in a throwaway home (`scripts/ci/live-openclaw.sh`) and writes its proof,
+  `dist-app/Alta-OS-<version>.live.txt`, only when they pass: no proof, no release, and the proof is joined to the
+  draft below. With a bot kept for tests (its token in `~/.alta-live/telegram-token`, mode 600) the Telegram
+  connection is played to the bot's answer; without it the proof says the answer was not tried. Then
+  `npm run dist` (signed and notarized), then
   `shasum -a 256 Alta-OS-<version>-arm64.dmg > Alta-OS-<version>-arm64.dmg.sha256` (in `dist-app/`), then
   `gh release create v<version> "dist-app/Alta-OS-<version>-arm64.dmg" "dist-app/Alta-OS-<version>-arm64.dmg.sha256"
-  --repo altasystem-ai/alta --draft --title "Alta OS <version> (alpha)"`, check the draft, publish it. While Alta OS is
+  "dist-app/Alta-OS-<version>.live.txt" --repo altasystem-ai/alta --draft --title "Alta OS <version> (alpha)"`, install
+  the draft's DMG, play to the end the flows the version changes on the installed app (AGENTS.md §4, level 4), then
+  publish it. While Alta OS is
   in alpha, the title says so ("(alpha)"), but the release is never marked as a prerelease: the updater below skips
   prereleases. (The `publish` block lets electron-builder do the upload itself with `--publish always`
   and a `GH_TOKEN`, but only through `scripts/dist-mac.mjs`, which adds the signing: never from the bare config.)

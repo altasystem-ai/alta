@@ -81,6 +81,10 @@ export default async ({ argv, env }) => {
     return { stdout: "Linked WhatsApp account default\n" };
   }
   if (sub === "remove") {
+    // A channel whose token is a reference to the secret store cannot be removed this way (OpenClaw 2026.12.13, played
+    // on a real one by scripts/ci/live-channels.mjs): the command cannot read the reference and ends badly, nothing removed.
+    const held = values(env)[`channels.${channel}.${TOKEN_PATH[channel]}`];
+    if (held && typeof held === "object" && held.source === "store") return { code: 1, stderr: `channels.${channel}.${TOKEN_PATH[channel]}: unresolved SecretRef "store:${held.provider}:${held.id}". Resolve this command against an active gateway runtime snapshot before reading it.\n` };
     s[channel] = [];
     save(env, s);
     configWrite(env, { [`channels.${channel}.botToken`]: null, [`channels.${channel}.tokenFile`]: null });
