@@ -102,7 +102,7 @@ Pousser la branche sur le fork et ouvrir la pull request vers `main`. Le modèle
 
 1. **Quel problème cela résout**, et l'issue que cela ferme (`Closes #123`).
 2. **Ce qui a changé**, en quelques lignes.
-3. **Les preuves** : les commandes lancées et la fin de ce qu'elles ont affiché ; une capture d'écran pour tout ce qu'une personne voit.
+3. **Les preuves** : les commandes lancées et la fin de ce qu'elles ont affiché ; une capture d'écran pour tout ce qu'une personne voit ; le niveau auquel le changement a été essayé (codé, essayé sur les faux programmes, ouvert sur une vraie machine, mené au bout sur une vraie machine) et ce qui n'a pas été essayé. Seul le dernier niveau permet d'écrire « marche » ou « vérifié » dans une pull request.
 4. **Le standard** lu, et si l'un d'eux a changé.
 5. **L'accord de licence de contributeur** : la case qui dit qu'il est signé.
 

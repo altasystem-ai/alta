@@ -62,6 +62,27 @@ the files you touched (types, the unit tests related to them, content, docs, wor
 
 For anything a person sees, look at it in a browser. For anything the docs tell a person to do, run it as they would.
 
+### What "checked" means: four levels, each named for what was done
+
+The tests of this repository meet the fake programs of `tests/fakes`, never the real ones: a green run says the change
+agrees with what the fakes do, not that it works on a machine. So a change is reported at the level it reached, and
+never above it:
+
+1. **Coded**: the commands above pass.
+2. **Tried on the fakes**: the flow was played in a sandbox (a temporary home, the fakes), by a test or by hand.
+3. **Opened on a real machine**: the screen shows, with the machine's real data. Nothing was run.
+4. **Played to the end on a real machine**: the flow was run to its last step with the real programs, and its effect
+   was seen afterwards (a channel connected: a message sent through it got its answer).
+
+- Only level 4 lets a pull request, a release note or a message say "works", "verified" or "fixed". Below it, say the
+  level: "coded, tried on the fakes, not tried on a real machine".
+- Opening a page, a drawer or a card and closing it is level 3, whatever was clicked to open it.
+- A report has three parts, always: **played to the end** (with its proof: the end of what the flow printed, a
+  screenshot of the last state), **not tried**, and **what is asked of the owner**. A report with no "not tried" part
+  is not finished. Nothing is asked of the owner that the installed version cannot do.
+- A release of the app is announced only after the flows it changes reached level 4 on the installed version.
+- A defect a person reports is fixed as its kind, with a test that keeps the kind away, not as the one line they saw.
+
 ## 5. Writing
 
 - Every text an owner or an author reads exists in English and in French, the same structure in both.
