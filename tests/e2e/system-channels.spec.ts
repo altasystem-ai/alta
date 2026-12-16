@@ -24,8 +24,10 @@ test.describe("on the demo machine", () => {
   test("the page of channels leads to Telegram's own page", async ({ page }) => {
     const errors = errorsOf(page);
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#system/channels`);
-    const open = page.locator('.system-connection-pages a[data-connection="provider/telegram"]');
-    await expect(open).toHaveAttribute("href", "#system/channels/provider/telegram");
+    // One button per row, none above the list: "Manage" for a channel in place, "Connect" for one that is not.
+    const open = page.locator('alta-connection-list [data-part="row"][data-id="provider/telegram"] [data-part="row-action"]');
+    await expect(open).toHaveText("Manage");
+    await expect(page.locator(".system-connection-pages")).toHaveCount(0);
     // The row itself opens the same page.
     await page.locator('alta-connection-list [data-part="row"][data-id="provider/telegram"] [data-part="row-name"]').click();
     await expect(page).toHaveURL(/#system\/channels\/provider\/telegram$/);
@@ -72,9 +74,11 @@ test.describe("on the demo machine", () => {
     const errors = errorsOf(page);
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#system/channels`);
     for (const [id, title] of [["whatsapp", "WhatsApp"], ["slack", "Slack"], ["discord", "Discord"]]) {
-      await expect(page.locator(`.system-connection-pages a[data-connection="provider/${id}"]`)).toHaveText(`Set up ${title}`);
+      const b = page.locator(`alta-connection-list [data-part="row"][data-id="provider/${id}"] [data-part="row-action"]`);
+      await expect(b).toHaveText("Connect");
+      await expect(b).toHaveAttribute("aria-label", `Connect: ${title}`);
     }
-    await page.locator('.system-connection-pages a[data-connection="provider/slack"]').click();
+    await page.locator('alta-connection-list [data-part="row"][data-id="provider/slack"] [data-part="row-action"]').click();
     await expect(page.locator("#system h1")).toHaveText("Connect Slack");
     expect(errors).toEqual([]);
   });

@@ -62,6 +62,19 @@ describe("the connections of the demo machine", () => {
     expect(r.todo).toEqual(todo);
     expect(r.action).toEqual({ do: "step", chart: "google", step: "signin-google", space: "machine", label: todo.title });
   });
+  it("a connection with a page of its own: Connect until it is in place, Manage after, before a todo's step", () => {
+    const of = (id: string, x: object = {}) => connectionRow({ ...DEMO_SYSTEM.connections.find(c => c.id === id)!, ...x }, DEMO_SYSTEM, DEMO_CATALOG, ["provider/telegram", "provider/slack"]).action;
+    expect(of("provider/slack")).toEqual({ do: "page", there: false });
+    expect(of("provider/telegram")).toEqual({ do: "page", there: true });
+    expect(of("provider/telegram", { health: "missing", reason: "SigninMissing" })).toEqual({ do: "page", there: false });
+    expect(of("provider/whatsapp")).toBeUndefined();
+    // Chosen, never signed in: listed with the available ones.
+    const tg = { ...DEMO_SYSTEM.connections.find(c => c.id === "provider/telegram")!, health: "missing" as const, reason: "SigninMissing" };
+    expect(connectionRow(tg, DEMO_SYSTEM, DEMO_CATALOG).group).toBe("available");
+    const todo = { chart: "alta-os", space: "machine", step: "signin-need-telegram", title: { en: "Telegram", fr: "Telegram" }, why: "SigninMissing" as const, needs: "person" as const, connection: "provider/telegram" };
+    const r = connectionRow(DEMO_SYSTEM.connections.find(c => c.id === "provider/telegram")!, { ...DEMO_SYSTEM, todo: [todo] }, DEMO_CATALOG, ["provider/telegram"]);
+    expect([r.todo, r.action]).toEqual([todo, { do: "page", there: true }]);
+  });
   it("loadConnections reads the document and the catalog; a machine not read yet has no document", async () => {
     expect((await loadConnections(systemDemo())).doc).toEqual(DEMO_SYSTEM);
     expect((await loadConnections(systemDemo({ unread: true }))).doc).toBeNull();

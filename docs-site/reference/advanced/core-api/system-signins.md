@@ -193,7 +193,8 @@ function signinState({ reading, done, expires, now }: { reading?: SigninReading;
 The connections with their sign-ins (RFC 0038 §3): a provider's connection lists its row's sign-ins, through the
 first instance bound to it; a connector chart's, its own sign-ins and the `connector.connect` sign-ins of the other
 installed charts that name it; a space's sites, one per site its instances ask for or its record keeps. A row with
-none keeps no `signins`.
+none keeps no `signins`. A connected channel whose first sign-in was read and never done has the health `missing` and the
+reason `SigninMissing`.
 
 ```ts
 function withSignins(rows: readonly SystemConnection[], input: SigninInput): (SystemConnection & { signins?: ConnectionSignin[] })[]

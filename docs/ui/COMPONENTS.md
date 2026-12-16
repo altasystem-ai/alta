@@ -715,7 +715,8 @@ the close button close it and the focus goes back to the row. Every state is a w
 The connections of the machine of one kind (RFC 0031, `connections` of alta.system/1 §3b): its channels, its sources
 or its accounts. Above the rows, what each direction means (a channel: Talk, Read; a source: Read, Send; an account has
 none). Then the rows grouped "connected" and "available" (an announced one is in "available", tagged "Soon"), in the
-document's order. A row: its tile, its title and the server's `detail` on one line (whole in its title), its
+document's order. A connected row whose health is `missing` (chosen, never signed in) is listed with the available
+ones. A row: its tile, its title and the server's `detail` on one line (whole in its title), its
 directions (solid when `directions.uses` has it, dashed when only `directions.can` does), its state (the health and its
 reason in the standard's words, "Not connected" otherwise, and the todo about it when the document has one), who uses
 it (`usedBy`: the one title, or a count), and its one action. The count is a button (`aria-expanded`): it unfolds,
@@ -724,16 +725,20 @@ use it, by the titles of their charts. Nothing is computed
 here: `connectionGroups` (`@altasystem/ui-core`) reads the document as it is.
 
 **Actions.** Only the ones that exist: the step of the todo about the connection (`todo[].connection`); for a row a
-connector chart backs, its page (connected) or the drawer that adds it (available). A provider of the table and what is
+connector chart backs, its page (connected) or the drawer that adds it (available); for a row the page names in
+`pages` (a connection with a page of its own), that page: "Connect" until the connection is in place (not connected, or
+its health `missing`), "Manage" after, and it comes before a todo's step. Another provider of the table and what is
 announced have none.
 
 **States.** `loading | ready | error`; `data-kind="channel | source | account"`; each `row` part `data-id`,
 `data-group`, `data-status`; `dir` `data-dir`, `data-used`; `state-word` `data-health`; `row-action` `data-do`.
 
 **Events.** `alta-connection-action` `{ id, do: "step" | "open" | "add", chart, step?, space? }`: the page opens the
-step of a chart's install, the chart's page, or the drawer that adds it.
+step of a chart's install, the chart's page, or the drawer that adds it; `{ id, do: "page" }`: the page opens the
+connection's own page.
 
-**Props.** `source` (a `SystemSource`) or `view` (`{ doc, catalog }`), `refresh()`; attribute `kind`.
+**Props.** `source` (a `SystemSource`) or `view` (`{ doc, catalog }`), `refresh()`; `pages` (the ids of the connections
+that have a page of their own); attribute `kind`.
 
 **Parts.** `legend`, `legend-dir`, `legend-note`, `panel`, `loading`, `error`, `retry`, `empty`, `unread`, `group`,
 `group-title`, `rows`, `row`, `icon`, `row-words`, `row-name`, `row-detail`, `dirs`, `dir`, `state`, `mark`,

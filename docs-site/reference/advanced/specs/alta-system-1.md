@@ -403,7 +403,9 @@ Which sign-ins a row lists:
 - **An account**: the sign-ins of its table row, once for the machine, connected or not (their readings are the
   machine's, `provider/<id>#<step>`).
 - **A channel**: the sign-ins of its table row, through the first instance (by id) bound to it (no DM pairing for a
-  channel that goes to a group of the space).
+  channel that goes to a group of the space). A channel whose first sign-in was read and never done (`missing`, with a
+  `readAt`) is not in place yet: its row's `health` is `missing` and its `reason` `SigninMissing`, whatever the proofs
+  of the instances bound to it last said.
 - **A connector chart**: its own `signins`, then those of the other installed charts that `connector.connect` it, each
   once (a chart in two spaces asks the same service once).
 - **A space's sites**: one per site that its instances' browser needs ask, when the need is bound to the agent's own

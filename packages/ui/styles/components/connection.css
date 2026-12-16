@@ -32,7 +32,7 @@
   }
   :where([data-aui="connection-list"]) :where([data-part="rows"]) { list-style: none; margin: 0; padding: 0; }
   :where([data-aui="connection-list"]) :where([data-part="row"]) {
-    display: grid; grid-template-columns: 40px minmax(0, 3fr) minmax(0, 1.6fr) minmax(0, 1.4fr) minmax(0, 1.6fr) minmax(0, 1.1fr);
+    display: grid; grid-template-columns: 40px minmax(0, 3fr) minmax(0, 1.5fr) minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 1fr);
     align-items: center; gap: var(--aui-space-2) var(--aui-space-4); min-height: 64px; padding: var(--aui-space-3) 0;
     border-bottom: var(--aui-border) solid var(--aui-color-line);
   }
@@ -61,11 +61,16 @@
   }
   :where([data-aui="connection-list"]) :where([data-part="dir"][data-used]) { border-style: solid; border-color: var(--aui-color-ink); color: var(--aui-color-ink); }
 
-  :where([data-aui="connection-list"]) :where([data-part="state"]) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--aui-space-2); font-size: var(--aui-text-sm); }
+  /* Its state: the mark stays beside the first line of the words, however long they are; the todo goes under them. */
+  :where([data-aui="connection-list"]) :where([data-part="state"]) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: var(--aui-space-1) 0; font-size: var(--aui-text-sm); }
+  :where([data-aui="connection-list"]) :where([data-part="mark"]) { margin-inline-end: var(--aui-space-2); }
+  :where([data-aui="connection-list"]) :where([data-part="state-word"], [data-part="state-todo"]) { grid-column: 2; }
+  /* A row not connected says nobody uses it: its state takes that column too. */
+  :where([data-aui="connection-list"]) :where([data-part="row"][data-group="available"]) :where([data-part="state"]) { grid-column: span 2; }
   :where([data-aui="connection-list"]) :where([data-part="state-word"]) { color: var(--aui-color-ink); }
   :where([data-aui="connection-list"]) :where([data-part="state-word"]:not([data-health])) { color: var(--aui-color-muted); }
   :where([data-aui="connection-list"]) :where([data-part="state-word"]):where([data-health="degraded"], [data-health="missing"]) { font-weight: var(--aui-weight-medium); }
-  :where([data-aui="connection-list"]) :where([data-part="state-todo"]) { flex-basis: 100%; font-size: var(--aui-text-xs); color: var(--aui-color-ink-soft); }
+  :where([data-aui="connection-list"]) :where([data-part="state-todo"]) { font-size: var(--aui-text-xs); color: var(--aui-color-ink-soft); }
   /* Who uses it: one name or a count, a button that unfolds the list under the row. */
   :where([data-aui="connection-list"]) :where([data-part="who"]) {
     justify-self: start; max-width: 100%; display: inline-flex; align-items: center; gap: var(--aui-space-2); min-height: 28px; padding: 0; border: 0; background: none; white-space: nowrap;

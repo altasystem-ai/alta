@@ -1,6 +1,7 @@
 // System › Channels, Sources, Accounts: the machine's connections of one kind, drawn by the UI library's
 // <alta-connection-list> over the document the window read (alta.system/1 `connections`, RFC 0031). Here, only the
-// page's words around it and what an action opens: a todo's step opens Setup on it (`#setup/<chart>/<step>`), a
+// page's words around it and what an action opens: a connection's own page (connection-pages.ts) for the rows that
+// have one ("Connect", then "Manage"), a todo's step opens Setup on it (`#setup/<chart>/<step>`), a
 // connector chart's "Manage" its page (`#charts/<chart>`), its "Connect" the drawer that adds it (`#charts/<chart>/add`);
 // an account's Connect and a sign-in's Renew the page's sign-in drawer (`signin`, SigninDrawer.tsx).
 import { useEffect, useRef } from "react";
@@ -11,7 +12,7 @@ import { connectionPageOf } from "./connection-pages";
 import { tr, type Key, type Lang } from "../i18n/strings";
 import "./accounts.css";
 
-type ListEl = HTMLElement & { view?: { doc: SystemDocument | null; catalog: CatalogChart[] } };
+type ListEl = HTMLElement & { pages?: readonly string[]; view?: { doc: SystemDocument | null; catalog: CatalogChart[] } };
 
 /** Where an action of the list goes. */
 export function actionHash(d: { do?: string; chart?: string; step?: string; space?: string; connection?: string }, connections?: SystemDocument["connections"]): string | undefined {
@@ -43,6 +44,10 @@ export function ConnectionsPage({ view, lang, doc, catalog, action, aside, signi
     const list = document.createElement("alta-connection-list") as ListEl;
     const onAction = (e: Event) => {
       const d = (e as CustomEvent<{ id?: string; do?: string; chart?: string; step?: string; space?: string; connection?: string; use?: string; args?: Record<string, unknown>; signin?: string }>).detail ?? {};
+      if (d.do === "page") {
+        if (d.id) location.hash = systemHash({ view: viewRef.current, connection: d.id });
+        return;
+      }
       if (d.do === "signin") {
         if (d.id && d.use && d.args) signinRef.current?.({ id: d.id, use: d.use, args: d.args, ...(d.signin ? { signin: d.signin } : {}) });
         return;
@@ -69,6 +74,9 @@ export function ConnectionsPage({ view, lang, doc, catalog, action, aside, signi
   useEffect(() => { el.current?.setAttribute("kind", CONNECTION_VIEWS[view]); }, [view]);
   useEffect(() => { el.current?.setAttribute("lang", lang); }, [lang]);
   useEffect(() => { if (el.current) el.current.view = { doc, catalog }; }, [doc, catalog]);
+  // The connections that have a page of their own (connection-pages.ts): their row's button opens it.
+  const pageIds = (doc?.connections ?? []).filter(c => connectionPageOf(c.id)).map(c => c.id).join(" ");
+  useEffect(() => { if (el.current) el.current.pages = pageIds ? pageIds.split(" ") : []; }, [pageIds]);
   // The connections of this page that have a page of their own (connection-pages.ts): a way to it.
   const own = (doc?.connections ?? []).filter(c => c.kind === CONNECTION_VIEWS[view] && c.status !== "soon" && connectionPageOf(c.id));
   return (
@@ -79,11 +87,6 @@ export function ConnectionsPage({ view, lang, doc, catalog, action, aside, signi
         {action}
       </div>
       <p className="lead">{tr(lang, `system.${view}.lead` as Key)}</p>
-      {own.length > 0 && (
-        <p className="system-connection-pages">
-          {own.map(c => <a key={c.id} className="setup-button" data-connection={c.id} href={systemHash({ view, connection: c.id })}>{tr(lang, "system.connection.open", { title: c.title[lang] })}</a>)}
-        </p>
-      )}
       {own.length > 0 && <style>{own.map(c => `.system-connections [data-part="row"][data-id="${c.id}"]`).join(", ")}{" { cursor: pointer; }"}</style>}
       <div className="system-connections-wrap" data-aside={aside ? "" : undefined}>
         <div className="system-connections" ref={box} />
