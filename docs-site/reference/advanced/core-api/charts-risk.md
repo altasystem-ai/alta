@@ -70,10 +70,11 @@ interface RiskTables {
 ### `riskOf` <Badge type="info" text="function" />
 
 The risk level of a chart and every reason for it. `bindings` (need id → provider): the real case after binding,
-for the consent step; absent, the worst case among each need's providers, for the catalogue.
+for the consent step; absent, the worst case among each need's providers, for the catalogue. `connected`: the
+providers already connected on the machine (their sign-in holds), whose sign-in the install does not ask again.
 
 ```ts
-function riskOf(chart: Chart | Loose, tables: RiskTables = {}, bindings?: Record<string, string | undefined>): Risk
+function riskOf(chart: Chart | Loose, tables: RiskTables = {}, bindings?: Record<string, string | undefined>, connected: readonly string[] = []): Risk
 ```
 
 ### `RISK_WORDS` <Badge type="info" text="const" />

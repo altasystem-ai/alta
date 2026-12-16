@@ -14,6 +14,14 @@ The sign-ins of a machine's connections (RFC 0038 §3, docs/standards/alta-syste
 
 ## Exports
 
+### `sitesSpace` <Badge type="info" text="const" />
+
+The space whose sites an instance's browser keeps: a chart of the machine scope signs in for `default`.
+
+```ts
+const sitesSpace = (scope: string) => …
+```
+
 ### `SIGNIN_STATES` <Badge type="info" text="const" />
 
 Where a sign-in stands (closed).
@@ -91,6 +99,8 @@ interface SigninRelease {
   title?: Text;
   /** need id → provider id (its record's bindings). */
   bindings: Record<string, string>;
+  /** need id → the channel group of its space it goes to (its record's `talk`, RFC 0020 §8). */
+  talk?: Record<string, string>;
   /** Its chart's own sign-ins that hold (their `when`), in the chart's order. */
   signins: readonly { id: string; use: string; args: Record<string, unknown>; proof?: unknown }[];
   /** Each browser need's sites, in the need's order. */
@@ -109,6 +119,15 @@ interface SigninInput {
   readings: Readonly<Record<string, SigninReading>>;
   now: string;
 }
+```
+
+### `providerSignins` <Badge type="info" text="function" />
+
+The sign-ins of a provider an instance keeps: its row's, but no DM pairing for a channel that goes to a group of the
+space (the group's people are allowed by its group step, core/charts/plan.ts placeSignin).
+
+```ts
+function providerSignins(r: Pick<SigninRelease, "bindings" | "talk">, providerId: string): Provider["signins"]
 ```
 
 ### `signinKey` <Badge type="info" text="const" />
