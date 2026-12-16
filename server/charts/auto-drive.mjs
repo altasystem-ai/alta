@@ -42,7 +42,8 @@ export async function driveAgreed(id, { space, timeoutMs = 20 * 60 * 1000, run =
       const q = (g.game?.branches ?? []).flatMap(b => b.quests ?? []).find(x => x.uid === uid);
       if (!q) return { ran };
       const passes = c => !!c && g.checks?.[CK.checkKey(c)]?.status === "pass";
-      const step = (q.steps ?? []).find(s => s.run && !tried.has(s.id) && !passes(s.check) && !(s.inputs ?? []).some(i => i.required !== false));
+      // A sign-in is the owner's, even one that asks for nothing typed (a browser login): never run from here.
+      const step = (q.steps ?? []).find(s => s.run && !tried.has(s.id) && !String(s.id).startsWith("signin-") && !passes(s.check) && !(s.inputs ?? []).some(i => i.required !== false));
       if (!step) return { ran };
       tried.add(step.id);
       const r = await startWhenFree(run, step, q, timeoutMs);

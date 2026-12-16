@@ -22,10 +22,10 @@
 //      step has no stored condition: what it waits for is read from the release and the objects.
 // A step the chart's install plan does not have is never a todo.
 
-import type { Chart, ChartPart } from "../charts/chart";
+import { partOrder, type Chart, type ChartPart } from "../charts/chart";
 import { CONDITION_REASONS, CONDITION_STATES, PART_CONDITION_KEY, type ConditionState } from "../charts/conditions";
 import { needsOf, provider, PROVIDERS } from "../charts/needs";
-import { NEED_TITLE, partTitle, readyTitle } from "../charts/plan";
+import { needTitle, partTitle, readyTitle } from "../charts/plan";
 import { decideReapply, reapplyClass, repairClass, type ReapplyState, type StopReason } from "../charts/repairs";
 import { EXECUTORS } from "../runs/executors";
 import { withMainPart } from "../charts/bindings";
@@ -148,7 +148,7 @@ export function stepTitle(r: Pick<TodoRelease, "chart" | "raw" | "record" | "cho
   }
   if (kind === "need") {
     const n = needsOf(r.raw ?? chart)[id];
-    if (n) return NEED_TITLE[n.kind];
+    if (n) return needTitle(needsOf(r.raw ?? chart), id);
   }
   if (kind === "value") {
     const v = (chart.values ?? {})[id];
@@ -165,13 +165,17 @@ export function stepTitle(r: Pick<TodoRelease, "chart" | "raw" | "record" | "cho
 /** A sign-in of the provider table (`signin-need-telegram`): a step of every chart bound to that provider. */
 const providerSignin = (id: string) => PROVIDERS.flatMap(p => p.signins).find(s => s.id === id);
 
-/** Does the chart's install plan have this step? */
-function hasStep(r: Pick<TodoRelease, "chart" | "raw" | "project">, step: string): boolean {
+/** Can this step be a todo of the release (a step id its install plan generates for it)? */
+export function hasStep(r: Pick<TodoRelease, "chart" | "raw" | "project"> & Partial<Pick<TodoRelease, "record" | "chosen">>, step: string): boolean {
   if (!isTodoStep(step)) return false;
   if (step === "project") return typeof r.project === "string";
   const [, kind, id] = /^([a-z]+)-(.*)$/.exec(step) ?? [];
   const { chart } = r;
-  if (kind === "part") return withMainPart(chart).some(p => p.id === id);
+  // A part whose `when` does not hold with the chosen values is not placed by the plan (partOrder): no step to do again.
+  if (kind === "part") {
+    const chosen = withDefaults(chart.values as Record<string, Value> | undefined, r.chosen ?? r.record?.values ?? {});
+    return partOrder({ ...chart, parts: withMainPart(chart) }, chosen).some(p => p.id === id);
+  }
   if (kind === "need") return Object.hasOwn(needsOf(r.raw ?? chart), id);
   if (kind === "value") return Object.hasOwn(chart.values ?? {}, id);
   if (kind === "signin") return Object.hasOwn(chart.signins ?? {}, id) || !!providerSignin(id);

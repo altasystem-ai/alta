@@ -75,7 +75,7 @@ test("the accounts: no direction, brought by a chart; a todo about a connection 
   const tg = row(page, "provider/telegram");
   await expect(tg.locator('[data-part="state-todo"]')).toHaveText("To do: Sign in to Telegram");
   await tg.getByRole("button", { name: "Resume: Telegram" }).click();
-  await expect(said(page)).toHaveText(JSON.stringify({ id: "provider/telegram", do: "step", chart: "alta-os", step: "signin-need-telegram", space: "machine" }));
+  await expect(said(page)).toHaveText(JSON.stringify({ id: "provider/telegram", do: "step", chart: "alta-os", step: "signin-need-telegram", space: "machine", connection: "provider/telegram" }));
 });
 
 test("in French, words that address nobody", async ({ page }) => {

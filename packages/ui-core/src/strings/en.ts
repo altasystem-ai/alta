@@ -311,6 +311,7 @@ export const en = {
   "setup.signin.failed": "{what} could not be downloaded",
   "setup.details": "Show the details",
   "setup.details.hide": "Hide the details",
+  "setup.details.silent": "Nothing was printed in this window. The step stopped: its check does not pass yet.",
   "setup.trouble.title": "{what}: the install stopped",
   "setup.trouble.auto": "A new try starts by itself in {n} s. Everything already installed is kept.",
   "setup.trouble.wait": "Several tries did not work. Everything already installed is kept.",

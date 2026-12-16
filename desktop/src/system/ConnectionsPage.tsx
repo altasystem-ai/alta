@@ -4,7 +4,8 @@
 // connector chart's "Manage" its page (`#charts/<chart>`), its "Connect" the drawer that adds it (`#charts/<chart>/add`).
 import { useEffect, useRef } from "react";
 import type { CatalogChart, SystemDocument } from "@altasystem/ui-core";
-import { CONNECTION_VIEWS, setupHash, systemHash, type ConnectionView } from "../chrome/pages";
+import { CONNECTION_VIEWS, systemHash, type ConnectionView } from "../chrome/pages";
+import { resumeHash } from "./resume";
 import { connectionPageOf } from "./connection-pages";
 import { tr, type Key, type Lang } from "../i18n/strings";
 import "./accounts.css";
@@ -12,9 +13,9 @@ import "./accounts.css";
 type ListEl = HTMLElement & { view?: { doc: SystemDocument | null; catalog: CatalogChart[] } };
 
 /** Where an action of the list goes. */
-export function actionHash(d: { do?: string; chart?: string; step?: string; space?: string }): string | undefined {
+export function actionHash(d: { do?: string; chart?: string; step?: string; space?: string; connection?: string }, connections?: SystemDocument["connections"]): string | undefined {
   if (!d.chart) return undefined;
-  if (d.do === "step" && d.step) return setupHash(d.chart, d.step, d.space);
+  if (d.do === "step" && d.step) return resumeHash({ chart: d.chart, step: d.step, space: d.space, connection: d.connection }, connections);
   if (d.do === "open") return `#charts/${d.chart}`;
   if (d.do === "add") return `#charts/${d.chart}/add`;
   return undefined;
@@ -31,7 +32,7 @@ export function ConnectionsPage({ view, lang, doc, catalog, action, aside }: {
   useEffect(() => {
     const list = document.createElement("alta-connection-list") as ListEl;
     const onAction = (e: Event) => {
-      const to = actionHash((e as CustomEvent<{ do?: string; chart?: string; step?: string; space?: string }>).detail ?? {});
+      const to = actionHash((e as CustomEvent<{ do?: string; chart?: string; step?: string; space?: string; connection?: string }>).detail ?? {}, el.current?.view?.doc?.connections);
       if (to) location.hash = to;
     };
     list.addEventListener("alta-connection-action", onAction);

@@ -306,3 +306,17 @@ describe("the run's one state: the phase going and the percent", () => {
     expect(phasePercent(phases, "nope", 10)).toBeNull();
   });
 });
+
+describe("what a run printed (a step's details)", () => {
+  it("its command, its last lines, then why it failed: never empty for a failed run", async () => {
+    const { runPrinted } = await import("../packages/ui-core/src/flows/run");
+    expect(runPrinted(undefined, "en")).toEqual([]);
+    const failed = at("failed", { run: v("failed", { log: [{ at: "", msg: "installing the agents" }], result: { ok: false, error: "the runtime did not answer" } as never }) });
+    const out = runPrinted(failed, "en");
+    expect(out[0]).toMatch(/^\$ /);
+    expect(out.slice(1)).toEqual(["Installing the agents", "The runtime did not answer"]);
+    // A run that printed nothing still says why it failed.
+    const silent = runPrinted(at("failed", { plan: { ...plan(), card: { ...BASE_CARD, command: undefined } as never }, run: v("failed", { result: { ok: false, error: "the runtime did not answer" } as never }) }), "en");
+    expect(silent).toEqual(["The runtime did not answer"]);
+  });
+});

@@ -23,11 +23,21 @@ export function ChartSetup({ session, lang, chart, step, space, go }: { session:
   // has its own install quest, asked with the game until no new one shows. The guide reads the quests, not the proofs:
   // the game the server keeps is enough (no check run again); the journey proves the steps.
   const [guide, setGuide] = useState<unknown>();
+  // One step asked and not found: never the whole install in its place (a todo's Resume opens that step or nothing).
+  // `missing`: no served quest has the step; `unread`: the game could not be read.
+  const [lost, setLost] = useState<"missing" | "unread">();
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     let gone = false;
-    (async () => {
+    setLost(undefined);
+    if (step) {
       // The install quest of an instance of a space is served only when asked for as `<space>/<chart>`.
-      if (step) return stepGuide(await session.client.game(false, [installKey(chart, space)]), chart, step, space) ?? chartGuide(chart, space);
+      session.client.game(false, [installKey(chart, space)]).then(
+        g => { if (gone) return; const s = stepGuide(g, chart, step, space); if (s) setGuide(s); else setLost("missing"); },
+        () => { if (!gone) setLost("unread"); });
+      return () => { gone = true; };
+    }
+    (async () => {
       let first: string[] = [];
       for (let i = 0; i < 4; i++) {
         const next = missingRequires(await session.client.game(false, [...first, chart]), chart);
@@ -37,7 +47,7 @@ export function ChartSetup({ session, lang, chart, step, space, go }: { session:
       return installGuide(chart, first);
     })().then(g => { if (!gone) setGuide(g); }, () => { if (!gone) setGuide(chartGuide(chart)); });
     return () => { gone = true; };
-  }, [session, chart, step, space]);
+  }, [session, chart, step, space, tries]);
   const box = useRef<HTMLDivElement>(null);
   const el = useRef<JourneyEl | null>(null);
   const [missing, setMissing] = useState<Beat[]>([]);
@@ -99,6 +109,15 @@ export function ChartSetup({ session, lang, chart, step, space, go }: { session:
         {missing.map(b => (
           <p key={b.id} className="notice" role="note">{tr(lang, "setup.missing", { what: textIn(b.say, lang), quest: b.quest ?? "" })}</p>
         ))}
+        {lost && (
+          <div className="notice" role="alert" data-part="step-lost">
+            <p>{lost === "missing" ? tr(lang, "setup.lost", { step: step ?? "", chart }) : tr(lang, "setup.lostRead")}</p>
+            <p>
+              <a className="link link-strong" href="#system">{tr(lang, "setup.lostSystem")}</a>
+              {lost === "unread" && <> · <button type="button" className="link" onClick={() => setTries(n => n + 1)}>{tr(lang, "setup.again")}</button></>}
+            </p>
+          </div>
+        )}
         <div className="journey" ref={box} />
       </div>
     </main>
