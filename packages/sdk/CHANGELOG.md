@@ -1,5 +1,21 @@
 # @altasystem/sdk
 
+## 0.12.0
+
+### Minor Changes
+
+- c8b1529: Sign-ins of a machine (RFC 0038): the check `browser { site }` and the executor `browser.signin { site, space? }` sign the owner in to a site in the agent's own browser and read until when its session is kept; `alta.system/1` connections list their `signins` (state `ok`, `expiring`, `expired`, `missing` or `unknown`, dates, the step that renews them); a space's site keeps `expires`. `<alta-connection-list>` shows each sign-in with a Renew button, and `SystemSource.checkSignins()` asks the server to read them again.
+- 47666a8: Accounts list only what asks a sign-in: a local model, database, browser or service is a part of the machine (connection kind `machine`). A sign-in's `renew` is its own action (`{ use, args }`), played alone from the page: Connect on an available account, Renew on a sign-in, with no chart involved.
+- ccc01f0: Channels: WhatsApp, Slack and Discord are channel providers of the table, carried by the bound runtime. `channel.connect` takes the channels `slack` and `discord` and the secret `app_token` (Slack's app-level token); an agent's `permissions.channels` may pin `slack` or `discord`. The announced chart `slack` is gone.
+
+### Patch Changes
+
+- 3ff3f1f: The network check counts an MCP server installed under a value (`mcp.<server>.when`) only for the choices where it
+  holds (RFC 0035).
+- 917ac23: The READMEs of the two packages are rewritten: an example that runs as written, with the output it prints; the commands by what each one needs (Node only, the network, Alta OS running); what each import of the SDK holds; links to the reference and to the errors page.
+- 5f17062: The `account` check takes the scopes `search_console` and `analytics`; `connector.connect` takes `services` (`search-console`, `search-console-analytics`), with the address then optional; a sign-in whose executor runs on some of the chart's systems only is a warning (`chart.part-os`), left out on the others.
+- 17c4d39: `alta lint` warns (`chart.render-skill`) when a skill file of a chart holds a render mark such as `{{owner_display}}`: a skill is copied as it is, so the mark would reach the agent as written. `alta install <chart> --values <file>` no longer stops on "a value is needed" when the chart asks values (alta-os): its first read of what is installed takes the values as partial.
+
 ## 0.11.0
 
 ### Minor Changes

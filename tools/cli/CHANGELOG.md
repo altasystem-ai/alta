@@ -1,5 +1,17 @@
 # @altasystem/cli
 
+## 0.12.0
+
+### Patch Changes
+
+- df5a641: `alta install <bundle>` lists each member and its state, and the one consent of the bundle; a bundle whose member is missing here is greyed (`RequiresMissing`), and the command fails when a member could not be recorded.
+- 3aaa570: `--name=value` keeps the whole value when it holds an `=` (`--bind=mind=claude`, `--values=a=b.json`).
+- cd4f488: `alta lint` refuses a flow whose service names one of the engine's own variables (`ALTA_*`, `INNGEST_*`) as its
+  secret, and the engine never gives one to a step.
+- 917ac23: The READMEs of the two packages are rewritten: an example that runs as written, with the output it prints; the commands by what each one needs (Node only, the network, Alta OS running); what each import of the SDK holds; links to the reference and to the errors page.
+- 5f17062: The `account` check takes the scopes `search_console` and `analytics`; `connector.connect` takes `services` (`search-console`, `search-console-analytics`), with the address then optional; a sign-in whose executor runs on some of the chart's systems only is a warning (`chart.part-os`), left out on the others.
+- 17c4d39: `alta lint` warns (`chart.render-skill`) when a skill file of a chart holds a render mark such as `{{owner_display}}`: a skill is copied as it is, so the mark would reach the agent as written. `alta install <chart> --values <file>` no longer stops on "a value is needed" when the chart asks values (alta-os): its first read of what is installed takes the values as partial.
+
 ## 0.11.0
 
 ### Minor Changes
