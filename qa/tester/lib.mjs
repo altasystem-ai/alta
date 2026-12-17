@@ -131,6 +131,11 @@ export function judge(result, dir) {
   return { ...result, proof: { ...result.proof, screenshots: shots } };
 }
 
+/** A macOS notification to the owner (osascript, the text passed as an argument, never in the script). */
+export function notify(text, { run = spawnSync } = {}) {
+  run("/usr/bin/osascript", ["-e", "on run argv", "-e", 'display notification (item 1 of argv) with title "Alta OS tester" sound name "Glass"', "-e", "end run", String(text).slice(0, 200)], { encoding: "utf8" });
+}
+
 /** Runs one flow through `codex exec`; resolves with the judged result. `onLine` gets each JSON event line. */
 export function runFlow(flow, { dir, vars = {}, bin = codexBin(), timeoutMs = 25 * 60_000, onLine = () => {} } = {}) {
   mkdirSync(dir, { recursive: true });
@@ -149,6 +154,13 @@ export function runFlow(flow, { dir, vars = {}, bin = codexBin(), timeoutMs = 25
   ];
   return new Promise(resolve => {
     const child = spawn(bin, args, { cwd: dir, stdio: ["pipe", "pipe", "pipe"] });
+    // The tester asks the owner for a gesture by writing notify.txt: Codex's sandbox cannot post a notification itself.
+    let told = 0;
+    const tell = setInterval(() => {
+      let lines;
+      try { lines = readFileSync(join(dir, "notify.txt"), "utf8").split("\n").map(l => l.trim()).filter(Boolean); } catch { return; }
+      for (; told < lines.length; told++) notify(lines[told]);
+    }, 2000);
     const log = [];
     let buf = "";
     child.stdout.on("data", d => {
@@ -161,6 +173,7 @@ export function runFlow(flow, { dir, vars = {}, bin = codexBin(), timeoutMs = 25
     const timer = setTimeout(() => child.kill("SIGTERM"), timeoutMs);
     child.on("close", code => {
       clearTimeout(timer);
+      clearInterval(tell);
       writeFileSync(join(dir, "codex.jsonl"), log.join("\n"));
       writeFileSync(join(dir, "codex.stderr.txt"), Buffer.concat(err));
       let text = "";
