@@ -1,6 +1,7 @@
 // The Mac app of Alta OS (desktop/shell/main.cjs) with the fake programs and a temporary home: the window loads Alta
 // OS's page from the app's own server, the token leaves the address, the Apps page lists the apps, Alta World's page
-// opens in its frame (same origin) and plays, nothing outside the origin loads, and quitting leaves no process.
+// opens in its frame (same origin) and plays, nothing outside the origin loads, a crashed page is loaded again, and
+// quitting leaves no process.
 // ALTA_SHELL_APP=<path to the built .app> runs the same test on the built app (npm run dist).
 import { _electron as electron, expect, test } from "@playwright/test";
 import { existsSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
@@ -80,6 +81,16 @@ test("the app opens Alta OS, shows Alta World in its frame, locks both to its or
     expect(log).toContain("Alta OS: ~/alta_system/alta-os (copied)");
     expect(existsSync(join(home, "alta_system", "alta-os", "engine", "install-alta-os.sh"))).toBe(true);
   }
+
+  // the page's process dies (a crash, macOS killing it): the window loads Alta OS again instead of staying black
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.forcefullyCrashRenderer());
+  // (Playwright's page stays "crashed": read the window's page from the main process)
+  await expect.poll(() => app.evaluate(async ({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows()[0];
+    if (!w || w.webContents.isCrashed()) return "";
+    return w.webContents.executeJavaScript('document.querySelector(".brand-name")?.textContent ?? ""').catch(() => "");
+  }), { timeout: 30_000 }).toBe("Alta OS");
+  await expect.poll(() => readFileSync(file, "utf8")).toMatch(/the page's process is gone \(crashed/);
 
   // quitting stops the server: no process left
   const appPid = app.process().pid!;

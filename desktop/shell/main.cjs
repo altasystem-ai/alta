@@ -220,6 +220,20 @@ function open(url) {
   }
   // The window is the app's: always its name, never the title of an app's page.
   win.on('page-title-updated', event => event.preventDefault());
+  // A page whose process is gone (crashed, killed by macOS) leaves a black window that nothing redraws: load it again,
+  // at most three times in five minutes, so a page that crashes at once does not loop. A hung page is only logged.
+  const reloads = [];
+  win.webContents.on('render-process-gone', (_event, details) => {
+    writeLog(`${new Date().toISOString()} the page's process is gone (${details.reason}, code ${details.exitCode})\n`);
+    if (quitting || !win || details.reason === 'clean-exit') return;
+    const now = Date.now();
+    while (reloads.length && now - reloads[0] > 5 * 60_000) reloads.shift();
+    if (reloads.length >= 3) { writeLog(`${new Date().toISOString()} not loaded again: gone ${reloads.length} times in five minutes\n`); return; }
+    reloads.push(now);
+    win.loadURL(url.href).catch(e => writeLog(`${new Date().toISOString()} could not load the page again: ${e.message}\n`));
+  });
+  win.webContents.on('unresponsive', () => writeLog(`${new Date().toISOString()} the page does not answer\n`));
+  win.webContents.on('responsive', () => writeLog(`${new Date().toISOString()} the page answers again\n`));
   win.on('closed', () => { win = null; });
   win.loadURL(url.href);
 }
