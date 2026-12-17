@@ -6,6 +6,7 @@ import { describeHost, HOSTED, PUBLIC_ORIGIN } from "../lib/mode.mjs";
 import { SAVE_DIR } from "../lib/paths.mjs";
 import { createEngine } from "./engine.mjs";
 import { refreshSoon } from "../system/refresh.mjs";
+import { noteSignedIn } from "../system/signins.mjs";
 import { partEnded, partStarted, undoEnded } from "../charts/conditions.mjs";
 
 // `https`: a secret typed in the page is taken on a hosted machine only when the machine's public origin is HTTPS.
@@ -16,4 +17,5 @@ export const engine = createEngine({ caps: CAPS, host: describeHost(), https: !H
   // (alta-chart §14): Running as it starts, then Ready, Failed or Unknown (server/charts/conditions.mjs).
   onStart: r => partStarted(r.tag),
   // A run that wrote also drops the results of the checks: the proof read next sees what it wrote.
-  onEnd: r => { if (r.writes) { refreshSoon(); import("../game.mjs").then(g => g.freshen(true), () => {}); } if (r.tag?.undo) undoEnded(r.tag, r); else if (r.tag) partEnded(r.tag, r).catch(() => {}); } });
+  // A sign-in that ended well is a new sign-in: its reading says "since" from now, even if it was already signed in.
+  onEnd: r => { if (r.state === "ok" && r.args) noteSignedIn(r.executor, r.args); if (r.writes) { refreshSoon(); import("../game.mjs").then(g => g.freshen(true), () => {}); } if (r.tag?.undo) undoEnded(r.tag, r); else if (r.tag) partEnded(r.tag, r).catch(() => {}); } });

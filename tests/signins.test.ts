@@ -168,6 +168,32 @@ describe("every account is read once for the machine, used or not", () => {
   });
 });
 
+describe("a renewal dates the sign-in from when it ended", () => {
+  it("a sign-in run that ended well moves `since` of its account, even when it was already signed in", async () => {
+    // Seen on a Mac: Claude renewed, its keychain item rewritten, Accounts still said "Connected since Dec 16".
+    const home = dir();
+    const check = async (k: any) => ({ status: k.tool === "claude" ? "pass" : "fail" });
+    const t0 = Date.parse(NOW);
+    const key = accountSigninKey("claude", "signin-need-claude");
+    const first = await server.readSignins([], { now: t0, home, check });
+    expect(first[key]).toMatchObject({ status: "pass", since: NOW });
+    // Read again, nothing renewed: the same `since`.
+    expect((await server.readSignins([], { now: t0 + 60_000, force: true, home, check }))[key].since).toBe(NOW);
+    // Renewed: the run's end is the new `since`; another tool's run says nothing of Claude.
+    const renewed = new Date(t0 + 120_000).toISOString();
+    server.noteSignedIn("signin.cli", { tool: "claude", flow: "link-code" }, { now: t0 + 120_000, home });
+    server.noteSignedIn("signin.cli", { tool: "codex", flow: "device-code" }, { now: t0 + 130_000, home });
+    server.noteSignedIn("pkg.install", { pkg: "claude" }, { now: t0 + 140_000, home });
+    const after = await server.readSignins([], { now: t0 + 180_000, force: true, home, check });
+    expect(after[key]).toMatchObject({ status: "pass", since: renewed });
+    expect(after[accountSigninKey("codex", "signin-need-codex")].status).toBe("fail");
+    // Read once more: the date stays the renewal's.
+    expect((await server.readSignins([], { now: t0 + 240_000, force: true, home, check }))[key].since).toBe(renewed);
+    expect(server.signedProofOf("connector.connect", { id: "google" })).toEqual({ type: "account", service: "google" });
+    expect(server.signedProofOf("pkg.install", { pkg: "claude" })).toBeNull();
+  });
+});
+
 describe("Accounts lists only what asks a sign-in (RFC 0038 §5)", () => {
   const rows = (signedIn: (id: string) => boolean = () => false, releases: any[] = []) => connectionRows({ releases, catalog: [], spaces: [{ id: "default" }], signedIn });
   it("what runs on this machine is a part of the machine, never an account, even with a password; listed used or not", () => {

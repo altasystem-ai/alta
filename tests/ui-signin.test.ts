@@ -8,7 +8,7 @@ import {
 import { bindSecret } from "../packages/ui-core/src/secret";
 import { createFakeClient, signinCard } from "../packages/ui-core/src/testing/fake-client";
 import { REF_HOSTS } from "../core/platform/platform";
-import { SIGNIN_FLOWS as CORE_FLOWS } from "../core/runs/signin";
+import { SIGNIN_FLOWS as CORE_FLOWS, SIGNIN_TOOLS, signinArgsProblems, signinWay } from "../core/runs/signin";
 import { manualClock } from "./helpers/ui-clock";
 
 const CODE = "abc123-code-from-the-provider-XYZ";
@@ -170,6 +170,27 @@ describe("sign-in flow: what goes wrong", () => {
     await clock.advance(1000);
     expect(f.signin.get().state).toBe("ready");
     f.stop();
+  });
+  it("every kind it switches to is planned with arguments the server takes: hosts only for a kind that shows a link", async () => {
+    // Seen on a Mac: from "a code to type" to "a key" the page kept the link's hosts, the server answered 400.
+    for (const tool of SIGNIN_TOOLS) {
+      const kinds = kindsOf(tool.id, REF_HOSTS.local);
+      if (kinds.length < 2) continue;
+      const start = kinds[0];
+      const given = signinWay(tool.id, start)?.hosts;
+      const clock = manualClock();
+      const client = createFakeClient("missing", { page: "http://127.0.0.1/", executor: "signin.cli" });
+      const f = createSigninStore({ client, tool: tool.id, flow: start, hosts: given, host: REF_HOSTS.local, auto: true, setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout });
+      await clock.advance(1000);
+      for (const flow of [...kinds.slice(1), start]) {
+        f.signin.send({ type: "switch", flow });
+        await clock.advance(1000);
+      }
+      const plans = client.requests.filter(q => q.path === "/api/runs/plan").map(q => (q.body as { args: Record<string, unknown> }).args);
+      expect(plans.length, tool.id).toBe(kinds.length + 1);
+      for (const a of plans) expect(signinArgsProblems(a), `${tool.id} ${String(a.flow)}`).toEqual([]);
+      f.stop();
+    }
   });
   it("a tool not installed: each of its kinds is picked and planned again, never a dead tab", async () => {
     const clock = manualClock();
