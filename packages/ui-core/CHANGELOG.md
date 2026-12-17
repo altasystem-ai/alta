@@ -1,5 +1,28 @@
 # @altasystem/ui-core
 
+## 0.6.0
+
+### Minor Changes
+
+- c8b1529: Sign-ins of a machine (RFC 0038): the check `browser { site }` and the executor `browser.signin { site, space? }` sign the owner in to a site in the agent's own browser and read until when its session is kept; `alta.system/1` connections list their `signins` (state `ok`, `expiring`, `expired`, `missing` or `unknown`, dates, the step that renews them); a space's site keeps `expires`. `<alta-connection-list>` shows each sign-in with a Renew button, and `SystemSource.checkSignins()` asks the server to read them again.
+- 47666a8: Accounts list only what asks a sign-in: a local model, database, browser or service is a part of the machine (connection kind `machine`). A sign-in's `renew` is its own action (`{ use, args }`), played alone from the page: Connect on an available account, Renew on a sign-in, with no chart involved.
+- e494f2d: `<alta-connection-list>` takes `pages`, the ids of the connections that have a page of their own: their row's button opens it ("Connect" until the connection is in place, "Manage" after; event `{ id, do: "page" }`). A channel chosen whose sign-in was never done reads `missing` with `SigninMissing` in the document, never "was working".
+- d08c1cd: `<alta-connection-list>`: a row says who uses a connection in one name or a count (`connection.usedByCount`), a button that unfolds who set it up and the list (parts `more`, `user`); the server's sentence stays on one line. `connection.usedBy` is gone.
+- 1310ae6: A todo's action carries the connection it is about: `alta-connection-action` and `alta-system-action` give `connection`, `InstanceTodo` and `SystemAction` have it. `<alta-setup>`'s details keep what a step's last run printed once it stops, and say why it stopped (`setup.details.silent` when nothing was printed): a failed step never shows an empty log. `runPrinted` gives what a run printed: its command, its last lines, why it failed.
+- 3e465a1: A todo of a chart installed in a space opens its step in that space: `SystemAction` carries `space`, and `alta-system-drawer` sends it in `alta-system-action`.
+- c3650b5: `<alta-run-progress>` draws a QR code a run gives to scan with a phone (`live.qr`, phase `qr`, a PNG data URL only),
+  replaced each time it is renewed. Linking WhatsApp shows its QR code in the page instead of a Terminal window.
+
+### Patch Changes
+
+- 50e9c5e: Adding a chart no longer asks again for an account already connected: the drawer drops a sign-in whose proof passes on the machine and the sign-in of a provider choice already connected.
+- e633b0f: Adding a chart: `<alta-chart-preview>` without previews is titled "What it adds", lists the chart's agents first and starts at the top of its pane; `<alta-setup>` says "Nothing will be asked" when the install asks nothing, instead of "What will be asked" over "The rest installs by itself".
+- ed2df0d: A channel is one connection in `<alta-connection-list>`: its sign-ins that are done and have nothing to renew show as rules of the connection (their words alone, `rule` on the sign-in view), and the one that only repeats the channel's name is left out. Telegram's rule reads "Only the owner's Telegram account may write to the agents."
+- 36fd0d9: The panel on demand opens while a step's plan is being read (`runNeed`, `signinNeed`: `planning` is `agree`): the card says the plan is read, where the agreement follows. A plan that takes seconds no longer leaves a page with nothing on it.
+- a0046f6: The request that asks an agreed install to go on (`/api/charts/drive`) is sent with `keepalive`, and `<alta-setup>` asks the server to carry an agreed install on when the window closes or reloads (`pagehide`), as when the element is taken away.
+- 5165419: A sign-in whose tool is not installed can change its kind again (the run store plans again from `missing`), and `<alta-signin>` takes a `prove` for a sign-in that has no step of a quest to prove.
+- 04d4232: A sign-in that changes its kind sends `hosts` only for a kind that shows a link (the page's hosts that kind's link may point at, else its own); a run store value given as undefined takes the argument away.
+
 ## 0.5.0
 
 ### Minor Changes
