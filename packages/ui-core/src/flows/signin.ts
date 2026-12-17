@@ -30,7 +30,7 @@
 //
 // No state, event or effect holds a code or a key: the field itself travels to the client, which takes its value.
 import type { SigninLive } from "../../../../core/runs/card";
-import { FLOW_NEEDS, SIGNIN_FLOWS, isAllowedLink, signinTool, signinWay, type SigninFlow } from "../../../../core/runs/signin";
+import { FLOW_NEEDS, LINK_FLOWS, SIGNIN_FLOWS, isAllowedLink, signinTool, signinWay, type SigninFlow } from "../../../../core/runs/signin";
 import type { Host } from "../../../../core/platform/platform";
 import type { AltaClient, Target } from "../client";
 import { patch, run as start, type Machine, type Perform, type Store } from "../machine";
@@ -66,6 +66,8 @@ export interface SigninS {
   sending: boolean;
   /** Another sign-in must come first (the page says so). */
   first: boolean;
+  /** The hosts the page gave (see `hostsArg`). */
+  hosts?: string[];
   /** Whether this host can run the tool's own window (a local Mac with a screen). */
   screen: boolean;
   /** A kind asked for while the run went: taken once the run has stopped. */
@@ -93,6 +95,20 @@ export interface SigninInput {
   /** The kinds the page offers (else every kind of the tool this host can run). */
   kinds?: SigninFlow[];
   first?: boolean;
+  /** The hosts the page allows the link to point at (a part of the tool's), for the kinds that show a link. */
+  hosts?: string[];
+}
+
+/**
+ * The `hosts` argument of a kind: only a kind that shows a link takes one, the page's hosts that this kind's link may
+ * point at, else all of this kind's own. A kind with no link (a key, the tool's window) takes none: the server refuses it.
+ */
+export function hostsArg(tool: string, flow: SigninFlow, given?: readonly string[]): string | undefined {
+  if (!LINK_FLOWS.includes(flow)) return undefined;
+  const own = signinWay(tool, flow)?.hosts ?? [];
+  const kept = (given ?? []).filter(h => own.includes(h));
+  const list = kept.length ? kept : own;
+  return list.length ? list.join(",") : undefined;
 }
 
 const GOING = ["running", "waiting", "stopping"] as const;
@@ -182,6 +198,7 @@ export const signinMachine: Machine<SigninS, SigninE, SigninX, SigninInput> = {
     const s: SigninS = {
       state: "idle", run: i.run, tool: i.tool, flow, kinds: kinds.includes(flow) ? kinds : [flow, ...kinds],
       minutes: minutesOf(i.tool, flow), expired: false, sending: false, first: !!i.first, screen: hostCan("tool-browser", i.host),
+      ...(i.hosts?.length ? { hosts: [...i.hosts] } : {}),
     };
     return settle(s);
   },
@@ -214,7 +231,7 @@ export const signinMachine: Machine<SigninS, SigninE, SigninX, SigninInput> = {
         const next = settle(patch(s, { flow: e.flow, minutes: minutesOf(s.tool, e.flow), expired: false, problem: undefined }));
         if (e.flow === "tool-browser" && !s.screen) return { s: next };
         // The run is given the new kind and planned again (its card names the flow).
-        const fx: SigninX[] = [{ type: "run", e: { type: "values", values: { flow: e.flow } } }];
+        const fx: SigninX[] = [{ type: "run", e: { type: "values", values: { flow: e.flow, hosts: hostsArg(s.tool, e.flow, s.hosts) } } }];
         if (["idle", "declined", "unavailable", "off", "plan-error", "refused", "planned", "already", "blocked", "stale", "missing", "failed", "cancelled", "undone"].includes(s.run.state)) {
           fx.push({ type: "run", e: ["failed", "cancelled", "undone"].includes(s.run.state) ? { type: "retry" } : { type: "plan" } });
         }
@@ -281,7 +298,8 @@ export interface SigninStores { signin: Store<SigninS, SigninE>; run: Store<RunS
 export function createSigninStore(o: SigninStoreOptions): SigninStores {
   const kinds = kindsOf(o.tool, o.host, o.kinds);
   const flow = o.flow ?? kinds[0] ?? "link-code";
-  const target: Target = o.target ?? { executor: "signin.cli", args: { tool: o.tool, flow, ...(o.hosts?.length ? { hosts: o.hosts.join(",") } : {}) } };
+  const first = hostsArg(o.tool, flow, o.hosts);
+  const target: Target = o.target ?? { executor: "signin.cli", args: { tool: o.tool, flow, ...(first ? { hosts: first } : {}) } };
   const blocked = (flow === "tool-browser" && !hostCan(flow, o.host)) || !!o.first;
   const run = createRunStore({ ...o, target, auto: o.auto && !blocked });
   const set = o.setTimeout ?? ((fn, ms) => globalThis.setTimeout(fn, ms));
@@ -300,7 +318,7 @@ export function createSigninStore(o: SigninStoreOptions): SigninStores {
       }
     }
   };
-  const signin = start(signinMachine, { tool: o.tool, flow, run: run.get(), host: o.host, kinds: o.kinds, first: o.first }, perform);
+  const signin = start(signinMachine, { tool: o.tool, flow, run: run.get(), host: o.host, kinds: o.kinds, first: o.first, hosts: o.hosts }, perform);
   const off = run.subscribe(s => signin.send({ type: "run", s }));
   return { signin, run, stop() { off(); signin.stop(); run.stop(); } };
 }

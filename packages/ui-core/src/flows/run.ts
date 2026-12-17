@@ -182,7 +182,9 @@ export const runMachine: Machine<RunS, RunE, RunX, RunInput> = {
         return { s: patch(fresh(s), { state: "planning", note: undefined }), fx: [{ type: "plan", target: planTarget(s) }] };
       case "values": {
         // A step's values; for an executor named directly, its arguments (a sign-in that changes its kind).
-        const target: Target = "quest" in s.target ? { ...s.target, values: e.values } : { ...s.target, args: { ...(s.target.args ?? {}), ...e.values } };
+        // A value given as undefined takes the argument away (a sign-in's hosts, for a kind with no link).
+        const target: Target = "quest" in s.target ? { ...s.target, values: e.values }
+          : { ...s.target, args: Object.fromEntries(Object.entries({ ...(s.target.args ?? {}), ...e.values }).filter(([, v]) => v !== undefined)) };
         const state: RunPhase = AGREEABLE.includes(s.state) || s.state === "blocked" || s.state === "missing" ? "stale" : s.state;
         return { s: patch(s, { target, state }) };
       }

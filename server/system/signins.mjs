@@ -68,16 +68,39 @@ export function signinTargets(rels, carries) {
   return out;
 }
 
+/**
+ * The proof a sign-in run stands for, as `{ type, tool | service }`: the account it signed in. Only the executors
+ * that sign an account in on their own; another run says nothing of a sign-in.
+ */
+export function signedProofOf(executor, args) {
+  if (executor === "signin.cli" && typeof args?.tool === "string") return { type: "signin", tool: args.tool };
+  if (executor === "llm.signin" && typeof args?.mind === "string") return { type: "signin", tool: args.mind };
+  if (executor === "connector.connect" && typeof args?.id === "string") return { type: "account", service: args.id };
+  return null;
+}
+const signedKey = p => `${p.type}:${p.tool ?? p.service}`;
+/** The key of a check, as `signedProofOf` names it (a signin check may name its tool `mind`). */
+const checkKey = c => (c?.type === "signin" ? `signin:${c.tool ?? c.mind}` : c?.type === "account" ? `account:${c.service}` : null);
+
+/** Notes that a sign-in run ended well now: the next reading that passes for that account dates from it. */
+export function noteSignedIn(executor, args, { now = Date.now(), home = HOME } = {}) {
+  const p = signedProofOf(executor, args);
+  if (!p) return;
+  const d = readJson(signinsPath(home)) ?? {};
+  try { keep(d.readings ?? {}, home, { ...(d.signed ?? {}), [signedKey(p)]: new Date(now).toISOString() }); } catch { /* said again by the next sign-in */ }
+}
+const storedSigned = home => { const d = readJson(signinsPath(home)); return d?.signed && typeof d.signed === "object" ? d.signed : {}; };
+
 export function storedReadings(home = HOME) {
   const d = readJson(signinsPath(home));
   return d && typeof d === "object" && d.readings && typeof d.readings === "object" ? d.readings : {};
 }
 
-function keep(readings, home) {
+function keep(readings, home, signed = storedSigned(home)) {
   const path = signinsPath(home);
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   const tmp = `${path}.${randomBytes(3).toString("hex")}`;
-  writeFileSync(tmp, JSON.stringify({ readings }) + "\n", { mode: 0o600 });
+  writeFileSync(tmp, JSON.stringify({ readings, ...(Object.keys(signed).length ? { signed } : {}) }) + "\n", { mode: 0o600 });
   renameSync(tmp, path);
 }
 
@@ -94,6 +117,7 @@ export async function readSignins(releases, { force = false, now = Date.now(), c
   const run = check ?? (await import("../checks/index.mjs")).runCheck;
   const targets = signinTargets(signinReleases(releases), carries);
   const before = storedReadings(home);
+  const signed = storedSigned(home);
   const at = new Date(now).toISOString();
   const shared = new Map();
   const next = {};
@@ -112,7 +136,9 @@ export async function readSignins(releases, { force = false, now = Date.now(), c
     const status = ["pass", "fail", "unverifiable"].includes(res?.status) ? res.status : "unverifiable";
     // An unverifiable reading keeps what was known: a sign-in is not said lost because a program did not answer.
     if (status === "unverifiable" && old) { next[tg.key] = { ...old, readAt: at }; continue; }
-    const since = old?.status === status && old.since ? old.since : at;
+    // Signed in again since the last reading (a renewal that ended well): it holds since then, not since before.
+    const again = status === "pass" && typeof signed[checkKey(tg.check)] === "string" && signed[checkKey(tg.check)] > (old?.since ?? "") ? signed[checkKey(tg.check)] : null;
+    const since = again ?? (old?.status === status && old.since ? old.since : at);
     next[tg.key] = { status, readAt: at, since, ...(typeof res?.expires === "string" && !Number.isNaN(Date.parse(res.expires)) ? { expires: res.expires } : {}) };
   }
   try { keep(next, home); } catch { /* the readings are kept next time */ }
