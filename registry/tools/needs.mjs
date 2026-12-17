@@ -451,7 +451,7 @@ var PROVIDERS = [
 				id: "telegram",
 				state: "paired"
 			},
-			why: t("Only the owner's phone may talk to the agents.", "Seul le téléphone du propriétaire peut parler aux agents."),
+			why: t("Only the owner's Telegram account may write to the agents.", "Seul le compte Telegram du propriétaire peut écrire aux agents."),
 			requires: ["signin:need-telegram"]
 		}],
 		proof: {
