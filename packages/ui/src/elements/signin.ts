@@ -13,7 +13,7 @@ import { cardText } from "../../../../core/runs/card";
 import { signinTool, splitHosts } from "../../../../core/runs/signin";
 import {
   SIGNIN_FLOWS, createSigninStore, minutesLeft, qrMatrix, qrSvgPath, shownLink, spell, textOf,
-  type SigninFlow, type SigninS, type SigninStores, type StringKey, type Target, type Text,
+  type RunStoreOptions, type SigninFlow, type SigninS, type SigninStores, type StringKey, type Target, type Text,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
 import { qrSvg } from "../qr";
@@ -29,6 +29,8 @@ export class AltaSignin extends AltaElement {
   why?: Text;
   /** A flow the page made (createSigninStore); else the element makes its own from its attributes. */
   stores?: SigninStores;
+  /** The proof once the run ended well, when the sign-in has no step of a quest to prove (a sign-in played alone). */
+  prove?: RunStoreOptions["prove"];
   private own = false;
   private unsubSignin?: () => void;
   private lastState = "";
@@ -60,6 +62,7 @@ export class AltaSignin extends AltaElement {
         client, tool, target, host: this.hostOf, kinds: this.kinds, auto: true,
         flow: flow && (SIGNIN_FLOWS as readonly string[]).includes(flow) ? flow : undefined,
         hosts: splitHosts(this.getAttribute("hosts")), first: this.hasAttribute("first"),
+        ...(this.prove ? { prove: this.prove } : {}),
       });
       this.own = true;
     }

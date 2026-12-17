@@ -171,6 +171,23 @@ describe("sign-in flow: what goes wrong", () => {
     expect(f.signin.get().state).toBe("ready");
     f.stop();
   });
+  it("a tool not installed: each of its kinds is picked and planned again, never a dead tab", async () => {
+    const clock = manualClock();
+    const client = createFakeClient("missing", { page: "http://127.0.0.1/", executor: "signin.cli" });
+    const f = createSigninStore({ client, tool: "codex", flow: "device-code", host: REF_HOSTS.local, auto: true, setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout });
+    await clock.advance(1000);
+    expect([f.signin.get().state, f.signin.get().block]).toEqual(["blocked", "missing"]);
+    for (const flow of ["secret", "tool-browser", "device-code"] as const) {
+      const before = client.requests.filter(q => q.path === "/api/runs/plan").length;
+      f.signin.send({ type: "switch", flow });
+      await clock.advance(1000);
+      expect(f.signin.get().flow).toBe(flow);
+      const plans = client.requests.filter(q => q.path === "/api/runs/plan");
+      expect(plans.length, flow).toBe(before + 1);
+      expect(plans.at(-1)!.body).toMatchObject({ executor: "signin.cli", args: { tool: "codex", flow } });
+    }
+    f.stop();
+  });
   it("a tool not installed is blocked with its install card; installed, the sign-in is ready", async () => {
     const clock = manualClock();
     const client = createFakeClient("missing", { page: "http://127.0.0.1/", executor: "signin.cli" });

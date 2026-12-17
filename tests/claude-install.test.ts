@@ -33,6 +33,12 @@ describe("Claude Code: Anthropic's installer, not Homebrew", () => {
   it("~/.local/bin is always searched, whatever PATH the server was started with", () => {
     expect(bins.EXTRA).toContain(join(home, ".local/bin"));
   });
+  it("a program a desktop app brings is searched too, after the usual folders: Codex in the ChatGPT app", () => {
+    const app = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin";
+    expect(bins.EXTRA).toContain(app);
+    expect(bins.EXTRA).toContain(join(home, "Applications/ChatGPT.app/Contents/Resources/codex-cli/bin"));
+    expect(bins.EXTRA.indexOf(app)).toBeGreaterThan(bins.EXTRA.indexOf("/opt/homebrew/bin"));
+  });
 
   it("a failed download fails in words; nothing is run, the script's folder is gone", async () => {
     process.env.FAKE_CURL_FAIL = "all";
