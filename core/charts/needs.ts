@@ -232,7 +232,7 @@ export const PROVIDERS: readonly Provider[] = [
       { id: "need-telegram", use: "channel.connect", args: { channel: "telegram" }, proof: { type: "channel", id: "telegram" } as Check,
         why: t("Connect the Telegram bot.", "Connecter le bot Telegram.") },
       { id: "need-telegram-pair", use: "channel.pair-approve", args: { channel: "telegram" }, proof: { type: "channel", id: "telegram", state: "paired" } as Check,
-        why: t("Only the owner's phone may talk to the agents.", "Seul le téléphone du propriétaire peut parler aux agents."), requires: ["signin:need-telegram"] },
+        why: t("Only the owner's Telegram account may write to the agents.", "Seul le compte Telegram du propriétaire peut écrire aux agents."), requires: ["signin:need-telegram"] },
     ],
     proof: { type: "channel", id: "telegram", state: "paired" } as Check,
     repairs: [

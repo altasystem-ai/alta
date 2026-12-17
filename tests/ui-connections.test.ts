@@ -28,6 +28,19 @@ describe("the connections of the demo machine", () => {
     expect(connectionById(data, "chart/google")!.signins!.map(s => s.state)).toEqual(["ok", "missing"]);
     expect(connectionById(data, "provider/gemini")!.signins!.map(s => s.action)).toEqual([{ do: "signin", use: "signin.cli", args: { tool: "gemini", flow: "secret" } }]);
   });
+  it("a channel is one connection: its sign-ins done are its rules, the one that repeats its name is left out; one not done keeps its line", () => {
+    const tg = DEMO_SYSTEM.connections.find(c => c.id === "provider/telegram")!;
+    const signins = [
+      { id: "signin-need-telegram", title: tg.title, state: "ok" as const, at: "2026-12-16T00:00:00.000Z" },
+      { id: "signin-need-telegram-pair", title: { en: "Only the owner's Telegram account may write to the agents.", fr: "Seul le compte Telegram du propriétaire peut écrire aux agents." }, state: "ok" as const, at: "2026-12-16T00:00:00.000Z" },
+    ];
+    const row = (s: typeof signins | unknown[]) => connectionRow({ ...tg, status: "connected", signins: s } as typeof tg, DEMO_SYSTEM, DEMO_CATALOG).signins;
+    expect(row(signins)).toEqual([{ ...signins[1], rule: true }]);
+    const missing = [signins[0], { ...signins[1], state: "missing" }];
+    expect(row(missing)!.map(s => [s.id, s.rule])).toEqual([["signin-need-telegram-pair", undefined]]);
+    const off = [{ ...signins[0], state: "missing" }, signins[1]];
+    expect(row(off)!.map(s => [s.id, s.rule])).toEqual([["signin-need-telegram", undefined], ["signin-need-telegram-pair", true]]);
+  });
   it("an available account: Connect, its sign-in played alone, and no sign-in rows", () => {
     const codex = connectionById(data, "provider/codex")!;
     expect(codex.action).toMatchObject({ do: "signin", use: "signin.cli", args: { tool: "codex" } });
