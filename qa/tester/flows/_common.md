@@ -13,7 +13,8 @@ How to work:
 - Never press: Remove, Delete, Uninstall, Reset, Sign out, Disconnect, or anything that deletes data. Never change a
   setting the flow below does not need. Never send a message to anyone but the test bot named below.
 - If a person must act (scan a QR code, sign in in a browser), show it, save a screenshot of it, run
-  `osascript -e 'display notification "<what to do>" with title "Alta OS tester"'`, then wait up to 10 minutes,
+  write one line saying what to do in `{{out}}/notify.txt` (the tester shows it to the owner as a notification; a
+  line added later is shown too), then wait up to 10 minutes,
   checking the screen every 20 seconds. If nothing happens, end with status "blocked" and say the gesture.
 - Stop as soon as the flow cannot go on; say what you saw. Do not retry a failing step more than twice.
 - The app's words may be in English or in French.
