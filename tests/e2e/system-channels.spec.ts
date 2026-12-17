@@ -189,6 +189,13 @@ test.describe("on a server of its own", () => {
     await expect(page.locator("#system h1")).toHaveText("Connect Slack");
     const agents = page.locator(".channels-steps > li[data-step='1'] label[data-chart]");
     await expect(agents).toHaveCount(1, { timeout: 15_000 });
+    // The lead talks on Telegram since the test above: it is not ticked for the owner, the page says where it is today
+    // and that an agent talks on one channel.
+    await expect(agents.first().locator("input")).not.toBeChecked();
+    await expect(agents.first()).toContainText("today on Telegram");
+    await expect(page.locator('[data-part="one-channel"]')).toContainText("leaves the channel it is on today");
+    await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
+    await agents.first().locator("input").check();
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page.locator(".channels-howto > li")).toHaveCount(4);
     await expect(page.getByRole("link", { name: "Open api.slack.com/apps" })).toHaveAttribute("href", "https://api.slack.com/apps/new");
@@ -207,6 +214,8 @@ test.describe("on a server of its own", () => {
     await page.keyboard.type(["xapp", "fake", "y".repeat(40)].join("-"));
     await card.locator('alta-agreement [data-part="action"]').first().click();
     await expect(page.getByText("Slack is connected on this machine")).toBeVisible({ timeout: 30_000 });
+    // Before the move, what it takes away is said: the agent leaves Telegram.
+    await expect(page.locator('[data-part="leaves"]')).toContainText("no longer on their channel of today: Ada (Telegram)");
     await move.click();
     const journey = page.locator("alta-journey");
     // Only what Slack adds to the install: its connection, already in place, then the pairing code.
@@ -224,6 +233,7 @@ test.describe("on a server of its own", () => {
     await page.goto(`${BASE}/?t=${TOKEN}#system/channels/provider/whatsapp/atelier`);
     await expect(page.locator("#system h1")).toHaveText("Connect WhatsApp");
     await expect(page.locator(".channels-steps > li[data-step='1'] label[data-chart]")).toHaveCount(1, { timeout: 15_000 });
+    await page.locator(".channels-steps > li[data-step='1'] label[data-chart] input").check();
     await page.getByRole("button", { name: "Continue" }).click();
     await page.getByRole("button", { name: "Show the QR code" }).click();
     const card = page.locator(".channels-connect");

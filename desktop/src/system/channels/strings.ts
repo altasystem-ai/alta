@@ -58,6 +58,10 @@ const EN = {
   "ch.where.none": "No agent of this workspace talks on a channel. Its charts that talk can then be moved here.",
   "ch.where.already": "already on {name}",
   "ch.go": "Move these agents to {name}",
+  "ch.one": "An agent talks on one channel. One picked here leaves the channel it is on today and talks on {name} instead.",
+  "ch.where.now": "today on {channel}",
+  "ch.leaves": "After this, these agents talk on {name} and no longer on their channel of today: {agents}.",
+  "ch.name.inbox": "the local inbox",
   "ch.going": "Moving the agents to {name}…",
   "ch.refused": "{agent} did not move to {name}: {error}",
   "ch.done": "{name} is connected on this machine: only the agents remain.",
@@ -166,6 +170,10 @@ const FR: Record<keyof typeof EN, string> = {
   "ch.where.none": "Aucun agent de cet espace ne parle sur un canal. Ses charts qui parlent peuvent ensuite passer ici.",
   "ch.where.already": "déjà sur {name}",
   "ch.go": "Passer ces agents sur {name}",
+  "ch.one": "Un agent parle sur un seul canal. Un agent choisi ici quitte le canal où il est aujourd'hui et parle sur {name} à la place.",
+  "ch.where.now": "aujourd'hui sur {channel}",
+  "ch.leaves": "Après cela, ces agents parlent sur {name} et plus sur leur canal d'aujourd'hui : {agents}.",
+  "ch.name.inbox": "la boîte de réception locale",
   "ch.going": "Passage des agents sur {name}…",
   "ch.refused": "{agent} n'est pas passé sur {name} : {error}",
   "ch.done": "{name} est connecté sur cette machine : il ne reste que les agents.",
@@ -228,3 +236,7 @@ export const t = wordsOf<Key>(EN, FR);
 /** A workspace's name in the page's language: the machine's own workspace is stored under its English name. */
 export const spaceName = (s: { id: string; title?: string } | undefined, lang: Lang, fallback = ""): string =>
   !s ? fallback : s.id === DEFAULT_SPACE && (!s.title || s.title === DEFAULT_SPACE_TITLE.en) ? DEFAULT_SPACE_TITLE[lang] : s.title ?? s.id;
+
+const CHANNEL_NAMES: Record<string, string> = { telegram: "Telegram", whatsapp: "WhatsApp", slack: "Slack", discord: "Discord" };
+/** A channel's name as a sentence says it. */
+export const channelName = (id: string, lang: Lang): string => CHANNEL_NAMES[id] ?? (id === "inbox" ? t(lang, "ch.name.inbox") : id);

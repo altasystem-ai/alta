@@ -19,10 +19,10 @@ import { systemHash } from "../../chrome/pages";
 import { refusalOf } from "../../spaces/SpacesPage";
 import { spacesSourceOf } from "../../spaces/source";
 import type { ConnectionPageProps } from "../connection-pages";
-import { moveNeed, talkersOf, useInstallOn } from "./TelegramPage";
+import { leaving, moveNeed, talkersOf, tickedFirst, useInstallOn } from "./TelegramPage";
 import { ConnectedChannel, holdsIn } from "./ConnectedChannel";
 import { ConnectCard, connectedNow, type ConnectInput } from "./ConnectCard";
-import { spaceName, t, type Key } from "./strings";
+import { channelName, spaceName, t, type Key } from "./strings";
 import "./channels.css";
 
 /**
@@ -96,7 +96,7 @@ export function ChannelPage({ session, lang, route, doc, reload }: ConnectionPag
       if (gone) return;
       const ts = talkersOf(cs, lang, space);
       setTalkers(ts);
-      setPicked(new Set(ts.map(x => x.chart)));
+      setPicked(tickedFirst(ts, id));
     }, () => { if (!gone) setTalkers([]); });
     return () => { gone = true; };
   }, [catalog, space, lang]);
@@ -169,6 +169,7 @@ export function ChannelPage({ session, lang, route, doc, reload }: ConnectionPag
             {step === 1 ? (
               <>
                 <p className="spaces-hint">{t(lang, "ch.where.lead", named)}</p>
+                <p className="spaces-hint" data-part="one-channel">{t(lang, "ch.one", named)}</p>
                 <label className="spaces-field">
                   <span className="spaces-label">{t(lang, "tg.where.space")}</span>
                   <select value={space ?? ""} onChange={e => setSpace(e.target.value)}>
@@ -182,7 +183,7 @@ export function ChannelPage({ session, lang, route, doc, reload }: ConnectionPag
                     : talkers.map(x => (
                       <label key={x.chart} data-chart={x.chart}>
                         <input type="checkbox" checked={picked.has(x.chart)} onChange={e => setPicked(s => { const n = new Set(s); if (e.target.checked) n.add(x.chart); else n.delete(x.chart); return n; })} />
-                        {" "}{x.title}{x.provider === id && <span className="spaces-muted"> · {t(lang, "ch.where.already", named)}</span>}
+                        {" "}{x.title}{x.provider === id ? <span className="spaces-muted"> · {t(lang, "ch.where.already", named)}</span> : x.provider ? <span className="spaces-muted"> · {t(lang, "ch.where.now", { channel: channelName(x.provider, lang) })}</span> : null}
                       </label>
                     ))}
                 </fieldset>
@@ -227,6 +228,7 @@ export function ChannelPage({ session, lang, route, doc, reload }: ConnectionPag
             {step === 4 && (
               <>
                 <ol className="channels-howto">{ch.steps.slice(ch.before).map(how)}</ol>
+                {leaving(chosen, id, lang) && <p className="notice" role="note" data-part="leaves">{t(lang, "ch.leaves", { ...named, agents: leaving(chosen, id, lang) })}</p>}
                 {refused.map((r, i) => <p key={i} className="notice" role="alert">{r}</p>)}
                 <p><button type="button" className="setup-button" disabled={off || going || !ready || !chosen.length} onClick={() => void go()}>{going ? t(lang, "ch.going", named) : t(lang, "ch.go", named)}</button></p>
               </>
