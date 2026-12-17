@@ -177,12 +177,13 @@ export const runMachine: Machine<RunS, RunE, RunX, RunInput> = {
   reduce(s, e) {
     switch (e.type) {
       case "plan":
-        if (!["idle", "declined", "plan-error", "unavailable", "off", "stale", "refused", "planned", "already", "blocked"].includes(s.state)) return { s };
+        // "missing": planned again once what it waits on may be there (another kind of sign-in, the program installed).
+        if (!["idle", "declined", "plan-error", "unavailable", "off", "stale", "refused", "planned", "already", "blocked", "missing"].includes(s.state)) return { s };
         return { s: patch(fresh(s), { state: "planning", note: undefined }), fx: [{ type: "plan", target: planTarget(s) }] };
       case "values": {
         // A step's values; for an executor named directly, its arguments (a sign-in that changes its kind).
         const target: Target = "quest" in s.target ? { ...s.target, values: e.values } : { ...s.target, args: { ...(s.target.args ?? {}), ...e.values } };
-        const state: RunPhase = AGREEABLE.includes(s.state) || s.state === "blocked" ? "stale" : s.state;
+        const state: RunPhase = AGREEABLE.includes(s.state) || s.state === "blocked" || s.state === "missing" ? "stale" : s.state;
         return { s: patch(s, { target, state }) };
       }
       case "planned":

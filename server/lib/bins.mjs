@@ -18,7 +18,10 @@ import { profileEnvs, runtimeBins } from "../runtimes/manifests.mjs";
 export const KNOWN = ["python3.13", "git", "brew", "claude"];
 
 // ~/.bun/bin: gbrain (the memory part installs it with Bun).
-export const EXTRA = [...new Set([...runtimeBins(HOME), join(HOME, ".local/bin"), join(HOME, ".bun/bin"), "/opt/homebrew/bin", "/opt/homebrew/sbin", "/usr/local/bin"])];
+// A program a desktop app brings with it, in /Applications or ~/Applications, searched last: Codex comes with the
+// ChatGPT app (ChatGPT.app/Contents/Resources/codex-cli/bin/codex), and a Mac that has the app has Codex.
+export const APP_BINS = ["/Applications", join(HOME, "Applications")].map(d => join(d, "ChatGPT.app/Contents/Resources/codex-cli/bin"));
+export const EXTRA = [...new Set([...runtimeBins(HOME), join(HOME, ".local/bin"), join(HOME, ".bun/bin"), "/opt/homebrew/bin", "/opt/homebrew/sbin", "/usr/local/bin", ...APP_BINS])];
 const split = s => String(s ?? "").split(delimiter).filter(Boolean);
 
 /** The folders searched, in order. */

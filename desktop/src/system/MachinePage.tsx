@@ -135,7 +135,7 @@ export function MachinePage({ session, lang, setLang, doc, catalog, update, chec
                   const action = c.chart
                     ? <a className="system-link" href={c.status === "connected" ? `#charts/${c.chart}` : `#charts/${c.chart}/add`}>{tr(lang, c.status === "connected" ? "system.machine.manage" : "system.machine.add")}</a>
                     : s?.renew
-                      ? <button type="button" className="system-link" data-act="signin" onClick={() => setSignin({ use: s.renew!.use, args: s.renew!.args, title: c.title, renew: s.state !== "missing" })}>{tr(lang, s.state !== "missing" ? "system.machine.renew" : "system.machine.connect")}</button>
+                      ? <button type="button" className="system-link" data-act="signin" onClick={() => setSignin({ use: s.renew!.use, args: s.renew!.args, title: c.title, renew: s.state !== "missing", at: { connection: c.id, signin: s.id } })}>{tr(lang, s.state !== "missing" ? "system.machine.renew" : "system.machine.connect")}</button>
                       : kind
                         ? <button type="button" className="system-link" data-act={c.status === "connected" ? "change" : "use"} onClick={() => setChanging(c.status === "connected" ? { kind } : { kind, to: c.provider })}>{tr(lang, c.status === "connected" ? "system.machine.change" : "system.machine.use")}</button>
                         : browser && c.status === "connected"
@@ -199,7 +199,7 @@ export function MachinePage({ session, lang, setLang, doc, catalog, update, chec
         </div>
       </div>
       {changing && <ChangeDrawer kind={changing.kind} to={changing.to} where="machine" lang={lang} source={source} doc={doc} catalog={catalog} onClose={() => setChanging(null)} onDone={reload} />}
-      {signin && <SigninDrawer open={signin} lang={lang} client={session.client} onClose={closeSignin} />}
+      {signin && <SigninDrawer open={signin} lang={lang} client={session.client} source={source} onClose={closeSignin} />}
     </>
   );
 }

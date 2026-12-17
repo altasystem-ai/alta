@@ -4,18 +4,26 @@
 // its proof); any other action (a connector's access, a site in the agent's browser) its plan card, the run and its
 // progress. Nothing runs before the owner agrees on the card. Closing reads the sign-ins again and the page reloads.
 import { useEffect, useRef } from "react";
-import { createRunStore, type AltaClient, type Text } from "@altasystem/ui-core";
+import { createRunStore, type AltaClient, type SystemSource, type Text } from "@altasystem/ui-core";
+import type { SigninPlace } from "./signin-proof";
 import { textIn, type Lang } from "../i18n/strings";
 import { Drawer } from "./Drawer";
+import { proveSignin } from "./signin-proof";
 import { t } from "./strings-accounts";
 
-export interface SigninOpen { use: string; args: Record<string, unknown>; title: Text; renew: boolean }
+export interface SigninOpen {
+  use: string; args: Record<string, unknown>; title: Text; renew: boolean;
+  /** Where the sign-in is in the machine's document: its connection, and the sign-in of that connection. */
+  at?: SigninPlace;
+}
+
 
 type El = HTMLElement & Record<string, unknown>;
 
-export function SigninDrawer({ open, lang, client, onClose }: { open: SigninOpen; lang: Lang; client: AltaClient; onClose(): void }) {
+export function SigninDrawer({ open, lang, client, source, onClose }: { open: SigninOpen; lang: Lang; client: AltaClient; source?: SystemSource; onClose(): void }) {
   const box = useRef<HTMLDivElement>(null);
   const key = JSON.stringify([open.use, open.args]);
+  const place = open.at;
   useEffect(() => {
     const at = box.current;
     if (!at) return;
@@ -26,17 +34,18 @@ export function SigninDrawer({ open, lang, client, onClose }: { open: SigninOpen
       s.setAttribute("tool", args.tool);
       if (typeof args.flow === "string") s.setAttribute("flow", args.flow);
       if (typeof args.hosts === "string") s.setAttribute("hosts", args.hosts);
+      if (source) s.prove = () => proveSignin(source, place);
       at.replaceChildren(s);
       return () => { at.replaceChildren(); };
     }
-    const store = createRunStore({ client, target: { executor: use, args }, auto: true });
+    const store = createRunStore({ client, target: { executor: use, args }, auto: true, ...(source ? { prove: () => proveSignin(source, place) } : {}) });
     const card = make("alta-plan-card", "plan");
     card.setAttribute("no-title", "");
     const progress = make("alta-run-progress", "progress");
     for (const e of [card, progress]) e.store = store;
     at.replaceChildren(card, progress);
     return () => { store.stop(); at.replaceChildren(); };
-  }, [key, lang, client]);
+  }, [key, lang, client, source, place?.connection, place?.signin]);
   const title = t(lang, open.renew ? "signin.renew" : "signin.connect", { title: textIn(open.title, lang) });
   return (
     <Drawer name="signin" label={title} crumb={t(lang, "signin.crumb")} title={title} onClose={onClose}

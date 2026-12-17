@@ -27,7 +27,7 @@ export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload, cl
     const c = doc?.connections?.find(x => x.id === ask.id);
     if (!c) return;
     const s = ask.signin ? c.signins?.find(x => x.id === ask.signin) : undefined;
-    setOpen({ drawer: "signin", signin: { use: ask.use, args: ask.args, title: s && c.id.startsWith("sites/") ? s.title : c.title, renew: s ? s.state !== "missing" : c.status === "connected" } });
+    setOpen({ drawer: "signin", signin: { use: ask.use, args: ask.args, title: s && c.id.startsWith("sites/") ? s.title : c.title, renew: s ? s.state !== "missing" : c.status === "connected", at: { connection: c.id, ...(ask.signin ? { signin: ask.signin } : {}) } } });
   }, [doc]);
   const closeSignin = useCallback(() => {
     setOpen(null);
@@ -59,7 +59,7 @@ export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload, cl
   return (
     <>
       <ConnectionsPage view={view} lang={lang} doc={doc} catalog={catalog} action={action} aside={aside} signin={signin} />
-      {open?.drawer === "signin" && <SigninDrawer open={open.signin} lang={lang} client={client} onClose={closeSignin} />}
+      {open?.drawer === "signin" && <SigninDrawer open={open.signin} lang={lang} client={client} source={source} onClose={closeSignin} />}
       {open?.drawer === "add" && (
         <AddDrawer kind={view === "accounts" ? "account" : "source"} lang={lang} doc={doc} catalog={catalog} onClose={close}
           use={(kind, to) => setOpen({ drawer: "change", kind: kind as Kind, to })} />
