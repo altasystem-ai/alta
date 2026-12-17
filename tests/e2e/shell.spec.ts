@@ -84,8 +84,12 @@ test("the app opens Alta OS, shows Alta World in its frame, locks both to its or
 
   // the page's process dies (a crash, macOS killing it): the window loads Alta OS again instead of staying black
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.forcefullyCrashRenderer());
-  const again = await app.firstWindow();
-  await expect(again.locator(".brand-name")).toHaveText("Alta OS", { timeout: 30_000 });
+  // (Playwright's page stays "crashed": read the window's page from the main process)
+  await expect.poll(() => app.evaluate(async ({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows()[0];
+    if (!w || w.webContents.isCrashed()) return "";
+    return w.webContents.executeJavaScript('document.querySelector(".brand-name")?.textContent ?? ""').catch(() => "");
+  }), { timeout: 30_000 }).toBe("Alta OS");
   await expect.poll(() => readFileSync(file, "utf8")).toMatch(/the page's process is gone \(crashed/);
 
   // quitting stops the server: no process left
