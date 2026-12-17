@@ -231,6 +231,11 @@ describe("channel.connect for WhatsApp", () => {
       expect(await connect.run({ channel: "whatsapp" }, c)).toMatchObject({ ok: true });
       expect(since(n).filter(x => x.argv[0] === "gateway" && x.argv[1] === "restart")).toHaveLength(1);
       expect(c.lives.some((v: any) => v?.phase === "qr")).toBe(true);
+      // The wait is said as it happens: a run that prints nothing reads as one that does nothing.
+      const said = JSON.stringify(c.logs);
+      expect(said.indexOf("asking OpenClaw for the QR code")).toBeGreaterThan(-1);
+      expect(said.indexOf("OpenClaw is busy: waiting for it")).toBeGreaterThan(said.indexOf("asking OpenClaw for the QR code"));
+      expect(said.indexOf("OpenClaw restarted: asking for the QR code again")).toBeGreaterThan(said.indexOf("OpenClaw stayed busy: restarting it"));
     } finally { oc.QR.busyMs = busy; delete process.env.FAKE_OPENCLAW_WA_BUSY; }
   });
 

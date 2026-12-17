@@ -356,6 +356,8 @@ async function linkWhatsApp(ctx) {
     if (!r.ok) { log?.("plugin not installed"); return { ok: false, error: r.aborted ? "cancelled" : `OpenClaw did not add its WhatsApp plugin (${shown(COMMANDS.plugin.whatsapp)})` }; }
     log?.("plugin installed", { plugin: PLUGINS.whatsapp });
   }
+  // Said at once: the first answer can take a while, and a run that prints nothing reads as one that does nothing.
+  log?.("asking OpenClaw for the QR code");
   const until = Date.now() + QR.totalMs;
   let qr = null, key, force = false, failed = 0, said = "";
   let busySince = 0, restarted = false;
@@ -375,7 +377,7 @@ async function linkWhatsApp(ctx) {
       if (s.busy) {
         // The Gateway is applying a config change: wait for it; one that stays so is stuck (a reload it gave up), and
         // only its restart frees it. Once.
-        if (!busySince) busySince = Date.now();
+        if (!busySince) { busySince = Date.now(); log?.(`OpenClaw is busy: waiting for it, up to ${Math.round(QR.busyMs / 1000)} s, then restarting it`); }
         const waited = Date.now() - busySince;
         if (restarted && waited >= 3 * QR.busyMs) { said = s.said; failed = QR.tries; break; }
         if (!restarted && waited >= QR.busyMs) {
@@ -383,6 +385,7 @@ async function linkWhatsApp(ctx) {
           log?.("OpenClaw stayed busy: restarting it");
           const g = await oc(["gateway", "restart"], { signal, timeout: 120000, quiet: true });
           if (g.aborted) return { ok: false, error: "cancelled" };
+          log?.("OpenClaw restarted: asking for the QR code again");
           continue;
         }
         await sleep(Math.min(3000, QR.busyMs / 4), undefined, { signal }).catch(() => {});
