@@ -28,7 +28,7 @@ import { spacesSourceOf } from "../../spaces/source";
 import type { ConnectionPageProps } from "../connection-pages";
 import { ConnectCard, connectedNow, type ConnectInput } from "./ConnectCard";
 import { ConnectedChannel, holdsIn } from "./ConnectedChannel";
-import { spaceName, t, type Key } from "./strings";
+import { channelName, spaceName, t, type Key } from "./strings";
 import "./channels.css";
 
 export const TELEGRAM_CONNECTION = "provider/telegram";
@@ -69,6 +69,18 @@ export function talkersOf(charts: readonly SpaceChart[], lang: Lang, space: stri
     return [{ chart: c.id, title: name, need: u.need, ...(u.provider ? { provider: u.provider } : {}) }];
   });
 }
+
+/**
+ * The agents ticked when a channel's page opens: those on no online channel yet (none, or the local inbox) and those
+ * already on this one. One that talks on another online channel is never ticked for the owner: moving it takes it
+ * off that channel.
+ */
+export const tickedFirst = (ts: readonly Talker[], here: string): Set<string> =>
+  new Set(ts.filter(x => !x.provider || x.provider === "inbox" || x.provider === here).map(x => x.chart));
+
+/** The agents picked that leave another channel, each with that channel's name: "Briefs (Telegram), …". */
+export const leaving = (ts: readonly Talker[], here: string, lang: Lang): string =>
+  ts.filter(x => x.provider && x.provider !== here).map(x => `${x.title} (${channelName(x.provider!, lang)})`).join(", ");
 
 /** The server's refusal word of an error (`Ready`, `NotReady`, …), if any. */
 const reasonOf = (e: unknown): string | undefined => (e instanceof AltaError ? e.reason : undefined);
@@ -127,7 +139,7 @@ export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPa
       if (gone) return;
       const ts = talkersOf(cs, lang, space);
       setTalkers(ts);
-      setPicked(new Set(ts.map(x => x.chart)));
+      setPicked(tickedFirst(ts, TELEGRAM));
     }, () => { if (!gone) setTalkers([]); });
     return () => { gone = true; };
   }, [catalog, space, lang]);
@@ -215,6 +227,7 @@ export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPa
             {step === 1 ? (
               <>
                 <p className="spaces-hint">{t(lang, "tg.where.lead")}</p>
+                <p className="spaces-hint" data-part="one-channel">{t(lang, "ch.one", { name: "Telegram" })}</p>
                 <label className="spaces-field">
                   <span className="spaces-label">{t(lang, "tg.where.space")}</span>
                   <select value={space ?? ""} onChange={e => setSpace(e.target.value)}>
@@ -228,7 +241,7 @@ export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPa
                     : talkers.map(x => (
                       <label key={x.chart} data-chart={x.chart}>
                         <input type="checkbox" checked={picked.has(x.chart)} onChange={e => setPicked(s => { const n = new Set(s); if (e.target.checked) n.add(x.chart); else n.delete(x.chart); return n; })} />
-                        {" "}{x.title}{x.provider === TELEGRAM && <span className="spaces-muted"> · {t(lang, "tg.where.already")}</span>}
+                        {" "}{x.title}{x.provider === TELEGRAM ? <span className="spaces-muted"> · {t(lang, "tg.where.already")}</span> : x.provider ? <span className="spaces-muted"> · {t(lang, "ch.where.now", { channel: channelName(x.provider, lang) })}</span> : null}
                       </label>
                     ))}
                 </fieldset>
@@ -290,6 +303,7 @@ export function TelegramPage({ session, lang, route, doc, reload }: ConnectionPa
                     </li>
                   ))}
                 </ol>
+                {leaving(chosen, TELEGRAM, lang) && <p className="notice" role="note" data-part="leaves">{t(lang, "ch.leaves", { name: "Telegram", agents: leaving(chosen, TELEGRAM, lang) })}</p>}
                 {refused.map((r, i) => <p key={i} className="notice" role="alert">{r}</p>)}
                 <p><button type="button" className="setup-button" disabled={off || going || !botReady || !group} onClick={() => void go()}>{going ? (moving ? t(lang, "tg.bot.goingOne", { agent: moving.agent, n: moving.n, of: chosen.length }) : t(lang, "tg.bot.going")) : t(lang, "tg.bot.go")}</button></p>
               </>
