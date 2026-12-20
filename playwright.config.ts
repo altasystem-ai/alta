@@ -25,7 +25,7 @@ const FAKES = join(process.cwd(), "tests", "fakes");
 // The host is an Apple silicon Mac (ALTA_HOST_OS, ALTA_HOST_ARCH, read only in the sandbox) on any machine, so the Mac
 // flows run on a Linux runner too; ~/.config is the test home's, even where XDG_CONFIG_HOME is set (a CI runner). Its
 // applications are the test home's Applications folder (ALTA_APP_DIRS), never the developer's /Applications.
-const sandbox = (home: string) => ({ ALTA_USER_HOME: home, ALTA_SANDBOX: "1", ALTA_APP_DIRS: join(home, "Applications"), ALTA_HOST_OS: "macos", ALTA_HOST_ARCH: "arm64", XDG_CONFIG_HOME: join(home, ".config"), ALTA_HOST_MACHINE: "cpu:8,memory:16Gi,disk:100Gi,gpu:1", ALTA_BIN_PATH: join(FAKES, "bin"), ALTA_OPENCLAW: join(FAKES, "openclaw", "openclaw"), FAKE_LOG: join(home, "calls.jsonl") });
+export const sandbox = (home: string) => ({ ALTA_USER_HOME: home, ALTA_SANDBOX: "1", ALTA_APP_DIRS: join(home, "Applications"), ALTA_HOST_OS: "macos", ALTA_HOST_ARCH: "arm64", XDG_CONFIG_HOME: join(home, ".config"), ALTA_HOST_MACHINE: "cpu:8,memory:16Gi,disk:100Gi,gpu:1", ALTA_BIN_PATH: join(FAKES, "bin"), ALTA_OPENCLAW: join(FAKES, "openclaw", "openclaw"), FAKE_LOG: join(home, "calls.jsonl") });
 
 // The write server plays one more quest, the test bench of "Do it" (tests/fixtures/do-it/lab.quests.json), added to
 // the game it serves (ALTA_BRANCHES). Its programs: the fakes, except Codex (so "Install it first" has something to
@@ -57,11 +57,11 @@ const WRITE_MACHINE = "cpu:8,memory:24Gi,disk:200Gi,gpu:1";
 
 // The blank Mac of the setup: 8 GB of memory (its memory's search is proposed online, with a key), no Claude Code, no
 // Codex (their makers' fake installers put them in ~/.local/bin), no system map yet.
-function setupServerEnv(home: string) {
+export function setupServerEnv(home: string, missing = ["codex", "claude"]) {
   const bin = join(home, "bin");
   if (!existsSync(bin)) {
     mkdirSync(bin);
-    for (const f of readdirSync(join(FAKES, "bin"))) if (f !== "codex" && f !== "claude") symlinkSync(join(FAKES, "bin", f), join(bin, f));
+    for (const f of readdirSync(join(FAKES, "bin"))) if (!missing.includes(f)) symlinkSync(join(FAKES, "bin", f), join(bin, f));
     writeFileSync(join(home, ".fake-database.json"), JSON.stringify({ databases: ["gbrain", "inngest"] }));
   }
   return {

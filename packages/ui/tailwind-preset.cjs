@@ -295,6 +295,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-install-first", '& [data-part="install-first"]');
   addVariant("aui-part-instance", '& [data-part="instance"]');
   addVariant("aui-part-instance-state", '& [data-part="instance-state"]');
+  addVariant("aui-part-keep", '& [data-part="keep"]');
   addVariant("aui-part-kept", '& [data-part="kept"]');
   addVariant("aui-part-kept-title", '& [data-part="kept-title"]');
   addVariant("aui-part-kind", '& [data-part="kind"]');
@@ -360,6 +361,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-option", '& [data-part="option"]');
   addVariant("aui-part-optional", '& [data-part="optional"]');
   addVariant("aui-part-options", '& [data-part="options"]');
+  addVariant("aui-part-other", '& [data-part="other"]');
   addVariant("aui-part-other-way", '& [data-part="other-way"]');
   addVariant("aui-part-output", '& [data-part="output"]');
   addVariant("aui-part-panel", '& [data-part="panel"]');

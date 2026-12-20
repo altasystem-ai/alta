@@ -423,7 +423,7 @@ removed in a `finally`), never a secret. Each need of the plan or the run is giv
 ([`server/exec/alta.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/exec/alta.mjs), `NEEDS`): `input` (a field, with its kind, pattern and labels, whose value comes back as the
 argument `arg`), `then` (another executor: `llm.signin` for `claude_signin`, `runtime.bind { kind: "mind", provider }`
 for `openclaw_onboard`, the provider of the run's `model`, `pkg.install` for `ollama`, `signin.cli { tool, flow: "secret" }`
-for `openai_key` and `voyage_key`, the key of a cloud embeddings provider), `human` with words (GitLab, Docker), a
+for `openai_key` and `voyage_key`, the key of a cloud embeddings provider), `human` with words (GitLab, Docker, `claude_refused`: Claude signed in, its account refused), a
 `secret` field (the Telegram bot token), or `retry`. An unknown key keeps the engine's question.
 
 **Progress.** The engine's report (its standard error) reaches the run's journal line by line, cleaned (control
@@ -594,7 +594,7 @@ are the engine's; the table also holds the areas of the apps the server serves, 
 | setup | `/api/setup` | | D1 |
 | host | `/api/host` | | H1 |
 | capture | `/api/capture/:planId` (POST), `/api/capture/said/:id` | the plan's executor's | V |
-| system | `/api/system` (GET), `/api/system/binding/plan` (POST), `/api/system/binding` (POST), `/api/system/signins/check` (POST) | install for `/api/system/binding` | C |
+| system | `/api/system` (GET), `/api/system/binding/plan` (POST), `/api/system/binding` (POST), `/api/system/signins/check` (POST), `/api/system/signins/try` (POST) | install for `/api/system/binding` | C |
 | skills | `/api/skills` (GET): the skills made on this machine ([alta-skill-0.1](alta-skill-0.1)), read only | | C |
 
 `GET /api/system` ([`server/routes/system.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/system.mjs)) answers this machine's [alta.system/1](alta-system-1) document,
@@ -614,6 +614,14 @@ The document holds the machine's `connections`, its first `setup` and its `defau
 `POST /api/system/signins/check` (no capability, no body: it only reads) reads every sign-in's proof again
 ([`server/system/signins.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/system/signins.mjs), RFC 0038) and writes the document: `200 { read, written }`, `read` the number of
 sign-ins read. With `--demo` it reads nothing: `200 { read: 0, written: false }`.
+
+`POST /api/system/signins/try { tool }` (no capability: it changes nothing) says whose account a tool is already signed
+in to on this machine and whether it answers, so that a page shows it and asks before using it, for the tools marked
+`kept` in [`core/runs/signin.ts`](/reference/advanced/core-api/runs-signin) (`claude`, `codex`): `200 { signedIn, account?, answers?, why? }`. `account` is the name
+the tool gives (an e-mail), sent to the owner's page only, never kept nor logged. For Claude, `answers` comes from one
+short question really asked (`claude -p`), because `claude auth status` also says "signed in" for an account that is
+refused; `why` is then Claude's own first line; `answers` is absent when it is not known. `400` for another tool. With
+`--demo` nothing is read: `200 { signedIn: true }`.
 
 The machine's default provider of a kind of account ([alta-system-1](alta-system-1) §3d, RFC 0031 §6) is changed
 through two routes of [`server/routes/system.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/system.mjs) ([`server/system/binding.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/system/binding.mjs)). `POST /api/system/binding/plan { kind,

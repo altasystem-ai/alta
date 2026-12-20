@@ -114,6 +114,22 @@ describe("the whole install, part by part, from a virgin machine", () => {
     expect(run.result.words.en).toMatch(/answers are missing/);
   });
 
+  it("mind with Claude signed in and its account refused: the reason is said, for a person to settle, no sign-in again", async () => {
+    const { stopReason } = await import("../packages/ui-core/src/index");
+    const files = [".fake-claude-login", ".fake-claude-refused"].map(f => join(home, f)), had = files.map(f => existsSync(f));
+    files.forEach(f => writeFileSync(f, ""));
+    try {
+      const { run } = await play("setup.alta-apply", { part: "mind", model: "claude" });
+      expect(run.state).toBe("failed");
+      expect(run.result.needs.map((n: any) => n.key)).toEqual(["claude_refused"]);
+      expect(run.result.needs[0].then).toBeUndefined();
+      expect(stopReason(run, "en")).toEqual({ why: expect.stringContaining("claude.ai/settings/billing"), person: true, signin: "claude" });
+      expect(stopReason(run, "fr").why).toMatch(/paiement en retard/);
+    } finally { files.forEach((f, i) => { if (!had[i]) rmSync(f); }); }
+    expect(stopReason({ result: { needs: [{ key: "new", question: "asked by the engine" }] } } as any, "en")).toEqual({ why: "asked by the engine", person: false });
+    expect(stopReason({ result: {} } as any, "en")).toEqual({ person: false });
+  });
+
   it("mind, memory: applied with their choices", async () => {
     expect((await play("setup.alta-apply", { part: "mind", model: "local" })).run.state).toBe("ok");
     expect((await play("setup.alta-apply", { part: "memory", embeddings: "ollama" })).run.state).toBe("ok");

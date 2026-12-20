@@ -197,7 +197,7 @@ export const ANSWER_ARGS = { slug: "slug", group: "group", company: "company", d
 
 /**
  * Engine need key → what Alta does with it. `input`: a field of the card, whose value comes back as the argument
- * `arg`; `then`: another executor of the table; `human`: words only. Keys from alta-bootstrap and lib/alta_machine.py.
+ * `arg`; `then`: another executor of the table; `human`: words only; `signin`: the tool whose other account settles it. Keys from alta-bootstrap and lib/alta_machine.py.
  */
 export const NEEDS = {
   model: { arg: "model", input: { id: "model", kind: "choice", label: t("Where the assistant thinks", "Où l'assistant pense"),
@@ -217,6 +217,10 @@ export const NEEDS = {
       "In Telegram, create a group, turn on Topics in its settings and add the bot as an admin. Then open the group in Telegram Web: the end of the address, after #, is its id (it starts with -100).",
       "Dans Telegram, crée un groupe, active les Sujets dans ses réglages et ajoute le bot comme admin. Ouvre ensuite le groupe dans Telegram Web : la fin de l'adresse, après #, est son identifiant (il commence par -100).") } } },
   claude_signin: { then: { do: "llm.signin", args: { mind: "claude" } }, text: t("Needs a Claude sign-in first.", "Demande d'abord une connexion à Claude.") },
+  // Signed in, and the account is refused: no other step helps, the person settles it with Claude.
+  claude_refused: { human: "external", signin: "claude", text: t(
+    "Claude is signed in, but the account is refused: a payment past due, a usage limit reached, or an access closed by the organization. To settle on claude.ai/settings/billing, then try again.",
+    "Claude est connecté, mais le compte est refusé : un paiement en retard, une limite d'usage atteinte ou un accès fermé par l'organisation. À régler sur claude.ai/settings/billing, puis réessayer.") },
   // The runtime must think with the mind the owner signed in to: the bound runtime's `bind` (alta-runtime §3).
   openclaw_onboard: { then: { do: "runtime.bind", args: { kind: "mind", provider: "claude" } }, text: t("Needs its mind connected first.", "Demande d'abord son esprit branché.") },
   ollama: { then: { do: "pkg.install", args: { pkg: "ollama" } }, text: t("Needs Ollama installed first.", "Demande d'abord Ollama installé.") },
@@ -255,6 +259,7 @@ export function mapNeed(n, { model } = {}) {
   if (known.input) Object.assign(out, { arg: known.arg, input: known.input, ...(known.secret ? { secret: true } : {}) });
   if (known.then) out.then = key === "openclaw_onboard" && model === "codex" ? { do: "runtime.bind", args: { kind: "mind", provider: "codex" } } : known.then;
   if (known.human) out.human = known.human;
+  if (known.signin) out.signin = known.signin;
   if (known.retry) out.retry = true;
   if (known.text) out.text = known.text;
   return out;

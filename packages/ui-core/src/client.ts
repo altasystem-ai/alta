@@ -35,7 +35,7 @@ export interface RunView {
     changed?: boolean;
     fails?: { kind?: string; where?: string; text?: string }[];
     steps?: { kind?: string; where?: string; text?: string }[];
-    needs?: { key?: string; question?: string; text?: unknown }[];
+    needs?: { key?: string; question?: string; text?: unknown; human?: string; signin?: string }[];
   };
   undo?: { how: string; available: boolean; by?: string };
 }
@@ -130,6 +130,8 @@ export interface AltaClient {
    */
   chartInstall?(a: { id: string; values: Record<string, unknown> }): Promise<{ ok: true; chart: string; version: string; revision: number; quest: string }>;
   /** Turns a chart's automatic updates off (its release is pinned at its version, with the reason) or on again. */
+  /** The account a tool is already signed in to on the machine, and whether it answers (read only). */
+  trySignin?(tool: string): Promise<SigninTried>;
   chartUpdates?(a: { id: string; on: boolean; reason: string }): Promise<{ ok: true; chart: string; version: string; pinned: boolean }>;
 }
 /** What POST /api/charts/consent, /api/charts/answer and /api/charts/change answer. */
@@ -194,6 +196,9 @@ export function callerOver(transport: Transport, o: { token?: () => string } = {
   };
 }
 
+/** POST /api/system/signins/try: `answers` absent, not known; `why`, the tool's own words when it refuses. */
+export interface SigninTried { signedIn: boolean; account?: string; answers?: boolean; why?: string }
+
 /** The client over any transport (the fake client uses it too, so both build the same requests). */
 export function clientOver(transport: Transport, o: { token?: () => string; page?: () => string | undefined; base?: string } = {}): AltaClient {
   const call = callerOver(transport, o);
@@ -249,6 +254,7 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
     chartRemove: id => call("POST", "/api/charts/remove", { id }),
     chartForget: id => call("POST", "/api/charts/forget", { id }),
     chartInstall: a => call("POST", "/api/charts/install", a),
+    trySignin: tool => call("POST", "/api/system/signins/try", { tool }),
     chartUpdates: ({ id, on, reason }) => call("POST", on ? "/api/charts/unpin" : "/api/charts/pin", on ? { id } : { id, reason }),
   };
 }

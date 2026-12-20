@@ -7,6 +7,7 @@
 //
 // What it asks, as the real engine does when it runs without a terminal (a `need`):
 //   mind     model (no --model and none recorded); claude_signin (claude chosen, the fake claude not signed in);
+//            claude_refused (signed in, ~/.fake-claude-refused: the account is refused);
 //            openclaw_onboard (codex chosen, the fake codex not signed in)
 //   memory   openai_key / voyage_key (--embeddings openai or voyage, and no key set for it: the fake alta-memory-key
 //            keeps it in $ALTA_USER_HOME/.gbrain/config.json)
@@ -156,6 +157,7 @@ function needs(part, mode, o, ans, st) {
     const model = o.model ?? st.model;
     if (!model) n.push({ key: "model", question: "where your Daemon thinks: local, claude or codex", answer: "ALTA_MODEL=local|claude|codex" });
     else if (mode === "apply" && model === "claude" && !existsSync(join(HOME, ".fake-claude-login"))) n.push({ key: "claude_signin", question: "sign in to Claude Code: run 'claude' once in Terminal" });
+    else if (mode === "apply" && model === "claude" && existsSync(join(HOME, ".fake-claude-refused"))) n.push({ key: "claude_refused", question: "Claude is signed in but refuses to answer: a payment is past due" });
     else if (mode === "apply" && model === "codex" && !existsSync(join(HOME, ".fake-codex-login"))) n.push({ key: "openclaw_onboard", question: "set up OpenClaw's model provider (sign-in on the terminal)" });
   }
   if (part === "memory" && mode !== "check" && ["openai", "voyage"].includes(o.embeddings) && !read(join(HOME, ".gbrain", "config.json"), {})?.[`${o.embeddings}_api_key`]) {
@@ -231,7 +233,7 @@ async function part(pid, rest) {
     return emit(out);
   }
   // apply
-  const STOP = { model: "R2 model", claude_signin: "R4 sign-in", openclaw_onboard: "R7 provider", slug: "O1 owner", telegram: "O7 telegram", telegram_bot_token: "O8 topics", openai_key: "S3 embeddings", voyage_key: "S3 embeddings", postgres_password: "S3 postgres" };
+  const STOP = { model: "R2 model", claude_signin: "R4 sign-in", claude_refused: "R4 sign-in", openclaw_onboard: "R7 provider", slug: "O1 owner", telegram: "O7 telegram", telegram_bot_token: "O8 topics", openai_key: "S3 embeddings", voyage_key: "S3 embeddings", postgres_password: "S3 postgres" };
   const stopAt = out.needs.length ? STOP[out.needs[0].key] : null;
   for (const [where, what, did] of ls) {
     begin(where);

@@ -21,6 +21,7 @@
 //                                 server takes it out). A request that says "interview" ends on the team's question;
 //                                 one that says "crash" prints nothing and exits 1; "max-turns" ends as error_max_turns.
 //                                 The size of stdin and the working directory go in the journal, never stdin itself.
+//   claude -p … "… the single word OK"   "OK"; with .fake-claude-refused (a payment past due), its refusal, exit 1
 //   codex login status            exit 0 when $ALTA_USER_HOME/.fake-codex-login exists, else 1
 //   codex login                   creates that file
 //   codex login --device-auth     prints https://auth.openai.com/codex/device and the code ABCD-12345 (with colours),
@@ -71,8 +72,13 @@ async function claudePaste() {
   process.exit(1);
 }
 
-/** Claude Code's headless run (`claude -p`), the prompt read on stdin. */
+/** Claude Code's headless run (`claude -p`), the prompt read on stdin; one short question in argv is answered "OK". */
 async function claudeHeadless(argv) {
+  if (/single word OK/.test(argv.at(-1) ?? "")) {
+    if (!has(".fake-claude-refused")) { out("OK\n"); process.exit(0); }
+    out("Claude Code can't use your Claude subscription, usually because a payment is past due\n");
+    process.exit(1);
+  }
   const request = await readStdin();
   logCall("claude-stdin", [], { bytes: Buffer.byteLength(request), cwd: process.cwd(), flags: argv.filter(a => a.startsWith("--")), session: Object.keys(process.env).filter(k => /^(CLAUDECODE|CLAUDE_CODE_)/.test(k)) });
   if (!request.trim()) { err("Error: Input must be provided either through stdin or as a prompt argument when using --print\n"); process.exit(1); }

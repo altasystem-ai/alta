@@ -105,6 +105,12 @@ interface SigninTool {
    * repair is then never offered. Only set once the real command was verified.
    */
   refresh?: { argv: readonly string[] };
+  /**
+   * The account of a person (not a key): one already signed in on the machine is shown and confirmed before it is used,
+   * never taken silently (`POST /api/system/signins/try`). `account`: the field of the status' JSON that names it;
+   * `answer`: the arguments that make the tool answer once ("OK"), so a refused account is seen before an install.
+   */
+  kept?: { account?: string; answer?: readonly string[] };
   /** A practice tool for authors: its program exists only in the test sandbox (tests/fakes/bin). */
   practice?: boolean;
 }
