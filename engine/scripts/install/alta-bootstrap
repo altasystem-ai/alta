@@ -439,10 +439,26 @@ def glab_api(path, method="GET", fields=None, host=DEFAULT_HOST):
     return "error", (err or out).strip()[:200]
 
 
+def oc_why(out, err):
+    """Why openclaw failed, in its own words. With --json the reason is an object on stdout ({"ok": false, "error":
+    {"message": ...}}); stderr may hold only a notice printed on every call ("openclaw: SECURITY WARNING: Node.js ...",
+    2026.12, when Node lacks a security patch): a notice is never taken for the reason."""
+    try:
+        e = json.loads(out or "null")
+        e = e.get("error") if isinstance(e, dict) else None
+        msg = e.get("message") if isinstance(e, dict) else e
+        if isinstance(msg, str) and msg.strip():
+            return msg.strip()
+    except ValueError:
+        pass
+    said = "\n".join(l for l in (err or "").splitlines() if not re.match(r"openclaw: SECURITY WARNING:", l)).strip()
+    return said or (out or "").strip()
+
+
 def oc_json(args):
     rc, out, err = run([oc_bin()] + args + ["--json"])
     if rc != 0:
-        return None, (err or out).strip()[:200]
+        return None, oc_why(out, err)[:200]
     try:
         return json.loads(out or "null"), None
     except ValueError:
@@ -2059,7 +2075,7 @@ def step3_entry(aid, ctx, opts):
             if have and not subset_diff(want, have):
                 R.line("OK", f"{aid} 3 entry", "denied tools added and read back: " + ", ".join(added))
                 return "ok"
-            R.line("FAIL", f"{aid} 3 entry", f"read back differs after config set (exit {rc}: {(err or out).strip()[:120]})")
+            R.line("FAIL", f"{aid} 3 entry", f"read back differs after config set (exit {rc}: {oc_why(out, err)[:120]})")
             return "fail"
         if d:
             R.line("FAIL", f"{aid} 3 entry", "live entry differs from the chart + fillers (never overwritten): " + ", ".join(d))
@@ -2079,7 +2095,7 @@ def step3_entry(aid, ctx, opts):
     if have and not subset_diff(want, have):
         R.line("OK", f"{aid} 3 entry", "written and read back")
         return "ok"
-    R.line("FAIL", f"{aid} 3 entry", f"read back differs after config set (exit {rc}: {(err or out).strip()[:120]})")
+    R.line("FAIL", f"{aid} 3 entry", f"read back differs after config set (exit {rc}: {oc_why(out, err)[:120]})")
     return "fail"
 
 
@@ -2350,7 +2366,7 @@ def step7_probe(aid, ctx, opts):
     except (ValueError, AttributeError):
         jid = None
     if not jid:
-        R.line("FAIL", f"{aid} 7 probe", f"probe job not created: {(err or out).strip()[:160]}")
+        R.line("FAIL", f"{aid} 7 probe", f"probe job not created: {oc_why(out, err)[:160]}")
         return "fail"
     try:
         # `automations run` only enqueues (--expect-final waits for agent turns, not script payloads): --wait for the
@@ -2365,7 +2381,7 @@ def step7_probe(aid, ctx, opts):
         # the returned state sits under the job's scheduler state; match the key, not the payload source text
         m = re.search(r'"probe":\s*"(ALLOWED_\w+ DENIED_\w+)"', sout or "")
         verdict = m.group(1) if m else None
-        result = verdict or f"no result (run status {run_status or 'unknown'}: {(err or out).strip()[:120]})"
+        result = verdict or f"no result (run status {run_status or 'unknown'}: {oc_why(out, err)[:120]})"
     finally:
         run([oc_bin(), "automations", "rm", jid])
     jobs, lerr = list_jobs()
@@ -2600,7 +2616,7 @@ def automations_pass(w, tpls, vals, jobs, opts):
             if find_job(jobs, key, j["name"])[0]:
                 R.line("OK", w, f"created '{j['name']}' disabled ({key})")
             else:
-                R.line("FAIL", w, f"'{j['name']}' not listed after add (exit {rc}: {(err or out).strip()[:120]})")
+                R.line("FAIL", w, f"'{j['name']}' not listed after add (exit {rc}: {oc_why(out, err)[:120]})")
                 status = "fail"
                 break
     shutil.rmtree(tmpdir, ignore_errors=True)
@@ -2818,7 +2834,7 @@ def automation_update(key):
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
     if rc != 0:
-        print(f"FAIL automations edit {cur['id']} exit {rc}: {(err or out).strip()[:200]}", file=sys.stderr)
+        print(f"FAIL automations edit {cur['id']} exit {rc}: {oc_why(out, err)[:200]}", file=sys.stderr)
         return 1
     jobs, _ = list_jobs()
     after, _ = find_job(jobs, key, j["name"])
@@ -5563,6 +5579,8 @@ nf()
 SHIM_OPENCLAW = r'''#!/usr/bin/env python3
 import json, os, sys
 ''' + f"sys.path.insert(0, {os.path.join(ENGINE, 'lib')!r})\nimport alta_runtime as RT  # its home, as OpenClaw's own (profile included)\n" + r'''S = os.environ["BOOTSTRAP_FAKE_STATE"]; st = json.load(open(S))
+# As OpenClaw 2026.12 on a Node without the latest security patch: a notice on stderr at every call.
+print("openclaw: SECURITY WARNING: Node.js 26.14.0 is below the recommended security patch level: " + "x" * 220 + ".", file=sys.stderr)
 a = [x for x in sys.argv[1:] if x not in ("--json", "--strict-json", "--all", "--expect-final")]
 st.setdefault("oc_calls", []).append(a)
 if "TELEGRAM_BOT_TOKEN" in os.environ: st.setdefault("token_env", []).append("openclaw " + " ".join(a[:2]))
@@ -5577,7 +5595,7 @@ def get(path):
 if a[:2] == ["config", "file"]: save(); print(os.path.join(os.path.dirname(S), "openclaw.json")); sys.exit(0)
 if a[:2] == ["config", "get"]:
     v = get(a[2])
-    if v is None: save(); print("Config path not found: " + a[2], file=sys.stderr); sys.exit(1)
+    if v is None: save(); print(json.dumps({"ok": False, "error": {"type": "cli_error", "message": "Config path is valid but unset: " + a[2] + "."}}, indent=2)); sys.exit(1)
     out(v)
 if a[:2] == ["config", "set"]:
     cur = st["config"]; ks = a[2].split(".")
