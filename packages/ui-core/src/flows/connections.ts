@@ -63,11 +63,6 @@ export interface ConnectionRowView {
 export interface ConnectionSigninView {
   id: string; title: Text; state: ConnectionSigninState; at?: string; expires?: string;
   action?: SigninPlay;
-  /**
-   * A channel's sign-in that is done and has no session to renew (who may write to the agents): a rule of the one
-   * connection, shown as its words alone, never as a second line "Connected".
-   */
-  rule?: true;
 }
 export interface ConnectionGroupView { group: ConnectionGroup; rows: ConnectionRowView[] }
 
@@ -114,15 +109,14 @@ export function connectionRow(c: SystemConnection, doc: SystemDocument | null, c
     : c.chart && c.status === "connected" ? { do: "open", chart: c.chart }
     : c.chart && c.status === "available" ? { do: "add", chart: c.chart }
     : undefined;
-  // A channel is one connection: its sign-ins that are done and have nothing to renew are its rules (their words
-  // alone), and the one that only repeats the channel's name says nothing more than the row.
-  const settled = (s: NonNullable<SystemConnection["signins"]>[number]) => c.kind === "channel" && s.state === "ok" && !s.renew && !s.expires;
+  // A channel is one connection, with one state and one button: the steps that connected it are never listed under it.
+  // Only a sign-in whose session ends (a date to show, a button to renew) has a line, once the channel is connected.
+  const shown = (s: NonNullable<SystemConnection["signins"]>[number]) => c.kind !== "channel" || (group === "connected" && !!(s.renew || s.expires));
   const signins: ConnectionSigninView[] = (c.status === "connected" ? c.signins ?? [] : [])
-    .filter(s => !(settled(s) && JSON.stringify(s.title) === JSON.stringify(c.title)))
+    .filter(shown)
     .map(s => ({
       id: s.id, title: s.title, state: s.state, ...(s.at ? { at: s.at } : {}), ...(s.expires ? { expires: s.expires } : {}),
       ...(s.renew ? { action: { do: "signin" as const, use: s.renew.use, args: s.renew.args } } : {}),
-      ...(settled(s) ? { rule: true as const } : {}),
     }));
   return {
     id: c.id, kind: c.kind, group, status: c.status, title: c.title, ...(c.detail ? { detail: c.detail } : {}),

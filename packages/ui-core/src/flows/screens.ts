@@ -96,7 +96,9 @@ export function nextOf(g: GuideScreens, v: JourneyView, rows: readonly RowView[]
   for (const s of v.steps) {
     if (s.state === "done" || s.state === "skipped") continue;
     const ref = refOfStep(s);
-    if (named.has(ref) ? !wanted.has(ref) : s.optional) continue;
+    // A sign-in the guide lists nowhere comes from an answer changed since (Telegram picked once the agent is ready): it
+    // is played where it was asked, and an install that ended stays ended.
+    if (named.has(ref) ? !wanted.has(ref) : s.optional || /\/signin-/.test(ref)) continue;
     return s;
   }
   return null;
