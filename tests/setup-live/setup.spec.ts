@@ -71,6 +71,30 @@ test("a blank Mac: the questions with their sign-ins, opened again, then an inst
   await expect(page.getByText("Nova is ready")).toBeVisible();
   expect(asked).toEqual([]);
 
+  // Every button of the last page does what it says.
+  const card = (id: string) => page.locator(`.ready-cards [data-card="${id}"]`);
+  await page.getByRole("button", { name: "Say hello to Nova" }).click();
+  await expect(page.getByRole("button", { name: "Opening…" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Say hello to Nova" })).toBeEnabled({ timeout: 30_000 });
+  await expect(page.getByText("The conversation did not open")).toHaveCount(0);
+  // Telegram: the card says at once that it works, one click is enough, then the bot's step shows.
+  let changes = 0;
+  await page.route("**/api/charts/change/plan", async r => { changes++; await new Promise(f => setTimeout(f, 800)); await r.continue(); });
+  await card("telegram").click();
+  await expect(card("telegram")).toBeDisabled();
+  await expect(card("telegram")).toContainText("Opening…");
+  await expect(page).toHaveURL(/#setup\/core-agents\/signin-need-telegram$/, { timeout: 30_000 });
+  await expect(page.locator("alta-journey")).toContainText("Connect a Telegram bot", { timeout: 30_000 });
+  await expect(page.locator("alta-journey")).toContainText("Connect the phone");
+  await expect(page.locator("alta-journey alta-secret-field").first()).toBeInViewport({ timeout: 30_000 });
+  expect(changes).toBe(1);
+  await page.unroute("**/api/charts/change/plan");
+  for (const [id, hash] of [["mac", "system"], ["apps", "charts"]] as const) {
+    await page.goto(page.url().replace(/#.*/, "#setup"));
+    await card(id).click();
+    await expect(page).toHaveURL(new RegExp(`#${hash}$`));
+  }
+
   const ran = calls();
   // Downloaded once, from its maker; signed in to once the code was right; the key only ever on standard input.
   expect(ran.filter(c => c.bin === "curl").map(c => c.argv.at(-1))).toEqual(["https://claude.ai/install.sh"]);

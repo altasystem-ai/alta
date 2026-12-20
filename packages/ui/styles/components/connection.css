@@ -121,8 +121,6 @@
   :where([data-aui="connection-list"]) :where([data-part="signin-action"]) { grid-column: 4; min-height: 30px; padding: 0 var(--aui-space-3); font-size: var(--aui-text-sm); }
   :where([data-aui="connection-list"]) :where([data-part="signin-action"][data-variant="primary"]) { border: var(--aui-border) solid var(--aui-color-ink); }
   /* A rule of the connection (who may write to the agents): its words alone, on the whole line. */
-  :where([data-aui="connection-list"]) :where([data-part="signin"]):where([data-rule]) { display: block; min-height: 0; border-left: 0; padding-left: 0; }
-  :where([data-aui="connection-list"]) :where([data-part="signin"]):where([data-rule]) :where([data-part="signin-name"]) { white-space: normal; color: var(--aui-color-ink-soft); }
 
   /* Narrow: the row folds under its name. */
   @media (max-width: 960px) {

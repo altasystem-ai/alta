@@ -1105,8 +1105,9 @@ async function isReady(id, scope) {
   if (!proofs.length) return false;
   const { runCheck } = await import("../checks/index.mjs");
   const { space, project } = scopeParts(scope);
-  for (const k of proofs) if ((await runCheck(P.projectCheck(space, project, k), { home: HOME }))?.status !== "pass") return false;
-  return true;
+  // Together: each proof asks a program, and one after the other they kept a page waiting.
+  const read = await Promise.all(proofs.map(k => runCheck(P.projectCheck(space, project, k), { home: HOME })));
+  return read.every(x => x?.status === "pass");
 }
 
 /**

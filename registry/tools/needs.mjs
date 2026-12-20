@@ -451,7 +451,7 @@ var PROVIDERS = [
 				id: "telegram",
 				state: "paired"
 			},
-			why: t("Only the owner's Telegram account may write to the agents.", "Seul le compte Telegram du propriétaire peut écrire aux agents."),
+			why: t("Connect the phone to the Telegram bot.", "Relier le téléphone au bot Telegram."),
 			requires: ["signin:need-telegram"]
 		}],
 		proof: {
@@ -549,7 +549,7 @@ var PROVIDERS = [
 				id: "slack",
 				state: "paired"
 			},
-			why: t("Only the owner may talk to the agents: the code the app sent in Slack.", "Seul le propriétaire peut parler aux agents : le code envoyé par l'app dans Slack."),
+			why: t("Enter the code the app sent in Slack.", "Saisir le code envoyé par l'app dans Slack."),
 			requires: ["signin:need-slack"]
 		}],
 		proof: {
@@ -605,7 +605,7 @@ var PROVIDERS = [
 				id: "discord",
 				state: "paired"
 			},
-			why: t("Only the owner may talk to the agents: the code the bot sent in Discord.", "Seul le propriétaire peut parler aux agents : le code envoyé par le bot dans Discord."),
+			why: t("Enter the code the bot sent in Discord.", "Saisir le code envoyé par le bot dans Discord."),
 			requires: ["signin:need-discord"]
 		}],
 		proof: {

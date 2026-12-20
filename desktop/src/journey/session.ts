@@ -40,14 +40,16 @@ export function stepGuide(game: unknown, chart: string, step: string, space?: st
   // A need (`need-<id>`) goes with what follows from its answer: the sign-in, the pairing.
   const need = /^need-(.+)$/.exec(step);
   const only = need ? `need:${need[1]}` : step;
-  const shown = new Set((q?.steps ?? []).filter(s => s.id === step || s.selector === only).map(s => s.id));
+  // A provider's sign-in (`signin-need-<provider>`) goes with the one that follows it: the phone paired with the bot.
+  const after = /^signin-need-[a-z0-9]+$/.test(step) ? `${step}-` : undefined;
+  const shown = new Set((q?.steps ?? []).filter(s => s.id === step || s.selector === only || (after && s.id?.startsWith(after))).map(s => s.id));
   // The setup's own words for the steps it plays here.
   const words = (file.beats as { quest?: string; steps?: Record<string, unknown> }[]).find(b => b.quest === q?.uid)?.steps ?? {};
   const steps = Object.fromEntries(Object.entries(words).filter(([id]) => shown.has(id)));
   // A selector is read against a quest a guide renders from a chart (`from`, RFC 0003); a chart's own install quest is
   // named by its step ids, with the sign-in each provider of the need's step brings once it is picked (served then).
   const picks = need ? ((q?.steps ?? []).find(s => s.id === step) as { choices?: { id: string }[] } | undefined)?.choices?.map(c => c.id) ?? [] : [];
-  const named = q?.from ? [only] : [...new Set([...(q?.steps ?? []).map(s => s.id).filter(id => shown.has(id)), ...providerSigninSteps(picks)])];
+  const named = after ? [...shown] : q?.from ? [only] : [...new Set([...(q?.steps ?? []).map(s => s.id).filter(id => shown.has(id)), ...providerSigninSteps(picks)])];
   return q ? { schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: q.uid, only: named, ...(Object.keys(steps).length ? { steps } : {}) }] } : undefined;
 }
 /**

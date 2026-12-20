@@ -414,7 +414,8 @@ h1 { margin: 0; font-family: var(--aui-font-display); font-weight: var(--aui-tit
 .ready-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .ready-cards li { display: flex; }
 .ready-cards button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; padding: 20px; font: inherit; text-align: start; cursor: pointer; color: inherit; background: var(--aui-color-surface); border: 1px solid var(--aui-color-line); border-radius: 16px; }
-.ready-cards button:hover { border-color: var(--aui-color-ink); }
+.ready-cards button:disabled { cursor: progress; opacity: .7; }
+.ready-cards button:hover:enabled { border-color: var(--aui-color-ink); }
 .ready-words { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .ready-title { font-size: 16px; font-weight: 500; line-height: 1.35; }
 .ready-link { font-size: 14px; color: var(--aui-color-ink-soft); text-decoration: underline; text-underline-offset: 3px; }

@@ -118,6 +118,7 @@ export function ChartSetup({ session, lang, chart, step, space, go }: { session:
             </p>
           </div>
         )}
+        {!guide && !lost && <p role="status">{tr(lang, "setup.reading")}</p>}
         <div className="journey" ref={box} />
       </div>
     </main>

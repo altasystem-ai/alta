@@ -10,7 +10,7 @@ import { valueStep } from "../core/charts/plan";
 import { afterAnswer, answerProblems, prefilled, suggested, valueProblems, type Value } from "../core/charts/values";
 import { choicesFor } from "../core/steps/step";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
-import { answersOf, cardOf, journey, journeyClient, proposed, questionsOf, rowsOf, screensOf, weightOf, type AltaClient, type GameAnswer } from "../packages/ui-core/src/index";
+import { answersOf, cardOf, journey, journeyClient, nextOf, proposed, questionsOf, rowsOf, screensOf, weightOf, type AltaClient, type GameAnswer } from "../packages/ui-core/src/index";
 import { servedGame, type FakeRelease } from "../packages/ui/harness/wake";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -81,6 +81,14 @@ describe("the lines of the install and the card", () => {
     const all = weightOf(lines({})), less = weightOf(lines({}, { voice: false }));
     expect(all.mb - less.mb).toBe(550);
     expect(less.minutes).toBeLessThan(all.minutes);
+  });
+  it("an install that ended stays ended when Telegram is picked after: its sign-in is played where it was asked", () => {
+    const host = mac(64), v = view(host);
+    const ended = { ...v, steps: v.steps.map(x => ({ ...x, state: "done" as const })) };
+    const bot = { ...ended.steps[0], step: "signin-need-telegram", kind: "part" as const, state: "todo" as never, optional: false, beat: "agents" };
+    const rows = rowsOf(G, ended, answers(host, v));
+    expect(nextOf(G, ended, rows)).toBeNull();
+    expect(nextOf(G, { ...ended, steps: [...ended.steps, bot] }, rows)).toBeNull();
   });
   it("the card says only what the screens already passed answered", () => {
     const host = mac(64), v = view(host), a = answers(host, v, { "assistant/value-name": "Nova", "team/value-display-name": "Ana" });

@@ -256,8 +256,7 @@ export class AltaConnectionList extends AltaElement {
   /**
    * The sign-ins that keep a connection (RFC 0038 §3): each one's title, its state in one word, its date (since when,
    * until when its session is kept, when it ended) and one button, "Sign in" when it was never done, else "Renew",
-   * which opens its step (the same card as the first time). A rule of a channel (`rule`) shows its words alone: one
-   * channel is one connection, never two lines "Connected".
+   * which opens its step (the same card as the first time).
    */
   private signins(r: ConnectionRowView, k: (p: string) => string): HTMLElement | null {
     if (!r.signins?.length) return null;
@@ -269,9 +268,6 @@ export class AltaConnectionList extends AltaElement {
       this.data("state", s.state, li);
       const name = this.node(k(`si-name:${i}`), "span", "signin-name");
       this.text(name, textOf(s.title, lang));
-      // A rule of the connection (a channel's sign-in done, nothing to renew): its words alone.
-      this.data("rule", s.rule ? "" : null, li);
-      if (s.rule) { this.kids(li, [name]); return li; }
       const word = this.node(k(`si-state:${i}`), "span", "signin-state");
       this.data("state", s.state, word);
       this.text(word, this.t(`connection.signin.${s.state}` as StringKey));
