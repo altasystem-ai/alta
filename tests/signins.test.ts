@@ -192,6 +192,28 @@ describe("a renewal dates the sign-in from when it ended", () => {
     expect(server.signedProofOf("connector.connect", { id: "google" })).toEqual({ type: "account", service: "google" });
     expect(server.signedProofOf("pkg.install", { pkg: "claude" })).toBeNull();
   });
+  it("a channel connected is read again at once, not 30 minutes later; a reading going on meanwhile does not hide it", async () => {
+    const home = dir(), t0 = Date.parse(NOW);
+    const key = accountSigninKey("telegram", "signin-need-telegram");
+    let connected = false, reads = 0, during = () => {};
+    const check = async (k: any) => { if (k.type !== "channel" || k.id !== "telegram") return { status: "fail" }; reads++; const was = connected; during(); return { status: was ? "pass" : "fail" }; };
+    const read = (s: number) => server.readSignins([], { now: t0 + s * 1000, home, check });
+    expect((await read(0))[key].status).toBe("fail");
+    await read(60);
+    expect(reads).toBe(1);
+    connected = true;
+    server.noteSignedIn("pkg.install", { pkg: "jq" }, { now: t0 + 90_000, home });
+    expect((await read(100))[key].status).toBe("fail");
+    server.noteSignedIn("channel.connect", { channel: "telegram" }, { now: t0 + 120_000, home });
+    expect((await read(121))[key].status).toBe("pass");
+    await read(180);
+    expect(reads).toBe(2);
+    // The run ends while the proofs are read: they are read once more.
+    during = () => { during = () => {}; server.noteSignedIn("channel.group", {}, { now: t0 + 4_001_000, home }); };
+    await read(4000);
+    await read(4002);
+    expect(reads).toBe(4);
+  });
 });
 
 describe("Accounts lists only what asks a sign-in (RFC 0038 §5)", () => {
