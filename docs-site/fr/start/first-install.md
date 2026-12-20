@@ -19,7 +19,7 @@ description: "Installer Alta OS, lire le plan du chart du démarrage rapide, l'i
 
 <Step title="Installer Alta OS" id="install-alta-os">
 
-Télécharger l'app depuis la [version Alta OS 0.2.23](https://github.com/altasystem-ai/alta/releases/tag/v0.2.23), la faire glisser dans Applications et l'ouvrir.
+Télécharger l'app depuis la [version Alta OS 0.2.24](https://github.com/altasystem-ai/alta/releases/tag/v0.2.24), la faire glisser dans Applications et l'ouvrir.
 
 L'app s'ouvre sur sa page **Installation**. **Commencer** la lance : répondre à ses questions et laisser l'installation se terminer. L'app donne sa propre estimation : 20 minutes à 1 heure.
 
