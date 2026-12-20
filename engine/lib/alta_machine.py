@@ -397,6 +397,7 @@ class Machine:
         self.ollama_pull = None
         self.claude = ""
         self.claude_ok = False
+        self.claude_refusal = ""   # why Claude, signed in, refuses to answer (its own words), else empty
         self.oc_live = False
         self.openclaw_ok = False
         self.prefetch = None
@@ -760,7 +761,34 @@ def claude_answers(m):
     """One real answer, 120 s at most, run from $HOME. A whole word OK: an error such as "OAuth token has expired"
     holds the letters "ok" and must not count as an answer."""
     _, out = bounded(120, [m.claude, "-p", "--no-session-persistence", "Reply with the single word OK"], cwd=HOME)
-    return re.search(r"(?<![A-Za-z0-9_])ok(?![A-Za-z0-9_])", out, re.I) is not None
+    ok = re.search(r"(?<![A-Za-z0-9_])ok(?![A-Za-z0-9_])", out, re.I) is not None
+    m.claude_refusal = "" if ok else claude_refusal(out)
+    return ok
+
+
+# What Claude Code prints when the sign-in is good and the account is not allowed to answer: a payment past due, an
+# access closed by the organization, a usage limit, no credit left. Another sign-in to the same account changes nothing.
+CLAUDE_REFUSALS = re.compile(r"can't use your Claude subscription|payment is past due|disabled Claude subscription access"
+                             r"|credit balance is too low|(?:hit|reached) your [a-z0-9 -]{0,30}limit|usage limit reached", re.I)
+
+
+def claude_refusal(out):
+    """The line of `out` that says the account is refused, at most 240 characters, or ""."""
+    for line in out.replace("\u2019", "'").splitlines():
+        if CLAUDE_REFUSALS.search(line):
+            return " ".join(line.split())[:240]
+    return ""
+
+
+def claude_refused(m):
+    """Claude is signed in and refuses to answer: said as it is, never as a missing sign-in or a missing terminal
+    (Mac mini, 2026-12-20: a payment past due was shown as "no terminal for the OpenClaw setup")."""
+    if not m.claude_refusal:
+        return False
+    m.out.need("claude_refused", f"Claude is signed in but refuses to answer: {m.claude_refusal}",
+               answer="settle it on https://claude.ai/settings/billing, or sign in with another account; then re-run")
+    m.out.warn(f"Claude is signed in but refuses to answer: {m.claude_refusal}")
+    return True
 
 
 def claude_ready(m):
@@ -821,6 +849,8 @@ def r4_claude_signin(m):
         o.ok("signed in, and it answers")
         m.claude_ok = True
         return
+    if claude_refused(m):
+        return
     if not t.ok:
         o.need("claude_signin", "sign in to Claude Code: run 'claude' once in Terminal",
                answer="run 'claude' in Terminal, sign in, type /exit; then re-run")
@@ -866,6 +896,8 @@ def r4_claude_signin(m):
             if claude_first_run_done() and claude_answers(m):
                 o.ok("signed in, and it answers")
                 m.claude_ok = True
+                break
+            if claude_refused(m):
                 break
             if not noted and not claude_first_run_done():
                 t.say("  signed in; waiting for Claude Code's first run to finish (type /exit at its prompt)")
@@ -1268,6 +1300,8 @@ def r7_provider(m):
         o.ok("the local model answers")
     elif not flag("ALTA_OPENCLAW_WIZARD") and oc_quick_onboard(m):
         o.ok(f"OpenClaw set up with {model_label(m.model)} (change it later with 'openclaw configure')")
+    elif m.model == "claude" and m.claude_refusal:
+        o.warn("OpenClaw waits for Claude to answer: nothing else to set up here")
     elif m.tty.ok:
         o.say("The OpenClaw setup opens on this terminal: pick your AI provider and sign in (browser or key, masked).")
         if m.claude_ok:
@@ -1348,6 +1382,9 @@ def r10_inference(m):
     o.step("R10")
     if not m.writes:
         o.ok("not run in plan or check (one paid agent turn): apply runs it")
+        return
+    if m.model == "claude" and m.claude_refusal and not m.oc_live:
+        o.warn("inference check not run: Claude refuses to answer (said above)")
         return
     for attempt in (1, 2):
         if oc_answers(m):

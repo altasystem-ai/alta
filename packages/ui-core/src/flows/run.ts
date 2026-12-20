@@ -377,6 +377,16 @@ export function activity(r: RunView | undefined): string {
 /** The FAIL lines of a run that stopped, in the program's own words (English). */
 export const failLines = (r: RunView | undefined) => failReasons(r as never).reasons;
 /**
+ * Why a run stopped, in one sentence: its first FAIL line, else what it still needs (the page's words, else the
+ * engine's question). `person`: only a person can settle it, so trying again by itself is no use. `signin`: the tool whose
+ * other account would settle it.
+ */
+export function stopReason(r: RunView | undefined, lang: string): { why?: string; person: boolean; signin?: string } {
+  const needs = r?.result?.needs ?? [], n = needs.find(x => x.human) ?? needs[0];
+  const why = failLines(r)[0] ?? (n?.text ? cardText(n.text as never, lang as never) : n?.question);
+  return { ...(why ? { why } : {}), person: !failLines(r).length && !!n?.human, ...(n?.signin ? { signin: n.signin } : {}) };
+}
+/**
  * What a run printed, as a step's details show it: the command of its plan, its last 12 lines, then why it failed
  * (each once). Kept by a page once the run is stopped, so a step that failed never shows an empty log.
  */

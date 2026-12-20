@@ -442,7 +442,8 @@ case "$1" in
           login) touch "$HOME/.fake-signed-in"; exit 0 ;;
         esac ;;
   -p) [ -z "${FAKE_CLAUDE_MUTE:-}" ] && [ -f "$HOME/.fake-signed-in" ] && grep -q '"hasCompletedOnboarding": true' "$HOME/.claude.json" 2>/dev/null \
-        && { echo OK; exit 0; }; echo "Invalid API key · Please run /login" >&2; exit 1 ;;
+        && [ -z "${FAKE_CLAUDE_REFUSAL:-}" ] && { echo OK; exit 0; }
+      [ -n "${FAKE_CLAUDE_REFUSAL:-}" ] && { echo "$FAKE_CLAUDE_REFUSAL"; exit 1; }; echo "Invalid API key · Please run /login" >&2; exit 1 ;;
   "") echo "INTERACTIVE pwd=$PWD"; exit 0 ;;
 esac
 exit 0
@@ -519,6 +520,41 @@ c = claude_case("cnotty")
 c.run(CLAUDE_RUN.replace('M.Out("install"))', 'M.Out("install"), non_interactive=True)'))
 t("Claude, no terminal: no wait, the install keeps install.sh's warning (and records a need)",
   "no terminal to wait for the Claude Code sign-in" in c.out and never_opened(c), c.show())
+
+# Signed in, the account refused (Mac mini, 2026-12-20: a payment past due). R4 said "no terminal", R7 asked for the
+# OpenClaw setup and R10 for a command: none of them helps, and the reason was shown nowhere.
+PAST_DUE = ("Claude Code can't use your Claude subscription, usually because a payment is past due \u00b7 Pay or renew at "
+            "https://claude.ai/settings/billing")
+REFUSED_RUN = """
+m = M.Machine("apply", M.Out("install"), non_interactive=True); m.model = "claude"
+M.r3_claude_code(m); M.r4_claude_signin(m); M.r7_provider(m); M.r10_inference(m)
+print("NEEDS=" + ",".join(n["key"] for n in m.out.needs))
+print("WHY=" + m.out.needs[0]["question"])
+"""
+c = claude_case("crefused")
+write(os.path.join(c.home, ".fake-signed-in"), "")
+write(os.path.join(c.home, ".claude.json"), '{"hasCompletedOnboarding": true}')
+c.fake("openclaw", """
+echo "openclaw $*" >> "$HOME/oc.calls"
+[ "$1 $2" = "agent exec" ] && { printf '{"final":"","ok":false}\\n'; exit 1; }
+exit 0
+""")
+c.run(REFUSED_RUN, env=dict(FAST, FAKE_CLAUDE_REFUSAL=PAST_DUE))
+oc = read(os.path.join(c.home, "oc.calls"))
+t("Claude signed in, its account refused: one need (claude_refused) with Claude's own words, no sign-in, no terminal, "
+  "no OpenClaw setup asked", "NEEDS=claude_refused\n" in c.out and "a payment is past due" in c.out.split("WHY=")[-1]
+  and "no terminal" not in c.out and "inference check failed" not in c.out and "onboard" not in oc and never_opened(c),
+  c.show() + oc)
+c.run(CLAUDE_RUN, env=dict(FAST, FAKE_CLAUDE_REFUSAL=PAST_DUE))
+t("Claude refused, with a terminal: said at once, no sign-in window, no wait", "refuses to answer" in c.out
+  and "SECOND Terminal" not in c.tty and "CLAUDE_OK=False" in c.out, c.show())
+c.run("""
+for s in ("Your organization has disabled Claude subscription access for Claude Code", "You've hit your session limit \u00b7 resets 5pm",
+          "Credit balance is too low", "OAuth token has expired. Please run /login", "Invalid API key", "OK", ""):
+    print("R=%d" % bool(M.claude_refusal(s)))
+""")
+t("a refusal is a closed access, a limit or no credit; never a sign-in to make again",
+  re.findall(r"R=(\d)", c.out) == list("1110000"), c.show())
 
 # claude_answers wants the word OK, not the letters (an expired-token error holds "ok": rehearsal 2026-11-29)
 c = Case("cans")

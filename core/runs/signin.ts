@@ -84,6 +84,12 @@ export interface SigninTool {
    * repair is then never offered. Only set once the real command was verified.
    */
   refresh?: { argv: readonly string[] };
+  /**
+   * The account of a person (not a key): one already signed in on the machine is shown and confirmed before it is used,
+   * never taken silently (`POST /api/system/signins/try`). `account`: the field of the status' JSON that names it;
+   * `answer`: the arguments that make the tool answer once ("OK"), so a refused account is seen before an install.
+   */
+  kept?: { account?: string; answer?: readonly string[] };
   /** A practice tool for authors: its program exists only in the test sandbox (tests/fakes/bin). */
   practice?: boolean;
 }
@@ -138,6 +144,7 @@ export const SIGNIN_TOOLS: readonly SigninTool[] = [
       "tool-browser": { argv: ["auth", "login"], minutes: 15 },
     },
     status: { argv: ["auth", "status", "--json"], read: "json-loggedIn" },
+    kept: { account: "email", answer: ["-p", "--no-session-persistence", "Reply with the single word OK"] },
   },
   {
     id: "codex", program: "codex", label: { en: "ChatGPT", fr: "ChatGPT" }, product: "Codex", pkg: "codex",
@@ -147,6 +154,7 @@ export const SIGNIN_TOOLS: readonly SigninTool[] = [
       "tool-browser": { argv: ["login"], minutes: 15 },
     },
     status: { argv: ["login", "status"], read: "exit-0" },
+    kept: {},
   },
   {
     id: "gh", program: "gh", label: { en: "GitHub", fr: "GitHub" }, product: "GitHub CLI",
