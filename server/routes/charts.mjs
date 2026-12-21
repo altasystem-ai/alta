@@ -199,7 +199,8 @@ export default [
   { method: "POST", path: "/api/charts/answer", cap: "install", handler: (req, res) => reply(res, async () => {
     const b = await readBody(req);
     const r = await answer({ id: idOf(b), space: spaceOf(b), ...(b.value !== undefined ? { value: b.value, answer: b.answer } : {}), ...(b.need !== undefined ? { need: b.need, ...(b.talk !== undefined ? { talk: b.talk } : { provider: b.provider }) } : {}) }, describeHost());
-    revised(idOf(b), spaceOf(b)); return r;
+    if (r.written !== false) revised(idOf(b), spaceOf(b));
+    return r;
   }) },
   { method: "POST", path: "/api/charts/change/plan", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return changePlan({ id: idOf(b), need: b.need, provider: b.provider, space: spaceOf(b) }, describeHost()); }) },
   { method: "POST", path: "/api/charts/change", cap: "install", handler: (req, res) => reply(res, async () => {
