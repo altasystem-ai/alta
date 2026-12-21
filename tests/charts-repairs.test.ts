@@ -123,7 +123,7 @@ describe("classes (RFC 0004 section 5b): closed, in code, on the repair kinds", 
   it("each kind has its class: safe, person, money or data", () => {
     expect(REPAIR_CLASSES).toEqual(["safe", "person", "money", "data"]);
     expect(Object.fromEntries(REPAIR_KINDS.map(k => [k.kind, k.class]))).toEqual({
-      "service.restart": "safe", "model.pull": "safe", "runtime.recover": "safe",
+      "service.restart": "safe", "model.pull": "safe", "runtime.recover": "safe", "instructions.restore": "safe",
       "signin.refresh": "person", "channel.reconnect": "person", "signin.again": "person", "channel.pair": "person",
       "part.reapply": "person", "automation.rerun": "money",
     });
@@ -354,7 +354,7 @@ describe("what the owner agrees to at install (RFC 0004 sections 5c and \"How it
     }
   });
   it("alta-os: its repairs, and those of its embeddings provider, run by themselves under auto", () => {
-    expect(repairPlan(chart, "auto").map(r => [r.id, r.alone])).toEqual([["restart-ollama", true], ["restart-openclaw", true], ["need-ollama-pull", true], ["need-ollama-restart", true]]);
+    expect(repairPlan(chart, "auto").map(r => [r.id, r.alone])).toEqual([["restart-ollama", true], ["restart-openclaw", true], ["restore-instructions", true], ["need-ollama-pull", true], ["need-ollama-restart", true]]);
   });
   it("alta-os: OpenClaw stopped is restarted by itself, three times, then the guard gives up; three stops in a day are flapping", () => {
     const down = (o: object = {}) => incident({ proof: "openclaw-up", ...o });

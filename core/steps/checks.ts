@@ -26,6 +26,7 @@ export interface Check { type: string; [k: string]: unknown }
 // Voice (alta-runtime §4): transcription {local: true} (the bound runtime transcribes voice notes on this machine).
 // Telling (alta-chart §13, RFC 0004 §5h): alert {provider} (the owner's alert channel file names that provider).
 // Memory: embeddings {provider} (the embeddings model the memory indexes with is on this machine; not the mind).
+// The engine's rules: instructions {} (every block of the engine's templates is in the main agent's instructions file).
 
 /** Permissions of the runtime's app on this Mac a `permission` check reads. */
 export const PERMISSIONS = ["microphone", "speech", "accessibility", "screen", "notifications", "camera", "location"] as const;
@@ -101,6 +102,8 @@ export const CHECK_TYPE_IDS = [
   "alta-mcp",
   // A project instance's folder (RFC 0029 §4): it still exists and is a git work tree; its kit is in place and consistent.
   "project", "project-kit",
+  // The engine's rules are in the main agent's instructions file, as its templates say (server/checks/instructions.mjs).
+  "instructions",
 ] as const;
 
 /** Result of one check, as the server returns it. Never carries a value read from the machine. */
@@ -146,6 +149,7 @@ export function checkFix(c: Check, r: Pick<CheckResult, "status" | "detail" | "r
     case "bin": return fx(`${name} is not installed on this machine. Run the install step above again,`, `${name} n'est pas installé sur cette machine. Relancer l'étape d'installation au-dessus,`);
     case "module": return fx(`The ${name} module is not running. Run its install step above again,`, `Le module ${name} ne tourne pas. Relancer son étape d'installation au-dessus,`);
     case "part": return fx("This part of the install is not applied yet. Run its step above again,", "Cette partie de l'installation n'est pas encore appliquée. Relancer son étape au-dessus,");
+    case "instructions": return fx("The main agent's instructions lack some of Alta's rules. The guard puts them back by itself; a section edited by hand or broken markers are fixed by hand, or with the agents step above,", "Les consignes de l'agent principal n'ont pas toutes les règles d'Alta. La garde les remet d'elle-même ; une section modifiée à la main ou des balises cassées se corrigent à la main, ou avec l'étape des agents au-dessus,");
     case "skill": return c.agent !== undefined
       ? fx(`The agent ${word(c.agent)} does not have the ${name} skill yet. Run the step that creates the agent again,`, `L'agent ${word(c.agent)} n'a pas encore la compétence ${name}. Relancer l'étape qui crée l'agent,`)
       : fx(`The assistant does not have the ${name} skill yet. Run the install step above again,`, `L'assistant n'a pas encore la compétence ${name}. Relancer l'étape d'installation au-dessus,`);

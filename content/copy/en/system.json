@@ -55,6 +55,7 @@
  "system.check.part": "The install part {id} is done",
  "system.check.all": "Each of its checks passes",
  "system.check.fresh": "The fresh start's marker is on this machine",
+ "system.check.instructions": "Alta's rules are in the main agent's instructions",
  "system.check.probe": "The measure {id} is healthy",
  "system.check.script": "The check {name} passes",
  "system.check.agent": "The agent {id} is in the runtime",

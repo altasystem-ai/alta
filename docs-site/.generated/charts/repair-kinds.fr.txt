@@ -3,6 +3,7 @@
 | `service.restart` | [`service.restart`](/fr/reference/standards/executors) | `safe` | réparé sans demander, et signalé | oui, par la personne, une case par réparation | 6 |
 | `model.pull` | [`model.pull`](/fr/reference/standards/executors) | `safe` | réparé sans demander, et signalé | oui, par la personne, une case par réparation | 6 |
 | `runtime.recover` | [`runtime.recover`](/fr/reference/standards/executors) | `safe` | réparé sans demander, et signalé | oui, par la personne, une case par réparation | 6 |
+| `instructions.restore` | [`instructions.restore`](/fr/reference/standards/executors) | `safe` | réparé sans demander, et signalé | oui, par la personne, une case par réparation | 6 |
 | `signin.refresh` | [`signin.refresh`](/fr/reference/standards/executors) | `person` | toujours demandée | pas encore : toujours demandée | 6 |
 | `channel.reconnect` | [`channel.reconnect`](/fr/reference/standards/executors) | `person` | toujours demandée | pas encore : toujours demandée | 6 |
 | `automation.rerun` | [`automation.run`](/fr/reference/standards/executors) | `money` | toujours demandée | jamais : toujours demandée | 1 |

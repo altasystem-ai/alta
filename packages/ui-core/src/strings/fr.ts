@@ -467,6 +467,7 @@ export const fr: Record<StringKey, string> = {
   "system.repairKind.service.restart": "Redémarrage du service",
   "system.repairKind.model.pull": "Téléchargement du modèle",
   "system.repairKind.runtime.recover": "Remise en route du runtime",
+  "system.repairKind.instructions.restore": "Règles de l'agent remises",
   "system.repairKind.signin.refresh": "Renouvellement de la connexion",
   "system.repairKind.channel.reconnect": "Reconnexion du canal",
   "system.repairKind.automation.rerun": "Nouveau passage de l'automatisme",

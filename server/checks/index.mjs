@@ -32,6 +32,7 @@ export const TABLE = {
   host: "host.mjs",             // the server runs in this mode (the renderer answers it when it knows the host)
   part: "part.mjs",             // a part of the Alta install is applied (the engine's marker, engine/STEPS.md §4)
   fresh: "fresh.mjs",           // no previous install is active, or it was set aside (engine/STEPS.md §7)
+  instructions: "instructions.mjs", // the engine's rules are in the main agent's instructions file (engine alta-instructions)
   // Agent Charts (docs/standards/alta-chart-0.1.md §19):
   flow: "flow.mjs",
   mcp: "mcp.mjs",               // an MCP server is registered in the runtime, on (answered by the runtime)             // a flow is on the machine, approved as it is now

@@ -1673,6 +1673,7 @@
       "signin.refresh",
       "channel.reconnect",
       "runtime.recover",
+      "instructions.restore",
       "runtime.install",
       "runtime.update",
       "runtime.read"
@@ -1876,11 +1877,12 @@
      "depth": 0,
      "type": "enum",
      "required": true,
-     "description": "Its kind: service.restart, model.pull, runtime.recover, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair.",
+     "description": "Its kind: service.restart, model.pull, runtime.recover, instructions.restore, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair.",
      "values": [
       "service.restart",
       "model.pull",
       "runtime.recover",
+      "instructions.restore",
       "signin.refresh",
       "channel.reconnect",
       "automation.rerun",

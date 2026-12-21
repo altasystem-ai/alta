@@ -438,6 +438,10 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // channel.reconnect: in the closed list, not in this version (no real command verified yet).
   { id: "channel.reconnect", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "run", hosts: CHANNEL_NET_HOSTS, undo: "none", repair: "auto", args: { channel: CHANNELS } },
   { id: "runtime.recover", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none", repair: "auto", args: {} },
+  // instructions.restore: the engine's rules put back in the main agent's instructions file (`alta-instructions
+  // repair`): a missing or differing block of the engine's templates, the file from the runtime's own template when
+  // absent; the previous text copied first; never a hand-written section or broken markers.
+  { id: "instructions.restore", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none", repair: "auto", args: {} },
   // The runtime's update status, or a search of its memory with a fixed query: shows a summary, changes nothing.
   // The runtime itself (alta-runtime §3): installed or updated by its adapter, from the runtime's own installer.
   ...(["runtime.install", "runtime.update"] as const).map(id => ({ id, cap: "install" as const, os: MAC_LINUX, hosted: true, writes: true, net: "install" as const,

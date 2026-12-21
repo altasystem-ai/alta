@@ -324,6 +324,7 @@
                     "alta-mcp",
                     "project",
                     "project-kit",
+                    "instructions",
                     "entity",
                     "world",
                     "mission",
@@ -1269,6 +1270,7 @@
                         "signin.refresh",
                         "channel.reconnect",
                         "runtime.recover",
+                        "instructions.restore",
                         "runtime.install",
                         "runtime.update",
                         "runtime.read"
@@ -1365,6 +1367,7 @@
                                 "signin.refresh",
                                 "channel.reconnect",
                                 "runtime.recover",
+                                "instructions.restore",
                                 "runtime.install",
                                 "runtime.update",
                                 "runtime.read"
@@ -1459,6 +1462,7 @@
                                 "signin.refresh",
                                 "channel.reconnect",
                                 "runtime.recover",
+                                "instructions.restore",
                                 "runtime.install",
                                 "runtime.update",
                                 "runtime.read"
@@ -1553,6 +1557,7 @@
                                 "signin.refresh",
                                 "channel.reconnect",
                                 "runtime.recover",
+                                "instructions.restore",
                                 "runtime.install",
                                 "runtime.update",
                                 "runtime.read"

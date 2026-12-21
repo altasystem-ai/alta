@@ -19,7 +19,7 @@ Repairs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §13): the closed li
 ```ts
 type RepairKind =
   | "service.restart" | "model.pull" | "signin.refresh" | "runtime.recover" | "automation.rerun" | "channel.reconnect"
-  | "part.reapply" | "signin.again" | "channel.pair";
+  | "part.reapply" | "signin.again" | "channel.pair" | "instructions.restore";
 ```
 
 ### `RepairClass` <Badge type="info" text="type" />
@@ -81,7 +81,8 @@ interface RepairKindInfo {
 ### `REPAIR_KINDS` <Badge type="info" text="const" />
 
 The closed list. Owner's decision (5 December): at launch only service.restart, model.pull and runtime.recover can
-be granted. signin.refresh and channel.reconnect stay "not-yet" until a real command of each tool was verified;
+be granted; instructions.restore joined them (RFC 0046: it puts back only the engine's own blocks, the previous text
+copied first). signin.refresh and channel.reconnect stay "not-yet" until a real command of each tool was verified;
 automation.rerun is always asked (a run may cost a model call). The classes (RFC 0004 section 5b): signin.refresh
 and channel.reconnect are `person` until verified on a machine, as today; part.reapply is `person` here, its class
 for a proof's repair list. As a sync repair its class depends on the difference (`reapplyClass`): `safe` only for a

@@ -45,6 +45,7 @@ What a step can prove: `check.type` names one of these. A check only reads the m
 | [`account`](#account) | the account is connected (with that scope). | the owner's server, by reading the machine | 0.3 |
 | [`backup`](#backup) | a backup younger than `maxAgeHours` exists (and its restore test passed). | the owner's server, by reading the machine | 0.3 |
 | [`part`](#part) | the install engine says that part is done (its marker), applied with these `inputs` when given: a part applied with another provider is to apply again. | the owner's server, by reading the machine | 0.3 |
+| [`instructions`](#instructions) | every block of the engine's templates (memory, system base, task board) is in the main agent's instructions file (the runtime's main workspace AGENTS.md), as the template says; read by the engine's `alta-instructions check`. Fails on a missing block, a block that differs, an older hand-written section or broken markers; its repair is `instructions.restore`. | the owner's server, by reading the machine | 0.3 |
 | [`fresh`](#fresh) | this machine has the fresh start's marker: written by `setup.fresh-start` after a previous Alta OS install was set aside, or the clean-start note the first part of the install writes on a machine that had none. Unmarked, it fails over a previous install (the fresh start comes first) and is unverifiable on a clean machine. Files only, nothing run. | the owner's server, by reading the machine | 0.3 |
 | [`all`](#all) | every check of the list passes; it fails with the first that fails (named `of[<i>]`, with its reason and message). The engine builds one for the step of a chart's part: its first proof and each proof that names a need. | the owner's server, by reading the machine | 0.3 |
 | [`task`](#task) | that task is ticked in the owner's task file. | the owner's server, by reading the machine | 0.2 |
@@ -503,6 +504,16 @@ Passes when: the install engine says that part is done (its marker), applied wit
 
 ```json
 "check": { "type": "part", "id": "memory" }
+```
+
+## `instructions` {#instructions}
+
+Passes when: every block of the engine's templates (memory, system base, task board) is in the main agent's instructions file (the runtime's main workspace AGENTS.md), as the template says; read by the engine's `alta-instructions check`. Fails on a missing block, a block that differs, an older hand-written section or broken markers; its repair is `instructions.restore`.
+
+**Answered by** the owner's server, by reading the machine · **Since** 0.3
+
+```json
+"check": { "type": "instructions" }
 ```
 
 ## `fresh` {#fresh}

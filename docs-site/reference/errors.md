@@ -1179,7 +1179,7 @@ No reference machine the chart supports can meet its resources.
 
 Unknown repair kind, or a malformed repair.
 
-**Fix:** Use a kind of the closed list: service.restart, model.pull, runtime.recover, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair.
+**Fix:** Use a kind of the closed list: service.restart, model.pull, runtime.recover, instructions.restore, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair.
 
 ### `repair.target` {#repair-target}
 

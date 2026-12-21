@@ -1,0 +1,11 @@
+#!/bin/sh
+# The real engine command engine/scripts/run/alta-instructions, run by the tests in the temporary home only
+# ($ALTA_USER_HOME): it reads and writes that home's main workspace AGENTS.md (the runtime's home under it, or
+# ALTA_MAIN_WORKSPACE) and its system.toml. The runtime's starter template comes from ALTA_OPENCLAW_TEMPLATES when the
+# test sets it, else none is found. The real Python runs it (the engine is Python 3.9+, no package).
+here=$(cd "${0%/*}" && pwd)
+root=$(cd "$here/../../.." && pwd)
+py=${FAKE_PYTHON:-/usr/bin/python3}
+[ -x "$py" ] || py=$(command -v python3)
+HOME=${ALTA_USER_HOME:?ALTA_USER_HOME is not set} ALTA_BOOTSTRAP_OPENCLAW=alta-no-openclaw \
+exec "$py" -I "$root/engine/scripts/run/alta-instructions" "$@"
