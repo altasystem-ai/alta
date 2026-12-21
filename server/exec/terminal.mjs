@@ -84,12 +84,18 @@ export function script(path, args, banner, pidFile, { before = [], after = [], f
   // token the command then asks for). It runs before `before`, so a Gateway stopped there stays stopped only while
   // the command itself waits, not while the owner signs in; when it fails or is cancelled the window ends there,
   // nothing stopped.
+  // A program interrupted with Ctrl-C may still end with code 0 (`claude setup-token` does): the window's shell gets
+  // the same signal, so a trap set before it ends the window there, and the hidden question is never asked. The trap
+  // stays while the token is asked (a Ctrl-C there ends the window too, echo restored), and is replaced before anything
+  // stops.
+  const stop = first || secret ? `trap '${secret ? "stty echo 2>/dev/null; " : ""}exit 130' INT HUP TERM\n` : "";
   const one = first ? `'${first.path}' ${first.args.map(a => `'${a}'`).join(" ")} || exit $?\n` : "";
-  if (!after.length) return `#!/bin/sh\nclear\nprintf '%s\\n\\n' '${line}'\n${vars}${pid}${one}${ask}${pre}${secret ? `${feed}${call(args)}\n` : `exec ${call(args)}\n`}`;
+  const clear = stop ? "trap - INT HUP TERM\n" : "";
+  if (!after.length) return `#!/bin/sh\nclear\nprintf '%s\\n\\n' '${line}'\n${vars}${pid}${stop}${one}${ask}${clear}${pre}${secret ? `${feed}${call(args)}\n` : `exec ${call(args)}\n`}`;
   // What runs after runs also when the window is closed or the command interrupted (a Gateway stopped before is
   // started again).
   const post = after.map(l => `${call(l)} || true`).join("; ");
-  return `#!/bin/sh\nclear\nprintf '%s\\n\\n' '${line}'\n${vars}${pid}${one}${ask}trap '${post.replace(/'/g, "'\\''")}; exit 130' INT HUP TERM\n${pre}${feed}${call(args)}\nrc=$?\n${secret ? "ALTA_SECRET=\n" : ""}trap - INT HUP TERM\n${post}\nexit $rc\n`;
+  return `#!/bin/sh\nclear\nprintf '%s\\n\\n' '${line}'\n${vars}${pid}${stop}${one}${ask}trap '${post.replace(/'/g, "'\\''")}; exit 130' INT HUP TERM\n${pre}${feed}${call(args)}\nrc=$?\n${secret ? "ALTA_SECRET=\n" : ""}trap - INT HUP TERM\n${post}\nexit $rc\n`;
 }
 
 /**
