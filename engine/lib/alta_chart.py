@@ -7,8 +7,10 @@ standard library only), and gives its callers the shapes they work with:
 
   load(folder)              the chart of a folder, or None (no chart.json); ChartError when it is not valid JSON
   charts(modules_dir)       {id: (folder, chart)} of the module and package charts of a modules folder, by id
-  index(modules_dir)        {"workflows": {id: {...}}, "packages": {id: {...}}}: what can be installed with --with,
-                            each module with its summary, version, required modules and packages, status
+  index(modules_dir, chosen=None)  {"workflows": {id: {...}}, "packages": {id: {...}}}: what can be installed with
+                            --with, each module with its summary, version, required modules and packages, status;
+                            `chosen(id)` gives the values the owner chose for a chart ({} without it)
+  required(chart, values)   [ids] of the charts it requires for these values (requires.charts, section 7 and its `when`)
   module(folder)            one module or package as the engine's module contract (modules/INTERFACE.md): id, kind
                             ("workflow" or "package"), version, description, install scripts, params (from the chart's
                             values), hooks, platforms (from its support and scripts), and the rest of package.module
@@ -218,8 +220,30 @@ def module(folder):
     return d
 
 
-def index(modules_dir):
-    """What --with may install: {"schema": 1, "workflows": {...}, "packages": {...}}, from the charts of modules/."""
+def required(c, values=None):
+    """[ids] of the modules a chart requires for the values chosen (core/charts/requires.ts says the same): an entry with
+    a `when` counts only while that value has one of its answers, the value's default when nothing was chosen. `values`
+    is named by the value ids or by the engine's param names. alta-os and the optional entries are left out."""
+    chosen = {str(k).replace("_", "-"): v for k, v in (values or {}).items()}
+
+    def answer(vid):
+        v = (c.get("values") or {}).get(vid) or {}
+        if vid in chosen:
+            return chosen[vid]
+        if "default" in v:
+            return v["default"]
+        return next((x.get("id") for x in v.get("choices") or [] if x.get("recommended")), None)
+
+    def holds(w):
+        return not w or answer(w.get("value")) in (w.get("is") or [])
+
+    return [r["id"] for r in (c.get("requires") or {}).get("charts") or []
+            if r.get("id") != "alta-os" and not r.get("optional") and holds(r.get("when"))]
+
+
+def index(modules_dir, chosen=None):
+    """What --with may install: {"schema": 1, "workflows": {...}, "packages": {...}}, from the charts of modules/.
+    `chosen`: a function giving the values the owner chose for a chart id, for the charts it then requires."""
     wfs, pkgs = {}, {}
     for cid, (folder, c) in charts(modules_dir).items():
         m = _module_block(c)
@@ -233,7 +257,7 @@ def index(modules_dir):
             continue
         if is_project_chart(c):   # installed per project by the owner's server, never by --with
             continue
-        reqs = [r["id"] for r in (c.get("requires") or {}).get("charts") or [] if r.get("id") != "alta-os" and not r.get("optional")]
+        reqs = required(c, chosen(cid) if chosen else None)
         wfs[cid] = {"summary": _en(c.get("summary")), "version": c.get("version"), "requires": reqs,
                     "packages": sorted((m.get("packages") or {}).keys()), "apps": [], "agents": [],
                     "status": c.get("status") or "ready", "path": os.path.basename(folder)}

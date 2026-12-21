@@ -5088,7 +5088,9 @@ def git_clone_pinned(url, path, commit):
 def workflows_selection(requested, checkout):
     """Resolve requested workflow ids against the module charts of <checkout> before anything is written (INTERFACE.md
     section 3.3): (packages, workflows) in install order."""
-    index = alta_chart.index(checkout)   # the module and package charts of the checkout (ChartError is a ValueError)
+    import alta_hooks   # reads the values the owner chose for a chart (its release record)
+    # The module and package charts of the checkout (ChartError is a ValueError), each with what it requires for those values.
+    index = alta_chart.index(checkout, lambda cid: alta_hooks.load_values(cid)[0])
     wfs, pkgs = index.get("workflows"), index.get("packages") or {}
     root_real = os.path.realpath(checkout)
     order, visiting, done, packages = [], set(), set(), []
