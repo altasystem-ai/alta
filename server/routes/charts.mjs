@@ -38,7 +38,8 @@
 //                                     → { ok, chart, revision, … }; `talk`: a channel need sent to another group of
 //                                     its space (RFC 0020 §8, before Ready)
 //                                     capability install: a value step or a need step, or its "change", rewrites the
-//                                     current revision until the release is Ready (409 Ready after: a value changes
+//                                     current revision until the release is Ready (409 Ready after, unless the
+//                                     answer is the one it has: a value changes
 //                                     with an upgrade, a need's provider with the two routes below)
 //   POST /api/charts/change/plan      { id, need, provider } → { chart, need, provider, from, to, plan } | { …, same }
 //                                     | { …, inPlace }  read only: the new revision a provider change after Ready makes

@@ -695,7 +695,7 @@ capability `install`: `200 { ok, chart, version, revision, written, from, need, 
 candidate of the need here, `404` for a chart not installed, `409 { reason }` with `Pinned`, and, for the agreement,
 `NotReady` (the need step's answer rewrites the current revision then) and `Stale` when the current revision is no
 longer `revision`. `POST /api/charts/answer` answers `409 { reason: "Ready" }` for a value or a
-need once the release is `Ready`.
+need once the release is `Ready`, unless the answer is the one it already has: accepted, nothing is written.
 
 `POST /api/charts/remove { id, space? }` refuses to remove a connector chart other instances use (RFC 0031 §6): `409 {
 reason: "InUse", usedBy: [<instance>] }`, the instances that require it, before anything is written; a page says who in

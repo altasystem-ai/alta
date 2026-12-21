@@ -1181,7 +1181,12 @@ export async function answer({ id, value, answer: x, need, provider, talk, space
   if (talk !== undefined && (need === undefined || provider !== undefined)) throw err(400, "talk goes with need alone: the group a channel need goes to");
   const c = releaseChart(r);
   if (c?.id !== id) throw err(409, `the files of ${id} are not here`);
-  if (await isReady(id, scope)) throw err(409, `${id} is installed and works: a value now changes with an upgrade, a provider with a new revision (POST /api/charts/change/plan)`, { reason: "Ready" });
+  // Installed and working: the answer it already has changes nothing (a setup that says it again goes on), another one is refused.
+  if (await isReady(id, scope)) {
+    if (value !== undefined && Object.hasOwn(r.values ?? {}, String(value)) && String(r.values[String(value)]) === String(x)) return { ok: true, chart: id, revision: r.revision ?? 1, value: String(value), written: false };
+    if (need !== undefined && provider !== undefined && r.bindings?.[String(need)] === String(provider)) return { ok: true, chart: id, revision: r.revision ?? 1, need: String(need), provider: String(provider), written: false };
+    throw err(409, `${id} is installed and works: a value now changes with an upgrade, a provider with a new revision (POST /api/charts/change/plan)`, { reason: "Ready" });
+  }
   const fields = {};
   if (value !== undefined) {
     const v = String(value);

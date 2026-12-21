@@ -78,7 +78,7 @@ describe("POST /api/charts/change/plan and /api/charts/change: a new revision af
     expect((await post(srv!, "/api/charts/change", { id: "alta-os", need: "mind", provider: "local", revision: 1 }))).toMatchObject({ status: 409, body: { reason: "NotReady" } });
   });
 
-  it("Ready: a value or a need answered is 409 Ready; the plan of another mind writes nothing", async () => {
+  it("Ready: another value or provider is 409 Ready, the one it has is accepted; the plan of another mind writes nothing", async () => {
     mkdirSync(STEPS, { recursive: true });
     mark("machine"); mark("mind", { model: "claude" }); mark("memory"); mark("agents", { channel: "none" });
     expect((await post(srv!, "/api/charts/answer", { id: "alta-os", value: "name", answer: "Ada" }))).toMatchObject({ status: 409, body: { reason: "Ready" } });
@@ -96,6 +96,9 @@ describe("POST /api/charts/change/plan and /api/charts/change: a new revision af
     // A provider of another kind, an unknown need: 400.
     expect((await post(srv!, "/api/charts/change/plan", { id: "alta-os", need: "mind", provider: "telegram" })).status).toBe(400);
     expect((await post(srv!, "/api/charts/change/plan", { id: "alta-os", need: "nope", provider: "local" })).status).toBe(400);
+    // The answers it already has, said again: accepted (a setup that reads the machine a moment late says them again).
+    expect((await post(srv!, "/api/charts/answer", { id: "alta-os", need: "mind", provider: "claude" }))).toMatchObject({ status: 200, body: { ok: true, revision: 1, provider: "claude" } });
+    expect((await post(srv!, "/api/charts/answer", { id: "alta-os", value: "name", answer: VALUES.name }))).toMatchObject({ status: 200, body: { ok: true, revision: 1, value: "name" } });
     // Nothing was written: the release, its history, the owner profile.
     expect({ release: raw("release.json"), history: raw("releases/1.json"), answers: answers(), files: readdirSync(join(DIR, "releases")) }).toEqual(before);
   });
