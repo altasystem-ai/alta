@@ -37,6 +37,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { openInTerminal } from "../../../server/exec/terminal.mjs";
 import { errorLine, oc, ocJson, say, shown } from "../lib/oc.mjs";
 import { STATUS, linkedOf, whyNot } from "../lib/linked.mjs";
+import { tokenAccepted } from "../lib/token-check.mjs";
 
 /** How long a bot's service is asked again before its refusal of the token is believed. */
 export const ACCEPT = { ms: 20000 };
@@ -250,6 +251,15 @@ async function accepted(channel, signal) {
 /** What the card says when the service was not reached: the token is kept, and nothing says it is false. */
 const unreachable = (label, many) => `${label} could not be reached from this Mac, so ${many ? "these tokens are" : "this token is"} not checked yet: ${many ? "they are" : "it is"} kept. Check the internet connection, then run this again`;
 
+/** A token the service refused before anything was stored: what to copy again, and where. */
+function refusedFirst(label, kind, why, channel) {
+  if (why === "scope") return "the app-level token lacks the scope connections:write: nothing was changed. Generate a new one in Basic Information, App-Level Tokens, Generate Token and Scopes, with that scope";
+  const where = channel === "slack" ? (kind === "bot token" ? " (OAuth & Permissions, Bot User OAuth Token)" : " (Basic Information, App-Level Tokens)") : channel === "telegram" ? " (from BotFather)" : "";
+  return `${label} does not accept this ${kind}: nothing was changed, the tokens held stay. Copy it again${where} and paste it once more`;
+}
+/** The service not reached before anything was stored. */
+const notReachedFirst = label => `${label} could not be reached from this Mac, so the tokens could not be checked: nothing was changed. Check the internet connection, then run this again`;
+
 /** The card of Slack or Discord: its tokens typed here, its plugin first when it is missing. */
 function tokenCard(a, probe, label, already, undo) {
   const slack = a.channel === "slack";
@@ -299,6 +309,14 @@ async function connectWithTokens(a, ctx) {
       if (!x.buf) return { ok: false, error: `the ${label} ${x.secret === "app_token" ? "app-level token" : "token"} goes in the card` };
       x.value = SHAPE[a.channel][x.secret](x.buf);
       if (!x.value) return { ok: false, error: SHAPE_WORDS[a.channel][x.secret] };
+    }
+    // Each token asked to the service first: one it refuses, or a service not reached, stores nothing, so the tokens
+    // that work stay ("Connect again").
+    for (const x of taken) {
+      const kind = x.secret === "app_token" ? "app-level token" : a.channel === "slack" ? "bot token" : "token";
+      const c = await tokenAccepted(a.channel, x.secret, x.value.toString(), { signal });
+      if (c.answer === "refused") { log?.("token refused before it was stored"); return { ok: false, error: refusedFirst(label, kind, c.why, a.channel) }; }
+      if (c.answer === "unreachable") { log?.("service not reached before the tokens were stored"); return { ok: false, error: notReachedFirst(label) }; }
     }
     const here = await pluginHere(a.channel, signal);
     if (here === false) {
@@ -491,6 +509,10 @@ export default {
       if (secret) {
         const token = botToken(secret);
         if (!token) return { ok: false, error: "this does not look like a Telegram bot token (digits, a colon, then letters and digits)" };
+        // Asked to Telegram first: a token it refuses, or Telegram not reached, stores nothing.
+        const c = await tokenAccepted("telegram", "token", token.toString(), { signal });
+        if (c.answer === "refused") { log?.("token refused before it was stored"); return { ok: false, error: refusedFirst("Telegram", "token", undefined, "telegram") }; }
+        if (c.answer === "unreachable") { log?.("Telegram not reached before the token was stored"); return { ok: false, error: notReachedFirst("Telegram") }; }
         const stored = await oc(COMMANDS.page.telegram[0], { stdin: token, signal, timeout: 30000, quiet: true });
         if (!stored.ok) { log?.("token not stored"); return { ok: false, error: stored.aborted ? "cancelled" : "OpenClaw did not take the token" }; }
         log?.("token kept locked on this Mac");
