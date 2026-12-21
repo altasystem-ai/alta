@@ -32,7 +32,7 @@ test.beforeEach(async () => {
 test.afterEach(async () => {
   const gone = new Promise(r => server.once("exit", r));
   server.kill(); await gone;
-  rmSync(home, { recursive: true, force: true });
+  rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 });
 
 /** The parts of Alta OS already installed, as the engine marks them. */
@@ -63,6 +63,19 @@ test("the drawer: the reMarkable already paired is shown right after its questio
   await part(page, "keep").click();
   await expect(title(page)).toHaveText("Ready to install", { timeout: 30_000 });
   expect(readFileSync(conf(), "utf8")).toContain("old@example.invalid");
+});
+
+test("the drawer opened again: a kept account is not asked twice, one only answered around is", async ({ page }) => {
+  await chooseTablet(page);
+  await expect(title(page)).toHaveText("reMarkable is already connected", { timeout: 30_000 });
+  // Left before a word on the account: the question is answered, the account is not confirmed. The same state as a
+  // chart removed then added again, whose answers are kept (seen on a real Mac, 2026-12-21).
+  await page.reload();
+  await expect(title(page)).toHaveText("reMarkable is already connected", { timeout: 30_000 });
+  await part(page, "keep").click();
+  await expect(title(page)).toHaveText("Ready to install", { timeout: 30_000 });
+  await page.reload();
+  await expect(title(page)).toHaveText("Ready to install", { timeout: 30_000 });
 });
 
 test("the drawer: another reMarkable takes its place", async ({ page }) => {

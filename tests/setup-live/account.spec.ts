@@ -27,7 +27,7 @@ test.beforeEach(async () => {
 test.afterEach(async () => {
   const gone = new Promise(r => server.once("exit", r));
   server.kill(); await gone;
-  rmSync(home, { recursive: true, force: true });
+  rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 });
 
 /** To the screen that follows the choice of Claude. */
