@@ -42,13 +42,17 @@ import { onMainCheck, runtimeCheck, runtimeName } from "../spaces/spaces";
 import { kitById } from "../projects/kits";
 import { bundleChosen, bundleReady, isBundle } from "./bundle";
 
+/** The name in the runtime of an automation of a project instance (RFC 0047); a name that has its prefix already stays. */
+const projectKey = (space: string | undefined, project: string, key: string) => (key.includes("--") ? key : runtimeName(`${space ?? "default"}@${project}`, key));
 /** The checks that read one instance: in a project instance (RFC 0029 §3) they name its space and project. */
 const INSTANCE_CHECKS = ["chart", "need", "alta-mcp", "project", "project-kit"];
-/** A check of a project instance: `space` and `project` on each check that reads the instance (an `all`, each of its). */
+/** A check of a project instance: `space` and `project` on each check that reads the instance, the runtime name of the
+ *  automation an `automation` check reads (an `all`, each of its). */
 export function projectCheck<K extends { type?: unknown }>(space: string | undefined, project: string | undefined, k: K): K {
   if (!project || !k || typeof k !== "object") return k;
   const x = k as K & { of?: unknown; space?: unknown; project?: unknown };
   if (x.type === "all" && Array.isArray(x.of)) return { ...x, of: x.of.map(c => projectCheck(space, project, c)) };
+  if (x.type === "automation" && typeof (x as { key?: unknown }).key === "string") return { ...x, key: projectKey(space, project, (x as unknown as { key: string }).key) };
   return INSTANCE_CHECKS.includes(String(x.type)) && x.project === undefined ? { ...x, space: space ?? "default", project } : k;
 }
 
@@ -93,6 +97,8 @@ export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = fa
   if (p.title && !undo) return p.title as T2;
   const x = String(args.agent ?? args.flow ?? args.server ?? args.key ?? args.id ?? args.model ?? args.ref ?? args.pkg ?? "");
   const auto = (c?.automations ?? []).find(a => a?.key === (p.args as Record<string, unknown> | undefined)?.key)?.title as T2 | undefined;
+  // An automation of a project is taken away with its instance, not turned off (RFC 0047).
+  if (undo && p.do === "automation.enable" && args.project !== undefined) return t(`Remove: ${auto?.en ?? x}`, `Retirer : ${auto?.fr ?? auto?.en ?? x}`);
   if (auto && (p.do === "automation.enable" || p.do === "automation.disable")) {
     return (undo ? INVERSE[p.do] : p.do) === "automation.enable" ? t(`Turn on: ${auto.en}`, `Activer : ${auto.fr ?? auto.en}`) : t(`Turn off: ${auto.en}`, `Désactiver : ${auto.fr ?? auto.en}`);
   }
@@ -622,7 +628,13 @@ function mainArg(onMain: readonly string[] | undefined, d: string, args: Record<
   if ((d === "agent.create" || d === "agent.archive") && typeof args.agent === "string" && onMain?.includes(args.agent)) args.main = true;
 }
 
-function spacedKey(space: string | undefined, d: string, args: Record<string, unknown>) {
+/** In a project instance: `<space>--<project>--<key>`, with the instance the step acts for (RFC 0047). */
+function spacedKey(o: Pick<PlanOptions, "space" | "project">, chart: string, d: string, args: Record<string, unknown>) {
+  const { space, project } = o;
+  if (project && (d === "automation.enable" || d === "automation.disable") && typeof args.key === "string") {
+    Object.assign(args, { key: projectKey(space, project, args.key), chart, space: space ?? "default", project });
+    return;
+  }
   if (space && space !== "default" && (d === "automation.enable" || d === "automation.disable" || d === "automation.run") && typeof args.key === "string") args.key = runtimeName(space, args.key);
 }
 
@@ -689,7 +701,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     }
     mainArg(o.onMain, p.do, args);
     // An automation's step names it by its key, which is the runtime's own name there: `<space>--<key>`.
-    spacedKey(o.space, p.do, args);
+    spacedKey(o, c.id, p.do, args);
     // The secrets an MCP server asks are typed at its step (§10a): one input each, feeding secret1 … secret4.
     const secrets = p.do === "mcp.add" ? mcpSecrets(mcpOf(c)[String(p.args?.server ?? "")] as McpServer) : [];
     for (const x of secrets) args[x.arg] = { input: x.arg };
@@ -842,7 +854,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove" || inv === "alta.disconnect") args.chart = c.id;
     if (args.chart && o.space && o.space !== "default") args.space = o.space;
     mainArg(o.onMain, inv, args);
-    spacedKey(o.space, inv, args);
+    spacedKey(o, c.id, inv, args);
     push({ id: `retire-${p.id}`, kind: "action", title: partTitle(p, args, true, c), run: { do: inv, args } } as Step);
   }
 
@@ -875,7 +887,7 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
     if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove" || inv === "alta.disconnect") args.chart = c.id;
     if (args.chart && o.space && o.space !== "default") args.space = o.space;
     mainArg(o.onMain, inv, args);
-    spacedKey(o.space, inv, args);
+    spacedKey(o, c.id, inv, args);
     undo.push({ id: `undo-${p.id}`, kind: "action", title: partTitle(p, args, true, c), run: { do: inv, args }, check: undone(`undo-${p.id}`) } as Step);
   }
   // The last instance that uses a server of the space takes it away (RFC 0020 §9): its declarer was removed before it.

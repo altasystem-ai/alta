@@ -300,14 +300,22 @@ space?: {
 - **The scope `project`** (RFC 0029, [alta-spaces-0.1](alta-spaces-0.1.md) §9): a `module` or `content` chart may say
   `"scope": "project"`; every other kind is refused (`chart.space`). It is installed once per project of a space, the
   instance `<space>/<chart>@<project>` (`atelier-nord/alta-architecture@site`). Such a chart may hold values, needs,
-  sign-ins, `external`, `proofs`, `requires.charts` and `parts` whose executors act in the project's folder
-  (`project.kit`); it declares no `agents`, `automations`, `mcp`, `flows`, `services`, `hooks`, `space.roles` or
+  sign-ins, `external`, `automations`, `proofs`, `requires.charts` and `parts` whose executors act for the project
+  (`project.kit`, `automation.enable`); it declares no `agents`, `mcp`, `flows`, `services`, `hooks`, `space.roles` or
   `space.uses`, and a chart of another scope never names `project.kit` (`chart.project-scope`). `space.requires` is
   resolved in the project's space. The part `project.kit { kit, minds? }` names a kit of the engine's closed list, and
   `minds` lists 1 to 4 needs of kind mind as `need:<id>`, each once (`chart.project-kit`); the plan gives the step the
   providers of those needs, the instance's `chart`, `space` and `project`, and adds the generated step `project`
   (check `project`, the folder is still a git work tree) right after the consent. A project chart binds no runtime: its
   minds are the coding tools' own sign-ins.
+- **The automations of a project chart** (RFC 0047). The `agent` of each is `"role:<role>"`, a role listed in
+  `space.requires`: the agent of the space that holds it when the step runs (in `default`, the main agent when it does).
+  At least one part `automation.enable` names it by its `key`: that step makes it in the runtime, on, and the removal of
+  the instance takes it away. It has no `x-<runtime>` block. Any of these missing is `chart.project-scope`. Its name in
+  the runtime is `<space>--<project>--<key>`, the space written even when it is `default` (`atelier--site--weekly-review`,
+  64 characters at most, `NameTooLong`). What the agent is told is the project's context and folder, then the message,
+  where `{{project}}` and `{{project_title}}` are filled; the server writes it again when the project's title or context
+  changes. An `automation` check of the chart names the `key` of the chart: the plan gives it the runtime name.
 - **Roles.** A role is held by one agent of a space at most, and one agent holds one role at most. `lead` is the only
   word with a meaning: the agent that speaks for the space to the owner. Every other agent of the space is a
   **member**. The other words are the author's: they name an agent so that another chart can address it by role.
@@ -1288,7 +1296,8 @@ Task {
 skills: [ ( { slug, path: "skills/<slug>", when?: When } | { ref: "@scope/name", version, sha256 } ) & { title?: Text } ]
 
 automations: [ {
-  key: ^[a-z0-9][a-z0-9._-]{0,63}$, title: Text, agent: <agent id> | "main"
+  key: ^[a-z0-9][a-z0-9._-]{0,63}$, title: Text, agent: <agent id> | "main" | "role:<role>"
+                                        "role:<role>" in a project chart only (section 3b)
   schedule?: { cron: string, tz: "owner" | IANA } | { daily: "HH:MM" | "$<value>" } | { every: Duration }
   message: "automations/<key>.message.md"
   spends: "none" | "model"              "model": a run may cost a model call
@@ -1355,7 +1364,7 @@ Rules:
   becomes is below ("Render marks"). A chart's skills (`skills/`) are copied as they are, never rendered: a mark
   written there would reach the agent as written (`chart.render-skill`).
 - An automation is always created **off**. Only a part that runs `automation.enable` turns it on, with a plan card
-  (`chart.automation-enabled`).
+  (`chart.automation-enabled`). In a project chart nothing makes it before that part (section 3b).
 - `schedule` is required unless the automation has an `x-<runtime>` block that starts it; such an automation is
   `optional` or the chart accepts only that runtime (`chart.runtime-extension`). `x-openclaw.trigger` is a file the
   runtime runs as code: only for origin `alta` (`chart.trigger-alta`).
@@ -2516,7 +2525,7 @@ object accepts.
 | `chart.space` | `space` malformed (section 3b): an unknown key or scope, `space` scope on a system, runtime, package or skill chart or with `services` or `hooks`, a role that is not a word or is `member`, more than 4 roles, a role naming an unknown agent, one agent with two roles, `requires` naming a role the chart holds, `roles`, `requires` or `uses` on a chart of the machine scope, a `uses` that is not `mcp:<server>`, a `share` that is not `space`, the scope `project` on a kind other than module or content |
 | `chart.space-cross` | a chart of space scope names a server the machine registers for every agent (`gbrain`); a chart of the machine scope says `share` |
 | `chart.name-dash` | an agent id, automation key, MCP server id, role or flow id holds `--` |
-| `chart.project-scope` | a project chart (section 3b) declares `agents`, `automations`, `mcp`, `flows`, `services`, `hooks`, `space.roles` or `space.uses`, or a part whose executor does not act in a project; or a chart of another scope names `project.kit` |
+| `chart.project-scope` | a project chart (section 3b) declares `agents`, `mcp`, `flows`, `services`, `hooks`, `space.roles` or `space.uses`, a part whose executor does not act for a project, or an automation whose agent is not `role:<role>` with the role in `space.requires`, that no part `automation.enable` creates, or that has an `x-<runtime>` block; or a chart of another scope names `project.kit` |
 | `chart.project-kit` | `project.kit` names a kit that is not in the engine's list, or `minds` is not 1 to 4 `need:<id>` of kind mind, each once |
 | `chart.project-mark` | `{{project_path}}` in a text the chart ships (an agent's file, a README); `{{project}}` or `{{project_title}}` in a chart that is not of scope project |
 | `chart.flows` | a flow that is not a folder `flows/<flow id>` with a valid `flow.json`, that names another chart, that no `flow.add` part adds, that names an event of the chart `events` does not declare, or whose agent step needs a tool its agent's `permissions.tools` refuses |

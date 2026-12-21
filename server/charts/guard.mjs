@@ -246,7 +246,7 @@ const VALUE_REF = /^\$[a-z][a-z0-9_]*$/;
 const guardedReleases = () => installedReleases();
 
 /** What a step of an instance's part runs with, in its space: `space` for an executor that takes it (§5). */
-const inSpace = (args, executor, scope) => (scope !== MACHINE && scope !== SP.DEFAULT_SPACE && executorInfo(executor)?.args?.space && args.space === undefined ? { ...args, ...(isProjectScope(scope) && executorInfo(executor)?.args?.project ? scopeFields(scope) : { space: spaceOfScope(scope) }) } : args);
+const inSpace = (args, executor, scope) => (executorInfo(executor)?.args?.project && !isProjectScope(scope) ? args : scope !== MACHINE && scope !== SP.DEFAULT_SPACE && executorInfo(executor)?.args?.space && args.space === undefined ? { ...args, ...(isProjectScope(scope) && executorInfo(executor)?.args?.project ? scopeFields(scope) : { space: spaceOfScope(scope) }) } : args);
 /** A repair of an instance of a space other than `default`: an automation it reruns is named by its runtime name. */
 const repairInSpace = (repair, scope) => (repair?.kind === "automation.rerun" && typeof repair.args?.key === "string" ? { ...repair, args: { ...repair.args, key: SP.runtimeName(scope, repair.args.key) } } : repair);
 
@@ -279,7 +279,10 @@ async function reapplyMissing(st, { caps, now, run, paused, policy, runs, about 
       if (d.do === "run") {
         const args = { ...V.resolveRefs(p.args ?? {}, chosen) };
         if (Object.values(args).some(v => typeof v === "string" && (VALUE_REF.test(v) || v.startsWith("need:")))) continue;
-        if (executorInfo(p.do)?.args?.chart && args.chart === undefined) args.chart = record.chart;
+        // An automation is named by its runtime name; `project` in the table: arguments of a project instance only.
+        if (p.do === "automation.enable" && typeof args.key === "string") args.key = SP.runtimeName(scope, args.key);
+        const info = executorInfo(p.do)?.args;
+        if (info?.chart && args.chart === undefined && (!info.project || isProjectScope(scope))) args.chart = record.chart;
         const t0 = Date.now();
         const r = await run({ id: repair, kind: "part.reapply", executor: p.do, args: inSpace(args, p.do, scope) });
         tried[oid] = now;

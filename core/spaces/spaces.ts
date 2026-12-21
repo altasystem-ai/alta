@@ -472,9 +472,11 @@ export const ALTA_SERVER_NAME = /^alta-[0-9a-f]{10}$/;
 
 /**
  * The runtime name of an object of an instance (an agent, an automation key, an MCP server, a channel group): the id as
- * written in the machine scope and in `default`, `<space>--<id>` in any other space.
+ * written in the machine scope and in `default`, `<space>--<id>` in any other space. An automation of a project instance
+ * (its scope word `<space>@<project>`, RFC 0047) is `<space>--<project>--<key>`, its space named even when `default`.
  */
 export function runtimeName(scope: string, id: string): string {
+  if (scope.includes("@")) return `${scope.replace("@", "--")}--${id}`;
   return scope === MACHINE_SCOPE || scope === DEFAULT_SPACE ? id : `${scope}--${id}`;
 }
 /** The space and id a runtime name says, when it is the name of an object of a space other than `default`; else null. */

@@ -1,0 +1,102 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "project-review",
+  "version": "0.1.0",
+  "kind": "module",
+  "title": {
+    "en": "Project review",
+    "fr": "Point de projet"
+  },
+  "summary": {
+    "en": "Every week, the lead of the space reads what changed in the project and writes what is done, what is stuck and what comes next.",
+    "fr": "Chaque semaine, le responsable de l'espace lit ce qui a changé dans le projet et écrit ce qui est fait, ce qui bloque et la suite."
+  },
+  "author": "Alta",
+  "license": "MIT",
+  "price": "free",
+  "origin": "alta",
+  "keywords": [
+    "project",
+    "review",
+    "schedule"
+  ],
+  "categories": [
+    "work"
+  ],
+  "locality": "local",
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ]
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.9.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "space": {
+    "scope": "project",
+    "requires": [
+      "lead"
+    ]
+  },
+  "automations": [
+    {
+      "key": "weekly-review",
+      "title": {
+        "en": "Weekly review",
+        "fr": "Point de la semaine"
+      },
+      "agent": "role:lead",
+      "schedule": {
+        "cron": "30 8 * * 1",
+        "tz": "owner"
+      },
+      "message": "automations/weekly-review.message.md",
+      "spends": "model"
+    }
+  ],
+  "parts": [
+    {
+      "id": "review",
+      "do": "automation.enable",
+      "args": {
+        "key": "weekly-review"
+      },
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "automation",
+          "key": "weekly-review",
+          "enabled": true
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "installed": [
+      {
+        "type": "automation",
+        "key": "weekly-review"
+      }
+    ],
+    "ready": [
+      {
+        "type": "automation",
+        "key": "weekly-review",
+        "enabled": true
+      }
+    ]
+  }
+}

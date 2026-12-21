@@ -205,7 +205,7 @@ export function runtimeAutomation(x: unknown): RuntimeAutomation | null {
   return {
     key: x.key,
     ...(typeof x.agent === "string" && OBJECT_NAME.test(x.agent) ? { agent: x.agent } : {}),
-    ...(o ? { owner: { chart: o.chart as string, revision: o.revision as number, ...(typeof o.space === "string" ? { space: o.space } : {}) } } : {}),
+    ...(o ? { owner: { chart: o.chart as string, revision: o.revision as number, ...(typeof o.space === "string" ? { space: o.space } : {}), ...(typeof o.project === "string" ? { project: o.project } : {}) } } : {}),
     ...(x.fixed === true ? { fixed: true } : {}),
     ...(oneLine(x.title) ? { title: oneLine(x.title) } : {}),
     ...(when ? { when } : {}),

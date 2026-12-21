@@ -1629,9 +1629,9 @@ An agent id, an automation key, an MCP server id, a role or a flow id holds `--`
 
 ### `chart.project-scope` {#chart-project-scope}
 
-A chart of scope `project` declares `agents`, `automations`, `mcp`, `flows`, `services`, `hooks`, `space.roles` or `space.uses`, or a part whose executor does not act in a project (only `project.kit` does); or a chart of space or machine scope names `project.kit`.
+A chart of scope `project` declares `agents`, `mcp`, `flows`, `services`, `hooks`, `space.roles` or `space.uses`, or a part whose executor does not act for a project (only `project.kit` and `automation.enable` do); or one of its automations names an agent that is not `role:<role>` with the role in `space.requires`, has no part `automation.enable` that creates it, or has an `x-<runtime>` block; or a chart of space or machine scope names `project.kit`.
 
-**Réparer :** Put the agents in a chart of space scope; a project chart only installs a kit (`"do": "project.kit"`).
+**Réparer :** Put the agents in a chart of space scope. For an automation, write `"agent": "role:lead"`, add `lead` to `space.requires`, and add a part `{ "do": "automation.enable", "args": { "key": "<key>" } }`.
 
 ### `chart.project-kit` {#chart-project-kit}
 

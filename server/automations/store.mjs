@@ -36,6 +36,17 @@ const PROJECT = /^[a-z][a-z0-9-]{1,31}$/;
 export const refuse = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
 const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
 
+/** What an automation of a project tells its agent before the instruction: the project's context and its folder. */
+export function projectText(project, text) {
+  const sizes = {};
+  for (const f of project.context?.files ?? []) {
+    if (PJ.contextFileProblem(f)) continue;
+    try { const st = lstatSync(join(project.path, f)); if (st.isFile()) sizes[f] = st.size; } catch { /* not there: said "not found" */ }
+  }
+  const context = PJ.contextText(project, sizes)?.slice(0, S.MAX_SESSION_CONTEXT);
+  return A.withProject(text, context, project.path).slice(0, A.MAX_AUTOMATION_TEXT + S.MAX_SESSION_CONTEXT + 400);
+}
+
 /**
  * @param {{
  *   home: string,
@@ -43,10 +54,10 @@ const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
  *     call: (id: string, verb: string, input: object) => Promise<any> },
  *   spaces: { list: () => { id: string }[], instancesOf: (space: string) => any[], systemChart: () => string | null,
  *     projectsOf: (space: string) => { id: string, title: string, path: string, context?: object }[] },
- *   ownerOf?: (key: string) => object, zone?: () => string, now?: () => Date, stateFile?: string,
+ *   ownerOf?: (key: string) => object, declared?: (owner: object, key: string) => object, zone?: () => string, now?: () => Date, stateFile?: string,
  * }} deps
  */
-export function createAutomations({ home, runtime, spaces, ownerOf = () => ({}), zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone, now = () => new Date(), stateFile = join(home, ".local/state/alta/automations.json") }) {
+export function createAutomations({ home, runtime, spaces, ownerOf = () => ({}), declared = () => ({ error: "unknown" }), zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone, now = () => new Date(), stateFile = join(home, ".local/state/alta/automations.json") }) {
   let listed = null;   // { at, runtime, rows }
   /** The automations this server started now, by key, until their run ends. */
   const running = new Set();
@@ -94,17 +105,6 @@ export function createAutomations({ home, runtime, spaces, ownerOf = () => ({}),
     return spaces.projectsOf(space).find(p => p.id === k.project) ?? null;
   }
 
-  /** What an automation of a project tells its agent before the instruction: the project's context and its folder. */
-  function projectText(project, text) {
-    const sizes = {};
-    for (const f of project.context?.files ?? []) {
-      if (PJ.contextFileProblem(f)) continue;
-      try { const st = lstatSync(join(project.path, f)); if (st.isFile()) sizes[f] = st.size; } catch { /* not there: said "not found" */ }
-    }
-    const context = PJ.contextText(project, sizes)?.slice(0, S.MAX_SESSION_CONTEXT);
-    return A.withProject(text, context, project.path).slice(0, A.MAX_AUTOMATION_TEXT + S.MAX_SESSION_CONTEXT + 400);
-  }
-
   // ---------------------------------------------------------------- the runtime's list
 
   async function runtimeRows(rt, { fresh = false } = {}) {
@@ -123,13 +123,13 @@ export function createAutomations({ home, runtime, spaces, ownerOf = () => ({}),
   const forget = () => { listed = null; };
 
   /**
-   * Who made an automation that is not the owner's: `{ chart }` for one that bears an owner label or that an installed
+   * Who made an automation that is not the owner's: `{ chart, project? }` for one that bears an owner label or that an installed
    * chart declares (under its own name, or under the name the engine's install gives a core agent's job,
    * `alta:agent-<agent>:<slug>` for `<agent>-<slug>`), `{}` for another one the runtime says is declared elsewhere
    * (`fixed`: the engine's install, a part of the runtime), null for an automation the owner made, here or by hand.
    */
   function madeBy(a) {
-    if (a.owner) return { chart: a.owner.chart };
+    if (a.owner) return { chart: a.owner.chart, ...(a.owner.project ? { project: a.owner.project } : {}) };
     const m = /^alta:agent-([a-z][a-z0-9-]*):([a-z0-9][a-z0-9-]*)$/.exec(a.key);
     const chart = ownerOf(a.key)?.chart ?? (m ? ownerOf(`${m[1]}-${m[2]}`)?.chart : undefined);
     return typeof chart === "string" ? { chart } : a.fixed || a.key.startsWith("alta:") ? {} : null;
@@ -140,7 +140,7 @@ export function createAutomations({ home, runtime, spaces, ownerOf = () => ({}),
     const who = dir.of(a.agent ?? "main");
     if (!who) return null;
     const made = madeBy(a);
-    const project = made ? null : projectOf(rt, a.key, who.space, kept);
+    const project = made ? (made.project ? spaces.projectsOf(who.space).find(p => p.id === made.project) ?? null : null) : projectOf(rt, a.key, who.space, kept);
     return {
       id: A.automationId(a.key), space: who.space, agent: who.ref, title: a.title ?? a.key,
       ...(a.when ? { when: a.when } : {}), state: a.state,
@@ -265,12 +265,24 @@ export function createAutomations({ home, runtime, spaces, ownerOf = () => ({}),
     return {};
   }
 
-  /** The automations of a project are given its context again (its instructions or files changed). */
+  /**
+   * The automations of a project are given its context again (its instructions, files or title changed): the owner's,
+   * and those a chart installed in the project declares (RFC 0047), written with its owner label.
+   */
   async function refreshProject(space, projectId) {
     if (support() !== "full") return 0;
     const rt = runtime.machine(), kept = readKept();
     let n = 0;
     for (const a of await runtimeRows(rt, { fresh: true })) {
+      if (a.owner?.project === projectId && a.owner.space === space) {
+        const d = declared(a.owner, a.key), project = spaces.projectsOf(space).find(p => p.id === projectId);
+        if (d.error || !project) continue;
+        const text = projectText(project, d.text);
+        if (text === a.text && d.agent === a.agent) continue;
+        await verb(rt, "automation.write", { key: a.key, owner: a.owner, agent: d.agent, title: d.title, when: d.when, text, deliver: false });
+        n++;
+        continue;
+      }
       const k = kept[`${rt}/${a.key}`];
       if (madeBy(a) || !isObj(k) || k.space !== space || k.project !== projectId || !a.text || !a.when) continue;
       const project = projectOf(rt, a.key, space, kept);

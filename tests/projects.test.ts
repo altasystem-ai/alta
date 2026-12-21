@@ -82,7 +82,7 @@ describe("the format", () => {
     expect(checkChart(CHART(), { files: readChartFolder(join(ROOT, "examples/chart-module/alta-architecture")), folder: "alta-architecture" } as never)).toEqual([]);
     const rules = (c: Chart) => chartProjectProblems(c as never).map(x => x.rule);
     expect(rules(CHART())).toEqual([]);
-    expect(rules(edit(CHART(), d => { d.automations = [{ key: "nightly" }]; }))).toEqual(["chart.project-scope"]);
+    expect(rules(edit(CHART(), d => { d.flows = ["flows/nightly"]; }))).toEqual(["chart.project-scope"]);
     expect(rules(edit(CHART(), d => { d.space.roles = { dev: "x" }; }))).toEqual(["chart.project-scope"]);
     expect(rules(edit(CHART(), d => { d.parts.push({ id: "other", do: "skill.install", args: {} }); }))).toEqual(["chart.project-scope"]);
     expect(rules(edit(CHART(), d => { d.parts[0].args.kit = "nope"; }))).toEqual(["chart.project-kit"]);

@@ -133,7 +133,7 @@ Every input and every output is JSON: it survives `JSON.parse(JSON.stringify(x))
 | `repair` | yes | `{ kind, args }` one repair kind of its `repairs` | plan, apply, check |
 | `send` | yes | `{ agent, text, session?, timeoutMs? }` (the text goes to the runtime's standard input, never its arguments; `session` names one of the agent's sessions; `timeoutMs` is how long the sender waits, 3 minutes when absent) | `{ ok, reply?, error?, running? }` |
 | `mcp.set` | yes | one MCP server of an installed chart, resolved by the server; `state: "off"` takes it away; a secret only in `ctx.secrets`. An adapter may leave it out: it then cannot connect an MCP server | plan, apply, check |
-| `observe` | no | `{}` | every agent, automation and skill the runtime holds, each with its owner label `{ chart, revision, space? }` when a chart created it; a list the runtime cannot read is `"unknown"`. An adapter may leave it out: the dispatcher then answers `"unknown"` ([the specification, §3.2](/reference/advanced/specs/alta-runtime-0.1)) |
+| `observe` | no | `{}` | every agent, automation and skill the runtime holds, each with its owner label `{ chart, revision, space?, project? }` when a chart created it; a list the runtime cannot read is `"unknown"`. An adapter may leave it out: the dispatcher then answers `"unknown"` ([the specification, §3.2](/reference/advanced/specs/alta-runtime-0.1)) |
 | `phones` | no | `{}` | `{ phones }`: the phones paired to the runtime, or `"unknown"` |
 | `phone.see` | no | `{ node }` | the screen of one phone, or `{ error, code }` |
 | `phone.act` | the phone, never the machine | `{ node, snapshotId, action }` | `{ code, message? }`, or `{ error, code }` |
@@ -166,10 +166,10 @@ An automation is what an agent does on its own, at a time the runtime keeps. A p
 |---|---|---|
 | `automation.list` | `{}` | `{ automations }`: every automation of the runtime, each `{ key, agent?, owner?, title?, when?, text?, state, next?, lastRun?, running?, deliver? }` |
 | `automation.runs` | `{ key, n? }` | `{ runs }`, the newest first; each run `{ at, status, ms?, summary?, session? }` |
-| `automation.write` | `{ key?, agent, title, when, text, deliver? }` | `{ key }`: made (no `key`) or changed (`key`) |
-| `automation.remove` | `{ key }` | `{}` |
+| `automation.write` | `{ key?, agent, title, when, text, deliver?, owner? }` | `{ key }`: made (no `key`) or changed (`key`) |
+| `automation.remove` | `{ key, owner? }` | `{}` |
 
-`when` is `{ cron, tz? }` (five fields), `{ every }` (`30m`, `2h`, `1d`) or `{ at }` (one ISO time). `key` is the name `observe` gives the same automation, and `owner` its owner label when a chart made it: `automation.write` with a `key` and `automation.remove` refuse such an automation with `code: "ChartOwned"`. A failure is `{ error, code }`.
+`when` is `{ cron, tz? }` (five fields), `{ every }` (`30m`, `2h`, `1d`) or `{ at }` (one ISO time). `key` is the name `observe` gives the same automation, and `owner` its owner label when a chart made it: `automation.write` with a `key` and `automation.remove` refuse such an automation with `code: "ChartOwned"`, unless the input carries the `owner` of the same chart, space and project: that is how the server makes, changes and removes an automation a chart declares for a project. The label is then written with the automation. A failure is `{ error, code }`.
 
 These verbs are called by the server only. An adapter answers all four or none: with one missing, the server says the runtime lists no automation ([the specification, §3.6](/reference/advanced/specs/alta-runtime-0.1)).
 
@@ -178,7 +178,7 @@ These verbs are called by the server only. An adapter answers all four or none: 
 ```text [RenderInput]
 RenderInput {
   chart: string, agent: string                  agent: the agent's runtime name
-  owner: { chart, revision, space? }            the owner label the adapter writes (given by the server)
+  owner: { chart, revision, space?, project? }            the owner label the adapter writes (given by the server)
   name?: Text                                   the agent's name
   files: { path, text }[]                       its chart files, render marks replaced, paths relative to its workspace
   model?: string                                the model id its mind resolves to; absent, the runtime's default

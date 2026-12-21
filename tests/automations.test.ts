@@ -166,4 +166,24 @@ describe("the automation verbs on OpenClaw", () => {
     expect(await call("automation.remove", { key: "alta:guardian:night-plan" })).toMatchObject({ code: "ChartOwned" });
     expect(calls(home).slice(before).map(c => c.argv[1])).toEqual(["list", "list", "list", "list"]);
   });
+
+  it("writes and removes a project's automation for the chart whose label it bears, and for no other (RFC 0047)", async () => {
+    const owner = { chart: "project-review", revision: 1, space: "atelier", project: "site" }, key = "atelier--site--weekly-review";
+    const input = { key, owner, agent: "main", title: "Weekly review", when: { cron: "30 8 * * 1" }, text: "Review.", deliver: false };
+    const one = async () => (await call("automation.list", {})).automations.find((a: any) => a.key === key);
+    expect(await call("automation.write", input)).toEqual({ key });
+    expect(await one()).toMatchObject({ title: "Weekly review", state: "on", owner });
+    // The next revision of the same instance writes it again; another project, another chart or the owner's page never.
+    expect(await call("automation.write", { ...input, owner: { ...owner, revision: 2 }, text: "Review again." })).toEqual({ key });
+    expect(await one()).toMatchObject({ text: "Review again.", owner: { ...owner, revision: 2 } });
+    for (const other of [{ ...owner, project: "app" }, { ...owner, chart: "other" }, undefined]) {
+      expect(await call("automation.write", { ...input, owner: other }), JSON.stringify(other)).toMatchObject({ code: "ChartOwned" });
+      expect(await call("automation.remove", { key, ...(other ? { owner: other } : {}) }), JSON.stringify(other)).toMatchObject({ code: "ChartOwned" });
+    }
+    expect(await call("automation.remove", { key, owner })).toEqual({});
+    expect(await one()).toBeUndefined();
+    expect(JSON.parse(readFileSync(join(home, ".openclaw", "alta-owners.json"), "utf8")).automations[key]).toBeUndefined();
+    // Gone already: removing it again for its chart is done.
+    expect(await call("automation.remove", { key, owner })).toEqual({});
+  });
 });

@@ -33,7 +33,7 @@ type Unknown = typeof UNKNOWN;
 The owner label: the chart that created the object, and the release revision it was last written for.
 
 ```ts
-interface Owner { chart: string; revision: number; /** The space of the instance (RFC 0020 §5); absent for the machine scope. */ space?: string }
+interface Owner { chart: string; revision: number; /** The space of the instance (RFC 0020 §5); absent for the machine scope. */ space?: string; /** The project of a project instance (RFC 0047), always with its space. */ project?: string }
 ```
 
 ### `ObservedAgent` <Badge type="info" text="interface" />

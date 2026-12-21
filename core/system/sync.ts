@@ -43,25 +43,28 @@ const MACHINE = "machine";
 type Who = Owner | string;
 const chartOf = (w: Who) => (typeof w === "string" ? w : w.chart);
 const spaceOf = (w: Who) => (typeof w === "string" ? undefined : w.space);
+const projectOf = (w: Who) => (typeof w === "string" ? undefined : w.project);
 /**
- * Whether an object's label is this release's (RFC 0020 §5): the same chart, and the same space; a label with no `space`
+ * Whether an object's label is this release's (RFC 0020 §5): the same chart, the same space and the same project; a label with no `space`
  * (written before spaces) is the release of that chart in `default` or the machine scope.
  */
 export function sameOwner(label: Owner | undefined, who: Who): boolean {
-  if (!label || label.chart !== chartOf(who)) return false;
+  if (!label || label.chart !== chartOf(who) || label.project !== projectOf(who)) return false;
   const mine = spaceOf(who);
   if (label.space === undefined) return mine === undefined || mine === DEFAULT_SPACE;
   return label.space === mine;
 }
-/** The runtime's name of a wanted object of the release (an agent or an automation of a space other than `default`). */
+/** The runtime's name of a wanted object of the release (an agent or an automation of a space other than `default`, or
+ *  an automation of a project: `<space>--<project>--<key>`). */
 const nameIn = (kind: ObservedKind, local: string, who: Who) => {
-  const sp = spaceOf(who);
+  const sp = spaceOf(who), pj = projectOf(who);
+  if (kind !== "skill" && pj) return `${sp}--${pj}--${local}`;
   return kind !== "skill" && sp && sp !== DEFAULT_SPACE && sp !== MACHINE ? `${sp}--${local}` : local;
 };
 /** The local id of a runtime name of the release's (the space's prefix taken off). */
 const localIn = (kind: ObservedKind, name: string, who: Who) => {
-  const sp = spaceOf(who), pre = `${sp}--`;
-  return kind !== "skill" && sp && sp !== DEFAULT_SPACE && name.startsWith(pre) ? name.slice(pre.length) : name;
+  const sp = spaceOf(who), pj = projectOf(who), pre = pj ? `${sp}--${pj}--` : `${sp}--`;
+  return kind !== "skill" && sp && (pj || sp !== DEFAULT_SPACE) && name.startsWith(pre) ? name.slice(pre.length) : name;
 };
 
 /** The kinds `observe` answers for, as the document names them. */

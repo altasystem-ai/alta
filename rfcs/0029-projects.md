@@ -111,7 +111,7 @@ space?: { scope?: "space" | "machine" | "project", requires?: <role>[], … }
 ```
 
 - **Kinds.** `module` and `content` may say `project`; every other kind is refused (`chart.space`).
-- **What a project chart may hold in this version**: values, needs, sign-ins, `external`, `parts` whose executors
+- **What a project chart may hold in this version** (RFC 0047 adds `automations`): values, needs, sign-ins, `external`, `parts` whose executors
   act inside the project's folder (`project.kit`, section 4), `proofs`, `requires.charts`. It may not declare
   `agents`, `automations`, `mcp`, `flows`, `services`, `hooks` or `space.roles` (`chart.project-scope`): it owns no
   object of the runtime, so no runtime name is needed (RFC 0020 §5 is unchanged) and RFC 0023's addressing stays

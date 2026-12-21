@@ -85,3 +85,4 @@ an RFC is mostly about; its header lists every format it touches. No file carrie
 | [0044](0044-sessions.md) | Sessions: an owner talks with an agent and follows it live; the runtime side is ACP | `alta.runtime/0.1`, the table of routes | accepted |
 | [0045](0045-automations.md) | Automations: what the agents do on their own, seen, made and kept by project | `alta.runtime/0.1`, the table of routes | accepted |
 | [0046](0046-agent-instructions-repair.md) | The engine's rules in the main agent's instructions, checked and put back by themselves (`instructions`, `instructions.restore`) | the steps' check types, the repair kinds of `alta.chart/0.1`, the table of executors | accepted |
+| [0047](0047-project-chart-automations.md) | A chart installed in a project declares its automations (`agent: "role:<role>"`) | `alta.chart/0.1`, `alta.runtime/0.1`, the table of executors | accepted |
