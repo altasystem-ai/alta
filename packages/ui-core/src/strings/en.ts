@@ -823,7 +823,7 @@ export const en = {
   "charts.detail.updatesOn": "Automatic",
   "charts.detail.updatesOff": "Off",
   "charts.detail.change": "Change",
-  "charts.detail.remove": "Remove from {agent}",
+  "charts.detail.remove": "Uninstall",
   "charts.detail.none": "Nothing to set.",
   "charts.detail.unread": "Not read yet on this Mac.",
   "charts.lately.install": "Added, version {version}",
@@ -834,7 +834,6 @@ export const en = {
   "charts.lately.repair": "Repaired itself",
   "charts.lately.empty": "Nothing yet.",
   "charts.addPlain": "Add",
-  "charts.detail.removePlain": "Remove",
 } as const;
 
 export type StringKey = keyof typeof en;

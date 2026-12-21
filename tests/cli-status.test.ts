@@ -74,7 +74,7 @@ describe("alta status, through a test server", () => {
   afterAll(() => {
     srv?.stop();
     for (const [k, v] of [["ALTA_TOKEN", was.token], ["ALTA_USER_HOME", was.home]] as const) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
-    rmSync(home, { recursive: true, force: true });
+    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });   // the server just killed may still be writing there
   });
 
   it("a machine with no name, then no document yet: says so, exit 1", async () => {

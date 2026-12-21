@@ -168,7 +168,7 @@ test.describe("on a machine of its own", () => {
     // with its plan card.
     await page.goto(`${BASE}/?t=${TOKEN}#charts/marketing-machine/remove?space=atelier`);
     await expect(page.locator("#charts .eyebrow a").first()).toHaveAttribute("href", "#spaces/atelier");
-    await page.getByRole("button", { name: "Remove", exact: true }).click();
+    await page.getByRole("button", { name: "Uninstall", exact: true }).click();
     await expect.poll(() => release("marketing-machine")?.removing, { timeout: 15_000 }).toBeTruthy();
     const journey = page.locator("alta-journey");
     await expect(journey).toContainText("Take the flow week off this machine", { timeout: 15_000 });

@@ -18,6 +18,7 @@ import { core } from "../lib/core.mjs";
 import { release } from "../lib/charts.mjs";
 import { addFlow, approve, flowKey, libraryDir, readFlowFolder, removeFlow, scriptDigests } from "../flows/store.mjs";
 import { argsProblems } from "./args.mjs";
+import { releaseFolder } from "../lib/release-folder.mjs";
 
 const F = await core("flows/flow.ts");
 const t = (en, fr) => ({ en, fr });
@@ -27,10 +28,11 @@ const where = a => (keyed(a) === a.flow ? `flows/${a.flow}` : `spaces/${a.space}
 /** The flow's folder in the installed chart, read and checked: `{ dir, flow, files }` or `{ error: { en, fr } }`. */
 export function shipped(a) {
   const r = release(a.chart, a.space);
-  if (!r || typeof r.folder !== "string") return { error: t(`The chart ${a.chart} is not installed on this machine.`, `Le chart ${a.chart} n'est pas installé sur cette machine.`) };
-  const dir = join(r.folder, "flows", a.flow);
+  const root = releaseFolder(r);
+  if (!root) return { error: t(`The chart ${a.chart} is not installed on this machine.`, `Le chart ${a.chart} n'est pas installé sur cette machine.`) };
+  const dir = join(root, "flows", a.flow);
   try {
-    if (!existsSync(join(dir, "flow.json")) || lstatSync(dir).isSymbolicLink() || !realpathSync(dir).startsWith(realpathSync(r.folder) + sep)) throw new Error("absent");
+    if (!existsSync(join(dir, "flow.json")) || lstatSync(dir).isSymbolicLink() || !realpathSync(dir).startsWith(realpathSync(root) + sep)) throw new Error("absent");
   } catch { return { error: t(`The chart ${a.chart} has no flow ${a.flow} (flows/${a.flow}/flow.json).`, `Le chart ${a.chart} n'a pas de flow ${a.flow} (flows/${a.flow}/flow.json).`) }; }
   let read;
   try { read = readFlowFolder(dir); } catch { return { error: t(`The flow ${a.flow} cannot be read.`, `Le flow ${a.flow} ne peut pas être lu.`) }; }

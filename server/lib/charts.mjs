@@ -22,6 +22,7 @@ import { HOME } from "./paths.mjs";
 import { core } from "./core.mjs";
 import { DEFAULT_SPACE, isProjectScope, projectScope, projectState, scopeParts, spaceOfScope, spaceState } from "../spaces/paths.mjs";
 import { spaceBindings } from "../spaces/store.mjs";
+import { releaseChart, releaseFolder } from "./release-folder.mjs";
 
 const N = await core("charts/needs.ts");
 const B = await core("charts/bindings.ts");
@@ -101,7 +102,7 @@ export function instances(home = HOME) {
 export function instanceFile(id, scope, home = HOME) {
   const record = readRecord(id, scope, home);
   if (!record) return null;
-  const folder = [record.kept, record.folder].find(f => typeof f === "string" && existsSync(join(f, "chart.json")));
+  const folder = releaseFolder(record);
   const chart = folder ? readJson(join(folder, "chart.json")) : null;
   return chart?.id === id ? { id, scope, record, chart, folder } : null;
 }
@@ -233,7 +234,7 @@ export function releaseBindings(chart, r, host) {
 export function systemRelease() {
   for (const id of releaseIds()) {
     const r = release(id, MACHINE);
-    if (typeof r?.folder === "string" && readJson(join(r.folder, "chart.json"))?.kind === "system") return r;
+    if (releaseChart(r)?.kind === "system") return r;
   }
   return null;
 }
@@ -254,10 +255,10 @@ export function carriesFor(chart) {
  */
 export function installedChart(id, space) {
   const r = release(id, space);
-  if (!r || typeof r.folder !== "string") return null;
-  const raw = readJson(join(r.folder, "chart.json"));
-  if (raw?.id !== id) return null;
-  return { chart: B.expandChart(raw, releaseBindings(raw, r), { carries: carriesFor(raw) }), raw, folder: r.folder, release: r };
+  const folder = releaseFolder(r);
+  const raw = releaseChart(r);
+  if (!folder || raw?.id !== id) return null;
+  return { chart: B.expandChart(raw, releaseBindings(raw, r), { carries: carriesFor(raw) }), raw, folder, release: r };
 }
 
 /**
@@ -270,7 +271,7 @@ export function shippingChart(flowId, space) {
   for (const { id, scope } of instances()) {
     if (space !== undefined && space !== "default" ? scope !== space : scope !== MACHINE && scope !== "default") continue;
     const r = readRecord(id, scope);
-    const root = [r.kept, r.folder].find(f => typeof f === "string" && existsSync(join(f, "chart.json")));
+    const root = releaseFolder(r);
     if (!root) continue;
     const raw = readJson(join(root, "chart.json"));
     if (raw?.id !== id || !Array.isArray(raw.flows) || !raw.flows.includes(`flows/${flowId}`)) continue;

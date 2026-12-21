@@ -16,6 +16,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { HOME } from "../lib/paths.mjs";
 import { releaseFile } from "../spaces/release-file.mjs";
+import { releaseChart } from "../lib/release-folder.mjs";
 
 const CORE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "core");
 const semver = await import(pathToFileURL(join(CORE, "charts", "semver.ts")).href);
@@ -40,7 +41,7 @@ export default async function chart(k, env, via = "") {
     return typeof at === "string" ? { status: "pass", detail: `${id}: this step of its removal ran${via}` } : { status: "fail", detail: `${id}: this step of its removal has not run${via}` };
   }
   if (k.value !== undefined || k.need !== undefined) {
-    const c = typeof r.folder === "string" ? readJson(join(r.folder, "chart.json")) : null;
+    const c = releaseChart(r);
     if (!c || c.id !== id) return { status: "unverifiable", detail: `the files of ${id} are not here${via}` };
     if (k.value !== undefined) {
       const v = String(k.value);

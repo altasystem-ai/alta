@@ -32,6 +32,7 @@ import { projectState } from "../spaces/paths.mjs";
 import { core } from "../lib/core.mjs";
 import { kitCheck, kitGenerated, kitMarker, kitOf, K, projectFile } from "../projects/kits.mjs";
 import { lastJson, runProgram } from "./proc.mjs";
+import { releaseChart } from "../lib/release-folder.mjs";
 
 /**
  * The variables a coding tool's own session sets for its children (Claude Code: CLAUDECODE, CLAUDE_CODE_*): a team
@@ -86,7 +87,7 @@ export function projectKits(space, project, home = HOME) {
   for (const chart of charts) {
     const r = readJson(join(dir, chart, "release.json"));
     if (r?.chart !== chart || r.removing) continue;
-    const c = typeof r.folder === "string" ? readJson(join(r.folder, "chart.json")) : null;
+    const c = releaseChart(r);
     for (const p of Array.isArray(c?.parts) ? c.parts : []) if (p?.do === "project.kit" && kitOf(p?.args?.kit) && !kits.includes(p.args.kit)) kits.push(p.args.kit);
   }
   return kits;
