@@ -95,7 +95,7 @@ const update = makeInstall(manifest, true);
 const runtimeBind = {
   id: "runtime.bind",
   validate: a => (a?.kind === "channel" ? channelDefault : mindBind).validate(a),
-  probe: a => (a?.kind === "channel" ? channelDefault.probe() : mindBind.probe()),
+  probe: a => (a?.kind === "channel" ? channelDefault.probe(a) : mindBind.probe()),
   plan: (a, probe) => (a?.kind === "channel" ? channelDefault : mindBind).plan(a, probe),
   run: (a, ctx) => (a?.kind === "channel" ? channelDefault : mindBind).run(a, ctx),
   verify: a => (a?.kind === "channel" ? channelDefault.verify(a) : { ok: false, error: "no proof here" }),

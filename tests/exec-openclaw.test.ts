@@ -278,6 +278,11 @@ describe("channel.pair-approve and channel { state: paired }", () => {
     expect(ran).toEqual([["config", "set", "cron.delivery", JSON.stringify({ channel: "telegram", to: "req-abcd2345" }), "--strict-json"]]);
     expect(await check({ type: "channel", id: "telegram", state: "default" })).toBe("pass");
     expect(await check({ type: "channel", id: "slack", state: "default" })).toBe("fail");
+    // Played again with the destination already set (a default changed, a step redone): planned through the adapter,
+    // said to be already the case, the address still out of the answer.
+    const again = await engine().plan("runtime.bind", { kind: "channel", provider: "telegram", primary: true });
+    expect(JSON.stringify(again.card.body)).toMatch(/already the case/);
+    expect(JSON.stringify(again)).not.toMatch(/req-/);
     // A channel is bound only as the default destination.
     expect(await status(engine().plan("runtime.bind", { kind: "channel", provider: "telegram" }))).toBe(400);
     const { target } = await import("../runtimes/openclaw/exec/channel-default.mjs" as any);
