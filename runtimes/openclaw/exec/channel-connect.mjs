@@ -275,8 +275,18 @@ function tokenCard(a, probe, label, already, undo) {
     ],
     duration: say(plugin ? "about 1 min" : "a few seconds", plugin ? "environ 1 min" : "quelques secondes"),
     writes: [...(plugin ? [`OpenClaw's plugins: ${PLUGINS[a.channel]}`] : []), `OpenClaw's locked values: ${TOKENS[a.channel].map(x => x.store).join(", ")}`, `OpenClaw's config: channels.${a.channel}`],
-    reversible: true, ...(already ? { already: true } : {}), undo,
+    reversible: true, ...(already ? { already: replaces(label, slack ? 2 : 1) } : {}), undo,
   };
+}
+
+/**
+ * What the card says of a channel already connected: the run is no mere check, the token typed replaces the one held
+ * (the page's "Connect again").
+ */
+function replaces(label, n) {
+  return n > 1
+    ? say(`${label} is already connected: the new tokens replace the old ones.`, `${label} est déjà connecté\u00a0: les nouveaux jetons remplacent les anciens.`)
+    : say(`${label} is already connected: the new token replaces the old one.`, `${label} est déjà connecté\u00a0: le nouveau jeton remplace l'ancien.`);
 }
 
 /** Slack or Discord from the card: the plugin when missing, then each token stored and referred to, then the settings. */
@@ -468,7 +478,7 @@ export default {
       ],
       duration: say("a few seconds", "quelques secondes"),
       writes: ["OpenClaw's locked values: TELEGRAM_BOT_TOKEN", "OpenClaw's config: channels.telegram", "this Mac's passwords: the bot token, for the later Telegram steps"],
-      reversible: true, ...(already ? { already: true } : {}), undo,
+      reversible: true, ...(already ? { already: replaces(label, 1) } : {}), undo,
     };
   },
   async run(a, ctx = {}) {

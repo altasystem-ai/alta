@@ -113,6 +113,9 @@ describe("channel.connect for Slack and Discord", () => {
       expect(JSON.stringify([calls(home), r, c.logs])).not.toContain(tok);
       for (const f of files(home)) expect(readFileSync(f, "utf8"), f).not.toContain(tok);
     }
+    // Connected: its card says the new tokens replace the old ones ("Connect again"), not that it only checks.
+    expect((await engine().plan("channel.connect", { channel: "slack" })).card.already).toEqual({
+      en: "Slack is already connected: the new tokens replace the old ones.", fr: "Slack est déjà connecté\u00a0: les nouveaux jetons remplacent les anciens." });
     // Again: the plugin is there, it is not added twice.
     const n2 = calls(home).length;
     expect((await connect.run({ channel: "slack" }, ctx({ token: SLACK_BOT, app_token: SLACK_APP }))).ok).toBe(true);
