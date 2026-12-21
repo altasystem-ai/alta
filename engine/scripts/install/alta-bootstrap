@@ -145,8 +145,11 @@ is rendered ({{owner_name}} = the O4 display name) into the main workspace AGENT
 <runtime home>/workspace) between `<!-- alta-engine:<module> BEGIN ref=<12 hex sha256 of the body> -->` and
 `<!-- alta-engine:<module> END -->` (lib/alta_blocks.py). Block missing: append; block different: replace only the
 block; an unmarked section under one of the template's detect headings: insert nothing, NEED main_workspace_<module>
-"convert by hand"; a broken marker anywhere in the file: FAIL, nothing written; no AGENTS.md yet: WARN (never
-created: `openclaw onboard` seeds it). Outside the markers nothing changes; the previous file is archived (mode 600).
+"convert by hand"; a broken marker anywhere in the file: FAIL, nothing written; no AGENTS.md yet (OpenClaw seeds it
+only at the main agent's first run, or at an `openclaw onboard` the mind part skips when the model already answers):
+created from OpenClaw's own template (docs/reference/templates/AGENTS.md of the installed openclaw package, its YAML
+header left out; mode 600), which OpenClaw keeps, then the blocks; that template not found: FAIL. Outside the markers
+nothing changes; the previous file is archived (mode 600).
 Per core agent: 1 render: `alta-hook check agent-<id>` on the owner's fillers <core>/agents/<id>/ (hooks.json, addenda/,
 automations/; FAIL = nothing rendered), then the Engine template's [link].files (placeholders filled, folders copied)
 written into the agent's workspace with each addendum in its managed block `<!-- alta-engine:hook:<point> BEGIN ref=..
@@ -177,7 +180,7 @@ a hidden prompt on the terminal;
 held in memory, never written, printed, passed in argv or in a child's environment.
 Environment: ALTA_TELEGRAM_GROUP (group chat id from install.sh) or ALTA_TELEGRAM=skip, recorded in O7.
 ALTA_BOOTSTRAP_COMPANY=1: same as --company (install.sh passes its environment through).
-Environment (tests): ALTA_BOOTSTRAP_GLAB, ALTA_BOOTSTRAP_OPENCLAW (binaries), ALTA_BOOTSTRAP_GIT_BASE (git URL base,
+Environment (tests): ALTA_BOOTSTRAP_GLAB, ALTA_BOOTSTRAP_OPENCLAW (binaries), ALTA_OPENCLAW_TEMPLATES (the folder of OpenClaw's starter files, default docs/reference/templates of the installed openclaw package), ALTA_BOOTSTRAP_GIT_BASE (git URL base,
 default https://<git_host>), ALTA_SYSTEM_TOML (config path), ALTA_BOOTSTRAP_RELOAD_TIMEOUT (seconds, default 60),
 ALTA_TELEGRAM_API (Bot API base, default https://api.telegram.org), ALTA_BOOTSTRAP_FULLNAME, ALTA_BOOTSTRAP_LOCALE,
 ALTA_BOOTSTRAP_TZ (stand-ins for id -F, the macOS locale and /etc/localtime), ALTA_BOOTSTRAP_LAUNCHCTL (binary, default
@@ -881,6 +884,34 @@ def main_workspace_templates():
     return sorted(glob.glob(os.path.join(ENGINE, "templates", "main-workspace", "*.md")))
 
 
+def openclaw_template(name):
+    """OpenClaw's own starter file `name` (docs/reference/templates/<name> of the installed openclaw package, the file it
+    seeds a new workspace with), without its YAML header; None when it is not found. ALTA_OPENCLAW_TEMPLATES names
+    the templates folder instead (tests)."""
+    folder = os.environ.get("ALTA_OPENCLAW_TEMPLATES")
+    if not folder:
+        exe = shutil.which(oc_bin())
+        if not exe:
+            return None
+        d = os.path.dirname(os.path.realpath(exe))
+        for _ in range(6):
+            try:
+                if json.load(open(os.path.join(d, "package.json"), encoding="utf-8")).get("name") == "openclaw":
+                    break
+            except (OSError, ValueError):
+                pass
+            d = os.path.dirname(d)
+        else:
+            return None
+        folder = os.path.join(d, "docs", "reference", "templates")
+    try:
+        text = open(os.path.join(folder, name), encoding="utf-8").read()
+    except OSError:
+        return None
+    m = re.match(r"\A---\n.*?\n---\n", text, re.S)
+    return (text[m.end():] if m else text).lstrip("\n") or None
+
+
 def main_workspace_values(ctx):
     cfg = ctx.get("cfg") or {}
     name = cfg.get("display_name") or (ctx.get("pending") or {}).get("display_name") \
@@ -898,11 +929,21 @@ def main_workspace_step(opts, ctx):
     if not tpls:
         return True
     path = os.path.join(main_workspace_dir(), "AGENTS.md")
-    if not os.path.isfile(path):
-        R.line("WARN", "M1 main workspace", f"{short(path)} absent: `openclaw onboard` (or setup) seeds it first; "
-                                           "re-run alta-bootstrap after that")
-        return True
-    text = open(path, encoding="utf-8").read()
+    created = not os.path.isfile(path)
+    if created:
+        # OpenClaw seeds the workspace at the main agent's first run (or at `openclaw onboard`, which the mind part skips
+        # when the model already answers): here, before it, the file is created from OpenClaw's own template, which
+        # OpenClaw then keeps (it never writes over an AGENTS.md), so the blocks are never left out of an install.
+        text = openclaw_template("AGENTS.md")
+        if text is None:
+            R.line("FAIL", "M1 main workspace", f"{short(path)} absent and OpenClaw's AGENTS.md template not found "
+                                               "(docs/reference/templates of the openclaw package): update OpenClaw, "
+                                               "then apply the agents part again")
+            return opts["mode"] != "apply"
+        R.line("DIFF", "M1 main workspace", f"create {short(path)} from OpenClaw's own AGENTS.md template "
+                                           "(OpenClaw seeds it only at the main agent's first run)")
+    else:
+        text = open(path, encoding="utf-8").read()
     vals = main_workspace_values(ctx)
     new, ok = text, True
     for tpl in tpls:
@@ -927,18 +968,24 @@ def main_workspace_step(opts, ctx):
         else:
             R.line("FAIL", w, f"{short(path)}: {detail}; fix the markers by hand")
             ok = False
-    if new != text and opts["mode"] == "apply":
-        d = os.path.join(HOME, ".local", "share", "archive", datetime.date.today().isoformat(), "bootstrap")
-        os.makedirs(d, exist_ok=True)
-        bak = os.path.join(d, f"AGENTS-{datetime.datetime.now().strftime('%H%M%S')}.md")
-        write_private(bak, text)
+    if (new != text or created) and opts["mode"] == "apply":
+        bak = None
+        if created:
+            os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+            mode = 0o600   # OpenClaw's own mode for the files it creates in a workspace
+        else:
+            d = os.path.join(HOME, ".local", "share", "archive", datetime.date.today().isoformat(), "bootstrap")
+            os.makedirs(d, exist_ok=True)
+            bak = os.path.join(d, f"AGENTS-{datetime.datetime.now().strftime('%H%M%S')}.md")
+            write_private(bak, text)
+            mode = os.stat(path).st_mode & 0o777
         tmp = path + ".alta-bootstrap.tmp"
-        mode = os.stat(path).st_mode & 0o777
         with open(tmp, "w", encoding="utf-8") as f:
             f.write(new)
         os.chmod(tmp, mode)
         os.replace(tmp, path)
-        R.line("OK", "M1 main workspace", f"{short(path)} updated (previous copy {short(bak)})")
+        R.line("OK", "M1 main workspace", f"{short(path)} updated (previous copy {short(bak)})" if bak
+               else f"{short(path)} created from OpenClaw's template, with the blocks")
     return ok or opts["mode"] != "apply"
 
 
@@ -6385,7 +6432,13 @@ def selftest(section=None):
     live_gx_before = os.path.getmtime(live_gx) if os.path.exists(live_gx) else None
     open(os.path.join(home, ".gitconfig"), "w").write("[user]\n\tname = t\n\temail = t@example.invalid\n[init]\n\tdefaultBranch = main\n")
     shutil.copy(os.path.join(bindir, "decision-cache.py"), os.path.join(home, ".local", "bin", "decision-cache.py"))
+    # OpenClaw's starter AGENTS.md, as the installed package ships it (M1 makes the file from it when absent)
+    oc_templates = os.path.join(tmp, "openclaw-templates")
+    os.makedirs(oc_templates, exist_ok=True)
+    open(os.path.join(oc_templates, "AGENTS.md"), "w").write(
+        "---\nsummary: \"Workspace template for AGENTS.md\"\n---\n\n# AGENTS.md - Your Workspace\n\n## Red Lines\n- stock\n")
     env = {"HOME": home, "PATH": bindir + os.pathsep + "/usr/bin:/bin:/opt/homebrew/bin:/usr/local/bin",
+           "ALTA_OPENCLAW_TEMPLATES": oc_templates,
            "BOOTSTRAP_FAKE_STATE": state, "ALTA_BOOTSTRAP_GLAB": os.path.join(bindir, "glab"),
            "ALTA_BOOTSTRAP_OPENCLAW": os.path.join(bindir, "openclaw"), "ALTA_BOOTSTRAP_GIT_BASE": "file://" + gitbase,
            "ALTA_BOOTSTRAP_LAUNCHCTL": os.path.join(bindir, "launchctl"), "ALTA_PLATFORM_OS": "macos",
@@ -8502,9 +8555,29 @@ def selftest(section=None):
     ok, ls, nd, after = m1_step(broken)
     t("M1 malformed markers: FAIL for every block, nothing appended inside the open block",
       after == broken and all(any(l.startswith(f"FAIL M1 {m}") and "without END" in l for l in ls) for m in tpls), str(ls))
-    ok, ls, nd, after = m1_step(None)
-    t("M1 no AGENTS.md yet: WARN, never created by bootstrap", ok and after is None
-      and any(l.startswith("WARN M1 main workspace") and "absent" in l for l in ls), str(ls))
+    # No AGENTS.md yet (OpenClaw seeds it only at the main agent's first run): made from OpenClaw's own template.
+    oc_tpl = os.path.join(tmp, "oc-templates")
+    os.makedirs(oc_tpl)
+    oc_stock = "# AGENTS.md - Your Workspace\n\n## Red Lines\n- stock text\n"
+    open(os.path.join(oc_tpl, "AGENTS.md"), "w").write("---\nsummary: \"Workspace template\"\n---\n\n" + oc_stock)
+    os.environ["ALTA_OPENCLAW_TEMPLATES"] = oc_tpl
+    try:
+        ok, ls, nd, after = m1_step(None)
+        t("M1 no AGENTS.md yet, plan: creating it from OpenClaw's template is proposed, nothing written",
+          ok and after is None and any(l.startswith("DIFF M1 main workspace create") for l in ls), str(ls))
+        shutil.rmtree(ws)
+        ok, ls, nd, after = m1_step(None, "apply")
+        t("M1 no AGENTS.md yet, apply: OpenClaw's template without its header, then every block; mode 600",
+          ok and after is not None and after.startswith(oc_stock)
+          and all(alta_blocks.find(after, m)[0] == "ok" for m in tpls)
+          and (os.stat(agents_md).st_mode & 0o777) == 0o600, str(ls))
+        os.remove(os.path.join(oc_tpl, "AGENTS.md"))
+        ok, ls, nd, after = m1_step(None, "apply")
+        t("M1 no AGENTS.md and no OpenClaw template: FAIL, nothing written, the part stops",
+          not ok and after is None and any(l.startswith("FAIL M1 main workspace") and "template not found" in l for l in ls),
+          str(ls))
+    finally:
+        os.environ.pop("ALTA_OPENCLAW_TEMPLATES", None)
 
     section_end()
 
