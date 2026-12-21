@@ -93,16 +93,17 @@ export default {
     const en = name?.en ?? a.id, fr = name?.fr ?? name?.en ?? a.id;
     const { links = [], skills = [], manifest = false } = probe ?? {};
     const none = !links.length && !skills.length && !manifest;
-    const what = { en: [links.length ? `${links.length} command(s) of ~/.local/bin (${links.join(", ")})` : "", skills.length ? `the skill(s) ${skills.join(", ")}` : ""].filter(Boolean).join(" and ") || "Nothing",
-      fr: [links.length ? `${links.length} commande(s) de ~/.local/bin (${links.join(", ")})` : "", skills.length ? `la ou les compétences ${skills.join(", ")}` : ""].filter(Boolean).join(" et ") || "Rien" };
-    const listed = manifest ? t(` Its line in MANIFEST.yaml is taken out.`, ` Sa ligne de MANIFEST.yaml est retirée.`) : t("", "");
+    const what = { en: [links.length ? `${links.length} command(s) of ~/.local/bin (${links.join(", ")})` : "", skills.length ? `the skill(s) ${skills.join(", ")}` : ""].filter(Boolean).join(" and "),
+      fr: [links.length ? `${links.length} commande(s) de ~/.local/bin (${links.join(", ")})` : "", skills.length ? `la ou les compétences ${skills.join(", ")}` : ""].filter(Boolean).join(" et ") };
+    const archived = what.en ? t(`${what.en} go to the archive (~/.local/share/archive), nothing is deleted.`, `${what.fr} vont dans l'archive (~/.local/share/archive), rien n'est effacé.`) : null;
+    const listed = manifest ? t("Its line in MANIFEST.yaml is taken out.", "Sa ligne de MANIFEST.yaml est retirée.") : null;
     return {
       summary: `Take the module ${a.id} off this machine`,
       title: t(`Uninstall: ${en}`, `Désinstaller : ${fr}`),
       body: none
         ? t(`Nothing of ${en} is left on this machine.`, `Il ne reste rien de ${fr} sur cette machine.`)
-        : t(`${what.en} go to the archive (~/.local/share/archive), nothing is deleted.${listed.en} What it requires stays: another chart may use it.`,
-          `${what.fr} vont dans l'archive (~/.local/share/archive), rien n'est effacé.${listed.fr} Ce dont il a besoin reste : un autre chart peut s'en servir.`),
+        : t([archived?.en, listed?.en, "What it requires stays: another chart may use it."].filter(Boolean).join(" "),
+          [archived?.fr, listed?.fr, "Ce dont il a besoin reste : un autre chart peut s'en servir."].filter(Boolean).join(" ")),
       writes: none ? [] : [...links.map(n => `~/.local/bin/${n} (to the archive)`), ...skills.map(s => `${skillsDir().replace(HOME, "~")}/${s} (to the archive)`), ...(manifest ? [`MANIFEST.yaml: modules.${a.id} (taken out)`] : [])],
       reversible: false,
       undo: { how: "command", command: "", text: t("Adding the chart again installs the module again.", "Ajouter de nouveau le chart réinstalle le module.") },

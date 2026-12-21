@@ -142,7 +142,10 @@ function undoOf(info, card) {
     archive: { en: "Alta can undo this: an Undo button appears once it is done. What it made goes to the archive (~/.local/share/archive/), never deleted.", fr: "Alta peut l'annuler : un bouton Annuler apparaît une fois que c'est fait. Ce qu'il a créé part aux archives (~/.local/share/archive/), jamais effacé." },
     command: command
       ? { en: `To undo it later, run: ${command}`, fr: `Pour revenir en arrière plus tard, lancer : ${command}` }
-      : { en: "It can be undone later with a command, shown when it is done.", fr: "On peut revenir en arrière plus tard avec une commande, montrée une fois que c'est fait." },
+      // No command to show: the executor's own words on the way back (workflow.remove: add the chart again), else the
+      // general ones.
+      : (typeof card?.undo?.text?.en === "string" && typeof card.undo.text.fr === "string" ? { en: card.undo.text.en, fr: card.undo.text.fr }
+        : { en: "It can be undone later with a command, shown when it is done.", fr: "On peut revenir en arrière plus tard avec une commande, montrée une fois que c'est fait." }),
     none: info.writes
       ? { en: "This cannot be undone by Alta.", fr: "Alta ne peut pas l'annuler." }
       : { en: "Nothing to undo: this changes nothing.", fr: "Rien à annuler : ça ne change rien." },
