@@ -561,7 +561,10 @@ maintenance ("offline maintenance … retry when it finishes") is run again a fe
 The server reads `accounts` once at its start, on the owner's "Check the sign-ins", and when a run that changed an
 account ends; an AI the runtime holds logins of is a connected account, whatever a proof of Alta says. A login with no
 email nor name is named by its profile (`google:account-2` → `account-2`). `claude setup-token` cancelled or failed
-ends the Terminal window there, the Gateway untouched; a Gateway that does not answer after a change fails the run.
+ends the Terminal window there, the Gateway untouched. A token or a key is asked by the window itself, typed hidden,
+before anything stops, then given to `paste-token` / `paste-api-key` on their standard input: the Gateway is stopped
+only for the seconds of the write; nothing typed, the window ends and nothing stops. A Gateway that does not answer
+after a change fails the run.
 
 ### 3.5 Sessions: the seven session verbs, and ACP
 

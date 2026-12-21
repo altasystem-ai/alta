@@ -10,7 +10,8 @@ import { delayOf, fails, logCall, readStdin, sleep } from "../lib/fake.mjs";
 
 const argv = process.argv.slice(2);
 const cmd = argv[0] ?? "";
-const reads = argv.some((a, i) => a === "-" && argv[i - 1]?.endsWith("-file"));
+// The real paste-token / paste-api-key read the secret on their standard input, a terminal or a pipe.
+const reads = argv.some((a, i) => a === "-" && argv[i - 1]?.endsWith("-file")) || (cmd === "models" && argv[1] === "auth" && /^paste-/.test(argv[2] ?? ""));
 const stdin = reads ? await readStdin() : "";
 logCall("openclaw", argv, { stdinBytes: Buffer.byteLength(stdin) });
 await sleep(delayOf("openclaw", cmd));
