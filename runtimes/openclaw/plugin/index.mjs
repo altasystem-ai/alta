@@ -1,12 +1,12 @@
 // Alta link: the plugin the adapter `openclaw` puts in OpenClaw (alta-runtime-0.1 §3.7, RFC 0048). It does two things:
 //   - it writes down facts of what happens in the Gateway (a turn that failed, a run that waits for a yes, an automation
-//     that ended, a message an agent gave another), which the adapter's verb `events` gives to Alta;
+//     that ended, a skill an agent learned, a message an agent gave another), which the adapter's verb `events` gives to Alta;
 //   - it holds a message between agents back once the owner's cap of the day is reached.
 // It asks for no access to conversations: OpenClaw gives it none of their words. It opens no network connection.
 
 import { readFileSync } from "node:fs";
 import { heldBack, MESSAGE_TOOLS, recipient } from "./cap.mjs";
-import { approvalFact, automationFact, turnFact } from "./facts.mjs";
+import { approvalFact, automationFact, skillFact, turnFact } from "./facts.mjs";
 import { spool } from "./spool.mjs";
 
 const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
@@ -24,6 +24,7 @@ export default {
 
     api.on("gateway_start", () => { out.linked(version); });
     api.on("cron_changed", e => { const f = automationFact(e); if (f) out.add(f); });
+    api.on("skill_changed", e => { const f = skillFact(e); if (f) out.add(f); });
     api.on("before_tool_call", (e, ctx) => {
       const from = ctx?.agentId;
       if (!from) return;

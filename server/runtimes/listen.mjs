@@ -5,9 +5,12 @@
 //      (alta-event-0.1, source `runtime`): a turn that failed, a run that waits for a yes, an automation that ended, a
 //      message an agent gave another;
 //   2. the owner's caps and today's count go to the runtime (`limits.set`), which holds them between agents;
-//   3. an account at its limit, or signed out, has the accounts read again now, not at the next start.
+//   3. a skill an agent learned on its own is kept in the store (server/skills/learned.mjs), and once all those learned
+//      before Alta listened;
+//   4. an account at its limit, or signed out, has the accounts read again now, not at the next start.
 //
-// ~/.local/state/alta/runtime-events.json (mode 600) keeps the number of the last fact read, per runtime. A runtime
+// ~/.local/state/alta/runtime-events.json (mode 600) keeps the number of the last fact read, per runtime, and that its earlier
+// skills were read (`<runtime>.skills`). A runtime
 // whose adapter answers neither verb is left alone. Nothing here throws: listening never stops the server.
 
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -20,6 +23,8 @@ const A = await core("activity/runtime.ts");
 export const EVERY_MS = 3000;
 const ACCOUNTS_MS = 60000;
 const MAX_PAGES = 20;
+/** How long before the skills learned earlier are asked for again, when the runtime did not answer. */
+const SKILLS_MS = 600000;
 /** A runtime that stopped never says its waits closed: a wait older than this is over. */
 const WAIT_MS = 3600000;
 
@@ -29,21 +34,21 @@ const WAIT_MS = 3600000;
  *   directory: (id: string) => { of: (name: string) => any, all: () => any[] },
  *   emit: (name: string, data: object, opts: object) => any,
  *   journal: () => any[], settings: () => object, zone: () => string,
+ *   skills?: { keep: (id: string, dir: any, one?: object) => Promise<boolean>, gone: (agent: string, skill: string) => void },
  *   accountChanged?: () => any, stateFile: string, now?: () => Date,
  * }} deps
  */
-export function createListener({ runtime, directory, emit, journal, settings, zone, accountChanged = () => {}, stateFile, now = () => new Date() }) {
-  let sent = "", accountsAt = 0, turn = null;
+export function createListener({ runtime, directory, emit, journal, settings, zone, skills, accountChanged = () => {}, stateFile, now = () => new Date() }) {
+  let sent = "", accountsAt = 0, skillsAt = -Infinity, turn = null;
   /** The runtime's sessions with a run that waits for a yes: approval → its session and when it was asked. */
   const waits = new Map();
 
-  const readSeq = id => { try { const n = JSON.parse(readFileSync(stateFile, "utf8"))?.[id]; return Number.isSafeInteger(n) ? n : 0; } catch { return 0; } };
-  function keepSeq(id, seq) {
-    let all = {};
-    try { all = JSON.parse(readFileSync(stateFile, "utf8")) ?? {}; } catch { /* the first time */ }
+  const state = () => { try { return JSON.parse(readFileSync(stateFile, "utf8")) ?? {}; } catch { return {}; } };   // {}: the first time
+  const readSeq = id => { const n = state()[id]; return Number.isSafeInteger(n) ? n : 0; };
+  function keepState(key, value) {
     mkdirSync(dirname(stateFile), { recursive: true });
     const tmp = `${stateFile}.${process.pid}.tmp`;
-    writeFileSync(tmp, JSON.stringify({ ...all, [id]: seq }) + "\n", { mode: 0o600 });
+    writeFileSync(tmp, JSON.stringify({ ...state(), [key]: value }) + "\n", { mode: 0o600 });
     renameSync(tmp, stateFile);
   }
 
@@ -53,6 +58,7 @@ export function createListener({ runtime, directory, emit, journal, settings, zo
     const dir = directory(id);
     const who = name => { const w = dir.of(name); return w ? { space: w.space, chart: w.ref.chart, agent: w.ref.agent } : null; };
     let seq = readSeq(id), said = 0, account = false;
+    const changed = new Map();   // the skills that changed, each one time: the last fact of it counts
     for (let page = 0; page < MAX_PAGES; page++) {
       const r = await runtime.call(id, "events", { after: seq });
       if (r === "unknown" || !Array.isArray(r?.events)) return { events: said };
@@ -62,11 +68,19 @@ export function createListener({ runtime, directory, emit, journal, settings, zo
         if (e.name === "approval.asked" && e.session) waits.set(e.approval, { session: e.session, at: Date.parse(e.at) });
         if (e.name === "approval.closed") waits.delete(e.approval);
         if (e.name === "turn.failed" && e.reason !== "error") account = true;
+        if (e.name === "skill.changed") changed.set(`${e.agent}/${e.skill}`, e);
         const ev = A.toEvent(id, e, who);
         if (ev && emit(ev.name, ev.data, { source: "runtime", id: ev.id, at: ev.at, space: ev.space })?.ok) said++;
       }
       if (!Number.isSafeInteger(r.last) || r.last <= seq) break;
-      keepSeq(id, seq = r.last);
+      keepState(id, seq = r.last);
+    }
+    if (skills && runtime.answers(id, "skill.learned")) {
+      for (const e of changed.values()) if (e.removed) skills.gone(e.agent, e.skill); else await skills.keep(id, dir, { agent: e.agent, skill: e.skill });
+      if (state()[`${id}.skills`] !== true && now().getTime() - skillsAt > SKILLS_MS) {
+        skillsAt = now().getTime();
+        if (await skills.keep(id, dir)) keepState(`${id}.skills`, true);
+      }
     }
     const agents = dir.all().map(a => ({ name: a.name, space: a.space, chart: a.ref.chart, agent: a.ref.agent }));
     const limits = A.limitsFor(journal(), agents, { runtime: id, now: now().toISOString(), tz: zone(), settings: settings(), seq });
@@ -87,13 +101,14 @@ export const isWaiting = session => mine?.waiting(session) ?? false;
 /** The listener of this machine, over the real dispatcher, journal and settings. */
 export async function machineListener() {
   if (mine) return mine;
-  const [R, { agentDirectory }, { sessionSpaces }, { emit }, activity, { HOME }] = await Promise.all([
-    import("./index.mjs"), import("../lib/agent-directory.mjs"), import("../sessions/index.mjs"), import("../events/emit.mjs"),
+  const [R, { createLearned }, { agentDirectory }, { sessionSpaces }, { emit }, activity, { HOME }] = await Promise.all([
+    import("./index.mjs"), import("../skills/learned.mjs"), import("../lib/agent-directory.mjs"), import("../sessions/index.mjs"), import("../events/emit.mjs"),
     import("../activity/activity.mjs"), import("../lib/paths.mjs")]);
   return mine ??= createListener({
     runtime: { machine: () => R.runtimeOnMachine(), answers: (id, v) => R.answers(id, v, "apply"), call: (id, v, input) => R.call(id, v, input, "apply") },
     directory: id => agentDirectory(sessionSpaces, id),
-    emit, journal: activity.journalEvents, settings: () => activity.readCap().settings, zone: activity.ownerTz,
+    emit, skills: createLearned({ call: (id, v, input) => R.call(id, v, input, "apply"), emit, log: line => console.error(line) }),
+    journal: activity.journalEvents, settings: () => activity.readCap().settings, zone: activity.ownerTz,
     accountChanged: () => import("../system/document.mjs").then(m => m.readAccountsAtStart()),
     stateFile: join(HOME, ".local/state/alta/runtime-events.json"),
   });

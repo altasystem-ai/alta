@@ -33,7 +33,7 @@ export const MENU_SESSIONS = 5;
 /** The shortcut of "New session", as the keyboard of this machine writes it. */
 export const newSessionKeys = (): string => (typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform ?? "") ? "⌘N" : "Ctrl+N");
 /** What is installed in the workspace shown (Charts closes that part). */
-const INSTALLED: SpaceTab[] = ["team", "knowledge", "threads"];
+const INSTALLED: SpaceTab[] = ["team", "knowledge", "skills", "threads"];
 /** The machine's pages, before System. */
 const MACHINE: { page: Page; key: Key }[] = [{ page: "flows", key: "nav.flows" }, { page: "apps", key: "nav.apps" }];
 /** System's pages, in the menu's order. */
@@ -58,6 +58,8 @@ function Glyph({ name }: { name: string }) {
     "projects": "M3 5h5l1.5 2H17v9H3z",
     // A page with its lines: what the workspace knows.
     "knowledge": "M4 3h9l3 3v11H4z M7 8h6 M7 11h6 M7 14h4",
+    // A cap: what the agents learned.
+    "skills": "M2 8l8-4 8 4-8 4z M5.5 10v4c2.5 2 6.5 2 9 0v-4 M18 8v5",
     // A tick: what waits for a yes.
     "decisions": "M3 10l4 4 10-10",
     // A speech bubble: the threads.

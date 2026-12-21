@@ -168,8 +168,8 @@ Gives an agent a skill made on this machine (a flow's `skills`), by its name and
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `skill` | text | `^[a-z][a-z0-9-]{0,39}$` | oui |
-| `agent` | text | `^[a-z][a-z0-9-]{0,31}$` | oui |
+| `skill` | text | `^[a-z0-9][a-z0-9-]{0,62}$` | oui |
+| `agent` | text | `^[a-z][a-z0-9-]{0,63}$` | oui |
 | `revision` | text | `^[1-9][0-9]{0,5}$` | non |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé

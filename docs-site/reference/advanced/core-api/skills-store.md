@@ -31,7 +31,7 @@ const SKILL_FILE = "SKILL.md"
 A learned skill's name: the `name` of its SKILL.md, and its folder in the store.
 
 ```ts
-const SKILL_SLUG = /^[a-z][a-z0-9-]{0,39}$/
+const SKILL_SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/
 ```
 
 ### `MAX_SKILL_FILES` <Badge type="info" text="const" />
@@ -54,7 +54,7 @@ const MAX_SKILL_DESCRIPTION = 1024
 
 ### `SKILL_EXTENSIONS` <Badge type="info" text="const" />
 
-The files a skill may hold: text an agent reads, never a program or an archive.
+The files a skill a flow made may hold: text an agent reads, never a program or an archive.
 
 ```ts
 const SKILL_EXTENSIONS = [".md", ".txt", ".json", ".yaml", ".yml", ".csv"] as const
@@ -77,7 +77,20 @@ interface SkillRevision {
   /** The flow and the run that made it. */
   flow?: string;
   run?: string;
+  /** The runtime whose agent learned it on its own, and that agent's runtime name. */
+  runtime?: string;
+  agent?: string;
+  /** The space of that agent: another space sees neither the revision nor its text. */
+  space?: string;
 }
+```
+
+### `SkillMaker` <Badge type="info" text="type" />
+
+Who made a revision: a run of a flow, or an agent that learned on its own.
+
+```ts
+type SkillMaker = Omit<SkillRevision, "n" | "at">;
 ```
 
 ### `SkillGiven` <Badge type="info" text="interface" />
@@ -113,10 +126,11 @@ function skillFront(text: string): { name?: string; description?: string } | nul
 ### `skillFolderProblems` <Badge type="info" text="function" />
 
 Why a folder cannot be kept as a skill (empty: it can). `entries`: every file and folder under it; `skillMd`: the
-text of its SKILL.md (undefined when there is none).
+text of its SKILL.md (undefined when there is none). `learned`: an agent wrote it while it worked, and may have
+put a script or an image beside its text; the runtime checked those when they were written.
 
 ```ts
-function skillFolderProblems(entries: SkillEntry[], skillMd: string | undefined): string[]
+function skillFolderProblems(entries: SkillEntry[], skillMd: string | undefined, { learned = false } = {}): string[]
 ```
 
 ### `withRevision` <Badge type="info" text="function" />
@@ -125,7 +139,16 @@ The document once a new revision is kept. A revision the same run already added 
 with its number). The new revision becomes `current` unless the owner pinned one.
 
 ```ts
-function withRevision(doc: SkillDoc | null, slug: string, description: string, made: { at: string; flow?: string; run?: string }): { doc: SkillDoc; n: number; added: boolean }
+function withRevision(doc: SkillDoc | null, slug: string, description: string, { at, ...by }: { at: string } & SkillMaker): { doc: SkillDoc; n: number; added: boolean }
+```
+
+### `backTo` <Badge type="info" text="function" />
+
+The document once an agent's own copy of the skill reads as revision `n`, which the store has: an agent that went
+back to an earlier text. That revision is `current` again, unless the owner pinned one.
+
+```ts
+function backTo(doc: SkillDoc, n: number): SkillDoc
 ```
 
 ### `withGiven` <Badge type="info" text="function" />

@@ -27,6 +27,13 @@ export function approvalFact(e) {
   return { name: d.phase === "waiting-approval" ? "approval.asked" : "approval.closed", agent, approval: d.approvalId, session: e.sessionKey };
 }
 
+/** A skill an agent wrote, changed or took away on its own (OpenClaw's Skill Workshop): its name, never its text. */
+export function skillFact(e) {
+  if (e?.source !== "workshop" && !(e?.source === "plugin" && e.pluginId === "skill-workshop")) return null;
+  const of = (e.after ?? e.before)?.skillDir, m = /[\\/]agents[\\/]([a-z0-9][a-z0-9_-]{0,63})[\\/]agent[\\/]workshop-skills[\\/]([a-z0-9][a-z0-9-]{0,62})[\\/]?$/.exec(String(of ?? ""));
+  return m ? { name: "skill.changed", agent: m[1], skill: m[2], ...(e.action === "removed" ? { removed: true } : {}) } : null;
+}
+
 /** A run of an automation that ended. Its name is its declaration key, else its id, as in the adapter's list. */
 export function automationFact(e) {
   if (e?.action !== "finished" || !e.jobId) return null;

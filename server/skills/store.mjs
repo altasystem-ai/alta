@@ -7,6 +7,7 @@
 // or deleted here. Everything is read and written at once: both flow engines call `keepSkill` when a run ends.
 
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { core } from "../lib/core.mjs";
 import { HOME } from "../lib/paths.mjs";
@@ -37,6 +38,13 @@ export function entriesOf(dir) {
   return out;
 }
 
+/** What a folder holds, as one text: two folders with the same files have the same. */
+function digestOf(dir) {
+  const h = createHash("sha256");
+  for (const e of entriesOf(dir)) if (e.kind === "file") h.update(`${e.path}\0${e.bytes}\0`).update(readFileSync(join(dir, e.path)));
+  return h.digest("hex");
+}
+
 /** The document of a skill of the store; null when there is none or it is not one. */
 export function readSkill(slug) {
   if (!S.SKILL_SLUG.test(String(slug))) return null;
@@ -64,21 +72,33 @@ function writeDoc(doc) {
 /**
  * Keeps the skill folder `from` as a new revision: { ok: true, slug, revision, added } or { ok: false, error }. The
  * skill's name is the `name` of its SKILL.md. The same run never adds two revisions (`added: false` the second time).
+ * A skill an agent learned (`runtime`, `agent`) is not kept twice with the same files: the revision that holds them
+ * is the one it reads.
  * @param {string} from
- * @param {{ flow?: string, run?: string, at?: string }} [opts]
+ * @param {{ flow?: string, run?: string, runtime?: string, agent?: string, space?: string, at?: string }} [opts]
  */
-export function keepSkill(from, { flow, run, at = new Date().toISOString() } = {}) {
+export function keepSkill(from, { at = new Date().toISOString(), ...by } = {}) {
+  const learned = by.runtime !== undefined;
   let entries, text;
   try {
     if (!lstatSync(from).isDirectory()) return { ok: false, error: "not a folder" };
     entries = entriesOf(from);
     text = existsSync(join(from, S.SKILL_FILE)) && lstatSync(join(from, S.SKILL_FILE)).isFile() ? readFileSync(join(from, S.SKILL_FILE), "utf8") : undefined;
   } catch { return { ok: false, error: "no skill folder" }; }
-  const problems = S.skillFolderProblems(entries, text);
+  const problems = S.skillFolderProblems(entries, text, { learned });
   if (problems.length) return { ok: false, error: problems.slice(0, 3).join("; ") };
   const { name: slug, description } = S.skillFront(text);
   if (existsSync(docFile(slug)) && !readSkill(slug)) return { ok: false, error: `the store's ${slug}/skill.json is not readable: nothing was changed` };
-  const { doc, n, added } = S.withRevision(readSkill(slug), slug, description, { at, flow, run });
+  const before = readSkill(slug);
+  if (learned && before) {
+    const digest = digestOf(from);
+    const same = before.revisions.findLast(r => r.space === by.space && (() => { try { return digestOf(revisionDir(slug, r.n)) === digest; } catch { return false; } })());
+    if (same) {
+      if (before.current !== same.n) writeDoc(S.backTo(before, same.n));
+      return { ok: true, slug, revision: same.n, added: false };
+    }
+  }
+  const { doc, n, added } = S.withRevision(before, slug, description, { at, ...by });
   if (!added) return { ok: true, slug, revision: n, added: false };
   const to = revisionDir(slug, n), tmp = `${to}.${process.pid}.tmp`;
   mkdirSync(join(folderOf(slug), "revisions"), { recursive: true, mode: 0o700 });

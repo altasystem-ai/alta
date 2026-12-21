@@ -25,6 +25,7 @@ export function toEvent(runtime: string, e: RuntimeEvent, who: Who): SaidEvent |
     case "turn.failed": return say("agent.turn.failed", { reason: e.reason, ...ms });
     case "approval.asked": case "approval.closed": return say(e.name, { approval: e.approval });
     case "automation.ended": return e.status === "skipped" ? null : say(`automation.${e.status}`, { automation: e.automation, ...ms });
+    case "skill.changed": return null;   // kept in the store first, which says `skill.learned` (server/skills/learned.mjs)
     case "agent.messaged": return say("agent.messaged", { via: "agent", from: e.from });
     case "agent.capped": return say("agent.capped", { via: "agent", from: e.from, over: e.over, cap: e.cap, used: e.used });
   }

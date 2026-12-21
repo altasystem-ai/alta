@@ -167,8 +167,8 @@ Gives an agent a skill made on this machine (a flow's `skills`), by its name and
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `skill` | text | `^[a-z][a-z0-9-]{0,39}$` | yes |
-| `agent` | text | `^[a-z][a-z0-9-]{0,31}$` | yes |
+| `skill` | text | `^[a-z0-9][a-z0-9-]{0,62}$` | yes |
+| `agent` | text | `^[a-z][a-z0-9-]{0,63}$` | yes |
 | `revision` | text | `^[1-9][0-9]{0,5}$` | no |
 
 **Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted

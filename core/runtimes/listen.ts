@@ -15,6 +15,7 @@ export type RuntimeEvent =
   | Base & { name: "turn.failed"; reason: TurnReason; ms?: number }
   | Base & { name: "approval.asked" | "approval.closed"; approval: string; session?: string }
   | Omit<Base, "agent"> & { name: "automation.ended"; automation: string; agent?: string; status: "done" | "failed" | "skipped"; ms?: number }
+  | Base & { name: "skill.changed"; skill: string; removed?: true }
   | Base & { name: "agent.messaged"; from: string }
   | Base & { name: "agent.capped"; from: string; over: "agent" | "space"; cap: number; used: number };
 
@@ -39,6 +40,10 @@ export function runtimeEvent(x: unknown): RuntimeEvent | null {
   if (x.name === "approval.asked" || x.name === "approval.closed") {
     const approval = word(x.approval);
     return approval ? { name: x.name, seq, at, agent, approval, ...opt("session", typeof x.session === "string" && x.session.length <= 300 ? x.session : undefined) } : null;
+  }
+  if (x.name === "skill.changed") {
+    const skill = word(x.skill);
+    return skill ? { name: x.name, seq, at, agent, skill, ...(x.removed === true ? { removed: true as const } : {}) } : null;
   }
   const from = word(x.from);
   if (!from) return null;
