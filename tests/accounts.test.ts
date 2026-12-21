@@ -2,7 +2,7 @@
 // order (core/system/accounts.ts), their place in the document's connections, the adapter's reading of OpenClaw's two
 // documents, and the three executors played on the fake openclaw (the argv it got, the order it keeps, the accounts
 // file Alta writes). Everything in a temporary home.
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -118,8 +118,10 @@ describe("OpenClaw's logins as accounts (runtimes/openclaw/lib/accounts.mjs)", (
     // starts it again.
     const at = (x: string) => sh.indexOf(x);
     expect(sh).toMatch(/trap .*'gateway'.*'start'.* INT HUP TERM\n/);
-    expect(at("'/usr/bin/claude' 'setup-token'")).toBeLessThan(at("trap "));
-    expect(at("trap ")).toBeLessThan(at("'stop' '--force'"));
+    const gateway = sh.search(/trap .*'gateway'.*'start'/);
+    expect(at("trap 'exit 130' INT HUP TERM")).toBeLessThan(at("'/usr/bin/claude' 'setup-token'"));
+    expect(at("'/usr/bin/claude' 'setup-token'")).toBeLessThan(gateway);
+    expect(gateway).toBeLessThan(at("'stop' '--force'"));
     expect(at("'stop' '--force'")).toBeLessThan(at("'paste-token'"));
     expect(() => script("/usr/bin/openclaw", ["a;b"], "Alta")).toThrow("argument is not constant");
   });
@@ -154,6 +156,33 @@ describe("OpenClaw's logins as accounts (runtimes/openclaw/lib/accounts.mjs)", (
     try { execFileSync("/bin/sh", [file], { env: process.env, stdio: "pipe" }); } catch (e: any) { code = e.status; }
     expect(code).not.toBe(0);
     expect(calls(HOME).slice(before).filter(c => c.bin === "openclaw").map(c => c.argv.join(" "))).toEqual([]);
+  });
+  it("a setup-token interrupted with Ctrl-C ends the window, even when it ends with code 0: no token asked, nothing stopped", async () => {
+    const { spawn } = await import("node:child_process");
+    const { script } = await import("../server/exec/terminal.mjs" as any);
+    // Like `claude setup-token`: Ctrl-C makes it end with code 0.
+    const first = join(HOME, "setup-token-fake");
+    const ready = join(HOME, "setup-token-ready");
+    writeFileSync(first, `#!/bin/sh\ntrap 'exit 0' INT\n: > '${ready}'\nwhile :; do sleep 0.05; done\n`, { mode: 0o700 });
+    const file = join(HOME, "interrupt.command");
+    writeFileSync(file, script(process.env.ALTA_OPENCLAW!, SET.addArgs("claude", "anthropic:account-7"), "Alta", undefined, { before: [SET.STOP], after: [["gateway", "start"]], first: { path: first, args: ["setup-token"] }, secret: SET.SECRET.claude }), { mode: 0o700 });
+    for (const shell of ["/bin/sh", ...(existsSync("/bin/bash") ? ["/bin/bash"] : [])]) {
+      const before = calls(HOME).length;
+      // Its own process group, as a Terminal window's: Ctrl-C reaches the window's shell and the program alike.
+      const child = spawn(shell, shell.endsWith("bash") ? ["--posix", file] : [file], { env: { ...process.env, FAKE_TTY: "1" }, detached: true, stdio: ["pipe", "pipe", "pipe"] });
+      let out = "";
+      child.stdout.on("data", d => { out += d; });
+      const end = new Promise<number | null>(r => child.on("exit", code => r(code)));
+      for (let i = 0; i < 100 && !existsSync(ready); i++) await new Promise(r => setTimeout(r, 50));
+      expect(existsSync(ready)).toBe(true);
+      process.kill(-child.pid!, "SIGINT");
+      const code = await Promise.race([end, new Promise<string>(r => setTimeout(() => r("still waiting"), 5000))]);
+      if (code === "still waiting") process.kill(-child.pid!, "SIGKILL");
+      expect(code).toBe(130);
+      expect(out).not.toMatch(/Paste the token/);
+      expect(calls(HOME).slice(before).filter(c => c.bin === "openclaw")).toEqual([]);
+      rmSync(ready);
+    }
   });
   it("refuses what is not an account and the Claude Code sign-in", () => {
     expect(SET.accountRemove.validate({ provider: "claude", account: "anthropic:route-claude-cli" })).not.toEqual([]);
