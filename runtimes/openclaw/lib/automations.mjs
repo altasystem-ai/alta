@@ -21,8 +21,10 @@ const AGENT = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const EVERY = /^([1-9]\d{0,3})(m|h|d)$/;
 // A text is an instruction (16000 characters at most), maybe after a project's context: 33000 in all (core MAX_RUNTIME_TEXT).
 const MAX_TEXT = 33000, MAX_TITLE = 80, MAX_RUNS = 100;
-/** The declaration keys of the jobs the engine's own install makes (`alta:<module>:<name>`): never an owner's. */
-const ENGINE_KEY = /^alta:/;
+/** The declaration key of an automation made here (`write` with no key). Any other declared job is somebody's declaration
+ *  (a chart's, the engine's install's `alta:<module>:<name>`, a plugin's `memory-core:…`): never the owner's to change. */
+const OWN_KEY = /^alta-[0-9a-f]{10}$/;
+const fixedKey = declared => !!declared && !OWN_KEY.test(declared);
 /** OpenClaw names the session of one run `<the job's session key>:run:<run id>`; its list of sessions knows the job's. */
 const sessionOf = key => key.replace(/:run:[^:]+$/, "");
 
@@ -71,7 +73,7 @@ function shown({ key, declared, job: j }, labels) {
   const text = j.payload?.kind === "agentTurn" && typeof j.payload.message === "string" ? j.payload.message : undefined;
   const mode = j.delivery?.mode;
   return {
-    key, ...(agent ? { agent } : {}), ...(owner ? { owner } : {}),
+    key, ...(agent ? { agent } : {}), ...(owner ? { owner } : {}), ...(fixedKey(declared) ? { fixed: true } : {}),
     ...(title ? { title: title.replace(/\s+/g, " ").trim().slice(0, MAX_TITLE) } : {}),
     ...(when ? { when } : {}), ...(text ? { text: text.slice(0, MAX_TEXT) } : {}), state,
     ...(next && state === "on" ? { next } : {}),
@@ -151,7 +153,7 @@ export async function write(input, ctx = {}) {
   }
   const { hit, error } = await find(i.key, ctx.signal);
   if (error) return error;
-  if (hit.declared && (ENGINE_KEY.test(hit.declared) || readLabels()?.automations[hit.declared])) return fail("an automation of a chart is changed by its chart", "ChartOwned");
+  if (fixedKey(hit.declared)) return fail("this automation is declared elsewhere: it is changed where it is declared", "ChartOwned");
   const r = await oc(["cron", "edit", hit.job.id, ...body], { signal: ctx.signal, timeout: 60000 });
   return r.ok ? { key: hit.key } : fail(why(r, "openclaw cron edit failed"));
 }
@@ -160,7 +162,7 @@ export async function write(input, ctx = {}) {
 export async function remove(input, ctx = {}) {
   const { hit, error } = await find(input?.key, ctx.signal);
   if (error) return error;
-  if (hit.declared && (ENGINE_KEY.test(hit.declared) || readLabels()?.automations[hit.declared])) return fail("an automation of a chart is removed with its chart", "ChartOwned");
+  if (fixedKey(hit.declared)) return fail("this automation is declared elsewhere: it is removed where it is declared", "ChartOwned");
   const r = await oc(["cron", "rm", hit.job.id, "--json"], { signal: ctx.signal, timeout: 40000 });
   return r.ok ? {} : fail(why(r, "openclaw cron rm failed"));
 }

@@ -23,6 +23,8 @@ export interface RuntimeAutomation {
   key: string;
   agent?: string;
   owner?: Owner;
+  /** Something declares it (a chart, the engine's install, a part of the runtime): the automation verbs do not write it. */
+  fixed?: boolean;
   title?: string;
   when?: When;
   text?: string;
@@ -204,6 +206,7 @@ export function runtimeAutomation(x: unknown): RuntimeAutomation | null {
     key: x.key,
     ...(typeof x.agent === "string" && OBJECT_NAME.test(x.agent) ? { agent: x.agent } : {}),
     ...(o ? { owner: { chart: o.chart as string, revision: o.revision as number, ...(typeof o.space === "string" ? { space: o.space } : {}) } } : {}),
+    ...(x.fixed === true ? { fixed: true } : {}),
     ...(oneLine(x.title) ? { title: oneLine(x.title) } : {}),
     ...(when ? { when } : {}),
     ...(typeof x.text === "string" && x.text ? { text: x.text.slice(0, MAX_RUNTIME_TEXT) } : {}),

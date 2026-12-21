@@ -113,10 +113,10 @@ describe("the automation verbs on OpenClaw", () => {
   it("automation.list: every job, its schedule as a `when`, its text, its state and its runs' ends", async () => {
     const r = await call("automation.list", {});
     expect(r.automations).toEqual([
-      { key: "briefing.morning", agent: "main", title: "Morning brief", when: { cron: "45 6 * * *", tz: "Europe/Paris" }, text: "Write the brief.", state: "on", next: "2026-12-22T05:45:00.000Z",
+      { key: "briefing.morning", agent: "main", fixed: true, title: "Morning brief", when: { cron: "45 6 * * *", tz: "Europe/Paris" }, text: "Write the brief.", state: "on", next: "2026-12-22T05:45:00.000Z",
         lastRun: { at: "2026-12-21T05:45:00.000Z", status: "ok", ms: 95000 }, deliver: true },
       { key: "5d1f9e40-hand", agent: "helper", title: "Made by hand", when: { every: "2h" }, text: "Look.", state: "off", lastRun: { at: "2026-12-20T08:00:00.000Z", status: "failed" }, running: true, deliver: false },
-      { key: "alta:guardian:night-plan", agent: "main", title: "Night plan", when: { cron: "0 18 1 * *" }, state: "on" },
+      { key: "alta:guardian:night-plan", agent: "main", fixed: true, title: "Night plan", when: { cron: "0 18 1 * *" }, state: "on" },
       { key: "77aa-stream", agent: "main", title: "A stream", state: "on" },
     ]);
     expect(r.automations.map(A.runtimeAutomation)).toEqual(r.automations);

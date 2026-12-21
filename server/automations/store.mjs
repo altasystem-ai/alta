@@ -125,14 +125,14 @@ export function createAutomations({ home, runtime, spaces, ownerOf = () => ({}),
   /**
    * Who made an automation that is not the owner's: `{ chart }` for one that bears an owner label or that an installed
    * chart declares (under its own name, or under the name the engine's install gives a core agent's job,
-   * `alta:agent-<agent>:<slug>` for `<agent>-<slug>`), `{}` for another job of the engine's install (`alta:…`), null
-   * for an automation the owner made, here or in the runtime.
+   * `alta:agent-<agent>:<slug>` for `<agent>-<slug>`), `{}` for another one the runtime says is declared elsewhere
+   * (`fixed`: the engine's install, a part of the runtime), null for an automation the owner made, here or by hand.
    */
   function madeBy(a) {
     if (a.owner) return { chart: a.owner.chart };
     const m = /^alta:agent-([a-z][a-z0-9-]*):([a-z0-9][a-z0-9-]*)$/.exec(a.key);
     const chart = ownerOf(a.key)?.chart ?? (m ? ownerOf(`${m[1]}-${m[2]}`)?.chart : undefined);
-    return typeof chart === "string" ? { chart } : a.key.startsWith("alta:") ? {} : null;
+    return typeof chart === "string" ? { chart } : a.fixed || a.key.startsWith("alta:") ? {} : null;
   }
 
   /** The row of a runtime's automation; null when its agent is nobody's this server can name. */
@@ -228,7 +228,7 @@ export function createAutomations({ home, runtime, spaces, ownerOf = () => ({}),
 
   async function change(id, b) {
     const { rt, key, a, row } = await found(id, { fresh: true });
-    if (!row.mine) throw refuse(409, "an automation of a chart is changed by its chart", { reason: "ChartOwned" });
+    if (!row.mine) throw refuse(409, row.chart ? "an automation of a chart is changed by its chart" : "this automation is declared elsewhere: it is not changed here", { reason: "ChartOwned" });
     const g = given(b);
     const who = b.agent === undefined ? { name: a.agent ?? "main" } : agentOf(rt, row.space, b.agent);
     const project = b.project === undefined ? projectOf(rt, key, row.space) : projectIn(row.space, b.project);
@@ -258,7 +258,7 @@ export function createAutomations({ home, runtime, spaces, ownerOf = () => ({}),
 
   async function remove(id) {
     const { rt, key, row } = await found(id, { fresh: true });
-    if (!row.mine) throw refuse(409, "an automation of a chart is removed with its chart", { reason: "ChartOwned" });
+    if (!row.mine) throw refuse(409, row.chart ? "an automation of a chart is removed with its chart" : "this automation is declared elsewhere: it is not removed here", { reason: "ChartOwned" });
     await verb(rt, "automation.remove", { key });
     forget();
     keep(rt, key, null);

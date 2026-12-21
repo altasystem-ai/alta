@@ -710,6 +710,8 @@ RuntimeAutomation {
   key: string                               the name `observe` gives the same automation (§3.2)
   agent?: string                            the runtime name of its agent; absent: the server lists no row for it
   owner?: { chart, revision, space? }       the owner label (§3.2), when a chart made it
+  fixed?: true                              something declares it (a chart, the engine's install, a part of the
+                                            runtime): `automation.write` and `automation.remove` refuse it
   title?: string                            one line
   when?: When                               absent when something else than the clock starts it
   text?: string                             what the agent is told each time
@@ -729,8 +731,8 @@ RuntimeRun {
 ```
 
 A failure is `{ error, code }`: `BadInput`, `NoAutomation` (no automation of that key), `ChartOwned`
-(`automation.write` with a `key` and `automation.remove` on an automation that bears an owner label: its text and its
-times are its chart's), `RuntimeSilent` (the runtime did not answer), `RuntimeRefused` (it answered no, with its own
+(`automation.write` with a `key` and `automation.remove` on an automation that is `fixed`: its text and its
+times are whoever declares it's), `RuntimeSilent` (the runtime did not answer), `RuntimeRefused` (it answered no, with its own
 line). The server checks what a runtime answers field by field (`core/automations/automation.ts`) and drops what is
 not of its form.
 
@@ -738,8 +740,9 @@ not of its form.
 `cron runs <id> --limit <n> --json`, `cron add`, `cron edit <id>`, `cron rm <id>`. A job is named by its declaration
 key when it has one no other job bears, else by its id. A new automation is made under the declaration key
 `alta-<10 hex>`, in an isolated session (`--session isolated`), announced (`--announce`) or not (`--no-deliver`); one
-time is `--at <ISO> --keep-after-run`. The text is the argument of `--message`: the program takes it no other way. A job whose
-declaration key begins with `alta:` is the engine's install's: it is refused as a chart's is. The session of a run is
+time is `--at <ISO> --keep-after-run`. The text is the argument of `--message`: the program takes it no other way. A job
+with a declaration key that is not one of these is `fixed`: a chart's, the engine's install's (`alta:<module>:<name>`)
+or a part of OpenClaw's (`memory-core:…`). The session of a run is
 the job's (`agent:<agent>:cron:<job>`): the `:run:<id>` OpenClaw adds for one run names no session of its list.
 
 Played on a real OpenClaw 2026.12.16 (list, a week, make in a project, change, off and on, run, remove); the tests run

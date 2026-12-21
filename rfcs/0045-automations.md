@@ -43,6 +43,8 @@ RuntimeAutomation {
   key: string                               the name `observe` gives it
   agent?: string                            the runtime name of its agent
   owner?: { chart, revision, space? }       the owner label, when a chart made it
+  fixed?: true                              something declares it (a chart, the engine's install, a part of the
+                                            runtime): `automation.write` and `automation.remove` refuse it
   title?: string                            one line, 80 characters at most
   when?: When                               absent when something else than the clock starts it
   text?: string                             what the agent is told, 16000 characters at most
@@ -56,8 +58,8 @@ RuntimeRun { at: ISO date, status, ms?, summary?, session? }   summary: one line
                                                                session: the runtime's id of the session it ran in
 ```
 
-`automation.write` and `automation.remove` refuse an automation that bears an owner label (`code: "ChartOwned"`): its
-text and its times are its chart's, and the next sync would write them again. The verb `automation.set` (on, off,
+`automation.write` and `automation.remove` refuse an automation that is `fixed` (`code: "ChartOwned"`): its text and
+its times are whoever declares it's, and a chart's next sync would write them again. The verb `automation.set` (on, off,
 once) is unchanged and takes any automation, a chart's included.
 
 ### 2. The routes `/api/automations`
@@ -101,7 +103,7 @@ context they were given.
 ### 4. Charts
 
 The chart format does not change: a chart declares `automations[]` as before, and they are listed with the others,
-marked with their chart. A job the engine's own install made is neither a chart's nor the owner's: it is listed, and
+marked with their chart. A job the engine's own install or a part of the runtime declares is neither a chart's nor the owner's: it is listed, and
 can be turned on, off and run only. A chart made for a project still declares none.
 
 ## Examples

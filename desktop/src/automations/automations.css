@@ -1,5 +1,5 @@
 /* The automations (AutomationsPage.tsx and its parts): a list as a table, the days of a week, one automation, its form. */
-.automations-page { max-width: 1120px; margin: 0 auto; padding: 34px 48px 96px; display: flex; flex-direction: column; gap: 20px; }
+.automations-page { max-width: 1280px; margin: 0 auto; padding: 34px 48px 96px; display: flex; flex-direction: column; gap: 20px; }
 .automations-page[data-wide] { max-width: 1320px; }
 .automations-page h1 { margin: 0; }
 .automations-acts { display: flex; align-items: center; gap: 14px; flex: none; }
@@ -13,7 +13,7 @@
 .automations-place select { font: inherit; font-size: 13px; min-height: 30px; padding: 0 8px; background: var(--aui-color-surface); color: var(--aui-color-ink); border: 1px solid var(--aui-color-line); border-radius: 0; }
 
 .automations-table { border: 1px solid var(--aui-color-line-strong); background: var(--aui-color-surface); }
-.automations-head, .automations-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.7fr) minmax(0, 1.1fr) minmax(0, .7fr) minmax(0, 1.25fr) minmax(0, 1.6fr) 48px; gap: 14px; align-items: center; padding: 0 18px; }
+.automations-head, .automations-row { display: grid; grid-template-columns: minmax(0, 2.7fr) minmax(0, 1.6fr) minmax(0, 1.3fr) minmax(0, .6fr) minmax(0, 1.15fr) minmax(0, 1.35fr) 44px; gap: 14px; align-items: center; padding: 0 18px; }
 .automations-table[data-project="no"] .automations-head, .automations-table[data-project="no"] .automations-row { grid-template-columns: minmax(0, 2.1fr) minmax(0, 1.7fr) minmax(0, 1.1fr) minmax(0, 1.25fr) minmax(0, 1.6fr) 48px; }
 .automations-head { min-height: 36px; font-size: 12px; color: var(--aui-color-muted); border-bottom: 1px solid var(--aui-color-line); }
 .automations-row { min-height: 52px; font-size: 13.5px; border-top: 1px solid var(--aui-color-line); }
@@ -97,7 +97,7 @@
 .automation-remove .notice { margin: 0; max-width: 520px; }
 
 /* The form. */
-.automation-form-page { max-width: 760px; }
+.automations-page.automation-form-page { max-width: 760px; }
 .automation-form textarea { font: inherit; font-size: 15px; line-height: 1.5; padding: 10px 12px; box-sizing: border-box; width: 100%; resize: vertical; background: var(--aui-color-surface); color: var(--aui-color-ink); border: 1px solid var(--aui-color-line-strong); border-radius: 0; }
 .automation-form textarea:focus-visible, .automation-when input:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 1px; }
 .automation-form .spaces-field input[type="text"] { max-width: none; }

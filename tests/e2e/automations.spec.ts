@@ -33,7 +33,7 @@ test.describe("the automations of the example space, as the server answers them"
     await expect(list.locator('[data-group="look"]')).toContainText("Failed");
     await expect(list.locator('[data-group="on"] [data-automation]')).toHaveCount(6);
     await expect(list.locator('[data-group="off"]')).toContainText("Week in review");
-    await expect(list.locator(`[data-automation="${BRIEF}"]`)).toContainText("Chart team-lead");
+    await expect(list.locator(`[data-automation="${BRIEF}"]`)).toContainText("team-lead");
     await expect(list.locator(`[data-automation="${LINKS}"]`)).toContainText("Monday at 6:00 AM");
     // The menu counts the one whose last run failed.
     await expect(page.locator('a.nav-item[href="#automations"] + .nav-count')).toHaveText("1");

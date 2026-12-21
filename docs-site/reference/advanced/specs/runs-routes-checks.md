@@ -839,7 +839,8 @@ AutomationRow = {
   project?: { id, title }       the project it was made in, while the space has it
   chart?: string                the chart that made it: its owner label, else the installed chart that declares it
   mine: boolean                 the owner made it, here or in the runtime: it can be changed and removed. False
-                                for a chart's and for a job of the engine's own install (no `chart` then)
+                                for a chart's and for one declared elsewhere (the engine's install, a part of
+                                the runtime: no `chart` then)
 }
 RunRow        = { at: string, status, ms?: number, summary?: string, session?: string }   session: the id of a SessionRow
 ```

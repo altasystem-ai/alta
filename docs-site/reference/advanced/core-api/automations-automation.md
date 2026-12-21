@@ -69,6 +69,8 @@ interface RuntimeAutomation {
   key: string;
   agent?: string;
   owner?: Owner;
+  /** Something declares it (a chart, the engine's install, a part of the runtime): the automation verbs do not write it. */
+  fixed?: boolean;
   title?: string;
   when?: When;
   text?: string;
