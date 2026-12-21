@@ -317,6 +317,13 @@ describe("the server's document against the fake runtimes", () => {
     expect(await slow).toMatchObject({ written: false, stale: true });
     expect(doc().at).toBe(new Date(now + 6000).toISOString());
   });
+  it("a write that was reading while the machine was renamed never lands", async () => {
+    const toml = join(home, ".config/alta/system.toml"), was = readFileSync(toml, "utf8"), before = readFileSync(docPath, "utf8");
+    const w = await D.writeSystem({ guard: { proofs: {} }, now: now + 6500, observe: async () => { writeFileSync(toml, 'target = "renamed"\n'); return { agents: U, automations: U, skills: U }; } });
+    writeFileSync(toml, was);
+    expect(w).toMatchObject({ written: false, stale: true });
+    expect(readFileSync(docPath, "utf8")).toBe(before);
+  });
 
   it("cached: the last observation the server holds, with no call to the runtime; readAt is when it was read", async () => {
     const before = calls(home).length;

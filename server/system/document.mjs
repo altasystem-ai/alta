@@ -637,7 +637,7 @@ export async function observeAccounts({ cached = false, runtime = machineRuntime
 
 /**
  * At the server's start: the runtime's logins read once, then the document written again with them, so an AI's
- * accounts show at once instead of at the next guard round (a valid document already there is not written again).
+ * accounts show at once instead of at the next guard round.
  */
 export async function readAccountsAtStart() {
   await observeAccounts();
@@ -654,7 +654,7 @@ let started = 0, written = 0;
  * server/charts/grants.mjs, when not given), the repairs journal's lines, how a runtime is observed (the dispatcher's
  * `observe`, read only) and `cached` (the last observation this process holds, no call: `observeRuntimes`). Nothing
  * is written while the machine has no name (no `target` in system.toml), when the document fails `checkSystem`, or
- * when a write that started later already wrote (`stale`). Resolves to `{ written, path, doc?, problems?, stale? }`.
+ * when a write that started later already wrote or the machine was renamed meanwhile (`stale`). Resolves to `{ written, path, doc?, problems?, stale? }`.
  * @param {{ guard?: any, round?: any[], now?: number, repair?: any, journal?: any[], observe?: (id?: any, ctx?: any) => Promise<any>, cached?: boolean }} [opts]
  */
 export async function writeSystem({ guard, round = [], now = Date.now(), repair = readPolicy().policy, journal = [], observe: ask = observe, cached = false } = {}) {
@@ -676,7 +676,8 @@ export async function writeSystem({ guard, round = [], now = Date.now(), repair 
   const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), spaces, releases, guard, round, observed, journal, ...inputs, setupDoneAt, owner, phones, phoneLinks: Object.keys(readLinks()), signinReadings, logins, accountsFile: readAccountsFile(), host: describeHost() }), { now: iso(now) });
   const problems = S.checkSystem(doc);
   if (problems.length) return { written: false, path, doc, problems };
-  if (ticket < written) return { written: false, path, doc, stale: true };
+  // A newer write is there, or the machine was renamed while this one was read: it would put back what is no more.
+  if (ticket < written || readTarget(HOME).target !== target) return { written: false, path, doc, stale: true };
   written = ticket;
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   const tmp = `${path}.${randomBytes(3).toString("hex")}`;

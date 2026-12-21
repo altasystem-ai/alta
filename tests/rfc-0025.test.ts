@@ -143,7 +143,7 @@ describe("skill.give", () => {
     const p = await e.plan("skill.give", { skill: "posture", agent: "main" });
     expect(writesOf(n0)).toEqual([]);
     expect(existsSync(target)).toBe(false);
-    expect(p.card).toMatchObject({ title: { en: "Give the skill posture to main", fr: "Donner la compétence posture à main" }, undo: { how: "none" } });
+    expect(p.card).toMatchObject({ title: { en: "Give the skill posture to “Main agent”", fr: "Donner la compétence posture à « Agent principal »" }, undo: { how: "none" } });
     expect(p.card.body.en).toContain("version 1");
     expect(p.card.body.fr).toContain("version 1");
     expect(p.card.writes[0]).toMatch(/workspace\/skills\/posture\/$/);

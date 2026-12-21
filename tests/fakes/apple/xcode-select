@@ -1,0 +1,12 @@
+#!/bin/sh
+# Fake xcode-select: `-p` says where Apple's tools are (exit 2 when they are not there), `--install` opens Apple's window.
+# FAKE_APPLE_TOOLS=closed: the window is closed before anything is installed; none: nobody is signed in
+# on the screen, no window shows and the answer is the same.
+dev="$HOME/fake-apple/CommandLineTools"
+case "$1" in
+  -p) [ -d "$dev" ] && echo "$dev" || exit 2 ;;
+  --install)
+    echo "--install" >> "$HOME/fake-apple.calls"
+    [ -n "$FAKE_APPLE_TOOLS" ] && exit 0
+    /bin/mkdir -p "$dev/usr/bin"; printf '#!/bin/sh\n' > "$dev/usr/bin/git"; /bin/chmod +x "$dev/usr/bin/git" ;;
+esac

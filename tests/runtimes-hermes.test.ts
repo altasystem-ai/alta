@@ -1,6 +1,7 @@
 // The adapter hermes (runtimes/hermes/, docs/standards/alta-runtime-0.1.md §3) on the fake Hermes of tests/fakes/hermes,
 // every verb called through the dispatcher's call() (its input and its answer cross as JSON). A temporary home,
 // ALTA_SANDBOX=1: the real Hermes is never run, its real installer never downloaded.
+import { createServer } from "node:http";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -99,6 +100,23 @@ describe("runtime.install", () => {
     expect(await call("runtime.install", {}, "apply")).toMatchObject({ ok: true, changed: false });
     expect(hermesCalls()).toEqual([]);
     expect(await call("runtime.install", {}, "check")).toEqual({ ok: true });
+  });
+  it("a Mac with no git: the card says Apple's window comes first, the install waits for the tools, then goes on; the window closed is said", async () => {
+    const end = async (job: string) => { for (let i = 0; i < 200 && J.jobState(job)?.running; i++) await new Promise(res => setTimeout(res, 50)); return J.jobState(job); };
+    process.env.ALTA_XCODE_SELECT = join(FAKES, "../apple/xcode-select");
+    try {
+      const card = await call("runtime.install", {}, "plan");
+      expect(card.command).toMatch(/^xcode-select --install; bash install\.sh/);
+      expect(card.body.fr).toContain("outils en ligne de commande d'Apple");
+      process.env.FAKE_APPLE_TOOLS = "closed";
+      expect(await end((await call("runtime.install", {}, "apply")).job)).toMatchObject({ ok: false, error: expect.stringMatching(/their window was closed/) });
+      process.env.FAKE_APPLE_TOOLS = "none";
+      expect(await end((await call("runtime.install", {}, "apply")).job)).toMatchObject({ ok: false, error: expect.stringMatching(/session must be open on its screen/) });
+      expect(hermesCalls().some(c => c.bin === "hermes-install")).toBe(false);
+      delete process.env.FAKE_APPLE_TOOLS;
+      expect(await end((await call("runtime.install", {}, "apply")).job)).toEqual({ running: false, ok: true });
+      expect(hermesCalls().some(c => c.bin === "hermes-install")).toBe(true);
+    } finally { delete process.env.ALTA_XCODE_SELECT; delete process.env.FAKE_APPLE_TOOLS; }
   });
   it("present and in range without its gateway: only the gateway, in the turn (no job)", async () => {
     installed(false);
@@ -273,13 +291,47 @@ describe("bind", () => {
   it("mind local: an OpenAI-compatible endpoint in the profile's config; plan, apply, check", async () => {
     installed();
     await call("agent.render", input(), "apply");
-    const b = { kind: "mind", provider: "local", agent: "brief", args: { baseUrl: "http://192.168.64.1:11435/v1", model: "qwen3:8b", context: 65536 } };
+    const asked: any[] = [];
+    // Ollama as 0.40.25 answers: a model's own limit in /api/show, a variant made by /api/create.
+    let kind: "ollama" | "other" = "ollama", max = 131072;
+    const server = createServer((req, res) => {
+      let body = "";
+      req.on("data", d => { body += d; }).on("end", () => {
+        const a = body ? JSON.parse(body) : null;
+        asked.push([req.url, a]);
+        if (kind === "other") { res.statusCode = 404; return res.end("not found"); }
+        const known = a?.model === "qwen3:8b";
+        if (req.url === "/api/show" && !known) { res.statusCode = 404; return res.end("{}"); }
+        res.end(JSON.stringify(req.url === "/api/version" ? { version: "0.40.25" } : req.url === "/api/show" ? { model_info: { "qwen3.context_length": max } } : { status: "success" }));
+      });
+    });
+    await new Promise<void>(r => server.listen(0, "127.0.0.1", () => r()));
+    const baseUrl = `http://127.0.0.1:${(server.address() as any).port}/v1`;
+    const b = { kind: "mind", provider: "local", agent: "brief", args: { baseUrl, model: "qwen3:8b", context: 65536 } };
     expect(await call("bind", b, "validate")).toEqual([]);
     expect((await call("bind", b, "plan")).writes).toEqual(["~/.hermes/profiles/brief/config.yaml"]);
     expect(await call("bind", b, "apply")).toEqual({ ok: true });
-    expect(cfg().model).toMatchObject({ provider: "custom", base_url: "http://192.168.64.1:11435/v1", default: "qwen3:8b", ollama_num_ctx: "65536" });
+    // The window is served only when the model carries it: a variant of the same weights.
+    expect(asked.at(-1)).toEqual(["/api/create", { model: "qwen3:8b-alta-65536", from: "qwen3:8b", parameters: { num_ctx: 65536 }, stream: false }]);
+    expect(cfg().model).toMatchObject({ provider: "custom", base_url: baseUrl, default: "qwen3:8b-alta-65536", context_length: "65536" });
     expect(await call("bind", { ...b, args: { ...b.args, context: 4096 } }, "validate")).toEqual([expect.stringMatching(/64000 tokens or more/)]);
     expect(await call("bind", b, "check")).toEqual({ ok: true });
+    // A model that cannot hold what Hermes needs is refused in words, and nothing is written.
+    max = 40960;
+    expect(await call("bind", { ...b, args: { baseUrl, model: "qwen3:8b" } }, "apply")).toEqual({ ok: false, error: "qwen3:8b holds a conversation of 40960 tokens at most, and 64000 are needed: choose another model" });
+    expect(await call("bind", { ...b, args: { baseUrl, model: "absent" } }, "apply")).toEqual({ ok: false, error: "Ollama does not have the model absent: ollama pull absent" });
+    expect(cfg().model.default).toBe("qwen3:8b-alta-65536");
+    // Another server serves the window it was started with: the model as it is, that window beside it.
+    kind = "other";
+    expect(await call("bind", { ...b, args: { baseUrl, model: "qwen", context: 80000 } }, "apply")).toEqual({ ok: true });
+    expect(cfg().model).toMatchObject({ default: "qwen", context_length: "80000" });
+    expect(await call("bind", { ...b, args: { baseUrl, model: "qwen" } }, "apply")).toEqual({ ok: true });
+    expect(cfg().model.context_length).toBeUndefined();
+    await new Promise(r => server.close(r));
+    expect(await call("bind", b, "apply")).toEqual({ ok: false, error: `no model server answers at ${baseUrl.replace("/v1", "")}` });
+    // Another mind: nothing of the local model stays.
+    expect(await call("bind", { kind: "mind", provider: "codex", agent: "brief" }, "apply")).toEqual({ ok: true });
+    expect(cfg().model).toEqual({ provider: "openai-codex" });
     expect(await call("bind", { ...b, args: { baseUrl: "http://me:pw@host/v1" } }, "validate")).toEqual([expect.stringMatching(/no account/)]);
     expect(await call("bind", { kind: "mind", provider: "gemini" }, "validate")).toEqual([expect.stringMatching(/provider: claude, codex, local/)]);
   });

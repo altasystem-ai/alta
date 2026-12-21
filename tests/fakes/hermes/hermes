@@ -102,6 +102,12 @@ if (cmd === "config") {
     out(`✓ Set ${argv[2]} = ${JSON.stringify(v)} in ${cfgFile(profile)}`);
     process.exit(0);
   }
+  if (sub === "unset") {
+    const at = argv[2].split("."), k = at.pop(), o = at.length ? getPath(c, at.join(".")) : c;
+    if (o) delete o[k];
+    writeFileSync(cfgFile(profile), JSON.stringify(c));
+    process.exit(0);
+  }
   if (sub === "get") { const v = getPath(c, argv[2]); if (v === undefined) { out(argv.includes("--json") ? "null" : `Config key not set: ${argv[2]}`); process.exit(0); } out(JSON.stringify(v)); process.exit(0); }
   fail(`fake hermes: config ${sub}`, 2);
 }
