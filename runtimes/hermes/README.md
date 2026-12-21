@@ -13,7 +13,7 @@ On Hermes Agent v1.0.8, on Linux (the lines of macOS: v0.23.6, in a Tart VM of m
 
 | Command or file | What it said |
 |---|---|
-| `bash install.sh --non-interactive --skip-computer-use --commit a6a70598…` (tag v1.0.8, sha256 `4ce214a9…0265c`) | needs git (macOS: the Command Line Tools); clones into `~/.hermes/hermes-agent`, uv, Python 3.14, Node, the browser; writes `~/.local/bin/hermes` and a PATH line in the shell's files; 2 to 4 minutes; no account, no model. Without `--commit` it takes the latest release, whatever the script's own version |
+| `bash install.sh --non-interactive --skip-computer-use --commit a6a70598…` (tag v1.0.8, sha256 `4ce214a9…0265c`) | needs git (macOS: Apple's Command Line Tools; without them it stops after 4 s when it has no terminal, so `runtime.install` opens Apple's window first, `lib/apple-tools.mjs`); clones into `~/.hermes/hermes-agent`, uv, Python 3.14, Node, the browser; writes `~/.local/bin/hermes` and a PATH line in the shell's files; 2 to 4 minutes; no account, no model. Without `--commit` it takes the latest release, whatever the script's own version |
 | `~/.hermes/hermes-agent/install-stamp.json` | `displayVersion: "1.0.8"`: the version, with no program run (`hermes --version` also asks git whether an update exists) |
 | `~/.hermes/gateway_state.json` | `{ pid, gateway_state: "running", served_profiles: [...] }`: the host gateway, one for every profile |
 | `hermes gateway install --start-now`, `hermes gateway restart` | the launchd service `ai.hermes.gateway`; a restart drains running turns, about 7 s. With live work and no terminal, `restart` refuses (exit 1); `--yes` is Hermes' alias of `--interrupt` and interrupts that work |
@@ -173,10 +173,23 @@ that `automation.set once` makes are runs, not automations: not listed. Hermes n
     through Hermes' own installer and scanner (never `--force`).
 17. **`message_agent` needs the desktop app.** Fixed: Alta's plugin has a tool of its own, `agent_send`.
 
-Also learned in the VM: Hermes refuses a model whose window is under 64K tokens (`bind mind local` takes
-`args.context`, written as `model.ollama_num_ctx`); `cron run` does not run a paused job, so `automation.set once` on
+Also learned in the VM: Hermes refuses a model whose window is under 64K tokens (`bind mind local`:
+see "The window of a local model"); `cron run` does not run a paused job, so `automation.set once` on
 an automation that is off makes a one-shot copy (`alta:<chart>:<key>:once`, an ISO time a minute ahead, `--repeat 1`)
 and leaves the job off.
+
+## The window of a local model
+
+Hermes speaks to Ollama by its OpenAI address (`/v1`), and Ollama ignores the window a request asks for there: with
+`model.ollama_num_ctx: 65536`, `ollama ps` said 8,192 on the Mac and 4,096 on Linux, and a longer conversation is cut
+without a word. The window counts when the model carries it. So `bind mind local` adds to Ollama a variant,
+`<model>-alta-<window>` (`/api/create`: the same weights, no download), names it to Hermes and writes
+`model.context_length`. The window is `args.context`, else 65,536 or the most the model was trained for. Ollama never
+serves more than that, so a model under Hermes' floor of 64,000 tokens (`qwen3:8b`: 40,960) is refused in words. Another
+server serves the window it was started with: `args.context` says it. Bound to another mind, these keys go.
+
+Seen with Hermes 1.0.8 and Ollama 0.40.25 on Linux, two models of a few kilobytes made for the test: a turn of Hermes
+loaded the variant with 65,536; the model of 40,960 was refused.
 
 ## Proven on Hermes Agent v1.0.8 (Linux)
 
@@ -193,7 +206,15 @@ server. `alta runtime test hermes --live`: **conformant, 0 failed, 68 checked**,
 | a 429 of the model, a job that ended well, a job that met the 429 | `turn.failed` (`limit`), `automation.ended` `done`, `failed` |
 | an agent writes a skill, then changes it | `skill.changed` each time; `skill.learned` gives its folder |
 
-Not proven there: the gateway as a service, macOS, a command that waits for a yes, a sign-in that ended.
+Not proven there: a command that waits for a yes, a sign-in that ended.
+
+## Proven on Hermes Agent v1.0.8 (macOS 26.6.2, a Tart VM)
+
+`runtime.install` from nothing (Apple's tools already there): 150 s, the gateway under launchd, the plugin linked. The
+plugin taken away, the check `linked` failed, `repair runtime.link` put it back in 5.1 s with no restart. `alta runtime
+test hermes --live`: conformant, 0 failed, 68 checked. With `qwen3:8b`, `caller` wrote to `runner` with `agent_send` and
+reported its answer in 123 s. Not proven there: the daily cap reached, Telegram, a Claude account, and the two changes
+made after that run (Apple's window, the variant of a local model).
 
 ## Proven on v0.23.6, in the VM
 

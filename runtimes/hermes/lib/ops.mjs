@@ -5,9 +5,9 @@
 //                  profiles copy). claude → `anthropic` (Hermes reads Claude Code's own sign-in; a key, when the run
 //                  has one in ctx.secrets.key, goes to the profile's .env as ANTHROPIC_API_KEY); codex → `openai-codex`
 //                  (Hermes' own sign-in or Codex CLI's ~/.codex/auth.json); local → `custom` with `model.base_url`, an
-//                  OpenAI-compatible endpoint such as Ollama's http://127.0.0.1:11434/v1, `model.default`, and
-//                  `model.ollama_num_ctx` when args.context says the window to ask for (Hermes refuses a model whose
-//                  window is under 64K tokens: qwen3:8b advertises 40,960, so it needs it). No secret
+//                  OpenAI-compatible endpoint such as Ollama's http://127.0.0.1:11434/v1, `model.default` and
+//                  `model.context_length`, the window the server really serves (lib/local-model.mjs: on Ollama, a
+//                  variant of the model that carries it). Bound to another mind, these keys go. No secret
 //                  ever in argv: Hermes' `config set TELEGRAM_BOT_TOKEN …` would take one there, so the adapter writes
 //                  the profile's .env itself (mode 0600).
 //   bind channel   telegram: the token from ctx.secrets.token → TELEGRAM_BOT_TOKEN in the profile's .env, the owner's
@@ -30,6 +30,7 @@ import { join } from "node:path";
 import { gatewayState } from "./install.mjs";
 import { AGENT, jobOf, jobsOf } from "./agent.mjs";
 import { agentHome, envHas, hm, pflag, say, setEnv, shown, why } from "./hm.mjs";
+import { isVariantOf, served } from "./local-model.mjs";
 import { labelsDiffer, ownerOf, ownerProblem, writeLabels } from "./observe.mjs";
 
 const URL_OK = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) && !x.username && !x.password && !x.search && !x.hash; } catch { return false; } };
@@ -57,6 +58,7 @@ export function bindValidate(i, manifest) {
   if (i.kind === "mind" && i.provider === "local") {
     if (!URL_OK(a.baseUrl)) p.push("args.baseUrl: the http(s) address of an OpenAI-compatible endpoint, no account in it");
     if (a.model !== undefined && (!text(a.model) || !MODEL.test(a.model))) p.push("args.model: a model id");
+    if (a.context !== undefined && a.model === undefined) p.push("args.context: given with args.model");
     if (a.context !== undefined && !(Number.isInteger(a.context) && a.context >= 64000 && a.context <= 1048576)) p.push("args.context: the window the server serves, 64000 tokens or more (Hermes' floor)");
   }
   // A space's group routed to one agent (channel.group): not written by this adapter yet; refused, never taken as a
@@ -69,7 +71,16 @@ export function bindValidate(i, manifest) {
   return p;
 }
 
-/** What a bind writes: config keys (argv, never a secret) and .env keys (names of the secrets it takes from ctx). */
+/** The keys of a local model: gone when the profile is bound to another mind. */
+const LOCAL_KEYS = ["model.base_url", "model.default", "model.context_length"];
+/** A key of the profile's config, as text; "" when it is not set. */
+async function cfgGet(agent, k) {
+  const r = await hm([...pflag(agent), "config", "get", k, "--json"], { timeout: 60000 });
+  if (!r.ok) return "";
+  try { return String(JSON.parse(r.out) ?? ""); } catch { return ""; }
+}
+
+/** What a bind writes: config keys (argv, never a secret; null: known once the model's server answered) and .env keys (names of the secrets it takes from ctx). */
 function bindWrites(i) {
   const agent = i.agent ?? "main", a = i.args ?? {};
   if (i.kind === "mind") {
@@ -77,9 +88,7 @@ function bindWrites(i) {
     const cfg = [["model.provider", m.provider]];
     if (i.provider === "local") {
       cfg.push(["model.base_url", a.baseUrl]);
-      if (a.model) cfg.push(["model.default", a.model]);
-      // Hermes refuses a window under 64K tokens; an Ollama server serves the num_ctx it is asked for.
-      if (a.context) cfg.push(["model.ollama_num_ctx", String(a.context)]);
+      if (a.model) cfg.push(["model.default", a.model], ["model.context_length", a.context ? String(a.context) : null]);
     }
     return { agent, cfg, env: m.key ? [[m.key, "key"]] : [], restart: false };
   }
@@ -90,12 +99,13 @@ function bindWrites(i) {
 export function bindPlan(i) {
   const w = bindWrites(i);
   const what = i.kind === "mind" ? say(`think with ${i.provider}`, `penser avec ${i.provider}`) : i.kind === "channel" ? say("talk on Telegram", "parler sur Telegram") : say(`browse with ${i.provider}`, `naviguer avec ${i.provider}`);
+  const variant = i.kind === "mind" && i.provider === "local" && i.args.model;
   const who = w.agent === "main" ? say("Hermes", "Hermes") : say(`the agent ${w.agent}`, `l'agent ${w.agent}`);
   return {
     summary: `Hermes: ${what.en}`,
     title: say(`Let ${who.en} ${what.en}`, `Faire ${what.fr} à ${who.fr}`),
-    body: say(`Writes ${w.cfg.map(([k]) => k).concat(w.env.map(([k]) => `${k} (in its .env, mode 600)`)).join(", ")} in the profile${w.restart ? ", then restarts Hermes' gateway" : ""}.`,
-      `Écrit ${w.cfg.map(([k]) => k).concat(w.env.map(([k]) => `${k} (dans son .env, mode 600)`)).join(", ")} dans le profil${w.restart ? ", puis redémarre la gateway de Hermes" : ""}.`),
+    body: say(`Writes ${w.cfg.map(([k]) => k).concat(w.env.map(([k]) => `${k} (in its .env, mode 600)`)).join(", ")} in the profile${w.restart ? ", then restarts Hermes' gateway" : ""}.${variant ? " On Ollama, a variant of the model with the long memory of a conversation Hermes needs is added beside it: the same weights, no download." : ""}`,
+      `Écrit ${w.cfg.map(([k]) => k).concat(w.env.map(([k]) => `${k} (dans son .env, mode 600)`)).join(", ")} dans le profil${w.restart ? ", puis redémarre la gateway de Hermes" : ""}.${variant ? " Avec Ollama, une variante du modèle, avec la longue mémoire de conversation que Hermes demande, est ajoutée à côté : les mêmes poids, aucun téléchargement." : ""}`),
     command: [...w.cfg.map(([k]) => shown([...pflag(w.agent), "config", "set", k, "…"])), ...(w.restart ? ["hermes gateway restart --yes"] : [])].join("; "),
     writes: [`${w.agent === "main" ? "~/.hermes" : `~/.hermes/profiles/${w.agent}`}/${w.env.length ? ".env, " : ""}config.yaml`],
     reversible: true,
@@ -107,6 +117,13 @@ export function bindPlan(i) {
 export async function bindApply(i, { secrets = {}, signal, log } = {}) {
   const w = bindWrites(i);
   if (!existsSync(join(agentHome(w.agent), "config.yaml"))) return { ok: false, error: `the agent ${w.agent} is not on Hermes` };
+  let gone = [];
+  if (i.kind === "mind" && i.provider === "local" && i.args.model) {
+    const s = await served(i.args, { signal, log });
+    if (!s.ok) return s;
+    w.cfg = w.cfg.map(([k, v]) => (k === "model.default" ? [k, s.model] : k === "model.context_length" ? [k, s.context ? String(s.context) : null] : [k, v]));
+    if (!s.context) gone = ["model.context_length"];
+  } else if (i.kind === "mind" && i.provider !== "local" && (await cfgGet(w.agent, "model.provider")) === MINDS.local.provider) gone = LOCAL_KEYS;
   const env = {};
   const held = [];
   for (const [k, from] of w.env) {
@@ -124,7 +141,13 @@ export async function bindApply(i, { secrets = {}, signal, log } = {}) {
     log?.(`${Object.keys(env).join(", ")} written in the profile's .env`);
   }
   wipe();
+  for (const k of gone) {
+    if (!(await cfgGet(w.agent, k))) continue;
+    const r = await hm([...pflag(w.agent), "config", "unset", k], { signal, timeout: 60000 });
+    if (!r.ok) return { ok: false, error: why(r, `config unset ${k} failed`) };
+  }
   for (const [k, v] of w.cfg) {
+    if (v === null) continue;
     const r = await hm(set(w.agent, k, v), { signal, timeout: 60000 });
     if (!r.ok) return { ok: false, error: why(r, `config set ${k} failed`) };
   }
@@ -140,10 +163,10 @@ export async function bindCheck(i) {
   const home = agentHome(w.agent);
   if (!existsSync(join(home, "config.yaml"))) return { ok: false };
   for (const [k, v] of w.cfg) {
-    const r = await hm([...pflag(w.agent), "config", "get", k, "--json"], { timeout: 60000 });
-    let got;
-    try { got = JSON.parse(r.out); } catch { got = r.out.trim(); }
-    if (String(got) !== v) return { ok: false };
+    const got = await cfgGet(w.agent, k);
+    // The variant of an Ollama model says its window in its name; the window beside it is then the one served.
+    if (k === "model.default" && isVariantOf(got, v)) continue;
+    if (v !== null && got !== v) return { ok: false };
   }
   const need = w.env.filter(([, from]) => from === null || from === "token").map(([k]) => k);
   return { ok: (await envHas(home, need)).length === need.length };

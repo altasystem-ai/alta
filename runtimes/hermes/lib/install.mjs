@@ -7,6 +7,8 @@
 //             "running"` and its `pid` is a live process. No program is run, no network, no model call. One host
 //             gateway serves every profile (agent): it runs their cron jobs and their channels.
 //   install   nothing to do when detect says present, in range and healthy. Otherwise, after the plan card:
+//             0. on a Mac with no git (Apple's Command Line Tools are not there), Apple's own window installs them: the
+//                card says so, the job waits for them (lib/apple-tools.mjs).
 //             1. the official installer, pinned: scripts/install.sh of tag v1.0.8, its sha256 checked, run with
 //                bash and a constant argv: --non-interactive --skip-computer-use --commit <v1.0.8> (no setup wizard, no
 //                login, no model; the desktop-control driver left out; that version and no later one). It clones Hermes into ~/.hermes/hermes-agent, gets uv and
@@ -30,6 +32,7 @@ import { assertSandbox, SANDBOX } from "../../../server/lib/sandbox.mjs";
 import { childEnv } from "../../../server/lib/bins.mjs";
 import { startJob } from "../../../server/lib/jobs.mjs";
 import { hermesHome, hm, program, say } from "./hm.mjs";
+import { appleTools } from "./apple-tools.mjs";
 import { link } from "./link.mjs";
 
 const SV = await core("charts/semver.ts");
@@ -118,7 +121,7 @@ export const make = (manifest, update) => {
       if (a?.runtime !== undefined && a.runtime !== manifest.id) p.push(`runtime: ${manifest.id}`);
       return p;
     },
-    async probe() { return { detect: await detect(manifest) }; },
+    async probe() { return { detect: await detect(manifest), tools: await appleTools.missing() }; },
     async plan(a, probe) {
       const d = probe?.detect ?? await detect(manifest);
       const base = {
@@ -132,10 +135,13 @@ export const make = (manifest, update) => {
         body: say(`Nothing to do: Hermes Agent ${d.version} is here and its gateway runs.`, `Rien à faire : Hermes Agent ${d.version} est là et sa gateway tourne.`) };
       if (d.present && d.inRange) return { ...base, command: "hermes gateway install --start-now", writes: ["the gateway's login service"],
         body: say(`Hermes Agent ${d.version} is here; its gateway is installed as a login service and started.`, `Hermes Agent ${d.version} est là ; sa gateway est installée comme service de session et démarrée.`) };
-      return { ...base,
-        body: d.present
+      const tools = probe?.tools ?? await appleTools.missing();
+      const first = tools ? say(" First, macOS opens its own window to install Apple's command line tools (git), which Hermes needs: the button Install there, then everything goes on alone.", " D'abord, macOS ouvre sa propre fenêtre pour installer les outils en ligne de commande d'Apple (git), dont Hermes a besoin : le bouton Installer de cette fenêtre, puis tout continue seul.") : say("", "");
+      const body = d.present
           ? say(`Hermes Agent ${d.version} is outside ${manifest.runtime}: its installer brings it to the version this adapter knows.`, `Hermes Agent ${d.version} est hors de ${manifest.runtime} : son installeur l'amène à la version que cet adaptateur connaît.`)
-          : say("Hermes Agent is not on this machine: its own installer puts it in ~/.hermes, with no account and no model, then its gateway starts.", "Hermes Agent n'est pas sur cette machine : son propre installeur le met dans ~/.hermes, sans compte ni modèle, puis sa gateway démarre.") };
+          : say("Hermes Agent is not on this machine: its own installer puts it in ~/.hermes, with no account and no model, then its gateway starts.", "Hermes Agent n'est pas sur cette machine : son propre installeur le met dans ~/.hermes, sans compte ni modèle, puis sa gateway démarre.");
+      return { ...base, ...(tools ? { command: `xcode-select --install; ${base.command}`, writes: ["Apple's command line tools", ...base.writes] } : {}),
+        body: say(body.en + first.en, body.fr + first.fr) };
     },
     /** @param {any} a @param {import("../../lib/home.mjs").RunCtx} [ctx] */
     async run(a, { log, host, progress } = {}) {
@@ -162,6 +168,8 @@ export const make = (manifest, update) => {
       const job = start();
       progress?.("program");
       (async () => {
+        const t = await appleTools.install({ log });
+        if (!t.ok) return job.end(false, t.error);
         const r = await run(it.file, it.argv, { log });
         if (!r.ok) return job.end(false, (r.err.trim().split("\n").pop() || "the installer did not finish").slice(0, 200));
         const g = await gateway();

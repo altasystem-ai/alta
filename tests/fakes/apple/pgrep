@@ -1,0 +1,3 @@
+#!/bin/sh
+# Fake pgrep: the window of Apple is not open.
+exit 1
