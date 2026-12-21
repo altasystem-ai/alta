@@ -536,11 +536,14 @@ RuntimeAccount {
 `add` opens the runtime's own sign-in in a Terminal window: the secret is typed there, never through Alta. The
 executors `account.add`, `account.order` and `account.remove` (capability `setup`) call it.
 
-OpenClaw: `accounts` reads `openclaw models auth list --json` and `openclaw models status --json` (the Claude Code
-route, which keeps no profile, is listed as one account `anthropic:claude-code`). `add` runs `openclaw models auth
+OpenClaw: `accounts` reads `openclaw models auth list --json`, `openclaw models auth order get --provider <p> --json`
+(the order it uses them in: the list keeps the order they were saved in) and `openclaw models status --json` (the
+Claude Code route, which keeps no profile, is listed as one account `anthropic:claude-code`), one after the other. `add` runs `openclaw models auth
 setup-token` (Claude), `login` (ChatGPT) or `paste-api-key` (Gemini) with `--profile-id <provider>:account-<n>`, the
-Gateway stopped before and started after; `order` runs `openclaw models auth order set --provider <p> <ids…>`;
-`remove` runs `openclaw models auth logout <id> --yes`, the Gateway stopped before and started after.
+Gateway stopped before and started after; `order` runs `openclaw models auth order set --provider <p> <ids…>` and
+`remove` runs `openclaw models auth logout <id> --yes`, both with the Gateway stopped before and started after
+(OpenClaw writes its auth store only offline). Verified with OpenClaw 2026.12.16: two keys added, their order changed,
+one removed, each read back.
 
 ## 4. Routing
 

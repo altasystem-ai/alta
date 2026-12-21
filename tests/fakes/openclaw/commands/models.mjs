@@ -8,7 +8,10 @@
 //   models auth login|setup-token|paste-api-key --provider <p> --profile-id <p>:<name>
 //                                                                  one more profile (oauth, token, api_key); refused
 //                                                                  while the Gateway runs, as the real one does
-//   models auth order set --provider <p> <ids…>                    the provider's order: every profile of it, once
+//   models auth order set --provider <p> <ids…>                    the provider's order (`order`), kept apart from the
+//                                                                  profiles as the real one does; refused while the
+//                                                                  Gateway runs
+//   models auth order get --provider <p> --json                    that order
 //   models auth logout <id> --yes                                  the profile removed
 // `models auth login` needs a terminal, as the real one ("requires an interactive TTY"): a Terminal window (the fake
 // `open`) or a pseudo-terminal (the fake `script`), both FAKE_TTY=1. With --set-default it refuses while the Gateway
@@ -48,11 +51,16 @@ export default async ({ argv, env }) => {
     write(env, s);
     return { code: 0, stdout: `fake openclaw: ${id} saved\n` };
   }
+  if (argv[0] === "auth" && argv[1] === "order" && argv[2] === "get") {
+    const provider = opt(argv, "--provider");
+    return { code: 0, stdout: JSON.stringify({ agentId: "main", provider, order: s.order?.[provider] ?? [] }) + "\n" };
+  }
   if (argv[0] === "auth" && argv[1] === "order" && argv[2] === "set") {
+    if (gatewayLoaded(env)) return { code: 1, stderr: "Error: stop the Gateway first.\n" };
     const provider = opt(argv, "--provider"), ids = argv.slice(argv.indexOf("--provider") + 2);
     const mine = profiles.filter(p => p.provider === provider).map(p => p.id);
-    if (ids.length !== mine.length || ids.some(x => !mine.includes(x))) return { code: 1, stderr: "Error: the order must list every profile of the provider once.\n" };
-    s.profiles = [...profiles.filter(p => p.provider !== provider), ...ids.map(x => profiles.find(p => p.id === x))];
+    if (!ids.length || ids.some(x => !mine.includes(x))) return { code: 1, stderr: "Error: unknown profile in the order.\n" };
+    s.order = { ...(s.order ?? {}), [provider]: ids };
     write(env, s);
     return { code: 0, stdout: "fake openclaw: order saved\n" };
   }
@@ -60,6 +68,7 @@ export default async ({ argv, env }) => {
     if (!profiles.some(p => p.id === argv[2])) return { code: 1, stderr: `Error: no profile ${argv[2]}.\n` };
     if (gatewayLoaded(env)) return { code: 1, stderr: "Error: stop the Gateway first.\n" };
     s.profiles = profiles.filter(p => p.id !== argv[2]);
+    if (s.order) for (const k of Object.keys(s.order)) s.order[k] = s.order[k].filter(x => x !== argv[2]);
     write(env, s);
     return { code: 0, stdout: "fake openclaw: signed out\n" };
   }

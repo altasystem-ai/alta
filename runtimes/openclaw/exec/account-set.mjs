@@ -9,8 +9,9 @@
 //                    gemini   openclaw models auth paste-api-key --provider google --profile-id google:<name>
 //                    in a Terminal window, the Gateway stopped first and started again after (OpenClaw refuses
 //                    `--profile-id` while its Gateway runs)
-//   account.order    openclaw models auth order set --provider <p> <profile ids…>   (the Gateway may keep running;
-//                    the Claude Code route is no profile and is left out of OpenClaw's order)
+//   account.order    openclaw models auth order set --provider <p> <profile ids…>, the Gateway stopped before and
+//                    started after (OpenClaw writes its auth store only offline; the Claude Code route is no profile
+//                    and is left out of OpenClaw's order)
 //   account.remove   openclaw gateway stop, openclaw models auth logout <profile id> --yes, openclaw gateway start
 //
 // Capability `setup`, plan card, agreement. Undo: none (an account removed is signed in again with account.add).
@@ -65,9 +66,11 @@ const impl = {
     if (step === "account.order") {
       const ids = a.order.split(",");
       return {
-        summary: `Run ${shown(orderArgs(a.provider, ids))}`,
+        summary: `Run ${shown(orderArgs(a.provider, ids))}, with the Gateway stopped then started again`,
         title: say(`Change the order of the ${label} accounts`, `Changer l'ordre des comptes ${label}`),
-        body: say(`The agents use the first ${label} account; at its limit, the next one takes over the same task.`, `Les agents utilisent le premier compte ${label} ; à sa limite, le suivant reprend la même tâche.`),
+        body: say(
+          `The agents use the first ${label} account; at its limit, the next one takes over the same task. ${name.en}'s Gateway stops for a moment and starts again.`,
+          `Les agents utilisent le premier compte ${label} ; à sa limite, le suivant reprend la même tâche. La Gateway de ${name.fr} s'arrête un instant et repart.`),
         command: shown(orderArgs(a.provider, ids)), writes: [`${name.en}'s order of the ${label} accounts`], reversible: true, ...notInstalled(probe),
       };
     }
@@ -92,22 +95,22 @@ const impl = {
   /** @param {any} a @param {any} ctx @param {string} step */
   async run(a, { log, signal } = {}, step) {
     const done = r => { forgetAccounts(); forgetModels(); return r; };
+    // OpenClaw writes its auth store only while its Gateway is stopped: stopped before, started again after.
+    const offline = async (args, fail) => {
+      const stop = await oc(["gateway", "stop"], { signal, timeout: 90000 });
+      log?.(`openclaw gateway stop: ${stop.ok ? "done" : `exit ${stop.code}`}`);
+      const r = await oc(args, { signal, timeout: 60000 });
+      log?.(`${shown(args)}: ${r.ok ? "done" : `exit ${r.code}`}`);
+      const start = await oc(["gateway", "start"], { timeout: 90000 });
+      log?.(`openclaw gateway start: ${start.ok ? "done" : `exit ${start.code}`}`);
+      return done(r.ok ? { ok: true } : { ok: false, error: why(r, fail) });
+    };
     if (step === "account.order") {
       const args = orderArgs(a.provider, a.order.split(","));
       if (args.length <= 6) return done({ ok: true });
-      const r = await oc(args, { signal, timeout: 60000 });
-      log?.(`${shown(args)}: ${r.ok ? "done" : `exit ${r.code}`}`);
-      return done(r.ok ? { ok: true } : { ok: false, error: why(r, "OpenClaw did not take the order") });
+      return offline(args, "OpenClaw did not take the order");
     }
-    if (step === "account.remove") {
-      const stop = await oc(["gateway", "stop"], { signal, timeout: 90000 });
-      log?.(`openclaw gateway stop: ${stop.ok ? "done" : `exit ${stop.code}`}`);
-      const r = await oc(removeArgs(a.account), { signal, timeout: 60000 });
-      log?.(`${shown(removeArgs(a.account))}: ${r.ok ? "done" : `exit ${r.code}`}`);
-      const start = await oc(["gateway", "start"], { timeout: 90000 });
-      log?.(`openclaw gateway start: ${start.ok ? "done" : `exit ${start.code}`}`);
-      return done(r.ok ? { ok: true } : { ok: false, error: why(r, "OpenClaw did not remove the account") });
-    }
+    if (step === "account.remove") return offline(removeArgs(a.account), "OpenClaw did not remove the account");
     const rp = RUNTIME_PROVIDER[a.provider];
     const have = ((await accounts()).accounts[a.provider] ?? []).map(x => x.id);
     const args = addArgs(a.provider, `${rp}:${nextName(have, rp)}`);

@@ -75,6 +75,10 @@ describe("the document's account rows list their accounts", () => {
 });
 
 describe("OpenClaw's logins as accounts (runtimes/openclaw/lib/accounts.mjs)", () => {
+  it("in OpenClaw's order of each provider, the profiles it does not name after", () => {
+    const list = { profiles: [{ id: "google:a", provider: "google", type: "api_key" }, { id: "google:b", provider: "google", type: "api_key" }, { id: "google:c", provider: "google", type: "api_key" }] };
+    expect(OCA.accountsFrom(list, {}, NOW, { google: ["google:c", "google:a"] }).gemini.map((a: any) => a.id)).toEqual(["google:c", "google:a", "google:b"]);
+  });
   it("keyed by Alta's providers; a ChatGPT key is no ChatGPT account; the Claude Code route is one account", () => {
     const list = { profiles: [
       { id: "anthropic:account-2", provider: "anthropic", type: "token", email: "b@example.test", cooldownUntil: "2026-12-21T12:00:00Z" },
@@ -113,11 +117,16 @@ describe("the executors on the fake openclaw", () => {
   it("the verb accounts reads OpenClaw's logins", async () => {
     expect((await rt.call("openclaw", "accounts", {}, "check")).accounts.codex.map((a: any) => a.id)).toEqual(["openai:account-2", "openai:account-3"]);
   });
-  it("account.order: OpenClaw's order changed with its own command, and kept in Alta's accounts file", async () => {
+  it("account.order: OpenClaw's order changed with its own command, the Gateway stopped around it, and kept in Alta's accounts file", async () => {
     const before = calls(HOME).length;
     expect(await order.run({ provider: "codex", order: "openai:account-3,openai:account-2" }, {})).toMatchObject({ ok: true });
-    expect(calls(HOME).slice(before).map(c => c.argv.join(" "))).toContain("models auth order set --provider openai openai:account-3 openai:account-2");
-    expect(JSON.parse(readFileSync(fakeModels, "utf8")).profiles.map((p: any) => p.id)).toEqual(["openai:account-3", "openai:account-2"]);
+    const argv = calls(HOME).slice(before).filter(c => c.bin === "openclaw").map(c => c.argv.join(" "));
+    expect(argv.indexOf("gateway stop")).toBeLessThan(argv.indexOf("models auth order set --provider openai openai:account-3 openai:account-2"));
+    expect(argv.indexOf("models auth order set --provider openai openai:account-3 openai:account-2")).toBeLessThan(argv.indexOf("gateway start"));
+    // OpenClaw keeps the order apart from its list of profiles: the verb reads it.
+    expect(JSON.parse(readFileSync(fakeModels, "utf8")).order).toEqual({ openai: ["openai:account-3", "openai:account-2"] });
+    OCA.forget();
+    expect((await rt.call("openclaw", "accounts", {}, "check")).accounts.codex.map((a: any) => a.id)).toEqual(["openai:account-3", "openai:account-2"]);
     expect(readAccountsFile()).toEqual({ schema: A.ACCOUNTS_SCHEMA, providers: { codex: { order: ["openai:account-3", "openai:account-2"] } } });
     expect(existsSync(accountsPath())).toBe(true);
   });

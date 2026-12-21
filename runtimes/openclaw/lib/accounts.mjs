@@ -3,6 +3,9 @@
 //
 //   openclaw models auth list --json     the saved profiles: id, provider, type, email or name, until when one is held
 //                                        (cooldownUntil, disabledUntil, blockedUntil of the whole profile), expiresAt
+//   openclaw models auth order get --provider <p> --json
+//                                        the order OpenClaw uses a provider's profiles in (`auth list` keeps the order
+//                                        they were saved in, not this one)
 //   openclaw models status --json        the Claude Code route (`claude-cli`): Claude through the Mac's own Claude Code
 //                                        sign-in, which keeps no profile of OpenClaw's, listed as one account
 //
@@ -24,12 +27,14 @@ const later = (...xs) => xs.filter(x => typeof x === "string" && !Number.isNaN(D
  * `status`: `models status --json`; `now`: an ISO date.
  * @returns {Record<string, Array<{ id: string, who?: string, plan?: string, limitedUntil?: string, signedOut?: boolean }>>}
  */
-export function accountsFrom(list, status, now = new Date().toISOString()) {
+export function accountsFrom(list, status, now = new Date().toISOString(), orders = {}) {
   /** @type {Record<string, any[]>} */
   const out = {};
   const profiles = Array.isArray(list?.profiles) ? list.profiles : [];
   for (const [mind, rp] of Object.entries(RUNTIME_PROVIDER)) {
-    const mine = profiles.filter(p => p?.provider === rp && typeof p.id === "string" && (mind !== "codex" || p.type !== "api_key"));
+    const order = Array.isArray(orders[rp]) ? orders[rp] : [];
+    const rank = p => { const i = order.indexOf(p.id); return i < 0 ? order.length + profiles.indexOf(p) : i; };
+    const mine = profiles.filter(p => p?.provider === rp && typeof p.id === "string" && (mind !== "codex" || p.type !== "api_key")).sort((a, b) => rank(a) - rank(b));
     const rows = mine.map(p => {
       const held = later(p.cooldownUntil, p.disabledUntil, p.blockedScope === "model" ? undefined : p.blockedUntil);
       const expired = p.type === "token" && typeof p.expiresAt === "string" && Date.parse(p.expiresAt) <= Date.parse(now);
@@ -52,8 +57,17 @@ export const forget = () => { memo = { at: 0, p: null }; };
 export async function accounts() {
   if (memo.p && Date.now() - memo.at < 5000) return memo.p;
   const m = memo = { at: Date.now(), p: (async () => {
-    const [l, s] = await Promise.all([ocJson(["models", "auth", "list", "--json"], { timeout: 20000 }), ocJson(["models", "status", "--json"], { timeout: 20000 })]);
-    return { accounts: accountsFrom(l.json, s.json) };
+    // One after the other: OpenClaw's local store answers one reader at a time.
+    const l = await ocJson(["models", "auth", "list", "--json"], { timeout: 20000 });
+    const s = await ocJson(["models", "status", "--json"], { timeout: 20000 });
+    const held = new Set((Array.isArray(l.json?.profiles) ? l.json.profiles : []).map(p => p?.provider));
+    /** @type {Record<string, string[]>} */
+    const orders = {};
+    for (const rp of Object.values(RUNTIME_PROVIDER)) if (held.has(rp)) {
+      const o = await ocJson(["models", "auth", "order", "get", "--provider", rp, "--json"], { timeout: 20000 });
+      if (Array.isArray(o.json?.order)) orders[rp] = o.json.order.filter(x => typeof x === "string");
+    }
+    return { accounts: accountsFrom(l.json, s.json, new Date().toISOString(), orders) };
   })() };
   m.p.then(() => { m.at = Date.now(); });
   return m.p;
