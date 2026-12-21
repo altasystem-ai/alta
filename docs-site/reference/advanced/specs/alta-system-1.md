@@ -68,7 +68,8 @@ carries the reading's `readAt`. One failed run never leaves a part `Failed` once
 While an install goes on, the release record's conditions ([alta-chart-0.1](alta-chart-0.1) §14, one per part,
 `part-<id>`, written by the run engine as the part's step runs) give health by the table of section 2: a part that is not
 `Ready` is listed as a `part/<id>` proof (its sync `unknown`, or `out-of-sync` with `PartDrift` when its condition is
-`Drifted`) and gives its health and reason to what it creates (the agent of `agent.create`, the main agent of
+`Drifted`; its health and reason its condition's, so a part that runs is `progressing`, never `unknown`) and gives its
+health and reason to what it creates (the agent of `agent.create`, the main agent of
 `agent.render-main`, the automation of `automation.enable`, the skill of `skill.install`, the connection of its
 `runtime.bind` part, an alive proof that names the part). A part whose install is done and that
 has a `proof` list is listed as a `part/<id>` proof with its `check` as last read (by the guard, or its `Ready`

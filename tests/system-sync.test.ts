@@ -222,6 +222,16 @@ describe("the server's document against the fake runtimes", () => {
     await round();
   });
 
+  it("a part under way says its condition's health (Running: progressing), never unknown, and so does its release", async () => {
+    const f = join(state, "charts", "clock", "release.json"), rec = JSON.parse(readFileSync(f, "utf8"));
+    writeFileSync(f, JSON.stringify({ ...rec, conditions: { ...rec.conditions, "part-daily": { state: "Running", since: "2026-12-07T00:00:00Z" } } }));
+    await D.writeSystem({ guard: { proofs: {} }, now: now + 100, cached: true });
+    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "unknown", health: "progressing" });
+    expect(release("clock").health).toBe("progressing");
+    writeFileSync(f, JSON.stringify(rec));
+    await round();
+  });
+
   it("a part whose proof failed when its run ended (ProofFails) is read again: once it passes, it is Ready, no todo", async () => {
     const f = join(state, "charts", "clock", "release.json"), rec = JSON.parse(readFileSync(f, "utf8"));
     writeFileSync(f, JSON.stringify({ ...rec, conditions: { ...rec.conditions, "part-daily": { state: "Failed", reason: "ProofFails", since: "2026-12-07T00:00:00Z" } } }));

@@ -395,7 +395,8 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
       const c = installingCond(`proof/part/${pid}`);
       // Its last reading, when the guard read it since (a part `Failed` is read at every round: its `readAt`).
       const seenAt = c && Array.isArray(p.proof) && p.proof.length ? partReading(readings, key(pid))?.lastAt : undefined;
-      if (c) { add("proof", local, title, c.state === "Drifted" ? { status: "out-of-sync", reason: "PartDrift" } : { status: "unknown" }, { status: "unknown" }, seenAt ? { readAt: iso(seenAt) } : {}); continue; }
+      // Under way, its health is its condition's (Running: progressing), as what it creates: never "unknown" while it runs.
+      if (c) { add("proof", local, title, c.state === "Drifted" ? { status: "out-of-sync", reason: "PartDrift" } : { status: "unknown" }, installing(`proof/part/${pid}`), seenAt ? { readAt: iso(seenAt) } : {}); continue; }
       if (!Array.isArray(p.proof) || !p.proof.length) continue;
       const r = partRead(pid, p);
       if (!r) { add("proof", local, title, { status: "unknown", reason: "NotObserved" }, { status: "unknown", reason: "NotObserved" }); continue; }
