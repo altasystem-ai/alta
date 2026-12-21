@@ -38,7 +38,7 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   "step.check.site": "`browser` only: the host name of the site the agent's own browser must keep a session for (lower case, no scheme, no path).",
   "step.check.name": "The program that must be on the machine (`bin`), or the permission the system must grant (`permission`: microphone, accessibility…).",
   "step.check.id": "The chat channel, e.g. `telegram` or `whatsapp`.",
-  "step.check.state": "What the channel must have: `configured` (it has an account, the default) or `paired` (no pairing request waits).",
+  "step.check.state": "What the channel must have: `configured` (it has an account, the default), `paired` (no pairing request waits) or `default` (the runtime sends the messages no conversation asked for, automations and alerts, to the person paired there).",
   "step.check.service": "The account's service, e.g. `google`.",
   "step.check.scope": "What the account must allow, e.g. `gmail` or `calendar`.",
   "step.check.maxAgeHours": "How recent the last backup must be, in hours (at most a year).",

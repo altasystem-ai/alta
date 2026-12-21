@@ -40,7 +40,7 @@ describe("alta-os: the generated install of RFC 0003", () => {
     expect(c.parts.find(p => p.id === "base")!.host).toBe("local");
     expect(c.parts.find(p => p.id === "mind")!.requires).toEqual(["machine", "need:mind"]);
     expect(c.proofs.ready[0]).toEqual({ type: "part", id: "mind" });
-    expect((c.needs as any).channel).toEqual({ accept: ["inbox", "telegram"], prefer: ["inbox"] });
+    expect((c.needs as any).channel).toEqual({ accept: ["inbox", "telegram", "whatsapp", "slack", "discord"], prefer: ["inbox"] });
   });
 
   it("a Mac with nothing connected: the exact ordered ids", () => {
@@ -100,9 +100,9 @@ describe("alta-os: the generated install of RFC 0003", () => {
     expect(step(os(), "part-mind", o).check).toEqual({ type: "all", of: [{ type: "part", id: "mind", inputs: { model: "local" } }, { type: "model", mind: "local", primary: true }] });
   });
 
-  it("the channel: the local inbox recommended and first, Telegram the other choice; proven by chart { need }", () => {
+  it("the channel: the local inbox recommended and first, every channel the other choices (RFC 0041); proven by chart { need }", () => {
     const s = step(os(), "need-channel", { host: REF_HOSTS.local });
-    expect(s.choices.map((x: any) => x.id)).toEqual(["inbox", "telegram"]);
+    expect(s.choices.map((x: any) => x.id)).toEqual(["inbox", "telegram", "whatsapp", "slack", "discord"]);
     expect(s.choices[0].recommended).toBe(true);
     expect(s.check).toEqual({ type: "chart", id: "alta-os", need: "channel" });
   });

@@ -776,8 +776,10 @@ function installSteps(chart: Chart, o: PlanOptions) {
         run: { do: "browser.signin", args: { site: x.site, ...(o.space && o.space !== "default" ? { space: o.space } : {}) } }, check: { type: "browser", site: x.site } as Check } as Step);
       else push({ id: `signin-${x.id}`, kind: "manual", human: "external", title: x.title, hint: x.hint } as Step);
     }
+    // A mind's bind right after its need; the channel's default destination (RFC 0041) takes its place among the parts,
+    // last, as its requirements say.
     const bp = expanded.get(bindPartId(n));
-    if (bp && bp.do === "runtime.bind") push(partStep(bp));
+    if (bp && bp.do === "runtime.bind" && bp.args?.kind !== "channel") push(partStep(bp));
     owner = before;
   };
   const values = (chart.values ?? {}) as Record<string, Value>;
@@ -807,6 +809,11 @@ function installSteps(chart: Chart, o: PlanOptions) {
   for (const n of Object.keys(needsOf(chart))) placeNeed(n);
   for (const id of Object.keys(values)) placeValue(id);
   for (const [id] of signins) placeSignin(id);
+  // The channel's default destination (RFC 0041): after every part.
+  for (const n of Object.keys(bindings)) {
+    const bp = expanded.get(bindPartId(n));
+    if (bp && bp.do === "runtime.bind" && bp.args?.kind === "channel") { owner = `need:${n}`; push(partStep(bp)); }
+  }
 
   // 4. What a removed part of the revision replaced made, taken away (its inverse, with that revision's arguments): it
   // comes with the consent of the new revision. A part whose undo is `none`, or whose executor has no inverse, stays.

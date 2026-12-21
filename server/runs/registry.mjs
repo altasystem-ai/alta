@@ -34,8 +34,10 @@ const CHANNELS = ["telegram", "whatsapp", "slack", "discord"];
 const KEY = "^[a-z0-9][a-z0-9._-]{0,63}$";
 const SIGNIN_TOOLS = ["claude", "codex", "gh", "openai", "voyage", "gemini", "antigravity", "postgres", "wacli", "rmapi", "practice"];
 const SIGNIN_FLOWS = ["link-code", "page-code", "device-code", "email-link", "secret", "tool-browser"];
-// The minds a runtime is pointed at by `bind` (bindsRuntime in core/charts/needs.ts): every mind.
+// The minds a runtime is pointed at by `bind` (bindsRuntime in core/charts/needs.ts): every mind; and with `primary`,
+// every channel whose person is paired (RFC 0041).
 const RUNTIME_BOUND_MINDS = ["claude", "codex", "gemini", "antigravity", "local"];
+const RUNTIME_BOUND_CHANNELS = ["telegram", "slack", "discord"];
 
 /**
  * A row of the table.
@@ -80,7 +82,7 @@ export const EXECUTORS = [
   // A Terminal window on the owner's machine (server/exec/terminal.mjs): needs a terminal and a screen, so a hosted
   // machine (has: []) answers 409 before any probe.
   { ...setup("runtime.bind", true, MAC_LINUX), needs: ["terminal", "gui"], undo: "command", progress: true, secret: { via: ["tool"] },
-    args: { kind: ["mind"], provider: RUNTIME_BOUND_MINDS, primary: { kind: "boolean", required: false } } },
+    args: { kind: ["mind", "channel"], provider: [...RUNTIME_BOUND_MINDS, ...RUNTIME_BOUND_CHANNELS], primary: { kind: "boolean", required: false } } },
   { ...setup("setup.other-signin", true, MAC_LINUX), lot: "A", undo: "command", secret: { via: ["page", "terminal"] },
     args: { provider: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, key: { kind: "secret", required: false } } },
   { ...setup("agent.render-main", true, MAC_LINUX), lot: "A", undo: "auto", args: { name: { kind: "text", max: 40, pattern: MAIN_NAME_PATTERN } } },

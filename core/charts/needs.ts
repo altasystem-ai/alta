@@ -421,14 +421,19 @@ export const PROVIDERS: readonly Provider[] = [
   },
 ];
 export const PROVIDER_IDS: readonly string[] = PROVIDERS.map(p => p.id);
+/** A channel whose person is paired by a code (`channel.pair-approve`): the runtime knows who to write to first. */
+const pairs = (p: Provider): boolean => p.signins.some(s => s.use === "channel.pair-approve");
 /**
  * Is this provider bound into the runtime by the runtime's verb `bind` (alta-runtime §3)? Every mind: the runtime must
  * think with the provider the need is bound to, whatever it is (Claude or ChatGPT after their sign-ins, a model on this
- * machine with no sign-in), so changing the provider binds the new one the same way. A channel has its own steps.
+ * machine with no sign-in), so changing the provider binds the new one the same way. A channel has its own steps; with
+ * `primary` (a system chart's channel need, RFC 0041), a channel whose person is paired is bound too: the runtime then
+ * sends the messages no conversation asked for (automations, alerts) to that person there.
  */
-export const bindsRuntime = (p: Provider | undefined): boolean => !!p && p.kind === "mind";
-/** The providers of the executor `runtime.bind`: those `bindsRuntime` holds for. */
-export const RUNTIME_BOUND_MINDS: readonly string[] = PROVIDERS.filter(bindsRuntime).map(p => p.id);
+export const bindsRuntime = (p: Provider | undefined, primary = false): boolean => !!p && (p.kind === "mind" || (primary && p.kind === "channel" && pairs(p)));
+/** The providers of the executor `runtime.bind`: every mind, and with `primary` every channel whose person is paired. */
+export const RUNTIME_BOUND_MINDS: readonly string[] = PROVIDERS.filter(p => bindsRuntime(p)).map(p => p.id);
+export const RUNTIME_BOUND_CHANNELS: readonly string[] = PROVIDERS.filter(p => p.kind === "channel" && bindsRuntime(p, true)).map(p => p.id);
 export const provider = (id: unknown) => PROVIDERS.find(p => p.id === id);
 /** The providers the guard can alert on (their `alert` word), in the table's order. */
 export const ALERT_PROVIDERS: readonly string[] = PROVIDERS.filter(p => p.alert).map(p => p.id);

@@ -177,7 +177,7 @@
  {
   "id": "check.channel",
   "space": "protocol",
-  "summary": "A `channel` check must name a channel, and its `state` is configured or paired."
+  "summary": "A `channel` check must name a channel, and its `state` is configured, paired or default."
  },
  {
   "id": "check.account",

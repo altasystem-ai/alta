@@ -239,7 +239,7 @@ A `permission` check must name a permission of the runtime's app.
 
 ### `check.channel` {#check-channel}
 
-A `channel` check must name a channel, and its `state` is configured or paired.
+A `channel` check must name a channel, and its `state` is configured, paired or default.
 
 **Fix:** Write `"check": { "type": "channel", "id": "telegram" }`.
 

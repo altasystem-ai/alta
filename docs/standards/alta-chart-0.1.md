@@ -2259,6 +2259,7 @@ an app's page, a dashboard, a phone):
 | each sign-in whose `when` holds | runs `use`, with its `why`; its secret or one-time code is asked at that step, never as a value; proven by `proof` |
 | each provider bound and not connected yet | its sign-ins, generated from its row (`signin-need-claude`, `signin-need-telegram`, `signin-need-telegram-pair`), as above |
 | each mind need bound to a provider signed in to (`claude`, `codex`, `gemini`, `antigravity`) | one generated part `bind-need-<id>` (step `part-bind-need-<id>`): `runtime.bind` "Connect OpenClaw to the Claude subscription", after the sign-ins, proven by `model { mind }` (with `primary: true` on a system chart) |
+| the channel need of a system chart, bound to a channel whose person is paired (`telegram`, `slack`, `discord`) | one generated part `bind-need-<id>`: `runtime.bind { kind: "channel", primary: true }` "Send automatic messages on Telegram", after the pairing, proven by `channel { id, state: "default" }` (RFC 0041). A part that requires the need still waits for the last sign-in only |
 | `main` of a system chart, with a name | one generated part `main` (step `part-main`): `agent.render-main { name }` "Name the main agent", requiring what `main.requires` names, proven by `identity` (section 9, "The main agent") |
 | each MCP server of `mcp` whose `when` holds | one generated part `mcp-<server>` (step `part-mcp-<server>`), before the chart's own parts: `mcp.add` "Connect the MCP server github", one secret input per secret it asks, proven by `mcp { server }` (section 10a) |
 | each part | its plan card, then "Yes" runs `apply`; the part's `proof` says it is done; `requires` gives the order and `Blocked` |
@@ -2575,7 +2576,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 | condition reasons | `NeedUnmet` |
 | kinds | `runtime` (section 4b, [alta-runtime-0.1](alta-runtime-0.1.md)) |
 | executors | `runtime.install { runtime }`, `runtime.update { runtime }`, `runtime.recover`, `runtime.config-set`, `runtime.read` (in place of `gateway.recover`, `openclaw.config-set`, `openclaw.read`) |
-| executors | `runtime.bind { kind: "mind", provider, primary? }` (the runtime's verb `bind`; generated for a mind need, section 4a; `primary` on a system chart only) |
+| executors | `runtime.bind { kind: "mind" \| "channel", provider, primary? }` (the runtime's verb `bind`; generated for a mind need and a system chart's channel need, section 4a; `primary` on a system chart only) |
 | checks | `runtime { id, state? }` |
 | condition reasons | `RuntimeMissing`, `RuntimeLacks`, `RuntimeDegraded` |
 | provider fields | `alert?: string`: the alert file's channel word of a provider the guard can alert on (`ALERT_PROVIDERS`, section 13) |

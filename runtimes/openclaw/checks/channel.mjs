@@ -29,7 +29,18 @@ export default async function channel(k, env, via = "") {
   const id = String(k.id ?? "");
   if (!ID.test(id)) return { status: "unverifiable", detail: "channel check needs a channel id" };
   const state = k.state ?? "configured";
-  if (state !== "configured" && state !== "paired") return { status: "unverifiable", detail: `channel: unknown state ${String(state)}` };
+  if (state !== "configured" && state !== "paired" && state !== "default") return { status: "unverifiable", detail: `channel: unknown state ${String(state)}` };
+  // RFC 0041: OpenClaw's default destination (cron.delivery) is this channel, to a recipient (Alta's own record of who
+  // is paired is the server's, never read here: the address is not said in the detail).
+  if (state === "default") {
+    const r = await run(env.openclaw, ["config", "get", "cron.delivery", "--json"], 20000);
+    let d = null;
+    try { d = JSON.parse(r.out); } catch { /* not JSON */ }
+    if ((!r.ok && !r.out?.trim()) || d?.ok === false) return { status: "fail", detail: `OpenClaw has no default destination yet: automatic messages do not go to ${id}${via}` };
+    if (!d || typeof d !== "object") return { status: "unverifiable", detail: `openclaw config get cron.delivery did not answer${via}` };
+    if (d.channel !== id || typeof d.to !== "string" || !d.to) return { status: "fail", detail: `OpenClaw sends its automatic messages ${typeof d.channel === "string" ? `to ${d.channel}` : "nowhere set"}, not to ${id}${via}` };
+    return { status: "pass", detail: `OpenClaw sends its automatic messages to ${id}${via}` };
+  }
   const j = await inventory(env.openclaw);
   if (!j || typeof j.chat !== "object") return { status: "unverifiable", detail: `openclaw channels list did not answer${via}` };
   const n = Array.isArray(j.chat[id]?.accounts) ? j.chat[id].accounts.length : 0;

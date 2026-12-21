@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "alta-os",
-  "version": "0.9.3",
+  "version": "0.9.4",
   "kind": "system",
   "title": {
     "en": "Alta OS",
@@ -156,7 +156,10 @@
     "channel": {
       "accept": [
         "inbox",
-        "telegram"
+        "telegram",
+        "whatsapp",
+        "slack",
+        "discord"
       ],
       "prefer": [
         "inbox"

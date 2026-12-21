@@ -62,6 +62,9 @@ export function bindValidate(i, manifest) {
   // A space's group routed to one agent (channel.group): not written by this adapter yet; refused, never taken as a
   // connection of the bot.
   if (i.kind === "channel" && a.group !== undefined) p.push("args.group: this adapter does not route a space's group yet");
+  // RFC 0041: where the runtime sends the messages no conversation asked for. Not written by this adapter yet: refused,
+  // never taken as a connection of the bot.
+  if (i.kind === "channel" && i.primary === true) p.push("primary: this adapter does not set where automatic messages go yet");
   if (i.kind === "channel" && a.users !== undefined && (!text(a.users) || !/^\d+(,\d+)*$/.test(a.users))) p.push("args.users: Telegram user ids, comma separated");
   return p;
 }

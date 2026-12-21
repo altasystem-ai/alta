@@ -99,7 +99,7 @@ export const RULES: RuleInfo[] = [
     ["step.input-secret", "A secret stays between the owner and their machine: never prefilled, kept, shown or written in a file, and it only feeds an argument the executor declares secret.", "Remove `default`, `from`, `saves` and `pattern` from a secret input, bind it to the executor's secret argument, and never write a key or a token in the file."],
     ["check.bin", "A `bin` check must name a program.", "Write `\"check\": { \"type\": \"bin\", \"name\": \"codex\" }`."],
     ["check.permission", "A `permission` check must name a permission of the runtime's app.", "Write `\"name\"`: microphone, speech, accessibility, screen, notifications, camera or location."],
-    ["check.channel", "A `channel` check must name a channel, and its `state` is configured or paired.", "Write `\"check\": { \"type\": \"channel\", \"id\": \"telegram\" }`."],
+    ["check.channel", "A `channel` check must name a channel, and its `state` is configured, paired or default.", "Write `\"check\": { \"type\": \"channel\", \"id\": \"telegram\" }`."],
     ["check.account", "An `account` check must name a service it knows, and a scope of that service.", "Write `\"check\": { \"type\": \"account\", \"service\": \"google\", \"scope\": \"gmail\" }` (scope gmail or calendar, or none)."],
     ["check.backup", "A `backup` check takes `maxAgeHours` (a number of hours) and `restoreTested` (true).", "Write `\"check\": { \"type\": \"backup\", \"maxAgeHours\": 26 }`."],
     ["check.host", "A `host` check must say the mode: local or hosted.", "Write `\"check\": { \"type\": \"host\", \"mode\": \"hosted\" }`."],

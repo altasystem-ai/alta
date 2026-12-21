@@ -35,12 +35,22 @@ export const bindPartId = (need: string) => `bind-need-${need}`;
  * resolved by `expandChart`), so a new provider makes it a step to do again. "Connect {runtime} to the Claude
  * subscription": the runtime's name from its manifest, the rest from the provider's row. Undefined for any other need.
  * `primary` (RFC 0028 §4): only a system chart's bind makes the provider the runtime's default model, in its arguments
- * and its proof; another chart's lets the runtime think with the provider, its default unchanged.
+ * and its proof; another chart's lets the runtime think with the provider, its default unchanged. A system chart's
+ * channel need bound to a channel whose person is paired (RFC 0041) gives the runtime's default destination: after the
+ * pairing, "Send automatic messages on Telegram", proven by `channel { id: "need:<id>", state: "default" }`.
  */
 export function bindPart(b: Binding, runtime?: string, after?: string, waits: string[] = [], primary = false): ChartPart | undefined {
   const p = provider(b.provider);
-  if (!bindsRuntime(p) || b.status === "unmet" || b.status === "skip") return undefined;
+  if (!bindsRuntime(p, primary) || b.status === "unmet" || b.status === "skip") return undefined;
   const ph = p!.phrase as T2, name = runtimeById(runtime)?.title as T2 | undefined;
+  if (p!.kind === "channel") return {
+    id: bindPartId(b.need),
+    title: { en: `Send automatic messages ${ph.en}`, fr: `Envoyer les messages automatiques ${ph.fr}` },
+    do: "runtime.bind", args: { kind: b.kind, provider: `need:${b.need}`, primary: true },
+    ...(after || waits.length ? { requires: [...(after ? [`signin:${after}`] : []), ...waits] } : {}),
+    undo: "command",
+    proof: [{ type: "channel", id: `need:${b.need}`, state: "default" } as Check],
+  };
   return {
     id: bindPartId(b.need),
     title: name ? { en: `Connect ${name.en} to ${ph.en}`, fr: `Brancher ${name.fr} sur ${ph.fr}` } : { en: `Let the agents think with ${ph.en}`, fr: `Faire penser les agents avec ${ph.fr}` },
@@ -165,11 +175,16 @@ export function expandChart(c: Chart, bindings: Record<string, Binding>, o: Expa
   }
   const own = withMainPart(c);
   // A part's "need:<id>" requirement: the generated bind when there is one, else the last sign-in, else nothing.
-  const parts: ChartPart[] = [...Object.values(binds).map(p => ({ ...p, proof: proofs(p.proof) })), ...own.map(p => ({
+  // A mind's bind comes before the parts (they think with it); the channel's default destination after them all (RFC 0041):
+  // it only tells the runtime where automatic messages go, once the rest is in place.
+  const isLast = (p: ChartPart) => p.proof?.[0]?.type === "channel";
+  // The channel's step waits for every other part too, so it is the last one to do (a runtime set up, then told).
+  const generated = Object.values(binds).map(p => ({ ...p, ...(isLast(p) ? { requires: [...(p.requires ?? []), ...own.map(o => o.id)] } : {}), proof: proofs(p.proof) }));
+  const parts: ChartPart[] = [...generated.filter(p => !isLast(p)), ...own.map(p => ({
     ...p,
-    ...(p.requires ? { requires: p.requires.flatMap(r => { const n = needRefOf(r); return n === undefined ? [r] : binds[n] ? [binds[n].id] : lastSignin[n] ? [`signin:${lastSignin[n]}`] : []; }) } : {}),
+    ...(p.requires ? { requires: p.requires.flatMap(r => { const n = needRefOf(r); return n === undefined ? [r] : binds[n] && binds[n].proof?.[0]?.type === "model" ? [binds[n].id] : lastSignin[n] ? [`signin:${lastSignin[n]}`] : []; }) } : {}),
     proof: proofs(p.proof),
-  }))];
+  })), ...generated.filter(isLast)];
   const alive: AliveProof[] = [];
   // Each MCP server is proven alive by its own check: a failure offers its part's step again (§10a).
   for (const a of [...altaAlive(c), ...mcpAlive(c)]) if (!(c.proofs?.alive ?? []).some(x => x.id === a.id)) alive.push(a as AliveProof);

@@ -189,7 +189,7 @@ has three modes, as a part has (alta-chart §11): `plan` (reads the live state, 
 | `agent.render` | yes | `RenderInput` (below) | same |
 | `agent.remove` | yes | `{ chart, agent, archive?, main?, skills?, automations? }`: with `main: true` (`agent: "main"`, RFC 0032), the runtime takes back from its main agent the skills (`skills`: ids) and automations (`automations`: keys) a `RenderInput` with `main: true` gave it, puts those skill folders in the archive, and leaves the main agent and the rest of its config as they are. `archive` `{ dir, shown }`, the folder of today's archive of the instance being removed (absolute, and as a card shows it: `~/.local/share/archive/<date>/alta-charts/<chart>`, or `…/spaces/<space>/alta-charts/<chart>` outside `default`), given by the server. The adapter copies the agent's working folder there before the runtime deletes the agent (below, "Nothing is lost") | same |
 | `locate` | no | `{ agent? }` | `{ runtime: { home, profile? }, home?, work?, files?: { path, at }[] }`: where the runtime keeps its state (`runtime`, section 2.3) and, with an agent, where the agent's own folder (`home`), its working folder (`work`) and each of its chart files are, absolute; one folder on a runtime that has one |
-| `bind` | yes | `{ kind: "mind" \| "channel" \| "browser" \| "transcription", provider, primary?, agent?, args? }`; a secret only in `ctx.secrets`; `primary` (a mind, default `false`, below). A channel group of a space (alta-spaces-0.1 §3): `args.group`, its runtime name (`<space>--<talk id>`, the talk id alone in `default`), kept as its own group; the check `channel { id, group, agent? }` reads that group, and with `agent` that agent's route in it. An adapter that cannot keep several groups of one provider answers `unsupported`. A site of a browser need bound to `agent-chrome` (RFC 0038): `{ kind: "browser", provider: "agent-chrome", args: { site } }` signs the owner in to the site in the agent's own browser profile (OpenClaw: `browser.signin`), its proof `browser { site }`; an adapter without a browser profile of its own answers `unsupported` | same |
+| `bind` | yes | `{ kind: "mind" \| "channel" \| "browser" \| "transcription", provider, primary?, agent?, args? }`; a secret only in `ctx.secrets`; `primary` (a mind or a channel, default `false`, below). A channel group of a space (alta-spaces-0.1 §3): `args.group`, its runtime name (`<space>--<talk id>`, the talk id alone in `default`), kept as its own group; the check `channel { id, group, agent? }` reads that group, and with `agent` that agent's route in it. An adapter that cannot keep several groups of one provider answers `unsupported`. A site of a browser need bound to `agent-chrome` (RFC 0038): `{ kind: "browser", provider: "agent-chrome", args: { site } }` signs the owner in to the site in the agent's own browser profile (OpenClaw: `browser.signin`), its proof `browser { site }`; an adapter without a browser profile of its own answers `unsupported` | same |
 | `automation.set` | yes | `{ chart, agent, key, state: "on" \| "off" \| "once", owner?: Owner }` | same |
 | `check` | no | `{ type, … }` one check of the closed list the adapter answers (section 4) | `{ status: "pass" \| "fail" \| "unverifiable", detail }` |
 | `repair` | yes | `{ kind, args }` one repair kind of its `repairs` | plan, apply, check as above |
@@ -254,6 +254,21 @@ the runtime can think with the provider, its default model unchanged: several mi
 agent is given its own (`RenderInput.model`). For OpenClaw: `claude` and `codex` the same login without
 `--set-default`, `gemini` a restart of the Gateway so it reads the key (`alta-mind-key`), `antigravity` its plugin `@openclaw/acpx` (which runs the Antigravity CLI, `agy acp`) then a restart of the Gateway, `local` the model downloaded
 when missing.
+
+**`bind { kind: "channel", provider, primary: true, args: { to } }`** (RFC 0041). The runtime sends the messages no
+conversation asked for (automations, reminders, alerts) to `to` on that channel; a reply still goes back where its
+message came from, and an automation that names its own route keeps it. `to` is the address of the person paired on
+the channel, as the pairing answered it (below); the server keeps it (`~/.local/state/alta/paired.json`, mode 600,
+never in the machine's document, a log or the run journal) and adds it, so a runtime changed later is told the same.
+Only the bind part of a chart of kind `system` passes it, for its channel need, after the pairing. Without `to` the
+adapter refuses (nobody paired yet). Proof: `channel { id, state: "default" }`. For OpenClaw: `cron.delivery`
+`{ mode: "announce", channel, to }` (Telegram the user id, Slack and Discord `user:<id>`); an adapter that cannot set
+it refuses the input.
+
+**The pairing answers who** (RFC 0041). `bind { kind: "channel", provider, args: { code } }` in `apply` answers
+`Result` with `who`: the address of the sender whose request carried the code, as the channel names it (OpenClaw: the
+request's `id` in `openclaw pairing list <channel> --json`, the value it adds to the channel's `allowFrom`). The
+server keeps it and leaves it out of the run's result. An adapter that cannot tell answers without `who`.
 
 **`RenderInput.model`** is resolved by the server for every form of a chart's `agents[].model` (RFC 0028 §5):
 
@@ -517,7 +532,7 @@ written in the dispatcher).
 | `skill.give` | `agent.render` with `skills: [{ id, dir }]` only: a skill made on the machine, `dir` the folder of its revision in the store. The adapter copies it into the agent's own skills (`main` too) |
 | `agent.render-main` | `agent.render { agent: "main", name }`: the runtime's own main agent's name only |
 | `automation.enable`, `automation.disable`, `automation.run` | `automation.set` `on`, `off`, `once` (the automation's agent) |
-| `runtime.bind { kind, provider, primary? }` | `bind { kind, provider, primary }` (a mind: the runtime then can think with it; with `primary`, its default model) |
+| `runtime.bind { kind, provider, primary? }` | `bind { kind, provider, primary }` (a mind: the runtime then can think with it; with `primary`, its default model. A channel, with `primary`: the runtime's destination for automatic messages, the server adding `args.to`, RFC 0041) |
 | `channel.connect`, `channel.pair-approve`, `channel.reconnect` | `bind { kind: "channel" }` |
 | `channel.group { channel, group, agent, chat?, topic?, name? }` | `bind { kind: "channel", provider, args: { group, agent, chat?, topic?, name? } }`: a space's group (its runtime name `<space>--<talk id>`) routed to one agent: the whole group, one topic, or a topic the bot makes once, named `name` (`topic: "new"`). The owner creates the group, adds the bot and sends /start in it (a bot cannot create a group); without `chat` and none kept, the run finds the group from that /start, the runtime's own reader of the bot's messages paused meanwhile, and keeps its address in its own map. The person who sent /start may write in the group. The run says the fix when the bot cannot read the group or make topics there |
 | `transcription.connect` | `bind { kind: "transcription", provider: "local" }`: the server adds where the program and the model are (`program`, `model`) and the owner's speech locale (`locale`), so the adapter reads no file of Alta |
