@@ -19,8 +19,11 @@ test.describe("the projects of the example space", () => {
   test("the tab Projects: each project with its state; adding one, refused by the demo server", async ({ page }) => {
     const errors = errorsOf(page);
     await open(page, "spaces/bakery");
-    const entry = page.locator('a.nav-item[href="#spaces/bakery/projects"]');
-    await expect(entry).toHaveText("Projects");
+    // The menu lists the projects of the workspace shown; "See all" opens the tab.
+    await expect(page.locator('[data-part="nav-projects"] .nav-group-title')).toHaveText("Projects");
+    await expect(page.locator('[data-part="nav-projects"] a[data-project]')).toHaveText(["Site", "App"]);
+    const entry = page.locator('a.nav-more[href="#spaces/bakery/projects"]');
+    await expect(entry).toHaveText("See all →");
     await entry.click();
     await expect(page).toHaveURL(/#spaces\/bakery\/projects$/);
     await expect(entry).toHaveAttribute("aria-current", "page");
@@ -52,7 +55,8 @@ test.describe("the projects of the example space", () => {
     // In French.
     await open(page, "spaces/bakery/projects");
     await page.locator(".lang button", { hasText: "FR" }).click();
-    await expect(page.locator('a.nav-item[href="#spaces/bakery/projects"]')).toHaveText("Projets");
+    await expect(page.locator('[data-part="nav-projects"] .nav-group-title')).toHaveText("Projets");
+    await expect(entry).toHaveText("Tout voir →");
     await expect(page.locator('[data-part="add-project"]')).toHaveText("Ajouter un projet");
     await expect(app.locator('[data-part="instances"]')).toHaveText("Rien d'installé pour l'instant");
     await page.locator(".lang button", { hasText: "EN" }).click();

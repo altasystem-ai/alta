@@ -25,12 +25,16 @@ test("the menu of a machine set up, the home, and Setup alone going to System", 
   // The home is the first entry: the decisions of the workspace shown (the first, none kept yet).
   await expect(page).toHaveURL(/#spaces\/default\/decisions$/);
   // What runs in the workspace shown, what is installed in it, then the machine.
-  await expect(nav(page)).toHaveCount(10);
+  await expect(nav(page)).toHaveCount(9);
   expect(await nav(page).evaluateAll(as => as.map(a => a.getAttribute("href")))).toEqual([
-    "#spaces/default/decisions", "#spaces/default/threads", "#spaces/default/activity", "#spaces/default/projects",
+    "#spaces/default/decisions", "#spaces/default/threads", "#spaces/default/activity",
     "#spaces/default", "#spaces/default/knowledge", "#charts", "#flows", "#apps", "#system",
   ]);
   await expect(page.locator('a.nav-item[href="#spaces/default/decisions"]')).toHaveAttribute("aria-current", "page");
+  // "New session" above them; the projects and the sessions of the workspace shown, each with "See all".
+  await expect(page.locator("nav a.nav-new")).toHaveAttribute("href", "#sessions/new?space=default");
+  await expect(page.locator("nav .nav-group-title")).toHaveText(["Projects", "Sessions"]);
+  await expect(page.locator("nav a.nav-more")).toHaveText(["See all →", "See all →"]);
   await expect(page.locator('a.nav-item[href="#setup"]')).toHaveCount(0);
   await expect(page.locator('.nav-count[href="#system"]')).toHaveText("1");
   await expect(page.locator('.nav-count[href="#system"]')).toHaveAttribute("aria-label", "1 thing to do");
