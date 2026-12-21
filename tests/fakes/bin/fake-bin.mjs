@@ -30,7 +30,7 @@
 //   codex login --with-api-key    reads the key on stdin: one starting "sk-fake-good" signs in, else exit 1
 //   agy -p "…word OK"             "OK", or refused when the home holds .fake-agy-refused
 //   agy login --status            exit 0 when $ALTA_USER_HOME/.fake-agy-login exists, else 1 (Antigravity CLI)
-//   agy login --no-browser        prints a Google sign-in link (https://accounts.google.com/o/oauth2/v2/auth?…), asks
+//   agy login --no-browser        prints a Google sign-in link (https://accounts.google.com/o/oauth2/auth?…), asks
 //                                 for the authorization code, reads one line on stdin: "4/fake-good…" signs in, exit 0;
 //                                 any other code: "Error: invalid authorization code", exit 1
 //   agy login                     creates that file (its own browser flow, in a Terminal window)
@@ -199,11 +199,11 @@ export async function main(bin) {
   if (bin === "agy" && argv[0] === "login") {
     if (argv[1] === "--status") { const ok = !!file && existsSync(file); out(ok ? "Signed in\n" : "Not signed in\n"); process.exit(ok ? 0 : 1); }
     if (argv[1] === "--no-browser") {
-      out("Open this URL in a browser to sign in:\n\nhttps://accounts.google.com/o/oauth2/v2/auth?client_id=fake&redirect_uri=urn&response_type=code&scope=openid&state=fake\n\nEnter the authorization code: ");
+      out("Open this URL in a browser to sign in with Google:\n\n  https://accounts.google.com/o/oauth2/auth?client_id=fake&redirect_uri=urn&response_type=code&scope=openid&state=fake\n\nPaste the authorization code (or full callback URL) and press Enter:\n");
       let code = "";
       for await (const line of createInterface({ input: process.stdin })) { code = line.trim(); break; }
       if (code.startsWith("4/fake-good")) { signIn("agy"); out("Signed in.\n"); process.exit(0); }
-      err("Error: invalid authorization code\n"); process.exit(1);
+      err("Error: token exchange failed: oauth2: \"invalid_grant\" \"Bad Request\"\n"); process.exit(1);
     }
     if (file) { writeFileSync(file, "signed in\n"); out("fake agy: signed in\n"); }
   }
