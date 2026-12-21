@@ -93,6 +93,7 @@ Rules (`checkRuntime`, rule ids `runtime.*`):
 | `mind.local` | think with a model on the machine |
 | `transcription` | transcribe voice notes with a program of the machine (`bind { kind: "transcription" }`) |
 | `phones` | list the phones paired to it and, on one whose owner turned its screen control on, see the screen and do one act (the verbs `phones`, `phone.see`, `phone.act`, section 3.3; RFC 0036) |
+| `accounts` | keep several logins of one mind's provider, use them in an order and switch to the next when one reaches its limit (the verbs `accounts` and `account.set`, section 3.4; RFC 0039) |
 
 Levels: `native`, the runtime does it itself; `assisted`, the adapter does it for the runtime (a job of the guard loop
 that fires an automation, a file the adapter keeps in step); `none`, it cannot.
@@ -174,7 +175,8 @@ selects it for the runtime's own program (`profile.env`).
 An adapter answers twelve verbs, and five it may leave out: `observe` (section 3.2), `mcp.set` (an MCP server of a
 chart, alta-chart §10a; an adapter without it cannot connect one, and the step says the runtime does not answer it),
 and the three verbs of phones, `phones`, `phone.see` and `phone.act` (section 3.3), which go with the capability
-`phones`: an adapter that says `phones: "none"` leaves them out. Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
+`phones`: an adapter that says `phones: "none"` leaves them out; likewise the two verbs of accounts, `accounts` and
+`account.set` (section 3.4), which go with the capability `accounts`. Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
 unchanged): today the adapter `openclaw` is called in the server's process, through exactly this contract; an adapter
 in another process will be called over JSON-RPC on standard input and output with the same messages. A verb that writes
 has three modes, as a part has (alta-chart §11): `plan` (reads the live state, returns the plan card, writes nothing),
@@ -515,6 +517,44 @@ status --json` (read only); `accessibility` is true when the node declares both 
 `openclaw nodes invoke --node <id> --command mobile.ui.observe --params {}`, `phone.act` the same with `mobile.ui.act`
 and `--params {"snapshotId":…,"action":…}`: a constant argv, the JSON one argument, never a shell. The answer of
 `nodes invoke` is `{ ok, payload | payloadJSON }`. Verified with OpenClaw 2026.12.10 and 2026.12.12.
+
+### 3.4 Accounts: `accounts`, `account.set`
+
+Proposal: RFC 0039 (`rfcs/0039-accounts-rotation-fallback.md`). An **account** is one login of a mind's provider that
+the runtime keeps (OpenClaw: an auth profile). The runtime uses a provider's accounts in an order and switches to the
+next only when one reaches its limit; Alta keeps the owner's order and how the first comes back in its accounts file
+(`~/.config/alta/accounts.json`, `alta.accounts/0.1`, mode 600, no secret) and shows them in the document
+([alta-system-1](alta-system-1.md) §3b `accounts`). Both verbs are called by the server only.
+
+| Verb | Writes | Input | Output |
+|---|---|---|---|
+| `accounts` | no | `{}` | `{ accounts: { <provider>: RuntimeAccount[] } }`, by Alta's provider id, in the runtime's order; a provider with no login is left out |
+| `account.set` | yes | `{ state: "add", provider }`, `{ state: "order", provider, order: string[] }` or `{ state: "remove", provider, account }` | plan, apply, check as above |
+
+```
+RuntimeAccount {
+  id: string                                <provider>:<name>, the runtime's id of the login
+  who?: string                              the account as its provider names it (an address, "API key"); never a secret
+  plan?: string                             as the provider says it
+  limitedUntil?: ISO date                   until when the runtime will not use it (a limit, a cooldown)
+  signedOut?: boolean                       its sign-in ended and the runtime cannot renew it
+}
+```
+
+`add` opens the runtime's own sign-in in a Terminal window: the secret is typed there, never through Alta. The
+executors `account.add`, `account.order` and `account.remove` (capability `setup`) call it.
+
+OpenClaw: every command names `--agent main` (with several agents OpenClaw asks whose auth store; the main agent's
+is the shared one the others read through). `accounts` reads `openclaw models auth list --json`, `openclaw models auth order get --provider <p> --json` (the order it uses them in: the list keeps the order they were saved in) and
+`openclaw models status --json`, one after the other; a route through another program's own sign-in
+(`auth.runtimeAuthRoutes`: Claude through Claude Code, ChatGPT through Codex) keeps no profile and is listed as one
+account `<provider>:route-<runtime>`, never put in OpenClaw's order nor signed out from here. `add` opens a Terminal
+window that runs `openclaw models auth paste-token` (Claude, after `claude setup-token`, which prints the token of the
+account signed in), `login` (ChatGPT) or `paste-api-key` (Gemini) with `--profile-id <provider>:account-<n>`;
+`order` runs `openclaw models auth order set --provider <p> <ids…>` and `remove` runs
+`openclaw models auth logout <id> --yes`. Each change runs with the Gateway stopped before (`openclaw gateway stop --force`: OpenClaw writes its
+auth store only offline, and asks a confirmation out of a terminal without `--force`) and started again after, also
+when the Terminal window is closed or the command interrupted.
 
 ## 4. Routing
 

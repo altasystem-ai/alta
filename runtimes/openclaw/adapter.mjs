@@ -24,6 +24,8 @@
 //   config.set        runtime.config-set (a `settings` path)     exec/config-set.mjs
 //   mcp.set           mcp.add | mcp.remove (an MCP server)       exec/mcp-set.mjs
 //   read              runtime.read                               exec/read.mjs
+//   account.set       account.add | .order | .remove              exec/account-set.mjs (RFC 0039 §4)
+//   accounts          {}                                         lib/accounts.mjs (read only)
 //   locate            { agent }                                  exec/agent-chart.mjs (one folder: home = work)
 //   check             { type, … }                                checks/*.mjs
 //   observe           {}                                         lib/owners.mjs (read only)
@@ -62,6 +64,8 @@ import skillInstall from "./exec/skill-install.mjs";
 import skillGive from "./exec/skill-give.mjs";
 import transcriptionConnect from "./exec/transcription-connect.mjs";
 import browserSignin from "./exec/browser-signin.mjs";
+import { accountAdd, accountOrder, accountRemove } from "./exec/account-set.mjs";
+import { accounts as readAccounts } from "./lib/accounts.mjs";
 import agentCheck from "./checks/agent.mjs";
 import channelCheck, { forget as forgetChannels } from "./checks/channel.mjs";
 import configCheck from "./checks/config.mjs";
@@ -109,6 +113,7 @@ const EXECUTORS = {
   "runtime.recover": recover, "agent.message": agentMessage,
   "runtime.config-set": configSet, "runtime.read": read, "transcription.connect": transcriptionConnect, "browser.signin": browserSignin,
   "mcp.add": mcpSet, "mcp.remove": mcpRemove,
+  "account.add": accountAdd, "account.order": accountOrder, "account.remove": accountRemove,
 };
 
 /** JSON with its object keys sorted, at every depth: one text for one value. */
@@ -286,6 +291,11 @@ const verbs = {
   "mcp.set": verb(["mcp.add", "mcp.remove"], i => [i.state === "off" ? "mcp.remove" : "mcp.add", { chart: i.chart, server: i.server }]),
   "config.set": verb(["runtime.config-set"], i => ["runtime.config-set", { path: i.path, value: i.value }]),
   read: verb(["runtime.read"], i => ["runtime.read", { what: i.what }]),
+  // The logins of a mind (RFC 0039 §4): one more, their order, one less.
+  "account.set": verb(["account.add", "account.order", "account.remove"], i =>
+    i.state === "add" ? ["account.add", { provider: i.provider }] : i.state === "order" ? ["account.order", { provider: i.provider, order: i.order }] : ["account.remove", { provider: i.provider, account: i.account }]),
+  // What OpenClaw keeps of each mind's logins (RFC 0039 §4): read only, never a secret.
+  accounts: () => readAccounts(),
   locate: (i, ctx) => locate(i, ctx),
   check,
   // What OpenClaw holds, each object with its owner label (alta-runtime §3.2): read only, no model call.

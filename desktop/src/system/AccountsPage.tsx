@@ -6,7 +6,8 @@
 import { useCallback, useState } from "react";
 import { accountsView, providerSection, providerTitle, tierWords, type AltaClient, type CatalogChart, type SystemDocument, type SystemSource } from "@altasystem/ui-core";
 import { setupHash } from "../chrome/pages";
-import { textIn, type Lang } from "../i18n/strings";
+import { AccountRunDrawer, AccountsMaster, type AccountRun } from "./AccountsMaster";
+import { textIn, tr, type Lang } from "../i18n/strings";
 import { AddDrawer } from "./AddDrawer";
 import { ChangeDrawer } from "./ChangeDrawer";
 import { ConnectionsPage, type SigninAsk } from "./ConnectionsPage";
@@ -15,10 +16,12 @@ import { nameOf } from "./accounts-words";
 import { t, type Key } from "./strings-accounts";
 
 type Kind = Parameters<typeof ChangeDrawer>[0]["kind"];
-type Open = { drawer: "add" } | { drawer: "change"; kind: Kind; to?: string } | { drawer: "signin"; signin: SigninOpen } | null;
+type Open = { drawer: "add" } | { drawer: "change"; kind: Kind; to?: string } | { drawer: "signin"; signin: SigninOpen } | { drawer: "run"; run: AccountRun } | null;
 
-export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload, client }: {
+export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload, client, selected }: {
   view: "sources" | "accounts"; lang: Lang; doc: SystemDocument | null; catalog: CatalogChart[]; source: SystemSource; reload(): void; client: AltaClient;
+  /** Accounts: the connection picked (`#system/accounts/<id>`). */
+  selected?: string;
 }) {
   const [open, setOpen] = useState<Open>(null);
   const close = useCallback(() => setOpen(null), []);
@@ -55,9 +58,22 @@ export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload, cl
       {checking === "done" && <span className="system-quiet" role="status" data-part="signins-checked">{t(lang, "signins.checked", { time: new Date().toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" }) })}</span>}
     </span>
   );
+  const closeRun = useCallback(() => { setOpen(null); reload(); }, [reload]);
+  const runCrumb = (() => {
+    const c = doc?.connections?.find(x => x.id === selected) ?? doc?.connections?.find(x => x.kind === "account" && x.accounts?.length);
+    return t(lang, "md.run.crumb", { title: c ? textIn(c.title, lang) : "" });
+  })();
   return (
     <>
-      <ConnectionsPage view={view} lang={lang} doc={doc} catalog={catalog} action={action} signin={signin} />
+      {view === "accounts" ? (
+        <>
+          <p className="eyebrow">{tr(lang, "system.crumb", { page: tr(lang, "nav.system.accounts") })}</p>
+          <div className="system-head"><h1>{tr(lang, "system.accounts.title")}</h1>{action}</div>
+          <p className="lead">{tr(lang, "system.accounts.lead")}</p>
+          <AccountsMaster lang={lang} doc={doc} catalog={catalog} selected={selected} signin={signin} run={r => setOpen({ drawer: "run", run: r })} />
+        </>
+      ) : <ConnectionsPage view={view} lang={lang} doc={doc} catalog={catalog} action={action} signin={signin} />}
+      {open?.drawer === "run" && <AccountRunDrawer open={open.run} lang={lang} client={client} crumb={runCrumb} onClose={closeRun} />}
       {open?.drawer === "signin" && <SigninDrawer open={open.signin} lang={lang} client={client} source={source} onClose={closeSignin} />}
       {open?.drawer === "add" && (
         <AddDrawer kind={view === "accounts" ? "account" : "source"} lang={lang} doc={doc} catalog={catalog} onClose={close}

@@ -1762,6 +1762,106 @@
      "description": "Its arguments, as the install's step gives them."
     },
     {
+     "name": "connections.accounts",
+     "anchor": "system-connections-accounts",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "A connected account of a provider only (RFC 0039 §1): the runtime's logins of it, in their order of use; absent when the runtime keeps one account of it.",
+     "bounds": "1 to 8 items"
+    },
+    {
+     "name": "connections.accounts.id",
+     "anchor": "system-connections-accounts-id",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The runtime's own login: `<runtime provider>:<name>`, kept when the order changes.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}:[A-Za-z0-9@._+-]{1,80}$`"
+    },
+    {
+     "name": "connections.accounts.who",
+     "anchor": "system-connections-accounts-who",
+     "depth": 2,
+     "type": "string",
+     "required": true,
+     "description": "The account as its provider names it (an address, \"API key\"), 80 characters at most; never a token or a whole key.",
+     "bounds": "at most 80 characters, matches `\\S`"
+    },
+    {
+     "name": "connections.accounts.plan",
+     "anchor": "system-connections-accounts-plan",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "As the runtime says it (\"Token\", \"API key\"), 40 characters at most.",
+     "bounds": "at most 40 characters, matches `\\S`"
+    },
+    {
+     "name": "connections.accounts.state",
+     "anchor": "system-connections-accounts-state",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "`in-use` (one at a time), `ready` (next in the order), `limited` (the runtime will not use it before `until`) or `signed-out`.",
+     "values": [
+      "in-use",
+      "ready",
+      "limited",
+      "signed-out"
+     ]
+    },
+    {
+     "name": "connections.accounts.until",
+     "anchor": "system-connections-accounts-until",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A limited account only: when its limit resets.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+    },
+    {
+     "name": "connections.accounts.usage",
+     "anchor": "system-connections-accounts-usage",
+     "depth": 2,
+     "type": "object[]",
+     "required": false,
+     "description": "The windows the provider reports, shown only; never decides a switch.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "connections.accounts.usage.window",
+     "anchor": "system-connections-accounts-usage-window",
+     "depth": 3,
+     "type": "enum",
+     "required": true,
+     "description": "`5h`, `day`, `week` or `month`.",
+     "values": [
+      "5h",
+      "day",
+      "week",
+      "month"
+     ]
+    },
+    {
+     "name": "connections.accounts.usage.used",
+     "anchor": "system-connections-accounts-usage-used",
+     "depth": 3,
+     "type": "number",
+     "required": true,
+     "description": "The share of the window used, from 0 to 1.",
+     "bounds": "0 to 1"
+    },
+    {
+     "name": "connections.accounts.usage.resets",
+     "anchor": "system-connections-accounts-usage-resets",
+     "depth": 3,
+     "type": "string",
+     "required": false,
+     "description": "When the window resets, when the provider says it.",
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+    },
+    {
      "name": "setup",
      "anchor": "system-setup",
      "depth": 0,

@@ -251,6 +251,28 @@ Chat channels a step may connect (through the bound runtime).
 const CHANNELS = ["telegram", "whatsapp", "slack", "discord"] as const
 ```
 
+### `ACCOUNT_PROVIDERS` <Badge type="info" text="const" />
+
+The minds whose logins the runtime keeps several of (RFC 0039 §4).
+
+```ts
+const ACCOUNT_PROVIDERS = ["claude", "codex", "gemini"] as const
+```
+
+### `ACCOUNT_PATTERN` <Badge type="info" text="const" />
+
+An account's id, the runtime's login (core/system/accounts.ts ACCOUNT_ID), and an order of them.
+
+```ts
+const ACCOUNT_PATTERN = "^[a-z][a-z0-9-]{0,31}:[A-Za-z0-9@._+-]{1,80}$"
+```
+
+### `ACCOUNT_ORDER_PATTERN` <Badge type="info" text="const" />
+
+```ts
+const ACCOUNT_ORDER_PATTERN = "^[a-z][a-z0-9-]{0,31}:[A-Za-z0-9@._+-]{1,80}(,[a-z][a-z0-9-]{0,31}:[A-Za-z0-9@._+-]{1,80}){0,7}$"
+```
+
 ### `EXECUTORS` <Badge type="info" text="const" />
 
 ```ts

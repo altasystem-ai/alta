@@ -715,7 +715,8 @@
                 "mind.choice",
                 "mind.local",
                 "transcription",
-                "phones"
+                "phones",
+                "accounts"
               ]
             },
             "description": "An agent step: the runtime capabilities it needs (alta-runtime §2.1)."

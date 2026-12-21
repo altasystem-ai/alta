@@ -16,6 +16,8 @@ function launchd(env, change) {
 }
 
 export default async ({ argv, env }) => {
+  // Out of a terminal the real one stops only with --force ("requires --force when not run in a terminal").
+  if (argv[0] === "stop" && !argv.includes("--force") && env.FAKE_TTY !== "1") return { code: 1, stderr: "Error: gateway stop asks for confirmation; pass --force when not run in a terminal.\n" };
   if (argv[0] === "stop") {
     launchd(env, l => l);
     return { stdout: `Stopped LaunchAgent: gui/501/${LABEL}\n` };
