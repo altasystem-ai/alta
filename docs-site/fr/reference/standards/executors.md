@@ -492,7 +492,7 @@ Installs a program of a closed list with Homebrew (`brew install`), with progres
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `pkg` | choice | `claude`, `codex`, `agy`, `ollama`, `whisper-cpp`, `gogcli`, `rmapi`, `ffmpeg`, `restic`, `wacli` | oui |
+| `pkg` | choice | `claude`, `codex`, `antigravity`, `ollama`, `whisper-cpp`, `gogcli`, `rmapi`, `ffmpeg`, `restic`, `wacli` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé · **Progression** oui
 

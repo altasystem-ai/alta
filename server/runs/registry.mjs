@@ -23,7 +23,7 @@ const MANIFESTS = (existsSync(RUNTIMES_DIR) ? readdirSync(RUNTIMES_DIR).sort() :
 const RUNTIME_IDS = MANIFESTS.map(m => m.id);
 const setup = (id, hosted = false, os = ["macos"]) => ({ id, file: `${id.replace(".", "-")}.mjs`, cap: "setup", os, hosted, writes: true, lot: "D2" });
 
-const PKGS = ["claude", "codex", "agy", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli"];
+const PKGS = ["claude", "codex", "antigravity", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli"];
 const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription", "flows-inngest", "library"];
 /** The name of the runtime's main agent (core/runs/executors.ts MAIN_NAME_PATTERN). */
 const MAIN_NAME_PATTERN = "^[\\p{L}\\p{N}][\\p{L}\\p{N} .'_-]{0,39}$";

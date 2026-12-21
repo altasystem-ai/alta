@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // A fake curl for the tests, only for the maker's installers of pkg.install (Claude Code:
-// https://claude.ai/install.sh, Codex: https://chatgpt.com/codex/install.sh)
+// https://claude.ai/install.sh, Codex: https://chatgpt.com/codex/install.sh, Antigravity CLI:
+// https://antigravity.google/cli/install.sh)
 // and the makers' release files on github.com (rmapi). Logs the call, then writes a fake installer script, or the fixed
 // bytes FAKE_RELEASE ("FAKE RELEASE FILE\n", or FAKE_CURL_RELEASE when set), to the `-o` file; nothing is downloaded.
 //   FAKE_CURL_FAIL=all   fails as curl does without a network: "curl: (6) Could not resolve host: claude.ai", exit 6
@@ -18,7 +19,7 @@ if (out && /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/releases\/download\//.test
   writeFileSync(out, process.env.FAKE_CURL_RELEASE ?? "FAKE RELEASE FILE\n");
   process.exit(0);
 }
-const MAKERS = { "https://claude.ai/install.sh": "CLAUDE CODE", "https://chatgpt.com/codex/install.sh": "CODEX" };
+const MAKERS = { "https://claude.ai/install.sh": "CLAUDE CODE", "https://chatgpt.com/codex/install.sh": "CODEX", "https://antigravity.google/cli/install.sh": "ANTIGRAVITY CLI" };
 if (!Object.hasOwn(MAKERS, url) || !out) { process.stderr.write(`curl: (22) The requested URL returned error: 404 (fake: ${url})\n`); process.exit(22); }
 writeFileSync(out, process.env.FAKE_CURL_HTML === "1"
   ? "<!DOCTYPE html><html><body>Sign in to the Wi-Fi</body></html>\n"

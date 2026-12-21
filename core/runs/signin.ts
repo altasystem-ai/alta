@@ -219,7 +219,7 @@ export const SIGNIN_TOOLS: readonly SigninTool[] = [
     live: { argv: ["live", "gemini"], says: "^accepted$" },
   },
   {
-    id: "antigravity", program: "agy", label: { en: "Antigravity", fr: "Antigravity" }, product: "Antigravity CLI", pkg: "agy",
+    id: "antigravity", program: "agy", label: { en: "Antigravity", fr: "Antigravity" }, product: "Antigravity CLI", pkg: "antigravity",
     ways: {
       "link-code": { argv: ["login", "--no-browser"], hosts: ["accounts.google.com"], paths: ["/o/oauth2/"], noBrowser: ["BROWSER"], minutes: 10 },
       "tool-browser": { argv: ["login"], minutes: 10 },

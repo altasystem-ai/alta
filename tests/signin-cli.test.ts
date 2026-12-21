@@ -44,6 +44,9 @@ describe("reading a program's output", () => {
   });
   it("the table keeps its promises", () => {
     expect(executorTableProblems()).toEqual([]);
+    // signin.cli installs the package named by its `tool`: a tool's package is the tool's own id, or its card could
+    // never offer "Install it first".
+    for (const t of SIGNIN_TOOLS) if (t.pkg) expect(t.pkg, t.id).toBe(t.id);
     for (const t of SIGNIN_TOOLS) for (const [f, w] of Object.entries(t.ways)) {
       if (["link-code", "device-code", "email-link"].includes(f)) expect(w!.hosts?.length, `${t.id} ${f}`).toBeGreaterThan(0);
       for (const a of w!.argv) expect(a).toMatch(/^[A-Za-z0-9._\/=-]{1,80}$/);
