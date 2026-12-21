@@ -26,6 +26,7 @@
 import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 import { core } from "../lib/core.mjs";
+import { agentDirectory } from "../lib/agent-directory.mjs";
 
 const S = await core("sessions/session.ts");
 const SP = await core("spaces/spaces.ts");
@@ -37,7 +38,6 @@ const MAX_QUEUE = 20;
 const MAX_KEPT = 500;
 const MAX_PAGES = 20;
 const LIST_KEEP_MS = 4000;
-const MAIN_TITLE = Object.freeze({ en: "Main agent", fr: "Agent principal" });
 const EPOCH = "1970-01-01T00:00:00.000Z";
 const CANCELLED = Object.freeze({ outcome: "cancelled" });
 
@@ -58,7 +58,6 @@ export function projectContextText(project) {
 /** An error a route answers: its status and its body. */
 export const refuse = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
 const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
-const textOf = t => (typeof t === "string" && t ? t : isObj(t) && typeof t.en === "string" && typeof t.fr === "string" ? { en: t.en, fr: t.fr } : null);
 
 /**
  * @param {{
@@ -114,31 +113,8 @@ export function createSessions({ home, runtime, spaces, git, graceMs = 20000, no
 
   // ---------------------------------------------------------------- whose session it is
 
-  /** The agents the machine's runtime may hold, by runtime name: { space, ref }. */
-  function directory(rt) {
-    const byName = new Map();
-    for (const { id: space } of spaces.list()) {
-      for (const inst of spaces.instancesOf(space)) for (const a of inst.agents ?? []) {
-        const name = a.as ?? SP.runtimeName(space, a.id);
-        if (!byName.has(name)) byName.set(name, { space, ref: { chart: inst.chart, agent: a.id, title: textOf(a.name) ?? a.id } });
-      }
-    }
-    // The machine's main agent, when no instance holds it: the system chart's, in the space `default`.
-    if (!byName.has(SP.MAIN_AGENT)) byName.set(SP.MAIN_AGENT, { space: SP.DEFAULT_SPACE, ref: { chart: spaces.systemChart() ?? `runtime-${rt}`, agent: SP.MAIN_AGENT, title: { ...MAIN_TITLE } } });
-    return {
-      all: () => [...byName].map(([name, v]) => ({ name, ...v })),
-      /** An agent no chart made is the owner's own, in `default`, under the runtime's chart; one of a space that is gone has no row. */
-      of(name) {
-        if (typeof name !== "string" || !SP.RUNTIME_AGENT_NAME.test(name)) return null;
-        return byName.get(name) ?? (name.includes("--") ? null : { space: SP.DEFAULT_SPACE, ref: { chart: `runtime-${rt}`, agent: name, title: name } });
-      },
-      find(space, chart, agent) {
-        for (const [name, v] of byName) if (v.space === space && v.ref.chart === chart && v.ref.agent === agent) return { name, ...v };
-        if (space === SP.DEFAULT_SPACE && chart === `runtime-${rt}` && SP.RUNTIME_AGENT_NAME.test(agent) && !agent.includes("--") && !byName.has(agent)) return { name: agent, space, ref: { chart, agent, title: agent } };
-        return null;
-      },
-    };
-  }
+  /** The agents the machine's runtime may hold, by runtime name (server/lib/agent-directory.mjs). */
+  const directory = rt => agentDirectory(spaces, rt);
 
   const folderOf = (rt, rs) => (typeof rs.cwd === "string" && isAbsolute(rs.cwd) ? rs.cwd : keptOf(rt, rs.id)?.cwd) ?? null;
   function projectOf(space, cwd) {

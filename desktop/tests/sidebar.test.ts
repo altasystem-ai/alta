@@ -13,13 +13,13 @@ import type { SystemDoc } from "../src/system/source";
 import type { SessionRow, SystemDocument } from "@altasystem/ui-core";
 import type { Page, SessionsRoute, SpacesRoute, SystemRoute } from "../src/chrome/pages";
 
-const bar = (system: SystemDoc, o: { page?: Page; systemRoute?: SystemRoute; spacesRoute?: SpacesRoute; sessionsRoute?: SessionsRoute; sessions?: SessionRow[]; demo?: boolean; lang?: "en" | "fr" } = {}) => renderToStaticMarkup(createElement(Sidebar, {
-  lang: o.lang ?? "en", setLang: () => {}, demo: o.demo ?? false, page: o.page ?? "spaces", apps: [], system, systemRoute: o.systemRoute, spacesRoute: o.spacesRoute, sessionsRoute: o.sessionsRoute, sessions: o.sessions,
+const bar = (system: SystemDoc, o: { page?: Page; systemRoute?: SystemRoute; spacesRoute?: SpacesRoute; sessionsRoute?: SessionsRoute; sessions?: SessionRow[]; demo?: boolean; lang?: "en" | "fr"; automationsLook?: number } = {}) => renderToStaticMarkup(createElement(Sidebar, {
+  lang: o.lang ?? "en", setLang: () => {}, demo: o.demo ?? false, page: o.page ?? "spaces", apps: [], system, systemRoute: o.systemRoute, spacesRoute: o.spacesRoute, sessionsRoute: o.sessionsRoute, sessions: o.sessions, automationsLook: o.automationsLook,
   spaceWaiting: (space: string) => (space === "default" ? 2 : 0),
 }));
 const hrefs = (html: string) => [...html.matchAll(/class="nav-item[^"]*"[^>]*href="([^"]+)"/g)].map(m => m[1]);
-/** Home and the dashboards: what the menu lists while Configure is folded. */
-const TOP = ["#home", "#dashboards"];
+/** Home, the dashboards and the automations: what the menu lists while Configure is folded. */
+const TOP = ["#home", "#dashboards", "#automations"];
 /** What Configure holds: the views of the workspace `default`, then Charts, Flows, Apps, System. */
 const CONFIGURE = ["#spaces/default", "#spaces/default/knowledge", "#spaces/default/threads", "#charts", "#flows", "#apps", "#system"];
 const SET_UP = [...TOP, ...CONFIGURE];
@@ -138,6 +138,12 @@ describe("the left bar", () => {
     expect(none).not.toContain("nav-group-count");
     expect(none).toMatch(/data-part="sessions-all" aria-current="page" href="#sessions\?space=default"/);
     expect(bar(set, { sessions: [row("x", "2026-12-21T10:00:00Z", "waiting")], lang: "fr" })).toContain('aria-label="1 session attend une réponse"');
+  });
+  it("Automations carries the count of those whose last run failed", () => {
+    const set = ready({ done: true, steps: 8, left: 0 });
+    expect(bar(set)).not.toContain("automations failed");
+    expect(bar(set, { automationsLook: 2 })).toMatch(/href="#automations"><svg[^]*?<span>Automations<\/span><\/a><span class="nav-count" role="note" aria-label="2 automations failed last time"/);
+    expect(bar(set, { automationsLook: 1, lang: "fr" })).toContain('aria-label="1 automatisation en échec la dernière fois"');
   });
   it("the demo shows the menu of a machine set up", () => {
     expect(hrefs(bar(ready({ done: false, steps: 8, left: 8 }), { demo: true, page: "home" }))).toEqual(TOP);

@@ -114,7 +114,7 @@ The level of `permissions.tools` follows: `native` when each unit gives one Alta
 
 ## The verbs {#verbs}
 
-An adapter answers twelve verbs, and twelve it may leave out: `observe`, `mcp.set`, the three verbs of phones (`phones`, `phone.see`, `phone.act`), which go with the capability `phones`, and the seven session verbs (`session.list`, `session.new`, `session.load`, `session.prompt`, `session.mode`, `session.cancel`, `session.close`), all of them or none.
+An adapter answers twelve verbs, and sixteen it may leave out: `observe`, `mcp.set`, the three verbs of phones (`phones`, `phone.see`, `phone.act`), which go with the capability `phones`, and the seven session verbs (`session.list`, `session.new`, `session.load`, `session.prompt`, `session.mode`, `session.cancel`, `session.close`), all of them or none, and the four automation verbs (`automation.list`, `automation.runs`, `automation.write`, `automation.remove`), all of them or none.
 
 Every input and every output is JSON: it survives `JSON.parse(JSON.stringify(x))` unchanged. A verb that writes has three modes, as a part has: `plan` (reads the live state, returns the plan card, writes nothing), `apply` (after the owner agrees), `check` (reads, returns proofs).
 
@@ -157,6 +157,21 @@ A session is a conversation with one agent, kept by the runtime. The owner start
 While a session is held open, the adapter calls `ctx.update(update)` with each ACP `SessionUpdate`, and `ctx.ask(request)` with each permission request; `ctx.ask` resolves with the owner's answer, or `{ outcome: "cancelled" }`. An adapter never agrees in the owner's place. The owner's text reaches the runtime on standard input, never in argv, and the adapter offers the agent no file and no terminal of the machine through the client. A failure is `{ error, code }`.
 
 These verbs are called by the server only. An adapter answers all seven or none: with one missing, the server says the runtime has no sessions and a page shows none ([the specification, §3.5](/reference/advanced/specs/alta-runtime-0.1)).
+
+### Automation verbs
+
+An automation is what an agent does on its own, at a time the runtime keeps. A page of the server shows the automations of a workspace, the times they run and their runs, and the owner makes one outside any chart. The four verbs are what the server asks the runtime for that.
+
+| Verb | Input | Output |
+|---|---|---|
+| `automation.list` | `{}` | `{ automations }`: every automation of the runtime, each `{ key, agent?, owner?, title?, when?, text?, state, next?, lastRun?, running?, deliver? }` |
+| `automation.runs` | `{ key, n? }` | `{ runs }`, the newest first; each run `{ at, status, ms?, summary?, session? }` |
+| `automation.write` | `{ key?, agent, title, when, text, deliver? }` | `{ key }`: made (no `key`) or changed (`key`) |
+| `automation.remove` | `{ key }` | `{}` |
+
+`when` is `{ cron, tz? }` (five fields), `{ every }` (`30m`, `2h`, `1d`) or `{ at }` (one ISO time). `key` is the name `observe` gives the same automation, and `owner` its owner label when a chart made it: `automation.write` with a `key` and `automation.remove` refuse such an automation with `code: "ChartOwned"`. A failure is `{ error, code }`.
+
+These verbs are called by the server only. An adapter answers all four or none: with one missing, the server says the runtime lists no automation ([the specification, §3.6](/reference/advanced/specs/alta-runtime-0.1)).
 
 `RenderInput` is everything the runtime needs to render one agent. The server builds it from the installed chart and its release, so an adapter never reads Alta's files and can run in another process:
 

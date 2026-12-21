@@ -68,6 +68,8 @@ function Glyph({ name }: { name: string }) {
     "nav.home": "M3 9l7-6 7 6v8H3z M8 17v-5h4v5",
     // Four tiles of two sizes: the dashboards.
     "nav.dashboards": "M3 3h6v8H3z M11 3h6v4h-6z M11 9h6v8h-6z M3 13h6v4H3z",
+    // A clock: what runs on its own, and when.
+    "nav.automations": "M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0 M10 6v4l3 2",
     // Three tiles and a plus: the apps, and room for one more.
     "nav.apps": "M3 3h6v6H3z M11 3h6v6h-6z M3 11h6v6H3z M14 11.5v5 M11.5 14h5",
   };
@@ -78,7 +80,7 @@ function Glyph({ name }: { name: string }) {
   );
 }
 
-export function Sidebar({ lang, setLang, demo, page, apps, current, token, system, systemRoute, spacesRoute, sessionsRoute, sessions, spaceWaiting }: {
+export function Sidebar({ lang, setLang, demo, page, apps, current, token, system, systemRoute, spacesRoute, sessionsRoute, sessions, spaceWaiting, automationsLook = 0 }: {
   lang: Lang; setLang(l: Lang): void; demo: boolean; page: Page; apps: App[]; current?: { app: string; nav: string }; token?: string;
   /** The machine's document, as the window read it. */
   system: SystemDoc;
@@ -90,6 +92,8 @@ export function Sidebar({ lang, setLang, demo, page, apps, current, token, syste
   sessionsRoute?: SessionsRoute;
   /** The sessions of the workspace shown, as GET /api/sessions lists them; undefined while they are not read. */
   sessions?: readonly SessionRow[];
+  /** How many automations of the workspace shown failed the last time they ran. */
+  automationsLook?: number;
   /** The decisions that wait in one space; undefined without a queue. */
   spaceWaiting?: (space: string) => number | undefined;
 }) {
@@ -139,6 +143,7 @@ export function Sidebar({ lang, setLang, demo, page, apps, current, token, syste
   // Home, with the decisions that wait in the workspace shown, and the dashboards.
   const waitingD = spaceWaiting?.(spaceId) ?? 0;
   const waitingDWords = waitingD === 1 ? tr(lang, "nav.waitingOne") : tr(lang, "nav.waiting", { n: waitingD });
+  const lookWords = automationsLook === 1 ? tr(lang, "nav.automationsLookOne") : tr(lang, "nav.automationsLook", { n: automationsLook });
   const topEntries = (
     <>
       <li className={waitingD > 0 ? "nav-with-count" : undefined}>
@@ -147,6 +152,10 @@ export function Sidebar({ lang, setLang, demo, page, apps, current, token, syste
       </li>
       <li>
         <a className="nav-item" aria-current={page === "dashboards" ? "page" : undefined} href="#dashboards"><Glyph name="nav.dashboards" /><span>{tr(lang, "nav.dashboards")}</span></a>
+      </li>
+      <li className={automationsLook > 0 ? "nav-with-count" : undefined}>
+        <a className="nav-item" aria-current={page === "automations" ? "page" : undefined} href="#automations"><Glyph name="nav.automations" /><span>{tr(lang, "nav.automations")}</span></a>
+        {automationsLook > 0 && <span className="nav-count" role="note" aria-label={lookWords} title={lookWords}>{automationsLook}</span>}
       </li>
     </>
   );

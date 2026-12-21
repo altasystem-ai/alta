@@ -10,7 +10,7 @@ import * as git from "./git.mjs";
 import { createSessions } from "./store.mjs";
 
 /** The installed chart of kind `system` (the one whose main agent is the machine's), or null. */
-function systemChart(home = HOME) {
+export function systemChart(home = HOME) {
   for (const x of instances(home)) {
     if (x.scope !== MACHINE) continue;
     const f = instanceFile(x.id, x.scope, home);

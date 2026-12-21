@@ -135,7 +135,11 @@ export default [
     : reply(res, async () => projectContext(p.space, p.project))) },
   { method: "POST", path: "/api/spaces/:space/projects/:project/context", cap: "install", handler: (req, res, url, p) => reply(res, async () => {
     const b = await readBody(req, 64 * 1024);
-    return setProjectContext(p.space, p.project, { instructions: b?.instructions, files: b?.files, agents: b?.agents }, { known: b?.agents !== undefined ? await agentsOf(p.space) : undefined });
+    const r = setProjectContext(p.space, p.project, { instructions: b?.instructions, files: b?.files, agents: b?.agents }, { known: b?.agents !== undefined ? await agentsOf(p.space) : undefined });
+    // The automations of the project carry its context in their text: they are given the new one. Not waited for, and
+    // one that fails keeps the old context until it is changed.
+    void import("../automations/index.mjs").then(m => m.automations.refreshProject(p.space, p.project)).catch(() => {});
+    return r;
   }) },
   { method: "GET", path: "/api/spaces/:space/projects/:project/files", handler: (req, res, url, p) => {
     const dir = url.searchParams.get("dir") ?? "";
