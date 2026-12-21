@@ -21,7 +21,7 @@ import { cardText } from "../../../../core/runs/card";
 import { signinTool, splitHosts } from "../../../../core/runs/signin";
 import type { Choice } from "../../../../core/quests/standard";
 import {
-  answersOf, cardOf, createJourneyStore, createRunStore, createSigninStore, failLines, runPrinted, stopReason, fieldOf, fieldProblem, givenAnswer, journeyClient, nextOf, proposed,
+  answersOf, cardOf, createJourneyStore, createRunStore, createSigninStore, failLines, runPrinted, stopReason, fieldOf, fieldProblem, givenAnswer, heldAccount, journeyChainSteps, journeyClient, nextOf, proposed,
   providerTitle, questionsOf, refOfStep, releaseOf, rowsOf, runNow, screensOf, textOf, weightOf, type SetupUse,
   type AltaClient, type Asked, type AskedScreen, type GuideScreens, type JourneyE, type JourneyS, type JourneyStep, type RowView, type RunE, type RunS, type SigninTried,
   type SetupPhase, type SigninFlow, type SigninS, type SigninStores, type Store, type StringKey, type Text,
@@ -74,6 +74,10 @@ export class AltaSetup extends AltaElement {
   private passed = new Set<string>();
   /** The account in front, found signed in on the machine (`fresh`: signed in to here): `tried` once it was read. */
   private held?: { fresh: boolean; tried?: SigninTried };
+  /** During the install: the account the screen shows, found connected or just connected. */
+  private holding?: JourneyStep;
+  /** A sign-in with fields or a page of its own (a bot, Google, a site), played by the step chain. */
+  private play?: HTMLElement;
   // ---- the install
   private reading = false;
   private seenGame?: unknown;
@@ -148,7 +152,7 @@ export class AltaSetup extends AltaElement {
     this._journey?.stop(); this._journey = undefined;
     this.stopStep(); clearTimeout(this.timer); clearInterval(this.clock); this.clock = undefined;
     this.phase = "loading"; this.lastPhase = undefined; this.trouble = undefined; this.asking = undefined; this.tries.clear(); this.top = 0; this.reading = false;
-    this.settling = false; this.connecting = undefined; this.held = undefined; this.passed.clear();
+    this.settling = false; this.connecting = undefined; this.held = undefined; this.holding = undefined; this.passed.clear();
   }
   private attach() {
     const client = this.clientOf;
@@ -185,9 +189,10 @@ export class AltaSetup extends AltaElement {
     if (!nextOf(g, v, this.rows)) { this.go("done"); return; }
     const first = screens[0];
     if (first && !first.asks.every(a => a.step.state === "done")) { this.at = 0; this.go("start"); return; }
-    // Opened again: the accounts brought by an answer already given were confirmed then.
+    // Opened again: the accounts brought by an answer already given, or by an install that goes on, were confirmed then.
+    const goes = !!this.base && going.has(this.base);
     const given = (ref: string) => { const s = v.steps.find(x => refOfStep(x) === ref); return !!s && (s.state === "done" || s.answer !== undefined); };
-    for (const r of this.rows) if (r.on && (!r.row.when || given(r.row.when.step))) for (const x of r.steps) if (x.kind === "signin" && x.state === "done") this.passed.add(refOfStep(x));
+    for (const r of this.rows) if (r.on && (goes || (r.row.when && given(r.row.when.step)))) for (const x of r.steps) if (x.state === "done") this.passed.add(refOfStep(x));
     const open = screens.findIndex(x => x.asks.some(a => a.shown && a.step.state !== "done" && a.step.answer === undefined));
     if (open >= 0) { this.at = open; this.go("questions"); return; }
     if (this.base && going.has(this.base)) { this.go("install"); this.drive(); return; }
@@ -238,13 +243,15 @@ export class AltaSetup extends AltaElement {
     if (this.at + 1 < this.screens.length) { this.at++; this.go("questions"); } else this.go("review");
   }
   /** An account of a person found signed in on the machine: shown, tried and confirmed before it is used. */
-  private keeps(step: JourneyStep): boolean { return !!this.api?.trySignin && !!signinTool(step.def.run?.args?.tool)?.kept; }
+  private keeps(step: JourneyStep): boolean { return !!this.api?.trySignin && !!heldAccount(step.def); }
   /** A sign-in the answers brought, not made yet, or found already made and not confirmed. */
   private pending(): JourneyStep | undefined {
-    const on = this.rows.filter(r => r.on);
+    // Each comes right after the question that brings it; one no question brings, after the last.
+    const asked = this.phase === "questions" ? this.screens.slice(0, this.at + 1) : [], early = this.phase === "questions" && this.at + 1 < this.screens.length;
+    const on = this.rows.filter(r => r.on && (!early || asked.some(s => s.asks.some(a => refOfStep(a.step) === r.row.when?.step))));
     return this.view?.steps.find(x => {
       const ref = refOfStep(x);
-      return x.kind === "signin" && (x.state !== "done" || this.keeps(x)) && x.state !== "skipped" && !x.off && !!x.def.run && !this.passed.has(ref) && on.some(r => r.row.steps.includes(ref));
+      return (x.state === "done" ? this.keeps(x) : x.kind === "signin") && x.state !== "skipped" && !x.off && !!x.def.run && !this.passed.has(ref) && on.some(r => r.row.steps.includes(ref));
     });
   }
   /** Asks the next of these sign-ins, or goes on to the next screen. */
@@ -259,7 +266,7 @@ export class AltaSetup extends AltaElement {
   private tryHeld(step: JourneyStep, fresh: boolean) {
     const held: { fresh: boolean; tried?: SigninTried } = { fresh };
     this.stopStep(); this.held = held; this.focusTitle = true; this.requestRender();
-    this.api!.trySignin!(String(step.def.run?.args?.tool)).catch((): SigninTried => ({ signedIn: true })).then(tried => {
+    this.api!.trySignin!(heldAccount(step.def)!.proof).catch((): SigninTried => ({ signedIn: true })).then(tried => {
       if (this.held !== held) return;
       if (!tried.signedIn) { this.otherAccount(step); return; }
       if (fresh && tried.answers !== false) { this.pass(step); return; }
@@ -268,9 +275,20 @@ export class AltaSetup extends AltaElement {
   }
   /** The account in front is the one to use: on to the next screen. */
   private pass(step: JourneyStep) {
-    this.held = undefined; this.passed.add(refOfStep(step)); this.settling = true; this.reread(); this.requestRender();
+    this.held = undefined; this.holding = undefined; this.passed.add(refOfStep(step)); this.settling = this.phase === "questions"; this.reread(); this.requestRender();
   }
-  private otherAccount(step: JourneyStep) { this.held = undefined; this.startSignin(step); this.requestRender(); }
+  private otherAccount(step: JourneyStep) { this.held = undefined; this.connectStep(step); this.requestRender(); }
+  /** Connects the account of a step: a tool's own sign-in here, any other one with its fields and its card. */
+  private connectStep(step: JourneyStep) { if (step.kind === "signin") this.startSignin(step); else this.startPlay(step); }
+  private startPlay(step: JourneyStep) {
+    const ref = refOfStep(step), [x] = journeyChainSteps({ ...this.view!, steps: [step] }, step.beat, this.langOf);
+    const c = document.createElement("alta-step-chain") as HTMLElement & { client?: unknown; host?: unknown; show(q: { id: string }, steps: unknown[]): void };
+    c.dataset.part = "signin-play"; c.setAttribute("density", "brief"); c.setAttribute("lang", this.langOf);
+    c.client = this.api; c.host = this.hostNow;
+    c.addEventListener("alta-step-done", () => { if (this.play === c) this.ended(ref); });
+    this.play = c; this.focusTitle = true;
+    c.show({ id: step.quest }, [{ ...x, done: false }]);
+  }
   /** Keeps and sends the answers of these questions; false when one is not right yet. */
   private settle(asks: Asked[]): boolean {
     for (const a of asks) if (a.shown) {
@@ -333,12 +351,16 @@ export class AltaSetup extends AltaElement {
     this.offStep?.(); this.offStep = undefined;
     this.run?.stop(); this.run = undefined;
     this.signin?.stop(); this.signin = undefined;
+    this.play = undefined;
   }
 
   /** Does the next step of the guide: nothing while one goes, waits for its next try, or the journey is being read. */
   private drive() {
     const g = this.guide, v = this.view;
-    if (this.phase !== "install" || !g || !v || this.reading || this.run || this.signin || this.trouble || this.asking) return;
+    if (this.phase !== "install" || !g || !v || this.reading || this.run || this.signin || this.play || this.held || this.trouble || this.asking) return;
+    // An account found connected that no question brought: shown before anything uses it.
+    const found = this.pending();
+    if (found?.state === "done") { this.step = this.holding = found; this.need("question", found); this.tryHeld(found, false); return; }
     const step = nextOf(g, v, this.rows);
     this.step = step ?? undefined;
     if (!step) { if (this.base) going.delete(this.base); this.go("done"); return; }
@@ -356,7 +378,9 @@ export class AltaSetup extends AltaElement {
     }
     // A proof, or a step whose turn has not come on the server: read again, a little later each time.
     if (step.state === "locked" || !step.def.run) { this.fail(ref, undefined, true, true); return; }
-    if (step.kind === "signin") this.startSignin(step); else this.startRun(step);
+    if (step.kind === "signin") this.startSignin(step);
+    else if (heldAccount(step.def) && step.def.inputs?.length) { this.need("signin", step); this.startPlay(step); }
+    else this.startRun(step);
     this.requestRender();
   }
 
@@ -364,7 +388,10 @@ export class AltaSetup extends AltaElement {
     // Done here but maybe not proven when read again: what it printed is kept for the details of a trouble to come.
     if (this.run) this.printed = { ref, log: runPrinted(this.run.get(), this.langOf) };
     this.stopStep();
-    if (this.connecting) { if (this.keeps(this.connecting)) this.tryHeld(this.connecting, true); else this.pass(this.connecting); return; }
+    const front = this.connecting ?? this.holding;
+    if (front) { if (this.keeps(front)) this.tryHeld(front, true); else this.pass(front); return; }
+    // Connected here: it is not asked about again.
+    this.passed.add(ref);
     // Done here and not proven when read again: the same step comes back, counted as a try.
     if (this.tries.has(ref)) this.tries.set(ref, (this.tries.get(ref) ?? 0) + 1); else this.tries.set(ref, 1);
     if ((this.tries.get(ref) ?? 0) > 2) { this.fail(ref); return; }
@@ -572,7 +599,7 @@ export class AltaSetup extends AltaElement {
     const lang = this.langOf;
     if (!s) return { screen: "question", title: "", body: [], foot: [] };
     if (this.connecting && this.held) return this.drawHeld(this.connecting, this.held);
-    if (this.connecting) return { ...this.drawSignin(this.connecting), foot: [this.backButton()] };
+    if (this.connecting) return { ...this.drawConnect(this.connecting), foot: [this.backButton()] };
     const go = this.button("next", "next", () => this.advance()); this.text(go, this.t(this.settling ? "setup.preparing" : "setup.continue")); this.data("variant", "primary", go);
     this.attr(go, "aria-disabled", this.settling ? "true" : null);
     return { screen: "question", title: textOf(s.screen.title, lang), lead: s.screen.lead ? textOf(s.screen.lead, lang) : undefined, body: [...s.asks.filter(a => a.shown).flatMap((a, i) => this.question(a, i)), this.drawAfter(s)], foot: [go, this.backButton()] };
@@ -580,7 +607,7 @@ export class AltaSetup extends AltaElement {
   /** What comes right after the answer in front: a sign-in, what it downloads. Said before Continue, which agrees to it. */
   private drawAfter(s: AskedScreen): HTMLElement | null {
     const said = this.guide!.install.filter(r => r.asks && r.when && r.steps.some(x => /\/signin-/.test(x)) && s.asks.some(a => refOfStep(a.step) === r.when!.step && r.when!.is.includes(this.pickOf(a) ?? ""))
-      && !this.rows.some(x => x.row.id === r.id && x.steps.some(y => y.kind === "signin" && y.state === "done")));
+      && !this.rows.some(x => x.row.id === r.id && x.steps.some(y => y.state === "done" && /^signin-/.test(y.step))));
     if (!said.length) return null;
     const box = this.node("next-up", "div", "asked"), h = this.node("next-up-title", "h3", "asked-title"); this.text(h, this.t("setup.next"));
     this.kids(box, [h, ...said.map(r => { const p = this.node(`u:${r.id}`, "p", "asked-line"); this.text(p, textOf(r.asks!, this.langOf)); return p; })]);
@@ -589,25 +616,28 @@ export class AltaSetup extends AltaElement {
   // Each button has its own key: a button keeps the action it was made with.
   /** The account found on this machine: who it is, whether it answers, then kept or changed. */
   private drawHeld(step: JourneyStep, held: { fresh: boolean; tried?: SigninTried }): Drawn {
-    const tool = signinTool(step.def.run?.args?.tool)!, what = textOf(tool.label, this.langOf), { tried } = held, bad = tried?.answers === false;
+    const what = textOf(heldAccount(step.def)!.what, this.langOf), back = this.connecting ? this.backButton() : null, { tried } = held, bad = tried?.answers === false;
     const title = this.t(bad ? "setup.held.bad" : "setup.held.title", { what });
     const lead = tried?.account ? this.t("setup.held.account", { account: tried.account }) : undefined;
-    const other = this.button("held-other", "other", () => { if (this.connecting) this.otherAccount(this.connecting); }); this.text(other, this.t("setup.other")); this.data("variant", bad ? "primary" : "quiet", other);
+    const other = this.button("held-other", "other", () => { const x = this.connecting ?? this.holding; if (x) this.otherAccount(x); }); this.text(other, this.t("setup.other")); this.data("variant", bad ? "primary" : "quiet", other);
     if (!tried) {
       const p = this.node("getting", "p", "getting", { role: "status" }), bar = this.node("getting-bar", "div", "getting-bar", { "aria-hidden": "true" });
       this.text(p, this.t("setup.held.checking", { what })); this.kids(bar, [this.node("getting-fill", "span", "getting-fill")]);
-      return { screen: "signin", title, lead, body: [p, bar], foot: [this.backButton()] };
+      return { screen: "signin", title, lead, body: [p, bar], foot: [back] };
     }
     if (!bad) {
       const p = this.node("held", "p", "after"); this.text(p, this.t(tried.answers ? "setup.held.ok" : "setup.held.unknown"));
-      const keep = this.button("held-keep", "keep", () => { if (this.connecting) this.pass(this.connecting); }); this.text(keep, this.t("setup.held.keep")); this.data("variant", "primary", keep);
-      return { screen: "signin", title, lead, body: [p], foot: [keep, other, this.backButton()] };
+      const keep = this.button("held-keep", "keep", () => { const x = this.connecting ?? this.holding; if (x) this.pass(x); }); this.text(keep, this.t("setup.held.keep")); this.data("variant", "primary", keep);
+      return { screen: "signin", title, lead, body: [p], foot: [keep, other, back] };
     }
     const box = this.node("trouble", "div", "trouble", { role: "alert" }), h = this.node("trouble-title", "h3", "trouble-title"), why = this.node("trouble-why", "p", "trouble-why"), fix = this.node("trouble-text", "p", "trouble-text");
     this.text(h, this.t("setup.held.refused")); this.text(why, tried.why ?? ""); this.text(fix, this.t("setup.held.fix", { what }));
     this.kids(box, [h, tried.why ? why : null, fix]);
-    const again = this.button("held-try", "try", () => { if (this.connecting) this.tryHeld(this.connecting, !!this.held?.fresh); }); this.text(again, this.t("setup.again")); this.data("variant", "quiet", again);
-    return { screen: "signin", title, lead, body: [box], foot: [other, again, this.backButton()] };
+    const again = this.button("held-try", "try", () => { const x = this.connecting ?? this.holding; if (x) this.tryHeld(x, !!this.held?.fresh); }); this.text(again, this.t("setup.again")); this.data("variant", "quiet", again);
+    return { screen: "signin", title, lead, body: [box], foot: [other, again, back] };
+  }
+  private drawConnect(step: JourneyStep): Drawn {
+    return this.play ? { screen: "signin", title: textOf(step.title, this.langOf), body: [this.play], foot: [] } : this.drawSignin(step);
   }
   /** The sign-in in front: its program being downloaded, then the link, the code or the key. */
   private drawSignin(step: JourneyStep): Drawn {
@@ -706,7 +736,9 @@ export class AltaSetup extends AltaElement {
   }
 
   /** An account already signed in to: only its wiring is left, nothing is asked for it any more. */
-  private signed(r: RowView): boolean { const x = r.steps.filter(y => y.kind === "signin"); return r.account && x.length > 0 && x.every(y => y.state === "done"); }
+  private signed(r: RowView): boolean { const x = r.steps.filter(y => y.kind === "signin" || !!heldAccount(y.def)); return r.account && x.length > 0 && x.every(y => y.state === "done"); }
+  /** An account found connected that no screen has shown yet: it will be, at the start of the install. */
+  private toConfirm(r: RowView): boolean { return r.steps.some(x => x.state === "done" && !x.off && this.keeps(x) && !this.passed.has(refOfStep(x))); }
   private drawReview(_g: GuideScreens): Drawn {
     const lang = this.langOf, rows = this.rows;
     const why = (r: RowView) => { if (!r.row.why) return null; const w = this.node(`r:${r.row.id}y`, "span", "row-why"); this.text(w, textOf(r.row.why, lang)); return w; };
@@ -719,9 +751,9 @@ export class AltaSetup extends AltaElement {
     if (ol) this.kids(ol, options.map(r => {
       const sw = this.button(`r:${r.row.id}x`, "switch", () => { const now = this.rows.find(x => x.row.id === r.row.id); this.on[r.row.id] = !now?.on; this.requestRender(); });
       this.attr(sw, "role", "switch"); this.attr(sw, "aria-checked", String(r.on)); this.attr(sw, "aria-label", textOf(r.row.title, lang));
-      return this.line(r, "r", there(r) && !r.row.optional?.answer ? there(r) : sw, [why(r)]);
+      return this.line(r, "r", there(r) && !r.account && !r.row.optional?.answer ? there(r) : sw, [why(r)]);
     }));
-    const asks = rows.filter(r => r.on && r.row.asks && r.state !== "done" && !this.signed(r));
+    const asks = rows.filter(r => r.on && r.row.asks && ((r.state !== "done" && !this.signed(r)) || this.toConfirm(r)));
     const box = this.node("asked", "div", "asked"), ah = this.node("asked-title", "h3", "asked-title"); this.text(ah, this.t(asks.length ? "setup.asked" : "setup.asked.none"));
     // Nothing asked: the box says so, never "the rest" under a title that announces questions.
     const rest = this.node("asked-rest", "p", "asked-line"); this.text(rest, this.t(asks.length ? "setup.asked.rest" : "setup.asked.alone"));
@@ -784,6 +816,8 @@ export class AltaSetup extends AltaElement {
       const s = this.asking.step;
       return { screen: "question", title: textOf(s.title, lang), lead: s.hint && !fieldOf(s) ? textOf(s.hint, lang) : undefined, body: this.question(this.asking, 0), foot: [go] };
     }
+    if (this.holding && this.held) return this.drawHeld(this.holding, this.held);
+    if (this.play && this.step) return this.drawConnect(this.step);
     const sg = this.signin?.signin.get();
     if (this.signin && this.step && sg && (sg.run.active === "install" || !["idle", "planning"].includes(sg.state))) return this.drawSignin(this.step);
     const rows = this.rows.filter(r => r.on);

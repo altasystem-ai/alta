@@ -280,6 +280,14 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-head-words", '& [data-part="head-words"]');
   addVariant("aui-part-header", '& [data-part="header"]');
   addVariant("aui-part-heading", '& [data-part="heading"]');
+  addVariant("aui-part-held", '& [data-part="held"]');
+  addVariant("aui-part-held-account", '& [data-part="held-account"]');
+  addVariant("aui-part-held-actions", '& [data-part="held-actions"]');
+  addVariant("aui-part-held-keep", '& [data-part="held-keep"]');
+  addVariant("aui-part-held-note", '& [data-part="held-note"]');
+  addVariant("aui-part-held-other", '& [data-part="held-other"]');
+  addVariant("aui-part-held-title", '& [data-part="held-title"]');
+  addVariant("aui-part-held-try", '& [data-part="held-try"]');
   addVariant("aui-part-hero", '& [data-part="hero"]');
   addVariant("aui-part-hero-act", '& [data-part="hero-act"]');
   addVariant("aui-part-hero-body", '& [data-part="hero-body"]');
@@ -470,6 +478,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-signin", '& [data-part="signin"]');
   addVariant("aui-part-signin-action", '& [data-part="signin-action"]');
   addVariant("aui-part-signin-name", '& [data-part="signin-name"]');
+  addVariant("aui-part-signin-play", '& [data-part="signin-play"]');
   addVariant("aui-part-signin-state", '& [data-part="signin-state"]');
   addVariant("aui-part-signin-when", '& [data-part="signin-when"]');
   addVariant("aui-part-signins", '& [data-part="signins"]');

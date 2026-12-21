@@ -30,9 +30,9 @@
 //   POST /api/system/signins/check   read only, no capability: every sign-in's proof is read now (each one read only,
 //                                    never a secret), then the document is written again; 200 { read, written }.
 //                                    On a demo server nothing is read: 200 { read: 0, written: false }
-//   POST /api/system/signins/try { tool }   read only, no capability: the account already signed in to on this machine
+//   POST /api/system/signins/try { proof }   read only, no capability: the account already signed in to on this machine
 //                                    (server/system/signin-try.mjs): 200 { signedIn, account?, answers?, why? };
-//                                    400 a tool with no such account. On a demo server: 200 { signedIn: true }
+//                                    400 a proof that names no account. On a demo server: 200 { signedIn: true }
 //
 // GET /api/system writes nothing; the document is built and written by server/system/document.mjs.
 
@@ -112,8 +112,8 @@ export default [
     return { read: Object.keys(readings).length, written: !!w?.written };
   }) },
   { method: "POST", path: "/api/system/signins/try", handler: (req, res) => reply(res, async () => {
-    const { tool } = (await readBody(req)) ?? {};
-    return DEMO ? { signedIn: true } : trySignin(tool);
+    const { proof } = (await readBody(req)) ?? {};
+    return DEMO ? { signedIn: true } : trySignin(proof);
   }) },
   { method: "POST", path: "/api/system/binding", cap: "install", handler: (req, res) => reply(res, async () => {
     const r = await bind(await readBody(req), describeHost());

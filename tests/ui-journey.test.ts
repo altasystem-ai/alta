@@ -6,10 +6,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  clientOver, createJourneyStore, journey, journeyChainSteps, journeyClient, proveFromGame, saveAnswers,
+  clientOver, createJourneyStore, heldAccount, journey, journeyChainSteps, journeyClient, proveFromGame, saveAnswers,
   type GameAnswer, type JourneyS, type SaveAnswer, type Transport,
 } from "../packages/ui-core/src/index";
 import { checkKey } from "../core/quests/standard";
+import { SIGNIN_TOOLS } from "../core/runs/signin";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
 import { servedGame, type FakeRelease } from "../packages/ui/harness/wake";
 
@@ -330,5 +331,44 @@ describe("the journey store", () => {
     const s = await settled(store, x => x.state === "error");
     expect(s.error).toBe("server error");
     store.stop();
+  });
+});
+
+describe("an account found connected is confirmed, for every chart (JourneyOptions `confirm`)", () => {
+  const QUEST = { onboarding: { schema: "alta.onboarding/0.3", beats: [{ id: "brief", kind: "quest", quest: "core.brief.install" }] } };
+  const steps = [
+    { id: "signin-remarkable", kind: "action", title: { en: "reMarkable" }, run: { do: "signin.cli", args: { tool: "rmapi" } }, check: { type: "signin", tool: "rmapi" } },
+    { id: "part-install", kind: "action", title: { en: "Install" }, run: { do: "workflow.install", args: { id: "brief" } }, check: { type: "module", id: "brief" } },
+  ];
+  const served = (checks: Record<string, unknown>): GameAnswer => ({ game: { schema: "alta.game/0.3", langs: ["en"], branches: [{ id: "core", version: "1", title: { en: "C" }, acts: [{ id: 0, title: { en: "A" } }], skills: [], quests: [{ id: "brief.install", uid: "core.brief.install", act: 0, title: { en: "Q" }, reward: { xp: 1 }, steps }] }] }, checks, proven: {}, host: local }) as never;
+  const PAIRED = pass({ type: "signin", tool: "rmapi" }), READY = pass({ type: "module", id: "brief" });
+  const store = (checks: Record<string, unknown>, confirm = true) => createJourneyStore({
+    client: { game: async () => served(checks), save: async () => ({ answers: {} }), storeSave: async () => ({ ok: true }) } as never, onboarding: QUEST.onboarding, confirm,
+  });
+  const loaded = async (s: ReturnType<typeof store>) => { s.subscribe(() => {}); for (let i = 0; i < 50 && !s.get().view; i++) await new Promise(r => setTimeout(r, 5)); return s; };
+  const of = (s: ReturnType<typeof store>) => s.get().view!.steps.map(x => [x.step, x.state, !!x.held]);
+
+  it("stays to do until it is kept, then its proof is enough", async () => {
+    const s = await loaded(store(PAIRED));
+    expect(of(s)[0]).toEqual(["signin-remarkable", "current", true]);
+    expect(s.get().view!.current).toMatchObject({ step: "signin-remarkable", held: { proof: { type: "signin", tool: "rmapi" } } });
+    expect(journeyChainSteps(s.get().view!, "brief", "en")[0].held).toBeTruthy();
+    s.send({ type: "confirm", step: "brief/signin-remarkable" });
+    expect(of(s)[0]).toEqual(["signin-remarkable", "done", false]);
+    s.stop();
+  });
+  it("asks nothing in an install already finished, nor when the account is not there", async () => {
+    const over = await loaded(store({ ...PAIRED, ...READY }));
+    expect(of(over).map(x => x[1])).toEqual(["done", "done"]);
+    const none = await loaded(store({}));
+    expect(of(none)[0]).toEqual(["signin-remarkable", "current", false]);
+    over.stop(); none.stop();
+  });
+  it("every sign-in of the table but the machine's own Postgres names an account; the phone paired with a channel does not", () => {
+    for (const t of SIGNIN_TOOLS) expect(!!heldAccount({ run: { do: "signin.cli" }, check: { type: "signin", tool: t.id } } as never), t.id).toBe(t.id !== "postgres");
+    expect(heldAccount({ run: { do: "connector.connect" }, check: { type: "account", service: "google" } } as never)).toMatchObject({ what: "Google" });
+    expect(heldAccount({ run: { do: "channel.connect" }, check: { type: "channel", id: "telegram" } } as never)?.proof).toEqual({ type: "channel", id: "telegram" });
+    expect(heldAccount({ run: { do: "channel.pair" }, check: { type: "channel", id: "telegram", state: "paired" } } as never)).toBeUndefined();
+    expect(heldAccount({ run: { do: "browser.signin" }, check: { type: "browser", site: "x.com" } } as never)).toMatchObject({ what: "x.com" });
   });
 });

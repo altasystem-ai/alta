@@ -4,20 +4,28 @@
 // lowercase letters. The pairing is the file the real one keeps (~/Library/Application Support/rmapi/rmapi.conf in
 // the test home). The journal records the size of stdin, never the code. A wrong code echoes itself on stderr, so a
 // test can see that the game hides it.
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { logCall, readStdin } from "../lib/fake.mjs";
+import { createInterface } from "node:readline";
+import { logCall } from "../lib/fake.mjs";
 
 const argv = process.argv.slice(2);
-const conf = join(process.env.ALTA_USER_HOME ?? "/nonexistent", "Library", "Application Support", "rmapi", "rmapi.conf");
+const conf = process.env.RMAPI_CONFIG || join(process.env.ALTA_USER_HOME ?? "/nonexistent", "Library", "Application Support", "rmapi", "rmapi.conf");
 const paired = existsSync(conf);
-const stdin = paired ? "" : await readStdin();
-logCall("rmapi", argv, { stdinBytes: Buffer.byteLength(stdin) });
+// One line, as the real one reads it: it does not wait for the end of its standard input.
+const line = () => new Promise(r => { const l = createInterface({ input: process.stdin }); let got = ""; l.once("line", x => { got = x; l.close(); }); l.once("close", () => { process.stdin.destroy(); r(got); }); });
+const stdin = paired ? "" : await line();
+logCall("rmapi", argv, { stdinBytes: stdin ? Buffer.byteLength(stdin) + 1 : 0 });
 if (!paired) {
   const code = stdin.trim();
   process.stderr.write("Enter one-time code (go to https://my.remarkable.com/device/desktop/connect): \n");
   if (!/^[a-z]{8}$/.test(code)) { process.stderr.write(`code ${code} refused\n`); process.exit(1); }
   mkdirSync(dirname(conf), { recursive: true });
-  writeFileSync(conf, "devicetoken: fake\n", { mode: 0o600 });
+  writeFileSync(conf, `devicetoken: fake\nuser: ${code}@example.invalid\n`, { mode: 0o600 });
+}
+// `account`: who the tablet belongs to, asked to the cloud; refused when the test home holds .fake-rmapi-refused.
+if (argv[0] === "account") {
+  if (existsSync(join(process.env.ALTA_USER_HOME ?? "/nonexistent", ".fake-rmapi-refused"))) { process.stderr.write("failed to renew the token: 401 Unauthorized\n"); process.exit(1); }
+  process.stdout.write(`User: ${/^user: (.+)$/m.exec(readFileSync(conf, "utf8"))?.[1] ?? "old@example.invalid"}, SyncVersion: 1.5\n`);
 }
 if (argv[0] === "ls") process.stdout.write("[d]\tBooks\n[d]\tAlta\n");

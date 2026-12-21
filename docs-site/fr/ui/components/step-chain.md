@@ -31,6 +31,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 | `data-open` | `step` | présent ou absent |
 | `data-fresh` | `step` | présent ou absent |
 | `data-refused` | `release-note` | présent ou absent |
+| `data-refused` | `held-note` | présent ou absent |
 | `data-density` | l'élément | `brief` |
 | `data-line` | l'élément | `plain` |
 | `data-step` | `brief` | libre |
@@ -53,7 +54,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 Chaque nœud stylable, en `[data-part="…"]`.
 
-`list` · `step` · `track` · `mark` · `connector` · `step-main` · `step-headrow` · `step-head` · `step-words` · `step-title` · `step-value` · `step-seal` · `change` · `step-body` · `step-why` · `locked-reason` · `values` · `plan` · `progress` · `proof` · `signin` · `choices` · `consent` · `consent-text` · `action` · `release-note` · `revision` · `revision-title` · `revision-line` · `revision-lead` · `revision-steps` · `revision-step` · `revision-services` · `revision-service` · `revision-actions` · `revision-agree` · `revision-keep` · `require` · `confirm` · `check-row` · `check` · `check-note` · `brief` · `brief-title` · `brief-lead`
+`list` · `step` · `track` · `mark` · `connector` · `step-main` · `step-headrow` · `step-head` · `step-words` · `step-title` · `step-value` · `step-seal` · `change` · `step-body` · `step-why` · `locked-reason` · `values` · `plan` · `progress` · `proof` · `signin` · `choices` · `consent` · `consent-text` · `action` · `release-note` · `revision` · `revision-title` · `revision-line` · `revision-lead` · `revision-steps` · `revision-step` · `revision-services` · `revision-service` · `revision-actions` · `revision-agree` · `revision-keep` · `held` · `held-title` · `held-account` · `held-note` · `held-actions` · `held-keep` · `held-other` · `held-try` · `require` · `confirm` · `check-row` · `check` · `check-note` · `brief` · `brief-title` · `brief-lead`
 
 ## Emplacements
 
@@ -75,7 +76,7 @@ Des enfants avec `slot="…"` remplacent ou complètent ces endroits.
 
 Clés des tables de textes (à surcharger sur `<alta-provider>`).
 
-`chain.`
+`chain.` · `setup.held.` · `setup.other` · `setup.again`
 
 ## Fichiers
 

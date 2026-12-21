@@ -109,6 +109,8 @@
   @keyframes aui-setup-busy { from { transform: translateX(0); } to { transform: translateX(194%); } }
   @media (prefers-reduced-motion: reduce) { :where([data-aui="setup"]) :where([data-part="getting-fill"]) { animation: none; width: 100%; opacity: .4; } }
   :where([data-aui="setup"]) :where([data-part="log"]) { margin: 0; max-height: 220px; overflow: auto; padding: 14px 16px; box-sizing: border-box; background: var(--aui-color-surface-2); color: var(--aui-color-ink-soft); font-family: var(--aui-font-mono); font-size: var(--aui-text-code); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+  /* A sign-in played by the step chain: the screen already says its title. */
+  [data-aui="setup"] [data-part="signin-play"] [data-part="step-head"] { display: none; }
   :where([data-aui="setup"]) :where([data-part="after"]) { margin: 0; color: var(--aui-color-ink-soft); }
 
   /* The sign-in alone on the screen: the page to open, then the code, one under the other. Its clock and its stop are the install's business. */
