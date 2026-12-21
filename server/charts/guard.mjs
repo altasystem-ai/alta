@@ -64,6 +64,7 @@ import { isProjectScope, scopeFields, scopeOfRecord, spaceOfScope } from "../spa
 import { readGrants, readPolicy, repairDigest, setPaused } from "./grants.mjs";
 import { installedReleases, objectStates, writeSystem } from "../system/document.mjs";
 import { ensureTarget } from "../lib/target.mjs";
+import { describeHost } from "../lib/mode.mjs";
 
 const R = await core("charts/repairs.ts");
 const C = await core("charts/chart.ts");
@@ -155,9 +156,9 @@ const KEEP_READING_MS = 3600 * 1000;
 
 /**
  * Reads the parts' `check` of every installed chart (RFC 0004 §2, "proof"): each part that holds and has a `proof`
- * list. A part with no condition (its step was never run: the install found it "already there", or it is not applied)
- * is read at every round: every check passes, it is there, `Ready`; otherwise it is not applied, nothing is kept and
- * nothing has drifted. A part `Ready` (or `Drifted`)
+ * list. A part with no condition (its step was never run by the run engine: the install found it "already there", an
+ * installer applied it, or it is not applied yet) is read at every round: every check passes, it is there, `Ready`;
+ * otherwise its reading is kept (a check that fails is a drift, with its todo) and no condition is written. A part `Ready` (or `Drifted`)
  * is read on the default period; a part `Failed` or `Unknown` at every round, and its condition follows the reading:
  * every check passes, `Ready`; one fails, `Failed` (its reason kept when it was already `Failed`, else `ProofFails`);
  * unverifiable, unchanged. A `Ready` part whose proof cannot be read keeps its last reading for an hour, read again at
@@ -166,11 +167,12 @@ const KEEP_READING_MS = 3600 * 1000;
 async function readParts(st, now, read) {
   const kept = {};
   const at = new Date(now).toISOString();
+  const host = describeHost();
   for (const { record, chart, raw, chosen } of guardedReleases()) {
     if (!chart) continue;
     const scope = instanceScope(raw ?? chart, record);
     for (const p of B.withMainPart(chart)) {
-      if (!V.holds(p.when, chosen) || !Array.isArray(p.proof) || !p.proof.length) continue;
+      if (!C.partHere(p, chosen, host) || !Array.isArray(p.proof) || !p.proof.length) continue;
       const step = `part-${p.id}`;
       const cond = record.conditions?.[step];
       const key = SP.guardKey(scope, record.chart, String(p.id));
@@ -185,10 +187,12 @@ async function readParts(st, now, read) {
         checks.push(r?.status === "pass" ? "pass" : r?.status === "fail" ? "fail" : "unverifiable");
       }
       const status = checks.includes("fail") ? "drift" : checks.every(x => x === "pass") ? "ok" : "unknown";
-      if (!cond?.state && status !== "ok") continue;   // not applied: a guide left it out, or the install has not reached it
+      // No condition (the run engine never ran it: an installer applied it, or the install has not reached it): its
+      // reading is kept whatever it says, so that the document shows a check that fails as a drift with its todo, never
+      // as a part nothing could read. Its condition is written only when it passes.
       if (!settling && status === "unknown" && old && old.status !== "unknown" && now - old.lastAt < KEEP_READING_MS) { kept[key] = old; continue; }
       kept[key] = { status, lastAt: now, checks };
-      if (!settling) continue;
+      if (!settling || (!cond?.state && status !== "ok")) continue;
       const revision = { revision: record.revision ?? 1, now: at };
       const where = { ...revision, ...(record.space ? { space: scopeOfRecord(record) } : {}) };
       if (status === "ok") setPartCondition(record.chart, step, { state: "Ready" }, where);

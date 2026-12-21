@@ -118,16 +118,19 @@ function agentsOf(list, labels) {
 
 /**
  * A job's last run: { at, ok }. A job with a trigger looks first and runs only when there is something to do; OpenClaw
- * keeps the last run's status until it runs again. When that status is the trigger's own failure and the trigger has
- * looked well since (no error in a row), the failure is over: the last good look is the last run (as engine/scripts/run/pulse.py
- * `recovered_trigger_job` reads it). An agent's run that failed stays failed until the next run.
+ * keeps the last run's status until it runs again. When that status is a failure that was not the job's own (the
+ * trigger's, a gateway restart, or the account's usage limit: the run could not think, the account says so on its own
+ * line) and the trigger has looked well since (no error in a row), the failure is over: the last good look is the last
+ * run (as engine/scripts/run/pulse.py `recovered_trigger_job` reads it, the usage limit apart). An agent's run that
+ * failed of itself stays failed until the next run.
  */
+const NOT_THE_JOB = /trigger evaluation failed|interrupted by gateway restart|quota|usage limit|rate.?limit|insufficient credits|(?:hit|reached) your [a-z0-9 -]{0,30}limit/i;
 function lastRunOf(j) {
   const s = j.state ?? {}, at = iso(s.lastRunAtMs);
   if (!at) return null;
   const status = s.lastRunStatus ?? s.lastStatus;
   if (status === "error" && j.trigger && !(s.consecutiveErrors > 0) && s.lastTriggerEvalAtMs > s.lastRunAtMs + (s.lastDurationMs ?? 0)
-    && /trigger evaluation failed|interrupted by gateway restart/i.test(String(s.lastError ?? ""))) return { at: iso(s.lastTriggerEvalAtMs), ok: true };
+    && NOT_THE_JOB.test(String(s.lastError ?? ""))) return { at: iso(s.lastTriggerEvalAtMs), ok: true };
   return { at, ok: status === "ok" ? true : status === "error" ? false : UNKNOWN };
 }
 
