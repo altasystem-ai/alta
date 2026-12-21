@@ -5,7 +5,7 @@ import { CAPS } from "../lib/caps.mjs";
 import { describeHost, HOSTED, PUBLIC_ORIGIN } from "../lib/mode.mjs";
 import { SAVE_DIR } from "../lib/paths.mjs";
 import { createEngine } from "./engine.mjs";
-import { refreshSoon } from "../system/refresh.mjs";
+import { refreshSignedIn, refreshSoon } from "../system/refresh.mjs";
 import { noteSignedIn } from "../system/signins.mjs";
 import { partEnded, partStarted, undoEnded } from "../charts/conditions.mjs";
 
@@ -18,4 +18,14 @@ export const engine = createEngine({ caps: CAPS, host: describeHost(), https: !H
   onStart: r => partStarted(r.tag),
   // A run that wrote also drops the results of the checks: the proof read next sees what it wrote.
   // A sign-in that ended well is a new sign-in: its reading says "since" from now, even if it was already signed in.
-  onEnd: r => { if (r.state === "ok" && r.args) noteSignedIn(r.executor, r.args); if (r.writes) { refreshSoon(); import("../game.mjs").then(g => g.freshen(true), () => {}); } if (r.tag?.undo) undoEnded(r.tag, r); else if (r.tag) partEnded(r.tag, r).catch(() => {}); } });
+  // A sign-in or a connection that ended well: its own proofs are read at once (with the checks' results dropped
+  // first), so that what it connected shows as connected before every other proof is read again.
+  onEnd: r => {
+    const signed = r.state === "ok" && r.args;
+    if (signed) noteSignedIn(r.executor, r.args);
+    if (r.writes) {
+      const fresh = import("../game.mjs").then(g => g.freshen(true), () => {});
+      if (signed) void fresh.then(() => refreshSignedIn(r.executor, r.args)); else refreshSoon();
+    }
+    if (r.tag?.undo) undoEnded(r.tag, r); else if (r.tag) partEnded(r.tag, r).catch(() => {});
+  } });

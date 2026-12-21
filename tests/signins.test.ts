@@ -214,6 +214,32 @@ describe("a renewal dates the sign-in from when it ended", () => {
     await read(4002);
     expect(reads).toBe(4);
   });
+  it("after a channel connected, only that channel's sign-ins are read at once; every other one is kept for the slower reading", async () => {
+    const home = dir(), t0 = Date.parse(NOW);
+    const asked: string[] = [];
+    let slack = false;
+    const check = async (k: any) => { asked.push(k.type === "channel" ? `${k.id}${k.state ? `:${k.state}` : ""}` : `${k.type}:${k.tool ?? k.service ?? ""}`); return { status: k.type === "channel" && k.id === "slack" && slack ? "pass" : "fail" }; };
+    await server.readSignins([], { now: t0, home, check });
+    slack = true;
+    asked.length = 0;
+    server.noteSignedIn("channel.pair-approve", { channel: "slack" }, { now: t0 + 60_000, home });
+    const only = server.signinsOfRun("channel.pair-approve", { channel: "slack" });
+    const got = await server.readSignins([], { now: t0 + 61_000, only, home, check });
+    expect(asked.sort()).toEqual(["slack", "slack:paired"]);
+    expect(accountSignedIn("slack", got)).toBe(true);
+    // The others stay as they were, and are still read by the next document (the run made them stale).
+    expect(got[accountSigninKey("telegram", "signin-need-telegram")].readAt).toBe(NOW);
+    asked.length = 0;
+    await server.readSignins([], { now: t0 + 62_000, home, check });
+    expect(asked).toContain("telegram");
+    expect(asked).not.toContain("slack");
+    // An account's sign-in stands for its own proof; a run that signs nothing in stands for none.
+    const claude = server.signinsOfRun("signin.cli", { tool: "claude", flow: "link-code" });
+    expect(claude({ key: "k", check: { type: "signin", tool: "claude" }, chart: "", space: "machine" })).toBe(true);
+    expect(claude({ key: "k", check: { type: "signin", tool: "codex" }, chart: "", space: "machine" })).toBe(false);
+    expect(server.signinsOfRun("pkg.install", { pkg: "jq" })).toBeNull();
+    expect(server.signinsOfRun("channel.group", {})).toBeNull();
+  });
 });
 
 describe("Accounts lists only what asks a sign-in (RFC 0038 §5)", () => {

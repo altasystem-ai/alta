@@ -9,8 +9,11 @@
 import { useEffect, useRef } from "react";
 import { createRunStore, type AltaClient, type RunS, type Text } from "@altasystem/ui-core";
 
-/** A field of the card: the executor's argument it feeds, its label, and whether it is a secret (the default) or text. */
-export interface ConnectInput { id: "token" | "app_token" | "code"; label: Text; kind?: "secret" | "text" }
+/**
+ * A field of the card: the executor's argument it feeds, its label, where its value is found (shown under the label),
+ * and whether it is a secret (the default) or text.
+ */
+export interface ConnectInput { id: "token" | "app_token" | "code"; label: Text; hint?: Text; kind?: "secret" | "text" }
 
 /** The executor that connects a channel to the runtime, and the one that approves a pairing code (core/runs/executors.ts). */
 const CONNECT = "channel.connect";
@@ -56,7 +59,7 @@ export function ConnectCard({ client, lang, args, inputs, onReady, executor = CO
     if (inputs.length) {
       form = make("alta-values-form", "values");
       form.setAttribute("submit", "none");
-      form.schema = inputs.map(x => ({ id: x.id, kind: x.kind ?? "secret", label: x.label }));
+      form.schema = inputs.map(x => ({ id: x.id, kind: x.kind ?? "secret", label: x.label, ...(x.hint ? { hint: x.hint } : {}) }));
       if (typed) {
         // As the steps of an install do (<alta-step-chain>): the typed value is the target's argument, planned once the
         // field is valid, a moment after the last key.

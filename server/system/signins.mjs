@@ -8,7 +8,9 @@
 //   signinReleases(releases)        the releases as the core's `withSignins` reads them
 //   signinTargets(releases, carries) [{ key, check, chart, space }] every sign-in with its proof (the accounts' once)
 //   storedReadings()                the readings kept, by key
-//   readSignins(releases, { force?, now?, check? })   reads the stale ones (all with force), keeps them, returns all
+//   readSignins(releases, { force?, only?, now?, check? })   reads the stale ones (all with force, those `only`
+//                                   keeps otherwise), keeps them, returns all
+//   signinsOfRun(executor, args)    the machine's sign-ins a sign-in or connect run stands for, as an `only`
 
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -94,6 +96,20 @@ export function noteSignedIn(executor, args, { now = Date.now(), home = HOME } =
   const d = readJson(signinsPath(home)) ?? {};
   try { keep(d.readings ?? {}, home, { signed: { ...(d.signed ?? {}), ...(p ? { [signedKey(p)]: at } : {}) }, changed: at }); } catch { /* said again by the next sign-in */ }
 }
+/**
+ * The machine's own sign-ins a run that signs in or connects stands for, as a filter of `signinTargets`: a channel's
+ * (`channel.*` with its `channel`), or the account `signedProofOf` names. Null for any other run. What the System
+ * pages show as connected is read from these alone, so they are read at once after the run (refresh.mjs
+ * refreshSignedIn), before the slower reading of every other one.
+ */
+export function signinsOfRun(executor, args) {
+  if (!SIGNS.test(String(executor))) return null;
+  const channel = String(executor).startsWith("channel.") && typeof args?.channel === "string" ? args.channel : null;
+  const p = channel ? null : signedProofOf(executor, args);
+  if (!channel && !p) return null;
+  const key = p ? signedKey(p) : null;
+  return tg => tg.space === "machine" && !tg.chart && (channel ? tg.check?.type === "channel" && tg.check.id === channel : checkKey(tg.check) === key);
+}
 const storedSigned = home => { const d = readJson(signinsPath(home)); return d?.signed && typeof d.signed === "object" ? d.signed : {}; };
 const storedChanged = home => { const d = readJson(signinsPath(home)); return typeof d?.changed === "string" ? d.changed : undefined; };
 
@@ -117,9 +133,9 @@ function keep(readings, home, { signed = storedSigned(home), changed = storedCha
  */
 /**
  * @param {any[]} releases
- * @param {{ force?: boolean, now?: number, check?: (k: any, env: any) => Promise<any>, home?: string, carries?: (p: any) => boolean }} [opts]
+ * @param {{ force?: boolean, only?: (tg: { key: string, check: any, chart: string, space: string }) => boolean, now?: number, check?: (k: any, env: any) => Promise<any>, home?: string, carries?: (p: any) => boolean }} [opts]
  */
-export async function readSignins(releases, { force = false, now = Date.now(), check, home = HOME, carries } = {}) {
+export async function readSignins(releases, { force = false, only, now = Date.now(), check, home = HOME, carries } = {}) {
   const run = check ?? (await import("../checks/index.mjs")).runCheck;
   const targets = signinTargets(signinReleases(releases), carries);
   const before = storedReadings(home);
@@ -130,7 +146,9 @@ export async function readSignins(releases, { force = false, now = Date.now(), c
   for (const tg of targets) {
     const old = before[tg.key];
     const fresh = old && typeof old.readAt === "string" && now - Date.parse(old.readAt) < READ_EVERY_MS && !(changed && old.readAt <= changed);
-    if (!force && fresh) { next[tg.key] = old; continue; }
+    // `only`: those targets read now, every other one kept as it was read.
+    if (only && !only(tg)) { if (old) next[tg.key] = old; continue; }
+    if (!only && !force && fresh) { next[tg.key] = old; continue; }
     const same = `${tg.space}|${JSON.stringify(tg.check)}`;
     if (!shared.has(same)) {
       shared.set(same, (async () => {

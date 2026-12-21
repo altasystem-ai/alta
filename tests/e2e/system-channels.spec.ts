@@ -176,6 +176,12 @@ test.describe("on a server of its own", () => {
     await expect(pair.locator("alta-plan-card")).toContainText("Let the Telegram messages in", { timeout: 20_000 });
     await pair.locator('alta-agreement [data-part="action"]').first().click();
     await expect(page.locator('[data-part="done"]')).toContainText("Telegram is connected: every agent answers there.", { timeout: 30_000 });
+    // The machine's document says so within seconds (its own sign-ins read at once after the run), not after every
+    // other proof is read again: the page of channels lists Telegram as connected.
+    const status = async () => { const r = await fetch(`${BASE}/api/system`, { headers: H }); const d = await r.json() as { connections?: { id: string; status: string }[] }; return d.connections?.find(c => c.id === "provider/telegram")?.status; };
+    await expect.poll(status, { timeout: 8_000 }).toBe("connected");
+    await page.goto(`${BASE}/?t=${TOKEN}#system/channels`);
+    await expect(page.locator('alta-connection-list [data-part="row"][data-id="provider/telegram"]')).not.toContainText("Not connected");
     // Nothing of an agent changed: the lead keeps its binding, the workspace says nothing of Telegram.
     expect(read(".local/state/alta/spaces/atelier/charts/team-lead/release.json")).toMatchObject({ bindings: { channel: "inbox" } });
     const space = read(".config/alta/spaces.json").spaces.find((s: { id: string }) => s.id === "atelier");
@@ -198,6 +204,10 @@ test.describe("on a server of its own", () => {
     const card = page.locator(".channels-connect");
     const fields = card.locator("alta-secret-field");
     await expect(fields).toHaveCount(2);
+    // Each field says where its token is found; the App Credentials are said not to be used.
+    await expect(page.locator('[data-part="card-lead"]')).toContainText("App Credentials");
+    await expect(fields.nth(0)).toHaveAttribute("hint", /OAuth & Permissions.*Bot User OAuth Token.*Install to Workspace/);
+    await expect(fields.nth(1)).toHaveAttribute("hint", /App-Level Tokens.*connections:write.*Socket Mode/);
     await fields.nth(0).click();
     await page.keyboard.type(["xoxb", "fake", "x".repeat(24)].join("-"));
     await fields.nth(1).click();
