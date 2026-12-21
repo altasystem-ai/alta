@@ -269,9 +269,13 @@ describe("channel.pair-approve and channel { state: paired }", () => {
     // A step cannot name the address: only the server's own record is given to the runtime.
     expect(await status(engine().plan("runtime.bind", { kind: "channel", provider: "telegram", primary: true, to: "999" }))).toBe(400);
     const { p, r, ran } = await planAndRun("runtime.bind", { kind: "channel", provider: "telegram", primary: true });
-    expect(p.card.command).toBe(`openclaw config set cron.delivery {"mode":"announce","channel":"telegram","to":"req-abcd2345"} --strict-json`);
+    // The address never reaches the page: neither the card nor the probe carries it.
+    expect(p.card.command).toBe(`openclaw config set cron.delivery {"channel":"telegram","to":"<the person paired>"} --strict-json`);
+    expect(JSON.stringify(p)).not.toMatch(/req-/);
     expect(r.state).toBe("ok");
-    expect(ran).toEqual([["config", "set", "cron.delivery", JSON.stringify({ mode: "announce", channel: "telegram", to: "req-abcd2345" }), "--strict-json"]]);
+    expect(JSON.stringify(r)).not.toMatch(/req-/);
+    // The route fields only: OpenClaw refuses any other key (the fake as the real one).
+    expect(ran).toEqual([["config", "set", "cron.delivery", JSON.stringify({ channel: "telegram", to: "req-abcd2345" }), "--strict-json"]]);
     expect(await check({ type: "channel", id: "telegram", state: "default" })).toBe("pass");
     expect(await check({ type: "channel", id: "slack", state: "default" })).toBe("fail");
     // A channel is bound only as the default destination.

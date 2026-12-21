@@ -41,7 +41,7 @@ directly, "not the other way round".
 4. **The server gives the address; the adapter only translates.** For a channel, the server's `runtime.bind` adds `to`,
    the address it kept, to the step's arguments; the step's own `to` is never taken. The verb is
    `bind { kind: "channel", provider, primary: true, args: { to } }`. OpenClaw writes
-   `cron.delivery { mode: "announce", channel, to }` (Telegram the user id, Slack and Discord `user:<id>`), undone by
+   `cron.delivery { channel, to }` (its route fields only) (Telegram the user id, Slack and Discord `user:<id>`), undone by
    putting the destination before back. With nobody paired yet, the step is refused with the step to do first. An
    adapter that cannot set a destination refuses the input (Hermes, for now).
 5. **The system chart accepts every channel.** `alta-os`'s channel need accepts `inbox`, `telegram`, `whatsapp`, `slack`
@@ -52,6 +52,9 @@ directly, "not the other way round".
    waited, so a channel nobody had written to showed as ready. It now also asks that the server kept who was paired
    on that channel; a channel group of a space keeps the runtime's answer alone. The pairing step and its card then
    stay offered until someone is paired through Alta.
+
+7. **The address never reaches a page.** The plan card shows "the person paired" in place of the address, and the
+   probe answers only whether the destination is already that one.
 
 ## What does not change
 

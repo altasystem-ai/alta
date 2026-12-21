@@ -196,7 +196,7 @@ describe("a renewal dates the sign-in from when it ended", () => {
     const home = dir(), t0 = Date.parse(NOW);
     const key = accountSigninKey("telegram", "signin-need-telegram");
     let connected = false, reads = 0, during = () => {};
-    const check = async (k: any) => { if (k.type !== "channel" || k.id !== "telegram") return { status: "fail" }; reads++; const was = connected; during(); return { status: was ? "pass" : "fail" }; };
+    const check = async (k: any) => { if (k.type !== "channel" || k.id !== "telegram" || k.state === "paired") return { status: "fail" }; reads++; const was = connected; during(); return { status: was ? "pass" : "fail" }; };
     const read = (s: number) => server.readSignins([], { now: t0 + s * 1000, home, check });
     expect((await read(0))[key].status).toBe("fail");
     await read(60);

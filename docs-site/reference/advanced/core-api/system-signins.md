@@ -173,8 +173,9 @@ function accountSignins(carries?: (p: Provider) => boolean): { provider: string;
 
 ### `channelSignins` <Badge type="info" text="function" />
 
-The channels of the table and the sign-in that connects each (its first, with a proof): what the server reads for
-every channel this machine can take, used or not, under the same key as an account's.
+The channels of the table and their sign-ins with a proof (the one that connects it, then the pairing): what the
+server reads for every channel this machine can take, used or not, under the same key as an account's. A channel is
+connected once all of them pass (RFC 0041 §6: someone paired, not only a bot that answers).
 
 ```ts
 function channelSignins(carries?: (p: Provider) => boolean): { provider: string; step: string; proof: unknown }[]

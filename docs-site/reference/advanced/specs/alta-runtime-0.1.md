@@ -269,7 +269,7 @@ the channel, as the pairing answered it (below); the server keeps it (`~/.local/
 never in the machine's document, a log or the run journal) and adds it, so a runtime changed later is told the same.
 Only the bind part of a chart of kind `system` passes it, for its channel need, after the pairing. Without `to` the
 adapter refuses (nobody paired yet). Proof: `channel { id, state: "default" }`. For OpenClaw: `cron.delivery`
-`{ mode: "announce", channel, to }` (Telegram the user id, Slack and Discord `user:<id>`); an adapter that cannot set
+`{ channel, to }` (its route fields only) (Telegram the user id, Slack and Discord `user:<id>`); an adapter that cannot set
 it refuses the input.
 
 **The pairing answers who** (RFC 0041). `bind { kind: "channel", provider, args: { code } }` in `apply` answers

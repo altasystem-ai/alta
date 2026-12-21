@@ -168,7 +168,11 @@ export function expandChart(c: Chart, bindings: Record<string, Binding>, o: Expa
     const first = (c.parts ?? []).find(p => (p.requires ?? []).some(r => needRefOf(r) === need) || Object.values(p.args ?? {}).some(v => needRefOf(v) === need));
     return (first?.requires ?? []).filter(r => needRefOf(r) === undefined);
   };
+  // One default destination per machine (RFC 0041): the system chart's first channel need gives it, never a second one
+  // (an alert need is a channel too).
+  const firstChannel = Object.keys(needs).find(n => (needs as Record<string, { kind?: string }>)[n]?.kind === "channel");
   for (const b of Object.values(bindings)) {
+    if (b.kind === "channel" && b.need !== firstChannel) continue;
     // A project chart's minds are the coding tool's own sign-ins (RFC 0029 §5): nothing is bound into the runtime.
     const bp = needs[b.need] && !isProjectChart(c) ? bindPart(b, runtime, lastSignin[b.need], waitsOf(b.need), c.kind === "system") : undefined;
     if (bp && !(c.parts ?? []).some(x => x.id === bp.id)) binds[b.need] = bp;

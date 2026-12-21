@@ -8,7 +8,8 @@
 //   config set <path> --ref-source S --ref-provider P --ref-id I   sets a SecretRef { source, provider, id }
 //   config unset <path> [--dry-run]                    removes the value and what is under it
 //   A SecretRef read with --json has its id hidden, as the real one prints it.
-// A value that is not JSON is refused with --strict-json. A key of `agents.entries` outside the real program's grammar
+// A default destination (`cron.delivery`, per agent or creator) with a key other than its route fields is refused, as
+// the real one does. A value that is not JSON is refused with --strict-json. A key of `agents.entries` outside the real program's grammar
 // (`^[a-z0-9_][a-z0-9_-]{0,63}$`, case ignored: 64 characters at most) fails its validation, as on the real one. Nothing here ever holds a secret: a ref only names a store entry.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -102,6 +103,11 @@ export default async ({ argv, env }) => {
   }
   const entry = /^agents\.entries\.([^.]+)/.exec(path);
   if (entry && !/^[a-z0-9_][a-z0-9_-]{0,63}$/i.test(entry[1])) return { code: 1, stderr: `Config validation failed: agents.entries.${entry[1]}: Invalid agent id\n` };
+  // A default destination takes the route fields only, as OpenClaw 2026.12.16 validates it ("Unrecognized key").
+  if (/^cron(\.agents\.[^.]+|\.creators\.[^.]+)?\.delivery$/.test(path) && value && typeof value === "object") {
+    const extra = Object.keys(value).find(k => !["channel", "to", "threadId", "accountId"].includes(k));
+    if (extra) return { code: 1, stderr: `Config validation failed: ${path}: Unrecognized key: "${extra}"\n` };
+  }
   if (dry) return { stdout: JSON.stringify({ ok: true, dryRun: true, path }) + "\n" };
   const s = stored(env); s[path] = value; save(env, s);
   return { stdout: `Updated ${path}\n` };

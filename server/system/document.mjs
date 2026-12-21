@@ -459,7 +459,8 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     catalog: connectors.flatMap(c => (K.connectsOf(c) && isText(c.title) ? [{ id: c.id, title: { en: c.title.en, fr: c.title.fr }, ...(isText(c.summary) ? { summary: { en: c.summary.en, fr: c.summary.fr } } : {}), connects: K.connectsOf(c), ...(c.status === "soon" ? { soon: true } : {}) }] : [])),
     spaces: spaces.map(x => ({ id: x.id, ...(x.bindings ? { bindings: x.bindings } : {}), ...(x.channels?.length ? { channels: x.channels } : {}), ...(siteHosts(x.id) ? { sites: siteHosts(x.id) } : {}) })),
     ...(carries ? { carries } : {}),
-    signedIn: id => SI.accountSignedIn(id, signinReadings) || SI.channelHeld(id, signinReadings),
+    // A channel as an account: every sign-in passes, its pairing included (RFC 0041 §6).
+    signedIn: id => SI.accountSignedIn(id, signinReadings),
   });
   const connections = SI.withSignins(connRows, { releases: siRels, spaces: spaces.map(x => ({ id: x.id, ...(Array.isArray(x.sites) ? { sites: x.sites } : {}) })), readings: signinReadings, now: at });
   // A todo about a connection names it (RFC 0031 §4).

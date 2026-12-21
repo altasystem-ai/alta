@@ -40,6 +40,11 @@ describe("the default destination of automatic messages (RFC 0041)", () => {
     expect(partOf(TEAM, "telegram")).toBeUndefined();
   });
 
+  it("one default destination: the alert need, a channel too, generates no second step", () => {
+    const c = expandChart(OS, bind(OS, { owner: { mind: "local" }, picked: { channel: "telegram", alert: "telegram" } }, mac));
+    expect(c.parts!.filter(p => p.do === "runtime.bind" && (p.args as any)?.kind === "channel").map(p => p.id)).toEqual(["bind-need-channel"]);
+  });
+
   it("a part that requires the channel need still waits for the pairing, not for this step", () => {
     const c = expandChart(OS, bind(OS, { owner: { mind: "local" }, picked: { channel: "telegram" } }, mac));
     for (const p of c.parts!) expect(p.requires ?? []).not.toContain("bind-need-channel");
