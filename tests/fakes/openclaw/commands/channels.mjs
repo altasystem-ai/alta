@@ -60,7 +60,7 @@ export default async ({ argv, env }) => {
     const s = accounts(env);
     const ids = (channel ? [channel] : Object.keys(s)).filter(id => s[id]?.length);
     const channelAccounts = Object.fromEntries(ids.map(id => [id, s[id].map(accountId => ({ accountId, configured: true, enabled: true,
-      ...(id === "whatsapp" ? { linked: waLinked(env), running: waLinked(env) } : { running: true }),
+      ...(id === "whatsapp" ? { linked: waLinked(env), running: waLinked(env), connected: waLinked(env) && env.FAKE_OPENCLAW_WA_DOWN !== "1" } : { running: true }),
       // --probe asks the service with the token. FAKE_OPENCLAW_TOKEN_BAD=1: a token well formed and false;
       // =net: the service is not reached (OpenClaw 2026.12.10: status null, the fetch error).
       ...(id !== "whatsapp" && argv.includes("--probe") ? { probe: env.FAKE_OPENCLAW_TOKEN_BAD === "1" ? { ok: false, status: 401, error: "Unauthorized" } : env.FAKE_OPENCLAW_TOKEN_BAD === "net" ? { ok: false, status: null, error: "fetch failed" } : { ok: true, status: null, error: null } } : {}) }))]));

@@ -76,6 +76,8 @@ The sign-in fakes (state in `$ALTA_USER_HOME/.fake-<program>-login`, never a rea
 - `alta-memory-key` (the `openai` and `voyage` tools, the keys of the cloud embeddings providers): `set <provider>`
   reads one line on stdin (a key of 20 to 200 characters with no space is stored, anything else is refused) into
   `$ALTA_USER_HOME/.gbrain/config.json` (`<provider>_api_key`, mode 600); `status <provider>` exits 0 when a key is set.
+  `live <provider>` (and `alta-mind-key live gemini`) finds it accepted, refused with `.fake-key-refused` in the test
+  home, not reached with `.fake-key-offline`; `.fake-codex-refused` and `.fake-gh-refused` refuse those two accounts.
   The fake `gbrain` answers `config get <key>` from the same file (exit 1 when unset; a `_api_key` printed redacted).
 - `alta-knowledge-meaning` (a space's search by meaning, alta-knowledge-0.1 §4): `on <space> <provider>`, `off`,
   `status`, `index` (stdin `{ put, forget }`), `search [--n N]` (stdin the query), its state in

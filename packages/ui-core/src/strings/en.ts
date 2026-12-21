@@ -327,7 +327,7 @@ export const en = {
   "setup.held.checking": "Checking that {what} answers…",
   "setup.held.account": "Account: {account}",
   "setup.held.ok": "It answers. This account can be kept, or another one connected.",
-  "setup.held.unknown": "This account can be kept, or another one connected.",
+  "setup.held.unknown": "It could not be tested from here. This account can be kept, or another one connected.",
   "setup.held.keep": "Keep this account",
   "setup.held.bad": "{what} does not answer",
   "setup.held.refused": "This account is refused",

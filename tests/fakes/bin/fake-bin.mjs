@@ -28,11 +28,14 @@
 //                                 waits FAKE_CODEX_DEVICE_MS (default 1500), then signs in; with
 //                                 .fake-codex-device-deny it fails as an expired code does
 //   codex login --with-api-key    reads the key on stdin: one starting "sk-fake-good" signs in, else exit 1
+//   agy -p "…word OK"             "OK", or refused when the home holds .fake-agy-refused
 //   agy login --status            exit 0 when $ALTA_USER_HOME/.fake-agy-login exists, else 1 (Antigravity CLI)
 //   agy login --no-browser        prints a Google sign-in link (https://accounts.google.com/o/oauth2/v2/auth?…), asks
 //                                 for the authorization code, reads one line on stdin: "4/fake-good…" signs in, exit 0;
 //                                 any other code: "Error: invalid authorization code", exit 1
 //   agy login                     creates that file (its own browser flow, in a Terminal window)
+//   codex exec … "…word OK"        "OK", or refused when the home holds .fake-codex-refused (the prompt is echoed on stderr)
+//   gh api user …                 the account's login, or a 401 when the home holds .fake-gh-refused
 //   gh auth status …              exit 0 when $ALTA_USER_HOME/.fake-gh-login exists
 //   gh auth login … --web         "First copy your one-time code: WXYZ-1234", "Open this URL to continue in your web
 //                                 browser: https://github.com/login/device", waits FAKE_GH_DEVICE_MS, signs in
@@ -162,6 +165,15 @@ export async function main(bin) {
     if (argv[1] === "login" && file && existsSync(`${file}-skip`)) process.exit(1);
     if (argv[1] === "login" && file) { writeFileSync(file, "signed in\n"); out("fake claude: signed in\n"); }
   }
+  if (bin === "codex" && argv[0] === "exec") {
+    err(`user\n${argv.at(-1)}\n`);
+    if (has(".fake-codex-refused")) { err("ERROR: Your access token could not be refreshed. Please sign in again.\n"); process.exit(1); }
+    out("OK\n");
+  }
+  if (bin === "gh" && argv[0] === "api" && argv[1] === "user") {
+    if (has(".fake-gh-refused")) { out('{"message":"Bad credentials","status":"401"}'); err("gh: Bad credentials (HTTP 401)\n"); process.exit(1); }
+    out("fake-login\n");
+  }
   if (bin === "codex" && argv[0] === "login") {
     if (argv[1] === "status") { const ok = !!file && existsSync(file); out(ok ? "Logged in using ChatGPT\n" : "Not logged in\n"); process.exit(ok ? 0 : 1); }
     if (argv[1] === "--device-auth") {
@@ -179,6 +191,10 @@ export async function main(bin) {
       err("Error: the API key was refused\n"); process.exit(1);
     }
     if (file) { writeFileSync(file, "signed in\n"); out("fake codex: signed in\n"); }
+  }
+  if (bin === "agy" && argv[0] === "-p") {
+    if (has(".fake-agy-refused")) { err("Error: this account cannot use Antigravity\n"); process.exit(1); }
+    out("OK\n");
   }
   if (bin === "agy" && argv[0] === "login") {
     if (argv[1] === "--status") { const ok = !!file && existsSync(file); out(ok ? "Signed in\n" : "Not signed in\n"); process.exit(ok ? 0 : 1); }

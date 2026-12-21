@@ -6,20 +6,27 @@
 //                   else is refused (exit 1); the key is never printed
 //   status gemini   exit 0 when a non-empty GEMINI_API_KEY line is there, else 1; prints nothing
 //   another provider: exit 2
-import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+//   live <provider>  "accepted"; exit 1 with .fake-key-refused in the test home, 3 with .fake-key-offline
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { logCall, readStdin } from "../lib/fake.mjs";
 
 const argv = process.argv.slice(2);
 logCall("alta-mind-key", argv);
 const [cmd, provider] = argv;
-if (!["set", "status"].includes(cmd) || argv.length !== 2) { process.stderr.write("usage: alta-mind-key set|status gemini\n"); process.exit(2); }
+if (!["set", "status", "live"].includes(cmd) || argv.length !== 2) { process.stderr.write("usage: alta-mind-key set|status|live gemini\n"); process.exit(2); }
 if (provider !== "gemini") { process.stderr.write(`alta-mind-key: unknown provider '${provider}' (known: gemini)\n`); process.exit(2); }
 const dir = join(process.env.ALTA_USER_HOME ?? "/nonexistent", ".openclaw");
 const file = join(dir, ".env");
 const LINE = /^\s*(export\s+)?GEMINI_API_KEY=/;
 const lines = () => { try { return readFileSync(file, "utf8").split("\n"); } catch { return []; } };
 if (cmd === "status") process.exit(lines().some(l => LINE.test(l) && /=\s*["']?[^\s"'#]/.test(l)) ? 0 : 1);
+if (cmd === "live") {
+  const home = process.env.ALTA_USER_HOME ?? "/nonexistent";
+  if (existsSync(join(home, ".fake-key-offline"))) { process.stderr.write(`${provider} was not reached, or did not say\n`); process.exit(3); }
+  if (!lines().some(l => LINE.test(l)) || existsSync(join(home, ".fake-key-refused"))) { process.stderr.write(`${provider} refuses this key\n`); process.exit(1); }
+  process.stdout.write("accepted\n"); process.exit(0);
+}
 const input = (await readStdin()).split("\n").map(l => l.trim()).filter(l => l !== "");
 const v = input[0] ?? "";
 if (input.length !== 1 || !/^[A-Za-z0-9._~+/=-]{20,200}$/.test(v)) { process.stderr.write("Error: this does not look like a key\n"); process.exit(1); }

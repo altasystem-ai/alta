@@ -9,17 +9,23 @@
 #                                            creates the brain (alta-bootstrap S3 brain)
 #   alta-memory-key status <openai|voyage>   exit 0 when a key for that provider is set, 1 when not; prints nothing
 #
+#   alta-memory-key live <openai|voyage>     asks the provider whether it accepts the key kept: prints "accepted", exit 0;
+#                                            exit 1 when it refuses it, or when none is set; 3 when it was not reached
+#                                            or did not say. OpenAI lists its models; Voyage, which has no such list,
+#                                            makes the embedding of one word
+#
 # The sign-in tools `openai` and `voyage` of the game run it (core/runs/signin.ts, flow `secret`: the key typed in the
 # page reaches this program's standard input only). The key is never an argument, never in the environment of a
-# child, never printed, logged or read back: `status` only says whether one is there.
-# Exit: 0 done, 1 refused (not a key, or no key set), 2 usage, 3 the config file cannot be read or written.
+# child, never printed or logged: `status` only says whether one is there, `live` hands it to curl on its standard input.
+# Exit: 0 done, 1 refused (not a key, no key set, or a key the provider refuses), 2 usage, 3 the config
+# file cannot be read or written, or the provider was not reached.
 set -u
 umask 077
 
-usage() { echo "usage: alta-memory-key set|status openai|voyage" >&2; exit 2; }
+usage() { echo "usage: alta-memory-key set|status|live openai|voyage" >&2; exit 2; }
 [ $# -eq 2 ] || usage
 cmd=$1 provider=$2
-case $cmd in set|status) ;; *) usage ;; esac
+case $cmd in set|status|live) ;; *) usage ;; esac
 case $provider in openai|voyage) ;; *) usage ;; esac
 
 base=${GBRAIN_HOME:-}
@@ -59,6 +65,28 @@ except (OSError, ValueError, AttributeError):
 sys.exit(0 if isinstance(v, str) and v.strip() else 1)
 ' "$file" "$field" </dev/null
   exit $?
+fi
+
+# live: the key goes from the file to curl's standard input (its config), never in an argument.
+if [ "$cmd" = live ]; then
+  "$0" status "$provider" || { echo "no $provider key is set" >&2; exit 1; }
+  if [ -n "$PERL" ]; then
+    key=$("$PERL" -MJSON::PP -e 'open(my $f, "<:raw", $ARGV[0]) or exit 1; print decode_json(join("", <$f>))->{$ARGV[1]}' "$file" "$field" </dev/null 2>/dev/null)
+  else
+    key=$("$PY" -I -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))[sys.argv[2]])' "$file" "$field" </dev/null 2>/dev/null)
+  fi
+  key=${key//\\/\\\\}; key=${key//\"/\\\"}
+  case $provider in
+    openai) set -- https://api.openai.com/v1/models ;;
+    voyage) set -- -H "Content-Type: application/json" -d '{"input":"ok","model":"voyage-4"}' https://api.voyageai.com/v1/embeddings ;;
+  esac
+  code=$(printf 'header = "Authorization: Bearer %s"\n' "$key" | curl -q -sS -o /dev/null -w '%{http_code}' --max-time 20 -K - "$@" 2>/dev/null)
+  key=
+  case $code in
+    200|429) echo accepted; exit 0 ;;
+    401) echo "$provider refuses this key" >&2; exit 1 ;;
+    *) echo "$provider was not reached, or did not say" >&2; exit 3 ;;
+  esac
 fi
 
 # set: one line on standard input
