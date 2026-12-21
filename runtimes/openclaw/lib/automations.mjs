@@ -19,7 +19,12 @@ const NAME = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const AGENT = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const EVERY = /^([1-9]\d{0,3})(m|h|d)$/;
-const MAX_TEXT = 16000, MAX_TITLE = 80, MAX_RUNS = 100;
+// A text is an instruction (16000 characters at most), maybe after a project's context: 33000 in all (core MAX_RUNTIME_TEXT).
+const MAX_TEXT = 33000, MAX_TITLE = 80, MAX_RUNS = 100;
+/** The declaration keys of the jobs the engine's own install makes (`alta:<module>:<name>`): never an owner's. */
+const ENGINE_KEY = /^alta:/;
+/** OpenClaw names the session of one run `<the job's session key>:run:<run id>`; its list of sessions knows the job's. */
+const sessionOf = key => key.replace(/:run:[^:]+$/, "");
 
 const fail = (error, code = "RuntimeRefused") => ({ error: String(error ?? "").replace(/\s+/g, " ").slice(0, 300) || "the runtime did not answer", code });
 const iso = ms => (typeof ms === "number" && Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString() : undefined);
@@ -111,7 +116,7 @@ export async function runs(input, ctx = {}) {
       at, status: STATUS[e.status] ?? "unknown",
       ...(Number.isFinite(e.durationMs) && e.durationMs >= 0 ? { ms: Math.round(e.durationMs) } : {}),
       ...(summary ? { summary: summary.replace(/\s+/g, " ").trim().slice(0, 300) } : {}),
-      ...(typeof e.sessionKey === "string" && e.sessionKey && e.sessionKey.length <= 300 ? { session: e.sessionKey } : {}),
+      ...(typeof e.sessionKey === "string" && e.sessionKey && e.sessionKey.length <= 300 ? { session: sessionOf(e.sessionKey) } : {}),
     });
   }
   return { runs: out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, n) };
@@ -146,7 +151,7 @@ export async function write(input, ctx = {}) {
   }
   const { hit, error } = await find(i.key, ctx.signal);
   if (error) return error;
-  if (hit.declared && readLabels()?.automations[hit.declared]) return fail("an automation of a chart is changed by its chart", "ChartOwned");
+  if (hit.declared && (ENGINE_KEY.test(hit.declared) || readLabels()?.automations[hit.declared])) return fail("an automation of a chart is changed by its chart", "ChartOwned");
   const r = await oc(["cron", "edit", hit.job.id, ...body], { signal: ctx.signal, timeout: 60000 });
   return r.ok ? { key: hit.key } : fail(why(r, "openclaw cron edit failed"));
 }
@@ -155,7 +160,7 @@ export async function write(input, ctx = {}) {
 export async function remove(input, ctx = {}) {
   const { hit, error } = await find(input?.key, ctx.signal);
   if (error) return error;
-  if (hit.declared && readLabels()?.automations[hit.declared]) return fail("an automation of a chart is removed with its chart", "ChartOwned");
+  if (hit.declared && (ENGINE_KEY.test(hit.declared) || readLabels()?.automations[hit.declared])) return fail("an automation of a chart is removed with its chart", "ChartOwned");
   const r = await oc(["cron", "rm", hit.job.id, "--json"], { signal: ctx.signal, timeout: 40000 });
   return r.ok ? {} : fail(why(r, "openclaw cron rm failed"));
 }

@@ -34,6 +34,8 @@ const EN = {
   "col.state": "On",
   "chart": "Chart {chart}",
   "chart.note": "Made by the chart {chart}: it can be paused and run, and is changed in the chart.",
+  "system": "System",
+  "system.note": "Made by the install of the system: it can be paused and run, not changed here.",
   "state.on": "On",
   "state.off": "Paused",
   "state.unknown": "State not known",
@@ -51,6 +53,7 @@ const EN = {
   "when.daily": "Every day at {time}",
   "when.weekdays": "Weekdays at {time}",
   "when.days": "{days} at {time}",
+  "when.monthly": "Day {day} of every month at {time}",
   "when.everyM": "Every {n} min",
   "when.everyH": "Every {n} h",
   "when.everyD": "Every {n} days",
@@ -167,6 +170,8 @@ const FR: Record<keyof typeof EN, string> = {
   "col.state": "Active",
   "chart": "Chart {chart}",
   "chart.note": "Faite par le chart {chart} : elle peut être mise en pause et lancée, et se modifie dans le chart.",
+  "system": "Système",
+  "system.note": "Faite par l'installation du système : elle peut être mise en pause et lancée, pas modifiée ici.",
   "state.on": "Active",
   "state.off": "En pause",
   "state.unknown": "État inconnu",
@@ -184,6 +189,7 @@ const FR: Record<keyof typeof EN, string> = {
   "when.daily": "Chaque jour à {time}",
   "when.weekdays": "En semaine à {time}",
   "when.days": "{days} à {time}",
+  "when.monthly": "Le {day} de chaque mois à {time}",
   "when.everyM": "Toutes les {n} min",
   "when.everyH": "Toutes les {n} h",
   "when.everyD": "Tous les {n} jours",
@@ -309,6 +315,7 @@ export function whenWords(when: When | undefined, lang: Lang, zone?: string): st
     const days = [...s.days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(d => dayName(d, lang, s.days!.length > 2 ? "short" : "long"));
     return t(lang, "when.days", { days: capital(new Intl.ListFormat(lang, { type: "conjunction", style: s.days.length > 2 ? "narrow" : "long" }).format(days)), time });
   }
+  if (s.kind === "monthly") return t(lang, "when.monthly", { day: s.day, time: clockOf(s.hour, s.minute, lang) });
   if (s.kind === "every") return t(lang, s.unit === "m" ? "when.everyM" : s.unit === "h" ? "when.everyH" : "when.everyD", { n: s.n });
   if (s.kind === "once") return t(lang, "when.once", { date: momentWords(s.at, Date.now(), lang, zone) });
   return t(lang, "when.cron", { cron: s.cron });

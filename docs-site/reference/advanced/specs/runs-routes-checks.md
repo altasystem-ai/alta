@@ -837,15 +837,16 @@ AutomationRow = {
   running?: true
   deliver?: boolean             whether the result is sent to the agent's channel
   project?: { id, title }       the project it was made in, while the space has it
-  chart?: string                the chart that made it (its owner label)
-  mine: boolean                 no chart made it: it can be changed and removed
+  chart?: string                the chart that made it: its owner label, else the installed chart that declares it
+  mine: boolean                 the owner made it, here or in the runtime: it can be changed and removed. False
+                                for a chart's and for a job of the engine's own install (no `chart` then)
 }
 RunRow        = { at: string, status, ms?: number, summary?: string, session?: string }   session: the id of a SessionRow
 ```
 
 | Route | Cap | Answers |
 |---|---|---|
-| `GET /api/automations?space=<id>[&project=<id>][&from=<ISO>&to=<ISO>]` | | `200 { automations: AutomationRow[], support: "full" \| "none", zone, times? }`, the next to run first. `zone`: the machine's time zone. With `from` and `to` (a month apart at most), `times` gives by id the times each automation that is on runs in between, 200 at most each. `support: "none"`: the machine's runtime has no automation verbs; `automations` is `[]` |
+| `GET /api/automations?space=<id>[&project=<id>][&from=<ISO>&to=<ISO>]` | | `200 { automations: AutomationRow[], support: "full" \| "none", zone, times? }`, the next to run first. `zone`: the machine's time zone. With `from` and `to` (a month apart at most), `times` gives by id the times each automation that is on runs in between, 2100 at most each (a week of one that runs every five minutes). `support: "none"`: the machine's runtime has no automation verbs; `automations` is `[]` |
 | `POST /api/automations { space, agent: { chart, agent }, project?, title, when, text, deliver? }` | ask | `201 { automation }`: the automation exists and is on. A cron with no `tz` is kept in the machine's zone. With `project`, the runtime is given the project's context and its folder before `text` |
 | `GET /api/automations/<id>[?n=1..100]` | | `200 { automation, text?, runs: RunRow[], zone }`, 20 runs by default, the newest first; `text` is the owner's instruction, without a project's context; `404` when the runtime has none |
 | `POST /api/automations/<id>/change { title, when, text, deliver?, agent?, project? }` | ask | `200 { automation }`. `project: null` takes it out of its project; absent, the project is kept. `409 { reason: "ChartOwned" }` for a chart's |

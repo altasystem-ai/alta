@@ -122,11 +122,25 @@ export function createAutomations({ home, runtime, spaces, ownerOf = () => ({}),
   }
   const forget = () => { listed = null; };
 
+  /**
+   * Who made an automation that is not the owner's: `{ chart }` for one that bears an owner label or that an installed
+   * chart declares (under its own name, or under the name the engine's install gives a core agent's job,
+   * `alta:agent-<agent>:<slug>` for `<agent>-<slug>`), `{}` for another job of the engine's install (`alta:…`), null
+   * for an automation the owner made, here or in the runtime.
+   */
+  function madeBy(a) {
+    if (a.owner) return { chart: a.owner.chart };
+    const m = /^alta:agent-([a-z][a-z0-9-]*):([a-z0-9][a-z0-9-]*)$/.exec(a.key);
+    const chart = ownerOf(a.key)?.chart ?? (m ? ownerOf(`${m[1]}-${m[2]}`)?.chart : undefined);
+    return typeof chart === "string" ? { chart } : a.key.startsWith("alta:") ? {} : null;
+  }
+
   /** The row of a runtime's automation; null when its agent is nobody's this server can name. */
   function rowOf(rt, a, dir, kept) {
     const who = dir.of(a.agent ?? "main");
     if (!who) return null;
-    const project = a.owner ? null : projectOf(rt, a.key, who.space, kept);
+    const made = madeBy(a);
+    const project = made ? null : projectOf(rt, a.key, who.space, kept);
     return {
       id: A.automationId(a.key), space: who.space, agent: who.ref, title: a.title ?? a.key,
       ...(a.when ? { when: a.when } : {}), state: a.state,
@@ -134,8 +148,8 @@ export function createAutomations({ home, runtime, spaces, ownerOf = () => ({}),
       ...(a.running || running.has(a.key) ? { running: true } : {}),
       ...(a.deliver !== undefined ? { deliver: a.deliver } : {}),
       ...(project ? { project: { id: project.id, title: project.title } } : {}),
-      ...(a.owner ? { chart: a.owner.chart } : {}),
-      mine: !a.owner,
+      ...(made?.chart ? { chart: made.chart } : {}),
+      mine: !made,
     };
   }
 
@@ -258,7 +272,7 @@ export function createAutomations({ home, runtime, spaces, ownerOf = () => ({}),
     let n = 0;
     for (const a of await runtimeRows(rt, { fresh: true })) {
       const k = kept[`${rt}/${a.key}`];
-      if (a.owner || !isObj(k) || k.space !== space || k.project !== projectId || !a.text || !a.when) continue;
+      if (madeBy(a) || !isObj(k) || k.space !== space || k.project !== projectId || !a.text || !a.when) continue;
       const project = projectOf(rt, a.key, space, kept);
       if (!project) continue;
       const text = projectText(project, A.instructionOf(a.text));

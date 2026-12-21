@@ -51,7 +51,7 @@ export function AutomationOne({ lang, source, id }: { lang: Lang; source: Automa
         <header className="automation-head" data-automation={a.id} data-state={a.state}>
           <div>
             <h1>{a.title}</h1>
-            <p className="automation-sub">{whenWords(a.when, lang, zone)}{a.chart ? <span className="automation-tag">{t(lang, "chart", { chart: a.chart })}</span> : null}</p>
+            <p className="automation-sub">{whenWords(a.when, lang, zone)}{!a.mine ? <span className="automation-tag">{a.chart ? t(lang, "chart", { chart: a.chart }) : t(lang, "system")}</span> : null}</p>
           </div>
           <div className="automation-acts">
             <span className="automation-state"><Switch row={a} lang={lang} source={source} onRefused={setRefused} /><span>{t(lang, a.state === "on" ? "state.on" : a.state === "off" ? "state.off" : "state.unknown")}</span></span>
@@ -59,7 +59,7 @@ export function AutomationOne({ lang, source, id }: { lang: Lang; source: Automa
             <button type="button" className="spaces-button spaces-primary" data-part="run" disabled={busy || a.running} onClick={() => send(() => source.run(a.id), t(lang, "one.started"))}>{t(lang, "one.run")}</button>
           </div>
         </header>
-        {a.chart && <p className="automation-note" data-part="chart-note">{t(lang, "chart.note", { chart: a.chart })}</p>}
+        {!a.mine && <p className="automation-note" data-part="chart-note">{a.chart ? t(lang, "chart.note", { chart: a.chart }) : t(lang, "system.note")}</p>}
         {done && <p className="notice spaces-done" role="status" data-part="done">{done}</p>}
         {refused !== undefined && <p className="notice" role="alert" data-part="refused">{refusedWords(refused, lang)}</p>}
         <div className="automation-grid">

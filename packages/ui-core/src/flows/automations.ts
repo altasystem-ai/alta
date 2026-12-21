@@ -83,6 +83,7 @@ export function automationAgents(rows: readonly AutomationRow[]): AutomationRow[
 export type WhenShape =
   | { kind: "hourly"; minute: number; /** Only between these two hours of the day, both included. */ from?: number; to?: number }
   | { kind: "daily"; hour: number; minute: number; days?: number[] }
+  | { kind: "monthly"; day: number; hour: number; minute: number }
   | { kind: "every"; n: number; unit: "m" | "h" | "d" }
   | { kind: "once"; at: string }
   | { kind: "cron"; cron: string };
@@ -97,6 +98,7 @@ export function shapeOf(when: When): WhenShape {
   }
   const f = when.cron.trim().split(/\s+/);
   const c = parseCron(when.cron);
+  if (c && f.length === 5 && NUM.test(f[0]!) && NUM.test(f[1]!) && NUM.test(f[2]!) && f[3] === "*" && f[4] === "*") return { kind: "monthly", day: Number(f[2]), hour: Number(f[1]), minute: Number(f[0]) };
   if (!c || f.length !== 5 || !NUM.test(f[0]!) || f[2] !== "*" || f[3] !== "*") return { kind: "cron", cron: when.cron };
   const minute = Number(f[0]);
   if (f[1] === "*" && f[4] === "*") return { kind: "hourly", minute };
@@ -111,6 +113,7 @@ export function whenOfShape(s: WhenShape, tz?: string): When {
   const zone = tz ? { tz } : {};
   if (s.kind === "once") return { at: s.at };
   if (s.kind === "every") return { every: `${s.n}${s.unit}` };
+  if (s.kind === "monthly") return { cron: `${s.minute} ${s.hour} ${s.day} * *`, ...zone };
   if (s.kind === "hourly") return { cron: `${s.minute} ${s.from !== undefined && s.to !== undefined ? `${s.from}-${s.to}` : "*"} * * *`, ...zone };
   if (s.kind === "daily") return { cron: `${s.minute} ${s.hour} * * ${s.days?.length && s.days.length < 7 ? [...s.days].sort((a, b) => a - b).join(",") : "*"}`, ...zone };
   return { cron: s.cron, ...zone };

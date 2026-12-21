@@ -41,7 +41,9 @@ describe("when an automation runs", () => {
     expect(A.times({ every: "2h" }, from, to)).toEqual([]);
     expect(A.times({ at: "2026-12-21T05:00:00Z" }, from, to)).toEqual(["2026-12-21T05:00:00.000Z"]);
     expect(A.times({ at: "2026-12-22T05:00:00Z" }, from, to)).toEqual([]);
-    expect(A.times({ cron: "* * * * *", tz: "UTC" }, from, to)).toHaveLength(A.MAX_TIMES);
+    expect(A.times({ cron: "* * * * *", tz: "UTC" }, from, new Date("2026-12-23T00:00:00Z"))).toHaveLength(A.MAX_TIMES);
+    // A week of an automation that runs every five minutes is whole.
+    expect(A.times({ cron: "*/5 * * * *", tz: "UTC" }, from, new Date("2026-12-28T00:00:00Z"))).toHaveLength(2016);
     expect(A.times({ cron: "0 9 * * *" }, to, from)).toEqual([]);
     expect(A.timesBefore({ cron: "0 6 * * 1", tz: "UTC" }, new Date("2026-12-22T00:00:00Z"), 3)).toEqual(["2026-12-21T06:00:00.000Z", "2026-12-14T06:00:00.000Z", "2026-12-07T06:00:00.000Z"]);
   });
@@ -91,6 +93,7 @@ const JOBS = [
   { id: "0b7e1c2a-brief", declarationKey: "briefing.morning", name: "Morning brief", agentId: "main", enabled: true, schedule: { kind: "cron", expr: "45 6 * * *", tz: "Europe/Paris" },
     payload: { kind: "agentTurn", message: "Write the brief." }, delivery: { mode: "announce", channel: "last" }, state: { nextRunAtMs: Date.UTC(2026, 11, 22, 5, 45), lastRunAtMs: Date.UTC(2026, 11, 21, 5, 45), lastRunStatus: "ok", lastDurationMs: 95000 } },
   { id: "5d1f9e40-hand", name: "Made by hand", agentId: "helper", enabled: false, schedule: { kind: "every", everyMs: 7200000 }, payload: { kind: "agentTurn", message: "Look." }, delivery: { mode: "none" }, state: { lastRunAtMs: Date.UTC(2026, 11, 20, 8), lastRunStatus: "error", runningAtMs: 5 } },
+  { id: "31-night", declarationKey: "alta:guardian:night-plan", name: "Night plan", agentId: "main", enabled: true, schedule: { kind: "cron", expr: "0 18 1 * *" } },
   { id: "77aa-stream", name: "A stream", agentId: "main", enabled: true, schedule: { kind: "stream", command: ["tail"] } },
 ];
 const RUNS = { "0b7e1c2a-brief": [
@@ -113,6 +116,7 @@ describe("the automation verbs on OpenClaw", () => {
       { key: "briefing.morning", agent: "main", title: "Morning brief", when: { cron: "45 6 * * *", tz: "Europe/Paris" }, text: "Write the brief.", state: "on", next: "2026-12-22T05:45:00.000Z",
         lastRun: { at: "2026-12-21T05:45:00.000Z", status: "ok", ms: 95000 }, deliver: true },
       { key: "5d1f9e40-hand", agent: "helper", title: "Made by hand", when: { every: "2h" }, text: "Look.", state: "off", lastRun: { at: "2026-12-20T08:00:00.000Z", status: "failed" }, running: true, deliver: false },
+      { key: "alta:guardian:night-plan", agent: "main", title: "Night plan", when: { cron: "0 18 1 * *" }, state: "on" },
       { key: "77aa-stream", agent: "main", title: "A stream", state: "on" },
     ]);
     expect(r.automations.map(A.runtimeAutomation)).toEqual(r.automations);
@@ -121,7 +125,7 @@ describe("the automation verbs on OpenClaw", () => {
   it("automation.runs: the runs of one job, the newest first; an unknown key is said", async () => {
     const r = await call("automation.runs", { key: "briefing.morning", n: 2 });
     expect(r.runs).toEqual([
-      { at: "2026-12-21T05:45:00.000Z", status: "ok", ms: 95000, summary: "Sent.", session: "agent:main:cron:0b7e1c2a-brief:run:2" },
+      { at: "2026-12-21T05:45:00.000Z", status: "ok", ms: 95000, summary: "Sent.", session: "agent:main:cron:0b7e1c2a-brief" },
       { at: "2026-12-20T05:45:00.000Z", status: "failed", ms: 4000, summary: "the tablet did not answer" },
     ]);
     expect((await call("automation.runs", { key: "briefing.morning" })).runs).toHaveLength(3);
@@ -157,6 +161,9 @@ describe("the automation verbs on OpenClaw", () => {
     const before = calls(home).length;
     expect(await call("automation.write", { ...ok, key: "briefing.morning" })).toMatchObject({ code: "ChartOwned" });
     expect(await call("automation.remove", { key: "briefing.morning" })).toMatchObject({ code: "ChartOwned" });
-    expect(calls(home).slice(before).map(c => c.argv[1])).toEqual(["list", "list"]);
+    // A job of the engine's own install bears no label on a real machine: its key says whose it is.
+    expect(await call("automation.write", { ...ok, key: "alta:guardian:night-plan" })).toMatchObject({ code: "ChartOwned" });
+    expect(await call("automation.remove", { key: "alta:guardian:night-plan" })).toMatchObject({ code: "ChartOwned" });
+    expect(calls(home).slice(before).map(c => c.argv[1])).toEqual(["list", "list", "list", "list"]);
   });
 });

@@ -704,7 +704,7 @@ no capability of the manifest. `automation.set` (§3) is not one of them: it is 
 |---|---|---|
 | `automation.list` | `{}` | `{ automations: RuntimeAutomation[] }`: every automation of the runtime, from a chart or not |
 | `automation.runs` | `{ key, n? }` (`n`: 1 to 100, 20 when absent) | `{ runs: RuntimeRun[] }`, the newest first |
-| `automation.write` | `{ key?, agent, title, when, text, deliver? }` (`agent`: its runtime name; `title`: one line, 80 characters at most; `text`: 16000 characters at most) | `{ key }`. No `key`: a new automation, on, under a key of the adapter's. `key`: that automation is changed |
+| `automation.write` | `{ key?, agent, title, when, text, deliver? }` (`agent`: its runtime name; `title`: one line, 80 characters at most; `text`: 33000 characters at most, an instruction of 16000 at most and what the server puts before it) | `{ key }`. No `key`: a new automation, on, under a key of the adapter's. `key`: that automation is changed |
 | `automation.remove` | `{ key }` | `{}`: the automation is gone; the sessions of its past runs stay in the runtime |
 
 ```
@@ -745,9 +745,12 @@ not of its form.
 `cron runs <id> --limit <n> --json`, `cron add`, `cron edit <id>`, `cron rm <id>`. A job is named by its declaration
 key when it has one no other job bears, else by its id. A new automation is made under the declaration key
 `alta-<10 hex>`, in an isolated session (`--session isolated`), announced (`--announce`) or not (`--no-deliver`); one
-time is `--at <ISO> --keep-after-run`. The text is the argument of `--message`: the program takes it no other way.
+time is `--at <ISO> --keep-after-run`. The text is the argument of `--message`: the program takes it no other way. A job whose
+declaration key begins with `alta:` is the engine's install's: it is refused as a chart's is. The session of a run is
+the job's (`agent:<agent>:cron:<job>`): the `:run:<id>` OpenClaw adds for one run names no session of its list.
 
-Not tried on a real OpenClaw yet: the tests run on the fake scheduler of [`tests/fakes`](https://github.com/altasystem-ai/alta/tree/main/tests/fakes) ([test-fakes](test-fakes)).
+Played on a real OpenClaw 2026.12.16 (list, a week, make in a project, change, off and on, run, remove); the tests run
+on the fake scheduler of [`tests/fakes`](https://github.com/altasystem-ai/alta/tree/main/tests/fakes) ([test-fakes](test-fakes)).
 
 ## 4. Routing
 

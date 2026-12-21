@@ -78,9 +78,11 @@ describe("a server on the fake runtime, with --allow-ask (and --allow-install, f
   const JOBS = [
     { id: "0b7e1c2a-brief", declarationKey: "briefing.morning", name: "Morning brief", agentId: "main", enabled: true, schedule: { kind: "cron", expr: "45 6 * * *", tz: "Europe/Paris" }, payload: { kind: "agentTurn", message: "Write the brief." }, delivery: { mode: "announce" } },
     { id: "5d1f9e40-hand", name: "Made by hand", agentId: "helper", enabled: true, schedule: { kind: "cron", expr: "0 9 * * 1", tz: "UTC" }, payload: { kind: "agentTurn", message: "Look." }, delivery: { mode: "none" } },
+    // A job of the engine's own install: no owner label on a real machine, and no installed chart declares it here.
+    { id: "9c-nightly", declarationKey: "alta:guardian:night-plan", name: "Night plan", agentId: "main", enabled: true, schedule: { kind: "cron", expr: "0 18 1 * *", tz: "UTC" }, payload: { kind: "agentTurn", message: "Plan." } },
     { id: "9c-gone", name: "Of a space that is gone", agentId: "gone--writer", enabled: true, schedule: { kind: "cron", expr: "0 9 * * *" } },
   ];
-  const HAND = automationId("5d1f9e40-hand"), BRIEF = automationId("briefing.morning");
+  const HAND = automationId("5d1f9e40-hand"), BRIEF = automationId("briefing.morning"), NIGHT = automationId("alta:guardian:night-plan");
 
   beforeAll(async () => {
     mkdirSync(join(project, "docs"), { recursive: true });
@@ -98,7 +100,7 @@ describe("a server on the fake runtime, with --allow-ask (and --allow-install, f
     const r = await call(srv, "GET", "/api/automations?space=default&from=2026-12-21T00:00:00Z&to=2026-12-28T00:00:00Z");
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ support: "full", zone: "Europe/Paris" });
-    expect(r.body.automations).toEqual([
+    expect(r.body.automations.filter((a: any) => a.id !== NIGHT)).toEqual([
       { id: HAND, space: "default", agent: { chart: "runtime-openclaw", agent: "helper", title: "helper" }, title: "Made by hand", when: { cron: "0 9 * * 1", tz: "UTC" }, state: "on", deliver: false, mine: true },
       { id: BRIEF, space: "default", agent: { chart: "runtime-openclaw", agent: "main", title: { en: "Main agent", fr: "Agent principal" } }, title: "Morning brief", when: { cron: "45 6 * * *", tz: "Europe/Paris" }, state: "on", deliver: true, chart: "brief", mine: false },
     ]);
@@ -171,7 +173,7 @@ describe("a server on the fake runtime, with --allow-ask (and --allow-install, f
     await until(async () => (await call(srv, "GET", `/api/automations/${made}`)).body.runs.length === 1);
     const one = await call(srv, "GET", `/api/automations/${made}`);
     expect(one.body.runs[0]).toMatchObject({ status: "ok", summary: "Done.", ms: 1200 });
-    expect(one.body.runs[0].session).toBe(sessionId(`agent:helper:cron:${calls(home).filter(c => c.argv[1] === "run").at(-1)!.argv[2]}:run:1`));
+    expect(one.body.runs[0].session).toBe(sessionId(`agent:helper:cron:${calls(home).filter(c => c.argv[1] === "run").at(-1)!.argv[2]}`));
     expect(one.body.automation.lastRun).toMatchObject({ status: "ok" });
     expect(await call(srv, "POST", `/api/automations/${made}/remove`, {})).toEqual({ status: 200, body: {} });
     expect((await call(srv, "GET", `/api/automations/${made}`)).status).toBe(404);
@@ -182,6 +184,16 @@ describe("a server on the fake runtime, with --allow-ask (and --allow-install, f
     expect((await call(srv, "POST", `/api/automations/${BRIEF}/remove`, {})).status).toBe(409);
     expect((await call(srv, "POST", `/api/automations/${BRIEF}/state`, { state: "off" })).body.automation).toMatchObject({ state: "off", chart: "brief" });
     expect(calls(home).some(c => c.argv[1] === "rm" && c.argv[2] === "0b7e1c2a-brief")).toBe(false);
+  });
+
+  it("a job of the engine's install is nobody's to change: listed with no chart, turned off, neither changed nor removed", async () => {
+    const row = (await call(srv, "GET", `/api/automations/${NIGHT}`)).body.automation;
+    expect(row).toMatchObject({ title: "Night plan", mine: false });
+    expect(row.chart).toBeUndefined();
+    expect((await call(srv, "POST", `/api/automations/${NIGHT}/change`, { title: "T", when: { cron: "0 9 * * *" }, text: "Do." })).status).toBe(409);
+    expect((await call(srv, "POST", `/api/automations/${NIGHT}/remove`, {})).status).toBe(409);
+    expect(calls(home).some(c => (c.argv[1] === "rm" || c.argv[1] === "edit") && c.argv[2] === "9c-nightly")).toBe(false);
+    expect((await call(srv, "POST", `/api/automations/${NIGHT}/state`, { state: "off" })).body.automation).toMatchObject({ state: "off", mine: false });
   });
 });
 

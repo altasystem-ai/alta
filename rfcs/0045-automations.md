@@ -101,7 +101,8 @@ context they were given.
 ### 4. Charts
 
 The chart format does not change: a chart declares `automations[]` as before, and they are listed with the others,
-marked with their chart. A chart made for a project still declares none.
+marked with their chart. A job the engine's own install made is neither a chart's nor the owner's: it is listed, and
+can be turned on, off and run only. A chart made for a project still declares none.
 
 ## Examples
 

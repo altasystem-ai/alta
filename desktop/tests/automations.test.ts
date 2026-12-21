@@ -55,6 +55,8 @@ describe("the words", () => {
     expect(whenWords({ cron: "5 * * * *" }, "en")).toBe("Every hour at :05");
     expect(whenWords({ cron: "0 6-18 * * *" }, "fr")).toBe("Chaque heure de 6:00 à 18:00");
     expect(whenWords({ every: "30m" }, "fr")).toBe("Toutes les 30 min");
+    expect(whenWords({ cron: "0 18 1 * *" }, "fr")).toBe("Le 1 de chaque mois à 18:00");
+    expect(whenWords({ cron: "0 18 1 * *" }, "en")).toBe("Day 1 of every month at 6:00 PM");
     expect(whenWords({ cron: "*/15 9-17 * * 1-5" }, "en")).toBe("Schedule */15 9-17 * * 1-5");
     expect(whenWords(undefined, "en")).toBe("Time not known");
   });
@@ -71,7 +73,7 @@ describe("the words", () => {
 
 describe("the shape of a time", () => {
   it("a plain cron has a shape with a name, and the shape gives the cron back", () => {
-    const cases: When[] = [{ cron: "0 8 * * *", tz: PARIS }, { cron: "0 16 * * 1,2,3,4,5", tz: PARIS }, { cron: "5 * * * *", tz: PARIS }, { cron: "0 6-18 * * *", tz: PARIS }, { every: "2h" }, { at: "2026-12-24T09:00:00.000Z" }, { cron: "*/15 9-17 * * 1-5", tz: PARIS }];
+    const cases: When[] = [{ cron: "0 8 * * *", tz: PARIS }, { cron: "0 16 * * 1,2,3,4,5", tz: PARIS }, { cron: "5 * * * *", tz: PARIS }, { cron: "0 6-18 * * *", tz: PARIS }, { every: "2h" }, { cron: "0 18 1 * *", tz: PARIS }, { at: "2026-12-24T09:00:00.000Z" }, { cron: "*/15 9-17 * * 1-5", tz: PARIS }];
     for (const w of cases) expect(whenOfShape(shapeOf(w), PARIS)).toEqual(w);
     expect(shapeOf({ cron: "0 16 * * 1-5" })).toEqual({ kind: "daily", hour: 16, minute: 0, days: [1, 2, 3, 4, 5] });
     expect(shapeOf({ cron: "0 8 * * 0-6" })).toEqual({ kind: "daily", hour: 8, minute: 0 });

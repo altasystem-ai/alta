@@ -124,6 +124,14 @@ interface RunRow { at: string; status: RunStatus; ms?: number; summary?: string;
 const MAX_AUTOMATION_TEXT = 16000
 ```
 
+### `MAX_RUNTIME_TEXT` <Badge type="info" text="const" />
+
+The most a runtime is given and gives back as the text of an automation: a project's context, then the instruction.
+
+```ts
+const MAX_RUNTIME_TEXT = 33000
+```
+
 ### `MAX_AUTOMATION_TITLE` <Badge type="info" text="const" />
 
 ```ts
@@ -138,10 +146,10 @@ const MAX_RUNS = 100
 
 ### `MAX_TIMES` <Badge type="info" text="const" />
 
-The most times of one automation a week lists (an automation that runs every minute is said once an hour at most).
+The most times of one automation a range lists: a week of an automation that runs every five minutes.
 
 ```ts
-const MAX_TIMES = 200
+const MAX_TIMES = 2100
 ```
 
 ### `MAX_SUMMARY` <Badge type="info" text="const" />

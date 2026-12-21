@@ -13,8 +13,8 @@
 .automations-place select { font: inherit; font-size: 13px; min-height: 30px; padding: 0 8px; background: var(--aui-color-surface); color: var(--aui-color-ink); border: 1px solid var(--aui-color-line); border-radius: 0; }
 
 .automations-table { border: 1px solid var(--aui-color-line-strong); background: var(--aui-color-surface); }
-.automations-head, .automations-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.9fr) minmax(0, .8fr) minmax(0, .7fr) minmax(0, 1.25fr) minmax(0, 1.75fr) 48px; gap: 14px; align-items: center; padding: 0 18px; }
-.automations-table[data-project="no"] .automations-head, .automations-table[data-project="no"] .automations-row { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.9fr) minmax(0, .9fr) minmax(0, 1.25fr) minmax(0, 1.75fr) 48px; }
+.automations-head, .automations-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.7fr) minmax(0, 1.1fr) minmax(0, .7fr) minmax(0, 1.25fr) minmax(0, 1.6fr) 48px; gap: 14px; align-items: center; padding: 0 18px; }
+.automations-table[data-project="no"] .automations-head, .automations-table[data-project="no"] .automations-row { grid-template-columns: minmax(0, 2.1fr) minmax(0, 1.7fr) minmax(0, 1.1fr) minmax(0, 1.25fr) minmax(0, 1.6fr) 48px; }
 .automations-head { min-height: 36px; font-size: 12px; color: var(--aui-color-muted); border-bottom: 1px solid var(--aui-color-line); }
 .automations-row { min-height: 52px; font-size: 13.5px; border-top: 1px solid var(--aui-color-line); }
 .automations-head + .automations-row { border-top: 0; }

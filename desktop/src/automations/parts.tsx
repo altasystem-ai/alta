@@ -65,7 +65,7 @@ export function Rows({ rows, lang, now, zone, source, onRefused, project = true 
         <div key={r.id} className="automations-row" role="row" data-automation={r.id} data-state={r.state} data-look={automationFailed(r) ? "yes" : undefined}>
           <span role="cell" className="automations-title">
             <a href={automationsHash({ view: "one", id: r.id })}>{r.title}</a>
-            {r.chart && <span className="automation-tag" title={t(lang, "chart.note", { chart: r.chart })}>{t(lang, "chart", { chart: r.chart })}</span>}
+            {!r.mine && <span className="automation-tag" title={r.chart ? t(lang, "chart.note", { chart: r.chart }) : t(lang, "system.note")}>{r.chart ? t(lang, "chart", { chart: r.chart }) : t(lang, "system")}</span>}
           </span>
           <span role="cell">{whenWords(r.when, lang, zone)}</span>
           <span role="cell" className="automations-agent"><Avatar name={textIn(r.agent.title, lang)} size={18} /><span>{textIn(r.agent.title, lang)}</span></span>

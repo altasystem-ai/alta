@@ -57,10 +57,12 @@ export interface RunRow { at: string; status: RunStatus; ms?: number; summary?: 
 // ---------------------------------------------------------------- limits
 
 export const MAX_AUTOMATION_TEXT = 16000;
+/** The most a runtime is given and gives back as the text of an automation: a project's context, then the instruction. */
+export const MAX_RUNTIME_TEXT = 33000;
 export const MAX_AUTOMATION_TITLE = 80;
 export const MAX_RUNS = 100;
-/** The most times of one automation a week lists (an automation that runs every minute is said once an hour at most). */
-export const MAX_TIMES = 200;
+/** The most times of one automation a range lists: a week of an automation that runs every five minutes. */
+export const MAX_TIMES = 2100;
 export const MAX_SUMMARY = 300;
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
@@ -204,7 +206,7 @@ export function runtimeAutomation(x: unknown): RuntimeAutomation | null {
     ...(o ? { owner: { chart: o.chart as string, revision: o.revision as number, ...(typeof o.space === "string" ? { space: o.space } : {}) } } : {}),
     ...(oneLine(x.title) ? { title: oneLine(x.title) } : {}),
     ...(when ? { when } : {}),
-    ...(typeof x.text === "string" && x.text ? { text: x.text.slice(0, MAX_AUTOMATION_TEXT) } : {}),
+    ...(typeof x.text === "string" && x.text ? { text: x.text.slice(0, MAX_RUNTIME_TEXT) } : {}),
     state: (AUTOMATION_STATES as readonly unknown[]).includes(x.state) ? (x.state as AutomationState) : "unknown",
     ...(next ? { next } : {}),
     ...(last ? { lastRun: { at: last, status: statusOf((x.lastRun as Record<string, unknown>).status), ...(ms !== undefined ? { ms } : {}) } } : {}),
