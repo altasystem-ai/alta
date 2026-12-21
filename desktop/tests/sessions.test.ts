@@ -15,7 +15,7 @@ import { DEMO_SYSTEM, sessionsDemo } from "@altasystem/ui-core/testing";
 import { sessionsHash, sessionsRouteOf, pageOf } from "../src/chrome/pages";
 import { spaceOfHash } from "../src/chrome/workspace";
 import { Markdown } from "../src/sessions/Markdown";
-import { inline, markdown, safeHref } from "../src/sessions/markdown";
+import { inline, markdown, safeHref } from "../src/sessions/markdownParse";
 import { gitWords } from "../src/sessions/SessionsList";
 import { activityWords, t } from "../src/sessions/strings";
 

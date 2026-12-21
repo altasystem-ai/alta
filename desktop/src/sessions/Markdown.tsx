@@ -1,6 +1,6 @@
-// The words of an agent drawn from their tree (markdown.ts): elements made one by one, never a string of markup.
+// The words of an agent drawn from their tree (markdownParse.ts): elements made one by one, never a string of markup.
 import { Fragment, memo, type ReactNode } from "react";
-import { inline, markdown, type Block, type Inline } from "./markdown";
+import { inline, markdown, type Block, type Inline } from "./markdownParse";
 
 const words = (c: readonly Inline[]): ReactNode => c.map((x, i) => {
   if (typeof x === "string") return <Fragment key={i}>{x}</Fragment>;
