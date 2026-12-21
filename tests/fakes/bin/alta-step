@@ -213,7 +213,8 @@ async function part(pid, rest) {
   out.needs = needs(pid, mode, o, ans, st);
   if (pid === "agents" && mode === "plan") {
     if (!(ans.slug ?? st.slug)) out.ask.push({ key: "slug", question: "Owner slug", default: null });
-    if (!ans.telegram && o.channel !== "none") out.ask.push({ key: "telegram", question: "Telegram group chat id (-100...), or skip (--channel none)", default: "skip" });
+    // --channel telegram with no group: the real engine finds the group from the owner's hello at apply (O7), asks nothing.
+    if (!ans.telegram && o.channel !== "none" && o.channel !== "telegram") out.ask.push({ key: "telegram", question: "Telegram group chat id (-100...), or skip (--channel none)", default: "skip" });
   }
   if (mode === "check") {
     for (const [where, what, did] of ls) await say(done ? (did ? "OK" : "SKIP") : "FAIL", where, done ? (did ?? what) : `missing: ${what}`, out);
@@ -226,6 +227,7 @@ async function part(pid, rest) {
     for (const [where, what, did] of ls) {
       begin(where);
       if (newGroup && where === "O8 topics") { await say("DIFF", where, what, out); continue; }
+      if (pid === "agents" && where === "O7 telegram" && o.channel === "telegram" && !ans.telegram && !/^-100/.test(st.telegram ?? "")) { await say("DIFF", where, "find your group from your hello in it (at apply), and you in it", out); continue; }
       await say(done ? (did ? "OK" : "SKIP") : did ? "DIFF" : "SKIP", where, done ? (did ?? what) : what, out);
     }
     for (const n of out.needs) await say("NEED", n.key, n.question, out);

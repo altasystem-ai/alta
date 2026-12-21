@@ -228,6 +228,12 @@ export function failLead(v) {
   };
 }
 
+/** What the agents step asks of the owner in Telegram while it runs (alta-bootstrap O7, `tg_find_step`). */
+export const HELLO_NOTICE = {
+  en: "While this step runs, write hello in the Telegram group of the bot, within 3 minutes. The group needs Topics turned on, and the bot as an admin allowed to manage topics.",
+  fr: "Pendant cette étape, écrire hello dans le groupe Telegram du bot, dans les 3 minutes. Le groupe doit avoir les sujets activés, et le bot doit en être administrateur avec le droit de gérer les sujets.",
+};
+
 const make = id => {
   const mode = MODES[id];
   const ex = {
@@ -269,6 +275,9 @@ const make = id => {
       const secretArgs = mode !== "apply" ? [] : [...new Set([...v.needs.filter(n => n.secret).map(n => n.arg),
         ...(a.part === "agents" && channelOf(a) !== "none" && a.telegram !== "skip" && v.steps.some(s => s.kind === "DIFF" && /^O[78]\b/.test(s.where)) && !tokenKept() ? ["telegram_token"] : [])])];
       if (secretArgs.length) Object.assign(out, { ways: ["page"], secret: { input: secretArgs[0], inputs: secretArgs, via: "stdin" } });
+      // The engine finds the Telegram group from the owner's own hello in it, waiting 3 minutes (alta-bootstrap O7): the
+      // card says what to write, and where, before the button; without it the step waits, then fails.
+      if (mode === "apply" && a.part === "agents" && v.steps.some(s => s.kind === "DIFF" && /^O7\b/.test(s.where) && /hello/i.test(s.text ?? ""))) out.notice = HELLO_NOTICE;
       // The plan already says what would fail: the card says it before the button, never after a run that fails again.
       const lead = mode === "apply" ? failLead(v) : undefined;
       if (lead) out.lead = lead;
