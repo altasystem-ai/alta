@@ -48,7 +48,7 @@ test.describe("on the demo machine", () => {
     const errors = errorsOf(page);
     // The document says the connection is bound (the setup bound it); only the card's plan, read on the machine
     // (`already`: the runtime holds the bot's account), says whether its token is in.
-    let signedIn = false;
+    let signedIn = false, holds = true;
     // The page reads the document again after the pairing step and on each visit: a read still going when the test
     // moves on, or ends, belongs to a page that is gone, and is let go.
     await page.route("**/api/system", async route => {
@@ -56,6 +56,7 @@ test.describe("on the demo machine", () => {
       try { doc = await (await route.fetch()).json(); } catch { return; }
       const c = doc.connections.find((x: { id: string }) => x.id === "provider/telegram");
       c.status = "connected"; c.usedBy = c.usedBy?.length ? c.usedBy : ["machine/alta-os"];
+      if (!holds) c.health = "progressing";
       await route.fulfill({ json: doc }).catch(() => {});
     });
     // The demo server plans nothing: the card's plan is the machine's answer, as a server that may install gives it.
@@ -78,10 +79,20 @@ test.describe("on the demo machine", () => {
     await expect(page.locator(".channels-connect alta-plan-card")).toContainText("Connect the Telegram bot");
     await expect(page.getByText("Copy the token BotFather answers with")).toHaveCount(0);
     signedIn = true;
+    // "Connect again" on a bot that already answers: the owner came for a new token, so its steps stay open and its
+    // card waits for it (its plan says `already`, which moves nothing).
     await open();
-    await expect(page.getByText("Telegram is already connected on this machine.")).toBeVisible();
-    await expect(page.getByText("Copy the token BotFather answers with")).toHaveCount(0);
-    await page.getByRole("button", { name: "Continue" }).click();
+    await page.waitForTimeout(3000);
+    await expect(page.getByText("Telegram is already connected on this machine.")).toHaveCount(0);
+    await page.getByRole("button", { name: "The token is copied" }).click();
+    await expect(page.locator(".channels-connect alta-plan-card")).toContainText("Connect the Telegram bot");
+    await page.waitForTimeout(3000);
+    await expect(page.locator(".channels-steps > li[data-step='card'][data-state='now']")).toBeVisible();
+    // Opened on its steps (the document does not say it holds yet: still progressing) on a bot that already answers:
+    // straight to its pairing.
+    holds = false;
+    await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#system/channels`);
+    await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#system/channels/provider/telegram`);
     await expect(page.locator(".channels-steps > li[data-step='pair'][data-state='now']")).toBeVisible();
     await expect(page.getByText("Write to the bot in Telegram")).toBeVisible();
     // Paired before: the page ends on what is connected, with the default channel.
@@ -188,6 +199,15 @@ test.describe("on a server of its own", () => {
     await expect(page.locator('[data-part="connected"]')).toBeVisible();
     await page.waitForTimeout(4000);
     await expect(page.locator(".channels-steps")).toHaveCount(0);
+    // "Connect again" is for new tokens: its steps stay open, the card waits for them, nothing goes on to the pairing.
+    await page.locator('[data-act="add"]').click();
+    await page.waitForTimeout(4000);
+    await expect(page.getByRole("button", { name: "The token is copied" })).toBeVisible();
+    await page.getByRole("button", { name: "The token is copied" }).click();
+    await expect(page.locator(".channels-connect alta-secret-field")).toBeVisible();
+    await page.waitForTimeout(4000);
+    await expect(page.locator(".channels-steps > li[data-step='card'][data-state='now']")).toBeVisible();
+    await expect(page.locator(".channels-connect alta-secret-field")).toBeVisible();
     // Nothing of an agent changed: the lead keeps its binding, the workspace says nothing of Telegram.
     expect(read(".local/state/alta/spaces/atelier/charts/team-lead/release.json")).toMatchObject({ bindings: { channel: "inbox" } });
     const space = read(".config/alta/spaces.json").spaces.find((s: { id: string }) => s.id === "atelier");
