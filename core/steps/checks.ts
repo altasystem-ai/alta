@@ -357,7 +357,7 @@ export function checkProblems(at: string, c: Check): string[] {
   // chart { id, undone }: a step of the chart's removal ran and ended well; the release being removed keeps it (alta-chart §15).
   if (c.type === "chart" && c.undone !== undefined && (!UNDO_STEP.test(String(c.undone)) || c.value !== undefined || c.need !== undefined || c.version !== undefined)) p.push(`${at}: chart check takes undone (the id of a step of the chart's removal, undo-…) alone, with no value, need or version`);
   if (c.type === "need" && (!/^[a-z][a-z0-9-]{0,31}$/.test(String(c.id ?? "")) || (c.chart !== undefined && !/^[a-z][a-z0-9-]{1,40}$/.test(String(c.chart))))) p.push(`${at}: need check needs the id of a need of the chart (and the chart id when it is not the chart's own proof)`);
-  if (c.type === "runtime" && (!/^[a-z][a-z0-9-]{1,31}$/.test(String(c.id ?? "")) || (c.state !== undefined && c.state !== "installed" && c.state !== "alive"))) p.push(`${at}: runtime check needs a runtime id, and a state installed or alive when given`);
+  if (c.type === "runtime" && (!/^[a-z][a-z0-9-]{1,31}$/.test(String(c.id ?? "")) || (c.state !== undefined && c.state !== "installed" && c.state !== "alive" && c.state !== "linked"))) p.push(`${at}: runtime check needs a runtime id, and a state installed, alive or linked when given`);
   if (c.type === "embeddings" && !(EMBEDDINGS_PROVIDERS as readonly unknown[]).includes(c.provider)) p.push(`${at}: embeddings check needs provider ${EMBEDDINGS_PROVIDERS.join(", ")}`);
   if (c.type === "database" && (!(DATABASE_PROVIDERS as readonly unknown[]).includes(c.provider)
     || (c.feature !== undefined && !(DATABASE_FEATURES as readonly unknown[]).includes(c.feature))

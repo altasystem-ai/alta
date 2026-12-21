@@ -2743,6 +2743,7 @@
             "channel.reconnect",
             "runtime.recover",
             "instructions.restore",
+            "runtime.link",
             "runtime.install",
             "runtime.update",
             "runtime.read"
@@ -2895,6 +2896,7 @@
             "model.pull",
             "runtime.recover",
             "instructions.restore",
+            "runtime.link",
             "signin.refresh",
             "channel.reconnect",
             "automation.rerun",
@@ -2902,7 +2904,7 @@
             "signin.again",
             "channel.pair"
           ],
-          "description": "Its kind: service.restart, model.pull, runtime.recover, instructions.restore, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair."
+          "description": "Its kind: service.restart, model.pull, runtime.recover, instructions.restore, runtime.link, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair."
         },
         "args": {
           "type": "object",

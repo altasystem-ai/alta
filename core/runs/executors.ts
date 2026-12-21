@@ -444,6 +444,8 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // repair`): a missing or differing block of the engine's templates, the file from the runtime's own template when
   // absent; the previous text copied first; never a hand-written section or broken markers.
   { id: "instructions.restore", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none", repair: "auto", args: {} },
+  // runtime.link: the engine's own plugin put in the runtime, or its current version (alta-runtime §3.7).
+  { id: "runtime.link", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none", repair: "auto", args: {} },
   // The runtime's update status, or a search of its memory with a fixed query: shows a summary, changes nothing.
   // The runtime itself (alta-runtime §3): installed or updated by its adapter, from the runtime's own installer.
   ...(["runtime.install", "runtime.update"] as const).map(id => ({ id, cap: "install" as const, os: MAC_LINUX, hosted: true, writes: true, net: "install" as const,

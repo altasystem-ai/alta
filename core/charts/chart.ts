@@ -1335,6 +1335,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       case "model.pull": if (a.model !== undefined && !models.includes(String(a.model))) target(`${a.model} is not in this chart's models`); break;
       case "runtime.recover": if (c.kind !== "runtime") target("a runtime is recovered by its own runtime chart only"); break;
       case "instructions.restore": if (c.kind !== "system") target("the engine's rules are put back by the system chart only"); break;
+      case "runtime.link": if (c.kind !== "system") target("the engine's plugin is put back in the runtime by the system chart only"); break;
       case "automation.rerun": if (a.key !== undefined && !keys.has(String(a.key))) target(`${a.key} is not an automation of this chart`); break;
       case "signin.refresh": {
         const tools = Object.values(signins).filter(s => s?.use === "signin.cli").map(s => s.args?.tool);

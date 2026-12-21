@@ -64,6 +64,7 @@ const KIND_WORDS = {
   "service.restart": t("restarted", "redémarré"),
   "model.pull": t("model downloaded again", "modèle téléchargé à nouveau"),
   "runtime.recover": t("runtime started again", "moteur relancé"),
+  "runtime.link": t("Alta linked to the runtime again", "Alta relié de nouveau au runtime"),
   "instructions.restore": t("rules put back", "règles remises"),
   "signin.refresh": t("sign-in renewed", "connexion renouvelée"),
   "channel.reconnect": t("channel reconnected", "canal rebranché"),

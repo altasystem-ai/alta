@@ -20,8 +20,8 @@ export const CAP_DEFAULTS: Required<CapSettings> = { perAgent: 200, perSpace: 10
 export const MAX_CAP = 10000;
 /** The events kept in `recent`, newest first. */
 export const MAX_RECENT = 50;
-/** How a message reached an agent (closed): a step of a flow, a mission, a turn of a thread. */
-export const MESSAGE_VIAS = ["flow", "mission", "thread"] as const;
+/** How a message reached an agent (closed): a step of a flow, a mission, a turn of a thread, another agent. */
+export const MESSAGE_VIAS = ["flow", "mission", "thread", "agent"] as const;
 export type MessageVia = (typeof MESSAGE_VIAS)[number];
 /** Which cap a message met (closed). */
 export const CAP_KINDS = ["agent", "space"] as const;
@@ -54,14 +54,14 @@ const str = (v: unknown): string | undefined => (typeof v === "string" && v ? v 
  * The agent a message went to, as `<chart>/<agent>` (or the agent alone when no chart is said: a mission), and how; null
  * when the event is not a message to an agent. A message is work the engine gives an agent: `agent.asked` (a step of a
  * flow, a mission), and each turn of a thread after the first, which answers what the other side sent (`thread.answered`
- * with `turn` 2 or more). The first turn of a thread is written by its opener in its own work: not a message to it.
+ * with `turn` 2 or more), and what an agent gives another through the runtime's own tools (`agent.messaged`). The first turn of a thread is written by its opener in its own work: not a message to it.
  */
 export function messageTo(e: ActivityEvent): { agent: string; via: MessageVia } | null {
-  if (e.name === "agent.asked") {
+  if (e.name === "agent.asked" || e.name === "agent.messaged") {
     const agent = str(e.data.agent);
     if (!agent) return null;
     const chart = str(e.data.chart);
-    return { agent: chart ? `${chart}/${agent}` : agent, via: e.data.via === "mission" ? "mission" : "flow" };
+    return { agent: chart ? `${chart}/${agent}` : agent, via: e.name === "agent.messaged" ? "agent" : e.data.via === "mission" ? "mission" : "flow" };
   }
   if (e.name === "thread.answered" && typeof e.data.turn === "number" && e.data.turn >= 2) {
     const by = str(e.data.by);

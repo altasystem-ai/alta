@@ -1,0 +1,8 @@
+{
+  "name": "alta-link",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "FSL-1.1-ALv2",
+  "openclaw": { "extensions": ["./index.mjs"] }
+}

@@ -31,7 +31,7 @@ What a step can prove: `check.type` names one of these. A check only reads the m
 | [`flow`](#flow) | that flow is among the flows of the machine, valid, and approved as its files are now. | the owner's server, by reading the machine | 0.3 |
 | [`chart`](#chart) | that Agent Chart is installed on this machine (at a version in the range, when given). | the owner's server, by reading the machine | 0.3 |
 | [`need`](#need) | the provider the need is bound to answers its own proof (signed in, paired, the local model there); a provider with no proof, such as the local inbox (`inbox`), always passes. | the owner's server, by reading the machine | 0.3 |
-| [`runtime`](#runtime) | that runtime is installed in a version its adapter speaks to (`installed`), and answers its own status (`alive`). | the owner's server, by reading the machine | 0.3 |
+| [`runtime`](#runtime) | that runtime is installed in a version its adapter speaks to (`installed`), answers its own status (`alive`), and tells the engine what happens in it (`linked`: the engine's plugin is loaded in it). | the owner's server, by reading the machine | 0.3 |
 | [`signin`](#signin) | the owner is signed in to that tool on this machine (its own status command: `claude auth status`, `codex login status`, `gh auth status`). | the owner's server, by reading the machine | 0.2 |
 | [`transcription`](#transcription) | voice notes are transcribed on this machine by the runtime, and no online service would get them first. | the owner's server, by reading the machine | 0.3 |
 | [`browser`](#browser) | the agent's own browser keeps a session for the site: at least one persistent cookie of the site (or a parent domain) not yet expired. It reads their expiry only, never a cookie's name or value, and says until when the session is kept; it cannot tell whether the site still accepts it. Answered by the runtime that owns the agent's browser (RFC 0038). | the owner's server, by reading the machine | 0.3 |
@@ -302,12 +302,12 @@ Passes when: the provider the need is bound to answers its own proof (signed in,
 
 ## `runtime` {#runtime}
 
-Passes when: that runtime is installed in a version its adapter speaks to (`installed`), and answers its own status (`alive`).
+Passes when: that runtime is installed in a version its adapter speaks to (`installed`), answers its own status (`alive`), and tells the engine what happens in it (`linked`: the engine's plugin is loaded in it).
 
 | Field | What it is | Required |
 |---|---|---|
 | `id` | a runtime of the registry, e.g. the id its chart names | yes |
-| `state` | `installed` (default) or `alive` | no |
+| `state` | `installed` (default), `alive` or `linked` | no |
 
 **Answered by** the owner's server, by reading the machine · **Since** 0.3
 

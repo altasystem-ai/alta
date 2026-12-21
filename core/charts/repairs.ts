@@ -6,7 +6,7 @@ import { isSpaceId } from "../spaces/space-id";
 
 export type RepairKind =
   | "service.restart" | "model.pull" | "signin.refresh" | "runtime.recover" | "automation.rerun" | "channel.reconnect"
-  | "part.reapply" | "signin.again" | "channel.pair" | "instructions.restore";
+  | "part.reapply" | "signin.again" | "channel.pair" | "instructions.restore" | "runtime.link";
 
 /**
  * What a repair touches (RFC 0004 section 5b), closed and in code; a chart cannot change one. `safe`: puts back
@@ -45,7 +45,7 @@ export interface RepairKindInfo {
 /**
  * The closed list. Owner's decision (5 December): at launch only service.restart, model.pull and runtime.recover can
  * be granted; instructions.restore joined them (RFC 0046: it puts back only the engine's own blocks, the previous text
- * copied first). signin.refresh and channel.reconnect stay "not-yet" until a real command of each tool was verified;
+ * copied first), then runtime.link (RFC 0048: it puts back only the engine's own plugin). signin.refresh and channel.reconnect stay "not-yet" until a real command of each tool was verified;
  * automation.rerun is always asked (a run may cost a model call). The classes (RFC 0004 section 5b): signin.refresh
  * and channel.reconnect are `person` until verified on a machine, as today; part.reapply is `person` here, its class
  * for a proof's repair list. As a sync repair its class depends on the difference (`reapplyClass`): `safe` only for a
@@ -56,6 +56,7 @@ export const REPAIR_KINDS: readonly RepairKindInfo[] = [
   { kind: "model.pull", class: "safe", executor: "model.pull", grant: "yes", args: ["model"], settleS: 30, dailyCap: 6 },
   { kind: "runtime.recover", class: "safe", executor: "runtime.recover", grant: "yes", args: [], settleS: 30, dailyCap: 6 },
   { kind: "instructions.restore", class: "safe", executor: "instructions.restore", grant: "yes", args: [], settleS: 5, dailyCap: 6 },
+  { kind: "runtime.link", class: "safe", executor: "runtime.link", grant: "yes", args: [], settleS: 5, dailyCap: 6 },
   { kind: "signin.refresh", class: "person", executor: "signin.refresh", grant: "not-yet", args: ["tool"], settleS: 30, dailyCap: 6 },
   { kind: "channel.reconnect", class: "person", executor: "channel.reconnect", grant: "not-yet", args: ["channel"], settleS: 30, dailyCap: 6 },
   { kind: "automation.rerun", class: "money", executor: "automation.run", grant: "never", args: ["key"], settleS: 30, dailyCap: 1 },
@@ -347,6 +348,7 @@ export function repairWords(r: Repair): { en: string; fr: string } {
     case "model.pull": return { en: `Download ${word(a.model)} again`, fr: `Retélécharger ${word(a.model)}` };
     case "runtime.recover": return { en: "Recover the runtime", fr: "Remettre le runtime en marche" };
     case "instructions.restore": return { en: "Put Alta's rules back in the main agent's instructions", fr: "Remettre les règles d'Alta dans les consignes de l'agent principal" };
+    case "runtime.link": return { en: "Link Alta to the runtime again", fr: "Relier de nouveau Alta au runtime" };
     case "signin.refresh": return { en: `Renew the sign-in to ${name(a.tool)}`, fr: `Renouveler la connexion à ${name(a.tool)}` };
     case "channel.reconnect": return { en: `Reconnect ${name(a.channel)}`, fr: `Reconnecter ${name(a.channel)}` };
     case "automation.rerun": return { en: `Run ${word(a.key)} again`, fr: `Refaire tourner ${word(a.key)}` };

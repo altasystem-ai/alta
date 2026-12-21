@@ -20,6 +20,9 @@
 //                     transcription.connect                      exec/transcription-connect.mjs (kind "transcription")
 //                     browser.signin (agent-chrome, args.site)   exec/browser-signin.mjs (kind "browser", RFC 0038)
 //   repair            runtime.recover                            exec/recover.mjs
+//                     runtime.link                               exec/link.mjs (the plugin of ../plugin, §3.7)
+//   events            { after? }                                 lib/link.mjs (what the plugin wrote down, read only)
+//   limits.set        { limits }                                 lib/link.mjs (the caps the plugin holds)
 //   send              agent.message                              exec/agent-message.mjs
 //   config.set        runtime.config-set (a `settings` path)     exec/config-set.mjs
 //   mcp.set           mcp.add | mcp.remove (an MCP server)       exec/mcp-set.mjs
@@ -65,6 +68,7 @@ import channelGroup from "./exec/channel-group.mjs";
 import channelPair from "./exec/channel-pair.mjs";
 import channelDefault from "./exec/channel-default.mjs";
 import configSet from "./exec/config-set.mjs";
+import link from "./exec/link.mjs";
 import mainName from "./exec/main-name.mjs";
 import mcpSet, { remove as mcpRemove } from "./exec/mcp-set.mjs";
 import mindBind from "./exec/mind-bind.mjs";
@@ -94,6 +98,7 @@ import { transcriber } from "./lib/transcribe.mjs";
 import { labelsFile, observe, ownerOf, label, unlabel } from "./lib/owners.mjs";
 import * as phones from "./lib/phones.mjs";
 import * as sessions from "./lib/sessions.mjs";
+import { events, linkState, setLimits } from "./lib/link.mjs";
 import * as automations from "./lib/automations.mjs";
 
 export { manifest };
@@ -123,7 +128,7 @@ const EXECUTORS = {
   "channel.connect": channelConnect, "channel.pair-approve": channelPair, "channel.group": channelGroup,
   // A mind, or (RFC 0041) the channel OpenClaw sends its automatic messages to.
   "runtime.bind": runtimeBind,
-  "runtime.recover": recover, "agent.message": agentMessage,
+  "runtime.recover": recover, "runtime.link": link, "agent.message": agentMessage,
   "runtime.config-set": configSet, "runtime.read": read, "transcription.connect": transcriptionConnect, "browser.signin": browserSignin,
   "mcp.add": mcpSet, "mcp.remove": mcpRemove,
   "account.add": accountAdd, "account.order": accountOrder, "account.remove": accountRemove,
@@ -266,6 +271,12 @@ async function check(i, ctx = {}) {
   if (typeof env.skills !== "function") env.skills = defaultSkills;
   if (k.type === "runtime") {
     if (k.id !== undefined && k.id !== manifest.id) return { status: "unverifiable", detail: `runtime: ${String(k.id)} is not this runtime${via}` };
+    if (k.state === "linked") {
+      const s = linkState(ctx.profile);
+      return s === "linked" ? { status: "pass", detail: `OpenClaw tells Alta what happens${via}` }
+        : s === "none" || s === "stopped" ? { status: "unverifiable", detail: `${s === "none" ? "OpenClaw is not set up yet" : "no running Gateway has Alta's plugin loaded"}${via}` }
+        : { status: "fail", detail: `${s === "old" ? "Alta's plugin in OpenClaw is not the current one" : "Alta's plugin is not in OpenClaw"}${via}` };
+    }
     return runtimeCheck(k, manifest, via);
   }
   const fn = CHECKS[k.type];
@@ -297,7 +308,7 @@ const verbs = {
       : i.kind === "transcription" ? (i.provider === "local" ? ["transcription.connect", { provider: "local", ...(i.args ?? {}) }] : null)
       : i.kind === "channel" && i.primary === true ? ["runtime.bind", { kind: "channel", provider: i.provider, primary: true, ...(typeof i.args?.to === "string" ? { to: i.args.to } : {}) }]
       : i.kind !== "channel" ? null : i.args?.agent !== undefined ? ["channel.group", { channel: i.provider, ...i.args }] : i.args?.code !== undefined ? ["channel.pair-approve", { channel: i.provider, code: i.args.code }] : ["channel.connect", { channel: i.provider }]),
-  repair: verb(["runtime.recover"], i => [i.kind, i.args ?? {}]),
+  repair: verb(["runtime.recover", "runtime.link"], i => [i.kind, i.args ?? {}]),
   // `session` (optional): the session key the turn goes to, scoped to the agent (`--session-key`); absent, its main session.
   send: verb(["agent.message"], i => ["agent.message", { agent: i.agent, text: i.text, ...(typeof i.session === "string" && i.session ? { session: i.session } : {}), ...(Number.isFinite(i.timeoutMs) && i.timeoutMs > 0 ? { timeoutMs: i.timeoutMs } : {}) }]),
   // McpInput (§3): one MCP server of an installed chart, resolved by the server; its secrets only in ctx.secrets.
@@ -309,6 +320,9 @@ const verbs = {
     i.state === "add" ? ["account.add", { provider: i.provider }] : i.state === "order" ? ["account.order", { provider: i.provider, order: i.order }] : ["account.remove", { provider: i.provider, account: i.account }]),
   // What OpenClaw keeps of each mind's logins (RFC 0039 §4): read only, never a secret.
   accounts: () => readAccounts(),
+  // What happens in OpenClaw, and Alta's caps held in it (§3.7): called by the server only.
+  events,
+  "limits.set": setLimits,
   locate: (i, ctx) => locate(i, ctx),
   check,
   // What OpenClaw holds, each object with its owner label (alta-runtime §3.2): read only, no model call.

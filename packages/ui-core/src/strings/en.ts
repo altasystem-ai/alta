@@ -482,6 +482,7 @@ export const en = {
   "system.result.told": "{repair}: a message was sent",
   "system.repairKind.service.restart": "Service restart",
   "system.repairKind.model.pull": "Model download",
+  "system.repairKind.runtime.link": "Link to the runtime",
   "system.repairKind.runtime.recover": "Runtime recovery",
   "system.repairKind.instructions.restore": "Agent's rules put back",
   "system.repairKind.signin.refresh": "Sign-in refresh",
