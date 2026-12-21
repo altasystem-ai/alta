@@ -1,8 +1,8 @@
-// System › Channels › Telegram, from Alta OS's own page. On the demo server: the page of channels leads to Telegram's
-// own page. On a server of its own (a temporary home, the fakes, the sandbox, the capability install):
-// a workspace whose lead talks on the local inbox; the Telegram flow moves it to Telegram in three steps, the bot's
-// guide in between: the workspace gets its Telegram group and says it talks there, the lead's channel need is bound to
-// Telegram and goes to that group, and its install plays the bot's token card then the agent's topic in the group.
+// System › Channels (RFC 0039), from Alta OS's own page. On the demo server: the page of channels leads to each
+// channel's own page; a connected channel opens on what is connected and on the machine's default channel. On a server
+// of its own (a temporary home, the fakes, the sandbox, the capability install): connecting Telegram, then Slack, then
+// WhatsApp moves no agent (the channels add up, the workspace's lead keeps its binding), and the default channel
+// changes through the plan of the machine's defaults.
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,7 +21,7 @@ const errorsOf = (page: Page) => {
 };
 
 test.describe("on the demo machine", () => {
-  test("the page of channels leads to Telegram's own page", async ({ page }) => {
+  test("the page of channels leads to Telegram's own page: what is connected, the default channel, no agent to pick", async ({ page }) => {
     const errors = errorsOf(page);
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#system/channels`);
     // One button per row, none above the list: "Manage" for a channel in place, "Connect" for one that is not.
@@ -34,14 +34,14 @@ test.describe("on the demo machine", () => {
     // A connection that holds opens on what is connected, never on its steps played again.
     await expect(page.locator("#system h1")).toHaveText("Telegram");
     await expect(page.locator(".channels-steps")).toHaveCount(0);
-    await page.goBack();
-    await open.click();
-    await expect(page.locator("#system h1")).toHaveText("Telegram");
-    await expect(page.locator('[data-part="connected"] [data-space]').first()).toBeVisible({ timeout: 15_000 });
-    // The steps are one button away, for other agents.
-    await page.getByRole("button", { name: "Connect other agents" }).click();
+    await expect(page.locator("#system .lead")).toContainText("Every agent answers there");
+    await expect(page.locator('[data-part="connected"] [data-part="default"]')).toBeVisible();
+    // The steps are one button away; none picks agents.
+    await page.getByRole("button", { name: "Connect again" }).click();
     await expect(page.locator("#system h1")).toHaveText("Connect Telegram");
-    await expect(page.locator(".channels-steps > li[data-step='1'][data-state='now']")).toBeVisible();
+    await expect(page.locator(".channels-steps > li[data-step='how'][data-state='now']")).toBeVisible();
+    await expect(page.locator("label[data-chart]")).toHaveCount(0);
+    await expect(page.locator('[data-part="adds-up"]')).toContainText("takes no agent off another channel");
     expect(errors).toEqual([]);
   });
   test("the bot is said connected from the machine itself, not from the document: until then its token card stays", async ({ page }) => {
@@ -61,27 +61,29 @@ test.describe("on the demo machine", () => {
       planId: `p${++n}`, executor: "channel.connect",
       card: { title: { en: "Connect the Telegram bot", fr: "Brancher le bot Telegram" }, items: [{ name: { en: "The bot's token", fr: "Le jeton du bot" }, what: { en: "kept locked on this Mac", fr: "gardé sous clé sur ce Mac" } }], ...(signedIn ? { already: true } : {}) },
     } }));
-    const step2 = async () => {
+    const open = async () => {
       await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#system/channels/provider/telegram`);
-      await page.getByRole("button", { name: "Connect other agents" }).click();
-      await page.getByRole("button", { name: "Continue" }).click();
-      await expect(page.locator(".channels-steps > li[data-step='2'][data-state='now']")).toBeVisible();
+      await page.getByRole("button", { name: "Connect again" }).click();
+      await expect(page.locator(".channels-steps > li[data-step='how'][data-state='now']")).toBeVisible();
     };
-    await step2();
-    // One thing at a time: the bot's guide alone, then the token's card alone; the group comes after.
+    await open();
+    // One thing at a time: the bot's guide alone, then the token's card alone; the pairing comes after.
     await expect(page.getByText("Copy the token BotFather answers with")).toBeVisible();
-    await expect(page.getByText("Make the group, with Topics on")).toHaveCount(0);
+    await expect(page.getByText("Write to the bot in Telegram")).toHaveCount(0);
     await expect(page.locator(".channels-connect")).toHaveCount(0);
     await page.getByRole("button", { name: "The token is copied" }).click();
     await expect(page.locator(".channels-connect alta-plan-card")).toContainText("Connect the Telegram bot");
     await expect(page.getByText("Copy the token BotFather answers with")).toHaveCount(0);
-    await expect(page.getByText("The bot is connected on this machine")).toHaveCount(0);
     signedIn = true;
-    await step2();
-    await expect(page.getByText("The bot is connected on this machine: only the group remains.")).toBeVisible();
+    await open();
+    await expect(page.getByText("Telegram is already connected on this machine.")).toBeVisible();
     await expect(page.getByText("Copy the token BotFather answers with")).toHaveCount(0);
     await page.getByRole("button", { name: "Continue" }).click();
-    await expect(page.getByText("Make the group, with Topics on")).toBeVisible();
+    await expect(page.locator(".channels-steps > li[data-step='pair'][data-state='now']")).toBeVisible();
+    await expect(page.getByText("Write to the bot in Telegram")).toBeVisible();
+    // Paired before: the page ends on what is connected, with the default channel.
+    await page.getByRole("button", { name: "Already paired on this machine" }).click();
+    await expect(page.locator('[data-part="done"]')).toContainText("Telegram is connected: every agent answers there.");
     expect(errors).toEqual([]);
   });
   test("WhatsApp, Slack and Discord each have a page: Slack's guide carries the app's manifest", async ({ page }) => {
@@ -94,6 +96,7 @@ test.describe("on the demo machine", () => {
     }
     await page.locator('alta-connection-list [data-part="row"][data-id="provider/slack"] [data-part="row-action"]').click();
     await expect(page.locator("#system h1")).toHaveText("Connect Slack");
+    await expect(page.locator("label[data-chart]")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 });
@@ -118,6 +121,8 @@ test.describe("on a server of its own", () => {
         ALTA_HOST_OS: "macos", ALTA_HOST_ARCH: "arm64", ALTA_HOST_MACHINE: "cpu:8,memory:24Gi,disk:200Gi,gpu:1",
         // WhatsApp's QR login: each wait takes 2 s, the phone scans on the third (two QR codes shown, the second renewed).
         FAKE_OPENCLAW_WA_WAIT_MS: "2000", FAKE_OPENCLAW_WA_SCAN: "3",
+        // The pairing code the Telegram bot answered the owner with.
+        FAKE_OPENCLAW_PAIRING: "telegram:ABCD2345",
       },
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -139,71 +144,52 @@ test.describe("on a server of its own", () => {
     rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   });
 
-  test("moves the workspace's lead to Telegram: its group, its token card, its topic", async ({ page }) => {
+  test("connects Telegram for the machine: its bot, its pairing code; no agent moves", async ({ page }) => {
     test.setTimeout(120_000);
     const errors = errorsOf(page);
-    await page.goto(`${BASE}/?t=${TOKEN}#system/channels/provider/telegram/atelier`);
+    await page.goto(`${BASE}/?t=${TOKEN}#system/channels/provider/telegram`);
     await expect(page.locator("#system h1")).toHaveText("Connect Telegram");
-    // Step 1: the workspace's agents that talk on a channel, the machine's own charts left out.
-    const agents = page.locator(".channels-steps > li[data-step='1'] label[data-chart]");
-    await expect(agents).toHaveCount(1, { timeout: 15_000 });
-    await expect(agents.first()).toHaveAttribute("data-chart", "team-lead");
-    await expect(agents.first()).toContainText("Ada");
-    await page.getByRole("button", { name: "Continue" }).click();
-    // Step 2: the bot made with BotFather, its own card (the token typed there), then the group with Topics on, the /start.
+    // Step 1: the bot made with BotFather. No agent to pick: the channels add up.
+    await expect(page.locator("label[data-chart]")).toHaveCount(0);
     const how = page.locator(".channels-howto > li");
     await expect(how).toHaveCount(3);
     await expect(page.getByRole("link", { name: "Open @BotFather" })).toHaveAttribute("href", "https://t.me/BotFather");
-    // No agent moves before the bot is connected: its button comes only with the group's step, and leaving now changes nothing.
-    const move = page.getByRole("button", { name: "Connect these agents" });
-    await expect(move).toHaveCount(0);
     await page.getByRole("button", { name: "The token is copied" }).click();
-    expect(read(".local/state/alta/spaces/atelier/charts/team-lead/release.json")).toMatchObject({ bindings: { channel: "inbox" } });
     const card = page.locator(".channels-connect");
     // The token goes in the card's secret field (a password input in a closed root), sent with the agreement only.
     await expect(card.locator("alta-plan-card")).toContainText("Connect the Telegram bot");
     await card.locator("alta-secret-field").click();
     await page.keyboard.type("123456789:S3CR3T-e2e-never-kept_0123456789abcdef");
     await card.locator('alta-agreement [data-part="action"]').first().click();
-    // Connected: the page goes on by itself to the group's step, the only thing then shown.
-    await expect(page.getByText("The bot is connected on this machine.")).toBeVisible({ timeout: 30_000 });
-    await expect(how).toHaveCount(2);
-    await expect(page.locator(".channels-connect")).toHaveCount(0);
-    await move.click();
-    // Step 3: the lead's install, with the bot's connection (already in place) then its topic in the group.
-    const journey = page.locator("alta-journey");
-    await expect(journey).toContainText("Give Ada a topic in the Telegram group", { timeout: 20_000 });
-    // Only what Telegram adds: the bot's connection and the topic, not the rest of the install.
-    await expect(journey).not.toContainText("Create the agent director");
-    await expect(journey).not.toContainText("The mind it thinks with");
+    // Connected: the page goes on by itself to the pairing, the only thing then shown.
+    await expect(page.locator(".channels-steps > li[data-step='pair'][data-state='now']")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("Telegram is connected on this machine.")).toBeVisible();
+    await expect(how).toHaveCount(1);
+    await expect(page.getByText("Write to the bot in Telegram")).toBeVisible();
+    // The pairing code the bot answered with, typed in the card of channel.pair-approve.
+    const pair = page.locator(".channels-steps > li[data-step='pair'] .channels-connect");
+    await pair.locator("alta-values-form input").fill("ABCD2345");
+    await expect(pair.locator("alta-plan-card")).toContainText("Let the Telegram messages in", { timeout: 20_000 });
+    await pair.locator('alta-agreement [data-part="action"]').first().click();
+    await expect(page.locator('[data-part="done"]')).toContainText("Telegram is connected: every agent answers there.", { timeout: 30_000 });
+    // Nothing of an agent changed: the lead keeps its binding, the workspace says nothing of Telegram.
+    expect(read(".local/state/alta/spaces/atelier/charts/team-lead/release.json")).toMatchObject({ bindings: { channel: "inbox" } });
     const space = read(".config/alta/spaces.json").spaces.find((s: { id: string }) => s.id === "atelier");
-    expect(space).toMatchObject({ talk: [{ id: "telegram", provider: "telegram", for: "all" }], channels: [{ provider: "telegram", uses: ["talk"] }] });
-    expect(read(".local/state/alta/spaces/atelier/charts/team-lead/release.json")).toMatchObject({ bindings: { channel: "telegram" }, talk: { channel: "telegram" } });
+    expect(space.talk).toBeUndefined();
+    expect(space.channels).toBeUndefined();
     expect(errors).toEqual([]);
   });
 
-  test("moves the lead to Slack: the app's guide, then the card that takes its two tokens", async ({ page }) => {
+  test("connects Slack beside Telegram: the app's guide, the card that takes its two tokens; nothing taken off Telegram", async ({ page }) => {
     test.setTimeout(120_000);
     const errors = errorsOf(page);
-    await page.goto(`${BASE}/?t=${TOKEN}#system/channels/provider/slack/atelier`);
+    await page.goto(`${BASE}/?t=${TOKEN}#system/channels/provider/slack`);
     await expect(page.locator("#system h1")).toHaveText("Connect Slack");
-    const agents = page.locator(".channels-steps > li[data-step='1'] label[data-chart]");
-    await expect(agents).toHaveCount(1, { timeout: 15_000 });
-    // The lead talks on Telegram since the test above: it is not ticked for the owner, the page says where it is today
-    // and that an agent talks on one channel.
-    await expect(agents.first().locator("input")).not.toBeChecked();
-    await expect(agents.first()).toContainText("today on Telegram");
-    await expect(page.locator('[data-part="one-channel"]')).toContainText("leaves the channel it is on today");
-    await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
-    await agents.first().locator("input").check();
-    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.locator("label[data-chart]")).toHaveCount(0);
     await expect(page.locator(".channels-howto > li")).toHaveCount(4);
     await expect(page.getByRole("link", { name: "Open api.slack.com/apps" })).toHaveAttribute("href", "https://api.slack.com/apps/new");
     await page.locator(".channels-copy summary").click();
     await expect(page.locator(".channels-copy pre")).toContainText('"socket_mode_enabled": true');
-    // The app's card takes its two tokens; no agent moves before it is connected.
-    const move = page.getByRole("button", { name: "Move these agents to Slack" });
-    await expect(move).toHaveCount(0);
     await page.getByRole("button", { name: "The two tokens are copied" }).click();
     const card = page.locator(".channels-connect");
     const fields = card.locator("alta-secret-field");
@@ -214,27 +200,32 @@ test.describe("on a server of its own", () => {
     await page.keyboard.type(["xapp", "fake", "y".repeat(40)].join("-"));
     await card.locator('alta-agreement [data-part="action"]').first().click();
     await expect(page.getByText("Slack is connected on this machine")).toBeVisible({ timeout: 30_000 });
-    // Before the move, what it takes away is said: the agent leaves Telegram.
-    await expect(page.locator('[data-part="leaves"]')).toContainText("no longer on their channel of today: Ada (Telegram)");
-    await move.click();
-    const journey = page.locator("alta-journey");
-    // Only what Slack adds to the install: its connection, already in place, then the pairing code.
-    await expect(journey).toContainText("Connect the Slack app: its bot token and its app-level token.", { timeout: 20_000 });
-    await expect(journey).not.toContainText("The mind it thinks with");
-    const space = read(".config/alta/spaces.json").spaces.find((s: { id: string }) => s.id === "atelier");
-    expect(space.channels).toEqual(expect.arrayContaining([{ provider: "slack", uses: ["talk"] }]));
-    expect(read(".local/state/alta/spaces/atelier/charts/team-lead/release.json")).toMatchObject({ bindings: { channel: "slack" } });
+    await expect(page.locator(".channels-steps > li[data-step='pair'][data-state='now']")).toBeVisible();
+    // Telegram stays connected: OpenClaw's config was never told to take it out.
+    const argv = readFileSync(join(home, "calls.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l)).filter(c => c.bin === "openclaw").map(c => c.argv);
+    expect(argv.some((a: string[]) => a[0] === "config" && a[1] === "unset" && a[2] === "channels.telegram")).toBe(false);
+    expect(read(".local/state/alta/spaces/atelier/charts/team-lead/release.json")).toMatchObject({ bindings: { channel: "inbox" } });
     expect(errors).toEqual([]);
+  });
+
+  test("the default channel changes through the plan of the machine's defaults, kept by the default workspace", async () => {
+    const plan = await post("/api/system/binding/plan", { kind: "channel", provider: "slack" });
+    expect(plan.status).toBe(200);
+    expect(plan.body).toMatchObject({ kind: "channel", provider: "slack" });
+    expect((await post("/api/system/binding/plan", { kind: "channel", provider: "toString" })).status).toBe(400);
+    const revisions = Object.fromEntries((plan.body.follow as { instance: string; revision: number }[]).map(f => [f.instance, f.revision]));
+    const done = await post("/api/system/binding", { kind: "channel", provider: "slack", revisions });
+    expect(done.status).toBe(200);
+    // Slack has no word of the engine's: the default workspace keeps it, the answers file is left as it was.
+    const def = read(".config/alta/spaces.json").spaces.find((s: { id: string }) => s.id === "default");
+    expect(def.bindings).toMatchObject({ channel: "slack" });
   });
 
   test("links WhatsApp from the page: the QR code shows as an image in the card and renews, no Terminal", async ({ page }) => {
     test.setTimeout(120_000);
     const errors = errorsOf(page);
-    await page.goto(`${BASE}/?t=${TOKEN}#system/channels/provider/whatsapp/atelier`);
+    await page.goto(`${BASE}/?t=${TOKEN}#system/channels/provider/whatsapp`);
     await expect(page.locator("#system h1")).toHaveText("Connect WhatsApp");
-    await expect(page.locator(".channels-steps > li[data-step='1'] label[data-chart]")).toHaveCount(1, { timeout: 15_000 });
-    await page.locator(".channels-steps > li[data-step='1'] label[data-chart] input").check();
-    await page.getByRole("button", { name: "Continue" }).click();
     await page.getByRole("button", { name: "Show the QR code" }).click();
     const card = page.locator(".channels-connect");
     await expect(card.locator("alta-plan-card")).toContainText("Link WhatsApp");
@@ -247,7 +238,7 @@ test.describe("on a server of its own", () => {
     await expect(card.locator('[data-part="scan-lead"]')).toHaveText("Scan this code with WhatsApp on the phone.");
     const first = await img.getAttribute("src");
     await expect.poll(() => img.getAttribute("src"), { timeout: 15_000 }).not.toBe(first);
-    await expect(page.getByText("WhatsApp is connected on this machine")).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('[data-part="done"]')).toContainText("WhatsApp is connected: every agent answers there.", { timeout: 30_000 });
     const argv = readFileSync(join(home, "calls.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l)).filter(c => c.bin === "openclaw").map(c => c.argv);
     expect(argv.some((a: string[]) => a[0] === "channels" && a[1] === "login")).toBe(false);
     expect(argv.filter((a: string[]) => a[2] === "web.login.wait").length).toBeGreaterThanOrEqual(2);

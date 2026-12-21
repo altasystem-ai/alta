@@ -77,7 +77,8 @@ export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload, cl
 export function WhichDoesWhat({ where, lang, doc, catalog, change }: { where: "account" | "machine"; lang: Lang; doc: SystemDocument | null; catalog: CatalogChart[]; change(kind: Kind): void }) {
   const all = accountsView(doc, catalog);
   const sectionOf = (provider?: string) => (provider && providerSection(provider) === "machine" ? "machine" : "account");
-  const v = { defaults: all.defaults.filter(d => sectionOf(d.provider) === where), own: all.own.filter(o => sectionOf(o.provider) === where) };
+  // The default channel has its own page (System › Channels, RFC 0039): never listed here.
+  const v = { defaults: all.defaults.filter(d => d.kind !== "channel" && sectionOf(d.provider) === where), own: all.own.filter(o => o.kind !== "channel" && sectionOf(o.provider) === where) };
   if (where === "machine" && !v.defaults.length && !v.own.length) return null;
   const said = (title: unknown, tier: unknown) => [textIn(title as never, lang), textIn(tierWords(tier as never), lang)].filter(Boolean).join(" · ");
   const kinds = [...new Set(v.own.map(o => t(lang, `kind.${o.kind}` as Key)))].join(lang === "fr" ? " », « " : "”, “");

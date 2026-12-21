@@ -30,7 +30,7 @@ describe("the words of System's accounts and sources", () => {
 describe("which does what", () => {
   it("reads the document's defaults, and the agents that keep their own with why", () => {
     const v = accountsView(DEMO_SYSTEM, DEMO_CATALOG);
-    expect(v.defaults.map(d => [d.kind, d.provider, d.tier])).toEqual([["mind", "claude", "strong"], ["embeddings", "ollama", undefined]]);
+    expect(v.defaults.map(d => [d.kind, d.provider, d.tier])).toEqual([["mind", "claude", "strong"], ["channel", "telegram", undefined], ["embeddings", "ollama", undefined]]);
     expect(v.defaults[0].follow.map(f => f.ref)).toEqual(["machine/alta-os", "machine/briefing"]);
     expect(v.own).toMatchObject([{ ref: "default/core-agents", kind: "mind", provider: "gemini", why: "picked" }]);
   });

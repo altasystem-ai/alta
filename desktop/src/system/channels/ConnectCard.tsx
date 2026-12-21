@@ -1,19 +1,20 @@
-// The channel's own connection, before any agent moves to it (System › Channels, Telegram and the others): the card
-// of the executor `channel.connect` itself (POST /api/runs/plan { executor, args }), the token typed in its secret field
-// and sent with the agreement only (server/lib/secrets.mjs), the run followed, and its proof. Nothing of an agent
-// changes here: the page moves its agents only once this card is proven, so leaving the page halfway leaves every
-// agent where it was.
+// A channel's own connection for the machine (System › Channels, RFC 0039): the card of the executor `channel.connect`
+// itself (POST /api/runs/plan { executor, args }), the token typed in its secret field and sent with the agreement only
+// (server/lib/secrets.mjs), the run followed, and its proof; or the card of `channel.pair-approve`, the pairing code
+// typed in its text field (a plain argument, planned once it is typed). Nothing of an agent changes here: the channels
+// add up, and every agent answers on each one connected.
 //
-// The proof reads the machine again: the executor's plan says `already` once the runtime holds an account of the
-// channel (its read-only probe), the same thing the install's sign-in step checks; that step is then already in place.
+// The proof of a connection reads the machine again: the executor's plan says `already` once the runtime holds an
+// account of the channel (its read-only probe), the same thing the install's sign-in step checks.
 import { useEffect, useRef } from "react";
 import { createRunStore, type AltaClient, type RunS, type Text } from "@altasystem/ui-core";
 
-/** A secret field of the card: the executor's argument it feeds, and its label. */
-export interface ConnectInput { id: "token" | "app_token"; label: Text }
+/** A field of the card: the executor's argument it feeds, its label, and whether it is a secret (the default) or text. */
+export interface ConnectInput { id: "token" | "app_token" | "code"; label: Text; kind?: "secret" | "text" }
 
-/** The executor that connects a channel to the runtime (core/runs/executors.ts). */
+/** The executor that connects a channel to the runtime, and the one that approves a pairing code (core/runs/executors.ts). */
 const CONNECT = "channel.connect";
+export const PAIR = "channel.pair-approve";
 
 type El = HTMLElement & Record<string, unknown>;
 
@@ -28,9 +29,9 @@ export async function connectedNow(client: AltaClient, args: Record<string, unkn
 /** The run's state that lets the agents move: connected before (`already`) or by this run (`done`). */
 export const readyOf = (s: RunS): boolean => s.state === "already" || s.state === "done";
 
-export function ConnectCard({ client, lang, args, inputs, onReady }: {
+export function ConnectCard({ client, lang, args, inputs, onReady, executor = CONNECT }: {
   client: AltaClient; lang: string; args: Record<string, unknown>; inputs: readonly ConnectInput[];
-  onReady: (ready: boolean) => void;
+  onReady: (ready: boolean) => void; executor?: typeof CONNECT | typeof PAIR;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const ready = useRef(onReady);
@@ -40,18 +41,34 @@ export function ConnectCard({ client, lang, args, inputs, onReady }: {
   useEffect(() => {
     const at = box.current;
     if (!at) return;
-    const target = { executor: CONNECT, args: JSON.parse(key) as Record<string, unknown> };
+    const target = { executor, args: JSON.parse(key) as Record<string, unknown> };
+    // A text field (the pairing code) is an argument: nothing is planned before it is typed.
+    const typed = inputs.some(x => x.kind === "text");
     const store = createRunStore({
-      client, target, auto: true,
-      prove: async () => ((await connectedNow(client, target.args)) ? "pass" : "fail"),
+      client, target, auto: !typed,
+      // A pairing is proven by its run: the executor's own verify (no request left waiting) passed on the server.
+      prove: executor === CONNECT ? async () => ((await connectedNow(client, target.args)) ? "pass" as const : "fail" as const) : async () => "pass" as const,
     });
     const make = (tag: string, part: string) => { const e = document.createElement(tag) as El; e.dataset.part = part; e.setAttribute("lang", lang); return e; };
     const nodes: El[] = [];
     let form: El | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     if (inputs.length) {
       form = make("alta-values-form", "values");
       form.setAttribute("submit", "none");
-      form.schema = inputs.map(x => ({ id: x.id, kind: "secret", label: x.label }));
+      form.schema = inputs.map(x => ({ id: x.id, kind: x.kind ?? "secret", label: x.label }));
+      if (typed) {
+        // As the steps of an install do (<alta-step-chain>): the typed value is the target's argument, planned once the
+        // field is valid, a moment after the last key.
+        const f = form;
+        const values = (e: Event) => store.send({ type: "values", values: (e as CustomEvent<{ values: Record<string, unknown> }>).detail.values });
+        const plan = (wait: number) => {
+          clearTimeout(timer);
+          timer = setTimeout(() => { if (!(f as unknown as { problems: number }).problems) store.send({ type: "plan" }); }, wait);
+        };
+        f.addEventListener("alta-values-change", e => { values(e); plan(400); });
+        f.addEventListener("alta-values-submit", e => { values(e); plan(0); });
+      }
       nodes.push(form);
     }
     // One thing to do: the field, then one button. What the card writes and the run's lines stay folded (Details).
@@ -67,8 +84,8 @@ export function ConnectCard({ client, lang, args, inputs, onReady }: {
     at.replaceChildren(...nodes);
     const off = store.subscribe((s: RunS) => ready.current(readyOf(s)));
     ready.current(readyOf(store.get()));
-    return () => { off(); store.stop(); at.replaceChildren(); };
-  }, [client, key, inputs, lang]);
+    return () => { clearTimeout(timer); off(); store.stop(); at.replaceChildren(); };
+  }, [client, key, inputs, lang, executor]);
 
   return <div className="channels-connect" ref={box} />;
 }

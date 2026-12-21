@@ -445,16 +445,16 @@ hides the first setup when `setup.done` is true, without computing anything. Eve
 
 ## 3d. Defaults
 
-Proposal: RFC 0031 §6. Code: [`core/system/defaults.ts`](/reference/advanced/core-api/system-defaults) (`defaultRows`, `machineDefault`, `bindingChoices`,
+Proposal: RFC 0031 §6, RFC 0039 §2. Code: [`core/system/defaults.ts`](/reference/advanced/core-api/system-defaults) (`defaultRows`, `machineDefault`, `bindingChoices`,
 `defaultsProblems`).
 
-Which provider each kind of account goes to by default on this machine, which instances follow that default and which
+Which provider each kind of account, and the channel, goes to by default on this machine, which instances follow that default and which
 keep their own, and why: what a settings page shows as "which does what" and "an agent on its own". The server builds
 the rows from the release records, the owner's answers file and the spaces file; a page never computes them.
 
 ```
 defaults: [ {
-  kind: "mind" | "browser" | "embeddings" | "database" | "speech" | "transcription"
+  kind: "mind" | "channel" | "browser" | "embeddings" | "database" | "speech" | "transcription"
   provider?: <provider id>                       the machine's default of the kind; absent: none chosen yet
   tier?: "light" | "mid" | "strong" | "strongest" a mind: the tier every need that follows asks for, when they agree
   follow: [ { instance, need, provider, tier? } ]   the needs that follow the default
@@ -464,8 +464,8 @@ defaults: [ {
 
 | Field | Required | Rule |
 |---|---|---|
-| `kind` | yes | a need kind whose connections are accounts (`DEFAULT_KINDS`: every kind but `channel`, whose default is the channel's own page); each kind once, in the order of the need kinds |
-| `provider` | no | a provider of the kind: the owner's answer ([alta-chart-0.1](alta-chart-0.1) §4a, the answers file), else the binding of the kind the `default` space keeps ([alta-spaces-0.1](alta-spaces-0.1)), else what is bound already: the one provider the system chart's needs of the kind are bound to, else the one provider every need of the kind of the machine scope and `default` is bound to |
+| `kind` | yes | a need kind whose connections are accounts, or `channel` (`DEFAULT_KINDS`, RFC 0039 §2: the channels connected add up, and the default channel is where an agent writes when nobody wrote to it first); each kind once, in the order of the need kinds |
+| `provider` | no | a provider of the kind: the owner's answer ([alta-chart-0.1](alta-chart-0.1) §4a, the answers file), else the binding of the kind the `default` space keeps ([alta-spaces-0.1](alta-spaces-0.1)); for `channel` that binding first, then the answer (the answers file has no word for WhatsApp, Slack nor Discord); else what is bound already: the one provider the system chart's needs of the kind are bound to, else the one provider every need of the kind of the machine scope and `default` is bound to |
 | `tier` | no | a mind only: the tier of `MIND_TIERS` every need of `follow` asks for, when there is one |
 | `follow` | yes | each need bound to a provider that neither keeps its own nor pins it; bound to `provider` when there is one |
 | `own` | yes | each need bound to a provider that keeps its own, with `why` (below) |
@@ -480,8 +480,8 @@ optional need left out) is in neither list.
 
 A change of a default is planned and agreed to by the owner, never computed by a page
 ([runs-routes-checks](runs-routes-checks), `POST /api/system/binding/plan`, `POST /api/system/binding`; the CLI
-`alta system bind <kind> <provider>`): the owner's answer is written (and the `default` space's binding of the kind,
-when it keeps one), then every instance of `follow` gets a new revision bound to the new provider, through the same
+`alta system bind <kind> <provider>`): the owner's answer is written when the engine has a word for the provider (and
+the `default` space's binding of the kind, when it keeps one; for `channel`, always), then every instance of `follow` gets a new revision bound to the new provider, through the same
 plan as a change of one chart's need ([alta-chart-0.1](alta-chart-0.1) §14). The instances of `own` keep theirs.
 
 Every problem is `system.defaults`; a value outside a closed list (`kind`, `tier`, `why`) is `system.status`, an

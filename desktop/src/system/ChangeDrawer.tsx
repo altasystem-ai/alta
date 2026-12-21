@@ -1,4 +1,5 @@
-// System › Accounts: changing the default provider of a kind of account (RFC 0031 §6, alta.system/1 §3d). The drawer
+// System › Accounts, Machine and Channels: changing the default provider of a kind (RFC 0031 §6, RFC 0039 §2,
+// alta.system/1 §3d). The drawer
 // reads the server's plan (POST /api/system/binding/plan): the choices this machine can take (those it cannot greyed,
 // with why; the current one marked), then what changes for the agents that follow the default, what leaves the machine,
 // and what stays. One agreement (POST /api/system/binding, with the revisions the plan was read for); a provider not
@@ -25,7 +26,7 @@ type State =
   | { at: "error"; error: string };
 
 export function ChangeDrawer({ kind, to, where = "accounts", lang, source, doc, catalog, onClose, onDone }: {
-  kind: NeedKind; to?: string; where?: "accounts" | "machine"; lang: Lang; source: SystemSource; doc: SystemDocument | null; catalog: CatalogChart[]; onClose(): void; onDone(): void;
+  kind: NeedKind; to?: string; where?: "accounts" | "machine" | "channels"; lang: Lang; source: SystemSource; doc: SystemDocument | null; catalog: CatalogChart[]; onClose(): void; onDone(): void;
 }) {
   const [state, setState] = useState<State>({ at: "reading" });
   const [pick, setPick] = useState<string | undefined>(to);
@@ -107,7 +108,7 @@ export function ChangeDrawer({ kind, to, where = "accounts", lang, source, doc, 
   }
 
   return (
-    <Drawer name="change" label={t(lang, `change.title.${kind}` as Key)} crumb={t(lang, where === "machine" ? "change.crumbMachine" : "change.crumb")} title={t(lang, `change.title.${kind}` as Key)} lead={today} onClose={onClose} foot={foot}>
+    <Drawer name="change" label={t(lang, `change.title.${kind}` as Key)} crumb={t(lang, where === "machine" ? "change.crumbMachine" : where === "channels" ? "change.crumbChannels" : "change.crumb")} title={t(lang, `change.title.${kind}` as Key)} lead={today} onClose={onClose} foot={foot}>
       {state.at === "plan" && state.note && <p className="notice sys-note" role="note">{state.note}</p>}
       {state.at === "error" && <p className="system-error" role="alert">{t(lang, "change.failed", { error: state.error })}</p>}
       {plan && state.at !== "done" && (

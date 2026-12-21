@@ -21,10 +21,12 @@ import { answer, change, changePlan, warmReady, writeDefault } from "../lib/rele
 import { projectScope } from "../spaces/paths.mjs";
 import { spacesOfDocument } from "../spaces/store.mjs";
 import { installedReleases } from "./document.mjs";
+import { storedReadings } from "./signins.mjs";
 
 const N = await core("charts/needs.ts");
 const DF = await core("system/defaults.ts");
 const S = await core("system/document.ts");
+const SI = await core("system/signins.ts");
 /** The demo machine's document (content/demo/system.demo.json). */
 const DEMO_SYSTEM_FILE = join(ROOT, "content/demo/system.demo.json");
 
@@ -92,7 +94,11 @@ export async function bindingPlan(body, host, { kept: keepReady = true } = {}) {
   } else {
     const live = liveDefaults();
     def = live.rows.find(r => r.kind === kind) ?? { kind, follow: [], own: [] };
-    connected = [...new Set([...ownerSetup().connected, ...Object.values(live.owner)])];
+    // A channel connected for the machine (its sign-in held when last read), even when no need is bound to it yet:
+    // the channels add up, and any of them can become the default (RFC 0039 §2).
+    const readings = storedReadings();
+    const held = kind === "channel" ? N.providersOf("channel").map(x => x.id).filter(id => SI.channelHeld(id, readings)) : [];
+    connected = [...new Set([...ownerSetup().connected, ...Object.values(live.owner), ...held])];
     kept = def.own.map(o => ({ instance: o.instance, need: o.need, provider: o.provider, why: o.why }));
     // The drawer opens on the current provider: whether each agent that follows is Ready starts being read now, for
     // the plan of the provider picked next.

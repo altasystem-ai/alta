@@ -178,7 +178,10 @@ test.describe("on a machine of its own", () => {
 
     // A place to talk: what is done by hand is said; the group is written in the space.
     await card(page, "atelier-nord").getByRole("button", { name: "Where to talk" }).click();
-    await expect(page.locator(".spaces-steps")).toContainText("A bot cannot create a group.");
+    // Optional, and a group on Telegram only: the hand's part is Telegram's own limit.
+    await expect(page.locator(".spaces-panel-lead")).toContainText("Optional.");
+    await expect(page.locator(".spaces-steps")).toContainText("A Telegram bot cannot create a group.");
+    await expect(page.locator('.spaces-panel select[name="provider"] option')).toHaveText(["Telegram"]);
     await page.locator(".spaces-panel").getByRole("button", { name: "Add the group" }).click();
     await expect(page.locator(".spaces-panel .spaces-groups")).toContainText("Atelier du Nord");
     const talk = JSON.parse(readFileSync(join(home, ".config/alta/spaces.json"), "utf8")).spaces[1].talk;

@@ -3,14 +3,13 @@
 // registers here, in code, with the ids it serves; the System frame (SystemFrame.tsx) draws the first that matches,
 // else the connection's row alone with a way back. Nothing from a file adds a page here.
 //
-// To add one: write its component (props: ConnectionPageProps), then add `{ match: id => id === "provider/telegram",
-// Page: TelegramPage }` to CONNECTION_PAGES.
+// To add one: write its component (props: ConnectionPageProps), then add `{ match: id => id === "provider/<id>",
+// Page: ItsPage }` to CONNECTION_PAGES.
 import type { ComponentType } from "react";
 import type { CatalogChart, SystemDocument, SystemSource } from "@altasystem/ui-core";
 import type { Lang } from "../i18n/strings";
 import type { Session } from "../journey/session";
 import type { SystemRoute } from "../chrome/pages";
-import { TELEGRAM_CONNECTION, TelegramPage } from "./channels/TelegramPage";
 import { ChannelPage, channelOf } from "./channels/ChannelPage";
 
 export interface ConnectionPageProps {
@@ -31,9 +30,7 @@ export interface ConnectionPage { match(id: string): boolean; Page: ComponentTyp
 
 /** The pages of a connection, the first that matches wins. */
 export const CONNECTION_PAGES: ConnectionPage[] = [
-  // Telegram for a workspace's agents: a group per workspace, a topic per agent (channels/TelegramPage.tsx).
-  { match: id => id === TELEGRAM_CONNECTION, Page: TelegramPage },
-  // Slack, Discord and WhatsApp, carried by the runtime: one account for the machine (channels/ChannelPage.tsx).
+  // Telegram, Slack, Discord and WhatsApp: one account each for the machine, connected side by side (channels/ChannelPage.tsx).
   { match: id => channelOf(id) !== undefined, Page: ChannelPage },
 ];
 
