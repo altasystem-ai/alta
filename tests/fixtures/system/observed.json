@@ -203,10 +203,6 @@
     "en": "Telegram",
     "fr": "Telegram"
    },
-   "detail": {
-    "en": "Online, through Telegram.",
-    "fr": "En ligne, par Telegram."
-   },
    "directions": {
     "can": [
      "talk",
@@ -224,10 +220,6 @@
    "title": {
     "en": "WhatsApp",
     "fr": "WhatsApp"
-   },
-   "detail": {
-    "en": "Online, through WhatsApp.",
-    "fr": "En ligne, par WhatsApp."
    },
    "directions": {
     "can": [
@@ -247,10 +239,6 @@
     "en": "Slack",
     "fr": "Slack"
    },
-   "detail": {
-    "en": "Online, through Slack.",
-    "fr": "En ligne, par Slack."
-   },
    "directions": {
     "can": [
      "talk",
@@ -268,10 +256,6 @@
    "title": {
     "en": "Discord",
     "fr": "Discord"
-   },
-   "detail": {
-    "en": "Online, through Discord.",
-    "fr": "En ligne, par Discord."
    },
    "directions": {
     "can": [
@@ -420,10 +404,6 @@
     "en": "Claude",
     "fr": "Claude"
    },
-   "detail": {
-    "en": "Online, through Claude.",
-    "fr": "En ligne, par Claude."
-   },
    "directions": {
     "can": [],
     "uses": []
@@ -462,10 +442,6 @@
     "en": "ChatGPT",
     "fr": "ChatGPT"
    },
-   "detail": {
-    "en": "Online, through ChatGPT.",
-    "fr": "En ligne, par ChatGPT."
-   },
    "directions": {
     "can": [],
     "uses": []
@@ -500,10 +476,6 @@
     "en": "Gemini",
     "fr": "Gemini"
    },
-   "detail": {
-    "en": "Online, through Gemini API.",
-    "fr": "En ligne, par Gemini API."
-   },
    "directions": {
     "can": [],
     "uses": []
@@ -536,10 +508,6 @@
    "title": {
     "en": "Antigravity",
     "fr": "Antigravity"
-   },
-   "detail": {
-    "en": "Online, through Google Antigravity.",
-    "fr": "En ligne, par Google Antigravity."
    },
    "directions": {
     "can": [],
@@ -575,10 +543,6 @@
     "en": "OpenAI API",
     "fr": "API OpenAI"
    },
-   "detail": {
-    "en": "Online, through OpenAI API.",
-    "fr": "En ligne, par OpenAI API."
-   },
    "directions": {
     "can": [],
     "uses": []
@@ -611,10 +575,6 @@
    "title": {
     "en": "Voyage AI",
     "fr": "Voyage AI"
-   },
-   "detail": {
-    "en": "Online, through Voyage AI.",
-    "fr": "En ligne, par Voyage AI."
    },
    "directions": {
     "can": [],

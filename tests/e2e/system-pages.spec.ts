@@ -106,13 +106,13 @@ test("channels, sources and accounts: the document's connections; a connector's 
 
   await open(page, "#system/accounts");
   await expect(page.locator("#system h1")).toHaveText("Accounts");
-  await expect(row("provider/claude").locator('[data-part="who"]')).toHaveText(/^Used by \d+$/);
-  await expect(page.locator('alta-connection-list [data-part="dir"]')).toHaveCount(0);
+  await expect(page.locator('.acc-list a[aria-current="page"]')).toHaveAttribute("data-id", "provider/claude");
+  await expect(page.locator(".acc-head")).toContainText(/Used by \d+ agents/);
 
   // French: the same pages, words that address nobody.
-  await page.getByRole("button", { name: "FR" }).click();
+  await page.getByRole("button", { name: "FR", exact: true }).click();
   await expect(page.locator("#system h1")).toHaveText("Comptes");
-  await expect(page.locator('alta-connection-list [data-part="group-title"]').first()).toHaveText(/^Connectés · \d+$/);
+  await expect(page.locator(".acc-group").first()).toHaveText("Connectés");
   // A connection with no page of its own yet: its row alone, the way back.
   await open(page, "#system/channels/provider/inbox");
   await expect(page.locator('alta-connection-list [data-part="row"]')).toHaveCount(1);
@@ -156,7 +156,7 @@ test("accounts: no defaults beside the list, add an account opens the change dra
   const errors = errorsOf(page);
   await open(page, "#system/accounts");
   // An account is chosen model by model: nothing beside the list says which does what.
-  await expect(page.locator("alta-connection-list")).toBeAttached();
+  await expect(page.locator('[data-part="accounts"]')).toBeAttached();
   await expect(page.locator(".sys-which")).toHaveCount(0);
 
   // Add an account: those the Mac can take; a provider is used for its kind (the change drawer), a chart is added.
@@ -182,8 +182,10 @@ test("accounts: no defaults beside the list, add an account opens the change dra
 
   // Accounts lists only what asks a sign-in; an available one has Connect, played alone in a drawer.
   for (const id of ["provider/ollama", "provider/postgres-existing", "provider/agent-chrome", "provider/local", "chart/local-voice", "chart/local-transcription"])
-    await expect(page.locator(`alta-connection-list li[data-id="${id}"]`), id).toHaveCount(0);
-  await page.locator('alta-connection-list li[data-id="provider/codex"]').getByRole("button", { name: "Connect: ChatGPT" }).click();
+    await expect(page.locator(`.acc-list a[data-id="${id}"]`), id).toHaveCount(0);
+  await page.locator('.acc-list a[data-id="provider/codex"]').click();
+  await expect(page).toHaveURL(/#system\/accounts\/provider\/codex$/);
+  await page.locator(".acc-detail").getByRole("button", { name: "Connect" }).click();
   const si = page.getByRole("dialog", { name: "Connect ChatGPT" });
   await expect(si.locator("alta-signin")).toBeAttached();
   await si.getByRole("button", { name: "Done" }).click();
@@ -192,6 +194,32 @@ test("accounts: no defaults beside the list, add an account opens the change dra
   // French: the same, in its words.
   await page.getByRole("button", { name: "FR", exact: true }).click();
   await expect(page.getByRole("button", { name: "Ajouter un compte" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("accounts: an AI's accounts in their order of use; adding, moving and removing one each play behind a plan card", async ({ page }) => {
+  const errors = errorsOf(page);
+  await open(page, "#system/accounts");
+  const accounts = page.locator(".acc-accounts li");
+  await expect(accounts).toHaveCount(2);
+  await expect(accounts.nth(0).locator(".acc-state")).toHaveText("In use");
+  await expect(accounts.nth(1).locator(".acc-state")).toHaveText("Next");
+  await expect(accounts.nth(1).locator(".acc-who b")).toHaveText("team@corner-bakery.fr");
+  // The Claude Code sign-in of this Mac is signed out in Claude Code itself: no Remove on it.
+  await expect(accounts.nth(0).getByRole("button", { name: /^Remove/ })).toHaveCount(0);
+  await expect(page.locator(".acc-rotation")).toContainText("when its limit is reached");
+  await accounts.nth(1).getByRole("button", { name: "Move up: team@corner-bakery.fr" }).click();
+  const order = page.getByRole("dialog", { name: "Change the order of the Claude accounts" });
+  await expect(order.locator("alta-plan-card")).toBeAttached();
+  await order.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Add another Claude account" }).click();
+  await expect(page.getByRole("dialog", { name: "Add another Claude account" }).locator("alta-plan-card")).toBeAttached();
+  await page.keyboard.press("Escape");
+  // Another AI: its own accounts.
+  await page.locator('.acc-list a[data-id="provider/gemini"]').click();
+  await expect(accounts).toHaveCount(1);
+  await page.getByRole("button", { name: "FR", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Ajouter un autre compte Gemini" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

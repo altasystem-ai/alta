@@ -42,6 +42,7 @@ import {
 import { MAX_PROJECTS, PROJECT_TITLE_MAX } from "../../../core/projects/project";
 import { CONNECTION_FROM, CONNECTION_ID, CONNECTION_STATUSES, DETAIL_MAX, INSTANCE_REF } from "../../../core/system/connections";
 import { MAX_SIGNINS, SIGNIN_STATES, SIGNIN_STEP, SIGNIN_USES } from "../../../core/system/signins";
+import { ACCOUNT_ID, ACCOUNT_STATES, MAX_ACCOUNTS, USAGE_WINDOWS, WHO_MAX } from "../../../core/system/accounts";
 import { DEFAULT_KINDS, OWN_REASONS } from "../../../core/system/defaults";
 import { CHANNEL_LAYOUTS, CONNECTION_KINDS, DIRECTIONS, KIND_DIRECTIONS, MIND_TIERS, NEED_ID } from "../../../core/charts/needs";
 import { KIT_IDS } from "../../../core/projects/kits";
@@ -397,6 +398,12 @@ const SYSTEM: Schema = obj({
       at: str({ pattern: SYS_DATE }), expires: str({ pattern: SYS_DATE }), readAt: str({ pattern: SYS_DATE }),
       renew: obj({ use: { enum: [...SIGNIN_USES] }, args: { type: "object" } }, ["use", "args"], { additionalProperties: false }),
     }, ["id", "title", "state"], { additionalProperties: false })), minItems: 1, maxItems: MAX_SIGNINS },
+    // Its accounts (RFC 0039 §1): the runtime's logins, in their order of use; never a secret.
+    accounts: { ...arr(obj({
+      id: str({ pattern: ACCOUNT_ID.source }), who: str({ pattern: "\\S", maxLength: WHO_MAX }), plan: str({ pattern: "\\S", maxLength: 40 }),
+      state: { enum: [...ACCOUNT_STATES] }, until: str({ pattern: SYS_DATE }),
+      usage: { ...arr(obj({ window: { enum: [...USAGE_WINDOWS] }, used: { type: "number", minimum: 0, maximum: 1 }, resets: str({ pattern: SYS_DATE }) }, ["window", "used"], { additionalProperties: false })), minItems: 1 },
+    }, ["id", "who", "state"], { additionalProperties: false })), minItems: 1, maxItems: MAX_ACCOUNTS },
   }, ["id", "kind", "title", "directions", "status", "usedBy"], { additionalProperties: false })),
   // The first setup of the machine (RFC 0031 §5).
   setup: obj({ done: { type: "boolean" }, at: str({ pattern: SYS_DATE }), steps: { type: "integer", minimum: 0 }, left: { type: "integer", minimum: 0 } }, ["done", "steps", "left"], { additionalProperties: false }),

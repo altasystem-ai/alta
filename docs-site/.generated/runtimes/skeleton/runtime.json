@@ -35,7 +35,8 @@
     "mind.choice": "none",
     "mind.local": "none",
     "transcription": "none",
-    "phones": "none"
+    "phones": "none",
+    "accounts": "none"
   },
   "provides": {
     "mind": [],
