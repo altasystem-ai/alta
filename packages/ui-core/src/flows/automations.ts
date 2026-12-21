@@ -118,6 +118,8 @@ export function whenOfShape(s: WhenShape, tz?: string): When {
 /** The next times of an automation after `now`, `max` at most, within a month. */
 export const nextTimes = (row: Pick<AutomationRow, "when" | "next" | "state">, now: Date | number, zone: string, max = 5): string[] =>
   (row.state === "on" ? times(row.when, new Date(now), new Date(+new Date(now) + 31 * 24 * 3600 * 1000), { zone, anchor: row.next, max }) : []);
+/** Whether five cron fields can be read (numbers, `*`, lists, ranges, steps, each within its bounds). */
+export const cronOk = (cron: string): boolean => !!parseCron(cron);
 /** Monday to Friday. */
 export const WEEKDAYS: readonly number[] = [1, 2, 3, 4, 5];
 export const isWeekdays = (days: readonly number[] | undefined): boolean => !!days && days.length === 5 && WEEKDAYS.every(d => days.includes(d));

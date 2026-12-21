@@ -110,7 +110,7 @@ export function App({ session }: { session: Session }) {
   const spaceId = space?.id ?? DEFAULT_SPACE;
   const sessionRows = useSessionRows(sessionsSource, decided && setUp ? spaceId : undefined);
   // The automations of the workspace shown whose last run failed: the menu counts them.
-  const automationRows = useAutomationRows(useMemo(() => automationsSourceOf(session), [session]), decided && setUp ? spaceId : undefined);
+  const automationRows = useAutomationRows(useMemo(() => automationsSourceOf(session), [session]), decided && setUp ? spaceId : undefined, 120_000);
   const automationsLook = automationRows?.filter(automationFailed).length ?? 0;
   // ⌘N / Ctrl+N: a new session in the workspace shown.
   useEffect(() => {

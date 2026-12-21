@@ -4,7 +4,7 @@
 // server keeps it with the schedule. The words go to the owner's own server, which gives them to the agent program.
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
-  MAX_AUTOMATION_TEXT, MAX_AUTOMATION_TITLE, WEEKDAYS, agentKey, dayIn, isWeekdays, minutesIn, shapeOf, whenOfShape, zoneInstant,
+  MAX_AUTOMATION_TEXT, MAX_AUTOMATION_TITLE, WEEKDAYS, agentKey, cronOk, dayIn, isWeekdays, minutesIn, shapeOf, whenOfShape, zoneInstant,
   type AutomationsSource, type SessionAgent, type SystemSpace, type When, type WhenShape,
 } from "@altasystem/ui-core";
 import { automationsHash, spacesHash } from "../chrome/pages";
@@ -19,7 +19,6 @@ export type Kind = (typeof KINDS)[number];
 export interface WhenFields { kind: Kind; time: string; minute: number; days: number[]; date: string; cron: string }
 export const FRESH: WhenFields = { kind: "daily", time: "08:00", minute: 0, days: [1], date: "", cron: "0 8 * * 1-5" };
 const pad = (n: number) => String(n).padStart(2, "0");
-const CRON = /^(\S+\s+){4}\S+$/;
 
 /** The fields of a `when` an automation has: the plain cases by name, the others as written. */
 export function fieldsOf(when: When | undefined, zone: string): WhenFields {
@@ -46,7 +45,7 @@ export function whenOfFields(f: WhenFields, zone: string, now: number): { when: 
     // An interval a runtime keeps as such is written `@30m` here.
     const every = /^@([1-9]\d{0,3})(m|h|d)$/.exec(f.cron.trim());
     if (every) return { when: { every: `${every[1]}${every[2]}` } };
-    if (!CRON.test(f.cron.trim()) || shapeOf({ cron: f.cron.trim() }).kind === "cron" && !validCron(f.cron.trim())) return { problem: "form.cron.bad" };
+    if (!cronOk(f.cron)) return { problem: "form.cron.bad" };
     s = { kind: "cron", cron: f.cron.trim().replace(/\s+/g, " ") };
   } else {
     if (!timeOk) return { problem: "form.once.bad" };
@@ -55,7 +54,6 @@ export function whenOfFields(f: WhenFields, zone: string, now: number): { when: 
   }
   return { when: whenOfShape(s, zone) };
 }
-const validCron = (c: string) => c.split(/\s+/).every(x => /^(\*|\d{1,2}(-\d{1,2})?)(\/\d{1,2})?(,(\*|\d{1,2}(-\d{1,2})?)(\/\d{1,2})?)*$/.test(x));
 
 /** The name of an automation left without one: the first words of its instruction. */
 export const nameOf = (text: string): string => {

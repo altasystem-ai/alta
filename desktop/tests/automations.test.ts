@@ -89,6 +89,7 @@ describe("the shape of a time", () => {
     expect(whenOfFields({ ...FRESH, kind: "cron", cron: "@30m" }, PARIS, NOW)).toEqual({ when: { every: "30m" } });
     expect(whenOfFields({ ...FRESH, kind: "cron", cron: "every morning" }, PARIS, NOW)).toEqual({ problem: "form.cron.bad" });
     expect(whenOfFields({ ...FRESH, kind: "cron", cron: "a b c d e" }, PARIS, NOW)).toEqual({ problem: "form.cron.bad" });
+    expect(whenOfFields({ ...FRESH, kind: "cron", cron: "99 8 * * *" }, PARIS, NOW)).toEqual({ problem: "form.cron.bad" });
   });
   it("an automation gives its fields back to the form", () => {
     expect(fieldsOf({ cron: "30 16 * * 1-5", tz: PARIS }, PARIS)).toMatchObject({ kind: "weekdays", time: "16:30" });

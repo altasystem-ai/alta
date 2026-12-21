@@ -90,7 +90,7 @@ export { DASHBOARD_SANDBOX, dashboardFrameSrc, dashboardPlaces, dashboardsIn, da
 export type { DashboardRow, DashboardsSource } from "./flows/dashboards";
 // The automations of a space: what its agents do on their own and when, their runs, the times of a week.
 export {
-  MAX_AUTOMATION_TEXT, MAX_AUTOMATION_TITLE, WEEKDAYS, WEEK_FOLD, automationAgents, automationFailed, automationGroups, automationsSource, automationsSourceOver,
+  MAX_AUTOMATION_TEXT, MAX_AUTOMATION_TITLE, WEEKDAYS, WEEK_FOLD, automationAgents, automationFailed, automationGroups, automationsSource, automationsSourceOver, cronOk,
   dayIn, dayPlus, dayStart, isWeekdays, minutesIn, nextTimes, shapeOf, weekCells, weekOf, whenOfShape, zoneInstant,
 } from "./flows/automations";
 export type { AutomationDraft, AutomationGiven, AutomationOne, AutomationRow, AutomationsList, AutomationsSource, RunRow, Week, WeekCell, When, WhenShape } from "./flows/automations";
