@@ -98,8 +98,9 @@ for (const [target, choice, none] of [["remarkable", /reMarkable/, "ipad"], ["ip
   test(`the drawer to its end: Briefs brings the ${target}, and Sources lists it as used by it`, async ({ page }) => {
     test.setTimeout(90_000);
     parts();
-    // The engine's fake puts each module installed on the machine's map, as the real one.
-    writeFileSync(join(home, "system-map.json"), JSON.stringify({ installs: [] }));
+    // The engine's fake puts each module installed on the machine's map, as the real one. The other tablet's module is
+    // there already, left by an earlier install: nothing to do in its chart, and still not the one picked.
+    writeFileSync(join(home, "system-map.json"), JSON.stringify({ installs: [{ module: none, state: "running" }] }));
     writeFileSync(join(home, ".fake-alta-step.json"), JSON.stringify({ map: join(home, "system-map.json") }));
     await page.goto(`${base}/?t=${token}#charts/briefing/add`);
     await expect(title(page)).toHaveText("Where the briefs go", { timeout: 30_000 });
@@ -109,6 +110,7 @@ for (const [target, choice, none] of [["remarkable", /reMarkable/, "ipad"], ["ip
     await expect(title(page)).toHaveText("Ready to install", { timeout: 30_000 });
     await part(page, "install").click();
     await expect(page.locator("#charts")).toHaveAttribute("data-phase", "done", { timeout: 60_000 });
+    await page.waitForTimeout(2500);   // the page reads the machine again after the end
     expect(await sources()).toEqual([[target, "connected", "machine/briefing"], [none, "available", ""]].sort());
     await page.goto(`${base}/?t=${token}#system/sources`);
     await expect(page.locator(`[data-part="row"][data-id="chart/${target}"]`)).toHaveAttribute("data-status", "connected", { timeout: 30_000 });
