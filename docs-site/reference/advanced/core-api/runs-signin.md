@@ -108,11 +108,17 @@ interface SigninTool {
   /**
    * An account, a key or a device a person connected: one already there on the machine is shown and confirmed before
    * it is used, never taken silently (`POST /api/system/signins/try`). Absent: nobody's account (the machine's own
-   * Postgres). `account`: the field of the status' JSON that names it; `answer`: the arguments that make the tool
-   * answer once ("OK"), so a refused account is seen before an install; `who`: the arguments that make the tool say
-   * whose account it is, by asking its provider, and where the name is in what it prints (its first group).
+   * Postgres). `account`: the field of the status' JSON that names it.
    */
-  kept?: { account?: string; answer?: readonly string[]; who?: { argv: readonly string[]; name: string } };
+  kept?: { account?: string };
+  /**
+   * The question that makes the account answer now, asked to its provider (the check `signin { tool, live: true }`): the
+   * status only says that something is kept on the machine, also for an account or a key that is refused. It holds when
+   * the program ends well and its standard output matches `says`, whose first group, when it has one, is the
+   * account's name. Exit 3 of Alta's own programs: the provider was not reached. Absent: the tool has no question that
+   * changes nothing (`wacli doctor --connect` opens the WhatsApp session, and could take messages that wait for it).
+   */
+  live?: { argv: readonly string[]; says: string };
   /**
    * How another account takes the place of the one there, for a tool that would otherwise go on with it: `config`, the
    * variable that names its file (the sign-in is made in a new file, which replaces the old one only once it ended
@@ -139,6 +145,8 @@ The closed table. Each row was read from the tool itself:
   openai, voyage  `alta-memory-key`: the key of a cloud embeddings provider (the need `embeddings`, RFC 0005 §1),
           kept by the memory in its own config, mode 600. `set <provider>` reads the key on its standard input and
           stores it; `status <provider>` exits 0 when a key is set (it never prints or reads it back).
+          `live <provider>` asks the provider whether it accepts the key: it prints "accepted" and exits 0, exits 1 when
+          the key is refused, 3 when the provider was not reached. The same for `alta-mind-key`.
   gemini  `alta-mind-key` (RFC 0028): the Gemini API key of the mind `gemini`. `set gemini` reads the key on its
           standard input and writes it in the runtime's own secret store (the runtime's documented place for a
           provider key, mode 600, RFC 0028 §3); `status gemini` exits 0 when a key is there (it never prints or reads it back).
@@ -146,7 +154,8 @@ The closed table. Each row was read from the tool itself:
           prints a Google sign-in link (https://accounts.google.com/o/oauth2/…) and reads the authorization code
           the page then gives on its standard input; `agy login` is its own browser flow; `agy login --status` exits 0
           when signed in, 1 otherwise. The CLI keeps its own sign-in (~/.gemini/antigravity-cli): the runtime that
-          thinks with Antigravity launches `agy acp` and holds no token of it.
+          thinks with Antigravity launches `agy acp` and holds no token of it. `agy -p "<prompt>"` runs one prompt and
+          prints the answer.
   postgres  `alta-database`: the Postgres already on the machine, when the need `database` is bound to it (RFC 0015).
           `set` reads on its standard input the password of the role `postgres`, or `<role>:<password>`, uses it once
           to create a role for Alta with a password made on the machine, and keeps that one in the owner's keychain;

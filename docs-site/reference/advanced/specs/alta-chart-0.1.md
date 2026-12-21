@@ -966,6 +966,9 @@ Rules:
 - The step's title says what it connects (`Connect the Google account`, `Pair the reMarkable`); `why` is written under
   it.
 - The proof of a `signin.cli` sign-in is `{ "type": "signin", "tool": "<same tool>" }` (`signin.proof`).
+- An account already connected is shown, tested and confirmed before the chart uses it, with nothing to write in the
+  chart: the page asks its provider through the same proof with `live: true`. A chart whose proof must itself say that
+  the account answers now writes `live: true` in it (`signin`, `channel`, `account`).
 - A chart whose `support.hosted` is `ok` must be installable there: every required sign-in has a flow or an executor
   that is hosted and needs no `terminal` or `gui` (`chart.signin-hosted`).
 - A sign-in never widens later: a new scope or a new tool is a new chart version and a new consent.

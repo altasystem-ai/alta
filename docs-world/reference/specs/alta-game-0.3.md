@@ -227,7 +227,7 @@ need the chart are not run and a warning `env.charts` says so):
 |---|---|---|
 | `bin { name }` | the program is found ([`server/lib/bins.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/bins.mjs)) | server |
 | `permission { name }` | the OpenClaw app of this Mac has the permission: `microphone`, `speech`, `accessibility`, `screen`, `notifications`, `camera`, `location` | server |
-| `channel { id, state? }` | the channel has an account (`configured`, the default), and no pairing request waits (`paired`) | server |
+| `channel { id, state?, live? }` | the channel has an account (`configured`, the default), and no pairing request waits (`paired`); with `live: true`, it answers now | server |
 | `account { service, scope?, live? }` | the account is connected (`google`, scope `gmail` or `calendar`); with `live: true`, the service answers a real read-only call now | server |
 | `backup { maxAgeHours?, restoreTested? }` | a backup younger than that exists; its restore test passed | server |
 | `host { mode }` | the world runs `local` or `hosted` | the core when it knows the host, else the server |
