@@ -84,6 +84,8 @@ export function ChannelPage({ session, lang, route, doc, source, catalog, reload
   const demo = session.demo;
   // Decided when the page opens: a connection that holds opens on what is connected, not on its steps played again.
   const [adding, setAdding] = useState(() => !holdsIn(doc, route.connection ?? ""));
+  // Opened on its steps (not by "Connect again"): a bot that already answers goes straight to its pairing.
+  const [openedOnSteps] = useState(() => !holdsIn(doc, route.connection ?? ""));
   const [step, setStep] = useState<Step>("how");
   const [ready, setReady] = useState(false);
   const [paired, setPaired] = useState(false);
@@ -99,9 +101,9 @@ export function ChannelPage({ session, lang, route, doc, source, catalog, reload
   useEffect(() => {
     if (step !== "how") return;
     let gone = false;
-    void connectedNow(session.client, { channel: id }).then(yes => { if (!gone && yes) { setReady(true); if (ch.pairs && !demo) setStep("pair"); } });
+    void connectedNow(session.client, { channel: id }).then(yes => { if (!gone && yes) { setReady(true); if (ch.pairs && openedOnSteps) setStep("pair"); } });
     return () => { gone = true; };
-  }, [step, session, id, ch.pairs, demo]);
+  }, [step, session, id, ch.pairs, openedOnSteps]);
 
   const drawer = changing && (
     <ChangeDrawer kind="channel" to={id} where="channels" lang={lang} source={source} doc={doc} catalog={catalog}
