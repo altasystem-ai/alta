@@ -529,14 +529,17 @@ RuntimeAccount {
 `add` opens the runtime's own sign-in in a Terminal window: the secret is typed there, never through Alta. The
 executors `account.add`, `account.order` and `account.remove` (capability `setup`) call it.
 
-OpenClaw: `accounts` reads `openclaw models auth list --json`, `openclaw models auth order get --provider <p> --json`
-(the order it uses them in: the list keeps the order they were saved in) and `openclaw models status --json` (the
-Claude Code route, which keeps no profile, is listed as one account `anthropic:claude-code`), one after the other. `add` runs `openclaw models auth
-setup-token` (Claude), `login` (ChatGPT) or `paste-api-key` (Gemini) with `--profile-id <provider>:account-<n>`, the
-Gateway stopped before and started after; `order` runs `openclaw models auth order set --provider <p> <ids…>` and
-`remove` runs `openclaw models auth logout <id> --yes`, both with the Gateway stopped before and started after
-(OpenClaw writes its auth store only offline). Verified with OpenClaw 2026.12.16: two keys added, their order changed,
-one removed, each read back.
+OpenClaw: every command names `--agent main` (with several agents OpenClaw asks whose auth store; the main agent's
+is the shared one the others read through). `accounts` reads `openclaw models auth list --json`, `openclaw models auth order get --provider <p> --json` (the order it uses them in: the list keeps the order they were saved in) and
+`openclaw models status --json`, one after the other; a route through another program's own sign-in
+(`auth.runtimeAuthRoutes`: Claude through Claude Code, ChatGPT through Codex) keeps no profile and is listed as one
+account `<provider>:route-<runtime>`, never put in OpenClaw's order nor signed out from here. `add` opens a Terminal
+window that runs `openclaw models auth paste-token` (Claude, after `claude setup-token`, which prints the token of the
+account signed in), `login` (ChatGPT) or `paste-api-key` (Gemini) with `--profile-id <provider>:account-<n>`;
+`order` runs `openclaw models auth order set --provider <p> <ids…>` and `remove` runs
+`openclaw models auth logout <id> --yes`. Each change runs with the Gateway stopped before (`openclaw gateway stop --force`: OpenClaw writes its
+auth store only offline, and asks a confirmation out of a terminal without `--force`) and started again after, also
+when the Terminal window is closed or the command interrupted.
 
 ## 4. Routing
 

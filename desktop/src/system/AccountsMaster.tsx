@@ -100,7 +100,7 @@ function Detail({ lang, row, accounts, signin, run, connections }: {
                 <span className="acc-acts">
                   <button type="button" className="acc-icon" disabled={i === 0} aria-label={t(lang, "md.up", { who: a.who })} onClick={() => move(i, -1)}>↑</button>
                   <button type="button" className="acc-icon" disabled={i === accounts.length - 1} aria-label={t(lang, "md.down", { who: a.who })} onClick={() => move(i, 1)}>↓</button>
-                  {provider && !a.id.endsWith(":claude-code") && (
+                  {provider && !a.id.includes(":route-") && (
                     <button type="button" className="system-link" aria-label={t(lang, "md.removeLabel", { who: a.who })}
                       onClick={() => run({ executor: "account.remove", args: { provider, account: a.id }, title: t(lang, "md.run.remove", { title }) })}>{t(lang, "md.remove")}</button>
                   )}

@@ -579,6 +579,17 @@ export async function observePhones({ cached = false, runtime = machineRuntime()
   return lastPhones;
 }
 
+/** The logins of the document already written, as the runtime's answer would give them (no call). */
+function loginsOfDocument() {
+  const doc = readJson(systemPath());
+  const out = {};
+  for (const c of Array.isArray(doc?.connections) ? doc.connections : []) {
+    if (c?.kind !== "account" || !Array.isArray(c.accounts) || typeof c.provider !== "string") continue;
+    out[c.provider] = c.accounts.map(a => ({ id: a.id, who: a.who, ...(a.plan ? { plan: a.plan } : {}), ...(a.until ? { limitedUntil: a.until } : {}), ...(a.state === "signed-out" ? { signedOut: true } : {}) }));
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 /** The last answer of the machine's runtime to `accounts` in this process. */
 let lastLogins;
 /**
@@ -586,7 +597,9 @@ let lastLogins;
  * `accounts`, or undefined when it has no such verb, fails or cannot tell. With `cached`, the last answer, with no call.
  */
 export async function observeAccounts({ cached = false, runtime = machineRuntime() } = {}) {
-  if (cached) return lastLogins;
+  // Cached, but never read in this process (a page that asks the sign-ins again just after a start): the accounts of
+  // the document already written, or they would leave it until the next full round.
+  if (cached) return lastLogins ?? loginsOfDocument();
   if (!runtime || !answers(runtime, "accounts", "check")) return (lastLogins = undefined);
   try {
     const a = (await call(runtime, "accounts", {}, "check"))?.accounts;
