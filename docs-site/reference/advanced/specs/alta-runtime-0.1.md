@@ -561,7 +561,11 @@ account signed in), `login` (ChatGPT) or `paste-api-key` (Gemini) with `--profil
 `order` runs `openclaw models auth order set --provider <p> <ids…>` and `remove` runs
 `openclaw models auth logout <id> --yes`. Each change runs with the Gateway stopped before (`openclaw gateway stop --force`: OpenClaw writes its
 auth store only offline, and asks a confirmation out of a terminal without `--force`) and started again after, also
-when the Terminal window is closed or the command interrupted.
+when the Terminal window is closed or the command interrupted; `claude setup-token` runs before the Gateway stops, so
+the agents keep running while the owner signs in. A command refused because OpenClaw's state is under its own
+maintenance ("offline maintenance … retry when it finishes") is run again a few times, two seconds apart.
+`accounts` and the owner's "Check the sign-ins" read the logins now; an AI the runtime holds logins of is a
+connected account, whatever a proof of Alta says.
 
 ## 4. Routing
 

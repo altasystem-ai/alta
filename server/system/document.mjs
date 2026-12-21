@@ -591,16 +591,24 @@ function loginsOfDocument() {
   return Object.keys(out).length ? out : undefined;
 }
 
-/** The last answer of the machine's runtime to `accounts` in this process. */
-let lastLogins;
+/** The last answer of the machine's runtime to `accounts` in this process, and whether it was ever asked. */
+let lastLogins, readOnce = false;
 /**
  * What the machine's runtime says of each account's logins (RFC 0039 §4, read only): the `accounts` of its answer to
  * `accounts`, or undefined when it has no such verb, fails or cannot tell. With `cached`, the last answer, with no call.
  */
 export async function observeAccounts({ cached = false, runtime = machineRuntime() } = {}) {
   // Cached, but never read in this process (a page that asks the sign-ins again just after a start): the accounts of
-  // the document already written, or they would leave it until the next full round.
-  if (cached) return lastLogins ?? loginsOfDocument();
+  // the document already written, and a first reading now, in the background, that writes the document again once
+  // it is in, instead of leaving the accounts out until the next guard round.
+  if (cached) {
+    if (!readOnce) {
+      readOnce = true;
+      void observeAccounts({ runtime }).then(() => import("./refresh.mjs")).then(m => m.refreshSystem(undefined, { cached: true })).catch(() => {});
+    }
+    return lastLogins ?? loginsOfDocument();
+  }
+  readOnce = true;
   if (!runtime || !answers(runtime, "accounts", "check")) return (lastLogins = undefined);
   try {
     const a = (await call(runtime, "accounts", {}, "check"))?.accounts;
