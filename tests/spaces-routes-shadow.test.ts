@@ -47,7 +47,7 @@ const first = (method: string, path: string) => table.find(r => r.method === met
 
 describe("the routes under /api/spaces/ never shadow each other", () => {
   it("both files are in the table, and every route of theirs is under /api/spaces", () => {
-    expect(spaces.length).toBe(11);
+    expect(spaces.length).toBe(14);
     expect(knowledge.length).toBe(9);
     for (const r of [...spaces, ...knowledge]) expect(r.path.startsWith("/api/spaces")).toBe(true);
   });
@@ -61,6 +61,9 @@ describe("the routes under /api/spaces/ never shadow each other", () => {
     ["spaces.mjs", "POST", "/api/spaces/:space/remove"],
     ["spaces.mjs", "GET", "/api/spaces/:space/projects"],
     ["spaces.mjs", "POST", "/api/spaces/:space/projects"],
+    ["spaces.mjs", "GET", "/api/spaces/:space/projects/:project/context"],
+    ["spaces.mjs", "POST", "/api/spaces/:space/projects/:project/context"],
+    ["spaces.mjs", "GET", "/api/spaces/:space/projects/:project/files"],
     ["spaces.mjs", "POST", "/api/spaces/:space/projects/:project/title"],
     ["spaces.mjs", "POST", "/api/spaces/:space/projects/:project/remove/plan"],
     ["spaces.mjs", "POST", "/api/spaces/:space/projects/:project/remove"],

@@ -425,7 +425,14 @@ const SPACES: Schema = obj({
     channels: CHANNEL_USES(),
     sites: arr(obj({ host: str({ pattern: "^[a-z0-9.-]+\\.[a-z0-9-]{2,63}$" }), at: str({ pattern: SPACES_DATE }) }, ["host", "at"], { additionalProperties: false }), { maxItems: MAX_SPACE_SITES }),
     // Its projects (RFC 0029 §2): written by the server only; the path absolute, real, inside the home.
-    projects: arr(obj({ id: str({ pattern: SPACE_ID_PATTERN }), title: SPACES_TITLE(), path: str({ pattern: "^/", maxLength: 1024 }), createdAt: str({ pattern: SPACES_DATE }) }, ["id", "title", "path", "createdAt"], { additionalProperties: false }), { minItems: 1, maxItems: MAX_PROJECTS }),
+    projects: arr(obj({ id: str({ pattern: SPACE_ID_PATTERN }), title: SPACES_TITLE(), path: str({ pattern: "^/", maxLength: 1024 }), createdAt: str({ pattern: SPACES_DATE }),
+      // What its sessions share (RFC 0042): the owner's instructions, files of the folder, agents of the space.
+      context: obj({
+        instructions: str({ minLength: 1, maxLength: CONTEXT_INSTRUCTIONS_MAX }),
+        files: arr(str({ pattern: "^[^/.\\\\][^\\\\]*$", maxLength: CONTEXT_FILE_MAX }), { minItems: 1, maxItems: MAX_CONTEXT_FILES, uniqueItems: true }),
+        agents: arr(str({ pattern: CONTEXT_AGENT.source }), { minItems: 1, maxItems: MAX_CONTEXT_AGENTS, uniqueItems: true }),
+      }, [], { additionalProperties: false, minProperties: 1 }),
+    }, ["id", "title", "path", "createdAt"], { additionalProperties: false }), { minItems: 1, maxItems: MAX_PROJECTS }),
   }, ["id", "title", "createdAt"], { additionalProperties: false }), { minItems: 1, maxItems: MAX_SPACES }),
 }, ["format", "spaces"], { additionalProperties: false });
 

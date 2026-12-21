@@ -73,9 +73,9 @@ export type {
 } from "./flows/flows";
 // The pages of spaces: the spaces of the machine's document, the owner's gestures on a space, and the reads of a space's
 // knowledge, decisions and threads (alta-spaces-0.1, alta-knowledge-0.1, alta-decisions-0.1, alta-thread-0.1).
-export { DEFAULT_SPACE, LEAD_ROLE, SPACE_TITLE_MAX, TALK_FOR, TALK_ID, channelProviders, isSpaceId, PROJECT_REFUSALS, projectIdFrom, projectInstanceId, spaceInstances, spaceIdFrom, spacesSource, spacesSourceOver, spacesView, waitingCount } from "./flows/spaces";
+export { DEFAULT_SPACE, LEAD_ROLE, SPACE_TITLE_MAX, TALK_FOR, TALK_ID, channelProviders, isSpaceId, PROJECT_REFUSALS, CONTEXT_FILES_MAX, CONTEXT_INSTRUCTIONS_MAX, fileSize, projectIdFrom, projectInstanceId, spaceInstances, spaceIdFrom, spacesSource, spacesSourceOver, spacesView, waitingCount } from "./flows/spaces";
 export type {
-  Closed as DecisionClosed, Decision, Decisions, DocumentHeader, DocumentPage, DocumentQuery, DocumentRow, DocumentStatus, DocumentView, InstanceAgent, InstanceRow, InstanceTodo, ProfileBlock, Project, ProjectAsk, ProjectRefusal, ProjectRemovePlan, ProjectRemoved, ProjectRow, Space,
+  Closed as DecisionClosed, Decision, Decisions, DocumentHeader, DocumentPage, DocumentQuery, DocumentRow, DocumentStatus, DocumentView, InstanceAgent, InstanceRow, InstanceTodo, ProfileBlock, Project, ProjectAsk, ProjectContext, ProjectContextPatch, ProjectFolder, ProjectFolderEntry, ProjectRefusal, ProjectRemovePlan, ProjectRemoved, ProjectRow, Space,
   SpaceProfile, SpaceRemovePlan, SpaceRemoved, SpaceRow, SpacesSource, SpacesView, SystemProject, SystemSpace, Talk, TalkFor, Thread, ThreadResultState, ThreadView, ThreadsList, Waiting,
   BlockState, BlockReason,
 } from "./flows/spaces";

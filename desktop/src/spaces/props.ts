@@ -37,4 +37,4 @@ export interface AddChartProps extends SpaceProps { session: Session; chart?: st
 
 /** The page of one project (`#spaces/<space>/projects/<project>`, RFC 0029). `project` is undefined when the space has
  *  no such project; the session, for the catalog of the project. */
-export interface ProjectProps extends SpaceProps { session: Session; projectId: string; project?: ProjectRow }
+export interface ProjectProps extends SpaceProps { session: Session; projectId: string; project?: ProjectRow; /** The tab the address names (RFC 0042); undefined: its overview. */ tab?: "sessions" | "context" }

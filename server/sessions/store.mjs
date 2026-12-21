@@ -8,7 +8,9 @@
 //     support()                 "full" when the machine's runtime answers every session verb, else "none"
 //     list(q)                   { sessions, next?, support }
 //     get(id)                   { session, items, plan?, ask?, modes? }
-//     create({ space, agent, project?, text })   { session }: the session exists and its first turn runs
+//     create({ space, agent, project?, text })   { session }: the session exists and its first turn runs; in a project,
+//                               that turn carries the project's context (RFC 0042 §3)
+//     agents(space)             the agents of a space the runtime may hold: [{ name, chart, agent, title }]
 //     send(id, text)            the text starts a turn, or waits for the one that runs
 //     answer(id, ask, option)   the owner's answer to the ask that waits
 //     mode(id, mode)            { modes }
@@ -21,12 +23,13 @@
 // said only of a held session. The folder of a session this server started is kept in
 // ~/.local/state/alta/sessions.json (mode 600): the runtime may not keep it. Nothing of a text is logged.
 
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 import { core } from "../lib/core.mjs";
 
 const S = await core("sessions/session.ts");
 const SP = await core("spaces/spaces.ts");
+const PJ = await core("projects/project.ts");
 
 export const SESSIONS_FORMAT = "alta.sessions/0.1";
 const MAX_HELD = 16;
@@ -37,6 +40,20 @@ const LIST_KEEP_MS = 4000;
 const MAIN_TITLE = Object.freeze({ en: "Main agent", fr: "Agent principal" });
 const EPOCH = "1970-01-01T00:00:00.000Z";
 const CANCELLED = Object.freeze({ outcome: "cancelled" });
+
+/**
+ * What a session started in a project is given with its first turn (RFC 0042 §3): the project's instructions and its
+ * context files with their size, read here (a regular file of the folder, never a link); undefined with neither.
+ * @param {{ title: string, path: string, context?: { instructions?: string, files?: string[] } }} project
+ */
+export function projectContextText(project) {
+  const sizes = {};
+  for (const f of project.context?.files ?? []) {
+    if (PJ.contextFileProblem(f)) continue;
+    try { const st = lstatSync(join(project.path, f)); if (st.isFile()) sizes[f] = st.size; } catch { /* not there: said "not found" */ }
+  }
+  return PJ.contextText(project, sizes)?.slice(0, S.MAX_SESSION_CONTEXT);
+}
 
 /** An error a route answers: its status and its body. */
 export const refuse = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
@@ -50,7 +67,7 @@ const textOf = t => (typeof t === "string" && t ? t : isObj(t) && typeof t.en ==
  *     answers: (id: string, verb: string) => boolean, call: (id: string, verb: string, input: object, ctx?: object) => Promise<any>,
  *     locate: (id: string, agent: string) => { work?: string } | null },
  *   spaces: { list: () => { id: string }[], instancesOf: (space: string) => any[], systemChart: () => string | null,
- *     projectsOf: (space: string) => { id: string, title: string, path: string }[] },
+ *     projectsOf: (space: string) => { id: string, title: string, path: string, context?: object }[] },
  *   git: { summary: (dir: string) => Promise<any>, changes: (dir: string, file?: string) => Promise<any>, forget?: (dir: string) => void },
  *   graceMs?: number, now?: () => Date, stateFile?: string,
  * }} deps
@@ -109,6 +126,7 @@ export function createSessions({ home, runtime, spaces, git, graceMs = 20000, no
     // The machine's main agent, when no instance holds it: the system chart's, in the space `default`.
     if (!byName.has(SP.MAIN_AGENT)) byName.set(SP.MAIN_AGENT, { space: SP.DEFAULT_SPACE, ref: { chart: spaces.systemChart() ?? `runtime-${rt}`, agent: SP.MAIN_AGENT, title: { ...MAIN_TITLE } } });
     return {
+      all: () => [...byName].map(([name, v]) => ({ name, ...v })),
       /** An agent no chart made is the owner's own, in `default`, under the runtime's chart; one of a space that is gone has no row. */
       of(name) {
         if (typeof name !== "string" || !SP.RUNTIME_AGENT_NAME.test(name)) return null;
@@ -299,6 +317,8 @@ export function createSessions({ home, runtime, spaces, git, graceMs = 20000, no
       try {
         const r = await verb(rt, "session.load", { session: rid, cwd: cwd ?? runtime.locate(rt, rs.agent)?.work ?? home }, lent(h));
         S.closeOpen(h.shown);
+        // The context a first turn was given is the server's, not the owner's words: it is not shown again.
+        for (const i of h.shown.items) if (i.kind === "owner") i.text = S.withoutContext(i.text);
         h.shown.modes = S.modesOf(r.modes);
       } catch (e) {
         h.gone = true;
@@ -324,7 +344,7 @@ export function createSessions({ home, runtime, spaces, git, graceMs = 20000, no
     };
   };
 
-  async function turn(h, text) {
+  async function turn(h, text, context) {
     h.live = true;
     setState(h, "running");
     try {
@@ -335,7 +355,7 @@ export function createSessions({ home, runtime, spaces, git, graceMs = 20000, no
         try { await verb(h.runtime, "session.load", { session: h.rid, cwd: h.cwd ?? runtime.locate(h.runtime, h.rs.agent)?.work ?? home }, quiet); h.dead = false; } finally { h.replay = null; }
       }
       apply(h, S.ownerItem(h.shown, text, iso()));
-      const r = await verb(h.runtime, "session.prompt", { session: h.rid, text });
+      const r = await verb(h.runtime, "session.prompt", { session: h.rid, text, ...(context ? { context } : {}) });
       settleAsk(h, CANCELLED);
       apply(h, S.endTurn(h.shown, r.stop !== "cancelled"));
     } catch (e) {
@@ -370,11 +390,12 @@ export function createSessions({ home, runtime, spaces, git, graceMs = 20000, no
     if (!who) throw refuse(404, `no agent ${agent.chart}/${agent.agent} in the space ${space}`, { reason: "NoAgent" });
     const rt = runtime.bound(agent.chart, space) ?? machine;
     if (rt !== machine) throw refuse(409, "unsupported", { reason: "NoSessions" });
-    let cwd = null;
+    let cwd = null, context;
     if (project !== undefined) {
       const p = typeof project === "string" ? spaces.projectsOf(space).find(x => x.id === project) : null;
       if (!p) throw refuse(404, `no project ${String(project)} in the space ${space}`, { reason: "NoProject" });
       cwd = p.path;
+      context = projectContextText(p);
     }
     room();
     const rs0 = { id: "", agent: who.name };
@@ -392,7 +413,7 @@ export function createSessions({ home, runtime, spaces, git, graceMs = 20000, no
     held.set(h.rid, h);
     try { keep(`${rt}/${h.rid}`, { ...(cwd ? { cwd } : {}), title: h.shown.title, at }); } catch { /* not kept: the row then says what the runtime says */ }
     listed = null;
-    void turn(h, text);
+    void turn(h, text, context);
     return { session: (await view(h)).session };
   }
 
@@ -465,7 +486,14 @@ export function createSessions({ home, runtime, spaces, git, graceMs = 20000, no
     return git.changes(cwd, file);
   }
 
+  /** The agents of a space, by their runtime name (the machine's main agent in `default`). */
+  const agents = space => {
+    const rt = runtime.machine();
+    return rt ? directory(rt).all().filter(a => a.space === space).map(a => ({ name: a.name, ...a.ref })) : [];
+  };
+
   return {
+    agents,
     support, list, create, send, answer, mode, stop, subscribe, changes,
     get: async id => { const h = await open(id); const v = await view(h); release(h); return v; },
     closeAll: () => Promise.all([...held.values()].map(close)),

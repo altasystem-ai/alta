@@ -1,6 +1,6 @@
 // One space (`#spaces/<space>[/<tab>[/<item>]]`): its header (the view shown, the title its owner gave it, its state,
 // its lead) and the view. The views are listed in the left bar, for the workspace shown. Team is here (each instance with its role, its agents, its state, a link to its page, and "Add"); the
-// others are their own files, each with the props of props.ts: KnowledgeTab.tsx (and KnowledgeDocument.tsx for a
+// others are their own files, each with the props of props.ts (the projects are a page of their own, ProjectsTab.tsx): KnowledgeTab.tsx (and KnowledgeDocument.tsx for a
 // document open), DecisionsTab.tsx, ThreadsTab.tsx. The decisions that wait are the queue's count, never the page's.
 import { statusWord, type InstanceRow } from "@altasystem/ui-core";
 import { spacesHash, type SpaceTab, type SpacesRoute } from "../chrome/pages";
@@ -12,7 +12,6 @@ import { KnowledgeTab } from "./KnowledgeTab";
 import { KnowledgeDocument } from "./KnowledgeDocument";
 import { DecisionsTab } from "./DecisionsTab";
 import { ThreadsTab } from "./ThreadsTab";
-import { ProjectsTab } from "./ProjectsTab";
 import { ActivityTab } from "./ActivityTab";
 import type { SpaceProps } from "./props";
 
@@ -43,7 +42,6 @@ function Tab(p: SpaceProps & { tab: SpaceTab; route: Extract<SpacesRoute, { view
   if (p.tab === "knowledge") return route.doc !== undefined ? <KnowledgeDocument {...props} doc={route.doc} /> : <KnowledgeTab {...props} />;
   if (p.tab === "decisions") return <DecisionsTab {...props} decision={route.decision} />;
   if (p.tab === "threads") return <ThreadsTab {...props} thread={route.thread} />;
-  if (p.tab === "projects") return <ProjectsTab {...props} />;
   if (p.tab === "activity") return <ActivityTab {...props} day={route.day} />;
   return <TeamTab {...props} />;
 }

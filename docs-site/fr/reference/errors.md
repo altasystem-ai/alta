@@ -1763,9 +1763,9 @@ A space id outside the grammar (a lower-case letter, then 1 to 31 lower-case let
 
 ### `spaces.projects` {#spaces-projects}
 
-A project of a space is malformed: its id (the grammar of a space id, reserved, listed twice in its space), its title (one line, 1 to 60 characters), its date, its path (not absolute, not normal, outside the home, the home itself or a hidden folder of it, a link, or the path of another project or inside or around one), or more than 32 projects in a space.
+A project of a space is malformed: its id (the grammar of a space id, reserved, listed twice in its space), its title (one line, 1 to 60 characters), its date, its path (not absolute, not normal, outside the home, the home itself or a hidden folder of it, a link, or the path of another project or inside or around one), its context (instructions over 8000 characters, a context file that is not a relative path of the folder or is hidden, more than 24 files, an agent not written `<chart>/<agent>`, more than 16 agents, an entry twice), or more than 32 projects in a space.
 
-**Réparer :** Let the server write the file: `alta project add`, `alta project rename` and `alta project remove` change it.
+**Réparer :** Let the server write the file: `alta project add`, `alta project rename` and `alta project remove` change it, and the page of a project changes its context.
 
 ### `spaces.channels` {#spaces-channels}
 

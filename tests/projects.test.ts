@@ -489,8 +489,9 @@ describe("the routes of a space's projects and the charts of a project", () => {
     expect((await get(srv, "/api/spaces/atelier/projects")).body.projects.map((p: any) => p.id)).toEqual(["app", "web"]);
   });
 
-  it("a demo server refuses them (403)", async () => {
-    expect((await get(demo, "/api/spaces/default/projects")).status).toBe(403);
+  it("a demo server reads the example space's projects only, and refuses every change (403)", async () => {
+    expect((await get(demo, "/api/spaces/default/projects")).status).toBe(404);
+    expect((await get(demo, "/api/spaces/bakery/projects")).body.projects.map((p: any) => p.id)).toEqual(["site", "app"]);
     expect((await post(demo, "/api/spaces/default/projects", { id: "site", title: "Site", path: "/x" })).status).toBe(403);
   });
 });

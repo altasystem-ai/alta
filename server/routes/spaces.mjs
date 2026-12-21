@@ -27,7 +27,9 @@
 //
 // Its projects (RFC 0029 §2, §7): the folders of the owner's the space works on. The path is shown on the owner's page
 // only, never in the machine's document.
-//   GET  /api/spaces/<space>/projects                     200 { projects }  [{ id, title, path, createdAt, instances }]
+//   GET  /api/spaces/<space>/projects                     200 { projects }  [{ id, title, path, createdAt, context?,
+//                                                                           instances }]; a demo server answers the
+//                                                                           example space's (projects.demo.json)
 //   POST /api/spaces/<space>/projects     { id, title, path }
 //                                                         201 { project }   capability install; 409 ProjectExists,
 //                                                                           ProjectsFull, ProjectPathTaken; 400
@@ -36,10 +38,27 @@
 //   POST /api/spaces/<space>/projects/<project>/remove/plan  {}  200 { plan }  read only: its instances to remove first
 //   POST /api/spaces/<space>/projects/<project>/remove  { digest }  200 { removed }  capability install; 409 Stale,
 //                                                                           409 InstancesLeft; the folder is kept
+//
+// The context of a project (RFC 0042): what its sessions share. A demo server answers the two reads from
+// content/demo/projects.demo.json and refuses the write.
+//   GET  /api/spaces/<space>/projects/<project>/context   200 { context: { instructions, files: [{ path, size? |
+//                                                                           missing? }], agents } }
+//   POST /api/spaces/<space>/projects/<project>/context  { instructions?, files?, agents? }
+//                                                         200 { context }   capability install; what is left out stays;
+//                                                                           400 ContextRefused, ContextFileRefused,
+//                                                                           NoAgent. The instructions are never logged.
+//   GET  /api/spaces/<space>/projects/<project>/files[?dir=<path>]
+//                                                         200 { dir, entries: [{ name, kind, size? }], more? }  one
+//                                                                           folder of the project, read only: hidden
+//                                                                           entries, links and secret-looking names
+//                                                                           are left out
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { ROOT } from "../lib/paths.mjs";
 import { readBody, send } from "../http.mjs";
 import { DEMO } from "../lib/args.mjs";
-import { addProject, addSpace, addTalk, setChannel, listProjects, projectRemovePlan, removePlan, removeProject, removeSpace, renameProject, renameSpace } from "../spaces/store.mjs";
+import { projectContext, projectFolder, setProjectContext, addProject, addSpace, addTalk, setChannel, listProjects, projectRemovePlan, removePlan, removeProject, removeSpace, renameProject, renameSpace } from "../spaces/store.mjs";
 import { answers, call, machineRuntime } from "../runtimes/index.mjs";
 import { refreshSoon, refreshSystem } from "../system/refresh.mjs";
 import { threads } from "../threads/index.mjs";
@@ -79,6 +98,24 @@ const reply = async (res, fn, status = 200) => {
   if (DEMO) return send(res, 403, { error: "the demo machine has no spaces or projects to change" });
   try { return send(res, status, await fn()); } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: e.status ? e.message : "server error" }); }
 };
+/** One text of the demo's file, in English (a server's demo speaks one language). */
+const en = t => (t && typeof t === "object" ? String(t.en ?? "") : String(t ?? ""));
+let demoFile;
+/** The example space's projects' contexts and folders (content/demo/projects.demo.json), read once. */
+function demoProjects() {
+  try { return (demoFile ??= JSON.parse(readFileSync(join(ROOT, "content/demo/projects.demo.json"), "utf8"))); } catch { return { space: "", projects: [] }; }
+}
+/** A read of a project's context on a demo server: `fn(file, project id)` over the demo's file, 404 for any other project. */
+const demoRead = (res, p, fn) => {
+  const d = demoProjects();
+  if (p.space !== d.space || !d.projects.some(x => x.id === p.project)) return send(res, 404, { error: `no project ${p.project} in ${p.space}` });
+  return send(res, 200, fn(d, p.project));
+};
+/** The agents of a space as a context names them (`<chart>/<agent>`); undefined when the runtime cannot be asked. */
+async function agentsOf(space) {
+  try { return (await import("../sessions/index.mjs")).sessions.agents(space).map(a => `${a.chart}/${a.agent}`); } catch { return undefined; }
+}
+
 /** After the spaces file changed: the machine's document again (its `spaces`). */
 const changed = () => { refreshSystem(undefined, { cached: true }); refreshSoon(); };
 
@@ -89,8 +126,23 @@ export default [
   { method: "POST", path: "/api/spaces/:space/channels/:provider", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = setChannel(p.space, p.provider, { uses: b?.uses, ...(b?.layout !== undefined ? { layout: b.layout } : {}) }); changed(); return r; }) },
   { method: "POST", path: "/api/spaces/:space/remove/plan", handler: (req, res, url, p) => reply(res, async () => { await readBody(req); return removePlan(p.space); }) },
   { method: "POST", path: "/api/spaces/:space/remove", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = await remove(p.space, b?.digest); changed(); return r; }) },
-  { method: "GET", path: "/api/spaces/:space/projects", handler: (req, res, url, p) => reply(res, async () => listProjects(p.space)) },
+  { method: "GET", path: "/api/spaces/:space/projects", handler: (req, res, url, p) => (DEMO
+    ? (p.space === demoProjects().space ? send(res, 200, { projects: demoProjects().projects.map(x => ({ ...x, instances: [] })) }) : send(res, 404, { error: `no space ${p.space} on this machine` }))
+    : reply(res, async () => listProjects(p.space))) },
   { method: "POST", path: "/api/spaces/:space/projects", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = addProject(p.space, { id: b?.id, title: b?.title, path: b?.path }); changed(); return r; }, 201) },
+  { method: "GET", path: "/api/spaces/:space/projects/:project/context", handler: (req, res, url, p) => (DEMO
+    ? demoRead(res, p, (d, id) => { const c = d.contexts?.[id] ?? {}; return { context: { instructions: en(c.instructions), files: c.files ?? [], agents: c.agents ?? [] } }; })
+    : reply(res, async () => projectContext(p.space, p.project))) },
+  { method: "POST", path: "/api/spaces/:space/projects/:project/context", cap: "install", handler: (req, res, url, p) => reply(res, async () => {
+    const b = await readBody(req, 64 * 1024);
+    return setProjectContext(p.space, p.project, { instructions: b?.instructions, files: b?.files, agents: b?.agents }, { known: b?.agents !== undefined ? await agentsOf(p.space) : undefined });
+  }) },
+  { method: "GET", path: "/api/spaces/:space/projects/:project/files", handler: (req, res, url, p) => {
+    const dir = url.searchParams.get("dir") ?? "";
+    return DEMO
+      ? demoRead(res, p, (d, id) => ({ dir, entries: d.folders?.[id]?.[dir] ?? [] }))
+      : reply(res, async () => projectFolder(p.space, p.project, dir));
+  } },
   { method: "POST", path: "/api/spaces/:space/projects/:project/title", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = renameProject(p.space, p.project, b?.title); changed(); return r; }) },
   { method: "POST", path: "/api/spaces/:space/projects/:project/remove/plan", handler: (req, res, url, p) => reply(res, async () => { await readBody(req); return projectRemovePlan(p.space, p.project); }) },
   { method: "POST", path: "/api/spaces/:space/projects/:project/remove", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = removeProject(p.space, p.project, b?.digest); changed(); return r; }) },

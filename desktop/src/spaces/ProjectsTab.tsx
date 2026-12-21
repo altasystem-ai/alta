@@ -1,13 +1,22 @@
-// The tab Projects of a space (`#spaces/<space>/projects`, RFC 0029): the folders the space works on, each with the
-// state of its project instances, from the machine's document (`spaces[].projects`, `releases[].project`: never a
-// path); and "Add a project" (POST /api/spaces/<space>/projects { id, title, path }: the id proposed from the title with
+// The projects of a space (`#spaces/<space>/projects`, RFC 0029, RFC 0042), as cards: for each one what its sessions
+// share (instructions, context files, its folder: GET /api/spaces/<space>/projects, the owner's page only), the
+// agents that work on it, its sessions as the server marks them (GET /api/sessions), and the state of its project
+// instances from the machine's document (`spaces[].projects`, `releases[].project`: never a path); and "New project" (POST /api/spaces/<space>/projects { id, title, path }: the id proposed from the title with
 // the grammar of a space id, the server's refusals ProjectPathTaken and ProjectPathRefused said in words). The page of
 // one project is ProjectPage.tsx. Words: strings-projects.ts.
-import { useEffect, useState, type FormEvent } from "react";
-import { AltaError, PROJECT_REFUSALS, projectIdFrom, statusWord, type Project, type ProjectRefusal, type ProjectRow, type SpacesSource } from "@altasystem/ui-core";
-import { spacesHash } from "../chrome/pages";
-import type { Lang } from "../i18n/strings";
-import { t as shell } from "./strings";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  AltaError, PROJECT_REFUSALS, agentKey, projectIdFrom, spaceAgents, statusWord,
+  type Project, type ProjectRefusal, type ProjectRow, type SessionAgent, type SessionRow, type SessionsSource, type SpacesSource,
+} from "@altasystem/ui-core";
+import { sessionsHash, spacesHash } from "../chrome/pages";
+import { textIn, type Lang } from "../i18n/strings";
+import type { Session } from "../journey/session";
+import { StateMark } from "../sessions/parts";
+import { SESSIONS_CHANGED, sessionsSourceOf } from "../sessions/source";
+import { Frame } from "./frame";
+import { filesWords } from "./ProjectOverview";
+import "../sessions/sessions.css";
 import { t } from "./strings-projects";
 import { Panel, refusalOf, useSend } from "./SpacesPage";
 import type { SpaceProps } from "./props";
@@ -37,35 +46,86 @@ export function useProjectFolders(source: SpacesSource, space: string, again = 0
   return list;
 }
 
-export function ProjectsTab({ lang, source, space, example, refresh }: SpaceProps) {
+/** A folder as a card shows it: the owner's home as `~`. */
+export const shortPath = (path: string): string => path.replace(/^\/(?:Users|home)\/[^/]+(?=\/|$)/, "~");
+
+/** The sessions of the workspace, by project: read once for every card, again when one changed. */
+function useSessionsByProject(source: SessionsSource, space: string): Map<string, SessionRow[]> | null | undefined {
+  const [by, setBy] = useState<Map<string, SessionRow[]> | null>();
+  useEffect(() => {
+    let gone = false;
+    const read = () => source.list(space, { n: 200 }).then(p => {
+      if (gone) return;
+      const m = new Map<string, SessionRow[]>();
+      for (const r of p.sessions) if (r.project) m.set(r.project.id, [...(m.get(r.project.id) ?? []), r]);
+      setBy(p.support === "none" ? null : m);
+    }, () => { if (!gone) setBy(null); });
+    read();
+    addEventListener(SESSIONS_CHANGED, read);
+    return () => { gone = true; removeEventListener(SESSIONS_CHANGED, read); };
+  }, [source, space]);
+  return by;
+}
+
+export function ProjectsTab({ lang, source, space, example, refresh, session }: SpaceProps & { session: Session }) {
   const [adding, setAdding] = useState(false);
   const [done, setDone] = useState<{ title: string; id: string }>();
+  const folders = useProjectFolders(source, space.id, done ? 1 : 0);
+  const sessions = useMemo(() => sessionsSourceOf(session), [session]);
+  const bySession = useSessionsByProject(sessions, space.id);
+  const agents = useMemo(() => spaceAgents(space), [space]);
+  const add = () => { setDone(undefined); setAdding(true); };
   return (
-    <section className="space-projects" aria-label={shell(lang, "tab.projects")}>
-      <div className="space-projects-head">
-        <p className="lead">{t(lang, "tab.lead", { title: space.title })}</p>
-        <button type="button" className="spaces-button spaces-primary" data-part="add-project" onClick={() => { setDone(undefined); setAdding(true); }} disabled={example}>{t(lang, "tab.add")}</button>
-      </div>
-      {example && <p className="notice" role="note">{t(lang, "tab.example")}</p>}
-      {done && (
-        <p className="notice spaces-done" role="status">
-          {t(lang, "add.done", { title: done.title })} <a className="link link-strong" href={spacesHash({ view: "project", space: space.id, project: done.id })}>{t(lang, "row.open")}</a>
-        </p>
-      )}
-      {adding && (
-        <AddProject lang={lang} source={source} space={space.id} taken={space.projects.map(p => p.id)} onCancel={() => setAdding(false)}
-          onDone={p => { setAdding(false); setDone({ title: p.title, id: p.id }); refresh(); }} />
-      )}
-      {space.projects.length === 0 && !adding && <p className="space-projects-empty" data-part="empty">{t(lang, "tab.empty")}</p>}
-      <ul className="space-projects-list">
-        {space.projects.map(p => <li key={p.id} data-project={p.id}><ProjectCard lang={lang} space={space.id} project={p} /></li>)}
-      </ul>
-    </section>
+    <Frame id="space">
+      <section className="space-projects" aria-labelledby="projects-title">
+        <p className="eyebrow">{space.title}</p>
+        <div className="space-projects-head">
+          <div>
+            <h1 id="projects-title">{t(lang, "tab.title")}</h1>
+            <p className="lead">{t(lang, "tab.lead")}</p>
+          </div>
+          <button type="button" className="spaces-button spaces-primary" data-part="add-project" onClick={add} disabled={example}>{t(lang, "tab.add")}</button>
+        </div>
+        {example && <p className="notice" role="note">{t(lang, "tab.example")}</p>}
+        {done && (
+          <p className="notice spaces-done" role="status">
+            {t(lang, "add.done", { title: done.title })} <a className="link link-strong" href={spacesHash({ view: "project", space: space.id, project: done.id })}>{t(lang, "row.open")}</a>
+          </p>
+        )}
+        {adding && (
+          <AddProject lang={lang} source={source} space={space.id} taken={space.projects.map(p => p.id)} onCancel={() => setAdding(false)}
+            onDone={p => { setAdding(false); setDone({ title: p.title, id: p.id }); refresh(); }} />
+        )}
+        {space.projects.length === 0 && !adding && <p className="space-projects-empty" data-part="empty">{t(lang, "tab.empty")}</p>}
+        <ul className="space-projects-list">
+          {space.projects.map(p => (
+            <li key={p.id} data-project={p.id}>
+              <ProjectCard lang={lang} space={space.id} project={p} folder={folders?.find(f => f.id === p.id)} sessions={bySession === null ? null : bySession?.get(p.id) ?? (bySession ? [] : undefined)} agents={agents} />
+            </li>
+          ))}
+          {!adding && !example && (
+            <li data-part="new-card">
+              <button type="button" className="space-projects-new" onClick={add}>
+                <span className="spaces-card-title">{t(lang, "tab.add")}</span>
+                <span>{t(lang, "card.newHint")}</span>
+              </button>
+            </li>
+          )}
+        </ul>
+      </section>
+    </Frame>
   );
 }
 
-function ProjectCard({ lang, space, project: p }: { lang: Lang; space: string; project: ProjectRow }) {
+/** One project: what its sessions share, who works on it, its sessions as the server marks them, what is installed. */
+function ProjectCard({ lang, space, project: p, folder, sessions, agents }: {
+  lang: Lang; space: string; project: ProjectRow; folder?: Project; sessions: SessionRow[] | null | undefined; agents: readonly SessionAgent[];
+}) {
   const href = spacesHash({ view: "project", space, project: p.id });
+  const c = folder?.context;
+  const names = (c?.agents ?? []).map(k => agents.find(a => agentKey(a) === k)).filter((a): a is SessionAgent => !!a).map(a => textIn(a.title, lang));
+  const waiting = sessions?.filter(r => r.state === "waiting").length ?? 0;
+  const running = sessions?.filter(r => r.state === "running").length ?? 0;
   return (
     <article className="spaces-card" aria-labelledby={`project-${p.id}`}>
       <header className="spaces-card-head">
@@ -73,6 +133,28 @@ function ProjectCard({ lang, space, project: p }: { lang: Lang; space: string; p
         <span className="spaces-card-id">{t(lang, "row.id", { id: p.id })}</span>
       </header>
       <dl className="spaces-rows">
+        <div><dt>{t(lang, "card.context")}</dt><dd data-part="context">
+          {folder ? (
+            <>
+              {c?.instructions ? <span>{t(lang, "card.instructions")}</span> : null}
+              {c?.files?.length ? <span>{filesWords(c.files.length, lang)}</span> : null}
+              <code className="space-project-path" data-part="path">{shortPath(folder.path)}</code>
+              {!c?.instructions && <span className="spaces-muted">{t(lang, "card.noInstructions")}</span>}
+            </>
+          ) : <span className="spaces-muted">{t(lang, "row.notRead")}</span>}
+        </dd></div>
+        <div><dt>{t(lang, "card.agents")}</dt><dd data-part="agents">{names.length ? names.join(", ") : <span className="spaces-muted">{t(lang, "card.noAgents")}</span>}</dd></div>
+        <div><dt>{t(lang, "card.sessions")}</dt><dd data-part="sessions">
+          {sessions === undefined ? "…" : sessions === null ? <span className="spaces-muted">{t(lang, "row.notRead")}</span>
+            : sessions.length === 0 ? <span className="spaces-muted">{t(lang, "card.noSessions")}</span>
+            : (
+              <>
+                {waiting > 0 && <span><StateMark state="waiting" /> {t(lang, "card.waiting", { n: waiting })}</span>}
+                {running > 0 && <span><StateMark state="running" /> {t(lang, "card.running", { n: running })}</span>}
+                <span className={waiting || running ? "spaces-muted" : undefined}>{sessions.length === 1 ? t(lang, "card.count.one") : t(lang, "card.count", { n: sessions.length })}</span>
+              </>
+            )}
+        </dd></div>
         <div><dt>{t(lang, "row.installed")}</dt><dd data-part="instances">
           {p.instances.length ? p.instances.map(i => (
             <span key={i.chart} className="spaces-member" data-chart={i.chart}>
@@ -80,11 +162,10 @@ function ProjectCard({ lang, space, project: p }: { lang: Lang; space: string; p
             </span>
           )) : <span className="spaces-muted">{t(lang, "row.nothing")}</span>}
         </dd></div>
-        <div><dt>{t(lang, "row.tools")}</dt><dd data-part="tools"><span className="spaces-muted">{t(lang, "row.notRead")}</span></dd></div>
-        <div><dt>{t(lang, "row.state")}</dt><dd data-part="state"><span className="spaces-dot" data-health={p.health} aria-hidden="true" />{statusWord("health", p.health, lang)}</dd></div>
       </dl>
       <footer className="spaces-card-acts">
         <a className="link link-strong" href={href}>{t(lang, "row.open")}</a>
+        <a className="link" data-part="new-session" href={sessionsHash({ view: "new", space, project: p.id })}>{t(lang, "card.new")}</a>
       </footer>
     </article>
   );

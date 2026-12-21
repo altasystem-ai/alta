@@ -521,7 +521,7 @@ with no capability of the manifest: a chart never asks for sessions.
 | `session.list` | `session/list` | `{ cursor? }` | `{ sessions: RuntimeSession[], next? }`: one page, newest first; `next` the cursor of the page after |
 | `session.new` | `session/new` | `{ agent, cwd }` (`agent`: its runtime name; `cwd`: an absolute folder) | `{ session, modes? }`: the new session's id; the session is held open |
 | `session.load` | `session/load` | `{ session, cwd }` | `{ modes? }`: the session is held open; its history comes as updates before the answer |
-| `session.prompt` | `session/prompt` | `{ session, text }` (`text`: 16000 characters at most, as `send`; on the program's standard input, never in argv) | `{ stop }` when the turn ends: ACP's stop reason (`end_turn`, `max_tokens`, `max_turn_requests`, `refusal`, `cancelled`) |
+| `session.prompt` | `session/prompt` | `{ session, text, context? }` (`text`: 16000 characters at most, as `send`; on the program's standard input, never in argv; `context`: 1 to 16000 characters, below) | `{ stop }` when the turn ends: ACP's stop reason (`end_turn`, `max_tokens`, `max_turn_requests`, `refusal`, `cancelled`) |
 | `session.mode` | `session/set_mode` | `{ session, mode }` | `{}` |
 | `session.cancel` | `session/cancel` | `{ session }` | `{}`: the turn that runs is asked to stop and ends with `stop: "cancelled"` |
 | `session.close` | `session/close` | `{ session }` | `{}`: the session is no longer held; it stays in the runtime |
@@ -536,6 +536,25 @@ RuntimeSession {
   cwd?: string                              its folder, absolute, when the runtime keeps one
 }
 ```
+
+**The context of a turn** (RFC 0042, `rfcs/0042-projects-context.md`). `context` is words the server gives the agent
+with a turn, before the owner's text and apart from it: what a session started in a project shares with the others
+([alta-spaces-0.1](alta-spaces-0.1.md) §9: the project's instructions and its context files by path). It is not the
+owner's words and a page never shows it as such. The server sends it with the first turn of such a session only. An
+adapter hands it to the runtime the way the runtime takes it. For a runtime that takes one text per turn, it goes in
+that text, before the owner's words, inside a fixed frame (`framedContext`, `core/sessions/session.ts`):
+
+```
+<session-context>
+<the context; the frame's closing word, if it holds one, is taken out>
+</session-context>
+
+<the owner's text>
+```
+
+The server takes that frame out of an owner's text the runtime replays (`session.load`; `withoutContext`). `context`
+empty or over 16000 characters answers `BadInput`. The adapter `openclaw` uses the frame: its bridge keeps one text
+per turn.
 
 `modes` is ACP's `SessionModeState`, `{ currentModeId, availableModes: [{ id, name, description? }] }`.
 

@@ -16,8 +16,8 @@ the migration, where a space's files are) and [`server/routes/spaces.mjs`](https
 [`examples/spaces/spaces.json`](https://github.com/altasystem-ai/alta/blob/main/examples/spaces/spaces.json), [`examples/system/system-spaces.json`](https://github.com/altasystem-ai/alta/blob/main/examples/system/system-spaces.json), [`examples/chart-agent/space-lead`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-agent/space-lead),
 [`examples/chart-agent/social-posts`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-agent/social-posts); refused ones in [`examples/spaces/_refused/`](https://github.com/altasystem-ai/alta/tree/main/examples/spaces/_refused). Proposal: RFC 0020
 (`rfcs/0020-spaces-and-chart-instances.md`). A space's projects (section 9): [`core/projects/`](https://github.com/altasystem-ai/alta/tree/main/core/projects), [`server/spaces/store.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/spaces/store.mjs),
-[`server/projects/`](https://github.com/altasystem-ai/alta/tree/main/server/projects), [`examples/chart-module/alta-architecture`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-module/alta-architecture), [`tests/projects.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/projects.test.ts); proposal RFC 0029
-(`rfcs/0029-projects.md`).
+[`server/projects/`](https://github.com/altasystem-ai/alta/tree/main/server/projects), [`examples/chart-module/alta-architecture`](https://github.com/altasystem-ai/alta/tree/main/examples/chart-module/alta-architecture), [`tests/projects.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/projects.test.ts), [`tests/projects-context.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/projects-context.test.ts); proposals RFC 0029
+(`rfcs/0029-projects.md`) and RFC 0042 (`rfcs/0042-projects-context.md`, the context of a project).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog.
@@ -288,7 +288,7 @@ touched: `default` keeps bare names.
 | `spaces.format` | the file: its `format`, an unknown key, a title (one line, 1 to 60), a date, `bindings`, `talk`, `sites`, more than 16 spaces, `default` missing or not first | Let the server write the file |
 | `spaces.id` | a space id outside the grammar, reserved, holding `--`, ending with `-`, or listed twice | Choose another id |
 | `spaces.channels` | a space's `channels`: more than 8, an unknown key, a provider that is not a channel provider or listed twice, `uses` empty, holding a word twice or one the provider cannot do, a `layout` the provider does not have | Let the server write the file; `alta space channel` changes it |
-| `spaces.projects` | a project: its keys, its id (grammar, reserved, twice in a space), its title, its date, its path (not absolute, not normal, outside the home, the home, hidden, the same as or inside another project's), more than 32 | Let the server write the file; `alta project` changes it |
+| `spaces.projects` | a project: its keys, its id (grammar, reserved, twice in a space), its title, its date, its path (not absolute, not normal, outside the home, the home, hidden, the same as or inside another project's), its context (its keys, instructions over 8000 characters, a file that is not a relative path of the folder or is hidden, more than 24 files, an agent not `<chart>/<agent>`, more than 16 agents, an entry twice, empty), more than 32 | Let the server write the file; `alta project` changes it |
 
 The rules of a chart's `space` (`chart.space`, `chart.space-cross`, `chart.name-dash`, `chart.mcp-alta`) are on
 [alta-chart-0.1](alta-chart-0.1); `system.space` is on [alta-system-1](alta-system-1). Each rule has its fix
@@ -355,12 +355,21 @@ Project {
   title: string        the owner's own name: one line, 1 to 60 characters
   path: string         absolute, real (no link), inside the owner's home, the top of a git work tree (holds .git)
   createdAt: ISO date
+  context?: ProjectContext   what its sessions share (below; RFC 0042)
+}
+ProjectContext {             at least one of the three
+  instructions?: string      the owner's own text: 1 to 8000 characters
+  files?: string[]           1 to 24 files of the folder: relative paths, `/` between segments, no empty, `.` or `..`
+                             segment, no segment that starts with a dot, 200 characters at most, each once
+  agents?: string[]          1 to 16 agents of the space, each `<chart>/<agent>`, each once
 }
 ```
 
 ```json
 { "id": "atelier-nord", "title": "Atelier Nord", "createdAt": "2026-12-14T10:12:00Z",
-  "projects": [{ "id": "site", "title": "Site", "path": "/Users/me/code/atelier-site", "createdAt": "2026-12-14T11:00:00Z" }] }
+  "projects": [{ "id": "site", "title": "Site", "path": "/Users/me/code/atelier-site", "createdAt": "2026-12-14T11:00:00Z",
+    "context": { "instructions": "The site is in French. Prices come from docs/prices-2027.md, never from the code.",
+                 "files": ["docs/prices-2027.md"], "agents": ["team-lead/director"] } }] }
 ```
 
 - **A path belongs to one project of one space.** The same real path, or a folder inside or around a registered one,
@@ -372,6 +381,17 @@ Project {
   Removing a project never moves, archives or deletes the folder.
 - **No path leaves the owner's page.** Only `GET /api/spaces/<space>/projects` returns it. The machine's document
   ([alta-system-1](alta-system-1)), events, decisions and Alta's tools say a project's id and title.
+
+**The context of a project** (RFC 0042; `contextProblems`, `contextFileProblem`, `contextText` in
+[`core/projects/project.ts`](/reference/advanced/core-api/projects-project)) is what every session started in the project is given with its first turn: the owner's
+instructions, and the context files by their path in the session's folder (the project's) with their size. The
+files are named, never copied: the server reads a size, never a file's text, and the agent reads the files itself
+with its own tools. `agents` are agents of the space's instances the owner says work on the project: a page offers
+them first when a session starts there; a project chart still declares no agent. How the context reaches the agent
+is the verb `session.prompt`'s `context` ([alta-runtime-0.1](alta-runtime-0.1) §3.4): the server sends it once,
+with the first turn of `POST /api/sessions { project }` ([runs-routes-checks](runs-routes-checks), "Sessions"). The
+context is in the spaces file and in that turn only: never in the machine's document, an event, a decision, the run
+journal or a log.
 
 **A project instance** is written `<space>/<chart>@<project>` (`projectInstanceId`): `@` is in no id's grammar. A
 project holds one instance of a chart id at most. Its records:
@@ -386,16 +406,29 @@ A record of a project instance says `space` and `project`. Inside the server its
 `<space>@<project>` ([`server/spaces/paths.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/spaces/paths.mjs)); the guard keys its readings `<space>@<project>/<chart>/<id>`. No
 document says that word.
 
-**The routes**, behind the token and the exact Host and Origin checks; a demo server refuses them (403):
+**The routes**, behind the token and the exact Host and Origin checks; a demo server refuses the writes (403) and
+answers the reads from the example space ([`content/demo/projects.demo.json`](https://github.com/altasystem-ai/alta/blob/main/content/demo/projects.demo.json)):
 
 ```
-GET  /api/spaces/<space>/projects                            200 { projects: [{ id, title, path, createdAt, instances: [{ chart, removing? }] }] }
+GET  /api/spaces/<space>/projects                            200 { projects: [{ id, title, path, createdAt, context?, instances: [{ chart, removing? }] }] }
+GET  /api/spaces/<space>/projects/<project>/context          200 { context: { instructions, files: [{ path, size? | missing? }], agents } }
+POST /api/spaces/<space>/projects/<project>/context { instructions?, files?, agents? }
+                                                             200 { context }    capability install; what is left out stays, an
+                                                             empty text or list takes that part out; 400 ContextRefused,
+                                                             ContextFileRefused, NoAgent
+GET  /api/spaces/<space>/projects/<project>/files[?dir=<path>]
+                                                             200 { dir, entries: [{ name, kind: "dir" | "file", size? }], more? }
+                                                             one folder of the project, read only; 404 NoFolder
 POST /api/spaces/<space>/projects  { id, title, path }       201 { project }    capability install
 POST /api/spaces/<space>/projects/<project>/title { title }  200 { project }    capability install
 POST /api/spaces/<space>/projects/<project>/remove/plan {}   200 { plan }       read only
 POST /api/spaces/<space>/projects/<project>/remove { digest } 200 { removed: { space, id } }   capability install; 409 Stale, InstancesLeft
 ```
 
+- A context file is accepted when it is a regular file of the project's folder, reached through no link, and no
+  segment of its path looks like a secret (the test of `chart.value-secret`): else `ContextFileRefused`. An agent is
+  accepted when it is one of the space's (`NoAgent`). `GET …/files` gives names and sizes, never a file's text, and
+  leaves out hidden entries, links and names that look like a secret; 500 entries at most (`more: true` beyond).
 - Every `/api/charts/*` route that takes `space` takes `project` too (the reads `?project=<id>`). A project chart named
   with no project answers 400 `ProjectMissing`; a project its space does not have, 404; a project given for a chart of
   another scope, 400. The answers then say `space` and `project`. The catalog says `scope: "project"` and, per project
