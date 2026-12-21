@@ -106,11 +106,19 @@ interface SigninTool {
    */
   refresh?: { argv: readonly string[] };
   /**
-   * The account of a person (not a key): one already signed in on the machine is shown and confirmed before it is used,
-   * never taken silently (`POST /api/system/signins/try`). `account`: the field of the status' JSON that names it;
-   * `answer`: the arguments that make the tool answer once ("OK"), so a refused account is seen before an install.
+   * An account, a key or a device a person connected: one already there on the machine is shown and confirmed before
+   * it is used, never taken silently (`POST /api/system/signins/try`). Absent: nobody's account (the machine's own
+   * Postgres). `account`: the field of the status' JSON that names it; `answer`: the arguments that make the tool
+   * answer once ("OK"), so a refused account is seen before an install; `who`: the arguments that make the tool say
+   * whose account it is, by asking its provider, and where the name is in what it prints (its first group).
    */
-  kept?: { account?: string; answer?: readonly string[] };
+  kept?: { account?: string; answer?: readonly string[]; who?: { argv: readonly string[]; name: string } };
+  /**
+   * How another account takes the place of the one there, for a tool that would otherwise go on with it: `config`, the
+   * variable that names its file (the sign-in is made in a new file, which replaces the old one only once it ended
+   * well), or `leave`, the arguments that sign out first.
+   */
+  replace?: { config: string } | { leave: readonly string[] };
   /** A practice tool for authors: its program exists only in the test sandbox (tests/fakes/bin). */
   practice?: boolean;
 }
@@ -134,6 +142,11 @@ The closed table. Each row was read from the tool itself:
   gemini  `alta-mind-key` (RFC 0028): the Gemini API key of the mind `gemini`. `set gemini` reads the key on its
           standard input and writes it in the runtime's own secret store (the runtime's documented place for a
           provider key, mode 600, RFC 0028 §3); `status gemini` exits 0 when a key is there (it never prints or reads it back).
+  antigravity  Google's Antigravity CLI (`agy`, antigravity.google/docs/cli, December 2026): `agy login --no-browser`
+          prints a Google sign-in link (https://accounts.google.com/o/oauth2/…) and reads the authorization code
+          the page then gives on its standard input; `agy login` is its own browser flow; `agy login --status` exits 0
+          when signed in, 1 otherwise. The CLI keeps its own sign-in (~/.gemini/antigravity-cli): the runtime that
+          thinks with Antigravity launches `agy acp` and holds no token of it.
   postgres  `alta-database`: the Postgres already on the machine, when the need `database` is bound to it (RFC 0015).
           `set` reads on its standard input the password of the role `postgres`, or `<role>:<password>`, uses it once
           to create a role for Alta with a password made on the machine, and keeps that one in the owner's keychain;
@@ -142,10 +155,13 @@ The closed table. Each row was read from the tool itself:
           by a QR code printed in the terminal, scanned from the phone's Linked devices screen, then syncs once.
           `wacli --read-only --json auth status` reads the local store only and prints
           {"success": true, "data": {"authenticated": &lt;bool&gt;, …}}, exit 0 either way (only `authenticated` is read).
+          `wacli auth logout` ends the linked device; on one still linked, `wacli auth` only syncs again.
   rmapi   rmapi 0.0.35 (ddvk): without a pairing, `rmapi ls /` asks for the one-time code of
           https://my.remarkable.com/device/desktop/connect (8 letters) and reads it on its standard input; with it,
           it lists the tablet and keeps its token in ~/Library/Application Support/rmapi/rmapi.conf (macOS) or
           ~/.config/rmapi/rmapi.conf. Without a pairing and without input it ends with an error (exit 2).
+          `rmapi account` asks the reMarkable cloud and prints "User: &lt;e-mail&gt;, SyncVersion: &lt;n&gt;". Its file is the one
+          $RMAPI_CONFIG names, when set.
   practice  `alta-signin-practice`: every flow, for authors and tests; only in the test sandbox.
 
 ```ts

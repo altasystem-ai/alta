@@ -85,11 +85,19 @@ export interface SigninTool {
    */
   refresh?: { argv: readonly string[] };
   /**
-   * The account of a person (not a key): one already signed in on the machine is shown and confirmed before it is used,
-   * never taken silently (`POST /api/system/signins/try`). `account`: the field of the status' JSON that names it;
-   * `answer`: the arguments that make the tool answer once ("OK"), so a refused account is seen before an install.
+   * An account, a key or a device a person connected: one already there on the machine is shown and confirmed before
+   * it is used, never taken silently (`POST /api/system/signins/try`). Absent: nobody's account (the machine's own
+   * Postgres). `account`: the field of the status' JSON that names it; `answer`: the arguments that make the tool
+   * answer once ("OK"), so a refused account is seen before an install; `who`: the arguments that make the tool say
+   * whose account it is, by asking its provider, and where the name is in what it prints (its first group).
    */
-  kept?: { account?: string; answer?: readonly string[] };
+  kept?: { account?: string; answer?: readonly string[]; who?: { argv: readonly string[]; name: string } };
+  /**
+   * How another account takes the place of the one there, for a tool that would otherwise go on with it: `config`, the
+   * variable that names its file (the sign-in is made in a new file, which replaces the old one only once it ended
+   * well), or `leave`, the arguments that sign out first.
+   */
+  replace?: { config: string } | { leave: readonly string[] };
   /** A practice tool for authors: its program exists only in the test sandbox (tests/fakes/bin). */
   practice?: boolean;
 }
@@ -113,6 +121,11 @@ const CLAUDE_HOSTS = ["claude.ai", "claude.com", "platform.claude.com", "console
  *   gemini  `alta-mind-key` (RFC 0028): the Gemini API key of the mind `gemini`. `set gemini` reads the key on its
  *           standard input and writes it in the runtime's own secret store (the runtime's documented place for a
  *           provider key, mode 600, RFC 0028 §3); `status gemini` exits 0 when a key is there (it never prints or reads it back).
+ *   antigravity  Google's Antigravity CLI (`agy`, antigravity.google/docs/cli, December 2026): `agy login --no-browser`
+ *           prints a Google sign-in link (https://accounts.google.com/o/oauth2/…) and reads the authorization code
+ *           the page then gives on its standard input; `agy login` is its own browser flow; `agy login --status` exits 0
+ *           when signed in, 1 otherwise. The CLI keeps its own sign-in (~/.gemini/antigravity-cli): the runtime that
+ *           thinks with Antigravity launches `agy acp` and holds no token of it.
  *   postgres  `alta-database`: the Postgres already on the machine, when the need `database` is bound to it (RFC 0015).
  *           `set` reads on its standard input the password of the role `postgres`, or `<role>:<password>`, uses it once
  *           to create a role for Alta with a password made on the machine, and keeps that one in the owner's keychain;
@@ -121,10 +134,13 @@ const CLAUDE_HOSTS = ["claude.ai", "claude.com", "platform.claude.com", "console
  *           by a QR code printed in the terminal, scanned from the phone's Linked devices screen, then syncs once.
  *           `wacli --read-only --json auth status` reads the local store only and prints
  *           {"success": true, "data": {"authenticated": <bool>, …}}, exit 0 either way (only `authenticated` is read).
+ *           `wacli auth logout` ends the linked device; on one still linked, `wacli auth` only syncs again.
  *   rmapi   rmapi 0.0.35 (ddvk): without a pairing, `rmapi ls /` asks for the one-time code of
  *           https://my.remarkable.com/device/desktop/connect (8 letters) and reads it on its standard input; with it,
  *           it lists the tablet and keeps its token in ~/Library/Application Support/rmapi/rmapi.conf (macOS) or
  *           ~/.config/rmapi/rmapi.conf. Without a pairing and without input it ends with an error (exit 2).
+ *           `rmapi account` asks the reMarkable cloud and prints "User: <e-mail>, SyncVersion: <n>". Its file is the one
+ *           $RMAPI_CONFIG names, when set.
  *   practice  `alta-signin-practice`: every flow, for authors and tests; only in the test sandbox.
  */
 export const SIGNIN_TOOLS: readonly SigninTool[] = [
@@ -164,21 +180,33 @@ export const SIGNIN_TOOLS: readonly SigninTool[] = [
       "tool-browser": { argv: ["auth", "login", "--hostname", "github.com", "--git-protocol", "https", "--web"], minutes: 15 },
     },
     status: { argv: ["auth", "status", "--hostname", "github.com"], read: "exit-0" },
+    kept: {},
   },
   {
     id: "openai", program: "alta-memory-key", label: { en: "OpenAI API", fr: "API OpenAI" }, product: "Alta", page: "https://platform.openai.com/api-keys",
     ways: { secret: { argv: ["set", "openai"], minutes: 2 } },
     status: { argv: ["status", "openai"], read: "exit-0" },
+    kept: {},
   },
   {
     id: "voyage", program: "alta-memory-key", label: { en: "Voyage AI", fr: "Voyage AI" }, product: "Alta", page: "https://dashboard.voyageai.com/",
     ways: { secret: { argv: ["set", "voyage"], minutes: 2 } },
     status: { argv: ["status", "voyage"], read: "exit-0" },
+    kept: {},
   },
   {
     id: "gemini", program: "alta-mind-key", label: { en: "Gemini API", fr: "API Gemini" }, product: "Alta", page: "https://aistudio.google.com/apikey",
     ways: { secret: { argv: ["set", "gemini"], minutes: 2 } },
     status: { argv: ["status", "gemini"], read: "exit-0" },
+    kept: {},
+  },
+  {
+    id: "antigravity", program: "agy", label: { en: "Antigravity", fr: "Antigravity" }, product: "Antigravity CLI", pkg: "agy",
+    ways: {
+      "link-code": { argv: ["login", "--no-browser"], hosts: ["accounts.google.com"], paths: ["/o/oauth2/"], noBrowser: ["BROWSER"], minutes: 10 },
+      "tool-browser": { argv: ["login"], minutes: 10 },
+    },
+    status: { argv: ["login", "--status"], read: "exit-0" },
   },
   {
     id: "postgres", program: "alta-database", label: { en: "Postgres", fr: "Postgres" }, product: "Alta",
@@ -189,6 +217,7 @@ export const SIGNIN_TOOLS: readonly SigninTool[] = [
     id: "wacli", program: "wacli", label: { en: "WhatsApp", fr: "WhatsApp" }, product: "wacli", pkg: "wacli",
     ways: { "tool-browser": { argv: ["auth"], minutes: 15 } },
     status: { argv: ["--read-only", "--json", "auth", "status"], read: "json-authenticated" },
+    kept: {}, replace: { leave: ["auth", "logout"] },
   },
   {
     id: "rmapi", program: "rmapi", label: { en: "reMarkable", fr: "reMarkable" }, product: "rmapi", pkg: "rmapi",
@@ -196,6 +225,7 @@ export const SIGNIN_TOOLS: readonly SigninTool[] = [
       "page-code": { argv: ["ls", "/"], page: "https://my.remarkable.com/device/desktop/connect", hosts: ["my.remarkable.com"], paths: ["/device/desktop/connect"], minutes: 10 },
     },
     status: { argv: [], read: "file", files: ["~/Library/Application Support/rmapi/rmapi.conf", "~/.config/rmapi/rmapi.conf"] },
+    kept: { who: { argv: ["account"], name: "^User: ([^\\s,]+)" } }, replace: { config: "RMAPI_CONFIG" },
   },
   {
     id: "practice", program: "alta-signin-practice", label: { en: "Alta Practice", fr: "Alta Practice" }, product: "Alta Practice", practice: true,
@@ -208,6 +238,7 @@ export const SIGNIN_TOOLS: readonly SigninTool[] = [
       "tool-browser": { argv: ["login", "--browser"], minutes: 15 },
     },
     status: { argv: ["status"], read: "exit-0" },
+    kept: {},
     refresh: { argv: ["refresh"] },
   },
 ];

@@ -37,6 +37,7 @@
             "claude",
             "codex",
             "gemini",
+            "antigravity",
             "local"
           ],
           "local": true

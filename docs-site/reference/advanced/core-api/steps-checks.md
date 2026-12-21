@@ -88,7 +88,7 @@ const BROWSER_SITE = /^(?=.{3,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-
 The minds a Daemon can think with, as checks and executors name them (the mind providers of core/charts/needs.ts).
 
 ```ts
-const MINDS = ["claude", "codex", "gemini", "local"] as const
+const MINDS = ["claude", "codex", "gemini", "antigravity", "local"] as const
 ```
 
 ### `Mind` <Badge type="info" text="type" />

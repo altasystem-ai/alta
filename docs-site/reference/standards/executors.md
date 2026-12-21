@@ -29,7 +29,7 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 | [`setup.alta-os`](#setup-alta-os) | Runs the Alta OS installer, in a Terminal window the owner watches. | plan card | macos, linux | no |
 | [`setup.machine`](#setup-machine) | Prepares the whole machine, in a Terminal window the owner watches. | plan card | macos | no |
 | [`setup.fresh-start`](#setup-fresh-start) | Sets a previous Alta OS install and its runtime aside before a clean install: stops its services, backs up and renames its database, moves its folders to `~/Alta Backups/<time>/`. Deletes nothing; undone by `alta-fresh-start restore`. | plan card | macos | no |
-| [`runtime.bind`](#runtime-bind) | Binds a provider into the runtime: today a mind (`{ kind: "mind", provider: "claude" \| "codex" \| "gemini" \| "local", primary? }`), which the runtime can then think with (Claude: the runtime's own login, run by the server, nothing to type; ChatGPT: its own login in a Terminal window, also the fallback; Gemini: the runtime reads the key its sign-in kept; local: a model on this machine, downloaded first when it is missing). `primary: true` makes it the runtime's default model: only the bind a system chart generates passes it; another chart's agents are each given their own model. A chart generates it for each mind need, proven by `model { mind: "need:<id>" }` (with `primary` on a system chart): a new provider makes it a step to do again. | plan card | macos, linux | yes |
+| [`runtime.bind`](#runtime-bind) | Binds a provider into the runtime: today a mind (`{ kind: "mind", provider: "claude" \| "codex" \| "gemini" \| "antigravity" \| "local", primary? }`), which the runtime can then think with (Claude: the runtime's own login, run by the server, nothing to type; ChatGPT: its own login in a Terminal window, also the fallback; Gemini: the runtime reads the key its sign-in kept; Antigravity: the runtime runs the Antigravity CLI its sign-in connected; local: a model on this machine, downloaded first when it is missing). `primary: true` makes it the runtime's default model: only the bind a system chart generates passes it; another chart's agents are each given their own model. A chart generates it for each mind need, proven by `model { mind: "need:<id>" }` (with `primary` on a system chart): a new provider makes it a step to do again. | plan card | macos, linux | yes |
 | [`setup.other-signin`](#setup-other-signin) | Gives the runtime an API key for another provider: typed in the card (sent on standard input) or in a Terminal window. | plan card | macos, linux | yes |
 | [`agent.render-main`](#agent-render-main) | Gives the main agent its name, through the runtime; the old name comes back on undo. | plan card | macos, linux | yes |
 | [`setup.alta-plan`](#setup-alta-plan) | Reads what an install part would do (`alta-step <part> plan`); changes nothing. | plan card | macos, linux | yes |
@@ -287,12 +287,12 @@ No argument: write `"args": {}`.
 
 ## `runtime.bind` {#runtime-bind}
 
-Binds a provider into the runtime: today a mind (`{ kind: "mind", provider: "claude" | "codex" | "gemini" | "local", primary? }`), which the runtime can then think with (Claude: the runtime's own login, run by the server, nothing to type; ChatGPT: its own login in a Terminal window, also the fallback; Gemini: the runtime reads the key its sign-in kept; local: a model on this machine, downloaded first when it is missing). `primary: true` makes it the runtime's default model: only the bind a system chart generates passes it; another chart's agents are each given their own model. A chart generates it for each mind need, proven by `model { mind: "need:<id>" }` (with `primary` on a system chart): a new provider makes it a step to do again.
+Binds a provider into the runtime: today a mind (`{ kind: "mind", provider: "claude" | "codex" | "gemini" | "antigravity" | "local", primary? }`), which the runtime can then think with (Claude: the runtime's own login, run by the server, nothing to type; ChatGPT: its own login in a Terminal window, also the fallback; Gemini: the runtime reads the key its sign-in kept; Antigravity: the runtime runs the Antigravity CLI its sign-in connected; local: a model on this machine, downloaded first when it is missing). `primary: true` makes it the runtime's default model: only the bind a system chart generates passes it; another chart's agents are each given their own model. A chart generates it for each mind need, proven by `model { mind: "need:<id>" }` (with `primary` on a system chart): a new provider makes it a step to do again.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
 | `kind` | choice | `mind` | yes |
-| `provider` | choice | `claude`, `codex`, `gemini`, `local` | yes |
+| `provider` | choice | `claude`, `codex`, `gemini`, `antigravity`, `local` | yes |
 | `primary` | boolean |  | no |
 
 **Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted · **Needs** terminal, gui · **Secret** tool · **Progress** yes
@@ -441,7 +441,7 @@ Signs the owner in with a tool's own command line (claude, codex, gh…), from t
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `postgres`, `wacli`, `rmapi`, `practice` | yes |
+| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `antigravity`, `postgres`, `wacli`, `rmapi`, `practice` | yes |
 | `flow` | choice | `link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser` | no |
 | `hosts` | text | at most 2000 characters, `^[a-z0-9.-]{3,253}(,[a-z0-9.-]{3,253}){0,7}$` | no |
 | `token` | secret |  | no |
@@ -464,6 +464,7 @@ A closed list, added in the engine's code. The first flow is the default. `hosts
 | `openai` | `alta-memory-key` | `secret` | – | `alta-memory-key status openai` |
 | `voyage` | `alta-memory-key` | `secret` | – | `alta-memory-key status voyage` |
 | `gemini` | `alta-mind-key` | `secret` | – | `alta-mind-key status gemini` |
+| `antigravity` | `agy` | `link-code`, `tool-browser` | `accounts.google.com` | `agy login --status` |
 | `postgres` | `alta-database` | `secret` | – | `alta-database status` |
 | `wacli` | `wacli` | `tool-browser` | – | `wacli --read-only --json auth status` |
 | `rmapi` | `rmapi` | `page-code` | `my.remarkable.com` | `rmapi` |
@@ -475,7 +476,7 @@ Installs a program of a closed list with Homebrew (`brew install`), with progres
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `pkg` | choice | `claude`, `codex`, `ollama`, `whisper-cpp`, `gogcli`, `rmapi`, `ffmpeg`, `restic`, `wacli` | yes |
+| `pkg` | choice | `claude`, `codex`, `agy`, `ollama`, `whisper-cpp`, `gogcli`, `rmapi`, `ffmpeg`, `restic`, `wacli` | yes |
 
 **Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted · **Progress** yes
 
@@ -1030,7 +1031,7 @@ Renews a tool's session with its own refresh command: same account, nothing type
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `postgres`, `wacli`, `rmapi`, `practice` | yes |
+| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `antigravity`, `postgres`, `wacli`, `rmapi`, `practice` | yes |
 
 **Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
 

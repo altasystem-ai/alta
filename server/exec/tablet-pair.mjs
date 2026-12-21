@@ -17,6 +17,10 @@ import { argsProblems } from "./args.mjs";
 import { runProgram } from "./proc.mjs";
 import { openInTerminal } from "./terminal.mjs";
 import workflow from "./workflow-install.mjs";
+import { freshConfig } from "../lib/signin-program.mjs";
+import { core } from "../lib/core.mjs";
+
+const { signinTool } = await core("runs/signin.ts");
 
 const t = (en, fr) => ({ en, fr });
 const LS = ["ls", "/"];
@@ -49,7 +53,7 @@ export default {
       undo: { how: "command", command: "my.remarkable.com: remove the desktop app", text: t("This Mac is removed from the devices at my.remarkable.com.", "Ce Mac se retire des appareils sur my.remarkable.com.") },
       open: "https://my.remarkable.com/device/desktop/connect",
     };
-    if (probe.paired) card.already = t("This Mac is already paired: nothing will change.", "Ce Mac est déjà appairé : rien ne changera.");
+    if (probe.paired) card.already = t("This Mac is already paired: a new code pairs it with that account instead.", "Ce Mac est déjà appairé : un nouveau code l'appaire avec ce compte-là à la place.");
     if (!probe.installed) {
       card.missing = { pkg: "rmapi", text: t("rmapi is not installed yet.", "rmapi n'est pas encore installé.") };
       card.blocked = t("Needs rmapi installed first.", "Demande d'abord rmapi installé.");
@@ -61,16 +65,18 @@ export default {
     const { signal, log } = ctx;
     const p = rmapi();
     if (!p) return { ok: false, error: "rmapi is not installed" };
-    if (paired()) return { ok: true, paired: true, already: true };
     const code = typeof ctx.secret === "function" ? ctx.secret("code") : null;
+    if (paired() && !code?.length) return { ok: true, paired: true, already: true };
     if (!code || !code.length) {
       // Way terminal: rmapi asks the code itself; nothing passes through Alta.
       return openInTerminal({ name: "rmapi", args: LS, banner: "Alta: pair the reMarkable. The one-time code from my.remarkable.com goes here.", log });
     }
     const words = code.toString("utf8").trim();
+    const next = freshConfig(signinTool("rmapi"));
     try {
-      const r = await runProgram(p, LS, { stdin: Buffer.from(words + "\n", "utf8"), signal, timeoutMs: 120_000, hide: [words], onLine: l => log?.(l) });
-      return r.code === 0 && paired() ? { ok: true, paired: true } : { ok: false, error: "the code was not accepted (a code works once, for a few minutes)" };
+      const r = await runProgram(p, LS, { env: next?.env, stdin: Buffer.from(words + "\n", "utf8"), signal, timeoutMs: 120_000, hide: [words], onLine: l => log?.(l) });
+      const kept = next ? next.end({ ok: r.code === 0 }) : { ok: r.code === 0 };
+      return kept.ok && paired() ? { ok: true, paired: true } : { ok: false, error: "the code was not accepted (a code works once, for a few minutes)" };
     } finally {
       code.fill(0);
     }

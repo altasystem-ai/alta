@@ -613,6 +613,11 @@ failed is an alert with "Try again".
 **Panel.** With `play panel`, the step to do now is played in an `alta-quest-rail mode="on-demand"` (part `panel`)
 instead of under the list; `seal` passes to it.
 
+**An account already connected.** In an install that still has something to do, a sign-in step whose proof already passes
+stays to do (`held` on the step): the chain shows whose account it is and whether it answers (`held`, `held-title`,
+`held-account`, `held-note`), then `held-keep` ends the step and `held-other` opens its own sign-in in place. An install
+already finished asks nothing.
+
 ---
 
 ## 18. Terminal `alta-terminal`
@@ -848,6 +853,10 @@ that fails is tried again by itself after 8 seconds, 30 seconds and 2 minutes, t
 installed first when it is missing, then `alta-signin` is drawn alone on the screen. What will be downloaded and opened
 is written under the question (the `asks` of its install line), and its Continue button agrees to it. A sign-in that
 cannot be made yet is left to the install.
+
+An account already connected on the machine is shown before it is used, for every chart: whose it is, whether it
+answers, "Keep this account" or "Change account" (one that is refused: why, "Change account" and "Try again"). It comes
+right after the question that brings it; with no question, first in the install.
 
 **Accessibility.** One heading per screen, focused when the screen changes; the drawer's handle is a `separator` moved
 with the arrow keys (460 to 900 px, kept on this browser); the progress is a `progressbar` with its percentage in

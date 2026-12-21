@@ -69,6 +69,7 @@ Une valeur ne choisit jamais un fournisseur. Un choix « Claude ou local ? » es
 | `claude` | esprit | non : ce qui est demandé part chez Claude | un abonnement Claude payant |
 | `codex` | esprit | non : ce qui est demandé part chez ChatGPT | un abonnement ChatGPT payant |
 | `gemini` | esprit | non : les demandes partent vers l'API Gemini | une clé de l'API Gemini payante |
+| `antigravity` | esprit | non : les demandes partent vers Google Antigravity | un compte Google, connecté avec la ligne de commande Antigravity de Google |
 | `local` | esprit | oui ; il faut 16 Go de mémoire et 10 Go de disque | aucun |
 | `telegram` | canal | non : les messages passent par Telegram | un compte Telegram gratuit |
 | `whatsapp` | canal | non : les messages passent par WhatsApp | un numéro WhatsApp, relié par un QR code |

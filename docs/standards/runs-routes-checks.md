@@ -309,6 +309,7 @@ play every flow; nothing in the tests signs in to a real account.
 | `runtime.bind` | `kind: "mind"`, `provider: "codex"` | OpenClaw: `openclaw models auth login --provider openai --set-default` | `model { mind: "codex" }` |
 | `runtime.bind` | `kind: "mind"`, `provider: "local"` | OpenClaw: `ollama pull <model>` when Ollama answers and lacks it, then `openclaw models set ollama/<model>` | `model { mind: "local" }` |
 | `runtime.bind` | `kind: "mind"`, `provider: "gemini"` | OpenClaw: a restart of the Gateway so it reads the key `alta-mind-key set gemini` wrote | `model { mind: "gemini" }` |
+| `runtime.bind` | `kind: "mind"`, `provider: "antigravity"` | OpenClaw: `openclaw plugins install @openclaw/acpx` (kept when already there), with `primary` `openclaw models set acp-antigravity/gemini-4-neon`, then a restart of the Gateway; the Antigravity CLI keeps its own sign-in | `model { mind: "antigravity" }` |
 
 `runtime.bind` is the runtime's verb `bind { kind, provider }` ([alta-runtime-0.1](alta-runtime-0.1.md) §3), routed to
 the bound runtime's adapter (`server/exec/runtime-bind.mjs`): the adapter draws the card and runs its own command. A
@@ -608,15 +609,25 @@ The document holds the machine's `connections`, its first `setup` and its `defau
 (`server/system/signins.mjs`, RFC 0038) and writes the document: `200 { read, written }`, `read` the number of
 sign-ins read. With `--demo` it reads nothing: `200 { read: 0, written: false }`.
 
-`POST /api/system/signins/try { tool }` (no capability: it changes nothing) says whose account a tool is already signed
-in to on this machine and whether it answers, so that a page shows it and asks before using it, for the tools marked
-`kept` in `core/runs/signin.ts` (`claude`, `codex`): `200 { signedIn, account?, answers?, why? }`. `account` is the name
-the tool gives (an e-mail), sent to the owner's page only, never kept nor logged. For Claude, `answers` comes from one
-short question really asked (`claude -p`), because `claude auth status` also says "signed in" for an account that is
-refused; `why` is then Claude's own first line; `answers` is absent when it is not known. `400` for another tool. With
-`--demo` nothing is read: `200 { signedIn: true }`.
+`POST /api/system/signins/try { proof }` (no capability: it changes nothing) says whose account is already connected on
+this machine and whether it answers, so that a page shows it and asks before using it. `proof` is the check of the
+sign-in step: `signin { tool }` for a tool marked `kept` in `core/runs/signin.ts` (every one but `postgres`, the
+machine's own), `account { service: "google" }`, `channel { id }` or `browser { site }`; `400` for any other. It answers
+`200 { signedIn, account?, answers?, why? }`. `account` is the name the account gives (an e-mail), sent to the owner's
+page only, never kept nor logged. `answers` comes from the provider itself, and is absent when it is not known: Claude
+is really asked one short question (`claude -p`), because `claude auth status` also says "signed in" for an account that
+is refused; `rmapi account` asks the reMarkable cloud; `alta-google status --live` asks Google. When it is `false`, `why`
+is the program's own first line. With `--demo` nothing is read: `200 { signedIn: true }`.
 
-The machine's default provider of a kind of account ([alta-system-1](alta-system-1.md) §3d, RFC 0031 §6) is changed
+An account found connected is never taken silently: every page that sets up a chart shows it (`heldAccount()` of
+`@altasystem/ui-core`), and the owner keeps it or connects another one. Another one is the same sign-in run again. For a
+tool that would go on with the account it has, `replace` in `core/runs/signin.ts` says how: `config` names the variable
+of its file (`rmapi`, `RMAPI_CONFIG`: the sign-in is made in a new file, which takes the place of the old one only once
+it ended well), `leave` the arguments that sign out first (`wacli auth logout`, once the owner agreed to the new
+sign-in; if that one is then given up, no account is left).
+
+The machine's default provider of a kind of account, or its default channel ([alta-system-1](alta-system-1.md) §3d,
+RFC 0031 §6, RFC 0040 §2), is changed
 through two routes of `server/routes/system.mjs` (`server/system/binding.mjs`). `POST /api/system/binding/plan { kind,
 provider }`, read only, no capability: `200 { kind, provider, from?, same?, choices, follow, kept, services, was?,
 signins, refused? }`: `from` the default now; `choices` the providers of the kind this machine can take, each `{
@@ -627,15 +638,16 @@ or `inPlace` before `Ready`); `kept` each one that keeps its own, `{ instance, n
 document's reasons, `unfit` when the new provider is no candidate of that need, `refused` when its own change is
 refused now); `services` what leaves the machine through the new provider and `was` through the old one (`{ name,
 hosts, account, data }`, none for a local one); `signins` the new provider's sign-ins when it is not connected yet
-(`{ id, why }`, each the step `signin-<id>` of the instances changed); `same` when nothing changes. Nothing is written.
+(`{ id, why }`, each the step `signin-<id>` of the instances changed; a channel connected for the machine, its
+sign-in held when last read, counts as connected though no need is bound to it); `same` when nothing changes. Nothing is written.
 `POST /api/system/binding { kind, provider, revisions }`, capability `install`: `revisions` is
 `{ <instance>: <revision> }` as the plan listed `follow`; `200 { kind, provider, written, changed: [{ instance, revision, inPlace? }],
-failed: [{ instance, need, reason, error }], signins }`: the owner's answer written (and the `default` space's binding
-of the kind when it keeps one; `written` false when it was already that), then each instance changed as
+failed: [{ instance, need, reason, error }], signins }`: the owner's answer written when the engine has a word for the
+provider (and the `default` space's binding of the kind when it keeps one, always for `channel`; `written` false when it was already that), then each instance changed as
 `POST /api/charts/change` (or `POST /api/charts/answer` before `Ready`); a failure on one is said in `failed` and leaves
 the others changed. The server then plays each changed instance's steps the owner already agreed to (the agreement
 covers them), so a sign-in still to make is what is left, a todo of the document. Both answer `400 { reason: "Kind" }`
-for a kind that is not one of an account, `400 { reason: "Provider" }` for a provider not of that kind; the agreement
+for a kind that is neither one of an account nor `channel`, `400 { reason: "Provider" }` for a provider not of that kind; the agreement
 `400` without `revisions`, `409 { reason: "Refused" }` when this host cannot take the provider, `409 { reason: "Stale"
 }` when the instances that follow, or one of their revisions, moved since the plan (the plan is read again), and, with
 `--demo`, `403 { reason: "Demo" }` (the plan is the demo document's, nothing of the machine is read). The CLI says the
@@ -775,6 +787,7 @@ name that entry. The SDK describes an app's kind with `registerStepKind(def, inf
 | `model { mind: "codex" }` | default model `openai/…` with an OpenAI runtime route or OAuth profile | the default model is not ChatGPT (Codex), or has no ChatGPT sign-in |
 | `model { mind: "local" }` | default model of a local provider (ollama, lmstudio, omlx, vllm, sglang, llama.cpp, apple-fm) | the default model is not a local one |
 | `model { mind: "gemini" }` | the runtime has the Gemini API key (OpenClaw: the line `GEMINI_API_KEY=` of `~/.openclaw/.env`; the key is never read back); with `primary`, also a default model `google/…` | no Gemini API key in the runtime, or (with `primary`) the default model is not Gemini |
+| `model { mind: "antigravity" }` | the Antigravity CLI is signed in (`agy login --status` exits 0) and the runtime has the plugin that runs it (OpenClaw: `acpx` in `openclaw plugins list --json`); with `primary`, a default model `acp-antigravity/…` | the CLI is not signed in, the plugin is missing, or (with `primary`) the default model is not an Antigravity one |
 
 `primary` (RFC 0028, `true` or `false`, default `false`): with `primary: true` the rows above read the runtime's
 **default** model, as written; without it the check reads only that the runtime can think with the mind (a route or a

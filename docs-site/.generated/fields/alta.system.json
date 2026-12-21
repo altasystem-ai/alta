@@ -1995,6 +1995,7 @@
      "description": "The kind of need: a kind of the account section.",
      "values": [
       "mind",
+      "channel",
       "browser",
       "embeddings",
       "database",

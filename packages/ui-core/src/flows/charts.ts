@@ -17,6 +17,8 @@ import type { Text as CoreText } from "../../../../core/steps/text";
 /** A text of the chart or of the served quest, as the guide's format types it. */
 const ct = (t: unknown) => t as CoreText;
 import type { ListedChart } from "./system";
+import type { QuestStepLike } from "./chain";
+import { heldAccount } from "./held";
 
 export { CHART_CATEGORIES, type ChartCategory };
 
@@ -177,10 +179,11 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
   const at = (id: string) => (typeof space === "function" ? space(id) : space);
   const beats = ids.map(id => ({ id, kind: "quest", quest: planUid(id, at(id)) }));
   const questions: QuestionScreen[] = [], install: InstallRow[] = [], answers: NonNullable<GuideScreens["answers"]> = [];
-  // A sign-in whose proof already passes on this machine (an account connected for another chart, a site the agent's
-  // browser keeps) asks nothing: it is not listed, and its step proves itself during the install.
+  // An account already connected on this machine is listed too: its step shows it, to be kept or changed (./held.ts).
+  // Only a proven sign-in that is nobody's account (the machine's own Postgres) asks nothing.
   const results = ((game as { checks?: Record<string, { status?: string }> })?.checks) ?? {};
-  const proven = (s: { check?: unknown }) => !!s.check && results[checkKey(s.check as Check)]?.status === "pass";
+  const holds = (s: { check?: unknown }) => !!s.check && results[checkKey(s.check as Check)]?.status === "pass";
+  const quiet = (s: Pick<QuestStepLike, "run" | "check">) => holds(s) && !heldAccount(s);
   for (const id of ids) {
     const steps = installQuestOf(game, id, at(id));
     if (!steps) return undefined;
@@ -205,10 +208,8 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
         if (open) {
           questions.push({ id: `${id}-${s.id}`, title: ct(s.title ?? s.id), ...(s.hint ? { lead: ct(s.hint) } : {}), asks: [{ step: ref }] });
           asked.set(s.id.slice(5), ref);
-          // A provider already connected here (said so by the server, or its sign-in's proof passing) asks nothing.
-          const here = (pid: string) => (c?.uses ?? []).some(u => "need" in u && u.need === s.id.slice(5) && u.provider === pid && u.connected);
           for (const ch of (s.choices ?? []) as { id: string }[]) for (const ps of PROVIDERS.find(x => x.id === ch.id)?.signins ?? []) {
-            if (here(ch.id) || proven({ check: ps.proof })) continue;
+            if (quiet({ run: { do: ps.use }, check: ps.proof as QuestStepLike["check"] })) continue;
             if (!steps.some(x => x.id === `signin-${ps.id}`)) signins.push(signinRow(`signin-${ps.id}`, ps.why, s.id.slice(5)));
           }
         } else if (b?.provider) answers.push({ step: ref, is: b.provider });
@@ -224,15 +225,20 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
         else if (given !== undefined && given !== null && given !== "") answers.push({ step: ref, is: String(given) });
         else questions.push({ id: `${id}-${s.id}`, title: ct(v?.label ?? s.title ?? s.id), asks: [{ step: ref }] });
       } else if (s.id.startsWith("signin-")) {
-        if (said.has(s.id) || proven(s)) continue;
+        if (said.has(s.id) || quiet(s as QuestStepLike)) continue;
         const row = signinRow(s.id, s.title ?? { en: s.id, fr: s.id }, s.selector?.startsWith("need:") ? s.selector.slice(5) : undefined);
         // An optional sign-in of the chart (alta-chart §5): an option of the install, unticked; ticked, it is done there.
-        signins.push(s.optional ? { ...row, optional: { on: false } } : row);
+        // Ticked when the account is already there: the chart would use it, so it is confirmed.
+        signins.push(s.optional ? { ...row, optional: { on: holds(s) } } : row);
       } else if (s.kind === "action" || s.run) parts.push(ref);
     }
     const disk = c?.resources?.disk !== undefined ? parseBytes(c.resources.disk) : null;
     if (parts.length) install.push({ id, title: ct(c?.title ?? id), ...(c?.summary ? { why: ct(c.summary) } : {}), steps: parts, ...(disk ? { size: Math.round(disk / 1e6) } : {}) });
-    install.push(...signins);
+    // One an answer brings (its `when`) comes right after that question, when it is asked.
+    install.push(...signins.map(r => {
+      const by = r.when ? undefined : c?.signins?.find(x => r.id === `${id}-signin-${x.id}`)?.when, on = by && `${id}/value-${by.value}`;
+      return on && questions.some(q => q.asks.some(a => a.step === on)) ? { ...r, when: { step: on, is: by.is } } : r;
+    }));
   }
   return { schema: "alta.onboarding/0.3", beats, screens: { questions, install, ...(answers.length ? { answers } : {}) } satisfies GuideScreens };
 }

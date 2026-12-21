@@ -31,6 +31,7 @@ On the element, or on a part (`part: attribute`). A list of values is closed.
 | `data-open` | `step` | present or absent |
 | `data-fresh` | `step` | present or absent |
 | `data-refused` | `release-note` | present or absent |
+| `data-refused` | `held-note` | present or absent |
 | `data-density` | the element | `brief` |
 | `data-line` | the element | `plain` |
 | `data-step` | `brief` | any |
@@ -53,7 +54,7 @@ Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 Every node you can style, as `[data-part="…"]`.
 
-`list` · `step` · `track` · `mark` · `connector` · `step-main` · `step-headrow` · `step-head` · `step-words` · `step-title` · `step-value` · `step-seal` · `change` · `step-body` · `step-why` · `locked-reason` · `values` · `plan` · `progress` · `proof` · `signin` · `choices` · `consent` · `consent-text` · `action` · `release-note` · `revision` · `revision-title` · `revision-line` · `revision-lead` · `revision-steps` · `revision-step` · `revision-services` · `revision-service` · `revision-actions` · `revision-agree` · `revision-keep` · `require` · `confirm` · `check-row` · `check` · `check-note` · `brief` · `brief-title` · `brief-lead`
+`list` · `step` · `track` · `mark` · `connector` · `step-main` · `step-headrow` · `step-head` · `step-words` · `step-title` · `step-value` · `step-seal` · `change` · `step-body` · `step-why` · `locked-reason` · `values` · `plan` · `progress` · `proof` · `signin` · `choices` · `consent` · `consent-text` · `action` · `release-note` · `revision` · `revision-title` · `revision-line` · `revision-lead` · `revision-steps` · `revision-step` · `revision-services` · `revision-service` · `revision-actions` · `revision-agree` · `revision-keep` · `held` · `held-title` · `held-account` · `held-note` · `held-actions` · `held-keep` · `held-other` · `held-try` · `require` · `confirm` · `check-row` · `check` · `check-note` · `brief` · `brief-title` · `brief-lead`
 
 ## Slots
 
@@ -75,7 +76,7 @@ Children with `slot="…"` replace or add to these places.
 
 Keys of the string tables (override them on `<alta-provider>`).
 
-`chain.`
+`chain.` · `setup.held.` · `setup.other` · `setup.again`
 
 ## Files
 

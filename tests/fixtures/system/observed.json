@@ -502,6 +502,40 @@
    ]
   },
   {
+   "id": "provider/antigravity",
+   "kind": "account",
+   "provider": "antigravity",
+   "title": {
+    "en": "Antigravity",
+    "fr": "Antigravity"
+   },
+   "directions": {
+    "can": [],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": [],
+   "signins": [
+    {
+     "id": "signin-need-antigravity",
+     "title": {
+      "en": "Antigravity",
+      "fr": "Antigravity"
+     },
+     "state": "missing",
+     "readAt": "2026-12-07T13:00:00.000Z",
+     "renew": {
+      "use": "signin.cli",
+      "args": {
+       "tool": "antigravity",
+       "flow": "link-code",
+       "hosts": "accounts.google.com"
+      }
+     }
+    }
+   ]
+  },
+  {
    "id": "provider/openai",
    "kind": "account",
    "provider": "openai",

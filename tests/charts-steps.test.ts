@@ -162,14 +162,14 @@ describe("the need step, one rule of bind at a time", () => {
   const needOf = (c: Chart, setup: object, host: Host = REF_HOSTS.local) => needStep(c.id, bind(c, setup, host).mind)!;
   it("rule 6, nothing connected: asked, the recommended provider first and preselected", () => {
     const s = needOf(chart({ prefer: ["codex"] }), {});
-    expect(s.choices!.map(c => c.id)).toEqual(["codex", "claude", "gemini", "local"]);
+    expect(s.choices!.map(c => c.id)).toEqual(["codex", "claude", "gemini", "antigravity", "local"]);
     expect(s.choices!.filter(c => c.recommended).map(c => c.id)).toEqual(["codex"]);
     expect(s.hint).toEqual({ en: "It needs a mind to think with.", fr: "Il a besoin d'un esprit pour penser." });
     expect(s.choices!.find(c => c.id === "local")!.resources).toEqual({ memory: "16Gi", disk: "10Gi" });
   });
   it("rule 5, another candidate connected: asked, that one preselected", () => {
     const s = needOf(chart(), { connected: ["codex"] });
-    expect(s.choices!.map(c => c.id)).toEqual(["codex", "claude", "gemini", "local"]);
+    expect(s.choices!.map(c => c.id)).toEqual(["codex", "claude", "gemini", "antigravity", "local"]);
     expect(s.choices!.filter(c => c.recommended).map(c => c.id)).toEqual(["codex"]);
   });
   it("rule 4, the player's default: answered, with change", () => {

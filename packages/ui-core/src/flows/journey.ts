@@ -21,6 +21,8 @@
 // A step done by its proof before the person did anything in this session (Claude already connected when the guide
 // opens) is `already` (the store keeps the steps its first read found proven by a check; a choice, a word or a step
 // proven by its own run never is).
+// With `confirm`, an account found connected is not taken silently: its step stays to do (`held`) until the person keeps
+// it or connects another one, in a beat that still has something to do. A beat found finished asks nothing.
 import { beatDone, beatShown, beatsFor, inGuideWords, type Beat, type Onboarding } from "../../../../core/onboarding/onboarding";
 import { installQuestChart } from "../../../../core/quests/from-chart";
 import { checkFix } from "../../../../core/steps/checks";
@@ -33,6 +35,7 @@ import { patch, run as start, type Machine, type Store } from "../machine";
 import { textOf, type Text } from "../model";
 import { changeable, kindOf, releaseAnswerOf, releaseOf, type ChainStep, type QuestStepLike, type StepKind } from "./chain";
 import type { ProofResult } from "./run";
+import { heldAccount, type HeldAccount } from "./held";
 
 export const JOURNEY_STEP_STATES = ["done", "current", "todo", "locked", "skipped"] as const;
 export type JourneyStepState = (typeof JOURNEY_STEP_STATES)[number];
@@ -79,6 +82,8 @@ export interface JourneyStep {
   off?: Capability;
   /** Done, proven by its check before the person did anything in this session: already in place, taken as it is. */
   already?: true;
+  /** An account already connected on the machine, not confirmed yet: the step shows it, to be kept or changed. */
+  held?: HeldAccount;
   /** The quest's step as written, its `run` picked for this system, its choices and fields in the guide's words (0.3). */
   def: QuestStepLike;
 }
@@ -141,6 +146,11 @@ export interface JourneyOptions {
    * (the first read of a session), or the keys (`beat/step`) found so at that first read. Absent: none.
    */
   already?: "all" | ReadonlySet<string>;
+  /**
+   * An account found connected waits for the person's word: `said`, the steps (`beat/step`) confirmed or signed in to in
+   * this session; `over`, the beats found finished when it opened, which ask nothing. Absent: a proof is enough.
+   */
+  confirm?: { said: ReadonlySet<string>; over: ReadonlySet<string> };
   /**
    * The charts the interface itself ships: installing the interface is the agreement to them, so the consent step of
    * their install is not shown. Each step still shows its own plan card. Given in code by the interface, never read
@@ -244,7 +254,9 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
       const title = (own?.title ?? s.title) as Text, hint = (own?.hint ?? s.hint) as Text | undefined;
       // A chart's step: its answer is the release's, read on the step as served (before the guide's words).
       const answer = releaseOf(s as QuestStepLike) ? releaseAnswerOf(s as QuestStepLike, !!sv && doneStatus(sv.status)) : s.saves ? save?.answers?.[s.saves] : sv?.answer;
-      const state: JourneyStepState = !sv ? "skipped" : doneStatus(sv.status) ? "done" : lock ? "locked" : "todo";
+      const proven = !!sv && doneStatus(sv.status);
+      const held = proven && o.confirm && !o.confirm.over.has(b.id) && !o.confirm.said.has(`${b.id}/${s.id}`) ? heldAccount(def) : undefined;
+      const state: JourneyStepState = !sv ? "skipped" : proven && !held ? "done" : lock ? "locked" : "todo";
       const cap = state === "todo" || state === "locked" ? capOf(def) : null;
       const already = state === "done" && !!sv && byProof(sv) && (o.already === "all" || !!o.already?.has(`${b.id}/${s.id}`));
       steps.push({
@@ -253,7 +265,7 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
         state, ...(state === "locked" ? { after: [...new Set((lock ?? []).map(m => next.get(m)).filter((t): t is Text => !!t))] } : {}),
         ...(cap && game.caps && game.caps[cap] !== true ? { off: cap } : {}),
         ...(sv?.status === "failing" ? { failing: true } : {}), ...(sv?.short ? { short: sv.short as Text } : {}),
-        ...(answer ? { answer } : {}), ...(changeable(releaseOf(def), def.choices) ? { change: true } : {}), ...(already ? { already: true as const } : {}), def,
+        ...(answer ? { answer } : {}), ...(changeable(releaseOf(def), def.choices) ? { change: true } : {}), ...(already ? { already: true as const } : {}), ...(held ? { held } : {}), def,
       });
     }
     // Nothing for the person to start in this beat: its release is written without waiting for a step.
@@ -285,7 +297,7 @@ export function journeyChainSteps(view: JourneyView, beat: string, lang = "en"):
       done: s.state === "done", ...(s.optional ? { optional: true } : {}), ...(s.hint ? { hint: s.hint } : {}),
       ...(value ? { value } : {}), ...(d.run ? { run: d.run } : {}), ...(d.choices ? { choices: d.choices } : {}),
       ...(d.inputs ? { inputs: d.inputs } : {}), ...(d.saves ? { saves: d.saves } : {}),
-      ...(d.cta ? { cta: d.cta } : {}), ...(d.lead ? { lead: d.lead } : {}),
+      ...(d.cta ? { cta: d.cta } : {}), ...(d.lead ? { lead: d.lead } : {}), ...(s.held ? { held: s.held } : {}),
       ...(release ? { release, ...(changeable(release, d.choices) ? { change: true } : {}), ...(s.answer ? { answer: s.answer } : {}) } : {}),
     };
   });
@@ -431,11 +443,14 @@ export interface JourneyS {
   error?: string;
   /** The steps (`beat/step`) proven by their check at the first read and done since: shown `already` in place. */
   already?: string[];
+  /** An account found connected waits for the person (JourneyOptions `confirm`): the steps confirmed, the beats that ask nothing. */
+  confirm?: { said: string[]; over: string[] };
 }
 export type JourneyE =
   | { type: "refresh"; fresh?: boolean }
   | { type: "loaded"; game: GameAnswer; save: SaveAnswer }
   | { type: "failed"; code: string }
+  | { type: "confirm"; step: string }
   | { type: "answer"; key: string; value: string };
 export type JourneyX =
   | { type: "load"; fresh: boolean }
@@ -447,14 +462,22 @@ export type JourneyX =
 const settle = (s: JourneyS): JourneyS => {
   if (!s.game) return s;
   // The first read: every step proven by its check is already in place; after it, only those still done.
-  const view = journey(s.onboarding, s.game, s.save, { already: s.already ? new Set(s.already) : "all", shipped: s.shipped });
+  const o: JourneyOptions = { already: s.already ? new Set(s.already) : "all", shipped: s.shipped };
+  // The beats finished as the server first says them, before anything is asked: an install opened again asks nothing.
+  let confirm = s.confirm;
+  if (confirm && !s.already) {
+    const found = journey(s.onboarding, s.game, s.save, o);
+    const beats = [...new Set(found.steps.map(x => x.beat))];
+    confirm = { ...confirm, over: beats.filter(b => found.steps.every(x => x.beat !== b || x.optional || x.state === "done" || x.state === "skipped")) };
+  }
+  const view = journey(s.onboarding, s.game, s.save, { ...o, ...(confirm ? { confirm: { said: new Set(confirm.said), over: new Set(confirm.over) } } : {}) });
   const already = view.steps.filter(x => x.already).map(x => `${x.beat}/${x.step}`);
-  return patch(s, { view, already, state: view.complete ? "complete" : "ready", error: undefined });
+  return patch(s, { view, already, confirm, state: view.complete ? "complete" : "ready", error: undefined });
 };
 
-export const journeyMachine: Machine<JourneyS, JourneyE, JourneyX, { onboarding: Onboarding; shipped?: readonly string[] }> = {
+export const journeyMachine: Machine<JourneyS, JourneyE, JourneyX, { onboarding: Onboarding; shipped?: readonly string[]; confirm?: boolean }> = {
   states: JOURNEY_STATES,
-  initial: i => ({ state: "loading", onboarding: i.onboarding, ...(i.shipped ? { shipped: i.shipped } : {}) }),
+  initial: i => ({ state: "loading", onboarding: i.onboarding, ...(i.shipped ? { shipped: i.shipped } : {}), ...(i.confirm ? { confirm: { said: [], over: [] } } : {}) }),
   reduce(s, e) {
     switch (e.type) {
       case "refresh": return { s, fx: [{ type: "load", fresh: !!e.fresh }] };
@@ -470,6 +493,8 @@ export const journeyMachine: Machine<JourneyS, JourneyE, JourneyX, { onboarding:
         return { s: next, fx };
       }
       case "failed": return { s: patch(s, { state: "error", error: e.code }) };
+      // Kept as it is, or connected here: its step is done as soon as its proof holds.
+      case "confirm": return s.confirm && !s.confirm.said.includes(e.step) ? { s: settle(patch(s, { confirm: { ...s.confirm, said: [...s.confirm.said, e.step] } })) } : { s };
       case "answer": {
         if (!e.key.startsWith("answers.")) return { s };
         // Shown at once; written, then read again from the server.
@@ -488,6 +513,8 @@ export interface JourneyStoreOptions {
   auto?: boolean;
   /** The charts the interface itself ships (JourneyOptions): their consent step is not shown. */
   shipped?: readonly string[];
+  /** An account found connected is shown and waits for the person's word, never taken silently (JourneyOptions `confirm`). */
+  confirm?: boolean;
 }
 
 /**
@@ -500,7 +527,7 @@ export function createJourneyStore(o: JourneyStoreOptions): Store<JourneyS, Jour
   const sent = new Set<string>();
   // The reads again while the server checks behind: a few, spaced out, one at a time.
   let again = 0, waiting: ReturnType<typeof setTimeout> | undefined;
-  const store = start(journeyMachine, { onboarding: o.onboarding as Onboarding, ...(o.shipped ? { shipped: o.shipped } : {}) }, (fx, ctx) => {
+  const store = start(journeyMachine, { onboarding: o.onboarding as Onboarding, ...(o.shipped ? { shipped: o.shipped } : {}), ...(o.confirm ? { confirm: true } : {}) }, (fx, ctx) => {
     const fail = (e: unknown) => ctx.send({ type: "failed", code: (e as { code?: string })?.code ?? "network" });
     if (fx.type === "load") {
       Promise.all([o.client.game(fx.fresh, guideInstalls(o.onboarding)) as Promise<GameAnswer>, o.client.save() as Promise<SaveAnswer>])

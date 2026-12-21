@@ -31,7 +31,8 @@ describe("defaultRows (pure): who follows the machine's default and who keeps th
         rel("none", "default", { mind: { ...mind, optional: true } }, { mind: "none" }),
       ],
     });
-    expect(rows).toEqual([{
+    expect(rows.find(r => r.kind === "channel")).toEqual({ kind: "channel", provider: "inbox", follow: [{ instance: "machine/alta-os", need: "channel", provider: "inbox" }], own: [] });
+    expect(rows.filter(r => r.kind !== "channel")).toEqual([{
       kind: "mind", provider: "claude",
       follow: [{ instance: "machine/alta-os", need: "mind", provider: "claude", tier: "strong" }, { instance: "machine/briefing", need: "mind", provider: "claude", tier: "mid" }],
       own: [
@@ -59,15 +60,21 @@ describe("defaultRows (pure): who follows the machine's default and who keeps th
     const differ = defaultRows({ owner: {}, spaces: [], releases: [rel("c", "default", { embeddings: emb }, { embeddings: "openai" }), rel("d", "machine", { embeddings: emb }, { embeddings: "ollama" })] });
     expect(differ[0].provider).toBeUndefined();
     expect(defaultRows({ owner: {}, spaces: [{ id: "atelier" }], releases: [rel("c", "atelier", { embeddings: emb }, { embeddings: "openai" })] })[0].provider).toBeUndefined();
-    // A kind nobody uses and nobody chose is not listed; a channel is never a default of this list.
-    expect(defaultRows({ owner: { channel: "telegram" }, spaces: [], releases: [] })).toEqual([]);
+    // A kind nobody uses and nobody chose is not listed.
+    expect(defaultRows({ owner: {}, spaces: [], releases: [] })).toEqual([]);
+    // The channel is a default too (RFC 0040 §2), kept by the default space first: the answers file has no word for
+    // every channel.
+    expect(defaultRows({ owner: { channel: "telegram" }, spaces: [], releases: [] })).toEqual([{ kind: "channel", provider: "telegram", follow: [], own: [] }]);
+    expect(machineDefault("channel", { owner: { channel: "telegram" }, spaces: [{ id: "default", bindings: { channel: "whatsapp" } }] })).toBe("whatsapp");
+    expect(machineDefault("channel", { owner: { channel: "telegram" }, spaces: [{ id: "default" }] })).toBe("telegram");
   });
   it("defaultsProblems: the closed lists, a provider of another kind, an instance not in the document, a follower bound elsewhere", () => {
     const instances = new Set(["machine/ab"]);
     expect(defaultsProblems([{ kind: "mind", provider: "claude", follow: [{ instance: "machine/ab", need: "mind", provider: "claude" }], own: [] }], { instances })).toEqual([]);
     const rules = (x: unknown) => defaultsProblems(x, { instances }).map(p => `${p.rule} ${p.field}`);
     expect(rules({})).toEqual(["system.defaults defaults"]);
-    expect(rules([{ kind: "channel", follow: [], own: [] }])).toEqual(["system.status defaults[0].kind"]);
+    expect(rules([{ kind: "channel", provider: "slack", follow: [], own: [] }])).toEqual([]);
+    expect(rules([{ kind: "source", follow: [], own: [] }])).toEqual(["system.status defaults[0].kind"]);
     expect(rules([{ kind: "mind", provider: "ollama", follow: [], own: [] }])).toEqual(["system.defaults defaults[0].provider"]);
     expect(rules([{ kind: "speech", tier: "mid", follow: [], own: [] }])).toEqual(["system.defaults defaults[0].tier"]);
     expect(rules([{ kind: "mind", provider: "claude", follow: [{ instance: "machine/ab", need: "mind", provider: "gemini" }], own: [] }])).toEqual(["system.defaults defaults[0].follow[0].provider"]);
@@ -79,11 +86,11 @@ describe("defaultRows (pure): who follows the machine's default and who keeps th
   it("bindingChoices: the current one marked, connected or not, a provider this host cannot take refused with why", () => {
     const small = { ...REF_HOSTS.local, machine: { cpu: 8, memory: 8 * 2 ** 30, disk: 500 * 2 ** 30, gpu: false } };
     const c = bindingChoices("mind", "claude", { host: small, connected: ["claude", "gemini"] });
-    expect(c.map(x => x.provider)).toEqual(["claude", "codex", "gemini", "local"]);
+    expect(c.map(x => x.provider)).toEqual(["claude", "codex", "gemini", "antigravity", "local"]);
     expect(c[0]).toEqual({ provider: "claude", current: true, connected: true });
     expect(c[1]).toEqual({ provider: "codex", connected: false });
-    expect(c[3].refused?.en).toMatch(/^Needs 16 GB of memory/);
-    expect(c[3].connected).toBe(true);
+    expect(c[4].refused?.en).toMatch(/^Needs 16 GB of memory/);
+    expect(c[4].connected).toBe(true);
     // An opt-in provider is never offered here.
     expect(bindingChoices("browser", "agent-chrome", { host: REF_HOSTS.local }).map(x => x.provider)).not.toContain("owner-chrome");
     expect(refusedOn({ id: "x", hostedOnly: true } as never, REF_HOSTS.local)?.en).toBe("Only on a hosted machine.");
@@ -143,7 +150,8 @@ describe("POST /api/system/binding/plan and /api/system/binding: the default cha
     expect(p.body.choices.find((c: any) => c.provider === "claude")).toMatchObject({ current: true, connected: true });
     // The same provider: nothing to change.
     expect((await post(srv!, "/api/system/binding/plan", { kind: "mind", provider: "claude" })).body).toMatchObject({ same: true, follow: [] });
-    expect((await post(srv!, "/api/system/binding/plan", { kind: "channel", provider: "telegram" }))).toMatchObject({ status: 400, body: { reason: "Kind" } });
+    expect((await post(srv!, "/api/system/binding/plan", { kind: "source", provider: "telegram" }))).toMatchObject({ status: 400, body: { reason: "Kind" } });
+    expect((await post(srv!, "/api/system/binding/plan", { kind: "channel", provider: "claude" }))).toMatchObject({ status: 400, body: { reason: "Provider" } });
     expect((await post(srv!, "/api/system/binding/plan", { kind: "mind", provider: "ollama" }))).toMatchObject({ status: 400, body: { reason: "Provider" } });
     // Read only, without the capability too.
     expect((await post(off!, "/api/system/binding/plan", { kind: "mind", provider: "local" })).status).toBe(200);

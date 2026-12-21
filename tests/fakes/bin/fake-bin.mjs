@@ -28,6 +28,11 @@
 //                                 waits FAKE_CODEX_DEVICE_MS (default 1500), then signs in; with
 //                                 .fake-codex-device-deny it fails as an expired code does
 //   codex login --with-api-key    reads the key on stdin: one starting "sk-fake-good" signs in, else exit 1
+//   agy login --status            exit 0 when $ALTA_USER_HOME/.fake-agy-login exists, else 1 (Antigravity CLI)
+//   agy login --no-browser        prints a Google sign-in link (https://accounts.google.com/o/oauth2/v2/auth?…), asks
+//                                 for the authorization code, reads one line on stdin: "4/fake-good…" signs in, exit 0;
+//                                 any other code: "Error: invalid authorization code", exit 1
+//   agy login                     creates that file (its own browser flow, in a Terminal window)
 //   gh auth status …              exit 0 when $ALTA_USER_HOME/.fake-gh-login exists
 //   gh auth login … --web         "First copy your one-time code: WXYZ-1234", "Open this URL to continue in your web
 //                                 browser: https://github.com/login/device", waits FAKE_GH_DEVICE_MS, signs in
@@ -152,6 +157,17 @@ export async function main(bin) {
       err("Error: the API key was refused\n"); process.exit(1);
     }
     if (file) { writeFileSync(file, "signed in\n"); out("fake codex: signed in\n"); }
+  }
+  if (bin === "agy" && argv[0] === "login") {
+    if (argv[1] === "--status") { const ok = !!file && existsSync(file); out(ok ? "Signed in\n" : "Not signed in\n"); process.exit(ok ? 0 : 1); }
+    if (argv[1] === "--no-browser") {
+      out("Open this URL in a browser to sign in:\n\nhttps://accounts.google.com/o/oauth2/v2/auth?client_id=fake&redirect_uri=urn&response_type=code&scope=openid&state=fake\n\nEnter the authorization code: ");
+      let code = "";
+      for await (const line of createInterface({ input: process.stdin })) { code = line.trim(); break; }
+      if (code.startsWith("4/fake-good")) { signIn("agy"); out("Signed in.\n"); process.exit(0); }
+      err("Error: invalid authorization code\n"); process.exit(1);
+    }
+    if (file) { writeFileSync(file, "signed in\n"); out("fake agy: signed in\n"); }
   }
   if (bin === "gh" && argv[0] === "auth") {
     if (argv[1] === "status") { const ok = !!file && existsSync(file); err(ok ? "github.com\n  ✓ Logged in to github.com\n" : "You are not logged into any GitHub hosts.\n"); process.exit(ok ? 0 : 1); }

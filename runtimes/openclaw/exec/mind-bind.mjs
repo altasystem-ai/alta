@@ -1,4 +1,4 @@
-// Step runtime.bind { kind: "mind", provider: "claude"|"codex"|"gemini"|"local", primary? } (verb `bind { kind: "mind",
+// Step runtime.bind { kind: "mind", provider: "claude"|"codex"|"gemini"|"antigravity"|"local", primary? } (verb `bind { kind: "mind",
 // provider, primary }`, RFC 0028 §4): let OpenClaw think with the mind the need is bound to, with OpenClaw's own
 // commands. `primary: true` (only the generated part of a system chart's mind need) also makes it OpenClaw's default
 // model; without it (every other chart) the default model is left as it is, and each agent is given its own model
@@ -11,6 +11,9 @@
 //            (Codex sign-in with the ChatGPT account, saved by OpenClaw in its own auth profile)
 //   gemini   openclaw models set <the strong tier of gemini>, then openclaw gateway restart (the Gemini API key is
 //            already in ~/.openclaw/.env, written by `alta-mind-key set gemini`, the sign-in before this step)
+//   antigravity  openclaw plugins install @openclaw/acpx (already there: kept), openclaw models set <the strong tier of
+//            antigravity>, then openclaw gateway restart (the Antigravity CLI is already signed in, `agy login`, the
+//            sign-in before this step; OpenClaw's plugin acpx launches `agy acp` and keeps no token)
 //   local    ollama pull <model> (only when Ollama answers and `ollama list` does not have it; not serving yet, the
 //            engine's part mind downloads it after this step), then openclaw models set ollama/<model>
 //            (the model the engine's part `mind` picks: ALTA_LOCAL_MODEL, else by the memory of the machine; no
@@ -20,10 +23,11 @@
 //   claude   openclaw models auth login --provider anthropic --method cli   (no --set-default)
 //   codex    openclaw models auth login --provider openai                   (no --set-default)
 //   gemini   openclaw gateway restart, so the Gateway reads the key
+//   antigravity  openclaw plugins install @openclaw/acpx (already there: kept), then openclaw gateway restart
 //   local    ollama pull <model> when missing, nothing else
 //
 // The commands are OpenClaw's documented ones (docs/gateway/cli-backends.md, docs/providers/openai/authentication.md,
-// docs/providers/google.md of OpenClaw 2026.12). Capability `setup`, plan card, agreement. The proof is the `model`
+// docs/providers/google.md, docs/tools/acp-agents-setup.md "Google Antigravity in native chat" of OpenClaw 2026.12). Capability `setup`, plan card, agreement. The proof is the `model`
 // check, read only (`openclaw models status --json`).
 //
 // Claude asks nothing (the local Claude Code sign-in is reused, no secret), but OpenClaw runs `models auth login`
@@ -71,13 +75,18 @@ export const MINDS = {
 };
 /** The Gemini model OpenClaw's default becomes with `primary`: the provider's `strong` tier (core/charts/needs.ts). */
 export const GEMINI_MODEL = N.tierModel("gemini", { tier: "strong" });
+/** The Antigravity model OpenClaw's default becomes with `primary`: the provider's `strong` tier (core/charts/needs.ts). */
+export const ANTIGRAVITY_MODEL = N.tierModel("antigravity", { tier: "strong" });
+/** OpenClaw's plugin that runs the Antigravity CLI as an agent (`agy acp`), from OpenClaw's own catalog. */
+export const ACPX = "@openclaw/acpx";
 /** Every provider this step binds. */
-export const PROVIDERS = [...Object.keys(MINDS), "gemini", "local"];
+export const PROVIDERS = [...Object.keys(MINDS), "gemini", "antigravity", "local"];
 
 /** The argv of OpenClaw this step runs for a provider (the commands of the card; the local pull is Ollama's). */
 export function commandsOf(provider, primary = false) {
   if (MINDS[provider]) return [primary ? MINDS[provider].args : MINDS[provider].add];
   if (provider === "gemini") return primary ? [["models", "set", GEMINI_MODEL], ["gateway", "restart"]] : [["gateway", "restart"]];
+  if (provider === "antigravity") return [["plugins", "install", ACPX], ...(primary ? [["models", "set", ANTIGRAVITY_MODEL]] : []), ["gateway", "restart"]];
   if (provider === "local") return primary ? [["models", "set", `ollama/${localModel()}`]] : [];
   return [];
 }
@@ -126,6 +135,35 @@ async function bindGemini({ log, progress, signal, primary = false } = {}) {
     const set = await oc(["models", "set", GEMINI_MODEL], { signal, timeout: 60000 });
     log?.(`openclaw models set ${GEMINI_MODEL}: ${set.ok ? "done" : `exit ${set.code}`}`);
     if (!set.ok) return { ok: false, opened: false, command, error: why(set, "OpenClaw did not take the Gemini model") };
+  }
+  progress?.("restart");
+  const restart = await oc(["gateway", "restart"], { signal, timeout: GATEWAY_MS });
+  log?.(`openclaw gateway restart: ${restart.ok ? "done" : `exit ${restart.code}`}`);
+  if (!restart.ok) return { ok: false, opened: false, command, error: why(restart, "OpenClaw's Gateway did not restart") };
+  forgetModels();
+  return { ok: true, opened: false, way: "direct", command };
+}
+
+/** OpenClaw's words when a plugin is already installed (`plugins install` then stops and points to `plugins update`). */
+const ALREADY = /already installed/i;
+
+/**
+ * The Antigravity bind: OpenClaw's plugin acpx installed when missing (it runs `agy acp`, the Antigravity CLI the owner
+ * signed in to before this step), with primary OpenClaw's default model becomes Antigravity's strong tier, then the
+ * Gateway restarts so it loads the plugin and lists the CLI's models. No terminal, nothing typed, no token.
+ * @param {import("../../lib/home.mjs").RunCtx & { primary?: boolean }} [opts]
+ */
+async function bindAntigravity({ log, progress, signal, primary = false } = {}) {
+  const command = commandsOf("antigravity", primary).map(a => shown("openclaw", a)).join(" && ");
+  progress?.("connect");
+  const plugin = await oc(["plugins", "install", ACPX], { signal, timeout: 5 * 60000 });
+  const there = !plugin.ok && ALREADY.test(`${plugin.out}\n${plugin.err}`);
+  log?.(`openclaw plugins install ${ACPX}: ${plugin.ok ? "done" : there ? "already installed" : `exit ${plugin.code}`}`);
+  if (!plugin.ok && !there) return { ok: false, opened: false, command, error: why(plugin, `OpenClaw did not install its plugin ${ACPX}`) };
+  if (primary) {
+    const set = await oc(["models", "set", ANTIGRAVITY_MODEL], { signal, timeout: 60000 });
+    log?.(`openclaw models set ${ANTIGRAVITY_MODEL}: ${set.ok ? "done" : `exit ${set.code}`}`);
+    if (!set.ok) return { ok: false, opened: false, command, error: why(set, "OpenClaw did not take the Antigravity model") };
   }
   progress?.("restart");
   const restart = await oc(["gateway", "restart"], { signal, timeout: GATEWAY_MS });
@@ -243,6 +281,26 @@ function planGemini(primary, probe) {
   };
 }
 
+/** The card of the Antigravity bind: OpenClaw's plugin acpx, (primary) the default model, then a restart of the Gateway. */
+function planAntigravity(primary, probe) {
+  const command = commandsOf("antigravity", primary).map(a => shown("openclaw", a)).join(" && ");
+  return {
+    summary: `Run ${command}`,
+    title: { en: `Connect ${name.en} to Antigravity`, fr: `Brancher ${name.fr} sur Antigravity` },
+    body: primary ? {
+      en: `${name.en} adds its plugin ${ACPX} when it is missing (it runs the Antigravity CLI signed in before), takes ${ANTIGRAVITY_MODEL} as its default model, then its Gateway restarts to load it. Nothing to type, no token kept by ${name.en}.`,
+      fr: `${name.fr} ajoute son extension ${ACPX} si elle manque (elle fait tourner la ligne de commande d'Antigravity connectée avant), prend ${ANTIGRAVITY_MODEL} comme modèle par défaut, puis sa Gateway redémarre pour la charger. Rien à taper, aucun jeton gardé par ${name.fr}.`,
+    } : {
+      en: `${name.en} adds its plugin ${ACPX} when it is missing (it runs the Antigravity CLI signed in before), then its Gateway restarts to load it: the agents that need Antigravity can then think with it. ${name.en}'s default model is not changed. Nothing to type.`,
+      fr: `${name.fr} ajoute son extension ${ACPX} si elle manque (elle fait tourner la ligne de commande d'Antigravity connectée avant), puis sa Gateway redémarre pour la charger : les agents qui ont besoin d'Antigravity peuvent ensuite penser avec. Le modèle par défaut de ${name.fr} ne change pas. Rien à taper.`,
+    },
+    command,
+    writes: [`${name.en}'s plugins: ${ACPX}`, ...(primary ? [`${name.en}'s default model`] : []), `a restart of ${name.en}'s Gateway`],
+    reversible: true,
+    ...notInstalled(probe),
+  };
+}
+
 export default {
   id: "runtime.bind",
   validate(a) {
@@ -258,6 +316,7 @@ export default {
     const primary = a.primary === true;
     if (a.provider === "local") return planLocal(primary, probe);
     if (a.provider === "gemini") return planGemini(primary, probe);
+    if (a.provider === "antigravity") return planAntigravity(primary, probe);
     const c = MINDS[a.provider], args = primary ? c.args : c.add, command = shown("openclaw", args);
     const quiet = QUIET.has(a.provider);
     const then = primary
@@ -287,6 +346,7 @@ export default {
     const primary = a.primary === true;
     if (a.provider === "local") return bindLocal({ log, progress, signal, primary });
     if (a.provider === "gemini") return bindGemini({ log, progress, signal, primary });
+    if (a.provider === "antigravity") return bindAntigravity({ log, progress, signal, primary });
     // OpenClaw refuses --set-default while its Gateway runs ("cannot be represented by models.authLogin ... stop the
     // Gateway ... and rerun this command offline", alta-run5 2026-12-05): stop it first, start it again after. The
     // login without --set-default goes the same way, so both meet the same Gateway.

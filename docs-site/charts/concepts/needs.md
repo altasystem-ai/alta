@@ -69,6 +69,7 @@ A value never picks a provider. A choice "Claude or local?" is a need; lint says
 | `claude` | mind | no: what you ask goes to Claude | a paid Claude subscription |
 | `codex` | mind | no: what you ask goes to ChatGPT | a paid ChatGPT subscription |
 | `gemini` | mind | no: the prompts go to the Gemini API | a paid Gemini API key |
+| `antigravity` | mind | no: the prompts go to Google Antigravity | a Google account, signed in with Google's Antigravity CLI |
 | `local` | mind | yes; needs 16 GB of memory and 10 GB of disk | none |
 | `telegram` | channel | no: messages go through Telegram | a free Telegram account |
 | `whatsapp` | channel | no: messages go through WhatsApp | a WhatsApp number, linked by a QR code |

@@ -54,9 +54,9 @@ describe("alta system bind", () => {
     expect((await alta("system", "bind", "mind")).code).toBe(EXIT.usage);
     expect((await alta("system", "list")).code).toBe(EXIT.usage);
     expect((await alta("system", "bind", "Mind", "x")).code).toBe(EXIT.usage);
-    const k = await alta("system", "bind", "channel", "telegram");
+    const k = await alta("system", "bind", "source", "telegram");
     expect(k.code).toBe(1);
-    expect(k.err).toMatch(/^channel: kind: one of mind/);
+    expect(k.err).toMatch(/^source: kind: one of mind/);
     expect((await alta("system", "bind", "mind", "ollama")).code).toBe(1);
   });
 });

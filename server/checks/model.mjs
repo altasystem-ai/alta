@@ -1,4 +1,4 @@
-// model { mind, primary? }: the runtime can think with that mind (claude, codex, gemini, local); with primary, its
+// model { mind, primary? }: the runtime can think with that mind (claude, codex, gemini, antigravity, local); with primary, its
 // default model does (RFC 0028 §4). Answered by the bound runtime (alta-runtime §4); no profile, token, key or account
 // leaves it.
 import { helpers } from "../runtimes/index.mjs";

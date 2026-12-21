@@ -406,7 +406,7 @@ Passes when: the runtime can think with that mind (with `primary`: its default m
 
 | Field | What it is | Required |
 |---|---|---|
-| `mind` | `claude`, `codex`, `gemini` or `local`; in a chart's proof, `need:<id>`: the provider that need is bound to | yes |
+| `mind` | `claude`, `codex`, `gemini`, `antigravity` or `local`; in a chart's proof, `need:<id>`: the provider that need is bound to | yes |
 | `primary` | `true`: the runtime's default model is that mind (the bind of a system chart); absent or `false`: the runtime can think with it, its default unchanged | no |
 
 **Answered by** the owner's server, by reading the machine · **Since** 0.2

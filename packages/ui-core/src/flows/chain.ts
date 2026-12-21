@@ -11,6 +11,7 @@
 //
 // A step is `locked` when the step says what must come first (`locked: reason`); a locked step is never current.
 import type { Text } from "../model";
+import type { HeldAccount } from "./held";
 import { patch, type Machine } from "../machine";
 
 export const CHAIN_STATES = ["idle", "active", "complete"] as const;
@@ -48,6 +49,8 @@ export interface ChainStep {
   inputs?: unknown[];
   /** Where the answer is kept in the save (`answers.<quest>.<key>`). */
   saves?: string;
+  /** An account already connected on the machine: shown, then kept or changed, before the step is done (./held.ts). */
+  held?: HeldAccount;
   /** Another chart or quest to install first (require). */
   require?: { name: Text; quest?: string };
   /**

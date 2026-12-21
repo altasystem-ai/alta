@@ -221,6 +221,23 @@ export const PROVIDERS: readonly Provider[] = [
     phrase: t("the Gemini API", "l'API Gemini"),
   },
   {
+    // Gemini through Google Antigravity: Google's own Antigravity CLI (`agy`) signs in with the owner's Google account
+    // and keeps that sign-in itself; the runtime runs it as an agent (its ACP server, `agy acp`; its models are
+    // `acp-antigravity/<id>` as the CLI advertises them). The runtime never holds an Antigravity token
+    // (Google's terms forbid a third-party sign-in to Antigravity; the CLI is Google's own client).
+    id: "antigravity", kind: "mind", label: t("Antigravity", "Antigravity"), features: ["tools", "vision", "long-context", "json"], local: false, word: "antigravity",
+    models: ["acp-antigravity"],
+    // The Gemini 4 models the Antigravity CLI advertises for a Google AI account in December 2026 (Hydrogen fast,
+    // Neon coding and tools, Carbon harder reasoning); which ones an account gets depends on its plan.
+    tiers: { light: "acp-antigravity/gemini-4-hydrogen", mid: "acp-antigravity/gemini-4-neon", strong: "acp-antigravity/gemini-4-neon", strongest: "acp-antigravity/gemini-4-carbon" },
+    service: { name: "Google Antigravity", hosts: ["accounts.google.com", "antigravity.google"], account: "free", homepage: "https://antigravity.google" },
+    signins: [{ id: "need-antigravity", use: "signin.cli", args: { tool: "antigravity", flow: "link-code", hosts: "accounts.google.com" }, proof: { type: "signin", tool: "antigravity" } as Check,
+      why: t("Connect the Google account to Antigravity.", "Connecter le compte Google à Antigravity.") }],
+    proof: { type: "signin", tool: "antigravity" } as Check,
+    repairs: [{ id: "need-antigravity-again", kind: "signin.again", args: { signin: "need-antigravity" } }],
+    phrase: t("Antigravity, with the Google account", "Antigravity, avec le compte Google"),
+  },
+  {
     id: "local", kind: "mind", label: t("A model on this machine", "Un modèle sur cette machine"), features: ["tools", "json"], local: true, word: "local",
     models: ["ollama"], signins: [], proof: { type: "model", mind: "local" } as Check, repairs: [],
     resources: { memory: "16Gi", disk: "10Gi" }, phrase: t("a model on this machine", "un modèle sur cette machine"),

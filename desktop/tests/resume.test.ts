@@ -76,7 +76,7 @@ describe("a todo's Resume opens its step", () => {
   it("the Telegram bot's sign-in of the system chart opens the Telegram page, a part opens Setup over it", () => {
     const tg = { chart: "alta-os", space: "machine", step: "signin-need-telegram", connection: "provider/telegram" };
     expect(resumeHash(tg, rows as never)).toBe("#system/channels/provider/telegram");
-    expect(resumeHash({ ...tg, space: "bakery" }, rows as never)).toBe("#system/channels/provider/telegram/bakery");
+    expect(resumeHash({ ...tg, space: "bakery" }, rows as never)).toBe("#system/channels/provider/telegram");
     expect(resumeHash({ chart: "alta-os", space: "machine", step: "part-agents" })).toBe("#setup/alta-os/part-agents");
     expect(resumeHash({ chart: "sales", space: "altacross", step: "part-agent" })).toBe("#setup/sales/part-agent?space=altacross");
   });

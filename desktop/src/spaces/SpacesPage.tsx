@@ -261,8 +261,13 @@ function RenameSpace({ lang, source, space, onCancel, onDone }: { lang: Lang; so
   );
 }
 
+/** The channels whose groups the runtime routes to a workspace's agents (core/charts/plan.ts placeGroup). */
+const GROUP_PROVIDERS = ["telegram"];
+
 function TalkGroup({ lang, source, space, onCancel }: { lang: Lang; source: SpacesSource; space: SpaceRow; onCancel(): void }) {
-  const providers = channelProviders();
+  // A workspace's group is routed by the runtime on Telegram only (channel.group): the other channels are offered once
+  // their groups are routed too. Elsewhere, every agent answers in the direct messages of each channel connected.
+  const providers = channelProviders().filter(p => GROUP_PROVIDERS.includes(p.id));
   const [title, setTitle] = useState(space.title);
   const [id, setId] = useState("");
   const [idTouched, setIdTouched] = useState(false);
@@ -278,7 +283,7 @@ function TalkGroup({ lang, source, space, onCancel }: { lang: Lang; source: Spac
   };
   return (
     <Panel title={t(lang, "talk.title", { title: space.title })} label={t(lang, "talk.title", { title: space.title })}
-      lead={<><p className="spaces-panel-lead">{t(lang, "talk.lead")}</p><ol className="spaces-steps"><li>{t(lang, "talk.byHand")}</li><li>{t(lang, "talk.card")}</li></ol></>}>
+      lead={<><p className="spaces-panel-lead">{t(lang, "talk.lead")}</p><ol className="spaces-steps">{provider === "telegram" && <li>{t(lang, "talk.byHand")}</li>}<li>{t(lang, "talk.card")}</li></ol></>}>
       {groups ? (
         <div role="status">
           <p className="spaces-done-line">{t(lang, "talk.done", { title })}</p>

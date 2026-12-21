@@ -70,7 +70,7 @@ export class AltaJourney extends AltaElement {
   private attach() {
     if (!this._journey && this._onboarding !== undefined) {
       const client = this.clientOf;
-      if (client) { this._journey = createJourneyStore({ client, onboarding: this._onboarding, shipped: this._shipped }); this.own = true; }
+      if (client) { this._journey = createJourneyStore({ client, onboarding: this._onboarding, shipped: this._shipped, confirm: true }); this.own = true; }
     }
     this.offJourney?.();
     this.offJourney = this._journey?.subscribe(() => this.requestRender());
@@ -84,7 +84,10 @@ export class AltaJourney extends AltaElement {
     if (client) c.client = journeyClient(client, { shipped: this._shipped });
     c.host = this.hostOf;
     c.addEventListener("alta-step-done", e => {
-      const d = (e as CustomEvent).detail as { answer?: { key: string; value: unknown } };
+      const d = (e as CustomEvent).detail as { step: string; answer?: { key: string; value: unknown } };
+      // An account kept or connected here: nothing more is asked for it.
+      const at = this.changing ?? this.view?.current;
+      if (at) this._journey?.send({ type: "confirm", step: `${at.beat}/${d.step}` });
       if (d?.answer && typeof d.answer.value === "string") this._journey?.send({ type: "answer", key: d.answer.key, value: d.answer.value });
       else this._journey?.send({ type: "refresh", fresh: true });
     });

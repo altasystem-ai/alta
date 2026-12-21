@@ -395,6 +395,56 @@ var PROVIDERS = [
 		phrase: t("the Gemini API", "l'API Gemini")
 	},
 	{
+		id: "antigravity",
+		kind: "mind",
+		label: t("Antigravity", "Antigravity"),
+		features: [
+			"tools",
+			"vision",
+			"long-context",
+			"json"
+		],
+		local: false,
+		word: "antigravity",
+		models: ["acp-antigravity"],
+		tiers: {
+			light: "acp-antigravity/gemini-4-hydrogen",
+			mid: "acp-antigravity/gemini-4-neon",
+			strong: "acp-antigravity/gemini-4-neon",
+			strongest: "acp-antigravity/gemini-4-carbon"
+		},
+		service: {
+			name: "Google Antigravity",
+			hosts: ["accounts.google.com", "antigravity.google"],
+			account: "free",
+			homepage: "https://antigravity.google"
+		},
+		signins: [{
+			id: "need-antigravity",
+			use: "signin.cli",
+			args: {
+				tool: "antigravity",
+				flow: "link-code",
+				hosts: "accounts.google.com"
+			},
+			proof: {
+				type: "signin",
+				tool: "antigravity"
+			},
+			why: t("Connect the Google account to Antigravity.", "Connecter le compte Google à Antigravity.")
+		}],
+		proof: {
+			type: "signin",
+			tool: "antigravity"
+		},
+		repairs: [{
+			id: "need-antigravity-again",
+			kind: "signin.again",
+			args: { signin: "need-antigravity" }
+		}],
+		phrase: t("Antigravity, with the Google account", "Antigravity, avec le compte Google")
+	},
+	{
 		id: "local",
 		kind: "mind",
 		label: t("A model on this machine", "Un modèle sur cette machine"),

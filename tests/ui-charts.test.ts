@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartToQuests } from "../core/quests/from-chart";
 import type { Chart } from "../core/charts/chart";
+import { listingOf } from "../core/charts/listing";
 import { addable, cardLine, catalogView, setupUses, useChips, chartDetailOf, chartGuideOf, installQuestOf, sizeWords, valueEditOf, valuesWith, type ListedChart } from "../packages/ui-core/src/index";
 import { DEMO_CATALOG, DEMO_SYSTEM } from "../packages/ui-core/src/testing/system-demo";
 
@@ -194,8 +195,8 @@ describe("the catalog's tabs and its Uses line (RFC 0031 §7)", () => {
   });
 });
 
-describe("chartGuideOf: a sign-in already proven here", () => {
-  it("lists a sign-in only while its proof does not pass on this machine", () => {
+describe("chartGuideOf: an account already connected here", () => {
+  it("lists it too, ticked when it is an option: it is shown and confirmed, never taken silently", () => {
     const check = { type: "account", service: "google", scope: "search_console" };
     const quest = (status?: string) => ({ checks: status ? { [JSON.stringify({ scope: "search_console", service: "google", type: "account" })]: { status } } : {},
       game: { branches: [{ quests: [{ uid: "core.mm.install", steps: [
@@ -206,7 +207,22 @@ describe("chartGuideOf: a sign-in already proven here", () => {
     const listed = { id: "mm", version: "1", kind: "module" } as unknown as ListedChart;
     expect(rows(chartGuideOf(quest(), ["mm"], [listed]))).toContain("mm-signin-search-console");
     expect(rows(chartGuideOf(quest("fail"), ["mm"], [listed]))).toContain("mm-signin-search-console");
-    expect(rows(chartGuideOf(quest("pass"), ["mm"], [listed]))).not.toContain("mm-signin-search-console");
+    const held = chartGuideOf(quest("pass"), ["mm"], [listed]) as { screens: { install: { id: string; optional?: unknown }[] } };
+    expect(held.screens.install.find(r => r.id === "mm-signin-search-console")).toMatchObject({ optional: { on: true } });
+  });
+  it("a sign-in an answer brings comes right after its question: the reMarkable, once the briefs go there", () => {
+    const row = { ...DEMO_CATALOG.find(c => c.id === "briefing")!, signins: listingOf(chart("briefing")).signins } as ListedChart;
+    const g = chartGuideOf(served(["briefing"]), ["briefing"], [row]) as { screens: { install: { id: string; when?: unknown }[] } };
+    expect(g.screens.install.find(r => r.id === "briefing-signin-remarkable")).toMatchObject({ when: { step: "briefing/value-delivery-target", is: ["remarkable"] } });
+  });
+  it("leaves out a proven sign-in that is nobody's account: the machine's own Postgres", () => {
+    const check = { type: "signin", tool: "postgres" };
+    const quest = { checks: { [JSON.stringify({ tool: "postgres", type: "signin" })]: { status: "pass" } }, game: { branches: [{ quests: [{ uid: "core.mm.install", steps: [
+      { id: "part-agent", kind: "action", run: { do: "agent.create" } },
+      { id: "signin-need-postgres", kind: "action", run: { do: "signin.cli", args: { tool: "postgres" } }, check },
+    ] }] }] } };
+    const g = chartGuideOf(quest, ["mm"], [{ id: "mm", version: "1", kind: "module" } as unknown as ListedChart]) as { screens: { install: { id: string }[] } };
+    expect(g.screens.install.map(r => r.id)).toEqual(["mm"]);
   });
 });
 
