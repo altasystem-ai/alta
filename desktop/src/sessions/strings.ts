@@ -1,0 +1,170 @@
+// The words of the pages of sessions (SessionsPage.tsx and its parts), in English and French with the same keys,
+// nobody addressed (see ../spaces/words.ts). desktop/tests/sessions.test.ts checks them.
+import type { Lang } from "../i18n/strings";
+import { wordsOf } from "../spaces/words";
+
+const EN = {
+  "title": "Sessions",
+  "new.title": "New session",
+  "new.placeholder": "Ask a question, or hand over a task",
+  "new.agent": "Agent: {name}. Change",
+  "new.agents": "Agents of the workspace",
+  "new.noAgent": "No agent in this workspace yet.",
+  "new.addAgent": "Add a chart that brings one",
+  "new.suggestions": "Suggestions",
+  "suggest.morning": "Morning briefing",
+  "suggest.article": "Write an article",
+  "suggest.orders": "Chase the pending orders",
+  "suggest.site": "Check the site",
+  "project.none": "No project",
+  "project.pick": "Project: {name}. Change",
+  "project.label": "Project",
+  "send": "Send",
+  "sending": "Sending…",
+  "refused": "Refused by the server: {error}.",
+  "tooLong": "This text is too long: {max} characters at most.",
+  "list.allAgents": "All agents",
+  "list.agents": "Filter by agent",
+  "list.allProjects": "All",
+  "list.loading": "Reading the sessions…",
+  "list.failed": "The sessions could not be read. {error}",
+  "list.empty": "No session yet.",
+  "list.emptyFiltered": "No session matches these filters.",
+  "list.none": "The agent program of this machine does not list its sessions.",
+  "list.more": "Show more",
+  "group.open": "Open in the app",
+  "group.today": "Today",
+  "group.yesterday": "Yesterday",
+  "group.earlier": "Earlier",
+  "col.subject": "Subject",
+  "col.agent": "Agent",
+  "col.project": "Project",
+  "col.activity": "Activity",
+  "state.running": "Running",
+  "state.waiting": "Waiting for an answer",
+  "when.now": "now",
+  "when.minutes": "{n} min",
+  "when.yesterday": "yesterday, {time}",
+  "when.date": "{date}, {time}",
+  "back": "Sessions",
+  "one.loading": "Reading the session…",
+  "one.missing": "This session is no longer there.",
+  "one.failed": "The session could not be read. {error}",
+  "one.talk": "Conversation",
+  "one.branch": "Branch {branch}",
+  "reply": "Reply to {name}",
+  "mode": "Mode: {mode}",
+  "mode.pick": "Mode: {mode}. Change",
+  "stop": "Stop",
+  "queued": "Sent when the turn ends",
+  "hint.running": "Writing while the session runs",
+  "steps.one": "1 step",
+  "steps.many": "{n} steps",
+  "step.pending": "To come",
+  "step.running": "Running",
+  "step.done": "Done",
+  "step.failed": "Failed",
+  "ask.label": "Request of {name}",
+  "ask.allow": "Allow",
+  "ask.allow-always": "Always allow",
+  "ask.reject": "Reject",
+  "ask.reject-always": "Always reject",
+  "stream.lost": "Connection lost. Connecting again…",
+  "turn.error": "The agent stopped: {error}",
+  "code": "Code",
+};
+
+const FR: Record<keyof typeof EN, string> = {
+  "title": "Sessions",
+  "new.title": "Nouvelle session",
+  "new.placeholder": "Poser une question, ou confier une tâche",
+  "new.agent": "Agent : {name}. Changer",
+  "new.agents": "Agents de l'espace de travail",
+  "new.noAgent": "Aucun agent dans cet espace de travail pour l'instant.",
+  "new.addAgent": "Ajouter un chart qui en apporte un",
+  "new.suggestions": "Suggestions",
+  "suggest.morning": "Point du matin",
+  "suggest.article": "Écrire un article",
+  "suggest.orders": "Relancer les commandes en attente",
+  "suggest.site": "Vérifier le site",
+  "project.none": "Sans projet",
+  "project.pick": "Projet : {name}. Changer",
+  "project.label": "Projet",
+  "send": "Envoyer",
+  "sending": "Envoi…",
+  "refused": "Refusé par le serveur : {error}.",
+  "tooLong": "Ce texte est trop long : {max} caractères au plus.",
+  "list.allAgents": "Tous les agents",
+  "list.agents": "Filtrer par agent",
+  "list.allProjects": "Tous",
+  "list.loading": "Lecture des sessions…",
+  "list.failed": "Les sessions n'ont pas pu être lues. {error}",
+  "list.empty": "Aucune session pour l'instant.",
+  "list.emptyFiltered": "Aucune session ne correspond à ces filtres.",
+  "list.none": "Le programme d'agent de cette machine ne liste pas ses sessions.",
+  "list.more": "Afficher la suite",
+  "group.open": "Ouvertes dans l'app",
+  "group.today": "Aujourd'hui",
+  "group.yesterday": "Hier",
+  "group.earlier": "Plus tôt",
+  "col.subject": "Sujet",
+  "col.agent": "Agent",
+  "col.project": "Projet",
+  "col.activity": "Activité",
+  "state.running": "En cours",
+  "state.waiting": "Attend une réponse",
+  "when.now": "maintenant",
+  "when.minutes": "{n} min",
+  "when.yesterday": "hier, {time}",
+  "when.date": "{date}, {time}",
+  "back": "Sessions",
+  "one.loading": "Lecture de la session…",
+  "one.missing": "Cette session n'existe plus.",
+  "one.failed": "La session n'a pas pu être lue. {error}",
+  "one.talk": "Conversation",
+  "one.branch": "Branche {branch}",
+  "reply": "Répondre à {name}",
+  "mode": "Mode : {mode}",
+  "mode.pick": "Mode : {mode}. Changer",
+  "stop": "Arrêter",
+  "queued": "Envoyé à la fin du tour",
+  "hint.running": "Écrire pendant que la session tourne",
+  "steps.one": "1 étape",
+  "steps.many": "{n} étapes",
+  "step.pending": "À venir",
+  "step.running": "En cours",
+  "step.done": "Fait",
+  "step.failed": "Échec",
+  "ask.label": "Demande de {name}",
+  "ask.allow": "Autoriser",
+  "ask.allow-always": "Toujours autoriser",
+  "ask.reject": "Refuser",
+  "ask.reject-always": "Toujours refuser",
+  "stream.lost": "Connexion perdue. Nouvelle connexion…",
+  "turn.error": "L'agent s'est arrêté : {error}",
+  "code": "Code",
+};
+
+export const t = wordsOf(EN, FR);
+export type SessionsKey = keyof typeof EN;
+
+/** A time of day: "9:12 AM", "9 h 12". */
+export function timeWords(d: Date, lang: Lang): string {
+  return lang === "fr" ? `${d.getHours()} h ${String(d.getMinutes()).padStart(2, "0")}` : d.toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" });
+}
+
+/** When a session was last active, short: "now", "8 min", "9 h 12", "yesterday, 17 h 40", "14 Dec, 11 h 05". */
+export function activityWords(at: string, now: number, lang: Lang): string {
+  const d = new Date(at);
+  if (isNaN(+d)) return at;
+  const min = Math.floor((now - +d) / 60_000);
+  if (min < 1) return t(lang, "when.now");
+  if (min < 60) return t(lang, "when.minutes", { n: min });
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(new Date(now)) - day(d)) / 86_400_000);
+  const time = timeWords(d, lang);
+  if (diff <= 0) return time;
+  if (diff === 1) return t(lang, "when.yesterday", { time });
+  const date = d.toLocaleDateString(lang, { day: "numeric", month: "short", ...(d.getFullYear() !== new Date(now).getFullYear() ? { year: "numeric" } : {}) });
+  return t(lang, "when.date", { date, time });
+}

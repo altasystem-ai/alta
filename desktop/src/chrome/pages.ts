@@ -16,7 +16,11 @@
 // a decision open (its id URI-encoded); `…/agents/<chart>` the page of one instance, `…/agents/<chart>/<view>` that page
 // on one of the tabs its chart declares (alta-os-extension-0.1); `…/projects/<project>` the page of one project; `…/add`
 // and `…/add/<chart>` adding a chart to the space, `…/projects/<project>/add[/<chart>]` to a project. `#decisions` every decision that waits, all spaces, and `#decisions/<decision>` one open.
-export const PAGES = ["setup", "system", "charts", "flows", "spaces", "decisions", "apps", "app"] as const;
+//
+// Sessions: `#sessions` the sessions of the workspace shown; `#sessions/new` a new one; `#sessions/id/<id>` one session
+// (its id URI-encoded). Each may name its workspace (`?space=<space>`, which makes it the one shown), and a new one
+// the project it starts in (`&project=<project>`).
+export const PAGES = ["setup", "system", "charts", "flows", "spaces", "sessions", "decisions", "apps", "app"] as const;
 export type Page = (typeof PAGES)[number];
 export const pageOf = (hash: string): Page => {
   const p = hash.slice(1).split(/[/?]/)[0];
@@ -191,3 +195,25 @@ export function decisionsRouteOf(hash: string): DecisionsRoute | undefined {
 }
 /** The hash of a decisions route (the inverse of decisionsRouteOf). */
 export const decisionsHash = (r: DecisionsRoute = {}) => (r.decision !== undefined ? `#decisions/${encodeURIComponent(r.decision)}` : "#decisions");
+
+/** What `#sessions…` opens: the list, a new session, or one session. `space`: the workspace it names. */
+export type SessionsRoute =
+  | { view: "list"; space?: string }
+  | { view: "new"; space?: string; project?: string }
+  | { view: "session"; id: string; space?: string };
+const SESSIONS = new RegExp(`^#sessions(?:/(?:(new)|id/([^/?]{1,400})))?/?(?:\\?space=${SPACE_SEG}(?:&project=${SPACE_SEG})?)?$`);
+/** The sessions route of a hash; undefined when the hash is not a sessions one. A sessions hash this page does not know: the list. */
+export function sessionsRouteOf(hash: string): SessionsRoute | undefined {
+  const m = SESSIONS.exec(hash);
+  if (!m) return pageOf(hash) === "sessions" ? { view: "list" } : undefined;
+  const [, fresh, one, space, project] = m;
+  const at = space ? { space } : {};
+  if (fresh) return { view: "new", ...at, ...(space && project ? { project } : {}) };
+  const id = dec(one);
+  return id !== undefined ? { view: "session", id, ...at } : { view: "list", ...at };
+}
+/** The hash of a sessions route (the inverse of sessionsRouteOf). */
+export function sessionsHash(r: SessionsRoute = { view: "list" }): string {
+  const q = r.space ? `?space=${r.space}${r.view === "new" && r.project ? `&project=${r.project}` : ""}` : "";
+  return `#sessions${r.view === "new" ? "/new" : r.view === "session" ? `/id/${encodeURIComponent(r.id)}` : ""}${q}`;
+}

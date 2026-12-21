@@ -3,18 +3,21 @@
 // the page:
 //   - while the first install is not finished (or no document is read for this machine yet): Setup alone, with how far
 //     it is (`setup.steps - setup.left` of `setup.steps`);
-//   - once it is, three parts, a line between them: what runs in the workspace shown (Decisions, with the decisions
-//     that wait in it, `waiting.spaces[<id>]` of GET /api/decisions; Threads; Activity; Projects), what is installed in
-//     it (Team, Knowledge, Charts), and the machine (Flows, Apps: while an app with several entries is open, its
-//     entries follow under it; System: its five pages under it while it is open, Overview with the count of todos,
-//     Channels, Sources, Accounts, Machine; else the count of todos, `todo.length`, when there is any).
+//   - once it is: "New session" (⌘N / Ctrl+N), then what runs in the workspace shown (Decisions, with the decisions
+//     that wait in it, `waiting.spaces[<id>]` of GET /api/decisions; Threads; Activity), its projects (the document's,
+//     "See all" and "+" open the tab Projects), its sessions (the rows of GET /api/sessions: those that wait and those
+//     that run first, as the server marks them, with how many wait; "See all" opens the Sessions page, "+" a new
+//     session), a line, what is installed in it (Team, Knowledge, Charts), a line, and the machine (Flows, Apps: while
+//     an app with several entries is open, its entries follow under it; System: its five pages under it while it is
+//     open, Overview with the count of todos, Channels, Sources, Accounts, Machine; else the count of todos,
+//     `todo.length`, when there is any).
 // Setup is then no longer in the menu: a step to do again opens from System's overview. While the document cannot be
 // read at all (the server does not answer), every page is listed, those of a workspace for `default`. At the foot, the
 // workspace shown and the way to change it (WorkspacePicker), the Mac app's version and its updates (UpdateCard), and
 // the language.
 import { tr, textIn, type Key, type Lang } from "../i18n/strings";
-import { DEFAULT_SPACE } from "@altasystem/ui-core";
-import { appHash, spacesHash, systemHash, type Page, type SpaceTab, type SpacesRoute, type SystemRoute, type SystemView } from "./pages";
+import { DEFAULT_SPACE, recentSessions, waitingSessions, type SessionRow } from "@altasystem/ui-core";
+import { appHash, sessionsHash, spacesHash, systemHash, type Page, type SessionsRoute, type SpaceTab, type SpacesRoute, type SystemRoute, type SystemView } from "./pages";
 import { t as tSpace } from "../spaces/strings";
 import type { App } from "../apps/apps";
 import type { SystemDoc } from "../system/source";
@@ -24,7 +27,11 @@ import { WorkspacePicker } from "./WorkspacePicker";
 import { useCurrentSpace } from "./workspace";
 
 /** What runs in the workspace shown, then what is installed in it (Charts closes that part). */
-const RUNS: SpaceTab[] = ["decisions", "threads", "activity", "projects"];
+const RUNS: SpaceTab[] = ["decisions", "threads", "activity"];
+/** The most sessions the menu lists. */
+export const MENU_SESSIONS = 5;
+/** The shortcut of "New session", as the keyboard of this machine writes it. */
+export const newSessionKeys = (): string => (typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform ?? "") ? "⌘N" : "Ctrl+N");
 const INSTALLED: SpaceTab[] = ["team", "knowledge"];
 /** The machine's pages, before System. */
 const MACHINE: { page: Page; key: Key }[] = [{ page: "flows", key: "nav.flows" }, { page: "apps", key: "nav.apps" }];
@@ -66,7 +73,7 @@ function Glyph({ name }: { name: string }) {
   );
 }
 
-export function Sidebar({ lang, setLang, demo, page, apps, current, token, system, systemRoute, spacesRoute, spaceWaiting }: {
+export function Sidebar({ lang, setLang, demo, page, apps, current, token, system, systemRoute, spacesRoute, sessionsRoute, sessions, spaceWaiting }: {
   lang: Lang; setLang(l: Lang): void; demo: boolean; page: Page; apps: App[]; current?: { app: string; nav: string }; token?: string;
   /** The machine's document, as the window read it. */
   system: SystemDoc;
@@ -74,6 +81,10 @@ export function Sidebar({ lang, setLang, demo, page, apps, current, token, syste
   systemRoute?: SystemRoute;
   /** The page of a workspace shown, when one is. */
   spacesRoute?: SpacesRoute;
+  /** The page of sessions shown, when one is. */
+  sessionsRoute?: SessionsRoute;
+  /** The sessions of the workspace shown, as GET /api/sessions lists them; undefined while they are not read. */
+  sessions?: readonly SessionRow[];
   /** The decisions that wait in one space; undefined without a queue. */
   spaceWaiting?: (space: string) => number | undefined;
 }) {
@@ -125,6 +136,54 @@ export function Sidebar({ lang, setLang, demo, page, apps, current, token, syste
       </li>
     );
   };
+  const plus = <svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true"><path d="M10 4v12 M4 10h12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" /></svg>;
+  const more = (href: string, on: boolean, part: string) => (
+    <li><a className="nav-row nav-more" data-part={part} aria-current={on ? "page" : undefined} href={href}>{tr(lang, "nav.seeAll")} <span aria-hidden="true">→</span></a></li>
+  );
+  // The projects of the workspace shown, as the document names them.
+  const projectsHref = spacesHash({ view: "space", space: spaceId, tab: "projects" });
+  const projectOn = route && route.view !== "list" && route.space === spaceId && (route.view === "project" || route.view === "add") ? route.project : undefined;
+  const projectsGroup = (
+    <section className="nav-group" aria-labelledby="nav-projects" data-part="nav-projects">
+      <div className="nav-group-head">
+        <h2 className="nav-group-title" id="nav-projects">{tr(lang, "nav.projects")}</h2>
+        <a className="nav-group-add" href={projectsHref} aria-label={tr(lang, "nav.newProject")} title={tr(lang, "nav.newProject")}>{plus}</a>
+      </div>
+      <ul className="nav">
+        {(space?.projects ?? []).map(p => (
+          <li key={p.id}>
+            <a className="nav-row" data-project={p.id} aria-current={projectOn === p.id ? "page" : undefined} href={spacesHash({ view: "project", space: spaceId, project: p.id })}><span className="nav-row-name">{p.title}</span></a>
+          </li>
+        ))}
+        {more(projectsHref, tabOn("projects") === "page", "projects-all")}
+      </ul>
+    </section>
+  );
+  // Its sessions: those that wait and those that run first, as the server marks them.
+  const sRoute = page === "sessions" ? sessionsRoute : undefined;
+  const waitingN = waitingSessions(sessions ?? []);
+  const waitingWords = waitingN === 1 ? tr(lang, "nav.sessionsWaitingOne") : tr(lang, "nav.sessionsWaiting", { n: waitingN });
+  const newHref = sessionsHash({ view: "new", space: spaceId });
+  const sessionsGroup = (
+    <section className="nav-group" aria-labelledby="nav-sessions" data-part="nav-sessions">
+      <div className="nav-group-head">
+        <h2 className="nav-group-title" id="nav-sessions">{tr(lang, "nav.sessions")}</h2>
+        {waitingN > 0 && <span className="nav-group-count" role="note" aria-label={waitingWords} title={waitingWords}>{waitingN}</span>}
+        <a className="nav-group-add" href={newHref} aria-label={tr(lang, "nav.newSession")} title={tr(lang, "nav.newSession")}>{plus}</a>
+      </div>
+      <ul className="nav">
+        {recentSessions(sessions ?? [], MENU_SESSIONS).map(r => (
+          <li key={r.id}>
+            <a className="nav-row" data-session={r.id} data-state={r.state} aria-current={sRoute?.view === "session" && sRoute.id === r.id ? "page" : undefined} href={sessionsHash({ view: "session", id: r.id, space: r.space })}>
+              <span className="session-mark" data-state={r.state ?? "idle"} role={r.state ? "img" : undefined} aria-hidden={r.state ? undefined : true} aria-label={r.state ? tr(lang, `nav.session.${r.state}` as const) : undefined} />
+              <span className="nav-row-name">{r.title}</span>
+            </a>
+          </li>
+        ))}
+        {more(sessionsHash({ view: "list", space: spaceId }), sRoute?.view === "list", "sessions-all")}
+      </ul>
+    </section>
+  );
   const pageEntry = (n: { page: Page; key: Key }) => (
     <li key={n.page}>
       <a className="nav-item" aria-current={isOn(n.page) ? (page === "app" ? "true" : "page") : undefined} href={`#${n.page}`}>
@@ -192,7 +251,14 @@ export function Sidebar({ lang, setLang, demo, page, apps, current, token, syste
           <ul className="nav">{setupEntry}</ul>
         ) : (
           <>
+            <a className="nav-new" href={newHref} aria-current={sRoute?.view === "new" ? "page" : undefined} aria-keyshortcuts="Meta+N Control+N">
+              <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 4v12 M4 10h12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" /></svg>
+              <span className="nav-new-name">{tr(lang, "nav.newSession")}</span>
+              <kbd className="nav-new-keys">{newSessionKeys()}</kbd>
+            </a>
             <ul className="nav">{all && setupEntry}{RUNS.map(spaceEntry)}</ul>
+            {projectsGroup}
+            {sessionsGroup}
             <hr className="nav-sep" />
             <ul className="nav">{INSTALLED.map(spaceEntry)}{pageEntry({ page: "charts", key: "nav.charts" })}</ul>
             <hr className="nav-sep" />

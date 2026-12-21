@@ -85,6 +85,15 @@ export * from "./flows/spaces-decisions";
 // The tab Threads of a space and the page of one instance (alta-thread-0.1 §8, the flows, documents and values of an instance).
 export { documentsByKind, flowOfInstance, instanceDecisions, instanceFlows, kindWord, resultDocument, sideOf, spacesThreadsSource, spacesThreadsSourceOver, threadGestures, threadLine, threadsInOrder, threadsOfChart } from "./flows/spaces-threads";
 export type { SpacesThreadsSource, ThreadLine, ThreadSide } from "./flows/spaces-threads";
+// The sessions of a space: the owner's sessions with the machine's agents, their live stream, what they ask.
+export {
+  SESSION_TEXT_MAX, agentKey, agentsOf, fetchStream, recentSessions, sentLeft, sessionCatchUp, sessionEventDecoder, sessionGroups, sessionLive, sessionParts, sessionReduce,
+  sessionsSource, sessionsSourceOver, spaceAgents, stepsStatus, streamRetryMs, waitingSessions,
+} from "./flows/sessions";
+export type {
+  SessionAgent, SessionAsk, SessionAskKind, SessionChanges, SessionEvent, SessionGroups, SessionItem, SessionLive, SessionModes, SessionPart, SessionPlanEntry, SessionRow,
+  SessionState, SessionStepStatus, SessionStreamHandlers, SessionTool, SessionView, SessionsPage, SessionsQuery, SessionsSource, StreamTransport,
+} from "./flows/sessions";
 export { activitySource, activitySourceOver, agentTitle, capShare, dayShift, eventTitle } from "./flows/activity";
 export type { Activity, ActivityCap, ActivitySource, AgentActivity, ChartActivity, RecentEvent } from "./flows/activity";
 export { flowKey, instanceTabs, sectionDecisions, sectionDocuments, sectionFlows, sectionValues, viewOf } from "./flows/spaces-views";
