@@ -1454,6 +1454,7 @@
           "kind": {
             "enum": [
               "mind",
+              "channel",
               "browser",
               "embeddings",
               "database",

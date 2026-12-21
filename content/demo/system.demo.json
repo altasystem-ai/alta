@@ -9,6 +9,7 @@
     { "kind": "mind", "provider": "claude", "tier": "strong",
       "follow": [{ "instance": "machine/alta-os", "need": "mind", "provider": "claude", "tier": "strong" }, { "instance": "machine/briefing", "need": "mind", "provider": "claude", "tier": "strong" }],
       "own": [{ "instance": "default/core-agents", "need": "mind", "provider": "gemini", "tier": "strong", "why": "picked" }] },
+    { "kind": "channel", "provider": "telegram", "follow": [{ "instance": "machine/alta-os", "need": "channel", "provider": "telegram" }, { "instance": "machine/briefing", "need": "channel", "provider": "telegram" }, { "instance": "default/core-agents", "need": "channel", "provider": "telegram" }], "own": [] },
     { "kind": "embeddings", "provider": "ollama", "follow": [{ "instance": "machine/alta-os", "need": "embeddings", "provider": "ollama" }], "own": [] }
   ],
   "spaces": [

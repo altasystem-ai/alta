@@ -1,14 +1,11 @@
-// What a channel's page opens on once the machine's document says its connection holds (connected and healthy):
-// each workspace's agents that talk there, and one button that opens the steps for other agents. A connection that
-// answers is never played again by "Manage". It reads the document's spaces and their catalogs; it computes nothing
-// of the machine's state.
-import { useEffect, useState } from "react";
-import type { SpaceCatalogSource } from "@altasystem/ui-core";
-import type { Lang } from "../../i18n/strings";
+// What a channel's page opens on once the machine's document says its connection holds (connected and healthy), RFC
+// 0039: every agent answers on it, a reply goes back where the message was written, and whether it is the machine's
+// default channel (the document's `defaults`, kind `channel`), with a way to make it so. A connection that answers is
+// never played again by "Manage". It reads the document; it computes nothing of the machine's state.
 import { systemHash } from "../../chrome/pages";
 import type { ConnectionPageProps } from "../connection-pages";
-import { talkersOf } from "./TelegramPage";
-import { spaceName, t } from "./strings";
+import { channelName, t } from "./strings";
+import type { Lang } from "../../i18n/strings";
 
 /** Whether the document says the connection holds. */
 export const holdsIn = (doc: ConnectionPageProps["doc"], connection: string): boolean => {
@@ -16,34 +13,34 @@ export const holdsIn = (doc: ConnectionPageProps["doc"], connection: string): bo
   return c?.status === "connected" && c.health === "healthy";
 };
 
-export function ConnectedChannel({ lang, doc, catalog, provider, name, lead, onAdd }: {
-  lang: Lang; doc: ConnectionPageProps["doc"]; catalog: SpaceCatalogSource; provider: string; name: string; lead: string; onAdd: () => void;
+/** The machine's default channel, as the document says it (`defaults`, kind `channel`). */
+export const defaultChannelIn = (doc: ConnectionPageProps["doc"]): string | undefined => doc.defaults?.find(d => d.kind === "channel")?.provider;
+
+/** Whether this channel is the default one, and the button that makes it so when it is not. */
+export function DefaultLine({ lang, doc, provider, name, onDefault }: { lang: Lang; doc: ConnectionPageProps["doc"]; provider: string; name: string; onDefault(): void }) {
+  const now = defaultChannelIn(doc);
+  if (now === provider) return <p className="spaces-hint" data-part="default" data-default="">{t(lang, "ch.default.is", { name })}</p>;
+  return (
+    <div data-part="default">
+      <p className="spaces-hint">{now ? t(lang, "ch.default.other", { name, other: channelName(now, lang) }) : t(lang, "ch.default.none", { name })}</p>
+      <p><button type="button" className="setup-button" data-act="make-default" onClick={onDefault}>{t(lang, "ch.default.make", { name })}</button></p>
+    </div>
+  );
+}
+
+export function ConnectedChannel({ lang, doc, provider, name, onAdd, onDefault }: {
+  lang: Lang; doc: ConnectionPageProps["doc"]; provider: string; name: string; onAdd(): void; onDefault(): void;
 }) {
-  const spaces = doc.spaces;
-  const [on, setOn] = useState<{ space: string; agents: string[] }[]>();
-  useEffect(() => {
-    let gone = false;
-    void Promise.all(spaces.map(async s => ({ space: s.id, agents: talkersOf(await catalog.catalog(s.id).catch(() => []), lang, s.id).filter(x => x.provider === provider).map(x => x.title) })))
-      .then(rows => { if (!gone) setOn(rows.filter(r => r.agents.length)); });
-    return () => { gone = true; };
-  }, [spaces, catalog, lang, provider]);
   return (
     <div data-channel={provider}>
-      <p className="eyebrow"><a className="link" href={systemHash({ view: "channels" })}>{t(lang, "tg.eyebrow")}</a></p>
+      <p className="eyebrow"><a className="link" href={systemHash({ view: "channels" })}>{t(lang, "ch.eyebrow")}</a></p>
       <h1>{name}</h1>
-      <p className="lead">{lead}</p>
+      <p className="lead">{t(lang, "ch.on.lead", { name })}</p>
       <section className="channels-panel" data-part="connected">
-        {on === undefined ? <p className="spaces-hint" role="status">{t(lang, "loading")}</p>
-          : on.length === 0 ? <p className="spaces-hint">{t(lang, "ch.on.none", { name })}</p>
-          : on.map(r => (
-            <div key={r.space} data-space={r.space}>
-              <p className="spaces-label">{spaceName(spaces.find(s => s.id === r.space), lang, r.space)}</p>
-              <p className="spaces-hint">{r.agents.join(", ")}</p>
-            </div>
-          ))}
+        <DefaultLine lang={lang} doc={doc} provider={provider} name={name} onDefault={onDefault} />
       </section>
-      <p className="channels-after"><button type="button" className="setup-button" data-act="add" onClick={onAdd}>{t(lang, "ch.on.add")}</button></p>
-      <p><a className="link" href={systemHash({ view: "channels" })}>{t(lang, "tg.close")}</a></p>
+      <p className="channels-after"><button type="button" className="channels-back" data-act="add" onClick={onAdd}>{t(lang, "ch.on.again")}</button></p>
+      <p><a className="link" href={systemHash({ view: "channels" })}>{t(lang, "ch.close")}</a></p>
     </div>
   );
 }

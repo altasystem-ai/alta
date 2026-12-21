@@ -77,17 +77,13 @@ test("a blank Mac: the questions with their sign-ins, opened again, then an inst
   await expect(page.getByRole("button", { name: "Opening…" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Say hello to Nova" })).toBeEnabled({ timeout: 30_000 });
   await expect(page.getByText("The conversation did not open")).toHaveCount(0);
-  // Telegram: the card says at once that it works, one click is enough, then the bot's step shows.
+  // The phone card opens System › Channels: the channels add up, so it moves no agent (RFC 0040).
   let changes = 0;
-  await page.route("**/api/charts/change/plan", async r => { changes++; await new Promise(f => setTimeout(f, 800)); await r.continue(); });
+  await page.route("**/api/charts/change/plan", async r => { changes++; await r.continue(); });
+  await expect(card("telegram")).toContainText("Connect Telegram, WhatsApp, Slack or Discord");
   await card("telegram").click();
-  await expect(card("telegram")).toBeDisabled();
-  await expect(card("telegram")).toContainText("Opening…");
-  await expect(page).toHaveURL(/#setup\/core-agents\/signin-need-telegram$/, { timeout: 30_000 });
-  await expect(page.locator("alta-journey")).toContainText("Connect a Telegram bot", { timeout: 30_000 });
-  await expect(page.locator("alta-journey")).toContainText("Connect the phone");
-  await expect(page.locator("alta-journey alta-secret-field").first()).toBeInViewport({ timeout: 30_000 });
-  expect(changes).toBe(1);
+  await expect(page).toHaveURL(/#system\/channels$/);
+  expect(changes).toBe(0);
   await page.unroute("**/api/charts/change/plan");
   for (const [id, hash] of [["mac", "system"], ["apps", "charts"]] as const) {
     await page.goto(page.url().replace(/#.*/, "#setup"));

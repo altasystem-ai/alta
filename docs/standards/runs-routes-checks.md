@@ -626,7 +626,8 @@ of its file (`rmapi`, `RMAPI_CONFIG`: the sign-in is made in a new file, which t
 it ended well), `leave` the arguments that sign out first (`wacli auth logout`, once the owner agreed to the new
 sign-in; if that one is then given up, no account is left).
 
-The machine's default provider of a kind of account ([alta-system-1](alta-system-1.md) §3d, RFC 0031 §6) is changed
+The machine's default provider of a kind of account, or its default channel ([alta-system-1](alta-system-1.md) §3d,
+RFC 0031 §6, RFC 0040 §2), is changed
 through two routes of `server/routes/system.mjs` (`server/system/binding.mjs`). `POST /api/system/binding/plan { kind,
 provider }`, read only, no capability: `200 { kind, provider, from?, same?, choices, follow, kept, services, was?,
 signins, refused? }`: `from` the default now; `choices` the providers of the kind this machine can take, each `{
@@ -637,15 +638,16 @@ or `inPlace` before `Ready`); `kept` each one that keeps its own, `{ instance, n
 document's reasons, `unfit` when the new provider is no candidate of that need, `refused` when its own change is
 refused now); `services` what leaves the machine through the new provider and `was` through the old one (`{ name,
 hosts, account, data }`, none for a local one); `signins` the new provider's sign-ins when it is not connected yet
-(`{ id, why }`, each the step `signin-<id>` of the instances changed); `same` when nothing changes. Nothing is written.
+(`{ id, why }`, each the step `signin-<id>` of the instances changed; a channel connected for the machine, its
+sign-in held when last read, counts as connected though no need is bound to it); `same` when nothing changes. Nothing is written.
 `POST /api/system/binding { kind, provider, revisions }`, capability `install`: `revisions` is
 `{ <instance>: <revision> }` as the plan listed `follow`; `200 { kind, provider, written, changed: [{ instance, revision, inPlace? }],
-failed: [{ instance, need, reason, error }], signins }`: the owner's answer written (and the `default` space's binding
-of the kind when it keeps one; `written` false when it was already that), then each instance changed as
+failed: [{ instance, need, reason, error }], signins }`: the owner's answer written when the engine has a word for the
+provider (and the `default` space's binding of the kind when it keeps one, always for `channel`; `written` false when it was already that), then each instance changed as
 `POST /api/charts/change` (or `POST /api/charts/answer` before `Ready`); a failure on one is said in `failed` and leaves
 the others changed. The server then plays each changed instance's steps the owner already agreed to (the agreement
 covers them), so a sign-in still to make is what is left, a todo of the document. Both answer `400 { reason: "Kind" }`
-for a kind that is not one of an account, `400 { reason: "Provider" }` for a provider not of that kind; the agreement
+for a kind that is neither one of an account nor `channel`, `400 { reason: "Provider" }` for a provider not of that kind; the agreement
 `400` without `revisions`, `409 { reason: "Refused" }` when this host cannot take the provider, `409 { reason: "Stale"
 }` when the instances that follow, or one of their revisions, moved since the plan (the plan is read again), and, with
 `--demo`, `403 { reason: "Demo" }` (the plan is the demo document's, nothing of the machine is read). The CLI says the
