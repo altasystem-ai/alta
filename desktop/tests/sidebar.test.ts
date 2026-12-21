@@ -1,9 +1,9 @@
 // The left bar (src/chrome/Sidebar.tsx) in its two states, as the machine's document says them (alta.system/1
-// `setup`, `todo`): while the first install is not finished, Setup alone with how far it is; once it is, what runs in
-// "New session", the workspace shown (Decisions with what waits in it, Threads, Activity), its projects and its sessions
-// (those that wait and those that run first, with how many wait), a line, what is installed in it (Team, Knowledge,
-// Charts), a line, the machine (Flows, Apps, System with its pages under it while it is open and the count of todos);
-// at its foot, the workspace shown.
+// `setup`, `todo`): while the first install is not finished, Setup alone with how far it is; once it is, "New session",
+// Home (with the decisions that wait in the workspace shown) and Dashboards, the projects and the sessions of the
+// workspace shown (those that wait and those that run first, with how many wait), a line, and Configure, folded with
+// the count of todos: Team, Knowledge, Threads, Charts, Flows, Apps, System (its pages under it while it is open). It
+// is open while one of its pages is the one shown. At its foot, the workspace shown.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -18,9 +18,11 @@ const bar = (system: SystemDoc, o: { page?: Page; systemRoute?: SystemRoute; spa
   spaceWaiting: (space: string) => (space === "default" ? 2 : 0),
 }));
 const hrefs = (html: string) => [...html.matchAll(/class="nav-item[^"]*"[^>]*href="([^"]+)"/g)].map(m => m[1]);
-/** The views of the workspace `default`, then Charts, Flows, Apps, System. */
-const SET_UP = ["#spaces/default/decisions", "#spaces/default/threads", "#spaces/default/activity",
-  "#spaces/default", "#spaces/default/knowledge", "#charts", "#flows", "#apps", "#system"];
+/** Home and the dashboards: what the menu lists while Configure is folded. */
+const TOP = ["#home", "#dashboards"];
+/** What Configure holds: the views of the workspace `default`, then Charts, Flows, Apps, System. */
+const CONFIGURE = ["#spaces/default", "#spaces/default/knowledge", "#spaces/default/threads", "#charts", "#flows", "#apps", "#system"];
+const SET_UP = [...TOP, ...CONFIGURE];
 const ready = (setup: SystemDocument["setup"], todo = DEMO_SYSTEM.todo): SystemDoc =>
   ({ state: "ready", demo: false, doc: { ...DEMO_SYSTEM, setup, todo } });
 
@@ -37,16 +39,39 @@ describe("the left bar", () => {
     expect(hrefs(bar({ state: "loading" }))).toEqual([]);
     expect(hrefs(bar({ state: "error" }))).toEqual(["#setup", ...SET_UP]);
   });
-  it("once it is finished: what runs in the workspace shown, what is installed in it, the machine; no Setup", () => {
-    const html = bar(ready({ done: true, at: "2026-11-28T10:42:00Z", steps: 8, left: 0 }));
-    expect(hrefs(html)).toEqual(SET_UP);
-    expect(html.match(/<hr class="nav-sep"\/>/g)).toHaveLength(2);
-    expect(html).toMatch(/<a class="nav-count" href="#system" aria-label="1 thing to do"[^>]*>1<\/a>/);
-    expect(html).toMatch(/href="#spaces\/default\/decisions"><svg[^]*?<span>Decisions<\/span><\/a><span class="nav-count" role="note" aria-label="2 decisions waiting"/);
-    const fr = bar(ready({ done: true, steps: 8, left: 0 }), { lang: "fr" });
-    for (const w of ["Décisions", "Échanges", "Activité", "Équipe", "Savoir"]) expect(fr).toContain(`<span>${w}</span>`);
+  it("once it is finished: Home and Dashboards, then Configure, folded with the count of todos; no Setup", () => {
+    const html = bar(ready({ done: true, at: "2026-11-28T10:42:00Z", steps: 8, left: 0 }), { page: "home" });
+    expect(hrefs(html)).toEqual(TOP);
+    expect(html).toContain('aria-current="page" href="#home"');
+    expect(html.match(/<hr class="nav-sep"\/>/g)).toHaveLength(1);
+    // Home carries the decisions that wait in the workspace shown, as the queue counts them.
+    expect(html).toMatch(/href="#home"><svg[^]*?<span>Home<\/span><\/a><span class="nav-count" role="note" aria-label="2 decisions waiting"/);
+    const folded = html.slice(html.indexOf('data-part="nav-configure"'));
+    expect(folded).toMatch(/<button type="button" class="nav-item nav-fold-button" aria-expanded="false" aria-controls="nav-configure">[^]*?<span>Configure<\/span>/);
+    expect(folded).toMatch(/<span class="nav-count" role="note" aria-label="1 thing to do"[^>]*>1<\/span>/);
+    expect(folded).not.toContain('id="nav-configure"');
+    // Nothing to do: no count.
+    expect(bar(ready({ done: true, steps: 8, left: 0 }, []), { page: "home" }).slice(html.indexOf('data-part="nav-configure"'))).not.toContain("nav-count");
+    const fr = bar(ready({ done: true, steps: 8, left: 0 }), { lang: "fr", page: "home" });
+    for (const w of ["Accueil", "Tableaux de bord", "Configurer"]) expect(fr).toContain(`<span>${w}</span>`);
     // One entry for the projects, their section: no other "Projects" in the menu.
     expect(html.match(/>Projects</g)).toHaveLength(1);
+  });
+  it("Configure is open while one of its pages is the one shown: what is installed, then the machine", () => {
+    const set = ready({ done: true, steps: 8, left: 0 });
+    for (const o of [{ page: "charts" as const }, { page: "flows" as const }, { page: "apps" as const }, { page: "spaces" as const, spacesRoute: { view: "space" as const, space: "default", tab: "threads" as const } }]) {
+      const html = bar(set, o);
+      expect(hrefs(html), o.page).toEqual(SET_UP);
+      expect(html).toContain('aria-expanded="true" aria-controls="nav-configure"');
+      expect(html).toMatch(/<a class="nav-count" href="#system" aria-label="1 thing to do"[^>]*>1<\/a>/);
+      expect(html.slice(html.indexOf('data-part="nav-configure"'), html.indexOf('id="nav-configure"'))).not.toContain("nav-count");
+    }
+    // Decisions and Activity open from Home: neither is a page of Configure.
+    for (const tab of ["decisions", "activity"] as const) expect(hrefs(bar(set, { spacesRoute: { view: "space", space: "default", tab } }))).toEqual(TOP);
+    expect(hrefs(bar(set, { page: "sessions", sessionsRoute: { view: "list" } }))).toEqual(TOP);
+    const fr = bar(set, { lang: "fr", page: "charts" });
+    for (const w of ["Équipe", "Savoir", "Échanges", "Charts", "Flows", "Apps", "Système"]) expect(fr).toContain(`<span>${w}</span>`);
+    for (const w of ["Décisions", "Activité"]) expect(fr).not.toContain(`<span>${w}</span>`);
   });
   it("the view of the workspace shown is the page shown; something in it (a document, an agent, a project) marks it", () => {
     const set = ready({ done: true, steps: 8, left: 0 });
@@ -56,6 +81,7 @@ describe("the left bar", () => {
     expect(cur({ view: "instance", space: "default", chart: "core-agents" })).toEqual(["true #spaces/default"]);
     expect(cur({ view: "project", space: "default", project: "site" })).toEqual([]);
     expect(cur({ view: "space", space: "default", tab: "projects" })).toEqual(["page #spaces/default/projects"]);
+    expect(cur({ view: "space", space: "default", tab: "decisions" })).toEqual([]);
     expect(cur({ view: "list" })).toEqual([]);
   });
   it("System open: its five pages under it, the one shown current, the count on Overview", () => {
@@ -79,6 +105,8 @@ describe("the left bar", () => {
     const html = bar(set, { spacesRoute: { view: "project", space: "bakery", project: "app" } });
     expect(html).toMatch(/<a class="nav-new" href="#sessions\/new\?space=bakery"[^>]*>.*?<span class="nav-new-name">New session<\/span><kbd class="nav-new-keys">(⌘N|Ctrl\+N)<\/kbd><\/a>/);
     expect(html.indexOf('class="nav-new"')).toBeLessThan(html.indexOf('class="nav-item"'));
+    expect(html.indexOf('href="#dashboards"')).toBeLessThan(html.indexOf('data-part="nav-projects"'));
+    expect(html.indexOf('data-part="nav-sessions"')).toBeLessThan(html.indexOf('data-part="nav-configure"'));
     const projects = html.slice(html.indexOf('data-part="nav-projects"'), html.indexOf('data-part="nav-sessions"'));
     expect([...projects.matchAll(/ href="([^"]+)"/g)].map(m => m[1])).toEqual(["#spaces/bakery/projects", "#spaces/bakery/projects/site", "#spaces/bakery/projects/app", "#spaces/bakery/projects"]);
     expect(projects).toContain('aria-label="New project"');
@@ -103,6 +131,8 @@ describe("the left bar", () => {
     expect(part).toContain('role="img" aria-label="Waiting for an answer"');
     expect(part).toContain('role="img" aria-label="Running"');
     expect(part).toMatch(/data-part="sessions-all" href="#sessions\?space=default"/);
+    // Side by side is a view of the sessions: "See all" is marked.
+    expect(bar(set, { page: "sessions", sessions, sessionsRoute: { view: "side", ids: ["b"] } })).toMatch(/data-part="sessions-all" aria-current="page"/);
     // No session read, or none: the section and its links, no count.
     const none = bar(set, { page: "sessions", sessionsRoute: { view: "list" } });
     expect(none).not.toContain("nav-group-count");
@@ -110,6 +140,6 @@ describe("the left bar", () => {
     expect(bar(set, { sessions: [row("x", "2026-12-21T10:00:00Z", "waiting")], lang: "fr" })).toContain('aria-label="1 session attend une réponse"');
   });
   it("the demo shows the menu of a machine set up", () => {
-    expect(hrefs(bar(ready({ done: false, steps: 8, left: 8 }), { demo: true }))).toEqual(SET_UP);
+    expect(hrefs(bar(ready({ done: false, steps: 8, left: 8 }), { demo: true, page: "home" }))).toEqual(TOP);
   });
 });

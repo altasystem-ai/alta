@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { configure } from "@altasystem/ui";
 import { DEFAULT_SPACE, waitingCount } from "@altasystem/ui-core";
-import { currentOf, keptSpace, useCurrentSpace } from "./chrome/workspace";
+import { useCurrentSpace } from "./chrome/workspace";
 import { Sidebar } from "./chrome/Sidebar";
 import { SetupPage } from "./setup/SetupPage";
 import { SystemFrame } from "./system/SystemFrame";
@@ -18,9 +18,10 @@ import { SpacesPage } from "./spaces/SpacesPage";
 import { DecisionsPage } from "./spaces/DecisionsPage";
 import { spacesSourceOf, useWaiting } from "./spaces/source";
 import { SessionsPage } from "./sessions/SessionsPage";
+import { HomePage } from "./home/HomePage";
 import { sessionsSourceOf, useSessionRows } from "./sessions/source";
 import {
-  appRouteOf, chartOf, chartsRouteOf, decisionsRouteOf, flowsRouteOf, pageOf, sessionsHash, sessionsRouteOf, spacesHash, spacesRouteOf, stepOf, setupSpaceOf, systemRouteOf,
+  appRouteOf, chartOf, chartsRouteOf, decisionsRouteOf, flowsRouteOf, pageOf, sessionsHash, sessionsRouteOf, spacesRouteOf, stepOf, setupSpaceOf, systemRouteOf,
   type AppRoute, type ChartsRoute, type DecisionsRoute, type FlowsRoute, type Page, type SessionsRoute, type SpacesRoute, type SystemRoute,
 } from "./chrome/pages";
 import { firstLang, tr, type Key, type Lang } from "./i18n/strings";
@@ -41,7 +42,7 @@ export const startLang = (): Lang => (sessionStorage.getItem("alta-os.lang") as 
 
 /** The name of a page, in words, as the left bar says it (an app's page: its own title). */
 const PAGE_NAME: Record<Page, Key> = {
-  setup: "nav.setup", system: "nav.system", charts: "nav.charts", flows: "nav.flows", spaces: "nav.spaces", sessions: "nav.sessions",
+  setup: "nav.setup", home: "nav.home", system: "nav.system", charts: "nav.charts", flows: "nav.flows", spaces: "nav.spaces", sessions: "nav.sessions",
   decisions: "nav.decisions", apps: "nav.apps", app: "nav.apps",
 };
 
@@ -69,8 +70,8 @@ export function App({ session }: { session: Session }) {
   const systemSource = useMemo(() => systemSourceOf(session), [session]);
   const { doc: system, reload: reloadSystem } = useSystemDoc(systemSource);
   // Where an address with no page goes, and Setup with no chart: decided once per address, as soon as the document
-  // says whether the first install is finished. Finished (or the demo): the first entry of the left bar is the home (the
-  // decisions of the workspace shown, chrome/workspace.ts), and Setup alone opens
+  // says whether the first install is finished. Finished (or the demo): Home (`#home`, what waits in the workspace
+  // shown), and Setup alone opens
   // System's overview (a step of a chart, `#setup/<chart>[/<step>]`, still opens Setup). Not finished: Setup.
   const decided = system.state !== "loading";
   const setUp = session.demo || (system.state === "ready" && system.doc.setup.done);
@@ -81,9 +82,7 @@ export function App({ session }: { session: Session }) {
     if (!decided || checked.current === hash) return;
     checked.current = hash;
     if (!setUp || !(home || bareSetup)) return;
-    const space = system.state === "ready" ? currentOf(system.doc.spaces, keptSpace())?.id : undefined;
-    const first = spacesHash({ view: "space", space: space ?? DEFAULT_SPACE, tab: "decisions" });
-    location.replace(`${location.pathname}${location.search}${home ? first : "#system"}`);
+    location.replace(`${location.pathname}${location.search}${home ? "#home" : "#system"}`);
   }, [decided, setUp, hash, home, bareSetup, system]);
   useEffect(() => {
     const on = () => {
@@ -139,6 +138,7 @@ export function App({ session }: { session: Session }) {
           : page === "charts" ? <ChartsPage key={charts.chart ? `${charts.chart}/${charts.act ?? ""}` : ""} session={session} lang={lang} route={charts} />
           : page === "flows" ? <FlowsPage session={session} lang={lang} route={flows} spaces={system.state === "ready" ? Object.fromEntries((system.doc.spaces ?? []).map(x => [x.id, x.title])) : undefined} />
           : page === "spaces" ? <SpacesPage session={session} lang={lang} route={spaces} source={spacesSource} />
+          : page === "home" && (setUp || !decided) ? <HomePage lang={lang} sessions={sessionsSource} spaces={spacesSource} system={system} space={space} rows={sessionRows} queue={queue} />
           : page === "sessions" ? <SessionsPage lang={lang} source={sessionsSource} route={sessionsRoute} system={system} space={space} />
           : page === "decisions" ? <DecisionsPage lang={lang} source={spacesSource} route={decisions} example={spacesSource.mode() === "demo"} go={hash => { location.hash = hash; }} />
           : page === "apps" ? <AppsPage lang={lang} apps={apps} />
