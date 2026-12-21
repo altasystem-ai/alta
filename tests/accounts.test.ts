@@ -123,6 +123,24 @@ describe("OpenClaw's logins as accounts (runtimes/openclaw/lib/accounts.mjs)", (
     expect(at("'stop' '--force'")).toBeLessThan(at("'paste-token'"));
     expect(() => script("/usr/bin/openclaw", ["a;b"], "Alta")).toThrow("argument is not constant");
   });
+  it("the window asks the token before anything stops, then gives it to OpenClaw on its standard input; nothing typed, nothing stopped", async () => {
+    const { execFileSync } = await import("node:child_process");
+    const { script } = await import("../server/exec/terminal.mjs" as any);
+    const file = join(HOME, "paste.command");
+    const sh = script(process.env.ALTA_OPENCLAW!, SET.addArgs("claude", "anthropic:account-8"), "Alta", undefined, { before: [SET.STOP], after: [["gateway", "start"]], first: { path: "/usr/bin/true", args: ["setup-token"] }, secret: SET.SECRET.claude });
+    expect(sh.indexOf("read -r ALTA_SECRET")).toBeLessThan(sh.indexOf("'stop' '--force'"));
+    expect(sh).not.toMatch(/'sk-|\$ALTA_SECRET'/);
+    writeFileSync(file, sh, { mode: 0o700 });
+    const run = (input: string) => { const before = calls(HOME).length; let code = 0; try { execFileSync("/bin/sh", [file], { env: { ...process.env, FAKE_TTY: "1" }, input, stdio: "pipe" }); } catch (e: any) { code = e.status; } return { code, argv: calls(HOME).slice(before).filter(c => c.bin === "openclaw") }; };
+    const none = run("\n");
+    expect(none.code).not.toBe(0);
+    expect(none.argv).toEqual([]);
+    const ok = run("sk-ant-oat01-fake-token\n");
+    expect(ok.code).toBe(0);
+    expect(ok.argv.map(c => c.argv.slice(0, 3).join(" "))).toEqual(["gateway stop --force", "models auth paste-token", "gateway start"]);
+    expect(ok.argv[1].stdinBytes).toBeGreaterThan(10);
+    expect(JSON.parse(readFileSync(fakeModels, "utf8")).profiles.map((p: any) => p.id)).toContain("anthropic:account-8");
+  });
   it("a cancelled or failed setup-token ends the window there: the Gateway is never stopped", async () => {
     const { execFileSync } = await import("node:child_process");
     const { script } = await import("../server/exec/terminal.mjs" as any);

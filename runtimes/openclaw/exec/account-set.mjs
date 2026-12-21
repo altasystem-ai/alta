@@ -41,6 +41,12 @@ export function addArgs(provider, profileId) {
   const verb = provider === "claude" ? "paste-token" : provider === "gemini" ? "paste-api-key" : "login";
   return ["models", "auth", verb, "--provider", rp, "--profile-id", profileId, "--agent", AUTH_AGENT];
 }
+/** What the window asks before anything stops (hidden), then gives OpenClaw on its standard input. */
+export const SECRET = {
+  claude: "Copy the long token Claude Code printed above (it starts with sk-ant-oat), paste it here (it stays hidden), then press Enter.",
+  gemini: "Paste the Gemini API key here (it stays hidden), then press Enter.",
+};
+
 /** Claude: the token comes from Claude Code's own `setup-token`, run first in the same window. */
 export const FIRST = { claude: { name: "claude", args: ["setup-token"] } };
 export const orderArgs = (provider, order) => ["models", "auth", "order", "set", "--provider", RUNTIME_PROVIDER[provider], "--agent", AUTH_AGENT, ...order.filter(id => !isRoute(id))];
@@ -130,9 +136,10 @@ const impl = {
     const firstPath = first ? programPath(first.name) : null;
     if (first && !firstPath) return done({ ok: false, error: `${first.name} is not installed on this machine: its setup-token gives the token of the new account` });
     const banner = first
-      ? `Alta: add another ${LABEL[a.provider]} account to ${name.en}. Claude Code signs the new account in and prints a token: copy it, then paste it when ${name.en} asks.`
+      ? `Alta: add another ${LABEL[a.provider]} account to ${name.en}. Claude Code signs the new account in and prints a token: this window then asks for it.`
       : `Alta: add another ${LABEL[a.provider]} account to ${name.en}. This window can be closed when it is done.`;
-    const r = await openInTerminal({ name: "openclaw", args, before: [STOP], after: [["gateway", "start"]], ...(first ? { first: { path: firstPath, args: first.args } } : {}), banner, log });
+    const secret = SECRET[a.provider];
+    const r = await openInTerminal({ name: "openclaw", args, before: [STOP], after: [["gateway", "start"]], ...(first ? { first: { path: firstPath, args: first.args } } : {}), ...(secret ? { secret } : {}), banner, log });
     return done(r);
   },
 };

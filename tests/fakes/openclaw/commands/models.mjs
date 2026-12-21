@@ -41,7 +41,7 @@ const gatewayLoaded = env => {
 const TYPE = { login: "oauth", "paste-token": "token", "paste-api-key": "api_key" };
 const NO_AGENT = "Error: Multiple agents are configured. Pass --agent <id> to choose whose auth store to change.\n";
 
-export default async ({ argv, env }) => {
+export default async ({ argv, env, stdin = "" }) => {
   const s = read(env);
   if (argv[0] === "status") return { code: 0, stdout: JSON.stringify(s) + "\n" };
   const profiles = s.profiles ?? [];
@@ -50,7 +50,9 @@ export default async ({ argv, env }) => {
   const mutation = argv[0] === "auth" && ((TYPE[argv[1]] && opt(argv, "--profile-id")) || (argv[1] === "order" && argv[2] === "set") || argv[1] === "logout");
   if (mutation && !opt(argv, "--agent")) return { code: 1, stderr: NO_AGENT };
   if (argv[0] === "auth" && TYPE[argv[1]] && opt(argv, "--profile-id")) {
-    if (env.FAKE_TTY !== "1" && !process.stdin.isTTY) return { code: 1, stderr: `Error: models auth ${argv[1]} requires an interactive TTY.\n` };
+    // login is a browser sign-in in a terminal; paste-* read the secret on their standard input (a pipe too), never empty.
+    if (argv[1] === "login" && env.FAKE_TTY !== "1" && !process.stdin.isTTY) return { code: 1, stderr: "Error: models auth login requires an interactive TTY.\n" };
+    if (argv[1] !== "login" && !String(stdin).trim()) return { code: 1, stderr: "Error: nothing was pasted.\n" };
     if (gatewayLoaded(env)) return { code: 1, stderr: "Error: --profile-id cannot be used while the Gateway runs: stop the Gateway and rerun this command offline.\n" };
     const provider = opt(argv, "--provider"), id = opt(argv, "--profile-id");
     if (!id.startsWith(`${provider}:`)) return { code: 1, stderr: "Error: the profile id must start with the provider.\n" };
