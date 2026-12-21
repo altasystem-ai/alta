@@ -21,6 +21,7 @@ const { ACCEPT } = await import("../runtimes/openclaw/exec/channel-connect.mjs" 
 const { default: configSet } = await import("../server/exec/runtime-config-set.mjs" as any);
 const { default: mainName } = await import("../server/exec/agent-render-main.mjs" as any);
 const { default: toggle } = await import("../server/exec/automation-toggle.mjs" as any);
+const { whoOn, pairedPath } = await import("../server/lib/paired.mjs" as any);
 const lib = await import("../server/lib/identity-md.mjs" as any);
 
 const mac = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "terminal", "audio", "keychain"] };
@@ -250,8 +251,42 @@ describe("channel.pair-approve and channel { state: paired }", () => {
     expect(p.card.command).toBe("openclaw pairing approve telegram ABCD2345");
     expect(JSON.stringify(p.card)).not.toMatch(/req-/); // no request id or sender in the card
     expect(r.state).toBe("ok");
-    expect(ran).toEqual([["pairing", "approve", "telegram", "ABCD2345"]]);
+    expect(ran).toEqual([["pairing", "list", "telegram", "--json"], ["pairing", "approve", "telegram", "ABCD2345"]]);
     expect(await check({ type: "channel", id: "telegram", state: "paired" })).toBe("pass");
+    // RFC 0041: who was paired is Alta's, kept in the machine's state (mode 600), never in the run's result.
+    expect(JSON.stringify(r.result)).not.toMatch(/req-/);
+    expect(whoOn("telegram")).toBe("req-abcd2345");
+    expect(statSync(pairedPath()).mode & 0o777).toBe(0o600);
+  });
+  it("RFC 0041: the default destination goes to who is paired; refused before a pairing; Slack and Discord as user:<id>", async () => {
+    rmSync(pairedPath(), { force: true });
+    process.env.FAKE_OPENCLAW_CHANNELS = "telegram";
+    // Nobody paired yet: the step is refused with the step to do first, nothing written.
+    expect((await status(engine().plan("runtime.bind", { kind: "channel", provider: "telegram", primary: true })))).toBe(400);
+    expect(await check({ type: "channel", id: "telegram", state: "default" })).toBe("fail");
+    process.env.FAKE_OPENCLAW_PAIRING = "telegram:ABCD2345";
+    await planAndRun("channel.pair-approve", { channel: "telegram", code: "ABCD2345" });
+    // A step cannot name the address: only the server's own record is given to the runtime.
+    expect(await status(engine().plan("runtime.bind", { kind: "channel", provider: "telegram", primary: true, to: "999" }))).toBe(400);
+    const { p, r, ran } = await planAndRun("runtime.bind", { kind: "channel", provider: "telegram", primary: true });
+    // The address never reaches the page: neither the card nor the probe carries it.
+    expect(p.card.command).toBe(`openclaw config set cron.delivery {"channel":"telegram","to":"<the person paired>"} --strict-json`);
+    expect(JSON.stringify(p)).not.toMatch(/req-/);
+    expect(r.state).toBe("ok");
+    expect(JSON.stringify(r)).not.toMatch(/req-/);
+    // The route fields only: OpenClaw refuses any other key (the fake as the real one).
+    expect(ran).toEqual([["config", "set", "cron.delivery", JSON.stringify({ channel: "telegram", to: "req-abcd2345" }), "--strict-json"]]);
+    expect(await check({ type: "channel", id: "telegram", state: "default" })).toBe("pass");
+    expect(await check({ type: "channel", id: "slack", state: "default" })).toBe("fail");
+    // Played again with the destination already set (a default changed, a step redone): planned through the adapter,
+    // said to be already the case, the address still out of the answer.
+    const again = await engine().plan("runtime.bind", { kind: "channel", provider: "telegram", primary: true });
+    expect(JSON.stringify(again.card.body)).toMatch(/already the case/);
+    expect(JSON.stringify(again)).not.toMatch(/req-/);
+    // A channel is bound only as the default destination.
+    expect(await status(engine().plan("runtime.bind", { kind: "channel", provider: "telegram" }))).toBe(400);
+    const { target } = await import("../runtimes/openclaw/exec/channel-default.mjs" as any);
+    expect([target("telegram", "123"), target("slack", "U01"), target("discord", "user:42")]).toEqual(["123", "user:U01", "user:42"]);
   });
   it("an unmatched code fails with OpenClaw's reason", async () => {
     process.env.FAKE_OPENCLAW_CHANNELS = "telegram";

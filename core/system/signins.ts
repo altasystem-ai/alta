@@ -96,12 +96,13 @@ export function accountSignins(carries?: (p: Provider) => boolean): { provider: 
     .flatMap(p => p.signins.filter(s => s.proof).map(s => ({ provider: p.id, step: `signin-${s.id}`, proof: s.proof })));
 }
 /**
- * The channels of the table and the sign-in that connects each (its first, with a proof): what the server reads for
- * every channel this machine can take, used or not, under the same key as an account's.
+ * The channels of the table and their sign-ins with a proof (the one that connects it, then the pairing): what the
+ * server reads for every channel this machine can take, used or not, under the same key as an account's. A channel is
+ * connected once all of them pass (RFC 0041 §6: someone paired, not only a bot that answers).
  */
 export function channelSignins(carries?: (p: Provider) => boolean): { provider: string; step: string; proof: unknown }[] {
   return PROVIDERS.filter(p => providerConnection(p.id) === "channel" && p.signins[0]?.proof && (!carries || carries(p)))
-    .map(p => ({ provider: p.id, step: `signin-${p.signins[0].id}`, proof: p.signins[0].proof }));
+    .flatMap(p => p.signins.filter(s => s.proof).map(s => ({ provider: p.id, step: `signin-${s.id}`, proof: s.proof })));
 }
 /** Does the machine hold this channel's account, as last read (the sign-in that connects it passes)? (Not read: no.) */
 export function channelHeld(providerId: string, readings: Readonly<Record<string, SigninReading>>): boolean {

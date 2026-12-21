@@ -21,7 +21,7 @@ function blankMachine() {
   rmSync(join(HOME, ".local/state/alta/steps"), { recursive: true, force: true });
   forgetRelease();
   for (const f of [".fake-alta.json", ".fake-openclaw-agents.json", ".fake-claude-login", ".fake-openclaw-models.json", ".fake-openclaw-config.json",
-    ".fake-openclaw-channels.json", ".fake-openclaw-pairing.json", ".fake-openclaw-permissions.json", ".fake-openclaw-secrets.json"]) rmSync(join(HOME, f), { force: true });
+    ".fake-openclaw-channels.json", ".fake-openclaw-pairing.json", ".fake-openclaw-permissions.json", ".fake-openclaw-secrets.json", ".local/state/alta/paired.json"]) rmSync(join(HOME, f), { force: true });
 }
 
 /** A step of the quest panel, once it is the step to do now. */
@@ -320,7 +320,7 @@ test("the Telegram quest: the bot token way, the pairing code, then the channel 
   if (!release()?.values?.slug) await answerChart(request, { needs: { mind: "claude" }, values: { slug: "nova" } });
   const errors = await journal(page, request, "core.telegram");
   // The player already wrote to the bot from their phone: a pairing request waits with its code.
-  writeFileSync(join(HOME, ".fake-openclaw-pairing.json"), JSON.stringify({ telegram: [{ code: "ABCD1234" }] }));
+  writeFileSync(join(HOME, ".fake-openclaw-pairing.json"), JSON.stringify({ telegram: [{ id: "4242", code: "ABCD1234" }] }));
   const bot = now(page, "create-your-bot");
   await expect(bot).toBeVisible({ timeout: 15_000 });
   await expect(bot.locator('[data-part="declare"]')).toHaveCount(0);

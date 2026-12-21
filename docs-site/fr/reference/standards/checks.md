@@ -42,7 +42,7 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`model`](#model) | the runtime can think with that mind (with `primary`: its default model thinks with it). | le serveur du propriétaire, en lisant la machine | 0.2 |
 | [`bin`](#bin) | the program is installed (and, for a known one, its version command answers). | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`permission`](#permission) | the runtime's app on this Mac has that permission. | le serveur du propriétaire, en lisant la machine | 0.3 |
-| [`channel`](#channel) | the channel has an account (`configured`), and no pairing request waits (`paired`); with `group`, that group of the space is found; with `agent`, that agent's route in it (its topic, or the whole group) is in place. | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`channel`](#channel) | the channel has an account (`configured`), and someone was paired through Alta while no pairing request waits (`paired`); the runtime sends its automatic messages (automations, alerts) to the person paired on it (`default`); with `group`, that group of the space is found; with `agent`, that agent's route in it (its topic, or the whole group) is in place. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`account`](#account) | the account is connected (with that scope). | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`backup`](#backup) | a backup younger than `maxAgeHours` exists (and its restore test passed). | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`part`](#part) | the install engine says that part is done (its marker), applied with these `inputs` when given: a part applied with another provider is to apply again. | le serveur du propriétaire, en lisant la machine | 0.3 |
@@ -446,12 +446,12 @@ Passe quand : the runtime's app on this Mac has that permission.
 
 ## `channel` {#channel}
 
-Passe quand : the channel has an account (`configured`), and no pairing request waits (`paired`); with `group`, that group of the space is found; with `agent`, that agent's route in it (its topic, or the whole group) is in place.
+Passe quand : the channel has an account (`configured`), and someone was paired through Alta while no pairing request waits (`paired`); the runtime sends its automatic messages (automations, alerts) to the person paired on it (`default`); with `group`, that group of the space is found; with `agent`, that agent's route in it (its topic, or the whole group) is in place.
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
 | `id` | a chat channel, e.g. `telegram` | oui |
-| `state` | `configured` (default) or `paired` | non |
+| `state` | `configured` (default), `paired` or `default` (RFC 0041) | non |
 | `group` | a channel group of a space, by its runtime name (`<space>--<talk id>`; set by the engine) | non |
 | `agent` | with `group`: an agent's runtime name, whose route in the group is read (set by the engine) | non |
 

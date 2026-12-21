@@ -38,8 +38,11 @@ const ACCOUNT_SCOPES: Readonly<Record<string, readonly string[]>>
 
 ### `CHANNEL_STATES` <Badge type="info" text="const" />
 
+What a `channel` check reads (RFC 0041): `configured` (an account), `paired` (no pairing request waits), `default` (the
+runtime sends the messages no conversation asked for, automations and alerts, to the person paired on that channel).
+
 ```ts
-const CHANNEL_STATES = ["configured", "paired"] as const
+const CHANNEL_STATES = ["configured", "paired", "default"] as const
 ```
 
 ### `UNDO_STEP` <Badge type="info" text="const" />

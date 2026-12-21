@@ -50,7 +50,7 @@ describe("the standard: signin, model, seen, run.args", () => {
       "pack.q/d: run.args of llm.signin: mind must be one of claude, codex",
       "pack.q/e: run.args of llm.signin: mind is required",
       "pack.q/f: run.args of runtime.bind: unknown argument force",
-      "pack.q/g: run.args of runtime.bind: provider must be one of claude, codex, gemini, antigravity, local",
+      "pack.q/g: run.args of runtime.bind: provider must be one of claude, codex, gemini, antigravity, local, telegram, slack, discord",
     ]);
     expect(runArgsProblems("agent.message", { anything: 1 })).toEqual([]);
   });

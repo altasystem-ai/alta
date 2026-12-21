@@ -461,7 +461,8 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     catalog: connectors.flatMap(c => (K.connectsOf(c) && isText(c.title) ? [{ id: c.id, title: { en: c.title.en, fr: c.title.fr }, ...(isText(c.summary) ? { summary: { en: c.summary.en, fr: c.summary.fr } } : {}), connects: K.connectsOf(c), ...(c.status === "soon" ? { soon: true } : {}) }] : [])),
     spaces: spaces.map(x => ({ id: x.id, ...(x.bindings ? { bindings: x.bindings } : {}), ...(x.channels?.length ? { channels: x.channels } : {}), ...(siteHosts(x.id) ? { sites: siteHosts(x.id) } : {}) })),
     ...(carries ? { carries } : {}),
-    signedIn: id => SI.accountSignedIn(id, signinReadings) || SI.channelHeld(id, signinReadings),
+    // A channel as an account: every sign-in passes, its pairing included (RFC 0041 §6).
+    signedIn: id => SI.accountSignedIn(id, signinReadings),
     // Each account's logins (RFC 0039 §1): the runtime's answer to `accounts`, in the owner's order.
     accounts: id => (logins?.[id] ? AC.accountsOf(logins[id], accountsFile, id, at) : undefined),
   });

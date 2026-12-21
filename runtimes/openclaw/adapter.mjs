@@ -16,6 +16,7 @@
 //   bind              channel.connect | channel.pair-approve     exec/channel-connect.mjs, exec/channel-pair.mjs
 //                     channel.group (args.group: a space's group) exec/channel-group.mjs
 //                     runtime.bind (kind "mind")                 exec/mind-bind.mjs
+//                     runtime.bind (kind "channel", primary)     exec/channel-default.mjs (RFC 0041)
 //                     transcription.connect                      exec/transcription-connect.mjs (kind "transcription")
 //                     browser.signin (agent-chrome, args.site)   exec/browser-signin.mjs (kind "browser", RFC 0038)
 //   repair            runtime.recover                            exec/recover.mjs
@@ -58,6 +59,7 @@ import toggle from "./exec/automation-toggle.mjs";
 import channelConnect, { botToken } from "./exec/channel-connect.mjs";
 import channelGroup from "./exec/channel-group.mjs";
 import channelPair from "./exec/channel-pair.mjs";
+import channelDefault from "./exec/channel-default.mjs";
 import configSet from "./exec/config-set.mjs";
 import mainName from "./exec/main-name.mjs";
 import mcpSet, { remove as mcpRemove } from "./exec/mcp-set.mjs";
@@ -94,6 +96,19 @@ export { manifest };
 const install = makeInstall(manifest, false);
 const update = makeInstall(manifest, true);
 
+/**
+ * runtime.bind: a mind (exec/mind-bind.mjs), or a channel as OpenClaw's default destination (exec/channel-default.mjs,
+ * RFC 0041), by the arguments' `kind`. Each method is the picked module's; one it does not have answers as before.
+ */
+const runtimeBind = {
+  id: "runtime.bind",
+  validate: a => (a?.kind === "channel" ? channelDefault : mindBind).validate(a),
+  probe: a => (a?.kind === "channel" ? channelDefault.probe(a) : mindBind.probe()),
+  plan: (a, probe) => (a?.kind === "channel" ? channelDefault : mindBind).plan(a, probe),
+  run: (a, ctx) => (a?.kind === "channel" ? channelDefault : mindBind).run(a, ctx),
+  verify: a => (a?.kind === "channel" ? channelDefault.verify(a) : { ok: false, error: "no proof here" }),
+};
+
 /** The executor a step names, among those of this adapter. */
 const EXECUTORS = {
   "runtime.install": install, "runtime.update": update,
@@ -101,7 +116,8 @@ const EXECUTORS = {
   "skill.install": skillInstall, "skill.give": skillGive, "agent.render-main": mainName,
   "automation.enable": toggle.byId["automation.enable"], "automation.disable": toggle.byId["automation.disable"], "automation.run": automationRun,
   "channel.connect": channelConnect, "channel.pair-approve": channelPair, "channel.group": channelGroup,
-  "runtime.bind": mindBind,
+  // A mind, or (RFC 0041) the channel OpenClaw sends its automatic messages to.
+  "runtime.bind": runtimeBind,
   "runtime.recover": recover, "agent.message": agentMessage,
   "runtime.config-set": configSet, "runtime.read": read, "transcription.connect": transcriptionConnect, "browser.signin": browserSignin,
   "mcp.add": mcpSet, "mcp.remove": mcpRemove,
@@ -274,6 +290,7 @@ const verbs = {
     i.kind === "browser" ? (i.provider === "agent-chrome" && typeof i.args?.site === "string" ? ["browser.signin", { site: i.args.site }] : null)
       : i.kind === "mind" ? ["runtime.bind", { kind: "mind", provider: i.provider, ...(i.primary === true ? { primary: true } : {}) }]
       : i.kind === "transcription" ? (i.provider === "local" ? ["transcription.connect", { provider: "local", ...(i.args ?? {}) }] : null)
+      : i.kind === "channel" && i.primary === true ? ["runtime.bind", { kind: "channel", provider: i.provider, primary: true, ...(typeof i.args?.to === "string" ? { to: i.args.to } : {}) }]
       : i.kind !== "channel" ? null : i.args?.agent !== undefined ? ["channel.group", { channel: i.provider, ...i.args }] : i.args?.code !== undefined ? ["channel.pair-approve", { channel: i.provider, code: i.args.code }] : ["channel.connect", { channel: i.provider }]),
   repair: verb(["runtime.recover"], i => [i.kind, i.args ?? {}]),
   // `session` (optional): the session key the turn goes to, scoped to the agent (`--session-key`); absent, its main session.

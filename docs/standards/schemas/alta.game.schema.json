@@ -512,9 +512,10 @@
                       "state": {
                         "enum": [
                           "configured",
-                          "paired"
+                          "paired",
+                          "default"
                         ],
-                        "description": "What the channel must have: `configured` (it has an account, the default) or `paired` (no pairing request waits).",
+                        "description": "What the channel must have: `configured` (it has an account, the default), `paired` (someone was paired through Alta and no pairing request waits) or `default` (the runtime sends the messages no conversation asked for, automations and alerts, to the person paired there).",
                         "default": "configured"
                       }
                     }

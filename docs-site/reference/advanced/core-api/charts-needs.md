@@ -303,18 +303,26 @@ const PROVIDER_IDS: readonly string[]
 
 Is this provider bound into the runtime by the runtime's verb `bind` (alta-runtime §3)? Every mind: the runtime must
 think with the provider the need is bound to, whatever it is (Claude or ChatGPT after their sign-ins, a model on this
-machine with no sign-in), so changing the provider binds the new one the same way. A channel has its own steps.
+machine with no sign-in), so changing the provider binds the new one the same way. A channel has its own steps; with
+`primary` (a system chart's channel need, RFC 0041), a channel whose person is paired is bound too: the runtime then
+sends the messages no conversation asked for (automations, alerts) to that person there.
 
 ```ts
-const bindsRuntime = (p: Provider | undefined): boolean => …
+const bindsRuntime = (p: Provider | undefined, primary = false): boolean => …
 ```
 
 ### `RUNTIME_BOUND_MINDS` <Badge type="info" text="const" />
 
-The providers of the executor `runtime.bind`: those `bindsRuntime` holds for.
+The providers of the executor `runtime.bind`: every mind, and with `primary` every channel whose person is paired.
 
 ```ts
 const RUNTIME_BOUND_MINDS: readonly string[]
+```
+
+### `RUNTIME_BOUND_CHANNELS` <Badge type="info" text="const" />
+
+```ts
+const RUNTIME_BOUND_CHANNELS: readonly string[]
 ```
 
 ### `provider` <Badge type="info" text="const" />

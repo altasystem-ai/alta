@@ -31,7 +31,11 @@ export interface Check { type: string; [k: string]: unknown }
 export const PERMISSIONS = ["microphone", "speech", "accessibility", "screen", "notifications", "camera", "location"] as const;
 /** Accounts an `account` check reads, and the scopes it can ask for. */
 export const ACCOUNT_SCOPES: Readonly<Record<string, readonly string[]>> = { google: ["gmail", "calendar", "search_console", "analytics"] };
-export const CHANNEL_STATES = ["configured", "paired"] as const;
+/**
+ * What a `channel` check reads (RFC 0041): `configured` (an account), `paired` (no pairing request waits), `default` (the
+ * runtime sends the messages no conversation asked for, automations and alerts, to the person paired on that channel).
+ */
+export const CHANNEL_STATES = ["configured", "paired", "default"] as const;
 /** The id of a step of a chart's removal (core/charts/plan.ts: `undo-<part id>`, `undo-uses-<server>`), as `chart { id, undone }` names it. */
 export const UNDO_STEP = /^undo-[a-z0-9][a-z0-9-]{0,63}$/;
 /** A program name of a `bin` check (found by the server's lib/bins.mjs). */
