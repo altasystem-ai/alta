@@ -182,6 +182,12 @@ test.describe("on a server of its own", () => {
     await expect.poll(status, { timeout: 8_000 }).toBe("connected");
     await page.goto(`${BASE}/?t=${TOKEN}#system/channels`);
     await expect(page.locator('alta-connection-list [data-part="row"][data-id="provider/telegram"]')).not.toContainText("Not connected");
+    // Its page then opens on what is connected, though no agent uses it yet (no health in the document): no pairing
+    // asked again.
+    await page.goto(`${BASE}/?t=${TOKEN}#system/channels/provider/telegram`);
+    await expect(page.locator('[data-part="connected"]')).toBeVisible();
+    await page.waitForTimeout(4000);
+    await expect(page.locator(".channels-steps")).toHaveCount(0);
     // Nothing of an agent changed: the lead keeps its binding, the workspace says nothing of Telegram.
     expect(read(".local/state/alta/spaces/atelier/charts/team-lead/release.json")).toMatchObject({ bindings: { channel: "inbox" } });
     const space = read(".config/alta/spaces.json").spaces.find((s: { id: string }) => s.id === "atelier");

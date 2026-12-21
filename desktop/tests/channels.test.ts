@@ -68,4 +68,8 @@ describe("what the page reads of the document", () => {
     expect(holdsIn(doc({ connections: [{ id: "provider/slack", status: "connected", health: "healthy" }] }), "provider/slack")).toBe(true);
     expect(holdsIn(doc({ connections: [{ id: "provider/slack", status: "connected", health: "broken" }] }), "provider/slack")).toBe(false);
   });
+  it("a channel connected that nothing uses yet holds too: it carries no health, its sign-ins all pass", () => {
+    expect(holdsIn(doc({ connections: [{ id: "provider/slack", status: "connected", usedBy: [] }] }), "provider/slack")).toBe(true);
+    expect(holdsIn(doc({ connections: [{ id: "provider/slack", status: "available", usedBy: [] }] }), "provider/slack")).toBe(false);
+  });
 });

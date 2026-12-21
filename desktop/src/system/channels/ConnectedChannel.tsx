@@ -7,10 +7,13 @@ import type { ConnectionPageProps } from "../connection-pages";
 import { channelName, t } from "./strings";
 import type { Lang } from "../../i18n/strings";
 
-/** Whether the document says the connection holds. */
+/**
+ * Whether the document says the connection holds: connected, and healthy where something uses it. A channel connected
+ * that no agent or chart uses yet carries no health (alta.system/1 §4): its sign-ins all pass, so it holds too.
+ */
 export const holdsIn = (doc: ConnectionPageProps["doc"], connection: string): boolean => {
   const c = doc.connections.find(x => x.id === connection);
-  return c?.status === "connected" && c.health === "healthy";
+  return c?.status === "connected" && (c.health ?? "healthy") === "healthy";
 };
 
 /** The machine's default channel, as the document says it (`defaults`, kind `channel`). */
