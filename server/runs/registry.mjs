@@ -207,6 +207,7 @@ export const EXECUTORS = [
   // No real command verified yet: in the list, its file comes when one is.
   { id: "channel.reconnect", file: "channel-reconnect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto", args: { channel: CHANNELS } },
   { id: "runtime.recover", file: "runtime-recover.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto", args: {} },
+  { id: "instructions.restore", file: "instructions-restore.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto", args: {} },
   // The runtime itself (alta-runtime §3, §8): installed or updated by its adapter (`runtime.install`, `runtime.update`).
   ...["runtime.install", "runtime.update"].map(id => ({ id, file: "runtime-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "RT",
     undo: "command", progress: true, job: true, args: { runtime: RUNTIME_IDS } })),

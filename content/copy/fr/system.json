@@ -55,6 +55,7 @@
  "system.check.part": "La partie {id} de l'installation est faite",
  "system.check.all": "Chacune de ses vérifications passe",
  "system.check.fresh": "La marque du nouveau départ est sur cette machine",
+ "system.check.instructions": "Les règles d'Alta sont dans les consignes de l'agent principal",
  "system.check.probe": "La mesure {id} est saine",
  "system.check.script": "La vérification {name} réussit",
  "system.check.agent": "L'agent {id} est dans le runtime",

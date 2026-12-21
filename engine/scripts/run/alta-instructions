@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""alta-instructions check [--json] | repair [--json] | selftest
+
+The engine's rules in the main agent's instructions file: one managed block per templates/main-workspace/<module>.md
+(memory, system base, task board) in the main workspace AGENTS.md, written by alta-bootstrap step M1
+(lib/alta_instructions.py, lib/alta_blocks.py).
+
+check    read only: each block is ok, drift (differs from the template: a hand edit inside the markers or an older
+         engine), missing, unmarked (an older hand-written section with the same heading, converted by hand) or
+         malformed (broken markers); the file itself may be absent. What the check `instructions` of the server reads.
+repair   puts back what the engine owns, and nothing else: an absent AGENTS.md is created from the runtime's own
+         template (OpenClaw's docs/reference/templates/AGENTS.md), then a missing block is appended and a block that
+         differs is written again from its template (the repair `instructions.restore`). Before a file that exists is
+         written, its previous text is copied to ~/.local/share/archive/<day>/instructions/ (mode 600). Text outside
+         the markers never changes; an unmarked section or broken markers are left as they are: a person decides.
+         The owner's name comes from ~/.config/alta/system.toml (display_name, else the owner's slug).
+selftest offline cases in a temporary home.
+
+--json: one object on stdout, schema "alta.instructions/1":
+  {"schema", "mode", "status": ok|fail|error, "state", "blocks": [{"module", "state", "detail"}],
+   "done": [{"module", "action", "detail"}] (repair), "created": bool, "backup": bool, "error"?}
+The file's path is not in the answer (the server never shows a path). Exit: 0 every block ok, 1 a block is not ok
+(after the repair: one it could not put back), 2 engine error (no template, unreadable file). No network, no model,
+no program run but `openclaw`'s path lookup. Python 3.9, standard library.
+"""
+import json
+import os
+import sys
+
+sys.dont_write_bytecode = True
+HERE = os.path.dirname(os.path.realpath(__file__))
+ENGINE = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(ENGINE, "lib"))
+import alta_instructions as I  # noqa: E402
+import alta_owner  # noqa: E402
+
+SCHEMA = "alta.instructions/1"
+
+
+def answer(mode, res, done=None, created=False, backup=None, error=None):
+    st = res.get("state") if res else None
+    status = "error" if error or st in (None, "unreadable") else ("ok" if st == "ok" else "fail")
+    o = {"schema": SCHEMA, "mode": mode, "status": status, "state": st,
+         "blocks": [{k: b[k] for k in ("module", "state", "detail")} for b in (res or {}).get("blocks", [])]}
+    if mode == "repair":
+        o.update(done=done or [], created=created, backup=bool(backup))
+    if error or st == "unreadable":
+        o["error"] = error or f"AGENTS.md unreadable ({res.get('detail')})"
+    return o
+
+
+def check(engine=ENGINE, path=None):
+    if not I.templates(engine):
+        return answer("check", None, error="no templates/main-workspace in the engine")
+    return answer("check", I.check(engine, path))
+
+
+def repair(engine=ENGINE, path=None, cfg=None):
+    path = path or I.agents_file()
+    if not I.templates(engine):
+        return answer("repair", None, error="no templates/main-workspace in the engine")
+    before = I.check(engine, path)
+    if before["state"] == "unreadable":
+        return answer("repair", before)
+    created = before["state"] == "absent"
+    if created:
+        text = I.runtime_template("AGENTS.md")
+        if text is None:
+            return answer("repair", before, error="AGENTS.md absent and the runtime's AGENTS.md template not found")
+    else:
+        text = open(path, encoding="utf-8").read()
+    cfg = alta_owner.system_toml() if cfg is None else cfg
+    new, done = I.plan(text, engine, I.owner_values(cfg))
+    bak = None
+    if new != text or created:
+        bak = I.write(path, new, None if created else text, by="instructions")
+    after = I.check(engine, path)
+    return answer("repair", after, done=[{k: d[k] for k in ("module", "action", "detail")} for d in done],
+                  created=created, backup=bak)
+
+
+def human(o):
+    lines = []
+    for b in o["blocks"]:
+        lines.append(f"{'OK  ' if b['state'] == 'ok' else 'FAIL'} {b['module']}: {b['state']} ({b['detail']})")
+    for d in o.get("done", []):
+        if d["action"] in ("append", "replace"):
+            lines.append(f"DONE {d['module']}: {d['action']}")
+    if o.get("created"):
+        lines.append("DONE AGENTS.md created from the runtime's template")
+    if o.get("error"):
+        lines.append(f"FAIL {o['error']}")
+    return "\n".join(lines)
+
+
+def selftest():
+    import shutil
+    import tempfile
+    n = [0, 0]
+
+    def t(name, cond, info=""):
+        n[0] += 1
+        n[1] += 0 if cond else 1
+        print(("OK   " if cond else "FAIL ") + name + ("" if cond else f"  [{str(info)[:400]}]"))
+    import alta_blocks
+    with tempfile.TemporaryDirectory() as home:
+        os.environ["HOME"] = home
+        ws = os.path.join(home, "ws")
+        os.environ["ALTA_MAIN_WORKSPACE"] = ws
+        tdir = os.path.join(home, "oc-templates")
+        os.makedirs(tdir)
+        open(os.path.join(tdir, "AGENTS.md"), "w").write("---\ntitle: x\n---\n# AGENTS.md - Your Workspace\n\n## Red Lines\n- stock\n")
+        os.environ["ALTA_OPENCLAW_TEMPLATES"] = tdir
+        f = os.path.join(ws, "AGENTS.md")
+        mods = [m for m, _ in I.templates(ENGINE)]
+        cfg = {"display_name": "Test Owner"}
+        t("the engine ships the three blocks (memory, system base, task board)",
+          {"daemon-memory", "os-core", "task-board"} <= set(mods), mods)
+
+        o = check()
+        t("check, no AGENTS.md: fail, every block missing", o["status"] == "fail" and o["state"] == "absent"
+          and all(b["state"] == "missing" for b in o["blocks"]), o)
+        o = repair(cfg=cfg)
+        txt = open(f).read()
+        t("repair, no AGENTS.md: created from the runtime's template (header left out), every block, mode 600",
+          o["status"] == "ok" and o["created"] and txt.startswith("# AGENTS.md - Your Workspace\n")
+          and all(alta_blocks.find(txt, m)[0] == "ok" for m in mods) and os.stat(f).st_mode & 0o777 == 0o600
+          and "Test Owner" in txt, o)
+        t("check after the repair: ok", check()["status"] == "ok")
+        o = repair(cfg=cfg)
+        t("repair again: nothing written, no copy", o["status"] == "ok" and not o["backup"] and open(f).read() == txt, o)
+
+        # The Mac's case: an AGENTS.md that OpenClaw seeded, without any block, with the owner's own text.
+        own = "# AGENTS.md\n\n## Owner notes\n- keep me\n"
+        open(f, "w").write(own)
+        os.chmod(f, 0o644)
+        o = check()
+        t("check, the blocks missing from an existing file: fail, each one missing",
+          o["status"] == "fail" and [b["state"] for b in o["blocks"]] == ["missing"] * len(mods), o)
+        o = repair(cfg=cfg)
+        txt = open(f).read()
+        arch = [os.path.join(r, x) for r, _, fs in os.walk(os.path.join(home, ".local", "share", "archive")) for x in fs]
+        t("repair: blocks appended after the owner's text, which stays as it was; mode kept",
+          o["status"] == "ok" and txt.startswith(own) and all(alta_blocks.find(txt, m)[0] == "ok" for m in mods)
+          and os.stat(f).st_mode & 0o777 == 0o644, o)
+        t("repair: the previous text is copied first, mode 600, under archive/<day>/instructions",
+          len(arch) == 1 and "/instructions/" in arch[0] and open(arch[0]).read() == own
+          and os.stat(arch[0]).st_mode & 0o777 == 0o600 and o["backup"], arch)
+
+        # A block damaged inside its markers: written again; the text after it stays.
+        span = alta_blocks.find(txt, "task-board")[1]
+        ls = txt.splitlines(keepends=True)
+        hurt = "".join(ls[:span[0] + 1]) + "- half a rule\n" + "".join(ls[span[1]:]) + "\n## After\n- kept\n"
+        open(f, "w").write(hurt)
+        o = check()
+        t("check, a block cut inside its markers: fail, that block drift, the others ok",
+          o["status"] == "fail" and {b["module"]: b["state"] for b in o["blocks"]}
+          == {m: ("drift" if m == "task-board" else "ok") for m in mods}, o)
+        o = repair(cfg=cfg)
+        t("repair: the block written again, the text after it kept",
+          o["status"] == "ok" and open(f).read() == txt + "\n## After\n- kept\n"
+          and [d["action"] for d in o["done"] if d["module"] == "task-board"] == ["replace"], o)
+
+        # Broken markers: never written over.
+        broken = own + alta_blocks.begin_line("os-core", "abc") + "\n- no end\n"
+        open(f, "w").write(broken)
+        o = repair(cfg=cfg)
+        t("repair, broken markers: nothing written, fail, malformed", o["status"] == "fail"
+          and o["state"] == "malformed" and open(f).read() == broken, o)
+
+        # An older hand-written section: never doubled.
+        unm = own + "\n## Task board (Workboard)\n- by hand\n"
+        open(f, "w").write(unm)
+        o = repair(cfg=cfg)
+        t("repair, an unmarked Task board section: that block not inserted, the others are, fail",
+          o["status"] == "fail" and {b["module"]: b["state"] for b in o["blocks"]}["task-board"] == "unmarked"
+          and alta_blocks.find(open(f).read(), "os-core")[0] == "ok", o)
+
+        # No owner name anywhere: nothing guessed.
+        open(f, "w").write(own)
+        o = repair(cfg={})
+        t("repair without the owner's name: nothing written, fail", o["status"] == "fail" and open(f).read() == own
+          and all(d["action"] == "values" for d in o["done"]), o)
+        o = repair(cfg={"owner": "kuro"})
+        t("repair with the owner's slug only: its capitalized form", o["status"] == "ok" and "Kuro" in open(f).read(), o)
+
+        # No runtime template: nothing made up.
+        os.remove(f)
+        shutil.rmtree(tdir)
+        o = repair(cfg=cfg)
+        t("repair, no AGENTS.md and no runtime template: error, nothing written",
+          o["status"] == "error" and not os.path.exists(f), o)
+        o = json.loads(json.dumps(check()))
+        t("the answer names no path", ws not in json.dumps(o) and home not in json.dumps(o), o)
+    print(f"{'OK' if not n[1] else 'FAIL'} selftest: {n[0] - n[1]}/{n[0]} passed")
+    return 1 if n[1] else 0
+
+
+def main(argv):
+    js = "--json" in argv
+    a = [x for x in argv if x != "--json"]
+    if a == ["selftest"]:
+        return selftest()
+    if a not in (["check"], ["repair"]):
+        print(__doc__, file=sys.stderr)
+        return 64
+    o = check() if a[0] == "check" else repair()
+    print(json.dumps(o) if js else human(o))
+    return {"ok": 0, "fail": 1}.get(o["status"], 2)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

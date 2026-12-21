@@ -877,64 +877,39 @@ def owner_phase(opts, ctx):
 
 # ------------------------------------------------------------------ M1 main workspace (card 0db1d253, Architect ruling 2026-11-27)
 def main_workspace_dir():
-    return expand(os.environ.get("ALTA_MAIN_WORKSPACE") or RT.runtime_path("workspace"))
+    import alta_instructions
+    return alta_instructions.workspace()
 
 
 def main_workspace_templates():
-    return sorted(glob.glob(os.path.join(ENGINE, "templates", "main-workspace", "*.md")))
-
-
-def openclaw_template(name):
-    """OpenClaw's own starter file `name` (docs/reference/templates/<name> of the installed openclaw package, the file it
-    seeds a new workspace with), without its YAML header; None when it is not found. ALTA_OPENCLAW_TEMPLATES names
-    the templates folder instead (tests)."""
-    folder = os.environ.get("ALTA_OPENCLAW_TEMPLATES")
-    if not folder:
-        exe = shutil.which(oc_bin())
-        if not exe:
-            return None
-        d = os.path.dirname(os.path.realpath(exe))
-        for _ in range(6):
-            try:
-                if json.load(open(os.path.join(d, "package.json"), encoding="utf-8")).get("name") == "openclaw":
-                    break
-            except (OSError, ValueError):
-                pass
-            d = os.path.dirname(d)
-        else:
-            return None
-        folder = os.path.join(d, "docs", "reference", "templates")
-    try:
-        text = open(os.path.join(folder, name), encoding="utf-8").read()
-    except OSError:
-        return None
-    m = re.match(r"\A---\n.*?\n---\n", text, re.S)
-    return (text[m.end():] if m else text).lstrip("\n") or None
+    import alta_instructions
+    return [p for _, p in alta_instructions.templates(ENGINE)]
 
 
 def main_workspace_values(ctx):
-    cfg = ctx.get("cfg") or {}
-    name = cfg.get("display_name") or (ctx.get("pending") or {}).get("display_name") \
-        or (ctx.get("slug") or "").capitalize() or None
-    return {"owner_name": name, "OWNER_NAME": name}
+    import alta_instructions
+    cfg = dict(ctx.get("cfg") or {})
+    cfg["display_name"] = cfg.get("display_name") or (ctx.get("pending") or {}).get("display_name")
+    return alta_instructions.owner_values(cfg, ctx.get("slug"))
 
 
 def main_workspace_step(opts, ctx):
     """Write every templates/main-workspace/<module>.md into the main workspace AGENTS.md between
-    <!-- alta-engine:<module> BEGIN ref=<ref> --> and <!-- alta-engine:<module> END -->. Missing block: append; block
-    different: replace only the block; an unmarked section with the same heading: insert nothing, NEED "convert by
-    hand"; outside the markers nothing changes. plan and check only read; a re-run is a no-op."""
+    <!-- alta-engine:<module> BEGIN ref=<ref> --> and <!-- alta-engine:<module> END --> (lib/alta_instructions.py, the
+    same plan the repair `instructions.restore` runs). Missing block: append; block different: replace only the block;
+    an unmarked section with the same heading: insert nothing, NEED "convert by hand"; outside the markers nothing
+    changes. plan and check only read; a re-run is a no-op."""
     import alta_blocks
-    tpls = main_workspace_templates()
-    if not tpls:
+    import alta_instructions
+    if not alta_instructions.templates(ENGINE):
         return True
-    path = os.path.join(main_workspace_dir(), "AGENTS.md")
+    path = alta_instructions.agents_file()
     created = not os.path.isfile(path)
     if created:
         # OpenClaw seeds the workspace at the main agent's first run (or at `openclaw onboard`, which the mind part skips
         # when the model already answers): here, before it, the file is created from OpenClaw's own template, which
         # OpenClaw then keeps (it never writes over an AGENTS.md), so the blocks are never left out of an install.
-        text = openclaw_template("AGENTS.md")
+        text = alta_instructions.runtime_template("AGENTS.md")
         if text is None:
             R.line("FAIL", "M1 main workspace", f"{short(path)} absent and OpenClaw's AGENTS.md template not found "
                                                "(docs/reference/templates of the openclaw package): update OpenClaw, "
@@ -944,46 +919,27 @@ def main_workspace_step(opts, ctx):
                                            "(OpenClaw seeds it only at the main agent's first run)")
     else:
         text = open(path, encoding="utf-8").read()
-    vals = main_workspace_values(ctx)
-    new, ok = text, True
-    for tpl in tpls:
-        module = os.path.splitext(os.path.basename(tpl))[0]
-        w = f"M1 {module}"
-        detect, body, missing = alta_blocks.render(open(tpl, encoding="utf-8").read(), vals)
-        if missing:
-            R.line("FAIL", w, f"no value for {', '.join('{{' + m + '}}' for m in missing)} in {short(tpl)}")
+    new, results = alta_instructions.plan(text, ENGINE, main_workspace_values(ctx))
+    ok = True
+    for r in results:
+        module, action, detail, w = r["module"], r["action"], r["detail"], f"M1 {r['module']}"
+        if action == "values":
+            R.line("FAIL", w, f"{detail} in {short(r['template'])}")
             ok = False
-            continue
-        action, out, detail = alta_blocks.plan(new, module, body, detect)
-        if action == "ok":
+        elif action == "ok":
             R.line("OK", w, f"block current in {short(path)}")
         elif action in ("append", "replace"):
             R.line("DIFF", w, f"{action} block in {short(path)} ({detail}; outside the markers untouched)")
-            new = out
         elif action == "unmarked":
             need(f"main_workspace_{module}", f"{short(path)} has an {detail.split(':')[0]} for module {module}: convert it "
                  f"by hand into the managed block (markers {alta_blocks.begin_line(module, '<ref>')} ... "
-                 f"{alta_blocks.end_line(module)}), then re-run", template=short(tpl))
+                 f"{alta_blocks.end_line(module)}), then re-run", template=short(r["template"]))
             R.line("WARN", w, f"{detail}; nothing inserted")
         else:
             R.line("FAIL", w, f"{short(path)}: {detail}; fix the markers by hand")
             ok = False
     if (new != text or created) and opts["mode"] == "apply":
-        bak = None
-        if created:
-            os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
-            mode = 0o600   # OpenClaw's own mode for the files it creates in a workspace
-        else:
-            d = os.path.join(HOME, ".local", "share", "archive", datetime.date.today().isoformat(), "bootstrap")
-            os.makedirs(d, exist_ok=True)
-            bak = os.path.join(d, f"AGENTS-{datetime.datetime.now().strftime('%H%M%S')}.md")
-            write_private(bak, text)
-            mode = os.stat(path).st_mode & 0o777
-        tmp = path + ".alta-bootstrap.tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            f.write(new)
-        os.chmod(tmp, mode)
-        os.replace(tmp, path)
+        bak = alta_instructions.write(path, new, text if not created else None)
         R.line("OK", "M1 main workspace", f"{short(path)} updated (previous copy {short(bak)})" if bak
                else f"{short(path)} created from OpenClaw's template, with the blocks")
     return ok or opts["mode"] != "apply"

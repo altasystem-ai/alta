@@ -483,6 +483,7 @@ export const en = {
   "system.repairKind.service.restart": "Service restart",
   "system.repairKind.model.pull": "Model download",
   "system.repairKind.runtime.recover": "Runtime recovery",
+  "system.repairKind.instructions.restore": "Agent's rules put back",
   "system.repairKind.signin.refresh": "Sign-in refresh",
   "system.repairKind.channel.reconnect": "Channel reconnection",
   "system.repairKind.automation.rerun": "Automation run again",

@@ -3,6 +3,7 @@
 | `service.restart` | [`service.restart`](/reference/standards/executors) | `safe` | fixed without asking, and reported | yes, by the owner, one box per repair | 6 |
 | `model.pull` | [`model.pull`](/reference/standards/executors) | `safe` | fixed without asking, and reported | yes, by the owner, one box per repair | 6 |
 | `runtime.recover` | [`runtime.recover`](/reference/standards/executors) | `safe` | fixed without asking, and reported | yes, by the owner, one box per repair | 6 |
+| `instructions.restore` | [`instructions.restore`](/reference/standards/executors) | `safe` | fixed without asking, and reported | yes, by the owner, one box per repair | 6 |
 | `signin.refresh` | [`signin.refresh`](/reference/standards/executors) | `person` | always asked | not yet: always asked | 6 |
 | `channel.reconnect` | [`channel.reconnect`](/reference/standards/executors) | `person` | always asked | not yet: always asked | 6 |
 | `automation.rerun` | [`automation.run`](/reference/standards/executors) | `money` | always asked | never: always asked | 1 |

@@ -1194,6 +1194,7 @@
       "service.restart",
       "model.pull",
       "runtime.recover",
+      "instructions.restore",
       "signin.refresh",
       "channel.reconnect",
       "automation.rerun",

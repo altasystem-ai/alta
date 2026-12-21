@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "alta-os",
-  "version": "0.9.4",
+  "version": "0.9.5",
   "kind": "system",
   "title": {
     "en": "Alta OS",
@@ -737,6 +737,27 @@
           "restart-openclaw"
         ],
         "part": "machine"
+      },
+      {
+        "id": "agent-instructions",
+        "title": {
+          "en": "Alta's rules in the agent's instructions",
+          "fr": "Les règles d'Alta dans les consignes de l'agent"
+        },
+        "when": {
+          "value": "agent",
+          "is": [
+            "openclaw"
+          ]
+        },
+        "check": {
+          "type": "instructions"
+        },
+        "every": "15m",
+        "repair": [
+          "restore-instructions"
+        ],
+        "part": "agents"
       }
     ]
   },
@@ -758,6 +779,15 @@
       "title": {
         "en": "Restart OpenClaw",
         "fr": "Relancer OpenClaw"
+      },
+      "suggest": true
+    },
+    {
+      "id": "restore-instructions",
+      "kind": "instructions.restore",
+      "title": {
+        "en": "Put Alta's rules back in the agent's instructions",
+        "fr": "Remettre les règles d'Alta dans les consignes de l'agent"
       },
       "suggest": true
     }

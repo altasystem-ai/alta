@@ -96,7 +96,7 @@ Chaque sorte a une classe, fixée dans le moteur. Un chart ne peut pas la change
 
 | Classe | Quoi | Tourne toute seule |
 |---|---|---|
-| `safe` | remet en place ce que le chart possède, rien à taper, rien à payer, rien d'effacé : relancer un service qu'il possède (`service.restart`), retélécharger son modèle (`model.pull`), remettre le runtime en marche (`runtime.recover`) | oui, puis signalée |
+| `safe` | remet en place ce que le chart possède, rien à taper, rien à payer, rien d'effacé : relancer un service qu'il possède (`service.restart`), retélécharger son modèle (`model.pull`), remettre le runtime en marche (`runtime.recover`), remettre les règles du moteur dans les consignes de l'agent principal (`instructions.restore`) | oui, puis signalée |
 | `person` | quelqu'un doit taper, choisir ou regarder : se reconnecter, appairer un appareil, appliquer une partie de nouveau | jamais : demandée |
 | `money` | peut coûter de l'argent ou un appel à un modèle : refaire tourner une automatisation (`automation.rerun`) | jamais : demandée |
 | `data` | efface ou écrase les données du propriétaire (aucune sorte de la liste n'a encore cette classe) | jamais : demandée |
