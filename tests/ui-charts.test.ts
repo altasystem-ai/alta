@@ -28,6 +28,20 @@ describe("catalogView", () => {
     expect(v.cards.map(c => c.id)).not.toContain("google-tools");
     expect(v.total).toBe(v.cards.length);
   });
+  it("shows in Added every chart installed here, listed by the store or not, but no connector", () => {
+    const rows: ListedChart[] = [
+      { id: "alta-os", version: "0.5.0", kind: "system", listed: false, categories: [], installed: "0.5.0" },
+      { id: "local-voice", version: "0.1.0", kind: "module", listed: false, categories: [], installed: "0.1.0" },
+      { id: "google", version: "0.1.0", kind: "connector", listed: false, categories: [], installed: "0.1.0", connects: { kind: "account" } as never },
+      { id: "briefing", version: "0.3.1", kind: "module", listed: true, categories: ["assistant"] },
+      { id: "rhythms", version: "0.1.0", kind: "module", listed: true, categories: ["assistant"] },
+    ];
+    const doc = { releases: [{ chart: "briefing", objects: [] }] } as never;
+    const added = catalogView(rows, doc, { tab: "added" });
+    expect(added.cards.map(c => c.id)).toEqual(["alta-os", "local-voice", "briefing"]);
+    expect(added.counts.added).toBe(3);
+    expect(catalogView(rows, doc).cards.map(c => c.id)).toEqual(["rhythms"]);
+  });
   it("filters by category and searches the words, accents ignored", () => {
     // The tablets are connectors (RFC 0031 §1): no card; writing keeps only what adds a capability.
     expect(catalogView(DEMO_CATALOG, DEMO_SYSTEM, { category: "home" }).cards.map(c => c.id).sort()).toEqual(["people-digest"]);

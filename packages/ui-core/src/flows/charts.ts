@@ -42,7 +42,7 @@ export interface CatalogView {
   suggested?: ListedChart;
   /** The categories some card of the tab has, in the format's order, each with its count (before the search). */
   categories: { id: ChartCategory; n: number }[];
-  /** All cards of the tab before the filter (Discover: listed and not added; Added: added here; Updates: added with a newer version). */
+  /** All cards of the tab before the filter (Discover: listed and not added; Added: every chart installed here; Updates: added with a newer version). */
   total: number;
   /** The cards shown: the filter and the search applied, the addable first, then the greyed, then those announced. */
   cards: ListedChart[];
@@ -67,7 +67,10 @@ export function catalogView(charts: readonly ListedChart[], doc: SystemDocument 
     return { id: r.chart, title: c.title ?? r.chart, ...(c.icon ? { icon: c.icon } : {}), health: r.health, sync: r.sync, ...(repairedAt ? { repairedAt } : {}) };
   });
   const listed = charts.filter(c => c.listed && !added.has(c.id));
-  const mine = charts.filter(c => c.listed && added.has(c.id));
+  // Added: every chart installed on this machine, whether the store lists it or not (a module the system chart brought,
+  // the system chart itself): what the owner can open, update or uninstall. A connector is set up with the machine's
+  // connections (System), never a card (RFC 0031 §1).
+  const mine = charts.filter(c => added.has(c.id) && !c.connects);
   const due = mine.filter(c => c.update);
   const base = tab === "added" ? mine : tab === "updates" ? due : listed;
   const suggested = tab === "discover" ? listed.find(c => addable(c) && c.why) : undefined;
