@@ -45,6 +45,7 @@ import { renderValues } from "./render-values.mjs";
 import { boundRuntime, locate, runtimeRecord } from "../runtimes/index.mjs";
 import { blockConflictOf, knowledgePlanOptions } from "../knowledge/install.mjs";
 import { consentPeers } from "../threads/index.mjs";
+import { releaseChart, releaseFolder } from "./release-folder.mjs";
 
 const C = await core("charts/chart.ts");
 const P = await core("charts/plan.ts");
@@ -208,7 +209,7 @@ function spaceCharts(scope0, except) {
   const scope = spaceOfScope(scope0);
   const list = instances().filter(x => x.scope === scope && x.id !== except).map(x => {
     const r = release(x.id, scope);
-    const c = r && typeof r.folder === "string" ? readJson(join(r.folder, "chart.json")) : null;
+    const c = releaseChart(r);
     return c?.id === x.id && !r.removing ? c : null;
   }).filter(Boolean);
   // The machine chart's main agent holds its role of `default` first (RFC 0032 §2).
@@ -389,9 +390,9 @@ function demoOnMain(c, demo, scope) {
  * of the `flow.add` part that adds it), so the page names a flow the machine does not list (alta-os-extension-0.1 §3).
  */
 function viewsOf(c, r, folder) {
-  const kept = r && typeof r.folder === "string" ? readJson(join(r.folder, "chart.json")) : null;
+  const kept = releaseChart(r);
   const chart = kept?.id === c.id ? kept : c;
-  const dir = kept?.id === c.id ? r.folder : folder;
+  const dir = kept?.id === c.id ? releaseFolder(r) : folder;
   const views = OS.osViewsOf(chart);
   if (!views) return {};
   const ids = [...new Set(views.flatMap(v => v.sections.flatMap(x => (x.kind === "flows" || x.kind === "decisions" ? x.flows : []))))];
@@ -435,7 +436,7 @@ function otherReleases(id, scope, { before = false } = {}) {
   // The other instances whose objects share one set of runtime names with `scope` (RFC 0020 §5, core/charts/owners.ts).
   const all = instances().filter(x => x.id !== id && OWN.sameNameSet(x.scope, scope)).map(x => {
     const r = release(x.id, x.scope);
-    const c = r && typeof r.folder === "string" ? readJson(join(r.folder, "chart.json")) : null;
+    const c = releaseChart(r);
     return c?.id === x.id ? { c, scope: x.scope } : null;
   }).filter(Boolean);
   if (!before) return all.map(x => x.c);
@@ -683,8 +684,8 @@ const labelKeys = c => [...(c?.agents ?? []).map(a => `agent/${a.id}`), ...(c?.k
  */
 function carriedLabels(before, c, rewritten = new Set()) {
   if (!before) return undefined;
-  const src = sourceOf(before) ?? before.folder;
-  const was = new Set(labelKeys(typeof src === "string" ? readJson(join(src, "chart.json")) : null));
+  const src = sourceOf(before) ?? releaseFolder(before);
+  const was = new Set(labelKeys(src ? readJson(join(src, "chart.json")) : null));
   const prev = before.labels && typeof before.labels === "object" ? before.labels : {};
   const out = {};
   for (const k of labelKeys(c)) {
@@ -778,7 +779,8 @@ function record(id, scope, before, fields) {
 
 /** Refuses an upgrade or a rollback whose chart says another scope than the installed one (409 ScopeChanged). */
 function refuseScopeChange(before, c) {
-  const old = before && typeof before.folder === "string" ? readJson(join(sourceOf(before) ?? before.folder, "chart.json")) : null;
+  const oldDir = before ? sourceOf(before) ?? releaseFolder(before) : null;
+  const old = oldDir ? readJson(join(oldDir, "chart.json")) : null;
   if (old && SP.scopeChanged(old, c)) throw err(409, `${c.id} ${c.version} is installed ${SP.chartScope(c) === "machine" ? "once per machine" : "in a space"}, the installed version the other way: remove it, then install it`, { reason: "ScopeChanged" });
 }
 
@@ -921,7 +923,7 @@ async function installMembers(c, space, host, without = []) {
  * part whose `when` did not hold at install was never installed: nothing of it to undo). Unchanged with no release.
  */
 function withRemoval(plan, r, scope, host) {
-  const c = r && typeof r.folder === "string" ? readJson(join(r.folder, "chart.json")) : null;
+  const c = releaseChart(r);
   if (!c || c.id !== plan.chart) return plan;
   const remove = P.installPlan(c, { values: r.values ?? {}, installed: installed(scope === MACHINE ? DEFAULT_SPACE : scope), bindings: releaseBindings(c, r, host), carries: carriesFor(c), runtime: boundRuntime(c.id) ?? undefined, ...(host ? { host } : {}), keep: keepOnRemove(c, scope), archive: archiveShown(c.id, scope), ...spacePlanOptions(c, scope, releaseBindings(c, r, host)) }).remove;
   return { ...plan, remove };
@@ -1176,7 +1178,7 @@ export async function answer({ id, value, answer: x, need, provider, talk, space
   if (!r) throw err(409, `agree to what ${id} asks for first`, { reason: "NotInstalled" });
   if ((value === undefined) === (need === undefined)) throw err(400, "value or need: one of them");
   if (talk !== undefined && (need === undefined || provider !== undefined)) throw err(400, "talk goes with need alone: the group a channel need goes to");
-  const c = readJson(join(r.folder ?? "", "chart.json"));
+  const c = releaseChart(r);
   if (c?.id !== id) throw err(409, `the files of ${id} are not here`);
   if (await isReady(id, scope)) throw err(409, `${id} is installed and works: a value now changes with an upgrade, a provider with a new revision (POST /api/charts/change/plan)`, { reason: "Ready" });
   const fields = {};
@@ -1229,7 +1231,7 @@ async function changeOf({ id, need, provider, space }, host, { kept = false } = 
   const scope = scopeOfInstalled(id, space);
   const r = release(id, scope);
   if (r.removing) throw err(409, `${id} is being uninstalled`);
-  const c = readJson(join(r.folder ?? "", "chart.json"));
+  const c = releaseChart(r);
   if (c?.id !== id) throw err(409, `the files of ${id} are not here`);
   const n = String(need ?? ""), p = String(provider ?? "");
   const b = N.bind(c, ownerSetup({ space: scope }), host)[n];
@@ -1391,7 +1393,7 @@ export function connectorUsers(id, scope) {
     if (x.id === id || (scope !== MACHINE && spaceOfScope(x.scope) !== spaceOfScope(scope))) continue;
     const u = release(x.id, x.scope);
     if (!u || u.removing) continue;
-    const c = readJson(join(u.folder ?? "", "chart.json"));
+    const c = releaseChart(u);
     const requires = (c?.requires?.charts ?? []).some(q => q?.id === id);
     const bound = Object.values(u.bindings ?? {}).some(v => mine.includes(v));
     if (requires || bound) { const { space, project } = scopeParts(x.scope); out.push(`${space}/${x.id}${project ? `@${project}` : ""}`); }
@@ -1404,7 +1406,7 @@ export function markRemoving(id, space) {
   const scope = scopeOfInstalled(id, space);
   const r = release(id, scope);
   // A role another instance of the space requires and no other holds keeps this one (RFC 0020 §4, 409 RoleNeeded).
-  const c = readJson(join(r.folder ?? "", "chart.json"));
+  const c = releaseChart(r);
   const needed = c?.id === id ? SP.rolesNeeded(c, spaceCharts(scope, id)) : [];
   if (needed.length) throw err(409, needed.map(x => `${x.chart} requires the role ${x.role} this chart holds in ${scope}: remove ${x.chart} first`).join("\n"), { reason: "RoleNeeded", needed });
   // A connector other instances use stays (RFC 0031 §6, 409 InUse): those that require it, or are bound to a provider it
@@ -1420,7 +1422,7 @@ export function forget(id, space) {
   const scope = scopeOfInstalled(id, space);
   const r = release(id, scope);
   if (!r.removing) throw err(409, "remove it first: its remove quest undoes what it made");
-  const c = readJson(join(r.folder, "chart.json"));
+  const c = releaseChart(r);
   for (const s of c?.services ?? []) { const held = readJson(serviceFile(s.id)); if (held?.owner === id) archiveFile(serviceFile(s.id), "alta-services"); }
   archiveFile(releasePath(id, scope), archSub(id, scope));
   archivePath(historyDir(id, scope), archSub(id, scope));   // its history too: a new install starts at revision 1
@@ -1435,7 +1437,7 @@ export function forget(id, space) {
  */
 export function fromChart(id, host, { demo = false } = {}) {
   const r = demo ? null : release(id);
-  const kept = r && readJson(join(r.folder, "chart.json"));
+  const kept = releaseChart(r);
   // The game draws a Change button on a need or value step answered with no question (RFC 0003 "How it is shown").
   const change = "control";
   if (kept && kept.id === id) {
@@ -1495,7 +1497,7 @@ export function installedCharts(host) {
   const out = [], src = sources(), repairPolicy = readPolicy().policy;
   for (const { id, scope } of instances()) {
     const r = release(id, scope);
-    const c = r && typeof r.folder === "string" && readJson(join(r.folder, "chart.json"));
+    const c = releaseChart(r);
     if (!c || c.id !== id) continue;
     // The system chart's runtime chart counts as there, as at its first install (ownRuntime): without it, the steps of
     // an installed system chart opened on "Install <its runtime chart> first", not proven, its setup long finished.

@@ -6,7 +6,6 @@
 //
 //   el.detail = chartDetailOf(row, doc, history, catalog)
 //   el.source = source       reads the chart's icon
-//   agent="Nova"             the main agent's name ("Remove from Nova")
 import { statusWord, textOf, type ChartDetail, type DetailLately, type StringKey, type SystemSource } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
 import { iconSvg } from "../icons";
@@ -18,14 +17,13 @@ const LATELY_ICON: Record<DetailLately["kind"], string> = { install: "apps", upg
 
 export class AltaChartDetail extends AltaElement {
   static component = "chart-detail";
-  static get observedAttributes() { return ["lang", "agent"]; }
+  static get observedAttributes() { return ["lang"]; }
   private _detail?: ChartDetail;
   source?: SystemSource;
 
   get detail(): ChartDetail | undefined { return this._detail; }
   set detail(d: ChartDetail | undefined) { this._detail = d; this.requestRender(); }
 
-  private get agent(): string { return this.getAttribute("agent") || ""; }
   private say(t: unknown): string { return typeof t === "string" ? t : textOf(t as never, this.langOf); }
   private when(at: string): string {
     const d = new Date(at);
@@ -139,7 +137,7 @@ export class AltaChartDetail extends AltaElement {
     ];
     const s = this.section("version", "charts.detail.version", rows);
     const remove = this.button("remove", "remove", () => this.emit("alta-chart-remove", { chart: d.id }));
-    this.text(remove, this.agent ? this.t("charts.detail.remove", { agent: this.agent }) : this.t("charts.detail.removePlain"));
+    this.text(remove, this.t("charts.detail.remove"));
     s.append(remove);
     return s;
   }

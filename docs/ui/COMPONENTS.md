@@ -928,7 +928,7 @@ page unpins or pins the release, `chartUpdates`), `alta-chart-remove` `{ chart }
 the change (the need's step; for a value, a new revision of the release with the value changed, `valueEditOf` and
 `valuesWith`, then its install quest) and the removal (the chart's remove quest).
 
-**Props.** `detail`, `source`. Attribute: `agent` ("Remove from Nova").
+**Props.** `detail`, `source`. The way to remove the chart reads "Uninstall": a chart is installed on the machine or in a workspace, never in an agent.
 
 ---
 

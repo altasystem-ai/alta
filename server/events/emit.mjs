@@ -20,6 +20,7 @@ import { core } from "../lib/core.mjs";
 import { inngestInstalled, sendEvent } from "../flows/inngest.mjs";
 import { instances, MACHINE, release } from "../lib/charts.mjs";
 import { listSpaces } from "../spaces/paths.mjs";
+import { releaseChart } from "../lib/release-folder.mjs";
 
 const E = await core("events/events.ts");
 export { E };
@@ -52,9 +53,7 @@ export function declaredEvents() {
   try {
     for (const { id, scope } of instances()) {
       const r = release(id, scope);
-      if (!r || typeof r.folder !== "string") continue;
-      let chart;
-      try { chart = JSON.parse(readFileSync(join(r.folder, "chart.json"), "utf8")); } catch { continue; }
+      const chart = releaseChart(r);
       if (chart?.id === id) Object.assign(out, E.declaredBy(chart));
     }
   } catch { /* the instances cannot be read: no chart declares */ }

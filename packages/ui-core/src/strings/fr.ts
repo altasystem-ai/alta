@@ -807,7 +807,7 @@ export const fr: Record<StringKey, string> = {
   "charts.detail.updatesOn": "Automatiques",
   "charts.detail.updatesOff": "Désactivées",
   "charts.detail.change": "Changer",
-  "charts.detail.remove": "Retirer de {agent}",
+  "charts.detail.remove": "Désinstaller",
   "charts.detail.none": "Rien à régler.",
   "charts.detail.unread": "Pas encore lu sur ce Mac.",
   "charts.lately.install": "Ajouté, version {version}",
@@ -818,5 +818,4 @@ export const fr: Record<StringKey, string> = {
   "charts.lately.repair": "Réparé seul",
   "charts.lately.empty": "Rien pour l'instant.",
   "charts.addPlain": "Ajouter",
-  "charts.detail.removePlain": "Retirer",
 };

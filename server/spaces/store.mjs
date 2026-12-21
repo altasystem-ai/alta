@@ -35,6 +35,7 @@ import { dirname, join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
 import { core } from "../lib/core.mjs";
 import { DEFAULT_SPACE, projectState, spaceHome, spacesFile, spaceState } from "./paths.mjs";
+import { releaseChart } from "../lib/release-folder.mjs";
 
 const SP = await core("spaces/spaces.ts");
 const PJ = await core("projects/project.ts");
@@ -233,7 +234,7 @@ function spaceInstances(id, home) {
   return ids.flatMap(chart => {
     const r = readJson(join(dir, chart, "release.json"));
     if (r?.chart !== chart) return [];
-    const c = typeof r.folder === "string" ? readJson(join(r.folder, "chart.json")) : null;
+    const c = releaseChart(r);
     return [{ chart, roles: c?.id === chart ? Object.keys(SP.chartRoles(c)) : [], ...(r.removing ? { removing: true } : {}) }];
   });
 }

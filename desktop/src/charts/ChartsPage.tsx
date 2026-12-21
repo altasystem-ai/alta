@@ -315,7 +315,8 @@ function ChartRemove({ session, lang, source, chart, space }: P & { chart: strin
   const spaceTitle = useSpaceTitle(source, space);
   const chartTitle = useChartTitle(source, chart, lang);
   const [asked, setAsked] = useState(false);
-  const [failed, setFailed] = useState(false);
+  // Refused (any reason but InUse): the server's own words, so the page never says a reason it did not give.
+  const [failed, setFailed] = useState<string>();
   // Refused because other agents use this connector (409 InUse): who, as the document says it (its connection's `usedBy`).
   const [inUse, setInUse] = useState<{ chart: string; list: string }>();
   useEffect(() => {
@@ -335,9 +336,9 @@ function ChartRemove({ session, lang, source, chart, space }: P & { chart: strin
       });
       j.onboarding = { schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: r.quest }] };
       box.current?.append(j);
-    })().catch(async (e: { reason?: string }) => {
+    })().catch(async (e: { reason?: string; code?: string; message?: string }) => {
       if (gone) return;
-      if (e?.reason !== "InUse") { setFailed(true); return; }
+      if (e?.reason !== "InUse") { setFailed(e?.code || e?.message || "error"); setAsked(false); return; }
       const [doc, catalog] = await Promise.all([source.system().catch(() => null), source.charts().catch(() => [])]);
       const row = doc?.connections.find(c => c.chart === chart);
       const title = catalog.find(c => c.id === chart)?.title;
@@ -352,14 +353,14 @@ function ChartRemove({ session, lang, source, chart, space }: P & { chart: strin
         <p className="eyebrow">{space ? <a className="link" href={backOf(chart, space)}>{spaceTitle}</a> : <a className="link" href="#charts">{tr(lang, "charts.back")}</a>} / <a className="link" href={space ? spacesHash({ view: "instance", space, chart }) : chartsHash({ chart })}>{chartTitle}</a></p>
         {!asked && (
           <div className="charts-remove">
-            <p className="lead">{tr(lang, "charts.removeAsk", { chart })}</p>
+            <p className="lead">{tr(lang, "charts.removeAsk", { chart: chartTitle })}</p>
             <p className="charts-remove-acts">
               <button type="button" className="setup-button" onClick={() => setAsked(true)}>{tr(lang, "charts.removeYes")}</button>
               <a className="link" href={space ? spacesHash({ view: "instance", space, chart }) : chartsHash({ chart })}>{tr(lang, "charts.removeNo")}</a>
             </p>
           </div>
         )}
-        {failed && <p className="notice" role="note">{tr(lang, "charts.missing")}</p>}
+        {failed && <p className="notice charts-remove-refused" role="alert">{tr(lang, "charts.removeRefused", { why: failed })}</p>}
         {inUse && <p className="notice charts-in-use" role="alert">{tAccounts(lang, "remove.inUse", inUse)}</p>}
         <div className="journey" ref={box} />
       </div>
