@@ -1282,6 +1282,8 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       proofCheck(`${at}.check`, a.check, say, needs, { id: c.id, values });
       noPartInputs([a.check], `${at}.check`, say);
       if (typeof a.check.type === "string" && !CHEAP_CHECKS.includes(a.check.type)) say("chart.alive-cost", `${at}.check`, `${a.check.type} is not a cheap check: an alive proof costs nothing`);
+      // Asking an account live can cost its owner a call to a mind.
+      if (a.check.type === "signin" && a.check.live !== undefined) say("chart.alive-cost", `${at}.check.live`, "a sign-in asked live is not a cheap check: an alive proof costs nothing");
       if (a.every !== undefined) { const d = durationS(a.every); if (d === null || d < 300) say("chart.alive-every", `${at}.every`, "a duration of 5m or more (default 15m)"); }
       if (a.grace !== undefined && !(Number.isInteger(a.grace) && a.grace >= 1 && a.grace <= 20)) say("chart.alive-every", `${at}.grace`, "failures in a row before it counts: 1 to 20 (default 2)");
       when(at, a.when);

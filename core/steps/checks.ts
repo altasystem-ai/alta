@@ -7,7 +7,7 @@
 // downloads. A type that neither the protocol nor a registered app knows is refused (rule `check.type`); when an entry
 // announced that an app of its package adds it (`announceCheckTypes`), the message names that entry.
 
-import { SIGNIN_TOOL_IDS } from "../runs/signin";
+import { SIGNIN_TOOL_IDS, signinTool } from "../runs/signin";
 import { isRange } from "../charts/semver";
 import { ALERT_PROVIDERS } from "../charts/needs";
 import { EXTENSION_ID } from "../charts/extensions";
@@ -17,7 +17,8 @@ export interface Check { type: string; [k: string]: unknown }
 // 0.1 types: config, file, answer, skill, automation, service, script, identity, module.
 // 0.2 types: task {id}, bin, signin {tool} (or {mind}), model {mind, primary?} (RFC 0028 §4: primary, the runtime's
 // default model; without it, the runtime can think with the mind).
-// 0.3 types: bin {name}, permission {name}, channel {id, state?}, account {service, scope?, live?}, backup {maxAgeHours?,
+// `signin` takes live: true too: the account answers now.
+// 0.3 types: bin {name}, permission {name}, channel {id, state?, live?}, account {service, scope?, live?}, backup {maxAgeHours?,
 // restoreTested?}, host {mode}, part {id} (a part of the Alta install is applied), fresh {} (the fresh start's marker:
 // a previous install was set aside, or the install's clean-start note; engine/STEPS.md §7).
 // Agent Charts: agent {id}, chart {id, version? | value? | need? | undone?}, service {id} (next to {url}), automation {key, ranWithinHours?}.
@@ -292,8 +293,10 @@ export function checkProblems(at: string, c: Check): string[] {
     const byTool = c.tool !== undefined, byMind = c.mind !== undefined;
     if (byTool === byMind || (byTool && !SIGNIN_TOOL_IDS.includes(String(c.tool))) || (byMind && !(SIGNIN_MINDS as readonly unknown[]).includes(c.mind))) {
       p.push(`${at}: signin check needs tool ${SIGNIN_TOOL_IDS.join(", ")} (or mind ${SIGNIN_MINDS.join(" or ")}), one of them`);
-    }
+    } else if (c.live === true && !signinTool(c.tool ?? c.mind)?.live) p.push(`${at}: ${String(c.tool ?? c.mind)} has no question to ask its account live: leave live out`);
   }
+  // live: the account answers now, asked to its provider, not only something kept on the machine.
+  if ((c.type === "signin" || c.type === "channel" || c.type === "account") && c.live !== undefined && c.live !== true) p.push(`${at}: ${c.type} check takes live: true or nothing`);
   if (c.type === "model" && !(MINDS as readonly unknown[]).includes(c.mind)) p.push(`${at}: model check needs mind ${MINDS.join(", ")}`);
   if (c.type === "model" && c.primary !== undefined && typeof c.primary !== "boolean") p.push(`${at}: model check takes primary: true or false`);
   if (c.type === "bin" && !BIN_NAME.test(String(c.name ?? ""))) p.push(`${at}: bin check needs a program name`);
@@ -306,8 +309,6 @@ export function checkProblems(at: string, c: Check): string[] {
   if (c.type === "account") {
     const scopes = ACCOUNT_SCOPES[String(c.service)];
     if (!scopes || (c.scope !== undefined && !scopes.includes(String(c.scope)))) p.push(`${at}: account check needs service ${Object.keys(ACCOUNT_SCOPES).join(", ")} and a scope it has`);
-    // live: the service answers a real read now (one read-only call per scope), not only a saved connection.
-    if ((c as { live?: unknown }).live !== undefined && (c as { live?: unknown }).live !== true) p.push(`${at}: account check takes live: true or nothing`);
   }
   if (c.type === "backup" && ((c.maxAgeHours !== undefined && !(typeof c.maxAgeHours === "number" && c.maxAgeHours > 0 && c.maxAgeHours <= 24 * 366))
     || (c.restoreTested !== undefined && c.restoreTested !== true))) p.push(`${at}: backup check takes maxAgeHours (hours, more than 0) and restoreTested (true)`);

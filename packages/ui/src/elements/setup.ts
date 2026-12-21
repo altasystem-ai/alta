@@ -42,6 +42,19 @@ const RETRY_MS = [8_000, 30_000, 120_000];
 const DRAWER = { key: "alta.setup.drawer", min: 460, max: 900, normal: 620, step: 24 } as const;
 /** The clients whose install was agreed to in this page: coming back to the screen goes on with it. */
 const going = new WeakSet<object>();
+/**
+ * The accounts kept or connected here for an install that is not over, so that the screen opened again does not ask
+ * twice. Forgotten when the install ends, and after a day: an answer kept from an earlier install (a chart removed, then
+ * added again) says nothing of the account.
+ */
+const KEPT = "alta.setup.kept", KEPT_MS = 86_400_000;
+const keptRefs = (): Record<string, number> => {
+  try {
+    const all = JSON.parse(localStorage.getItem(KEPT) ?? "{}") as Record<string, number>;
+    return Object.fromEntries(Object.entries(all).filter(([, at]) => typeof at === "number" && Date.now() - at < KEPT_MS));
+  } catch { return {}; }
+};
+const writeKept = (refs: Record<string, number>) => { try { localStorage.setItem(KEPT, JSON.stringify(refs)); } catch { /* no storage: asked again when opened again */ } };
 
 export class AltaSetup extends AltaElement {
   static component = "setup";
@@ -189,10 +202,9 @@ export class AltaSetup extends AltaElement {
     if (!nextOf(g, v, this.rows)) { this.go("done"); return; }
     const first = screens[0];
     if (first && !first.asks.every(a => a.step.state === "done")) { this.at = 0; this.go("start"); return; }
-    // Opened again: the accounts brought by an answer already given, or by an install that goes on, were confirmed then.
-    const goes = !!this.base && going.has(this.base);
-    const given = (ref: string) => { const s = v.steps.find(x => refOfStep(x) === ref); return !!s && (s.state === "done" || s.answer !== undefined); };
-    for (const r of this.rows) if (r.on && (goes || (r.row.when && given(r.row.when.step)))) for (const x of r.steps) if (x.state === "done") this.passed.add(refOfStep(x));
+    // Opened again: the accounts confirmed here for this install, or used by one that goes on, are not asked about twice.
+    const goes = !!this.base && going.has(this.base), kept = keptRefs();
+    for (const r of this.rows) if (r.on) for (const x of r.steps) if (x.state === "done" && (goes || refOfStep(x) in kept)) this.passed.add(refOfStep(x));
     const open = screens.findIndex(x => x.asks.some(a => a.shown && a.step.state !== "done" && a.step.answer === undefined));
     if (open >= 0) { this.at = open; this.go("questions"); return; }
     if (this.base && going.has(this.base)) { this.go("install"); this.drive(); return; }
@@ -200,7 +212,10 @@ export class AltaSetup extends AltaElement {
     if (screens.length && this.pending()) { this.at = screens.length - 1; this.go("questions"); this.connect(); return; }
     this.go("review");
   }
+  /** This account is the one to use, for this install. */
+  private keep(ref: string) { this.passed.add(ref); writeKept({ ...keptRefs(), [ref]: Date.now() }); }
   private go(p: SetupPhase) {
+    if (p === "done") { const left = keptRefs(); for (const r of this.rows) for (const x of r.steps) delete left[refOfStep(x)]; writeKept(left); }
     this.phase = p; this.problem = undefined; this.focusTitle = p !== "start" && p !== "done" && this.lastPhase !== undefined;
     // The seconds before the next try are said as they pass.
     if (p === "install" && !this.clock) this.clock = setInterval(() => { if (this.trouble?.at) this.requestRender(); }, 1000);
@@ -239,7 +254,7 @@ export class AltaSetup extends AltaElement {
     void this.queue.then(() => this.reread());
   };
   private forward() {
-    this.settling = false; this.connecting = undefined;
+    this.settling = false; this.connecting = undefined; this.held = undefined;
     if (this.at + 1 < this.screens.length) { this.at++; this.go("questions"); } else this.go("review");
   }
   /** An account of a person found signed in on the machine: shown, tried and confirmed before it is used. */
@@ -258,7 +273,7 @@ export class AltaSetup extends AltaElement {
   private connect() {
     const step = this.sendFailed ? undefined : this.pending();
     if (!step) { this.forward(); return; }
-    this.settling = false; this.connecting = step; this.step = step;
+    this.settling = false; this.held = undefined; this.connecting = step; this.step = step;
     if (step.state === "done") this.tryHeld(step, false); else this.startSignin(step);
     this.requestRender();
   }
@@ -275,7 +290,9 @@ export class AltaSetup extends AltaElement {
   }
   /** The account in front is the one to use: on to the next screen. */
   private pass(step: JourneyStep) {
-    this.held = undefined; this.holding = undefined; this.passed.add(refOfStep(step)); this.settling = this.phase === "questions"; this.reread(); this.requestRender();
+    // Between two questions, the account kept stays in front until the next screen is known: a slow machine takes seconds.
+    this.settling = this.phase === "questions"; if (!this.settling) this.held = undefined;
+    this.holding = undefined; this.keep(refOfStep(step)); this.reread(); this.requestRender();
   }
   private otherAccount(step: JourneyStep) { this.held = undefined; this.connectStep(step); this.requestRender(); }
   /** Connects the account of a step: a tool's own sign-in here, any other one with its fields and its card. */
@@ -391,7 +408,7 @@ export class AltaSetup extends AltaElement {
     const front = this.connecting ?? this.holding;
     if (front) { if (this.keeps(front)) this.tryHeld(front, true); else this.pass(front); return; }
     // Connected here: it is not asked about again.
-    this.passed.add(ref);
+    this.keep(ref);
     // Done here and not proven when read again: the same step comes back, counted as a try.
     if (this.tries.has(ref)) this.tries.set(ref, (this.tries.get(ref) ?? 0) + 1); else this.tries.set(ref, 1);
     if ((this.tries.get(ref) ?? 0) > 2) { this.fail(ref); return; }
@@ -627,8 +644,9 @@ export class AltaSetup extends AltaElement {
     }
     if (!bad) {
       const p = this.node("held", "p", "after"); this.text(p, this.t(tried.answers ? "setup.held.ok" : "setup.held.unknown"));
-      const keep = this.button("held-keep", "keep", () => { const x = this.connecting ?? this.holding; if (x) this.pass(x); }); this.text(keep, this.t("setup.held.keep")); this.data("variant", "primary", keep);
-      return { screen: "signin", title, lead, body: [p], foot: [keep, other, back] };
+      const keep = this.button("held-keep", "keep", () => { const x = this.connecting ?? this.holding; if (x && !this.settling) this.pass(x); }); this.text(keep, this.t(this.settling ? "setup.preparing" : "setup.held.keep")); this.data("variant", "primary", keep);
+      this.attr(keep, "aria-disabled", this.settling ? "true" : null);
+      return { screen: "signin", title, lead, body: [p], foot: this.settling ? [keep, back] : [keep, other, back] };
     }
     const box = this.node("trouble", "div", "trouble", { role: "alert" }), h = this.node("trouble-title", "h3", "trouble-title"), why = this.node("trouble-why", "p", "trouble-why"), fix = this.node("trouble-text", "p", "trouble-text");
     this.text(h, this.t("setup.held.refused")); this.text(why, tried.why ?? ""); this.text(fix, this.t("setup.held.fix", { what }));
