@@ -79,11 +79,11 @@ describe("defaultRows (pure): who follows the machine's default and who keeps th
   it("bindingChoices: the current one marked, connected or not, a provider this host cannot take refused with why", () => {
     const small = { ...REF_HOSTS.local, machine: { cpu: 8, memory: 8 * 2 ** 30, disk: 500 * 2 ** 30, gpu: false } };
     const c = bindingChoices("mind", "claude", { host: small, connected: ["claude", "gemini"] });
-    expect(c.map(x => x.provider)).toEqual(["claude", "codex", "gemini", "local"]);
+    expect(c.map(x => x.provider)).toEqual(["claude", "codex", "gemini", "antigravity", "local"]);
     expect(c[0]).toEqual({ provider: "claude", current: true, connected: true });
     expect(c[1]).toEqual({ provider: "codex", connected: false });
-    expect(c[3].refused?.en).toMatch(/^Needs 16 GB of memory/);
-    expect(c[3].connected).toBe(true);
+    expect(c[4].refused?.en).toMatch(/^Needs 16 GB of memory/);
+    expect(c[4].connected).toBe(true);
     // An opt-in provider is never offered here.
     expect(bindingChoices("browser", "agent-chrome", { host: REF_HOSTS.local }).map(x => x.provider)).not.toContain("owner-chrome");
     expect(refusedOn({ id: "x", hostedOnly: true } as never, REF_HOSTS.local)?.en).toBe("Only on a hosted machine.");

@@ -121,7 +121,7 @@ privacy:      personal
 locality:     local-first
 risk:         medium
   - It installs programs on this machine.
-  - It needs a sign-in (Claude, ChatGPT, Gemini API).
+  - It needs a sign-in (Claude, ChatGPT, Gemini API, Google Antigravity).
   - An agent may reach the network where it chooses (channel.send).
   - It talks to online services while it runs (Claude).
 capabilities: install
@@ -150,7 +150,7 @@ privacy:      personal
 locality:     local-first
 risk:         medium
   - It installs programs on this machine.
-  - It needs a sign-in (Claude, ChatGPT, Gemini API).
+  - It needs a sign-in (Claude, ChatGPT, Gemini API, Google Antigravity).
   - An agent may reach the network where it chooses (channel.send).
   - It talks to online services while it runs (Claude).
 capabilities: install

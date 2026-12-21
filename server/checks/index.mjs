@@ -22,7 +22,7 @@ export const TABLE = {
   skill: "skill.mjs", service: "service.mjs",
   task: "task.mjs",         // Q2
   bin: "bin.mjs",           // a program is found (lib/bins.mjs); to come
-  model: "model.mjs",       // the runtime can think with a mind (claude, codex, gemini, local); primary: its default model
+  model: "model.mjs",       // the runtime can think with a mind (claude, codex, gemini, antigravity, local); primary: its default model
   signin: "signin.mjs",     // the owner is signed in to a mind's own command line tool (claude, codex)
   // alta.game/0.3, declared here once, each file to come (an absent file answers "not in this version"):
   permission: "permission.mjs", // a permission of the runtime's app on this Mac

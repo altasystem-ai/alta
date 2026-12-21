@@ -142,7 +142,7 @@ describe("the consent step shows the level and its reasons", () => {
     expect(consent.id).toBe("consent");
     // The consent step shows the risk of the providers bound (with no choice of the owner: Claude, Telegram).
     const r = riskOf(c, {}, { mind: "claude", channel: "telegram", browser: "agent-chrome" });
-    expect(riskOf(c).reasons.find(x => x.rule === "risk.signin")!.en).toBe("It needs a sign-in (Claude, ChatGPT, Gemini API, Telegram, WhatsApp, Slack, Discord).");
+    expect(riskOf(c).reasons.find(x => x.rule === "risk.signin")!.en).toBe("It needs a sign-in (Claude, ChatGPT, Gemini API, Google Antigravity, Telegram, WhatsApp, Slack, Discord).");
     expect(consent.hint.en).toContain(RISK_WORDS.high.en);
     expect(consent.hint.fr).toContain(RISK_WORDS.high.fr);
     for (const x of r.reasons) { expect(consent.hint.en).toContain(`- ${x.en}`); expect(consent.hint.fr).toContain(`- ${x.fr}`); }

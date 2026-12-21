@@ -28,7 +28,7 @@ const big: Host = { ...REF_HOSTS.local, machine: { memory: 32 * 2 ** 30, disk: 5
 
 describe("the provider table", () => {
   it("is closed, and every provider is of a known kind; remote ones bring their service, local ones none", () => {
-    expect(PROVIDERS.map(p => p.id)).toEqual(["claude", "codex", "gemini", "local", "telegram", "whatsapp", "slack", "discord", "inbox", "agent-chrome", "vm-chromium", "owner-chrome", "ollama", "openai", "voyage", "postgres-own", "postgres-existing", "qwen3-tts", "openai-speech", "whisper", "openai-transcription"]);
+    expect(PROVIDERS.map(p => p.id)).toEqual(["claude", "codex", "gemini", "antigravity", "local", "telegram", "whatsapp", "slack", "discord", "inbox", "agent-chrome", "vm-chromium", "owner-chrome", "ollama", "openai", "voyage", "postgres-own", "postgres-existing", "qwen3-tts", "openai-speech", "whisper", "openai-transcription"]);
     for (const p of PROVIDERS) {
       expect(NEED_KINDS).toContain(p.kind);
       expect(!!p.service, p.id).toBe(!p.local);
@@ -51,9 +51,9 @@ describe("the provider table", () => {
   });
   it("candidates follow accept, features and a pinned model", () => {
     const ids = (n: object) => candidates({ kind: "mind", ...n } as never).map(p => p.id);
-    expect(ids({})).toEqual(["claude", "codex", "gemini", "local"]);
+    expect(ids({})).toEqual(["claude", "codex", "gemini", "antigravity", "local"]);
     expect(ids({ accept: ["local", "codex"] })).toEqual(["codex", "local"]);
-    expect(ids({ features: ["vision"] })).toEqual(["claude", "codex", "gemini"]);
+    expect(ids({ features: ["vision"] })).toEqual(["claude", "codex", "gemini", "antigravity"]);
     expect(ids({ model: "anthropic/claude-sonnet-4-6" })).toEqual(["claude"]);
     expect(candidates({ kind: "channel", features: ["push"] } as never).map(p => p.id)).toEqual(["telegram", "whatsapp", "slack", "discord"]);
   });
@@ -87,11 +87,11 @@ describe("bind: the first rule that applies", () => {
     expect(bind(chart({ mind: { accept: ["claude", "codex"] } }), { owner: { mind: "local" }, connected: ["codex"] }).mind).toMatchObject({ status: "choose", provider: "codex", rule: 5 });
   });
   it("rule 6: nothing connected, the owner chooses, prefer first, then the table's order", () => {
-    expect(bind(chart({ mind: {} })).mind).toMatchObject({ status: "choose", provider: "claude", rule: 6, candidates: ["claude", "codex", "gemini", "local"] });
-    expect(bind(chart({ mind: { prefer: ["local"] } }), {}, big).mind).toMatchObject({ provider: "local", rule: 6, candidates: ["local", "claude", "codex", "gemini"] });
+    expect(bind(chart({ mind: {} })).mind).toMatchObject({ status: "choose", provider: "claude", rule: 6, candidates: ["claude", "codex", "gemini", "antigravity", "local"] });
+    expect(bind(chart({ mind: { prefer: ["local"] } }), {}, big).mind).toMatchObject({ provider: "local", rule: 6, candidates: ["local", "claude", "codex", "gemini", "antigravity"] });
   });
   it("rule 1 and the player's own pick: the machine, the hosted machine and 100% local narrow the candidates; a pick comes first", () => {
-    expect(bind(chart({ mind: {} }), {}, small).mind.candidates).toEqual(["claude", "codex", "gemini"]);
+    expect(bind(chart({ mind: {} }), {}, small).mind.candidates).toEqual(["claude", "codex", "gemini", "antigravity"]);
     expect(bind(chart({ mind: {}, channel: {} }), { localOnly: true }, big)).toMatchObject({ mind: { provider: "local", rule: 3 }, channel: { provider: "inbox", rule: 3 } });
     expect(bind(chart({ mind: {} }), { owner: { mind: "claude" }, picked: { mind: "local" } }, big).mind).toMatchObject({ status: "bound", provider: "local", rule: 0 });
     // A pick that is not a candidate is ignored.
@@ -167,7 +167,7 @@ describe("locality and risk from needs", () => {
   it("risk: the catalogue reads the worst case, the consent step the providers bound", () => {
     const editor = load("examples/chart-agent/teaser-editor");
     const worst = riskOf(editor);
-    expect(worst.reasons.find(r => r.rule === "risk.signin")!.en).toBe("It needs a sign-in (Claude, ChatGPT, Gemini API).");
+    expect(worst.reasons.find(r => r.rule === "risk.signin")!.en).toBe("It needs a sign-in (Claude, ChatGPT, Gemini API, Google Antigravity).");
     const local = riskOf(editor, {}, { mind: "local" });
     expect(local.reasons.map(r => r.rule)).not.toContain("risk.signin");
     expect(local.reasons.map(r => r.rule)).not.toContain("risk.run-service");

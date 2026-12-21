@@ -47,7 +47,7 @@ const CHANNEL_ID = /^[a-z][a-z0-9-]{1,31}$/;
 export const BROWSER_SITE = /^(?=.{3,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 
 /** The minds a Daemon can think with, as checks and executors name them (the mind providers of core/charts/needs.ts). */
-export const MINDS = ["claude", "codex", "gemini", "local"] as const;
+export const MINDS = ["claude", "codex", "gemini", "antigravity", "local"] as const;
 export type Mind = (typeof MINDS)[number];
 /** The providers an `embeddings` check names: the providers of the need kind `embeddings` (core/charts/needs.ts,
  *  tested equal). `EMBEDDINGS_MODELS`: the model of the local one, the model the memory part pulls and indexes with

@@ -677,6 +677,7 @@ from a chart.
 | `claude` | mind | no | tools, vision, long-context, json | Claude (`claude.ai`, `api.anthropic.com`), paid, prompts | `signin.cli` claude, link-code (`claude.ai`, `claude.com`, `platform.claude.com`); then bound into the runtime | `signin { tool: claude }` | `signin.again` |
 | `codex` | mind | no | tools, vision, long-context, json | ChatGPT (`auth.openai.com`, `chatgpt.com`, `api.openai.com`), paid, prompts | `signin.cli` codex, device-code; then bound into the runtime | `signin { tool: codex }` | `signin.again` |
 | `gemini` | mind | no | tools, vision, long-context, json | Gemini API (`generativelanguage.googleapis.com`, `aistudio.google.com`), paid, prompts | `signin.cli` gemini, flow `secret` (a Gemini API key); then bound into the runtime | `signin { tool: gemini }` | `signin.again` |
+| `antigravity` | mind | no | tools, vision, long-context, json | Google Antigravity (`accounts.google.com`, `antigravity.google`), free, prompts | `signin.cli` antigravity, flow `link-code` (Google's Antigravity CLI `agy`, which keeps its own sign-in); then bound into the runtime | `signin { tool: antigravity }` | `signin.again` |
 | `local` | mind | yes | tools, json | none; needs 16 GB of memory and 10 GB of disk | none; bound into the runtime | `model { mind: local }` | none |
 | `telegram` | channel | no | push, reply, files, voice, buttons | Telegram (`api.telegram.org`), free, messages | `channel.connect`, then `channel.pair-approve` | `channel { id: telegram, state: paired }` | `channel.reconnect`, `channel.pair` |
 | `whatsapp` | channel | no | push, reply, files, voice | WhatsApp (`web.whatsapp.com`, `*.whatsapp.net`), free, messages | `channel.connect` (a QR code shown in the page and scanned with the phone: a linked device of the owner's number) | `channel { id: whatsapp }` | `channel.reconnect` |
@@ -730,7 +731,7 @@ A provider the guard can alert on by itself, with no runtime, says the `channel`
 
 The row order is the engine's recommendation order. A provider also says where it runs (`os`, `has`, `hosted: false`,
 `hostedOnly`): rule 1 keeps only those the machine can carry. A pinned `model` names its provider by its prefix (`anthropic/…`
-is `claude`, `openai/…` and `openai-codex/…` are `codex`, `google/…` is `gemini`, `ollama/…` is `local`).
+is `claude`, `openai/…` and `openai-codex/…` are `codex`, `google/…` is `gemini`, `acp-antigravity/…` is `antigravity`, `ollama/…` is `local`).
 
 **The tiers of a provider** (`tiers`, RFC 0028). Each mind that is not local has one model per tier, a reference of
 the engine's naming (`provider/model`, the naming of a need's `model`), kept in code with the date it was read; a
@@ -742,6 +743,7 @@ is bound to that provider: the need's pinned `model`, else the model of its tier
 | `claude` | `anthropic/claude-haiku-5-5` | `anthropic/claude-sonnet-5-5` | `anthropic/claude-opus-5-5` | `anthropic/claude-fable-5-2` |
 | `codex` | `openai/gpt-6-luna` | `openai/gpt-6-astra` | `openai/gpt-6.1-sol` | `openai/gpt-6.2-sol` |
 | `gemini` | `google/gemini-3.5-flash-lite` | `google/gemini-3.8-flash` | `google/gemini-4-argon` | `google/gemini-4-argon` |
+| `antigravity` | `acp-antigravity/gemini-4-hydrogen` | `acp-antigravity/gemini-4-neon` | `acp-antigravity/gemini-4-neon` | `acp-antigravity/gemini-4-carbon` |
 | `local` | none: a model on the machine is one model, every tier is that model |
 
 `gemini` is a mind for the agents of a chart. The runtime's own default mind, the one the system chart `alta-os`
@@ -807,7 +809,7 @@ before the install plan is drawn. The chart on disk never holds it.
   connected yet. A part's `"need:<id>"` requirement becomes the last of them (or the bind below, when there is one). A browser has none in its row: its
   sign-ins are one step per site (`siteSignins`, rendered after the chart's own sign-ins), and a part's
   `"need:browser"` requirement is met by their order.
-- **Bind**: every mind (`claude`, `codex`, `gemini`, `local`; `bindsRuntime`) is then bound into the runtime: one generated part
+- **Bind**: every mind (`claude`, `codex`, `gemini`, `antigravity`, `local`; `bindsRuntime`) is then bound into the runtime: one generated part
   `bind-need-<id>` per need, `runtime.bind { kind: "mind", provider: "need:<id>" }` (the runtime's verb `bind`,
   [alta-runtime-0.1](alta-runtime-0.1.md) §3), after the provider's sign-ins when it has some, proven by
   `{ "type": "model", "mind": "need:<id>" }` (the provider the need is bound to), undone by a command. Only a chart
@@ -2256,7 +2258,7 @@ an app's page, a dashboard, a phone):
 | each value | a step `value-<id>`: a `choice` for a `choice` or `boolean` value, else an `action` with one input and no `run`; `saves: "values.<id>"` (only a generated step has it); answered at the consent when `from` fills it (shown with "change"); proven by `chart { id, value }` (an optional value, `required: false`, left empty is an answer: its step keeps `""`); or given at install (`--values`, the renderer's form) |
 | each sign-in whose `when` holds | runs `use`, with its `why`; its secret or one-time code is asked at that step, never as a value; proven by `proof` |
 | each provider bound and not connected yet | its sign-ins, generated from its row (`signin-need-claude`, `signin-need-telegram`, `signin-need-telegram-pair`), as above |
-| each mind need bound to a provider signed in to (`claude`, `codex`, `gemini`) | one generated part `bind-need-<id>` (step `part-bind-need-<id>`): `runtime.bind` "Connect OpenClaw to the Claude subscription", after the sign-ins, proven by `model { mind }` (with `primary: true` on a system chart) |
+| each mind need bound to a provider signed in to (`claude`, `codex`, `gemini`, `antigravity`) | one generated part `bind-need-<id>` (step `part-bind-need-<id>`): `runtime.bind` "Connect OpenClaw to the Claude subscription", after the sign-ins, proven by `model { mind }` (with `primary: true` on a system chart) |
 | `main` of a system chart, with a name | one generated part `main` (step `part-main`): `agent.render-main { name }` "Name the main agent", requiring what `main.requires` names, proven by `identity` (section 9, "The main agent") |
 | each MCP server of `mcp` whose `when` holds | one generated part `mcp-<server>` (step `part-mcp-<server>`), before the chart's own parts: `mcp.add` "Connect the MCP server github", one secret input per secret it asks, proven by `mcp { server }` (section 10a) |
 | each part | its plan card, then "Yes" runs `apply`; the part's `proof` says it is done; `requires` gives the order and `Blocked` |

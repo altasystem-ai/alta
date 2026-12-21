@@ -252,7 +252,7 @@ the provider's (its `strong` tier, or the model of the machine for `local`): onl
 `system` passes it, so one chart decides what the runtime thinks with by default. With `primary` absent or `false`
 the runtime can think with the provider, its default model unchanged: several minds live in one runtime, and each
 agent is given its own (`RenderInput.model`). For OpenClaw: `claude` and `codex` the same login without
-`--set-default`, `gemini` a restart of the Gateway so it reads the key (`alta-mind-key`), `local` the model downloaded
+`--set-default`, `gemini` a restart of the Gateway so it reads the key (`alta-mind-key`), `antigravity` its plugin `@openclaw/acpx` (which runs the Antigravity CLI, `agy acp`) then a restart of the Gateway, `local` the model downloaded
 when missing.
 
 **`RenderInput.model`** is resolved by the server for every form of a chart's `agents[].model` (RFC 0028 §5):
@@ -262,7 +262,7 @@ when missing.
 | `{ "id": "provider/model" }` | that id |
 | `{ "from": "$value" }` | the value, when set |
 | `"need:<id>"`, the need pinned with `model` | the need's `model` |
-| `"need:<id>"`, bound to `claude`, `codex` or `gemini` | the bound provider's model of the need's tier (`tiers[<tier, else "strong">]`, alta-chart §4a; `tierModel`) |
+| `"need:<id>"`, bound to `claude`, `codex`, `gemini` or `antigravity` | the bound provider's model of the need's tier (`tiers[<tier, else "strong">]`, alta-chart §4a; `tierModel`) |
 | `"need:<id>"`, bound to `local` | `ollama/<the model of the machine>` (the rule of the engine's part `mind`) |
 | `"need:<id>"`, not bound (an optional need left out) | absent: the runtime's default |
 | `{ "decision": … }` | absent |

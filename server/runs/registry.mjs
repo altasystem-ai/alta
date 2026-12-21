@@ -23,7 +23,7 @@ const MANIFESTS = (existsSync(RUNTIMES_DIR) ? readdirSync(RUNTIMES_DIR).sort() :
 const RUNTIME_IDS = MANIFESTS.map(m => m.id);
 const setup = (id, hosted = false, os = ["macos"]) => ({ id, file: `${id.replace(".", "-")}.mjs`, cap: "setup", os, hosted, writes: true, lot: "D2" });
 
-const PKGS = ["claude", "codex", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli"];
+const PKGS = ["claude", "codex", "agy", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli"];
 const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription", "flows-inngest", "library"];
 /** The name of the runtime's main agent (core/runs/executors.ts MAIN_NAME_PATTERN). */
 const MAIN_NAME_PATTERN = "^[\\p{L}\\p{N}][\\p{L}\\p{N} .'_-]{0,39}$";
@@ -32,10 +32,10 @@ const CONFIG_PATHS = [...new Set(MANIFESTS.flatMap(m => m.settings ?? []))].sort
 const PANES = ["microphone", "speech", "accessibility", "screen", "notifications", "full-disk"];
 const CHANNELS = ["telegram", "whatsapp", "slack", "discord"];
 const KEY = "^[a-z0-9][a-z0-9._-]{0,63}$";
-const SIGNIN_TOOLS = ["claude", "codex", "gh", "openai", "voyage", "gemini", "postgres", "wacli", "rmapi", "practice"];
+const SIGNIN_TOOLS = ["claude", "codex", "gh", "openai", "voyage", "gemini", "antigravity", "postgres", "wacli", "rmapi", "practice"];
 const SIGNIN_FLOWS = ["link-code", "page-code", "device-code", "email-link", "secret", "tool-browser"];
 // The minds a runtime is pointed at by `bind` (bindsRuntime in core/charts/needs.ts): every mind.
-const RUNTIME_BOUND_MINDS = ["claude", "codex", "gemini", "local"];
+const RUNTIME_BOUND_MINDS = ["claude", "codex", "gemini", "antigravity", "local"];
 
 /**
  * A row of the table.
