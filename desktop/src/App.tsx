@@ -3,7 +3,8 @@
 // nobody, neutral words: no quest, world or game). An app's own page speaks as it says (its manifest's `register`).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { configure } from "@altasystem/ui";
-import { waitingCount } from "@altasystem/ui-core";
+import { DEFAULT_SPACE, waitingCount } from "@altasystem/ui-core";
+import { currentOf, keptSpace } from "./chrome/workspace";
 import { Sidebar } from "./chrome/Sidebar";
 import { SetupPage } from "./setup/SetupPage";
 import { SystemFrame } from "./system/SystemFrame";
@@ -17,7 +18,7 @@ import { SpacesPage } from "./spaces/SpacesPage";
 import { DecisionsPage } from "./spaces/DecisionsPage";
 import { spacesSourceOf, useWaiting } from "./spaces/source";
 import {
-  appRouteOf, chartOf, chartsRouteOf, decisionsRouteOf, flowsRouteOf, pageOf, spacesRouteOf, stepOf, setupSpaceOf, systemRouteOf,
+  appRouteOf, chartOf, chartsRouteOf, decisionsRouteOf, flowsRouteOf, pageOf, spacesHash, spacesRouteOf, stepOf, setupSpaceOf, systemRouteOf,
   type AppRoute, type ChartsRoute, type DecisionsRoute, type FlowsRoute, type Page, type SpacesRoute, type SystemRoute,
 } from "./chrome/pages";
 import { firstLang, tr, type Key, type Lang } from "./i18n/strings";
@@ -61,12 +62,12 @@ export function App({ session }: { session: Session }) {
   // The routes of spaces, decisions, knowledge and threads (or the demo's), and what waits as the queue counts it.
   const spacesSource = useMemo(() => spacesSourceOf(session), [session]);
   const queue = useWaiting(spacesSource);
-  const waiting = waitingCount(queue);
   // The machine's document, read once for the window: the left bar and System's pages read the same one.
   const systemSource = useMemo(() => systemSourceOf(session), [session]);
   const { doc: system, reload: reloadSystem } = useSystemDoc(systemSource);
   // Where an address with no page goes, and Setup with no chart: decided once per address, as soon as the document
-  // says whether the first install is finished. Finished (or the demo): the spaces are the home, and Setup alone opens
+  // says whether the first install is finished. Finished (or the demo): the first entry of the left bar is the home (the
+  // decisions of the workspace shown, chrome/workspace.ts), and Setup alone opens
   // System's overview (a step of a chart, `#setup/<chart>[/<step>]`, still opens Setup). Not finished: Setup.
   const decided = system.state !== "loading";
   const setUp = session.demo || (system.state === "ready" && system.doc.setup.done);
@@ -76,8 +77,11 @@ export function App({ session }: { session: Session }) {
   useEffect(() => {
     if (!decided || checked.current === hash) return;
     checked.current = hash;
-    if (setUp && (home || bareSetup)) location.replace(`${location.pathname}${location.search}${home ? "#spaces" : "#system"}`);
-  }, [decided, setUp, hash, home, bareSetup]);
+    if (!setUp || !(home || bareSetup)) return;
+    const space = system.state === "ready" ? currentOf(system.doc.spaces, keptSpace())?.id : undefined;
+    const first = spacesHash({ view: "space", space: space ?? DEFAULT_SPACE, tab: "decisions" });
+    location.replace(`${location.pathname}${location.search}${home ? first : "#system"}`);
+  }, [decided, setUp, hash, home, bareSetup, system]);
   useEffect(() => {
     const on = () => {
       setPage(pageOf(location.hash)); setChart(chartOf(location.hash)); setStep(stepOf(location.hash)); setSetupSpace(setupSpaceOf(location.hash));
@@ -104,8 +108,8 @@ export function App({ session }: { session: Session }) {
   return (
     <alta-provider theme="alta" scheme="auto" register="impersonal" words="neutral" motion={motion}>
       <div className="shell">
-        <Sidebar lang={lang} setLang={setLang} demo={session.demo} page={page} apps={apps} current={current} token={session.token} waiting={waiting}
-          system={system} systemRoute={page === "system" ? systemRoute : undefined}
+        <Sidebar lang={lang} setLang={setLang} demo={session.demo} page={page} apps={apps} current={current} token={session.token}
+          system={system} systemRoute={page === "system" ? systemRoute : undefined} spacesRoute={page === "spaces" ? spaces : undefined}
           spaceWaiting={queue ? (space: string) => waitingCount(queue, space) : undefined} />
         <PageBoundary lang={lang} page={page === "app" && app ? app.name[lang] : tr(lang, PAGE_NAME[page])} at={hash}>
         {!decided && (home || bareSetup) ? <main className="main" aria-busy="true" />
