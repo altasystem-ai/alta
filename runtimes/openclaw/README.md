@@ -105,6 +105,10 @@ or the server stops. Read in OpenClaw's `docs/cli/acp.md` and `src/acp/translato
 Tests: `tests/sessions.test.ts`, on the fake bridge `tests/fakes/openclaw/commands/acp.mjs`. Not tried on a real
 OpenClaw yet.
 
+A replayed history (`session.load`) is given without what OpenClaw added to it (`replayed` in `lib/sessions.mjs`): the
+note `[Working directory: …]` the Gateway puts before an owner's text is removed, and in the session of an automation
+(`agent:<agent>:cron:<job>`) the instruction of a run with the Gateway's frame, which the bridge replays as the agent's
+words, is given as the asking side's, so the instruction and the answer are two items.
 
 ## Automations (alta-runtime §3.6)
 

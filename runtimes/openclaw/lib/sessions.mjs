@@ -90,11 +90,31 @@ async function open({ onUpdate, onAsk, onExit } = {}) {
 /** A session with no title yet is announced with its key as title: that is no title (pure). */
 export const untitled = (u, key) => (u && typeof u === "object" && u.sessionUpdate === "session_info_update" && u.title === key ? { ...u, title: null } : u);
 
+// What OpenClaw adds to a text it replays, and how it replays an automation's run.
+const WORKDIR_NOTE = /^\[Working directory: [^\]\n]{0,400}\]\n\n/;
+const AUTOMATION_KEY = /^agent:[^:]+:cron:/;
+const AUTOMATION_RUN = "This is an unattended scheduled run.";
+
+/**
+ * An update of a session's replayed history, as a page should read it (pure). OpenClaw's bridge replays one whole
+ * message per update. Two things in it are OpenClaw's own and not the conversation's:
+ * - an owner's text comes back behind the note `[Working directory: …]` the Gateway put before it: the note is removed;
+ * - in the session of an automation (`agent:<agent>:cron:<job>`), the instruction of a run and the frame the Gateway
+ *   wrote around it come back as the agent's words: they are what was asked, so they are given as the asking side's.
+ */
+export function replayed(u, key) {
+  if (!u || typeof u !== "object" || !u.content || typeof u.content !== "object" || typeof u.content.text !== "string") return u;
+  const text = u.content.text;
+  if (u.sessionUpdate === "user_message_chunk" && WORKDIR_NOTE.test(text)) return { ...u, content: { ...u.content, text: text.replace(WORKDIR_NOTE, "") } };
+  if (u.sessionUpdate === "agent_message_chunk" && typeof key === "string" && AUTOMATION_KEY.test(key) && text.includes(AUTOMATION_RUN)) return { ...u, sessionUpdate: "user_message_chunk" };
+  return u;
+}
+
 /** The connection of a session being opened: its updates and asks go to what the server lent (`ctx.update`, `ctx.ask`). */
 function openFor(ctx, ids) {
   return open({
     // The bridge names a session by its own id; an update of another session is not this one's.
-    onUpdate: p => { if (ids.acp === undefined || p?.sessionId === ids.acp) try { ctx.update?.(untitled(p?.update, ids.id)); } catch { /* the server's reader failed: the session goes on */ } },
+    onUpdate: p => { if (ids.acp === undefined || p?.sessionId === ids.acp) try { ctx.update?.(untitled(ids.replay ? replayed(p?.update, ids.id) : p?.update, ids.id)); } catch { /* the server's reader failed: the session goes on */ } },
     onAsk: async p => (typeof ctx.ask === "function" && (ids.acp === undefined || p?.sessionId === ids.acp)
       ? ctx.ask({ toolCall: p?.toolCall, options: p?.options }) : { outcome: "cancelled" }),
     onExit: () => { if (ids.id && held.get(ids.id)?.conn === ids.conn) held.delete(ids.id); },
@@ -142,11 +162,13 @@ export async function load(i, ctx = {}) {
   if (badId(i?.session)) return fail("session: a session's id", "BadInput");
   if (typeof i?.cwd !== "string" || !isAbsolute(i.cwd)) return fail("cwd: an absolute folder", "BadInput");
   drop(i.session);
-  const ids = { id: i.session, acp: i.session, conn: undefined };
+  const ids = { id: i.session, acp: i.session, conn: undefined, replay: true };
   try {
     const o = await openFor(ctx, ids);
     ids.conn = o.conn;
+    // The history comes as updates before the answer: until then an update is a replayed one.
     const r = await o.conn.request("session/load", { sessionId: i.session, cwd: i.cwd, mcpServers: [] }, { timeoutMs: 120000 });
+    ids.replay = false;
     held.set(i.session, { conn: o.conn, acp: i.session, caps: o.caps, turn: false });
     return { ...(r?.modes ? { modes: r.modes } : {}) };
   } catch (e) { ids.conn?.close(); return failed(e); }

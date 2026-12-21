@@ -122,6 +122,24 @@ describe("the adapter openclaw speaks ACP with `openclaw acp` (runtimes/openclaw
     expect(OC.untitled({ sessionUpdate: "session_info_update", title: "k" }, "k")).toMatchObject({ title: null });
   });
 
+  it("a replayed history is given without what OpenClaw added: the working-folder note, and an automation's instruction as the agent's words", () => {
+    const say = (sessionUpdate: string, text: string) => ({ sessionUpdate, content: { type: "text", text } });
+    // an owner's text comes back behind the Gateway's note
+    expect(OC.replayed(say("user_message_chunk", "[Working directory: ~/.openclaw/workspace]\n\nGood morning"), "agent:main:main")).toEqual(say("user_message_chunk", "Good morning"));
+    expect(OC.replayed(say("user_message_chunk", "About [Working directory: x]\n\nlater"), "agent:main:main")).toEqual(say("user_message_chunk", "About [Working directory: x]\n\nlater"));
+    // an automation's run: what was asked is the asking side's, the answer stays the agent's
+    const asked = "Morning point\nCurrent time: Monday\n\nThis is an unattended scheduled run. Nobody is present.";
+    expect(OC.replayed(say("agent_message_chunk", asked), "agent:main:cron:3338b489")).toEqual(say("user_message_chunk", asked));
+    expect(OC.replayed(say("agent_message_chunk", "Two orders came in."), "agent:main:cron:3338b489")).toEqual(say("agent_message_chunk", "Two orders came in."));
+    // the same words in a session that is no automation's are the agent's
+    expect(OC.replayed(say("agent_message_chunk", asked), "agent:main:main")).toEqual(say("agent_message_chunk", asked));
+    // and the two then make two items, each on its side
+    const shown = S.emptyShown();
+    for (const u of [say("agent_message_chunk", asked), say("agent_message_chunk", "Two orders came in.")]) S.reduceUpdate(shown, OC.replayed(u, "agent:main:cron:3338b489"), { at: "2026-12-21T10:00:00.000Z", live: false });
+    expect(shown.items.map(i => [i.kind, (i as any).text])).toEqual([["owner", asked], ["agent", "Two orders came in."]]);
+    expect(OC.replayed(null, "k")).toBe(null);
+  });
+
   it("lists the Gateway's sessions page by page", async () => {
     seed({
       "agent:main:main": { updatedAt: "2026-12-14T10:00:00.000Z", messages: [{ role: "user", text: "Good morning" }, { role: "assistant", text: "Good morning. Two orders came in." }] },

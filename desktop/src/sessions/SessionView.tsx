@@ -62,6 +62,19 @@ export function Steps({ lang, steps }: { lang: Lang; steps: Step[] }) {
   );
 }
 
+/** A long text of the asking side (an automation's instruction with its frame) shows its first lines; the rest on request. */
+const LONG_WORDS = 600;
+export function OwnerWords({ lang, text }: { lang: Lang; text: string }) {
+  const [all, setAll] = useState(false);
+  if (text.length <= LONG_WORDS) return <p className="session-bubble">{text}</p>;
+  return (
+    <p className="session-bubble" data-long={all ? "open" : "folded"}>
+      {all ? text : `${text.slice(0, LONG_WORDS).trimEnd()}…`}{" "}
+      <button type="button" className="session-head-act" data-part="words-more" aria-expanded={all} onClick={() => setAll(!all)}>{t(lang, all ? "words.less" : "words.more")}</button>
+    </p>
+  );
+}
+
 export function SessionView({ lang, source, id }: { lang: Lang; source: SessionsSource; id: string }) {
   const { live, missing, error, lost, sent, turns, busy, refused, send: sendText, answer, stop, setMode } = useSession(source, id, lang);
   const [text, setText] = useState("");
@@ -137,7 +150,7 @@ export function SessionView({ lang, source, id }: { lang: Lang; source: Sessions
           <div className="session-column">
             {turnsOf(sessionParts(live.items)).map(turn => turn.by === "owner" ? (
               <div key={turn.part.item.id} className="session-owner" data-item={turn.part.item.id}>
-                <p className="session-bubble">{turn.part.item.text}</p>
+                <OwnerWords lang={lang} text={turn.part.item.text} />
                 <time dateTime={turn.part.item.at} title={fullDate(turn.part.item.at, lang)}>{timeWords(new Date(turn.part.item.at), lang)}</time>
               </div>
             ) : (
