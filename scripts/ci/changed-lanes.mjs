@@ -15,7 +15,7 @@ export const LANES = {
   // The spaces of the docs, what they are generated from, and README.md, which tests/docs-no-game.test.ts watches too.
   docs: (f) => /^(docs-site|docs-world|docs-company|docs|core|packages|tools|examples|content|universes|agents|modules|rfcs)\//.test(f) || f === "README.md",
   engine: (f) => /^(engine|agents|modules|skills)\//.test(f),
-  e2e: (f) => /^(client|server|core|content|universes|examples|packages\/ui|packages\/ui-core|tests\/e2e|tests\/fakes|tests\/fixtures)\//.test(f) ||
+  e2e: (f) => /^(client|desktop|server|core|content|universes|examples|packages\/ui|packages\/ui-core|tests\/e2e|tests\/setup-live|tests\/fakes|tests\/fixtures)\//.test(f) ||
     ["playwright.config.ts", "vite.config.ts", "play.sh"].includes(f),
   // The charts repository template (registry/) carries its own workflows and the tools they run.
   workflows: (f) => /^(\.github|scripts\/ci|registry\/\.github|registry\/tools)\//.test(f) || f === ".gitleaks.toml" || f === ".gitleaksignore",

@@ -13,8 +13,9 @@
 # never on the self-hosted one. A macOS failure shows on the pull request and on main without blocking the merge, and
 # is fixed at once.
 #
-# Every commit of main gets its own whole run: outside a pull request each run is its own concurrency group, so a newer
-# commit never cancels or replaces the run of the one before (a pull request's newer push still cancels the older run).
+# One run per change, never the same tests twice: a pull request's newer push cancels its older run, and on main a newer
+# commit cancels the run still going for the one before (each pull request was already checked merged into main, and
+# the newer commit's run checks the whole tree again). The merge queue, the nightly run and a manual one keep their own.
 #
 # The nightly run (and a manual one) also plays the conformance charts on a real OpenClaw on the Mac (the live job,
 # scripts/ci/live-openclaw.sh): a throwaway home, its own OpenClaw profile and port, never the account's own OpenClaw.
@@ -42,8 +43,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.event_name == 'push' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
 env:
   NODE_VERSION: "26"

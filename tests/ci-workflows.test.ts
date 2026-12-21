@@ -142,15 +142,19 @@ describe("the workflows hold the repository's rules", () => {
     expect(rulesOf(mutate("cla.yml", /actions\/checkout@[0-9a-f]{40}/, "actions/checkout@v7"))).toContain("R4");
   });
 
-  it("5. ci.yml runs in the merge queue and cancels superseded pull-request runs", () => {
+  it("5. ci.yml runs in the merge queue and cancels superseded runs of a pull request and of main", () => {
     const ci = wf("ci.yml").doc;
     expect(triggers(ci)).toEqual(expect.arrayContaining(["pull_request", "push", "merge_group"]));
     expect(triggers(ci)).not.toContain("pull_request_target");
     expect(ci.concurrency.group).toMatch(/pull_request\.number/);
     expect(ci.concurrency["cancel-in-progress"]).toMatch(/pull_request/);
-    // Every commit of main, the nightly run and the merge queue: each run its own group, never replaced by the next.
+    // A push to main: the branch's group, so a newer commit cancels the older run (the same tests, never twice).
+    expect(ci.concurrency.group).toMatch(/'push' && github\.ref/);
+    expect(ci.concurrency["cancel-in-progress"]).toMatch(/'push'/);
+    // The nightly run and the merge queue: each run its own group, never replaced by the next.
     expect(ci.concurrency.group).toMatch(/github\.run_id/);
-    expect(rulesOf(mutate("ci.yml", "|| github.run_id }}", "|| github.ref }}"))).toContain("R5");
+    expect(rulesOf(mutate("ci.yml", "|| github.run_id }}", "|| github.sha }}"))).toContain("R5");
+    expect(rulesOf(mutate("ci.yml", "github.event_name == 'push' && github.ref || ", ""))).toContain("R5");
     expect(rulesOf(mutate("ci.yml", "  merge_group:\n    types: [checks_requested]\n", ""))).toContain("R5");
   });
 
@@ -300,6 +304,9 @@ describe("CI helpers", () => {
     expect(lanesFor(["docs/standards/alta-chart-0.1.md"])).toMatchObject({ code: true, docs: true });
     expect(lanesFor(["engine/hooks/x.sh"])).toMatchObject({ code: true, engine: true, e2e: false });
     expect(lanesFor(["client/main.ts"])).toMatchObject({ code: true, e2e: true, engine: false });
+    // The app the e2e specs drive, and the setup specs themselves.
+    expect(lanesFor(["desktop/src/system/channels/ChannelPage.tsx"])).toMatchObject({ e2e: true });
+    expect(lanesFor(["tests/setup-live/setup.spec.ts"])).toMatchObject({ e2e: true });
     expect(lanesFor([".github/workflows/cla.yml"])).toMatchObject({ workflows: true });
     expect(lanesFor(["registry/.github/workflows/pr.yml"])).toMatchObject({ workflows: true });
     expect(lanesFor(["registry/tools/check-pr.mjs"])).toMatchObject({ workflows: true });
