@@ -23,6 +23,7 @@
 //                     runtime.link                               exec/link.mjs (the plugin of ../plugin, §3.7)
 //   events            { after? }                                 lib/link.mjs (what the plugin wrote down, read only)
 //   limits.set        { limits }                                 lib/link.mjs (the caps the plugin holds)
+//   skill.learned     { agent, skill } | {}                      lib/skills.mjs (§3.8: read only)
 //   send              agent.message                              exec/agent-message.mjs
 //   config.set        runtime.config-set (a `settings` path)     exec/config-set.mjs
 //   mcp.set           mcp.add | mcp.remove (an MCP server)       exec/mcp-set.mjs
@@ -98,6 +99,7 @@ import { transcriber } from "./lib/transcribe.mjs";
 import { labelsFile, observe, ownerOf, label, unlabel } from "./lib/owners.mjs";
 import * as phones from "./lib/phones.mjs";
 import * as sessions from "./lib/sessions.mjs";
+import { learned } from "./lib/skills.mjs";
 import { events, linkState, setLimits } from "./lib/link.mjs";
 import * as automations from "./lib/automations.mjs";
 
@@ -323,6 +325,7 @@ const verbs = {
   // What happens in OpenClaw, and Alta's caps held in it (§3.7): called by the server only.
   events,
   "limits.set": setLimits,
+  "skill.learned": learned,
   locate: (i, ctx) => locate(i, ctx),
   check,
   // What OpenClaw holds, each object with its owner label (alta-runtime §3.2): read only, no model call.

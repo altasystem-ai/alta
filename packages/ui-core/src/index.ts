@@ -85,6 +85,9 @@ export * from "./flows/spaces-decisions";
 // The tab Threads of a space and the page of one instance (alta-thread-0.1 §8, the flows, documents and values of an instance).
 export { documentsByKind, flowOfInstance, instanceDecisions, instanceFlows, kindWord, resultDocument, sideOf, spacesThreadsSource, spacesThreadsSourceOver, threadGestures, threadLine, threadsInOrder, threadsOfChart } from "./flows/spaces-threads";
 export type { SpacesThreadsSource, ThreadLine, ThreadSide } from "./flows/spaces-threads";
+// The skills made on this machine (alta-skill-0.1): the list as a space sees it, the text of one.
+export { skillsSource, skillsSourceOver } from "./flows/skills";
+export type { SkillAgent, SkillRevisionRow, SkillRow, SkillsSource } from "./flows/skills";
 // The dashboards the agents of a space made (alta-dashboard-0.1): the list, the frame that shows one.
 export { DASHBOARD_SANDBOX, dashboardFrameSrc, dashboardPlaces, dashboardsIn, dashboardsSource, dashboardsSourceOver } from "./flows/dashboards";
 export type { DashboardRow, DashboardsSource } from "./flows/dashboards";

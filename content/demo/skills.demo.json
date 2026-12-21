@@ -1,0 +1,136 @@
+{
+  "agents": [
+    {
+      "space": "bakery",
+      "name": "director--bakery",
+      "chart": "team-lead",
+      "agent": "director",
+      "title": {
+        "en": "Ada",
+        "fr": "Ada"
+      }
+    },
+    {
+      "space": "bakery",
+      "name": "marketer--bakery",
+      "chart": "marketing-machine",
+      "agent": "marketer",
+      "title": {
+        "en": "Iris",
+        "fr": "Iris"
+      }
+    },
+    {
+      "space": "bakery",
+      "name": "writer--bakery",
+      "chart": "marketing-machine",
+      "agent": "writer",
+      "title": {
+        "en": "Writer",
+        "fr": "Rédaction"
+      }
+    },
+    {
+      "space": "default",
+      "name": "main",
+      "chart": "alta-os",
+      "agent": "main",
+      "title": {
+        "en": "Main agent",
+        "fr": "Agent principal"
+      }
+    }
+  ],
+  "skills": [
+    {
+      "schema": "alta.skill/0.1",
+      "slug": "supplier-orders",
+      "description": "When an order is sent to a supplier: how each one wants it, and what to check first.",
+      "current": 3,
+      "revisions": [
+        {
+          "n": 1,
+          "at": "2026-12-06T07:20:00Z",
+          "runtime": "openclaw",
+          "agent": "director--bakery",
+          "space": "bakery"
+        },
+        {
+          "n": 2,
+          "at": "2026-12-11T06:55:00Z",
+          "runtime": "openclaw",
+          "agent": "director--bakery",
+          "space": "bakery"
+        },
+        {
+          "n": 3,
+          "at": "2026-12-13T07:05:00Z",
+          "runtime": "openclaw",
+          "agent": "director--bakery",
+          "space": "bakery"
+        }
+      ],
+      "given": [
+        {
+          "agent": "director--bakery",
+          "revision": 3,
+          "at": "2026-12-13T07:05:00Z"
+        },
+        {
+          "agent": "marketer--bakery",
+          "revision": 2,
+          "at": "2026-12-12T09:00:00Z"
+        }
+      ]
+    },
+    {
+      "schema": "alta.skill/0.1",
+      "slug": "review-replies",
+      "description": "When a customer review needs a reply: the tone, the length, what is never promised.",
+      "current": 1,
+      "revisions": [
+        {
+          "n": 1,
+          "at": "2026-12-10T15:30:00Z",
+          "runtime": "openclaw",
+          "agent": "marketer--bakery",
+          "space": "bakery"
+        }
+      ],
+      "given": [
+        {
+          "agent": "marketer--bakery",
+          "revision": 1,
+          "at": "2026-12-10T15:30:00Z"
+        }
+      ]
+    },
+    {
+      "schema": "alta.skill/0.1",
+      "slug": "backup-check",
+      "description": "When the nightly backup is checked: where to look, and what a good one looks like.",
+      "current": 1,
+      "revisions": [
+        {
+          "n": 1,
+          "at": "2026-12-09T21:10:00Z",
+          "runtime": "openclaw",
+          "agent": "main",
+          "space": "default"
+        }
+      ],
+      "given": [
+        {
+          "agent": "main",
+          "revision": 1,
+          "at": "2026-12-09T21:10:00Z"
+        }
+      ]
+    }
+  ],
+  "texts": {
+    "supplier-orders": "# Orders to suppliers\n\n1. Read the stock before writing anything: what is ordered twice is lost.\n2. The mill takes orders until 11:00 the day before, by email.\n3. The dairy wants one line per product, with the delivery day first.\n\n## Before sending\n\n- The quantity is a multiple of the supplier's box.\n- The delivery day is not a closing day.\n",
+    "review-replies": "# Replies to reviews\n\n- Three sentences at most, the customer's first name once.\n- Say what was done, not what will be.\n- Never promise a refund: pass it to the shop.\n",
+    "backup-check": "# The nightly backup\n\n1. The newest file is from last night.\n2. Its size is close to the one of the night before.\n3. One file of it opens.\n"
+  }
+}

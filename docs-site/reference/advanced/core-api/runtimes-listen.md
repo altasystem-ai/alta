@@ -35,6 +35,7 @@ type RuntimeEvent =
   | Base & { name: "turn.failed"; reason: TurnReason; ms?: number }
   | Base & { name: "approval.asked" | "approval.closed"; approval: string; session?: string }
   | Omit<Base, "agent"> & { name: "automation.ended"; automation: string; agent?: string; status: "done" | "failed" | "skipped"; ms?: number }
+  | Base & { name: "skill.changed"; skill: string; removed?: true }
   | Base & { name: "agent.messaged"; from: string }
   | Base & { name: "agent.capped"; from: string; over: "agent" | "space"; cap: number; used: number };
 ```

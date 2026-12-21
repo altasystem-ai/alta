@@ -64,6 +64,7 @@ refused.
 | `approval.closed` | it no longer waits, whatever was answered | the same | the same |
 | `automation.done` | a run of an automation ended, its work done | `automation` (its key, alta-runtime-0.1 §3.6) | `agent`, `chart`, `ms` |
 | `automation.failed` | a run of an automation failed | the same | the same |
+| `skill.learned` | an agent learned a skill on its own, or changed one ([alta-skill-0.1](alta-skill-0.1) §3) | `skill` (its name), `revision`, `agent` | `chart` |
 | `flow.run.started` | a run started | `run`, `flow` | `version`, `engine`, `depth`, `cause` (the event that started it) |
 | `flow.run.done` | a run ended, its work done | `run`, `flow` | `version`, `engine`, `depth`, `ms` |
 | `flow.run.failed` | a run failed | `run`, `flow` | the same, and `error` |
@@ -85,7 +86,7 @@ refused.
 | `knowledge.document.added` | a document was added to the space | `document` (its id), `kind`, `by` | `about` (block keys joined by commas), `disputes`, `supersedes`, `bytes` |
 | `knowledge.document.confirmed` | the owner confirmed a document, or took the confirmation back | `document`, `kind` | `confirmed` (false: taken back) |
 
-`error` and `reason` are what the run keeps of a failure (alta-flow-0.1 §6), cut to 300 characters. The `thread.` events are said by the relay of threads (source `threads`) and never carry a thread's subject, the words of a turn or the content of a file; like `flow.`, `agent.`, `person.`, `approval.` and `automation.`, they are the engine's own (`saidByEngine`): refused on the route and from `event_emit`. `ms` is how long it
+`error` and `reason` are what the run keeps of a failure (alta-flow-0.1 §6), cut to 300 characters. The `thread.` events are said by the relay of threads (source `threads`) and never carry a thread's subject, the words of a turn or the content of a file; like `flow.`, `agent.`, `person.`, `approval.`, `automation.` and `skill.`, they are the engine's own (`saidByEngine`): refused on the route and from `event_emit`. `ms` is how long it
 took. `depth` is how many runs started one another before this one (§4).
 
 **Events of the owner's own programs.** A name `custom.` followed by one to three words

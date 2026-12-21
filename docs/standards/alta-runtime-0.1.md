@@ -172,12 +172,12 @@ selects it for the runtime's own program (`profile.env`).
 
 ## 3. The verbs
 
-An adapter answers twelve verbs, and twenty it may leave out: `observe` (section 3.2), `mcp.set` (an MCP server of a
+An adapter answers twelve verbs, and twenty-one it may leave out: `observe` (section 3.2), `mcp.set` (an MCP server of a
 chart, alta-chart §10a; an adapter without it cannot connect one, and the step says the runtime does not answer it),
 and the three verbs of phones, `phones`, `phone.see` and `phone.act` (section 3.3), which go with the capability
 `phones`: an adapter that says `phones: "none"` leaves them out; likewise the two verbs of accounts, `accounts` and
 `account.set` (section 3.4), which go with the capability `accounts`; the seven session verbs (section 3.5), all of
-them or none; the four automation verbs (section 3.6), all of them or none; and `events` with `limits.set` (section 3.7), both or none. Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
+them or none; the four automation verbs (section 3.6), all of them or none; `events` with `limits.set` (section 3.7), both or none; and `skill.learned` (section 3.8). Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
 unchanged): today the adapter `openclaw` is called in the server's process, through exactly this contract; an adapter
 in another process will be called over JSON-RPC on standard input and output with the same messages. A verb that writes
 has three modes, as a part has (alta-chart §11): `plan` (reads the live state, returns the plan card, writes nothing),
@@ -776,6 +776,7 @@ RuntimeEvent {
   name: "turn.failed"                       agent, reason: "limit" | "signed-out" | "error", ms?
       | "approval.asked" | "approval.closed"   agent, approval (its id), session? (the runtime's id, §3.5)
       | "automation.ended"                  automation (its key, §3.6), agent?, status: "done" | "failed" | "skipped", ms?
+      | "skill.changed"                     agent, skill (its name), removed?: true
       | "agent.messaged"                    agent (who receives), from (who gives)
       | "agent.capped"                      agent, from, over: "agent" | "space", cap, used
 }
@@ -799,7 +800,7 @@ RuntimeLimits {
 The server (`server/runtimes/listen.mjs`, `core/runtimes/listen.ts`, `core/activity/runtime.ts`) calls `events` every 3 seconds, and at each round
 of the guard when no server runs. It keeps the last `seq` per runtime in `~/.local/state/alta/runtime-events.json`, says
 each fact once as an event of the machine ([alta-event-0.1](alta-event-0.1.md) §2, source `runtime`, id
-`<runtime>.<seq>`), gives `limits.set` when something in it changed, reads the accounts again (§3.4) after a `limit` or a
+`<runtime>.<seq>`; a `skill.changed` is kept in the store first, §3.8), gives `limits.set` when something in it changed, reads the accounts again (§3.4) after a `limit` or a
 `signed-out`, and shows a session of the list `waiting` between its `approval.asked` and its `approval.closed` (one hour
 at most). A fact of an agent whose space is gone is dropped.
 
@@ -810,13 +811,34 @@ it there.
 
 **OpenClaw.** The plugin `alta-link` (`runtimes/openclaw/plugin/`), put in by
 `openclaw plugins install <folder> --force --accept-capabilities`: the Gateway loads it while it runs. It listens to the
-Gateway's events of runs and automations (`onAgentEvent`, `cron_changed`), and answers `before_tool_call` for the tools
+Gateway's events of runs and automations (`onAgentEvent`, `cron_changed`) and of skills (`skill_changed`), and answers `before_tool_call` for the tools
 by which an agent gives work: `sessions_send`, `sessions_spawn`, `sessions_create`. It asks for no access to
 conversations and opens no connection. Its folder is `<OpenClaw's home>/alta/` (files of mode 600): `events.jsonl` (1 MB,
 one older file kept), `limits.json`, and `link.json`, which says the version loaded and the process that loaded it.
 
 Played on a real OpenClaw 2026.12.17 on Linux: the repair run by the guard, an account at its limit, an automation that
 failed, a message held back, a command that waited for a yes. Not played: OpenClaw on a Mac, a sign-in that ended.
+
+### 3.8 What an agent learns: `skill.learned`
+
+Proposal: RFC "Skills the agents learn come into the store" (`rfcs/0049-learned-skills-come-up.md`). A runtime whose
+agents write skills for themselves says where they are. Called by the server only, one mode, no capability; it goes with
+`events`, whose fact `skill.changed` says when to call it.
+
+| Verb | Input | Output |
+|---|---|---|
+| `skill.learned` | `{ agent, skill }` (the runtime name of the agent, the skill's name), or `{}` for all of them | `{ skills: { agent, skill, dir }[] }`: `dir`, the skill's folder on this machine. Not there: an empty list. A failure: `{ error, code }` |
+
+Only what an agent learned is given: never a skill a chart, a module or the owner put there. The server keeps each folder
+in the store of the machine's skills ([alta-skill-0.1](alta-skill-0.1.md) §3): each change after a fact, and once all those
+learned before it listened (asked again every ten minutes while the runtime does not answer).
+
+**OpenClaw.** What its Skill Workshop holds: `<OpenClaw's home>/agents/<agent>/agent/workshop-skills/<name>/`. One skill is
+read on disk; all of them are those its own feed of changes names (`openclaw skills workshop changes --json`), since a
+module of the engine may have copied a skill in the same folder. An agent whose folder was moved (`agentDir`) is not read.
+
+Played on a real OpenClaw 2026.12.17 on Linux: a skill learned before the link, one learned after, a change to it, an
+earlier version given back to its agent, and the last one given to another agent.
 
 ## 4. Routing
 

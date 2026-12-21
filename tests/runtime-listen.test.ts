@@ -247,3 +247,96 @@ describe("the server's listener", () => {
     expect(m.log).toEqual([]);
   });
 });
+
+describe("what an agent learns on its own (§3.8, RFC 0049)", () => {
+  const shop = (agent: string, name: string) => join(state, "agents", agent, "agent/workshop-skills", name);
+  const write = (dir: string, text: string, more: Record<string, string> = {}) => {
+    mkdirSync(join(dir, "scripts"), { recursive: true });
+    writeFileSync(join(dir, "SKILL.md"), `---\nname: ${dir.split("/").at(-1)}\ndescription: When it is needed.\n---\n${text}\n`);
+    for (const [f, t] of Object.entries(more)) writeFileSync(join(dir, f), t);
+  };
+  const changed = (g: any, agent: string, name: string, action = "updated") => g.hooks.skill_changed({ action, source: "plugin", pluginId: "skill-workshop", [action === "removed" ? "before" : "after"]: { name, skillDir: shop(agent, name) } });
+  const feed = (agent: string, names: string[]) => { process.env.FAKE_OPENCLAW_WORKSHOP = JSON.stringify({ [agent]: names }); };
+  const real = async () => {
+    const [{ createLearned }, { agentDirectory }, S] = await Promise.all([import("../server/skills/learned.mjs" as any), import("../server/lib/agent-directory.mjs" as any), import("../server/skills/store.mjs" as any)]);
+    const said: any[] = [], log: string[] = [];
+    const spaces = { list: () => [{ id: "default" }], instancesOf: () => [], systemChart: () => "alta-os" };
+    const learned = createLearned({ call: (_: string, v: string, i: object) => verb(v, i), emit: (name: string, data: any, o: any) => { said.push({ name, data, ...o }); return { ok: true }; }, log: (l: string) => log.push(l) });
+    const l = createListener({ runtime: { machine: () => "openclaw", answers: () => true, call: (_: string, v: string, i: object) => verb(v, i) }, directory: () => agentDirectory(spaces, "openclaw"),
+      emit: () => ({ ok: true }), journal: () => [], settings: () => ({}), zone: () => "UTC", skills: learned, stateFile: join(mkdtempSync(join(tmpdir(), "world-learned-")), "s.json") });
+    return { l, said, log, S };
+  };
+
+  it("the plugin says which skill changed, never its text, and nothing of a skill installed from elsewhere", () => {
+    const g = gateway();
+    changed(g, "main", "deploy");
+    changed(g, "scout--lab", "deploy", "removed");
+    g.hooks.skill_changed({ action: "created", source: "clawhub", after: { skillDir: shop("main", "hub") } });
+    g.hooks.skill_changed({ action: "created", source: "plugin", pluginId: "skill-workshop", after: { skillDir: "/elsewhere/deploy" } });
+    expect(facts().map(({ seq: _s, at: _a, ...f }) => f)).toEqual([{ name: "skill.changed", agent: "main", skill: "deploy" }, { name: "skill.changed", agent: "scout--lab", skill: "deploy", removed: true }]);
+  });
+
+  it("skills learned before are read once; one a module copied is not learned; each change is a revision, the same text is not", async () => {
+    const g = gateway(), { l, said, S } = await real();
+    g.hooks.gateway_start();
+    write(shop("main", "deploy"), "one", { "scripts/go.sh": "echo go" });
+    write(shop("main", "from-a-module"), "engine's");
+    feed("main", ["deploy"]);
+    await l.listen();
+    expect(S.listSkills().map((d: any) => d.slug)).toEqual(["deploy"]);
+    expect(S.readSkill("deploy")).toMatchObject({ current: 1, revisions: [{ n: 1, runtime: "openclaw", agent: "main", space: "default" }], given: [{ agent: "main", revision: 1 }] });
+    expect(readFileSync(join(S.revisionDir("deploy", 1), "scripts/go.sh"), "utf8")).toBe("echo go");
+    write(shop("main", "deploy"), "two"); changed(g, "main", "deploy"); changed(g, "main", "deploy");
+    await l.listen();
+    expect(S.readSkill("deploy")).toMatchObject({ current: 2, given: [{ agent: "main", revision: 2 }] });
+    write(shop("main", "deploy"), "one"); changed(g, "main", "deploy");
+    await l.listen();
+    expect(S.readSkill("deploy")).toMatchObject({ current: 1, given: [{ agent: "main", revision: 1 }] });
+    expect(S.readSkill("deploy").revisions).toHaveLength(2);
+    expect(said.map(e => [e.name, e.data.revision, e.space])).toEqual([["skill.learned", 1, "default"], ["skill.learned", 2, "default"]]);
+    for (const e of said) expect(checkEvent({ schema: "alta.event/0.1", at: "2026-12-21T10:00:00.000Z", ...e })).toEqual([]);
+    rmSync(shop("main", "deploy"), { recursive: true }); changed(g, "main", "deploy", "removed");
+    await l.listen();
+    expect(S.readSkill("deploy").given).toBeUndefined();
+    expect(S.readSkill("deploy").revisions).toHaveLength(2);
+  });
+
+  it("a folder that is not a skill is left where it is, and said once", async () => {
+    const g = gateway(), { l, log, S } = await real();
+    g.hooks.gateway_start(); feed("main", []);
+    mkdirSync(shop("main", "broken"), { recursive: true });
+    writeFileSync(join(shop("main", "broken"), "SKILL.md"), "no front matter");
+    changed(g, "main", "broken"); await l.listen();
+    changed(g, "main", "broken"); await l.listen();
+    expect(S.readSkill("broken")).toBeNull();
+    expect(log).toHaveLength(1);
+  });
+
+  it("given to the agent that learned it, a revision takes the place of its own copy; to another, it goes in its workspace", async () => {
+    const { S } = await real();
+    const give = (await import("../server/exec/skill-give.mjs" as any)).default;
+    const src = join(mkdtempSync(join(tmpdir(), "world-skill-")), "sorting");
+    write(src, "first", { "scripts/sort.sh": "sort" });
+    expect(S.keepSkill(src, { runtime: "openclaw", agent: "main", space: "default" })).toMatchObject({ ok: true, revision: 1 });
+    const a = { skill: "sorting", agent: "main", revision: "1" };
+    const plan = await give.plan(a, await give.probe(a));
+    expect(JSON.stringify(plan)).toMatch(/scripts the agent may run: sort\.sh/);
+    expect(await give.run(a, {})).toMatchObject({ ok: true, revision: 1 });
+    expect(existsSync(join(state, "workspace/skills/sorting/SKILL.md"))).toBe(true);
+    write(shop("main", "sorting"), "its own");
+    expect(await give.run(a, {})).toMatchObject({ ok: true });
+    expect(readFileSync(join(shop("main", "sorting"), "SKILL.md"), "utf8")).toContain("first");
+  });
+
+  it("a space sees its own agents' revisions and the flows', never another space's", async () => {
+    const { skillsIn } = await import("../core/skills/view");
+    const at = (n: number) => `2026-12-2${n}T10:00:00.000Z`;
+    const doc = (o: object) => ({ schema: "alta.skill/0.1", slug: "k", description: "d", current: 3, revisions: [
+      { n: 1, at: at(1), flow: "library/learn" }, { n: 2, at: at(2), runtime: "openclaw", agent: "ada", space: "default" }, { n: 3, at: at(3), runtime: "openclaw", agent: "ada--lab", space: "lab" }], ...o }) as any;
+    const ada = { name: "ada", chart: "team", agent: "ada", title: "Ada" };
+    const [row] = skillsIn([doc({ given: [{ agent: "ada", revision: 1, at: at(1) }, { agent: "ada--lab", revision: 3, at: at(3) }] })], "default", [ada]);
+    expect(row).toMatchObject({ current: 2, revisions: [{ n: 2, agent: ada }, { n: 1, flow: "library/learn" }], given: [{ agent: ada, revision: 1, newer: true }] });
+    expect(row.revisions).toHaveLength(2);
+    expect(skillsIn([doc({ revisions: [{ n: 3, at: at(3), agent: "ada--lab", space: "lab" }] })], "default", [ada])).toEqual([]);
+  });
+});

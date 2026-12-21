@@ -83,6 +83,7 @@ export const EVENTS: Record<string, EventKind> = {
   "agent.turn.failed": { title: { en: "An agent could not answer", fr: "Un agent n'a pas pu répondre" }, needs: ["agent", "reason"], may: ["chart", "ms"] },
   "approval.asked": { title: { en: "An agent waits for an approval before a command", fr: "Un agent attend une autorisation avant une commande" }, needs: ["agent", "approval"], may: ["chart"] },
   "approval.closed": { title: { en: "An agent no longer waits for an approval", fr: "Un agent n'attend plus d'autorisation" }, needs: ["agent", "approval"], may: ["chart"] },
+  "skill.learned": { title: { en: "An agent learned a skill", fr: "Un agent a appris une compétence" }, needs: ["skill", "revision", "agent"], may: ["chart"] },
   "automation.done": { title: { en: "An automation ran", fr: "Une automatisation a tourné" }, needs: ["automation"], may: ["agent", "chart", "ms"] },
   "automation.failed": { title: { en: "An automation failed", fr: "Une automatisation a échoué" }, needs: ["automation"], may: ["agent", "chart", "ms"] },
   "person.asked": { title: { en: "A person is asked", fr: "Une personne est sollicitée" }, needs: ["run", "flow", "step", "ask"], may: ["item", "round", "attempt", "depth"] },
@@ -115,8 +116,8 @@ export const isEventName = (name: unknown): name is string => typeof name === "s
 /** The facts an event of this name may carry, or null for a `custom.` or a chart's name (any key, here). */
 /** Can a step of a flow say this event when it ends (`emits`)? A chart's or a `custom.` one: never one of the catalog. */
 export const isSayable = (name: unknown): name is string => isChartEvent(name) || isCustomEvent(name);
-/** The events the engine computes itself (a run's, an agent's, a person's, the knowledge of a space, a decision's, a thread's, an approval's, an automation's): never said by a program from outside. */
-export const saidByEngine = (name: unknown): boolean => typeof name === "string" && /^(flow|agent|person|knowledge|decision|thread|approval|automation)\./.test(name);
+/** The events the engine computes itself (a run's, an agent's, a person's, the knowledge of a space, a decision's, a thread's, an approval's, an automation's, a learned skill's): never said by a program from outside. */
+export const saidByEngine = (name: unknown): boolean => typeof name === "string" && /^(flow|agent|person|knowledge|decision|thread|approval|automation|skill)\./.test(name);
 export const eventKeys = (name: string): string[] | null => (Object.hasOwn(EVENTS, name) ? [...EVENTS[name].needs, ...EVENTS[name].may] : null);
 
 /** What a chart says of one event it emits (alta-chart-0.1 §9, `events`). */

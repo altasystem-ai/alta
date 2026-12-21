@@ -27,7 +27,7 @@ describe("a skill folder", () => {
   it("needs a SKILL.md with a name and a description", () => {
     expect(skillFolderProblems([], undefined)).toEqual(["no SKILL.md in the folder"]);
     expect(skillFolderProblems([file("SKILL.md")], "# no front matter")[0]).toMatch(/front matter/);
-    expect(skillFolderProblems([file("SKILL.md")], "---\nname: Qi Gong\ndescription: x\n---\n")[0]).toMatch(/name is 1 to 40 lowercase/);
+    expect(skillFolderProblems([file("SKILL.md")], "---\nname: Qi Gong\ndescription: x\n---\n")[0]).toMatch(/name is 1 to 63 lowercase/);
     expect(skillFolderProblems([file("SKILL.md")], "---\nname: qigong\n---\n")[0]).toMatch(/description/);
     expect(skillFront(MD("qigong"))).toEqual({ name: "qigong", description: "Answer questions on qigong." });
     expect(skillFolderProblems([file("SKILL.md"), { path: "references", bytes: 0, kind: "dir" }, file("references/a.md")], MD("qigong"))).toEqual([]);
@@ -144,8 +144,8 @@ describe("skill.give", () => {
     expect(writesOf(n0)).toEqual([]);
     expect(existsSync(target)).toBe(false);
     expect(p.card).toMatchObject({ title: { en: "Give the skill posture to main", fr: "Donner la compétence posture à main" }, undo: { how: "none" } });
-    expect(p.card.body.en).toContain("revision 1");
-    expect(p.card.body.fr).toContain("révision 1");
+    expect(p.card.body.en).toContain("version 1");
+    expect(p.card.body.fr).toContain("version 1");
     expect(p.card.writes[0]).toMatch(/workspace\/skills\/posture\/$/);
     const r = await e.run(p.planId, { agree: true, wait: true });
     expect(r).toMatchObject({ state: "ok", result: { ok: true, skill: "posture", revision: 1 } });
@@ -160,7 +160,7 @@ describe("skill.give", () => {
     expect(store.keepSkill(from, { flow: "make-skill", run: "run-000009" })).toMatchObject({ revision: 2 });
     const e = engine();
     const p = await e.plan("skill.give", { skill: "posture", agent: "main" });
-    expect(p.card.body.en).toMatch(/revision 2.*goes to the archive first/);
+    expect(p.card.body.en).toMatch(/version 2.*goes to the archive first/);
     const r = await e.run(p.planId, { agree: true, wait: true });
     expect(r.state).toBe("ok");
     expect(readFileSync(join(target, "SKILL.md"), "utf8")).toContain("Second revision.");

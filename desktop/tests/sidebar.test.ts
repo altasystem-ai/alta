@@ -21,7 +21,7 @@ const hrefs = (html: string) => [...html.matchAll(/class="nav-item[^"]*"[^>]*hre
 /** Home, the dashboards and the automations: what the menu lists while Configure is folded. */
 const TOP = ["#home", "#dashboards", "#automations"];
 /** What Configure holds: the views of the workspace `default`, then Charts, Flows, Apps, System. */
-const CONFIGURE = ["#spaces/default", "#spaces/default/knowledge", "#spaces/default/threads", "#charts", "#flows", "#apps", "#system"];
+const CONFIGURE = ["#spaces/default", "#spaces/default/knowledge", "#spaces/default/skills", "#spaces/default/threads", "#charts", "#flows", "#apps", "#system"];
 const SET_UP = [...TOP, ...CONFIGURE];
 const ready = (setup: SystemDocument["setup"], todo = DEMO_SYSTEM.todo): SystemDoc =>
   ({ state: "ready", demo: false, doc: { ...DEMO_SYSTEM, setup, todo } });
