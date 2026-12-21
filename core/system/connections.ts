@@ -10,6 +10,7 @@ import type { Connects } from "../charts/connects";
 import { isSpaceId, MACHINE_SCOPE, type SpaceChannel } from "../spaces/spaces";
 import { DEFAULT_SPACE } from "../spaces/space-id";
 import { signinsProblems, type ConnectionSignin } from "./signins";
+import { accountsProblems, type Account } from "./accounts";
 
 type Text = { en: string; fr: string };
 type Health = "healthy" | "progressing" | "degraded" | "missing" | "unknown";
@@ -52,6 +53,8 @@ export interface SystemConnection {
   detail?: Text;
   /** Connected only: the sign-ins that keep it, their state and how to sign in again (RFC 0038 §3, core/system/signins.ts). */
   signins?: ConnectionSignin[];
+  /** An account's logins, in their order of use (RFC 0039 §1, core/system/accounts.ts). */
+  accounts?: Account[];
 }
 
 /** The first setup of the machine (the first install of its system chart). */
@@ -72,14 +75,13 @@ export const sitesConnectionId = (space: string) => `sites/${space}`;
 
 const WORDS = {
   local: t("On this machine: nothing leaves it.", "Sur cette machine : rien n'en sort."),
-  online: (name: string) => t(`Online, through ${name}.`, `En ligne, par ${name}.`),
   sitesTitle: t("Sites of the agents' browser", "Sites du navigateur des agents"),
   sites: (n: number) => (n === 1 ? t("1 site.", "1 site.") : t(`${n} sites.`, `${n} sites.`)),
 };
 
-/** The server's sentence about a provider: where it runs, never an address. */
-export function providerDetail(p: Provider): Text {
-  return p.local || !p.service ? WORDS.local : WORDS.online(p.service.name);
+/** The server's sentence about a provider: only one that runs on the machine has one (nothing leaves it). */
+export function providerDetail(p: Provider): Text | undefined {
+  return p.local || !p.service ? WORDS.local : undefined;
 }
 
 // ---------------------------------------------------------------- the rows
@@ -108,6 +110,8 @@ export interface ConnInput {
   carries?: (p: Provider) => boolean;
   /** Is this account's sign-in in place on the machine, or this channel's account held by it (its proof as last read, RFC 0038 §5)? Absent: none is. */
   signedIn?: (providerId: string) => boolean;
+  /** An account's logins in their order (RFC 0039 §1, `accountsOf`). Absent, or no login: none listed. */
+  accounts?: (providerId: string) => Account[] | undefined;
 }
 
 const HEALTH_ORDER: readonly Health[] = ["degraded", "missing", "progressing", "unknown", "healthy"];
@@ -161,17 +165,21 @@ export function connectionRows(input: ConnInput): SystemConnection[] {
     const said = input.spaces.flatMap(s => (s.channels ?? []).filter(c => c.provider === p.id));
     const byOwner = input.spaces.some(s => s.bindings?.[p.kind] === p.id) || said.length > 0;
     const can = [...providerDirections(p.id)];
-    const base = { id: providerConnectionId(p.id), kind, provider: p.id, title: { en: (p.label as Text).en, fr: (p.label as Text).fr }, detail: providerDetail(p) };
+    const detail = providerDetail(p);
+    const base = { id: providerConnectionId(p.id), kind, provider: p.id, title: { en: (p.label as Text).en, fr: (p.label as Text).fr }, ...(detail ? { detail } : {}) };
+    // An account's logins, once it is connected (RFC 0039 §1).
+    const logins = kind === "account" ? input.accounts?.(p.id) : undefined;
+    const acc = logins?.length ? { accounts: logins } : {};
     if (bound.length || said.length) {
       const uses = kind === "channel" ? DIRECTIONS.filter(d => said.some(c => c.uses.includes(d))) : [];
       const objs = bound.flatMap(r => Object.entries(r.bindings ?? {}).filter(([, v]) => v === p.id).map(([n]) => r.needs?.[n]).filter((x): x is { health: Health; reason?: string } => !!x));
       const w = worst(objs);
       const from = bound.some(r => r.system) ? "setup" : byOwner ? "owner" : [...bound].sort((a, b) => (a.chart < b.chart ? -1 : 1))[0].chart;
       out.push({ ...base, directions: { can, uses: kind === "channel" && !uses.length ? ["talk"] : uses }, status: "connected",
-        ...(w ? { health: w.health, ...(w.reason ? { reason: w.reason } : {}) } : {}), from, usedBy: [...new Set(bound.map(ref))].sort() });
+        ...(w ? { health: w.health, ...(w.reason ? { reason: w.reason } : {}) } : {}), from, usedBy: [...new Set(bound.map(ref))].sort(), ...acc });
     } else if ((kind === "account" || kind === "channel") && input.signedIn?.(p.id)) {
       // Signed in from System, used by no chart yet (RFC 0038 §5); a channel the machine holds that no agent talks on.
-      out.push({ ...base, directions: { can, uses: [] }, status: "connected", from: "owner", usedBy: [] });
+      out.push({ ...base, directions: { can, uses: [] }, status: "connected", from: "owner", usedBy: [], ...acc });
     } else if (!input.carries || input.carries(p)) {
       // Not used yet: an account to connect, a part of the machine to choose (System › Machine).
       out.push({ ...base, directions: { can, uses: [] }, status: "available", usedBy: [] });
@@ -243,7 +251,7 @@ export function setupState({ parts, doneAt, now }: { parts: readonly { ready: bo
 // ---------------------------------------------------------------- problems
 
 export interface ConnProblem { rule: "system.connection" | "system.setup" | "system.key" | "system.status"; field: string; msg: string }
-const CONN_KEYS = ["id", "kind", "provider", "chart", "title", "directions", "status", "health", "reason", "from", "usedBy", "space", "detail", "signins"] as const;
+const CONN_KEYS = ["id", "kind", "provider", "chart", "title", "directions", "status", "health", "reason", "from", "usedBy", "space", "detail", "signins", "accounts"] as const;
 const SETUP_KEYS = ["done", "at", "steps", "left"] as const;
 const isDate = (x: unknown) => typeof x === "string" && /^\d{4}-\d{2}-\d{2}T/.test(x) && !Number.isNaN(Date.parse(x));
 /** A detail that would carry what the document never holds: an address, an e-mail, a link, a token-like word. */
@@ -332,6 +340,11 @@ export function connectionsProblems(list: unknown, ctx: { spaces: ReadonlySet<st
     if (c.signins !== undefined) {
       if (!connected && c.kind !== "account" && c.kind !== "machine") say("system.connection", `${at}.signins`, "only a connected connection, an account or a part of the machine lists its sign-ins");
       for (const p of signinsProblems(c.signins, `${at}.signins`)) say("system.connection", p.field, p.msg);
+    }
+    // Its accounts (RFC 0039 §1): a connected account's logins, in their order.
+    if (c.accounts !== undefined) {
+      if (c.kind !== "account" || !connected || !id.startsWith("provider/")) say("system.connection", `${at}.accounts`, "only a connected account of a provider lists its accounts");
+      for (const p of accountsProblems(c.accounts, at)) say(p.rule === "system.account" ? "system.connection" : p.rule, p.field, p.msg);
     }
     if (c.space !== undefined && (!isSpaceId(c.space) || !ctx.spaces.has(c.space))) say("system.connection", `${at}.space`, `${String(c.space)} is not a space of the document`);
     if (c.detail !== undefined) {

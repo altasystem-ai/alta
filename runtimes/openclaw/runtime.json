@@ -21,7 +21,8 @@
     "mind.choice": "native",
     "mind.local": "native",
     "transcription": "native",
-    "phones": "native"
+    "phones": "native",
+    "accounts": "native"
   },
   "provides": { "mind": ["claude", "codex", "gemini", "local"], "channel": ["telegram", "inbox"], "browser": ["agent-chrome", "vm-chromium", "owner-chrome"] },
   "repairs": ["service.restart", "runtime.recover", "channel.reconnect", "signin.refresh", "automation.rerun"],

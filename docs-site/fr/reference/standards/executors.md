@@ -40,6 +40,9 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 | [`signin.cli`](#signin-cli) | Signs the owner in with a tool's own command line (claude, codex, gh…), from the browser they are looking at: the link (and a device code) shows in the page, a code is pasted in the page, a token typed in the card, or the tool's own flow in a Terminal window. | carte de plan | macos, linux | oui |
 | [`pkg.install`](#pkg-install) | Installs a program of a closed list with Homebrew (`brew install`), with progress. | carte de plan | macos, linux | oui |
 | [`runtime.config-set`](#runtime-config-set) | Changes one setting of the runtime, from the closed list of its manifest; the old value comes back on undo. | carte de plan | macos, linux | oui |
+| [`account.add`](#account-add) | Signs one more account of a mind in, kept by the runtime beside the others (a Terminal window; the secret is typed in the runtime's own prompt). | carte de plan | macos, linux | non |
+| [`account.order`](#account-order) | Sets the order the runtime uses a mind's accounts in: at a limit, the next one takes over the same task. | carte de plan | macos, linux | oui |
+| [`account.remove`](#account-remove) | Signs one account of a mind out of the runtime and forgets it; the other accounts stay. | carte de plan | macos, linux | oui |
 | [`mac.open-pane`](#mac-open-pane) | Opens a pane of System Settings (microphone, accessibility…). Changes nothing: no card. | aucune (un clic) | macos | non |
 | [`app.open`](#app-open) | Opens an app (the runtime's, Alta). Changes nothing: no card. | aucune (un clic) | macos | non |
 | [`channel.connect`](#channel-connect) | Connects a chat channel (Telegram, WhatsApp, Slack, Discord) through the bound runtime: the bot token typed in the card (Slack: its bot token and its app-level token), or the channel's own login (WhatsApp: a QR code). | carte de plan | macos, linux | oui |
@@ -494,6 +497,50 @@ Changes one setting of the runtime, from the closed list of its manifest; the ol
 
 ```json
 "run":  { "do": "runtime.config-set", "args": { "path": "cron.catch_up_missed", "value": { "input": "value" }} }
+```
+
+## `account.add` {#account-add}
+
+Signs one more account of a mind in, kept by the runtime beside the others (a Terminal window; the secret is typed in the runtime's own prompt).
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `provider` | choice | `claude`, `codex`, `gemini` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · **Besoins** terminal, gui · **Secret** terminal
+
+```json
+"run":  { "do": "account.add", "args": { "provider": "claude" }}
+```
+
+## `account.order` {#account-order}
+
+Sets the order the runtime uses a mind's accounts in: at a limit, the next one takes over the same task.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `provider` | choice | `claude`, `codex`, `gemini` | oui |
+| `order` | text | at most 800 characters, `^[a-z][a-z0-9-]{0,31}:[A-Za-z0-9@._+-]{1,80}(,[a-z][a-z0-9-]{0,31}:[A-Za-z0-9@._+-]{1,80}){0,7}$` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "account.order", "args": { "provider": "claude", "order": { "input": "order" }} }
+```
+
+## `account.remove` {#account-remove}
+
+Signs one account of a mind out of the runtime and forgets it; the other accounts stay.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `provider` | choice | `claude`, `codex`, `gemini` | oui |
+| `account` | text | at most 120 characters, `^[a-z][a-z0-9-]{0,31}:[A-Za-z0-9@._+-]{1,80}$` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "account.remove", "args": { "provider": "claude", "account": { "input": "account" }} }
 ```
 
 ## `mac.open-pane` {#mac-open-pane}

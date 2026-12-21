@@ -137,6 +137,7 @@ export const CAP_WORDS: Readonly<Record<RuntimeCapability, { need: Text2; cannot
   "mind.local": { need: { en: "a model on the machine", fr: "un modèle sur la machine" }, cannot: { en: "cannot use one", fr: "ne sait pas s'en servir" } },
   transcription: { need: { en: "voice notes transcribed on the machine", fr: "des messages vocaux transcrits sur la machine" }, cannot: { en: "cannot transcribe them there", fr: "ne sait pas les y transcrire" } },
   phones: { need: { en: "a phone driven by an agent", fr: "un téléphone piloté par un agent" }, cannot: { en: "cannot reach a phone", fr: "ne sait pas joindre un téléphone" } },
+  accounts: { need: { en: "several accounts of one AI, used in turn", fr: "plusieurs comptes d'une même IA, utilisés à tour de rôle" }, cannot: { en: "keeps one account of each AI", fr: "ne garde qu'un compte par IA" } },
 };
 
 /** What installing on this runtime does with each required capability. */
