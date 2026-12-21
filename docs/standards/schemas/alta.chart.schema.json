@@ -2422,7 +2422,7 @@
         },
         "agent": {
           "type": "string",
-          "description": "The agent it wakes: an agent of the chart, or main."
+          "description": "The agent it wakes: an agent of the chart, or main; in a project chart, `role:<role>`, a role of `space.requires`."
         },
         "schedule": {
           "type": "object",

@@ -232,7 +232,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     const answer = answerOf(runtime);
     const seenAt = readOf(runtime);
     // The owner label of the instance (alta-runtime §3.2): its space, absent for the machine scope (RFC 0020 §5).
-    const owner = { chart: id, revision: record.revision, ...(scope !== "machine" ? { space: scope } : {}) };
+    const owner = { chart: id, revision: record.revision, ...(scope !== "machine" ? { space: scope } : {}), ...(project ? { project } : {}) };
     // The revision each object kept from an earlier revision was last written for (alta-chart §14 `labels`).
     const carried = record.labels && typeof record.labels === "object" && !Array.isArray(record.labels) ? record.labels : undefined;
 
@@ -325,6 +325,8 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
 
     // An automation is wanted `on` only when a part of the chart turns it on (`automation.enable`) and that part ran.
     const turnedOn = key => [...parts.values()].some(p => p.do === "automation.enable" && p.args?.key === key && !["Planned", "NeedsInput", "Blocked", "Unsupported", "Unknown"].includes(conds.get(`part-${p.id}`)?.state));
+    // An automation of a project is created by its part (RFC 0047): with no part that runs here, none is wanted.
+    const madeHere = key => !project || [...parts.values()].some(p => p.do === "automation.enable" && p.args?.key === key);
     // An agent that is the machine's main agent (RFC 0032, the record's `main`) is the machine chart's object, not this
     // release's: its skills are read among the main agent's.
     const onMain = Array.isArray(record.main) ? record.main : [];
@@ -340,7 +342,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
       const agents = typeof s.slug === "string" ? givenTo(sid) : [];
       runtimeObject({ kind: "skill", local: sid, ...(typeof s.version === "string" ? { version: s.version } : {}), ...(agents.length ? { agents } : {}) }, isText(s.title) ? s.title : skillNames[sid] ? word(skillNames[sid]) : undefined);
     }
-    for (const a of chart?.automations ?? []) if (V.holds(a.when, chosen)) runtimeObject({ kind: "automation", local: String(a.key), on: turnedOn(a.key) }, a.title);
+    for (const a of chart?.automations ?? []) if (V.holds(a.when, chosen) && madeHere(a.key)) runtimeObject({ kind: "automation", local: String(a.key), on: turnedOn(a.key) }, a.title);
     // An automation of the chart whose `when` does not hold is created off with its agent (agent.create creates every
     // automation of the agent, off; a value changed later turns another one on): while it is off, it is the release's,
     // neither outside any chart nor an extra; turned on, it is an extra (`ObjectExtra`).

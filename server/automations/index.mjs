@@ -5,7 +5,7 @@ import { listSpaces } from "../spaces/paths.mjs";
 import { readSpaces } from "../spaces/store.mjs";
 import { releaseInstances } from "../threads/index.mjs";
 import * as R from "../runtimes/index.mjs";
-import { automationOwner } from "../runtimes/render-input.mjs";
+import { automationOwner, projectAutomation } from "../runtimes/render-input.mjs";
 import { systemChart } from "../sessions/index.mjs";
 import { createAutomations } from "./store.mjs";
 
@@ -23,4 +23,5 @@ export const automations = createAutomations({
     projectsOf: space => (readSpaces(HOME)?.spaces.find(s => s.id === space)?.projects ?? []).filter(p => typeof p?.path === "string"),
   },
   ownerOf: key => automationOwner(key),
+  declared: (owner, key) => projectAutomation({ chart: owner.chart, space: owner.space, project: owner.project, key }),
 });

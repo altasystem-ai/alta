@@ -147,6 +147,12 @@ describe("a server on the fake runtime, with --allow-ask (and --allow-install, f
     expect(message).toContain("Prices come from the 2027 price list.");
     expect(message.endsWith("</session-context>\n\nCheck every link.")).toBe(true);
     expect(edit).toEqual(expect.arrayContaining(["--name", "Broken links", "--cron", "0 6 * * 1", "--tz", "Europe/Paris", "--announce"]));
+    // Its title too: the context names the project by it.
+    const n = calls(home).filter(c => c.argv[1] === "edit").length;
+    expect((await call(srv, "POST", "/api/spaces/default/projects/site/title", { title: "Shop" })).status).toBe(200);
+    await until(() => calls(home).filter(c => c.argv[1] === "edit").length > n);
+    const again = calls(home).filter(c => c.argv[1] === "edit").at(-1)!.argv;
+    expect(again[again.indexOf("--message") + 1]).toContain("<session-context>\nProject: Shop");
   });
 
   it("changes it: its words, its time, its agent, out of its project", async () => {

@@ -104,7 +104,7 @@ context they were given.
 
 The chart format does not change: a chart declares `automations[]` as before, and they are listed with the others,
 marked with their chart. A job the engine's own install or a part of the runtime declares is neither a chart's nor the owner's: it is listed, and
-can be turned on, off and run only. A chart made for a project still declares none.
+can be turned on, off and run only. A chart made for a project declares none here; RFC 0047 lets it.
 
 ## Examples
 
@@ -149,7 +149,7 @@ runtime lists no automation. `observe` and `automation.set` are unchanged. No ch
 
 - Turning a chart's automation off from a page is a difference the sync may report as drift.
 - An interval (`every`) has no time of its own: its times of a week are counted from its next run.
-- A chart made for a project that declares automations.
+- A chart made for a project that declares automations: answered by RFC 0047.
 
 ## Implementation
 

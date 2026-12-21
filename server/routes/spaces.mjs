@@ -116,6 +116,10 @@ async function agentsOf(space) {
   try { return (await import("../sessions/index.mjs")).sessions.agents(space).map(a => `${a.chart}/${a.agent}`); } catch { return undefined; }
 }
 
+/** The automations of a project carry its title and its context in their text: they are given the new ones. Not waited
+ *  for, and one that fails keeps the old text until it is changed. */
+const refreshAutomations = p => { void import("../automations/index.mjs").then(m => m.automations.refreshProject(p.space, p.project)).catch(() => {}); };
+
 /** After the spaces file changed: the machine's document again (its `spaces`). */
 const changed = () => { refreshSystem(undefined, { cached: true }); refreshSoon(); };
 
@@ -136,9 +140,7 @@ export default [
   { method: "POST", path: "/api/spaces/:space/projects/:project/context", cap: "install", handler: (req, res, url, p) => reply(res, async () => {
     const b = await readBody(req, 64 * 1024);
     const r = setProjectContext(p.space, p.project, { instructions: b?.instructions, files: b?.files, agents: b?.agents }, { known: b?.agents !== undefined ? await agentsOf(p.space) : undefined });
-    // The automations of the project carry its context in their text: they are given the new one. Not waited for, and
-    // one that fails keeps the old context until it is changed.
-    void import("../automations/index.mjs").then(m => m.automations.refreshProject(p.space, p.project)).catch(() => {});
+    refreshAutomations(p);
     return r;
   }) },
   { method: "GET", path: "/api/spaces/:space/projects/:project/files", handler: (req, res, url, p) => {
@@ -147,7 +149,7 @@ export default [
       ? demoRead(res, p, (d, id) => ({ dir, entries: d.folders?.[id]?.[dir] ?? [] }))
       : reply(res, async () => projectFolder(p.space, p.project, dir));
   } },
-  { method: "POST", path: "/api/spaces/:space/projects/:project/title", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = renameProject(p.space, p.project, b?.title); changed(); return r; }) },
+  { method: "POST", path: "/api/spaces/:space/projects/:project/title", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = renameProject(p.space, p.project, b?.title); refreshAutomations(p); changed(); return r; }) },
   { method: "POST", path: "/api/spaces/:space/projects/:project/remove/plan", handler: (req, res, url, p) => reply(res, async () => { await readBody(req); return projectRemovePlan(p.space, p.project); }) },
   { method: "POST", path: "/api/spaces/:space/projects/:project/remove", cap: "install", handler: (req, res, url, p) => reply(res, async () => { const b = await readBody(req); const r = removeProject(p.space, p.project, b?.digest); changed(); return r; }) },
 ];

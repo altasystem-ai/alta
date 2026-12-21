@@ -16,7 +16,7 @@ The sync axis of alta.system/1 (RFC 0004 §2, "Sync: the release record against 
 
 ### `sameOwner` <Badge type="info" text="function" />
 
-Whether an object's label is this release's (RFC 0020 §5): the same chart, and the same space; a label with no `space`
+Whether an object's label is this release's (RFC 0020 §5): the same chart, the same space and the same project; a label with no `space`
 (written before spaces) is the release of that chart in `default` or the machine scope.
 
 ```ts

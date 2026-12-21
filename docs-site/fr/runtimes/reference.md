@@ -134,7 +134,7 @@ Chaque entrée et chaque sortie est du JSON : elle survit à `JSON.parse(JSON.st
 | `repair` | oui | `{ kind, args }` une sorte de réparation de ses `repairs` | plan, apply, check |
 | `send` | oui | `{ agent, text, session?, timeoutMs? }` (le texte va sur l'entrée standard du runtime, jamais dans ses arguments ; `session` nomme une des sessions de l'agent ; `timeoutMs` est le temps d'attente de l'émetteur, 3 minutes s'il est absent) | `{ ok, reply?, error?, running? }` |
 | `mcp.set` | oui | un serveur MCP d'un chart installé, résolu par le serveur ; `state: "off"` le retire ; un secret seulement dans `ctx.secrets`. Un adaptateur peut s'en passer : il ne peut alors brancher aucun serveur MCP | plan, apply, check |
-| `observe` | non | `{}` | chaque agent, automatisation et compétence que le runtime tient, chacun avec son étiquette de propriétaire `{ chart, revision, space? }` quand un chart l'a créé ; une liste que le runtime ne sait pas lire vaut `"unknown"`. Un adaptateur peut s'en passer : l'aiguilleur répond alors `"unknown"` ([la spécification, §3.2](/reference/advanced/specs/alta-runtime-0.1)) |
+| `observe` | non | `{}` | chaque agent, automatisation et compétence que le runtime tient, chacun avec son étiquette de propriétaire `{ chart, revision, space?, project? }` quand un chart l'a créé ; une liste que le runtime ne sait pas lire vaut `"unknown"`. Un adaptateur peut s'en passer : l'aiguilleur répond alors `"unknown"` ([la spécification, §3.2](/reference/advanced/specs/alta-runtime-0.1)) |
 | `phones` | non | `{}` | `{ phones }` : les téléphones appairés au runtime, ou `"unknown"` |
 | `phone.see` | non | `{ node }` | l'écran d'un téléphone, ou `{ error, code }` |
 | `phone.act` | le téléphone, jamais la machine | `{ node, snapshotId, action }` | `{ code, message? }`, ou `{ error, code }` |
@@ -167,10 +167,10 @@ Une automatisation est ce qu'un agent fait seul, à une heure que le runtime gar
 |---|---|---|
 | `automation.list` | `{}` | `{ automations }` : chaque automatisation du runtime, chacune `{ key, agent?, owner?, title?, when?, text?, state, next?, lastRun?, running?, deliver? }` |
 | `automation.runs` | `{ key, n? }` | `{ runs }`, le plus récent d'abord ; chaque lancement `{ at, status, ms?, summary?, session? }` |
-| `automation.write` | `{ key?, agent, title, when, text, deliver? }` | `{ key }` : créée (sans `key`) ou modifiée (`key`) |
-| `automation.remove` | `{ key }` | `{}` |
+| `automation.write` | `{ key?, agent, title, when, text, deliver?, owner? }` | `{ key }` : créée (sans `key`) ou modifiée (`key`) |
+| `automation.remove` | `{ key, owner? }` | `{}` |
 
-`when` est `{ cron, tz? }` (cinq champs), `{ every }` (`30m`, `2h`, `1d`) ou `{ at }` (une heure ISO). `key` est le nom que `observe` donne à la même automatisation, et `owner` son étiquette de propriétaire quand un chart l'a faite : `automation.write` avec une `key` et `automation.remove` refusent une telle automatisation avec `code: "ChartOwned"`. Un échec est `{ error, code }`.
+`when` est `{ cron, tz? }` (cinq champs), `{ every }` (`30m`, `2h`, `1d`) ou `{ at }` (une heure ISO). `key` est le nom que `observe` donne à la même automatisation, et `owner` son étiquette de propriétaire quand un chart l'a faite : `automation.write` avec une `key` et `automation.remove` refusent une telle automatisation avec `code: "ChartOwned"`, sauf si l'entrée porte l'`owner` du même chart, du même espace et du même projet : le serveur crée, modifie et supprime ainsi une automatisation qu'un chart déclare pour un projet. L'étiquette est alors écrite avec l'automatisation. Un échec est `{ error, code }`.
 
 Ces verbes ne sont appelés que par le serveur. Un adaptateur répond aux quatre ou à aucun : s'il en manque un, le serveur dit que le runtime ne liste aucune automatisation ([la spécification, §3.6](/reference/advanced/specs/alta-runtime-0.1)).
 
@@ -179,7 +179,7 @@ Ces verbes ne sont appelés que par le serveur. Un adaptateur répond aux quatre
 ```text [RenderInput]
 RenderInput {
   chart: string, agent: string                  agent: the agent's runtime name
-  owner: { chart, revision, space? }            the owner label the adapter writes (given by the server)
+  owner: { chart, revision, space?, project? }            the owner label the adapter writes (given by the server)
   name?: Text                                   the agent's name
   files: { path, text }[]                       its chart files, render marks replaced, paths relative to its workspace
   model?: string                                the model id its mind resolves to; absent, the runtime's default

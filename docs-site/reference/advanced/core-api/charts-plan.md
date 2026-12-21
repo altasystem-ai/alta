@@ -14,7 +14,8 @@ outline: [2,3]
 
 ### `projectCheck` <Badge type="info" text="function" />
 
-A check of a project instance: `space` and `project` on each check that reads the instance (an `all`, each of its).
+A check of a project instance: `space` and `project` on each check that reads the instance, the runtime name of the
+ automation an `automation` check reads (an `all`, each of its).
 
 ```ts
 function projectCheck<K extends { type?: unknown }>(space: string | undefined, project: string | undefined, k: K): K

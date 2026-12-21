@@ -545,7 +545,8 @@ const ALTA_SERVER_NAME = /^alta-[0-9a-f]{10}$/
 ### `runtimeName` <Badge type="info" text="function" />
 
 The runtime name of an object of an instance (an agent, an automation key, an MCP server, a channel group): the id as
-written in the machine scope and in `default`, `<space>--<id>` in any other space.
+written in the machine scope and in `default`, `<space>--<id>` in any other space. An automation of a project instance
+(its scope word `<space>@<project>`, RFC 0047) is `<space>--<project>--<key>`, its space named even when `default`.
 
 ```ts
 function runtimeName(scope: string, id: string): string

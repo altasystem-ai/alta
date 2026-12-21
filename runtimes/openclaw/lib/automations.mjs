@@ -4,16 +4,17 @@
 //
 //   automation.list     openclaw cron list --all --json                      read only, the Gateway on 127.0.0.1
 //   automation.runs     openclaw cron runs <id> --limit <n> --json           read only
-//   automation.write    openclaw cron add …  |  openclaw cron edit <id> …    an automation no chart made
-//   automation.remove   openclaw cron rm <id> --json                         an automation no chart made
+//   automation.write    openclaw cron add …  |  openclaw cron edit <id> …    an automation no chart made, or one a chart declares for a project
+//   automation.remove   openclaw cron rm <id> --json                         an automation no chart made, or one a chart declares for a project
 //
 // A job is named by its declaration key when it has one no other job bears, else by its id: the same name `observe`
-// gives it. An automation a chart made (it bears an owner label, lib/owners.mjs) is listed, never written nor removed
-// here: its text and its times are its chart's. Every argv is constant in shape; nothing goes through a shell.
+// gives it. An automation a chart made (it bears an owner label, lib/owners.mjs) is listed, and written or removed here only
+// when the input names that same owner (`owner`, RFC 0047: the server, for the chart's own step): its text and its times
+// are its chart's. Every argv is constant in shape; nothing goes through a shell.
 
 import { randomBytes } from "node:crypto";
 import { oc, ocJson, why } from "./oc.mjs";
-import { readLabels } from "./owners.mjs";
+import { label, ownerOf, readLabels, unlabel } from "./owners.mjs";
 
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/;
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
@@ -133,9 +134,17 @@ export function whenArgs(w) {
   return null;
 }
 
+/** Whether a job a chart declares is `owner`'s: its label says so, or it bears none (its key is the server's own). */
+function heldBy(owner, declared) {
+  const l = readLabels()?.automations[declared];
+  return !l || (l.chart === owner.chart && l.space === owner.space && l.project === owner.project);
+}
+const OTHER = "this automation is declared elsewhere";
+
 /**
- * `automation.write { key?, agent, title, when, text, deliver? }`: makes an automation (no `key`: created on, under a
- * key of the adapter's) or changes one (`key`). One a chart made is refused. → `{ key }`.
+ * `automation.write { key?, agent, title, when, text, deliver?, owner? }`: makes an automation (no `key`: created on,
+ * under a key of the adapter's) or changes one (`key`). One a chart made is refused, unless `owner` is its own label:
+ * then `key` is its declaration key, it is made (on) when it is not there, and it bears the label. → `{ key }`.
  */
 export async function write(input, ctx = {}) {
   const i = input ?? {};
@@ -146,6 +155,17 @@ export async function write(input, ctx = {}) {
   const when = whenArgs(i.when);
   if (!when) return fail("when: { cron, tz? }, { every } or { at }", "BadInput");
   const body = ["--name", title, "--agent", i.agent, ...when, "--message", i.text, "--session", "isolated", i.deliver === true ? "--announce" : "--no-deliver", "--json"];
+  const owner = i.owner === undefined ? null : ownerOf(i.owner);
+  if (i.owner !== undefined && (!owner || typeof i.key !== "string" || !NAME.test(i.key))) return fail("owner: { chart, revision, space?, project? }, with the key it declares", "BadInput");
+  if (owner) {
+    const { hit, error } = await find(i.key, ctx.signal);
+    if (error && error.code !== "NoAutomation") return error;
+    if (hit && !heldBy(owner, i.key)) return fail(OTHER, "ChartOwned");
+    const r = await oc(hit ? ["cron", "edit", hit.job.id, ...body] : ["cron", "add", "--declaration-key", i.key, ...body], { signal: ctx.signal, timeout: 60000 });
+    if (!r.ok) return fail(why(r, `openclaw cron ${hit ? "edit" : "add"} failed`));
+    label("automations", i.key, owner);
+    return { key: i.key };
+  }
   if (i.key === undefined) {
     const key = `alta-${randomBytes(5).toString("hex")}`;
     const r = await oc(["cron", "add", "--declaration-key", key, ...body], { signal: ctx.signal, timeout: 60000 });
@@ -158,11 +178,18 @@ export async function write(input, ctx = {}) {
   return r.ok ? { key: hit.key } : fail(why(r, "openclaw cron edit failed"));
 }
 
-/** `automation.remove { key }`: removes an automation no chart made; its past sessions stay in the runtime. */
+/**
+ * `automation.remove { key, owner? }`: removes an automation no chart made, or the one the chart of `owner` declares
+ * (already gone: done); its past sessions stay in the runtime.
+ */
 export async function remove(input, ctx = {}) {
+  const owner = input?.owner === undefined ? null : ownerOf(input.owner);
+  if (input?.owner !== undefined && !owner) return fail("owner: { chart, revision, space?, project? }", "BadInput");
   const { hit, error } = await find(input?.key, ctx.signal);
+  if (owner && error?.code === "NoAutomation") { unlabel("automations", input.key); return {}; }
   if (error) return error;
-  if (fixedKey(hit.declared)) return fail("this automation is declared elsewhere: it is removed where it is declared", "ChartOwned");
+  if (owner ? !heldBy(owner, input.key) : fixedKey(hit.declared)) return fail("this automation is declared elsewhere: it is removed where it is declared", "ChartOwned");
   const r = await oc(["cron", "rm", hit.job.id, "--json"], { signal: ctx.signal, timeout: 40000 });
+  if (r.ok && owner) unlabel("automations", input.key);
   return r.ok ? {} : fail(why(r, "openclaw cron rm failed"));
 }

@@ -34,7 +34,7 @@ Un chart d'agent ou d'équipe s'installe dans un espace par défaut : chaque esp
 
 - Un chart `system`, `runtime`, `package` ou `skill` s'installe toujours une fois par machine, comme un chart qui liste des `services` ou des `hooks` : avec `"scope": "space"`, `alta lint` signale <ErrorRef id="chart.space" />.
 - Un chart dont les agents ont droit à la mémoire de la machine (`mcp.gbrain.*`) est de la portée machine par défaut. Avec `"scope": "space"`, il est refusé, parce que ce que la mémoire de la machine contient a été écrit par les agents de tous les espaces : <ErrorRef id="chart.space-cross" />.
-- Un chart `module` ou `content` peut aussi dire `"scope": "project"` : il s'installe une fois par projet d'un espace, et ne déclare aucun agent.
+- Un chart `module` ou `content` peut aussi dire `"scope": "project"` : il s'installe une fois par projet d'un espace, et ne déclare aucun agent. Il peut déclarer des automatisations : chacune nomme un rôle de l'espace comme agent (`"agent": "role:lead"`, avec `lead` dans `requires`), et une partie `automation.enable` la crée dans le projet. L'exemple `examples/chart-module/project-review` en est un ; sinon, `alta lint` signale <ErrorRef id="chart.project-scope" />.
 - Une nouvelle version ne change pas la portée : le propriétaire retire le chart, puis installe le nouveau.
 
 </Step>

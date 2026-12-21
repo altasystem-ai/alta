@@ -392,7 +392,7 @@ observe {} → Observe {
                                lastRun?: { at: ISO date, ok: boolean | "unknown" }, next?: ISO date } ]
   skills:      "unknown" | [ { id, agent?, owner?: Owner, present: boolean, version?: string } ]
 }
-Owner { chart: "<chart id>", revision: number, space?: "<space id>" }
+Owner { chart: "<chart id>", revision: number, space?: "<space id>", project?: "<project id>" }
 ```
 
 - **A closed answer.** These keys and no other (`OBSERVE_KINDS`, `core/runtimes/observe.ts`). A runtime that cannot
@@ -407,7 +407,8 @@ Owner { chart: "<chart id>", revision: number, space?: "<space id>" }
   never reads a release record: the server compares.
 - **The owner label.** Each agent, automation or skill a chart created carries `Owner`: the chart's id and the release
   revision it was last written for, and the space of the instance (`space`, a space id of
-  [alta-spaces-0.1](alta-spaces-0.1.md); absent for the machine scope). A label with no `space` is read as the release
+  [alta-spaces-0.1](alta-spaces-0.1.md); absent for the machine scope), and its project when the instance is one of a
+  project (`project`, always with `space`). A label with no `space` is read as the release
   of that chart in `default` or the machine scope, whichever exists. The server gives it, from the release record: `owner` in `RenderInput` (the agent
   and its automations), in `automation.set` (the chart that declares that key) and in a skill install (the chart whose
   part runs it). The adapter writes it when it
@@ -697,8 +698,8 @@ no capability of the manifest. `automation.set` (§3) is not one of them: it is 
 |---|---|---|
 | `automation.list` | `{}` | `{ automations: RuntimeAutomation[] }`: every automation of the runtime, from a chart or not |
 | `automation.runs` | `{ key, n? }` (`n`: 1 to 100, 20 when absent) | `{ runs: RuntimeRun[] }`, the newest first |
-| `automation.write` | `{ key?, agent, title, when, text, deliver? }` (`agent`: its runtime name; `title`: one line, 80 characters at most; `text`: 33000 characters at most, an instruction of 16000 at most and what the server puts before it) | `{ key }`. No `key`: a new automation, on, under a key of the adapter's. `key`: that automation is changed |
-| `automation.remove` | `{ key }` | `{}`: the automation is gone; the sessions of its past runs stay in the runtime |
+| `automation.write` | `{ key?, agent, title, when, text, deliver?, owner?: Owner }` (`agent`: its runtime name; `title`: one line, 80 characters at most; `text`: 33000 characters at most, an instruction of 16000 at most and what the server puts before it) | `{ key }`. No `key`: a new automation, on, under a key of the adapter's. `key`: that automation is changed. `key` and `owner`: a chart's own automation, below |
+| `automation.remove` | `{ key, owner?: Owner }` | `{}`: the automation is gone; the sessions of its past runs stay in the runtime |
 
 ```
 When = { cron: string, tz?: string }        five fields: minute hour day-of-month month day-of-week; numbers, *, lists,
@@ -709,9 +710,10 @@ When = { cron: string, tz?: string }        five fields: minute hour day-of-mont
 RuntimeAutomation {
   key: string                               the name `observe` gives the same automation (§3.2)
   agent?: string                            the runtime name of its agent; absent: the server lists no row for it
-  owner?: { chart, revision, space? }       the owner label (§3.2), when a chart made it
+  owner?: { chart, revision, space?, project? }   the owner label (§3.2), when a chart made it
   fixed?: true                              something declares it (a chart, the engine's install, a part of the
                                             runtime): `automation.write` and `automation.remove` refuse it
+                                            without its `owner`
   title?: string                            one line
   when?: When                               absent when something else than the clock starts it
   text?: string                             what the agent is told each time
@@ -735,6 +737,12 @@ A failure is `{ error, code }`: `BadInput`, `NoAutomation` (no automation of tha
 times are whoever declares it's), `RuntimeSilent` (the runtime did not answer), `RuntimeRefused` (it answered no, with its own
 line). The server checks what a runtime answers field by field (`core/automations/automation.ts`) and drops what is
 not of its form.
+
+**With `owner`** (RFC 0047), the server writes the automation a chart installed in a project declares, under the `key` it
+gives (`<space>--<project>--<key>`). An automation with that key that is not there is made, on; one whose label is of the
+same `chart`, `space` and `project` (any `revision`) is changed and keeps its state; any other is `ChartOwned`. The label
+is written with it. `automation.remove` with `owner` follows the same rule, takes the label away, and answers `{}` when
+the automation is already gone.
 
 **OpenClaw.** `runtimes/openclaw/lib/automations.mjs`, over its scheduler: `openclaw cron list --all --json`,
 `cron runs <id> --limit <n> --json`, `cron add`, `cron edit <id>`, `cron rm <id>`. A job is named by its declaration
@@ -825,7 +833,7 @@ written in the dispatcher).
 | `skill.install` | `agent.render` with `skills` only (the step's agent, `main` by default), and the `owner` label of the chart whose part it is |
 | `skill.give` | `agent.render` with `skills: [{ id, dir }]` only: a skill made on the machine, `dir` the folder of its revision in the store. The adapter copies it into the agent's own skills (`main` too) |
 | `agent.render-main` | `agent.render { agent: "main", name }`: the runtime's own main agent's name only |
-| `automation.enable`, `automation.disable`, `automation.run` | `automation.set` `on`, `off`, `once` (the automation's agent) |
+| `automation.enable`, `automation.disable`, `automation.run` | `automation.set` `on`, `off`, `once` (the automation's agent). In a project instance (`project` in the step), `automation.enable` is `automation.write` and `automation.disable` is `automation.remove`, with the `owner` label (§3.6) |
 | `runtime.bind { kind, provider, primary? }` | `bind { kind, provider, primary }` (a mind: the runtime then can think with it; with `primary`, its default model. A channel, with `primary`: the runtime's destination for automatic messages, the server adding `args.to`, RFC 0041) |
 | `channel.connect`, `channel.pair-approve`, `channel.reconnect` | `bind { kind: "channel" }` |
 | `channel.group { channel, group, agent, chat?, topic?, name? }` | `bind { kind: "channel", provider, args: { group, agent, chat?, topic?, name? } }`: a space's group (its runtime name `<space>--<talk id>`) routed to one agent: the whole group, one topic, or a topic the bot makes once, named `name` (`topic: "new"`). The owner creates the group, adds the bot and sends /start in it (a bot cannot create a group); without `chat` and none kept, the run finds the group from that /start, the runtime's own reader of the bot's messages paused meanwhile, and keeps its address in its own map. The person who sent /start may write in the group. The run says the fix when the bot cannot read the group or make topics there |

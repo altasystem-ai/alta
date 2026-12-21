@@ -145,7 +145,7 @@ Answer `session.list`, `session.new`, `session.load`, `session.prompt`, `session
 
 This step is optional. Without it, the automations of a chart still run on the runtime, and no page lists them.
 
-An automation is what an agent does on its own, at a time the runtime keeps. Answer `automation.list`, `automation.runs`, `automation.write` and `automation.remove`, all four, over the runtime's own scheduler. Name each automation by the key `observe` gives it, give its owner label when a chart made it, and refuse to write or remove such an automation (`code: "ChartOwned"`). Translate the runtime's schedule to `when`: five cron fields, an interval or one time; leave `when` out for what the clock does not start. Build every argv from constants and checked values, never a shell string. The [reference](/runtimes/reference#automation-verbs) lists each verb's input and output; `runtimes/openclaw/lib/automations.mjs` is a complete example.
+An automation is what an agent does on its own, at a time the runtime keeps. Answer `automation.list`, `automation.runs`, `automation.write` and `automation.remove`, all four, over the runtime's own scheduler. Name each automation by the key `observe` gives it, give its owner label when a chart made it, and refuse to write or remove such an automation (`code: "ChartOwned"`) unless the input carries the same `owner`. Translate the runtime's schedule to `when`: five cron fields, an interval or one time; leave `when` out for what the clock does not start. Build every argv from constants and checked values, never a shell string. The [reference](/runtimes/reference#automation-verbs) lists each verb's input and output; `runtimes/openclaw/lib/automations.mjs` is a complete example.
 
 </Step>
 

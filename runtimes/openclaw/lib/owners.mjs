@@ -7,7 +7,8 @@
 // the same profile, and goes with it: an OpenClaw home made again has no label. Nothing of OpenClaw reads it.
 //
 //   { "agents": { <agent>: Owner }, "automations": { <declaration key>: Owner }, "skills": { <slug>: Owner } }
-//   Owner { chart, revision, space? }   space: the instance's (RFC 0020 §5), absent for the machine scope
+//   Owner { chart, revision, space?, project? }   space: the instance's (RFC 0020 §5), absent for the machine scope;
+//                                                 project: a project instance's (RFC 0047)
 //
 // An automation is labelled by its declaration key: OpenClaw keeps one job per key (a second `cron add` with the same
 // key reconciles the job). A skill by its slug: OpenClaw installs skills for every agent.
@@ -43,15 +44,17 @@ export function labelsFile() {
   return { path: join(h.home, FILE), shown: `${h.shown}/${FILE}` };
 }
 
-/** A well-formed owner label { chart, revision }, or null. */
+/** A well-formed owner label { chart, revision, space?, project? }, or null. */
 export function ownerOf(x) {
   if (!x || typeof x !== "object" || Array.isArray(x)) return null;
-  if (Object.keys(x).some(k => k !== "chart" && k !== "revision" && k !== "space")) return null;
+  if (Object.keys(x).some(k => k !== "chart" && k !== "revision" && k !== "space" && k !== "project")) return null;
   if (typeof x.chart !== "string" || !CHART_ID.test(x.chart)) return null;
   if (!Number.isInteger(x.revision) || x.revision < 1) return null;
   // The space of an instance (RFC 0020 §5): a label without it is the machine scope's or default's.
   if (x.space !== undefined && (typeof x.space !== "string" || !SPACE_ID.test(x.space))) return null;
-  return { chart: x.chart, revision: x.revision, ...(x.space !== undefined ? { space: x.space } : {}) };
+  // The project of a project instance (RFC 0047), always with its space.
+  if (x.project !== undefined && (typeof x.project !== "string" || !SPACE_ID.test(x.project) || x.space === undefined)) return null;
+  return { chart: x.chart, revision: x.revision, ...(x.space !== undefined ? { space: x.space } : {}), ...(x.project !== undefined ? { project: x.project } : {}) };
 }
 
 /** The labels kept: an object of the three kinds; null when the file is there but cannot be read as labels. */

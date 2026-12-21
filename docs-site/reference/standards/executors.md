@@ -17,8 +17,8 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 | [`agent.message`](#agent-message) | Sends a prepared message to one of the owner's agents, through the bound runtime. | plan card | macos, linux | yes |
 | [`workflow.install`](#workflow-install) | Installs a workflow of the module index (`alta-step modules apply --with <id>`). | plan card | macos, linux | yes |
 | [`workflow.remove`](#workflow-remove) | Takes a module off the machine when its chart is removed: the commands it linked in `~/.local/bin` and the skills it copied go to the archive. What it requires stays. | plan card | macos, linux | yes |
-| [`automation.enable`](#automation-enable) | Turns an automation on, through the runtime; undone by turning it off. | plan card | macos, linux | yes |
-| [`automation.disable`](#automation-disable) | Turns an automation off, through the runtime; undone by turning it on. | plan card | macos, linux | yes |
+| [`automation.enable`](#automation-enable) | Turns an automation on, through the runtime; undone by turning it off. In a project instance, makes it, on; undone by removing it. | plan card | macos, linux | yes |
+| [`automation.disable`](#automation-disable) | Turns an automation off, through the runtime; undone by turning it on. In a project instance, removes it; undone by making it again. | plan card | macos, linux | yes |
 | [`skill.install`](#skill-install) | Installs a skill by its `@owner/name` from the runtime's skill registry, through the runtime. | plan card | macos, linux | yes |
 | [`skill.give`](#skill-give) | Gives an agent a skill made on this machine (a flow's `skills`), by its name and a revision, through the runtime. | plan card | macos, linux | yes |
 | [`project.kit`](#project-kit) | Installs a kit of the engine's list into a project's folder (a project chart's part): fetches its pinned source once, runs its installer (it never replaces a file the project changed and deletes nothing), sets the repository's hooks path to the kit's, writes the tools of the bound minds into its tool list once, then runs its generate and its check. Undone `none`: the kit's files stay, they are the project's history. | plan card | macos, linux | no |
@@ -119,11 +119,14 @@ Takes a module off the machine when its chart is removed: the commands it linked
 
 ## `automation.enable` {#automation-enable}
 
-Turns an automation on, through the runtime; undone by turning it off.
+Turns an automation on, through the runtime; undone by turning it off. In a project instance, makes it, on; undone by removing it.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
 | `key` | text | `^[a-z0-9][a-z0-9._-]{0,63}$` | yes |
+| `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | no |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
+| `project` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
 
 **Card** plan card · **Writes** yes · **Undo** by the engine · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
 
@@ -133,11 +136,14 @@ Turns an automation on, through the runtime; undone by turning it off.
 
 ## `automation.disable` {#automation-disable}
 
-Turns an automation off, through the runtime; undone by turning it on.
+Turns an automation off, through the runtime; undone by turning it on. In a project instance, removes it; undone by making it again.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
 | `key` | text | `^[a-z0-9][a-z0-9._-]{0,63}$` | yes |
+| `chart` | text | `^[a-z][a-z0-9-]{1,40}$` | no |
+| `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
+| `project` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
 
 **Card** plan card · **Writes** yes · **Undo** by the engine · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
 

@@ -44,8 +44,8 @@
 //   session.close     { session }                                lib/sessions.mjs
 //   automation.list   {}                                         lib/automations.mjs (§3.6: read only)
 //   automation.runs   { key, n? }                                lib/automations.mjs (read only)
-//   automation.write  { key?, agent, title, when, text, deliver? }   lib/automations.mjs (an automation no chart made)
-//   automation.remove { key }                                    lib/automations.mjs (an automation no chart made)
+//   automation.write  { key?, agent, title, when, text, deliver?, owner? }   lib/automations.mjs (no chart's, or `owner`'s own)
+//   automation.remove { key, owner? }                            lib/automations.mjs (no chart's, or `owner`'s own)
 //
 // The owner label (alta-runtime §3.2): the `owner` { chart, revision } the server gives in agent.render (the agent, its
 // automations, the skills it installs) and automation.set is kept by the adapter once the step went well, in its own

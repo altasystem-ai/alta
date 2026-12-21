@@ -217,6 +217,16 @@ function spaceCharts(scope0, except) {
   const main = mainHolderOf(scope);
   return main && main.id !== except ? [main, ...list] : list;
 }
+/** The charts installed in the projects of a space, each once, those being removed left out. */
+function projectCharts(space) {
+  const out = new Map();
+  for (const x of instances()) {
+    if (!isProjectScope(x.scope) || spaceOfScope(x.scope) !== space) continue;
+    const r = release(x.id, x.scope), c = releaseChart(r);
+    if (c?.id === x.id && !r.removing) out.set(x.id, c);
+  }
+  return [...out.values()];
+}
 /**
  * The agents of `c` that are the main agent in `scope` (RFC 0032 §3): as its release recorded them, else, before its
  * consent, its `space.main` role when the main agent holds it there.
@@ -248,8 +258,8 @@ function refuseInSpace(c, scope) {
   const blocked = spaceBlock(c, scope);
   if (blocked) throw err(409, blocked.detail, blocked);
   // A runtime name the runtime cannot hold (RFC 0020 §5): `<space>--<id>` over 64 characters, a server's over 30.
-  const long = SP.runtimeNamesTooLong(spaceOfScope(scope), c);
-  if (long.length) throw err(409, long.map(x => `${x.name} is ${x.name.length} characters: the runtime takes ${x.max} at most for ${x.kind === "mcp" ? "an MCP server" : x.kind === "agent" ? "an agent" : "an automation"}; install it in a space with a shorter id`).join("\n"), { reason: "NameTooLong", names: long });
+  const long = SP.runtimeNamesTooLong(scope, c);
+  if (long.length) throw err(409, long.map(x => `${x.name} is ${x.name.length} characters: the runtime takes ${x.max} at most for ${x.kind === "mcp" ? "an MCP server" : x.kind === "agent" ? "an agent" : "an automation"}; install it in a space${isProjectScope(scope) ? " and a project" : ""} with a shorter id`).join("\n"), { reason: "NameTooLong", names: long });
   const others = spaceCharts(scope, c.id);
   const taken = SP.rolesTaken(c, others);
   if (taken.length) throw err(409, taken.map(t => roleTakenWords(t, scope)).join("\n"), { reason: "RoleTaken", taken });
@@ -626,7 +636,26 @@ function rewriteSteps(before, c, folder, values) {
   // An agent whose files on the machine are not those the installed revision wrote (edited, missing) is written again
   // too: an upgrade goes on past them only with "replace edited", and then leaves none of them as it was.
   const changed = new Set([...rewrittenAgents(before, c, folder, values), ...editedFiles(before).files.map(f => f.agent)]);
-  return (c.parts ?? []).filter(p => p.do === "agent.create" && changed.has(String(p.args?.agent))).map(p => `part-${p.id}`);
+  const autos = rewrittenAutomations(before, c, folder, values);
+  return (c.parts ?? []).filter(p => (p.do === "agent.create" && changed.has(String(p.args?.agent))) || (p.do === "automation.enable" && autos.has(p.args?.key))).map(p => `part-${p.id}`);
+}
+
+/**
+ * The keys of the automations of a project chart (RFC 0047) that differ from the installed revision's: the entry, its
+ * message or the values its schedule reads. Its part writes them, so its step runs again. None for any other chart.
+ */
+function rewrittenAutomations(before, c, folder, values) {
+  if (SP.chartScope(c) !== "project") return new Set();
+  const src = sourceOf(before), old = src ? readJson(join(src, "chart.json")) : null;
+  const of = (root, chart, a, given) => {
+    let text = null;
+    try { text = readFileSync(join(root, a.message), "utf8"); } catch { /* no message: it differs from one that has it */ }
+    return K.canonicalJson({ a: V.resolveRefs(a, V.withDefaults(chart.values, given ?? {})), text });
+  };
+  return new Set((c.automations ?? []).filter(a => {
+    const o = (old?.automations ?? []).find(x => x.key === a.key);
+    return !o || of(src, old, o, before.values) !== of(folder, c, a, values ?? before.values);
+  }).map(a => a.key));
 }
 
 /**
@@ -683,14 +712,14 @@ const labelKeys = c => [...(c?.agents ?? []).map(a => `agent/${a.id}`), ...(c?.k
  * again), the revision its owner label still carries: the one before's, or the one it already carried. Nothing for a
  * first install.
  */
-function carriedLabels(before, c, rewritten = new Set()) {
+function carriedLabels(before, c, rewritten = new Set(), autos = new Set()) {
   if (!before) return undefined;
   const src = sourceOf(before) ?? releaseFolder(before);
   const was = new Set(labelKeys(src ? readJson(join(src, "chart.json")) : null));
   const prev = before.labels && typeof before.labels === "object" ? before.labels : {};
   const out = {};
   for (const k of labelKeys(c)) {
-    if (!was.has(k) || (k.startsWith("agent/") && rewritten.has(k.slice(6)))) continue;
+    if (!was.has(k) || (k.startsWith("agent/") && rewritten.has(k.slice(6))) || (k.startsWith("automation/") && autos.has(k.slice(11)))) continue;
     out[k] = Number.isInteger(prev[k]) ? prev[k] : before.revision ?? 1;
   }
   return Object.keys(out).length ? out : undefined;
@@ -707,6 +736,7 @@ function partChanges(before, c, folder, values) {
   const old = src ? readJson(join(src, "chart.json")) : null;
   if (!old) return null;
   const rewritten = rewrittenAgents(before, c, folder, values);
+  const autos = rewrittenAutomations(before, c, folder, values);
   const was = new Map((old.parts ?? []).map(p => [p.id, p]));
   const flowSame = f => { try { return digest(join(src, "flows", f)) === digest(join(folder, "flows", f)); } catch { return false; } };
   const out = { kept: [], changed: [], added: [], removed: [] };
@@ -714,6 +744,7 @@ function partChanges(before, c, folder, values) {
     const o = was.get(p.id);
     if (!o) { out.added.push(p.id); continue; }
     const differs = K.canonicalJson(o) !== K.canonicalJson(p) || (p.do === "agent.create" && rewritten.has(String(p.args?.agent)))
+      || (p.do === "automation.enable" && autos.has(p.args?.key))
       || (p.do === "flow.add" && !flowSame(String(p.args?.flow ?? "")));
     out[differs ? "changed" : "kept"].push(p.id);
   }
@@ -939,7 +970,7 @@ const spaceOf = scope => (scope === MACHINE ? null : spaceOfScope(scope));
  */
 function spacePlanOptions(c, scope, bindings) {
   if (scope === MACHINE) return {};
-  // A project instance (RFC 0029 §3): its space and project; it owns no object of the runtime, talks to no one.
+  // A project instance (RFC 0029 §3): its space and project; it has no agent, so it talks to no one.
   if (isProjectScope(scope)) return scopeFields(scope);
   const held = OWN.sharedHeld(c, otherReleases(c.id, scope, { before: true }));
   const talk = talkOf(c, scope, bindings);
@@ -1010,7 +1041,7 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
   const d = digest(folder);
   const kept = keepVersion(id, c.version, folder, d);
   const bound = B.bindingIds(bindings);
-  const labels = carriedLabels(before, c, before ? rewrittenAgents(before, c, folder, V.withDefaults(c.values, values)) : undefined);
+  const labels = carriedLabels(before, c, before ? rewrittenAgents(before, c, folder, V.withDefaults(c.values, values)) : undefined, before ? rewrittenAutomations(before, c, folder, values) : undefined);
   const rec = record(id, scope, before, { ...(labels ? { labels } : {}), version: c.version, digest: d, values: V.withDefaults(c.values, values), ...(Object.keys(bound).length ? { bindings: bound } : {}), ...(Object.keys(talkOf(c, scope, bindings)).length ? { talk: talkOf(c, scope, bindings) } : {}), ...(main.length ? { main } : {}), folder, kept, reason: before ? "upgrade" : "install",
     ...(auto && before ? { auto: true } : {}), ...(runtime ? { runtime } : {}) });
   const now = rec.installedAt;
@@ -1324,7 +1355,7 @@ export function rollback({ id, revision, replaceEdited = false, space }, host) {
   refuseScopeChange(r, c);
   refuseMainChange(r, c, scope);
   guardRevision(r, c, "rollback", replaceEdited === true);
-  const labels = carriedLabels(r, c, rewrittenAgents(r, c, folder, V.withDefaults(c.values, target.values ?? {})));
+  const labels = carriedLabels(r, c, rewrittenAgents(r, c, folder, V.withDefaults(c.values, target.values ?? {})), rewrittenAutomations(r, c, folder, target.values ?? {}));
   const rec = record(id, scope, r, { ...(labels ? { labels } : {}), version: c.version, digest: target.digest, values: V.withDefaults(c.values, target.values ?? {}), ...(r.bindings ? { bindings: r.bindings } : {}), ...(Array.isArray(r.main) && r.main.length ? { main: r.main } : {}), folder, kept: folder, reason: "rollback", from: target.revision,
     ...(r.runtime ? { runtime: r.runtime } : {}) });
   return { ok: true, chart: id, space: scope, version: c.version, revision: rec.revision, from: target.revision, quest: questOf(id, scope, "rollback") };
@@ -1428,7 +1459,8 @@ export function markRemoving(id, space) {
   const r = release(id, scope);
   // A role another instance of the space requires and no other holds keeps this one (RFC 0020 §4, 409 RoleNeeded).
   const c = releaseChart(r);
-  const needed = c?.id === id ? SP.rolesNeeded(c, spaceCharts(scope, id)) : [];
+  // The instances of the space's projects require its roles too (RFC 0029 §3), each chart said once.
+  const needed = c?.id === id ? SP.rolesNeeded(c, [...spaceCharts(scope, id), ...projectCharts(scope)]) : [];
   if (needed.length) throw err(409, needed.map(x => `${x.chart} requires the role ${x.role} this chart holds in ${scope}: remove ${x.chart} first`).join("\n"), { reason: "RoleNeeded", needed });
   // A connector other instances use stays (RFC 0031 §6, 409 InUse): those that require it, or are bound to a provider it
   // puts on the machine, in its space (anywhere for one of the machine scope).

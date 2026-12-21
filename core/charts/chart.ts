@@ -1022,7 +1022,8 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     else if (keys.has(a.key)) say("chart.automation", `${at}.key`, `${a.key} is used twice`);
     keys.add(a?.key);
     if (!bothLangs(a?.title)) say("chart.texts", `${at}.title`, "a title in English and French");
-    if (a?.agent !== "main" && !agentIds.has(a?.agent)) say("chart.automation", `${at}.agent`, `${String(a?.agent)} is not an agent of this chart (or main)`);
+    // In a project chart it is a role of the space (`role:<role>`), checked by chart.project-scope.
+    if (!isProjectChart(c) && a?.agent !== "main" && !agentIds.has(a?.agent)) say("chart.automation", `${at}.agent`, `${String(a?.agent)} is not an agent of this chart (or main)`);
     // Private blocks of a runtime (alta-runtime §7): x-<runtime id> { trigger }.
     const started: string[] = [];
     for (const [k, x] of Object.entries(isObj(a) ? a : {})) {

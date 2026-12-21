@@ -157,7 +157,7 @@ export const CHART_DEFS: Record<string, Schema> = {
   automation: d("A scheduled message to an agent; always created off.", obj({
     key: d("Its key, unique on the machine.", str({ pattern: KEY })),
     title: text("Its name"),
-    agent: d("The agent it wakes: an agent of the chart, or main.", str()),
+    agent: d("The agent it wakes: an agent of the chart, or main; in a project chart, `role:<role>`, a role of `space.requires`.", str()),
     schedule: d("When: { cron, tz }, { daily: \"HH:MM\" } or { every: \"1h\" }. Required unless a runtime's block `x-<runtime>` starts it.", { type: "object", properties: { cron: d("Five cron fields.", str()), tz: d("`owner`, or an IANA time zone.", str()), daily: d("HH:MM, or a value reference.", str()), every: d("A duration of 5m or more.", str({ pattern: DURATION })) }, additionalProperties: false, minProperties: 1 }),
     message: d("The message file: automations/<key>.message.md.", str()),
     spends: d("`none`, or `model`: a run may cost a model call.", { enum: ["none", "model"] }),
