@@ -104,7 +104,7 @@ export interface JourneyView {
   binds: { chart: string; need: string; provider: string }[];
   /**
    * Charts the interface ships (`shipped`) with no release yet and nothing left to do in their beat: every step it
-   * shows is already in place. The store writes their release (POST /api/charts/consent), so the machine lists them.
+   * shows is already in place, and no other answer than the one given brings it (`screens.beats`). The store writes their release (POST /api/charts/consent), so the machine lists them.
    */
   agree: string[];
 }
@@ -217,7 +217,7 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
   const steps: JourneyStep[] = [];
   const missing: string[] = [];
   const binds: JourneyView["binds"] = [];
-  const agree: string[] = [];
+  const ready: { beat: string; chart: string }[] = [];
   for (const b of (onb?.beats ?? []) as Beat[]) {
     if (b.kind !== "quest" || !b.quest) continue;
     const v = ev.views.find(x => x.quest.uid === b.quest);
@@ -269,8 +269,11 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
       });
     }
     // Nothing for the person to start in this beat: its release is written without waiting for a step.
-    if (silent && unsaid.has(silent) && !off && !lock && steps.slice(before).every(s => s.state === "done" || s.state === "skipped" || s.optional)) agree.push(silent);
+    if (silent && unsaid.has(silent) && !off && !lock && steps.slice(before).every(s => s.state === "done" || s.state === "skipped" || s.optional)) ready.push({ beat: b.id, chart: silent });
   }
+  // A chart another answer than the one given brings (`screens.beats`) is not agreed to, whatever is already in place.
+  const given = (ref: string) => steps.find(s => `${s.beat}/${s.step}` === ref)?.answer ?? "";
+  const agree = ready.filter(r => !(onb.screens?.beats ?? []).some(x => x.id === r.beat && !x.when.is.includes(given(x.when.step)))).map(r => r.chart);
   // The current step: the first required one still to do, else the first optional one.
   const todo = steps.filter(s => s.state === "todo");
   const current = todo.find(s => !s.optional) ?? todo[0];
