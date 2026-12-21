@@ -345,7 +345,7 @@ describe("the server's document against the fake runtimes", () => {
   it("on Hermes: the same comparison, files only; an unlabelled profile is outside", async () => {
     const HH = join(home, ".hermes");
     mkdirSync(join(HH, "hermes-agent"), { recursive: true });
-    writeFileSync(join(HH, "hermes-agent", "install-stamp.json"), JSON.stringify({ displayVersion: "0.23.6" }));
+    writeFileSync(join(HH, "hermes-agent", "install-stamp.json"), JSON.stringify({ displayVersion: "1.0.8" }));
     writeFileSync(join(HH, "config.yaml"), JSON.stringify({ model: { default: "x", provider: "auto" } }));
     mkdirSync(join(HH, "profiles", "mine"), { recursive: true });
     writeFileSync(join(HH, "profiles", "mine", "config.yaml"), JSON.stringify({ model: { default: "x" } }));

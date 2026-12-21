@@ -49,7 +49,7 @@ describe("the guard on Hermes: a dead gateway is restarted once; a live one is r
     // Hermes installed: its stamp, the default profile thinking with a local model and holding the Telegram bot's token,
     // a profile per core agent.
     mkdirSync(join(HH, "hermes-agent"), { recursive: true });
-    writeFileSync(join(HH, "hermes-agent", "install-stamp.json"), JSON.stringify({ displayVersion: "0.23.6" }));
+    writeFileSync(join(HH, "hermes-agent", "install-stamp.json"), JSON.stringify({ displayVersion: "1.0.8" }));
     writeFileSync(join(HH, "config.yaml"), JSON.stringify({ model: { default: "qwen3:8b", provider: "custom" } }));
     writeFileSync(join(HH, ".env"), "TELEGRAM_BOT_TOKEN=123456:fake\n", { mode: 0o600 });
     for (const a of AGENTS) { mkdirSync(join(HH, "profiles", a), { recursive: true }); writeFileSync(join(HH, "profiles", a, "config.yaml"), "{}"); }

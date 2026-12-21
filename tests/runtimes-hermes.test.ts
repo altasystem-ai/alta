@@ -29,7 +29,7 @@ const jobs = (p = P) => JSON.parse(readFileSync(join(p, "cron", "jobs.json"), "u
 const mode = (f: string) => statSync(f).mode & 0o777;
 
 /** Hermes installed (its stamp, as the installer writes it), its gateway on (a live pid) or off. */
-function installed(gateway = true, version = "0.23.6") {
+function installed(gateway = true, version = "1.0.8") {
   mkdirSync(join(HH, "hermes-agent"), { recursive: true });
   writeFileSync(join(HH, "hermes-agent", "install-stamp.json"), JSON.stringify({ displayVersion: version }));
   if (gateway) writeFileSync(join(HH, "gateway_state.json"), JSON.stringify({ pid: process.pid, gateway_state: "running", served_profiles: ["default"] }));
@@ -60,20 +60,20 @@ describe("describe and detect", () => {
     expect(m).toEqual(JSON.parse(readFileSync(join(ROOT, "runtimes/hermes/runtime.json"), "utf8")));
     expect(checkRuntime(m)).toEqual([]);
     expect(m).toMatchObject({ id: "hermes", chart: "runtime-hermes", local: true });
-    expect(m.capabilities).toMatchObject({ "exec.allowlist": "none", "multi-agent": "none", "permissions.tools": "assisted", skills: "assisted", "agent.files": "assisted" });
+    expect(m.capabilities).toMatchObject({ "exec.allowlist": "none", "multi-agent": "assisted", "permissions.tools": "assisted", skills: "assisted", "agent.files": "assisted" });
     expect(m.tools.always ?? []).toEqual([]);
     expect(m.tools.mcp).toBe("mcp__{server}__{tool}");
   });
   it("detect reads the install stamp and the gateway's state file: no program runs (no update check)", async () => {
     expect(await call("detect", {}, "check")).toMatchObject({ present: false });
     installed(false);
-    expect(await call("detect", {}, "check")).toMatchObject({ present: true, version: "0.23.6", inRange: true, healthy: false });
+    expect(await call("detect", {}, "check")).toMatchObject({ present: true, version: "1.0.8", inRange: true, healthy: false });
     writeFileSync(join(HH, "gateway_state.json"), JSON.stringify({ pid: process.pid, gateway_state: "running" }));
     expect(await call("detect", {}, "check")).toMatchObject({ present: true, inRange: true, healthy: true });
     writeFileSync(join(HH, "gateway_state.json"), JSON.stringify({ pid: 2 ** 22 + 7, gateway_state: "running" }));
     expect(await call("detect", {}, "check")).toMatchObject({ healthy: false });
-    installed(true, "0.24.1");
-    expect(await call("detect", {}, "check")).toMatchObject({ present: true, version: "0.24.1", inRange: false });
+    installed(true, "1.1.0");
+    expect(await call("detect", {}, "check")).toMatchObject({ present: true, version: "1.1.0", inRange: false });
     expect(hermesCalls()).toEqual([]);
     expect(R.helpers("hermes").installed()).toBe(true);
   });
@@ -91,7 +91,7 @@ describe("runtime.install", () => {
     for (let i = 0; i < 100 && J.jobState(r.job)?.running; i++) await new Promise(res => setTimeout(res, 50));
     expect(J.jobState(r.job)).toEqual({ running: false, ok: true });
     const seen = hermesCalls().map(c => `${c.bin} ${c.argv.join(" ")}`);
-    expect(seen).toContain("hermes-install --non-interactive --skip-computer-use");
+    expect(seen).toContain("hermes-install --non-interactive --skip-computer-use --commit a6a705983d77be85fa50121eb5f7768f4f6c321d");
     expect(seen).toContain("hermes gateway install --start-now");
     // idempotent: plan after apply says nothing to do, apply again runs nothing
     expect(await call("runtime.install", {}, "plan")).toMatchObject({ already: true, writes: [] });
@@ -146,7 +146,7 @@ describe("agent.render (a RenderInput), locate and agent.remove", () => {
     expect(hermesCalls()).toEqual([]);
     expect(jobs()).toHaveLength(1);
     expect(await call("check", { type: "agent", id: "brief" }, "check")).toMatchObject({ status: "pass" });
-    expect(await call("check", { type: "skill", id: "news", agent: "brief" }, "check")).toMatchObject({ status: "pass" });
+    expect(await call("check", { type: "skill", name: "news", agent: "brief" }, "check")).toMatchObject({ status: "pass" });
     expect(await call("check", { type: "automation", key: "brief", chart: "morning-brief", agent: "brief", enabled: false }, "check")).toMatchObject({ status: "pass" });
   });
   it("a change: the old file goes to the archive, the job is edited (never doubled), the toolsets follow", async () => {
@@ -175,7 +175,7 @@ describe("agent.render (a RenderInput), locate and agent.remove", () => {
     expect(await call("agent.render", only, "check")).toEqual({ ok: true });
     expect(await call("agent.render", only, "plan")).toMatchObject({ already: true });
     expect(hermesCalls()).toEqual([]);
-    expect(await call("check", { type: "skill", id: "news" }, "check")).toMatchObject({ status: "pass" });
+    expect(await call("check", { type: "skill", name: "news" }, "check")).toMatchObject({ status: "pass" });
   });
   it("the spec's other forms: the server's error, no tools (Hermes' default toolsets), a skill from Hermes' hub", async () => {
     installed();
@@ -215,7 +215,7 @@ describe("agent.render (a RenderInput), locate and agent.remove", () => {
     // a unit of the server `alta` names the instance's own server (RenderInput.alta)
     expect(AG.toolsFor({ allow: ["fs.read"], deny: ["mcp.alta.event_emit"] }, m, "alta-3f9a0c71e2").mcpOff).toEqual({ "alta-3f9a0c71e2": ["event_emit"] });
   });
-  it("reads the real Hermes' YAML config (block lists, as v0.23.6 writes them) without a YAML library", async () => {
+  it("reads the real Hermes' YAML config (block lists, as v1.0.8 writes them) without a YAML library", async () => {
     installed();
     await call("agent.render", input(), "apply");
     const c = cfg();
@@ -464,7 +464,7 @@ describe("checks and the verbs not done yet", () => {
     expect(hermesCalls()).toEqual([]);
   });
   it("the fakes: only files of tests/fakes run", () => {
-    expect(readdirSync(FAKES).sort()).toEqual(["hermes", "install"]);
+    expect(readdirSync(FAKES).sort()).toEqual(["hermes", "install", "plugin-host.py"]);
   });
 });
 
@@ -580,13 +580,13 @@ describe("observe and the owner label (alta-runtime §3.2)", () => {
     const up = { ...owner, revision: 3 };
     expect((await call("agent.render", { ...only, owner: up }, "plan")).writes).toEqual(["~/.hermes/alta-owner.json"]);
   });
-  it("the conformance charts: after hello and clock are rendered, observe shows what expect.json says (drill: blocked on Hermes)", async () => {
+  it("the conformance charts: once each is rendered, observe shows what expect.json says", async () => {
     installed();
     const { renderInput } = await import("../server/runtimes/render-input.mjs" as any);
     const want = JSON.parse(readFileSync(join(ROOT, "runtimes/conformance/expect.json"), "utf8")).observe.after;
     const state = join(home, ".local/state/alta");
     const lines: string[] = [];
-    for (const c of ["hello", "clock"]) {
+    for (const c of ["hello", "clock", "drill"]) {
       mkdirSync(join(state, "charts", c), { recursive: true });
       writeFileSync(join(state, "charts", c, "release.json"), JSON.stringify({ chart: c, version: "0.1.0", revision: 2, digest: "0".repeat(64), values: {}, render: { timezone: "UTC" },
         installedAt: "2026-12-07T00:00:00Z", conditions: {}, folder: join(ROOT, "runtimes/conformance", c) }));

@@ -1,5 +1,5 @@
 // bind, automation.set and repair of the adapter hermes (docs/standards/alta-runtime-0.1.md §3). Seen on Hermes Agent
-// v0.23.6 in a test VM (runtimes/hermes/README.md):
+// v1.0.8 (runtimes/hermes/README.md):
 //
 //   bind mind      `config set model.provider …` in the agent's profile (no agent: the default profile, which new
 //                  profiles copy). claude → `anthropic` (Hermes reads Claude Code's own sign-in; a key, when the run

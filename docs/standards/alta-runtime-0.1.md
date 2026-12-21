@@ -819,6 +819,22 @@ one older file kept), `limits.json`, and `link.json`, which says the version loa
 Played on a real OpenClaw 2026.12.17 on Linux: the repair run by the guard, an account at its limit, an automation that
 failed, a message held back, a command that waited for a yes. Not played: OpenClaw on a Mac, a sign-in that ended.
 
+**Hermes.** The plugin `alta-link` (`runtimes/hermes/plugin/`), one copy per profile (`<profile>/plugins/alta-link/`), put in by
+`agent.render` and by the repair, and turned on with `hermes -p <agent> plugins enable alta-link`: a gateway that runs loads
+it at once. It listens to Hermes' hooks `on_session_end` (a turn, or a job's run), `on_skill_lifecycle`,
+`on_human_input_request` and `on_human_input_resolved`, and answers `pre_tool_call` for `message_agent` and `delegate_task`.
+Every profile writes to one folder, `~/.hermes/alta/`: the same files as OpenClaw's, with one `link/<agent>.json` per
+profile. A job that ends before any turn (its script, a model missing) says nothing.
+
+The plugin also gives the capability `multi-agent`: Hermes' own `message_agent` exists in one chat of its desktop app only,
+so the plugin has a tool `agent_send { agent, message }` (toolset `alta`, the unit of `agent.send`), which gives a message to
+an agent of `instanceAgents` as the verb `send` does and answers what it replied. An agent that waits for another cannot be
+written to by it.
+
+Played on a real Hermes Agent 1.0.8 on Linux: the repair, a team of two agents rendered by the adapter that wrote to each
+other, the third message of the day held back by a cap of two, an account at its limit, a job that went well and one that
+failed. Not played: Hermes on a Mac, a command that waits for a yes, a sign-in that ended.
+
 ### 3.8 What an agent learns: `skill.learned`
 
 Proposal: RFC "Skills the agents learn come into the store" (`rfcs/0049-learned-skills-come-up.md`). A runtime whose
@@ -839,6 +855,10 @@ module of the engine may have copied a skill in the same folder. An agent whose 
 
 Played on a real OpenClaw 2026.12.17 on Linux: a skill learned before the link, one learned after, a change to it, an
 earlier version given back to its agent, and the last one given to another agent.
+
+**Hermes.** A skill is in `<profile>/skills/<name>/` or `<profile>/skills/<category>/<name>/`. One skill is read there; all of
+them are those `<profile>/skills/.usage.json` says an agent made (`created_by`: `agent` or `learn`), the archived ones aside.
+Played on a real Hermes Agent 1.0.8 on Linux: a skill an agent wrote, and a change to it.
 
 ## 4. Routing
 

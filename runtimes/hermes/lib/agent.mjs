@@ -1,6 +1,6 @@
 // An Alta chart agent as a Hermes profile (docs/standards/alta-runtime-0.1.md §3: `agent.render` takes a `RenderInput`,
 // `agent.remove`, `locate`). Everything comes in the input: the adapter never reads Alta's charts or releases, so it
-// could run in another process. Seen on Hermes Agent v0.23.6 in a test VM (runtimes/hermes/README.md):
+// could run in another process. Seen on Hermes Agent v1.0.8 (runtimes/hermes/README.md):
 //
 //   an agent       a profile: ~/.hermes/profiles/<agent>/ (config.yaml, .env, SOUL.md, memories/, skills/, cron/).
 //                  `hermes profile create <agent> --no-alias [--description <name>]`; --no-alias, or Hermes writes
@@ -24,16 +24,19 @@
 //                  The text is argv: Hermes has no prompt file for a job (it is the chart's text, never a secret).
 //   remove         the profile's folder moves to ~/.local/share/archive/<date>/hermes/ (its jobs with it); the host
 //                  gateway rescans the profiles and drops it. Never `hermes profile delete`.
+//   its team       <profile>/alta-peers.json, the other agents of its instance (`instanceAgents`): the only ones the tool
+//                  `agent_send` of Alta's plugin (lib/link.mjs) writes to. No other tool reaches another agent.
 //   its label      the RenderInput's `owner` { chart, revision } → <profile>/alta-owner.json, for the agent, the jobs of
 //                  its automations and its skills (lib/observe.mjs: Hermes has no field for it). A skill install with
 //                  no `owner` labels nothing.
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { cp, mkdir, readdir, rename, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
 import { archiveSlot, CHART_ID, inside } from "../../../server/lib/charts.mjs";
 import { altaUnits, translateTools } from "../../lib/tools.mjs";
 import { agentHome, hermesHome, hm, pflag, profileHome, say, shown, why } from "./hm.mjs";
+import { link, linkOf, peersDiffer, setPeers, skillAt } from "./link.mjs";
 import { labelsDiffer, ownerOf, ownerProblem, writeLabels } from "./observe.mjs";
 
 export const AGENT = /^[a-z][a-z0-9-]{0,31}$/;
@@ -42,15 +45,8 @@ const SKILL = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 /** A skill of Hermes' own hub (`owner/repo/skill`), fetched by `hermes skills install`. */
 const HUB = /^[A-Za-z0-9][\w.-]*(?:\/[\w.-]+){0,4}$/;
 const hubName = id => id.split("/").pop();
-/** Where a skill is in a profile: skills/<name>/ or, for a hub skill, skills/<category>/<name>/; null when absent. */
-function skillAt(agent, name) {
-  const root = join(agentHome(agent), "skills");
-  if (existsSync(join(root, name, "SKILL.md"))) return join(root, name);
-  try { for (const c of readdirSync(root)) if (existsSync(join(root, c, name, "SKILL.md"))) return join(root, c, name); } catch { /* no skills folder: not found */ }
-  return null;
-}
 
-/** Hermes' toolsets that give tools and that no Alta tool maps to: always off (tools/toolsets.py of v0.23.6). */
+/** Hermes' toolsets that give tools and that no Alta tool maps to: always off (toolsets.py of v1.0.8). */
 export const UNMAPPED_TOOLSETS = ["connections", "discord", "discord_admin", "context_engine", "project", "desktop_ui", "catalog", "onboarding", "bot_room"];
 
 /** The work folder of an agent (its AGENTS.md, its other files; the cwd of its terminal and its jobs). */
@@ -162,9 +158,11 @@ export function probe(i, manifest) {
     const same = !!j && j.prompt === a.text && (j.schedule?.display === s?.when || j.schedule?.expr === s?.when) && (j.timezone ?? undefined) === (s?.tz ?? undefined);
     return { key: a.key, state: !j ? "new" : same && j.workdir === workOf(i.agent) ? "same" : "edit" };
   });
-  const skills = (i.skills ?? []).filter(s => (s.dir ? !sameDir(s.dir, join(home, "skills", s.id)) : !skillAt(i.agent, hubName(s.id)))).map(s => s.id);
+  const skills = (i.skills ?? []).filter(s => (s.dir ? !sameDir(s.dir, placeOf(i.agent, s.id)) : !skillAt(i.agent, hubName(s.id)))).map(s => s.id);
   const ownerChange = present && labelsDiffer(i.agent, labelsFor(i));
-  return { present, files, toolsChange, modelChange, cwdChange, jobs, skills, ownerChange, ...(t ? { narrowed: t.narrowed, unenforceable: t.unenforceable } : {}) };
+  // Alta's plugin (lib/link.mjs): absent, of another version, or with other agents to write to.
+  const linkChange = !!i.files && (["none", "absent", "old"].includes(linkOf(i.agent)) || peersDiffer(i.agent, i.instanceAgents));
+  return { present, files, toolsChange, modelChange, cwdChange, jobs, skills, ownerChange, linkChange, ...(t ? { narrowed: t.narrowed, unenforceable: t.unenforceable } : {}) };
 }
 
 /**
@@ -201,6 +199,9 @@ function yamlLite(f) {
   return out;
 }
 
+/** Where a skill of the engine goes: over the copy the agent has, wherever it keeps it, else skills/<id>/. */
+const placeOf = (agent, id) => skillAt(agent, id) ?? join(agentHome(agent), "skills", id);
+
 function sameDir(a, b) {
   try {
     const walk = d => readFileSync(join(d, "SKILL.md"), "utf8");
@@ -211,7 +212,7 @@ function sameDir(a, b) {
 export function plan(i, p) {
   const name = nameOf(i.name) ?? i.agent;
   const skillsOnly = i.files === undefined;
-  const nothing = p && !p.error && p.present && !p.files.length && !p.toolsChange && !p.modelChange && !p.cwdChange && !p.skills.length && p.jobs.every(j => j.state === "same") && !p.ownerChange;
+  const nothing = p && !p.error && p.present && !p.files.length && !p.toolsChange && !p.modelChange && !p.cwdChange && !p.skills.length && p.jobs.every(j => j.state === "same") && !p.ownerChange && !p.linkChange;
   const writes = skillsOnly ? [...(p?.skills ?? []).map(s => `${shownHome(i.agent)}/skills/${s}/`), ...(p?.ownerChange ? [`${shownHome(i.agent)}/alta-owner.json`] : [])] : [`${shownHome(i.agent)}/`];
   const notes = [];
   if (p?.narrowed?.length) notes.push(`left out (Hermes allows whole toolsets only): ${p.narrowed.join(", ")}`);
@@ -258,7 +259,7 @@ async function copySkills(agent, skills, { log, signal } = {}) {
       continue;
     }
     if (!existsSync(join(s.dir, "SKILL.md"))) return { ok: false, error: `skill ${s.id}: no SKILL.md in its folder` };
-    const to = join(dir, s.id);
+    const to = placeOf(agent, s.id);
     if (sameDir(s.dir, to)) continue;
     if (existsSync(to)) await archive(to, `${agent}-skill-${s.id}`);
     await cp(s.dir, to, { recursive: true, errorOnExist: true, filter: src => !/(^|\/)\.git(\/|$)/.test(src) });
@@ -287,6 +288,8 @@ export async function render(i, manifest, { signal, log, keep } = {}) {
   const t = i.tools ? toolsFor(i.tools, manifest, i.alta) : { disabled: [], mcpOff: {}, narrowed: [], unenforceable: [] };
   if (t.unenforceable.length) return { ok: false, error: `Hermes gives ${t.unenforceable.join(", ")} to every agent` };
   if (!existsSync(join(home, "config.yaml"))) {
+    // A gateway that runs goes on writing the logs of a profile taken away: Hermes makes no profile over that folder.
+    if (existsSync(home)) await archive(home, `profile-${i.agent}`);
     const r = await hm(createArgs(i.agent, nameOf(i.name)), { signal, timeout: 120000 });
     if (!r.ok) return { ok: false, error: why(r, "hermes profile create failed") };
   }
@@ -331,6 +334,8 @@ export async function render(i, manifest, { signal, log, keep } = {}) {
   }
   await writeFile(join(home, "alta-jobs.json"), JSON.stringify(map, null, 2), { mode: 0o600 });
   if (i.skills?.length) { const r = await copySkills(i.agent, i.skills, { log, signal }); if (!r.ok) return r; }
+  const again = await setPeers(i.agent, i.instanceAgents);
+  if (again || ["absent", "old"].includes(linkOf(i.agent))) { const r = await link(i.agent, { log, signal }); if (!r.ok) return r; }
   if (writeLabels(i.agent, labelsFor(i))) log?.(`owner label written: ${i.owner.chart} revision ${i.owner.revision}`);
   log?.(`agent ${i.agent} rendered on Hermes`);
   return { ok: true };
@@ -339,9 +344,9 @@ export async function render(i, manifest, { signal, log, keep } = {}) {
 /** check of agent.render: the profile is there and holds what the input says. */
 export function renderCheck(i, manifest) {
   if (validate(i).length) return { ok: false };
-  if (i.files === undefined) return { ok: (i.skills ?? []).every(s => (s.dir ? sameDir(s.dir, join(agentHome(i.agent), "skills", s.id)) : !!skillAt(i.agent, hubName(s.id)))) && !labelsDiffer(i.agent, labelsFor(i)) };
+  if (i.files === undefined) return { ok: (i.skills ?? []).every(s => (s.dir ? sameDir(s.dir, placeOf(i.agent, s.id)) : !!skillAt(i.agent, hubName(s.id)))) && !labelsDiffer(i.agent, labelsFor(i)) };
   const p = probe(i, manifest);
-  return { ok: p.present && !p.files.length && !p.toolsChange && !p.modelChange && !p.cwdChange && !p.skills.length && p.jobs.every(j => j.state === "same") && !p.ownerChange };
+  return { ok: p.present && !p.files.length && !p.toolsChange && !p.modelChange && !p.cwdChange && !p.skills.length && p.jobs.every(j => j.state === "same") && !p.ownerChange && !p.linkChange };
 }
 
 /** locate: where Hermes keeps its state (`runtime`) and, with an agent, where its files are (two folders on Hermes). */
@@ -396,11 +401,11 @@ export function agentCheck(k, via = "") {
   return existsSync(join(agentHome(id), "config.yaml")) ? { status: "pass", detail: `agent ${id} is a Hermes profile${via}` } : { status: "fail", detail: `no Hermes profile ${id}${via}` };
 }
 
-/** check `skill { id, agent? }`: the skill's SKILL.md is in the agent's skills (default: main, Hermes' default profile). */
+/** check `skill { name, agent? }`: the skill's SKILL.md is in the agent's skills (default: main, Hermes' default profile). */
 export function skillCheck(k, via = "") {
-  const id = String(k.id ?? ""), agent = String(k.agent ?? "main");
-  if (!SKILL.test(id) || !AGENT.test(agent)) return { status: "unverifiable", detail: "skill: an id (and an agent)" };
-  return existsSync(join(agentHome(agent), "skills", id, "SKILL.md")) ? { status: "pass", detail: `skill ${id} is in ${agent}'s skills${via}` } : { status: "fail", detail: `no skill ${id} in ${agent}'s skills${via}` };
+  const id = String(k.name ?? ""), agent = String(k.agent ?? "main");
+  if (!SKILL.test(id) || !AGENT.test(agent)) return { status: "unverifiable", detail: "skill: a name (and an agent)" };
+  return skillAt(agent, id) ? { status: "pass", detail: `skill ${id} is in ${agent}'s skills${via}` } : { status: "fail", detail: `no skill ${id} in ${agent}'s skills${via}` };
 }
 
 /** check `automation { key, chart?, agent?, enabled? }`: the job exists (and is on or off). Reads jobs.json only. */
