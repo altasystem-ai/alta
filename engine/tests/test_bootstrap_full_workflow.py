@@ -54,7 +54,12 @@ p.parent.mkdir(parents=True)
 p.write_text("#!/bin/sh\necho 'HIT test/model-1 (selftest)'\n")
 p.chmod(0o755)
 (home / ".gitconfig").write_text("[user]\n name = Proof Owner\n email = proof@example.invalid\n[init]\n defaultBranch = main\n")
+# OpenClaw's starter AGENTS.md, as the installed package ships it: M1 makes the main agent's file from it when absent
+oc_templates = proof / "openclaw-templates"
+oc_templates.mkdir()
+(oc_templates / "AGENTS.md").write_text("---\nsummary: \"Workspace template\"\n---\n\n# AGENTS.md - Your Workspace\n")
 env = {"HOME": str(home), "PATH": str(shims) + ":/usr/bin:/bin:/opt/homebrew/bin",
+       "ALTA_OPENCLAW_TEMPLATES": str(oc_templates),
        "BOOTSTRAP_FAKE_STATE": str(state), "ALTA_BOOTSTRAP_GIT_BASE": gitbase.as_uri(),
        "ALTA_WORKFLOWS": str(workflows), "ALTA_BOOTSTRAP_PG_BIN": str(shims),
        "ALTA_DATABASE_PORTS": "5432-5434", "ALTA_DATABASE_KEYCHAIN": "file",
