@@ -41,6 +41,12 @@ export function addArgs(provider, profileId) {
   const verb = provider === "claude" ? "paste-token" : provider === "gemini" ? "paste-api-key" : "login";
   return ["models", "auth", verb, "--provider", rp, "--profile-id", profileId, "--agent", AUTH_AGENT];
 }
+/** What to do at OpenClaw's own prompt, said just before it in the window. */
+export const NOTE = {
+  claude: "Next: copy the long token Claude Code printed above (it starts with sk-ant-oat), paste it at the prompt below, then press Enter.",
+  gemini: "Next: paste the Gemini API key at the prompt below, then press Enter.",
+};
+
 /** Claude: the token comes from Claude Code's own `setup-token`, run first in the same window. */
 export const FIRST = { claude: { name: "claude", args: ["setup-token"] } };
 export const orderArgs = (provider, order) => ["models", "auth", "order", "set", "--provider", RUNTIME_PROVIDER[provider], "--agent", AUTH_AGENT, ...order.filter(id => !isRoute(id))];
@@ -132,7 +138,8 @@ const impl = {
     const banner = first
       ? `Alta: add another ${LABEL[a.provider]} account to ${name.en}. Claude Code signs the new account in and prints a token: copy it, then paste it when ${name.en} asks.`
       : `Alta: add another ${LABEL[a.provider]} account to ${name.en}. This window can be closed when it is done.`;
-    const r = await openInTerminal({ name: "openclaw", args, before: [STOP], after: [["gateway", "start"]], ...(first ? { first: { path: firstPath, args: first.args } } : {}), banner, log });
+    const note = NOTE[a.provider];
+    const r = await openInTerminal({ name: "openclaw", args, before: [STOP], after: [["gateway", "start"]], ...(first ? { first: { path: firstPath, args: first.args } } : {}), ...(note ? { note } : {}), banner, log });
     return done(r);
   },
 };

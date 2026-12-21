@@ -123,6 +123,13 @@ describe("OpenClaw's logins as accounts (runtimes/openclaw/lib/accounts.mjs)", (
     expect(at("'stop' '--force'")).toBeLessThan(at("'paste-token'"));
     expect(() => script("/usr/bin/openclaw", ["a;b"], "Alta")).toThrow("argument is not constant");
   });
+  it("what to paste is said just before OpenClaw's prompt, after the Gateway stopped", async () => {
+    const { script } = await import("../server/exec/terminal.mjs" as any);
+    const sh = script("/usr/bin/openclaw", SET.addArgs("claude", "anthropic:account-2"), "Alta", undefined, { before: [SET.STOP], after: [["gateway", "start"]], first: { path: "/usr/bin/claude", args: ["setup-token"] }, note: SET.NOTE.claude });
+    const at = (x: string) => sh.indexOf(x);
+    expect(at("sk-ant-oat")).toBeGreaterThan(at("'stop' '--force'"));
+    expect(at("sk-ant-oat")).toBeLessThan(at("'paste-token'"));
+  });
   it("a cancelled or failed setup-token ends the window there: the Gateway is never stopped", async () => {
     const { execFileSync } = await import("node:child_process");
     const { script } = await import("../server/exec/terminal.mjs" as any);
