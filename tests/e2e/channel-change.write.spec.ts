@@ -20,6 +20,7 @@ const FAKES = [".fake-alta.json", ".fake-openclaw-agents.json", ".fake-claude-lo
 /** The write server is shared by the specs that follow: nothing of this home stays (Telegram connected, the markers). */
 function clean() {
   rmSync(STEPS, { recursive: true, force: true });
+  rmSync(join(HOME, ".local/state/alta/paired.json"), { force: true });
   forgetRelease();
   for (const f of FAKES) rmSync(join(HOME, f), { force: true });
 }
@@ -37,6 +38,8 @@ function homeBuilt() {
     auth: { runtimeAuthRoutes: [{ provider: "anthropic", runtime: "claude-cli", authProvider: "claude-cli", status: "indeterminate" }], providersWithOAuth: [] } }));
   // Telegram is already connected and paired in OpenClaw: its own steps prove themselves, only the part agents runs.
   writeFileSync(join(HOME, ".fake-openclaw-channels.json"), JSON.stringify({ telegram: ["default"] }));
+  // …through Alta, which kept who was paired (RFC 0041).
+  writeFileSync(join(HOME, ".local/state/alta/paired.json"), JSON.stringify({ telegram: { who: "4242", at: new Date().toISOString() } }));
 }
 
 /** In the quest panel: the channel's Change, then `to`; the part agents is to do, then agreed and proven again. */

@@ -41,7 +41,7 @@ What a step can prove: `check.type` names one of these. A check only reads the m
 | [`model`](#model) | the runtime can think with that mind (with `primary`: its default model thinks with it). | the owner's server, by reading the machine | 0.2 |
 | [`bin`](#bin) | the program is installed (and, for a known one, its version command answers). | the owner's server, by reading the machine | 0.3 |
 | [`permission`](#permission) | the runtime's app on this Mac has that permission. | the owner's server, by reading the machine | 0.3 |
-| [`channel`](#channel) | the channel has an account (`configured`), and no pairing request waits (`paired`); the runtime sends its automatic messages (automations, alerts) to the person paired on it (`default`); with `group`, that group of the space is found; with `agent`, that agent's route in it (its topic, or the whole group) is in place. | the owner's server, by reading the machine | 0.3 |
+| [`channel`](#channel) | the channel has an account (`configured`), and someone was paired through Alta while no pairing request waits (`paired`); the runtime sends its automatic messages (automations, alerts) to the person paired on it (`default`); with `group`, that group of the space is found; with `agent`, that agent's route in it (its topic, or the whole group) is in place. | the owner's server, by reading the machine | 0.3 |
 | [`account`](#account) | the account is connected (with that scope). | the owner's server, by reading the machine | 0.3 |
 | [`backup`](#backup) | a backup younger than `maxAgeHours` exists (and its restore test passed). | the owner's server, by reading the machine | 0.3 |
 | [`part`](#part) | the install engine says that part is done (its marker), applied with these `inputs` when given: a part applied with another provider is to apply again. | the owner's server, by reading the machine | 0.3 |
@@ -445,7 +445,7 @@ Passes when: the runtime's app on this Mac has that permission.
 
 ## `channel` {#channel}
 
-Passes when: the channel has an account (`configured`), and no pairing request waits (`paired`); the runtime sends its automatic messages (automations, alerts) to the person paired on it (`default`); with `group`, that group of the space is found; with `agent`, that agent's route in it (its topic, or the whole group) is in place.
+Passes when: the channel has an account (`configured`), and someone was paired through Alta while no pairing request waits (`paired`); the runtime sends its automatic messages (automations, alerts) to the person paired on it (`default`); with `group`, that group of the space is found; with `agent`, that agent's route in it (its topic, or the whole group) is in place.
 
 | Field | What it is | Required |
 |---|---|---|

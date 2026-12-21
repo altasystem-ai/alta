@@ -62,6 +62,9 @@ describe("the guard on Hermes: a dead gateway is restarted once; a live one is r
     install("runtime-hermes", wired);
     install("alta-os", join(ROOT, "engine"), { bindings: { mind: "local", channel: "telegram", embeddings: "ollama" }, values: { agent: "hermes" }, runtime: { id: "hermes" } });
     install("core-agents", join(ROOT, "agents"), { runtime: { id: "hermes" } });
+    // The owner paired Telegram through Alta (RFC 0041): the pairing proof is then the runtime's answer.
+    mkdirSync(join(HOME, ".local/state/alta"), { recursive: true });
+    writeFileSync(join(HOME, ".local/state/alta/paired.json"), JSON.stringify({ telegram: { who: "4242", at: "2026-12-21T00:00:00Z" } }));
     mkdirSync(join(HOME, ".config/alta"), { recursive: true });
     writeFileSync(join(HOME, ".config/alta/system.toml"), `target = "m-test01"\n`);   // policy auto (the default)
     writeFileSync(join(HOME, ".fake-ollama.json"), JSON.stringify([MODEL]));

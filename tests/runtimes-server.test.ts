@@ -156,6 +156,8 @@ describe("the abstract executors and checks route to the bound adapter", () => {
   for (const c of [{ type: "agent", id: "writer" }, { type: "skill", name: "weather" }, { type: "channel", id: "telegram", state: "paired" }, { type: "model", mind: "local" },
     { type: "config", path: "talk.provider" }, { type: "permission", name: "microphone" }, { type: "identity" }, { type: "runtime", id: "openclaw", state: "alive" }])
     it(`the check ${c.type} → check`, async () => {
+      // `paired` is Alta's too (RFC 0041): the owner paired through Alta, so the runtime's answer is the check's.
+      if (c.type === "channel") { mkdirSync(join(home, ".local/state/alta"), { recursive: true }); writeFileSync(join(home, ".local/state/alta/paired.json"), JSON.stringify({ telegram: { who: "4242", at: "2026-12-21T00:00:00Z" } })); }
       const s = spy();
       R.adapters().set("openclaw", s.adapter);
       expect(await runCheck(c, { home })).toEqual({ status: "pass", detail: `checked ${c.type}` });

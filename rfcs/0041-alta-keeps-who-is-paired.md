@@ -48,6 +48,11 @@ directly, "not the other way round".
    and `discord` (the local inbox still preferred), so it follows any default the owner picks. The engine's own word
    for WhatsApp, Slack and Discord stays `none`: the engine keeps no channel of its own for them.
 
+6. **Paired means someone was paired.** The check `channel { state: "paired" }` passed as soon as no pairing request
+   waited, so a channel nobody had written to showed as ready. It now also asks that the server kept who was paired
+   on that channel; a channel group of a space keeps the runtime's answer alone. The pairing step and its card then
+   stay offered until someone is paired through Alta.
+
 ## What does not change
 
 - A reply goes back on the channel its message came from: the runtime's routing, untouched.
