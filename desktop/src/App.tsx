@@ -22,8 +22,12 @@ import { HomePage } from "./home/HomePage";
 import { sessionsSourceOf, useSessionRows } from "./sessions/source";
 import { DashboardsPage } from "./dashboards/DashboardsPage";
 import { t as dashboardsWords } from "./dashboards/strings";
+import { AutomationsPage } from "./automations/AutomationsPage";
+import { automationsSourceOf, useAutomationRows } from "./automations/source";
+import { t as automationsWords } from "./automations/strings";
+import { automationFailed } from "@altasystem/ui-core";
 import {
-  appRouteOf, chartOf, chartsRouteOf, dashboardsRouteOf, decisionsRouteOf, flowsRouteOf, pageOf, sessionsHash, sessionsRouteOf, spacesHash, spacesRouteOf, stepOf, setupSpaceOf, systemRouteOf,
+  appRouteOf, automationsRouteOf, chartOf, chartsRouteOf, dashboardsRouteOf, decisionsRouteOf, flowsRouteOf, pageOf, sessionsHash, sessionsRouteOf, spacesHash, spacesRouteOf, stepOf, setupSpaceOf, systemRouteOf,
   type AppRoute, type ChartsRoute, type DecisionsRoute, type FlowsRoute, type Page, type SessionsRoute, type SpacesRoute, type SystemRoute,
 } from "./chrome/pages";
 import { firstLang, tr, type Key, type Lang } from "./i18n/strings";
@@ -43,7 +47,7 @@ declare module "react" {
 export const startLang = (): Lang => (sessionStorage.getItem("alta-os.lang") as Lang | null) ?? firstLang();
 
 /** The name of a page, in words, as the left bar says it (an app's page: its own title). */
-const PAGE_NAME: Record<Exclude<Page, "dashboards">, Key> = {
+const PAGE_NAME: Record<Exclude<Page, "dashboards" | "automations">, Key> = {
   setup: "nav.setup", home: "nav.home", system: "nav.system", charts: "nav.charts", flows: "nav.flows", spaces: "nav.spaces", sessions: "nav.sessions",
   decisions: "nav.decisions", apps: "nav.apps", app: "nav.apps",
 };
@@ -105,6 +109,9 @@ export function App({ session }: { session: Session }) {
   const space = useCurrentSpace(system.state === "ready" ? system.doc.spaces : undefined);
   const spaceId = space?.id ?? DEFAULT_SPACE;
   const sessionRows = useSessionRows(sessionsSource, decided && setUp ? spaceId : undefined);
+  // The automations of the workspace shown whose last run failed: the menu counts them.
+  const automationRows = useAutomationRows(useMemo(() => automationsSourceOf(session), [session]), decided && setUp ? spaceId : undefined, 120_000);
+  const automationsLook = automationRows?.filter(automationFailed).length ?? 0;
   // ⌘N / Ctrl+N: a new session in the workspace shown.
   useEffect(() => {
     if (!decided || !setUp) return;
@@ -131,9 +138,9 @@ export function App({ session }: { session: Session }) {
       <div className="shell">
         <Sidebar lang={lang} setLang={setLang} demo={session.demo} page={page} apps={apps} current={current} token={session.token}
           system={system} systemRoute={page === "system" ? systemRoute : undefined} spacesRoute={page === "spaces" ? spaces : undefined}
-          sessionsRoute={page === "sessions" ? sessionsRoute : undefined} sessions={sessionRows}
+          sessionsRoute={page === "sessions" ? sessionsRoute : undefined} sessions={sessionRows} automationsLook={automationsLook}
           spaceWaiting={queue ? (space: string) => waitingCount(queue, space) : undefined} />
-        <PageBoundary lang={lang} page={page === "app" && app ? app.name[lang] : page === "dashboards" ? dashboardsWords(lang, "title") : tr(lang, PAGE_NAME[page])} at={hash}>
+        <PageBoundary lang={lang} page={page === "app" && app ? app.name[lang] : page === "dashboards" ? dashboardsWords(lang, "title") : page === "automations" ? automationsWords(lang, "title") : tr(lang, PAGE_NAME[page])} at={hash}>
         {!decided && (home || bareSetup) ? <main className="main" aria-busy="true" />
           : page === "app" && appRoute ? <AppPage app={app} route={appRoute} lang={lang} token={session.token} onNav={onNav} />
           : page === "system" ? <SystemFrame session={session} lang={lang} setLang={setLang} route={systemRoute} system={system} source={systemSource} reload={reloadSystem} go={go} />
@@ -143,6 +150,7 @@ export function App({ session }: { session: Session }) {
           : page === "home" && (setUp || !decided) ? <HomePage lang={lang} sessions={sessionsSource} spaces={spacesSource} system={system} space={space} rows={sessionRows} queue={queue} />
           : page === "sessions" ? <SessionsPage lang={lang} source={sessionsSource} route={sessionsRoute} system={system} space={space} />
           : page === "dashboards" ? <DashboardsPage session={session} lang={lang} route={dashboardsRouteOf(hash) ?? {}} space={space} />
+          : page === "automations" ? <AutomationsPage session={session} lang={lang} route={automationsRouteOf(hash) ?? { view: "list" }} system={system} space={space} />
           : page === "decisions" ? <DecisionsPage lang={lang} source={spacesSource} route={decisions} example={spacesSource.mode() === "demo"} go={hash => { location.hash = hash; }} />
           : page === "apps" ? <AppsPage lang={lang} apps={apps} />
           : <SetupPage key={`${setupSpace ?? ""}/${chart ?? ""}/${step ?? ""}`} session={session} lang={lang} chart={chart} step={step} space={setupSpace} go={go} />}

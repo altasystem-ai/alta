@@ -25,7 +25,11 @@
 // Home: `#home`, what waits in the workspace shown: the page the window opens on once the machine is set up.
 //
 // Dashboards: `#dashboards` the dashboards the agents of the workspace shown made; `#dashboards/<id>` one open.
-export const PAGES = ["setup", "home", "system", "charts", "flows", "spaces", "sessions", "dashboards", "decisions", "apps", "app"] as const;
+//
+// Automations: `#automations` what the agents of the workspace shown do on their own, as a list; `#automations/week`
+// the same over the days of a week; `#automations/new` a new one (`?project=<project>`: in that project);
+// `#automations/id/<id>` one automation, `…/change` its form.
+export const PAGES = ["setup", "home", "system", "charts", "flows", "spaces", "sessions", "dashboards", "automations", "decisions", "apps", "app"] as const;
 export type Page = (typeof PAGES)[number];
 export const pageOf = (hash: string): Page => {
   const p = hash.slice(1).split(/[/?]/)[0];
@@ -138,7 +142,7 @@ export function appRouteOf(hash: string): AppRoute | undefined {
 export const appHash = (r: AppRoute) => `#app/${r.app}${r.nav ? `/${r.nav}` : ""}`;
 
 /** The tabs of one project besides its overview (RFC 0042). */
-export const PROJECT_TABS = ["sessions", "context"] as const;
+export const PROJECT_TABS = ["sessions", "automations", "context"] as const;
 export type ProjectTab = (typeof PROJECT_TABS)[number];
 /** The tabs of one space. */
 export const SPACE_TABS = ["team", "projects", "knowledge", "decisions", "threads", "activity"] as const;
@@ -152,13 +156,13 @@ export type SpacesRoute =
   | { view: "list" }
   | { view: "space"; space: string; tab: SpaceTab; doc?: string; thread?: string; decision?: string; /** The tab Activity: the owner's day shown (YYYY-MM-DD); absent: today. */ day?: string }
   | { view: "instance"; space: string; chart: string; tab?: string }
-  | { view: "project"; space: string; project: string; /** `…/projects/<project>/sessions`, `…/context`; absent: its overview. */ tab?: ProjectTab }
+  | { view: "project"; space: string; project: string; /** `…/projects/<project>/sessions`, `…/automations`, `…/context`; absent: its overview. */ tab?: ProjectTab }
   | { view: "add"; space: string; chart?: string; project?: string };
 const SPACE_SEG = "([a-z][a-z0-9-]{1,31})";
 const CHART_SEG = "([a-z0-9][a-z0-9-]{0,63})";
 /** The id of a view a chart declares (alta-os-extension-0.1: OS_VIEW_ID). */
 const VIEW_SEG = "([a-z][a-z0-9-]{0,31})";
-const SPACES = new RegExp(`^#spaces(?:/${SPACE_SEG}(?:/(?:(knowledge|threads|decisions|activity)(?:/${SEG})?|projects(?:/${SPACE_SEG}(?:/(add|sessions|context)(?:/${CHART_SEG})?)?)?|agents/${CHART_SEG}(?:/${VIEW_SEG})?|(add)(?:/${CHART_SEG})?|team))?)?/?$`);
+const SPACES = new RegExp(`^#spaces(?:/${SPACE_SEG}(?:/(?:(knowledge|threads|decisions|activity)(?:/${SEG})?|projects(?:/${SPACE_SEG}(?:/(add|sessions|automations|context)(?:/${CHART_SEG})?)?)?|agents/${CHART_SEG}(?:/${VIEW_SEG})?|(add)(?:/${CHART_SEG})?|team))?)?/?$`);
 /** The spaces route of a hash; undefined when the hash is not a spaces one. A spaces hash this page does not know: the list. */
 export function spacesRouteOf(hash: string): SpacesRoute | undefined {
   const m = SPACES.exec(hash);
@@ -241,3 +245,28 @@ export function dashboardsRouteOf(hash: string): DashboardsRoute | undefined {
 }
 /** The hash of a dashboards route (the inverse of dashboardsRouteOf). */
 export const dashboardsHash = (r: DashboardsRoute = {}) => (r.id ? `#dashboards/${r.id}` : "#dashboards");
+
+/** What `#automations…` opens: the list, the week, a new automation (maybe in a project), one automation, or its form. */
+export type AutomationsRoute =
+  | { view: "list" }
+  | { view: "week" }
+  | { view: "new"; project?: string }
+  | { view: "one"; id: string; change?: boolean };
+const AUTOMATIONS = new RegExp(`^#automations(?:/(?:(week)|(new)(?:\\?project=${SPACE_SEG})?|id/([A-Za-z0-9_-]{1,200})(/change)?))?/?$`);
+/** The automations route of a hash; undefined when the hash is not an automations one. An automations hash this page does not know: the list. */
+export function automationsRouteOf(hash: string): AutomationsRoute | undefined {
+  const m = AUTOMATIONS.exec(hash);
+  if (!m) return pageOf(hash) === "automations" ? { view: "list" } : undefined;
+  const [, week, fresh, project, id, change] = m;
+  if (week) return { view: "week" };
+  if (fresh) return { view: "new", ...(project ? { project } : {}) };
+  if (id) return { view: "one", id, ...(change ? { change: true } : {}) };
+  return { view: "list" };
+}
+/** The hash of an automations route (the inverse of automationsRouteOf). */
+export function automationsHash(r: AutomationsRoute = { view: "list" }): string {
+  if (r.view === "week") return "#automations/week";
+  if (r.view === "new") return `#automations/new${r.project ? `?project=${r.project}` : ""}`;
+  if (r.view === "one") return `#automations/id/${r.id}${r.change ? "/change" : ""}`;
+  return "#automations";
+}

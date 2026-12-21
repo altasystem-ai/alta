@@ -54,6 +54,12 @@ The sign-in fakes (state in `$ALTA_USER_HOME/.fake-<program>-login`, never a rea
   `plan` (a plan; the real bridge sends none today), `approve` (a `session/request_permission` with three options,
   then the call completed or failed), `slow` (waits `FAKE_OPENCLAW_ACP_SLOW_MS` or a cancel), `crash` (the bridge
   ends mid-turn). Each method goes in the journal as `{ bin: "openclaw-acp", argv: [<method>] }`, never a text.
+- `openclaw cron` (`cron.mjs`, alta-runtime §3.6): the scheduler, kept in the fake's state. `cron add` keeps what it
+  is given (`--declaration-key`, `--name`, `--agent`, `--cron` with `--tz`, `--every`, `--at`, `--message`,
+  `--announce` or `--no-deliver`), `cron edit <id>` changes it, `cron list --all --json` answers `{ jobs }` as
+  OpenClaw writes them (`schedule`, `payload`, `delivery`, `state`), `cron run <id>` records a run with its
+  session key, and `cron runs <id> --limit <n> --json` answers `{ entries }`: the recorded runs, or those of
+  `FAKE_OPENCLAW_CRON_RUNS` (a JSON list).
 - `git` in a session's folder (`fake-bin.mjs`, `server/sessions/git.mjs`): `git -c … -C <dir> rev-parse
   --abbrev-ref HEAD`, `symbolic-ref`, `rev-parse --verify`, `merge-base` and `diff` answer from `<dir>/.git/fake-branch`,
   `fake-default`, `fake-numstat` (lines `added<TAB>removed<TAB>path`) and `fake-patch-<path, every other character

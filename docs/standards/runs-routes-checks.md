@@ -595,6 +595,7 @@ are the engine's; the table also holds the areas of the apps the server serves, 
 | skills | `/api/skills` (GET): the skills made on this machine ([alta-skill-0.1](alta-skill-0.1.md)), read only | | C |
 | dashboards | `/api/dashboards` (GET): the dashboards the agents of a space made ([alta-dashboard-0.1](alta-dashboard-0.1.md)), read only. A dashboard's page is served outside this table, at `/dashboards/<space>/<id>/<key>`, for a frame | | C |
 | sessions | `/api/sessions` (GET, POST), `/api/sessions/<id>` (GET), `/api/sessions/<id>/send`, `/answer`, `/mode`, `/stop`, `/title`, `/close` (POST), `/api/sessions/<id>/events`, `/changes` (GET): [Sessions](#sessions) | ask for every POST but `/stop`, `/title` and `/close` | C |
+| automations | `/api/automations` (GET, POST), `/api/automations/<id>` (GET), `/api/automations/<id>/change`, `/state`, `/run`, `/remove` (POST): [Automations](#automations) | ask for the first POST, `/change` and `/run` | C |
 
 `GET /api/system` (`server/routes/system.mjs`) answers this machine's [alta.system/1](alta-system-1.md) document,
 read only, with no capability and no parameter: `200` the document as last written to `~/.local/state/alta/system.json`
@@ -806,6 +807,63 @@ the folder's absolute path, a secret or a token; every word of an item is shown 
 **Demo.** With `--demo` the reads answer from `content/demo/sessions.demo.json` (the example space, `{ space,
 sessions: [{ session, items, plan?, ask?, modes?, changes? }] }`, checked by `checkSessionsDemo`), the stream gives
 what a session shows and stays open, and every POST answers `403 { error: "turned off", demo: true }`.
+
+### Automations {#automations}
+
+`server/routes/automations.mjs`, `server/automations/` (the store), `core/automations/automation.ts` (the types, the
+cron fields, the times). Proposal: RFC "Automations" (`rfcs/0045-automations.md`). What the machine's agents do on
+their own and when, their runs, and the automations an owner makes outside any chart, in a space or in one of its
+projects. A page never talks to the runtime: it calls these routes, and the server calls the automation verbs of the
+bound runtime's adapter ([alta-runtime-0.1](alta-runtime-0.1.md) §3.6).
+
+```
+When          = { cron: string, tz?: string } | { every: string } | { at: string }      alta-runtime §3.6
+AutomationRow = {
+  id: string                    opaque, URL-safe, stable: the runtime's key of the automation in base64url
+  space: string
+  agent: AgentRef               found as a session's agent is (Sessions, "Whose session")
+  title: string                 the runtime's title, else its key
+  when?: When
+  state: "on" | "off" | "unknown"
+  next?: string                 ISO time of its next run, when it is on
+  lastRun?: { at: string, status: "ok" | "failed" | "skipped" | "unknown", ms?: number }
+  running?: true
+  deliver?: boolean             whether the result is sent to the agent's channel
+  project?: { id, title }       the project it was made in, while the space has it
+  chart?: string                the chart that made it: its owner label, else the installed chart that declares it
+  mine: boolean                 the owner made it, here or in the runtime: it can be changed and removed. False
+                                for a chart's and for one declared elsewhere (the engine's install, a part of
+                                the runtime: no `chart` then)
+}
+RunRow        = { at: string, status, ms?: number, summary?: string, session?: string }   session: the id of a SessionRow
+```
+
+| Route | Cap | Answers |
+|---|---|---|
+| `GET /api/automations?space=<id>[&project=<id>][&from=<ISO>&to=<ISO>]` | | `200 { automations: AutomationRow[], support: "full" \| "none", zone, times? }`, the next to run first. `zone`: the machine's time zone. With `from` and `to` (a month apart at most), `times` gives by id the times each automation that is on runs in between, 2100 at most each (a week of one that runs every five minutes). `support: "none"`: the machine's runtime has no automation verbs; `automations` is `[]` |
+| `POST /api/automations { space, agent: { chart, agent }, project?, title, when, text, deliver? }` | ask | `201 { automation }`: the automation exists and is on. A cron with no `tz` is kept in the machine's zone. With `project`, the runtime is given the project's context and its folder before `text` |
+| `GET /api/automations/<id>[?n=1..100]` | | `200 { automation, text?, runs: RunRow[], zone }`, 20 runs by default, the newest first; `text` is the owner's instruction, without a project's context; `404` when the runtime has none |
+| `POST /api/automations/<id>/change { title, when, text, deliver?, agent?, project? }` | ask | `200 { automation }`. `project: null` takes it out of its project; absent, the project is kept. `409 { reason: "ChartOwned" }` for a chart's |
+| `POST /api/automations/<id>/state { state: "on" \| "off" }` | | `200 { automation }`, a chart's included (the verb `automation.set`). Sends no word |
+| `POST /api/automations/<id>/run {}` | ask | `202 {}`: the run is started and not waited for; the row says `running` until it ends |
+| `POST /api/automations/<id>/remove {}` | | `200 {}`; `409 { reason: "ChartOwned" }` for a chart's. Sends no word |
+
+Every route is behind the server's token and Host and Origin checks. `title` is one line of 80 characters at most,
+`text` 16000 characters at most, `when.at` a time to come. Other answers: `400` for a parameter that is not of its
+form (an agent or a project the space does not have included); `404` for an automation the runtime does not have, or
+of another space; `409 { error: "unsupported" }` when the runtime has no automation verbs; `502` with the runtime's
+own line when it refuses or does not answer.
+
+**What the server keeps** (`~/.local/state/alta/automations.json`, mode 600, format `alta.automations/0.1`): `{
+format, automations: { "<runtime>/<key>": { space, project } } }`, the project an automation was made in, which no
+runtime knows. No word of an automation is written by the server, in a file, a journal or a log. When a project's
+context changes (`POST /api/spaces/<space>/projects/<project>/context`), its automations are written again with the
+new context.
+
+**Demo.** With `--demo` the reads answer from `content/demo/automations.demo.json` (the example space, `{ space,
+zone, automations: [{ automation, text?, runs }] }`, checked by `checkAutomationsDemo`; each row's next time and last
+run, and the times of its runs, are said from its `when` and the day it is read), and every POST answers `403 {
+error: "turned off", demo: true }`.
 
 ### Another interface: `--ui <dir>`
 

@@ -179,12 +179,12 @@ selects it for the runtime's own program (`profile.env`).
 
 ## 3. The verbs
 
-An adapter answers twelve verbs, and fourteen it may leave out: `observe` (section 3.2), `mcp.set` (an MCP server of a
+An adapter answers twelve verbs, and eighteen it may leave out: `observe` (section 3.2), `mcp.set` (an MCP server of a
 chart, alta-chart §10a; an adapter without it cannot connect one, and the step says the runtime does not answer it),
 and the three verbs of phones, `phones`, `phone.see` and `phone.act` (section 3.3), which go with the capability
 `phones`: an adapter that says `phones: "none"` leaves them out; likewise the two verbs of accounts, `accounts` and
-`account.set` (section 3.4), which go with the capability `accounts`; and the seven session verbs (section 3.5), all of
-them or none. Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
+`account.set` (section 3.4), which go with the capability `accounts`; the seven session verbs (section 3.5), all of
+them or none; and the four automation verbs (section 3.6), all of them or none. Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
 unchanged): today the adapter `openclaw` is called in the server's process, through exactly this contract; an adapter
 in another process will be called over JSON-RPC on standard input and output with the same messages. A verb that writes
 has three modes, as a part has (alta-chart §11): `plan` (reads the live state, returns the plan card, writes nothing),
@@ -688,6 +688,72 @@ ended when the session is closed, the list answered or the server stops. Read in
   a session cancels the turn that runs, which is why the server sends one at a time.
 
 Not tried on a real OpenClaw yet: the tests run on the fake bridge of [`tests/fakes`](https://github.com/altasystem-ai/alta/tree/main/tests/fakes) ([test-fakes](test-fakes)).
+
+### 3.6 Automations: the four automation verbs
+
+Proposal: RFC "Automations" (`rfcs/0045-automations.md`). An **automation** is what an agent does on its own, at a
+time the runtime keeps: the runtime starts it. A page shows the automations of a space, the times they run and their
+runs, and an owner makes one outside any chart, through the routes `/api/automations` of the server
+([runs-routes-checks](runs-routes-checks), "Automations").
+
+These verbs are called by the server only: never by a chart, a step or an agent. They have one mode. An adapter
+answers all four or none: with one missing, the server answers `support: "none"` and calls none of them. They go with
+no capability of the manifest. `automation.set` (§3) is not one of them: it is unchanged and takes any automation.
+
+| Verb | Input | Output |
+|---|---|---|
+| `automation.list` | `{}` | `{ automations: RuntimeAutomation[] }`: every automation of the runtime, from a chart or not |
+| `automation.runs` | `{ key, n? }` (`n`: 1 to 100, 20 when absent) | `{ runs: RuntimeRun[] }`, the newest first |
+| `automation.write` | `{ key?, agent, title, when, text, deliver? }` (`agent`: its runtime name; `title`: one line, 80 characters at most; `text`: 33000 characters at most, an instruction of 16000 at most and what the server puts before it) | `{ key }`. No `key`: a new automation, on, under a key of the adapter's. `key`: that automation is changed |
+| `automation.remove` | `{ key }` | `{}`: the automation is gone; the sessions of its past runs stay in the runtime |
+
+```
+When = { cron: string, tz?: string }        five fields: minute hour day-of-month month day-of-week; numbers, *, lists,
+                                            ranges and steps; Sunday is 0 or 7; day-of-month and day-of-week both
+                                            given: either one. `tz`: an IANA zone; absent, the machine's
+     | { every: string }                    a number (1 to 9999) and m, h or d: "30m", "2h", "1d"
+     | { at: string }                       one time, ISO with its zone
+RuntimeAutomation {
+  key: string                               the name `observe` gives the same automation (§3.2)
+  agent?: string                            the runtime name of its agent; absent: the server lists no row for it
+  owner?: { chart, revision, space? }       the owner label (§3.2), when a chart made it
+  fixed?: true                              something declares it (a chart, the engine's install, a part of the
+                                            runtime): `automation.write` and `automation.remove` refuse it
+  title?: string                            one line
+  when?: When                               absent when something else than the clock starts it
+  text?: string                             what the agent is told each time
+  state: "on" | "off" | "unknown"
+  next?: ISO date                           its next run, only when it is on
+  lastRun?: { at: ISO date, status: "ok" | "failed" | "skipped" | "unknown", ms?: number }
+  running?: true                            a run is going
+  deliver?: boolean                         whether the result is sent to the agent's channel
+}
+RuntimeRun {
+  at: ISO date
+  status: "ok" | "failed" | "skipped" | "unknown"
+  ms?: number                               how long it took
+  summary?: string                          one line, 300 characters at most: the runtime's words
+  session?: string                          the runtime's id of the session the run was in (§3.5)
+}
+```
+
+A failure is `{ error, code }`: `BadInput`, `NoAutomation` (no automation of that key), `ChartOwned`
+(`automation.write` with a `key` and `automation.remove` on an automation that is `fixed`: its text and its
+times are whoever declares it's), `RuntimeSilent` (the runtime did not answer), `RuntimeRefused` (it answered no, with its own
+line). The server checks what a runtime answers field by field ([`core/automations/automation.ts`](/reference/advanced/core-api/automations-automation)) and drops what is
+not of its form.
+
+**OpenClaw.** `runtimes/openclaw/lib/automations.mjs`, over its scheduler: `openclaw cron list --all --json`,
+`cron runs <id> --limit <n> --json`, `cron add`, `cron edit <id>`, `cron rm <id>`. A job is named by its declaration
+key when it has one no other job bears, else by its id. A new automation is made under the declaration key
+`alta-<10 hex>`, in an isolated session (`--session isolated`), announced (`--announce`) or not (`--no-deliver`); one
+time is `--at <ISO> --keep-after-run`. The text is the argument of `--message`: the program takes it no other way. A job
+with a declaration key that is not one of these is `fixed`: a chart's, the engine's install's (`alta:<module>:<name>`)
+or a part of OpenClaw's (`memory-core:…`). The session of a run is
+the job's (`agent:<agent>:cron:<job>`): the `:run:<id>` OpenClaw adds for one run names no session of its list.
+
+Played on a real OpenClaw 2026.12.16 (list, a week, make in a project, change, off and on, run, remove); the tests run
+on the fake scheduler of [`tests/fakes`](https://github.com/altasystem-ai/alta/tree/main/tests/fakes) ([test-fakes](test-fakes)).
 
 ## 4. Routing
 

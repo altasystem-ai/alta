@@ -1,6 +1,6 @@
 // A project with its context in Alta OS's own page (RFC 0042). Without a server's token the page plays the demo (the
 // UI library's demo source: the example space's projects, their contexts kept in memory): the cards of the page
-// Projects, the three parts of a project's page (Overview, Sessions, Context), a session started from the overview,
+// Projects, the parts of a project's page (Overview, Sessions, Automations, Context), a session started from the overview,
 // the instructions written, a file of the folder marked and taken out, an agent added. With the token, the page reads
 // the demo server's routes, which refuse the write and say so. Nothing is run anywhere.
 import { expect, test, type Page } from "@playwright/test";
@@ -32,7 +32,7 @@ test.describe("a project and its context, in the demo", () => {
 
     // Overview: what the sessions share, a field to start one, the project's sessions.
     const tabs = page.locator(".project-tabs a");
-    await expect(tabs).toHaveText([/Overview/, /Sessions/, /Context/]);
+    await expect(tabs).toHaveText([/Overview/, /Sessions/, /Automations/, /Context/]);
     await expect(page.locator('.project-tabs a[data-tab="overview"]')).toHaveAttribute("aria-current", "page");
     const summary = page.locator('[data-part="context-summary"]');
     await expect(summary).toContainText("3 files");
@@ -59,7 +59,7 @@ test.describe("a project and its context, in the demo", () => {
 
     // In French, the same parts.
     await page.locator(".lang button", { hasText: "FR" }).click();
-    await expect(tabs).toHaveText([/Vue d'ensemble/, /Sessions/, /Contexte/]);
+    await expect(tabs).toHaveText([/Vue d'ensemble/, /Sessions/, /Automatisations/, /Contexte/]);
     await expect(page.locator('li[data-file="docs/prices-2027.md"]')).toContainText("4,7 Ko");
     await page.locator(".lang button", { hasText: "EN" }).click();
     expect(errors).toEqual([]);

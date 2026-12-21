@@ -104,3 +104,21 @@ or the server stops. Read in OpenClaw's `docs/cli/acp.md` and `src/acp/translato
 
 Tests: `tests/sessions.test.ts`, on the fake bridge `tests/fakes/openclaw/commands/acp.mjs`. Not tried on a real
 OpenClaw yet.
+
+
+## Automations (alta-runtime §3.6)
+
+`lib/automations.mjs` answers the four automation verbs over OpenClaw's scheduler (`openclaw cron`, the same program
+as `openclaw automations`). Read in the type declarations and the docs of the package `openclaw` (2026.9), `cron`:
+
+- **A job's key** is its declaration key when it has one no other job bears, else its id: the name `observe` gives it.
+- **Listing** is `cron list --all --json` (`{ jobs }`): `schedule` (`cron` with `expr` and `tz`, `every` with
+  `everyMs`, `at`) becomes the standard's `when`; a job something else than the clock starts has none.
+  `state.lastRunStatus` `error` is `failed`. `delivery.mode` `announce` is `deliver: true`, `none` is `false`.
+- **Runs** are `cron runs <id> --limit <n> --json` (`{ entries }`), each with its `sessionKey`: the session of §3.5.
+- **A new automation** is `cron add --declaration-key alta-<10 hex> --name … --agent … --cron … --tz … --message …
+  --session isolated --announce|--no-deliver --json`; a change is `cron edit <id>` with the same body; one time is
+  `--at <ISO> --keep-after-run`. The text is the argument of `--message`: the program takes it no other way.
+- **An automation a chart made** (it bears an owner label) is listed, and neither written nor removed here.
+
+Tests: `tests/automations.test.ts`, on the fake scheduler `tests/fakes/openclaw/commands/cron.mjs`.

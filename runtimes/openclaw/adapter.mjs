@@ -39,6 +39,10 @@
 //   session.mode      { session, mode }                          lib/sessions.mjs
 //   session.cancel    { session }                                lib/sessions.mjs
 //   session.close     { session }                                lib/sessions.mjs
+//   automation.list   {}                                         lib/automations.mjs (§3.6: read only)
+//   automation.runs   { key, n? }                                lib/automations.mjs (read only)
+//   automation.write  { key?, agent, title, when, text, deliver? }   lib/automations.mjs (an automation no chart made)
+//   automation.remove { key }                                    lib/automations.mjs (an automation no chart made)
 //
 // The owner label (alta-runtime §3.2): the `owner` { chart, revision } the server gives in agent.render (the agent, its
 // automations, the skills it installs) and automation.set is kept by the adapter once the step went well, in its own
@@ -90,6 +94,7 @@ import { transcriber } from "./lib/transcribe.mjs";
 import { labelsFile, observe, ownerOf, label, unlabel } from "./lib/owners.mjs";
 import * as phones from "./lib/phones.mjs";
 import * as sessions from "./lib/sessions.mjs";
+import * as automations from "./lib/automations.mjs";
 
 export { manifest };
 
@@ -320,6 +325,10 @@ const verbs = {
   "session.mode": sessions.mode,
   "session.cancel": sessions.cancel,
   "session.close": sessions.close,
+  "automation.list": automations.list,
+  "automation.runs": automations.runs,
+  "automation.write": automations.write,
+  "automation.remove": automations.remove,
 };
 
 /** In-process helpers the server reads beside the verbs (server/runtimes/index.mjs `helpers`). */

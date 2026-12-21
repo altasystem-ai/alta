@@ -83,3 +83,4 @@ an RFC is mostly about; its header lists every format it touches. No file carrie
 | [0042](0042-projects-context.md) | The context of a project: what its sessions share | `alta.spaces/0.1`, `alta.runtime/0.1` | accepted |
 | [0043](0043-dashboards.md) | Dashboards made by agents | `alta.dashboard/0.1`, the table of routes | accepted |
 | [0044](0044-sessions.md) | Sessions: an owner talks with an agent and follows it live; the runtime side is ACP | `alta.runtime/0.1`, the table of routes | accepted |
+| [0045](0045-automations.md) | Automations: what the agents do on their own, seen, made and kept by project | `alta.runtime/0.1`, the table of routes | accepted |

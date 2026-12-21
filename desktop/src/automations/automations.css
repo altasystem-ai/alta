@@ -1,0 +1,120 @@
+/* The automations (AutomationsPage.tsx and its parts): a list as a table, the days of a week, one automation, its form. */
+.automations-page { max-width: 1280px; margin: 0 auto; padding: 34px 48px 96px; display: flex; flex-direction: column; gap: 20px; }
+.automations-page[data-wide] { max-width: 1320px; }
+.automations-page h1 { margin: 0; }
+.automations-acts { display: flex; align-items: center; gap: 14px; flex: none; }
+.automations-new, .project-automations-head .spaces-button { display: inline-flex; align-items: center; text-decoration: none; }
+.automations-views { display: flex; border: 1px solid var(--aui-color-line-strong); }
+.automations-views a { padding: 0 14px; min-height: 36px; display: inline-flex; align-items: center; font-size: 13px; color: var(--aui-color-ink-soft); text-decoration: none; }
+.automations-views a[aria-current="page"] { background: var(--aui-color-ink); color: var(--aui-color-canvas); }
+.automations-views a:focus-visible, .automations-title a:focus-visible, .week-cell a:focus-visible, .automation-switch:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
+.automations-empty { margin: 4px 0 0; padding: 18px 20px; max-width: 68ch; font-size: 14px; color: var(--aui-color-ink-soft); border: 1px dashed var(--aui-color-line-strong); }
+.automations-place { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.automations-place select { font: inherit; font-size: 13px; min-height: 30px; padding: 0 8px; background: var(--aui-color-surface); color: var(--aui-color-ink); border: 1px solid var(--aui-color-line); border-radius: 0; }
+
+.automations-table { border: 1px solid var(--aui-color-line-strong); background: var(--aui-color-surface); }
+.automations-head, .automations-row { display: grid; grid-template-columns: minmax(0, 2.7fr) minmax(0, 1.6fr) minmax(0, 1.3fr) minmax(0, .6fr) minmax(0, 1.15fr) minmax(0, 1.35fr) 44px; gap: 14px; align-items: center; padding: 0 18px; }
+.automations-table[data-project="no"] .automations-head, .automations-table[data-project="no"] .automations-row { grid-template-columns: minmax(0, 2.1fr) minmax(0, 1.7fr) minmax(0, 1.1fr) minmax(0, 1.25fr) minmax(0, 1.6fr) 48px; }
+.automations-head { min-height: 36px; font-size: 12px; color: var(--aui-color-muted); border-bottom: 1px solid var(--aui-color-line); }
+.automations-row { min-height: 52px; font-size: 13.5px; border-top: 1px solid var(--aui-color-line); }
+.automations-head + .automations-row { border-top: 0; }
+.automations-row[data-state="off"] > [role="cell"]:not(.automations-col-state):not(.automations-title) { color: var(--aui-color-muted); }
+.automations-row > [role="cell"] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.automations-title { display: flex; align-items: center; gap: 10px; }
+.automations-title a { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 14.5px; font-weight: 500; color: var(--aui-color-ink); text-decoration: none; }
+.automations-title a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.automations-agent { display: inline-flex; align-items: center; gap: 8px; }
+.automations-col-state { display: flex; justify-content: flex-end; overflow: visible !important; }
+.automation-tag { flex: none; margin-left: 10px; padding: 1px 7px; font-size: 11.5px; color: var(--aui-color-ink-soft); border: 1px solid var(--aui-color-line-strong); white-space: nowrap; }
+.automations-title .automation-tag { margin-left: 0; }
+
+.automation-switch { flex: none; width: 34px; height: 20px; padding: 0; cursor: pointer; position: relative; border-radius: 10px; border: 1px solid var(--aui-color-line-strong); background: var(--aui-color-canvas); }
+.automation-switch span { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--aui-color-muted); transition: transform .12s; }
+.automation-switch[aria-checked="true"] { background: var(--aui-color-ink); border-color: var(--aui-color-ink); }
+.automation-switch[aria-checked="true"] span { transform: translateX(14px); background: var(--aui-color-canvas); }
+.automation-switch:disabled { opacity: .6; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .automation-switch span { transition: none; } }
+
+.automation-dot { display: inline-block; flex: none; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid var(--aui-color-muted); vertical-align: 1px; }
+[data-status="ok"] > .automation-dot { background: var(--aui-color-ink); border-color: var(--aui-color-ink); }
+[data-status="failed"] > .automation-dot { background: var(--aui-color-bad); border-color: var(--aui-color-bad); }
+[data-status="running"] > .automation-dot { border-color: var(--aui-color-ink); }
+.automation-last[data-status="failed"], .automation-status[data-status="failed"] { color: var(--aui-color-bad); }
+
+/* The week: seven columns, each day's times in order. */
+.week-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.week-bar-title { margin: 0; font-family: var(--aui-font-display); font-size: 20px; font-weight: 500; }
+.week-bar-acts { display: flex; gap: 8px; }
+.week-bar-acts .spaces-button { min-height: 32px; padding: 0 12px; font-size: 13px; }
+.week-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--aui-color-line-strong); background: var(--aui-color-surface); }
+.week-day { min-width: 0; border-left: 1px solid var(--aui-color-line); display: flex; flex-direction: column; }
+.week-day:first-child { border-left: 0; }
+.week-day-head { margin: 0; padding: 10px 12px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 500; color: var(--aui-color-ink-soft); border-bottom: 1px solid var(--aui-color-line); text-transform: capitalize; }
+.week-day-num { font-family: var(--aui-font-display); font-size: 18px; color: var(--aui-color-ink); }
+.week-day[data-today] { background: color-mix(in srgb, var(--aui-color-ink) 4%, var(--aui-color-surface)); }
+.week-day[data-today] .week-day-head { color: var(--aui-color-ink); font-weight: 600; border-bottom-color: var(--aui-color-ink); }
+.week-cells { list-style: none; margin: 0; padding: 8px; display: flex; flex-direction: column; gap: 6px; min-height: 120px; }
+.week-grid[data-compact] .week-cells { min-height: 56px; }
+.week-none { padding: 6px 4px; font-size: 12.5px; color: var(--aui-color-muted); }
+.week-cell a { display: flex; flex-direction: column; gap: 2px; padding: 7px 9px; min-width: 0; border: 1px solid var(--aui-color-line-strong); background: var(--aui-color-canvas); color: var(--aui-color-ink); text-decoration: none; }
+.week-cell a:hover { border-color: var(--aui-color-ink); }
+.week-cell[data-past] a { color: var(--aui-color-muted); border-color: var(--aui-color-line); background: transparent; }
+.week-cell[data-fold] a { border-style: dashed; }
+.week-cell[data-failed] a { border-color: var(--aui-color-bad); color: var(--aui-color-ink); }
+.week-time { font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--aui-color-ink-soft); }
+.week-cell[data-past] .week-time { color: inherit; }
+.week-title { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.week-agent { font-size: 11.5px; color: var(--aui-color-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.week-failed { font-size: 11.5px; font-weight: 600; color: var(--aui-color-bad); }
+.week-now { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--aui-color-ink); }
+.week-now::before, .week-now::after { content: ""; flex: 1; height: 1px; background: var(--aui-color-ink); }
+.week-now::before { flex: 0 0 6px; }
+.automations-zone { margin: 10px 0 0; font-size: 12.5px; }
+
+/* One automation. */
+.automation-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.automation-sub { margin: 8px 0 0; color: var(--aui-color-ink-soft); }
+.automation-acts { display: flex; align-items: center; gap: 12px; flex: none; }
+.automation-acts a.spaces-button { display: inline-flex; align-items: center; text-decoration: none; }
+.automation-state { display: inline-flex; align-items: center; gap: 8px; margin-right: 6px; font-size: 13px; color: var(--aui-color-ink-soft); }
+.automation-note { margin: 0; padding: 8px 12px; max-width: 72ch; font-size: 13px; color: var(--aui-color-ink-soft); border-left: 2px solid var(--aui-color-line-strong); }
+.automation-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); gap: 40px; align-items: start; margin-top: 8px; }
+.automation-col { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
+.automation-col section { display: flex; flex-direction: column; gap: 10px; }
+.automation-col .spaces-rows dd.automations-agent { display: flex; }
+.automation-text { margin: 0; padding: 14px 16px; max-width: 72ch; font-size: 14.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--aui-color-line-strong); background: var(--aui-color-surface); }
+.automation-next { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.automation-next li { padding: 7px 0; border-top: 1px solid var(--aui-color-line); }
+.automation-side { padding: 20px 22px; border: 1px solid var(--aui-color-line-strong); background: var(--aui-color-surface); }
+.automation-stats { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.automation-stats dt { font-size: 12px; color: var(--aui-color-muted); }
+.automation-stats dd { margin: 4px 0 0; font-size: 14px; }
+.automation-runs { list-style: none; margin: 0; padding: 0; }
+.automation-runs li { display: flex; flex-direction: column; gap: 3px; padding: 10px 0; border-top: 1px solid var(--aui-color-line); font-size: 13.5px; }
+.automation-run-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.automation-run-when { font-size: 12.5px; color: var(--aui-color-muted); }
+.automation-run-summary { color: var(--aui-color-ink-soft); overflow-wrap: anywhere; }
+.automation-remove .notice { margin: 0; max-width: 520px; }
+
+/* The form. */
+.automations-page.automation-form-page { max-width: 760px; }
+.automation-form textarea { font: inherit; font-size: 15px; line-height: 1.5; padding: 10px 12px; box-sizing: border-box; width: 100%; resize: vertical; background: var(--aui-color-surface); color: var(--aui-color-ink); border: 1px solid var(--aui-color-line-strong); border-radius: 0; }
+.automation-form textarea:focus-visible, .automation-when input:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 1px; }
+.automation-form .spaces-field input[type="text"] { max-width: none; }
+.automation-when { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; margin-top: 4px; }
+.automation-when label { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--aui-color-ink-soft); }
+.automation-when input { font: inherit; font-size: 15px; min-height: 40px; padding: 0 12px; box-sizing: border-box; background: var(--aui-color-surface); color: var(--aui-color-ink); border: 1px solid var(--aui-color-line-strong); border-radius: 0; }
+.automation-when input[type="number"] { width: 90px; }
+.automation-cron { flex: 1; min-width: 260px; }
+.automation-cron input { font-family: var(--aui-font-mono, ui-monospace, monospace); }
+.automation-days { display: flex; gap: 6px; }
+.automation-days button { font: inherit; font-size: 13px; min-width: 46px; min-height: 40px; padding: 0 8px; cursor: pointer; text-transform: capitalize; background: transparent; color: var(--aui-color-ink-soft); border: 1px solid var(--aui-color-line-strong); }
+.automation-days button[aria-pressed="true"] { background: var(--aui-color-ink); color: var(--aui-color-canvas); border-color: var(--aui-color-ink); }
+.automation-check { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+
+/* A project's tab. */
+.project-automations { display: flex; flex-direction: column; gap: 22px; margin-top: 24px; }
+.project-automations-head { display: flex; align-items: center; gap: 18px; }
+.project-automations-runs { list-style: none; margin: 0; padding: 0; max-width: 640px; }
+.project-automations-runs li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--aui-color-line); font-size: 14px; }
+.project-automations-runs a { color: var(--aui-color-ink); }

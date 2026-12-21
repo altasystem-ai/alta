@@ -55,6 +55,7 @@ export function ownerOf(x) {
 }
 
 /** The labels kept: an object of the three kinds; null when the file is there but cannot be read as labels. */
+export const readLabels = () => read();
 function read() {
   const { path } = labelsFile();
   if (!existsSync(path)) return { agents: {}, automations: {}, skills: {} };

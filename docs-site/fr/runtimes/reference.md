@@ -115,7 +115,7 @@ Le niveau de `permissions.tools` en découle : `native` quand chaque unité donn
 
 ## Les verbes {#verbs}
 
-Un adaptateur répond à douze verbes, et à douze dont il peut se passer : `observe`, `mcp.set`, les trois verbes des téléphones (`phones`, `phone.see`, `phone.act`), qui vont avec la capacité `phones`, et les sept verbes de session (`session.list`, `session.new`, `session.load`, `session.prompt`, `session.mode`, `session.cancel`, `session.close`), tous ou aucun.
+Un adaptateur répond à douze verbes, et à seize dont il peut se passer : `observe`, `mcp.set`, les trois verbes des téléphones (`phones`, `phone.see`, `phone.act`), qui vont avec la capacité `phones`, et les sept verbes de session (`session.list`, `session.new`, `session.load`, `session.prompt`, `session.mode`, `session.cancel`, `session.close`), tous ou aucun, et les quatre verbes d'automatisation (`automation.list`, `automation.runs`, `automation.write`, `automation.remove`), tous ou aucun.
 
 Chaque entrée et chaque sortie est du JSON : elle survit à `JSON.parse(JSON.stringify(x))` sans changer. Un verbe qui écrit a trois modes, comme une partie : `plan` (lit l'état réel, rend la carte de plan, n'écrit rien), `apply` (après l'accord du propriétaire), `check` (lit, rend des preuves).
 
@@ -158,6 +158,21 @@ Une session est une conversation avec un agent, gardée par le runtime. Le propr
 Tant qu'une session est tenue ouverte, l'adaptateur appelle `ctx.update(update)` avec chaque `SessionUpdate` d'ACP, et `ctx.ask(request)` avec chaque demande de permission ; `ctx.ask` se résout avec la réponse du propriétaire, ou `{ outcome: "cancelled" }`. Un adaptateur n'accepte jamais à la place du propriétaire. Le texte du propriétaire arrive au runtime sur l'entrée standard, jamais dans argv, et l'adaptateur n'offre à l'agent ni fichier ni terminal de la machine à travers le client. Un échec est `{ error, code }`.
 
 Ces verbes ne sont appelés que par le serveur. Un adaptateur répond aux sept ou à aucun : s'il en manque un, le serveur dit que le runtime n'a pas de sessions et une page n'en montre aucune ([la spécification, §3.5](/reference/advanced/specs/alta-runtime-0.1)).
+
+### Verbes d'automatisation
+
+Une automatisation est ce qu'un agent fait seul, à une heure que le runtime garde. Une page du serveur montre les automatisations d'un espace de travail, les heures où elles tournent et leurs lancements, et le propriétaire en crée une hors de tout chart. Les quatre verbes sont ce que le serveur demande au runtime pour cela.
+
+| Verbe | Entrée | Sortie |
+|---|---|---|
+| `automation.list` | `{}` | `{ automations }` : chaque automatisation du runtime, chacune `{ key, agent?, owner?, title?, when?, text?, state, next?, lastRun?, running?, deliver? }` |
+| `automation.runs` | `{ key, n? }` | `{ runs }`, le plus récent d'abord ; chaque lancement `{ at, status, ms?, summary?, session? }` |
+| `automation.write` | `{ key?, agent, title, when, text, deliver? }` | `{ key }` : créée (sans `key`) ou modifiée (`key`) |
+| `automation.remove` | `{ key }` | `{}` |
+
+`when` est `{ cron, tz? }` (cinq champs), `{ every }` (`30m`, `2h`, `1d`) ou `{ at }` (une heure ISO). `key` est le nom que `observe` donne à la même automatisation, et `owner` son étiquette de propriétaire quand un chart l'a faite : `automation.write` avec une `key` et `automation.remove` refusent une telle automatisation avec `code: "ChartOwned"`. Un échec est `{ error, code }`.
+
+Ces verbes ne sont appelés que par le serveur. Un adaptateur répond aux quatre ou à aucun : s'il en manque un, le serveur dit que le runtime ne liste aucune automatisation ([la spécification, §3.6](/reference/advanced/specs/alta-runtime-0.1)).
 
 `RenderInput` est tout ce dont le runtime a besoin pour rendre un agent. Le serveur le construit depuis le chart installé et sa release, donc un adaptateur ne lit jamais les fichiers d'Alta et peut tourner dans un autre processus :
 

@@ -141,6 +141,14 @@ Répondre à `session.list`, `session.new`, `session.load`, `session.prompt`, `s
 
 </Step>
 
+<Step title="Donner ses automatisations au propriétaire" id="automations">
+
+Cette étape est facultative. Sans elle, les automatisations d'un chart tournent toujours sur le runtime, et aucune page ne les liste.
+
+Une automatisation est ce qu'un agent fait seul, à une heure que le runtime garde. Répondre à `automation.list`, `automation.runs`, `automation.write` et `automation.remove`, les quatre, par-dessus le planificateur du runtime. Nommer chaque automatisation par la clé que `observe` lui donne, donner son étiquette de propriétaire quand un chart l'a faite, et refuser d'écrire ou de supprimer une telle automatisation (`code: "ChartOwned"`). Traduire l'horaire du runtime en `when` : cinq champs cron, un intervalle ou une heure unique ; laisser `when` absent pour ce que l'horloge ne démarre pas. Construire chaque argv à partir de constantes et de valeurs vérifiées, jamais une chaîne de shell. La [référence](/fr/runtimes/reference#verbes-d-automatisation) liste l'entrée et la sortie de chaque verbe ; `runtimes/openclaw/lib/automations.mjs` est un exemple complet.
+
+</Step>
+
 <Step title="Écrire son chart, puis l'inscrire" id="chart">
 
 Le squelette a écrit le chart de runtime, `runtime-my-runtime`, le chart de sorte `runtime` qui installe le runtime et prouve qu'il est en vie :

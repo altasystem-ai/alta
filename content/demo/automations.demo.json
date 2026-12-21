@@ -1,0 +1,354 @@
+{
+  "$comment": "The automations of the demo machine's example space, bakery: what GET /api/automations and GET /api/automations/<id> answer in a demo (docs/standards/runs-routes-checks.md, Automations). Each entry is { automation, text?, runs }: the row as the routes answer it, without `next` and `lastRun` (the demo says them from the row's `when` and the day it is read), the owner's instruction, and its runs, the newest first, each { status, ms?, summary? } dated by the times the automation ran before. A demo makes, changes, runs and removes no automation.",
+  "space": "bakery",
+  "zone": "Europe/Paris",
+  "automations": [
+    {
+      "automation": {
+        "id": "YWx0YS1zYWxlcw",
+        "space": "bakery",
+        "agent": {
+          "chart": "marketing-machine",
+          "agent": "marketer",
+          "title": {
+            "en": "Iris",
+            "fr": "Iris"
+          }
+        },
+        "title": "Yesterday's sales",
+        "when": {
+          "cron": "0 8 * * *",
+          "tz": "Europe/Paris"
+        },
+        "state": "on",
+        "deliver": true,
+        "mine": true
+      },
+      "text": "Read yesterday's orders in the sales sheet and say which loaves ran out and which were left.",
+      "runs": [
+        {
+          "status": "failed",
+          "ms": 41000,
+          "summary": "The sales sheet did not answer."
+        },
+        {
+          "status": "ok",
+          "ms": 240000,
+          "summary": "Sourdough ran out at 11:40. 6 rye loaves left."
+        },
+        {
+          "status": "ok",
+          "ms": 240000,
+          "summary": "Nothing ran out. 3 baguettes left."
+        },
+        {
+          "status": "ok",
+          "ms": 240000,
+          "summary": "Seeded loaf ran out at 10:15."
+        }
+      ]
+    },
+    {
+      "automation": {
+        "id": "YWx0YS1mbG91cg",
+        "space": "bakery",
+        "agent": {
+          "chart": "team-lead",
+          "agent": "director",
+          "title": {
+            "en": "Ada",
+            "fr": "Ada"
+          }
+        },
+        "title": "Flour stock",
+        "when": {
+          "cron": "0 6-18 * * *",
+          "tz": "Europe/Paris"
+        },
+        "state": "on",
+        "deliver": false,
+        "mine": true
+      },
+      "text": "Look at the flour stock and warn under 40 kg.",
+      "runs": [
+        {
+          "status": "ok",
+          "ms": 22000,
+          "summary": "Nothing to say."
+        },
+        {
+          "status": "ok",
+          "ms": 19000,
+          "summary": "Nothing to say."
+        },
+        {
+          "status": "ok",
+          "ms": 21000,
+          "summary": "Nothing to say."
+        },
+        {
+          "status": "ok",
+          "ms": 26000,
+          "summary": "T65 under 40 kg: 32 kg left."
+        }
+      ]
+    },
+    {
+      "automation": {
+        "id": "YWx0YS1jaGFzZQ",
+        "space": "bakery",
+        "agent": {
+          "chart": "team-lead",
+          "agent": "director",
+          "title": {
+            "en": "Ada",
+            "fr": "Ada"
+          }
+        },
+        "title": "Christmas orders to chase",
+        "when": {
+          "cron": "0 16 * * 1-5",
+          "tz": "Europe/Paris"
+        },
+        "state": "on",
+        "deliver": true,
+        "mine": true
+      },
+      "text": "Chase the customers who have not confirmed their Christmas order.",
+      "runs": [
+        {
+          "status": "ok",
+          "ms": 240000,
+          "summary": "9 reminders sent."
+        },
+        {
+          "status": "ok",
+          "ms": 240000,
+          "summary": "12 reminders sent."
+        },
+        {
+          "status": "ok",
+          "ms": 240000,
+          "summary": "4 reminders sent."
+        }
+      ]
+    },
+    {
+      "automation": {
+        "id": "YWx0YS1iYWNrdXA",
+        "space": "bakery",
+        "agent": {
+          "chart": "team-lead",
+          "agent": "director",
+          "title": {
+            "en": "Ada",
+            "fr": "Ada"
+          }
+        },
+        "title": "Site backup",
+        "when": {
+          "cron": "0 23 * * *",
+          "tz": "Europe/Paris"
+        },
+        "state": "on",
+        "deliver": false,
+        "mine": true,
+        "project": {
+          "id": "site",
+          "title": "Site"
+        }
+      },
+      "text": "Copy the site and its database to the disk.",
+      "runs": [
+        {
+          "status": "ok",
+          "ms": 118000,
+          "summary": "214 files, 38 MB."
+        },
+        {
+          "status": "ok",
+          "ms": 121000,
+          "summary": "214 files, 38 MB."
+        },
+        {
+          "status": "ok",
+          "ms": 117000,
+          "summary": "213 files, 38 MB."
+        }
+      ]
+    },
+    {
+      "automation": {
+        "id": "bW9ybmluZy1icmllZg",
+        "space": "bakery",
+        "agent": {
+          "chart": "team-lead",
+          "agent": "director",
+          "title": {
+            "en": "Ada",
+            "fr": "Ada"
+          }
+        },
+        "title": "Morning brief",
+        "when": {
+          "cron": "45 6 * * *",
+          "tz": "Europe/Paris"
+        },
+        "state": "on",
+        "deliver": true,
+        "mine": false,
+        "chart": "team-lead"
+      },
+      "runs": [
+        {
+          "status": "ok",
+          "ms": 95000,
+          "summary": "Sent."
+        },
+        {
+          "status": "ok",
+          "ms": 91000,
+          "summary": "Sent."
+        },
+        {
+          "status": "ok",
+          "ms": 99000,
+          "summary": "Sent."
+        }
+      ]
+    },
+    {
+      "automation": {
+        "id": "YWx0YS1tb3JuaW5n",
+        "space": "bakery",
+        "agent": {
+          "chart": "team-lead",
+          "agent": "director",
+          "title": {
+            "en": "Ada",
+            "fr": "Ada"
+          }
+        },
+        "title": "Morning point",
+        "when": {
+          "cron": "30 7 * * *",
+          "tz": "Europe/Paris"
+        },
+        "state": "on",
+        "deliver": true,
+        "mine": true
+      },
+      "text": "Today's orders, the deliveries and the weather, in five lines.",
+      "runs": [
+        {
+          "status": "ok",
+          "ms": 64000,
+          "summary": "Sent: 14 orders, one delivery at 10:00."
+        },
+        {
+          "status": "ok",
+          "ms": 58000,
+          "summary": "Sent: 9 orders."
+        },
+        {
+          "status": "ok",
+          "ms": 61000,
+          "summary": "Sent: 11 orders, rain after 15:00."
+        }
+      ]
+    },
+    {
+      "automation": {
+        "id": "YWx0YS1saW5rcw",
+        "space": "bakery",
+        "agent": {
+          "chart": "team-lead",
+          "agent": "director",
+          "title": {
+            "en": "Ada",
+            "fr": "Ada"
+          }
+        },
+        "title": "Broken links of the site",
+        "when": {
+          "cron": "0 6 * * 1",
+          "tz": "Europe/Paris"
+        },
+        "state": "on",
+        "deliver": true,
+        "mine": true,
+        "project": {
+          "id": "site",
+          "title": "Site"
+        }
+      },
+      "text": "Go through every page of the site and list the links that no longer answer. Repair those whose new address is obvious, in a branch of its own, and open a pull request. Send nothing when all is well.",
+      "runs": [
+        {
+          "status": "ok",
+          "ms": 300000,
+          "summary": "3 links repaired, pull request #17 opened."
+        },
+        {
+          "status": "ok",
+          "ms": 180000,
+          "summary": "Nothing to repair."
+        },
+        {
+          "status": "ok",
+          "ms": 240000,
+          "summary": "1 link repaired."
+        },
+        {
+          "status": "failed",
+          "ms": 60000,
+          "summary": "The site did not answer."
+        },
+        {
+          "status": "ok",
+          "ms": 240000,
+          "summary": "2 links repaired, pull request #11."
+        },
+        {
+          "status": "skipped",
+          "summary": "The run before was still going."
+        },
+        {
+          "status": "ok",
+          "ms": 360000,
+          "summary": "7 links repaired, pull request #8."
+        }
+      ]
+    },
+    {
+      "automation": {
+        "id": "YWx0YS13ZWVr",
+        "space": "bakery",
+        "agent": {
+          "chart": "marketing-machine",
+          "agent": "marketer",
+          "title": {
+            "en": "Iris",
+            "fr": "Iris"
+          }
+        },
+        "title": "Week in review",
+        "when": {
+          "cron": "0 17 * * 5",
+          "tz": "Europe/Paris"
+        },
+        "state": "off",
+        "deliver": true,
+        "mine": true
+      },
+      "text": "Sales, unsold loaves and ideas for the week to come.",
+      "runs": [
+        {
+          "status": "ok",
+          "ms": 200000,
+          "summary": "Sent."
+        }
+      ]
+    }
+  ]
+}
