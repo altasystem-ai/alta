@@ -88,7 +88,7 @@ const INVERSE: Record<string, string> = { "workflow.install": "workflow.remove",
  * A step title for a part, from its own title or from what its executor does. An automation is named by the title the
  * chart declares for it (`automations[].title`, found by the part's own `args.key`; `c`: the chart), its key otherwise.
  */
-export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false, c?: Pick<Chart, "automations">): T2 {
+export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false, c?: Pick<Chart, "automations"> & { id?: string; title?: unknown }): T2 {
   if (p.title && !undo) return p.title as T2;
   const x = String(args.agent ?? args.flow ?? args.server ?? args.key ?? args.id ?? args.model ?? args.ref ?? args.pkg ?? "");
   const auto = (c?.automations ?? []).find(a => a?.key === (p.args as Record<string, unknown> | undefined)?.key)?.title as T2 | undefined;
@@ -98,6 +98,9 @@ export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = fa
   // An agent that is the machine's main agent (RFC 0032): its work goes to the main agent, which stays.
   if (args.main === true && (p.do === "agent.create" || p.do === "agent.archive"))
     return (undo ? INVERSE[p.do] : p.do) === "agent.create" ? t(`Give the main agent the work of ${x}`, `Donner à l'agent principal le travail de ${x}`) : t(`Take the work of ${x} back from the main agent`, `Reprendre à l'agent principal le travail de ${x}`);
+  // A module installed by its own chart is named by the chart's title ("Uninstall Briefs"), never its id.
+  const own = (p.do === "workflow.install" && c?.id === args.id && c?.title && typeof c.title === "object") ? c.title as T2 : null;
+  if (own) return (undo ? INVERSE[p.do] : p.do) === "workflow.install" ? t(`Install ${own.en}`, `Installer ${own.fr ?? own.en}`) : t(`Uninstall ${own.en}`, `Désinstaller ${own.fr ?? own.en}`);
   switch (undo ? INVERSE[p.do] : p.do) {
     case "agent.create": return t(`Create the agent ${x}`, `Créer l'agent ${x}`);
     case "agent.archive": return t(`Put the agent ${x} away`, `Ranger l'agent ${x}`);

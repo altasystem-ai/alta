@@ -20,7 +20,7 @@ import { readFileSync } from "node:fs";
 import { HOME, MAP } from "../lib/paths.mjs";
 import { core } from "../lib/core.mjs";
 import { installedChart } from "../lib/charts.mjs";
-import { setPartCondition, setUndone } from "../lib/releases.mjs";
+import { forgetAfterRemoval, removalDone, setPartCondition, setUndone } from "../lib/releases.mjs";
 import { whenJobEnds } from "../lib/jobs.mjs";
 import { refreshSoon } from "../system/refresh.mjs";
 
@@ -62,6 +62,9 @@ const write = (tag, state, reason) => {
   refreshSoon();
 };
 
+/** How long after the last step of a removal the server forgets the chart when no page did (ALTA_FORGET_AFTER_MS in tests). */
+const FORGET_AFTER_MS = Number(process.env.ALTA_FORGET_AFTER_MS) || 30_000;
+
 /** The system map as it is now (a `module` proof reads it), or null when there is none or it cannot be read. */
 function systemMap() {
   try { return JSON.parse(readFileSync(MAP, "utf8")); } catch { return null; }
@@ -76,6 +79,15 @@ export function undoEnded(tag, { state } = {}) {
   const u = tag?.undo;
   if (!u || state !== "ok") return null;
   const at = setUndone(u.chart, u.step, u.space ? { space: u.space } : {});
+  // Its last step: the page that plays the removal forgets the chart once it has seen that step proven. A page left
+  // before that (closed, or another page opened) forgets nothing: the server then forgets it a while later, so a
+  // removal that ran to its end always ends (the page's forget afterwards answers that it is done).
+  if (at && removalDone(u.chart, u.space)) {
+    setTimeout(() => {
+      try { if (removalDone(u.chart, u.space)) { forgetAfterRemoval(u.chart, u.space); refreshSoon(); } }
+      catch (e) { console.error(`chart ${u.chart}: not forgotten after its removal (${e.message})`); }
+    }, FORGET_AFTER_MS).unref?.();
+  }
   refreshSoon();
   return at;
 }

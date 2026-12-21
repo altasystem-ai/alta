@@ -59,7 +59,7 @@ A step title for a part, from its own title or from what its executor does. An a
 chart declares for it (`automations[].title`, found by the part's own `args.key`; `c`: the chart), its key otherwise.
 
 ```ts
-function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false, c?: Pick<Chart, "automations">): T2
+function partTitle(p: ChartPart, args: Record<string, unknown>, undo = false, c?: Pick<Chart, "automations"> & { id?: string; title?: unknown }): T2
 ```
 
 ### `signinTitle` <Badge type="info" text="function" />

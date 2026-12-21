@@ -8,7 +8,8 @@
 // chart { id, need }: the release holds a binding for that need (an optional need is never owed: it passes); for a
 // chart of kind system, the owner's default of the need's kind counts too (a need step, RFC 0003 §7).
 // chart { id, undone }: the release, being removed, notes that this step of its removal (`undo-…`) ran and ended well
-// (written by the run engine, server/charts/conditions.mjs `undoEnded`): the proof of a step of the remove quest.
+// (written by the run engine, server/charts/conditions.mjs `undoEnded`): the proof of a step of the remove quest. With
+// the chart gone (forgotten after the last step of its removal) every such step passes.
 // Read only; the result never carries a value.
 
 import { readFileSync } from "node:fs";
@@ -33,6 +34,8 @@ export default async function chart(k, env, via = "") {
   if (!ID.test(id)) return { status: "unverifiable", detail: "chart: not a chart id" };
   const home = env?.home ?? HOME;
   const r = readJson(releaseFile(id, { home, space: k.space ?? env?.space, project: k.project ?? env?.project }));
+  // A step of a removal whose chart is gone: its removal ended (the server forgets a chart after its last step).
+  if ((!r || r.chart !== id) && k.undone !== undefined && UNDO.test(String(k.undone))) return { status: "pass", detail: `${id} is removed${via}` };
   if (!r || r.chart !== id || typeof r.version !== "string") return { status: "fail", detail: `the chart ${id} is not installed${via}` };
   if (k.undone !== undefined) {
     const step = String(k.undone);

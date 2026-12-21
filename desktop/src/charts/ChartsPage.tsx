@@ -329,9 +329,13 @@ function ChartRemove({ session, lang, source, chart, space }: P & { chart: strin
       j = document.createElement("alta-journey") as JourneyEl;
       j.setAttribute("play", "");
       j.setAttribute("hide-skipped", "");
+      j.setAttribute("heading", tr(lang, "charts.removeSteps", { chart: chartTitle }));
       j.addEventListener("alta-journey-change", async () => {
-        if (!j?.view?.complete) return;
-        await client.chartForget?.(chart).catch(() => undefined);
+        // Its remove quest gone from the game: the server forgot it after its last step.
+        const forgotten = !!j?.view?.missing?.includes(chart);
+        if (!j?.view?.complete && !forgotten) return;
+        // A removal with no step is forgotten here (after the server's, forget answers that it is done).
+        if (!forgotten) await client.chartForget?.(chart).catch(() => undefined);
         goTo(space ? backOf(chart, space) : "#charts");
       });
       j.onboarding = { schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: r.quest }] };
