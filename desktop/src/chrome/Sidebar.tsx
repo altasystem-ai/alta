@@ -146,7 +146,7 @@ export function Sidebar({ lang, setLang, demo, page, apps, current, token, syste
         {waitingD > 0 && <span className="nav-count" role="note" aria-label={waitingDWords} title={waitingDWords}>{waitingD}</span>}
       </li>
       <li>
-        <a className="nav-item" aria-current={(page as string) === "dashboards" ? "page" : undefined} href="#dashboards"><Glyph name="nav.dashboards" /><span>{tr(lang, "nav.dashboards")}</span></a>
+        <a className="nav-item" aria-current={page === "dashboards" ? "page" : undefined} href="#dashboards"><Glyph name="nav.dashboards" /><span>{tr(lang, "nav.dashboards")}</span></a>
       </li>
     </>
   );

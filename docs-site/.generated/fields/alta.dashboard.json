@@ -1,0 +1,210 @@
+{
+ "schema": "alta.dashboard",
+ "title": "alta.dashboard/0.1: the manifest of a dashboard an agent made (dashboards/<name>.json, beside its page <name>.html)",
+ "description": "The manifest of a dashboard an agent made: the file `<name>.json` beside its page `<name>.html`, in the folder `dashboards/` of the agent's working folder or of a project's folder.",
+ "objects": [
+  {
+   "object": "resources",
+   "anchor": "resources",
+   "description": "What it needs of the machine, written like Kubernetes resources, any subset: `cpu` (cores), `memory` and `disk` (quantities such as `\"16Gi\"`), `gpu`, `arch`. Where the machine has less, the owner reads what is missing.",
+   "fields": [
+    {
+     "name": "cpu",
+     "anchor": "resources-cpu",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Cores: `4`, `\"4\"`, or `\"500m\"` for half a core.",
+     "bounds": "more than 0 to 1024"
+    },
+    {
+     "name": "memory",
+     "anchor": "resources-memory",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Total memory, a quantity like Kubernetes: `\"16Gi\"`, `\"512Mi\"`, or decimal `\"16G\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "disk",
+     "anchor": "resources-disk",
+     "depth": 0,
+     "type": "number | string",
+     "required": false,
+     "description": "Free space on the volume of the owner's home, a quantity like `\"20Gi\"`.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "gpu",
+     "anchor": "resources-gpu",
+     "depth": 0,
+     "type": "true",
+     "required": false,
+     "description": "`true`: a GPU the models can use (Apple Silicon's unified memory counts)."
+    },
+    {
+     "name": "arch",
+     "anchor": "resources-arch",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processor families it runs on: `arm64`, `x64`.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    }
+   ]
+  },
+  {
+   "object": "support",
+   "anchor": "support",
+   "description": "Where this content can be played: the systems, whether it works on a hosted machine, and what it needs from the machine. Absent: everywhere.",
+   "fields": [
+    {
+     "name": "platforms",
+     "anchor": "support-platforms",
+     "depth": 0,
+     "type": "object[]",
+     "required": true,
+     "description": "The systems it runs on, at least one.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.os",
+     "anchor": "support-platforms-os",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "The system.",
+     "values": [
+      "macos",
+      "linux",
+      "windows"
+     ]
+    },
+    {
+     "name": "platforms.arch",
+     "anchor": "support-platforms-arch",
+     "depth": 1,
+     "type": "enum[]",
+     "required": false,
+     "description": "The processors it runs on (`arm64`, `x64`). Absent: all of them.",
+     "values": [
+      "arm64",
+      "x64"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "platforms.min",
+     "anchor": "support-platforms-min",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The oldest version of the system it needs, e.g. `14` or `13.5`.",
+     "bounds": "matches `^\\d+(\\.\\d+){0,3}$`"
+    },
+    {
+     "name": "hosted",
+     "anchor": "support-hosted",
+     "depth": 0,
+     "type": "enum",
+     "required": false,
+     "description": "Whether it works on a hosted machine: `ok` (needs `linux` in the platforms), `limited` (needs a note for linux) or `no`. Absent: `ok` when linux is listed and nothing is needed, else `no`.",
+     "values": [
+      "ok",
+      "limited",
+      "no"
+     ]
+    },
+    {
+     "name": "needs",
+     "anchor": "support-needs",
+     "depth": 0,
+     "type": "enum[]",
+     "required": false,
+     "description": "What it needs from the machine: `gui`, `audio`, `gpu`, `keychain`, `sudo`, `terminal`, `local-device`. A hosted machine never has `gui`, `audio`, `keychain` or `local-device`.",
+     "values": [
+      "gui",
+      "audio",
+      "gpu",
+      "keychain",
+      "sudo",
+      "terminal",
+      "local-device"
+     ]
+    },
+    {
+     "name": "notes",
+     "anchor": "support-notes",
+     "depth": 0,
+     "type": "map of text",
+     "required": false,
+     "description": "A short note for the owner, per system (only for the systems it supports), e.g. what is limited there."
+    }
+   ]
+  },
+  {
+   "object": "dashboard",
+   "anchor": "dashboard",
+   "description": "The manifest of a dashboard an agent made: the file `<name>.json` beside its page `<name>.html`, in the folder `dashboards/` of the agent's working folder or of a project's folder.",
+   "fields": [
+    {
+     "name": "schema",
+     "anchor": "dashboard-schema",
+     "depth": 0,
+     "type": "\"alta.dashboard/0.1\"",
+     "required": true,
+     "description": "The standard: `alta.dashboard/0.1`."
+    },
+    {
+     "name": "title",
+     "anchor": "dashboard-title",
+     "depth": 0,
+     "type": "string | object",
+     "required": true,
+     "description": "What the dashboard shows, one line of 1 to 80 characters: one string, or English and French.",
+     "bounds": "at most 80 characters, matches `^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$`"
+    },
+    {
+     "name": "title.en",
+     "anchor": "dashboard-title-en",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The title in English.",
+     "bounds": "at most 80 characters, matches `^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$`"
+    },
+    {
+     "name": "title.fr",
+     "anchor": "dashboard-title-fr",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The title in French.",
+     "bounds": "at most 80 characters, matches `^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$`"
+    },
+    {
+     "name": "agent",
+     "anchor": "dashboard-agent",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "In a project's folder: the agent of the space that made it, `<chart>/<agent>`. In an agent's own working folder it is that agent, whatever is written.",
+     "bounds": "matches `^[a-z0-9][a-z0-9-]{0,63}\\/[a-z][a-z0-9-]{0,63}$`"
+    },
+    {
+     "name": "updatedAt",
+     "anchor": "dashboard-updatedat",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "When its data was last written (ISO 8601). Left out: the time of the page's file."
+    }
+   ]
+  }
+ ]
+}

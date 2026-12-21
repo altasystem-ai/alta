@@ -19,3 +19,76 @@
 #space-project [data-part="folder"] .spaces-rows > div { grid-template-columns: 72px minmax(0, 1fr); }
 /* The team's answer to a request (AskTeam.tsx): its text as written, wrapped, bounded in height. */
 .space-project-answer { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 24em; overflow: auto; padding: 10px 12px; border-radius: 8px; background: var(--aui-color-canvas); border: 1px solid var(--aui-color-line); font-family: var(--aui-font-mono); font-size: 0.88em; }
+/* The projects as cards (RFC 0042): two to a row, the last one a way to add a project. */
+.space-projects > .eyebrow { margin: 0 0 6px; }
+.space-projects-head h1 { margin: 0 0 12px; }
+.space-projects-head { align-items: flex-end; }
+.space-projects-list { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); align-items: stretch; }
+.space-projects-list > li > .spaces-card { flex: 1; border-color: var(--aui-color-ink); }
+.space-projects-list .spaces-rows > div { grid-template-columns: 100px minmax(0, 1fr); }
+.space-projects-list dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 0; }
+.space-projects-list dd > span:not(:last-child)::after, .space-projects-list dd > code:not(:last-child)::after { content: "·"; margin: 0 7px; color: var(--aui-color-muted); font-family: var(--aui-font-body); }
+.space-projects-list dd .session-mark { margin-right: 4px; }
+.space-projects-list .spaces-card-acts { display: flex; align-items: baseline; justify-content: space-between; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--aui-color-line); }
+.space-projects-list .spaces-card-acts .link:not(.link-strong) { font-size: 13px; color: var(--aui-color-ink-soft); }
+.space-projects-new { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 220px; padding: 24px 15%; border: 1px dashed var(--aui-color-line-strong); background: none; color: var(--aui-color-ink-soft); font: inherit; font-size: 13px; line-height: 1.5; text-align: center; cursor: pointer; }
+.space-projects-new .spaces-card-title { color: var(--aui-color-ink); font-size: 19px; }
+.space-projects-new:hover { background: color-mix(in srgb, var(--aui-color-ink) 4%, transparent); }
+.space-projects-new:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
+/* One project: its tabs, its overview, its context. */
+.project-acts { align-items: center; }
+.project-acts .spaces-button { text-decoration: none; display: inline-flex; align-items: center; }
+.project-tabs { display: flex; gap: 28px; margin-top: 22px; border-bottom: 1px solid var(--aui-color-line); }
+.project-tabs a { padding: 0 0 12px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--aui-color-ink-soft); font-size: 15px; text-decoration: none; }
+.project-tabs a:hover { color: var(--aui-color-ink); }
+.project-tabs a[aria-current="page"] { color: var(--aui-color-ink); font-weight: 600; border-bottom-color: var(--aui-color-ink); }
+.project-tabs a:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
+.project-tab-count { margin-left: 6px; font-weight: 400; color: var(--aui-color-muted); }
+.project-overview { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 44px; margin-top: 28px; align-items: start; }
+@media (max-width: 960px) { .project-overview, .project-context { grid-template-columns: minmax(0, 1fr) !important; } }
+.project-overview-main { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.project-summary { padding: 18px 20px; border: 1px solid var(--aui-color-line-strong); background: var(--aui-color-surface); }
+.project-summary p { margin: 0 0 10px; font-size: 14px; }
+.project-summary p:last-child { margin: 0; }
+.project-summary-text { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; color: var(--aui-color-ink); }
+.project-composer { width: 100%; }
+.project-composer-note { font-size: 12.5px; color: var(--aui-color-muted); }
+.project-overview-side { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.project-overview-side > p { margin: 0; font-size: 14px; }
+.project-sessions-rows { list-style: none; margin: 10px 0 0; padding: 0; border-top: 1px solid var(--aui-color-ink); }
+.project-session { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; column-gap: 10px; align-items: start; padding: 11px 0; border-bottom: 1px solid var(--aui-color-line); color: var(--aui-color-ink); text-decoration: none; font-size: 14px; }
+.project-session:hover { background: color-mix(in srgb, var(--aui-color-ink) 4%, transparent); }
+.project-session:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
+.project-session .session-mark { margin-top: 6px; }
+.project-session-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.project-session-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.project-session-by, .project-session-when { font-size: 12.5px; color: var(--aui-color-muted); }
+.project-all { padding-top: 2px; }
+.project-sessions { margin-top: 24px; }
+.project-sessions > div { display: flex; flex-direction: column; gap: 20px; }
+.project-context { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 0 44px; margin-top: 28px; align-items: start; }
+.project-context-note { grid-column: 1 / -1; margin: 0 0 20px !important; }
+.project-context-col { display: flex; flex-direction: column; gap: 32px; min-width: 0; }
+.project-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.project-section-head .threads-section { margin-bottom: 6px; }
+.project-context .instance-section > .instance-small { margin: 0 0 12px; max-width: 60ch; }
+.project-instructions { margin: 0; padding: 16px 18px; border: 1px solid var(--aui-color-ink); background: var(--aui-color-surface); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14.5px; line-height: 1.55; color: var(--aui-color-ink) !important; }
+.project-instructions-form { display: flex; flex-direction: column; gap: 12px; }
+.project-instructions-field { width: 100%; padding: 14px 16px; border: 1px solid var(--aui-color-ink); border-radius: 0; background: var(--aui-color-surface); color: var(--aui-color-ink); font: inherit; font-size: 14.5px; line-height: 1.55; resize: vertical; }
+.project-instructions-field:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 1px; }
+.project-left { margin-left: auto; align-self: center; }
+.project-file { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
+.project-file code { font-family: var(--aui-font-mono, ui-monospace, monospace); font-size: 13px; overflow-wrap: anywhere; }
+.project-files .instance-side, .project-agents .instance-side { display: inline-flex; align-items: baseline; gap: 16px; flex: none; font-size: 13px; }
+.project-agents > li { align-items: center; }
+.project-agents code { font-family: var(--aui-font-mono, ui-monospace, monospace); font-size: 12.5px; }
+.project-picker { margin-top: 16px; padding: 14px 16px; border: 1px solid var(--aui-color-line-strong); background: var(--aui-color-surface); }
+.project-picker-dir { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+.project-picker-rows { list-style: none; margin: 8px 0 0; padding: 0; max-height: 320px; overflow: auto; border-top: 1px solid var(--aui-color-line); }
+.project-picker-rows > li { border-bottom: 1px solid var(--aui-color-line); font-size: 14px; }
+.project-picker-rows > li.spaces-muted { padding: 9px 0; }
+.project-picker-entry { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto auto; column-gap: 10px; align-items: center; width: 100%; min-height: 38px; padding: 4px 0; border: 0; background: none; color: var(--aui-color-ink); font: inherit; text-align: left; }
+button.project-picker-entry { cursor: pointer; }
+button.project-picker-entry:hover { background: color-mix(in srgb, var(--aui-color-ink) 5%, transparent); }
+button.project-picker-entry:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: -2px; }
+.project-context + .instance-grid { margin-top: 44px; padding-top: 32px; border-top: 1px solid var(--aui-color-line); }

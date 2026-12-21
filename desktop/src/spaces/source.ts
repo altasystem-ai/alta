@@ -6,7 +6,7 @@ import { spacesDemo } from "@altasystem/ui-core/testing";
 import type { Session } from "../journey/session";
 
 export function spacesSourceOf(session: Session): SpacesSource {
-  return session.demo ? spacesDemo() : spacesSource({ token: session.token });
+  return session.demo ? spacesDemo({ lang: () => (document.documentElement.lang === "fr" ? "fr" : "en") }) : spacesSource({ token: session.token });
 }
 
 /** How often the left bar reads the queue again: it is built at most a minute apart. */

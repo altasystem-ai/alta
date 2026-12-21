@@ -43,7 +43,18 @@ export interface SpaceRemoved { id: string; archived: string[]; agreementsEnded:
 
 /** A project of a space as the spaces file writes it (RFC 0029 §2): only `GET /api/spaces/<space>/projects` gives its
  *  path, to the owner's own page; the machine's document never does. */
-export interface Project { id: string; title: string; path: string; createdAt: string }
+export interface Project { id: string; title: string; path: string; createdAt: string; context?: { instructions?: string; files?: string[]; agents?: string[] } }
+/** A project's context as its page reads it (`GET …/projects/<project>/context`, RFC 0042): the owner's instructions,
+ *  the context files with their size (`missing`: the folder no longer has it), the agents (`<chart>/<agent>`). */
+export interface ProjectContext { instructions: string; files: { path: string; size?: number; missing?: boolean }[]; agents: string[] }
+/** What the owner changes of a context (`POST …/context`): what is left out stays as it is. */
+export interface ProjectContextPatch { instructions?: string; files?: string[]; agents?: string[] }
+/** One entry of a folder of a project (`GET …/projects/<project>/files`). */
+export interface ProjectFolderEntry { name: string; kind: "dir" | "file"; size?: number }
+export interface ProjectFolder { dir: string; entries: ProjectFolderEntry[]; more?: boolean }
+/** The limits of a context (core/projects/project.ts). */
+export const CONTEXT_INSTRUCTIONS_MAX = 8000;
+export const CONTEXT_FILES_MAX = 24;
 /** What a project adds (`POST /api/spaces/<space>/projects`): the id proposed from the title, the folder. */
 export interface ProjectAsk { id: string; title: string; path: string }
 /** The refusals of a project's registration (RFC 0029 §2), as the server's `reason` says them. */
@@ -121,6 +132,12 @@ export interface SpacesSource {
   addProject(space: string, p: ProjectAsk): Promise<Project>;
   /** `POST /api/spaces/<space>/projects/<project>/title { title }` (capability install). */
   renameProject(space: string, project: string, title: string): Promise<Project>;
+  /** `GET /api/spaces/<space>/projects/<project>/context`: what the project's sessions share. */
+  projectContext(space: string, project: string): Promise<ProjectContext>;
+  /** `POST /api/spaces/<space>/projects/<project>/context` (capability install): 400 ContextRefused, ContextFileRefused, NoAgent. */
+  setProjectContext(space: string, project: string, patch: ProjectContextPatch): Promise<ProjectContext>;
+  /** `GET /api/spaces/<space>/projects/<project>/files?dir=`: one folder of the project, read only. */
+  projectFolder(space: string, project: string, dir?: string): Promise<ProjectFolder>;
   /** `POST /api/spaces/<space>/projects/<project>/remove/plan`: what a project's removal does, read only. */
   removeProjectPlan(space: string, project: string): Promise<ProjectRemovePlan>;
   /** `POST /api/spaces/<space>/projects/<project>/remove { digest }` (capability install): the folder stays as it is. */
@@ -173,6 +190,9 @@ export function spacesSourceOver(transport: Transport, o: { token?: () => string
     projects: space => call<{ projects: Project[] }>("GET", `/api/spaces/${enc(space)}/projects`).then(r => r.projects ?? []),
     addProject: (space, p) => call<{ project: Project }>("POST", `/api/spaces/${enc(space)}/projects`, { id: p.id, title: p.title, path: p.path }).then(r => r.project),
     renameProject: (space, project, title) => call<{ project: Project }>("POST", `/api/spaces/${enc(space)}/projects/${enc(project)}/title`, { title }).then(r => r.project),
+    projectContext: (space, project) => call<{ context: ProjectContext }>("GET", `/api/spaces/${enc(space)}/projects/${enc(project)}/context`).then(r => r.context),
+    setProjectContext: (space, project, patch) => call<{ context: ProjectContext }>("POST", `/api/spaces/${enc(space)}/projects/${enc(project)}/context`, patch).then(r => r.context),
+    projectFolder: (space, project, dir = "") => call<ProjectFolder>("GET", `/api/spaces/${enc(space)}/projects/${enc(project)}/files${dir ? `?dir=${enc(dir)}` : ""}`).then(r => ({ ...r, entries: r.entries ?? [] })),
     removeProjectPlan: (space, project) => call<{ plan: ProjectRemovePlan }>("POST", `/api/spaces/${enc(space)}/projects/${enc(project)}/remove/plan`, {}).then(r => r.plan),
     removeProject: (space, project, digest) => call<{ removed: ProjectRemoved }>("POST", `/api/spaces/${enc(space)}/projects/${enc(project)}/remove`, { digest }).then(r => r.removed),
     mode: () => "live",
@@ -314,3 +334,11 @@ export const projectInstanceId = (space: string, chart: string, project: string)
 /** The channel providers a group may use (`talk.provider`): the provider table's channels, with their names. */
 export const channelProviders = (): { id: string; label: Text }[] =>
   PROVIDERS.filter(p => p.kind === "channel").map(p => ({ id: p.id, label: p.label as Text }));
+
+/** A size in words: `812 B`, `4.7 KB`, `1.2 MB` (a comma in French). */
+export function fileSize(bytes: number, lang: "en" | "fr" = "en"): string {
+  const n = (x: number) => (lang === "fr" ? String(x).replace(".", ",") : String(x));
+  if (bytes < 1024) return `${bytes} ${lang === "fr" ? "o" : "B"}`;
+  if (bytes < 1024 * 1024) return `${n(Math.round(bytes / 102.4) / 10)} ${lang === "fr" ? "Ko" : "KB"}`;
+  return `${n(Math.round(bytes / 1024 / 102.4) / 10)} ${lang === "fr" ? "Mo" : "MB"}`;
+}

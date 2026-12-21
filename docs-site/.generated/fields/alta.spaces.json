@@ -367,6 +367,41 @@
      "required": true,
      "description": "When the project was registered (ISO 8601).",
      "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+    },
+    {
+     "name": "spaces.projects.context",
+     "anchor": "spaces-spaces-projects-context",
+     "depth": 2,
+     "type": "object",
+     "required": false,
+     "description": "What the sessions started in the project share: the owner's instructions, files of the folder, agents of the space. Given to the agent with the first turn of a session; never in the machine's document, an event or a log."
+    },
+    {
+     "name": "spaces.projects.context.instructions",
+     "anchor": "spaces-spaces-projects-context-instructions",
+     "depth": 3,
+     "type": "string",
+     "required": false,
+     "description": "The owner's own text for the agents that work in the project: 1 to 8000 characters.",
+     "bounds": "at most 8000 characters"
+    },
+    {
+     "name": "spaces.projects.context.files",
+     "anchor": "spaces-spaces-projects-context-files",
+     "depth": 3,
+     "type": "string[]",
+     "required": false,
+     "description": "Files of the project's folder the owner marked, 1 to 24: paths relative to the folder, `/` between segments, never a hidden file. The agent is given their path and size, not their text.",
+     "bounds": "1 to 24 items"
+    },
+    {
+     "name": "spaces.projects.context.agents",
+     "anchor": "spaces-spaces-projects-context-agents",
+     "depth": 3,
+     "type": "string[]",
+     "required": false,
+     "description": "The agents of the space that work on the project, 1 to 16, each `<chart>/<agent>`: offered first when a session starts in the project.",
+     "bounds": "1 to 16 items"
     }
    ]
   }

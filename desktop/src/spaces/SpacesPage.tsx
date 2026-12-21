@@ -22,6 +22,7 @@ import { SpacePage } from "./SpacePage";
 import { InstancePage } from "./InstancePage";
 import { AddChart } from "./AddChart";
 import { ProjectPage } from "./ProjectPage";
+import { ProjectsTab } from "./ProjectsTab";
 import type { SpaceProps } from "./props";
 import { Back, Frame } from "./frame";
 
@@ -91,12 +92,13 @@ export function SpacesPage({ session, lang, route, source }: { session: Session;
   }
   const p: SpaceProps = { lang, source, space, system, example, go, refresh, client: session.client };
   if (route.view === "instance") return <InstancePage key={`${space.id}/${route.chart}`} {...p} chart={route.chart} tab={route.tab} instance={space.instances.find(i => i.chart === route.chart)} />;
-  if (route.view === "project") return <ProjectPage key={`${space.id}/${route.project}`} {...p} session={session} projectId={route.project} project={space.projects.find(x => x.id === route.project)} />;
+  if (route.view === "project") return <ProjectPage key={`${space.id}/${route.project}`} {...p} session={session} projectId={route.project} tab={route.tab} project={space.projects.find(x => x.id === route.project)} />;
   if (route.view === "add") {
     const project = route.project !== undefined ? space.projects.find(x => x.id === route.project) : undefined;
     if (route.project !== undefined && !project) return <ProjectPage key={`${space.id}/${route.project}`} {...p} session={session} projectId={route.project} />;
     return <AddChart key={`${space.id}/${route.project ?? ""}/${route.chart ?? ""}`} {...p} session={session} chart={route.chart} {...(project ? { project } : {})} />;
   }
+  if (route.tab === "projects") return <ProjectsTab key={space.id} {...p} session={session} />;
   return <SpacePage key={space.id} {...p} route={route} />;
 }
 

@@ -17,11 +17,13 @@ export const LIST_N = 50;
 /** `fix/cart-vat · +42 −7`. */
 export const gitWords = (g: NonNullable<SessionRow["git"]>): string => `${g.branch} · +${g.added} −${g.removed}`;
 
-export function SessionsList({ lang, source, space, agents, projects }: {
+export function SessionsList({ lang, source, space, agents, projects, inProject }: {
   lang: Lang; source: SessionsSource; space: { id: string; title: string }; agents: readonly SessionAgent[]; projects: readonly { id: string; title: string }[];
+  /** The list of one project, inside that project's page: its sessions only, no page of its own, no project to pick. */
+  inProject?: string;
 }) {
   const [agent, setAgent] = useState<string>();
-  const [project, setProject] = useState<string>();
+  const [project, setProject] = useState<string | undefined>(inProject);
   const [page, setPage] = useState<SessionsPage>();
   /** Every agent a row named, so that a filter stays offered once it is on. */
   const [seen, setSeen] = useState<SessionAgent[]>([]);
@@ -85,16 +87,17 @@ export function SessionsList({ lang, source, space, agents, projects }: {
   const GROUPS = ["open", "today", "yesterday", "earlier"] as const;
   /** The columns are named once, over the first group. */
   const first = groups && GROUPS.find(g => groups[g].length > 0);
+  const Box = inProject ? "section" : "main";
   return (
-    <main className="main" id="sessions" data-view="list">
-      <div className="sessions-page">
-        <header className="sessions-head">
+    <Box className={inProject ? "project-sessions" : "main"} id={inProject ? undefined : "sessions"} data-view="list" aria-label={inProject ? t(lang, "title") : undefined}>
+      <div className={inProject ? undefined : "sessions-page"}>
+        {!inProject && <header className="sessions-head">
           <div>
             <p className="eyebrow">{space.title}</p>
             <h1>{t(lang, "title")}</h1>
           </div>
           {page?.support !== "none" && <a className="session-pick" data-part="side" href={sessionsHash({ view: "side", space: space.id, ids: [] })}><Icon name="tiles" /><span>{t(lang, "side")}</span></a>}
-        </header>
+        </header>}
         {page?.support === "none" ? <p className="lead" data-part="none">{t(lang, "list.none")}</p> : (
           <>
             <div className="sessions-filters">
@@ -115,7 +118,7 @@ export function SessionsList({ lang, source, space, agents, projects }: {
             </div>
             {error !== undefined && <p className="notice" role="alert">{t(lang, "list.failed", { error: refusedWords(error, lang) })}</p>}
             {!page && error === undefined && <p className="lead" aria-busy="true">{t(lang, "list.loading")}</p>}
-            {groups && !first && <p className="lead" data-part="empty">{t(lang, filter || project ? "list.emptyFiltered" : "list.empty")}</p>}
+            {groups && !first && <p className="lead" data-part="empty">{t(lang, filter || (project && !inProject) ? "list.emptyFiltered" : "list.empty")}</p>}
             {groups && GROUPS.map(g => groups[g].length > 0 && (
               <section key={g} className="sessions-group" data-group={g} aria-labelledby={`sessions-${g}`}>
                 <h2 className="sessions-group-title" id={`sessions-${g}`}>{t(lang, `group.${g}` as const)} <span>{groups[g].length}</span></h2>
@@ -127,6 +130,6 @@ export function SessionsList({ lang, source, space, agents, projects }: {
           </>
         )}
       </div>
-    </main>
+    </Box>
   );
 }

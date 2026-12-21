@@ -1,8 +1,56 @@
 {
-  "$comment": "The projects of the demo machine's example space as GET /api/spaces/<space>/projects gives them (RFC 0029 §2): the only answer that carries a project's folder, for the owner's own page. The machine's document (system.demo.json) names the same projects, never their path.",
+  "$comment": "The projects of the demo machine's example space as GET /api/spaces/<space>/projects gives them (RFC 0029 §2): the only answer that carries a project's folder, for the owner's own page. The machine's document (system.demo.json) names the same projects, never their path. `contexts`: each project's context as GET …/projects/<project>/context gives it (RFC 0042), its instructions in English and in French; `folders`: what GET …/projects/<project>/files answers, by folder.",
   "space": "bakery",
   "projects": [
-    { "id": "site", "title": "Site", "path": "/Users/maya/code/corner-bakery-site", "createdAt": "2026-12-14T11:00:00Z" },
+    { "id": "site", "title": "Site", "path": "/Users/maya/code/corner-bakery-site", "createdAt": "2026-12-14T11:00:00Z",
+      "context": { "instructions": "The bakery's site, in French. Prices come from the price list, never from the code. Every change goes through a pull request with its tests. The home page does not change without a mockup.", "files": ["docs/prices-2027.md", "docs/brand-guide.md", "docs/holiday-hours.md"], "agents": ["team-lead/director", "marketing-machine/marketer"] } },
     { "id": "app", "title": "App", "path": "/Users/maya/code/corner-bakery-app", "createdAt": "2026-12-14T11:02:00Z" }
-  ]
+  ],
+  "contexts": {
+    "site": {
+      "instructions": {
+        "en": "The bakery's site, in French. Prices come from the price list, never from the code. Every change goes through a pull request with its tests. The home page does not change without a mockup.",
+        "fr": "Site de la boulangerie, en français. Les prix viennent du fichier des tarifs, jamais du code. Toute modification passe par une PR avec ses tests. La page d'accueil ne change pas sans maquette."
+      },
+      "files": [
+        { "path": "docs/prices-2027.md", "size": 4812 },
+        { "path": "docs/brand-guide.md", "size": 18240 },
+        { "path": "docs/holiday-hours.md", "size": 1126 }
+      ],
+      "agents": ["team-lead/director", "marketing-machine/marketer"]
+    }
+  },
+  "folders": {
+    "site": {
+      "": [
+        { "name": "docs", "kind": "dir" },
+        { "name": "src", "kind": "dir" },
+        { "name": "tests", "kind": "dir" },
+        { "name": "README.md", "kind": "file", "size": 2380 },
+        { "name": "package.json", "kind": "file", "size": 1412 }
+      ],
+      "docs": [
+        { "name": "brand-guide.md", "kind": "file", "size": 18240 },
+        { "name": "holiday-hours.md", "kind": "file", "size": 1126 },
+        { "name": "links-report-2026-12-21.md", "kind": "file", "size": 3964 },
+        { "name": "prices-2027.md", "kind": "file", "size": 4812 }
+      ],
+      "src": [
+        { "name": "cart.ts", "kind": "file", "size": 6120 },
+        { "name": "tax.ts", "kind": "file", "size": 1904 }
+      ],
+      "tests": [
+        { "name": "tax.test.ts", "kind": "file", "size": 2210 }
+      ]
+    },
+    "app": {
+      "": [
+        { "name": "src", "kind": "dir" },
+        { "name": "README.md", "kind": "file", "size": 940 }
+      ],
+      "src": [
+        { "name": "main.ts", "kind": "file", "size": 3310 }
+      ]
+    }
+  }
 }

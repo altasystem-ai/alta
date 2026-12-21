@@ -13,7 +13,7 @@ import type { SystemDocument } from "../../../../core/system/document";
 import { queueOfSpace } from "../../../../core/decisions/queue";
 import { AltaError } from "../client";
 import { pageOf } from "../../../../core/knowledge/search";
-import type { Decisions, DocumentPage, DocumentQuery, DocumentRow, DocumentView, Project, SpaceProfile, SpacesSource, Thread, ThreadView, ThreadsList } from "../flows/spaces";
+import type { Decisions, DocumentPage, DocumentQuery, DocumentRow, DocumentView, Project, ProjectContext, ProjectFolderEntry, SpaceProfile, SpacesSource, Thread, ThreadView, ThreadsList } from "../flows/spaces";
 
 /** The demo machine's queue of decisions, as `alta --demo` serves it. */
 export const DEMO_DECISIONS = queue as unknown as Decisions;
@@ -22,11 +22,33 @@ export const DEMO_THREADS = threadsFile as unknown as { threads: Thread[]; turns
 /** The knowledge of the example space as the routes answer it. */
 export const DEMO_KNOWLEDGE = knowledge as unknown as { space: string; profile: SpaceProfile; rows: DocumentRow[]; documents: Record<string, DocumentView> };
 /** The projects of the example space, with their folder (RFC 0029 §2). */
-export const DEMO_PROJECTS = projectsFile as unknown as { space: string; projects: Project[] };
+export const DEMO_PROJECTS = projectsFile as unknown as {
+  space: string; projects: Project[];
+  /** Each project's context (RFC 0042), its instructions in both languages. */
+  contexts: Record<string, { instructions?: { en: string; fr: string }; files?: ProjectContext["files"]; agents?: string[] }>;
+  /** What each folder of each project holds. */
+  folders: Record<string, Record<string, ProjectFolderEntry[]>>;
+};
 /** The example space's id. */
 export const DEMO_SPACE = "bakery";
 
-export function spacesDemo(o: { delay?: number } = {}): SpacesSource {
+export function spacesDemo(o: { delay?: number; lang?: () => "en" | "fr" } = {}): SpacesSource {
+  // The contexts of the example's projects, kept in memory: the owner's changes are played, and gone with the page.
+  const contexts = new Map<string, ProjectContext>();
+  const contextOf = (space: string, project: string): ProjectContext => {
+    if (space !== DEMO_PROJECTS.space || !DEMO_PROJECTS.projects.some(p => p.id === project)) throw new AltaError(404, `no project ${project} in ${space}`);
+    let c = contexts.get(project);
+    if (!c) {
+      const d = DEMO_PROJECTS.contexts[project] ?? {};
+      c = { instructions: d.instructions?.[o.lang?.() ?? "en"] ?? "", files: structuredClone(d.files ?? []), agents: [...(d.agents ?? [])] };
+      contexts.set(project, c);
+    }
+    return c;
+  };
+  const sizeOf = (project: string, path: string) => {
+    const at = path.lastIndexOf("/");
+    return (DEMO_PROJECTS.folders[project]?.[at < 0 ? "" : path.slice(0, at)] ?? []).find(e => e.kind === "file" && e.name === path.slice(at + 1))?.size;
+  };
   const wait = <T>(x: () => T) => new Promise<T>((ok, ko) => setTimeout(() => { try { ok(structuredClone(x())); } catch (e) { ko(e); } }, o.delay ?? 0));
   const off = () => Promise.reject(new AltaError(403, "turned off"));
   const noSpace = (space: string) => { throw new AltaError(404, `no space ${space} on this machine`); };
@@ -46,7 +68,22 @@ export function spacesDemo(o: { delay?: number } = {}): SpacesSource {
     // Filtered by the server's own function, as GET /api/decisions?space= does.
     decisions: space => wait(() => (space === undefined ? DEMO_DECISIONS : queueOfSpace(DEMO_DECISIONS, space))),
     add: off, rename: off, talk: off, channel: off, removePlan: off, remove: off,
-    projects: space => wait(() => (space === DEMO_PROJECTS.space ? DEMO_PROJECTS.projects : known(space) ? [] : noSpace(space))),
+    // Each project with its context as it is now (the owner's changes of this page included).
+    projects: space => wait(() => (space === DEMO_PROJECTS.space ? DEMO_PROJECTS.projects.map(p => {
+      const c = contextOf(space, p.id);
+      const { context: _c, ...rest } = p;
+      const context = { ...(c.instructions ? { instructions: c.instructions } : {}), ...(c.files.length ? { files: c.files.map(f => f.path) } : {}), ...(c.agents.length ? { agents: c.agents } : {}) };
+      return Object.keys(context).length ? { ...rest, context } : rest;
+    }) : known(space) ? [] : noSpace(space))),
+    projectContext: (space, project) => wait(() => contextOf(space, project)),
+    setProjectContext: (space, project, patch) => wait(() => {
+      const c = contextOf(space, project);
+      if (patch.instructions !== undefined) c.instructions = patch.instructions.trim();
+      if (patch.files !== undefined) c.files = patch.files.map(path => { const size = sizeOf(project, path); return size === undefined ? { path, missing: true } : { path, size }; });
+      if (patch.agents !== undefined) c.agents = [...patch.agents];
+      return c;
+    }),
+    projectFolder: (space, project, dir = "") => wait(() => { contextOf(space, project); return { dir, entries: DEMO_PROJECTS.folders[project]?.[dir] ?? [] }; }),
     addProject: off, renameProject: off, removeProjectPlan: off, removeProject: off,
     profile: space => wait(() => (space === DEMO_KNOWLEDGE.space ? DEMO_KNOWLEDGE.profile : known(space) ? { space, blocks: {} } : noSpace(space))),
     documents: (space, q = {}) => wait(() => demoPage(space, q).rows),

@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { PAGES, chartsHash, chartsRouteOf, pageOf } from "../src/chrome/pages";
 
 it("opens Setup by default, System on #system, Flows on #flows and Apps on #apps", () => {
-  expect(PAGES).toEqual(["setup", "home", "system", "charts", "flows", "spaces", "sessions", "decisions", "apps", "app"]);
+  expect(PAGES).toEqual(["setup", "home", "system", "charts", "flows", "spaces", "sessions", "dashboards", "decisions", "apps", "app"]);
   expect(pageOf("#spaces/bakery/threads")).toBe("spaces");
   expect(pageOf("#decisions")).toBe("decisions");
   expect(pageOf("#apps")).toBe("apps");

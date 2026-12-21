@@ -1,0 +1,120 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "reporter",
+  "version": "0.1.0",
+  "kind": "agent",
+  "title": {
+    "en": "Reporter",
+    "fr": "Rapporteur"
+  },
+  "summary": {
+    "en": "An agent that keeps a dashboard of the week's orders up to date in its working folder.",
+    "fr": "Un agent qui tient à jour, dans son dossier de travail, un tableau de bord des commandes de la semaine."
+  },
+  "author": "Example Author",
+  "license": "MIT",
+  "price": "free",
+  "origin": "community",
+  "privacy": "personal",
+  "source": {
+    "git": "https://git.example.org/example/reporter",
+    "commit": "0123456789abcdef0123456789abcdef01234567",
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ],
+    "hosted": "ok"
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.1.0 <1.0.0"
+      }
+    ],
+    "alta": ">=0.2.8"
+  },
+  "capabilities": [
+    "install"
+  ],
+  "locality": "local",
+  "needs": {
+    "mind": {}
+  },
+  "agents": [
+    {
+      "id": "reporter",
+      "name": {
+        "en": "Reporter",
+        "fr": "Rapporteur"
+      },
+      "files": [
+        "SOUL.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "fs.write",
+            "fs.edit"
+          ],
+          "deny": [
+            "shell.run",
+            "web.browse",
+            "channel.send"
+          ]
+        }
+      },
+      "summary": {
+        "en": "Writes the dashboard of the week's orders and rewrites it when the figures change.",
+        "fr": "Écrit le tableau de bord des commandes de la semaine et le réécrit quand les chiffres changent."
+      }
+    }
+  ],
+  "parts": [
+    {
+      "id": "agent",
+      "do": "agent.create",
+      "args": {
+        "agent": "reporter"
+      },
+      "requires": [
+        "need:mind"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "reporter"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "agent",
+        "id": "reporter"
+      }
+    ],
+    "alive": [
+      {
+        "id": "agent-there",
+        "check": {
+          "type": "agent",
+          "id": "reporter"
+        },
+        "every": "1h"
+      }
+    ]
+  }
+}

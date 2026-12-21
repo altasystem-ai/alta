@@ -41,6 +41,10 @@ const AGENT = /^[a-z][a-z0-9-]{0,63}$/;
 const KEY = /^agent:([a-z][a-z0-9-]{0,63}):(.+)$/;
 const MAX_ID = 300;
 const MAX_TEXT = 16000;
+const MAX_CONTEXT = 16000;
+const CONTEXT_OPEN = "<session-context>", CONTEXT_CLOSE = "</session-context>";
+/** The context of a turn, framed as core/sessions/session.ts `framedContext` frames it (the server takes it out of a replayed text). */
+export const framedContext = context => `${CONTEXT_OPEN}\n${String(context).split(CONTEXT_CLOSE).join("")}\n${CONTEXT_CLOSE}`;
 /** How long a whole turn may last (the same ceiling as the verb `send`). */
 const TURN_MS = 48 * 60 * 60 * 1000;
 
@@ -151,15 +155,21 @@ export async function load(i, ctx = {}) {
 const heldOf = i => (badId(i?.session) ? null : held.get(i.session) ?? null);
 const notOpen = () => fail("the session is not open", "SessionClosed");
 
-/** `session.prompt { session, text }`: one turn; resolves when it ends. → { stop } */
+/**
+ * `session.prompt { session, text, context? }`: one turn; resolves when it ends. → { stop }
+ * A context (alta-runtime §3.5) goes before the owner's words in the same text block, framed: the bridge takes one
+ * text per turn and keeps no other place for it.
+ */
 export async function prompt(i) {
   const h = heldOf(i);
   if (!h) return notOpen();
   if (typeof i.text !== "string" || !i.text.trim() || i.text.length > MAX_TEXT) return fail(`text: 1 to ${MAX_TEXT} characters`, "BadInput");
+  if (i.context !== undefined && (typeof i.context !== "string" || !i.context.trim() || i.context.length > MAX_CONTEXT)) return fail(`context: 1 to ${MAX_CONTEXT} characters`, "BadInput");
   if (h.turn) return fail("a turn runs in this session", "TurnRuns");
   h.turn = true;
   try {
-    const r = await h.conn.request("session/prompt", { sessionId: h.acp, prompt: [{ type: "text", text: i.text }] }, { timeoutMs: TURN_MS });
+    const text = i.context === undefined ? i.text : `${framedContext(i.context)}\n\n${i.text}`;
+    const r = await h.conn.request("session/prompt", { sessionId: h.acp, prompt: [{ type: "text", text }] }, { timeoutMs: TURN_MS });
     return { stop: typeof r?.stopReason === "string" ? r.stopReason.slice(0, 40) : "end_turn" };
   } catch (e) { return failed(e); } finally { h.turn = false; }
 }

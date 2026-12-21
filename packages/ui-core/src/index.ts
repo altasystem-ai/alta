@@ -73,9 +73,9 @@ export type {
 } from "./flows/flows";
 // The pages of spaces: the spaces of the machine's document, the owner's gestures on a space, and the reads of a space's
 // knowledge, decisions and threads (alta-spaces-0.1, alta-knowledge-0.1, alta-decisions-0.1, alta-thread-0.1).
-export { DEFAULT_SPACE, LEAD_ROLE, SPACE_TITLE_MAX, TALK_FOR, TALK_ID, channelProviders, isSpaceId, PROJECT_REFUSALS, projectIdFrom, projectInstanceId, spaceInstances, spaceIdFrom, spacesSource, spacesSourceOver, spacesView, waitingCount } from "./flows/spaces";
+export { DEFAULT_SPACE, LEAD_ROLE, SPACE_TITLE_MAX, TALK_FOR, TALK_ID, channelProviders, isSpaceId, PROJECT_REFUSALS, CONTEXT_FILES_MAX, CONTEXT_INSTRUCTIONS_MAX, fileSize, projectIdFrom, projectInstanceId, spaceInstances, spaceIdFrom, spacesSource, spacesSourceOver, spacesView, waitingCount } from "./flows/spaces";
 export type {
-  Closed as DecisionClosed, Decision, Decisions, DocumentHeader, DocumentPage, DocumentQuery, DocumentRow, DocumentStatus, DocumentView, InstanceAgent, InstanceRow, InstanceTodo, ProfileBlock, Project, ProjectAsk, ProjectRefusal, ProjectRemovePlan, ProjectRemoved, ProjectRow, Space,
+  Closed as DecisionClosed, Decision, Decisions, DocumentHeader, DocumentPage, DocumentQuery, DocumentRow, DocumentStatus, DocumentView, InstanceAgent, InstanceRow, InstanceTodo, ProfileBlock, Project, ProjectAsk, ProjectContext, ProjectContextPatch, ProjectFolder, ProjectFolderEntry, ProjectRefusal, ProjectRemovePlan, ProjectRemoved, ProjectRow, Space,
   SpaceProfile, SpaceRemovePlan, SpaceRemoved, SpaceRow, SpacesSource, SpacesView, SystemProject, SystemSpace, Talk, TalkFor, Thread, ThreadResultState, ThreadView, ThreadsList, Waiting,
   BlockState, BlockReason,
 } from "./flows/spaces";
@@ -85,6 +85,9 @@ export * from "./flows/spaces-decisions";
 // The tab Threads of a space and the page of one instance (alta-thread-0.1 §8, the flows, documents and values of an instance).
 export { documentsByKind, flowOfInstance, instanceDecisions, instanceFlows, kindWord, resultDocument, sideOf, spacesThreadsSource, spacesThreadsSourceOver, threadGestures, threadLine, threadsInOrder, threadsOfChart } from "./flows/spaces-threads";
 export type { SpacesThreadsSource, ThreadLine, ThreadSide } from "./flows/spaces-threads";
+// The dashboards the agents of a space made (alta-dashboard-0.1): the list, the frame that shows one.
+export { DASHBOARD_SANDBOX, dashboardFrameSrc, dashboardPlaces, dashboardsIn, dashboardsSource, dashboardsSourceOver } from "./flows/dashboards";
+export type { DashboardRow, DashboardsSource } from "./flows/dashboards";
 // The sessions of a space: the owner's sessions with the machine's agents, their live stream, what they ask.
 export {
   SESSION_TEXT_MAX, agentKey, agentsOf, fetchStream, recentSessions, sentLeft, sessionCatchUp, sessionEventDecoder, sessionGroups, sessionLive, sessionParts, sessionReduce,

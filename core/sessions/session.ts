@@ -71,6 +71,24 @@ const str = (x: unknown): string => (typeof x === "string" ? x : "");
 /** One line: control characters and line breaks become spaces, cut at `max`. */
 export const oneLine = (x: unknown, max = MAX_TITLE): string => str(x).replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
+// ---------------------------------------------------------------- the context of a session's first turn (RFC 0042 §3)
+
+/** The most characters of the context given with a turn (the verb `session.prompt`, `context`). */
+export const MAX_SESSION_CONTEXT = 16000;
+export const CONTEXT_OPEN = "<session-context>";
+export const CONTEXT_CLOSE = "</session-context>";
+/**
+ * A context as an adapter hands it to a runtime that takes one text per turn: framed, before the owner's words. The
+ * frame's own closing word is taken out of the context, so that the frame ends where the server ended it.
+ */
+export const framedContext = (context: string): string => `${CONTEXT_OPEN}\n${context.split(CONTEXT_CLOSE).join("")}\n${CONTEXT_CLOSE}`;
+/** An owner's text as the runtime replays it, without the framed context that came before it. */
+export function withoutContext(text: string): string {
+  if (!text.startsWith(CONTEXT_OPEN)) return text;
+  const end = text.indexOf(CONTEXT_CLOSE);
+  return end < 0 ? text : text.slice(end + CONTEXT_CLOSE.length).replace(/^\s+/, "");
+}
+
 // ---------------------------------------------------------------- the id of a session in a route
 
 const B64URL = /^[A-Za-z0-9_-]+$/;

@@ -210,6 +210,43 @@ One line: control characters and line breaks become spaces, cut at `max`.
 const oneLine = (x: unknown, max = MAX_TITLE): string => …
 ```
 
+### `MAX_SESSION_CONTEXT` <Badge type="info" text="const" />
+
+The most characters of the context given with a turn (the verb `session.prompt`, `context`).
+
+```ts
+const MAX_SESSION_CONTEXT = 16000
+```
+
+### `CONTEXT_OPEN` <Badge type="info" text="const" />
+
+```ts
+const CONTEXT_OPEN = "<session-context>"
+```
+
+### `CONTEXT_CLOSE` <Badge type="info" text="const" />
+
+```ts
+const CONTEXT_CLOSE = "</session-context>"
+```
+
+### `framedContext` <Badge type="info" text="const" />
+
+A context as an adapter hands it to a runtime that takes one text per turn: framed, before the owner's words. The
+frame's own closing word is taken out of the context, so that the frame ends where the server ended it.
+
+```ts
+const framedContext = (context: string): string => …
+```
+
+### `withoutContext` <Badge type="info" text="function" />
+
+An owner's text as the runtime replays it, without the framed context that came before it.
+
+```ts
+function withoutContext(text: string): string
+```
+
 ### `sessionId` <Badge type="info" text="function" />
 
 The id a route names a session by: the runtime's own session id in base64url, so any id a runtime gives (colons,

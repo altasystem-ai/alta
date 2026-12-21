@@ -19,6 +19,7 @@ import { bodyProblems, checkDocumentHeader } from "../../../core/knowledge/docum
 import { checkDecisions } from "../../../core/decisions/queue";
 import { checkAgreements } from "../../../core/decisions/agreements";
 import { checkThread } from "../../../core/threads/thread";
+import { checkDashboard } from "../../../core/dashboards/dashboard";
 import { explain, type Problem } from "./explain";
 import type { Space } from "./rules";
 
@@ -39,6 +40,7 @@ export const KINDS: KindInfo[] = [
   { kind: "flow", schemas: ["alta.flow/0.1"], title: "flow of work (flow.json of a flow folder)", guide: "docs/standards/alta-flow-0.1.md", space: "protocol" },
   { kind: "spaces", schemas: ["alta.spaces/0.1"], key: "format", title: "the spaces of a machine (spaces.json)", guide: "docs/standards/alta-spaces-0.1.md", space: "protocol" },
   { kind: "thread", schemas: ["alta.thread/0.1"], title: "a thread between two agents of a space (thread.json, written by the engine)", guide: "docs/standards/alta-thread-0.1.md", space: "protocol" },
+  { kind: "dashboard", schemas: ["alta.dashboard/0.1"], title: "the manifest of a dashboard an agent made (dashboards/<name>.json, beside its page)", guide: "docs/standards/alta-dashboard-0.1.md", space: "protocol" },
   { kind: "app", schemas: ["alta.app/0.1"], title: "app for Alta OS (alta-app.json of an app folder)", guide: "docs/standards/alta-app-0.1.md", space: "protocol" },
   { kind: "profile", schemas: ["alta.profile/0.1"], title: "the profile of a space (knowledge/profile.json)", guide: "docs/standards/alta-knowledge-0.1.md", space: "protocol" },
   { kind: "document", schemas: ["alta.document/0.1"], title: "a document of a space (its header, knowledge/documents/<yyyy>/<id>.md)", guide: "docs/standards/alta-knowledge-0.1.md", space: "protocol" },
@@ -120,6 +122,8 @@ const CHECKERS: Record<string, Checker> = {
   agreements: doc => ({ problems: checkAgreements(doc), warnings: [] }),
   // A thread between two agents, as the engine writes it (RFC 0023): its own check, the one the engine runs before it writes.
   thread: doc => ({ problems: checkThread(doc), warnings: [] }),
+  // The manifest of a dashboard an agent writes beside its page (RFC 0043): an author checks it with `alta lint`.
+  dashboard: doc => ({ problems: checkDashboard(doc), warnings: [] }),
   flow: (doc, env) => {
     const fenv = { files: env.flowFiles, agents: env.flowAgents, blocks: env.flowBlocks };
     const problems = checkFlow(doc, fenv);
