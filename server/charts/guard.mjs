@@ -197,7 +197,8 @@ export async function readPartsNow(id, scope, { check } = {}) {
  * Reads the parts' `check` of every installed chart (RFC 0004 §2, "proof"): each part that holds and has a `proof`
  * list. A part with no condition (its step was never run by the run engine: the install found it "already there", an
  * installer applied it, or it is not applied yet) is read at every round: every check passes, it is there, `Ready`;
- * otherwise its reading is kept (a check that fails is a drift, with its todo) and no condition is written. A part `Ready` (or `Drifted`)
+ * otherwise its reading is kept (a check that fails is a drift, with its todo, unless an install runs on the machine:
+ * then it is read again at the next round) and no condition is written. A part `Ready` (or `Drifted`)
  * is read on the default period; a part `Failed` or `Unknown` at every round, and its condition follows the reading:
  * every check passes, `Ready`; one fails, `Failed` (its reason kept when it was already `Failed`, else `ProofFails`);
  * unverifiable, unchanged. A `Ready` part whose proof cannot be read keeps its last reading for an hour, read again at
@@ -207,6 +208,7 @@ async function readParts(st, now, read) {
   const kept = {};
   const at = new Date(now).toISOString();
   const host = describeHost();
+  let installing;
   for (const { record, chart, raw, chosen } of guardedReleases()) {
     if (!chart) continue;
     const scope = instanceScope(raw ?? chart, record);
@@ -221,6 +223,9 @@ async function readParts(st, now, read) {
       if (!settling && old?.lastAt && now - old.lastAt < DEFAULT_EVERY_S * 1000 - 30_000) { kept[key] = old; continue; }
       const checks = await readProofs(p, record, scope, read);
       const status = checks.includes("fail") ? "drift" : checks.every(x => x === "pass") ? "ok" : "unknown";
+      // While the machine installs something, a part with no condition whose check fails may be the one being put there (a
+      // chart brought by another's install): it is judged once the install is over.
+      if (!cond?.state && status === "drift" && (installing ??= !!busy(now))) { if (old) kept[key] = old; continue; }
       // No condition (the run engine never ran it: an installer applied it, or the install has not reached it): its
       // reading is kept whatever it says, so that the document shows a check that fails as a drift with its todo, never
       // as a part nothing could read. Its condition is written only when it passes.
