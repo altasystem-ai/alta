@@ -60,7 +60,11 @@ test("the drawer: the reMarkable already paired is shown right after its questio
   await expect(title(page)).toHaveText("reMarkable is already connected", { timeout: 30_000 });
   await expect(part(page, "lead")).toHaveText("Account: old@example.invalid");
   await expect(part(page, "after")).toContainText("It answers.");
+  // A slow machine: the account kept stays in front until the next screen, never the screen that connects one.
+  await page.route("**/api/game*", async r => { await new Promise(x => setTimeout(x, 1500)); await r.continue(); });
   await part(page, "keep").click();
+  await expect(part(page, "keep")).toHaveAttribute("aria-disabled", "true");
+  await expect(title(page)).toHaveText("reMarkable is already connected");
   await expect(title(page)).toHaveText("Ready to install", { timeout: 30_000 });
   expect(readFileSync(conf(), "utf8")).toContain("old@example.invalid");
 });

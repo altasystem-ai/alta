@@ -254,7 +254,7 @@ export class AltaSetup extends AltaElement {
     void this.queue.then(() => this.reread());
   };
   private forward() {
-    this.settling = false; this.connecting = undefined;
+    this.settling = false; this.connecting = undefined; this.held = undefined;
     if (this.at + 1 < this.screens.length) { this.at++; this.go("questions"); } else this.go("review");
   }
   /** An account of a person found signed in on the machine: shown, tried and confirmed before it is used. */
@@ -273,7 +273,7 @@ export class AltaSetup extends AltaElement {
   private connect() {
     const step = this.sendFailed ? undefined : this.pending();
     if (!step) { this.forward(); return; }
-    this.settling = false; this.connecting = step; this.step = step;
+    this.settling = false; this.held = undefined; this.connecting = step; this.step = step;
     if (step.state === "done") this.tryHeld(step, false); else this.startSignin(step);
     this.requestRender();
   }
@@ -290,7 +290,9 @@ export class AltaSetup extends AltaElement {
   }
   /** The account in front is the one to use: on to the next screen. */
   private pass(step: JourneyStep) {
-    this.held = undefined; this.holding = undefined; this.keep(refOfStep(step)); this.settling = this.phase === "questions"; this.reread(); this.requestRender();
+    // Between two questions, the account kept stays in front until the next screen is known: a slow machine takes seconds.
+    this.settling = this.phase === "questions"; if (!this.settling) this.held = undefined;
+    this.holding = undefined; this.keep(refOfStep(step)); this.reread(); this.requestRender();
   }
   private otherAccount(step: JourneyStep) { this.held = undefined; this.connectStep(step); this.requestRender(); }
   /** Connects the account of a step: a tool's own sign-in here, any other one with its fields and its card. */
@@ -642,8 +644,9 @@ export class AltaSetup extends AltaElement {
     }
     if (!bad) {
       const p = this.node("held", "p", "after"); this.text(p, this.t(tried.answers ? "setup.held.ok" : "setup.held.unknown"));
-      const keep = this.button("held-keep", "keep", () => { const x = this.connecting ?? this.holding; if (x) this.pass(x); }); this.text(keep, this.t("setup.held.keep")); this.data("variant", "primary", keep);
-      return { screen: "signin", title, lead, body: [p], foot: [keep, other, back] };
+      const keep = this.button("held-keep", "keep", () => { const x = this.connecting ?? this.holding; if (x && !this.settling) this.pass(x); }); this.text(keep, this.t(this.settling ? "setup.preparing" : "setup.held.keep")); this.data("variant", "primary", keep);
+      this.attr(keep, "aria-disabled", this.settling ? "true" : null);
+      return { screen: "signin", title, lead, body: [p], foot: this.settling ? [keep, back] : [keep, other, back] };
     }
     const box = this.node("trouble", "div", "trouble", { role: "alert" }), h = this.node("trouble-title", "h3", "trouble-title"), why = this.node("trouble-why", "p", "trouble-why"), fix = this.node("trouble-text", "p", "trouble-text");
     this.text(h, this.t("setup.held.refused")); this.text(why, tried.why ?? ""); this.text(fix, this.t("setup.held.fix", { what }));
