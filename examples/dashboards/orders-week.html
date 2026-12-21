@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Orders of the week</title>
+<style>
+  :root { color-scheme: light dark; --ink: #0a0a0a; --soft: #48443e; --muted: #67625a; --paper: #f5f1e8; --line: #dcd5c7; --bar: #847e74; --track: #ebe4d6; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #f5f1e8; --soft: #bdb7ac; --muted: #918c82; --paper: #0a0a09; --line: #2a2925; --bar: #77726a; --track: #1f1e1b; } }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--paper); color: var(--ink); font: 15px/1.5 "Hanken Grotesk", -apple-system, system-ui, sans-serif; padding: 28px 32px; }
+  /* The window opens the page at #en or #fr: the part in that language shows; with neither, the English one. */
+  main { display: none; max-width: 920px; }
+  main:target, body:not(:has(main:target)) main#en { display: block; }
+  h1 { margin: 0 0 20px; font-size: 22px; font-weight: 400; letter-spacing: -.01em; }
+  .figures { display: flex; gap: 36px; margin: 0 0 24px; }
+  .figures div { display: flex; flex-direction: column; }
+  .figures b { font-size: 26px; font-weight: 300; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .figures span, .note { color: var(--muted); font-size: 12.5px; }
+  svg { display: block; width: 100%; max-width: 560px; height: auto; }
+  .bar { fill: var(--bar); } .top { fill: var(--ink); } .track { fill: var(--track); }
+  svg text { fill: var(--muted); font-size: 11px; }
+  svg text.v { fill: var(--ink); }
+  table { width: 100%; border-collapse: collapse; margin: 18px 0 0; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 8px 0; border-top: 1px solid var(--line); font-weight: 400; }
+  th { color: var(--muted); font-size: 12.5px; border-top: 0; }
+  td:last-child, th:last-child { text-align: right; }
+  .note { margin: 18px 0 0; }
+</style>
+</head>
+<body>
+<main id="en" lang="en">
+  <h1>Orders of the week</h1>
+  <div class="figures">
+    <div><b>197</b><span>orders this week</span></div>
+    <div><b>+18 %</b><span>on the week before</span></div>
+    <div><b>Saturday</b><span>best day</span></div>
+  </div>
+  <svg viewBox="0 -14 364 186" role="img" aria-label="Orders per day, Monday to Sunday: 18, 22, 19, 27, 31, 44, 36">
+      <rect class="bar" x="0" y="98" width="40" height="52"/>
+      <text class="v" x="20.0" y="92" text-anchor="middle">18</text>
+      <text x="20.0" y="166" text-anchor="middle">M</text>
+      <rect class="bar" x="54" y="87" width="40" height="63"/>
+      <text class="v" x="74.0" y="81" text-anchor="middle">22</text>
+      <text x="74.0" y="166" text-anchor="middle">T</text>
+      <rect class="bar" x="108" y="96" width="40" height="54"/>
+      <text class="v" x="128.0" y="90" text-anchor="middle">19</text>
+      <text x="128.0" y="166" text-anchor="middle">W</text>
+      <rect class="bar" x="162" y="73" width="40" height="77"/>
+      <text class="v" x="182.0" y="67" text-anchor="middle">27</text>
+      <text x="182.0" y="166" text-anchor="middle">T</text>
+      <rect class="bar" x="216" y="61" width="40" height="89"/>
+      <text class="v" x="236.0" y="55" text-anchor="middle">31</text>
+      <text x="236.0" y="166" text-anchor="middle">F</text>
+      <rect class="top" x="270" y="24" width="40" height="126"/>
+      <text class="v" x="290.0" y="18" text-anchor="middle">44</text>
+      <text x="290.0" y="166" text-anchor="middle">S</text>
+      <rect class="bar" x="324" y="47" width="40" height="103"/>
+      <text class="v" x="344.0" y="41" text-anchor="middle">36</text>
+      <text x="344.0" y="166" text-anchor="middle">S</text>
+  </svg>
+  <table>
+    <tr><th>Product</th><th>Orders</th></tr>
+    <tr><td>Yule logs</td><td>41</td></tr>
+    <tr><td>Sandwich loaves</td><td>38</td></tr>
+    <tr><td>Tiered cakes</td><td>3</td></tr>
+    <tr><td>Platters of petits fours</td><td>15</td></tr>
+  </table>
+  <p class="note">Source: the order book, week 51.</p>
+</main>
+<main id="fr" lang="fr">
+  <h1>Commandes de la semaine</h1>
+  <div class="figures">
+    <div><b>197</b><span>commandes cette semaine</span></div>
+    <div><b>+18 %</b><span>sur la semaine d'avant</span></div>
+    <div><b>samedi</b><span>meilleur jour</span></div>
+  </div>
+  <svg viewBox="0 -14 364 186" role="img" aria-label="Commandes par jour, de lundi à dimanche : 18, 22, 19, 27, 31, 44, 36">
+      <rect class="bar" x="0" y="98" width="40" height="52"/>
+      <text class="v" x="20.0" y="92" text-anchor="middle">18</text>
+      <text x="20.0" y="166" text-anchor="middle">L</text>
+      <rect class="bar" x="54" y="87" width="40" height="63"/>
+      <text class="v" x="74.0" y="81" text-anchor="middle">22</text>
+      <text x="74.0" y="166" text-anchor="middle">M</text>
+      <rect class="bar" x="108" y="96" width="40" height="54"/>
+      <text class="v" x="128.0" y="90" text-anchor="middle">19</text>
+      <text x="128.0" y="166" text-anchor="middle">M</text>
+      <rect class="bar" x="162" y="73" width="40" height="77"/>
+      <text class="v" x="182.0" y="67" text-anchor="middle">27</text>
+      <text x="182.0" y="166" text-anchor="middle">J</text>
+      <rect class="bar" x="216" y="61" width="40" height="89"/>
+      <text class="v" x="236.0" y="55" text-anchor="middle">31</text>
+      <text x="236.0" y="166" text-anchor="middle">V</text>
+      <rect class="top" x="270" y="24" width="40" height="126"/>
+      <text class="v" x="290.0" y="18" text-anchor="middle">44</text>
+      <text x="290.0" y="166" text-anchor="middle">S</text>
+      <rect class="bar" x="324" y="47" width="40" height="103"/>
+      <text class="v" x="344.0" y="41" text-anchor="middle">36</text>
+      <text x="344.0" y="166" text-anchor="middle">D</text>
+  </svg>
+  <table>
+    <tr><th>Produit</th><th>Commandes</th></tr>
+    <tr><td>Bûches</td><td>41</td></tr>
+    <tr><td>Pains surprises</td><td>38</td></tr>
+    <tr><td>Pièces montées</td><td>3</td></tr>
+    <tr><td>Plateaux de petits fours</td><td>15</td></tr>
+  </table>
+  <p class="note">Source : carnet de commandes, semaine 51.</p>
+</main>
+</body>
+</html>

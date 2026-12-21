@@ -1,0 +1,46 @@
+{
+  "$comment": "The dashboards of the demo machine's example space as GET /api/dashboards?space=bakery lists them (alta-dashboard-0.1): where each one is (the folder of an agent of the space, or of one of its projects), who made it, and how many minutes ago it was written. Its title is its manifest's and its page the file of the same name in content/demo/dashboards/.",
+  "space": "bakery",
+  "dashboards": [
+    {
+      "name": "orders-week",
+      "agent": {
+        "chart": "team-lead",
+        "agent": "director",
+        "title": {
+          "en": "Ada",
+          "fr": "Ada"
+        }
+      },
+      "minutesAgo": 8
+    },
+    {
+      "name": "site-visits",
+      "project": {
+        "id": "site",
+        "title": "Site"
+      },
+      "agent": {
+        "chart": "marketing-machine",
+        "agent": "marketer",
+        "title": {
+          "en": "Iris",
+          "fr": "Iris"
+        }
+      },
+      "minutesAgo": 62
+    },
+    {
+      "name": "pending-invoices",
+      "agent": {
+        "chart": "team-lead",
+        "agent": "director",
+        "title": {
+          "en": "Ada",
+          "fr": "Ada"
+        }
+      },
+      "minutesAgo": 190
+    }
+  ]
+}

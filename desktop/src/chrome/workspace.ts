@@ -1,10 +1,10 @@
 // The workspace shown: the one the owner picked at the foot of the left bar (WorkspacePicker.tsx). Every page that
 // works in one workspace takes it from here (Charts adds a chart of workspace scope to it, without asking which).
-// It is kept in this window's storage, follows the address when the address names a workspace (`#spaces/<id>…`), and
+// It is kept in this window's storage, follows the address when the address names a workspace (`#spaces/<id>…`, `#sessions…?space=<id>`), and
 // is always one of the machine's document's spaces (`spaces[]` of alta.system/1): the first, `default`, when the one
 // kept is gone or none is kept yet.
 import { useEffect, useState } from "react";
-import { spacesRouteOf } from "./pages";
+import { sessionsRouteOf, spacesRouteOf } from "./pages";
 
 const KEY = "alta-os.space";
 /** Sent on window to open the picker from a page (Charts' "Change"). */
@@ -15,7 +15,7 @@ export interface SpaceItem { id: string; title: string }
 /** The workspace an address names, if any. */
 export function spaceOfHash(hash: string): string | undefined {
   const r = spacesRouteOf(hash);
-  return r && r.view !== "list" ? r.space : undefined;
+  return r && r.view !== "list" ? r.space : sessionsRouteOf(hash)?.space;
 }
 
 /** The workspace shown among the machine's: the one kept when it still exists, else the first. */

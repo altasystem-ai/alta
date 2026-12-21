@@ -597,6 +597,8 @@ are the engine's; the table also holds the areas of the apps the server serves, 
 | capture | `/api/capture/:planId` (POST), `/api/capture/said/:id` | the plan's executor's | V |
 | system | `/api/system` (GET), `/api/system/binding/plan` (POST), `/api/system/binding` (POST), `/api/system/signins/check` (POST), `/api/system/signins/try` (POST) | install for `/api/system/binding` | C |
 | skills | `/api/skills` (GET): the skills made on this machine ([alta-skill-0.1](alta-skill-0.1)), read only | | C |
+| dashboards | `/api/dashboards` (GET): the dashboards the agents of a space made ([alta-dashboard-0.1](alta-dashboard-0.1)), read only. A dashboard's page is served outside this table, at `/dashboards/<space>/<id>/<key>`, for a frame | | C |
+| sessions | `/api/sessions` (GET, POST), `/api/sessions/<id>` (GET), `/api/sessions/<id>/send`, `/answer`, `/mode`, `/stop` (POST), `/api/sessions/<id>/events`, `/changes` (GET): [Sessions](#sessions) | ask for every POST but `/stop` | C |
 
 `GET /api/system` ([`server/routes/system.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/system.mjs)) answers this machine's [alta.system/1](alta-system-1) document,
 read only, with no capability and no parameter: `200` the document as last written to `~/.local/state/alta/system.json`
@@ -693,6 +695,113 @@ words from the document's connection row (`usedBy`), and the owner removes them 
 
 A route file exports a list `{ method, path, prefix?, cap?, handler(req, res, url, params) }` (or a function of
 the context returning it); `:name` segments are parameters.
+
+### Sessions {#sessions}
+
+[`server/routes/sessions.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/sessions.mjs), [`server/sessions/`](https://github.com/altasystem-ai/alta/tree/main/server/sessions) (the store and git), [`core/sessions/session.ts`](/reference/advanced/core-api/sessions-session) (the types and the
+rules). Proposal: RFC "Sessions" (`rfcs/0044-sessions.md`). The owner starts a session with one of the machine's
+agents, follows it live, answers what it asks, and finds every session of the runtime in one list. A page never talks
+to the runtime: it calls these routes, and the server calls the session verbs of the bound runtime's adapter, which
+are ACP ([alta-runtime-0.1](alta-runtime-0.1) §3.5). Only what ACP gives is here: no channel a session came from,
+no state of a session this server did not open, no terminal.
+
+```
+Text        = string | { en: string, fr: string }
+AgentRef    = { chart: string, agent: string, title: Text }
+SessionRow  = {
+  id: string                    opaque, URL-safe, stable: the runtime's own session id in base64url
+  space: string
+  agent: AgentRef               an agent of an instance of the space; the machine's main agent is `agent: "main"`
+                                of the installed system chart, in the space `default`
+  title: string                 the runtime's title, else the first words of the first owner text; may be empty
+  at: string                    ISO time of the last activity
+  project?: { id, title }       when the session's folder is a project of the space, or inside one (RFC 0029)
+  state?: "running" | "waiting" only for a session this server holds open: a turn runs / an ask waits
+  git?: { branch, added, removed }   when the session's folder is a git work tree
+}
+Item =
+  | { kind: "owner", id, at, text }
+  | { kind: "agent", id, at, text }
+  | { kind: "step",  id, at, title, status: "pending" | "running" | "done" | "failed",
+      tool?: "read" | "edit" | "execute" | "search" | "fetch" | "think" | "other", paths?: string[] }
+PlanEntry   = { title: string, status: "pending" | "running" | "done" }
+Ask         = { id: string, title: string, step?: string,
+                options: { id: string, label: string, kind: "allow" | "allow-always" | "reject" | "reject-always" }[] }
+Modes       = { current: string, available: { id: string, title: string }[] }
+```
+
+| Route | Cap | Answers |
+|---|---|---|
+| `GET /api/sessions?space=<id>[&agent=<chart>/<agent>][&project=<id>][&n=1..200][&cursor=<opaque>]` | | `200 { sessions: SessionRow[], next?, support: "full" \| "none" }`, newest first, 50 by default. `support: "none"`: the machine's runtime has no session verbs; `sessions` is `[]` |
+| `POST /api/sessions { space, agent: { chart, agent }, project?, text }` | ask | `201 { session: SessionRow }`: the session exists and its first turn runs (`state: "running"`). With `project`, the session's folder is the project's and that first turn carries the project's context (`session.prompt`'s `context`, [alta-runtime-0.1](alta-runtime-0.1) §3.5; [alta-spaces-0.1](alta-spaces-0.1) §9), which no item of the session shows |
+| `GET /api/sessions/<id>` | | `200 { session, items: Item[], plan?, ask?, modes? }`; `404` when the runtime no longer has it |
+| `POST /api/sessions/<id>/send { text }` | ask | `202 {}`. A text sent while a turn runs is kept and sent when the turn ends (20 texts at most wait: `409 { reason: "QueueFull" }` beyond) |
+| `POST /api/sessions/<id>/answer { ask, option }` | ask | `200 {}`; `409 { reason: "AskGone" }` when that ask is gone; `400` for an option the ask does not have |
+| `POST /api/sessions/<id>/mode { mode }` | ask | `200 { modes }`; `400` for a mode the session does not have |
+| `POST /api/sessions/<id>/stop {}` | | `200 {}`: the turn that runs is cancelled (a waiting ask is answered `cancelled`); sends no word. A text that waited is then sent |
+| `GET /api/sessions/<id>/events` | | `text/event-stream`, below |
+| `GET /api/sessions/<id>/changes[?file=<path>]` | | `200 { branch, files: [{ path, added, removed }], patch? }`; `{ branch: null, files: [] }` when the folder is not a git work tree or is not known |
+
+Every route is behind the server's token and Host and Origin checks. `text` is 16000 characters at most (`400`
+beyond), as the verb `send`. Other answers: `400` for a parameter that is not of its form; `404 { reason }` with
+`NoSpace`, `NoAgent` or `NoProject` when a session is started for one the machine does not have; `409 { error:
+"unsupported", reason: "NoSessions" }` when the runtime has no session verbs; `502 { reason: "Runtime" }` with the
+runtime's own line when it refuses or does not answer; `503 { reason: "TooManyOpen" }` when 16 sessions are open and
+none is idle.
+
+**Whose session.** The agent of a session is the one its runtime name says ([alta-spaces-0.1](alta-spaces-0.1)
+§5): an agent of an instance of the space; `main` the machine's main agent (the installed chart of kind `system`, in
+`default`, unless an instance holds it, RFC 0032). An agent no installed chart made is the owner's own: it is listed
+in `default` under the runtime's chart, `{ chart: "runtime-<id>", agent: <its runtime name> }`, and a session is
+started with it the same way. A session whose agent is of a space the machine no longer has, or that names no
+agent, has no row.
+
+**The events.** Opening the stream makes the server hold the session open (the verb `session.load`) for as long as
+a stream is open or a turn runs, and twenty seconds after. Each event is `event: <name>` and one `data:` line, a
+JSON object; a comment line keeps the stream alive. The stream starts with what the session shows now (each `item`,
+then `plan` and `modes` when there are any, `ask`, `state`), so nothing said between a read and the stream is lost.
+
+| Event | Data |
+|---|---|
+| `item` | `{ item: Item }`: a new item, or the same `id` again with its new state |
+| `delta` | `{ id, text }`: more text for the item `id` (append) |
+| `plan` | `{ plan: PlanEntry[] }` |
+| `ask` | `{ ask: Ask \| null }`: `null` when answered or gone |
+| `modes` | `{ modes: Modes }` |
+| `state` | `{ state: "running" \| "waiting" \| null, title? }` |
+| `error` | `{ error }`: the runtime's own words, one line; the turn ended |
+
+The page reads the stream with `fetch`: the token is a header, which the browser's `EventSource` cannot send.
+
+**Items.** Their ids are stable within what the server holds: `m<n>` for the owner's and the agent's words, `t<n>`
+for a thought, `s-<tool call id>` for a step. An item replayed from the runtime's history carries the session's
+last activity as `at`: ACP's history has no time. 2000 items at most are kept in memory per held session.
+
+**Git.** A row's `git` and `/changes` are read by the server ([`server/sessions/git.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/sessions/git.mjs)), never asked of the
+runtime: `git -c core.fsmonitor=false -C <folder> …` with a constant argv, `GIT_OPTIONAL_LOCKS=0`, `--no-ext-diff`
+and `--no-textconv`, so nothing is written and no program of the repository's configuration runs: `rev-parse
+--abbrev-ref HEAD` (the branch), `symbolic-ref refs/remotes/origin/HEAD` then `main` and `master` (the default
+branch), `merge-base HEAD <default>`, and `diff --numstat` of the working tree against that commit (against `HEAD`
+when no default branch is known). Tracked files only, 500 at most. `patch` only with `file`: the unified diff of that
+file, 200 KB at most; `file` is a relative path with no `..` and no leading dash, given after `--`. A row's facts are
+read at most once every ten seconds per folder.
+
+**The folder of a session.** The runtime's (`RuntimeSession.cwd`), else the one the server gave when it started the
+session: the project's folder with `project`, else the agent's working folder (`locate`). The server keeps it in
+`~/.local/state/alta/sessions.json` (mode 600), because a runtime may not keep it:
+
+```
+{ "format": "alta.sessions/0.1",
+  "sessions": { "<runtime id>/<runtime session id>": { "cwd"?: string, "title": string, "at": ISO date } } }
+```
+
+`title` is the first words of the owner's first text (60 characters). 500 entries at most, the oldest dropped. No
+other word of a session is written by the server, in a file, a journal or a log. No answer of these routes carries
+the folder's absolute path, a secret or a token; every word of an item is shown by a page as text, never as HTML.
+
+**Demo.** With `--demo` the reads answer from [`content/demo/sessions.demo.json`](https://github.com/altasystem-ai/alta/blob/main/content/demo/sessions.demo.json) (the example space, `{ space,
+sessions: [{ session, items, plan?, ask?, modes?, changes? }] }`, checked by `checkSessionsDemo`), the stream gives
+what a session shows and stays open, and every POST answers `403 { error: "turned off", demo: true }`.
 
 ### Another interface: `--ui <dir>`
 

@@ -12,6 +12,21 @@ export interface Project {
   /** Absolute and real (no link), inside the owner's home, the top of a git work tree. Never leaves the owner's page. */
   path: string;
   createdAt: string;
+  /** What its sessions share (RFC 0042): the owner's instructions, the files marked, the agents that work on it. */
+  context?: ProjectContext;
+}
+
+/**
+ * The context of a project (RFC 0042 §1): what every session started in the project is given with its first turn.
+ * Written by the owner's page, through the server only. Never in the machine's document, an event or a log.
+ */
+export interface ProjectContext {
+  /** The owner's own text: 1 to 8000 characters. */
+  instructions?: string;
+  /** Files of the project's folder the owner marked: relative paths, `/` between segments, 1 to 24. */
+  files?: string[];
+  /** Agents of the space that work on the project: `<chart>/<agent>`, 1 to 16. */
+  agents?: string[];
 }
 
 /** The most projects one space has. */
@@ -72,7 +87,75 @@ export interface ProjectProblem { field: string; msg: string }
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
 const isDate = (x: unknown) => typeof x === "string" && /^\d{4}-\d{2}-\d{2}T/.test(x) && !Number.isNaN(Date.parse(x));
 const oneLine = (x: unknown): x is string => typeof x === "string" && !!x.trim() && [...x].length <= PROJECT_TITLE_MAX && !/[\u0000-\u001f\u007f]/.test(x);
-export const PROJECT_KEYS = ["id", "title", "path", "createdAt"] as const;
+export const PROJECT_KEYS = ["id", "title", "path", "createdAt", "context"] as const;
+
+// ---------------------------------------------------------------- the context of a project (RFC 0042 §1)
+
+export const CONTEXT_KEYS = ["instructions", "files", "agents"] as const;
+export const CONTEXT_INSTRUCTIONS_MAX = 8000;
+export const MAX_CONTEXT_FILES = 24;
+export const CONTEXT_FILE_MAX = 200;
+export const MAX_CONTEXT_AGENTS = 16;
+/** An agent of the space, as a context names it: `<chart>/<agent>`. */
+export const CONTEXT_AGENT = /^[a-z0-9][a-z0-9-]{0,63}\/[a-z][a-z0-9-]{0,63}$/;
+
+/**
+ * Why a path cannot be a context file, or undefined: relative to the project's folder, `/` between segments, no empty,
+ * `.` or `..` segment, no segment that starts with a dot (the folder's hidden files: `.git`, `.env`), no control
+ * character, 200 characters at most.
+ */
+export function contextFileProblem(path: unknown): string | undefined {
+  if (typeof path !== "string" || !path || path.length > CONTEXT_FILE_MAX || /[\u0000-\u001f\u007f\\]/.test(path)) return `a context file is a path of the project's folder, 1 to ${CONTEXT_FILE_MAX} characters, / between segments`;
+  if (path.startsWith("/") || /^[A-Za-z]:/.test(path)) return `${path}: a context file is relative to the project's folder`;
+  const segs = path.split("/");
+  if (segs.some(x => x === "" || x === "." || x === "..")) return `${path}: no empty, . or .. segment`;
+  if (segs.some(x => x.startsWith("."))) return `${path}: a hidden file or folder is never a context file`;
+  return undefined;
+}
+
+/**
+ * What a session started in the project is given with its first turn (RFC 0042 §3): the project's title, the owner's
+ * instructions, and the context files by their path in the session's folder with their size (`sizes`: bytes by path; a
+ * file not found there is said missing). The files' text is not in it: the agent reads them with its own tools.
+ * Undefined for a context that holds neither instructions nor files.
+ */
+export function contextText(project: Pick<Project, "title" | "context">, sizes: Readonly<Record<string, number | undefined>> = {}): string | undefined {
+  const c = project.context;
+  const files = c?.files ?? [];
+  if (!c?.instructions && !files.length) return undefined;
+  const size = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${Math.round(n / 1024)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+  const lines = [`Project: ${project.title}`];
+  if (c?.instructions) lines.push("", "Instructions of the project, written by its owner:", c.instructions.trim());
+  if (files.length) lines.push("", "Context files of the project (paths in this session's folder; read them when the work needs them):",
+    ...files.map(f => `- ${f} (${sizes[f] === undefined ? "not found" : size(sizes[f]!)})`));
+  return lines.join("\n");
+}
+
+/** The problems of a project's context, each `{ field, msg }` under `at`. */
+export function contextProblems(c: unknown, at = "context"): ProjectProblem[] {
+  const out: ProjectProblem[] = [];
+  const say = (field: string, msg: string) => out.push({ field, msg });
+  if (!isObj(c)) return [{ field: at, msg: "a context { instructions?, files?, agents? }" }];
+  for (const k of Object.keys(c)) if (!(CONTEXT_KEYS as readonly string[]).includes(k)) say(`${at}.${k}`, `unknown key; a context accepts ${CONTEXT_KEYS.join(", ")}`);
+  if (!Object.keys(c).length) say(at, "a context holds instructions, files or agents, or is left out");
+  if (c.instructions !== undefined && (typeof c.instructions !== "string" || !c.instructions.trim() || c.instructions.length > CONTEXT_INSTRUCTIONS_MAX || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(c.instructions)))
+    say(`${at}.instructions`, `a text of 1 to ${CONTEXT_INSTRUCTIONS_MAX} characters, or left out`);
+  const list = (key: "files" | "agents", max: number, bad: (x: unknown) => string | undefined) => {
+    const v = c[key];
+    if (v === undefined) return;
+    if (!Array.isArray(v) || !v.length || v.length > max) { say(`${at}.${key}`, `1 to ${max} ${key}, or left out`); return; }
+    const seen = new Set<unknown>();
+    v.forEach((x, i) => {
+      const why = bad(x);
+      if (why) say(`${at}.${key}[${i}]`, why);
+      else if (seen.has(x)) say(`${at}.${key}[${i}]`, `${String(x)} is listed twice`);
+      seen.add(x);
+    });
+  };
+  list("files", MAX_CONTEXT_FILES, contextFileProblem);
+  list("agents", MAX_CONTEXT_AGENTS, x => (typeof x === "string" && CONTEXT_AGENT.test(x) ? undefined : "an agent of the space: <chart>/<agent>"));
+  return out;
+}
 
 /**
  * The problems of the `projects` of every space of a spaces file (rule `spaces.projects`): each list 1 to 32 projects,
@@ -90,7 +173,7 @@ export function projectsProblems(spaces: readonly unknown[], { home }: { home?: 
     const ids = new Set<string>();
     s.projects.forEach((p, j) => {
       const pat = `${at}[${j}]`;
-      if (!isObj(p)) { say(pat, "a project { id, title, path, createdAt }"); return; }
+      if (!isObj(p)) { say(pat, "a project { id, title, path, createdAt, context? }"); return; }
       for (const k of Object.keys(p)) if (!(PROJECT_KEYS as readonly string[]).includes(k)) say(`${pat}.${k}`, `unknown key; a project accepts ${PROJECT_KEYS.join(", ")}`);
       const bad = projectIdProblem(p.id);
       if (bad) say(`${pat}.id`, bad);
@@ -98,6 +181,7 @@ export function projectsProblems(spaces: readonly unknown[], { home }: { home?: 
       else ids.add(p.id as string);
       if (!oneLine(p.title)) say(`${pat}.title`, `a title is one line, 1 to ${PROJECT_TITLE_MAX} characters`);
       if (!isDate(p.createdAt)) say(`${pat}.createdAt`, "an ISO date");
+      if (p.context !== undefined) for (const c of contextProblems(p.context, `${pat}.context`)) say(c.field, c.msg);
       const pp = projectPathProblem(p.path, home);
       if (pp) { say(`${pat}.path`, pp); return; }
       const taken = paths.find(x => pathsOverlap(x.path, p.path as string));

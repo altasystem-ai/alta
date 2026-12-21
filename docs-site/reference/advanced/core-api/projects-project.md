@@ -24,6 +24,24 @@ interface Project {
   /** Absolute and real (no link), inside the owner's home, the top of a git work tree. Never leaves the owner's page. */
   path: string;
   createdAt: string;
+  /** What its sessions share (RFC 0042): the owner's instructions, the files marked, the agents that work on it. */
+  context?: ProjectContext;
+}
+```
+
+### `ProjectContext` <Badge type="info" text="interface" />
+
+The context of a project (RFC 0042 §1): what every session started in the project is given with its first turn.
+Written by the owner's page, through the server only. Never in the machine's document, an event or a log.
+
+```ts
+interface ProjectContext {
+  /** The owner's own text: 1 to 8000 characters. */
+  instructions?: string;
+  /** Files of the project's folder the owner marked: relative paths, `/` between segments, 1 to 24. */
+  files?: string[];
+  /** Agents of the space that work on the project: `<chart>/<agent>`, 1 to 16. */
+  agents?: string[];
 }
 ```
 
@@ -108,7 +126,74 @@ interface ProjectProblem { field: string; msg: string }
 ### `PROJECT_KEYS` <Badge type="info" text="const" />
 
 ```ts
-const PROJECT_KEYS = ["id", "title", "path", "createdAt"] as const
+const PROJECT_KEYS = ["id", "title", "path", "createdAt", "context"] as const
+```
+
+### `CONTEXT_KEYS` <Badge type="info" text="const" />
+
+```ts
+const CONTEXT_KEYS = ["instructions", "files", "agents"] as const
+```
+
+### `CONTEXT_INSTRUCTIONS_MAX` <Badge type="info" text="const" />
+
+```ts
+const CONTEXT_INSTRUCTIONS_MAX = 8000
+```
+
+### `MAX_CONTEXT_FILES` <Badge type="info" text="const" />
+
+```ts
+const MAX_CONTEXT_FILES = 24
+```
+
+### `CONTEXT_FILE_MAX` <Badge type="info" text="const" />
+
+```ts
+const CONTEXT_FILE_MAX = 200
+```
+
+### `MAX_CONTEXT_AGENTS` <Badge type="info" text="const" />
+
+```ts
+const MAX_CONTEXT_AGENTS = 16
+```
+
+### `CONTEXT_AGENT` <Badge type="info" text="const" />
+
+An agent of the space, as a context names it: `<chart>/<agent>`.
+
+```ts
+const CONTEXT_AGENT = /^[a-z0-9][a-z0-9-]{0,63}\/[a-z][a-z0-9-]{0,63}$/
+```
+
+### `contextFileProblem` <Badge type="info" text="function" />
+
+Why a path cannot be a context file, or undefined: relative to the project's folder, `/` between segments, no empty,
+`.` or `..` segment, no segment that starts with a dot (the folder's hidden files: `.git`, `.env`), no control
+character, 200 characters at most.
+
+```ts
+function contextFileProblem(path: unknown): string | undefined
+```
+
+### `contextText` <Badge type="info" text="function" />
+
+What a session started in the project is given with its first turn (RFC 0042 §3): the project's title, the owner's
+instructions, and the context files by their path in the session's folder with their size (`sizes`: bytes by path; a
+file not found there is said missing). The files' text is not in it: the agent reads them with its own tools.
+Undefined for a context that holds neither instructions nor files.
+
+```ts
+function contextText(project: Pick<Project, "title" | "context">, sizes: Readonly<Record<string, number | undefined>> = {}): string | undefined
+```
+
+### `contextProblems` <Badge type="info" text="function" />
+
+The problems of a project's context, each `{ field, msg }` under `at`.
+
+```ts
+function contextProblems(c: unknown, at = "context"): ProjectProblem[]
 ```
 
 ### `projectsProblems` <Badge type="info" text="function" />

@@ -36,6 +36,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/semver.ts`](./charts-semver) | 10 | Versions and ranges of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §7). |
 | [`core/charts/threads.ts`](./charts-threads) | 18 | What a chart says of its agents' threads (alta-chart-0.1 §9, `agents[].threads`; RFC 0023): |
 | [`core/charts/values.ts`](./charts-values) | 28 | Values of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §4): |
+| [`core/dashboards/dashboard.ts`](./dashboards-dashboard) | 17 | Dashboards made by agents (alta.dashboard/0.1, docs/standards/alta-dashboard-0.1.md, RFC 0043). |
 | [`core/decisions/agreements.ts`](./decisions-agreements) | 25 | Standing agreements, alta.agreements/0.1 (docs/standards/alta-decisions-0.1.md §3, RFC 0022 §4): |
 | [`core/decisions/notify.ts`](./decisions-notify) | 17 | The budget of messages to the owner about decisions (docs/standards/alta-decisions-0.1.md §4, RFC 0022 §5): |
 | [`core/decisions/queue.ts`](./decisions-queue) | 48 | The owner's queue of decisions, alta.decisions/0.1 (docs/standards/alta-decisions-0.1.md, RFC 0022 §2): |
@@ -59,7 +60,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/platform/sha256.ts`](./platform-sha256) | 1 | sha256 (FIPS 180-4), synchronous and pure: |
 | [`core/projects/chart.ts`](./projects-chart) | 8 | What a chart of scope `project` may say (RFC 0029 §3, §4; alta-chart-0.1 §3b, §9): |
 | [`core/projects/kits.ts`](./projects-kits) | 20 | The kits a project chart installs into a project's folder (RFC 0029 §4, alta-spaces-0.1 §6): |
-| [`core/projects/project.ts`](./projects-project) | 16 | Projects (RFC 0029 §2, alta-spaces-0.1 §6): |
+| [`core/projects/project.ts`](./projects-project) | 26 | Projects (RFC 0029 §2, alta-spaces-0.1 §6): |
 | [`core/runs/card.ts`](./runs-card) | 23 | The plan card an executor's `plan` returns (POST /api/runs/plan → `card`), as the page reads it, and the words of a run's report lines. |
 | [`core/runs/executors.ts`](./runs-executors) | 30 | The closed list of executors (PLAN-V2 §3.3), as the core knows it: |
 | [`core/runs/inputs.ts`](./runs-inputs) | 33 | What a step asks the owner before its executor runs (steps format 0.3, `Step.inputs`), and how the answers become the executor's arguments. |
@@ -73,6 +74,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/runtimes/runtime.ts`](./runtimes-runtime) | 16 | The runtime and its adapter (alta.runtime/0.1, docs/standards/alta-runtime-0.1.md): |
 | [`core/runtimes/select.ts`](./runtimes-select) | 7 | Which runtime a chart is installed on (alta-runtime §5.1): |
 | [`core/runtimes/tools.ts`](./runtimes-tools) | 21 | The Alta tools (alta-runtime §6): |
+| [`core/sessions/session.ts`](./sessions-session) | 50 | Sessions (RFC "Sessions": |
 | [`core/skills/store.ts`](./skills-store) | 18 | The skills made on this machine (docs/standards/alta-skill-0.1.md, RFC 0025): |
 | [`core/spaces/space-id.ts`](./spaces-space-id) | 4 | The id of a space (RFC 0020 §1): |
 | [`core/spaces/spaces.ts`](./spaces-spaces) | 83 | alta.spaces/0.1: |

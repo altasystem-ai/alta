@@ -31,6 +31,13 @@
 //   phones            {}                                         lib/phones.mjs (read only, §3.3)
 //   phone.see         { node }                                   lib/phones.mjs (read only)
 //   phone.act         { node, snapshotId, action }               lib/phones.mjs (one act on the phone, under a lease)
+//   session.list      { cursor? }                                lib/sessions.mjs (§3.5: ACP over `openclaw acp`, read only)
+//   session.new       { agent, cwd }                             lib/sessions.mjs (a session held open)
+//   session.load      { session, cwd }                           lib/sessions.mjs (a session held open, its history as updates)
+//   session.prompt    { session, text }                          lib/sessions.mjs (one turn; the text on standard input)
+//   session.mode      { session, mode }                          lib/sessions.mjs
+//   session.cancel    { session }                                lib/sessions.mjs
+//   session.close     { session }                                lib/sessions.mjs
 //
 // The owner label (alta-runtime §3.2): the `owner` { chart, revision } the server gives in agent.render (the agent, its
 // automations, the skills it installs) and automation.set is kept by the adapter once the step went well, in its own
@@ -80,6 +87,7 @@ import { manifest } from "./lib/manifest.mjs";
 import { transcriber } from "./lib/transcribe.mjs";
 import { labelsFile, observe, ownerOf, label, unlabel } from "./lib/owners.mjs";
 import * as phones from "./lib/phones.mjs";
+import * as sessions from "./lib/sessions.mjs";
 
 export { manifest };
 
@@ -287,6 +295,14 @@ const verbs = {
   phones: phones.phones,
   "phone.see": phones.see,
   "phone.act": phones.act,
+  // Sessions (§3.5): ACP through OpenClaw's own bridge; called by the server only, never by a step.
+  "session.list": sessions.list,
+  "session.new": sessions.create,
+  "session.load": sessions.load,
+  "session.prompt": sessions.prompt,
+  "session.mode": sessions.mode,
+  "session.cancel": sessions.cancel,
+  "session.close": sessions.close,
 };
 
 /** In-process helpers the server reads beside the verbs (server/runtimes/index.mjs `helpers`). */

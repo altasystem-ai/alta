@@ -16,6 +16,11 @@ import { HOSTED, hostOk, originOk, signedOk } from "./lib/mode.mjs";
 import { inngestBase } from "./flows/inngest.mjs";
 import { DEMO } from "./lib/args.mjs";
 import { MCP_PATH, mcpHandler } from "./alta-mcp/server.mjs";
+import { core } from "./lib/core.mjs";
+import { FRAME_PATH } from "./dashboards/store.mjs";
+import { dashboards } from "./dashboards/index.mjs";
+
+const { DASHBOARD_CSP } = await core("dashboards/dashboard.ts");
 
 export const TOKEN = process.env.ALTA_TOKEN ?? randomBytes(24).toString("base64url");
 
@@ -114,6 +119,16 @@ export function handler(routes) {
         return send(res, 404, { error: "not found" });
       }
       if (req.method !== "GET") return send(res, 405, "");
+      // A dashboard an agent made (alta-dashboard-0.1), for a frame: its page alone, under its own policy, never the
+      // server's. The path's key opens that one page; anything else answers 404.
+      if (url.pathname.startsWith("/dashboards/")) {
+        const m = FRAME_PATH.exec(url.pathname);
+        const page = m ? (await dashboards()).page(m[1], m[2], m[3]) : null;
+        if (!page) return send(res, 404, "not found", "text/plain");
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Content-Length": page.length, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+          "X-Content-Type-Options": "nosniff", "Content-Security-Policy": DASHBOARD_CSP });
+        return res.end(page);
+      }
       // An app's page (rfcs/0017): the static files of its view, same origin, same checks.
       if (url.pathname === "/apps" || url.pathname.startsWith("/apps/")) {
         const r = appFile(url.pathname);

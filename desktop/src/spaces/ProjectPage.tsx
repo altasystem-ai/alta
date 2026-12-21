@@ -6,6 +6,10 @@
 // the folder (what `project.read` gives: until it is read, the page says so), and its removal (POST …/remove/plan, then
 // POST …/remove with the plan's digest; the folder is never moved or deleted), and "Ask the team" (AskTeam.tsx: the
 // executor project.run through the run engine, its plan card agreed by the owner).
+// The page has three tabs (RFC 0042): Overview (`…/projects/<project>`: a new session in the project, its sessions that
+// wait, run and ended last: ProjectOverview.tsx), Sessions (`…/sessions`: the project's sessions, the list of the
+// Sessions page) and Context (`…/context`: what its sessions share, ProjectContext.tsx, then its folder and what is
+// installed in it).
 // Props: props.ts ProjectProps. Words: strings-projects.ts.
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
@@ -20,6 +24,13 @@ import type { ProjectProps } from "./props";
 import { Panel, useSend } from "./SpacesPage";
 import { ProjectRefused, useProjectFolders } from "./ProjectsTab";
 import { AskTeam } from "./AskTeam";
+import { ProjectContextTab } from "./ProjectContext";
+import { ProjectOverview, useProjectSessions } from "./ProjectOverview";
+import { SessionsList } from "../sessions/SessionsList";
+import { sessionsSourceOf } from "../sessions/source";
+import { sessionsHash } from "../chrome/pages";
+import { spaceAgents } from "@altasystem/ui-core";
+import "../sessions/sessions.css";
 import { t } from "./strings-projects";
 import "./threads.css";
 import "./projects.css";
@@ -55,7 +66,15 @@ export function ProjectPage(p: ProjectProps) {
 }
 
 function ProjectView(p: ProjectProps & { project: ProjectRow; back: ReactNode }) {
-  const { lang, source, space, project, session, example, back, refresh, go } = p;
+  const { lang, source, space, project, session, example, back, refresh, go, tab } = p;
+  const sessions = useMemo(() => sessionsSourceOf(session), [session]);
+  const agents = useMemo(() => spaceAgents(space), [space]);
+  const rows = useProjectSessions(sessions, space.id, project.id);
+  const tabs = [
+    { id: undefined, label: t(lang, "tabs.overview") },
+    { id: "sessions" as const, label: t(lang, "tabs.sessions"), count: rows?.sessions.length ? `${rows.sessions.length}${rows.next ? "+" : ""}` : undefined },
+    { id: "context" as const, label: t(lang, "tabs.context") },
+  ];
   const [open, setOpen] = useState<Open>();
   const [done, setDone] = useState<string>();
   const [again, setAgain] = useState(0);
@@ -78,16 +97,26 @@ function ProjectView(p: ProjectProps & { project: ProjectRow; back: ReactNode })
             <span className="spaces-muted">{t(lang, "row.id", { id: project.id })}</span>
           </p>
         </div>
-        <span className="spaces-acts-right">
+        <span className="spaces-acts-right project-acts">
+          <a className="spaces-button spaces-primary" data-part="new-session" href={sessionsHash({ view: "new", space: space.id, project: project.id })}>{t(lang, "act.newSession")}</a>
           <button type="button" className="spaces-link" data-part="rename" onClick={() => { setDone(undefined); setOpen("rename"); }} disabled={example}>{t(lang, "act.rename")}</button>
           <button type="button" className="spaces-link" data-part="remove" onClick={() => { setDone(undefined); setOpen("remove"); }} disabled={example}>{t(lang, "act.remove")}</button>
         </span>
       </header>
-      {example && <p className="notice" role="note">{t(lang, "tab.example")}</p>}
       {done && <p className="notice spaces-done" role="status">{done}</p>}
       {open === "rename" && <RenameProject {...p} onCancel={() => setOpen(undefined)} onDone={() => { setOpen(undefined); setDone(t(lang, "rename.done")); setAgain(n => n + 1); refresh(); }} />}
       {open === "remove" && <RemoveProject {...p} onCancel={() => setOpen(undefined)} onDone={() => { refresh(); go(spacesHash({ view: "space", space: space.id, tab: "projects" })); }} />}
-      <div className="instance-grid">
+      <nav className="project-tabs" aria-label={t(lang, "tabs.label", { title: project.title })}>
+        {tabs.map(x => (
+          <a key={x.id ?? "overview"} href={spacesHash({ view: "project", space: space.id, project: project.id, ...(x.id ? { tab: x.id } : {}) })} data-tab={x.id ?? "overview"} aria-current={tab === x.id ? "page" : undefined}>
+            {x.label}{x.count && <span className="project-tab-count">{x.count}</span>}
+          </a>
+        ))}
+      </nav>
+      {tab === undefined && <ProjectOverview lang={lang} source={source} sessions={sessions} space={space} project={project} agents={agents} rows={rows} />}
+      {tab === "sessions" && <SessionsList lang={lang} source={sessions} space={space} agents={agents} projects={[]} inProject={project.id} />}
+      {tab === "context" && <ProjectContextTab lang={lang} source={source} space={space} project={project} agents={agents} />}
+      {tab === "context" && <div className="instance-grid">
         <div className="instance-col">
           <section className="instance-section" data-part="charts" aria-label={t(lang, "charts.title")}>
             <h2 className="threads-section">{t(lang, "charts.title")}</h2>
@@ -138,7 +167,7 @@ function ProjectView(p: ProjectProps & { project: ProjectRow; back: ReactNode })
             <p className="instance-small space-project-note">{t(lang, "page.folderNote")}</p>
           </section>
         </div>
-      </div>
+      </div>}
     </Frame>
   );
 }

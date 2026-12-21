@@ -39,7 +39,8 @@ import { ENGINE_LIMITS as THREAD_ENGINE, TASK_NAME as THREAD_TASK, THREAD_AGENT,
 import {
   SYSTEM_FORMAT, KNOWLEDGE_SEARCH, MEANING_PROVIDERS, SYNC_STATUSES, HEALTH_STATUSES, REPAIR_POLICIES, ALERT_STATUSES, ALERT_PROVIDER_ID, OBJECT_KINDS, OUTSIDE_KINDS, TODO_NEEDS, TODO_OBJECTS_MAX, SYSTEM_REASONS, REPAIR_RESULTS, TARGET_ID, TODO_STEP,
 } from "../../../core/system/document";
-import { MAX_PROJECTS, PROJECT_TITLE_MAX } from "../../../core/projects/project";
+import { CONTEXT_AGENT, CONTEXT_FILE_MAX, CONTEXT_INSTRUCTIONS_MAX, MAX_CONTEXT_AGENTS, MAX_CONTEXT_FILES, MAX_PROJECTS, PROJECT_TITLE_MAX } from "../../../core/projects/project";
+import { DASHBOARD_SCHEMA, DASHBOARD_TITLE_MAX } from "../../../core/dashboards/dashboard";
 import { CONNECTION_FROM, CONNECTION_ID, CONNECTION_STATUSES, DETAIL_MAX, INSTANCE_REF } from "../../../core/system/connections";
 import { MAX_SIGNINS, SIGNIN_STATES, SIGNIN_STEP, SIGNIN_USES } from "../../../core/system/signins";
 import { ACCOUNT_ID, ACCOUNT_STATES, MAX_ACCOUNTS, USAGE_WINDOWS, WHO_MAX } from "../../../core/system/accounts";
@@ -432,7 +433,14 @@ const SPACES: Schema = obj({
     channels: CHANNEL_USES(),
     sites: arr(obj({ host: str({ pattern: "^[a-z0-9.-]+\\.[a-z0-9-]{2,63}$" }), at: str({ pattern: SPACES_DATE }) }, ["host", "at"], { additionalProperties: false }), { maxItems: MAX_SPACE_SITES }),
     // Its projects (RFC 0029 §2): written by the server only; the path absolute, real, inside the home.
-    projects: arr(obj({ id: str({ pattern: SPACE_ID_PATTERN }), title: SPACES_TITLE(), path: str({ pattern: "^/", maxLength: 1024 }), createdAt: str({ pattern: SPACES_DATE }) }, ["id", "title", "path", "createdAt"], { additionalProperties: false }), { minItems: 1, maxItems: MAX_PROJECTS }),
+    projects: arr(obj({ id: str({ pattern: SPACE_ID_PATTERN }), title: SPACES_TITLE(), path: str({ pattern: "^/", maxLength: 1024 }), createdAt: str({ pattern: SPACES_DATE }),
+      // What its sessions share (RFC 0042): the owner's instructions, files of the folder, agents of the space.
+      context: obj({
+        instructions: str({ minLength: 1, maxLength: CONTEXT_INSTRUCTIONS_MAX }),
+        files: arr(str({ pattern: "^[^/.\\\\][^\\\\]*$", maxLength: CONTEXT_FILE_MAX }), { minItems: 1, maxItems: MAX_CONTEXT_FILES, uniqueItems: true }),
+        agents: arr(str({ pattern: CONTEXT_AGENT.source }), { minItems: 1, maxItems: MAX_CONTEXT_AGENTS, uniqueItems: true }),
+      }, [], { additionalProperties: false, minProperties: 1 }),
+    }, ["id", "title", "path", "createdAt"], { additionalProperties: false }), { minItems: 1, maxItems: MAX_PROJECTS }),
   }, ["id", "title", "createdAt"], { additionalProperties: false }), { minItems: 1, maxItems: MAX_SPACES }),
 }, ["format", "spaces"], { additionalProperties: false });
 
@@ -579,6 +587,16 @@ const DOCUMENT_HEADER: Schema = obj({
 }, ["schema", "id", "title", "kind", "source", "by", "at", "confirmed"], { additionalProperties: false, allOf: [
   when({ properties: { confirmed: { const: true } }, required: ["confirmed"] }, { required: ["seal"] }),
 ] });
+// The manifest of a dashboard an agent made (alta.dashboard/0.1, docs/standards/alta-dashboard-0.1.md);
+// `checkDashboard` is the reference.
+const DASHBOARD_LINE = () => str({ pattern: "^[^\\u0000-\\u001f\\u007f]*\\S[^\\u0000-\\u001f\\u007f]*$", maxLength: DASHBOARD_TITLE_MAX });
+const DASHBOARD: Schema = obj({
+  schema: { const: DASHBOARD_SCHEMA },
+  title: { anyOf: [DASHBOARD_LINE(), obj({ en: DASHBOARD_LINE(), fr: DASHBOARD_LINE() }, ["en", "fr"], { additionalProperties: false })] },
+  agent: str({ pattern: CONTEXT_AGENT.source }),
+  updatedAt: str({ format: "date-time" }),
+}, ["schema", "title"], { additionalProperties: false });
+
 // A thread between two agents of one space (alta.thread/0.1, docs/standards/alta-thread-0.1.md), as the engine writes
 // it; `checkThread` is the reference (the state and its fields, the order of the turns).
 const THREAD_SIDE = () => obj({ chart: str({ pattern: THREAD_CHART.source }), agent: str({ pattern: THREAD_AGENT.source }) }, ["chart", "agent"], { additionalProperties: false });
@@ -657,6 +675,7 @@ export const SCHEMAS: Record<string, Schema> = {
   "alta.spaces": document("alta.spaces", "alta.spaces/0.1: the spaces of a machine (spaces.json)", SPACES, {}),
   "alta.profile": document("alta.profile", "alta.profile/0.1: the profile of a space (knowledge/profile.json), written by the owner's server", PROFILE, {}),
   "alta.document": document("alta.document", "alta.document/0.1: the header of a document of a space (the lines between two --- at the top of the file)", DOCUMENT_HEADER, {}),
+  "alta.dashboard": document("alta.dashboard", "alta.dashboard/0.1: the manifest of a dashboard an agent made (dashboards/<name>.json, beside its page <name>.html)", DASHBOARD, {}),
   "alta.thread": document("alta.thread", "alta.thread/0.1: a thread between two agents of one space (thread.json, written by the engine)", THREAD, {}),
   "alta.system": document("alta.system", "alta.system/1: the state of a machine, per installed chart and per object, on two axes (system.json)", SYSTEM, {}),
   "alta.decisions": document("alta.decisions", "alta.decisions/0.1: the owner's queue of decisions, every space together (decisions.json)", DECISIONS, {}),

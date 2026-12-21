@@ -37,11 +37,11 @@ test.describe("on the demo machine", () => {
     await expect(bakery.locator('[data-part="waiting"]')).toHaveText("2 decisions");
     // `default` is never removed: no Remove on its card.
     await expect(card(page, "default").getByRole("button", { name: "Remove" })).toHaveCount(0);
-    // The left bar lists the views of the workspace shown (the first, none kept yet): the list is none of them, it
-    // opens from the picker at the foot of the bar. Decisions counts what waits in the workspace shown: nothing here.
+    // The list of workspaces is no entry of the left bar: it opens from the picker at its foot. Home counts the
+    // decisions that wait in the workspace shown (the first, none kept yet): nothing here.
     await expect(page.locator(".nav-item[aria-current]")).toHaveCount(0);
-    await expect(page.locator('a.nav-item[href="#spaces/default/decisions"]')).toBeVisible();
-    await expect(page.locator('li:has(> a.nav-item[href="#spaces/default/decisions"]) .nav-count')).toHaveCount(0);
+    await expect(page.locator('a.nav-item[href="#home"]')).toBeVisible();
+    await expect(page.locator('li:has(> a.nav-item[href="#home"]) .nav-count')).toHaveCount(0);
     await page.locator(".ws-button").click();
     await expect(page.locator(".ws-manage")).toHaveAttribute("href", "#spaces");
     // In French.
@@ -83,9 +83,9 @@ test.describe("on the demo machine", () => {
     await card(page, "bakery").locator(".spaces-card-title a").click();
     await expect(page).toHaveURL(/#spaces\/bakery$/);
     await expect(page.locator("#space h1")).toHaveText("Corner Bakery");
-    // The left bar lists the views of the workspace opened: Team is the page shown, Decisions counts what waits in it.
+    // Configure is open on the views of the workspace opened: Team is the page shown. Home counts what waits in it.
     await expect(page.locator('a.nav-item[href="#spaces/bakery"]')).toHaveAttribute("aria-current", "page");
-    await expect(page.locator('li:has(> a.nav-item[href="#spaces/bakery/decisions"]) .nav-count')).toHaveText("2");
+    await expect(page.locator('li:has(> a.nav-item[href="#home"]) .nav-count')).toHaveText("2");
     await expect(page.locator("#space .eyebrow")).toHaveText("Team");
     const lead = page.locator('.space-team-grid > li[data-chart="team-lead"]');
     await expect(lead.locator(".space-member-role")).toHaveText("Lead");
@@ -97,7 +97,8 @@ test.describe("on the demo machine", () => {
     await expect(page.locator("#space-instance")).toBeVisible();
     for (const tab of ["knowledge", "decisions", "threads"]) {
       await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces/bakery/${tab}`);
-      await expect(page.locator(`a.nav-item[href="#spaces/bakery/${tab}"]`)).toHaveAttribute("aria-current", "page");
+      // Decisions opens from Home: it is no entry of the left bar.
+      if (tab !== "decisions") await expect(page.locator(`a.nav-item[href="#spaces/bakery/${tab}"]`)).toHaveAttribute("aria-current", "page");
       await expect(page.locator(`.space-body[data-tab="${tab}"]`)).toBeVisible();
     }
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces/nowhere`);

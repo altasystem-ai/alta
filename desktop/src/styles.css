@@ -7,14 +7,14 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 .shell {
-  display: grid; grid-template-columns: 248px minmax(0, 1fr); position: fixed; inset: 0;
+  display: grid; grid-template-columns: 248px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); position: fixed; inset: 0;
   background: var(--aui-color-canvas); color: var(--aui-color-ink);
   font-family: var(--aui-font-body); font-size: 15px; line-height: 1.5;
 }
 
 /* ---------------------------------------------------------------- sidebar */
 .sidebar {
-  display: flex; flex-direction: column; gap: 24px; padding: 20px 16px;
+  display: flex; flex-direction: column; gap: 24px; padding: 20px 16px; min-height: 0;
   background: var(--aui-color-surface); border-right: 1px solid var(--aui-color-line);
   /* The window's title bar is hidden (hiddenInset): the top of the sidebar drags the window. */
   -webkit-app-region: drag;
@@ -44,6 +44,43 @@ body {
 .nav-subs .nav-count { top: 5px; }
 .nav-subs { margin-top: 2px; }
 .nav-sub { min-height: 32px; padding-left: 36px; font-size: 14px; }
+/* "New session", the projects and the sessions of the workspace shown. The menu scrolls when the window is short. */
+.sidebar > nav { display: flex; flex-direction: column; gap: 20px; flex: 1; min-height: 0; overflow-y: auto; margin: 0 -8px; padding: 0 8px 2px; scrollbar-width: thin; }
+.sidebar > nav > .nav-sep { margin: 0 8px; flex: none; }
+.sidebar > nav > * { flex: none; }
+/* "Configure", folded: what is installed and the machine. */
+.nav-fold { display: flex; flex-direction: column; gap: 2px; }
+.nav-fold-button { font: inherit; width: 100%; background: transparent; border-top: 0; border-right: 0; border-bottom: 0; cursor: pointer; text-align: left; }
+.nav-fold-button > span { flex: 1; }
+.nav-fold-mark { flex: none; color: var(--aui-color-muted); }
+.nav-fold.nav-with-count .nav-fold-mark { margin-right: 30px; }
+.nav-fold-button:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
+.nav-new {
+  display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; margin-top: 1px;
+  border: 1px solid var(--aui-color-ink); color: var(--aui-color-ink); text-decoration: none;
+}
+.nav-new:hover, .nav-new[aria-current="page"] { background: var(--aui-color-surface-2); }
+.nav-new-name { flex: 1; font-weight: 500; }
+.nav-new-keys { font: inherit; font-size: 12px; color: var(--aui-color-muted); }
+.nav-group { display: flex; flex-direction: column; gap: 6px; }
+.nav-group-head { display: flex; align-items: center; min-height: 22px; padding: 0 4px 0 8px; }
+.nav-group-title { flex: 1; margin: 0; font-size: 11px; font-weight: 400; letter-spacing: .16em; text-transform: uppercase; color: var(--aui-color-muted); }
+.nav-group-count {
+  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; margin-right: 4px; box-sizing: border-box;
+  background: var(--aui-color-ink); color: var(--aui-color-canvas); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.nav-group-add { display: inline-grid; place-items: center; width: 22px; height: 22px; color: var(--aui-color-ink-soft); }
+.nav-group-add:hover { color: var(--aui-color-ink); background: var(--aui-color-surface-2); }
+.nav-row { display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 4px 8px 4px 12px; font-size: 14px; color: var(--aui-color-ink-soft); text-decoration: none; }
+.nav-row:hover { color: var(--aui-color-ink); }
+.nav-row[aria-current="page"] { color: var(--aui-color-ink); font-weight: 600; }
+.nav-row-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-more { gap: 4px; font-size: 13px; color: var(--aui-color-muted); }
+.nav-new:focus-visible, .nav-group-add:focus-visible, .nav-row:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
+/* The mark of a session's state: filled (waits for an answer), half (runs), hollow (neither). */
+.session-mark { flex: none; display: inline-block; width: 9px; height: 9px; box-sizing: border-box; border: 1.5px solid var(--aui-color-line-strong); }
+.session-mark[data-state="waiting"] { border-color: var(--aui-color-ink); background: var(--aui-color-ink); }
+.session-mark[data-state="running"] { border-color: var(--aui-color-ink); background: linear-gradient(90deg, var(--aui-color-ink) 50%, transparent 50%); }
 .sidebar-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 8px; }
 /* The Mac app's version and its updates, above the language. */
 .update-line, .update-card { margin-top: auto; margin-bottom: -12px; }

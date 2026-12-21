@@ -3,18 +3,23 @@
 // the page:
 //   - while the first install is not finished (or no document is read for this machine yet): Setup alone, with how far
 //     it is (`setup.steps - setup.left` of `setup.steps`);
-//   - once it is, three parts, a line between them: what runs in the workspace shown (Decisions, with the decisions
-//     that wait in it, `waiting.spaces[<id>]` of GET /api/decisions; Threads; Activity; Projects), what is installed in
-//     it (Team, Knowledge, Charts), and the machine (Flows, Apps: while an app with several entries is open, its
-//     entries follow under it; System: its five pages under it while it is open, Overview with the count of todos,
-//     Channels, Sources, Accounts, Machine; else the count of todos, `todo.length`, when there is any).
+//   - once it is: "New session" (⌘N / Ctrl+N), Home (with the decisions that wait in the workspace shown,
+//     `waiting.spaces[<id>]` of GET /api/decisions) and Dashboards, the projects of the workspace shown (the document's,
+//     "See all" and "+" open the tab Projects), its sessions (the rows of GET /api/sessions: those that wait and those
+//     that run first, as the server marks them, with how many wait; "See all" opens the Sessions page, "+" a new
+//     session), a line, and "Configure", folded: what is installed in the workspace (Team, Knowledge, Threads, Charts)
+//     and the machine (Flows, Apps: while an app with several entries is open, its entries follow under it; System: its
+//     five pages under it while it is open, Overview with the count of todos, Channels, Sources, Accounts, Machine).
+//     Folded, Configure shows the count of todos (`todo.length`) when there is any; it is open while one of its pages
+//     is the one shown. Decisions and Activity open from Home.
 // Setup is then no longer in the menu: a step to do again opens from System's overview. While the document cannot be
 // read at all (the server does not answer), every page is listed, those of a workspace for `default`. At the foot, the
 // workspace shown and the way to change it (WorkspacePicker), the Mac app's version and its updates (UpdateCard), and
 // the language.
+import { useEffect, useState } from "react";
 import { tr, textIn, type Key, type Lang } from "../i18n/strings";
-import { DEFAULT_SPACE } from "@altasystem/ui-core";
-import { appHash, spacesHash, systemHash, type Page, type SpaceTab, type SpacesRoute, type SystemRoute, type SystemView } from "./pages";
+import { DEFAULT_SPACE, recentSessions, waitingSessions, type SessionRow } from "@altasystem/ui-core";
+import { appHash, sessionsHash, spacesHash, systemHash, type Page, type SessionsRoute, type SpaceTab, type SpacesRoute, type SystemRoute, type SystemView } from "./pages";
 import { t as tSpace } from "../spaces/strings";
 import type { App } from "../apps/apps";
 import type { SystemDoc } from "../system/source";
@@ -23,9 +28,12 @@ import { UpdateCard } from "./UpdateCard";
 import { WorkspacePicker } from "./WorkspacePicker";
 import { useCurrentSpace } from "./workspace";
 
-/** What runs in the workspace shown, then what is installed in it (Charts closes that part). */
-const RUNS: SpaceTab[] = ["decisions", "threads", "activity", "projects"];
-const INSTALLED: SpaceTab[] = ["team", "knowledge"];
+/** The most sessions the menu lists. */
+export const MENU_SESSIONS = 5;
+/** The shortcut of "New session", as the keyboard of this machine writes it. */
+export const newSessionKeys = (): string => (typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform ?? "") ? "⌘N" : "Ctrl+N");
+/** What is installed in the workspace shown (Charts closes that part). */
+const INSTALLED: SpaceTab[] = ["team", "knowledge", "threads"];
 /** The machine's pages, before System. */
 const MACHINE: { page: Page; key: Key }[] = [{ page: "flows", key: "nav.flows" }, { page: "apps", key: "nav.apps" }];
 /** System's pages, in the menu's order. */
@@ -56,6 +64,10 @@ function Glyph({ name }: { name: string }) {
     "threads": "M3 4h14v9H8l-4 3v-3H3z",
     // A pulse: what happened.
     "activity": "M2.5 10h4l2-5 3 10 2-5h4",
+    // A house: what waits.
+    "nav.home": "M3 9l7-6 7 6v8H3z M8 17v-5h4v5",
+    // Four tiles of two sizes: the dashboards.
+    "nav.dashboards": "M3 3h6v8H3z M11 3h6v4h-6z M11 9h6v8h-6z M3 13h6v4H3z",
     // Three tiles and a plus: the apps, and room for one more.
     "nav.apps": "M3 3h6v6H3z M11 3h6v6h-6z M3 11h6v6H3z M14 11.5v5 M11.5 14h5",
   };
@@ -66,7 +78,7 @@ function Glyph({ name }: { name: string }) {
   );
 }
 
-export function Sidebar({ lang, setLang, demo, page, apps, current, token, system, systemRoute, spacesRoute, spaceWaiting }: {
+export function Sidebar({ lang, setLang, demo, page, apps, current, token, system, systemRoute, spacesRoute, sessionsRoute, sessions, spaceWaiting }: {
   lang: Lang; setLang(l: Lang): void; demo: boolean; page: Page; apps: App[]; current?: { app: string; nav: string }; token?: string;
   /** The machine's document, as the window read it. */
   system: SystemDoc;
@@ -74,6 +86,10 @@ export function Sidebar({ lang, setLang, demo, page, apps, current, token, syste
   systemRoute?: SystemRoute;
   /** The page of a workspace shown, when one is. */
   spacesRoute?: SpacesRoute;
+  /** The page of sessions shown, when one is. */
+  sessionsRoute?: SessionsRoute;
+  /** The sessions of the workspace shown, as GET /api/sessions lists them; undefined while they are not read. */
+  sessions?: readonly SessionRow[];
   /** The decisions that wait in one space; undefined without a queue. */
   spaceWaiting?: (space: string) => number | undefined;
 }) {
@@ -112,19 +128,76 @@ export function Sidebar({ lang, setLang, demo, page, apps, current, token, syste
     const bare = route.view === "space" && !route.doc && !route.thread && !route.decision && !route.day;
     return bare ? "page" : "true";
   };
-  const spaceEntry = (tab: SpaceTab) => {
-    const n = tab === "decisions" ? spaceWaiting?.(spaceId) ?? 0 : 0;
-    const words = n === 1 ? tr(lang, "nav.waitingOne") : tr(lang, "nav.waiting", { n });
-    return (
-      <li key={tab} className={n > 0 ? "nav-with-count" : undefined}>
-        <a className="nav-item" aria-current={tabOn(tab)} href={spacesHash({ view: "space", space: spaceId, tab })}>
-          <Glyph name={tab} />
-          <span>{tSpace(lang, `tab.${tab}` as const)}</span>
-        </a>
-        {n > 0 && <span className="nav-count" role="note" aria-label={words} title={words}>{n}</span>}
+  const spaceEntry = (tab: SpaceTab) => (
+    <li key={tab}>
+      <a className="nav-item" aria-current={tabOn(tab)} href={spacesHash({ view: "space", space: spaceId, tab })}>
+        <Glyph name={tab} />
+        <span>{tSpace(lang, `tab.${tab}` as const)}</span>
+      </a>
+    </li>
+  );
+  // Home, with the decisions that wait in the workspace shown, and the dashboards.
+  const waitingD = spaceWaiting?.(spaceId) ?? 0;
+  const waitingDWords = waitingD === 1 ? tr(lang, "nav.waitingOne") : tr(lang, "nav.waiting", { n: waitingD });
+  const topEntries = (
+    <>
+      <li className={waitingD > 0 ? "nav-with-count" : undefined}>
+        <a className="nav-item" aria-current={page === "home" ? "page" : undefined} href="#home"><Glyph name="nav.home" /><span>{tr(lang, "nav.home")}</span></a>
+        {waitingD > 0 && <span className="nav-count" role="note" aria-label={waitingDWords} title={waitingDWords}>{waitingD}</span>}
       </li>
-    );
-  };
+      <li>
+        <a className="nav-item" aria-current={page === "dashboards" ? "page" : undefined} href="#dashboards"><Glyph name="nav.dashboards" /><span>{tr(lang, "nav.dashboards")}</span></a>
+      </li>
+    </>
+  );
+  const plus = <svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true"><path d="M10 4v12 M4 10h12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" /></svg>;
+  const more = (href: string, on: boolean, part: string) => (
+    <li><a className="nav-row nav-more" data-part={part} aria-current={on ? "page" : undefined} href={href}>{tr(lang, "nav.seeAll")} <span aria-hidden="true">→</span></a></li>
+  );
+  // The projects of the workspace shown, as the document names them.
+  const projectsHref = spacesHash({ view: "space", space: spaceId, tab: "projects" });
+  const projectOn = route && route.view !== "list" && route.space === spaceId && (route.view === "project" || route.view === "add") ? route.project : undefined;
+  const projectsGroup = (
+    <section className="nav-group" aria-labelledby="nav-projects" data-part="nav-projects">
+      <div className="nav-group-head">
+        <h2 className="nav-group-title" id="nav-projects">{tr(lang, "nav.projects")}</h2>
+        <a className="nav-group-add" href={projectsHref} aria-label={tr(lang, "nav.newProject")} title={tr(lang, "nav.newProject")}>{plus}</a>
+      </div>
+      <ul className="nav">
+        {(space?.projects ?? []).map(p => (
+          <li key={p.id}>
+            <a className="nav-row" data-project={p.id} aria-current={projectOn === p.id ? "page" : undefined} href={spacesHash({ view: "project", space: spaceId, project: p.id })}><span className="nav-row-name">{p.title}</span></a>
+          </li>
+        ))}
+        {more(projectsHref, tabOn("projects") === "page", "projects-all")}
+      </ul>
+    </section>
+  );
+  // Its sessions: those that wait and those that run first, as the server marks them.
+  const sRoute = page === "sessions" ? sessionsRoute : undefined;
+  const waitingN = waitingSessions(sessions ?? []);
+  const waitingWords = waitingN === 1 ? tr(lang, "nav.sessionsWaitingOne") : tr(lang, "nav.sessionsWaiting", { n: waitingN });
+  const newHref = sessionsHash({ view: "new", space: spaceId });
+  const sessionsGroup = (
+    <section className="nav-group" aria-labelledby="nav-sessions" data-part="nav-sessions">
+      <div className="nav-group-head">
+        <h2 className="nav-group-title" id="nav-sessions">{tr(lang, "nav.sessions")}</h2>
+        {waitingN > 0 && <span className="nav-group-count" role="note" aria-label={waitingWords} title={waitingWords}>{waitingN}</span>}
+        <a className="nav-group-add" href={newHref} aria-label={tr(lang, "nav.newSession")} title={tr(lang, "nav.newSession")}>{plus}</a>
+      </div>
+      <ul className="nav">
+        {recentSessions(sessions ?? [], MENU_SESSIONS).map(r => (
+          <li key={r.id}>
+            <a className="nav-row" data-session={r.id} data-state={r.state} aria-current={sRoute?.view === "session" && sRoute.id === r.id ? "page" : undefined} href={sessionsHash({ view: "session", id: r.id, space: r.space })}>
+              <span className="session-mark" data-state={r.state ?? "idle"} role={r.state ? "img" : undefined} aria-hidden={r.state ? undefined : true} aria-label={r.state ? tr(lang, `nav.session.${r.state}` as const) : undefined} />
+              <span className="nav-row-name">{r.title || tr(lang, "nav.sessionUntitled")}</span>
+            </a>
+          </li>
+        ))}
+        {more(sessionsHash({ view: "list", space: spaceId }), sRoute?.view === "list" || sRoute?.view === "side", "sessions-all")}
+      </ul>
+    </section>
+  );
   const pageEntry = (n: { page: Page; key: Key }) => (
     <li key={n.page}>
       <a className="nav-item" aria-current={isOn(n.page) ? (page === "app" ? "true" : "page") : undefined} href={`#${n.page}`}>
@@ -181,6 +254,22 @@ export function Sidebar({ lang, setLang, demo, page, apps, current, token, syste
       )}
     </li>
   );
+  // Configure: open while one of its pages is the one shown, else as the owner left it.
+  const inConfigure = systemOpen || page === "charts" || page === "flows" || isOn("apps") || INSTALLED.some(tab => tabOn(tab) !== undefined);
+  const [toggled, setToggled] = useState<boolean>();
+  useEffect(() => setToggled(undefined), [inConfigure]);
+  const configOpen = toggled ?? (inConfigure || all);
+  const configure = (
+    <div className={`nav-fold${!configOpen && todo > 0 ? " nav-with-count" : ""}`} data-part="nav-configure">
+      <button type="button" className="nav-item nav-fold-button" aria-expanded={configOpen} aria-controls="nav-configure" onClick={() => setToggled(!configOpen)}>
+        <Glyph name="nav.system" />
+        <span>{tr(lang, "nav.configure")}</span>
+        <svg className="nav-fold-mark" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d={configOpen ? "M5 8l5 5 5-5" : "M8 5l5 5-5 5"} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" /></svg>
+      </button>
+      {!configOpen && todo > 0 && <span className="nav-count" role="note" aria-label={todoWords} title={todoWords}>{todo}</span>}
+      {configOpen && <ul className="nav" id="nav-configure">{INSTALLED.map(spaceEntry)}{pageEntry({ page: "charts", key: "nav.charts" })}{MACHINE.map(pageEntry)}{systemEntry}</ul>}
+    </div>
+  );
   return (
     <aside className="sidebar">
       <div className="brand">
@@ -192,11 +281,16 @@ export function Sidebar({ lang, setLang, demo, page, apps, current, token, syste
           <ul className="nav">{setupEntry}</ul>
         ) : (
           <>
-            <ul className="nav">{all && setupEntry}{RUNS.map(spaceEntry)}</ul>
+            <a className="nav-new" href={newHref} aria-current={sRoute?.view === "new" ? "page" : undefined} aria-keyshortcuts="Meta+N Control+N">
+              <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 4v12 M4 10h12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" /></svg>
+              <span className="nav-new-name">{tr(lang, "nav.newSession")}</span>
+              <kbd className="nav-new-keys">{newSessionKeys()}</kbd>
+            </a>
+            <ul className="nav">{all && setupEntry}{topEntries}</ul>
+            {projectsGroup}
+            {sessionsGroup}
             <hr className="nav-sep" />
-            <ul className="nav">{INSTALLED.map(spaceEntry)}{pageEntry({ page: "charts", key: "nav.charts" })}</ul>
-            <hr className="nav-sep" />
-            <ul className="nav">{MACHINE.map(pageEntry)}{systemEntry}</ul>
+            {configure}
           </>
         )}
       </nav>
