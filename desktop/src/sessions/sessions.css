@@ -265,3 +265,10 @@ button.session-file:hover { background: color-mix(in srgb, var(--aui-color-ink) 
 .session-tile .session-ask { margin-left: 0; max-width: 100%; align-self: stretch; }
 .session-tile-foot { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border-top: 1px solid var(--aui-color-line); }
 .session-tile-foot .session-field { font-size: 14px; max-height: 96px; }
+
+/* The owner's own title and closing, in the head of a session. */
+.session-head-act { font: inherit; font-size: 13px; color: var(--aui-color-muted); background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.session-head-act:hover { color: var(--aui-color-ink); }
+.session-head-act:disabled { opacity: 0.5; cursor: default; }
+.session-rename { display: flex; align-items: center; gap: 14px; }
+.session-rename-field { flex: 1; min-width: 0; max-width: 620px; font: inherit; font-size: 22px; padding: 6px 10px; color: var(--aui-color-ink); background: var(--aui-color-surface); border: 1px solid var(--aui-color-ink); border-radius: 0; }

@@ -90,6 +90,10 @@ export interface SessionsSource {
   setMode(id: string, mode: string): Promise<SessionModes>;
   /** `POST …/stop`: cancels the turn that runs; sends no word. */
   stop(id: string): Promise<void>;
+  /** The owner's own title of a session, kept by the server. */
+  rename(id: string, title: string): Promise<void>;
+  /** The owner closes a session: it leaves the list; the runtime keeps it. */
+  close(id: string): Promise<void>;
   /** `GET …/events`: the live stream, opened again by itself when it is lost. Returns what closes it. */
   events(id: string, on: SessionStreamHandlers): () => void;
   changes(id: string, file?: string): Promise<SessionChanges>;
@@ -188,6 +192,8 @@ export function sessionsSourceOver(transport: Transport, o: { token?: () => stri
     answer: (id, ask, option) => call<unknown>("POST", `${one(id)}/answer`, { ask, option }).then(() => undefined),
     setMode: (id, mode) => call<{ modes: SessionModes }>("POST", `${one(id)}/mode`, { mode }).then(r => r.modes),
     stop: id => call<unknown>("POST", `${one(id)}/stop`, {}).then(() => undefined),
+    rename: (id, title) => call<unknown>("POST", `${one(id)}/title`, { title }).then(() => undefined),
+    close: id => call<unknown>("POST", `${one(id)}/close`, {}).then(() => undefined),
     events: (id, on) => {
       const stream = o.stream;
       if (!stream) return () => {};

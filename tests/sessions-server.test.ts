@@ -239,6 +239,22 @@ describe("a server on the fake runtime, with --allow-ask", () => {
     expect(Object.values(JSON.parse(readFileSync(kept, "utf8")).sessions)).toEqual([{ cwd: project, title: "Change the prices for January with a tool", at: expect.any(String) }]);
     expect(readFileSync(kept, "utf8")).not.toContain("with a tool\\n");
   });
+
+  it("renames a session with the owner's own title, and closes one: it leaves the list, the runtime keeps it", async () => {
+    const STOCK = sessionId("agent:helper:stock");
+    expect((await call(srv, "POST", `/api/sessions/${STOCK}/title`, { title: "  " })).status).toBe(400);
+    expect((await call(srv, "POST", `/api/sessions/${sessionId("agent:main:none")}/title`, { title: "x" })).status).toBe(404);
+    expect(await call(srv, "POST", `/api/sessions/${STOCK}/title`, { title: " Flour\nfor January " })).toEqual({ status: 200, body: { title: "Flour for January" } });
+    const rows = (await call(srv, "GET", "/api/sessions?space=default")).body.sessions;
+    expect(rows.find((r: any) => r.id === STOCK).title).toBe("Flour for January");
+    expect((await call(srv, "GET", `/api/sessions/${STOCK}`)).body.session.title).toBe("Flour for January");
+    // closed: out of the list, still readable, and nothing is deleted in the runtime
+    expect(await call(srv, "POST", `/api/sessions/${STOCK}/close`, {})).toEqual({ status: 200, body: {} });
+    expect((await call(srv, "GET", "/api/sessions?space=default")).body.sessions.map((r: any) => r.id)).not.toContain(STOCK);
+    expect((await call(srv, "GET", `/api/sessions/${STOCK}`)).status).toBe(200);
+    expect(JSON.parse(readFileSync(join(home, ".fake-openclaw-sessions.json"), "utf8")).sessions["agent:helper:stock"]).toBeTruthy();
+    expect((await call(srv, "POST", `/api/sessions/${sessionId("agent:main:none")}/close`, {})).status).toBe(404);
+  });
 });
 
 describe("a server started without --allow-ask", () => {

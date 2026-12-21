@@ -159,7 +159,8 @@ export function createSessions({ home, runtime, spaces, git, graceMs = 20000, no
     return {
       row: {
         id: S.sessionId(rs.id), space: who.space, agent: who.ref,
-        title: h?.shown.title ?? rs.title ?? (typeof k?.title === "string" ? k.title : "") ?? "",
+        // The title the owner gave (kept by this server) comes before the runtime's and the first words.
+        title: (k?.named === true && typeof k.title === "string" && k.title) || (h?.shown.title ?? rs.title ?? (typeof k?.title === "string" ? k.title : "") ?? ""),
         at: h?.shown.at ?? rs.at ?? (typeof k?.at === "string" ? k.at : EPOCH),
         ...(project ? { project } : {}),
         ...(h?.state ? { state: h.state } : {}),
@@ -224,7 +225,7 @@ export function createSessions({ home, runtime, spaces, git, graceMs = 20000, no
     let rows;
     try { rows = await allRows(rt); } catch (e) { throw runtimeFailed(e); }
     const dir = directory(rt);
-    const mine = rows.map(rs => rowOf(rt, rs, dir)).filter(r => r && r.row.space === space
+    const mine = rows.filter(rs => !closedFor(rt, rs)).map(rs => rowOf(rt, rs, dir)).filter(r => r && r.row.space === space
       && (!agent || `${r.row.agent.chart}/${r.row.agent.agent}` === agent) && (!project || r.row.project?.id === project));
     mine.sort((a, b) => (a.row.at < b.row.at ? 1 : a.row.at > b.row.at ? -1 : 0));
     const page = mine.slice(from, from + n);
@@ -461,6 +462,49 @@ export function createSessions({ home, runtime, spaces, git, graceMs = 20000, no
     return {};
   }
 
+  /** A session the owner closed stays out of the list until something new happens in it. */
+  function closedFor(rt, rs) {
+    const k = keptOf(rt, rs.id);
+    if (typeof k?.closedAt !== "string" || held.get(rs.id)?.state) return false;
+    return !(typeof rs.at === "string" && rs.at > k.closedAt);
+  }
+  /** The owner's own title of a session, kept by this server: the runtime's title is not changed. */
+  async function rename(id, title) {
+    const rid = S.runtimeSessionOf(id);
+    const name = S.oneLine(title);
+    if (!rid) throw refuse(404, "no such session");
+    if (typeof title !== "string" || !name) throw refuse(400, `title: one line of 1 to ${S.MAX_TITLE} characters`);
+    const rt = needSupport();
+    let rs;
+    try { rs = await find(rt, rid); } catch (e) { throw runtimeFailed(e); }
+    if (!rs) throw refuse(404, "no such session");
+    const k = keptOf(rt, rid) ?? {};
+    keep(`${rt}/${rid}`, { ...k, title: name, named: true, at: typeof k.at === "string" ? k.at : now().toISOString() });
+    const h = held.get(rid);
+    if (h) emit(h, "state", { state: h.state, title: name });
+    return { title: name };
+  }
+  /** The owner closes a session: its turn is stopped, this server lets go of it, and the list leaves it out. The runtime keeps it. */
+  async function shut(id) {
+    const rid = S.runtimeSessionOf(id);
+    if (!rid) throw refuse(404, "no such session");
+    const rt = needSupport();
+    let rs;
+    try { rs = await find(rt, rid); } catch (e) { throw runtimeFailed(e); }
+    if (!rs) throw refuse(404, "no such session");
+    const h = held.get(rid);
+    if (h) {
+      h.queue.length = 0;
+      if (h.state) { try { await verb(h.runtime, "session.cancel", { session: h.rid }); } catch { /* the turn ends with the bridge */ } }
+      await close(h);
+    }
+    const k = keptOf(rt, rid) ?? {};
+    // A few seconds ahead: the runtime may stamp the stopped turn just after this.
+    const at = new Date(now().getTime() + 5000).toISOString();
+    keep(`${rt}/${rid}`, { ...k, closedAt: at, at: typeof k.at === "string" ? k.at : at });
+    return {};
+  }
+
   async function subscribe(id, fn) {
     const h = await open(id);
     clearTimeout(h.timer);
@@ -494,7 +538,7 @@ export function createSessions({ home, runtime, spaces, git, graceMs = 20000, no
 
   return {
     agents,
-    support, list, create, send, answer, mode, stop, subscribe, changes,
+    support, list, create, send, answer, mode, stop, subscribe, changes, rename, close: shut,
     get: async id => { const h = await open(id); const v = await view(h); release(h); return v; },
     closeAll: () => Promise.all([...held.values()].map(close)),
     /** How many sessions are held (tests). */

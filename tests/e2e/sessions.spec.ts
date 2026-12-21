@@ -130,6 +130,29 @@ test.describe("the sessions of the example space, in the demo", () => {
     expect(errors).toEqual([]);
   });
 
+  test("a session is renamed with the owner's own title, then closed: it leaves the list and the menu", async ({ page }) => {
+    const errors = errorsOf(page);
+    await demo(page, "sessions/id/demo-morning?space=bakery");
+    const view = page.locator('#sessions[data-view="session"]');
+    await expect(view.locator("h1.session-title")).toBeVisible();
+    await view.locator('[data-part="rename-open"]').click();
+    const field = view.locator('[data-part="rename"] input');
+    await field.fill("Briefing of Monday");
+    await field.press("Enter");
+    await expect(view.locator("h1.session-title")).toHaveText("Briefing of Monday");
+    await expect(page.locator('[data-part="nav-sessions"]')).toContainText("Briefing of Monday");
+    // Escape leaves the title as it was
+    await view.locator('[data-part="rename-open"]').click();
+    await view.locator('[data-part="rename"] input').fill("Something else");
+    await view.locator('[data-part="rename"] input').press("Escape");
+    await expect(view.locator("h1.session-title")).toHaveText("Briefing of Monday");
+    await view.locator('[data-part="close"]').click();
+    await expect(page).toHaveURL(/#sessions\?space=bakery$/);
+    await expect(page.locator('#sessions[data-view="list"]')).not.toContainText("Briefing of Monday");
+    await expect(page.locator('[data-part="nav-sessions"]')).not.toContainText("Briefing of Monday");
+    expect(errors).toEqual([]);
+  });
+
   test("a session that waits: what the agent asks, its answers, the mode; the answer is taken and the turn goes on", async ({ page }) => {
     const errors = errorsOf(page);
     await demo(page, "sessions?space=bakery");

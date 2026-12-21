@@ -93,7 +93,8 @@ function ProjectView(p: ProjectProps & { project: ProjectRow; back: ReactNode })
         <div>
           <h1>{project.title}</h1>
           <p className="instance-line">
-            <span data-part="health"><span className="spaces-dot" data-health={project.health} aria-hidden="true" />{statusWord("health", project.health, lang)}</span>
+            {/* A project with nothing installed in it has no state to tell: the document says "unknown", and the page says nothing. */}
+            {project.health !== "unknown" && <span data-part="health"><span className="spaces-dot" data-health={project.health} aria-hidden="true" />{statusWord("health", project.health, lang)}</span>}
             <span className="spaces-muted">{t(lang, "row.id", { id: project.id })}</span>
           </p>
         </div>
