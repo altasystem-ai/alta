@@ -17,9 +17,9 @@ const served = (ids: string[]) => ({ game: { branches: [{ id: "core", quests: id
 
 describe("catalogView", () => {
   const v = catalogView(DEMO_CATALOG, DEMO_SYSTEM);
-  it("lists on this Mac the charts added that the catalog lists, with the document's state", () => {
+  it("lists on this Mac every chart added, listed by the store or not, with the document's state", () => {
     // A connector (google) is set up with the machine's connections: never a card, not on this Mac's list either.
-    expect(v.onMac.map(m => m.id)).toEqual(["briefing", "rhythms", "team-lead", "marketing-machine", "alta-architecture"]);
+    expect(v.onMac.map(m => m.id)).toEqual(["alta-os", "briefing", "core-agents", "rhythms", "team-lead", "marketing-machine", "alta-architecture"]);
     expect(v.onMac.find(m => m.id === "briefing")?.health).toBe(DEMO_SYSTEM.releases.find(r => r.chart === "briefing")!.health);
   });
   it("puts forward one addable chart with a sentence on why, and lists the others not added", () => {
@@ -33,13 +33,21 @@ describe("catalogView", () => {
       { id: "alta-os", version: "0.5.0", kind: "system", listed: false, categories: [], installed: "0.5.0" },
       { id: "local-voice", version: "0.1.0", kind: "module", listed: false, categories: [], installed: "0.1.0" },
       { id: "google", version: "0.1.0", kind: "connector", listed: false, categories: [], installed: "0.1.0", connects: { kind: "account" } as never },
+      { id: "local-transcription", version: "0.1.0", kind: "module", listed: false, categories: [], installed: "0.1.0", connects: { kind: "machine" } as never },
       { id: "briefing", version: "0.3.1", kind: "module", listed: true, categories: ["assistant"] },
       { id: "rhythms", version: "0.1.0", kind: "module", listed: true, categories: ["assistant"] },
     ];
-    const doc = { releases: [{ chart: "briefing", objects: [] }] } as never;
+    const doc = { releases: [
+      { chart: "alta-os", health: "ok", sync: "in_sync", objects: [] },
+      { chart: "local-voice", health: "ok", sync: "in_sync", objects: [] },
+      { chart: "local-transcription", health: "ok", sync: "in_sync", objects: [] },
+      { chart: "briefing", health: "ok", sync: "in_sync", objects: [] },
+    ] } as never;
     const added = catalogView(rows, doc, { tab: "added" });
     expect(added.cards.map(c => c.id)).toEqual(["alta-os", "local-voice", "briefing"]);
     expect(added.counts.added).toBe(3);
+    // Each card says its state from the document, listed by the store or not; a connector has none here.
+    expect(added.onMac.map(m => [m.id, m.health])).toEqual([["alta-os", "ok"], ["local-voice", "ok"], ["briefing", "ok"]]);
     expect(catalogView(rows, doc).cards.map(c => c.id)).toEqual(["rhythms"]);
   });
   it("filters by category and searches the words, accents ignored", () => {

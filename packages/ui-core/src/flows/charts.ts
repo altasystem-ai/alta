@@ -61,7 +61,7 @@ export function catalogView(charts: readonly ListedChart[], doc: SystemDocument 
   const byId = new Map(charts.map(c => [c.id, c]));
   const releases = doc?.releases ?? [];
   const added = new Set([...releases.map(r => r.chart), ...charts.filter(c => c.installed).map(c => c.id)]);
-  const onMac = releases.filter(r => byId.get(r.chart)?.listed).map((r): OnMac => {
+  const onMac = releases.filter(r => byId.has(r.chart) && !byId.get(r.chart)!.connects).map((r): OnMac => {
     const c = byId.get(r.chart)!;
     const repairedAt = lastRepair(r);
     return { id: r.chart, title: c.title ?? r.chart, ...(c.icon ? { icon: c.icon } : {}), health: r.health, sync: r.sync, ...(repairedAt ? { repairedAt } : {}) };
