@@ -1,6 +1,7 @@
 // The left bar (src/chrome/Sidebar.tsx) in its two states, as the machine's document says them (alta.system/1
 // `setup`, `todo`): while the first install is not finished, Setup alone with how far it is; once it is, the spaces,
-// Charts, Flows, Apps, a line, then System, with its pages under it while it is open and the count of todos.
+// Charts, Flows, Apps, a line, then System, with its pages under it while it is open and the count of todos; at its
+// foot, the workspace shown.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -45,6 +46,12 @@ describe("the left bar", () => {
     expect(html).not.toMatch(/class="nav-count" href="#system"/);
     const fr = bar(ready({ done: true, steps: 8, left: 0 }), { page: "system", systemRoute: { view: "overview" }, lang: "fr" });
     for (const w of ["Système", "Vue d&#x27;ensemble", "Canaux", "Sources", "Comptes", "Machine"]) expect(fr).toContain(w);
+  });
+  it("once set up, the workspace shown at its foot, the first of the machine's when none is kept; none during the setup", () => {
+    const html = bar(ready({ done: true, steps: 8, left: 0 }));
+    expect(html).toContain(`class="ws-button"`);
+    expect(html).toContain(`data-space="${DEMO_SYSTEM.spaces[0].id}"`);
+    expect(bar(ready({ done: false, steps: 7, left: 4 }), { page: "setup" })).not.toContain("ws-button");
   });
   it("the demo shows the menu of a machine set up", () => {
     expect(hrefs(bar(ready({ done: false, steps: 8, left: 8 }), { demo: true }))).toEqual(["#spaces", "#charts", "#flows", "#apps", "#system"]);

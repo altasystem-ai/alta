@@ -54,6 +54,30 @@ test.describe("on the demo machine", () => {
     expect(errors).toEqual([]);
   });
 
+  test("the workspace shown, at the foot of the left bar: picked from its list, with what waits in each", async ({ page }) => {
+    const errors = errorsOf(page);
+    await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces`);
+    const button = page.locator(".ws-button");
+    await expect(button).toHaveAttribute("data-space", "default");
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await button.click();
+    await expect(page.locator(".ws-option")).toHaveCount(2);
+    await expect(page.locator('.ws-option[data-space="default"]')).toHaveAttribute("aria-current", "true");
+    await expect(page.locator('.ws-option[data-space="bakery"] .ws-count')).toHaveText("2");
+    await page.locator('.ws-option[data-space="bakery"]').click();
+    await expect(page).toHaveURL(/#spaces\/bakery$/);
+    await expect(page.locator(".ws-pop")).toHaveCount(0);
+    await expect(button).toHaveAttribute("data-space", "bakery");
+    // Kept on a page that names no workspace; Charts names it, and its Change opens the picker.
+    await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#charts`);
+    await expect(button).toHaveAttribute("data-space", "bakery");
+    await expect(page.locator(".charts-space")).toContainText("Corner Bakery");
+    await page.locator(".charts-space button").click();
+    await expect(page.locator(".ws-pop")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".ws-pop")).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
   test("one space on its tab Team: each instance with its role and a link to its page; the tabs; Add", async ({ page }) => {
     const errors = errorsOf(page);
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces`);

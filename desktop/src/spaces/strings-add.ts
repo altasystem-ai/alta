@@ -50,9 +50,6 @@ const EN = {
   "talk.auto": "The group of its role",
   "talk.refused": "The group was not kept: {error}",
   "talk.sent": "Talks in {group}.",
-  "pick.title": "In which workspace for {chart}?",
-  "pick.lead": "This chart is added in one workspace of this machine, with its own agents, files and connections.",
-  "pick.spaces": "The workspaces",
 };
 
 const FR: Record<keyof typeof EN, string> = {
@@ -103,9 +100,6 @@ const FR: Record<keyof typeof EN, string> = {
   "talk.auto": "Le groupe de son rôle",
   "talk.refused": "Le groupe n'a pas été gardé : {error}",
   "talk.sent": "Parle dans {group}.",
-  "pick.title": "Dans quel espace de travail pour {chart} ?",
-  "pick.lead": "Ce chart s'ajoute dans un espace de travail de cette machine, avec ses propres agents, fichiers et connexions.",
-  "pick.spaces": "Les espaces de travail",
 };
 
 export type Key = keyof typeof EN;

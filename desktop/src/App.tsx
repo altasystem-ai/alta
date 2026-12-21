@@ -3,6 +3,7 @@
 // nobody, neutral words: no quest, world or game). An app's own page speaks as it says (its manifest's `register`).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { configure } from "@altasystem/ui";
+import { waitingCount } from "@altasystem/ui-core";
 import { Sidebar } from "./chrome/Sidebar";
 import { SetupPage } from "./setup/SetupPage";
 import { SystemFrame } from "./system/SystemFrame";
@@ -59,7 +60,8 @@ export function App({ session }: { session: Session }) {
   useEffect(() => { loadApps(session.token).then(setApps); }, [session]);
   // The routes of spaces, decisions, knowledge and threads (or the demo's), and what waits as the queue counts it.
   const spacesSource = useMemo(() => spacesSourceOf(session), [session]);
-  const waiting = useWaiting(spacesSource);
+  const queue = useWaiting(spacesSource);
+  const waiting = waitingCount(queue);
   // The machine's document, read once for the window: the left bar and System's pages read the same one.
   const systemSource = useMemo(() => systemSourceOf(session), [session]);
   const { doc: system, reload: reloadSystem } = useSystemDoc(systemSource);
@@ -103,7 +105,8 @@ export function App({ session }: { session: Session }) {
     <alta-provider theme="alta" scheme="auto" register="impersonal" words="neutral" motion={motion}>
       <div className="shell">
         <Sidebar lang={lang} setLang={setLang} demo={session.demo} page={page} apps={apps} current={current} token={session.token} waiting={waiting}
-          system={system} systemRoute={page === "system" ? systemRoute : undefined} />
+          system={system} systemRoute={page === "system" ? systemRoute : undefined}
+          spaceWaiting={queue ? (space: string) => waitingCount(queue, space) : undefined} />
         <PageBoundary lang={lang} page={page === "app" && app ? app.name[lang] : tr(lang, PAGE_NAME[page])} at={hash}>
         {!decided && (home || bareSetup) ? <main className="main" aria-busy="true" />
           : page === "app" && appRoute ? <AppPage app={app} route={appRoute} lang={lang} token={session.token} onNav={onNav} />

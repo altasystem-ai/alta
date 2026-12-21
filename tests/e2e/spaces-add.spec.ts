@@ -187,11 +187,16 @@ test.describe("on a machine of its own", () => {
     await expect(page.locator('[data-chart="team-lead"]')).toBeVisible();
     await expect(page.locator('[data-chart="marketing-machine"]')).toHaveCount(0);
 
-    // The Charts page: a chart of space scope, on a machine of two spaces, asks which space first.
+    // The Charts page: a chart of space scope, on a machine of two spaces, goes to the workspace shown (the last one
+    // opened, atelier; the left bar names it at its foot once the machine is set up), without asking which.
+    await page.goto(`${BASE}/?t=${TOKEN}#charts`);
+    await expect(page.locator('.charts-space[data-space="atelier"]')).toBeVisible({ timeout: 15_000 });
     await page.goto(`${BASE}/?t=${TOKEN}#charts/spirit-guide/add`);
-    await expect(page.locator(".charts-spaces h1")).toHaveText("In which workspace for Spirit guide?");
-    await expect(page.locator('.charts-space-list [data-space="atelier"] a')).toHaveAttribute("href", "#spaces/atelier/add/spirit-guide");
-    await expect(page.locator(".charts-space-list li")).toHaveCount(2);
+    await expect(page).toHaveURL(/#spaces\/atelier\/add\/spirit-guide$/, { timeout: 15_000 });
+    // Another workspace opened becomes the one shown.
+    await page.goto(`${BASE}/?t=${TOKEN}#spaces/default`);
+    await page.goto(`${BASE}/?t=${TOKEN}#charts`);
+    await expect(page.locator('.charts-space[data-space="default"]')).toBeVisible({ timeout: 15_000 });
     expect(errors).toEqual([]);
   });
 

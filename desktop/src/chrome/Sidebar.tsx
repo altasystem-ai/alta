@@ -8,13 +8,15 @@
 //     Channels, Sources, Accounts, Machine), else with the count of todos (`todo.length`) when there is any.
 // Setup is then no longer in the menu: a step to do again opens from System's overview. While the document cannot be
 // read at all (the server does not answer), every page is listed. At the foot, the Mac app's version and its updates
-// (UpdateCard).
+// (UpdateCard). Above them, once set up, the workspace shown and the way to change it (WorkspacePicker).
 import { tr, textIn, type Key, type Lang } from "../i18n/strings";
 import { appHash, decisionsHash, systemHash, type Page, type SystemRoute, type SystemView } from "./pages";
 import type { App } from "../apps/apps";
 import type { SystemDoc } from "../system/source";
 import { setupOnly } from "../system/source";
 import { UpdateCard } from "./UpdateCard";
+import { WorkspacePicker } from "./WorkspacePicker";
+import { useCurrentSpace } from "./workspace";
 
 const USED: { page: Page; key: Key }[] = [
   { page: "spaces", key: "nav.spaces" }, { page: "charts", key: "nav.charts" }, { page: "flows", key: "nav.flows" }, { page: "apps", key: "nav.apps" },
@@ -47,7 +49,7 @@ function Glyph({ name }: { name: string }) {
   );
 }
 
-export function Sidebar({ lang, setLang, demo, page, apps, current, token, waiting, system, systemRoute }: {
+export function Sidebar({ lang, setLang, demo, page, apps, current, token, waiting, system, systemRoute, spaceWaiting }: {
   lang: Lang; setLang(l: Lang): void; demo: boolean; page: Page; apps: App[]; current?: { app: string; nav: string }; token?: string;
   /** The decisions that wait, all spaces (the queue's `waiting.total`); undefined without a queue. */
   waiting?: number;
@@ -55,6 +57,8 @@ export function Sidebar({ lang, setLang, demo, page, apps, current, token, waiti
   system: SystemDoc;
   /** The page of System shown, when System is open. */
   systemRoute?: SystemRoute;
+  /** The decisions that wait in one space; undefined without a queue. */
+  spaceWaiting?: (space: string) => number | undefined;
 }) {
   const open = current ? apps.find(a => a.id === current.app) : undefined;
   const isOn = (p: Page) => page === p || (p === "apps" && page === "app") || (p === "spaces" && page === "decisions");
@@ -65,6 +69,7 @@ export function Sidebar({ lang, setLang, demo, page, apps, current, token, waiti
   const todo = doc?.todo.length ?? 0;
   const todoWords = todo === 1 ? tr(lang, "nav.todoOne") : tr(lang, "nav.todo", { n: todo });
   const setup = doc?.setup;
+  const space = useCurrentSpace(doc?.spaces);
 
   const setupEntry = (
     <li key="setup" className={setup && first ? "nav-with-count" : undefined}>
@@ -158,6 +163,7 @@ export function Sidebar({ lang, setLang, demo, page, apps, current, token, waiti
           </>
         )}
       </nav>
+      {!first && doc && space && <WorkspacePicker lang={lang} spaces={doc.spaces} current={space} waiting={spaceWaiting} />}
       {!demo && <UpdateCard lang={lang} token={token} />}
       <div className="sidebar-foot">
         {demo && <p className="demo-badge" title={tr(lang, "demo.note")}>{tr(lang, "demo.badge")}</p>}
