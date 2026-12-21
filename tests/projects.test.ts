@@ -5,7 +5,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { calls, launchServer, sandboxEnv, type Running } from "./helpers/server";
 import { MAX_PROJECTS, parseProjectInstanceId, projectInstanceId, projectPathProblem, projectsProblems, chartSegment } from "../core/projects/project";
 import { endsOnQuestion, HEADLESS_NOTE, kitArgv, kitRun, kitTableProblems, kitTools, PROJECT_KITS, requestProblem, requestTitle, runTool } from "../core/projects/kits";
@@ -654,7 +654,10 @@ describe("project.run: the team of a project started on the owner's request", ()
     const stdin = c.filter(x => x.bin === "claude-stdin").at(-1) as any;
     expect(stdin).toMatchObject({ bytes: Buffer.byteLength(request), cwd: site });
     expect(stdin.session).toEqual([]);
-    const journal = readFileSync(join(home, ".local/share/alta/world/logs/runs.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l)).filter(e => e.executor === "project.run" && e.run === run.id);
+    // The run reads as ended a moment before its end is written in the journal (server/runs/engine.mjs, `finally`).
+    const read = () => readFileSync(join(home, ".local/share/alta/world/logs/runs.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l)).filter(e => e.executor === "project.run" && e.run === run.id);
+    await vi.waitFor(() => expect(read().map(e => e.event)).toContain("end"), { timeout: 5000 });
+    const journal = read();
     expect(journal.map(e => [e.event, e.space, e.project])).toEqual([["start", "atelier", "site"], ["end", "atelier", "site"]]);
     expect(JSON.stringify(journal)).not.toContain("contact page");
     // The run's record beside the project's instances: what came back, never the request.
