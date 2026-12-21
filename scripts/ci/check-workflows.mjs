@@ -10,8 +10,8 @@
 //   R3  a workflow on pull_request_target or issue_comment checks out no pull-request head, runs no npm/npx/node/
 //       yarn/pnpm or repository script, and only one job may write
 //   R4  every "uses:" is pinned to a 40-hex commit with the tag in a comment
-//   R5  ci.yml runs on merge_group and cancels superseded pull-request runs; outside a pull request every run is its
-//       own concurrency group (github.run_id), so no commit of main cancels or replaces the run of the one before
+//   R5  ci.yml runs on merge_group and cancels superseded runs: a pull request's group is its own, a push to main's is
+//       the branch (a newer commit of main cancels the older run), any other event's is the run's own (github.run_id)
 //   R6  release.yml publishes only on a push to main, through OIDC (id-token: write), with provenance and no npm token;
 //       ai-review.yml is guarded by vars.AI_REVIEW_ENABLED
 //   R7  no ${{ github.event.* }} or ${{ github.head_ref }} inside a run script (pass them through env)
@@ -110,8 +110,8 @@ export function checkWorkflow({ file, text, doc }) {
     if (!on.includes("merge_group")) err("R5", "ci.yml must run on merge_group");
     const c = doc.concurrency;
     if (!c || typeof c !== "object" || !c.group || !c["cancel-in-progress"]) err("R5", "ci.yml needs a concurrency group that cancels superseded runs");
-    else if (!/github\.run_id/.test(String(c.group)) || !/pull_request/.test(String(c.group))) {
-      err("R5", "ci.yml's concurrency group must be the pull request's for a pull request, else the run's own (github.run_id)");
+    else if (!/github\.run_id/.test(String(c.group)) || !/pull_request/.test(String(c.group)) || !/github\.ref/.test(String(c.group))) {
+      err("R5", "ci.yml's concurrency group must be the pull request's for a pull request, the branch for a push, else the run's own (github.run_id)");
     }
   }
 
