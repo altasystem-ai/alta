@@ -181,17 +181,20 @@ async function readParts(st, now, read) {
       const old = st.parts?.[key];
       if (!settling && old?.lastAt && now - old.lastAt < DEFAULT_EVERY_S * 1000 - 30_000) { kept[key] = old; continue; }
       const checks = [];
+      let why;
       for (const c of p.proof) {
         let r;
         try { r = await read(instanceCheck(scope, SP.onMainCheck(record.main, c)), record.chart, scope); } catch { r = { status: "unverifiable" }; }
         checks.push(r?.status === "pass" ? "pass" : r?.status === "fail" ? "fail" : "unverifiable");
+        // What the first failing check said (a check never returns a secret): kept, so a drift says why.
+        if (r?.status === "fail" && why === undefined && typeof r.detail === "string" && r.detail) why = r.detail.slice(0, 300);
       }
       const status = checks.includes("fail") ? "drift" : checks.every(x => x === "pass") ? "ok" : "unknown";
       // No condition (the run engine never ran it: an installer applied it, or the install has not reached it): its
       // reading is kept whatever it says, so that the document shows a check that fails as a drift with its todo, never
       // as a part nothing could read. Its condition is written only when it passes.
       if (!settling && status === "unknown" && old && old.status !== "unknown" && now - old.lastAt < KEEP_READING_MS) { kept[key] = old; continue; }
-      kept[key] = { status, lastAt: now, checks };
+      kept[key] = { status, lastAt: now, checks, ...(status === "drift" && why ? { detail: why } : {}) };
       if (!settling || (!cond?.state && status !== "ok")) continue;
       const revision = { revision: record.revision ?? 1, now: at };
       const where = { ...revision, ...(record.space ? { space: scopeOfRecord(record) } : {}) };

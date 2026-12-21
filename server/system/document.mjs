@@ -156,6 +156,9 @@ const names = (check, kind, id) =>
   check?.type === kind && String(kind === "agent" ? check.id : kind === "automation" ? check.key : check.name) === id;
 
 /** The guard's reading of one part's `check` (`guard.parts["<chart>/<part>"]`): { status, lastAt, checks }, or null. */
+/** A non-empty string. */
+const isText1 = v => typeof v === "string" && v.length > 0;
+
 const partReading = (parts, key) => {
   const r = parts && typeof parts === "object" && Object.hasOwn(parts, key) ? parts[key] : null;
   return r && ["ok", "drift", "unknown"].includes(r.status) && Number.isFinite(r.lastAt) ? r : null;
@@ -192,8 +195,8 @@ const createdBy = (p, chart) => T.createdBy(p ?? {}, chart ?? {});
  *   guard     the guard's state: `{ proofs: { "<chart>/<proof id>" (`<space>/<chart>/<proof id>` outside default, guardKey): { failures, incident, lastAt, unreadableSince? } },
  *             objects?: { "<object id>": { sync?, health, reason?, since } } }`: `since` is kept while an object's
  *             statuses and reason are the same (RFC 0004 §5f)
- *             parts?: { "<chart>/<part id>": { status: "ok" | "drift" | "unknown", lastAt, checks } }: the parts'
- *             `check`, each check's status in the order of the part's `proof`
+ *             parts?: { "<chart>/<part id>": { status: "ok" | "drift" | "unknown", lastAt, checks, detail? } }: the parts'
+ *             `check`, each check's status in the order of the part's `proof`; `detail`: what the first failing check said
  *   round     this round's rows `[{ chart, proof, status, result? }]` (guardOnce's answer)
  *   observed  the runtimes' answers to `observe`: `[{ runtime, answer, at? }]` (`at`: when it was read, ISO; the
  *             document's `at` when absent); a release's `runtime` names its own (absent or not answered: "unknown"
@@ -401,7 +404,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
       if (!r) { add("proof", local, title, { status: "unknown", reason: "NotObserved" }, { status: "unknown", reason: "NotObserved" }); continue; }
       const readAt = { readAt: iso(r.lastAt) };
       if (r.status === "ok") add("proof", local, title, { status: "synced" }, { status: "healthy" }, readAt);
-      else if (r.status === "drift") add("proof", local, title, { status: "out-of-sync", reason: "PartDrift" }, { status: "degraded", reason: "PartDrift" }, readAt);
+      else if (r.status === "drift") add("proof", local, title, { status: "out-of-sync", reason: "PartDrift", ...(isText1(r.detail) ? { message: r.detail } : {}) }, { status: "degraded", reason: "PartDrift", ...(isText1(r.detail) ? { message: r.detail } : {}) }, readAt);
       else add("proof", local, title, { status: "unknown" }, { status: "unknown" }, readAt);
     }
 

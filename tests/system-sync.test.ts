@@ -133,9 +133,9 @@ describe("the server's document against the fake runtimes", () => {
     expect(d.outside.some((x: any) => x.id === "clock" || x.id === "clock-daily")).toBe(false);
   });
 
-  it("a part's check fails: PartDrift, out of sync, and its step is a todo", async () => {
-    await round(async (c: any) => ({ status: c.type === "automation" ? "fail" : "pass" }));
-    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "out-of-sync", health: "degraded", reason: "PartDrift" });
+  it("a part's check fails: PartDrift, out of sync, with what the check said, and its step is a todo", async () => {
+    await round(async (c: any) => (c.type === "automation" ? { status: "fail", detail: "automation clock-daily is off" } : { status: "pass" }));
+    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "out-of-sync", health: "degraded", reason: "PartDrift", message: "automation clock-daily is off" });
     expect(obj("clock", "automation/clock-daily")).toMatchObject({ health: "degraded", reason: "ProofFails" });
     expect(doc().todo).toContainEqual(expect.objectContaining({ chart: "clock", step: "part-daily", why: "PartDrift" }));
     await round();
