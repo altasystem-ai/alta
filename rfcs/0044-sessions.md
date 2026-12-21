@@ -104,6 +104,8 @@ none.
 | `POST /api/sessions/<id>/answer { ask, option }` | `200 {}`; `409` when that ask is gone |
 | `POST /api/sessions/<id>/mode { mode }` | `200 { modes }` |
 | `POST /api/sessions/<id>/stop {}` | `200 {}`: the turn that runs is cancelled |
+| `POST /api/sessions/<id>/title { title }` | `200 { title }`: the owner's own title, kept by the server; the runtime's is not changed |
+| `POST /api/sessions/<id>/close {}` | `200 {}`: the turn is cancelled, the server lets go of the session and the list leaves it out until something new happens in it; the runtime keeps it |
 | `GET /api/sessions/<id>/events` | a stream of events: `item`, `delta`, `plan`, `ask`, `modes`, `state`, `error` |
 | `GET /api/sessions/<id>/changes?file?` | `{ branch, files, patch? }`: git, read only, in the session's folder |
 

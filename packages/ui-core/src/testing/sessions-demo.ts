@@ -405,6 +405,21 @@ export function sessionsDemo(o: SessionsDemoOptions = {}): SessionsSource {
       h.timers.clear();
       if (h.session.state === "running") ended(h);
     }),
+    rename: (id, title) => ok(() => {
+      const h = one(id);
+      const name = title.replace(/\s+/g, " ").trim().slice(0, 200);
+      if (!name) throw new AltaError(400, "title: one line");
+      h.session = { ...h.session, title: name };
+      emit(h, { event: "state", state: h.session.state ?? null, title: name });
+    }),
+    close: id => ok(() => {
+      const h = one(id);
+      for (const t of h.timers) clearTimeout(t);
+      h.timers.clear();
+      held.delete(id);
+      const i = order.indexOf(id);
+      if (i >= 0) order.splice(i, 1);
+    }),
     events: (id, on) => {
       const set = subs.get(id) ?? new Set<SessionStreamHandlers>();
       subs.set(id, set); set.add(on);

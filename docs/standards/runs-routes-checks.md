@@ -594,7 +594,7 @@ are the engine's; the table also holds the areas of the apps the server serves, 
 | system | `/api/system` (GET), `/api/system/binding/plan` (POST), `/api/system/binding` (POST), `/api/system/signins/check` (POST), `/api/system/accounts/check` (POST), `/api/system/signins/try` (POST) | install for `/api/system/binding` | C |
 | skills | `/api/skills` (GET): the skills made on this machine ([alta-skill-0.1](alta-skill-0.1.md)), read only | | C |
 | dashboards | `/api/dashboards` (GET): the dashboards the agents of a space made ([alta-dashboard-0.1](alta-dashboard-0.1.md)), read only. A dashboard's page is served outside this table, at `/dashboards/<space>/<id>/<key>`, for a frame | | C |
-| sessions | `/api/sessions` (GET, POST), `/api/sessions/<id>` (GET), `/api/sessions/<id>/send`, `/answer`, `/mode`, `/stop` (POST), `/api/sessions/<id>/events`, `/changes` (GET): [Sessions](#sessions) | ask for every POST but `/stop` | C |
+| sessions | `/api/sessions` (GET, POST), `/api/sessions/<id>` (GET), `/api/sessions/<id>/send`, `/answer`, `/mode`, `/stop`, `/title`, `/close` (POST), `/api/sessions/<id>/events`, `/changes` (GET): [Sessions](#sessions) | ask for every POST but `/stop`, `/title` and `/close` | C |
 
 `GET /api/system` (`server/routes/system.mjs`) answers this machine's [alta.system/1](alta-system-1.md) document,
 read only, with no capability and no parameter: `200` the document as last written to `~/.local/state/alta/system.json`
@@ -739,6 +739,8 @@ Modes       = { current: string, available: { id: string, title: string }[] }
 | `POST /api/sessions/<id>/answer { ask, option }` | ask | `200 {}`; `409 { reason: "AskGone" }` when that ask is gone; `400` for an option the ask does not have |
 | `POST /api/sessions/<id>/mode { mode }` | ask | `200 { modes }`; `400` for a mode the session does not have |
 | `POST /api/sessions/<id>/stop {}` | | `200 {}`: the turn that runs is cancelled (a waiting ask is answered `cancelled`); sends no word. A text that waited is then sent |
+| `POST /api/sessions/<id>/title { title }` | | `200 { title }`: the owner's own title of the session, one line of 200 characters at most, kept by the server and shown before the runtime's; the runtime's title is not changed. A stream of the session gets `state` with `title`. Sends no word |
+| `POST /api/sessions/<id>/close {}` | | `200 {}`: the owner closes the session. Its turn is cancelled, a text that waited is dropped, the server lets go of it, and the list leaves it out until something new happens in it. The runtime keeps the session: nothing is deleted. Sends no word |
 | `GET /api/sessions/<id>/events` | | `text/event-stream`, below |
 | `GET /api/sessions/<id>/changes[?file=<path>]` | | `200 { branch, files: [{ path, added, removed }], patch? }`; `{ branch: null, files: [] }` when the folder is not a git work tree or is not known |
 
@@ -792,10 +794,12 @@ session: the project's folder with `project`, else the agent's working folder (`
 
 ```
 { "format": "alta.sessions/0.1",
-  "sessions": { "<runtime id>/<runtime session id>": { "cwd"?: string, "title": string, "at": ISO date } } }
+  "sessions": { "<runtime id>/<runtime session id>": { "cwd"?: string, "title"?: string, "named"?: true, "closedAt"?: ISO date, "at": ISO date } } }
 ```
 
-`title` is the first words of the owner's first text (60 characters). 500 entries at most, the oldest dropped. No
+`title` is the first words of the owner's first text (60 characters), or, with `named`, the title the owner gave
+(`/title`). `closedAt` is when the owner closed the session (`/close`): the list leaves it out while the runtime's
+last activity is not after it. 500 entries at most, the oldest dropped. No
 other word of a session is written by the server, in a file, a journal or a log. No answer of these routes carries
 the folder's absolute path, a secret or a token; every word of an item is shown by a page as text, never as HTML.
 

@@ -12,6 +12,7 @@ import { textIn, type Lang } from "../i18n/strings";
 import { AskCard } from "./AskCard";
 import { Markdown } from "./Markdown";
 import { refusedWords } from "./NewSession";
+import { sessionsChanged } from "./source";
 import { SessionPanel, panelFolded, foldPanel } from "./SessionPanel";
 import { useSession } from "./live";
 import { Avatar, Icon, Pick } from "./parts";
@@ -66,6 +67,16 @@ export function SessionView({ lang, source, id }: { lang: Lang; source: Sessions
   const [text, setText] = useState("");
   const [folded, setFolded] = useState(panelFolded);
   const fold = (f: boolean) => { foldPanel(f); setFolded(f); };
+  // The owner's own title, and closing: both are the server's to do; the page only asks.
+  const [naming, setNaming] = useState<string>();
+  const [headError, setHeadError] = useState<unknown>();
+  const rename = async () => {
+    if (naming === undefined || !naming.trim()) return;
+    try { await source.rename(id, naming); setNaming(undefined); setHeadError(undefined); sessionsChanged(); } catch (e) { setHeadError(e); }
+  };
+  const closeIt = async (space: string) => {
+    try { await source.close(id); sessionsChanged(); location.hash = sessionsHash({ view: "list", space }); } catch (e) { setHeadError(e); }
+  };
 
   // The conversation stays at its end while it grows, unless the reader went up.
   const talk = useRef<HTMLDivElement>(null);
@@ -103,12 +114,22 @@ export function SessionView({ lang, source, id }: { lang: Lang; source: Sessions
         <header className="session-head">
           {back}
           {made && folded && <button type="button" className="session-fold" data-part="panel-show" aria-expanded="false" onClick={() => fold(false)}><Icon name="panel" /> {t(lang, "panel.show")}</button>}
-          <h1 className="session-title">{s.title || t(lang, "untitled")}</h1>
+          {naming === undefined ? <h1 className="session-title">{s.title || t(lang, "untitled")}</h1> : (
+            <form className="session-rename" data-part="rename" onSubmit={e => { e.preventDefault(); void rename(); }}>
+              <input className="session-rename-field" autoFocus maxLength={200} aria-label={t(lang, "rename.field")} value={naming} onChange={e => setNaming(e.target.value)}
+                onKeyDown={e => { if (e.key === "Escape") setNaming(undefined); }} />
+              <button type="submit" className="session-head-act" disabled={!naming.trim()}>{t(lang, "rename.save")}</button>
+              <button type="button" className="session-head-act" onClick={() => setNaming(undefined)}>{t(lang, "rename.cancel")}</button>
+            </form>
+          )}
+          {headError !== undefined && <p className="session-refused" role="alert" data-part="head-error">{refusedWords(headError, lang)}</p>}
           <p className="session-meta">
             {s.state && <span className="session-chip" data-state={s.state} data-part="state">{t(lang, `state.${s.state}` as const)}</span>}
             <span className="session-agent"><Avatar name={name} size={20} /><span>{name}</span></span>
             {s.project && <span className="session-fact"><Icon name="folder" />{s.project.title}</span>}
             {s.git && <span className="session-fact session-mono" title={t(lang, "one.branch", { branch: s.git.branch })}><Icon name="branch" />{s.git.branch}</span>}
+            {naming === undefined && <button type="button" className="session-head-act" data-part="rename-open" onClick={() => setNaming(s.title)}>{t(lang, "rename")}</button>}
+            <button type="button" className="session-head-act" data-part="close" title={t(lang, "close.title")} onClick={() => void closeIt(s.space)}>{t(lang, "close")}</button>
           </p>
         </header>
         <div className="session-talk" ref={talk} role="log" aria-label={t(lang, "one.talk")} aria-live="polite"

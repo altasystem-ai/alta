@@ -32,7 +32,7 @@ const { isSpaceId } = await core("spaces/space-id.ts");
 export const DEMO_SESSIONS = join(ROOT, "content/demo/sessions.demo.json");
 const AGENT = /^[a-z0-9][a-z0-9-]{0,63}\/[a-z][a-z0-9-]{0,63}$/;
 const PROJECT = /^[a-z][a-z0-9-]{1,31}$/;
-const ID = /^\/api\/sessions\/([A-Za-z0-9_.-]{1,600})(?:\/(send|answer|mode|stop|events|changes))?$/;
+const ID = /^\/api\/sessions\/([A-Za-z0-9_.-]{1,600})(?:\/(send|answer|mode|stop|title|close|events|changes))?$/;
 /** A body holds one text of 16000 characters, each up to four bytes, and its JSON. */
 const BODY = 4 * S.MAX_SESSION_TEXT + 4096;
 const HEARTBEAT_MS = 20000;
@@ -136,10 +136,12 @@ async function read(req, res, url, id, part) {
   return send(res, 200, await (await sessions()).get(id));
 }
 
-/** POST on one session. `stop` sends no word and needs no capability; the three others send words to an agent. */
+/** POST on one session. `stop`, `title` and `close` send no word and need no capability; the three others send words to an agent. */
 async function write(req, res, id, part) {
-  if (part !== "send" && part !== "answer" && part !== "mode" && part !== "stop") return send(res, 404, { error: "not found" });
-  if (part !== "stop" && !CAPS.ask) return send(res, 403, turnedOff("ask"));
+  if (part !== "send" && part !== "answer" && part !== "mode" && part !== "stop" && part !== "title" && part !== "close") return send(res, 404, { error: "not found" });
+  // `stop`, `title` and `close` send no word to an agent: no capability.
+  const quiet = part === "stop" || part === "title" || part === "close";
+  if (!quiet && !CAPS.ask) return send(res, 403, turnedOff("ask"));
   if (DEMO) return demoOff(res);
   const b = await readBody(req, BODY);
   const st = await sessions();
@@ -149,6 +151,8 @@ async function write(req, res, id, part) {
   }
   if (part === "answer") return send(res, 200, await st.answer(id, b.ask, b.option));
   if (part === "mode") return send(res, 200, await st.mode(id, b.mode));
+  if (part === "title") return send(res, 200, await st.rename(id, b.title));
+  if (part === "close") return send(res, 200, await st.close(id));
   return send(res, 200, await st.stop(id));
 }
 
