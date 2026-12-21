@@ -11,6 +11,24 @@ import { ROOT } from "./helpers/server";
 const HOME = mkdtempSync(join(tmpdir(), "alta-workflow-remove-"));
 process.env.ALTA_USER_HOME = HOME;
 process.env.ALTA_WORKSHOP_SKILLS = join(HOME, "skills");
+process.env.ALTA_OS_REPO = join(HOME, "core");
+const MANIFEST = `layer: owner
+modules:
+  people-digest:
+    kind: workflow
+    source: "alta-system/workflows/people-digest"
+    check:
+      - "x"
+  briefing:
+    kind: workflow
+    source: "alta-system/workflows/briefing"
+    description: "Briefs"
+    files: []
+    check:
+      - "~/alta/modules/briefing/scripts/check.sh"
+  mine:
+    kind: owner
+`;
 const bin = join(HOME, ".local/bin");
 const briefing = JSON.parse(readFileSync(join(ROOT, "modules/briefing/chart.json"), "utf8"));
 
@@ -18,7 +36,7 @@ describe("workflow.remove", () => {
   it("is the step that undoes a workflow.install part", () => {
     const steps = installPlan(briefing).remove.steps as any[];
     expect(steps.map(s => s.run)).toContainEqual({ do: "workflow.remove", args: { id: "briefing" } });
-    expect(steps.find(s => s.run?.do === "workflow.remove").title).toEqual({ en: "Uninstall briefing", fr: "Désinstaller briefing" });
+    expect(steps.find(s => s.run?.do === "workflow.remove").title).toEqual({ en: "Uninstall Briefs", fr: "Désinstaller Points du jour" });
   });
 
   it("archives the module's links and skills, and leaves the rest", async () => {
@@ -29,21 +47,26 @@ describe("workflow.remove", () => {
     symlinkSync(join(HOME, "core/overlays/briefing/hooks/title"), join(bin, "title"));
     symlinkSync(join(ROOT, "modules/remarkable-tools/rm-deliver"), join(bin, "rm-deliver"));   // another module's
     writeFileSync(join(bin, "briefing-collect.sh"), "#!/bin/sh\n");   // a file, not a link: not the module's to take
+    mkdirSync(join(HOME, "core"), { recursive: true });
+    writeFileSync(join(HOME, "core/MANIFEST.yaml"), MANIFEST);
     for (const s of ["morning-briefing", "bedtime-briefing", "other-skill"]) { mkdirSync(join(HOME, "skills", s), { recursive: true }); writeFileSync(join(HOME, "skills", s, "SKILL.md"), s); }
 
     const ex = (await import("../server/exec/workflow-remove.mjs" as any)).default;
     expect(ex.validate({ id: "briefing" })).toEqual([]);
     expect(ex.validate({ id: "nope" }).length).toBeGreaterThan(0);
     const probe = await ex.probe({ id: "briefing" });
-    expect(probe).toEqual({ links: ["ai-news.py", "sunrise.py", "title"], skills: ["morning-briefing", "bedtime-briefing"] });
+    expect(probe).toEqual({ links: ["ai-news.py", "sunrise.py", "title"], skills: ["morning-briefing", "bedtime-briefing"], manifest: true });
     const card = ex.plan({ id: "briefing" }, probe);
     expect(card.title).toEqual({ en: "Uninstall: Briefs", fr: "Désinstaller : Points du jour" });
     expect(card.body.en).toContain("3 command(s) of ~/.local/bin (ai-news.py, sunrise.py, title)");
     expect(card.body.fr).toContain("rien n'est effacé");
+    expect(card.body.en).toContain("Its line in MANIFEST.yaml is taken out.");
 
     expect(await ex.run({ id: "briefing" })).toMatchObject({ ok: true });
     expect(readdirSync(bin).sort()).toEqual(["briefing-collect.sh", "rm-deliver"]);
     expect(readdirSync(join(HOME, "skills"))).toEqual(["other-skill"]);
+    // Only its own entry leaves the owner's MANIFEST.yaml.
+    expect(readFileSync(join(HOME, "core/MANIFEST.yaml"), "utf8")).toBe(MANIFEST.replace(/  briefing:\n(    .*\n)*/, ""));
     const day = readdirSync(join(HOME, ".local/share/archive"))[0];
     const arch = join(HOME, ".local/share/archive", day, "briefing");
     expect(readdirSync(arch).filter(f => f !== "skills").map(f => f.replace(/\.\d{6}$/, "")).sort()).toEqual(["ai-news.py", "sunrise.py", "title"]);
@@ -52,7 +75,7 @@ describe("workflow.remove", () => {
 
     // Run again: nothing left, it says so.
     expect(ex.plan({ id: "briefing" }, await ex.probe({ id: "briefing" })).body.en).toBe("Nothing of Briefs is left on this machine.");
-    expect(await ex.run({ id: "briefing" })).toMatchObject({ ok: true, archived: { links: [], skills: [] } });
+    expect(await ex.run({ id: "briefing" })).toMatchObject({ ok: true, archived: { links: [], skills: [] }, manifest: false });
     expect(existsSync(join(bin, "rm-deliver"))).toBe(true);
   });
 });

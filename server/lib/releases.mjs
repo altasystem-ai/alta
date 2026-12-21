@@ -1385,6 +1385,26 @@ export function setUndone(id, step, { space, now = new Date().toISOString() } = 
   return now;
 }
 
+/**
+ * Whether every step of a chart's removal has run (each action of its remove plan noted in `undone`), so that it can be
+ * forgotten without its page: the page left while the last step was checked, the removal still ends. False when the
+ * release is not being removed.
+ * @param {string} id
+ * @param {string} [space]
+ */
+export function removalDone(id, space) {
+  const scope = releaseScope(id, SP.isScope(space) || isProjectScope(space) ? space : undefined);
+  const r = scope ? release(id, scope) : null;
+  if (!r?.removing) return false;
+  const c = releaseChart(r);
+  if (c?.id !== id) return false;
+  // The removal as its quest has it (installedCharts): the release's values and bindings, its kept objects.
+  const plan = P.installPlan(c, { values: r.values ?? {}, installed: installed(scope === MACHINE ? DEFAULT_SPACE : scope), bindings: releaseBindings(c, r), carries: carriesFor(c), runtime: boundRuntime(c.id) ?? undefined, keep: keepOnRemove(c, scope), archive: archiveShown(c.id, scope), ...spacePlanOptions(c, scope, releaseBindings(c, r)) });
+  const steps = (plan.remove?.steps ?? []).filter(s => s?.run && /^undo-/.test(String(s.id)));
+  const done = r.undone && typeof r.undone === "object" ? r.undone : {};
+  return steps.length > 0 && steps.every(s => done[s.id]);
+}
+
 /** The instances that use the connector `id` installed in `scope`, as `usedBy` names them (`<space or machine>/<chart>[@<project>]`). */
 export function connectorUsers(id, scope) {
   const mine = N.PROVIDERS.filter(p => p.chart === id).map(p => p.id);
@@ -1417,9 +1437,27 @@ export function markRemoving(id, space) {
   return { ok: true, chart: id, space: scope, quest: questOf(id, scope, "remove") };
 }
 
+/** The instances the server forgot after the last step of their removal (`<scope>/<id>`): forgetting them again is done. */
+const forgottenAfterRemoval = new Set();
+/**
+ * The last step of a removal ran (removalDone): the instance is forgotten here, with or without its page. A forget
+ * asked afterwards (the page's, the CLI's) answers that it is done.
+ */
+export function forgetAfterRemoval(id, space) {
+  const r = forget(id, space);
+  forgottenAfterRemoval.add(`${r.space}/${id}`);
+  return r;
+}
+
 /** After its remove quest: the release and the services it owned go to the archive. */
 export function forget(id, space) {
+  const asked = releaseScope(id, spaceArg(space));
+  if (!asked) {
+    const done = [...forgottenAfterRemoval].find(k => k.endsWith(`/${id}`) && (space === undefined || space === null || space === "" || k === `${space}/${id}`));
+    if (done) return { ok: true, chart: id, space: done.slice(0, -id.length - 1), already: true };
+  }
   const scope = scopeOfInstalled(id, space);
+  forgottenAfterRemoval.delete(`${scope}/${id}`);
   const r = release(id, scope);
   if (!r.removing) throw err(409, "remove it first: its remove quest undoes what it made");
   const c = releaseChart(r);
