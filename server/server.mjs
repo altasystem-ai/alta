@@ -107,6 +107,8 @@ if (main) {
   if (GUARD) {
     // The guard loop: read the alive proofs, run only what the owner granted (with --allow-repair), write the ledger.
     const { guardOnce } = await import("./charts/guard.mjs");
+    // What the runtime said since the last round, and today's caps for it (alta-runtime §3.7).
+    await (await import("./runtimes/listen.mjs")).machineListener().then(l => l.listen());
     const rows = await guardOnce({ caps: CAPS });
     for (const r of /** @type {Array<{ status: string, chart: string, proof: string, decision?: string, result?: string }>} */ (rows)) if (r.status !== "not-due") console.log(`${r.status === "pass" ? "ok  " : "fail"} ${r.chart} ${r.proof}${r.decision ? ` → ${r.decision}${r.result ? ` (${r.result})` : ""}` : ""}`);
     console.log(`guard: ${rows.length} proof(s), automatic repairs ${CAPS.repair ? "on" : "off (--allow-repair)"}`);
@@ -164,6 +166,12 @@ function listening() {
     onBlockChange(e => { noteBlockAnswer(e); queueSoon(); });
     startDecisions({ answer: answerStep, send: channelSender(), blocks: () => waitingBlockSources(), tz: () => ownerZone() ?? Intl.DateTimeFormat().resolvedOptions().timeZone, lang: ownerLang });
   }
+  // What the runtime does on its own becomes events, and it holds the owner's caps between agents (alta-runtime §3.7).
+  if (!DEMO) void import("./runtimes/listen.mjs").then(async m => {
+    const l = await m.machineListener();
+    await l.listen();
+    setInterval(() => void l.listen(), m.EVERY_MS).unref();
+  }).catch(e => console.error(`the runtime is not listened to: ${e.message}`));
   // The threads between agents that were waiting go on (with --allow-ask); a closed one older than 90 days is archived.
   // A thread done adds its result to the knowledge of its space (never in demo: the demo writes nothing).
   if (!DEMO) {

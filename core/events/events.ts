@@ -77,7 +77,14 @@ export const EVENTS: Record<string, EventKind> = {
   "agent.failed": { title: { en: "An agent did not do its work", fr: "Un agent n'a pas fait son travail" }, needs: AGENT, may: [...AGENT_MAY, "ms", "error", "again"] },
   "agent.refused": { title: { en: "An agent refused its work", fr: "Un agent a refusé son travail" }, needs: AGENT, may: [...AGENT_MAY, "ms", "reason"] },
   // The engine held a message back: the agent, or its space, reached its cap of messages for the day (alta-activity-0.1 §3).
-  "agent.capped": { title: { en: "A message to an agent was held back by its cap", fr: "Un message à un agent a été retenu par son plafond" }, needs: ["agent", "via", "cap", "over"], may: ["run", "flow", "step", "attempt", "mission", "thread", "chart", "used"] },
+  "agent.capped": { title: { en: "A message to an agent was held back by its cap", fr: "Un message à un agent a été retenu par son plafond" }, needs: ["agent", "via", "cap", "over"], may: ["run", "flow", "step", "attempt", "mission", "thread", "chart", "from", "used"] },
+  // What the agents' runtime tells of itself (alta-runtime-0.1 §3.7, RFC 0048), said by the listener (source `runtime`).
+  "agent.messaged": { title: { en: "An agent gave another agent work", fr: "Un agent a confié un travail à un autre" }, needs: ["agent", "via", "from"], may: ["chart"] },
+  "agent.turn.failed": { title: { en: "An agent could not answer", fr: "Un agent n'a pas pu répondre" }, needs: ["agent", "reason"], may: ["chart", "ms"] },
+  "approval.asked": { title: { en: "An agent waits for an approval before a command", fr: "Un agent attend une autorisation avant une commande" }, needs: ["agent", "approval"], may: ["chart"] },
+  "approval.closed": { title: { en: "An agent no longer waits for an approval", fr: "Un agent n'attend plus d'autorisation" }, needs: ["agent", "approval"], may: ["chart"] },
+  "automation.done": { title: { en: "An automation ran", fr: "Une automatisation a tourné" }, needs: ["automation"], may: ["agent", "chart", "ms"] },
+  "automation.failed": { title: { en: "An automation failed", fr: "Une automatisation a échoué" }, needs: ["automation"], may: ["agent", "chart", "ms"] },
   "person.asked": { title: { en: "A person is asked", fr: "Une personne est sollicitée" }, needs: ["run", "flow", "step", "ask"], may: ["item", "round", "attempt", "depth"] },
   "person.answered": { title: { en: "A person answered", fr: "Une personne a répondu" }, needs: ["run", "flow", "step", "ask"], may: ["item", "round", "attempt", "ms", "verdict", "depth", "picked"] },
   "decision.opened": { title: { en: "A decision waits for the owner", fr: "Une décision attend le propriétaire" }, needs: DECISION, may: DECISION_MAY },
@@ -108,8 +115,8 @@ export const isEventName = (name: unknown): name is string => typeof name === "s
 /** The facts an event of this name may carry, or null for a `custom.` or a chart's name (any key, here). */
 /** Can a step of a flow say this event when it ends (`emits`)? A chart's or a `custom.` one: never one of the catalog. */
 export const isSayable = (name: unknown): name is string => isChartEvent(name) || isCustomEvent(name);
-/** The events the engine computes itself (a run's, an agent's, a person's, the knowledge of a space, a decision's, a thread's): never said by a program from outside. */
-export const saidByEngine = (name: unknown): boolean => typeof name === "string" && /^(flow|agent|person|knowledge|decision|thread)\./.test(name);
+/** The events the engine computes itself (a run's, an agent's, a person's, the knowledge of a space, a decision's, a thread's, an approval's, an automation's): never said by a program from outside. */
+export const saidByEngine = (name: unknown): boolean => typeof name === "string" && /^(flow|agent|person|knowledge|decision|thread|approval|automation)\./.test(name);
 export const eventKeys = (name: string): string[] | null => (Object.hasOwn(EVENTS, name) ? [...EVENTS[name].needs, ...EVENTS[name].may] : null);
 
 /** What a chart says of one event it emits (alta-chart-0.1 §9, `events`). */

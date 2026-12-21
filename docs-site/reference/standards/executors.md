@@ -78,6 +78,7 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 | [`channel.reconnect`](#channel-reconnect) | Reconnects a chat channel with what it already holds. In the list, not in this version yet. | plan card | macos, linux | yes |
 | [`runtime.recover`](#runtime-recover) | Recovers the runtime when it is stuck (its adapter's own safety checks, else it changes nothing). A repair a grant may run; a runtime chart only. | plan card | macos, linux | yes |
 | [`instructions.restore`](#instructions-restore) | Puts the engine's rules back in the main agent's instructions file: a missing or differing block of the engine's templates, the file from the runtime's own template when absent; the previous text is copied first; a hand-written section or broken markers are left to a person. A repair a grant may run; the system chart only. | plan card | macos, linux | yes |
+| [`runtime.link`](#runtime-link) | Puts the engine's own plugin in the runtime, or its current version (its adapter does it, the runtime keeps running): the runtime then tells the engine what happens in it and holds the cap of messages between agents. A repair a grant may run; the system chart only. | plan card | macos, linux | yes |
 | [`runtime.install`](#runtime-install) | Installs the runtime agents run on, with its adapter (alta-runtime), with progress; nothing to do when it is already there and healthy. | plan card | macos, linux | yes |
 | [`runtime.update`](#runtime-update) | Updates the runtime to a version in the range its chart asks, with its adapter, with progress. | plan card | macos, linux | yes |
 | [`runtime.read`](#runtime-read) | Shows a summary read from the runtime (updates, memory). Changes nothing: no card. | none (one click) | macos, linux | yes |
@@ -1091,6 +1092,18 @@ No argument: write `"args": {}`.
 
 ```json
 "run":  { "do": "instructions.restore", "args": { }}
+```
+
+## `runtime.link` {#runtime-link}
+
+Puts the engine's own plugin in the runtime, or its current version (its adapter does it, the runtime keeps running): the runtime then tells the engine what happens in it and holds the cap of messages between agents. A repair a grant may run; the system chart only.
+
+No argument: write `"args": {}`.
+
+**Card** plan card · **Writes** yes · **Undo** not possible · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted
+
+```json
+"run":  { "do": "runtime.link", "args": { }}
 ```
 
 ## `runtime.install` {#runtime-install}

@@ -26,12 +26,13 @@ that sends: a message over the cap is never sent.
 
 ## 1. A message to an agent
 
-A message is work the engine gives an agent, which costs it a turn of its model. Counted from the journal:
+A message is work the engine, or another agent, gives an agent, which costs it a turn of its model. Counted from the journal:
 
 | Event | Counted for | How (`via`) |
 |---|---|---|
 | `agent.asked` | `<chart>/<agent>` (its `chart` and `agent`), or `<agent>` alone when it names no chart (a mission) | `flow`, or `mission` when `via` is `mission` |
 | `thread.answered` with `turn` 2 or more | its `by` (`<chart>/<agent>`) | `thread` |
+| `agent.messaged` | `<chart>/<agent>`: another agent gave it work with the runtime's own tools ([alta-runtime-0.1](alta-runtime-0.1) §3.7) | `agent` |
 
 The first turn of a thread is written by its opener in its own work: it is not a message to it. A step tried again
 is asked again (a new `agent.asked`), so it counts again. A message is counted in the scope of its event: a space, or
@@ -62,9 +63,10 @@ journal (a step's `agent.asked` is said when the step begins, before the agent i
 | a step of a flow ([`server/flows/doers.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/flows/doers.mjs), both engines) | the agent is not reached; the step fails with no retry (`final`), its error says the cap; the owner tries the run again another day (`alta-flow retry`) or raises the cap |
 | a mission (`POST /api/missions`) | refused, 429 `{ reason: "Capped" }`; nothing is sent |
 | a turn of a thread ([`server/threads/relay.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/threads/relay.mjs)) | the turn is not sent; the thread closes `stopped` with the cap as its reason, and its opener is not told (that would be one more message) |
+| a message an agent gives another with the runtime's own tools | the runtime refuses the call and tells the agent that gives it why; the other one is not reached (alta-runtime-0.1 §3.7, for a runtime that is linked) |
 
-Each message held back says the event `agent.capped` (source `activity`, said by the engine only), with `agent`,
-`via`, `cap`, `over` and, when known, `chart`, `used`, `run`, `flow`, `step`, `mission`, `thread`. Facts, never words.
+Each message held back says the event `agent.capped` (source `activity`, or `runtime` when the runtime held it; said by the engine only), with `agent`,
+`via`, `cap`, `over` and, when known, `chart`, `used`, `run`, `flow`, `step`, `mission`, `thread`, `from`. Facts, never words.
 
 The count is the journal's: with events turned off (`ALTA_EVENTS=0`) nothing is counted and nothing is held back. A
 count that cannot be made (a journal that cannot be read) holds nothing back either: the cap never stops the work by

@@ -238,7 +238,7 @@
           },
           "name": {
             "type": "string",
-            "pattern": "^(flow\\.run\\.started|flow\\.run\\.done|flow\\.run\\.failed|flow\\.run\\.cancelled|flow\\.step\\.started|flow\\.step\\.done|flow\\.step\\.failed|agent\\.asked|agent\\.answered|agent\\.failed|agent\\.refused|agent\\.capped|person\\.asked|person\\.answered|decision\\.opened|decision\\.closed|thread\\.opened|thread\\.answered|thread\\.closed|audio\\.received|audio\\.transcribed|knowledge\\.block\\.proposed|knowledge\\.block\\.confirmed|knowledge\\.block\\.declined|knowledge\\.block\\.cleared|knowledge\\.document\\.added|knowledge\\.document\\.confirmed|custom(\\.[a-z][a-z0-9-]{0,31}){1,3}|chart\\.([a-z][a-z0-9-]{1,40})\\.([a-z][a-z0-9-]{0,31}(?:\\.[a-z][a-z0-9-]{0,31}){0,2}))$",
+            "pattern": "^(flow\\.run\\.started|flow\\.run\\.done|flow\\.run\\.failed|flow\\.run\\.cancelled|flow\\.step\\.started|flow\\.step\\.done|flow\\.step\\.failed|agent\\.asked|agent\\.answered|agent\\.failed|agent\\.refused|agent\\.capped|agent\\.messaged|agent\\.turn\\.failed|approval\\.asked|approval\\.closed|automation\\.done|automation\\.failed|person\\.asked|person\\.answered|decision\\.opened|decision\\.closed|thread\\.opened|thread\\.answered|thread\\.closed|audio\\.received|audio\\.transcribed|knowledge\\.block\\.proposed|knowledge\\.block\\.confirmed|knowledge\\.block\\.declined|knowledge\\.block\\.cleared|knowledge\\.document\\.added|knowledge\\.document\\.confirmed|custom(\\.[a-z][a-z0-9-]{0,31}){1,3}|chart\\.([a-z][a-z0-9-]{1,40})\\.([a-z][a-z0-9-]{0,31}(?:\\.[a-z][a-z0-9-]{0,31}){0,2}))$",
             "description": "The event's name."
           },
           "agent": {

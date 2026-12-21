@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "alta-os",
-  "version": "0.9.5",
+  "version": "0.9.6",
   "kind": "system",
   "title": {
     "en": "Alta OS",
@@ -758,6 +758,29 @@
           "restore-instructions"
         ],
         "part": "agents"
+      },
+      {
+        "id": "runtime-link",
+        "title": {
+          "en": "What happens in the agents' runtime",
+          "fr": "Ce qui se passe dans le runtime des agents"
+        },
+        "when": {
+          "value": "agent",
+          "is": [
+            "openclaw"
+          ]
+        },
+        "check": {
+          "type": "runtime",
+          "id": "openclaw",
+          "state": "linked"
+        },
+        "every": "5m",
+        "repair": [
+          "link-runtime"
+        ],
+        "part": "agents"
       }
     ]
   },
@@ -779,6 +802,15 @@
       "title": {
         "en": "Restart OpenClaw",
         "fr": "Relancer OpenClaw"
+      },
+      "suggest": true
+    },
+    {
+      "id": "link-runtime",
+      "kind": "runtime.link",
+      "title": {
+        "en": "Link Alta to OpenClaw",
+        "fr": "Relier Alta à OpenClaw"
       },
       "suggest": true
     },

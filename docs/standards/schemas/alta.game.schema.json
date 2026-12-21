@@ -1271,6 +1271,7 @@
                         "channel.reconnect",
                         "runtime.recover",
                         "instructions.restore",
+                        "runtime.link",
                         "runtime.install",
                         "runtime.update",
                         "runtime.read"
@@ -1368,6 +1369,7 @@
                                 "channel.reconnect",
                                 "runtime.recover",
                                 "instructions.restore",
+                                "runtime.link",
                                 "runtime.install",
                                 "runtime.update",
                                 "runtime.read"
@@ -1463,6 +1465,7 @@
                                 "channel.reconnect",
                                 "runtime.recover",
                                 "instructions.restore",
+                                "runtime.link",
                                 "runtime.install",
                                 "runtime.update",
                                 "runtime.read"
@@ -1558,6 +1561,7 @@
                                 "channel.reconnect",
                                 "runtime.recover",
                                 "instructions.restore",
+                                "runtime.link",
                                 "runtime.install",
                                 "runtime.update",
                                 "runtime.read"

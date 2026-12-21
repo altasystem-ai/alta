@@ -113,7 +113,7 @@ that fires an automation, a file the adapter keeps in step); `none`, it cannot.
 | `local` | `true` (the Gateway runs on the machine) |
 | `capabilities` | every one `native` (`phones`: OpenClaw's Android app, with its Accessibility Control on; section 3.3) |
 | `provides` | mind `claude`, `codex`, `local`; channel `telegram`, `inbox`; browser: the providers of the browser need |
-| `repairs` | `service.restart`, `runtime.recover`, `channel.reconnect`, `signin.refresh`, `automation.rerun` |
+| `repairs` | `service.restart`, `runtime.recover`, `runtime.link`, `channel.reconnect`, `signin.refresh`, `automation.rerun` |
 | `tools` | one OpenClaw tool per unit (`fs.read` → `read`, `shell.run` → `exec`, `runtime.admin` → `gateway`, `openclaw`…); MCP `{server}__{tool}` |
 | `settings` | `talk.provider`, `talk.speechLocale`, `update.channel`, `update.checkOnStart` |
 | `home` | `~/.openclaw` |
@@ -179,12 +179,12 @@ selects it for the runtime's own program (`profile.env`).
 
 ## 3. The verbs
 
-An adapter answers twelve verbs, and eighteen it may leave out: `observe` (section 3.2), `mcp.set` (an MCP server of a
+An adapter answers twelve verbs, and twenty it may leave out: `observe` (section 3.2), `mcp.set` (an MCP server of a
 chart, alta-chart §10a; an adapter without it cannot connect one, and the step says the runtime does not answer it),
 and the three verbs of phones, `phones`, `phone.see` and `phone.act` (section 3.3), which go with the capability
 `phones`: an adapter that says `phones: "none"` leaves them out; likewise the two verbs of accounts, `accounts` and
 `account.set` (section 3.4), which go with the capability `accounts`; the seven session verbs (section 3.5), all of
-them or none; and the four automation verbs (section 3.6), all of them or none. Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
+them or none; the four automation verbs (section 3.6), all of them or none; and `events` with `limits.set` (section 3.7), both or none. Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
 unchanged): today the adapter `openclaw` is called in the server's process, through exactly this contract; an adapter
 in another process will be called over JSON-RPC on standard input and output with the same messages. A verb that writes
 has three modes, as a part has (alta-chart §11): `plan` (reads the live state, returns the plan card, writes nothing),
@@ -755,6 +755,68 @@ the job's (`agent:<agent>:cron:<job>`): the `:run:<id>` OpenClaw adds for one ru
 Played on a real OpenClaw 2026.12.16 (list, a week, make in a project, change, off and on, run, remove); the tests run
 on the fake scheduler of [`tests/fakes`](https://github.com/altasystem-ai/alta/tree/main/tests/fakes) ([test-fakes](test-fakes)).
 
+### 3.7 Listening: `events` and `limits.set`
+
+Proposal: RFC "The engine listens to the runtime" (`rfcs/0048-listen-to-the-runtime.md`). By these two verbs the engine
+learns what the runtime does on its own, and the owner's cap of messages ([alta-activity-0.1](alta-activity-0.1) §3)
+holds inside the runtime too. They are called by the server only, have one mode and go with no capability of the
+manifest. An adapter answers both or none; with one missing the server calls neither. Both are called often: they read
+and write files, and run no program.
+
+| Verb | Input | Output |
+|---|---|---|
+| `events` | `{ after? }` (the `seq` of the last fact read; absent: all that is kept) | `{ events: RuntimeEvent[], last }`, oldest first, 500 at most; `last`: the `seq` of the last one given, else `after`. `"unknown"`: the runtime was never linked |
+| `limits.set` | `{ limits: RuntimeLimits }` | `{}` |
+
+```
+RuntimeEvent {
+  seq: integer                              only grows; the number the next call gives as `after`
+  at: ISO date
+  name: "turn.failed"                       agent, reason: "limit" | "signed-out" | "error", ms?
+      | "approval.asked" | "approval.closed"   agent, approval (its id), session? (the runtime's id, §3.5)
+      | "automation.ended"                  automation (its key, §3.6), agent?, status: "done" | "failed" | "skipped", ms?
+      | "agent.messaged"                    agent (who receives), from (who gives)
+      | "agent.capped"                      agent, from, over: "agent" | "space", cap, used
+}
+RuntimeLimits {
+  day: YYYY-MM-DD, tz: <IANA zone>          the owner's day the counts are of
+  perAgent, perSpace: integer               the owner's caps
+  spaces: { <agent>: <space> }              the agents the engine installed, by runtime name
+  rest: <space>                             the space of any other agent
+  used: { agents: { <agent>: n }, spaces: { <space>: n } }   the messages of `day`, those of the facts up to `seq` in
+  seq: integer                              the last fact counted in `used`
+}
+```
+
+- A turn is `turn.failed` once the runtime gave up: a retry or a fallback that worked says nothing. `limit`: the account
+  has no more use left, or too many requests; `signed-out`: the sign-in ended. A turn that went well is never a fact.
+- A fact holds no word of a conversation, no command, no text of an error, no address of a person.
+- The runtime counts `used` and the `agent.messaged` it wrote after `seq`, of the owner's day now. When the count has
+  reached a cap, the message is not sent, the agent is told why, and `agent.capped` is written. Only a message **from an
+  agent** is held: never the owner's own, nor what an automation starts. With no limits given, nothing is held.
+
+The server ([`server/runtimes/listen.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/runtimes/listen.mjs), [`core/runtimes/listen.ts`](/reference/advanced/core-api/runtimes-listen), [`core/activity/runtime.ts`](/reference/advanced/core-api/activity-runtime)) calls `events` every 3 seconds, and at each round
+of the guard when no server runs. It keeps the last `seq` per runtime in `~/.local/state/alta/runtime-events.json`, says
+each fact once as an event of the machine ([alta-event-0.1](alta-event-0.1) §2, source `runtime`, id
+`<runtime>.<seq>`), gives `limits.set` when something in it changed, reads the accounts again (§3.4) after a `limit` or a
+`signed-out`, and shows a session of the list `waiting` between its `approval.asked` and its `approval.closed` (one hour
+at most). A fact of an agent whose space is gone is dropped.
+
+**The link.** What writes the facts down inside the runtime is the adapter's own. The check
+`runtime { id, state: "linked" }` passes when it is there, in the version the adapter ships, and loaded; it fails when
+it is absent or older; it is `unverifiable` when the runtime does not run or is not there. The repair `runtime.link` puts
+it there.
+
+**OpenClaw.** The plugin `alta-link` (`runtimes/openclaw/plugin/`), put in by
+`openclaw plugins install <folder> --force --accept-capabilities`: the Gateway loads it while it runs. It listens to the
+Gateway's events of runs and automations (`onAgentEvent`, `cron_changed`), and answers `before_tool_call` for the tools
+by which an agent gives work: `sessions_send`, `sessions_spawn`, `sessions_create`. It asks for no access to
+conversations and opens no connection. Its folder is `<OpenClaw's home>/alta/` (files of mode 600): `events.jsonl` (1 MB,
+one older file kept), `limits.json`, and `link.json`, which says the version loaded and the process that loaded it.
+
+Played on a real OpenClaw 2026.12.17 on Linux: the repair run by the guard, an account at its limit, an automation that
+failed, a message held back, a command that waited for a yes. Not played: OpenClaw on a Mac, a sign-in that ended.
+
 ## 4. Routing
 
 The executors and checks a chart names stay the closed lists of [runs-routes-checks](runs-routes-checks). Those that
@@ -778,11 +840,11 @@ written in the dispatcher).
 | `agent.message` | `send` |
 | `mcp.add`, `mcp.remove` | `mcp.set` with the McpInput of the chart's server (`state: "off"` for the removal) |
 | `runtime.config-set`, `runtime.read` | `bind`-free helpers of the adapter: `config.set { path, value }`, a path of `settings` of its manifest; read only |
-| repairs `service.restart` of the runtime, `runtime.recover`, `channel.reconnect` | `repair` |
+| repairs `service.restart` of the runtime, `runtime.recover`, `runtime.link`, `channel.reconnect` | `repair` |
 | checks `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity`, `transcription`, `mcp` | `check` |
 | checks `file-exists`, `file-contains` on an agent's files (`agent:<id>/<path>`) | `locate`, then the server reads the file |
 
-The checks `runtime { id, state?: "installed" \| "alive" }` (new) and the others answer through the adapter; they keep
+The checks `runtime { id, state?: "installed" \| "alive" \| "linked" }` and the others answer through the adapter; they keep
 their fields. `agent { id, server? }`: with `server` (an MCP server's runtime name, 30 characters at most), the
 agent's switches also let it reach a tool of that server; the proof that an agent of one instance never reaches
 another instance's Alta server. A check the bound adapter does not answer is `unverifiable`, never `pass`.

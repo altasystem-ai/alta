@@ -54,10 +54,10 @@ const MAX_RECENT = 50
 
 ### `MESSAGE_VIAS` <Badge type="info" text="const" />
 
-How a message reached an agent (closed): a step of a flow, a mission, a turn of a thread.
+How a message reached an agent (closed): a step of a flow, a mission, a turn of a thread, another agent.
 
 ```ts
-const MESSAGE_VIAS = ["flow", "mission", "thread"] as const
+const MESSAGE_VIAS = ["flow", "mission", "thread", "agent"] as const
 ```
 
 ### `MessageVia` <Badge type="info" text="type" />
@@ -109,7 +109,7 @@ interface ActivityEvent { name: string; at: string; space?: string; data: Record
 The agent a message went to, as `<chart>/<agent>` (or the agent alone when no chart is said: a mission), and how; null
 when the event is not a message to an agent. A message is work the engine gives an agent: `agent.asked` (a step of a
 flow, a mission), and each turn of a thread after the first, which answers what the other side sent (`thread.answered`
-with `turn` 2 or more). The first turn of a thread is written by its opener in its own work: not a message to it.
+with `turn` 2 or more), and what an agent gives another through the runtime's own tools (`agent.messaged`). The first turn of a thread is written by its opener in its own work: not a message to it.
 
 ```ts
 function messageTo(e: ActivityEvent): { agent: string; via: MessageVia } | null
