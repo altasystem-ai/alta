@@ -74,14 +74,15 @@ export function script(path, args, banner, pidFile, { before = [], after = [], f
   const call = l => `'${path}' ${l.map(a => `'${a}'`).join(" ")}`;
   // `before` / `after`: the same program, best effort (an error there never stops the main command or hides its code).
   const pre = before.map(l => `${call(l)} || true\n`).join("");
-  // `first`: another program run before the command, in the same window (Claude Code's `setup-token` prints the token
-  // the command then asks for); best effort too.
+  // `first`: another program run before everything else, in the same window (Claude Code's `setup-token` prints the
+  // token the command then asks for); best effort too. It runs before `before`, so a Gateway stopped there stays
+  // stopped only while the command itself waits, not while the owner signs in.
   const one = first ? `'${first.path}' ${first.args.map(a => `'${a}'`).join(" ")} || true\n` : "";
-  if (!after.length) return `#!/bin/sh\nclear\nprintf '%s\\n\\n' '${line}'\n${vars}${pid}${pre}${one}exec ${call(args)}\n`;
+  if (!after.length) return `#!/bin/sh\nclear\nprintf '%s\\n\\n' '${line}'\n${vars}${pid}${one}${pre}exec ${call(args)}\n`;
   // What runs after runs also when the window is closed or the command interrupted (a Gateway stopped before is
   // started again).
   const post = after.map(l => `${call(l)} || true`).join("; ");
-  return `#!/bin/sh\nclear\nprintf '%s\\n\\n' '${line}'\n${vars}${pid}${pre}trap '${post.replace(/'/g, "'\\''")}; exit 130' INT HUP TERM\n${one}${call(args)}\nrc=$?\ntrap - INT HUP TERM\n${post}\nexit $rc\n`;
+  return `#!/bin/sh\nclear\nprintf '%s\\n\\n' '${line}'\n${vars}${pid}${one}trap '${post.replace(/'/g, "'\\''")}; exit 130' INT HUP TERM\n${pre}${call(args)}\nrc=$?\ntrap - INT HUP TERM\n${post}\nexit $rc\n`;
 }
 
 /**
