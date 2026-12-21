@@ -1,0 +1,38 @@
+// The machine's sessions (server/sessions/store.mjs), over the real dispatcher, spaces and git of this server.
+
+import { HOME } from "../lib/paths.mjs";
+import { instanceFile, instances, MACHINE } from "../lib/charts.mjs";
+import { listSpaces } from "../spaces/paths.mjs";
+import { readSpaces } from "../spaces/store.mjs";
+import { releaseInstances } from "../threads/index.mjs";
+import * as R from "../runtimes/index.mjs";
+import * as git from "./git.mjs";
+import { createSessions } from "./store.mjs";
+
+/** The installed chart of kind `system` (the one whose main agent is the machine's), or null. */
+function systemChart(home = HOME) {
+  for (const x of instances(home)) {
+    if (x.scope !== MACHINE) continue;
+    const f = instanceFile(x.id, x.scope, home);
+    if (f && !f.record.removing && f.chart?.kind === "system") return f.chart.id;
+  }
+  return null;
+}
+
+export const sessions = createSessions({
+  home: HOME,
+  runtime: {
+    machine: () => R.machineRuntime(),
+    bound: (chart, space) => R.boundRuntime(chart, space),
+    answers: (id, verb) => R.answers(id, verb, "apply"),
+    call: (id, verb, input, ctx) => Promise.resolve().then(() => R.call(id, verb, input, "apply", ctx)),
+    locate: (id, agent) => R.locate(id, agent),
+  },
+  spaces: {
+    list: () => listSpaces(HOME),
+    instancesOf: releaseInstances(HOME, id => R.boundRuntime(id)),
+    systemChart: () => systemChart(HOME),
+    projectsOf: space => (readSpaces(HOME)?.spaces.find(s => s.id === space)?.projects ?? []).filter(p => typeof p?.path === "string"),
+  },
+  git,
+});

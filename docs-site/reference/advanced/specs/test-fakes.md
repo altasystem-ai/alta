@@ -51,6 +51,20 @@ The sign-in fakes (state in `$ALTA_USER_HOME/.fake-<program>-login`, never a rea
   ([`tests/fakes/openclaw/lib/phone.mjs`](https://github.com/altasystem-ai/alta/blob/main/tests/fakes/openclaw/lib/phone.mjs): home screen, an app `com.example.video` with a gallery, a caption screen and a
   Post button, a profile; another app `com.example.messages`), kept in `$ALTA_USER_HOME/.fake-openclaw-phone.json`
   (what was posted included), and answers as OpenClaw does (`{ ok, payloadJSON }`).
+- `openclaw acp` (`acp.mjs`, alta-runtime §3.4): OpenClaw's ACP bridge, JSON-RPC on standard input and output, one
+  message per line. Its sessions are the fake Gateway's, in `$ALTA_USER_HOME/.fake-openclaw-sessions.json` (`{
+  sessions: { "<key>": { title?, updatedAt, cwd?, mode?, messages: [{ role, text }] } } }`, which a test writes
+  first). It answers `initialize`, `session/list` (pages of `FAKE_OPENCLAW_ACP_PAGE`), `session/new` (under
+  `_meta.sessionKey`; the folder is kept only without a key, as the real Gateway does), `session/load` (the texts
+  replayed in chunks), `session/resume`, `session/set_mode`, `session/cancel`, `session/close` and `session/prompt`,
+  whose turn is played from words of the text: `think` (a thought), `tool` (a tool call, pending to completed),
+  `plan` (a plan; the real bridge sends none today), `approve` (a `session/request_permission` with three options,
+  then the call completed or failed), `slow` (waits `FAKE_OPENCLAW_ACP_SLOW_MS` or a cancel), `crash` (the bridge
+  ends mid-turn). Each method goes in the journal as `{ bin: "openclaw-acp", argv: [<method>] }`, never a text.
+- `git` in a session's folder (`fake-bin.mjs`, [`server/sessions/git.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/sessions/git.mjs)): `git -c … -C <dir> rev-parse
+  --abbrev-ref HEAD`, `symbolic-ref`, `rev-parse --verify`, `merge-base` and `diff` answer from `<dir>/.git/fake-branch`,
+  `fake-default`, `fake-numstat` (lines `added<TAB>removed<TAB>path`) and `fake-patch-<path, every other character
+  as _>`.
 - `adb` ([`tests/fakes/bin/adb`](https://github.com/altasystem-ai/alta/blob/main/tests/fakes/bin/adb), RFC 0036 §7): `devices` (by default `fake-serial-1` and `192.168.1.20:37211`, both
   `device`), `-s <serial> push <file> <path>`, `-s <serial> shell am broadcast … -d file://<path>` (a pushed file goes
   in the gallery of the fake phone, where its app lists it as `video-<n>`) and `-s <serial> shell rm -f <path>`; state
