@@ -192,9 +192,9 @@ function secretHint(exId: string, k: string, given: Record<string, unknown>): T2
   if (exId !== "channel.connect" || given.channel !== "slack") return undefined;
   return k === "app_token"
     ? t("Where: api.slack.com/apps, the app, Basic Information, App-Level Tokens, Generate Token and Scopes, with the scope connections:write. Socket Mode must be on. The App Credentials (Client ID, Signing Secret…) are not used.",
-      "Où : api.slack.com/apps, l'app, Basic Information, App-Level Tokens, Generate Token and Scopes, avec le droit connections:write. Socket Mode doit être activé. Les App Credentials (Client ID, Signing Secret…) ne servent pas.")
+      "Où\u00a0: api.slack.com/apps, l'app, Basic Information, App-Level Tokens, Generate Token and Scopes, avec le droit connections:write. Socket Mode doit être activé. Les App Credentials (Client ID, Signing Secret…) ne servent pas.")
     : t("Where: api.slack.com/apps, the app, OAuth & Permissions (or Install App), Bot User OAuth Token, once the app is installed with Install to Workspace.",
-      "Où : api.slack.com/apps, l'app, OAuth & Permissions (ou Install App), Bot User OAuth Token, une fois l'app installée par Install to Workspace.");
+      "Où\u00a0: api.slack.com/apps, l'app, OAuth & Permissions (ou Install App), Bot User OAuth Token, une fois l'app installée par Install to Workspace.");
 }
 
 function askedInputs(exId: string, given: Record<string, unknown>): { inputs: Input[]; args: Record<string, unknown> } {
