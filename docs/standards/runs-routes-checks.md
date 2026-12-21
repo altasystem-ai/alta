@@ -309,6 +309,7 @@ play every flow; nothing in the tests signs in to a real account.
 | `runtime.bind` | `kind: "mind"`, `provider: "codex"` | OpenClaw: `openclaw models auth login --provider openai --set-default` | `model { mind: "codex" }` |
 | `runtime.bind` | `kind: "mind"`, `provider: "local"` | OpenClaw: `ollama pull <model>` when Ollama answers and lacks it, then `openclaw models set ollama/<model>` | `model { mind: "local" }` |
 | `runtime.bind` | `kind: "mind"`, `provider: "gemini"` | OpenClaw: a restart of the Gateway so it reads the key `alta-mind-key set gemini` wrote | `model { mind: "gemini" }` |
+| `runtime.bind` | `kind: "mind"`, `provider: "antigravity"` | OpenClaw: `openclaw plugins install @openclaw/acpx` (kept when already there), with `primary` `openclaw models set acp-antigravity/gemini-4-neon`, then a restart of the Gateway; the Antigravity CLI keeps its own sign-in | `model { mind: "antigravity" }` |
 
 `runtime.bind` is the runtime's verb `bind { kind, provider }` ([alta-runtime-0.1](alta-runtime-0.1.md) §3), routed to
 the bound runtime's adapter (`server/exec/runtime-bind.mjs`): the adapter draws the card and runs its own command. A
@@ -775,6 +776,7 @@ name that entry. The SDK describes an app's kind with `registerStepKind(def, inf
 | `model { mind: "codex" }` | default model `openai/…` with an OpenAI runtime route or OAuth profile | the default model is not ChatGPT (Codex), or has no ChatGPT sign-in |
 | `model { mind: "local" }` | default model of a local provider (ollama, lmstudio, omlx, vllm, sglang, llama.cpp, apple-fm) | the default model is not a local one |
 | `model { mind: "gemini" }` | the runtime has the Gemini API key (OpenClaw: the line `GEMINI_API_KEY=` of `~/.openclaw/.env`; the key is never read back); with `primary`, also a default model `google/…` | no Gemini API key in the runtime, or (with `primary`) the default model is not Gemini |
+| `model { mind: "antigravity" }` | the Antigravity CLI is signed in (`agy login --status` exits 0) and the runtime has the plugin that runs it (OpenClaw: `acpx` in `openclaw plugins list --json`); with `primary`, a default model `acp-antigravity/…` | the CLI is not signed in, the plugin is missing, or (with `primary`) the default model is not an Antigravity one |
 
 `primary` (RFC 0028, `true` or `false`, default `false`): with `primary: true` the rows above read the runtime's
 **default** model, as written; without it the check reads only that the runtime can think with the mind (a route or a

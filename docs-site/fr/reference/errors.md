@@ -767,7 +767,7 @@ A need has no kind the engine knows, a kind that contradicts its id, or a refere
 
 `accept` or `prefer` names a provider that is not of the need's kind.
 
-**Réparer :** Use providers of the closed list: a mind claude, codex, gemini, local; a channel telegram, inbox; a browser agent-chrome, vm-chromium, owner-chrome; embeddings ollama, openai, voyage; a database postgres-own, postgres-existing.
+**Réparer :** Use providers of the closed list: a mind claude, codex, gemini, antigravity, local; a channel telegram, inbox; a browser agent-chrome, vm-chromium, owner-chrome; embeddings ollama, openai, voyage; a database postgres-own, postgres-existing.
 
 ### `chart.need-feature` {#chart-need-feature}
 

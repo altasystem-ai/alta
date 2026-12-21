@@ -368,12 +368,13 @@
                               "openai",
                               "voyage",
                               "gemini",
+                              "antigravity",
                               "postgres",
                               "wacli",
                               "rmapi",
                               "practice"
                             ],
-                            "description": "The sign-in tool whose sign-in the owner has on this machine (`signin`: claude, codex, gh, openai, voyage, gemini, practice), read only by the tool's own status command."
+                            "description": "The sign-in tool whose sign-in the owner has on this machine (`signin`: claude, codex, gh, openai, voyage, gemini, antigravity, practice), read only by the tool's own status command."
                           }
                         }
                       },
@@ -392,7 +393,7 @@
                               "claude",
                               "codex"
                             ],
-                            "description": "The mind the owner is signed in to (`signin`: claude, codex) or that the agents think with (`model`: claude, codex, gemini, local)."
+                            "description": "The mind the owner is signed in to (`signin`: claude, codex) or that the agents think with (`model`: claude, codex, gemini, antigravity, local)."
                           }
                         }
                       }
@@ -420,9 +421,10 @@
                           "claude",
                           "codex",
                           "gemini",
+                          "antigravity",
                           "local"
                         ],
-                        "description": "The mind the owner is signed in to (`signin`: claude, codex) or that the agents think with (`model`: claude, codex, gemini, local)."
+                        "description": "The mind the owner is signed in to (`signin`: claude, codex) or that the agents think with (`model`: claude, codex, gemini, antigravity, local)."
                       },
                       "primary": {
                         "type": "boolean",

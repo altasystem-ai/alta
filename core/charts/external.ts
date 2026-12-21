@@ -119,7 +119,7 @@ export const NET_BY_ARG: Readonly<Record<string, readonly { arg: string; values:
     values: Object.fromEntries(RUNTIMES.filter(m => m.installHosts?.length).map(m => [m.id, { net: "install" as const, hosts: m.installHosts }])) }]])),
   // The runtime then thinks with the account the owner signed in to: the provider's own hosts; a model on this machine
   // reaches nothing at run time (its download is the engine's install, Ollama's own hosts).
-  "runtime.bind": [{ arg: "provider", values: { local: { net: null }, claude: { net: "run", hosts: ["claude.ai", "claude.com", "platform.claude.com", ...PROVIDER_HOSTS.anthropic] }, codex: { net: "run", hosts: ["auth.openai.com", "chatgpt.com", ...PROVIDER_HOSTS.openai] }, gemini: { net: "run", hosts: [...PROVIDER_HOSTS.google] } } }],
+  "runtime.bind": [{ arg: "provider", values: { local: { net: null }, claude: { net: "run", hosts: ["claude.ai", "claude.com", "platform.claude.com", ...PROVIDER_HOSTS.anthropic] }, codex: { net: "run", hosts: ["auth.openai.com", "chatgpt.com", ...PROVIDER_HOSTS.openai] }, gemini: { net: "run", hosts: [...PROVIDER_HOSTS.google] }, antigravity: { net: "run", hosts: ["accounts.google.com", "oauth2.googleapis.com", "*.googleapis.com", "registry.npmjs.org", "clawhub.ai"] } } }],
   "setup.alta-apply": [
     { arg: "model", values: { claude: { net: "run", hosts: ["claude.ai", ...PROVIDER_HOSTS.anthropic] }, codex: { net: "run", hosts: ["auth.openai.com", "chatgpt.com", ...PROVIDER_HOSTS.openai] } } },
     { arg: "channel", values: { telegram: { net: "run", hosts: CHANNEL_HOSTS.telegram } } },

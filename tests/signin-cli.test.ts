@@ -86,8 +86,8 @@ describe("the standard: signin.cli and check signin { tool }", () => {
       "pack.q/c: signin.cli hosts are required for the link-code flow: the hosts its link may point at (claude.ai, claude.com, platform.claude.com, console.anthropic.com)",
       "pack.q/d: signin.cli proof: the step needs \"check\": { \"type\": \"signin\", \"tool\": \"gh\" }",
       "pack.q/e: signin.cli token: the secret flow needs \"token\": { \"input\": \"<id> of a secret input\" }",
-      "pack.q/f: signin check needs tool claude, codex, gh, openai, voyage, gemini, postgres, wacli, rmapi, practice (or mind claude or codex), one of them",
-      "pack.q/f: run.args of signin.cli: tool must be one of claude, codex, gh, openai, voyage, gemini, postgres, wacli, rmapi, practice",
+      "pack.q/f: signin check needs tool claude, codex, gh, openai, voyage, gemini, antigravity, postgres, wacli, rmapi, practice (or mind claude or codex), one of them",
+      "pack.q/f: run.args of signin.cli: tool must be one of claude, codex, gh, openai, voyage, gemini, antigravity, postgres, wacli, rmapi, practice",
     ]);
     expect(signinArgsProblems({ tool: "claude", flow: "secret", hosts: "claude.ai" })[0]).toMatch(/^flow secret is not offered/);
   });
@@ -114,7 +114,7 @@ describe("the SDK's templates: `alta world new signin --template <flow>`", () =>
       const r = await alta(["check", dir]);
       expect(r.code, r.out + r.err).toBe(0);
     }
-    expect((await alta(["world", "new", "signin", join(d, "xx"), "--template", "link-code", "--tool", "gh"])).err).toMatch(/gh does not offer the link-code flow; tools that do: claude, practice/);
+    expect((await alta(["world", "new", "signin", join(d, "xx"), "--template", "link-code", "--tool", "gh"])).err).toMatch(/gh does not offer the link-code flow; tools that do: claude, antigravity, practice/);
     expect((await alta(["world", "new", "signin", join(d, "yy"), "--template", "fax"])).code).toBe(2);
   });
   it("the example pack is the six templates on the practice tool, as the SDK writes them", () => {
@@ -209,6 +209,24 @@ describe("the server: link and code from the player's browser", () => {
     await post(s, "/api/runs/cancel", { id });
     expect(await ended(s, id)).toBe(true);
     expect((await view(s, id)).state).toBe("cancelled");
+  });
+
+  it("antigravity: the Google sign-in link of `agy login --no-browser` is shown, the code pasted signs in, the proof passes", async () => {
+    const { plan, id } = await start(s, { tool: "antigravity", flow: "link-code", hosts: "accounts.google.com" });
+    expect(plan.card).toMatchObject({ title: { en: "Sign in to Antigravity", fr: "Connexion à Antigravity" }, command: "agy login --no-browser", signin: { tool: "antigravity", flow: "link-code", hosts: ["accounts.google.com"] } });
+    expect(await until(async () => (await view(s, id)).live?.url)).toBeTruthy();
+    expect((await view(s, id)).live).toMatchObject({ flow: "link-code", host: "accounts.google.com" });
+    expect((await view(s, id)).live.url).toMatch(/^https:\/\/accounts\.google\.com\/o\/oauth2\/v2\/auth\?/);
+    const seen: unknown[] = [];
+    const good = await post(s, "/api/runs/input", { id, code: "4/fake-good-code" });
+    expect(good.status).toBe(200);
+    seen.push(good.body);
+    expect(await ended(s, id)).toBe(true);
+    const done = await view(s, id);
+    seen.push(done);
+    expect(done).toMatchObject({ state: "ok", result: { ok: true, signedIn: true } });
+    expect(existsSync(join(s.home, ".fake-agy-login"))).toBe(true);
+    expect(everywhere(s, seen)).not.toContain("4/fake-good-code");
   });
 
   it("codex: device code shown with its link, nothing to paste; then signed in", async () => {

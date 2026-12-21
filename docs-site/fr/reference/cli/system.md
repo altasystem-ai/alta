@@ -35,7 +35,7 @@ alta system bind <kind> <provider> [--yes] [--json] [--server <url>]
 |---|---|---|
 | `bind` | **requis** | bind: the machine's default provider of a kind. The plan says the agents that follow the default and change with it (each a new revision, its steps listed), those that keep their own and why, what leaves the machine through the new provider, and its sign-in when it is not connected yet. With --yes, the default is written and each of those agents changed; a failure on one is said and leaves the others changed. The server must be started with --allow-install. |
 | `kind` | **requis** | The kind of account: mind, browser, embeddings, database, speech or transcription (a channel is set on the channel's own page, alta space channel). |
-| `provider` | **requis** | A provider of that kind (claude, codex, gemini, local; ollama, openai, voyage; qwen3-tts, openai-speech; whisper, openai-transcription; …). |
+| `provider` | **requis** | A provider of that kind (claude, codex, gemini, antigravity, local; ollama, openai, voyage; qwen3-tts, openai-speech; whisper, openai-transcription; …). |
 
 </div>
 

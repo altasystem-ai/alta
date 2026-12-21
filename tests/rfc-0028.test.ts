@@ -83,8 +83,8 @@ describe("the tiers of a provider and tierModel", () => {
 describe("the mind gemini", () => {
   it("is a mind after codex, with the Gemini API as its service and a key as its sign-in", () => {
     const ids = PROVIDERS.filter(p => p.kind === "mind").map(p => p.id);
-    expect(ids).toEqual(["claude", "codex", "gemini", "local"]);
-    expect(MINDS).toEqual(["claude", "codex", "gemini", "local"]);
+    expect(ids).toEqual(["claude", "codex", "gemini", "antigravity", "local"]);
+    expect(MINDS).toEqual(["claude", "codex", "gemini", "antigravity", "local"]);
     const g = provider("gemini")!;
     expect(g.service).toMatchObject({ name: "Gemini API", account: "paid" });
     expect(g.signins).toEqual([expect.objectContaining({ id: "need-gemini", use: "signin.cli", args: { tool: "gemini", flow: "secret" }, proof: { type: "signin", tool: "gemini" } })]);

@@ -98,7 +98,7 @@ describe("runtime.bind { kind: mind, primary } on OpenClaw (RFC 0028 §4)", () =
     expect(ex.validate({ kind: "mind", provider: "claude", primary: true })).toEqual([]);
     expect(ex.validate({ kind: "mind", provider: "codex", primary: false })).toEqual([]);
     expect(ex.validate({ kind: "mind", provider: "claude", primary: "yes" })).toEqual(["primary: true or false"]);
-    expect(ex.validate({ kind: "mind", provider: "mistral" })).toEqual(["provider: one of claude, codex, gemini, local"]);
+    expect(ex.validate({ kind: "mind", provider: "mistral" })).toEqual(["provider: one of claude, codex, gemini, antigravity, local"]);
     expect(ex.validate({ kind: "mind", provider: "claude", force: true })).toEqual(["unknown argument force"]);
   });
   it("the argv of each provider, primary or not: constant, --set-default only with primary", () => {
@@ -123,7 +123,9 @@ describe("runtime.bind { kind: mind, primary } on OpenClaw (RFC 0028 §4)", () =
     expect(ex.plan({ kind: "mind", provider: "gemini", primary: true }, probe).command).toBe("openclaw models set google/gemini-4-argon && openclaw gateway restart");
     expect(ex.plan({ kind: "mind", provider: "local" }, probe)).toMatchObject({ command: "ollama pull qwen3:8b", writes: ["the local model, in Ollama's own folder (when missing)"] });
     expect(ex.plan({ kind: "mind", provider: "local", primary: true }, probe).command).toBe("openclaw models set ollama/qwen3:8b");
-    for (const p of ["claude", "codex", "gemini", "local"]) for (const primary of [true, false]) {
+    expect(ex.plan({ kind: "mind", provider: "antigravity" }, probe)).toMatchObject({ command: "openclaw plugins install @openclaw/acpx && openclaw gateway restart", title: { en: "Connect OpenClaw to Antigravity", fr: "Brancher OpenClaw sur Antigravity" } });
+    expect(ex.plan({ kind: "mind", provider: "antigravity", primary: true }, probe).command).toBe("openclaw plugins install @openclaw/acpx && openclaw models set acp-antigravity/gemini-4-neon && openclaw gateway restart");
+    for (const p of ["claude", "codex", "gemini", "antigravity", "local"]) for (const primary of [true, false]) {
       const card = ex.plan({ kind: "mind", provider: p, primary }, probe);
       expect(Object.keys(card.title).sort()).toEqual(["en", "fr"]);
       expect(Object.keys(card.body).sort()).toEqual(["en", "fr"]);
@@ -162,6 +164,16 @@ describe("runtime.bind gemini and local on the fake OpenClaw", () => {
     expect(ocCalls().slice(before)).toEqual(["models set google/gemini-4-argon", "gateway restart"]);
     expect(JSON.parse(readFileSync(models, "utf8")).defaultModel).toBe("google/gemini-4-argon");
   });
+  it("antigravity: the plugin acpx installed (kept when already there), with primary the default model, then a Gateway restart", async () => {
+    let before = ocCalls().length;
+    expect(await bind.default.run({ kind: "mind", provider: "antigravity", primary: true }, {})).toMatchObject({ ok: true, way: "direct" });
+    expect(ocCalls().slice(before)).toEqual(["plugins install @openclaw/acpx", "models set acp-antigravity/gemini-4-neon", "gateway restart"]);
+    expect(JSON.parse(readFileSync(models, "utf8")).defaultModel).toBe("acp-antigravity/gemini-4-neon");
+    // A second bind meets the plugin already there: kept, not an error.
+    before = ocCalls().length;
+    expect(await bind.default.run({ kind: "mind", provider: "antigravity" }, {})).toMatchObject({ ok: true });
+    expect(ocCalls().slice(before)).toEqual(["plugins install @openclaw/acpx", "gateway restart"]);
+  });
 });
 
 describe("model { mind, primary } (RFC 0028 §4)", () => {
@@ -189,8 +201,18 @@ describe("model { mind, primary } (RFC 0028 §4)", () => {
     expect(verdict("gemini", onCodex, { ...P, key: true })).toMatchObject({ status: "fail", detail: "OpenClaw's default model is not Gemini" });
     expect(verdict("local", { defaultModel: "ollama/qwen3:8b", auth: {} }, P).status).toBe("pass");
   });
+  it("antigravity: the Antigravity CLI signed in, the plugin acpx, and with primary a default model acp-antigravity/…", () => {
+    const onAgy = { defaultModel: "acp-antigravity/gemini-4-neon", auth: {} };
+    expect(verdict("antigravity", onAgy, { ...P, signed: false })).toMatchObject({ status: "fail", detail: "The Antigravity CLI is not signed in to a Google account" });
+    expect(verdict("antigravity", onAgy, { ...P, signed: true }).status).toBe("pass");
+    expect(verdict("antigravity", onCodex, { ...P, signed: true })).toMatchObject({ status: "fail", detail: "OpenClaw's default model is not an Antigravity one" });
+    expect(verdict("antigravity", null, { signed: true, plugin: true }).status).toBe("pass");
+    expect(verdict("antigravity", null, { signed: true, plugin: false })).toMatchObject({ status: "fail", detail: "OpenClaw does not have its plugin acpx, which runs the Antigravity CLI" });
+    expect(verdict("antigravity", null, { signed: true, plugin: null }).status).toBe("unverifiable");
+    expect(verdict("antigravity", null, { signed: false, plugin: true }).status).toBe("fail");
+  });
   it("never returns a model name, a profile, an account or a key", () => {
-    const all = ["claude", "codex", "gemini", "local"].flatMap(m => [verdict(m, onCodex), verdict(m, onCodex, P), verdict(m, onCodex, { key: true, local: true })]);
+    const all = ["claude", "codex", "gemini", "antigravity", "local"].flatMap(m => [verdict(m, onCodex), verdict(m, onCodex, P), verdict(m, onCodex, { key: true, local: true, signed: true, plugin: true })]);
     expect(JSON.stringify(all)).not.toMatch(/gpt-6|claude-opus|gemini-4|qwen|AIza/);
   });
   it("local without primary reads Ollama's list, never the Gateway", async () => {

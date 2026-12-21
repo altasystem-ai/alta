@@ -407,7 +407,7 @@ Passe quand : the runtime can think with that mind (with `primary`: its default 
 
 | Champ | Ce que c'est | Requis |
 |---|---|---|
-| `mind` | `claude`, `codex`, `gemini` or `local`; in a chart's proof, `need:<id>`: the provider that need is bound to | oui |
+| `mind` | `claude`, `codex`, `gemini`, `antigravity` or `local`; in a chart's proof, `need:<id>`: the provider that need is bound to | oui |
 | `primary` | `true`: the runtime's default model is that mind (the bind of a system chart); absent or `false`: the runtime can think with it, its default unchanged | non |
 
 **Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.2

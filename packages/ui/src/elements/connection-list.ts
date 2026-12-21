@@ -27,7 +27,7 @@ type State = (typeof CONNECTION_LIST_STATES)[number];
 /** The icon of a connection: its provider's or connector's own, else a line icon of what it is. */
 const ICON: Record<string, string> = {
   google: "mail", inbox: "mail", ipad: "tablet", remarkable: "tablet", "external-drive-ingest": "drive", "local-voice": "mic",
-  "local-transcription": "wave", "openai-speech": "mic", "openai-transcription": "wave", "agent-chrome": "web", gemini: "cloud",
+  "local-transcription": "wave", "openai-speech": "mic", "openai-transcription": "wave", "agent-chrome": "web", gemini: "cloud", antigravity: "cloud",
 };
 const iconName = (r: ConnectionRowView) => {
   const id = r.id.startsWith("sites/") ? "agent-chrome" : r.id.replace(/^(provider|chart)\//, "").replace(/@.*$/, "");

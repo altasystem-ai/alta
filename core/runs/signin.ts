@@ -113,6 +113,11 @@ const CLAUDE_HOSTS = ["claude.ai", "claude.com", "platform.claude.com", "console
  *   gemini  `alta-mind-key` (RFC 0028): the Gemini API key of the mind `gemini`. `set gemini` reads the key on its
  *           standard input and writes it in the runtime's own secret store (the runtime's documented place for a
  *           provider key, mode 600, RFC 0028 §3); `status gemini` exits 0 when a key is there (it never prints or reads it back).
+ *   antigravity  Google's Antigravity CLI (`agy`, antigravity.google/docs/cli, December 2026): `agy login --no-browser`
+ *           prints a Google sign-in link (https://accounts.google.com/o/oauth2/…) and reads the authorization code
+ *           the page then gives on its standard input; `agy login` is its own browser flow; `agy login --status` exits 0
+ *           when signed in, 1 otherwise. The CLI keeps its own sign-in (~/.gemini/antigravity-cli): the runtime that
+ *           thinks with Antigravity launches `agy acp` and holds no token of it.
  *   postgres  `alta-database`: the Postgres already on the machine, when the need `database` is bound to it (RFC 0015).
  *           `set` reads on its standard input the password of the role `postgres`, or `<role>:<password>`, uses it once
  *           to create a role for Alta with a password made on the machine, and keeps that one in the owner's keychain;
@@ -179,6 +184,14 @@ export const SIGNIN_TOOLS: readonly SigninTool[] = [
     id: "gemini", program: "alta-mind-key", label: { en: "Gemini API", fr: "API Gemini" }, product: "Alta", page: "https://aistudio.google.com/apikey",
     ways: { secret: { argv: ["set", "gemini"], minutes: 2 } },
     status: { argv: ["status", "gemini"], read: "exit-0" },
+  },
+  {
+    id: "antigravity", program: "agy", label: { en: "Antigravity", fr: "Antigravity" }, product: "Antigravity CLI", pkg: "agy",
+    ways: {
+      "link-code": { argv: ["login", "--no-browser"], hosts: ["accounts.google.com"], paths: ["/o/oauth2/"], noBrowser: ["BROWSER"], minutes: 10 },
+      "tool-browser": { argv: ["login"], minutes: 10 },
+    },
+    status: { argv: ["login", "--status"], read: "exit-0" },
   },
   {
     id: "postgres", program: "alta-database", label: { en: "Postgres", fr: "Postgres" }, product: "Alta",

@@ -215,6 +215,7 @@ alta world template my-agent --json
           "claude",
           "codex",
           "gemini",
+          "antigravity",
           "local"
         ],
         "optional": false
@@ -360,6 +361,18 @@ alta world template my-agent --json
                   "fr": "Pense avec l'API Gemini"
                 },
                 "icon": "gemini"
+              },
+              {
+                "id": "antigravity",
+                "label": {
+                  "en": "Antigravity",
+                  "fr": "Antigravity"
+                },
+                "hint": {
+                  "en": "Thinks with Antigravity, with the Google account",
+                  "fr": "Pense avec Antigravity, avec le compte Google"
+                },
+                "icon": "antigravity"
               },
               {
                 "id": "local",

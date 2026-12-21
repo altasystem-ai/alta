@@ -296,6 +296,7 @@ alta template my-agent --json
           "claude",
           "codex",
           "gemini",
+          "antigravity",
           "local"
         ],
         "optional": false
