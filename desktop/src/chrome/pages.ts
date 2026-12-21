@@ -20,7 +20,9 @@
 // Sessions: `#sessions` the sessions of the workspace shown; `#sessions/new` a new one; `#sessions/id/<id>` one session
 // (its id URI-encoded). Each may name its workspace (`?space=<space>`, which makes it the one shown), and a new one
 // the project it starts in (`&project=<project>`).
-export const PAGES = ["setup", "system", "charts", "flows", "spaces", "sessions", "decisions", "apps", "app"] as const;
+//
+// Dashboards: `#dashboards` the dashboards the agents of the workspace shown made; `#dashboards/<id>` one open.
+export const PAGES = ["setup", "system", "charts", "flows", "spaces", "sessions", "dashboards", "decisions", "apps", "app"] as const;
 export type Page = (typeof PAGES)[number];
 export const pageOf = (hash: string): Page => {
   const p = hash.slice(1).split(/[/?]/)[0];
@@ -132,11 +134,11 @@ export function appRouteOf(hash: string): AppRoute | undefined {
 }
 export const appHash = (r: AppRoute) => `#app/${r.app}${r.nav ? `/${r.nav}` : ""}`;
 
-/** The tabs of one space. */
-export const SPACE_TABS = ["team", "projects", "knowledge", "decisions", "threads", "activity"] as const;
 /** The tabs of one project besides its overview (RFC 0042). */
 export const PROJECT_TABS = ["sessions", "context"] as const;
 export type ProjectTab = (typeof PROJECT_TABS)[number];
+/** The tabs of one space. */
+export const SPACE_TABS = ["team", "projects", "knowledge", "decisions", "threads", "activity"] as const;
 export type SpaceTab = (typeof SPACE_TABS)[number];
 /**
  * What `#spaces…` opens: the list; one space on a tab, maybe with one document, thread or decision open; the page of
@@ -221,3 +223,15 @@ export function sessionsHash(r: SessionsRoute = { view: "list" }): string {
   const q = r.space ? `?space=${r.space}${r.view === "new" && r.project ? `&project=${r.project}` : ""}` : "";
   return `#sessions${r.view === "new" ? "/new" : r.view === "session" ? `/id/${encodeURIComponent(r.id)}` : ""}${q}`;
 }
+
+/** What `#dashboards…` opens: the gallery, maybe one dashboard open (its id, as the server gives it). */
+export interface DashboardsRoute { id?: string }
+const DASHBOARDS = /^#dashboards(?:\/([a-z0-9~-]{1,200}))?\/?$/;
+/** The dashboards route of a hash; undefined when the hash is not a dashboards one. */
+export function dashboardsRouteOf(hash: string): DashboardsRoute | undefined {
+  const m = DASHBOARDS.exec(hash);
+  if (!m) return pageOf(hash) === "dashboards" ? {} : undefined;
+  return m[1] ? { id: m[1] } : {};
+}
+/** The hash of a dashboards route (the inverse of dashboardsRouteOf). */
+export const dashboardsHash = (r: DashboardsRoute = {}) => (r.id ? `#dashboards/${r.id}` : "#dashboards");

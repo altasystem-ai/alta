@@ -485,6 +485,11 @@ export const RULES: RuleInfo[] = [
     ["chart.threads-tool", "An agent allows `thread.open` without `threads.open`, declares `threads.open` without allowing `thread.open`, or allows `thread.read` with neither `open` nor `answer`.", "Allow `thread.open` and `thread.read` to the agent that declares `threads.open`, and only to it."],
     ["chart.threads-outward", "(warning) An agent that answers threads also allows a tool of the column Net (`web.*`, `channel.send`, `media.make`) or an MCP tool: another chart's words reach a tool that acts outside.", "Give the outward tools to an agent that answers no thread, or answer only the lead."],
   ]),
+  // The manifest of a dashboard an agent made (RFC 0043, core/dashboards/dashboard.ts `checkDashboard`).
+  ...rows("dashboard", [
+    ["dashboard.schema", "The file is not the manifest of a dashboard of this version, or not an object.", "Write `\"schema\": \"alta.dashboard/0.1\"` in the manifest, the file `<name>.json` beside the page `<name>.html`."],
+    ["dashboard.field", "A field of the manifest is malformed: a key it does not have, a `title` that is not one line of 1 to 80 characters (or `{ en, fr }`), an `agent` not written `<chart>/<agent>`, an `updatedAt` that is not an ISO date.", "Keep `schema`, `title`, and when they apply `agent` and `updatedAt`; write the date as `2026-12-21T08:00:00Z`."],
+  ]),
   ...rows("thread", [
     ["thread.schema", "The file is not a thread of this version, or not an object.", "Thread files are written by the engine: report the file as a bug of the engine, with its `schema`."],
     ["thread.key", "A key the thread, a side, its limits, a turn or its result does not have.", "Thread files are written by the engine: report the file as a bug of the engine."],

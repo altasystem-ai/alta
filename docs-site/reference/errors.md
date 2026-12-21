@@ -2227,6 +2227,22 @@ Standard: [The knowledge of a space](/reference/advanced/specs/alta-knowledge-0.
 
 **Fix:** Change blocks through the page or `alta knowledge`, never by hand.
 
+## Dashboards made by agents {#standard-dashboard}
+
+Standard: [Dashboards made by agents](/reference/advanced/specs/alta-dashboard-0.1)
+
+### `dashboard.schema` {#dashboard-schema}
+
+The file is not the manifest of a dashboard of this version, or not an object.
+
+**Fix:** Write `"schema": "alta.dashboard/0.1"` in the manifest, the file `<name>.json` beside the page `<name>.html`.
+
+### `dashboard.field` {#dashboard-field}
+
+A field of the manifest is malformed: a key it does not have, a `title` that is not one line of 1 to 80 characters (or `{ en, fr }`), an `agent` not written `<chart>/<agent>`, an `updatedAt` that is not an ISO date.
+
+**Fix:** Keep `schema`, `title`, and when they apply `agent` and `updatedAt`; write the date as `2026-12-21T08:00:00Z`.
+
 ## Threads between agents {#standard-thread}
 
 Standard: [Threads between agents](/reference/advanced/specs/alta-thread-0.1)

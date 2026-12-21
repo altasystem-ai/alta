@@ -264,3 +264,4 @@ export type { SessionsDemoOptions } from "./sessions-demo";
 export { activityDemo } from "./activity-demo";
 export { spaceCatalogDemo, spaceCatalogOf } from "./spaces-add-demo";
 export type { FlowsDemoOptions } from "./flows-demo";
+export { DEMO_DASHBOARDS, dashboardsDemo } from "./dashboards-demo";

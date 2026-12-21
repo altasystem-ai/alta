@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Site visits</title>
+<style>
+  :root { color-scheme: light dark; --ink: #0a0a0a; --soft: #48443e; --muted: #67625a; --paper: #f5f1e8; --line: #dcd5c7; --bar: #847e74; --track: #ebe4d6; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #f5f1e8; --soft: #bdb7ac; --muted: #918c82; --paper: #0a0a09; --line: #2a2925; --bar: #77726a; --track: #1f1e1b; } }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--paper); color: var(--ink); font: 15px/1.5 "Hanken Grotesk", -apple-system, system-ui, sans-serif; padding: 28px 32px; }
+  /* The window opens the page at #en or #fr: the part in that language shows; with neither, the English one. */
+  main { display: none; max-width: 920px; }
+  main:target, body:not(:has(main:target)) main#en { display: block; }
+  h1 { margin: 0 0 20px; font-size: 22px; font-weight: 400; letter-spacing: -.01em; }
+  .figures { display: flex; gap: 36px; margin: 0 0 24px; }
+  .figures div { display: flex; flex-direction: column; }
+  .figures b { font-size: 26px; font-weight: 300; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .figures span, .note { color: var(--muted); font-size: 12.5px; }
+  svg { display: block; width: 100%; max-width: 560px; height: auto; }
+  .bar { fill: var(--bar); } .top { fill: var(--ink); } .track { fill: var(--track); }
+  svg text { fill: var(--muted); font-size: 11px; }
+  svg text.v { fill: var(--ink); }
+  table { width: 100%; border-collapse: collapse; margin: 18px 0 0; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 8px 0; border-top: 1px solid var(--line); font-weight: 400; }
+  th { color: var(--muted); font-size: 12.5px; border-top: 0; }
+  td:last-child, th:last-child { text-align: right; }
+  .note { margin: 18px 0 0; }
+</style>
+</head>
+<body>
+<main id="en" lang="en">
+  <h1>Site visits</h1>
+  <div class="figures">
+    <div><b>1,840</b><span>visits over 7 days</span></div>
+    <div><b>263</b><span>a day on average</span></div>
+    <div><b>0</b><span>broken link out of 214</span></div>
+  </div>
+  <svg viewBox="0 -14 364 186" role="img" aria-label="Visits per day, Monday to Sunday: 212, 238, 226, 274, 291, 331, 268">
+      <rect class="bar" x="0" y="69" width="40" height="81"/>
+      <text class="v" x="20.0" y="63" text-anchor="middle">212</text>
+      <text x="20.0" y="166" text-anchor="middle">M</text>
+      <rect class="bar" x="54" y="59" width="40" height="91"/>
+      <text class="v" x="74.0" y="53" text-anchor="middle">238</text>
+      <text x="74.0" y="166" text-anchor="middle">T</text>
+      <rect class="bar" x="108" y="64" width="40" height="86"/>
+      <text class="v" x="128.0" y="58" text-anchor="middle">226</text>
+      <text x="128.0" y="166" text-anchor="middle">W</text>
+      <rect class="bar" x="162" y="46" width="40" height="104"/>
+      <text class="v" x="182.0" y="40" text-anchor="middle">274</text>
+      <text x="182.0" y="166" text-anchor="middle">T</text>
+      <rect class="bar" x="216" y="39" width="40" height="111"/>
+      <text class="v" x="236.0" y="33" text-anchor="middle">291</text>
+      <text x="236.0" y="166" text-anchor="middle">F</text>
+      <rect class="top" x="270" y="24" width="40" height="126"/>
+      <text class="v" x="290.0" y="18" text-anchor="middle">331</text>
+      <text x="290.0" y="166" text-anchor="middle">S</text>
+      <rect class="bar" x="324" y="48" width="40" height="102"/>
+      <text class="v" x="344.0" y="42" text-anchor="middle">268</text>
+      <text x="344.0" y="166" text-anchor="middle">S</text>
+  </svg>
+  <table>
+    <tr><th>Page</th><th>Visits</th></tr>
+    <tr><td>Holiday hours</td><td>612</td></tr>
+    <tr><td>Order a Yule log</td><td>418</td></tr>
+    <tr><td>Home</td><td>377</td></tr>
+    <tr><td>Sourdough bread</td><td>233</td></tr>
+  </table>
+  <p class="note">Source: the site's log, last 7 days.</p>
+</main>
+<main id="fr" lang="fr">
+  <h1>Visites du site</h1>
+  <div class="figures">
+    <div><b>1 840</b><span>visites sur 7 jours</span></div>
+    <div><b>263</b><span>par jour en moyenne</span></div>
+    <div><b>0</b><span>lien cassé sur 214</span></div>
+  </div>
+  <svg viewBox="0 -14 364 186" role="img" aria-label="Visites par jour, de lundi à dimanche : 212, 238, 226, 274, 291, 331, 268">
+      <rect class="bar" x="0" y="69" width="40" height="81"/>
+      <text class="v" x="20.0" y="63" text-anchor="middle">212</text>
+      <text x="20.0" y="166" text-anchor="middle">L</text>
+      <rect class="bar" x="54" y="59" width="40" height="91"/>
+      <text class="v" x="74.0" y="53" text-anchor="middle">238</text>
+      <text x="74.0" y="166" text-anchor="middle">M</text>
+      <rect class="bar" x="108" y="64" width="40" height="86"/>
+      <text class="v" x="128.0" y="58" text-anchor="middle">226</text>
+      <text x="128.0" y="166" text-anchor="middle">M</text>
+      <rect class="bar" x="162" y="46" width="40" height="104"/>
+      <text class="v" x="182.0" y="40" text-anchor="middle">274</text>
+      <text x="182.0" y="166" text-anchor="middle">J</text>
+      <rect class="bar" x="216" y="39" width="40" height="111"/>
+      <text class="v" x="236.0" y="33" text-anchor="middle">291</text>
+      <text x="236.0" y="166" text-anchor="middle">V</text>
+      <rect class="top" x="270" y="24" width="40" height="126"/>
+      <text class="v" x="290.0" y="18" text-anchor="middle">331</text>
+      <text x="290.0" y="166" text-anchor="middle">S</text>
+      <rect class="bar" x="324" y="48" width="40" height="102"/>
+      <text class="v" x="344.0" y="42" text-anchor="middle">268</text>
+      <text x="344.0" y="166" text-anchor="middle">D</text>
+  </svg>
+  <table>
+    <tr><th>Page</th><th>Visites</th></tr>
+    <tr><td>Horaires des fêtes</td><td>612</td></tr>
+    <tr><td>Commander une bûche</td><td>418</td></tr>
+    <tr><td>Accueil</td><td>377</td></tr>
+    <tr><td>Pain au levain</td><td>233</td></tr>
+  </table>
+  <p class="note">Source : journal du site, 7 derniers jours.</p>
+</main>
+</body>
+</html>

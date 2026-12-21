@@ -80,3 +80,5 @@ an RFC is mostly about; its header lists every format it touches. No file carrie
 | [0039](0039-accounts-rotation-fallback.md) | Several accounts per provider used in turn, an agent's own fallback, providers (AIs and channels) a chart declares | `alta.system/1`, `alta.chart/0.1`, `alta.runtime/0.1` | draft |
 | [0040](0040-channels-add-up.md) | The channels add up, one of them is the default | `alta.system/1`, `alta.spaces/0.1` | accepted |
 | [0041](0041-sessions.md) | Sessions: an owner talks with an agent and follows it live; the runtime side is ACP | `alta.runtime/0.1`, the table of routes | accepted |
+| [0042](0042-projects-context.md) | The context of a project: what its sessions share | `alta.spaces/0.1`, `alta.runtime/0.1` | accepted |
+| [0043](0043-dashboards.md) | Dashboards made by agents | `alta.dashboard/0.1`, the table of routes | accepted |

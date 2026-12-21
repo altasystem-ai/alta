@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pending invoices</title>
+<style>
+  :root { color-scheme: light dark; --ink: #0a0a0a; --soft: #48443e; --muted: #67625a; --paper: #f5f1e8; --line: #dcd5c7; --bar: #847e74; --track: #ebe4d6; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #f5f1e8; --soft: #bdb7ac; --muted: #918c82; --paper: #0a0a09; --line: #2a2925; --bar: #77726a; --track: #1f1e1b; } }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--paper); color: var(--ink); font: 15px/1.5 "Hanken Grotesk", -apple-system, system-ui, sans-serif; padding: 28px 32px; }
+  /* The window opens the page at #en or #fr: the part in that language shows; with neither, the English one. */
+  main { display: none; max-width: 920px; }
+  main:target, body:not(:has(main:target)) main#en { display: block; }
+  h1 { margin: 0 0 20px; font-size: 22px; font-weight: 400; letter-spacing: -.01em; }
+  .figures { display: flex; gap: 36px; margin: 0 0 24px; }
+  .figures div { display: flex; flex-direction: column; }
+  .figures b { font-size: 26px; font-weight: 300; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .figures span, .note { color: var(--muted); font-size: 12.5px; }
+  svg { display: block; width: 100%; max-width: 560px; height: auto; }
+  .bar { fill: var(--bar); } .top { fill: var(--ink); } .track { fill: var(--track); }
+  svg text { fill: var(--muted); font-size: 11px; }
+  svg text.v { fill: var(--ink); }
+  table { width: 100%; border-collapse: collapse; margin: 18px 0 0; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 8px 0; border-top: 1px solid var(--line); font-weight: 400; }
+  th { color: var(--muted); font-size: 12.5px; border-top: 0; }
+  td:last-child, th:last-child { text-align: right; }
+  .note { margin: 18px 0 0; }
+</style>
+</head>
+<body>
+<main id="en" lang="en">
+  <h1>Pending invoices</h1>
+  <div class="figures">
+    <div><b>€1,880</b><span>to collect, 5 invoices</span></div>
+    <div><b>€4,120</b><span>collected this month</span></div>
+    <div><b>17 days</b><span>the oldest</span></div>
+  </div>
+  <svg viewBox="0 0 600 34" role="img" aria-label="Collected €4,120 of €6,000 invoiced this month">
+      <rect class="track" x="0" y="0" width="600" height="10"/>
+      <rect class="top" x="0" y="0" width="412" height="10"/>
+      <text x="0" y="28">collected</text>
+      <text x="600" y="28" text-anchor="end">invoiced €6,000</text>
+  </svg>
+  <table>
+    <tr><th>Customer</th><th>Sent on</th><th>Amount</th></tr>
+    <tr><td>Café des Halles</td><td>Dec 4 · 17 d</td><td>€612</td></tr>
+    <tr><td>Hôtel du Parc</td><td>Dec 9 · 12 d</td><td>€480</td></tr>
+    <tr><td>Town hall, new year reception</td><td>Dec 12 · 9 d</td><td>€388</td></tr>
+    <tr><td>Épicerie Lenoir</td><td>Dec 16 · 5 d</td><td>€244</td></tr>
+    <tr><td>Crèche Les Lutins</td><td>Dec 18 · 3 d</td><td>€156</td></tr>
+  </table>
+  <p class="note">Source: the invoices sent, December.</p>
+</main>
+<main id="fr" lang="fr">
+  <h1>Factures en attente</h1>
+  <div class="figures">
+    <div><b>1 880 €</b><span>à encaisser, 5 factures</span></div>
+    <div><b>4 120 €</b><span>encaissés ce mois-ci</span></div>
+    <div><b>17 jours</b><span>la plus ancienne</span></div>
+  </div>
+  <svg viewBox="0 0 600 34" role="img" aria-label="Encaissé 4 120 € sur 6 000 € facturés ce mois-ci">
+      <rect class="track" x="0" y="0" width="600" height="10"/>
+      <rect class="top" x="0" y="0" width="412" height="10"/>
+      <text x="0" y="28">encaissé</text>
+      <text x="600" y="28" text-anchor="end">facturé 6 000 €</text>
+  </svg>
+  <table>
+    <tr><th>Client</th><th>Envoyée le</th><th>Montant</th></tr>
+    <tr><td>Café des Halles</td><td>4 déc. · 17 j</td><td>612 €</td></tr>
+    <tr><td>Hôtel du Parc</td><td>9 déc. · 12 j</td><td>480 €</td></tr>
+    <tr><td>Mairie, vœux du maire</td><td>12 déc. · 9 j</td><td>388 €</td></tr>
+    <tr><td>Épicerie Lenoir</td><td>16 déc. · 5 j</td><td>244 €</td></tr>
+    <tr><td>Crèche Les Lutins</td><td>18 déc. · 3 j</td><td>156 €</td></tr>
+  </table>
+  <p class="note">Source : factures émises, décembre.</p>
+</main>
+</body>
+</html>

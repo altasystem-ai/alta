@@ -100,6 +100,7 @@ const CHARTS: Item[] = [
       { text: t("Install an agent in a space", "Installer un agent dans un espace"), link: "/charts/guides/spaces" },
       { text: t("Share what a space knows", "Partager ce que sait un espace"), link: "/charts/guides/space-knowledge" },
       { text: t("Agents that talk to each other", "Des agents qui se parlent"), link: "/charts/guides/agent-threads" },
+      { text: t("An agent that makes a dashboard", "Un agent qui fait un tableau de bord"), link: "/charts/guides/agent-dashboards" },
       { text: t("Give the page of an agent its own tabs", "Donner des onglets à la page d'un agent"), link: "/charts/guides/instance-views" },
     ],
   },
@@ -188,7 +189,7 @@ const CORE_API = readdirSync(fileURLToPath(new URL("../reference/advanced/core-a
 
 /** The specifications, in English, generated from docs/standards/: the pages named here in this order, then a page of
  *  the folder this list does not name yet, under its file name, so a new specification is never an orphan. */
-const SPEC_NAMES: [string, string][] = [["alta-chart-0.1", "alta.chart/0.1"], ["alta-runtime-0.1", "alta.runtime/0.1"], ["alta-index-0.1", "alta.index/0.1"], ["alta-attestation-0.1", "alta.attestation/0.1"], ["alta-system-1", "alta.system/1"], ["alta-spaces-0.1", "alta.spaces/0.1"], ["alta-flow-0.1", "alta.flow/0.1"], ["alta-skill-0.1", "alta.skill/0.1"], ["alta-event-0.1", "alta.event/0.1"], ["alta-knowledge-0.1", "alta.knowledge/0.1"], ["alta-decisions-0.1", "alta.decisions/0.1"], ["alta-thread-0.1", "alta.thread/0.1"], ["alta-activity-0.1", "alta.activity/0.1"], ["alta-app-0.1", "alta.app/0.1"], ["alta-os-extension-0.1", "alta.os extension 0.1"], ["platform", "platform"], ["resources", "resources"],
+const SPEC_NAMES: [string, string][] = [["alta-chart-0.1", "alta.chart/0.1"], ["alta-runtime-0.1", "alta.runtime/0.1"], ["alta-index-0.1", "alta.index/0.1"], ["alta-attestation-0.1", "alta.attestation/0.1"], ["alta-system-1", "alta.system/1"], ["alta-spaces-0.1", "alta.spaces/0.1"], ["alta-flow-0.1", "alta.flow/0.1"], ["alta-skill-0.1", "alta.skill/0.1"], ["alta-event-0.1", "alta.event/0.1"], ["alta-knowledge-0.1", "alta.knowledge/0.1"], ["alta-decisions-0.1", "alta.decisions/0.1"], ["alta-thread-0.1", "alta.thread/0.1"], ["alta-dashboard-0.1", "alta.dashboard/0.1"], ["alta-activity-0.1", "alta.activity/0.1"], ["alta-app-0.1", "alta.app/0.1"], ["alta-os-extension-0.1", "alta.os extension 0.1"], ["platform", "platform"], ["resources", "resources"],
   ["runs-routes-checks", "runs, routes, checks"], ["hosted-mode", "hosted mode"],
   ["alta-control-0.1", "alta.control/0.1"], ["alta-install-0.1", "alta.install/0.1"], ["alta-server-0.1", "alta.server/0.1"], ["test-fakes", "test fakes"]];
 const SPEC_PAGES = readdirSync(fileURLToPath(new URL("../reference/advanced/specs/", import.meta.url)))

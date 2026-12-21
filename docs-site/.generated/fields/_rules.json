@@ -2520,6 +2520,20 @@
   "anchor": "chart-threads-outward"
  },
  {
+  "id": "dashboard.schema",
+  "standard": "dashboard",
+  "space": "protocol",
+  "summary": "The file is not the manifest of a dashboard of this version, or not an object.",
+  "anchor": "dashboard-schema"
+ },
+ {
+  "id": "dashboard.field",
+  "standard": "dashboard",
+  "space": "protocol",
+  "summary": "A field of the manifest is malformed: a key it does not have, a `title` that is not one line of 1 to 80 characters (or `{ en, fr }`), an `agent` not written `<chart>/<agent>`, an `updatedAt` that is not an ISO date.",
+  "anchor": "dashboard-field"
+ },
+ {
   "id": "thread.schema",
   "standard": "thread",
   "space": "protocol",
