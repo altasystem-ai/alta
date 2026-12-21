@@ -74,7 +74,7 @@ At the end, the button **Say hello to**, followed by the agent's name, opens a c
 
 <Step title="Look at System" id="system">
 
-While the Setup is not finished, the menu holds only **Setup**, with how many of its steps are done. Once it is, Setup leaves the menu and the window opens on **Workspaces**, the agents' spaces. The menu then lists what is used (**Workspaces**, **Charts**, **Flows**, **Apps**), then, apart, **System**: the settings of the Mac. Its badge counts what is left to do. **System** has five pages:
+While the Setup is not finished, the menu holds only **Setup**, with how many of its steps are done. Once it is, Setup leaves the menu and the window opens on **Home**: the sessions that wait for an answer, the decisions that wait, the sessions that run, the latest activity, and a field to start a session. The menu then lists **New session**, **Home**, **Dashboards**, the projects and the sessions of the workspace shown, then **Configure**, folded: **Team**, **Knowledge**, **Threads**, **Charts**, **Flows**, **Apps** and **System**, the settings of the Mac. The badge of Configure, then of System once Configure is open, counts what is left to do. **System** has five pages:
 
 | Page | What it shows |
 | --- | --- |

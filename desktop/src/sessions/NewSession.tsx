@@ -1,6 +1,7 @@
 // A new session (`#sessions/new`): the agent it starts with (the agents of the workspace shown, as the machine's
 // document names them), one field, the project it starts in, four suggestions. Sending calls POST /api/sessions and
-// opens the session it made.
+// opens the session it made. The same field, compact, is at the top of Home (SessionStart with `compact`: the agent is
+// picked in the field's own row).
 import { useRef, useState } from "react";
 import { AltaError, SESSION_TEXT_MAX, agentKey, type SessionAgent, type SessionsSource } from "@altasystem/ui-core";
 import { sessionsHash, spacesHash } from "../chrome/pages";
@@ -17,12 +18,24 @@ export function refusedWords(e: unknown, lang: Lang): string {
 
 const SUGGESTIONS: SessionsKey[] = ["suggest.morning", "suggest.article", "suggest.orders", "suggest.site"];
 
-export function NewSession({ lang, source, space, agents, projects, project }: {
+export interface SessionStartProps {
   lang: Lang; source: SessionsSource; space: { id: string; title: string }; agents: readonly SessionAgent[];
   projects: readonly { id: string; title: string }[];
   /** The project the address names. */
   project?: string;
-}) {
+}
+
+export function NewSession(p: SessionStartProps) {
+  return (
+    <main className="main session-new" id="sessions" data-view="new" aria-label={t(p.lang, "new.title")}>
+      <h1 className="session-sr">{t(p.lang, "new.title")}</h1>
+      <SessionStart {...p} />
+    </main>
+  );
+}
+
+/** The agent, the field, the project and the suggestions of a new session. */
+export function SessionStart({ lang, source, space, agents, projects, project, compact }: SessionStartProps & { compact?: boolean }) {
   const [agentAt, setAgentAt] = useState<string>();
   const [projectAt, setProjectAt] = useState<string | undefined>(() => (projects.some(p => p.id === project) ? project : undefined));
   const [text, setText] = useState("");
@@ -43,23 +56,28 @@ export function NewSession({ lang, source, space, agents, projects, project }: {
       location.hash = sessionsHash({ view: "session", id: row.id, space: row.space });
     } catch (e) { setRefused(refusedWords(e, lang)); setBusy(false); }
   };
+  const agentOptions = agents.map(a => ({ id: agentKey(a), label: <><Avatar name={textIn(a.title, lang)} size={20} /><span>{textIn(a.title, lang)}</span></> }));
+  const placeholder = compact && agent ? t(lang, "home.placeholder", { name }) : t(lang, "new.placeholder");
   return (
-    <main className="main session-new" id="sessions" data-view="new" aria-label={t(lang, "new.title")}>
-      <h1 className="session-sr">{t(lang, "new.title")}</h1>
-      {agent ? (
-        <Pick className="session-new-agent" part="agent" label={t(lang, "new.agent", { name })} value={agentKey(agent)} onPick={setAgentAt}
-          options={agents.map(a => ({ id: agentKey(a), label: <><Avatar name={textIn(a.title, lang)} size={20} /><span>{textIn(a.title, lang)}</span></> }))}>
+    <>
+      {!agent ? (
+        <p className="session-new-none" data-part="no-agent">{t(lang, "new.noAgent")} <a className="link" href={spacesHash({ view: "add", space: space.id })}>{t(lang, "new.addAgent")}</a></p>
+      ) : !compact && (
+        <Pick className="session-new-agent" part="agent" label={t(lang, "new.agent", { name })} value={agentKey(agent)} onPick={setAgentAt} options={agentOptions}>
           <Avatar name={name} size={64} />
           <span className="session-new-name">{name}{agents.length > 1 && <Icon name="down" size={16} />}</span>
         </Pick>
-      ) : (
-        <p className="session-new-none" data-part="no-agent">{t(lang, "new.noAgent")} <a className="link" href={spacesHash({ view: "add", space: space.id })}>{t(lang, "new.addAgent")}</a></p>
       )}
-      <form className="session-new-box" onSubmit={e => { e.preventDefault(); void send(); }}>
-        <textarea ref={field} className="session-field session-new-field" rows={2} autoFocus placeholder={t(lang, "new.placeholder")} aria-label={t(lang, "new.placeholder")}
+      <form className="session-new-box" data-compact={compact ? "" : undefined} onSubmit={e => { e.preventDefault(); void send(); }}>
+        <textarea ref={field} className="session-field session-new-field" rows={2} autoFocus placeholder={placeholder} aria-label={placeholder}
           value={text} disabled={!agent} onChange={e => setText(e.target.value)}
           onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} />
         <div className="session-composer-row">
+          {compact && agent && (
+            <Pick part="agent" label={t(lang, "new.agent", { name })} value={agentKey(agent)} onPick={setAgentAt} options={agentOptions}>
+              <Avatar name={name} size={18} /><span>{name}</span><Icon name="down" size={12} />
+            </Pick>
+          )}
           <Pick part="project" label={t(lang, "project.pick", { name: picked?.title ?? t(lang, "project.none") })} value={picked?.id ?? ""} onPick={id => setProjectAt(id || undefined)}
             options={[{ id: "", label: t(lang, "project.none") }, ...projects.map(p => ({ id: p.id, label: p.title }))]}>
             <Icon name="folder" /><span>{picked?.title ?? t(lang, "project.none")}</span><Icon name="down" size={12} />
@@ -69,11 +87,11 @@ export function NewSession({ lang, source, space, agents, projects, project }: {
         </div>
       </form>
       {refused && <p className="session-refused" role="alert" data-part="refused">{refused}</p>}
-      <div className="session-new-suggest" role="group" aria-label={t(lang, "new.suggestions")}>
+      <div className="session-new-suggest" data-compact={compact ? "" : undefined} role="group" aria-label={t(lang, "new.suggestions")}>
         {SUGGESTIONS.map(k => (
           <button key={k} type="button" disabled={!agent} onClick={() => { setText(t(lang, k)); field.current?.focus(); }}>{t(lang, k)}</button>
         ))}
       </div>
-    </main>
+    </>
   );
 }

@@ -89,10 +89,12 @@ export type { SpacesThreadsSource, ThreadLine, ThreadSide } from "./flows/spaces
 export {
   SESSION_TEXT_MAX, agentKey, agentsOf, fetchStream, recentSessions, sentLeft, sessionCatchUp, sessionEventDecoder, sessionGroups, sessionLive, sessionParts, sessionReduce,
   sessionsSource, sessionsSourceOver, spaceAgents, stepsStatus, streamRetryMs, waitingSessions,
+  SIDE_MAX, homeSessions, openTiles, parsePatch, sessionTail, tilesOf, tilesWith, tilesWithout, writtenPaths,
 } from "./flows/sessions";
 export type {
   SessionAgent, SessionAsk, SessionAskKind, SessionChanges, SessionEvent, SessionGroups, SessionItem, SessionLive, SessionModes, SessionPart, SessionPlanEntry, SessionRow,
   SessionState, SessionStepStatus, SessionStreamHandlers, SessionTool, SessionView, SessionsPage, SessionsQuery, SessionsSource, StreamTransport,
+  HomeSessions, PatchHunk, PatchLine,
 } from "./flows/sessions";
 export { activitySource, activitySourceOver, agentTitle, capShare, dayShift, eventTitle } from "./flows/activity";
 export type { Activity, ActivityCap, ActivitySource, AgentActivity, ChartActivity, RecentEvent } from "./flows/activity";
