@@ -176,7 +176,7 @@ export function Sidebar({ lang, setLang, demo, page, apps, current, token, syste
           <li key={r.id}>
             <a className="nav-row" data-session={r.id} data-state={r.state} aria-current={sRoute?.view === "session" && sRoute.id === r.id ? "page" : undefined} href={sessionsHash({ view: "session", id: r.id, space: r.space })}>
               <span className="session-mark" data-state={r.state ?? "idle"} role={r.state ? "img" : undefined} aria-hidden={r.state ? undefined : true} aria-label={r.state ? tr(lang, `nav.session.${r.state}` as const) : undefined} />
-              <span className="nav-row-name">{r.title}</span>
+              <span className="nav-row-name">{r.title || tr(lang, "nav.sessionUntitled")}</span>
             </a>
           </li>
         ))}

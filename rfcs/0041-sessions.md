@@ -1,8 +1,8 @@
-# RFC 0000: Sessions: an owner talks with an agent and follows it live; the runtime side is ACP
+# RFC 0041: Sessions: an owner talks with an agent and follows it live; the runtime side is ACP
 
 | | |
 |---|---|
-| State | draft |
+| State | accepted |
 | Format | `alta.runtime/0.1` (seven optional session verbs, §3.4), the table of routes (`/api/sessions`), a file of the server (`alta.sessions/0.1`) |
 | Issue | none (from the owner's request: start a session with an agent, follow it, answer what it asks, find every session in one list) |
 | Authors | the maintainers |

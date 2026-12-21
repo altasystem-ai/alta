@@ -149,7 +149,7 @@ export function SessionView({ lang, source, id }: { lang: Lang; source: Sessions
       <section className="session-main">
         <header className="session-head">
           {back}
-          <h1 className="session-title">{s.title}</h1>
+          <h1 className="session-title">{s.title || t(lang, "untitled")}</h1>
           <p className="session-meta">
             {s.state && <span className="session-chip" data-state={s.state} data-part="state">{t(lang, `state.${s.state}` as const)}</span>}
             <span className="session-agent"><Avatar name={name} size={20} /><span>{name}</span></span>

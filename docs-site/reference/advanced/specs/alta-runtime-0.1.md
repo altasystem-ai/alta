@@ -511,7 +511,7 @@ and `--params {"snapshotId":…,"action":…}`: a constant argv, the JSON one ar
 
 ### 3.4 Sessions: the seven session verbs, and ACP
 
-Proposal: RFC "Sessions" (`rfcs/0000-sessions.md`). A **session** is a conversation with one agent, kept by the
+Proposal: RFC "Sessions" (`rfcs/0041-sessions.md`). A **session** is a conversation with one agent, kept by the
 runtime. The owner starts one, follows it live, answers what the agent asks and finds every session of the runtime
 in one list, through the routes `/api/sessions` of the server ([runs-routes-checks](runs-routes-checks),
 "Sessions"). Between the server and an adapter, the contract for sessions is **ACP**, the Agent Client Protocol

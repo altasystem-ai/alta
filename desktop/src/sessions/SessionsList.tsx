@@ -66,7 +66,7 @@ export function SessionsList({ lang, source, space, agents, projects }: {
           <span className="sessions-subject">
             <span className="sessions-mark">{r.state && <StateMark state={r.state} label={t(lang, `state.${r.state}` as const)} />}</span>
             <span className="sessions-words">
-              <span className="sessions-title">{r.title}</span>
+              <span className="sessions-title">{r.title || t(lang, "untitled")}</span>
               {r.git && <span className="sessions-git" data-part="git">{gitWords(r.git)}</span>}
             </span>
           </span>
