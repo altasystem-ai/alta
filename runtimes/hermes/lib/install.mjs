@@ -1,5 +1,5 @@
 // `detect`, `runtime.install` and the check `runtime { id, state }` of the adapter hermes (alta-runtime §3, §8).
-// Seen on Hermes Agent v0.23.6 in a test VM (runtimes/hermes/README.md):
+// Seen on Hermes Agent v1.0.8 in a test VM (runtimes/hermes/README.md):
 //
 //   detect    read from the install, never a command that looks for updates (`hermes --version` asks git whether an
 //             update exists): the version is `displayVersion` of ~/.hermes/hermes-agent/install-stamp.json (written by
@@ -7,11 +7,12 @@
 //             "running"` and its `pid` is a live process. No program is run, no network, no model call. One host
 //             gateway serves every profile (agent): it runs their cron jobs and their channels.
 //   install   nothing to do when detect says present, in range and healthy. Otherwise, after the plan card:
-//             1. the official installer, pinned: scripts/install.sh of tag v0.23.6, its sha256 checked, run with
-//                bash and a constant argv: --non-interactive --skip-computer-use (no setup wizard, no login, no
-//                model; the desktop-control driver left out). It clones Hermes into ~/.hermes/hermes-agent, gets uv and
+//             1. the official installer, pinned: scripts/install.sh of tag v1.0.8, its sha256 checked, run with
+//                bash and a constant argv: --non-interactive --skip-computer-use --commit <v1.0.8> (no setup wizard, no
+//                login, no model; the desktop-control driver left out; that version and no later one). It clones Hermes into ~/.hermes/hermes-agent, gets uv and
 //                Python, and writes ~/.local/bin/hermes and a PATH line in the shell's rc files. 3 to 4 minutes.
 //             2. `hermes gateway install --start-now`: the launchd (macOS) or systemd --user (Linux) service.
+//             3. Alta's plugin in Hermes' default profile (lib/link.mjs).
 //             The installer takes minutes: `apply` answers at once with a job (server/lib/jobs.mjs) and goes on in
 //             the background; the job's file says how it ended. Only the gateway missing: done in the turn.
 //   check     `runtime { state: "installed" }`: present and in range; `{ state: "alive" }`: and the gateway runs.
@@ -29,12 +30,14 @@ import { assertSandbox, SANDBOX } from "../../../server/lib/sandbox.mjs";
 import { childEnv } from "../../../server/lib/bins.mjs";
 import { startJob } from "../../../server/lib/jobs.mjs";
 import { hermesHome, hm, program, say } from "./hm.mjs";
+import { link } from "./link.mjs";
 
 const SV = await core("charts/semver.ts");
 export const INSTALLER = {
-  url: "https://raw.githubusercontent.com/NousResearch/hermes-agent/v0.23.6/scripts/install.sh",
-  sha256: "8d965a522cc93defb2690c3928591fb0a2a8b85e8ed727efe385cf868a89068a",
-  argv: ["--non-interactive", "--skip-computer-use"],
+  url: "https://raw.githubusercontent.com/NousResearch/hermes-agent/v1.0.8/scripts/install.sh",
+  sha256: "4ce214a9ab9b862c1c950f2fa7fc5cb7d8da4e62fae82e3f775e82ce8ed0265c",
+  // the commit of v1.0.8: without it the script takes the latest release, whatever it is that day
+  argv: ["--non-interactive", "--skip-computer-use", "--commit", "a6a705983d77be85fa50121eb5f7768f4f6c321d"],
 };
 const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
@@ -121,7 +124,7 @@ export const make = (manifest, update) => {
       const base = {
         summary: "Install Hermes Agent",
         title: say("Install Hermes Agent", "Installer Hermes Agent"),
-        command: `bash install.sh ${INSTALLER.argv.join(" ")} (Hermes' own installer, v0.23.6, sha256 checked); hermes gateway install --start-now`,
+        command: `bash install.sh ${INSTALLER.argv.join(" ")} (Hermes' own installer, v1.0.8, sha256 checked); hermes gateway install --start-now; hermes plugins enable alta-link`,
         writes: ["~/.hermes/", "~/.local/bin/hermes", "~/.zshrc, ~/.zprofile (a PATH line)", "the gateway's login service"],
         undo: { how: "command", command: "hermes uninstall", text: say("Hermes' own uninstaller removes what its installer added; the game never deletes anything.", "Le désinstalleur de Hermes retire ce que son installeur a ajouté ; le jeu n'efface jamais rien.") },
       };
@@ -149,7 +152,7 @@ export const make = (manifest, update) => {
           const g = await hm(["gateway", "install", "--start-now"], { timeout: 120000 });
           if (!g.ok) return { ok: false, error: "hermes gateway install failed" };
         }
-        for (let i = 0; i < 30; i++) { const d = await detect(manifest); if (ready(d)) return { ok: true, changed: true, version: d.version }; await new Promise(r => setTimeout(r, 1000)); }
+        for (let i = 0; i < 30; i++) { const d = await detect(manifest); if (ready(d)) { const l = await link("main", { log }); return l.ok ? { ok: true, changed: true, version: d.version } : l; } await new Promise(r => setTimeout(r, 1000)); }
         return { ok: false, error: (await detect(manifest)).detail };
       };
       if (before.present && before.inRange) return gateway();

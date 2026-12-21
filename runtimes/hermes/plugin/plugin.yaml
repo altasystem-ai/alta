@@ -1,0 +1,11 @@
+name: alta-link
+version: "1.0.0"
+description: Tells Alta OS what happens in Hermes, lets the agents of a chart write to each other, and holds Alta's daily cap between agents.
+provides_tools:
+  - agent_send
+provides_hooks:
+  - pre_tool_call
+  - on_session_end
+  - on_skill_lifecycle
+  - on_human_input_request
+  - on_human_input_resolved

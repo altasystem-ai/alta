@@ -54,7 +54,7 @@ The project is in alpha. "Where it stands" is what the code does today; the sect
 - **Third-party charts**: a publisher's signature required and checked on each chart (today the index is signed, and
   a chart's own attestation is optional), and a network-off install test for charts that say they are local (see
   [docs/oss/MARKETPLACE-MODERATION.md](docs/oss/MARKETPLACE-MODERATION.md)).
-- **Other machines**: the cloud (a hosted mode), and the Hermes adapter at parity with OpenClaw (a team of agents).
+- **Other machines**: the cloud (a hosted mode), and the Hermes adapter at parity with OpenClaw (its MCP servers, more channels).
 - **From a phone**: decisions and activity readable away from the machine.
 - **`alta.chart/0.2`**: `locality` required on every kind that installs something, `author` as an object,
   `publisher/id` chart ids, SPDX licence expressions required. Through RFCs.

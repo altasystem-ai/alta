@@ -5,8 +5,8 @@
     "en": "Hermes Agent",
     "fr": "Hermes Agent"
   },
-  "adapter": "0.2.0",
-  "runtime": ">=0.23.6 <0.24.0",
+  "adapter": "0.3.0",
+  "runtime": ">=1.0.8 <1.1.0",
   "chart": "runtime-hermes",
   "hosts": {
     "platforms": [
@@ -28,7 +28,7 @@
     "channel": "native",
     "browser": "native",
     "mcp": "native",
-    "multi-agent": "none",
+    "multi-agent": "assisted",
     "permissions.tools": "assisted",
     "exec.allowlist": "none",
     "mind.choice": "native",
@@ -54,7 +54,8 @@
   "repairs": [
     "service.restart",
     "runtime.recover",
-    "automation.rerun"
+    "automation.rerun",
+    "runtime.link"
   ],
   "tools": {
     "map": {
@@ -74,6 +75,7 @@
       ],
       "web.fetch": "web",
       "agent.spawn": "delegation",
+      "agent.send": "alta",
       "board.list": "kanban",
       "board.read": "kanban",
       "board.create": "kanban",
