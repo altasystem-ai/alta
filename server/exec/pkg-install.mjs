@@ -21,7 +21,7 @@
 //   claude       script https://claude.ai/install.sh → claude (~/.local/bin); the cask claude-code is not used (above)
 //   codex        script https://chatgpt.com/codex/install.sh → codex (~/.local/bin); it asks nothing with
 //                CODEX_NON_INTERACTIVE=1, checks the SHA-256 of what it downloads, and keeps it in ~/.codex/packages
-//   agy          script https://antigravity.google/cli/install.sh → agy (~/.local/bin): Google's Antigravity CLI. The
+//   antigravity  script https://antigravity.google/cli/install.sh → agy (~/.local/bin): Google's Antigravity CLI. The
 //                script reads the version, address and SHA-512 from Google's manifest, checks the download, then runs
 //                `agy install` (adds ~/.local/bin to the shell's PATH); the CLI updates itself afterwards
 //   ollama       formula ollama             → ollama
@@ -67,7 +67,7 @@ export const PACKAGES = {
   codex: { what: { en: "the ChatGPT command line", fr: "la ligne de commande de ChatGPT" }, label: "Codex", kind: "script", bin: "codex", os: MAC,
     script: { url: "https://chatgpt.com/codex/install.sh", maker: "OpenAI", dest: ".local/bin", files: "~/.codex/packages", env: { CODEX_NON_INTERACTIVE: "1" },
       undo: "rm -f ~/.local/bin/codex && rm -rf ~/.codex/packages" } },
-  agy: { what: { en: "the Antigravity command line", fr: "la ligne de commande d'Antigravity" }, label: "Antigravity CLI", kind: "script", bin: "agy", os: MAC,
+  antigravity: { what: { en: "the Antigravity command line", fr: "la ligne de commande d'Antigravity" }, label: "Antigravity CLI", kind: "script", bin: "agy", os: MAC,
     script: { url: "https://antigravity.google/cli/install.sh", maker: "Google", dest: ".local/bin", files: "~/.gemini/antigravity-cli", updates: true,
       undo: "rm -f ~/.local/bin/agy && rm -rf ~/.gemini/antigravity-cli" } },
   ollama: { what: { en: "runs models on this machine", fr: "fait tourner des modèles ici" }, label: "Ollama", kind: "formula", token: "ollama", bin: "ollama", os: MAC_LINUX },

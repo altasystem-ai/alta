@@ -13,7 +13,7 @@ import { calls, FAKES, sandboxEnv } from "./helpers/server";
 const home = mkdtempSync(join(tmpdir(), "world-claude-"));
 const fakes = join(home, "bin");
 mkdirSync(fakes);
-for (const f of readdirSync(join(FAKES, "bin"))) if (f !== "claude") symlinkSync(join(FAKES, "bin", f), join(fakes, f));
+for (const f of readdirSync(join(FAKES, "bin"))) if (f !== "claude" && f !== "agy") symlinkSync(join(FAKES, "bin", f), join(fakes, f));
 Object.assign(process.env, sandboxEnv(home, { ALTA_BIN_PATH: [fakes, join(home, ".local/bin")].join(delimiter) }));
 
 const { createEngine } = await import("../server/runs/engine.mjs" as any);
@@ -128,6 +128,22 @@ describe("Claude Code: Anthropic's installer, not Homebrew", () => {
     const r = await e.run(p.planId, { agree: true, wait: true });
     expect(r).toMatchObject({ state: "ok", result: { ok: true, pkg: "codex", installed: true } });
     expect(await signin({ type: "signin", mind: "codex" })).toMatchObject({ status: "fail", detail: "not signed in to Codex yet" });
+  });
+
+  it("Antigravity CLI: its sign-in says missing with Install it first, Google's installer puts agy in ~/.local/bin", async () => {
+    const e = engine();
+    const s = await e.plan("signin.cli", { tool: "antigravity", flow: "link-code", hosts: "accounts.google.com" });
+    expect(s.card.missing).toMatchObject({ pkg: "antigravity", executor: "pkg.install", args: { pkg: "antigravity" } });
+    const p = await e.plan("pkg.install", { pkg: "antigravity" });
+    expect(p.card).toMatchObject({ command: "curl -fsSL https://antigravity.google/cli/install.sh | bash", title: { en: "Install Antigravity CLI", fr: "Installer Antigravity CLI" },
+      undo: { command: "rm -f ~/.local/bin/agy && rm -rf ~/.gemini/antigravity-cli" } });
+    expect(p.card.body.fr).toMatch(/^L'installeur de Google lui-même/);
+    expect(p.card.blocked).toBeUndefined();
+    const r = await e.run(p.planId, { agree: true, wait: true });
+    expect(r).toMatchObject({ state: "ok", result: { ok: true, pkg: "antigravity", installed: true } });
+    expect(existsSync(join(home, ".local/bin/agy"))).toBe(true);
+    expect(await signin({ type: "signin", tool: "antigravity" })).toMatchObject({ status: "fail" });
+    expect((await e.plan("signin.cli", { tool: "antigravity", flow: "link-code", hosts: "accounts.google.com" })).card.missing).toBeUndefined();
   });
 
   it("progress: the download, then the installer's own lines within the install phase", async () => {

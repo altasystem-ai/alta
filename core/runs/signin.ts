@@ -132,8 +132,9 @@ const CLAUDE_HOSTS = ["claude.ai", "claude.com", "platform.claude.com", "console
  *   gemini  `alta-mind-key` (RFC 0028): the Gemini API key of the mind `gemini`. `set gemini` reads the key on its
  *           standard input and writes it in the runtime's own secret store (the runtime's documented place for a
  *           provider key, mode 600, RFC 0028 §3); `status gemini` exits 0 when a key is there (it never prints or reads it back).
- *   antigravity  Google's Antigravity CLI (`agy`, antigravity.google/docs/cli, December 2026): `agy login --no-browser`
- *           prints a Google sign-in link (https://accounts.google.com/o/oauth2/…) and reads the authorization code
+ *   antigravity  Google's Antigravity CLI 1.6.1 (`agy`, read from the CLI itself, December 2026): `agy login --no-browser`
+ *           prints "Open this URL in a browser to sign in with Google:", https://accounts.google.com/o/oauth2/auth?…, then
+ *           "Paste the authorization code (or full callback URL) and press Enter:", and reads the authorization code
  *           the page then gives on its standard input; `agy login` is its own browser flow; `agy login --status` exits 0
  *           when signed in, 1 otherwise. The CLI keeps its own sign-in (~/.gemini/antigravity-cli): the runtime that
  *           thinks with Antigravity launches `agy acp` and holds no token of it. `agy -p "<prompt>"` runs one prompt and
@@ -219,9 +220,9 @@ export const SIGNIN_TOOLS: readonly SigninTool[] = [
     live: { argv: ["live", "gemini"], says: "^accepted$" },
   },
   {
-    id: "antigravity", program: "agy", label: { en: "Antigravity", fr: "Antigravity" }, product: "Antigravity CLI", pkg: "agy",
+    id: "antigravity", program: "agy", label: { en: "Antigravity", fr: "Antigravity" }, product: "Antigravity CLI", pkg: "antigravity",
     ways: {
-      "link-code": { argv: ["login", "--no-browser"], hosts: ["accounts.google.com"], paths: ["/o/oauth2/"], noBrowser: ["BROWSER"], minutes: 10 },
+      "link-code": { argv: ["login", "--no-browser"], hosts: ["accounts.google.com"], paths: ["/o/oauth2/"], prompt: "Paste the authorization code", noBrowser: ["BROWSER"], minutes: 10 },
       "tool-browser": { argv: ["login"], minutes: 10 },
     },
     status: { argv: ["login", "--status"], read: "exit-0" },

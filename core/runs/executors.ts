@@ -160,7 +160,7 @@ const MAC_LINUX: OS[] = ["macos", "linux"];
 const setup = (id: string, hosted = false, os: OS[] = ["macos"]): ExecutorInfo => ({ id, cap: "setup", os, hosted, writes: true });
 
 /** Packages `pkg.install` knows (the formula of each lives in its file, server/exec/pkg-install.mjs). */
-export const PKGS = ["claude", "codex", "agy", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli"] as const;
+export const PKGS = ["claude", "codex", "antigravity", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli"] as const;
 /** The modules a step may install: the module charts of modules/ (modules/<id>/chart.json, kind module; tests/charts.test.ts keeps the two equal). */
 export const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription", "flows-inngest", "library"] as const;
 /** The six parts of the Alta install (engine/STEPS.md). */

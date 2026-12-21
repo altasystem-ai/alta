@@ -14,14 +14,23 @@ const argv = process.argv.slice(2);
 logCall("bash", argv);
 let text = "";
 try { text = readFileSync(argv[0] ?? "", "utf8"); } catch {}
-const codex = text.includes("FAKE CODEX INSTALLER");
-if (argv.length !== 1 || !(codex || text.includes("FAKE CLAUDE CODE INSTALLER"))) { process.stderr.write("fake bash: only runs the fake installers of Claude Code and Codex\n"); process.exit(2); }
+const codex = text.includes("FAKE CODEX INSTALLER"), agy = text.includes("FAKE ANTIGRAVITY CLI INSTALLER");
+if (argv.length !== 1 || !(codex || agy || text.includes("FAKE CLAUDE CODE INSTALLER"))) { process.stderr.write("fake bash: only runs the fake installers of Claude Code, Codex and the Antigravity CLI\n"); process.exit(2); }
 const home = process.env.HOME;
 if (!home || home !== process.env.ALTA_USER_HOME) { process.stderr.write("fake bash: HOME is not the test home\n"); process.exit(3); }
 const out = s => process.stdout.write(s + "\n");
-out(codex ? "==> Installing Codex CLI" : "Setting up Claude Code...");
+out(codex ? "==> Installing Codex CLI" : agy ? "Installing Antigravity CLI..." : "Setting up Claude Code...");
 await sleep(delayOf("bash", ""));
 if (fails("bash", "")) { process.stderr.write("Checksum verification failed\n"); process.exit(1); }
+if (agy) {
+  // Like Google's: the CLI in ~/.local/bin/agy, then `agy install` configures the shell; nothing asked.
+  mkdirSync(join(home, ".local/bin"), { recursive: true });
+  const link = join(home, ".local/bin/agy");
+  rmSync(link, { force: true });
+  symlinkSync(join(dirname(fileURLToPath(import.meta.url)), "agy"), link);
+  out("Antigravity CLI installed to ~/.local/bin/agy");
+  process.exit(0);
+}
 if (codex) {
   // Like OpenAI's: the launcher in ~/.local/bin/codex, the package under ~/.codex/packages; it asks nothing only when told so.
   if (process.env.CODEX_NON_INTERACTIVE !== "1") { process.stderr.write("fake bash: the Codex installer would ask a question\n"); process.exit(4); }

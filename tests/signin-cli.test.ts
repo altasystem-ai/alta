@@ -44,6 +44,9 @@ describe("reading a program's output", () => {
   });
   it("the table keeps its promises", () => {
     expect(executorTableProblems()).toEqual([]);
+    // signin.cli installs the package named by its `tool`: a tool's package is the tool's own id, or its card could
+    // never offer "Install it first".
+    for (const t of SIGNIN_TOOLS) if (t.pkg) expect(t.pkg, t.id).toBe(t.id);
     for (const t of SIGNIN_TOOLS) for (const [f, w] of Object.entries(t.ways)) {
       if (["link-code", "device-code", "email-link"].includes(f)) expect(w!.hosts?.length, `${t.id} ${f}`).toBeGreaterThan(0);
       for (const a of w!.argv) expect(a).toMatch(/^[A-Za-z0-9._\/=-]{1,80}$/);
@@ -214,9 +217,9 @@ describe("the server: link and code from the player's browser", () => {
   it("antigravity: the Google sign-in link of `agy login --no-browser` is shown, the code pasted signs in, the proof passes", async () => {
     const { plan, id } = await start(s, { tool: "antigravity", flow: "link-code", hosts: "accounts.google.com" });
     expect(plan.card).toMatchObject({ title: { en: "Sign in to Antigravity", fr: "Connexion à Antigravity" }, command: "agy login --no-browser", signin: { tool: "antigravity", flow: "link-code", hosts: ["accounts.google.com"] } });
-    expect(await until(async () => (await view(s, id)).live?.url)).toBeTruthy();
+    expect(await until(async () => (await view(s, id)).live?.phase === "code")).toBe(true);
     expect((await view(s, id)).live).toMatchObject({ flow: "link-code", host: "accounts.google.com" });
-    expect((await view(s, id)).live.url).toMatch(/^https:\/\/accounts\.google\.com\/o\/oauth2\/v2\/auth\?/);
+    expect((await view(s, id)).live.url).toMatch(/^https:\/\/accounts\.google\.com\/o\/oauth2\/auth\?/);
     const seen: unknown[] = [];
     const good = await post(s, "/api/runs/input", { id, code: "4/fake-good-code" });
     expect(good.status).toBe(200);

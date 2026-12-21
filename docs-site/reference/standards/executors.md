@@ -491,7 +491,7 @@ Installs a program of a closed list with Homebrew (`brew install`), with progres
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `pkg` | choice | `claude`, `codex`, `agy`, `ollama`, `whisper-cpp`, `gogcli`, `rmapi`, `ffmpeg`, `restic`, `wacli` | yes |
+| `pkg` | choice | `claude`, `codex`, `antigravity`, `ollama`, `whisper-cpp`, `gogcli`, `rmapi`, `ffmpeg`, `restic`, `wacli` | yes |
 
 **Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted · **Progress** yes
 
