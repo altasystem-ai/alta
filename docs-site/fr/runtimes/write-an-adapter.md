@@ -131,6 +131,16 @@ Le test en vrai écrit dans le runtime du dossier que nomme `ALTA_USER_HOME` : l
 
 </Step>
 
+<Step title="Donner ses sessions au propriétaire" id="sessions">
+
+Cette étape est facultative. Sans elle, le propriétaire installe toujours des charts sur le runtime, et ne voit aucune session de ses agents.
+
+Une session est une conversation avec un agent que le propriétaire suit en direct. Le contrat est ACP, l'[Agent Client Protocol](https://agentclientprotocol.com) : si le runtime a un programme qui parle ACP sur l'entrée et la sortie standard, les sept verbes de session sont l'argv de ce programme et les noms de ses sessions. `runtimes/lib/acp.mjs` est le client : `connect({ program, args, onUpdate, onAsk })` lance le programme avec un argv constant et donne `request` et `notify` ; `initializeParams` dit que le client ne lit aucun fichier et n'ouvre aucun terminal pour l'agent.
+
+Répondre à `session.list`, `session.new`, `session.load`, `session.prompt`, `session.mode`, `session.cancel` et `session.close`, les sept. Passer chaque mise à jour d'ACP à `ctx.update` sans la changer, et chaque demande de permission à `ctx.ask` ; quand personne ne peut être interrogé, répondre `{ outcome: "cancelled" }`, jamais un oui. La [référence](/fr/runtimes/reference#verbes-de-session) liste l'entrée et la sortie de chaque verbe ; `runtimes/openclaw/lib/sessions.mjs` est un exemple complet.
+
+</Step>
+
 <Step title="Écrire son chart, puis l'inscrire" id="chart">
 
 Le squelette a écrit le chart de runtime, `runtime-my-runtime`, le chart de sorte `runtime` qui installe le runtime et prouve qu'il est en vie :

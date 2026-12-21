@@ -131,6 +131,16 @@ The live test writes to the runtime in the home `ALTA_USER_HOME` names, so run i
 
 </Step>
 
+<Step title="Give the owner its sessions" id="sessions">
+
+This step is optional. Without it, the owner still installs charts on your runtime, and sees no session of its agents.
+
+A session is a conversation with one agent that the owner follows live. The contract is ACP, the [Agent Client Protocol](https://agentclientprotocol.com): if your runtime has a program that speaks ACP on standard input and output, the seven session verbs are that program's argv and the names of its sessions. `runtimes/lib/acp.mjs` is the client: `connect({ program, args, onUpdate, onAsk })` starts the program with a constant argv and gives you `request` and `notify`; `initializeParams` says the client reads no file and opens no terminal for the agent.
+
+Answer `session.list`, `session.new`, `session.load`, `session.prompt`, `session.mode`, `session.cancel` and `session.close`, all seven. Pass each ACP update to `ctx.update` unchanged, and each permission request to `ctx.ask`; when nobody can be asked, answer `{ outcome: "cancelled" }`, never a yes. The [reference](/runtimes/reference#session-verbs) lists each verb's input and output; `runtimes/openclaw/lib/sessions.mjs` is a complete example.
+
+</Step>
+
 <Step title="Write its chart, then register it" id="chart">
 
 The skeleton wrote the runtime chart, `runtime-my-runtime`, the chart of kind `runtime` that installs your runtime and proves it alive:

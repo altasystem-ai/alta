@@ -78,3 +78,4 @@ an RFC is mostly about; its header lists every format it touches. No file carrie
 | [0037](0037-bundles.md) | Bundles: a whole service in one install (`kind: "bundle"`) | `alta.chart/0.1`, `alta.system/1` | accepted |
 | [0038](0038-account-sign-ins.md) | The sign-ins of a machine: what a chart asks, their state, renewing them | `alta.system/1`, `alta.spaces/0.1` | accepted |
 | [0039](0039-accounts-rotation-fallback.md) | Several accounts per provider used in turn, an agent's own fallback, providers (AIs and channels) a chart declares | `alta.system/1`, `alta.chart/0.1`, `alta.runtime/0.1` | draft |
+| [not numbered yet](0000-sessions.md) | Sessions: an owner talks with an agent and follows it live; the runtime side is ACP | `alta.runtime/0.1`, the table of routes | draft |
