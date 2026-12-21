@@ -73,9 +73,23 @@ describe("workflow.remove", () => {
     expect(lstatSync(join(arch, readdirSync(arch).find(f => f.startsWith("sunrise"))!)).isSymbolicLink()).toBe(true);
     expect(readdirSync(join(arch, "skills")).length).toBe(2);
 
+    // Only its MANIFEST.yaml line left: the card says that alone.
+    writeFileSync(join(HOME, "core/MANIFEST.yaml"), MANIFEST);
+    expect(ex.plan({ id: "briefing" }, await ex.probe({ id: "briefing" })).body).toEqual({
+      en: "Its line in MANIFEST.yaml is taken out. What it requires stays: another chart may use it.",
+      fr: "Sa ligne de MANIFEST.yaml est retirée. Ce dont il a besoin reste : un autre chart peut s'en servir.",
+    });
+    await ex.run({ id: "briefing" });
     // Run again: nothing left, it says so.
     expect(ex.plan({ id: "briefing" }, await ex.probe({ id: "briefing" })).body.en).toBe("Nothing of Briefs is left on this machine.");
     expect(await ex.run({ id: "briefing" })).toMatchObject({ ok: true, archived: { links: [], skills: [] }, manifest: false });
     expect(existsSync(join(bin, "rm-deliver"))).toBe(true);
+  });
+
+  it("its card, through the runs engine, says how to undo it: add the chart again", async () => {
+    const { createEngine } = await import("../server/runs/engine.mjs" as any);
+    const e = createEngine({ caps: { install: true }, host: { os: "macos", arch: "arm64", hosted: false } });
+    const p = await e.plan("workflow.remove", { id: "briefing" });
+    expect(p.card.undo).toMatchObject({ how: "command", text: { en: "Adding the chart again installs the module again.", fr: "Ajouter de nouveau le chart réinstalle le module." } });
   });
 });
