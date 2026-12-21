@@ -388,7 +388,7 @@ instructions, and the context files by their path in the session's folder (the p
 files are named, never copied: the server reads a size, never a file's text, and the agent reads the files itself
 with its own tools. `agents` are agents of the space's instances the owner says work on the project: a page offers
 them first when a session starts there; a project chart still declares no agent. How the context reaches the agent
-is the verb `session.prompt`'s `context` ([alta-runtime-0.1](alta-runtime-0.1) §3.4): the server sends it once,
+is the verb `session.prompt`'s `context` ([alta-runtime-0.1](alta-runtime-0.1) §3.5): the server sends it once,
 with the first turn of `POST /api/sessions { project }` ([runs-routes-checks](runs-routes-checks), "Sessions"). The
 context is in the spaces file and in that turn only: never in the machine's document, an event, a decision, the run
 journal or a log.

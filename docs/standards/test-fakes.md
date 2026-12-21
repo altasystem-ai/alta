@@ -44,7 +44,7 @@ The sign-in fakes (state in `$ALTA_USER_HOME/.fake-<program>-login`, never a rea
   (`tests/fakes/openclaw/lib/phone.mjs`: home screen, an app `com.example.video` with a gallery, a caption screen and a
   Post button, a profile; another app `com.example.messages`), kept in `$ALTA_USER_HOME/.fake-openclaw-phone.json`
   (what was posted included), and answers as OpenClaw does (`{ ok, payloadJSON }`).
-- `openclaw acp` (`acp.mjs`, alta-runtime §3.4): OpenClaw's ACP bridge, JSON-RPC on standard input and output, one
+- `openclaw acp` (`acp.mjs`, alta-runtime §3.5): OpenClaw's ACP bridge, JSON-RPC on standard input and output, one
   message per line. Its sessions are the fake Gateway's, in `$ALTA_USER_HOME/.fake-openclaw-sessions.json` (`{
   sessions: { "<key>": { title?, updatedAt, cwd?, mode?, messages: [{ role, text }] } } }`, which a test writes
   first). It answers `initialize`, `session/list` (pages of `FAKE_OPENCLAW_ACP_PAGE`), `session/new` (under

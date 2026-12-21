@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/sessions/session.ts"><code>core/sessions/session.ts</code></a> · <code>npm run docs:gen</code></p>
 
-Sessions (RFC "Sessions": the session verbs of alta-runtime §3.4, the routes /api/sessions of runs-routes-checks). A session is a conversation with one agent that the runtime keeps. The runtime layer speaks ACP (Agent Client Protocol): an adapter hands the server ACP's own `session/update` payloads and permission requests, and this file turns them into what a page reads (items, a plan, an ask, modes). Pure: no disk, no clock of its own, no network. The protocol names no app.
+Sessions (RFC "Sessions": the session verbs of alta-runtime §3.5, the routes /api/sessions of runs-routes-checks). A session is a conversation with one agent that the runtime keeps. The runtime layer speaks ACP (Agent Client Protocol): an adapter hands the server ACP's own `session/update` payloads and permission requests, and this file turns them into what a page reads (items, a plan, an ask, modes). Pure: no disk, no clock of its own, no network. The protocol names no app.
 
 **Standards that cite this file**: [alta.runtime/0.1: the runtime and its adapter](/reference/advanced/specs/alta-runtime-0.1) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
 
@@ -126,7 +126,7 @@ interface Modes { current: string; available: { id: string; title: string }[] }
 
 ### `RuntimeSession` <Badge type="info" text="interface" />
 
-A session as an adapter's `session.list` names it (alta-runtime §3.4).
+A session as an adapter's `session.list` names it (alta-runtime §3.5).
 
 ```ts
 interface RuntimeSession { id: string; agent?: string; title?: string; at?: string; cwd?: string }
@@ -196,7 +196,7 @@ const MAX_RUNTIME_SESSION_ID = 300
 
 ### `SESSION_VERBS` <Badge type="info" text="const" />
 
-The session verbs of an adapter (alta-runtime §3.4): all of them, or none.
+The session verbs of an adapter (alta-runtime §3.5): all of them, or none.
 
 ```ts
 const SESSION_VERBS = ["session.list", "session.new", "session.load", "session.prompt", "session.mode", "session.cancel", "session.close"] as const
