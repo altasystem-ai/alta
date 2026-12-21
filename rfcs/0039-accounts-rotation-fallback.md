@@ -126,11 +126,13 @@ A new capability `accounts` (closed list, §2.1) and three verbs, each an execut
 
 | Verb | Does | OpenClaw |
 |---|---|---|
-| `account.add { provider }` | signs one more account in | `models auth login --provider <p>` without `--set-default`: a new auth profile |
+| `account.add { provider }` | signs one more account in | `models auth login --provider <p> --profile-id <p>:<name>` without `--set-default`: a new auth profile beside the others (a second Claude subscription: `models auth setup-token --provider anthropic`, since the `cli` method reuses the one Claude Code sign-in of the Mac) |
 | `account.order { provider, order }` | writes the order of use | `models auth order set --provider <p> <profiles…>` |
-| `account.remove { provider, account }` | signs one account out and drops it | `models auth logout --profile <id>` |
+| `account.remove { provider, account }` | signs one account out and drops it | `models auth logout <profileId> --yes` |
 
-A runtime without `accounts` keeps one account per provider; Accounts then shows no "Add another".
+The readings: `models auth list --json` (the profiles, their cooldowns and blocks: `state`, `until`; no secret is
+printed) and `models status --json` (the usage windows of the providers that report them: `usage`). A runtime
+without `accounts` keeps one account per provider; Accounts then shows no "Add another".
 
 ## Rules
 
