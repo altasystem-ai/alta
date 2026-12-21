@@ -10,10 +10,14 @@
 //   refreshSystem(now?, { cached? })   writes the document; `cached`: with the last observation the server holds, no
 //                                      call to a runtime (what a request handler uses, then refreshSoon)
 //   refreshSoon(ms?)                   the same with a fresh `observe`, once for a burst, in the background
+//   refreshSignedIn(executor, args)    after a run that signs in or connects: its own sign-ins read now, the document
+//                                      written with them (cached), then refreshSoon. A channel connected shows as
+//                                      connected within seconds, not after every other proof is read again
 
 import { readFileSync } from "node:fs";
 import { ledgerLines, statePath } from "../charts/guard.mjs";
-import { writeSystem } from "./document.mjs";
+import { connectionInputs, installedReleases, writeSystem } from "./document.mjs";
+import { readSignins, signinsOfRun } from "./signins.mjs";
 import { queueSoon } from "../decisions/build.mjs";
 
 async function writeOnce(now, cached) {
@@ -67,4 +71,21 @@ export function refreshSoon(ms = 1000) {
   if (soonTimer) return;
   soonTimer = setTimeout(() => { soonTimer = null; refreshSystem(); }, ms);
   soonTimer.unref?.();
+}
+
+/**
+ * After a run that signs in or connects (server/runs/index.mjs): the sign-ins it stands for read now, the document
+ * written with them and the last observation, then a fresh write in the background, which reads every other proof
+ * (one after the other, a minute or more on a machine with many). Another run: the background write alone. Never
+ * rejects.
+ */
+export async function refreshSignedIn(executor, args) {
+  const only = signinsOfRun(executor, args);
+  try {
+    if (only) {
+      await readSignins(installedReleases(), { only, carries: connectionInputs().carries });
+      await refreshSystem(undefined, { cached: true });
+    }
+  } catch { /* the background write says it */ }
+  refreshSoon();
 }

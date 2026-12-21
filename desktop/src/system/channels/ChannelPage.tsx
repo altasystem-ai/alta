@@ -16,20 +16,22 @@
 // Once the document says the connection holds (connected and healthy), the page opens on what is connected
 // (ConnectedChannel). A workspace's own group in a channel is the workspace's ("Where to talk", SpacesPage.tsx), not
 // this page's. The demo shows the steps and connects nothing.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { systemHash } from "../../chrome/pages";
 import type { ConnectionPageProps } from "../connection-pages";
 import { ChangeDrawer } from "../ChangeDrawer";
 import { ConnectedChannel, DefaultLine, holdsIn } from "./ConnectedChannel";
 import { ConnectCard, connectedNow, PAIR, type ConnectInput } from "./ConnectCard";
+import { SLACK_TOKENS } from "./slack-tokens";
 import { t, type Key } from "./strings";
 import "./channels.css";
 
 /**
  * A channel of this page: its words' prefix, its how-to steps (`before` its card), the step that pairs (after the
- * card, when it has one), a link for the first, a block to copy, and the secret fields of its card.
+ * card, when it has one), a link for the first, a block to copy, the secret fields of its card (each says where its
+ * value is found in the service), and whether its card has a line above it (`<words>.card.lead`).
  */
-interface Channel { name: string; words: "tg" | "slack" | "discord" | "wa"; steps: readonly string[]; before: number; pairs: boolean; link?: string; copy?: string; inputs: readonly ConnectInput[] }
+interface Channel { name: string; words: "tg" | "slack" | "discord" | "wa"; steps: readonly string[]; before: number; pairs: boolean; link?: string; copy?: string; inputs: readonly ConnectInput[]; cardLead?: true }
 
 const BOT_TOKEN: ConnectInput = { id: "token", label: { en: "The bot's token", fr: "Le jeton du bot" } };
 const CODE: readonly ConnectInput[] = [{ id: "code", kind: "text", label: { en: "The pairing code", fr: "Le code d'appairage" } }];
@@ -50,9 +52,9 @@ const SLACK_MANIFEST = JSON.stringify({
 export const CHANNEL_PAGES: Readonly<Record<string, Channel>> = {
   telegram: { name: "Telegram", words: "tg", steps: ["s1", "s2", "s3", "s4"], before: 3, pairs: true, link: "https://t.me/BotFather", inputs: [BOT_TOKEN] },
   slack: { name: "Slack", words: "slack", steps: ["s1", "s2", "s3", "s4", "s5"], before: 4, pairs: true, link: "https://api.slack.com/apps/new", copy: SLACK_MANIFEST,
-    inputs: [{ id: "token", label: { en: "The bot token (xoxb-…)", fr: "Le jeton du bot (xoxb-…)" } }, { id: "app_token", label: { en: "The app-level token (xapp-…)", fr: "Le jeton d'app (xapp-…)" } }] },
+    inputs: SLACK_TOKENS, cardLead: true },
   discord: { name: "Discord", words: "discord", steps: ["s1", "s2", "s3", "s4", "s5"], before: 4, pairs: true, link: "https://discord.com/developers/applications", inputs: [BOT_TOKEN] },
-  whatsapp: { name: "WhatsApp", words: "wa", steps: ["s1", "s3"], before: 1, pairs: false, inputs: [] },
+  whatsapp: { name: "WhatsApp", words: "wa", steps: ["s1", "s3"], before: 1, pairs: false, inputs: [], cardLead: true },
 };
 /** The connections this page serves: `provider/<id>`. */
 export const channelOf = (connection: string): string | undefined => {
@@ -105,6 +107,16 @@ export function ChannelPage({ session, lang, route, doc, source, catalog, reload
     return () => { gone = true; };
   }, [step, session, id, ch.pairs, openedOnSteps]);
 
+  // Connected: the server reads the channel's own proofs at once and writes the document again within seconds; the
+  // window's document is read again a moment later, so the list says connected without waiting for its next poll.
+  const reloadRef = useRef(reload);
+  reloadRef.current = reload;
+  useEffect(() => {
+    if (step !== "done" || demo) return;
+    const ts = [3000, 10000].map(ms => setTimeout(() => reloadRef.current(), ms));
+    return () => ts.forEach(clearTimeout);
+  }, [step, demo]);
+
   const drawer = changing && (
     <ChangeDrawer kind="channel" to={id} where="channels" lang={lang} source={source} doc={doc} catalog={catalog}
       onClose={() => setChanging(false)} onDone={reload} />
@@ -156,7 +168,7 @@ export function ChannelPage({ session, lang, route, doc, source, catalog, reload
             <p className="spaces-label">{label("card")}{w("card.title")}</p>
             {step === "card" && (
               <>
-                {id === "whatsapp" && <p className="spaces-hint">{w("card.lead")}</p>}
+                {ch.cardLead && <p className="spaces-hint" data-part="card-lead">{w("card.lead")}</p>}
                 <ConnectCard client={session.client} lang={lang} args={{ channel: id }} inputs={ch.inputs} onReady={r => { setReady(r); if (r) after(); }} />
                 <p><button type="button" className="channels-back" data-act="back" onClick={() => setStep("how")}>{t(lang, "ch.back")}</button></p>
               </>

@@ -184,6 +184,16 @@ function secretLabel(exId: string, k: string, given: Record<string, unknown>): T
   return t("Paste it here", "À coller ici");
 }
 
+/** Where a channel's token is found in the service, shown under its field: Slack's two tokens, in the app's settings. */
+function secretHint(exId: string, k: string, given: Record<string, unknown>): T2 | undefined {
+  if (exId !== "channel.connect" || given.channel !== "slack") return undefined;
+  return k === "app_token"
+    ? t("Where: api.slack.com/apps, the app, Basic Information, App-Level Tokens, Generate Token and Scopes, with the scope connections:write. Socket Mode must be on. The App Credentials (Client ID, Signing Secret…) are not used.",
+      "Où : api.slack.com/apps, l'app, Basic Information, App-Level Tokens, Generate Token and Scopes, avec le droit connections:write. Socket Mode doit être activé. Les App Credentials (Client ID, Signing Secret…) ne servent pas.")
+    : t("Where: api.slack.com/apps, the app, OAuth & Permissions (or Install App), Bot User OAuth Token, once the app is installed with Install to Workspace.",
+      "Où : api.slack.com/apps, l'app, OAuth & Permissions (ou Install App), Bot User OAuth Token, une fois l'app installée par Install to Workspace.");
+}
+
 function askedInputs(exId: string, given: Record<string, unknown>): { inputs: Input[]; args: Record<string, unknown> } {
   const spec = EXECUTORS.find(e => e.id === exId)?.args ?? {};
   const inputs: Input[] = [], args: Record<string, unknown> = {};
@@ -197,7 +207,7 @@ function askedInputs(exId: string, given: Record<string, unknown>): { inputs: In
     // account already connected, so its address may be left empty.
     const addsService = exId === "connector.connect" && k === "email" && given.services !== undefined;
     const optional = (s as { required?: boolean }).required === false && !(exId === "connector.connect" && k === "email");
-    if (kind === "secret") inputs.push({ id: k, kind: "secret", ...(optional ? { required: false } : {}), label: secretLabel(exId, k, given) } as Input);
+    if (kind === "secret") { const hint = secretHint(exId, k, given); inputs.push({ id: k, kind: "secret", ...(optional ? { required: false } : {}), label: secretLabel(exId, k, given), ...(hint ? { hint } : {}) } as Input); }
     else if (optional) continue;
     // The account's address (connector.connect): typed at the sign-in itself, so an account already connected asks
     // nothing. Never a value of the chart.
