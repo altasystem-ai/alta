@@ -164,9 +164,13 @@ describe("the executors on the fake openclaw", () => {
     try { execFileSync(process.env.ALTA_OPENCLAW!, ["gateway", "stop"], { env: { ...process.env, FAKE_TTY: "0" }, stdio: "pipe" }); } catch (e: any) { refused = String(e.stderr); }
     expect(refused).toContain("--force");
   });
-  it("a document written from the last reading right after a start still lists the accounts", async () => {
-    const { observeAccounts } = await import("../server/system/document.mjs" as any);
-    expect((await observeAccounts({ cached: true, runtime: "openclaw" }))?.codex?.length).toBe(2);
+  it("a document written from the last reading right after a start keeps the accounts of the one already written", async () => {
+    const { observeAccounts, systemPath } = await import("../server/system/document.mjs" as any);
+    const { mkdirSync } = await import("node:fs");
+    const { dirname } = await import("node:path");
+    mkdirSync(dirname(systemPath()), { recursive: true });
+    writeFileSync(systemPath(), JSON.stringify({ connections: [{ id: "provider/codex", kind: "account", provider: "codex", accounts: [{ id: "openai:a", who: "a@example.test", state: "in-use" }, { id: "openai:b", who: "b@example.test", state: "limited", until: "2026-12-21T14:00:00Z" }] }] }));
+    expect(await observeAccounts({ cached: true, runtime: "openclaw" })).toEqual({ codex: [{ id: "openai:a", who: "a@example.test" }, { id: "openai:b", who: "b@example.test", limitedUntil: "2026-12-21T14:00:00Z" }] });
   });
   it("account.add: a plan card that names OpenClaw's own sign-in, in a Terminal window", async () => {
     const plan = SET.accountAdd.plan({ provider: "codex" }, { installed: true });
