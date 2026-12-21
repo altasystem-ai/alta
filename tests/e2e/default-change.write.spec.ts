@@ -1,10 +1,10 @@
 // The machine's default mind changed from System › Accounts, on a server of its own (capability install, the fakes in
 // a temporary home, nothing of the developer's read): Alta OS Ready with Claude (each part's marker) and the morning
-// brief agreed to, not Ready yet. "Which does what" says Claude; "Change" opens the drawer: the providers this Mac
-// can take, Claude marked current, then what changes (the two agents that follow, what leaves the machine, Claude
+// brief agreed to, not Ready yet. "Add an account", then "Use" on a provider for thinking, opens the drawer: the
+// providers this Mac can take, Claude marked current, then what changes (the two agents that follow, what leaves the machine, Claude
 // kept). Picking the model on this machine says nothing leaves it; the one agreement writes the owner's
 // answer, gives Alta OS a new revision and rewrites the brief's answer; the drawer says it, and the page then reads
-// "A model on this machine". In French, the same drawer in its words. Screenshots: test-results/ (and $ALTA_E2E_SHOTS).
+// "A model on this machine" on Machine. In French, the same drawer in its words. Screenshots: test-results/ (and $ALTA_E2E_SHOTS).
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -74,12 +74,13 @@ test("System › Accounts: the default mind changed for every agent that follows
   test.setTimeout(90_000);
   const errors = errorsOf(page);
   await page.goto(`${srv!.base}/?t=e2e-default-token#system/accounts`);
-  const mind = page.locator('.sys-which .system-kv-row[data-kind="mind"]');
-  await expect(mind.locator("dd").first()).toHaveText(/^Claude/, { timeout: 20_000 });
+  const addAccount = page.getByRole("button", { name: /^(Add an account|Ajouter un compte)$/ });
+  await expect(addAccount).toBeVisible({ timeout: 20_000 });
 
   // French first: the drawer in its words, nothing changed.
   await page.getByRole("button", { name: "FR", exact: true }).click();
-  await mind.getByRole("button", { name: "Changer : Penser" }).click();
+  await addAccount.click();
+  await page.getByRole("dialog", { name: "Ajouter un compte" }).getByRole("button", { name: /^Utiliser ChatGPT pour/ }).click();
   const drawer = page.getByRole("dialog", { name: "Changer ce avec quoi les agents pensent" });
   await expect(drawer.locator('.sys-choice[data-provider="claude"] .sys-tag')).toHaveText("Actuel");
   await drawer.locator('.sys-choice[data-provider="local"]').click();
@@ -92,7 +93,8 @@ test("System › Accounts: the default mind changed for every agent that follows
 
   // English: the plan, then the agreement.
   await page.getByRole("button", { name: "EN", exact: true }).click();
-  await mind.getByRole("button", { name: "Change: Thinking" }).click();
+  await addAccount.click();
+  await page.getByRole("dialog", { name: "Add an account" }).getByRole("button", { name: "Use ChatGPT for thinking" }).click();
   const d = page.getByRole("dialog", { name: "Change what the agents think with" });
   await expect(d.locator(".sys-drawer-lead")).toContainText("Today: Claude");
   await d.locator('.sys-choice[data-provider="local"]').click();
@@ -113,8 +115,7 @@ test("System › Accounts: the default mind changed for every agent that follows
   expect(release("morning-brief")).toMatchObject({ revision: 1, bindings: { mind: "local" } });
 
   await d.getByRole("button", { name: "Close" }).click();
-  // A model on this machine is no account: the default is now said on Machine, with its Change, and no longer here.
-  await expect(mind).toHaveCount(0, { timeout: 30_000 });
+  // A model on this machine is no account: the default is now said on Machine, with its Change.
   await page.goto(`${srv!.base}/?t=e2e-default-token#system/machine`);
   await expect(page.locator('.sys-which .system-kv-row[data-kind="mind"] dd').first()).toHaveText(/^A model on this machine/, { timeout: 30_000 });
   expect(errors).toEqual([]);

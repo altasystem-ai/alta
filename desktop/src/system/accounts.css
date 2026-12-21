@@ -1,10 +1,6 @@
-/* System › Sources and Accounts: the title's button, the list with the defaults beside it, and the drawers
+/* System › Sources and Accounts: the title's button, the list, the defaults on Machine, and the drawers
    (AccountsPage.tsx, AddDrawer.tsx, ChangeDrawer.tsx, Drawer.tsx). */
 .system-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
-.system-connections-wrap[data-aside] { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr); gap: 0 56px; align-items: start; }
-.system-connections-wrap[data-aside] .sys-which { margin-top: 32px; }
-.system-connections-wrap[data-aside] .sys-which-sec:first-child { margin-top: 0; }
-@media (max-width: 1100px) { .system-connections-wrap[data-aside] { grid-template-columns: minmax(0, 1fr); } }
 .sys-which .system-kv-row { grid-template-columns: minmax(96px, 36%) 1fr auto; }
 .sys-which .system-kv-row dd { display: flex; flex-direction: column; gap: 2px; }
 .sys-which .system-kv-act { display: block; }
