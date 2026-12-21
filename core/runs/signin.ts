@@ -207,6 +207,7 @@ export const SIGNIN_TOOLS: readonly SigninTool[] = [
       "tool-browser": { argv: ["login"], minutes: 10 },
     },
     status: { argv: ["login", "--status"], read: "exit-0" },
+    kept: {},
   },
   {
     id: "postgres", program: "alta-database", label: { en: "Postgres", fr: "Postgres" }, product: "Alta",
