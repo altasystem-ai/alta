@@ -72,7 +72,7 @@ export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload, cl
  * Which does what, then the agents that keep their own, for the parts of the machine (a local model, a dedicated
  * browser or database) on Machine: the document's words, a "Change" on each. Nothing when no default goes to one.
  */
-export function WhichDoesWhat({ lang: Lang; doc: SystemDocument | null; catalog: CatalogChart[]; change(kind: Kind): void }) {
+export function WhichDoesWhat({ lang, doc, catalog, change }: { lang: Lang; doc: SystemDocument | null; catalog: CatalogChart[]; change(kind: Kind): void }) {
   const all = accountsView(doc, catalog);
   const sectionOf = (provider?: string) => (provider && providerSection(provider) === "machine" ? "machine" : "account");
   const v = { defaults: all.defaults.filter(d => sectionOf(d.provider) === "machine"), own: all.own.filter(o => sectionOf(o.provider) === "machine") };
