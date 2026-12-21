@@ -1,0 +1,497 @@
+{
+  "$comment": "The sessions of the demo machine's example space, bakery: what GET /api/sessions, GET /api/sessions/<id>, its /events and its /changes answer in a demo (docs/standards/runs-routes-checks.md, Sessions). Each entry is { session, items, plan?, ask?, modes?, changes? } in the shapes the routes answer; `changes.patches` holds the patch of a file by its path. A demo starts no session, sends no text and answers no ask.",
+  "space": "bakery",
+  "sessions": [
+    {
+      "session": {
+        "id": "YWdlbnQ6YmFrZXJ5LS1kaXJlY3RvcjphbHRhLXNpdGUtcHJpY2Vz",
+        "space": "bakery",
+        "agent": {
+          "chart": "team-lead",
+          "agent": "director",
+          "title": {
+            "en": "Ada",
+            "fr": "Ada"
+          }
+        },
+        "title": "New prices on the site for January",
+        "at": "2026-12-14T15:42:10Z",
+        "project": {
+          "id": "site",
+          "title": "Site"
+        },
+        "state": "running",
+        "git": {
+          "branch": "prices-january",
+          "added": 14,
+          "removed": 4
+        }
+      },
+      "items": [
+        {
+          "kind": "owner",
+          "id": "m1",
+          "at": "2026-12-14T15:36:02Z",
+          "text": "The prices change on 4 January: sourdough 6.50, rye 5.60, baguette 1.40, and a new seeded loaf at 6.80. Update the prices page and say that orders placed before that date keep the old price."
+        },
+        {
+          "kind": "step",
+          "id": "t2",
+          "at": "2026-12-14T15:36:05Z",
+          "title": "The prices page is one table; the note goes under it and needs a style.",
+          "status": "done",
+          "tool": "think"
+        },
+        {
+          "kind": "step",
+          "id": "s-call-01",
+          "at": "2026-12-14T15:36:09Z",
+          "title": "Read src/pages/prices.html",
+          "status": "done",
+          "tool": "read",
+          "paths": [
+            "src/pages/prices.html"
+          ]
+        },
+        {
+          "kind": "step",
+          "id": "s-call-02",
+          "at": "2026-12-14T15:36:31Z",
+          "title": "Edit src/pages/prices.html",
+          "status": "done",
+          "tool": "edit",
+          "paths": [
+            "src/pages/prices.html"
+          ]
+        },
+        {
+          "kind": "step",
+          "id": "s-call-03",
+          "at": "2026-12-14T15:37:12Z",
+          "title": "Edit src/styles/site.css",
+          "status": "done",
+          "tool": "edit",
+          "paths": [
+            "src/styles/site.css"
+          ]
+        },
+        {
+          "kind": "agent",
+          "id": "m3",
+          "at": "2026-12-14T15:37:40Z",
+          "text": "The four prices are in the table and the note is under it, on the branch prices-january. The test of the page still counts three breads: it is being updated, then the tests run."
+        },
+        {
+          "kind": "step",
+          "id": "s-call-04",
+          "at": "2026-12-14T15:38:03Z",
+          "title": "Edit tests/prices.test.js",
+          "status": "done",
+          "tool": "edit",
+          "paths": [
+            "tests/prices.test.js"
+          ]
+        },
+        {
+          "kind": "step",
+          "id": "s-call-05",
+          "at": "2026-12-14T15:42:10Z",
+          "title": "Run: npm test",
+          "status": "running",
+          "tool": "execute"
+        }
+      ],
+      "plan": [
+        {
+          "title": "Update the four prices in the table",
+          "status": "done"
+        },
+        {
+          "title": "Add the note about orders placed before 4 January",
+          "status": "done"
+        },
+        {
+          "title": "Update the test of the prices page",
+          "status": "done"
+        },
+        {
+          "title": "Run the tests",
+          "status": "running"
+        },
+        {
+          "title": "Say what changed, with the branch to review",
+          "status": "pending"
+        }
+      ],
+      "modes": {
+        "current": "medium",
+        "available": [
+          {
+            "id": "off",
+            "title": "Off"
+          },
+          {
+            "id": "low",
+            "title": "Low"
+          },
+          {
+            "id": "medium",
+            "title": "Medium"
+          },
+          {
+            "id": "high",
+            "title": "High"
+          },
+          {
+            "id": "adaptive",
+            "title": "Adaptive"
+          }
+        ]
+      },
+      "changes": {
+        "branch": "prices-january",
+        "files": [
+          {
+            "path": "src/pages/prices.html",
+            "added": 6,
+            "removed": 3
+          },
+          {
+            "path": "src/styles/site.css",
+            "added": 6,
+            "removed": 0
+          },
+          {
+            "path": "tests/prices.test.js",
+            "added": 2,
+            "removed": 1
+          }
+        ],
+        "patches": {
+          "src/pages/prices.html": "diff --git a/src/pages/prices.html b/src/pages/prices.html\nindex 3f1c2aa..9b7e410 100644\n--- a/src/pages/prices.html\n+++ b/src/pages/prices.html\n@@ -12,9 +12,12 @@\n   <h1>Our breads</h1>\n   <table class=\"prices\">\n     <tr><th>Bread</th><th>Price</th></tr>\n-    <tr><td>Sourdough loaf, 800 g</td><td>6.20</td></tr>\n-    <tr><td>Rye loaf, 600 g</td><td>5.40</td></tr>\n-    <tr><td>Baguette</td><td>1.30</td></tr>\n+    <tr><td>Sourdough loaf, 800 g</td><td>6.50</td></tr>\n+    <tr><td>Rye loaf, 600 g</td><td>5.60</td></tr>\n+    <tr><td>Baguette</td><td>1.40</td></tr>\n+    <tr><td>Seeded loaf, 700 g</td><td>6.80</td></tr>\n   </table>\n+  <p class=\"note\">Prices from 4 January. Orders placed before that date keep the old price.</p>\n+  <p class=\"note\"><a href=\"/order\">Order for Saturday</a></p>\n </main>\n",
+          "src/styles/site.css": "diff --git a/src/styles/site.css b/src/styles/site.css\nindex 77aa120..c02b9d3 100644\n--- a/src/styles/site.css\n+++ b/src/styles/site.css\n@@ -41,3 +41,9 @@\n .prices td:last-child {\n   text-align: right;\n }\n+\n+.note {\n+  color: #5b4a3a;\n+  font-size: 0.9rem;\n+  margin-top: 0.75rem;\n+}\n",
+          "tests/prices.test.js": "diff --git a/tests/prices.test.js b/tests/prices.test.js\nindex 1b2c3d4..5e6f7a8 100644\n--- a/tests/prices.test.js\n+++ b/tests/prices.test.js\n@@ -6,5 +6,6 @@\n test(\"the prices page lists every bread\", async () => {\n   const page = await render(\"prices\");\n-  expect(page.rows()).toHaveLength(3);\n+  expect(page.rows()).toHaveLength(4);\n+  expect(page.text()).toContain(\"Prices from 4 January\");\n });\n"
+        }
+      }
+    },
+    {
+      "session": {
+        "id": "YWdlbnQ6YmFrZXJ5LS1tYXJrZXRlcjphbHRhLW5ld3NsZXR0ZXItZ2FsZXR0ZQ",
+        "space": "bakery",
+        "agent": {
+          "chart": "marketing-machine",
+          "agent": "marketer",
+          "title": {
+            "en": "Iris",
+            "fr": "Iris"
+          }
+        },
+        "title": "Newsletter: the galette des rois is back",
+        "at": "2026-12-14T14:20:48Z",
+        "state": "waiting"
+      },
+      "items": [
+        {
+          "kind": "owner",
+          "id": "m1",
+          "at": "2026-12-14T14:12:30Z",
+          "text": "Write the January newsletter: the galette des rois is back from 2 January, frangipane or apple, 6 or 8 slices, to order two days ahead. Then send a test to my address."
+        },
+        {
+          "kind": "step",
+          "id": "s-call-11",
+          "at": "2026-12-14T14:12:41Z",
+          "title": "Search the knowledge of the space: galette, last January",
+          "status": "done",
+          "tool": "search"
+        },
+        {
+          "kind": "step",
+          "id": "s-call-12",
+          "at": "2026-12-14T14:13:20Z",
+          "title": "Edit newsletters/2027-01-galette.md",
+          "status": "done",
+          "tool": "edit",
+          "paths": [
+            "newsletters/2027-01-galette.md"
+          ]
+        },
+        {
+          "kind": "agent",
+          "id": "m2",
+          "at": "2026-12-14T14:19:05Z",
+          "text": "The newsletter is written: a short opening on the first batch of the year, the two fillings with their sizes and prices, and how to order two days ahead. Last January's letter opened with the queue on the street; this one opens with the smell of butter at six in the morning.\n\nSending the test needs the mail program: the request is below."
+        },
+        {
+          "kind": "step",
+          "id": "s-call-13",
+          "at": "2026-12-14T14:20:48Z",
+          "title": "Run: send-newsletter --test newsletters/2027-01-galette.md",
+          "status": "pending",
+          "tool": "execute",
+          "paths": [
+            "newsletters/2027-01-galette.md"
+          ]
+        }
+      ],
+      "ask": {
+        "id": "a1",
+        "title": "Run: send-newsletter --test newsletters/2027-01-galette.md",
+        "step": "s-call-13",
+        "options": [
+          {
+            "id": "allow-once",
+            "label": "Allow once",
+            "kind": "allow"
+          },
+          {
+            "id": "allow-always",
+            "label": "Always allow",
+            "kind": "allow-always"
+          },
+          {
+            "id": "reject-once",
+            "label": "Reject",
+            "kind": "reject"
+          }
+        ]
+      },
+      "modes": {
+        "current": "adaptive",
+        "available": [
+          {
+            "id": "off",
+            "title": "Off"
+          },
+          {
+            "id": "low",
+            "title": "Low"
+          },
+          {
+            "id": "medium",
+            "title": "Medium"
+          },
+          {
+            "id": "high",
+            "title": "High"
+          },
+          {
+            "id": "adaptive",
+            "title": "Adaptive"
+          }
+        ]
+      }
+    },
+    {
+      "session": {
+        "id": "YWdlbnQ6YmFrZXJ5LS1kaXJlY3RvcjphbHRhLXNhdHVyZGF5LW9yZGVycw",
+        "space": "bakery",
+        "agent": {
+          "chart": "team-lead",
+          "agent": "director",
+          "title": {
+            "en": "Ada",
+            "fr": "Ada"
+          }
+        },
+        "title": "Who takes the Saturday orders while Lina is away",
+        "at": "2026-12-13T18:05:33Z"
+      },
+      "items": [
+        {
+          "kind": "owner",
+          "id": "m1",
+          "at": "2026-12-13T18:01:10Z",
+          "text": "Lina is away from 20 December to 3 January. Who takes the Saturday orders, and what has to be ready on Friday evening?"
+        },
+        {
+          "kind": "step",
+          "id": "s-call-21",
+          "at": "2026-12-13T18:01:22Z",
+          "title": "Read the profile of the space: team and opening hours",
+          "status": "done",
+          "tool": "read"
+        },
+        {
+          "kind": "agent",
+          "id": "m2",
+          "at": "2026-12-13T18:03:12Z",
+          "text": "Two Saturdays are concerned: 26 December and 2 January.\n\n- Orders: Karim takes them at the counter and by phone until 17:00 on Thursday; after that the list is closed.\n- Friday evening: the list printed and pinned by the oven, the starter fed at 18:00, the galette boxes folded for 2 January.\n- One thing is open: nobody answers the order messages on the site on Friday afternoon. The marketer can send an automatic answer that says the list is closed."
+        },
+        {
+          "kind": "owner",
+          "id": "m3",
+          "at": "2026-12-13T18:04:40Z",
+          "text": "Yes for the automatic answer. Ask the marketer to write it."
+        },
+        {
+          "kind": "agent",
+          "id": "m4",
+          "at": "2026-12-13T18:05:33Z",
+          "text": "Asked: the marketer writes the answer and it will come for review before it is turned on."
+        }
+      ],
+      "modes": {
+        "current": "adaptive",
+        "available": [
+          {
+            "id": "off",
+            "title": "Off"
+          },
+          {
+            "id": "low",
+            "title": "Low"
+          },
+          {
+            "id": "medium",
+            "title": "Medium"
+          },
+          {
+            "id": "high",
+            "title": "High"
+          },
+          {
+            "id": "adaptive",
+            "title": "Adaptive"
+          }
+        ]
+      }
+    },
+    {
+      "session": {
+        "id": "YWdlbnQ6YmFrZXJ5LS1tYXJrZXRlcjphbHRhLWluc3RhZ3JhbS13ZWVr",
+        "space": "bakery",
+        "agent": {
+          "chart": "marketing-machine",
+          "agent": "marketer",
+          "title": {
+            "en": "Iris",
+            "fr": "Iris"
+          }
+        },
+        "title": "Three posts for the week of the solstice",
+        "at": "2026-12-12T09:31:02Z"
+      },
+      "items": [
+        {
+          "kind": "owner",
+          "id": "m1",
+          "at": "2026-12-12T09:24:44Z",
+          "text": "Three posts for next week: the walnut bread on Tuesday, the stollen on Thursday, the closing days on Saturday."
+        },
+        {
+          "kind": "step",
+          "id": "s-call-31",
+          "at": "2026-12-12T09:25:01Z",
+          "title": "Fetch the opening hours from the site",
+          "status": "done",
+          "tool": "fetch"
+        },
+        {
+          "kind": "step",
+          "id": "s-call-32",
+          "at": "2026-12-12T09:26:17Z",
+          "title": "Edit posts/2026-12-week-52.md",
+          "status": "done",
+          "tool": "edit",
+          "paths": [
+            "posts/2026-12-week-52.md"
+          ]
+        },
+        {
+          "kind": "agent",
+          "id": "m2",
+          "at": "2026-12-12T09:31:02Z",
+          "text": "The three posts are in posts/2026-12-week-52.md, each with its picture to take:\n\n1. Tuesday, walnut bread: the crumb cut open on the board.\n2. Thursday, stollen: the sugar going on, from above.\n3. Saturday, closing days: the door sign, closed 25 December and 1 January.\n\nNothing is published: the texts wait for a yes."
+        }
+      ],
+      "modes": {
+        "current": "low",
+        "available": [
+          {
+            "id": "off",
+            "title": "Off"
+          },
+          {
+            "id": "low",
+            "title": "Low"
+          },
+          {
+            "id": "medium",
+            "title": "Medium"
+          },
+          {
+            "id": "high",
+            "title": "High"
+          },
+          {
+            "id": "adaptive",
+            "title": "Adaptive"
+          }
+        ]
+      }
+    },
+    {
+      "session": {
+        "id": "YWdlbnQ6YmFrZXJ5LS1kaXJlY3RvcjphbHRhLXNpdGUtb3BlbmluZy1ob3Vycw",
+        "space": "bakery",
+        "agent": {
+          "chart": "team-lead",
+          "agent": "director",
+          "title": {
+            "en": "Ada",
+            "fr": "Ada"
+          }
+        },
+        "title": "Holiday opening hours on the home page",
+        "at": "2026-12-10T11:15:27Z",
+        "project": {
+          "id": "site",
+          "title": "Site"
+        },
+        "git": {
+          "branch": "main",
+          "added": 0,
+          "removed": 0
+        }
+      },
+      "items": [
+        {
+          "kind": "owner",
+          "id": "m1",
+          "at": "2026-12-10T11:02:13Z",
+          "text": "Put the holiday opening hours on the home page: closed 25 December and 1 January, open until 13:00 on the 24th and the 31st."
+        },
+        {
+          "kind": "step",
+          "id": "s-call-41",
+          "at": "2026-12-10T11:02:40Z",
+          "title": "Edit src/pages/index.html",
+          "status": "done",
+          "tool": "edit",
+          "paths": [
+            "src/pages/index.html"
+          ]
+        },
+        {
+          "kind": "step",
+          "id": "s-call-42",
+          "at": "2026-12-10T11:09:58Z",
+          "title": "Run: npm test",
+          "status": "done",
+          "tool": "execute"
+        },
+        {
+          "kind": "agent",
+          "id": "m2",
+          "at": "2026-12-10T11:15:27Z",
+          "text": "The hours are on the home page, under the address. The tests pass and the change is merged into main."
+        }
+      ],
+      "changes": {
+        "branch": "main",
+        "files": []
+      }
+    }
+  ]
+}

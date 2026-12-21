@@ -16,7 +16,16 @@
 // a decision open (its id URI-encoded); `…/agents/<chart>` the page of one instance, `…/agents/<chart>/<view>` that page
 // on one of the tabs its chart declares (alta-os-extension-0.1); `…/projects/<project>` the page of one project; `…/add`
 // and `…/add/<chart>` adding a chart to the space, `…/projects/<project>/add[/<chart>]` to a project. `#decisions` every decision that waits, all spaces, and `#decisions/<decision>` one open.
-export const PAGES = ["setup", "system", "charts", "flows", "spaces", "decisions", "apps", "app"] as const;
+//
+// Sessions: `#sessions` the sessions of the workspace shown; `#sessions/new` a new one; `#sessions/id/<id>` one session
+// (its id URI-encoded). Each may name its workspace (`?space=<space>`, which makes it the one shown), and a new one
+// the project it starts in (`&project=<project>`). `#sessions/side` up to four sessions side by side, the ones its query names
+// (`?space=<space>&ids=<id>,<id>`; none named: the sessions the server holds open).
+//
+// Home: `#home`, what waits in the workspace shown: the page the window opens on once the machine is set up.
+//
+// Dashboards: `#dashboards` the dashboards the agents of the workspace shown made; `#dashboards/<id>` one open.
+export const PAGES = ["setup", "home", "system", "charts", "flows", "spaces", "sessions", "dashboards", "decisions", "apps", "app"] as const;
 export type Page = (typeof PAGES)[number];
 export const pageOf = (hash: string): Page => {
   const p = hash.slice(1).split(/[/?]/)[0];
@@ -128,6 +137,9 @@ export function appRouteOf(hash: string): AppRoute | undefined {
 }
 export const appHash = (r: AppRoute) => `#app/${r.app}${r.nav ? `/${r.nav}` : ""}`;
 
+/** The tabs of one project besides its overview (RFC 0042). */
+export const PROJECT_TABS = ["sessions", "context"] as const;
+export type ProjectTab = (typeof PROJECT_TABS)[number];
 /** The tabs of one space. */
 export const SPACE_TABS = ["team", "projects", "knowledge", "decisions", "threads", "activity"] as const;
 export type SpaceTab = (typeof SPACE_TABS)[number];
@@ -140,20 +152,21 @@ export type SpacesRoute =
   | { view: "list" }
   | { view: "space"; space: string; tab: SpaceTab; doc?: string; thread?: string; decision?: string; /** The tab Activity: the owner's day shown (YYYY-MM-DD); absent: today. */ day?: string }
   | { view: "instance"; space: string; chart: string; tab?: string }
-  | { view: "project"; space: string; project: string }
+  | { view: "project"; space: string; project: string; /** `…/projects/<project>/sessions`, `…/context`; absent: its overview. */ tab?: ProjectTab }
   | { view: "add"; space: string; chart?: string; project?: string };
 const SPACE_SEG = "([a-z][a-z0-9-]{1,31})";
 const CHART_SEG = "([a-z0-9][a-z0-9-]{0,63})";
 /** The id of a view a chart declares (alta-os-extension-0.1: OS_VIEW_ID). */
 const VIEW_SEG = "([a-z][a-z0-9-]{0,31})";
-const SPACES = new RegExp(`^#spaces(?:/${SPACE_SEG}(?:/(?:(knowledge|threads|decisions|activity)(?:/${SEG})?|projects(?:/${SPACE_SEG}(?:/(add)(?:/${CHART_SEG})?)?)?|agents/${CHART_SEG}(?:/${VIEW_SEG})?|(add)(?:/${CHART_SEG})?|team))?)?/?$`);
+const SPACES = new RegExp(`^#spaces(?:/${SPACE_SEG}(?:/(?:(knowledge|threads|decisions|activity)(?:/${SEG})?|projects(?:/${SPACE_SEG}(?:/(add|sessions|context)(?:/${CHART_SEG})?)?)?|agents/${CHART_SEG}(?:/${VIEW_SEG})?|(add)(?:/${CHART_SEG})?|team))?)?/?$`);
 /** The spaces route of a hash; undefined when the hash is not a spaces one. A spaces hash this page does not know: the list. */
 export function spacesRouteOf(hash: string): SpacesRoute | undefined {
   const m = SPACES.exec(hash);
   if (!m) return pageOf(hash) === "spaces" ? { view: "list" } : undefined;
   const [, space, tab, item, project, projectAdd, projectChart, chart, view, add, addChart] = m;
   if (!space) return { view: "list" };
-  if (project) return projectAdd ? { view: "add", space, project, ...(projectChart ? { chart: projectChart } : {}) } : { view: "project", space, project };
+  if (project) return projectAdd === "add" ? { view: "add", space, project, ...(projectChart ? { chart: projectChart } : {}) }
+    : { view: "project", space, project, ...(projectAdd && !projectChart ? { tab: projectAdd as ProjectTab } : {}) };
   if (/^#spaces\/[^/]+\/projects\/?$/.test(hash)) return { view: "space", space, tab: "projects" };
   if (chart) return { view: "instance", space, chart, ...(view ? { tab: view } : {}) };
   if (add) return { view: "add", space, ...(addChart ? { chart: addChart } : {}) };
@@ -171,7 +184,7 @@ export function spacesHash(r: SpacesRoute): string {
   if (r.view === "list") return "#spaces";
   const base = `#spaces/${r.space}`;
   if (r.view === "instance") return `${base}/agents/${r.chart}${r.tab ? `/${r.tab}` : ""}`;
-  if (r.view === "project") return `${base}/projects/${r.project}`;
+  if (r.view === "project") return `${base}/projects/${r.project}${r.tab ? `/${r.tab}` : ""}`;
   if (r.view === "add") return `${r.project ? `${base}/projects/${r.project}` : base}/add${r.chart ? `/${r.chart}` : ""}`;
   if (r.tab === "team") return base;
   if (r.tab === "projects") return `${base}/projects`;
@@ -191,3 +204,40 @@ export function decisionsRouteOf(hash: string): DecisionsRoute | undefined {
 }
 /** The hash of a decisions route (the inverse of decisionsRouteOf). */
 export const decisionsHash = (r: DecisionsRoute = {}) => (r.decision !== undefined ? `#decisions/${encodeURIComponent(r.decision)}` : "#decisions");
+
+/** What `#sessions…` opens: the list, a new session, one session, or sessions side by side. `space`: the workspace it names. */
+export type SessionsRoute =
+  | { view: "list"; space?: string }
+  | { view: "new"; space?: string; project?: string }
+  | { view: "session"; id: string; space?: string }
+  | { view: "side"; ids: string[]; space?: string };
+const SESSIONS = new RegExp(`^#sessions(?:/(?:(new)|(side)|id/([^/?]{1,400})))?/?(?:\\?(?:space=${SPACE_SEG})?(?:&project=${SPACE_SEG})?(?:&?ids=([^&]{0,2500}))?)?$`);
+/** The sessions route of a hash; undefined when the hash is not a sessions one. A sessions hash this page does not know: the list. */
+export function sessionsRouteOf(hash: string): SessionsRoute | undefined {
+  const m = SESSIONS.exec(hash);
+  if (!m) return pageOf(hash) === "sessions" ? { view: "list" } : undefined;
+  const [, fresh, side, one, space, project, ids] = m;
+  const at = space ? { space } : {};
+  if (fresh) return { view: "new", ...at, ...(space && project ? { project } : {}) };
+  if (side) return { view: "side", ids: (ids ?? "").split(",").map(x => dec(x) ?? "").filter(Boolean), ...at };
+  const id = dec(one);
+  return id !== undefined ? { view: "session", id, ...at } : { view: "list", ...at };
+}
+/** The hash of a sessions route (the inverse of sessionsRouteOf). */
+export function sessionsHash(r: SessionsRoute = { view: "list" }): string {
+  const q = [...(r.space ? [`space=${r.space}`] : []), ...(r.view === "new" && r.space && r.project ? [`project=${r.project}`] : []),
+    ...(r.view === "side" && r.ids.length ? [`ids=${r.ids.map(encodeURIComponent).join(",")}`] : [])].join("&");
+  return `#sessions${r.view === "new" ? "/new" : r.view === "side" ? "/side" : r.view === "session" ? `/id/${encodeURIComponent(r.id)}` : ""}${q ? `?${q}` : ""}`;
+}
+
+/** What `#dashboards…` opens: the gallery, maybe one dashboard open (its id, as the server gives it). */
+export interface DashboardsRoute { id?: string }
+const DASHBOARDS = /^#dashboards(?:\/([a-z0-9~-]{1,200}))?\/?$/;
+/** The dashboards route of a hash; undefined when the hash is not a dashboards one. */
+export function dashboardsRouteOf(hash: string): DashboardsRoute | undefined {
+  const m = DASHBOARDS.exec(hash);
+  if (!m) return pageOf(hash) === "dashboards" ? {} : undefined;
+  return m[1] ? { id: m[1] } : {};
+}
+/** The hash of a dashboards route (the inverse of dashboardsRouteOf). */
+export const dashboardsHash = (r: DashboardsRoute = {}) => (r.id ? `#dashboards/${r.id}` : "#dashboards");

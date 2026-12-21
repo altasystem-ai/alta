@@ -1742,7 +1742,7 @@
  {
   "id": "spaces.projects",
   "space": "protocol",
-  "summary": "A project of a space is malformed: its id (the grammar of a space id, reserved, listed twice in its space), its title (one line, 1 to 60 characters), its date, its path (not absolute, not normal, outside the home, the home itself or a hidden folder of it, a link, or the path of another project or inside or around one), or more than 32 projects in a space."
+  "summary": "A project of a space is malformed: its id (the grammar of a space id, reserved, listed twice in its space), its title (one line, 1 to 60 characters), its date, its path (not absolute, not normal, outside the home, the home itself or a hidden folder of it, a link, or the path of another project or inside or around one), its context (instructions over 8000 characters, a context file that is not a relative path of the folder or is hidden, more than 24 files, an agent not written `<chart>/<agent>`, more than 16 agents, an entry twice), or more than 32 projects in a space."
  },
  {
   "id": "system.project",
@@ -1798,6 +1798,16 @@
   "id": "chart.threads-outward",
   "space": "protocol",
   "summary": "(warning) An agent that answers threads also allows a tool of the column Net (`web.*`, `channel.send`, `media.make`) or an MCP tool: another chart's words reach a tool that acts outside."
+ },
+ {
+  "id": "dashboard.schema",
+  "space": "protocol",
+  "summary": "The file is not the manifest of a dashboard of this version, or not an object."
+ },
+ {
+  "id": "dashboard.field",
+  "space": "protocol",
+  "summary": "A field of the manifest is malformed: a key it does not have, a `title` that is not one line of 1 to 80 characters (or `{ en, fr }`), an `agent` not written `<chart>/<agent>`, an `updatedAt` that is not an ISO date."
  },
  {
   "id": "thread.schema",

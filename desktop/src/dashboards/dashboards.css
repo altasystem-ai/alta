@@ -1,0 +1,25 @@
+/* The dashboards the agents made (DashboardsPage.tsx): a gallery of cards, and one dashboard at full size. */
+.dashboards-page { max-width: 1120px; margin: 0 auto; padding: 34px 48px 96px; display: flex; flex-direction: column; gap: 20px; }
+.dashboards-page header .lead { margin: 12px 0 0; max-width: 62ch; }
+.dashboards-empty { margin: 4px 0 0; padding: 18px 20px; max-width: 68ch; font-size: 14px; color: var(--aui-color-ink-soft); border: 1px dashed var(--aui-color-line-strong); }
+.dashboards-grid { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.dashboards-grid > li { min-width: 0; display: flex; }
+.dashboard-card { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 20px 22px; min-width: 0; border: 1px solid var(--aui-color-ink); background: var(--aui-color-surface); color: var(--aui-color-ink); text-decoration: none; }
+.dashboard-card:hover { background: color-mix(in srgb, var(--aui-color-ink) 4%, var(--aui-color-surface)); }
+.dashboard-card:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
+.dashboard-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.dashboard-card-title { font-family: var(--aui-font-display); font-size: 18px; font-weight: 500; letter-spacing: -.01em; min-width: 0; overflow-wrap: anywhere; }
+.dashboard-card-place { flex: none; font-size: 12.5px; color: var(--aui-color-muted); }
+/* The page drawn at 900 px wide, shown at a third of it. */
+.dashboard-preview { display: block; position: relative; height: 200px; overflow: hidden; border: 1px solid var(--aui-color-line); background: var(--aui-color-canvas); pointer-events: none; }
+.dashboard-preview iframe { position: absolute; top: 0; left: 0; width: 250%; height: 500px; border: 0; transform: scale(.4); transform-origin: 0 0; pointer-events: none; }
+.dashboard-by { display: flex; align-items: center; gap: 8px; margin-top: auto; font-size: 12.5px; color: var(--aui-color-muted); }
+.dashboard-one { display: flex; flex-direction: column; min-height: 0; padding: 0; }
+.dashboard-one-head { padding: 26px 36px 16px; border-bottom: 1px solid var(--aui-color-line); }
+.dashboard-one-head .eyebrow { margin: 0 0 8px; }
+.dashboard-one-head .spaces-back { display: inline-flex; align-items: center; gap: 6px; }
+.dashboard-one-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; }
+.dashboard-one-line h1 { margin: 0; font-size: 30px; }
+.dashboard-one-line .dashboard-by { margin: 0; align-self: center; }
+.dashboard-one > .notice, .dashboard-one > .lead { margin: 20px 36px; }
+.dashboard-frame { flex: 1; width: 100%; min-height: 420px; border: 0; background: var(--aui-color-canvas); }

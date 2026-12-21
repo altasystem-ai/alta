@@ -114,7 +114,7 @@ The level of `permissions.tools` follows: `native` when each unit gives one Alta
 
 ## The verbs {#verbs}
 
-An adapter answers twelve verbs, and five it may leave out: `observe`, `mcp.set`, and the three verbs of phones (`phones`, `phone.see`, `phone.act`), which go with the capability `phones`.
+An adapter answers twelve verbs, and twelve it may leave out: `observe`, `mcp.set`, the three verbs of phones (`phones`, `phone.see`, `phone.act`), which go with the capability `phones`, and the seven session verbs (`session.list`, `session.new`, `session.load`, `session.prompt`, `session.mode`, `session.cancel`, `session.close`), all of them or none.
 
 Every input and every output is JSON: it survives `JSON.parse(JSON.stringify(x))` unchanged. A verb that writes has three modes, as a part has: `plan` (reads the live state, returns the plan card, writes nothing), `apply` (after the owner agrees), `check` (reads, returns proofs).
 
@@ -139,6 +139,24 @@ Every input and every output is JSON: it survives `JSON.parse(JSON.stringify(x))
 | `phone.act` | the phone, never the machine | `{ node, snapshotId, action }` | `{ code, message? }`, or `{ error, code }` |
 
 The three verbs of phones are called by the server only, never by a chart, a step or an agent. An adapter whose manifest says `phones: "none"` leaves them out ([the specification, §3.3](/reference/advanced/specs/alta-runtime-0.1)).
+
+### Session verbs
+
+A session is a conversation with one agent, kept by the runtime. The owner starts one, follows it live and answers what the agent asks on a page of the server; between the server and the adapter, the contract is ACP, the [Agent Client Protocol](https://agentclientprotocol.com). The seven verbs are ACP's methods, and what they carry is ACP's own objects, unchanged.
+
+| Verb | ACP method | Input | Output |
+|---|---|---|---|
+| `session.list` | `session/list` | `{ cursor? }` | `{ sessions, next? }`: one page, newest first; each session `{ id, agent?, title?, at?, cwd? }` |
+| `session.new` | `session/new` | `{ agent, cwd }` | `{ session, modes? }`; the session is held open |
+| `session.load` | `session/load` | `{ session, cwd }` | `{ modes? }`; the session is held open, its history comes as updates |
+| `session.prompt` | `session/prompt` | `{ session, text }` | `{ stop }` when the turn ends |
+| `session.mode` | `session/set_mode` | `{ session, mode }` | `{}` |
+| `session.cancel` | `session/cancel` | `{ session }` | `{}` |
+| `session.close` | `session/close` | `{ session }` | `{}` |
+
+While a session is held open, the adapter calls `ctx.update(update)` with each ACP `SessionUpdate`, and `ctx.ask(request)` with each permission request; `ctx.ask` resolves with the owner's answer, or `{ outcome: "cancelled" }`. An adapter never agrees in the owner's place. The owner's text reaches the runtime on standard input, never in argv, and the adapter offers the agent no file and no terminal of the machine through the client. A failure is `{ error, code }`.
+
+These verbs are called by the server only. An adapter answers all seven or none: with one missing, the server says the runtime has no sessions and a page shows none ([the specification, §3.5](/reference/advanced/specs/alta-runtime-0.1)).
 
 `RenderInput` is everything the runtime needs to render one agent. The server builds it from the installed chart and its release, so an adapter never reads Alta's files and can run in another process:
 

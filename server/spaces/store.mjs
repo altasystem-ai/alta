@@ -28,6 +28,10 @@
 //   renameProject(space, id, title) its title only
 //   projectRemovePlan(space, id)    read only: its instances, then it leaves the file; and its digest
 //   removeProject(space, id, digest) once its instances are removed (409 Stale, 409 InstancesLeft)
+// The context of a project (RFC 0042): what its sessions share.
+//   projectContext(space, id)       { context: { instructions, files: [{ path, size? | missing? }], agents } }
+//   setProjectContext(space, id, patch, { known })  400 ContextRefused, ContextFileRefused, NoAgent
+//   projectFolder(space, id, dir)   one folder of the project, read only, for marking context files
 
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
@@ -374,6 +378,97 @@ export function renameProject(space, id, title, home = HOME) {
   const project = { ...p, title: t };
   writeSpaces({ ...doc, spaces: doc.spaces.map(x => (x.id === space ? { ...x, projects: x.projects.map(y => (y.id === id ? project : y)) } : x)) }, home);
   return { project };
+}
+
+// ---------------------------------------------------------------- the context of a project (RFC 0042)
+
+const { looksSecret } = await core("runs/inputs.ts");
+/** The most entries one listing of a project's folder gives. */
+export const FOLDER_ENTRIES_MAX = 500;
+const contextRefused = (msg, reason = "ContextRefused") => err(400, msg, { reason });
+const projectIn = (doc, space, id) => {
+  const p = (spaceIn(doc, space).projects ?? []).find(x => x.id === id);
+  if (!p) throw err(404, `no project ${String(id)} in ${space}`);
+  return p;
+};
+/** A path of the project's folder as the disk has it: inside the folder with no link on the way, or null. */
+function insideProject(project, rel) {
+  if (rel !== "" && PJ.contextFileProblem(rel)) return null;
+  const full = rel === "" ? project.path : join(project.path, rel);
+  try {
+    const st = lstatSync(full);
+    if (st.isSymbolicLink() || realpathSync(full) !== full) return null;
+    return { full, st };
+  } catch { return null; }
+}
+/** A project's context as the owner's page reads it: each file with its size, or `missing` when the folder has none. */
+function contextView(project) {
+  const c = project.context ?? {};
+  return {
+    instructions: c.instructions ?? "",
+    files: (c.files ?? []).map(path => { const at = insideProject(project, path); return at?.st.isFile() ? { path, size: at.st.size } : { path, missing: true }; }),
+    agents: [...(c.agents ?? [])],
+  };
+}
+
+/** `GET …/projects/<project>/context`: { context: { instructions, files: [{ path, size? | missing? }], agents } }. */
+export function projectContext(space, id, home = HOME) {
+  return { context: contextView(projectIn(current(home), space, id)) };
+}
+
+/**
+ * The owner changes a project's context: any of `instructions` (a text; empty takes it out), `files` (paths of the
+ * folder; each a regular file there, reached through no link, its name not looking like a secret) and `agents`
+ * (`<chart>/<agent>`, each one of `known`, the agents of the space). What is left out stays as it is.
+ * @param {string} space
+ * @param {string} id
+ * @param {{ instructions?: unknown, files?: unknown, agents?: unknown }} [patch]
+ * @param {{ known?: readonly string[], home?: string }} [o]
+ */
+export function setProjectContext(space, id, patch = {}, { known, home = HOME } = {}) {
+  const doc = current(home);
+  const p = projectIn(doc, space, id);
+  const next = { ...(p.context ?? {}) };
+  if (patch.instructions !== undefined) {
+    if (typeof patch.instructions !== "string") throw contextRefused("instructions: a text");
+    if (patch.instructions.trim()) next.instructions = patch.instructions.trim(); else delete next.instructions;
+  }
+  for (const key of ["files", "agents"]) {
+    if (patch[key] === undefined) continue;
+    if (!Array.isArray(patch[key])) throw contextRefused(`${key}: a list`);
+    if (patch[key].length) next[key] = [...patch[key]]; else delete next[key];
+  }
+  const bad = Object.keys(next).length ? PJ.contextProblems(next) : [];
+  if (bad.length) throw err(400, bad[0].msg, { reason: "ContextRefused", problems: bad.map(b => `${b.field}: ${b.msg}`) });
+  if (patch.files !== undefined) for (const f of next.files ?? []) {
+    if (f.split("/").some(looksSecret)) throw contextRefused(`${f}: a file whose name looks like a secret is never a context file`, "ContextFileRefused");
+    if (!insideProject(p, f)?.st.isFile()) throw contextRefused(`${f}: not a file of the project's folder`, "ContextFileRefused");
+  }
+  if (patch.agents !== undefined && known) for (const a of next.agents ?? []) if (!known.includes(a)) throw err(400, `${a}: not an agent of the space ${space}`, { reason: "NoAgent" });
+  const { context: _was, ...rest } = p;
+  const project = Object.keys(next).length ? { ...rest, context: next } : rest;
+  writeSpaces({ ...doc, spaces: doc.spaces.map(x => (x.id === space ? { ...x, projects: x.projects.map(y => (y.id === id ? project : y)) } : x)) }, home);
+  return { context: contextView(project) };
+}
+
+/**
+ * `GET …/projects/<project>/files[?dir=<path>]`: what one folder of the project holds, read only, for the owner to
+ * mark context files: [{ name, kind: "dir" | "file", size? }], folders first, by name. Hidden entries, links and names
+ * that look like a secret are left out; 500 entries at most (`more: true` past them).
+ */
+export function projectFolder(space, id, dir = "", home = HOME) {
+  const p = projectIn(current(home), space, id);
+  if (typeof dir !== "string") throw contextRefused("dir: a folder of the project");
+  const at = insideProject(p, dir);
+  if (!at?.st.isDirectory()) throw err(404, "no such folder in the project", { reason: "NoFolder" });
+  const entries = [];
+  for (const e of readdirSync(at.full, { withFileTypes: true })) {
+    if (e.name.startsWith(".") || looksSecret(e.name) || /[\u0000-\u001f\u007f\\]/.test(e.name)) continue;
+    if (e.isDirectory()) entries.push({ name: e.name, kind: "dir" });
+    else if (e.isFile()) { try { entries.push({ name: e.name, kind: "file", size: lstatSync(join(at.full, e.name)).size }); } catch { /* gone since: left out */ } }
+  }
+  entries.sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name) : a.kind === "dir" ? -1 : 1));
+  return { dir, entries: entries.slice(0, FOLDER_ENTRIES_MAX), ...(entries.length > FOLDER_ENTRIES_MAX ? { more: true } : {}) };
 }
 
 /**

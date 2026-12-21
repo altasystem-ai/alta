@@ -1763,9 +1763,9 @@ A space id outside the grammar (a lower-case letter, then 1 to 31 lower-case let
 
 ### `spaces.projects` {#spaces-projects}
 
-A project of a space is malformed: its id (the grammar of a space id, reserved, listed twice in its space), its title (one line, 1 to 60 characters), its date, its path (not absolute, not normal, outside the home, the home itself or a hidden folder of it, a link, or the path of another project or inside or around one), or more than 32 projects in a space.
+A project of a space is malformed: its id (the grammar of a space id, reserved, listed twice in its space), its title (one line, 1 to 60 characters), its date, its path (not absolute, not normal, outside the home, the home itself or a hidden folder of it, a link, or the path of another project or inside or around one), its context (instructions over 8000 characters, a context file that is not a relative path of the folder or is hidden, more than 24 files, an agent not written `<chart>/<agent>`, more than 16 agents, an entry twice), or more than 32 projects in a space.
 
-**Réparer :** Let the server write the file: `alta project add`, `alta project rename` and `alta project remove` change it.
+**Réparer :** Let the server write the file: `alta project add`, `alta project rename` and `alta project remove` change it, and the page of a project changes its context.
 
 ### `spaces.channels` {#spaces-channels}
 
@@ -2228,6 +2228,22 @@ Standard : [Ce que sait un espace](/reference/advanced/specs/alta-knowledge-0.1)
 `alta lint` on `profile.json`: its shape, a text over its block's `max`, a `confirmed` without a seal.
 
 **Réparer :** Change blocks through the page or `alta knowledge`, never by hand.
+
+## Tableaux de bord faits par les agents {#standard-dashboard}
+
+Standard : [Tableaux de bord faits par les agents](/reference/advanced/specs/alta-dashboard-0.1)
+
+### `dashboard.schema` {#dashboard-schema}
+
+The file is not the manifest of a dashboard of this version, or not an object.
+
+**Réparer :** Write `"schema": "alta.dashboard/0.1"` in the manifest, the file `<name>.json` beside the page `<name>.html`.
+
+### `dashboard.field` {#dashboard-field}
+
+A field of the manifest is malformed: a key it does not have, a `title` that is not one line of 1 to 80 characters (or `{ en, fr }`), an `agent` not written `<chart>/<agent>`, an `updatedAt` that is not an ISO date.
+
+**Réparer :** Keep `schema`, `title`, and when they apply `agent` and `updatedAt`; write the date as `2026-12-21T08:00:00Z`.
 
 ## Échanges entre agents {#standard-thread}
 

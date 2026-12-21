@@ -22,15 +22,26 @@ const nav = (page: Page) => page.locator("nav .nav-item");
 test("the menu of a machine set up, the home, and Setup alone going to System", async ({ page }) => {
   const errors = errorsOf(page);
   await open(page);
-  // The home is the first entry: the decisions of the workspace shown (the first, none kept yet).
-  await expect(page).toHaveURL(/#spaces\/default\/decisions$/);
-  // What runs in the workspace shown, what is installed in it, then the machine.
-  await expect(nav(page)).toHaveCount(10);
-  expect(await nav(page).evaluateAll(as => as.map(a => a.getAttribute("href")))).toEqual([
-    "#spaces/default/decisions", "#spaces/default/threads", "#spaces/default/activity", "#spaces/default/projects",
-    "#spaces/default", "#spaces/default/knowledge", "#charts", "#flows", "#apps", "#system",
+  // The window opens on Home: what waits in the workspace shown (the first, none kept yet).
+  await expect(page).toHaveURL(/#home$/);
+  await expect(page.locator("#home h1")).toHaveText("Where to start?");
+  // Home and the dashboards, then Configure, folded with the count of things to do.
+  expect(await nav(page).evaluateAll(as => as.map(a => a.getAttribute("href")))).toEqual(["#home", "#dashboards", null]);
+  await expect(page.locator('a.nav-item[href="#home"]')).toHaveAttribute("aria-current", "page");
+  const configure = page.locator('[data-part="nav-configure"]');
+  await expect(configure.locator("button.nav-fold-button")).toHaveAttribute("aria-expanded", "false");
+  await expect(configure.locator(".nav-count")).toHaveText("1");
+  await expect(configure.locator(".nav-count")).toHaveAttribute("aria-label", "1 thing to do");
+  // "New session" above them; the projects and the sessions of the workspace shown, each with "See all".
+  await expect(page.locator("nav a.nav-new")).toHaveAttribute("href", "#sessions/new?space=default");
+  await expect(page.locator("nav .nav-group-title")).toHaveText(["Projects", "Sessions"]);
+  await expect(page.locator("nav a.nav-more")).toHaveText(["See all →", "See all →"]);
+  // Configure opened: what is installed in the workspace shown, then the machine.
+  await configure.locator("button.nav-fold-button").click();
+  await expect(configure.locator("button.nav-fold-button")).toHaveAttribute("aria-expanded", "true");
+  expect(await configure.locator("a.nav-item").evaluateAll(as => as.map(a => a.getAttribute("href")))).toEqual([
+    "#spaces/default", "#spaces/default/knowledge", "#spaces/default/threads", "#charts", "#flows", "#apps", "#system",
   ]);
-  await expect(page.locator('a.nav-item[href="#spaces/default/decisions"]')).toHaveAttribute("aria-current", "page");
   await expect(page.locator('a.nav-item[href="#setup"]')).toHaveCount(0);
   await expect(page.locator('.nav-count[href="#system"]')).toHaveText("1");
   await expect(page.locator('.nav-count[href="#system"]')).toHaveAttribute("aria-label", "1 thing to do");

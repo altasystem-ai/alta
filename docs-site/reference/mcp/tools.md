@@ -35,7 +35,7 @@ The server also serves the tools of the app `alta.world` (`world_genres`, `world
 
 | Name | Type | Required | Description |
 |---|---|---|---|
-| `name` | string (one of 23) | no |  |
+| `name` | string (one of 24) | no |  |
 
 ## `docs` {#docs}
 
@@ -43,7 +43,7 @@ The server also serves the tools of the app `alta.world` (`world_genres`, `world
 
 | Name | Type | Required | Description |
 |---|---|---|---|
-| `name` | string (one of 502) | no |  |
+| `name` | string (one of 509) | no |  |
 
 ## `executors` {#executors}
 

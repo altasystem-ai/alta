@@ -83,3 +83,24 @@ Read in OpenClaw's source and docs (2026.11.1 to 2026.12.10):
   creates the group and adds the bot; until its chat id is given, the card waits.
 
 Tests: `tests/openclaw-spaces.test.ts`, on the fake OpenClaw (which rewrites ids as the real one does).
+
+## Sessions (alta-runtime §3.5)
+
+`lib/sessions.mjs` answers the seven session verbs over OpenClaw's own ACP bridge, `openclaw acp` (JSON-RPC on
+standard input and output; the client is `../lib/acp.mjs`). One process per held session, one per list; each is
+started in the home folder with the constant argv `["acp"]` and ends when the session is closed, the list is answered
+or the server stops. Read in OpenClaw's `docs/cli/acp.md` and `src/acp/translator.ts` (2026.12):
+
+- **A session's id is its Gateway key**, `agent:<agent id>:<rest>`: `session/list` gives it as `sessionId`, and
+  `session/load` takes it back. The agent is the key's second part.
+- **A new session** is made under a key of the adapter's, `agent:<agent>:alta-<uuid>`, given in `_meta.sessionKey`
+  of `session/new`: ACP picks no agent, the key does. The bridge's own `sessionId` for the process is kept beside it.
+- **The folder** of a session made under a key is not kept by the Gateway; the bridge then lists the session with its
+  own working directory, which the adapter leaves out (`rowOf`). The server keeps the folder it gave.
+- **Modes** are the Gateway's thought levels. **History** (`session/load`) is texts and thoughts, not past tool
+  calls. **No plan** is sent by the bridge today. **A permission request** comes only during a turn of this bridge,
+  and is answered by the owner or `cancelled`.
+- `mcpServers` is always `[]`, and the client says in `initialize` that it reads no file and opens no terminal.
+
+Tests: `tests/sessions.test.ts`, on the fake bridge `tests/fakes/openclaw/commands/acp.mjs`. Not tried on a real
+OpenClaw yet.

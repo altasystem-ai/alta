@@ -115,7 +115,7 @@ Le niveau de `permissions.tools` en découle : `native` quand chaque unité donn
 
 ## Les verbes {#verbs}
 
-Un adaptateur répond à douze verbes, et à cinq dont il peut se passer : `observe`, `mcp.set`, et les trois verbes des téléphones (`phones`, `phone.see`, `phone.act`), qui vont avec la capacité `phones`.
+Un adaptateur répond à douze verbes, et à douze dont il peut se passer : `observe`, `mcp.set`, les trois verbes des téléphones (`phones`, `phone.see`, `phone.act`), qui vont avec la capacité `phones`, et les sept verbes de session (`session.list`, `session.new`, `session.load`, `session.prompt`, `session.mode`, `session.cancel`, `session.close`), tous ou aucun.
 
 Chaque entrée et chaque sortie est du JSON : elle survit à `JSON.parse(JSON.stringify(x))` sans changer. Un verbe qui écrit a trois modes, comme une partie : `plan` (lit l'état réel, rend la carte de plan, n'écrit rien), `apply` (après l'accord du propriétaire), `check` (lit, rend des preuves).
 
@@ -140,6 +140,24 @@ Chaque entrée et chaque sortie est du JSON : elle survit à `JSON.parse(JSON.st
 | `phone.act` | le téléphone, jamais la machine | `{ node, snapshotId, action }` | `{ code, message? }`, ou `{ error, code }` |
 
 Les trois verbes des téléphones ne sont appelés que par le serveur, jamais par un chart, une étape ou un agent. Un adaptateur dont le manifeste dit `phones: "none"` s'en passe ([la spécification, §3.3](/reference/advanced/specs/alta-runtime-0.1)).
+
+### Verbes de session
+
+Une session est une conversation avec un agent, gardée par le runtime. Le propriétaire en démarre une, la suit en direct et répond à ce que l'agent demande sur une page du serveur ; entre le serveur et l'adaptateur, le contrat est ACP, l'[Agent Client Protocol](https://agentclientprotocol.com). Les sept verbes sont les méthodes d'ACP, et ce qu'ils portent est fait des objets d'ACP, inchangés.
+
+| Verbe | Méthode ACP | Entrée | Sortie |
+|---|---|---|---|
+| `session.list` | `session/list` | `{ cursor? }` | `{ sessions, next? }` : une page, la plus récente d'abord ; chaque session `{ id, agent?, title?, at?, cwd? }` |
+| `session.new` | `session/new` | `{ agent, cwd }` | `{ session, modes? }` ; la session est tenue ouverte |
+| `session.load` | `session/load` | `{ session, cwd }` | `{ modes? }` ; la session est tenue ouverte, son historique arrive en mises à jour |
+| `session.prompt` | `session/prompt` | `{ session, text }` | `{ stop }` quand le tour finit |
+| `session.mode` | `session/set_mode` | `{ session, mode }` | `{}` |
+| `session.cancel` | `session/cancel` | `{ session }` | `{}` |
+| `session.close` | `session/close` | `{ session }` | `{}` |
+
+Tant qu'une session est tenue ouverte, l'adaptateur appelle `ctx.update(update)` avec chaque `SessionUpdate` d'ACP, et `ctx.ask(request)` avec chaque demande de permission ; `ctx.ask` se résout avec la réponse du propriétaire, ou `{ outcome: "cancelled" }`. Un adaptateur n'accepte jamais à la place du propriétaire. Le texte du propriétaire arrive au runtime sur l'entrée standard, jamais dans argv, et l'adaptateur n'offre à l'agent ni fichier ni terminal de la machine à travers le client. Un échec est `{ error, code }`.
+
+Ces verbes ne sont appelés que par le serveur. Un adaptateur répond aux sept ou à aucun : s'il en manque un, le serveur dit que le runtime n'a pas de sessions et une page n'en montre aucune ([la spécification, §3.5](/reference/advanced/specs/alta-runtime-0.1)).
 
 `RenderInput` est tout ce dont le runtime a besoin pour rendre un agent. Le serveur le construit depuis le chart installé et sa release, donc un adaptateur ne lit jamais les fichiers d'Alta et peut tourner dans un autre processus :
 

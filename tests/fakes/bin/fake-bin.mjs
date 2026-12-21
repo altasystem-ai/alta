@@ -46,6 +46,10 @@
 //   git -C <dir> config core.hooksPath <v>   writes <v> into <dir>/.git/fake-hooksPath
 //   git -C <dir> rev-parse --abbrev-ref HEAD | log … | status --porcelain   "main", the lines of <dir>/.git/fake-log,
 //                                 the lines of <dir>/.git/fake-status
+//   git [-c k=v]… -C <dir> rev-parse --abbrev-ref HEAD | symbolic-ref … | rev-parse --verify … | merge-base … |
+//       diff --numstat -z … <base> | diff … <base> -- <file>
+//                                 a session's folder (server/sessions/git.mjs): <dir>/.git/fake-branch, fake-default,
+//                                 fake-numstat and fake-patch-<file> (see fakeGit below)
 // Every call is logged with its argv, never what came on stdin.
 
 import { cpSync, existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -113,8 +117,26 @@ function fakeGit(argv) {
     cpSync(src, dst, { recursive: true });
     process.exit(0);
   }
+  // `-c <name>=<value>` before the command: git's own options of one call, nothing to play.
+  while (argv[0] === "-c" && argv.length > 2) argv = argv.slice(2);
   if (argv[0] !== "-C") return;
   const [, dir, cmd, ...rest] = argv;
+  // A session's folder (server/sessions/git.mjs): the branch of <dir>/.git/fake-branch (else main), the default
+  // branch of fake-default (else none known by the remote; `main` and `master` are commits when fake-branch names
+  // another branch), one merge base, and the diff against it from fake-numstat (lines "added<TAB>removed<TAB>path")
+  // and fake-patch-<path, "/" as "_">. A folder with .git/fake-not-a-repo answers as git does outside a work tree.
+  if (existsSync(join(dir, ".git", "fake-not-a-repo")) && ["rev-parse", "symbolic-ref", "merge-base", "diff"].includes(cmd)) { err("fatal: not a git repository\n"); process.exit(128); }
+  if (cmd === "symbolic-ref") { const d = read(join(dir, ".git", "fake-default")).trim(); if (!d) process.exit(1); out(`${d}\n`); process.exit(0); }
+  if (cmd === "rev-parse" && rest.includes("--verify")) {
+    const ref = String(rest.at(-1)).replace(/\^\{commit\}$/, "");
+    const known = [read(join(dir, ".git", "fake-default")).trim(), "main"].filter(Boolean);
+    if (!known.includes(ref)) process.exit(1);
+    out("a".repeat(40) + "\n"); process.exit(0);
+  }
+  if (cmd === "merge-base") { out("b".repeat(40) + "\n"); process.exit(0); }
+  if (cmd === "diff" && rest.includes("--numstat")) { out(read(join(dir, ".git", "fake-numstat")).split("\n").filter(Boolean).map(l => `${l}\0`).join("")); process.exit(0); }
+  if (cmd === "diff" && rest.includes("--")) { out(read(join(dir, ".git", `fake-patch-${String(rest.at(-1)).replace(/[^A-Za-z0-9._-]/g, "_")}`))); return; }   // a long patch: the program ends once it is all written
+  if (cmd === "rev-parse" && rest.includes("--abbrev-ref") && existsSync(join(dir, ".git", "fake-branch"))) { out(read(join(dir, ".git", "fake-branch")).trim() + "\n"); process.exit(0); }
   if (cmd === "checkout") { writeFileSync(join(dir, ".fake-git-head"), rest.at(-1) + "\n"); process.exit(0); }
   if (cmd === "rev-parse" && rest[0] === "HEAD") { out((read(join(dir, ".fake-git-head")).trim() || "0".repeat(40)) + "\n"); process.exit(0); }
   if (cmd === "rev-parse" && rest.includes("--abbrev-ref")) { out("main\n"); process.exit(0); }

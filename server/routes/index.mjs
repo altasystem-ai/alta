@@ -44,6 +44,8 @@ export const TABLE = [
   { file: "knowledge.mjs", paths: ["/api/spaces/"], lot: "C" },       // what a space knows: its profile and documents (rfcs/0021)
   { file: "threads.mjs", paths: ["/api/threads"], lot: "C" },
   { file: "activity.mjs", paths: ["/api/activity"], lot: "C" },        // what the agents of a space did on a day, and the cap of their messages (rfcs/0034)          // threads between agents of a space (rfcs/0023): read, stop, pause
+  { file: "sessions.mjs", paths: ["/api/sessions"], lot: "C" },        // the sessions of the machine's agents (alta-runtime §3.5): read, start, follow, answer; words to an agent need --allow-ask (cap per route)
+  { file: "dashboards.mjs", paths: ["/api/dashboards"], lot: "C" },    // the dashboards the agents of a space made (alta-dashboard-0.1): read only
 ];
 
 async function load(entry, ctx) {

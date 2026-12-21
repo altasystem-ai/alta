@@ -1,0 +1,7 @@
+{
+  "schema": "alta.dashboard/0.1",
+  "title": {
+    "en": "Orders of the week",
+    "fr": "Commandes de la semaine"
+  }
+}

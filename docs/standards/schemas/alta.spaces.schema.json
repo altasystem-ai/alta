@@ -182,6 +182,43 @@
                   "type": "string",
                   "pattern": "^\\d{4}-\\d{2}-\\d{2}T",
                   "description": "When the project was registered (ISO 8601)."
+                },
+                "context": {
+                  "type": "object",
+                  "properties": {
+                    "instructions": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 8000,
+                      "description": "The owner's own text for the agents that work in the project: 1 to 8000 characters."
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[^/.\\\\][^\\\\]*$",
+                        "maxLength": 200
+                      },
+                      "minItems": 1,
+                      "maxItems": 24,
+                      "uniqueItems": true,
+                      "description": "Files of the project's folder the owner marked, 1 to 24: paths relative to the folder, `/` between segments, never a hidden file. The agent is given their path and size, not their text."
+                    },
+                    "agents": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]{0,63}\\/[a-z][a-z0-9-]{0,63}$"
+                      },
+                      "minItems": 1,
+                      "maxItems": 16,
+                      "uniqueItems": true,
+                      "description": "The agents of the space that work on the project, 1 to 16, each `<chart>/<agent>`: offered first when a session starts in the project."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "minProperties": 1,
+                  "description": "What the sessions started in the project share: the owner's instructions, files of the folder, agents of the space. Given to the agent with the first turn of a session; never in the machine's document, an event or a log."
                 }
               },
               "required": [
