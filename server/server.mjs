@@ -125,6 +125,8 @@ if (main) {
 }
 function listening() {
   void refreshFound();   // what is already on this machine (a Postgres), read once now: lib/found.mjs
+  // The logins of each account the runtime holds, read once now: the page shows them without waiting for a guard round.
+  if (!DEMO) void import("./system/document.mjs").then(m => m.readAccountsAtStart()).catch(() => {});
   // `--port 0`: the system picked a free port; Host checks and the link use the real one.
   const port = /** @type {import("node:net").AddressInfo} */ (server.address()).port;
   setListenPort(port);

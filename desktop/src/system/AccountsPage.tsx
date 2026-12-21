@@ -58,7 +58,11 @@ export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload, cl
       {checking === "done" && <span className="system-quiet" role="status" data-part="signins-checked">{t(lang, "signins.checked", { time: new Date().toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" }) })}</span>}
     </span>
   );
-  const closeRun = useCallback(() => { setOpen(null); reload(); }, [reload]);
+  // Closing a run that changed an account: the runtime's logins read again first, so the list shown is the new one.
+  const closeRun = useCallback(() => {
+    setOpen(null);
+    if (source.checkAccounts) source.checkAccounts().then(reload, reload); else reload();
+  }, [source, reload]);
   const runCrumb = (() => {
     const c = doc?.connections?.find(x => x.id === selected) ?? doc?.connections?.find(x => x.kind === "account" && x.accounts?.length);
     return t(lang, "md.run.crumb", { title: c ? textIn(c.title, lang) : "" });

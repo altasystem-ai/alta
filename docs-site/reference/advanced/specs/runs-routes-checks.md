@@ -598,7 +598,7 @@ are the engine's; the table also holds the areas of the apps the server serves, 
 | setup | `/api/setup` | | D1 |
 | host | `/api/host` | | H1 |
 | capture | `/api/capture/:planId` (POST), `/api/capture/said/:id` | the plan's executor's | V |
-| system | `/api/system` (GET), `/api/system/binding/plan` (POST), `/api/system/binding` (POST), `/api/system/signins/check` (POST), `/api/system/signins/try` (POST) | install for `/api/system/binding` | C |
+| system | `/api/system` (GET), `/api/system/binding/plan` (POST), `/api/system/binding` (POST), `/api/system/signins/check` (POST), `/api/system/accounts/check` (POST), `/api/system/signins/try` (POST) | install for `/api/system/binding` | C |
 | skills | `/api/skills` (GET): the skills made on this machine ([alta-skill-0.1](alta-skill-0.1)), read only | | C |
 | dashboards | `/api/dashboards` (GET): the dashboards the agents of a space made ([alta-dashboard-0.1](alta-dashboard-0.1)), read only. A dashboard's page is served outside this table, at `/dashboards/<space>/<id>/<key>`, for a frame | | C |
 | sessions | `/api/sessions` (GET, POST), `/api/sessions/<id>` (GET), `/api/sessions/<id>/send`, `/answer`, `/mode`, `/stop` (POST), `/api/sessions/<id>/events`, `/changes` (GET): [Sessions](#sessions) | ask for every POST but `/stop` | C |
@@ -620,6 +620,10 @@ The document holds the machine's `connections`, its first `setup` and its `defau
 `POST /api/system/signins/check` (no capability, no body: it only reads) reads every sign-in's proof again
 ([`server/system/signins.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/system/signins.mjs), RFC 0038) and writes the document: `200 { read, written }`, `read` the number of
 sign-ins read. With `--demo` it reads nothing: `200 { read: 0, written: false }`.
+
+`POST /api/system/accounts/check` (no capability, no body: it only reads) reads the machine runtime's logins of each
+account again (its `accounts` verb, RFC 0039 §4) and writes the document: `200 { written }`. A page calls it when a run
+that changed an account ends, so the list it shows next is the runtime's. With `--demo`: `200 { written: false }`.
 
 `POST /api/system/signins/try { proof }` (no capability: it changes nothing) says whose account is already connected on
 this machine and whether it answers, so that a page shows it and asks before using it. `proof` is the check of the
