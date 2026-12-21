@@ -110,6 +110,11 @@ const impl = {
       log?.(`${shown(args)}: ${r.ok ? "done" : `exit ${r.code}`}`);
       const start = await oc(["gateway", "start"], { timeout: 90000 });
       log?.(`openclaw gateway start: ${start.ok ? "done" : `exit ${start.code}`}`);
+      // A start that says it failed may still have left the Gateway running: its status decides, and a Gateway that
+      // does not answer fails the run, whatever the command did, since the agents stop with it.
+      const up = start.ok || (await oc(["gateway", "status", "--require-rpc"], { timeout: 60000 })).ok;
+      if (!start.ok) log?.(`openclaw gateway status: ${up ? "running" : "not running"}`);
+      if (!up) return done({ ok: false, error: `${name.en}'s Gateway did not start again: \`openclaw gateway start\` starts it` });
       return done(r.ok ? { ok: true } : { ok: false, error: why(r, fail) });
     };
     if (step === "account.order") {

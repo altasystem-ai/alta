@@ -75,9 +75,10 @@ export function script(path, args, banner, pidFile, { before = [], after = [], f
   // `before` / `after`: the same program, best effort (an error there never stops the main command or hides its code).
   const pre = before.map(l => `${call(l)} || true\n`).join("");
   // `first`: another program run before everything else, in the same window (Claude Code's `setup-token` prints the
-  // token the command then asks for); best effort too. It runs before `before`, so a Gateway stopped there stays
-  // stopped only while the command itself waits, not while the owner signs in.
-  const one = first ? `'${first.path}' ${first.args.map(a => `'${a}'`).join(" ")} || true\n` : "";
+  // token the command then asks for). It runs before `before`, so a Gateway stopped there stays stopped only while
+  // the command itself waits, not while the owner signs in; when it fails or is cancelled the window ends there,
+  // nothing stopped.
+  const one = first ? `'${first.path}' ${first.args.map(a => `'${a}'`).join(" ")} || exit $?\n` : "";
   if (!after.length) return `#!/bin/sh\nclear\nprintf '%s\\n\\n' '${line}'\n${vars}${pid}${one}${pre}exec ${call(args)}\n`;
   // What runs after runs also when the window is closed or the command interrupted (a Gateway stopped before is
   // started again).

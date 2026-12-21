@@ -543,8 +543,10 @@ auth store only offline, and asks a confirmation out of a terminal without `--fo
 when the Terminal window is closed or the command interrupted; `claude setup-token` runs before the Gateway stops, so
 the agents keep running while the owner signs in. A command refused because OpenClaw's state is under its own
 maintenance ("offline maintenance … retry when it finishes") is run again a few times, two seconds apart.
-`accounts` and the owner's "Check the sign-ins" read the logins now; an AI the runtime holds logins of is a
-connected account, whatever a proof of Alta says.
+The server reads `accounts` once at its start, on the owner's "Check the sign-ins", and when a run that changed an
+account ends; an AI the runtime holds logins of is a connected account, whatever a proof of Alta says. A login with no
+email nor name is named by its profile (`google:account-2` → `account-2`). `claude setup-token` cancelled or failed
+ends the Terminal window there, the Gateway untouched; a Gateway that does not answer after a change fails the run.
 
 ### 3.5 Sessions: the seven session verbs, and ACP
 

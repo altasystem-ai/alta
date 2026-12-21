@@ -5,7 +5,7 @@
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { calls, sandboxEnv } from "./helpers/server";
 
 const HOME = mkdtempSync(join(tmpdir(), "alta-accounts-"));
@@ -85,7 +85,7 @@ describe("OpenClaw's logins as accounts (runtimes/openclaw/lib/accounts.mjs)", (
     const list = { profiles: [{ id: "google:a", provider: "google", type: "api_key" }, { id: "google:b", provider: "google", type: "api_key" }, { id: "google:c", provider: "google", type: "api_key" }] };
     expect(OCA.accountsFrom(list, {}, NOW, { google: ["google:c", "google:a"] }).gemini.map((a: any) => a.id)).toEqual(["google:c", "google:a", "google:b"]);
   });
-  it("keyed by Alta's providers; a ChatGPT key is no ChatGPT account; the Claude Code route is one account", () => {
+  it("keyed by Alta's providers; a ChatGPT key is no ChatGPT account; the Claude Code route is one account; a login with no email is named by its profile", () => {
     const list = { profiles: [
       { id: "anthropic:account-2", provider: "anthropic", type: "token", email: "b@example.test", cooldownUntil: "2026-12-21T12:00:00Z" },
       { id: "openai:account-2", provider: "openai", type: "oauth", email: "c@example.test" },
@@ -95,9 +95,9 @@ describe("OpenClaw's logins as accounts (runtimes/openclaw/lib/accounts.mjs)", (
     ] };
     const status = { auth: { runtimeAuthRoutes: [{ provider: "anthropic", runtime: "claude-cli" }] } };
     expect(OCA.accountsFrom(list, status, NOW)).toEqual({
-      claude: [{ id: "anthropic:route-claude-cli", who: "Claude Code" }, { id: "anthropic:account-2", who: "b@example.test", plan: "Token", limitedUntil: "2026-12-21T12:00:00Z" }, { id: "anthropic:old", plan: "Token", signedOut: true }],
+      claude: [{ id: "anthropic:route-claude-cli", who: "Claude Code" }, { id: "anthropic:account-2", who: "b@example.test", plan: "Token", limitedUntil: "2026-12-21T12:00:00Z" }, { id: "anthropic:old", who: "old", plan: "Token", signedOut: true }],
       codex: [{ id: "openai:account-2", who: "c@example.test" }],
-      gemini: [{ id: "google:account-2", who: "API key", plan: "API key" }],
+      gemini: [{ id: "google:account-2", who: "account-2", plan: "API key" }],
     });
   });
   it("a route through another program's sign-in (Codex for ChatGPT too) is one account", () => {
@@ -122,6 +122,17 @@ describe("OpenClaw's logins as accounts (runtimes/openclaw/lib/accounts.mjs)", (
     expect(at("trap ")).toBeLessThan(at("'stop' '--force'"));
     expect(at("'stop' '--force'")).toBeLessThan(at("'paste-token'"));
     expect(() => script("/usr/bin/openclaw", ["a;b"], "Alta")).toThrow("argument is not constant");
+  });
+  it("a cancelled or failed setup-token ends the window there: the Gateway is never stopped", async () => {
+    const { execFileSync } = await import("node:child_process");
+    const { script } = await import("../server/exec/terminal.mjs" as any);
+    const file = join(HOME, "signin.command");
+    writeFileSync(file, script(process.env.ALTA_OPENCLAW!, SET.addArgs("claude", "anthropic:account-9"), "Alta", undefined, { before: [SET.STOP], after: [["gateway", "start"]], first: { path: "/usr/bin/false", args: ["setup-token"] } }), { mode: 0o700 });
+    const before = calls(HOME).length;
+    let code = 0;
+    try { execFileSync("/bin/sh", [file], { env: process.env, stdio: "pipe" }); } catch (e: any) { code = e.status; }
+    expect(code).not.toBe(0);
+    expect(calls(HOME).slice(before).filter(c => c.bin === "openclaw").map(c => c.argv.join(" "))).toEqual([]);
   });
   it("refuses what is not an account and the Claude Code sign-in", () => {
     expect(SET.accountRemove.validate({ provider: "claude", account: "anthropic:route-claude-cli" })).not.toEqual([]);
@@ -182,10 +193,22 @@ describe("the executors on the fake openclaw", () => {
     writeFileSync(systemPath(), JSON.stringify({ connections: [{ id: "provider/codex", kind: "account", provider: "codex", accounts: [{ id: "openai:a", who: "a@example.test", state: "in-use" }, { id: "openai:b", who: "b@example.test", state: "limited", until: "2026-12-21T14:00:00Z" }] }] }));
     expect(await observeAccounts({ cached: true, runtime: "openclaw" })).toEqual({ codex: [{ id: "openai:a", who: "a@example.test" }, { id: "openai:b", who: "b@example.test", limitedUntil: "2026-12-21T14:00:00Z" }] });
   });
-  it("the first reading from the last one also reads the runtime once, in the background, so the accounts come without a guard round", async () => {
-    const { observeAccounts } = await import("../server/system/document.mjs" as any);
+  it("at the server's start the runtime's logins are read once, and the document's reading from the last one has them", async () => {
+    const { observeAccounts, readAccountsAtStart } = await import("../server/system/document.mjs" as any);
     const fresh = await rt.call("openclaw", "accounts", {}, "check");
-    await vi.waitFor(async () => expect(await observeAccounts({ cached: true, runtime: "openclaw" })).toEqual(fresh.accounts), { timeout: 15000, interval: 200 });
+    await readAccountsAtStart();
+    expect(await observeAccounts({ cached: true, runtime: "openclaw" })).toEqual(fresh.accounts);
+  });
+  it("account.order: a Gateway that does not start again fails the run, though OpenClaw took the order", async () => {
+    const env = { FAKE_OPENCLAW_FAIL: process.env.FAKE_OPENCLAW_FAIL, FAKE_OPENCLAW_GATEWAY: process.env.FAKE_OPENCLAW_GATEWAY };
+    Object.assign(process.env, { FAKE_OPENCLAW_FAIL: "gateway", FAKE_OPENCLAW_GATEWAY: "down" });
+    try {
+      const r = await order.run({ provider: "codex", order: "openai:account-3" }, {});
+      expect(r.ok).toBe(false);
+      expect(r.error).toMatch(/Gateway did not start again/);
+    } finally {
+      for (const [k, v] of Object.entries(env)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    }
   });
   it("a command met by OpenClaw's own maintenance is run again once it ends", async () => {
     const { oc } = await import("../runtimes/openclaw/lib/oc.mjs" as any);

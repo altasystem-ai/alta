@@ -590,30 +590,32 @@ function loginsOfDocument() {
   return Object.keys(out).length ? out : undefined;
 }
 
-/** The last answer of the machine's runtime to `accounts` in this process, and whether it was ever asked. */
-let lastLogins, readOnce = false;
+/** The last answer of the machine's runtime to `accounts` in this process. */
+let lastLogins;
 /**
  * What the machine's runtime says of each account's logins (RFC 0039 §4, read only): the `accounts` of its answer to
  * `accounts`, or undefined when it has no such verb, fails or cannot tell. With `cached`, the last answer, with no call.
  */
 export async function observeAccounts({ cached = false, runtime = machineRuntime() } = {}) {
   // Cached, but never read in this process (a page that asks the sign-ins again just after a start): the accounts of
-  // the document already written, and a first reading now, in the background, that writes the document again once
-  // it is in, instead of leaving the accounts out until the next guard round.
-  if (cached) {
-    if (!readOnce) {
-      readOnce = true;
-      void observeAccounts({ runtime }).then(() => import("./refresh.mjs")).then(m => m.refreshSystem(undefined, { cached: true })).catch(() => {});
-    }
-    return lastLogins ?? loginsOfDocument();
-  }
-  readOnce = true;
+  // the document already written; the server reads them once at its start (readAccountsAtStart).
+  if (cached) return lastLogins ?? loginsOfDocument();
   if (!runtime || !answers(runtime, "accounts", "check")) return (lastLogins = undefined);
   try {
     const a = (await call(runtime, "accounts", {}, "check"))?.accounts;
     lastLogins = a && typeof a === "object" && !Array.isArray(a) ? a : undefined;
   } catch { lastLogins = undefined; }
   return lastLogins;
+}
+
+/**
+ * At the server's start: the runtime's logins read once, then the document written again with them, so an AI's
+ * accounts show at once instead of at the next guard round (a valid document already there is not written again).
+ */
+export async function readAccountsAtStart() {
+  await observeAccounts();
+  const { refreshSystem } = await import("./refresh.mjs");
+  return refreshSystem(undefined, { cached: true });
 }
 
 /** Writes in the order they start: a write never replaces the document of one that started after it. */

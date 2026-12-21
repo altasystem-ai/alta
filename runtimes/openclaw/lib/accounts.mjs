@@ -24,6 +24,9 @@ export const RUNTIME_PROVIDER = { claude: "anthropic", codex: "openai", gemini: 
 export const ROUTE = ":route-";
 export const isRoute = id => typeof id === "string" && id.includes(ROUTE);
 const ROUTE_WHO = { "claude-cli": "Claude Code", codex: "Codex", "codex-cli": "Codex" };
+/** A login with no email nor name: the name of its profile (`google:account-2` → `account-2`), so two keys differ. */
+const nameOf = id => (typeof id === "string" && id.includes(":") ? id.slice(id.indexOf(":") + 1) : undefined);
+
 /** The agent whose auth store is the shared one every other agent reads through (OpenClaw's main agent). */
 export const AUTH_AGENT = "main";
 const PLANS = { api_key: { en: "API key" }, token: { en: "Token" } };
@@ -46,7 +49,7 @@ export function accountsFrom(list, status, now = new Date().toISOString(), order
     const rows = mine.map(p => {
       const held = later(p.cooldownUntil, p.disabledUntil, p.blockedScope === "model" ? undefined : p.blockedUntil);
       const expired = p.type === "token" && typeof p.expiresAt === "string" && Date.parse(p.expiresAt) <= Date.parse(now);
-      const who = typeof p.email === "string" && p.email ? p.email : typeof p.displayName === "string" && p.displayName ? p.displayName : p.type === "api_key" ? "API key" : undefined;
+      const who = typeof p.email === "string" && p.email ? p.email : typeof p.displayName === "string" && p.displayName ? p.displayName : nameOf(p.id);
       return { id: p.id, ...(who ? { who } : {}), ...(PLANS[p.type] ? { plan: PLANS[p.type].en } : {}), ...(held ? { limitedUntil: held } : {}), ...(expired ? { signedOut: true } : {}) };
     });
     const routes = Array.isArray(status?.auth?.runtimeAuthRoutes) ? status.auth.runtimeAuthRoutes : [];

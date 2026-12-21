@@ -30,6 +30,8 @@
 //   POST /api/system/signins/check   read only, no capability: every sign-in's proof is read now (each one read only,
 //                                    never a secret), then the document is written again; 200 { read, written }.
 //                                    On a demo server nothing is read: 200 { read: 0, written: false }
+//   POST /api/system/accounts/check  read only, no capability: the runtime's logins of each account read now, then the
+//                                    document written again; 200 { written }. On a demo server: 200 { written: false }
 //   POST /api/system/signins/try { proof }   read only, no capability: the account already signed in to on this machine
 //                                    (server/system/signin-try.mjs): 200 { signedIn, account?, answers?, why? };
 //                                    400 a proof that names no account. On a demo server: 200 { signedIn: true }
@@ -112,6 +114,12 @@ export default [
     await observeAccounts();
     const w = await refreshSystem(undefined, { cached: true });
     return { read: Object.keys(readings).length, written: !!w?.written };
+  }) },
+  { method: "POST", path: "/api/system/accounts/check", handler: (req, res) => reply(res, async () => {
+    if (DEMO) return { written: false };
+    await observeAccounts();
+    const w = await refreshSystem(undefined, { cached: true });
+    return { written: !!w?.written };
   }) },
   { method: "POST", path: "/api/system/signins/try", handler: (req, res) => reply(res, async () => {
     const { proof } = (await readBody(req)) ?? {};
