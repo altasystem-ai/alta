@@ -4,6 +4,8 @@
 //   read "json-authenticated"  its JSON envelope says data.authenticated: true (only that field): wacli auth status
 //   read "exit-0"         the program exits 0 (its output is not read): codex login status, gh auth status
 //   read "file"           one of the tool's own files exists (never read, nothing run): rmapi's pairing
+// With `live: true` the account is then asked to its provider (`live` of the same table, server/lib/signin-live.mjs): one
+// it refuses fails, a provider not reached is unverifiable.
 // A tool that is not installed fails with a reason the player can read. Never a token, an e-mail or an account name
 // in the result: only "signed in" or why not.
 
@@ -12,13 +14,14 @@ import { dirname, join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { signinProgram } from "../lib/signin-program.mjs";
+import { askLive } from "../lib/signin-live.mjs";
 import { run } from "./run.mjs";
 
 const CORE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "core");
 let table = null;
 const tools = async () => (table ??= await import(pathToFileURL(join(CORE, "runs", "signin.ts")).href));
 
-export default async function signin(k) {
+async function kept(k) {
   const S = await tools();
   const id = k.tool ?? k.mind;
   const t = S.signinTool(id);
@@ -35,4 +38,12 @@ export default async function signin(k) {
   else if (t.status.read === "json-authenticated") { try { ok = r.ok && JSON.parse(r.out)?.data?.authenticated === true; } catch { /* not JSON: not signed in */ } }
   else { try { ok = JSON.parse(r.out).loggedIn === true; } catch { /* not JSON: not signed in */ } }
   return ok ? { status: "pass", detail: `signed in to ${t.product}` } : { status: "fail", detail: `not signed in to ${t.product} yet` };
+}
+
+export default async function signin(k) {
+  const r = await kept(k);
+  if (k.live !== true || r.status !== "pass") return r;
+  const t = (await tools()).signinTool(k.tool ?? k.mind), { answers } = await askLive(t);
+  if (answers) return { status: "pass", detail: `signed in to ${t.product}, and the account answers` };
+  return answers === false ? { status: "fail", detail: `signed in to ${t.product}, but the account is refused` } : { status: "unverifiable", detail: `signed in to ${t.product}, but the account could not be asked` };
 }

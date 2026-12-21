@@ -315,7 +315,7 @@ export const fr: Record<StringKey, string> = {
   "setup.held.checking": "Vérification que {what} répond…",
   "setup.held.account": "Compte : {account}",
   "setup.held.ok": "Il répond. Ce compte peut être gardé, ou un autre connecté.",
-  "setup.held.unknown": "Ce compte peut être gardé, ou un autre connecté.",
+  "setup.held.unknown": "Il n'a pas pu être testé d'ici. Ce compte peut être gardé, ou un autre connecté.",
   "setup.held.keep": "Garder ce compte",
   "setup.held.bad": "{what} ne répond pas",
   "setup.held.refused": "Ce compte est refusé",
