@@ -3,14 +3,15 @@
 // drawer (<alta-setup> over the guide chartGuideOf makes: its questions, one agreement, the install), with what the
 // chart makes on the left (<alta-chart-preview>) in place of the agent's card; `#charts/<chart>` is the page of a
 // chart added (<alta-chart-detail>), and `#charts/<chart>/remove` plays its remove quest. Nothing is decided here.
-// A chart of space scope on a machine of several spaces is added in a space: `#charts/<chart>/add` then asks which one
-// and leads to `#spaces/<space>/add/<chart>`, which plays this same drawer for that space (`ChartAdd` with `into`). The
+// A chart of space scope on a machine of several spaces is added in a space: `#charts/<chart>/add` leads to
+// `#spaces/<space>/add/<chart>` for the workspace shown (picked at the foot of the left bar, chrome/workspace.ts),
+// which plays this same drawer for that space (`ChartAdd` with `into`). The
 // removal and a value's change of an instance of a space carry it: `…/remove?space=<space>`, `…/change/<v>?space=<space>`.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { addable, setupUses, chartDetailOf, chartGuideOf, instanceKey, questSpace, requiresInSpace, spaceClient, textOf, valueEditOf, valuesWith, type AltaClient, type ValueEdit, type ListedChart, type SpaceChart, type SystemSource, type ChartDetail } from "@altasystem/ui-core";
 import { missingRequires, type Session } from "../journey/session";
 import { chartsHash, spacesHash, type ChartsRoute } from "../chrome/pages";
-import { t as tAdd } from "../spaces/strings-add";
+import { currentOf, keptSpace, PICK_SPACE, useCurrentSpace, type SpaceItem } from "../chrome/workspace";
 import { tr, type Lang } from "../i18n/strings";
 import { chartsSource } from "./source";
 import { CatalogUpdate } from "./CatalogUpdate";
@@ -58,6 +59,24 @@ const backOf = (chart: string, space?: string) => (space ? spacesHash({ view: "s
  */
 export interface AddIn { space: string; title: string; charts(): Promise<SpaceChart[]>; client: AltaClient; close: string; done(): void; made?: HTMLElement }
 
+/** The workspace shown, where a chart of workspace scope is added, and the way to change it (the left bar's picker). */
+function SpaceShown({ lang, source }: { lang: Lang; source: Pick<SystemSource, "system"> }) {
+  const [spaces, setSpaces] = useState<SpaceItem[]>();
+  useEffect(() => {
+    let gone = false;
+    source.system().then(d => { if (!gone && d?.spaces?.length) setSpaces(d.spaces.map(x => ({ id: x.id, title: x.title }))); }, () => {});
+    return () => { gone = true; };
+  }, [source]);
+  const space = useCurrentSpace(spaces);
+  if (!space) return null;
+  return (
+    <p className="charts-space" role="note" data-space={space.id}>
+      <span>{tr(lang, "charts.space", { space: space.title })}</span>
+      <button type="button" className="link" onClick={e => { e.stopPropagation(); dispatchEvent(new Event(PICK_SPACE)); }}>{tr(lang, "charts.spaceChange")}</button>
+    </p>
+  );
+}
+
 function Catalog({ session, lang, source, agent, example, tab }: P & { tab?: ChartsRoute["tab"] }) {
   const box = useRef<HTMLDivElement>(null);
   // Bumped when an update of the catalog ends: the catalog is made again, so it reads the charts brought in.
@@ -90,6 +109,7 @@ function Catalog({ session, lang, source, agent, example, tab }: P & { tab?: Cha
         <p className="eyebrow">{tr(lang, "nav.charts")}</p>
         <h1>{agent ? tr(lang, "charts.title", { agent }) : tr(lang, "charts.titlePlain")}</h1>
         <p className="lead">{tr(lang, "charts.lead")}</p>
+        <SpaceShown lang={lang} source={source} />
         {example && <p className="notice" role="note">{tr(lang, "charts.demo")}</p>}
         {!example && <CatalogUpdate session={session} lang={lang} onDone={reread} />}
         <div className="charts-catalog" ref={box} />
@@ -109,7 +129,6 @@ export function ChartAdd({ session, lang, source, agent, chart, into }: P & { ch
   const [missing, setMissing] = useState(false);
   const [writesOff, setWritesOff] = useState(false);
   const [blocked, setBlocked] = useState(false);
-  const [spaces, setSpaces] = useState<{ id: string; title: string }[]>();
   const shown = useRef<HTMLElement[]>([]);
   useEffect(() => { for (const n of shown.current) n.setAttribute("lang", lang); }, [lang]);
   useEffect(() => {
@@ -123,11 +142,13 @@ export function ChartAdd({ session, lang, source, agent, chart, into }: P & { ch
       // A chart this machine cannot take (or not ready yet) is not added: the page says why.
       if (!addable(c)) { setBlocked(true); return; }
       // A chart of space scope on a machine of several spaces goes in one of them, named (400 SpaceMissing without):
-      // the page asks which, from the machine's document. With `default` alone, it goes there (alta-spaces-0.1 §3).
+      // the workspace shown, picked at the foot of the left bar (chrome/workspace.ts). With `default` alone, it goes
+      // there (alta-spaces-0.1 §3).
       if (!into && c.scope && c.scope !== "machine") {
         const doc = await source.system().catch(() => null);
         if (gone) return;
-        if (doc && doc.spaces.length > 1) { setSpaces(doc.spaces.map(x => ({ id: x.id, title: x.title }))); return; }
+        const space = doc && doc.spaces.length > 1 ? currentOf(doc.spaces, keptSpace()) : undefined;
+        if (space) { location.replace(`${location.pathname}${location.search}${spacesHash({ view: "add", space: space.id, chart })}`); return; }
       }
       // The charts it requires that are not installed come first, each with its own install quest. The guide reads
       // the steps of the install quests and the releases, not the proofs: the game the server keeps is enough (no
@@ -191,17 +212,6 @@ export function ChartAdd({ session, lang, source, agent, chart, into }: P & { ch
           <p><a className="link" href={close}>{tr(lang, "charts.back")}</a></p>
         </div>
       )}
-      {spaces && row && (
-        <div className="page charts-done charts-spaces">
-          <p className="eyebrow">{tr(lang, "nav.charts")}</p>
-          <h1>{tAdd(lang, "pick.title", { chart: name })}</h1>
-          <p className="lead">{tAdd(lang, "pick.lead")}</p>
-          <ul className="charts-space-list">
-            {spaces.map(x => <li key={x.id} data-space={x.id}><a className="spaces-button space-add-open" href={spacesHash({ view: "add", space: x.id, chart })}>{x.title}</a></li>)}
-          </ul>
-          <p><a className="link" href="#spaces">{tAdd(lang, "pick.spaces")}</a> · <a className="link" href="#charts">{tr(lang, "charts.back")}</a></p>
-        </div>
-      )}
       {phase === "done" && !into && (
         <div className="page charts-done">
           <p className="eyebrow">{tr(lang, "nav.charts")}</p>
@@ -210,7 +220,7 @@ export function ChartAdd({ session, lang, source, agent, chart, into }: P & { ch
           <p><a className="setup-button charts-open" href={chartsHash({ chart })}>{tr(lang, "charts.open")}</a></p>
         </div>
       )}
-      <div className="setup-screens" ref={box} hidden={phase === "done" || missing || blocked || !!spaces} />
+      <div className="setup-screens" ref={box} hidden={phase === "done" || missing || blocked} />
     </main>
   );
 }
