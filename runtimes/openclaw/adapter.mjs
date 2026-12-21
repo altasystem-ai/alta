@@ -50,8 +50,8 @@
 
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { isAbsolute, resolve } from "node:path";
-import agentChart, { cronArgs, locate, workspace } from "./exec/agent-chart.mjs";
+import { isAbsolute, join, resolve } from "node:path";
+import agentChart, { agentFolder, cronArgs, locate, workspace } from "./exec/agent-chart.mjs";
 import agentMessage from "./exec/agent-message.mjs";
 import automationRun from "./exec/automation-run.mjs";
 import toggle from "./exec/automation-toggle.mjs";
@@ -309,6 +309,8 @@ const verbs = {
 const helpers = {
   /** Where an agent's text files live (the verb `locate` says it for the server). */
   workspace,
+  /** Where a module's installer copies its skills for the main agent ($ALTA_WORKSHOP_SKILLS overrides it). */
+  workshopSkills: () => process.env.ALTA_WORKSHOP_SKILLS || join(agentFolder("main"), "agent/workshop-skills"),
   /** Is OpenClaw's program here (detect's `present`, read without running it): the dispatcher's choice of a default. */
   installed: () => { try { return existsSync(program()); } catch { return false; } },
   /** The runtime's own app on this Mac, for app.open { app: "runtime" }. */

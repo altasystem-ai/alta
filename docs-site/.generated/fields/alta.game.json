@@ -830,6 +830,7 @@
      "values": [
       "agent.message",
       "workflow.install",
+      "workflow.remove",
       "automation.enable",
       "automation.disable",
       "skill.install",

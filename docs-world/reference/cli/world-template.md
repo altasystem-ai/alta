@@ -87,7 +87,7 @@ core.my-agent.install  Install My Agent
   part-agent               action  Create the agent my-agent  [runs agent.create]  [achievement: agent my-agent]
   ready-1                  check   My Agent: proven  [achievement: agent my-agent]
 
-core.my-agent.remove  Remove My Agent
+core.my-agent.remove  Uninstall My Agent
   undo-agent               action  Put the agent my-agent away  [runs agent.archive]  [achievement: chart my-agent]
 ```
 
@@ -481,8 +481,8 @@ alta world template my-agent --json
           "core.my-agent.install"
         ],
         "title": {
-          "en": "Remove My Agent",
-          "fr": "Retirer My Agent"
+          "en": "Uninstall My Agent",
+          "fr": "Désinstaller My Agent"
         },
         "summary": {
           "en": "Each change is undone, the newest first. What an agent wrote is copied to the archive before the runtime deletes the agent; each card says what goes to the archive and what the runtime deletes.",

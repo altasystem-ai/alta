@@ -16,6 +16,7 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 |---|---|---|---|---|
 | [`agent.message`](#agent-message) | Sends a prepared message to one of the owner's agents, through the bound runtime. | plan card | macos, linux | yes |
 | [`workflow.install`](#workflow-install) | Installs a workflow of the module index (`alta-step modules apply --with <id>`). | plan card | macos, linux | yes |
+| [`workflow.remove`](#workflow-remove) | Takes a module off the machine when its chart is removed: the commands it linked in `~/.local/bin` and the skills it copied go to the archive. What it requires stays. | plan card | macos, linux | yes |
 | [`automation.enable`](#automation-enable) | Turns an automation on, through the runtime; undone by turning it off. | plan card | macos, linux | yes |
 | [`automation.disable`](#automation-disable) | Turns an automation off, through the runtime; undone by turning it on. | plan card | macos, linux | yes |
 | [`skill.install`](#skill-install) | Installs a skill by its `@owner/name` from the runtime's skill registry, through the runtime. | plan card | macos, linux | yes |
@@ -98,6 +99,20 @@ Installs a workflow of the module index (`alta-step modules apply --with <id>`).
 
 ```json
 "run":  { "do": "workflow.install", "args": { "id": "ipad" }}
+```
+
+## `workflow.remove` {#workflow-remove}
+
+Takes a module off the machine when its chart is removed: the commands it linked in `~/.local/bin` and the skills it copied go to the archive. What it requires stays.
+
+| Argument | Kind | Values or bounds | Required |
+|---|---|---|---|
+| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `flows-inngest`, `library` | yes |
+
+**Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `install` (`--allow-install`) · **Runs on** macos, linux · hosted
+
+```json
+"run":  { "do": "workflow.remove", "args": { "id": "ipad" }}
 ```
 
 ## `automation.enable` {#automation-enable}

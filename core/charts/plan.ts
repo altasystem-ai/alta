@@ -82,7 +82,7 @@ export function installability(c: Chart, host: Host, setup?: Setup): { ok: true 
 /** The undo of a part as another executor of the closed list, when there is one. */
 /** The executor that undoes a part's executor, when there is one (a removal's `undo-<id>`, an upgrade's `retire-<id>`). */
 export const inverseOf = (executor: string): string | undefined => INVERSE[executor];
-const INVERSE: Record<string, string> = { "agent.create": "agent.archive", "flow.add": "flow.remove", "mcp.add": "mcp.remove", "alta.connect": "alta.disconnect", "automation.enable": "automation.disable", "automation.disable": "automation.enable" };
+const INVERSE: Record<string, string> = { "workflow.install": "workflow.remove", "agent.create": "agent.archive", "flow.add": "flow.remove", "mcp.add": "mcp.remove", "alta.connect": "alta.disconnect", "automation.enable": "automation.disable", "automation.disable": "automation.enable" };
 
 /**
  * A step title for a part, from its own title or from what its executor does. An automation is named by the title the
@@ -104,6 +104,7 @@ export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = fa
     case "automation.enable": return t(`Turn on ${x}`, `Activer ${x}`);
     case "automation.disable": return t(`Turn off ${x}`, `Désactiver ${x}`);
     case "workflow.install": return t(`Install ${x}`, `Installer ${x}`);
+    case "workflow.remove": return t(`Uninstall ${x}`, `Désinstaller ${x}`);
     case "skill.install": return t(`Add the skill ${x}`, `Ajouter la compétence ${x}`);
     case "skill.give": return t(`Give the skill ${x}`, `Donner la compétence ${x}`);
     case "project.kit": {
@@ -868,7 +869,7 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
     chart: c.id, version: c.version, title, ...(c.summary ? { summary: c.summary as T2 } : {}),
     install: { title: t(`Install ${title.en}`, `Installer ${title.fr}`), summary: c.summary as T2, steps },
     remove: {
-      title: t(`Remove ${title.en}`, `Retirer ${title.fr}`),
+      title: t(`Uninstall ${title.en}`, `Désinstaller ${title.fr}`),
       summary,
       steps: undo,
     },
