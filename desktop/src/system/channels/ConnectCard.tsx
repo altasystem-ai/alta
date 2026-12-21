@@ -29,12 +29,15 @@ export async function connectedNow(client: AltaClient, args: Record<string, unkn
   try { return !!(await client.plan({ executor: CONNECT, args })).card?.already; } catch { return false; }
 }
 
-/** The run's state that lets the agents move: connected before (`already`) or by this run (`done`). */
-export const readyOf = (s: RunS): boolean => s.state === "already" || s.state === "done";
+/**
+ * The run's state that lets the page go on: connected before (`already`) or by this run (`done`). `again` (the page
+ * opened by "Connect again"): by this run only, so the card stays for the new tokens of a channel already connected.
+ */
+export const readyOf = (s: RunS, again = false): boolean => s.state === "done" || (!again && s.state === "already");
 
-export function ConnectCard({ client, lang, args, inputs, onReady, executor = CONNECT }: {
+export function ConnectCard({ client, lang, args, inputs, onReady, executor = CONNECT, again = false }: {
   client: AltaClient; lang: string; args: Record<string, unknown>; inputs: readonly ConnectInput[];
-  onReady: (ready: boolean) => void; executor?: typeof CONNECT | typeof PAIR;
+  onReady: (ready: boolean) => void; executor?: typeof CONNECT | typeof PAIR; again?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const ready = useRef(onReady);
@@ -85,10 +88,10 @@ export function ConnectCard({ client, lang, args, inputs, onReady, executor = CO
     for (const e of [card, progress]) e.store = store;
     nodes.push(card, progress);
     at.replaceChildren(...nodes);
-    const off = store.subscribe((s: RunS) => ready.current(readyOf(s)));
-    ready.current(readyOf(store.get()));
+    const off = store.subscribe((s: RunS) => ready.current(readyOf(s, again)));
+    ready.current(readyOf(store.get(), again));
     return () => { clearTimeout(timer); off(); store.stop(); at.replaceChildren(); };
-  }, [client, key, inputs, lang, executor]);
+  }, [client, key, inputs, lang, executor, again]);
 
   return <div className="channels-connect" ref={box} />;
 }

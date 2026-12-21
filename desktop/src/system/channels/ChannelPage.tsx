@@ -100,8 +100,9 @@ export function ChannelPage({ session, lang, route, doc, source, catalog, reload
 
   // Whether the channel is already connected on this machine (the machine's own answer): its card is then skipped, and
   // a channel connected that nobody is paired on yet opens right on its pairing card (RFC 0041 §6).
+  // Not after "Connect again": the owner came to give it new tokens (or a new QR code), so its steps stay open.
   useEffect(() => {
-    if (step !== "how") return;
+    if (step !== "how" || !openedOnSteps) return;
     let gone = false;
     void connectedNow(session.client, { channel: id }).then(yes => { if (!gone && yes) { setReady(true); if (ch.pairs && openedOnSteps) setStep("pair"); } });
     return () => { gone = true; };
@@ -169,7 +170,7 @@ export function ChannelPage({ session, lang, route, doc, source, catalog, reload
             {step === "card" && (
               <>
                 {ch.cardLead && <p className="spaces-hint" data-part="card-lead">{w("card.lead")}</p>}
-                <ConnectCard client={session.client} lang={lang} args={{ channel: id }} inputs={ch.inputs} onReady={r => { setReady(r); if (r) after(); }} />
+                <ConnectCard client={session.client} lang={lang} args={{ channel: id }} inputs={ch.inputs} again={!openedOnSteps} onReady={r => { setReady(r); if (r) after(); }} />
                 <p><button type="button" className="channels-back" data-act="back" onClick={() => setStep("how")}>{t(lang, "ch.back")}</button></p>
               </>
             )}
