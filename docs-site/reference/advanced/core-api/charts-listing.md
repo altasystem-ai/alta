@@ -41,7 +41,8 @@ interface ChartListing {
   previews: ListedPreview[];
   resources?: Resources;
   /** The charts installed first (`requires.charts`), in order; `optional`: only when the owner wants it. */
-  comesWith: { id: string; optional?: true }[];
+  /** `when`: the answer that asks for it, as the chart writes it (a value of the chart). */
+  comesWith: { id: string; optional?: true; when?: { value: string; is: string[] } }[];
   /** A bundle (RFC 0037): how many charts it installs in one go, its members being `comesWith`. Absent for any other chart. */
   pack?: number;
   /** What it connects, by sign-in: its executor and, for a sign-in tool, the tool. */
@@ -65,7 +66,7 @@ optional need, or a required chart marked `optional`.
 ```ts
 type ListedUse =
   | { need: string; kind: NeedKind; provider?: string; connected: boolean; optional?: true }
-  | { chart: string; connects: Connects["kind"]; connected: boolean; optional?: true };
+  | { chart: string; connects: Connects["kind"]; connected: boolean; optional?: true; when?: { value: string; is: string[] } };
 ```
 
 ### `usesOf` <Badge type="info" text="function" />

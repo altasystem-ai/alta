@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "briefing",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "kind": "module",
   "title": {
     "en": "Briefs",
@@ -163,6 +163,16 @@
       {
         "id": "alta-os",
         "version": ">=0.5.0"
+      },
+      {
+        "id": "remarkable",
+        "version": ">=0.3.0",
+        "when": { "value": "delivery-target", "is": ["remarkable"] }
+      },
+      {
+        "id": "ipad",
+        "version": ">=0.2.0",
+        "when": { "value": "delivery-target", "is": ["ipad"] }
       }
     ]
   },

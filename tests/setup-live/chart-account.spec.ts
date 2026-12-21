@@ -91,6 +91,29 @@ test("the drawer: another reMarkable takes its place", async ({ page }) => {
   expect(readFileSync(conf(), "utf8")).toContain("abcdefgh@example.invalid");
 });
 
+/** The tablets as the machine's document lists them. */
+const sources = async () => ((await (await fetch(`${base}/api/system`, { headers: { "X-Alta-Token": token, Origin: base } })).json()).connections as { chart?: string; kind: string; status: string; usedBy: string[] }[])
+  .filter(c => c.kind === "source" && (c.chart === "remarkable" || c.chart === "ipad")).map(c => [c.chart, c.status, c.usedBy.join()]).sort();
+for (const [target, choice, none] of [["remarkable", /reMarkable/, "ipad"], ["ipad", /iPad/, "remarkable"]] as const)
+  test(`the drawer to its end: Briefs brings the ${target}, and Sources lists it as used by it`, async ({ page }) => {
+    test.setTimeout(90_000);
+    parts();
+    // The engine's fake puts each module installed on the machine's map, as the real one.
+    writeFileSync(join(home, "system-map.json"), JSON.stringify({ installs: [] }));
+    writeFileSync(join(home, ".fake-alta-step.json"), JSON.stringify({ map: join(home, "system-map.json") }));
+    await page.goto(`${base}/?t=${token}#charts/briefing/add`);
+    await expect(title(page)).toHaveText("Where the briefs go", { timeout: 30_000 });
+    await setup(page).getByRole("radio", { name: choice }).first().click();
+    await part(page, "next").click();
+    if (target === "remarkable") await part(page, "keep").click({ timeout: 30_000 });
+    await expect(title(page)).toHaveText("Ready to install", { timeout: 30_000 });
+    await part(page, "install").click();
+    await expect(page.locator("#charts")).toHaveAttribute("data-phase", "done", { timeout: 60_000 });
+    expect(await sources()).toEqual([[target, "connected", "machine/briefing"], [none, "available", ""]].sort());
+    await page.goto(`${base}/?t=${token}#system/sources`);
+    await expect(page.locator(`[data-part="row"][data-id="chart/${target}"]`)).toHaveAttribute("data-status", "connected", { timeout: 30_000 });
+  });
+
 test("the drawer: none paired, it is connected as before", async ({ page }) => {
   rmSync(conf());
   await chooseTablet(page);

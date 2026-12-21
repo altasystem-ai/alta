@@ -73,6 +73,17 @@ export function missingRequires(game: unknown, chart: string): string[] {
   return out;
 }
 
+/** The same, read on the machine now: the quests of what is missing are served once asked for. */
+export async function requiresFirst(client: Pick<AltaClient, "game">, chart: string): Promise<string[]> {
+  let first: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    const next = missingRequires(await client.game(false, [...first, chart]), chart);
+    if (next.join() === first.join()) break;
+    first = next;
+  }
+  return first;
+}
+
 /** A chart's install with the charts it requires first: one beat per chart, the required ones before it. */
 export const installGuide = (chart: string, first: readonly string[] = []): unknown => ({
   schema: "alta.onboarding/0.3", beats: [...first, chart].map(id => ({ id, kind: "quest", quest: `core.${id}.install` })),

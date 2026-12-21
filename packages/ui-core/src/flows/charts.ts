@@ -146,7 +146,7 @@ export function providerSigninSteps(providers: readonly string[]): string[] {
  * said it, `ask` the need step a question of the guide asks (the drawer goes back to it to change the provider),
  * `connectedWith` the providers of the need's kind connected on this machine (an answer changed is said connected or not).
  */
-export interface SetupUse { key: string; title: Text; provider?: string; connected: boolean; optional?: true; ask?: string; connectedWith?: string[] }
+export interface SetupUse { key: string; title: Text; provider?: string; connected: boolean; optional?: true; ask?: string; connectedWith?: string[]; /** Used only with this answer of the guide. */ when?: { step: string; is: string[] } }
 export function setupUses(c: ListedChart, catalog: readonly ListedChart[] = [], doc?: SystemDocument | null): SetupUse[] {
   // A connection whose proof fails (health degraded or missing) is not said connected: its sign-in is asked again.
   const broken = new Set((doc?.connections ?? []).filter(x => x.provider && (x.health === "degraded" || x.health === "missing")).map(x => x.provider!));
@@ -154,7 +154,7 @@ export function setupUses(c: ListedChart, catalog: readonly ListedChart[] = [], 
   return (c.uses ?? []).map((u): SetupUse => "need" in u
     ? { key: `need:${u.need}`, title: needTitle(Object.fromEntries((c.uses ?? []).flatMap(x => ("need" in x ? [[x.need, { kind: x.kind }]] : []))), u.need) as Text, ...(u.provider ? { provider: u.provider } : {}), connected: u.connected && !(u.provider && broken.has(u.provider)), ...(u.optional ? { optional: true as const } : {}),
         ask: `${c.id}/need-${u.need}`, connectedWith: on.filter(p => PROVIDERS.find(x => x.id === p)?.kind === u.kind) }
-    : { key: `chart:${u.chart}`, title: (catalog.find(x => x.id === u.chart)?.title as Text | undefined) ?? u.chart, connected: u.connected, ...(u.optional ? { optional: true as const } : {}) });
+    : { key: `chart:${u.chart}`, title: (catalog.find(x => x.id === u.chart)?.title as Text | undefined) ?? u.chart, connected: u.connected, ...(u.optional ? { optional: true as const } : {}), ...(u.when ? { when: { step: `${c.id}/value-${u.when.value}`, is: u.when.is } } : {}) });
 }
 
 type ServedStep = { id: string; kind?: string; title?: Text; hint?: Text; choices?: unknown[]; inputs?: { default?: unknown; required?: boolean }[]; run?: { do?: string }; selector?: string; optional?: boolean; check?: unknown };
@@ -171,17 +171,32 @@ export function installQuestOf(game: unknown, id: string, space?: string): Serve
 }
 
 /**
+ * The charts `chart` requires for one answer of a question it asks (`requires.charts[].when`) and that are not installed.
+ * An answer given without asking (a value the chart does not require) asks for nothing here: the plan served says it.
+ */
+export function answeredRequires(catalog: readonly ListedChart[], chart: string): { id: string; when: { value: string; is: string[] } }[] {
+  const c = catalog.find(x => x.id === chart);
+  return (c?.comesWith ?? []).flatMap(r => {
+    const v = r.when && (c?.values?.[r.when.value] as { kind?: string; required?: boolean } | undefined);
+    return r.when && !r.optional && v?.kind === "choice" && v.required !== false && !catalog.find(x => x.id === r.id)?.installed ? [{ id: r.id, when: r.when }] : [];
+  });
+}
+
+/**
  * The guide that adds `ids` (the charts it requires first, the chart last) as screens: one question per choice the
  * owner makes (a required value with choices, a need this machine leaves open), the other values answered with their
  * default and the needs already bound with their provider; then one list of what is installed, agreed to once (the charts
  * are passed as `shipped`: the Add button is their agreement), then the install. Undefined while a quest is not served.
  * `space`: the space the charts go to (absent: the machine scope or `default`), which names their quests; or, for
- * charts of both scopes (a chart of a space that requires one of the machine first), the space of each chart.
+ * charts of both scopes (a chart of a space that requires one of the machine first), the space of each chart. A chart
+ * of `ids` the last one requires for one answer only (`requires.charts[].when`) is asked and installed with that answer
+ * alone (`screens.beats`), its own questions after the others; the account both connect is asked once, as the last one's.
  */
 export function chartGuideOf(game: unknown, ids: readonly string[], catalog: readonly ListedChart[], space?: string | ((id: string) => string | undefined)): unknown {
+  const last = ids[ids.length - 1], answered = new Map(answeredRequires(catalog, last).map(r => [r.id, { step: `${last}/value-${r.when.value}`, is: r.when.is }]));
   const at = (id: string) => (typeof space === "function" ? space(id) : space);
   const beats = ids.map(id => ({ id, kind: "quest", quest: planUid(id, at(id)) }));
-  const questions: QuestionScreen[] = [], install: InstallRow[] = [], answers: NonNullable<GuideScreens["answers"]> = [];
+  const mine: QuestionScreen[] = [], brought: QuestionScreen[] = [], install: InstallRow[] = [], accounts = new Map<InstallRow, string>(), answers: NonNullable<GuideScreens["answers"]> = [];
   // An account already connected on this machine is listed too: its step shows it, to be kept or changed (./held.ts).
   // Only a proven sign-in that is nobody's account (the machine's own Postgres) asks nothing.
   const results = ((game as { checks?: Record<string, { status?: string }> })?.checks) ?? {};
@@ -190,7 +205,7 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
   for (const id of ids) {
     const steps = installQuestOf(game, id, at(id));
     if (!steps) return undefined;
-    const c = catalog.find(x => x.id === id);
+    const c = catalog.find(x => x.id === id), questions = answered.has(id) ? brought : mine;
     const parts: string[] = [], signins: InstallRow[] = [];
     // A need asked: each provider it offers brings its own sign-ins, said only once that provider is picked (`when`):
     // the sign-in of an answer just given is not served yet, its line comes from the guide alone.
@@ -232,7 +247,9 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
         const row = signinRow(s.id, s.title ?? { en: s.id, fr: s.id }, s.selector?.startsWith("need:") ? s.selector.slice(5) : undefined);
         // An optional sign-in of the chart (alta-chart §5): an option of the install, unticked; ticked, it is done there.
         // Ticked when the account is already there: the chart would use it, so it is confirmed.
-        signins.push(s.optional ? { ...row, optional: { on: holds(s) } } : row);
+        const shown = s.optional ? { ...row, optional: { on: holds(s) } } : row;
+        if (s.check && s.run?.do && !s.optional) accounts.set(shown, `${s.run.do} ${checkKey(s.check as Check)}`);
+        signins.push(shown);
       } else if (s.kind === "action" || s.run) parts.push(ref);
     }
     const disk = c?.resources?.disk !== undefined ? parseBytes(c.resources.disk) : null;
@@ -240,10 +257,19 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
     // One an answer brings (its `when`) comes right after that question, when it is asked.
     install.push(...signins.map(r => {
       const by = r.when ? undefined : c?.signins?.find(x => r.id === `${id}-signin-${x.id}`)?.when, on = by && `${id}/value-${by.value}`;
-      return on && questions.some(q => q.asks.some(a => a.step === on)) ? { ...r, when: { step: on, is: by.is } } : r;
+      const w = on && questions.some(q => q.asks.some(a => a.step === on)) ? { step: on, is: by.is } : r.when ? undefined : answered.get(id);
+      if (!w) return r;
+      const out = { ...r, when: w }, account = accounts.get(r);
+      if (account) accounts.set(out, account);
+      return out;
     }));
   }
-  return { schema: "alta.onboarding/0.3", beats, screens: { questions, install, ...(answers.length ? { answers } : {}) } satisfies GuideScreens };
+  // The same account asked by the chart and by one it requires for the same answer: the chart's own line asks it.
+  const own = install.filter(r => r.steps[0].startsWith(`${last}/`));
+  const twice = (r: InstallRow) => !!accounts.get(r) && answered.has(r.steps[0].split("/")[0])
+    && own.some(o => accounts.get(o) === accounts.get(r) && JSON.stringify(o.when) === JSON.stringify(r.when));
+  const only = ids.flatMap(id => (answered.has(id) ? [{ id, when: answered.get(id)! }] : []));
+  return { schema: "alta.onboarding/0.3", beats, screens: { questions: [...mine, ...brought], install: install.filter(r => !twice(r)), ...(answers.length ? { answers } : {}), ...(only.length ? { beats: only } : {}) } satisfies GuideScreens };
 }
 
 // ------------------------------------------------------------------ the page of a chart added
@@ -287,7 +313,9 @@ export function chartDetailOf(c: ListedChart, doc: SystemDocument | null | undef
     else if (b.optional && b.candidates?.length) settings.push({ id: `need:${need}`, label: needTitle(c.needs ?? {}, need), value: { en: "Not used", fr: "Non utilisé" }, need });
   }
   const byId = new Map(catalog.map(x => [x.id, x]));
-  const comesWith = (c.comesWith ?? []).filter(r => r.id !== "alta-os").map(r => {
+  // What an answer brings (`when`) comes with the chart while the release keeps that answer.
+  const now = (id: string) => String(chosen[id] ?? (c.values?.[id] as { default?: unknown } | undefined)?.default ?? "");
+  const comesWith = (c.comesWith ?? []).filter(r => r.id !== "alta-os" && (!r.when || r.when.is.includes(now(r.when.value)))).map(r => {
     const h = doc?.releases.find(x => x.chart === r.id)?.health;
     return { id: r.id, title: byId.get(r.id)?.title ?? r.id, ...(h ? { health: h } : {}) };
   });

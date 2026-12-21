@@ -5,7 +5,7 @@
 //   questionsOf(guide, view)            the screens with what each asks on this machine
 //   answersOf(guide, view, picks)       each question's answer now: picked here, else the one the machine keeps
 //   rowsOf(guide, view, answers, on)    the lines of the install, for these answers, with their state
-//   nextOf(guide, view, rows)           the step the install does next, or null when nothing is left
+//   nextOf(guide, view, rows, answers)  the step the install does next, or null when nothing is left
 //   weightOf(guide, view, rows, answers) the megabytes and the minutes still to go (estimates)
 //   cardOf(guide, view, answers, until) what is being made, as far as the questions already passed say it
 import type { GuideScreens, InstallRow, QuestionScreen, ScreenAsk } from "../../../../core/onboarding/onboarding";
@@ -29,9 +29,14 @@ export const fieldOf = (s: JourneyStep): FieldSpec | undefined => (choicesOf(s).
 export interface Asked { ask: ScreenAsk; step: JourneyStep; /** Drawn: a real choice, or a text. Else its one answer is given by itself. */ shown: boolean; only?: string }
 export interface AskedScreen { screen: QuestionScreen; asks: Asked[] }
 
-/** The screens with their questions on this machine: one whose questions have each a single answer is not shown. */
-export function questionsOf(g: GuideScreens, v: JourneyView, host?: Host): AskedScreen[] {
-  return g.questions.map(screen => ({
+/** Is this step in a beat another answer than the one given brings (`screens.beats`)? */
+const leftOut = (g: GuideScreens, beat: string, answers: Readonly<Record<string, string>>): boolean =>
+  (g.beats ?? []).some(b => b.id === beat && !b.when.is.includes(answers[b.when.step] ?? ""));
+const beatOf = (ref: string) => ref.slice(0, ref.indexOf("/"));
+
+/** The screens with their questions on this machine, for these answers: one whose questions have each a single answer is not shown. */
+export function questionsOf(g: GuideScreens, v: JourneyView, host?: Host, answers: Readonly<Record<string, string>> = {}): AskedScreen[] {
+  return g.questions.filter(q => !q.asks.every(a => leftOut(g, beatOf(a.step), answers))).map(screen => ({
     screen,
     asks: screen.asks.flatMap((ask): Asked[] => {
       const step = find(v, ask.step);
@@ -78,6 +83,7 @@ export function rowsOf(g: GuideScreens, v: JourneyView, answers: Readonly<Record
   const out: RowView[] = [];
   for (const row of g.install) {
     if (row.when && !row.when.is.includes(answers[row.when.step] ?? "")) continue;
+    if (row.steps.every(r => leftOut(g, beatOf(r), answers))) continue;
     // The sign-in of an answer just given is not served yet: the line is shown from the guide alone.
     const steps = row.steps.map(r => find(v, r)).filter((s): s is JourneyStep => !!s && s.state !== "skipped");
     const account = row.steps.some(r => /\/signin-/.test(r)) && !!row.asks;
@@ -90,11 +96,11 @@ export function rowsOf(g: GuideScreens, v: JourneyView, answers: Readonly<Record
 }
 
 /** The step the install does next: the first of the guide's steps not done, the lines left out passed over. */
-export function nextOf(g: GuideScreens, v: JourneyView, rows: readonly RowView[]): JourneyStep | null {
+export function nextOf(g: GuideScreens, v: JourneyView, rows: readonly RowView[], answers: Readonly<Record<string, string>> = {}): JourneyStep | null {
   const wanted = new Set(rows.filter(r => r.on).flatMap(r => r.row.steps));
   const named = new Set(g.install.flatMap(r => r.steps));
   for (const s of v.steps) {
-    if (s.state === "done" || s.state === "skipped") continue;
+    if (s.state === "done" || s.state === "skipped" || leftOut(g, s.beat, answers)) continue;
     const ref = refOfStep(s);
     // A sign-in the guide lists nowhere comes from an answer changed since (Telegram picked once the agent is ready): it
     // is played where it was asked, and an install that ended stays ended.

@@ -7,6 +7,7 @@
 // The same function runs in `alta lint` and in the server before an install. `core/` reads no disk: the files of the
 // chart folder are given by the caller (`env.files`).
 
+import type { RequiredChart } from "./requires";
 import { ownerChannelWarnings } from "./owner-channel";
 import type { Text } from "../steps/text";
 import { appCheckType, checkProblems, PART_INPUTS, type Check } from "../steps/checks";
@@ -197,7 +198,7 @@ export interface AliveProof {
   title?: Text;
   check: Check; every?: Duration; grace?: number; when?: When; repair?: string[]; part?: string }
 export interface Proofs { installed?: Check[]; ready: Check[]; alive?: AliveProof[] }
-export interface Requires { alta?: string; runtime?: Record<string, string>; charts?: { id: string; version: string; optional?: boolean }[] }
+export interface Requires { alta?: string; runtime?: Record<string, string>; charts?: RequiredChart[] }
 
 export type ChartPrivacy = "personal" | "shareable";
 /** The kinds that may say `privacy`: what holds an owner's own words (agents, teams) or code they may share. */
@@ -379,7 +380,7 @@ const KEYS: Record<string, readonly string[]> = {
   alive: ["$comment", "id", "title", "check", "every", "grace", "when", "repair", "part"],
   repair: ["$comment", "id", "kind", "args", "title", "suggest"],
   requires: ["$comment", "alta", "runtime", "charts"],
-  requiredChart: ["$comment", "id", "version", "optional"],
+  requiredChart: ["$comment", "id", "version", "optional", "when"],
   main: ["$comment", ...MAIN_KEYS],
 };
 
@@ -772,6 +773,14 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     if (kind && n.kind !== kind) say("chart.need-kind", field, `need:${id} is a ${n.kind}, not a ${kind}`);
     return n;
   };
+  // A required chart asked for by an answer (`when`): a value of the chart, never a need (a provider brings its own chart).
+  (isObj(c.requires) && Array.isArray(c.requires.charts) ? c.requires.charts : []).forEach((r, i) => {
+    if (r?.when === undefined) return;
+    const at = `requires.charts[${i}]`;
+    if (!isObj(r.when) || !("value" in r.when)) say("chart.when", `${at}.when`, "{ value, is }: a value of this chart and the answers that ask for the chart");
+    else for (const x of whenProblems(at, r.when, values, needs)) say("chart.when", `${at}.when`, x.replace(/^[^:]+: /, ""));
+    if (isBundle(c)) say("chart.bundle", `${at}.when`, "a bundle has no values: a member is optional or not");
+  });
   const when = (field: string, w: unknown) => { if (w !== undefined) for (const x of whenProblems(field, w, values, needs)) say("chart.when", field + ".when", x.replace(/^[^:]+: /, "")); };
   // ---- previews (RFC 0019): files of the chart, shown or played, never run
   if (c.previews !== undefined) {

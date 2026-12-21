@@ -34,7 +34,7 @@ describe("catalogView", () => {
       { id: "local-voice", version: "0.1.0", kind: "module", listed: false, categories: [], installed: "0.1.0" },
       { id: "google", version: "0.1.0", kind: "connector", listed: false, categories: [], installed: "0.1.0", connects: { kind: "account" } as never },
       { id: "local-transcription", version: "0.1.0", kind: "module", listed: false, categories: [], installed: "0.1.0", connects: { kind: "machine" } as never },
-      { id: "briefing", version: "0.3.1", kind: "module", listed: true, categories: ["assistant"] },
+      { id: "briefing", version: "0.3.2", kind: "module", listed: true, categories: ["assistant"] },
       { id: "rhythms", version: "0.1.0", kind: "module", listed: true, categories: ["assistant"] },
     ];
     const doc = { releases: [
@@ -151,7 +151,7 @@ describe("chartDetailOf", () => {
     expect(d.health).toBe(DEMO_SYSTEM.releases.find(r => r.chart === "briefing")!.health);
     expect(d.settings.find(s => s.id === "delivery-target")?.value).toEqual({ en: "iPad", fr: "iPad" });
     expect(d.settings.find(s => s.need === "mind")).toBeTruthy();
-    expect(d.comesWith.map(c => c.id)).toEqual([]);
+    expect(d.comesWith.map(c => c.id)).toEqual(["ipad"]);
     expect(d.lately.slice(0, 2).map(l => l.kind)).toEqual(["upgrade", "install"]);
   });
 });

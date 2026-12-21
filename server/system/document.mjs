@@ -65,6 +65,7 @@ const Y = await core("system/sync.ts");
 const CN = await core("system/connections.ts");
 const SI = await core("system/signins.ts");
 const K = await core("charts/connects.ts");
+const RQ = await core("charts/requires.ts");
 const PH = await core("phones/phone.ts");
 const DF = await core("system/defaults.ts");
 const AC = await core("system/accounts.ts");
@@ -440,7 +441,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
 
   // The connections of the machine (RFC 0031 §4, core/system/connections.ts): the providers the releases are bound to
   // and those this machine can take, the connector charts installed and those of the catalog, each space's sites.
-  const connRelease = ({ record, raw, chart }) => {
+  const connRelease = ({ record, raw, chart, chosen }) => {
     const project = typeof record.project === "string" ? record.project : undefined;
     const space = project ? record.space : S.releaseScope(raw ?? chart, record);
     const d = docReleases.find(x => x.chart === record.chart && x.space === space && x.project === project);
@@ -451,7 +452,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     const c = raw ?? chart ?? {};
     return { chart: record.chart, space, ...(project ? { project } : {}), ...(c.kind === "system" ? { system: true } : {}),
       ...(isText(c.title) ? { title: { en: c.title.en, fr: c.title.fr } } : {}), ...(isText(c.summary) ? { summary: { en: c.summary.en, fr: c.summary.fr } } : {}),
-      ...(K.connectsOf(c) ? { connects: K.connectsOf(c) } : {}), requires: (c.requires?.charts ?? []).map(x => x?.id).filter(x => typeof x === "string"),
+      ...(K.connectsOf(c) ? { connects: K.connectsOf(c) } : {}), requires: RQ.requiredCharts(c, chosen ?? record.values ?? {}).map(x => x.id),
       bindings, health: d?.health ?? "unknown", ...(worstObj ? { reason: worstObj.reason } : {}), needs };
   };
   const connRels = releases.filter(r => r.record).map(connRelease);

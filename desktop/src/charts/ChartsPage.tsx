@@ -8,8 +8,8 @@
 // which plays this same drawer for that space (`ChartAdd` with `into`). The
 // removal and a value's change of an instance of a space carry it: `…/remove?space=<space>`, `…/change/<v>?space=<space>`.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { addable, setupUses, chartDetailOf, chartGuideOf, instanceKey, questSpace, requiresInSpace, spaceClient, textOf, valueEditOf, valuesWith, type AltaClient, type ValueEdit, type ListedChart, type SpaceChart, type SystemSource, type ChartDetail } from "@altasystem/ui-core";
-import { missingRequires, type Session } from "../journey/session";
+import { addable, answeredRequires, setupUses, chartDetailOf, chartGuideOf, instanceKey, questSpace, requiresInSpace, spaceClient, textOf, valueEditOf, valuesWith, type AltaClient, type ValueEdit, type ListedChart, type SpaceChart, type SystemSource, type ChartDetail } from "@altasystem/ui-core";
+import { missingRequires, requiresFirst, type Session } from "../journey/session";
 import { chartsHash, spacesHash, type ChartsRoute } from "../chrome/pages";
 import { currentOf, keptSpace, PICK_SPACE, useCurrentSpace, type SpaceItem } from "../chrome/workspace";
 import { tr, type Lang } from "../i18n/strings";
@@ -155,7 +155,13 @@ export function ChartAdd({ session, lang, source, agent, chart, into }: P & { ch
       // check run again), and the last one read already serves those quests. The drawer's journey proves the steps.
       // In a space, each chart is asked as its instance (`<space>/<chart>`, a chart of the machine scope bare).
       const key = (id: string) => (into ? instanceKey(id, catalog.find(x => x.id === id)?.scope) : id);
-      const requires = (g: unknown) => (into ? requiresInSpace(g, chart, into.space, catalog) : missingRequires(g, chart));
+      const requires = (g: unknown) => {
+        const of = (id: string) => (into ? requiresInSpace(g, id, into.space, catalog) : missingRequires(g, id));
+        // Those one answer asks for (the reMarkable's or the iPad's connector) are all known before it is given.
+        const asked = answeredRequires(catalog, chart).map(r => r.id);
+        const base = [...new Set([...of(chart), ...asked.flatMap(of)])].filter(id => !asked.includes(id));
+        return [...base, ...asked];
+      };
       let first: string[] = [];
       let game = await session.client.game(false, [key(chart)]);
       for (let i = 0; i < 4; i++) {
@@ -425,7 +431,9 @@ function ChartValue({ session, lang, source, chart, value, space }: P & { chart:
       const j = document.createElement("alta-journey") as JourneyEl;
       j.setAttribute("play", ""); j.setAttribute("hide-skipped", "");
       j.addEventListener("alta-journey-change", () => { if (j.view?.complete) goTo(after); });
-      j.onboarding = { schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: r.quest }] };
+      // The answer may ask for another chart (the iPad's connector in place of the reMarkable's): it is installed first.
+      const first = await requiresFirst(client, chart).catch((): string[] => []);
+      j.onboarding = { schema: "alta.onboarding/0.3", beats: [...first.map(id => ({ id, kind: "quest", quest: `core.${id}.install` })), { id: chart, kind: "quest", quest: r.quest }] };
       box.current?.append(j);
     } catch (e) {
       setPhase("ask");

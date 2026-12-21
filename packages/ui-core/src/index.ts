@@ -54,7 +54,7 @@ export type { BindingChoice, BindingFollow, BindingKept, BindingPlan, BindingRes
 // An account already connected that a chart needs: shown, then kept or changed.
 export { heldAccount, type HeldAccount } from "./flows/held";
 // The Charts view: the catalog (RFC 0019), the guide that adds a chart, the page of a chart added.
-export { CATALOG_TABS, CHART_CATEGORIES, addable, cardLine, catalogView, setupUses, useChips, chartDetailOf, chartGuideOf, providerSigninSteps, valueEditOf, valuesWith, installQuestOf, sizeWords } from "./flows/charts";
+export { CATALOG_TABS, CHART_CATEGORIES, addable, answeredRequires, cardLine, catalogView, setupUses, useChips, chartDetailOf, chartGuideOf, providerSigninSteps, valueEditOf, valuesWith, installQuestOf, sizeWords } from "./flows/charts";
 export type { CardLine, CatalogTab, CatalogView, SetupUse, UseChip, ChartCategory, ChartDetail, DetailLately, DetailSetting, ValueEdit, OnMac } from "./flows/charts";
 export type {
   CatalogChart, ChartListing, ListedChart, Compared, HealthStatus, SystemAlert, ObjectKind, OutsideObject, RepairPolicy, RepairResult, SyncStatus, SystemAction, SystemDocument,
