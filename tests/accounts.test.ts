@@ -129,6 +129,9 @@ describe("OpenClaw's logins as accounts (runtimes/openclaw/lib/accounts.mjs)", (
     const file = join(HOME, "paste.command");
     const sh = script(process.env.ALTA_OPENCLAW!, SET.addArgs("claude", "anthropic:account-8"), "Alta", undefined, { before: [SET.STOP], after: [["gateway", "start"]], first: { path: "/usr/bin/true", args: ["setup-token"] }, secret: SET.SECRET.claude });
     expect(sh.indexOf("read -r ALTA_SECRET")).toBeLessThan(sh.indexOf("'stop' '--force'"));
+    // Said whole (the window keeps 200 plain characters), and what to do when no token was printed.
+    for (const t of Object.values(SET.SECRET) as string[]) expect(t.length).toBeLessThanOrEqual(200);
+    expect(SET.SECRET.claude).toMatch(/No token above: press Enter, nothing changes/);
     expect(sh).not.toMatch(/'sk-|\$ALTA_SECRET'/);
     writeFileSync(file, sh, { mode: 0o700 });
     const run = (input: string) => { const before = calls(HOME).length; let code = 0; try { execFileSync("/bin/sh", [file], { env: { ...process.env, FAKE_TTY: "1" }, input, stdio: "pipe" }); } catch (e: any) { code = e.status; } return { code, argv: calls(HOME).slice(before).filter(c => c.bin === "openclaw") }; };

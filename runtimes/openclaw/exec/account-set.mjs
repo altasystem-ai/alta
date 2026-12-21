@@ -43,7 +43,7 @@ export function addArgs(provider, profileId) {
 }
 /** What the window asks before anything stops (hidden), then gives OpenClaw on its standard input. */
 export const SECRET = {
-  claude: "Copy the long token Claude Code printed above (it starts with sk-ant-oat), paste it here (it stays hidden), then press Enter.",
+  claude: "Paste the token Claude Code printed above (sk-ant-oat...), hidden, then press Enter. No token above: press Enter, nothing changes.",
   gemini: "Paste the Gemini API key here (it stays hidden), then press Enter.",
 };
 
