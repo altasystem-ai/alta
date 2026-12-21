@@ -5,7 +5,7 @@
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { calls, sandboxEnv } from "./helpers/server";
 
 const HOME = mkdtempSync(join(tmpdir(), "alta-accounts-"));
@@ -65,7 +65,13 @@ describe("the document's account rows list their accounts", () => {
   const rows = connectionRows({
     releases: [{ chart: "alta-os", space: "machine", system: true, bindings: { mind: "claude" }, health: "healthy", needs: { mind: { health: "healthy" } } }],
     catalog: [], spaces: [],
-    accounts: (id: string) => (id === "claude" ? A.accountsOf([{ id: "anthropic:route-claude-cli", who: "Claude Code" }, { id: "anthropic:account-2", who: "b@example.test" }], undefined, id, NOW) : undefined),
+    accounts: (id: string) => (id === "claude" ? A.accountsOf([{ id: "anthropic:route-claude-cli", who: "Claude Code" }, { id: "anthropic:account-2", who: "b@example.test" }], undefined, id, NOW)
+      : id === "gemini" ? A.accountsOf([{ id: "google:account-2", who: "account-2" }, { id: "google:account-3", who: "account-3" }], undefined, id, NOW) : undefined),
+  });
+  it("an AI the runtime holds logins of is connected and shows them, though no chart uses it and no proof of Alta saw it", () => {
+    const g = rows.find((r: any) => r.id === "provider/gemini");
+    expect(g.status).toBe("connected");
+    expect(g.accounts.map((a: any) => a.id)).toEqual(["google:account-2", "google:account-3"]);
   });
   it("on a connected account, in their order; none on the others", () => {
     expect(rows.find((r: any) => r.id === "provider/claude").accounts.map((a: any) => a.state)).toEqual(["in-use", "ready"]);
@@ -108,9 +114,13 @@ describe("OpenClaw's logins as accounts (runtimes/openclaw/lib/accounts.mjs)", (
   it("the Terminal window: an id with a colon is a constant argument; the Gateway comes back when the window closes", async () => {
     const { script } = await import("../server/exec/terminal.mjs" as any);
     const sh = script("/usr/bin/openclaw", SET.addArgs("claude", "anthropic:account-2"), "Alta", undefined, { before: [SET.STOP], after: [["gateway", "start"]], first: { path: "/usr/bin/claude", args: ["setup-token"] } });
-    expect(sh).toContain("'/usr/bin/claude' 'setup-token' || true\n'/usr/bin/openclaw' 'models' 'auth' 'paste-token'");
+    // Claude Code signs in first, with the Gateway still running; it stops only for the paste, under the trap that
+    // starts it again.
+    const at = (x: string) => sh.indexOf(x);
     expect(sh).toMatch(/trap .*'gateway'.*'start'.* INT HUP TERM\n/);
-    expect(sh.indexOf("'stop' '--force'")).toBeLessThan(sh.indexOf("trap "));
+    expect(at("'/usr/bin/claude' 'setup-token'")).toBeLessThan(at("trap "));
+    expect(at("trap ")).toBeLessThan(at("'stop' '--force'"));
+    expect(at("'stop' '--force'")).toBeLessThan(at("'paste-token'"));
     expect(() => script("/usr/bin/openclaw", ["a;b"], "Alta")).toThrow("argument is not constant");
   });
   it("refuses what is not an account and the Claude Code sign-in", () => {
@@ -171,6 +181,26 @@ describe("the executors on the fake openclaw", () => {
     mkdirSync(dirname(systemPath()), { recursive: true });
     writeFileSync(systemPath(), JSON.stringify({ connections: [{ id: "provider/codex", kind: "account", provider: "codex", accounts: [{ id: "openai:a", who: "a@example.test", state: "in-use" }, { id: "openai:b", who: "b@example.test", state: "limited", until: "2026-12-21T14:00:00Z" }] }] }));
     expect(await observeAccounts({ cached: true, runtime: "openclaw" })).toEqual({ codex: [{ id: "openai:a", who: "a@example.test" }, { id: "openai:b", who: "b@example.test", limitedUntil: "2026-12-21T14:00:00Z" }] });
+  });
+  it("the first reading from the last one also reads the runtime once, in the background, so the accounts come without a guard round", async () => {
+    const { observeAccounts } = await import("../server/system/document.mjs" as any);
+    const fresh = await rt.call("openclaw", "accounts", {}, "check");
+    await vi.waitFor(async () => expect(await observeAccounts({ cached: true, runtime: "openclaw" })).toEqual(fresh.accounts), { timeout: 15000, interval: 200 });
+  });
+  it("a command met by OpenClaw's own maintenance is run again once it ends", async () => {
+    const { oc } = await import("../runtimes/openclaw/lib/oc.mjs" as any);
+    const busy = join(HOME, ".fake-busy");
+    process.env.FAKE_OPENCLAW_BUSY = busy;
+    try {
+      writeFileSync(busy, "2");
+      const r = await oc(["models", "auth", "list", "--agent", "main", "--json"], { wait: 10 });
+      expect(r.ok).toBe(true);
+      expect(readFileSync(busy, "utf8")).toBe("0");
+      writeFileSync(busy, "9");
+      const no = await oc(["models", "auth", "list", "--agent", "main", "--json"], { wait: 10 });
+      expect(no.ok).toBe(false);
+      expect(no.err).toContain("offline maintenance");
+    } finally { delete process.env.FAKE_OPENCLAW_BUSY; }
   });
   it("account.add: a plan card that names OpenClaw's own sign-in, in a Terminal window", async () => {
     const plan = SET.accountAdd.plan({ provider: "codex" }, { installed: true });

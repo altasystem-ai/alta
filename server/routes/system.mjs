@@ -47,7 +47,7 @@ import { HOME, ROOT } from "../lib/paths.mjs";
 import { DEMO } from "../lib/args.mjs";
 import { core } from "../lib/core.mjs";
 import { readTarget } from "../lib/target.mjs";
-import { connectionInputs, installedReleases, systemPath } from "../system/document.mjs";
+import { connectionInputs, installedReleases, observeAccounts, systemPath } from "../system/document.mjs";
 import { readSignins } from "../system/signins.mjs";
 import { trySignin } from "../system/signin-try.mjs";
 
@@ -107,7 +107,9 @@ export default [
   { method: "POST", path: "/api/system/binding/plan", handler: (req, res) => reply(res, async () => bindingPlan(await readBody(req), describeHost())) },
   { method: "POST", path: "/api/system/signins/check", handler: (req, res) => reply(res, async () => {
     if (DEMO) return { read: 0, written: false };
+    // The proofs of Alta, then the runtime's own logins of each account (RFC 0039 §4), read now one after the other.
     const readings = await readSignins(installedReleases(), { force: true, carries: connectionInputs().carries });
+    await observeAccounts();
     const w = await refreshSystem(undefined, { cached: true });
     return { read: Object.keys(readings).length, written: !!w?.written };
   }) },

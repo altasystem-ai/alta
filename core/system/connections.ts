@@ -177,8 +177,9 @@ export function connectionRows(input: ConnInput): SystemConnection[] {
       const from = bound.some(r => r.system) ? "setup" : byOwner ? "owner" : [...bound].sort((a, b) => (a.chart < b.chart ? -1 : 1))[0].chart;
       out.push({ ...base, directions: { can, uses: kind === "channel" && !uses.length ? ["talk"] : uses }, status: "connected",
         ...(w ? { health: w.health, ...(w.reason ? { reason: w.reason } : {}) } : {}), from, usedBy: [...new Set(bound.map(ref))].sort(), ...acc });
-    } else if ((kind === "account" || kind === "channel") && input.signedIn?.(p.id)) {
-      // Signed in from System, used by no chart yet (RFC 0038 §5); a channel the machine holds that no agent talks on.
+    } else if ((kind === "account" || kind === "channel") && (input.signedIn?.(p.id) || !!logins?.length)) {
+      // Signed in from System, used by no chart yet (RFC 0038 §5); an account the runtime holds logins of (RFC 0039
+      // §1), whatever a proof of Alta says; a channel the machine holds that no agent talks on.
       out.push({ ...base, directions: { can, uses: [] }, status: "connected", from: "owner", usedBy: [], ...acc });
     } else if (!input.carries || input.carries(p)) {
       // Not used yet: an account to connect, a part of the machine to choose (System › Machine).

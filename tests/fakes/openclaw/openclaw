@@ -3,7 +3,7 @@
 // (../lib/fake.mjs). It never touches the real OpenClaw. Add a command: drop commands/<name>.mjs exporting
 // `default async ({ argv, stdin, env }) => ({ code, stdout, stderr })`.
 
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { delayOf, fails, logCall, readStdin, sleep } from "../lib/fake.mjs";
@@ -14,6 +14,17 @@ const reads = argv.some((a, i) => a === "-" && argv[i - 1]?.endsWith("-file"));
 const stdin = reads ? await readStdin() : "";
 logCall("openclaw", argv, { stdinBytes: Buffer.byteLength(stdin) });
 await sleep(delayOf("openclaw", cmd));
+// OpenClaw's own maintenance of its state, as the real one says it: the next FAKE_OPENCLAW_BUSY calls (a count kept in
+// that file) are refused, then the command runs.
+const busy = process.env.FAKE_OPENCLAW_BUSY;
+if (busy && existsSync(busy)) {
+  const n = Number(readFileSync(busy, "utf8")) || 0;
+  if (n > 0) {
+    writeFileSync(busy, String(n - 1));
+    process.stderr.write("OpenClaw state is undergoing offline maintenance by sqlite-maintenance process 4242; retry when it finishes.\n");
+    process.exit(1);
+  }
+}
 if (fails("openclaw", cmd)) { process.stderr.write(`fake openclaw: ${cmd} fails (FAKE_OPENCLAW_FAIL)\n`); process.exit(1); }
 // `openclaw --version`: FAKE_OPENCLAW_VERSION (default 2026.12.2), the shape of the real one ("OpenClaw 2026.12.2 (abc1234)").
 if (cmd === "--version") { process.stdout.write(`OpenClaw ${process.env.FAKE_OPENCLAW_VERSION ?? "2026.12.2"} (fake000)\n`); process.exit(0); }
