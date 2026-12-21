@@ -9,7 +9,7 @@
 // where to talk (POST /api/spaces/<space>/talk: a bot cannot create a group, so the page says what the owner does by
 // hand and what the plan card asks), rename (POST …/title) and remove (POST …/remove/plan: what goes first, then POST
 // …/remove with the plan's digest). Every change goes through those routes and their capability (install).
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   AltaError, TURNED_OFF, channelProviders, spaceIdFrom, spacesView, statusWord, TALK_FOR,
   type Decisions, type SpaceRemovePlan, type SpaceRow, type SpacesSource, type SystemDocument, type Talk, type TalkFor,
@@ -64,6 +64,14 @@ function useMachine(source: SpacesSource) {
     const t = setInterval(() => setN(x => x + 1), NOT_READ_POLL_MS);
     return () => clearInterval(t);
   }, [notRead]);
+  // A chart whose state is not read yet (a setting just changed): asked again for a minute.
+  const tries = useRef(0);
+  useEffect(() => {
+    if (!system?.releases.some(r => r.sync === "unknown")) { tries.current = 0; return; }
+    if (tries.current >= 12) return;
+    const t = setTimeout(() => { tries.current++; setN(x => x + 1); }, NOT_READ_POLL_MS);
+    return () => clearTimeout(t);
+  }, [system]);
   const refresh = useCallback(() => { setN(x => x + 1); setTimeout(() => setN(x => x + 1), AGAIN_MS); }, []);
   return { system, queue, error, notRead, refresh };
 }

@@ -135,7 +135,18 @@ test("a setting changed: the chart says its state at once, with no guard round",
   await expect.poll(brief, { timeout: 10_000 }).toBe("1 healthy");
   await page.goto(`${base}/?t=${token}#charts/briefing/change/section-weather`);
   await page.getByRole("radio", { name: "Off" }).click({ timeout: 30_000 });
+  // The page opens before the parts are read: it asks again, and does not stay on "Unknown".
+  let early = 0;
+  await page.route("**/api/system", async r => {
+    if (early++ > 1) return r.continue();
+    const res = await r.fetch(), doc = await res.json();
+    for (const x of doc.releases) if (x.chart === "briefing") { x.sync = "unknown"; x.health = "unknown"; }
+    return r.fulfill({ response: res, json: doc });
+  });
   await page.getByRole("button", { name: "Save" }).click();
+  const state = page.locator('alta-chart-detail [data-part="state"]');
+  await expect(state).toHaveText("Unknown", { timeout: 15_000 });
+  await expect(state).not.toHaveText("Unknown", { timeout: 15_000 });
   await expect.poll(brief, { timeout: 10_000 }).toBe("2 healthy");
 });
 
