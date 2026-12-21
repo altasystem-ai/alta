@@ -95,5 +95,18 @@ grep -qx "GEMINI_API_KEY=$KEY" $F 2>/dev/null; t "run through a link (~/.local/b
 # the key is never in an argv: only shell builtins see it
 ! grep -nE '^[^#]*(grep|cat|mv|chmod|mkdir|sed|awk|python|perl)[^|]*\$key' $K; t "the key reaches no external program" $?
 
+# live: the provider is asked with the key on curl's standard input, never in its arguments (a fake curl)
+B=$T/bin; mkdir -p $B
+print -r -- '#!/bin/bash
+printf "%s\n" "$*" >"$FAKE_DIR/argv"; cat >"$FAKE_DIR/stdin"; printf %s "$FAKE_CODE"' >$B/curl; chmod +x $B/curl
+live() { FAKE_DIR=$T FAKE_CODE=$1 PATH=$B:$PATH "$K" live $2 2>$T/err; print -r -- "rc=$?"; }
+print -r -- "export GEMINI_API_KEY=\"$KEY\"" >$F
+[[ $(live 200 gemini) == $'accepted\nrc=0' ]]; t "live: a key Google accepts" $?
+grep -qF "x-goog-api-key: $KEY\"" $T/stdin && ! grep -qF "$KEY" $T/argv; t "live: the key on standard input only, without its quotes" $?
+[[ $(live 400 gemini) == "rc=1" && $(live 401 gemini) == "rc=1" ]] && ! grep -qF "$KEY" $T/err; t "live: a refused key, exit 1, the key not printed" $?
+[[ $(live 000 gemini) == "rc=3" ]]; t "live: Google not reached, exit 3" $?
+rm -f $F $T/argv
+[[ $(live 200 gemini) == "rc=1" && ! -e $T/argv ]]; t "live with no key: exit 1, nobody asked" $?
+
 print "alta-mind-key: $pass passed, $failn failed"
 (( failn == 0 ))

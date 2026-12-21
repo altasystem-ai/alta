@@ -20,6 +20,17 @@ export function linkedOf(json, channel) {
   return said.length ? said.filter(Boolean).length : null;
 }
 
+/**
+ * How many accounts of the channel answer right now: a bot's token accepted by its service, a WhatsApp session that is
+ * connected (`connected`, which `linked` does not say); null when the status does not say.
+ */
+export function liveOf(json, channel) {
+  const list = json?.channelAccounts?.[channel];
+  if (!Array.isArray(list)) return null;
+  const said = list.map(a => (typeof a?.probe?.ok === "boolean" ? a.probe.ok : channel === "whatsapp" && typeof a?.connected === "boolean" ? a.connected : null)).filter(x => x !== null);
+  return said.length ? said.filter(Boolean).length : null;
+}
+
 const REFUSED = /invalid_auth|not_authed|token_revoked|account_inactive|unauthori[sz]ed|invalid token/i;
 
 /**
