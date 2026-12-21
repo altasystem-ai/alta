@@ -2144,7 +2144,9 @@ since }`, `state` from the ten above, `since` the last change of state or reason
 The run engine writes it as the part's step runs (the step's plan, then the owner's yes), through the
 release-record writer (atomic, mode 600), for the revision the run was planned for; the guard writes it too for a part
 left `Failed` or `Unknown`, by its proof read at each round ([alta-system-1](alta-system-1.md)), so that a part applied again by any route
-becomes `Ready` once its proof passes:
+becomes `Ready` once its proof passes. After a request that writes a revision (a value or a provider changed), the server
+reads the proofs of its parts at once, and writes `Ready` for each part with no condition whose every check passes; the
+rest waits for the guard's next round:
 
 | When | Condition |
 |---|---|

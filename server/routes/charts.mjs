@@ -76,7 +76,7 @@ import { NOT_SERVED, admit, answer, catalog, catalogFile, change, changePlan, co
 import { freshen, servesPlan } from "../game.mjs";
 import { driveAgreed } from "../charts/auto-drive.mjs";
 import { count } from "../lib/telemetry.mjs";
-import { refreshSoon, refreshSystem } from "../system/refresh.mjs";
+import { refreshRelease, refreshSoon, refreshSystem } from "../system/refresh.mjs";
 import { threads } from "../threads/index.mjs";
 import { endInstance } from "../decisions/agreements.mjs";
 import { isProjectScope, projectScope, scopeFields } from "../spaces/paths.mjs";
@@ -98,6 +98,11 @@ function changed() {
   freshen(true, { reads: false });
   refreshSystem(undefined, { cached: true });
   refreshSoon();
+}
+/** A new revision of a release: its parts are read now, behind the answer (its state is not known until then). */
+function revised(id, space) {
+  changed();
+  void refreshRelease(id, releaseScope(id, space));
 }
 const idOf = b => String(b?.id ?? "");
 const PROJECT_ID = /^[a-z][a-z0-9-]{1,31}$/;
@@ -172,7 +177,7 @@ export default [
     return { chart: id, space: releaseScope(id, space) ?? space ?? null, current: release(id, space)?.revision ?? null, releases: history(id, space) };
   }) },
   { method: "POST", path: "/api/charts/template", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return template({ id: idOf(b), values: b.values ?? {}, bindings: b.bindings, localOnly: b.localOnly === true, space: spaceOf(b), partial: b.partial === true }, describeHost()); }) },
-  { method: "POST", path: "/api/charts/install", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = await admit({ id: idOf(b), values: b.values ?? {}, grants: b.grants ?? [], replaceEdited: b.replaceEdited === true, bindings: b.bindings, localOnly: b.localOnly === true, space: spaceOf(b), without: b.without }, describeHost(), { drivable: servesPlan }); driveMembers(r); changed(); count("chart.installed", { locality: installedChart(idOf(b), r.space)?.chart?.locality }); return r; }) },
+  { method: "POST", path: "/api/charts/install", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = await admit({ id: idOf(b), values: b.values ?? {}, grants: b.grants ?? [], replaceEdited: b.replaceEdited === true, bindings: b.bindings, localOnly: b.localOnly === true, space: spaceOf(b), without: b.without }, describeHost(), { drivable: servesPlan }); driveMembers(r); revised(idOf(b), spaceOf(b)); count("chart.installed", { locality: installedChart(idOf(b), r.space)?.chart?.locality }); return r; }) },
   // An install the owner agreed to goes on when its page goes away (charts/auto-drive.mjs): only an instance whose
   // consent was given (its release is recorded), and never for a removal under way.
   { method: "POST", path: "/api/charts/drive", cap: "install", handler: async (req, res) => {
@@ -189,21 +194,21 @@ export default [
       return send(res, 202, { ok: true, chart: id, space, driving: true });
     } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: e.status ? e.message : "server error" }); }
   } },
-  { method: "POST", path: "/api/charts/consent", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = await consent({ id: idOf(b), space: spaceOf(b), without: b.without }, describeHost()); driveMembers(r); if (r.written) { changed(); count("chart.installed", { locality: installedChart(r.chart, r.space)?.chart?.locality }); } return r; }) },
+  { method: "POST", path: "/api/charts/consent", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = await consent({ id: idOf(b), space: spaceOf(b), without: b.without }, describeHost()); driveMembers(r); if (r.written) { revised(idOf(b), spaceOf(b)); count("chart.installed", { locality: installedChart(r.chart, r.space)?.chart?.locality }); } return r; }) },
   { method: "POST", path: "/api/charts/answer", cap: "install", handler: (req, res) => reply(res, async () => {
     const b = await readBody(req);
     const r = await answer({ id: idOf(b), space: spaceOf(b), ...(b.value !== undefined ? { value: b.value, answer: b.answer } : {}), ...(b.need !== undefined ? { need: b.need, ...(b.talk !== undefined ? { talk: b.talk } : { provider: b.provider }) } : {}) }, describeHost());
-    changed(); return r;
+    revised(idOf(b), spaceOf(b)); return r;
   }) },
   { method: "POST", path: "/api/charts/change/plan", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return changePlan({ id: idOf(b), need: b.need, provider: b.provider, space: spaceOf(b) }, describeHost()); }) },
   { method: "POST", path: "/api/charts/change", cap: "install", handler: (req, res) => reply(res, async () => {
     const b = await readBody(req);
     const r = await change({ id: idOf(b), need: b.need, provider: b.provider, revision: revOf(b), space: spaceOf(b) }, describeHost());
-    if (r.written) changed();
+    if (r.written) revised(idOf(b), spaceOf(b));
     return r;
   }) },
   { method: "POST", path: "/api/charts/rollback/plan", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return rollbackPlan({ id: idOf(b), revision: revOf(b), space: spaceOf(b) }, describeHost()); }) },
-  { method: "POST", path: "/api/charts/rollback", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); await drivable(idOf(b), spaceOf(b)); const r = rollback({ id: idOf(b), revision: revOf(b), replaceEdited: b.replaceEdited === true, space: spaceOf(b) }, describeHost()); changed(); return r; }) },
+  { method: "POST", path: "/api/charts/rollback", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); await drivable(idOf(b), spaceOf(b)); const r = rollback({ id: idOf(b), revision: revOf(b), replaceEdited: b.replaceEdited === true, space: spaceOf(b) }, describeHost()); revised(idOf(b), spaceOf(b)); return r; }) },
   { method: "POST", path: "/api/charts/pin", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = pin(idOf(b), b.reason, spaceOf(b)); changed(); return r; }) },
   { method: "POST", path: "/api/charts/unpin", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = unpin(idOf(b), spaceOf(b)); changed(); return r; }) },
   { method: "POST", path: "/api/charts/remove", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req), id = idOf(b); await drivable(id, spaceOf(b)); const r = markRemoving(id, spaceOf(b)); if (!isProjectScope(r.space)) { await threads.stopInstance(r.space ?? "default", id); endInstance(r.space, id); } changed(); return r; }) },

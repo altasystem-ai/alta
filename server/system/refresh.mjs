@@ -13,9 +13,12 @@
 //   refreshSignedIn(executor, args)    after a run that signs in or connects: its own sign-ins read now, the document
 //                                      written with them (cached), then refreshSoon. A channel connected shows as
 //                                      connected within seconds, not after every other proof is read again
+//   refreshRelease(id, scope)          after a request that wrote a revision of a release: its parts read now, the
+//                                      document written with them (cached). A chart whose setting changed shows its
+//                                      state within seconds, not at the guard's next round
 
 import { readFileSync } from "node:fs";
-import { ledgerLines, statePath } from "../charts/guard.mjs";
+import { ledgerLines, readPartsNow, statePath } from "../charts/guard.mjs";
 import { connectionInputs, installedReleases, writeSystem } from "./document.mjs";
 import { readSignins, signinsOfRun } from "./signins.mjs";
 import { queueSoon } from "../decisions/build.mjs";
@@ -88,4 +91,9 @@ export async function refreshSignedIn(executor, args) {
     }
   } catch { /* the background write says it */ }
   refreshSoon();
+}
+
+/** After a request that wrote a revision of a release (server/routes/charts.mjs). Never rejects. */
+export async function refreshRelease(id, scope) {
+  try { if (scope && await readPartsNow(id, scope)) await refreshSystem(undefined, { cached: true }); } catch { /* the guard's round says it */ }
 }

@@ -154,6 +154,45 @@ const SETTLING = ["Failed", "Unknown"];
 /** How long a part's last reading stands while its proof cannot be read (a program too slow, a runtime restarting). */
 const KEEP_READING_MS = 3600 * 1000;
 
+/** Each check of a part's `proof`, read: `pass`, `fail` or `unverifiable`. */
+async function readProofs(p, record, scope, read) {
+  const checks = [];
+  for (const c of p.proof) {
+    let r;
+    try { r = await read(instanceCheck(scope, SP.onMainCheck(record.main, c)), record.chart, scope); } catch { r = { status: "unverifiable" }; }
+    checks.push(r?.status === "pass" ? "pass" : r?.status === "fail" ? "fail" : "unverifiable");
+  }
+  return checks;
+}
+/** A part's check, run as the guard's round runs it. */
+const partCheck = env => (c, chart, scope) => runCheck(c, { ...env, chart, ...(scope !== MACHINE && scope !== SP.DEFAULT_SPACE ? { space: scope } : {}) });
+
+/**
+ * The parts of one instance read now, after a request wrote a new revision of it (a value or a provider changed): the
+ * revision starts with no condition, and the document would say `unknown` until the next round. A part whose every check
+ * passes is `Ready`; anything else is left to the run engine and to the round. The guard's state is not written: a round
+ * may run in its own process. Returns whether a condition was written.
+ * @param {string} id @param {string} scope @param {{ check?: (check: any) => any }} [opts]
+ */
+export async function readPartsNow(id, scope, { check } = {}) {
+  const env = { home: HOME, map: readJson(MAP), bridges: null };
+  const host = describeHost();
+  const same = r => r.record.chart === id && instanceScope(r.raw ?? r.chart, r.record) === scope;
+  const one = guardedReleases().find(r => r.chart && same(r));
+  if (!one) return false;
+  const { record, chart, chosen } = one;
+  const revision = record.revision ?? 1;
+  const wrote = await Promise.all(B.withMainPart(chart).map(async p => {
+    const step = `part-${p.id}`;
+    if (record.conditions?.[step] || !C.partHere(p, chosen, host) || !Array.isArray(p.proof) || !p.proof.length) return false;
+    const checks = await readProofs(p, record, scope, check ? c => check(c) : partCheck(env));
+    // The run engine may have started the part meanwhile: its condition stands.
+    if (!checks.every(x => x === "pass") || installedChart(id, scope)?.release?.conditions?.[step]) return false;
+    return !!setPartCondition(id, step, { state: "Ready" }, { revision, ...(record.space ? { space: scopeOfRecord(record) } : {}) });
+  }));
+  return wrote.includes(true);
+}
+
 /**
  * Reads the parts' `check` of every installed chart (RFC 0004 §2, "proof"): each part that holds and has a `proof`
  * list. A part with no condition (its step was never run by the run engine: the install found it "already there", an
@@ -180,12 +219,7 @@ async function readParts(st, now, read) {
       const settling = !cond?.state || SETTLING.includes(cond.state);
       const old = st.parts?.[key];
       if (!settling && old?.lastAt && now - old.lastAt < DEFAULT_EVERY_S * 1000 - 30_000) { kept[key] = old; continue; }
-      const checks = [];
-      for (const c of p.proof) {
-        let r;
-        try { r = await read(instanceCheck(scope, SP.onMainCheck(record.main, c)), record.chart, scope); } catch { r = { status: "unverifiable" }; }
-        checks.push(r?.status === "pass" ? "pass" : r?.status === "fail" ? "fail" : "unverifiable");
-      }
+      const checks = await readProofs(p, record, scope, read);
       const status = checks.includes("fail") ? "drift" : checks.every(x => x === "pass") ? "ok" : "unknown";
       // No condition (the run engine never ran it: an installer applied it, or the install has not reached it): its
       // reading is kept whatever it says, so that the document shows a check that fails as a drift with its todo, never
@@ -356,7 +390,7 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
   // The sync repair (RFC 0004 lot 4e): what the last document showed missing, put back once when it is `safe`.
   try { await reapplyMissing(st, { caps, now, run, paused: pausedNow, policy: machinePolicy, runs, about: tags => ({ ...(target ? { target } : {}), ...tags }) }); } catch (e) { console.error(`guard: the sync repair failed: ${e.message}`); }
   // The parts' `check`, read only (RFC 0004 §2): a drift is a difference, shown by the document.
-  try { await readParts(st, now, (c, chart, scope) => (check ? check(c) : runCheck(c, { ...env, chart, ...(scope !== MACHINE && scope !== SP.DEFAULT_SPACE ? { space: scope } : {}) }))); } catch (e) { console.error(`guard: the parts were not read: ${e.message}`); }
+  try { await readParts(st, now, check ? c => check(c) : partCheck(env)); } catch (e) { console.error(`guard: the parts were not read: ${e.message}`); }
   // The document is what the round saw; a document that cannot be built or checked is not written, the round stands.
   // Its objects' states become the guard's `objects`: the next round keeps `since` while nothing changed.
   try {
