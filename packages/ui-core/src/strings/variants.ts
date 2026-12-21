@@ -85,6 +85,7 @@ export const frImpersonal: Table = {
   "run.waiting": "En attente d'une réponse.",
   "run.waiting.dialog": "Une fenêtre du système attend.",
   "run.waiting.window": "Une fenêtre Terminal est ouverte. La suite se passe là-bas : ça se vérifie tout seul.",
+  "run.windowClosed": "La fenêtre Terminal s'est fermée avant la fin : rien n'a changé.",
   "run.job": "Ça continue en arrière-plan. La suite peut avancer : ça se vérifie tout seul à la fin.",
   "run.closeHint": "Ce panneau peut se fermer. La progression reste visible.",
   "proof.word": "Confirmé à la main",

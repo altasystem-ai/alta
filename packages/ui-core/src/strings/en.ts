@@ -94,6 +94,7 @@ export const en = {
   "run.waiting.dialog": "A system window waits for you.",
   "run.waiting.show": "Show it",
   "run.waiting.window": "A Terminal window is open. Finish there: this checks itself.",
+  "run.windowClosed": "The Terminal window closed before the end: nothing changed.",
   "run.elapsed": "{m} min {s} s",
   "run.elapsedS": "{s} s",
   "run.job": "It goes on in the background. You can keep going: this checks itself when it ends.",

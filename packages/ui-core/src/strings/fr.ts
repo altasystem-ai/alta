@@ -89,6 +89,7 @@ export const fr: Record<StringKey, string> = {
   "run.waiting.dialog": "Une fenêtre du système t'attend.",
   "run.waiting.show": "La montrer",
   "run.waiting.window": "Une fenêtre Terminal est ouverte. Termine là-bas : ça se vérifie tout seul.",
+  "run.windowClosed": "La fenêtre Terminal s'est fermée avant la fin : rien n'a changé.",
   "run.elapsed": "{m} min {s} s",
   "run.elapsedS": "{s} s",
   "run.job": "Ça continue en arrière-plan. Tu peux avancer : ça se vérifie tout seul à la fin.",
