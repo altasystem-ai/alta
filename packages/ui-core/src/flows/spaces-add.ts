@@ -88,7 +88,7 @@ export function addRows(catalog: readonly SpaceChart[], space: string, project?:
         return { need, kind: x.kind ?? need, ...(x.provider ? { provider: x.provider } : {}), ...(label ? { label } : {}), ...(x.status ? { status: x.status } : {}), ...(x.optional ? { optional: true } : {}) };
       }),
       services: (c.services ?? []).map(s => ({ id: s.id, name: s.name })).filter((s, i, all) => all.findIndex(y => y.name === s.name) === i),
-      comesWith: (c.comesWith ?? []).map(x => x.id),
+      comesWith: (c.comesWith ?? []).filter(x => !x.when).map(x => x.id),
       ...(not ? { not } : {}),
     };
   }).sort((a, b) => Number(b.role === "lead") - Number(a.role === "lead") || Number(!!a.not) - Number(!!b.not) || a.id.localeCompare(b.id));

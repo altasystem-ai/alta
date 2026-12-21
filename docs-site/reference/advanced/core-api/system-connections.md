@@ -146,7 +146,7 @@ interface ConnRelease {
   system?: boolean;
   title?: Text; summary?: Text;
   connects?: Connects;
-  /** The ids of its `requires.charts`. */
+  /** The ids of its `requires.charts` that hold for its values (`requiredCharts`). */
   requires?: string[];
   /** need id → provider id (its record's bindings; `none` and unknown ids are skipped). */
   bindings?: Record<string, string>;

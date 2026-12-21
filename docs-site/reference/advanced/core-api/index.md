@@ -32,6 +32,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/plan.ts`](./charts-plan) | 28 |  |
 | [`core/charts/repairs.ts`](./charts-repairs) | 42 | Repairs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §13): |
 | [`core/charts/repos.ts`](./charts-repos) | 12 | The repositories a machine reads charts from (alta.repos/0.1, docs/standards/alta-index-0.1.md §7): |
+| [`core/charts/requires.ts`](./charts-requires) | 2 | The charts a chart requires (alta.chart/0.1 §7, `requires.charts`), for the values chosen: |
 | [`core/charts/risk.ts`](./charts-risk) | 10 | The risk level of a chart (docs/standards/alta-chart-0.1.md §8, "Risk level"): |
 | [`core/charts/semver.ts`](./charts-semver) | 10 | Versions and ranges of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §7). |
 | [`core/charts/threads.ts`](./charts-threads) | 18 | What a chart says of its agents' threads (alta-chart-0.1 §9, `agents[].threads`; RFC 0023): |

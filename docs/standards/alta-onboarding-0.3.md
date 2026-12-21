@@ -210,6 +210,8 @@ StepRef = "<beat id>/<step id>"
 - `card` is what is being made, drawn beside the questions and filled in by the answers.
 - `answers` gives an answer with no question: a fixed one (`is`), or the one given to another question (`as`). A
   question that no screen shows and that has no such answer is asked when the install reaches it.
+- `screens.beats` (optional), `{ id, when: { step, is } }`: a beat one answer brings (a chart required for that answer
+  only). With another answer, none of its questions, lines or steps is asked, listed or done.
 - `screens` names steps the guide plays; it runs nothing and grants nothing. The single agreement holds for the charts
   the interface ships itself (`shipped`): any other chart's `consent` is shown first, with everything it asks for.
 - A sign-in or a key that an answer brings (a `signin-…` step of an install line whose `when` names that question) is

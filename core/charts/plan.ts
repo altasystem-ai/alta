@@ -14,6 +14,7 @@
  * never a value. No I/O.
  */
 
+import { requiredCharts, type RequiredChart } from "./requires";
 import type { FoundFacts, Host } from "../platform/platform";
 import { supports } from "../platform/platform";
 import { missing as missingResources, type Resources } from "../platform/resources";
@@ -658,11 +659,12 @@ function installSteps(chart: Chart, o: PlanOptions) {
   // A project instance (RFC 0029 §4): its folder still exists and is a git work tree, proven first.
   if (o.project) push({ id: "project", kind: "check", title: t("The project's folder is there, under git", "Le dossier du projet est là, sous git"), check: { type: "project" } } as Step);
 
-  // 2. Charts required first.
-  for (const r of c.requires?.charts ?? []) {
-    if (r.optional || (installed[r.id] && satisfies(installed[r.id], r.version ?? ">=0.0.0"))) continue;
+  // 2. Charts required first; one an answer asks for (`when`), right after that answer (below).
+  const requireChart = (r: RequiredChart) => {
+    if (r.optional || (installed[r.id] && satisfies(installed[r.id], r.version ?? ">=0.0.0"))) return;
     push({ id: `requires-${r.id}`, kind: "check", title: t(`Install ${r.id} first`, `Installer ${r.id} d'abord`), check: { type: "chart", id: r.id, ...(r.version ? { version: r.version } : {}) } } as Step);
-  }
+  };
+  for (const r of c.requires?.charts ?? []) if (!r.when) requireChart(r);
 
   // 3. The parts in install order; right before each, the steps it waits for that are not placed yet (RFC 0003 §3):
   // its needs (the need step, the provider's sign-ins and sites, the bind into the runtime), its own sign-ins, the
@@ -812,6 +814,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     : mainRef !== undefined && Object.hasOwn(values, mainRef) ? `value:${mainRef}` : "consent";
   const bindIds = new Set(Object.keys(bindings).map(bindPartId));
   // The generated part `main` takes its place among the chart's parts, its value step right before it (RFC 0003 §8).
+  for (const r of requiredCharts(c, chosen)) if (r.when) { placeValue(r.when.value); owner = "consent"; requireChart(r); }
   for (const p of applied) {
     const refs = partRefs(chart, p);
     for (const n of refs.needs) placeNeed(n);

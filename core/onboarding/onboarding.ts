@@ -112,6 +112,8 @@ export interface GuideScreens {
    * Any other question a screen does not show keeps its step: it is asked when the install reaches it.
    */
   answers?: { step: StepRef; is?: string; as?: StepRef }[];
+  /** The beats an answer brings (a chart required only for it): with another answer, nothing of them is asked or done. */
+  beats?: { id: string; when: { step: StepRef; is: string[] } }[];
   /** How long the install takes, in words. */
   time?: Text;
 }
@@ -345,6 +347,11 @@ export function screensProblems(o: Onboarding): string[] {
     if ((typeof a?.is === "string") === (a?.as !== undefined)) p.push(`screens.answers: ${a?.step} takes is (an answer) or as (another question)`);
     if (a?.as !== undefined) ref("screens.answers", a.as);
     if (asked.has(a?.step)) p.push(`screens.answers: ${a.step} is asked`);
+  }
+  for (const b of s.beats ?? []) {
+    if (!beats.has(b?.id)) p.push(`screens.beats: ${String(b?.id)} is not a beat of the guide`);
+    ref("screens.beats", b?.when?.step);
+    if (!Array.isArray(b?.when?.is) || !b.when.is.length) p.push(`screens.beats: ${String(b?.id)}: when lists at least one answer`);
   }
   text("screens.time", s.time);
   return p;

@@ -134,7 +134,7 @@ export class AltaSetup extends AltaElement {
   private get guide(): GuideScreens | undefined { return screensOf(this._onboarding); }
   private get view() { return this._journey?.get().view; }
   private get answers() { return this.view ? answersOf(this.view, this.picks) : {}; }
-  private get screens(): AskedScreen[] { return this.guide && this.view ? questionsOf(this.guide, this.view, this.hostNow) : []; }
+  private get screens(): AskedScreen[] { return this.guide && this.view ? questionsOf(this.guide, this.view, this.hostNow, this.answers) : []; }
   private get hostNow() { return this._journey?.get().game?.host ?? this.hostOf; }
   private get rows(): RowView[] { return this.guide && this.view ? rowsOf(this.guide, this.view, this.answers, this.on) : []; }
 
@@ -199,7 +199,7 @@ export class AltaSetup extends AltaElement {
     const g = this.guide!, v = this.view!, save = this._journey!.get().save?.answers ?? {};
     for (const r of g.install) if (r.optional && !r.optional.answer) { const k = save[`answers.setup.${r.id}`]; if (k !== undefined) this.on[r.id] = k === "yes"; }
     const screens = this.screens;
-    if (!nextOf(g, v, this.rows)) { this.go("done"); return; }
+    if (!nextOf(g, v, this.rows, this.answers)) { this.go("done"); return; }
     const first = screens[0];
     if (first && !first.asks.every(a => a.step.state === "done")) { this.at = 0; this.go("start"); return; }
     // Opened again: the accounts confirmed here for this install, or used by one that goes on, are not asked about twice.
@@ -378,7 +378,7 @@ export class AltaSetup extends AltaElement {
     // An account found connected that no question brought: shown before anything uses it.
     const found = this.pending();
     if (found?.state === "done") { this.step = this.holding = found; this.need("question", found); this.tryHeld(found, false); return; }
-    const step = nextOf(g, v, this.rows);
+    const step = nextOf(g, v, this.rows, this.answers);
     this.step = step ?? undefined;
     if (!step) { if (this.base) going.delete(this.base); this.go("done"); return; }
     const ref = refOfStep(step);
@@ -791,7 +791,7 @@ export class AltaSetup extends AltaElement {
 
   /** What the charts use, before the agreement: each with its provider (the answer given, for a need asked), connected or connected while adding; a need asked can be changed. */
   private usesBox(): HTMLElement | null {
-    const uses = this._uses ?? [];
+    const uses = (this._uses ?? []).filter(u => !u.when || u.when.is.includes(this.answers[u.when.step] ?? ""));
     if (!uses.length) return null;
     const lang = this.langOf, screens = this.screens;
     const box = this.node("uses", "div", "uses");

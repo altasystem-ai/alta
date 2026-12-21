@@ -30,7 +30,8 @@ export interface ChartListing {
   previews: ListedPreview[];
   resources?: Resources;
   /** The charts installed first (`requires.charts`), in order; `optional`: only when the owner wants it. */
-  comesWith: { id: string; optional?: true }[];
+  /** `when`: the answer that asks for it, as the chart writes it (a value of the chart). */
+  comesWith: { id: string; optional?: true; when?: { value: string; is: string[] } }[];
   /** A bundle (RFC 0037): how many charts it installs in one go, its members being `comesWith`. Absent for any other chart. */
   pack?: number;
   /** What it connects, by sign-in: its executor and, for a sign-in tool, the tool. */
@@ -51,10 +52,14 @@ export interface ChartListing {
  */
 export type ListedUse =
   | { need: string; kind: NeedKind; provider?: string; connected: boolean; optional?: true }
-  | { chart: string; connects: Connects["kind"]; connected: boolean; optional?: true };
+  | { chart: string; connects: Connects["kind"]; connected: boolean; optional?: true; when?: { value: string; is: string[] } };
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
 const isText = (t: unknown): t is { en: string; fr: string } => isObj(t) && typeof t.en === "string" && typeof t.fr === "string";
+
+/** The answer that asks for a required chart, its answers as words. */
+const whenOf = (r: Record<string, unknown>) =>
+  (isObj(r.when) && typeof r.when.value === "string" && Array.isArray(r.when.is) ? { when: { value: r.when.value, is: r.when.is.map(String) } } : {});
 
 const OS_NAME: Record<string, string> = { macos: "macOS", linux: "Linux", windows: "Windows" };
 const NEED_WORDS: Record<string, Text> = {
@@ -98,7 +103,7 @@ export function usesOf(c: unknown, { host, setup = {}, charts = {}, installed = 
   const req = isObj(o.requires) && Array.isArray(o.requires.charts) ? o.requires.charts : [];
   for (const r of req.filter(isObj)) {
     const k = typeof r.id === "string" ? connectsOf(charts[r.id]) : undefined;
-    if (k) out.push({ chart: r.id as string, connects: k.kind, connected: installed.includes(r.id as string), ...(r.optional === true ? { optional: true as const } : {}) });
+    if (k) out.push({ chart: r.id as string, connects: k.kind, connected: installed.includes(r.id as string), ...(r.optional === true ? { optional: true as const } : {}), ...whenOf(r) });
   }
   return out;
 }
@@ -117,7 +122,7 @@ export function listingOf(c: unknown, host?: Host, setup: Setup = {}, more: { ch
     return isObj(p) && kind && isText(p.caption) ? [{ file: p.file as string, kind, caption: p.caption, ...(isObj(p.when) ? { when: p.when as unknown as When } : {}) }] : [];
   });
   const req = isObj(o.requires) && Array.isArray(o.requires.charts) ? o.requires.charts : [];
-  const comesWith = req.filter(isObj).filter(r => typeof r.id === "string").map(r => ({ id: r.id as string, ...(r.optional === true ? { optional: true as const } : {}) }));
+  const comesWith = req.filter(isObj).filter(r => typeof r.id === "string").map(r => ({ id: r.id as string, ...(r.optional === true ? { optional: true as const } : {}), ...whenOf(r) }));
   const svc = isObj(o.external) && Array.isArray(o.external.services) ? o.external.services : [];
   // The service a sign-in opens: the one of its id, else of its tool, else the one whose hosts it signs in to.
   const serviceOf = (id: string, tool: unknown, hosts: string[]) => svc.filter(isObj).find(s => s.id === id)

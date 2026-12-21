@@ -372,7 +372,8 @@ connects?: {
 - **Never a card.** A catalog row of a connector has `listed: false`, whatever its `categories` or its `status`
   (`listingOf`, `core/charts/listing.ts`), and carries `connects`. It is set up where the machine's connections are
   (the document's `connections`, [alta-system-1](alta-system-1.md) §3b); its add drawer (`#charts/<chart>/add`) opens
-  from there. The charts that use it bring it with `requires.charts` (section 7).
+  from there. The charts that use it bring it with `requires.charts` (section 7), for one answer only with its `when`:
+  a chart that signs in to a source's account requires that source, so that the Sources page lists it as connected.
 - **Widens nothing.** `connects` changes where a chart is shown, never what it does: its plan, its consent and its
   risk are computed from its other fields. Adding or changing `connects` in a new version asks for no consent.
 - An announced connector (`status: "soon"`) may say `connects`: the machine's connections list it as one to come.
@@ -993,9 +994,15 @@ Rules:
 requires: {
   alta?: Range                         the Alta OS version
   runtime?: { <runtime id>: Range }    the versions of a runtime this chart works with, when that runtime is bound
-  charts?: [ { id, version: Range, optional?: boolean } ]
+  charts?: [ { id, version: Range, optional?: boolean, when?: { value, is: [ … ] } } ]
 }
 ```
+
+`when` on an entry: the chart is required only while that value of this chart has one of these answers (`chart.when`;
+never a need, never in a bundle). The briefs require the connector `remarkable` when they go to a reMarkable, `ipad`
+when they go to an iPad: `{ "id": "ipad", "version": ">=0.2.0", "when": { "value": "delivery-target", "is": ["ipad"] } }`.
+Every reader asks `requiredCharts(chart, values)` (`core/charts/requires.ts`): the plan, the connections of the machine,
+the refusal to remove a connector in use.
 
 `requires.runtime` constrains a runtime only when it is the one bound: it does not choose it (that is `needs.runtime`,
 section 4b). A runtime id that is not in the registry is `chart.runtime`.
@@ -2255,7 +2262,7 @@ an app's page, a dashboard, a phone):
 | `support` and `resources` against `Host` | the chart is installable, greyed with its reason, or refused |
 | consent: `capabilities`, each agent's `permissions`, `signins`, `services`, `repairs` | the owner's yes to "what this asks for": the block of what it repairs by itself and what is always asked (§13), and the "Repairs I allow" boxes |
 | each need, bound (section 4a) | on the consent step, one line per need: "Thinking with the Claude subscription · change", "Messages sent on Telegram", "Browsing with a dedicated browser, signed in to mail.google.com"; an opt-in provider adds its consent line; an unmet need greys the chart with its reason; then one sign-in step per site of a browser need |
-| each missing entry of `requires.charts` | that chart is installed first |
+| each missing entry of `requires.charts` | that chart is installed first; an entry with a `when` (`{ value, is }`, a value of the chart) only for these answers, its step right after that value's |
 | a bundle's members (§3, "Bundles") | one consent for all of them, then a step `member-<id>` per member, proven by its release; each member goes on with its own plan |
 | each need bound (section 4a) | a step `need-<id>`: a choice whose ids are provider ids (words, `resources` from the provider table); answered with no question by rules 0, 3 and 4 of `bind` (it shows the binding, and "change" when there is another candidate), asked by rules 5 and 6 with the preselected provider first and recommended; proven by `chart { id, need }` |
 | each value | a step `value-<id>`: a `choice` for a `choice` or `boolean` value, else an `action` with one input and no `run`; `saves: "values.<id>"` (only a generated step has it); answered at the consent when `from` fills it (shown with "change"); proven by `chart { id, value }` (an optional value, `required: false`, left empty is an answer: its step keeps `""`); or given at install (`--values`, the renderer's form) |

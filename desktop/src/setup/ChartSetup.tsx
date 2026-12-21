@@ -3,7 +3,7 @@
 // run with its progress, sign-in, choice, proof). Nothing is decided here. The setup of the machine is FirstSetup.
 import { useEffect, useRef, useState } from "react";
 import { spaceClient, type AltaClient, type JourneyView } from "@altasystem/ui-core";
-import { SHIPPED, chartGuide, installGuide, installKey, missingRequires, stepGuide, type Session } from "../journey/session";
+import { SHIPPED, chartGuide, installGuide, installKey, requiresFirst, stepGuide, type Session } from "../journey/session";
 import { tr, textIn, type Lang } from "../i18n/strings";
 
 type JourneyEl = HTMLElement & {
@@ -37,15 +37,7 @@ export function ChartSetup({ session, lang, chart, step, space, go }: { session:
         () => { if (!gone) setLost("unread"); });
       return () => { gone = true; };
     }
-    (async () => {
-      let first: string[] = [];
-      for (let i = 0; i < 4; i++) {
-        const next = missingRequires(await session.client.game(false, [...first, chart]), chart);
-        if (next.join() === first.join()) break;
-        first = next;
-      }
-      return installGuide(chart, first);
-    })().then(g => { if (!gone) setGuide(g); }, () => { if (!gone) setGuide(chartGuide(chart)); });
+    requiresFirst(session.client, chart).then(first => installGuide(chart, first)).then(g => { if (!gone) setGuide(g); }, () => { if (!gone) setGuide(chartGuide(chart)); });
     return () => { gone = true; };
   }, [session, chart, step, space, tries]);
   const box = useRef<HTMLDivElement>(null);

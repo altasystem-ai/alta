@@ -53,6 +53,7 @@ const V = await core("charts/values.ts");
 const K = await core("charts/catalog.ts");
 const RP = await core("charts/repairs.ts");
 const N = await core("charts/needs.ts");
+const RQ = await core("charts/requires.ts");
 const B = await core("charts/bindings.ts");
 const CONDS = await core("charts/conditions.ts");
 const OWN = await core("charts/owners.ts");
@@ -1414,7 +1415,7 @@ export function connectorUsers(id, scope) {
     const u = release(x.id, x.scope);
     if (!u || u.removing) continue;
     const c = releaseChart(u);
-    const requires = (c?.requires?.charts ?? []).some(q => q?.id === id);
+    const requires = RQ.requiredCharts(c, u.values ?? {}).some(q => q.id === id);
     const bound = Object.values(u.bindings ?? {}).some(v => mine.includes(v));
     if (requires || bound) { const { space, project } = scopeParts(x.scope); out.push(`${space}/${x.id}${project ? `@${project}` : ""}`); }
   }

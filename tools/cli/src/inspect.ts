@@ -76,7 +76,7 @@ function summaryLines(c: Chart): string[] {
     const t = a.permissions?.tools ?? {};
     lines.push(`${"agent:".padEnd(13)} ${a.id} (${en(a.name)}): files ${(a.files ?? []).join(", ") || "none"}; tools ${(t.allow ?? []).join(", ") || "none"}${(t.deny ?? []).length ? `, never ${(t.deny as string[]).join(", ")}` : ""}`);
   }
-  row("requires:", ((x.requires?.charts ?? []) as Json[]).map(r => `${r.id}${r.version ? ` ${r.version}` : ""}${r.optional ? " (optional)" : ""}`));
+  row("requires:", ((x.requires?.charts ?? []) as Json[]).map(r => `${r.id}${r.version ? ` ${r.version}` : ""}${r.optional ? " (optional)" : ""}${r.when ? ` (when ${r.when.value} is ${r.when.is.join(" or ")})` : ""}`));
   row("values:", Object.entries((x.values ?? {}) as Json).map(([k, v]) => `${k}${v?.default !== undefined ? ` = ${JSON.stringify(v.default)}` : ""}`));
   row("sign-ins:", Object.entries((x.signins ?? {}) as Json).map(([k, s]) => `${k} (${s.use})`));
   row("parts:", ((x.parts ?? []) as Json[]).map(p => `${p.id} (${p.do})`));

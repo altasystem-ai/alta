@@ -325,7 +325,7 @@ interface Proofs { installed?: Check[]; ready: Check[]; alive?: AliveProof[] }
 ### `Requires` <Badge type="info" text="interface" />
 
 ```ts
-interface Requires { alta?: string; runtime?: Record<string, string>; charts?: { id: string; version: string; optional?: boolean }[] }
+interface Requires { alta?: string; runtime?: Record<string, string>; charts?: RequiredChart[] }
 ```
 
 ### `ChartPrivacy` <Badge type="info" text="type" />
