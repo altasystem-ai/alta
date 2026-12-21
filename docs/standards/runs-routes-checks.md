@@ -608,13 +608,22 @@ The document holds the machine's `connections`, its first `setup` and its `defau
 (`server/system/signins.mjs`, RFC 0038) and writes the document: `200 { read, written }`, `read` the number of
 sign-ins read. With `--demo` it reads nothing: `200 { read: 0, written: false }`.
 
-`POST /api/system/signins/try { tool }` (no capability: it changes nothing) says whose account a tool is already signed
-in to on this machine and whether it answers, so that a page shows it and asks before using it, for the tools marked
-`kept` in `core/runs/signin.ts` (`claude`, `codex`): `200 { signedIn, account?, answers?, why? }`. `account` is the name
-the tool gives (an e-mail), sent to the owner's page only, never kept nor logged. For Claude, `answers` comes from one
-short question really asked (`claude -p`), because `claude auth status` also says "signed in" for an account that is
-refused; `why` is then Claude's own first line; `answers` is absent when it is not known. `400` for another tool. With
-`--demo` nothing is read: `200 { signedIn: true }`.
+`POST /api/system/signins/try { proof }` (no capability: it changes nothing) says whose account is already connected on
+this machine and whether it answers, so that a page shows it and asks before using it. `proof` is the check of the
+sign-in step: `signin { tool }` for a tool marked `kept` in `core/runs/signin.ts` (every one but `postgres`, the
+machine's own), `account { service: "google" }`, `channel { id }` or `browser { site }`; `400` for any other. It answers
+`200 { signedIn, account?, answers?, why? }`. `account` is the name the account gives (an e-mail), sent to the owner's
+page only, never kept nor logged. `answers` comes from the provider itself, and is absent when it is not known: Claude
+is really asked one short question (`claude -p`), because `claude auth status` also says "signed in" for an account that
+is refused; `rmapi account` asks the reMarkable cloud; `alta-google status --live` asks Google. When it is `false`, `why`
+is the program's own first line. With `--demo` nothing is read: `200 { signedIn: true }`.
+
+An account found connected is never taken silently: every page that sets up a chart shows it (`heldAccount()` of
+`@altasystem/ui-core`), and the owner keeps it or connects another one. Another one is the same sign-in run again. For a
+tool that would go on with the account it has, `replace` in `core/runs/signin.ts` says how: `config` names the variable
+of its file (`rmapi`, `RMAPI_CONFIG`: the sign-in is made in a new file, which takes the place of the old one only once
+it ended well), `leave` the arguments that sign out first (`wacli auth logout`, once the owner agreed to the new
+sign-in; if that one is then given up, no account is left).
 
 The machine's default provider of a kind of account ([alta-system-1](alta-system-1.md) §3d, RFC 0031 §6) is changed
 through two routes of `server/routes/system.mjs` (`server/system/binding.mjs`). `POST /api/system/binding/plan { kind,

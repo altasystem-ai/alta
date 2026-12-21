@@ -26,9 +26,10 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { childEnv } from "../lib/bins.mjs";
+import signin from "../checks/signin.mjs";
 import { cleanLine, runProgram } from "./proc.mjs";
 import { openInTerminal, shown } from "./terminal.mjs";
-import { signinProgram } from "../lib/signin-program.mjs";
+import { freshConfig, signinProgram } from "../lib/signin-program.mjs";
 
 const CORE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "core");
 const S = await import(pathToFileURL(join(CORE, "runs", "signin.ts")).href);
@@ -125,11 +126,19 @@ const make = id => ({
     if (!path) return { ok: false, error: `Error: ${t.product} is not installed on this machine` };
     if (ctx.way === "terminal" || flow === "tool-browser") {
       if (!terminalHere(ctx.env)) return { ok: false, error: "Error: there is no Terminal window on this machine: the sign-in happens in the page" };
+      // Another account for a tool that would go on with the one there: it signs out of that one first.
+      if (t.replace?.leave && (await signin({ tool: t.id })).status === "pass") {
+        const out = await runProgram(path, [...t.replace.leave], { timeoutMs: 60_000, signal: ctx.signal, lines: "both" });
+        if (out.code !== 0) return { ok: false, error: `Error: ${t.product} did not sign out of the account it has (${out.stderrTail.at(-1) ?? `exit ${out.code}`})` };
+        ctx.log?.(`${t.program} signed out of the account it had`);
+      }
       const r = await openInTerminal({ name: t.program, path, args: t.ways["tool-browser"].argv, banner: `Alta: sign in to ${t.label.en}. This window can be closed when it is done.`, log: ctx.log });
       return { ...r, way: "terminal" };
     }
     if (flow === "secret") return withToken(t, way, path, ctx);
-    return linkSession({ t, flow, way, hosts, path, ctx });
+    const next = freshConfig(t);
+    const r = await linkSession({ t, flow, way, hosts, path, ctx, env: next?.env });
+    return next ? next.end(r) : r;
   },
 });
 
@@ -152,12 +161,12 @@ async function withToken(t, way, path, ctx) {
  * A link flow: the program runs here, the page shows its link (and its device code), and hands it the code typed in
  * the page. Resolves when the program ends; never rejects.
  */
-function linkSession({ t, flow, way, hosts, path, ctx }) {
+function linkSession({ t, flow, way, hosts, path, ctx, env: more = {} }) {
   const { log, signal } = ctx;
   return new Promise(resolve => {
     const env = Object.fromEntries((way.noBrowser ?? []).map(k => [k, NOOP]));
     let child;
-    try { child = spawn(path, [...way.argv], { env: childEnv(env), stdio: ["pipe", "pipe", "pipe"] }); }
+    try { child = spawn(path, [...way.argv], { env: childEnv({ ...env, ...more }), stdio: ["pipe", "pipe", "pipe"] }); }
     catch { resolve({ ok: false, error: `Error: ${t.product} did not start` }); return; }
     // page-code: the page is the table's, checked like a printed link; the code is asked from the start.
     const page = flow === "page-code" ? S.findLink(way.page ?? "", hosts, way.paths ?? []) : null;

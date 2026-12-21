@@ -27,7 +27,7 @@
 import { splitHosts } from "../../../../core/runs/signin";
 import {
   AltaError, TURNED_OFF, chainMachine, chainSteps, createRunStore, createSigninStore, run as start, runNeed, signinNeed, stepState, textOf,
-  type AltaClient, type ChartChangePlan, type ChainS, type ChainStep, type PanelNeed, type QuestStepLike, type RunE, type RunS, type SigninFlow, type SigninS, type Store, type Text,
+  type AltaClient, type ChartChangePlan, type ChainS, type ChainStep, type PanelNeed, type QuestStepLike, type RunE, type RunS, type SigninFlow, type SigninS, type SigninTried, type Store, type Text,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
 
@@ -55,11 +55,14 @@ export type BodyFor = (step: ChainStep, quest: string) => Hosted | null;
  */
 export type PlanExtra = (step: ChainStep, store: Store<RunS, RunE>, card: HTMLElement) => Hosted | null;
 
+/** A run that must not be taken away while it goes. */
+const GOING = new Set<string>(["agreeing", "running", "waiting", "stopping", "proving", "done"]);
+
 /** How long the fields of a step stay still before its plan is made again. */
 const PLAN_AFTER_TYPING_MS = 600;
 
 const PRIMARY = [
-  '[data-part="action"]:not([aria-disabled="true"])', '[data-part="confirm"]', '[data-part="check"]',
+  '[data-part="action"]:not([aria-disabled="true"])', '[data-part="held-keep"]', '[data-part="confirm"]', '[data-part="check"]',
   '[data-part="choice"][tabindex="0"]', '[data-part="link"]', '[data-part="require"]',
   // A form to fill before anything is planned: its first required field still empty.
   '[data-part="values"] [data-part="field"][data-required]:is([data-state="empty"], [data-state="invalid"]) [data-part="control"]',
@@ -107,6 +110,11 @@ export class AltaStepChain extends AltaElement {
     // is made again, so its run is a new one (never the earlier run's "done").
     const proven = this.shownDone;
     this.shownDone = new Set(steps.filter(x => x.done).map(x => x.id));
+    // An account found connected since the step was drawn, or no longer: its body is made again, unless a sign-in goes.
+    if (same) for (const x of steps) {
+      const was = this.chain.get().steps.find(y => y.id === x.id), run = this.hosted.get(x.id)?.run?.()?.state;
+      if (was && !was.held !== !x.held && !(run && GOING.has(run))) { this.hosted.get(x.id)?.stop(); this.hosted.delete(x.id); }
+    }
     if (same) for (const id of proven) if (!this.shownDone.has(id) && this.hosted.has(id)) { this.hosted.get(id)!.stop(); this.hosted.delete(id); }
     if (!same) {
       for (const h of this.hosted.values()) h.stop();
@@ -252,7 +260,64 @@ export class AltaStepChain extends AltaElement {
     return h;
   }
 
+  /**
+   * An account already connected on the machine: whose it is and whether it answers, then kept (the step is done) or
+   * changed (the step's own sign-in, in its place).
+   */
+  private makeHeld(step: ChainStep, client: AltaClient): Hosted {
+    const what = () => textOf(step.held!.what, this.langOf);
+    const box = document.createElement("div");
+    box.dataset.part = "held";
+    const line = (part: string, role?: string) => { const p = document.createElement("p"); p.dataset.part = part; if (role) p.setAttribute("role", role); return p; };
+    const button = (part: string, on: () => void) => { const b = document.createElement("button"); b.type = "button"; b.dataset.part = part; b.addEventListener("click", on); return b; };
+    const title = line("held-title"), account = line("held-account"), note = line("held-note", "status"), row = document.createElement("div");
+    row.dataset.part = "held-actions";
+    const keep = button("held-keep", () => this.finish(step.id));
+    const other = button("held-other", () => change());
+    const again = button("held-try", () => read());
+    let tried: SigninTried | undefined, inner: Hosted | undefined, stopped = false;
+    const watchers = new Set<() => void>(), offs: (() => void)[] = [];
+    const draw = () => {
+      const bad = tried?.answers === false;
+      title.textContent = this.t(bad ? "setup.held.bad" : "setup.held.title", { what: what() });
+      account.textContent = tried?.account ? this.t("setup.held.account", { account: tried.account }) : "";
+      account.hidden = !tried?.account;
+      note.textContent = !tried ? this.t("setup.held.checking", { what: what() })
+        : bad ? [tried.why, this.t("setup.held.fix", { what: what() })].filter(Boolean).join(" ") : this.t(tried.answers ? "setup.held.ok" : "setup.held.unknown");
+      note.toggleAttribute("data-refused", bad);
+      keep.textContent = this.t("setup.held.keep"); other.textContent = this.t("setup.other"); again.textContent = this.t("setup.again");
+      keep.dataset.variant = "primary"; other.dataset.variant = bad ? "primary" : "quiet"; again.dataset.variant = "quiet";
+      row.replaceChildren(...(!tried ? [] : bad ? [other, again] : [keep, other]));
+      box.replaceChildren(title, account, note, row);
+    };
+    const change = () => {
+      if (inner || stopped) return;
+      inner = this.make({ ...step, held: undefined });
+      box.replaceChildren(...this.dense(inner.nodes, this.brief));
+      for (const fn of watchers) { const off = inner.watch?.(fn); if (off) offs.push(off); fn(); }
+      this.requestRender();
+    };
+    const read = () => {
+      tried = undefined; draw();
+      (client.trySignin?.(step.held!.proof) ?? Promise.resolve<SigninTried>({ signedIn: true })).catch((): SigninTried => ({ signedIn: true })).then(r => {
+        if (stopped || inner) return;
+        // Gone since: nothing to keep, it is connected.
+        if (!r.signedIn) { change(); return; }
+        tried = r; draw(); for (const fn of watchers) fn();
+      });
+    };
+    read();
+    return {
+      nodes: [box], stop() { stopped = true; for (const off of offs) off(); inner?.stop(); },
+      words: () => { if (inner) inner.words?.(); else draw(); },
+      need: () => (inner ? inner.need?.() ?? "agree" : "choose"),
+      watch: fn => { watchers.add(fn); const off = inner?.watch?.(fn); return () => { watchers.delete(fn); off?.(); }; },
+      run: () => inner?.run?.(),
+    };
+  }
+
   private make(step: ChainStep): Hosted {
+    if (step.held && this.clientOf) return this.makeHeld(step, this.clientOf);
     const client = this.clientOf;
     const quest = this._quest?.id ?? "";
     const el = <T extends HTMLElement>(tag: string, part: string, attrs: Record<string, string> = {}) => {

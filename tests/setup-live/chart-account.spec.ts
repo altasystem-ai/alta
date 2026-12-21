@@ -1,0 +1,123 @@
+// Adding a chart on a Mac where an account it needs is already connected: the account is shown, then kept or changed,
+// never used silently (2026-12-21: Brief was added over a reMarkable paired weeks before, and said nothing of it). Both
+// ways to add a chart: the drawer of the catalog, and the chart's own install. Its own server and home.
+import { expect, test, type Page } from "@playwright/test";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { sandbox, setupServerEnv } from "../../playwright.config";
+import { SERVERS } from "../e2e/fixtures";
+
+const port = SERVERS.setup.port - 2, base = `http://127.0.0.1:${port}`, token = "e2e-chart-account-token";
+const setup = (page: Page) => page.locator("alta-setup");
+const part = (page: Page, p: string) => setup(page).locator(`[data-part="${p}"]`);
+const title = (page: Page) => setup(page).locator('h2[data-part="title"]');
+let home = "", server: ChildProcess;
+const conf = () => join(home, "Library/Application Support/rmapi/rmapi.conf");
+
+test.beforeEach(async () => {
+  home = mkdtempSync(join(tmpdir(), "world-e2e-chart-account-"));
+  const env = { ...sandbox(home), ...setupServerEnv(home, []), ALTA_TOKEN: token, ALTA_HOST_MACHINE: "cpu:8,memory:24Gi,disk:200Gi,gpu:1" };
+  mkdirSync(dirname(conf()), { recursive: true });
+  writeFileSync(conf(), "devicetoken: fake\nuser: old@example.invalid\n");
+  server = spawn("node", ["server/server.mjs", "--port", String(port), "--allow-ask", "--allow-install", "--allow-setup", "--allow-flows", "--ui", join(process.env.ALTA_E2E_SETUP_HOME!, "ui")], { env: { ...process.env, ...env }, stdio: "ignore" });
+  await expect.poll(() => fetch(`${base}/index.html`).then(r => r.ok, () => false), { timeout: 30_000 }).toBe(true);
+  // Alta OS is there already: only the chart is added.
+  const post = async (path: string, body: unknown) => expect((await fetch(`${base}${path}`, { method: "POST", headers: { "X-Alta-Token": token, Origin: base, "Content-Type": "application/json" }, body: JSON.stringify(body) })).status, JSON.stringify(body)).toBe(200);
+  await post("/api/charts/consent", { id: "alta-os" });
+  for (const [need, provider] of [["mind", "claude"], ["channel", "inbox"], ["embeddings", "ollama"]]) await post("/api/charts/answer", { id: "alta-os", need, provider });
+  for (const [value, answer] of Object.entries({ name: "Nova", slug: "nova", "display-name": "Camille", language: "English", timezone: "Europe/Paris" })) await post("/api/charts/answer", { id: "alta-os", value, answer });
+});
+test.afterEach(async () => {
+  const gone = new Promise(r => server.once("exit", r));
+  server.kill(); await gone;
+  rmSync(home, { recursive: true, force: true });
+});
+
+/** The parts of Alta OS already installed, as the engine marks them. */
+function parts() {
+  const dir = join(home, ".local/state/alta/steps");
+  mkdirSync(dir, { recursive: true });
+  for (const part of ["base", "machine", "mind", "memory", "agents", "map", "modules"]) writeFileSync(join(dir, `${part}.json`), JSON.stringify({ part, status: "ok", at: new Date().toISOString(), engine: "fake", summary: {}, inputs: part === "mind" ? { model: "claude" } : {} }));
+}
+/** To the screen that follows "Where the briefs go". */
+async function chooseTablet(page: Page) {
+  await page.goto(`${base}/?t=${token}#charts/briefing/add`);
+  await expect(title(page)).toHaveText("Where the briefs go", { timeout: 30_000 });
+  await part(page, "next").click();
+}
+/** The one-time code of another account, typed in the sign-in. */
+async function pairAnother(page: Page, root: string) {
+  await expect(page.locator(`${root} alta-signin`)).toHaveAttribute("data-state", "waiting", { timeout: 30_000 });
+  await page.locator(`${root} alta-secret-field`).evaluate(e => (e as HTMLElement).focus());
+  await page.keyboard.type("abcdefgh");
+  await page.locator(root).getByRole("button", { name: "Validate" }).click();
+}
+
+test("the drawer: the reMarkable already paired is shown right after its question, then kept", async ({ page }) => {
+  await chooseTablet(page);
+  await expect(title(page)).toHaveText("reMarkable is already connected", { timeout: 30_000 });
+  await expect(part(page, "lead")).toHaveText("Account: old@example.invalid");
+  await expect(part(page, "after")).toContainText("It answers.");
+  await part(page, "keep").click();
+  await expect(title(page)).toHaveText("Ready to install", { timeout: 30_000 });
+  expect(readFileSync(conf(), "utf8")).toContain("old@example.invalid");
+});
+
+test("the drawer: another reMarkable takes its place", async ({ page }) => {
+  await chooseTablet(page);
+  await expect(title(page)).toHaveText("reMarkable is already connected", { timeout: 30_000 });
+  await part(page, "other").click();
+  await pairAnother(page, "alta-setup");
+  await expect(title(page)).toHaveText("Ready to install", { timeout: 30_000 });
+  expect(readFileSync(conf(), "utf8")).toContain("abcdefgh@example.invalid");
+});
+
+test("the drawer: none paired, it is connected as before", async ({ page }) => {
+  rmSync(conf());
+  await chooseTablet(page);
+  await pairAnother(page, "alta-setup");
+  await expect(title(page)).toHaveText("Ready to install", { timeout: 30_000 });
+});
+
+test("the drawer: Google already connected, with no question before it, is shown first, then another one is connected", async ({ page }) => {
+  spawnSync("node", ["tests/fakes/bin/alta-google", "connect", "--email", "old@example.invalid"], { env: { ...process.env, ALTA_USER_HOME: home } });
+  parts();
+  await page.goto(`${base}/?t=${token}#charts/google/add`);
+  await expect(title(page)).toHaveText("Ready to install", { timeout: 30_000 });
+  await expect(part(page, "asked")).toContainText("Google");
+  await part(page, "install").click();
+  await expect(title(page)).toHaveText("Google is already connected", { timeout: 30_000 });
+  await expect(part(page, "lead")).toHaveText("Account: old@example.invalid");
+  await part(page, "other").click();
+  await expect(title(page)).toHaveText("Connect the Google account");
+  await setup(page).getByRole("textbox").fill("new@example.com");
+  await part(page, "signin-play").locator('[data-part="action"]').click();
+  await expect.poll(() => readFileSync(join(home, ".fake-google.json"), "utf8"), { timeout: 30_000 }).toContain("new@example.com");
+  await expect(title(page)).toHaveText(/Installing/, { timeout: 30_000 });
+  await expect(part(page, "keep")).toHaveCount(0);
+});
+
+test("the list of steps: the account is shown there too, kept, or changed", async ({ page }) => {
+  test.setTimeout(60_000);
+  const post = (path: string, body: unknown) => fetch(`${base}${path}`, { method: "POST", headers: { "X-Alta-Token": token, Origin: base, "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(r => r.status);
+  parts();
+  expect(await post("/api/charts/consent", { id: "remarkable" })).toBe(200);
+  await page.goto(`${base}/?t=${token}#setup/remarkable`);
+  const step = page.locator('alta-journey > [data-part="list"] > [data-step="signin-remarkable"]'), held = page.locator('alta-journey [data-part="held"]');
+  await expect(held.locator('[data-part="held-title"]')).toHaveText("reMarkable is already connected", { timeout: 30_000 });
+  await expect(held.locator('[data-part="held-account"]')).toHaveText("Account: old@example.invalid");
+  await expect(step).toHaveAttribute("data-state", "current");
+  await held.locator('[data-part="held-keep"]').click();
+  await expect(step).toHaveAttribute("data-state", "done", { timeout: 15_000 });
+  await expect(held).toHaveCount(0);
+
+  // Opened again before the end: shown again, and changed this time.
+  await page.reload();
+  await held.locator('[data-part="held-other"]').click({ timeout: 30_000 });
+  await page.locator("alta-journey alta-signin").getByRole("button", { name: "Sign in", exact: true }).click();
+  await pairAnother(page, "alta-journey");
+  await expect(step).toHaveAttribute("data-state", "done", { timeout: 30_000 });
+  expect(readFileSync(conf(), "utf8")).toContain("abcdefgh@example.invalid");
+});
