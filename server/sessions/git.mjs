@@ -1,0 +1,95 @@
+// What git says of a session's folder (runs-routes-checks, "Sessions"): its branch, and what changed in the working
+// tree since the branch left the repository's default branch (their merge base). Read only: `git` with a constant
+// argv, never a shell, no lock taken (GIT_OPTIONAL_LOCKS=0), no program of the repository's own configuration run (no
+// file watcher, no external diff, no text conversion). Nothing is asked of the runtime.
+//
+//   changes(dir)            { branch, files: [{ path, added, removed }] }, or { branch: null, files: [] } when the
+//                           folder is not a git work tree
+//   changes(dir, file)      the same, with `patch`: the unified diff of that file, 200 KB at most
+//   summary(dir)            { branch, added, removed } for a row of the list, kept a few seconds; null when not git
+
+import { existsSync } from "node:fs";
+import { isAbsolute, join, normalize } from "node:path";
+import { bin } from "../lib/bins.mjs";
+import { runProgram } from "../exec/proc.mjs";
+import { core } from "../lib/core.mjs";
+
+const { MAX_PATCH_BYTES } = await core("sessions/session.ts");
+
+/** The options every call starts with: the repository's own configuration starts no program. */
+const SAFE = Object.freeze(["-c", "core.fsmonitor=false"]);
+const DIFF = Object.freeze(["--no-ext-diff", "--no-textconv", "--no-color", "--no-renames"]);
+const MAX_FILES = 500;
+const NONE = Object.freeze({ branch: null, files: [] });
+
+async function git(dir, args, { maxOut = 2 * 1024 * 1024 } = {}) {
+  const r = await runProgram(bin("git"), [...SAFE, "-C", dir, ...args], { timeoutMs: 15000, maxOut, env: { GIT_OPTIONAL_LOCKS: "0", GIT_TERMINAL_PROMPT: "0" } });
+  return { ok: r.code === 0, out: String(r.stdout ?? "") };
+}
+
+/** Is `file` a path inside a work tree a route may name: relative, no `..`, no leading dash, one line. */
+export function fileOk(file) {
+  if (typeof file !== "string" || !file || file.length > 400 || /[\u0000-\u001f]/.test(file) || isAbsolute(file) || file.startsWith("-") || file.startsWith(":")) return false;
+  const n = normalize(file).split("\\").join("/");
+  return n === file && !n.split("/").includes("..") && n !== ".";
+}
+
+/** The lines of `diff --numstat -z` (pure): [{ path, added, removed }]; a binary file counts 0 and 0. */
+export function numstat(out) {
+  const files = [];
+  for (const rec of String(out).split("\0")) {
+    const m = /^(\d+|-)\t(\d+|-)\t([\s\S]+)$/.exec(rec.replace(/^\n+/, ""));
+    if (!m) continue;
+    files.push({ path: m[3], added: m[1] === "-" ? 0 : Number(m[1]), removed: m[2] === "-" ? 0 : Number(m[2]) });
+    if (files.length >= MAX_FILES) break;
+  }
+  return files;
+}
+
+/** The commit the working tree is read against: the merge base with the default branch, else HEAD. */
+async function base(dir) {
+  const remote = await git(dir, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"]);
+  const candidates = [remote.ok ? remote.out.trim() : "", "main", "master"].filter(r => /^[A-Za-z0-9][A-Za-z0-9._/-]{0,200}$/.test(r));
+  for (const ref of candidates) {
+    const known = await git(dir, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
+    if (!known.ok) continue;
+    const mb = await git(dir, ["merge-base", "HEAD", ref]);
+    const sha = mb.out.trim();
+    if (mb.ok && /^[0-9a-f]{40,64}$/.test(sha)) return sha;
+  }
+  return "HEAD";
+}
+
+/**
+ * The changes of a folder. Tracked files only: a file git does not follow yet is not in a diff against a commit.
+ * @param {string} dir an absolute folder
+ * @param {string} [file] a path of the work tree: its patch is added
+ */
+export async function changes(dir, file) {
+  if (typeof dir !== "string" || !isAbsolute(dir) || !existsSync(join(dir, ".git"))) return { ...NONE };
+  const head = await git(dir, ["rev-parse", "--abbrev-ref", "HEAD"]);
+  const branch = head.out.trim().split("\n")[0] ?? "";
+  if (!head.ok || !branch) return { ...NONE };
+  const from = await base(dir);
+  const stat = await git(dir, ["diff", "--numstat", "-z", ...DIFF, from]);
+  const out = { branch: branch.slice(0, 200), files: stat.ok ? numstat(stat.out) : [] };
+  if (file === undefined) return out;
+  const d = await git(dir, ["diff", ...DIFF, from, "--", file], { maxOut: 2 * MAX_PATCH_BYTES });
+  const patch = Buffer.from(d.ok ? d.out : "", "utf8").subarray(0, MAX_PATCH_BYTES).toString("utf8");
+  return { ...out, patch };
+}
+
+const kept = new Map();
+const KEEP_MS = 10000;
+/** A row's git facts, read at most once every few seconds per folder. */
+export async function summary(dir, now = Date.now()) {
+  const k = kept.get(dir);
+  if (k && now - k.at < KEEP_MS) return k.value;
+  const c = await changes(dir);
+  const value = c.branch === null ? null : { branch: c.branch, added: c.files.reduce((n, f) => n + f.added, 0), removed: c.files.reduce((n, f) => n + f.removed, 0) };
+  kept.set(dir, { at: now, value });
+  if (kept.size > 200) kept.delete(kept.keys().next().value);
+  return value;
+}
+/** Forgets what was kept of a folder (a turn ended there). */
+export const forget = dir => { kept.delete(dir); };
