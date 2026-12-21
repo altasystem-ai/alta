@@ -234,6 +234,9 @@ export function ChartAdd({ session, lang, source, agent, chart, into }: P & { ch
 /** The words of the setup's one agreement, for a chart: "Add to Nova". */
 const addWords = (agent?: string) => Object.fromEntries((["en", "fr"] as const).map(l => [l, { "setup.install": agent ? tr(l, "charts.addTo", { agent }) : tr(l, "charts.addPlain") }]));
 
+/** A chart whose state is not read yet (a setting just changed): the page asks again this often, this many times. */
+const NOT_READ_POLL_MS = 2000, NOT_READ_TRIES = 30;
+
 type DetailEl = HTMLElement & { detail?: unknown; source?: SystemSource };
 
 /** The page of a chart added: its state, its settings, what came with it, what it did lately, its version. */
@@ -244,7 +247,7 @@ function ChartDetailPage({ session, lang, source, agent, example, chart }: P & {
   const [title, setTitle] = useState<unknown>();
   useEffect(() => {
     const d = document.createElement("alta-chart-detail") as DetailEl;
-    let gone = false;
+    let gone = false, again: ReturnType<typeof setTimeout> | undefined;
     d.source = source;
     d.setAttribute("lang", document.documentElement.lang || "en");
     d.addEventListener("alta-chart-change", e => {
@@ -262,7 +265,7 @@ function ChartDetailPage({ session, lang, source, agent, example, chart }: P & {
     });
     box.current!.append(d);
     el.current = d;
-    (async () => {
+    const read = async (tries: number) => {
       const [doc, catalog] = await Promise.all([source.system().catch(() => null), source.charts()]);
       const c = catalog.find(x => x.id === chart);
       if (gone) return;
@@ -272,9 +275,13 @@ function ChartDetailPage({ session, lang, source, agent, example, chart }: P & {
       if (doc && !c.installed && !doc.releases.some(x => x.chart === chart)) { location.replace(chartsHash({ chart, act: "add" })); return; }
       setTitle(c.title);
       const history = !session.demo && session.client.chartHistory ? (await session.client.chartHistory(chart).catch(() => null))?.releases ?? [] : [];
-      if (!gone) d.detail = chartDetailOf(c, doc, history, catalog);
-    })().catch(() => { if (!gone) setMissing(true); });
-    return () => { gone = true; d.remove(); };
+      if (gone) return;
+      const detail = chartDetailOf(c, doc, history, catalog);
+      d.detail = detail;
+      if (detail.sync === "unknown" && tries > 0) again = setTimeout(() => { read(tries - 1).catch(() => { /* the page keeps what it shows */ }); }, NOT_READ_POLL_MS);
+    };
+    read(NOT_READ_TRIES).catch(() => { if (!gone) setMissing(true); });
+    return () => { gone = true; clearTimeout(again); d.remove(); };
   }, [session, source, chart]);
   useEffect(() => { if (agent) el.current?.setAttribute("agent", agent); }, [agent]);
   useEffect(() => { el.current?.setAttribute("lang", lang); }, [lang]);

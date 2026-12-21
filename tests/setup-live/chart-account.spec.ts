@@ -116,6 +116,40 @@ for (const [target, choice, none] of [["remarkable", /reMarkable/, "ipad"], ["ip
     await expect(page.locator(`[data-part="row"][data-id="chart/${target}"]`)).toHaveAttribute("data-status", "connected", { timeout: 30_000 });
   });
 
+test("a setting changed: the chart says its state at once, with no guard round", async ({ page }) => {
+  test.setTimeout(90_000);
+  parts();
+  writeFileSync(join(home, "system-map.json"), JSON.stringify({ installs: [] }));
+  writeFileSync(join(home, ".fake-alta-step.json"), JSON.stringify({ map: join(home, "system-map.json") }));
+  // The part the install applied, as the machine's document says it (the fake runtime holds no skill of the chart).
+  const brief = async () => {
+    const r = ((await (await fetch(`${base}/api/system`, { headers: { "X-Alta-Token": token, Origin: base } })).json()).releases as { chart: string; revision: number; objects: { id: string; sync?: string; health: string }[] }[]).find(x => x.chart === "briefing");
+    return `${r?.revision} ${r?.objects.find(o => o.id.endsWith("/proof/part/install"))?.health}`;
+  };
+  await page.goto(`${base}/?t=${token}#charts/briefing/add`);
+  await expect(title(page)).toHaveText("Where the briefs go", { timeout: 30_000 });
+  await part(page, "next").click();
+  await part(page, "keep").click({ timeout: 30_000 });
+  await part(page, "install").click({ timeout: 30_000 });
+  await expect(page.locator("#charts")).toHaveAttribute("data-phase", "done", { timeout: 60_000 });
+  await expect.poll(brief, { timeout: 10_000 }).toBe("1 healthy");
+  await page.goto(`${base}/?t=${token}#charts/briefing/change/section-weather`);
+  await page.getByRole("radio", { name: "Off" }).click({ timeout: 30_000 });
+  // The page opens before the parts are read: it asks again, and does not stay on "Unknown".
+  let early = 0;
+  await page.route("**/api/system", async r => {
+    if (early++ > 1) return r.continue();
+    const res = await r.fetch(), doc = await res.json();
+    for (const x of doc.releases) if (x.chart === "briefing") { x.sync = "unknown"; x.health = "unknown"; }
+    return r.fulfill({ response: res, json: doc });
+  });
+  await page.getByRole("button", { name: "Save" }).click();
+  const state = page.locator('alta-chart-detail [data-part="state"]');
+  await expect(state).toHaveText("Unknown", { timeout: 15_000 });
+  await expect(state).not.toHaveText("Unknown", { timeout: 15_000 });
+  await expect.poll(brief, { timeout: 10_000 }).toBe("2 healthy");
+});
+
 test("the drawer: none paired, it is connected as before", async ({ page }) => {
   rmSync(conf());
   await chooseTablet(page);
