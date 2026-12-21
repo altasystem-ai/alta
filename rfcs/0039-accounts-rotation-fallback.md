@@ -100,8 +100,11 @@ provides?: [ {
   id: ^[a-z][a-z0-9-]{1,31}$                unique on the machine
   kind: "mind" | "channel" | "embeddings" | "speech" | "transcription"
   title: Text
-  how: { api: "openai", base: "https://…" }          data only: an OpenAI-compatible endpoint (a mind, embeddings)
-     | { plugin: "<package>", id: "<runtime id>" }   code in the runtime: a plugin of the runtime, installed by the chart
+  how: {
+    api?: { protocol: "openai" | "alta-channel/0.1", base: "https://…" | "http://127.0.0.1:<port>" }   every runtime
+    program?: <an install step of the chart>  the program that serves `api` on the machine, when it is not online
+    <runtime id>?: { plugin: "<package>" }    optional: a runtime's own plugin, preferred on that runtime
+  }
   models?: { tiers?: { light?, mid?, strong?, strongest?: string }, ids?: string[] }   a mind: what `tier` and `model` resolve to
   features?: string[]                       within the kind's closed list
   directions?: ("talk" | "read")[]          a channel only
@@ -110,13 +113,19 @@ provides?: [ {
 } ]
 ```
 
-- **Data only** (`how.api`): an endpoint and a key. Nothing is installed; the runtime is told the endpoint and the
-  key goes to its own store (RFC 0038 rules).
-- **Code in the runtime** (`how.plugin`): the provider's code is a plugin of the runtime (for OpenClaw a provider or
-  channel plugin, `openclaw plugins install <package>`), installed by the chart's install plan with the executor
-  `runtime.plugin` (capability `install`, its plan card names the package and its version). Alta runs none of it:
-  the runtime does, as it runs its own plugins. Nothing from the chart's file is run as code; the closed lists of
-  executors and checks stay closed.
+- **No runtime is named by the declaration.** Its kind, service, sign-in and models are the same whatever runs the
+  agents; only `how` says how a runtime reaches it.
+- **A standard protocol first** (`how.api`), served by every runtime adapter, written once per adapter:
+  `openai` (an OpenAI-compatible API: a mind, embeddings) and `alta-channel/0.1` (a channel: receive a message, send
+  one, over local HTTP; its own page in `docs/standards/`, by its own RFC). The endpoint is online (a key, nothing
+  installed) or served by a program the chart installs (`how.program`, an install step with its plan card, any
+  language). The program runs as any installed program, under the owner's agreement; Alta runs none of its code,
+  nor does it come from the chart's file.
+- **A runtime's own plugin, optionally** (`how.<runtime>.plugin`): for OpenClaw a provider or channel plugin
+  (`openclaw plugins install <package>`), installed by the executor `runtime.plugin` (capability `install`, its plan
+  card names the package and its version). It is used on that runtime instead of `api`; another runtime uses `api`.
+- **Neither for this runtime**: the provider is listed greyed, "Not available with this runtime" / « Pas
+  disponible avec ce runtime », never bound (the degradation of `alta-runtime-0.1` §5.3).
 - A chart's need names a declared provider in `accept`, `prefer`, `default`, `fallback` or `model`
   (`"<provider>/<model>"`) once the declaring chart is in `requires.charts`.
 
@@ -140,7 +149,8 @@ without `accounts` keeps one account per provider; Accounts then shows no "Add a
   `accept`; the bound provider itself; more than 3; a provider twice. Fix: "Keep `wait`, or name up to three other
   providers of the kind."
 - `chart.provides` (error): an unknown key; an id already declared on the machine; a kind outside the list; a `base`
-  that is not https or whose host is not in `service.hosts`; `how.api` on a kind other than a mind or embeddings;
+  that is not https (or `http://127.0.0.1` with `how.program`) or whose host is not in `service.hosts`; a protocol
+  that does not serve the kind; a `how` with neither `api` nor a runtime's plugin;
   `directions` on a kind other than a channel; `provides` on a chart that is not a connector.
 
 ## Compatibility
@@ -173,15 +183,16 @@ recharge ». An agent's page: "If Claude cannot answer" / « Si Claude ne peut p
   some subscriptions do not give. The same as OpenClaw: at the limit only.
 - **A machine-wide fallback** ("when Claude is full, use ChatGPT"). Refused: the agent knows whether another model can
   do its work.
-- **Providers as Alta code plugins.** Refused: nothing from a file is run as code by Alta. The code of a provider
-  lives where the runtime already runs code, its own plugins (OpenClaw's provider and channel plugins).
+- **Providers as Alta code plugins.** Refused: nothing from a file is run as code by Alta.
+- **Runtime plugins only.** Refused: a provider would exist for one runtime only (an OpenClaw plugin means nothing to
+  Hermes). They stay an option beside the standard protocol.
 
 ## Implementation and examples
 
 `core/charts/needs.ts` (`fallback`, `provides`, the declared providers beside `PROVIDERS`), `core/system/connections.ts`
 (`accounts`, `rotation`), the providers of the table moved into charts shipped with the engine, `core/system/accounts.ts` (the accounts file), the runtime adapter `openclaw` (the three
 verbs, `agents.list[].model.fallbacks` from the bindings), the SDK rules, the schemas, `desktop/src/system/` (Accounts
-and the agent's page). Examples: `examples/chart-openai-compatible` (a provider declared by a chart, data only), `examples/chart-channel-plugin` (a channel from a runtime plugin), a need with
+and the agent's page). Examples: `examples/chart-openai-compatible` (a provider declared by a chart, data only), `examples/chart-channel-program` (a channel served by a program over `alta-channel/0.1`), a need with
 `fallback` in `examples/chart-agent`.
 
 ## Open questions
@@ -189,6 +200,8 @@ and the agent's page). Examples: `examples/chart-openai-compatible` (a provider 
 - Which providers report their usage for the gauges: ChatGPT subscriptions through the runtime's quota windows;
   Claude subscriptions are not known to report it to a third program (no gauge then, only "Limited until").
 - Whether the order is per machine (this RFC) or per agent (OpenClaw allows both).
+- `alta-channel/0.1`: its messages, files, buttons and pairing, in its own RFC; and how each adapter serves it
+  (OpenClaw: one plugin of Alta's that speaks it; Hermes: its own adapter).
 - Channels with several accounts (several Telegram bots, a default one): the same `accounts`, studied with the
   Channels page.
 
