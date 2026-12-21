@@ -1,5 +1,5 @@
 // The pages of spaces in Alta OS's own page. On the demo server: the list (the example space with its lead, its member
-// and what waits, as the queue counts it), the count in the left bar, one space on its tab Team, and a change refused
+// and what waits, as the queue counts it), the left bar and its workspace picker, one space on its tab Team, and a change refused
 // by the server with its own words. On a server of its own (a temporary home, the fakes, the sandbox, the
 // capability install, Alta OS's page as built in desktop/ui-dist): a space added (its id proposed from its name, a
 // second one with the same id refused as the server writes it), renamed, given a place to talk, then removed after
@@ -23,7 +23,7 @@ const errorsOf = (page: Page) => {
 const card = (page: Page, id: string) => page.locator(`.spaces-list > li[data-space="${id}"]`);
 
 test.describe("on the demo machine", () => {
-  test("the list: the example space, its lead and member, what waits; the count in the left bar", async ({ page }) => {
+  test("the list: the example space, its lead and member, what waits; the left bar", async ({ page }) => {
     const errors = errorsOf(page);
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces`);
     await expect(page.locator("#spaces h1")).toHaveText("Workspaces");
@@ -37,14 +37,13 @@ test.describe("on the demo machine", () => {
     await expect(bakery.locator('[data-part="waiting"]')).toHaveText("2 decisions");
     // `default` is never removed: no Remove on its card.
     await expect(card(page, "default").getByRole("button", { name: "Remove" })).toHaveCount(0);
-    // The left bar: Spaces is the page shown, and the decisions that wait lead to #decisions.
-    await expect(page.locator('a.nav-item[href="#spaces"]')).toHaveAttribute("aria-current", "page");
-    const count = page.locator('.nav-count[href="#decisions"]');
-    await expect(count).toHaveText("3");
-    await expect(count).toHaveAttribute("aria-label", "3 decisions waiting");
-    await count.click();
-    await expect(page).toHaveURL(/#decisions$/);
-    await expect(page.locator("#decisions")).toBeVisible();
+    // The left bar lists the views of the workspace shown (the first, none kept yet): the list is none of them, it
+    // opens from the picker at the foot of the bar. Decisions counts what waits in the workspace shown: nothing here.
+    await expect(page.locator(".nav-item[aria-current]")).toHaveCount(0);
+    await expect(page.locator('a.nav-item[href="#spaces/default/decisions"]')).toBeVisible();
+    await expect(page.locator('li:has(> a.nav-item[href="#spaces/default/decisions"]) .nav-count')).toHaveCount(0);
+    await page.locator(".ws-button").click();
+    await expect(page.locator(".ws-manage")).toHaveAttribute("href", "#spaces");
     // In French.
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces`);
     await page.locator(".lang button", { hasText: "FR" }).click();
@@ -78,14 +77,16 @@ test.describe("on the demo machine", () => {
     await expect(page.locator(".ws-pop")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
-  test("one space on its tab Team: each instance with its role and a link to its page; the tabs; Add", async ({ page }) => {
+  test("one space on its tab Team: each instance with its role and a link to its page; its views in the left bar; Add", async ({ page }) => {
     const errors = errorsOf(page);
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces`);
     await card(page, "bakery").locator(".spaces-card-title a").click();
     await expect(page).toHaveURL(/#spaces\/bakery$/);
     await expect(page.locator("#space h1")).toHaveText("Corner Bakery");
-    await expect(page.locator('.space-tabs [data-tab="team"]')).toHaveAttribute("aria-selected", "true");
-    await expect(page.locator('.space-tabs [data-tab="decisions"]')).toContainText("2");
+    // The left bar lists the views of the workspace opened: Team is the page shown, Decisions counts what waits in it.
+    await expect(page.locator('a.nav-item[href="#spaces/bakery"]')).toHaveAttribute("aria-current", "page");
+    await expect(page.locator('li:has(> a.nav-item[href="#spaces/bakery/decisions"]) .nav-count')).toHaveText("2");
+    await expect(page.locator("#space .eyebrow")).toHaveText("Team");
     const lead = page.locator('.space-team-grid > li[data-chart="team-lead"]');
     await expect(lead.locator(".space-member-role")).toHaveText("Lead");
     await expect(lead.locator(".space-member-name")).toHaveText("Ada");
@@ -96,7 +97,7 @@ test.describe("on the demo machine", () => {
     await expect(page.locator("#space-instance")).toBeVisible();
     for (const tab of ["knowledge", "decisions", "threads"]) {
       await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces/bakery/${tab}`);
-      await expect(page.locator(`.space-tabs [data-tab="${tab}"]`)).toHaveAttribute("aria-selected", "true");
+      await expect(page.locator(`a.nav-item[href="#spaces/bakery/${tab}"]`)).toHaveAttribute("aria-current", "page");
       await expect(page.locator(`.space-body[data-tab="${tab}"]`)).toBeVisible();
     }
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#spaces/nowhere`);
