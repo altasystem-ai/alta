@@ -165,6 +165,12 @@ export class AltaSignin extends AltaElement {
 
   private body(s: SigninS | undefined, toolName: string): (HTMLElement | null)[] {
     const state = s?.state ?? "idle";
+    // "Install it first" agreed: the missing program's own card (its title, what it installs, Install), never the
+    // sign-in's button over an install, until the sign-in is planned again.
+    if (s?.run.active === "install") {
+      const going = ["running", "waiting", "stopping", "proving"].includes(s.run.state);
+      return [this.planCard(), going ? this.custom("install-progress", "alta-run-progress", "install-progress") : null];
+    }
     switch (state) {
       case "blocked": {
         if (s?.block === "screen") return [this.note(this.t("signin.blocked.screen"))];

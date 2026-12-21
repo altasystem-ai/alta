@@ -131,14 +131,14 @@ function Detail({ lang, row, accounts, signin, run, connections }: {
 }
 
 /** One account executor played alone: its plan card, then its run. Closing reloads the page. */
-export function AccountRunDrawer({ open, lang, client, onClose, crumb }: { open: AccountRun; lang: Lang; client: AltaClient; onClose(): void; crumb: string }) {
+export function AccountRunDrawer({ open, lang, client, onClose, crumb, prove }: { open: AccountRun; lang: Lang; client: AltaClient; onClose(): void; crumb: string; prove?: () => Promise<"pass" | "fail" | "unverifiable"> }) {
   const box = useRef<HTMLDivElement>(null);
   const key = JSON.stringify([open.executor, open.args]);
   useEffect(() => {
     const at = box.current;
     if (!at) return;
     const [executor, args] = JSON.parse(key) as [string, Record<string, unknown>];
-    const store = createRunStore({ client, target: { executor, args }, auto: true });
+    const store = createRunStore({ client, target: { executor, args }, auto: true, ...(prove ? { prove } : {}) });
     const card = document.createElement("alta-plan-card") as HTMLElement & { store?: unknown };
     card.dataset.part = "plan"; card.setAttribute("lang", lang); card.setAttribute("no-title", "");
     const progress = document.createElement("alta-run-progress") as HTMLElement & { store?: unknown };

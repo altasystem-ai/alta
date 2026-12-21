@@ -86,7 +86,7 @@ export class AltaRunProgress extends AltaElement {
     const job = state === "running" && s?.job ? this.t("run.job") : "";
     const said = phase ? (job ? `${phase}. ${job}` : phase) : phrase ? this.t(phrase.key, phrase.vars)
       : job ? job
-      : state === "proving" && s?.proof === "late" && windowGone(s) ? this.t("run.windowClosed")
+      : state === "proving" && (s?.proof === "late" || s?.proof === "unverifiable") && windowGone(s) ? this.t("run.windowClosed")
       : (state === "waiting" || state === "proving") && s?.wait === "window" ? this.t("run.waiting.window")
       : state === "waiting" && s?.wait === "dialog" ? this.t("run.waiting.dialog")
       : (state === "running" && activity(r)) || this.t(sayOf(state, s));
@@ -265,7 +265,7 @@ export class AltaRunProgress extends AltaElement {
     // What it says now: a waiting state in its words, else the phase going, else the known activity, else the state's
     // sentence.
     const phrase = state === "running" && !g.now ? activityPhrase(r) : null;
-    const said = state === "proving" && s?.proof === "late" && windowGone(s) ? this.t("run.windowClosed")
+    const said = state === "proving" && (s?.proof === "late" || s?.proof === "unverifiable") && windowGone(s) ? this.t("run.windowClosed")
       : (state === "waiting" || state === "proving") && s?.wait === "window" ? this.t("run.waiting.window")
       : state === "waiting" && s?.wait === "dialog" ? this.t("run.waiting.dialog")
       : state === "running" && g.now ? (s?.job ? `${g.now}. ${this.t("run.job")}` : g.now)

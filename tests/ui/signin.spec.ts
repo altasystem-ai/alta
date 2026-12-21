@@ -135,3 +135,11 @@ for (const theme of ["galaxy", "alta&scheme=dark"]) {
     await expect(page).toHaveScreenshot(`signin-${theme.replace(/&scheme=/, "-")}.png`, { fullPage: true, maxDiffPixelRatio: 0.01 });
   });
 }
+
+test("Install it first agreed: the missing program's own card and its Install button, never a bare Sign in", async ({ page }) => {
+  await open(page, "page=kitchen&only=signin&motion=off");
+  const cell = page.locator('[data-cell="installing first"] alta-signin');
+  await expect(cell.getByRole("group", { name: "Install Codex" })).toBeVisible();
+  await expect(cell.getByRole("button", { name: "Install" })).toBeVisible();
+  await expect(cell.getByRole("button", { name: "Sign in" })).toHaveCount(0);
+});
