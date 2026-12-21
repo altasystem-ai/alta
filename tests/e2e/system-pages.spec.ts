@@ -147,23 +147,25 @@ test("machine: the system chart, the language switch, the guard, what the server
   expect(errors).toEqual([]);
 });
 
-test("accounts: which does what, an agent on its own, the change drawer (this server changes nothing), add an account", async ({ page }) => {
+test("accounts: no defaults beside the list, add an account opens the change drawer (this server changes nothing)", async ({ page }) => {
   const errors = errorsOf(page);
   await open(page, "#system/accounts");
-  const which = page.locator(".sys-which .system-kv-row");
-  await expect(which.nth(0)).toHaveAttribute("data-kind", "mind");
-  await expect(which.nth(0).locator("dd").first()).toHaveText("Claude · a strong model");
-  await expect(page.locator('.sys-which .system-kv-row[data-instance="default/core-agents"]')).toContainText("Gemini");
-  await expect(page.locator('.sys-which .system-kv-row[data-instance="default/core-agents"]')).toContainText("picked for it");
-  // An agent on its own: its own chart's change of that need.
-  await expect(page.getByRole("link", { name: /^Change: / })).toHaveAttribute("href", "#setup/core-agents/need-mind");
+  // An account is chosen model by model: nothing beside the list says which does what.
+  await expect(page.locator("alta-connection-list")).toBeAttached();
+  await expect(page.locator(".sys-which")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Change: Thinking" }).click();
+  // Add an account: those the Mac can take; a provider is used for its kind (the change drawer), a chart is added.
+  await page.getByRole("button", { name: "Add an account" }).click();
+  const add = page.getByRole("dialog", { name: "Add an account" });
+  // A part of the machine (a local voice) is no account: it is added from Machine.
+  await expect(add.locator('li[data-id="chart/local-voice"]')).toHaveCount(0);
+  await add.locator('li[data-id="provider/codex"]').getByRole("button", { name: "Use ChatGPT for thinking" }).click();
   const d = page.getByRole("dialog", { name: "Change what the agents think with" });
   await expect(d.locator(".sys-drawer-lead")).toHaveText("Today: Claude, a strong model, for Alta OS and Briefs.");
   await expect(d.locator('.sys-choice[data-provider="claude"] .sys-tag')).toHaveText("Current");
-  // None asked: the first other provider already connected.
-  await expect(d.locator('.sys-choice[data-provider="gemini"] input')).toBeChecked();
+  await expect(d.locator('.sys-choice[data-provider="codex"] input')).toBeChecked();
+  await expect(d.locator('[data-line="signin"] b')).toHaveText("ChatGPT is connected next");
+  await d.locator('.sys-choice[data-provider="gemini"]').click();
   await expect(d.locator('[data-line="follow"] b')).toHaveText("2 agents think with Gemini");
   await expect(d.locator('[data-line="follow"] small')).toContainText("Kept as they are:");
   await expect(d.locator('[data-line="data"] b')).toHaveText("What they are asked goes to Gemini API");
@@ -172,16 +174,6 @@ test("accounts: which does what, an agent on its own, the change drawer (this se
   await expect(d.locator(".sys-note")).toHaveText("This server changes nothing on the machine: it was started without the right to install.");
   await page.keyboard.press("Escape");
   await expect(d).toHaveCount(0);
-
-  // Add an account: those the Mac can take; a provider is used for its kind (the same drawer), a chart is added.
-  await page.getByRole("button", { name: "Add an account" }).click();
-  const add = page.getByRole("dialog", { name: "Add an account" });
-  // A part of the machine (a local voice) is no account: it is added from Machine.
-  await expect(add.locator('li[data-id="chart/local-voice"]')).toHaveCount(0);
-  await add.locator('li[data-id="provider/codex"]').getByRole("button", { name: "Use ChatGPT for thinking" }).click();
-  await expect(page.getByRole("dialog", { name: "Change what the agents think with" }).locator('.sys-choice[data-provider="codex"] input')).toBeChecked();
-  await expect(page.locator('[data-line="signin"] b')).toHaveText("ChatGPT is connected next");
-  await page.getByRole("button", { name: "Close" }).click();
 
   // Accounts lists only what asks a sign-in; an available one has Connect, played alone in a drawer.
   for (const id of ["provider/ollama", "provider/postgres-existing", "provider/agent-chrome", "provider/local", "chart/local-voice", "chart/local-transcription"])
@@ -194,7 +186,6 @@ test("accounts: which does what, an agent on its own, the change drawer (this se
 
   // French: the same, in its words.
   await page.getByRole("button", { name: "FR", exact: true }).click();
-  await expect(page.locator("#sys-which-account")).toHaveText("Qui fait quoi");
   await expect(page.getByRole("button", { name: "Ajouter un compte" })).toBeVisible();
   expect(errors).toEqual([]);
 });

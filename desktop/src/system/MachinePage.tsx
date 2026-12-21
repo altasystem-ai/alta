@@ -155,7 +155,7 @@ export function MachinePage({ session, lang, setLang, doc, catalog, update, chec
               </dl>
             </section>
           )}
-          <WhichDoesWhat where="machine" lang={lang} doc={doc} catalog={catalog} change={kind => setChanging({ kind })} />
+          <WhichDoesWhat lang={lang} doc={doc} catalog={catalog} change={kind => setChanging({ kind })} />
           <section className="system-section" aria-labelledby="machine-setup">
             <h2 className="system-sec" id="machine-setup">{tr(lang, "system.machine.setup")}</h2>
             <div className="system-runs" data-done={setup.done ? "" : undefined}>

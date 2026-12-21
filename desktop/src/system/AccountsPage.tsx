@@ -1,8 +1,8 @@
 // System › Sources and System › Accounts: the list of the connections of the kind (ConnectionsPage), with the button
-// that adds one (a drawer of those this machine can take: AddDrawer), and, for the accounts, which provider does what
-// by default and the agents that keep their own (the document's `defaults`, alta.system/1 §3d), each with its "Change":
-// a default's opens the drawer that changes it for every agent that follows it (ChangeDrawer); an agent's own opens
-// its chart's own change of that need (`#setup/<chart>/need-<need>`).
+// that adds one (a drawer of those this machine can take: AddDrawer). An account is chosen model by model: Accounts
+// shows no defaults beside the list. Machine says the defaults of the machine's own parts (WhichDoesWhat), each with
+// its "Change": a default's opens the drawer that changes it for every agent that follows it (ChangeDrawer); an
+// agent's own opens its chart's own change of that need (`#setup/<chart>/need-<need>`).
 import { useCallback, useState } from "react";
 import { accountsView, providerSection, providerTitle, tierWords, type AltaClient, type CatalogChart, type SystemDocument, type SystemSource } from "@altasystem/ui-core";
 import { setupHash } from "../chrome/pages";
@@ -55,10 +55,9 @@ export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload, cl
       {checking === "done" && <span className="system-quiet" role="status" data-part="signins-checked">{t(lang, "signins.checked", { time: new Date().toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" }) })}</span>}
     </span>
   );
-  const aside = view === "accounts" ? <WhichDoesWhat where="account" lang={lang} doc={doc} catalog={catalog} change={(kind: Kind) => setOpen({ drawer: "change", kind })} /> : undefined;
   return (
     <>
-      <ConnectionsPage view={view} lang={lang} doc={doc} catalog={catalog} action={action} aside={aside} signin={signin} />
+      <ConnectionsPage view={view} lang={lang} doc={doc} catalog={catalog} action={action} signin={signin} />
       {open?.drawer === "signin" && <SigninDrawer open={open.signin} lang={lang} client={client} source={source} onClose={closeSignin} />}
       {open?.drawer === "add" && (
         <AddDrawer kind={view === "accounts" ? "account" : "source"} lang={lang} doc={doc} catalog={catalog} onClose={close}
@@ -70,22 +69,20 @@ export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload, cl
 }
 
 /**
- * Which does what, then the agents that keep their own: the document's words, a "Change" on each. `where`: the
- * accounts' (an online service, or nothing chosen yet) on Accounts, the parts of the machine's (a local model, a
- * dedicated browser or database) on Machine; each provider's section is its connection's `kind` in the document.
+ * Which does what, then the agents that keep their own, for the parts of the machine (a local model, a dedicated
+ * browser or database) on Machine: the document's words, a "Change" on each. Nothing when no default goes to one.
  */
-export function WhichDoesWhat({ where, lang, doc, catalog, change }: { where: "account" | "machine"; lang: Lang; doc: SystemDocument | null; catalog: CatalogChart[]; change(kind: Kind): void }) {
+export function WhichDoesWhat({ lang, doc, catalog, change }: { lang: Lang; doc: SystemDocument | null; catalog: CatalogChart[]; change(kind: Kind): void }) {
   const all = accountsView(doc, catalog);
   const sectionOf = (provider?: string) => (provider && providerSection(provider) === "machine" ? "machine" : "account");
-  // The default channel has its own page (System › Channels, RFC 0039): never listed here.
-  const v = { defaults: all.defaults.filter(d => d.kind !== "channel" && sectionOf(d.provider) === where), own: all.own.filter(o => o.kind !== "channel" && sectionOf(o.provider) === where) };
-  if (where === "machine" && !v.defaults.length && !v.own.length) return null;
+  const v = { defaults: all.defaults.filter(d => sectionOf(d.provider) === "machine"), own: all.own.filter(o => sectionOf(o.provider) === "machine") };
+  if (!v.defaults.length && !v.own.length) return null;
   const said = (title: unknown, tier: unknown) => [textIn(title as never, lang), textIn(tierWords(tier as never), lang)].filter(Boolean).join(" · ");
   const kinds = [...new Set(v.own.map(o => t(lang, `kind.${o.kind}` as Key)))].join(lang === "fr" ? " », « " : "”, “");
   return (
     <div className="sys-which">
-      <section className="system-section sys-which-sec" aria-labelledby={`sys-which-${where}`}>
-        <h2 className="system-sec" id={`sys-which-${where}`}>{t(lang, "accounts.which")}</h2>
+      <section className="system-section sys-which-sec" aria-labelledby="sys-which-machine">
+        <h2 className="system-sec" id="sys-which-machine">{t(lang, "accounts.which")}</h2>
         {v.defaults.length ? (
           <dl className="system-kv">
             {v.defaults.map(d => (
@@ -102,27 +99,23 @@ export function WhichDoesWhat({ where, lang, doc, catalog, change }: { where: "a
           </dl>
         ) : <p className="system-quiet">{t(lang, "accounts.whichNone")}</p>}
       </section>
-      {(where === "account" || v.own.length > 0) && <section className="system-section sys-which-sec" aria-labelledby={`sys-own-${where}`}>
-        <h2 className="system-sec" id={`sys-own-${where}`}>{t(lang, "accounts.own")}</h2>
-        {v.own.length ? (
-          <>
-            <dl className="system-kv">
-              {v.own.map(o => {
-                const agent = nameOf(o.ref, doc, catalog, lang);
-                return (
-                  <div className="system-kv-row" key={`${o.ref}/${o.need}`} data-instance={o.ref} data-need={o.need}>
-                    <dt>{agent}</dt>
-                    <dd>{said(o.providerTitle ?? providerTitle(o.provider), o.tier)}<small className="sys-why">{t(lang, `why.${o.why}` as Key)}</small></dd>
-                    <dd className="system-kv-act">
-                      <a className="system-link" href={setupHash(o.chart, `need-${o.need}`, o.ref.split("/")[0])} aria-label={t(lang, "accounts.changeOwn", { agent })}>{t(lang, "accounts.change")}</a>
-                    </dd>
-                  </div>
-                );
-              })}
-            </dl>
-            <p className="system-quiet system-note">{t(lang, "accounts.ownNote", { kind: kinds })}</p>
-          </>
-        ) : <p className="system-quiet">{t(lang, "accounts.ownNone")}</p>}
+      {v.own.length > 0 && <section className="system-section sys-which-sec" aria-labelledby="sys-own-machine">
+        <h2 className="system-sec" id="sys-own-machine">{t(lang, "accounts.own")}</h2>
+        <dl className="system-kv">
+          {v.own.map(o => {
+            const agent = nameOf(o.ref, doc, catalog, lang);
+            return (
+              <div className="system-kv-row" key={`${o.ref}/${o.need}`} data-instance={o.ref} data-need={o.need}>
+                <dt>{agent}</dt>
+                <dd>{said(o.providerTitle ?? providerTitle(o.provider), o.tier)}<small className="sys-why">{t(lang, `why.${o.why}` as Key)}</small></dd>
+                <dd className="system-kv-act">
+                  <a className="system-link" href={setupHash(o.chart, `need-${o.need}`, o.ref.split("/")[0])} aria-label={t(lang, "accounts.changeOwn", { agent })}>{t(lang, "accounts.change")}</a>
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
+        <p className="system-quiet system-note">{t(lang, "accounts.ownNote", { kind: kinds })}</p>
       </section>}
     </div>
   );

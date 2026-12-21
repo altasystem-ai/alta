@@ -27,11 +27,11 @@ export function actionHash(d: { do?: string; chart?: string; step?: string; spac
 export interface SigninAsk { id: string; use: string; args: Record<string, unknown>; signin?: string }
 
 /**
- * `action`: the button beside the title (AccountsPage.tsx: add one); `aside`: what goes beside the list (the accounts'
- * defaults); `signin`: what plays a sign-in alone (the page's drawer).
+ * `action`: the button beside the title (AccountsPage.tsx: add one); `signin`: what plays a sign-in alone (the page's
+ * drawer).
  */
-export function ConnectionsPage({ view, lang, doc, catalog, action, aside, signin }: {
-  view: ConnectionView; lang: Lang; doc: SystemDocument | null; catalog: CatalogChart[]; action?: React.ReactNode; aside?: React.ReactNode;
+export function ConnectionsPage({ view, lang, doc, catalog, action, signin }: {
+  view: ConnectionView; lang: Lang; doc: SystemDocument | null; catalog: CatalogChart[]; action?: React.ReactNode;
   signin?: (ask: SigninAsk) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -88,10 +88,7 @@ export function ConnectionsPage({ view, lang, doc, catalog, action, aside, signi
       </div>
       <p className="lead">{tr(lang, `system.${view}.lead` as Key)}</p>
       {own.length > 0 && <style>{own.map(c => `.system-connections [data-part="row"][data-id="${c.id}"]`).join(", ")}{" { cursor: pointer; }"}</style>}
-      <div className="system-connections-wrap" data-aside={aside ? "" : undefined}>
-        <div className="system-connections" ref={box} />
-        {aside}
-      </div>
+      <div className="system-connections" ref={box} />
     </>
   );
 }
