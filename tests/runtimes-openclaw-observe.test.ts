@@ -137,7 +137,7 @@ describe("observe on OpenClaw: what it holds, from a chart or not", () => {
     writeFileSync(f, JSON.stringify(saved));
   });
 
-  it("a trigger that failed, then looked well again: its last good look is the last run; an agent's failed run stays failed", async () => {
+  it("a trigger that failed, or a run the usage limit stopped, then a good look: the last run; an agent's failed run stays failed", async () => {
     const src = join(home, ".fake-openclaw-cron.json"), saved = readFileSync(src, "utf8");
     const at = Date.UTC(2026, 11, 12, 5), look = at + 3600_000;
     const last = async (state: any) => {
@@ -150,6 +150,10 @@ describe("observe on OpenClaw: what it holds, from a chart or not", () => {
     expect(await last({ consecutiveErrors: 0, lastError: denied })).toEqual({ at: new Date(look).toISOString(), ok: true });
     expect(await last({ consecutiveErrors: 3, lastError: denied })).toEqual({ at: new Date(at).toISOString(), ok: false });
     expect(await last({ consecutiveErrors: 0, lastError: "the model did not answer" })).toEqual({ at: new Date(at).toISOString(), ok: false });
+    // The account's usage limit stopped the run: not the job's failure once the trigger looked well since.
+    expect(await last({ consecutiveErrors: 0, lastError: "You've hit your limit · resets 6:10pm" })).toEqual({ at: new Date(look).toISOString(), ok: true });
+    expect(await last({ consecutiveErrors: 0, lastError: "Claude usage limit reached" })).toEqual({ at: new Date(look).toISOString(), ok: true });
+    expect(await last({ consecutiveErrors: 0, lastError: "You've hit your limit", lastTriggerEvalAtMs: at + 10 })).toEqual({ at: new Date(at).toISOString(), ok: false });
     writeFileSync(src, saved);
   });
 

@@ -29,8 +29,10 @@ only when a status or its reason changes.
 The server writes it again, from the guard's last state, when a release record changes (an install, an upgrade, a
 rollback, an uninstall) and when a run that wrote ends (a chart's part, a repair the owner ran; once for a burst within
 a second), and serves it at `GET /api/system` ([runs-routes-checks](runs-routes-checks.md), Routes). After a release
-record changes, it writes it at once with the last observation it holds, then again with a fresh one in the background:
-a request never waits for a runtime. The server writes one document at a time; a write never replaces one that started
+record changes, it writes it at once with the last observation kept, then again with a fresh one in the background:
+a request never waits for a runtime. Every fresh observation, the guard's or the server's, is kept in
+`~/.local/state/alta/observed.json` (mode 600, the names the runtime answered, nothing else), so that a server that has
+just started writes what the guard last saw, not objects that were never observed. The server writes one document at a time; a write never replaces one that started
 after it.
 Each time it is built, the server asks each runtime the releases are bound to (and the machine's runtime) what it holds,
 with the read-only verb `observe` (or takes its last answer, as above), and compares the answer with what each release wants (section 2, "Sync";
@@ -46,10 +48,12 @@ the reason `Unreadable` and a `message` that says since when (`unreadable since 
 decision"); a `pass` or a `fail` clears it. Each guard round also reads the `check` of every part whose install is done (its `proof`
 list, read only, every 15 minutes) and keeps the reading in its state (`parts`); a reading that answers `unverifiable`
 leaves the last one in place for an hour, tried again at every round, then the part is `unknown`. Done means the part's step ran: its
-condition is there and no longer under way. A part with no condition (its step never ran) is read at every round: when
-every check passes it is there already (the install found it "already there"), and the guard writes it `Ready`; otherwise
-it is not applied (a guide that leaves it out, or a part the install has not reached yet): it has nothing to drift from,
-and is listed `unknown` (`NotObserved`). A part whose last run left it `Failed` (its apply, its job or its proof failed) or `Unknown` (its
+condition is there and no longer under way. A part with no condition (its step never ran through the run engine) is read
+at every round, when this install applies it here (its `when` holds and its executor runs on this machine's system):
+when every check passes it is there already (the install found it "already there", or an installer applied it), and the
+guard writes it `Ready`; when a check fails it is not as the chart wants it now (an installer applied it with other
+inputs, or it was never applied): `out-of-sync` and `degraded` (`PartDrift`), with its todo, and no condition is
+written. A part this install does not apply here is not listed. A part whose last run left it `Failed` (its apply, its job or its proof failed) or `Unknown` (its
 proof unverifiable, its job lost) is read at every round, whatever applied it since (the install, a repair, the
 engine's own command), and the guard writes its condition by the reading: every check passes, `Ready`; one fails,
 `Failed` (its reason kept when it was `Failed`, else `ProofFails`); unverifiable, unchanged. Its `part/<id>` proof

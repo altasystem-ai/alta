@@ -68,6 +68,7 @@ const K = await core("charts/connects.ts");
 const PH = await core("phones/phone.ts");
 const DF = await core("system/defaults.ts");
 const AC = await core("system/accounts.ts");
+const CH = await core("charts/chart.ts");
 
 export const systemPath = () => join(HOME, ".local/state/alta/system.json");
 /**
@@ -197,9 +198,10 @@ const createdBy = (p, chart) => T.createdBy(p ?? {}, chart ?? {});
  *             document's `at` when absent); a release's `runtime` names its own (absent or not answered: "unknown"
  *             everywhere, every object `NotObserved`)
  *   journal   the repairs journal's lines (guard.mjs `ledgerLines`): each object's `lastRepair` (tell.mjs `lastRepairs`)
+ *   host      this machine (describeHost): a part that does not run on its system is not this install's (absent: all)
  * The caller checks it (`checkSystem`) before anything reads it.
  */
-export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, spaces = S.DEFAULT_SPACES, releases, guard, round = [], observed = [], journal = [], connectors = [], carries, setupDoneAt, systemChart, owner = {}, phones, phoneLinks = [], signinReadings = {}, logins, accountsFile }) {
+export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, spaces = S.DEFAULT_SPACES, releases, guard, round = [], observed = [], journal = [], connectors = [], carries, setupDoneAt, systemChart, owner = {}, phones, phoneLinks = [], signinReadings = {}, logins, accountsFile, host }) {
   const answerOf = runtime => observed.find(o => o.runtime === runtime)?.answer;
   const atMs = Date.parse(at);
   const readOf = runtime => observed.find(o => o.runtime === runtime)?.at ?? at;
@@ -235,7 +237,8 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
 
     // The install under way: each object's condition is the worst of the steps that create it, while not Ready.
     const conds = stepConditions(record);
-    const parts = new Map(B.withMainPart(chart ?? {}).filter(p => V.holds(p.when, chosen)).map(p => [String(p.id), p]));
+    // The parts this install applies here (`partHere`: its values, and this host's system), as its plan has them.
+    const parts = new Map(B.withMainPart(chart ?? {}).filter(p => CH.partHere(p, chosen, host)).map(p => [String(p.id), p]));
     const stepsOf = new Map();
     const link = (key, step) => { if (conds.has(step)) stepsOf.set(key, [...(stepsOf.get(key) ?? []), conds.get(step)]); };
     for (const [pid, p] of parts) { for (const key of createdBy(p, chart)) link(key, `part-${pid}`); link(`proof/part/${pid}`, `part-${pid}`); }
@@ -542,29 +545,49 @@ export function installedReleases(spaces = spacesOfDocument()) {
   return out;
 }
 
-/** The last answer of each runtime to `observe` in this process: runtime → { answer, at } (`at`: ISO, when read). */
-const lastObserved = new Map();
+/**
+ * The last answer of each runtime to `observe`, whichever process read it (the guard's job, the app's server):
+ * runtime → { answer, at } (`at`: ISO, when read), in ~/.local/state/alta/observed.json (mode 600). Kept on disk so that
+ * a document written from the last observation (`cached`) by a process that has not observed yet (the app just
+ * started) says what the guard last saw, not "not observed". Names of agents, automations and skills only.
+ */
+export const observedPath = () => join(HOME, ".local/state/alta/observed.json");
+const readObserved = () => { const o = readJson(observedPath()); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; };
+function keepObserved(fresh) {
+  const path = observedPath();
+  const all = { ...readObserved() };
+  for (const { runtime, answer, at } of fresh) all[runtime] = { answer, at };
+  try {
+    mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+    const tmp = `${path}.${randomBytes(3).toString("hex")}`;
+    writeFileSync(tmp, JSON.stringify(all) + "\n", { mode: 0o600 });
+    renameSync(tmp, path);
+  } catch { /* the next fresh observation keeps it */ }
+}
 const UNKNOWN = Object.freeze({ agents: "unknown", automations: "unknown", skills: "unknown" });
 
 /**
  * What each runtime the releases are bound to holds, and the machine's runtime (for `outside`): `[{ runtime, answer,
- * at }]`. With `cached`, the last answer this process holds (none yet: "unknown"), with no call: nothing waits for a
+ * at }]`. With `cached`, the last answer kept (observedPath; none yet: "unknown"), with no call: nothing waits for a
  * runtime. Otherwise the verb `observe` through the dispatcher, read only, once per runtime, kept as the last answer;
  * a runtime that fails answers "unknown".
  */
 export async function observeRuntimes(releases, ask = observe, { cached = false } = {}) {
   const ids = [...new Set([...releases.map(r => r.runtime), machineRuntime()].filter(x => typeof x === "string" && x))];
-  return Promise.all(ids.map(async runtime => {
-    if (cached) {
-      const last = lastObserved.get(runtime);
-      return last ? { runtime, ...last } : { runtime, answer: { ...UNKNOWN } };
-    }
+  if (cached) {
+    const kept = readObserved();
+    return ids.map(runtime => {
+      const last = kept[runtime];
+      return last && last.answer && typeof last.answer === "object" ? { runtime, answer: last.answer, ...(typeof last.at === "string" ? { at: last.at } : {}) } : { runtime, answer: { ...UNKNOWN } };
+    });
+  }
+  const fresh = await Promise.all(ids.map(async runtime => {
     let answer;
     try { answer = await ask(runtime); } catch { answer = { ...UNKNOWN }; }
-    const last = { answer, at: new Date().toISOString() };
-    lastObserved.set(runtime, last);
-    return { runtime, ...last };
+    return { runtime, answer, at: new Date().toISOString() };
   }));
+  keepObserved(fresh);
+  return fresh;
 }
 
 /** The last answer of the machine's runtime to `phones` in this process. */
@@ -647,7 +670,7 @@ export async function writeSystem({ guard, round = [], now = Date.now(), repair 
   // The proofs of the sign-ins (RFC 0038 §3): those not read for a while, unless only the last readings are wanted.
   const inputs = connectionInputs();
   const signinReadings = cached ? storedReadings() : await readSignins(releases, { now, carries: inputs.carries });
-  const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), spaces, releases, guard, round, observed, journal, ...inputs, setupDoneAt, owner, phones, phoneLinks: Object.keys(readLinks()), signinReadings, logins, accountsFile: readAccountsFile() }), { now: iso(now) });
+  const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), spaces, releases, guard, round, observed, journal, ...inputs, setupDoneAt, owner, phones, phoneLinks: Object.keys(readLinks()), signinReadings, logins, accountsFile: readAccountsFile(), host: describeHost() }), { now: iso(now) });
   const problems = S.checkSystem(doc);
   if (problems.length) return { written: false, path, doc, problems };
   if (ticket < written) return { written: false, path, doc, stale: true };

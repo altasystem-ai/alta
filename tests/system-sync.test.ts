@@ -4,7 +4,7 @@
 // off by hand is modified; a release a revision ahead of its labels has an `observedRevision`; an agent made by hand
 // is `outside`; a runtime that cannot tell gives `unknown`; the parts' `check` read by the guard. No repair runs: the
 // guard's `run` is a fake that throws, and the machine switch stays off.
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -175,17 +175,6 @@ describe("the server's document against the fake runtimes", () => {
     expect(release("clock").observedRevision).toBeUndefined();
   });
 
-  it("a part never applied (no condition: a guide left it out, or the install has not reached it) is not read: no drift", async () => {
-    const f = join(state, "charts", "clock", "release.json"), rec = JSON.parse(readFileSync(f, "utf8"));
-    const { "part-daily": _, ...rest } = rec.conditions;
-    writeFileSync(f, JSON.stringify({ ...rec, conditions: rest }));
-    await round(async (c: any) => ({ status: c.type === "automation" ? "fail" : "pass" }));
-    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "unknown", health: "unknown", reason: "NotObserved" });
-    expect(doc().todo.some((t: any) => t.step === "part-daily")).toBe(false);
-    writeFileSync(f, JSON.stringify(rec));
-    await round();
-  });
-
   it("a Ready part whose proof cannot be read keeps its last reading for an hour, then is unknown", async () => {
     const before = (await round()).at;
     const busy = async (c: any) => ({ status: c.type === "automation" ? "unverifiable" : "pass" });
@@ -212,6 +201,23 @@ describe("the server's document against the fake runtimes", () => {
     expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-daily"]).toEqual({ state: "Ready", since: d.at });
     expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "synced", health: "healthy", readAt: d.at });
     expect(release("clock")).toMatchObject({ sync: "synced", health: "healthy" });
+    writeFileSync(f, JSON.stringify(rec));
+    await round();
+  });
+
+  it("a part no run of the engine applied (an installer did) whose check fails: a drift with its todo, never 'not observed'", async () => {
+    const f = join(state, "charts", "clock", "release.json"), rec = JSON.parse(readFileSync(f, "utf8"));
+    const { "part-daily": _, ...rest } = rec.conditions;
+    writeFileSync(f, JSON.stringify({ ...rec, conditions: rest }));
+    await round(async (c: any) => ({ status: c.type === "automation" ? "fail" : "pass" }));
+    expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-daily"]).toBeUndefined();
+    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "out-of-sync", health: "degraded", reason: "PartDrift" });
+    expect(doc().todo).toContainEqual(expect.objectContaining({ chart: "clock", step: "part-daily" }));
+    // Applied since (by the todo, or by hand): it passes, Ready, no todo.
+    await round();
+    expect(JSON.parse(readFileSync(f, "utf8")).conditions["part-daily"]).toMatchObject({ state: "Ready" });
+    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "synced", health: "healthy" });
+    expect(doc().todo.some((t: any) => t.step === "part-daily")).toBe(false);
     writeFileSync(f, JSON.stringify(rec));
     await round();
   });
@@ -318,6 +324,22 @@ describe("the server's document against the fake runtimes", () => {
     expect(w.written).toBe(true);
     expect(calls(home).length).toBe(before);
     expect(obj("clock", "agent/clock").readAt).not.toBe(w.doc.at);
+  });
+
+  it("cached reads the last observation any process kept on disk: an app just started says what the guard last saw", async () => {
+    await D.writeSystem({ guard: { proofs: {} }, now: now + 7500 });
+    const f = D.observedPath(), kept = readFileSync(f, "utf8");
+    expect(statSync(f).mode & 0o777).toBe(0o600);
+    expect(Object.keys(JSON.parse(kept))).toContain("openclaw");
+    // What the file holds is what a cached write goes by, whichever process observed (the guard's job, this server).
+    await D.writeSystem({ guard: { proofs: {} }, now: now + 8000, cached: true });
+    expect(obj("clock", "agent/clock")).toMatchObject({ sync: "synced" });
+    expect(obj("clock", "agent/clock").reason).not.toBe("NotObserved");
+    // Nothing kept yet (no observation ever): not observed, never synced.
+    writeFileSync(f, "{}");
+    await D.writeSystem({ guard: { proofs: {} }, now: now + 9000, cached: true });
+    expect(obj("clock", "agent/clock")).toMatchObject({ sync: "unknown", reason: "NotObserved" });
+    writeFileSync(f, kept);
   });
 
   it("on Hermes: the same comparison, files only; an unlabelled profile is outside", async () => {
