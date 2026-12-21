@@ -15,7 +15,7 @@ const LIVE: Record<string, Partial<SigninLive>> = {
   "email-link": { url: "https://signin.example.com/check-your-email", host: "signin.example.com", product: "Alta Practice" },
 };
 
-interface Still { tool: string; flow: SigninFlow; run: RunS["state"]; phase?: SigninLive["phase"] | "none"; extra?: Partial<SigninS>; kinds?: SigninFlow[]; local?: boolean }
+interface Still { tool: string; flow: SigninFlow; run: RunS["state"]; phase?: SigninLive["phase"] | "none"; extra?: Partial<SigninS>; kinds?: SigninFlow[]; local?: boolean; installing?: boolean }
 
 /** A sign-in drawn still: the run in a state, the live panel in a phase, the sign-in's own fields. */
 export function signinStill(o: Still): HTMLElement {
@@ -25,8 +25,11 @@ export function signinStill(o: Still): HTMLElement {
         ...(o.phase && o.phase !== "none" ? { live: { flow: o.flow, phase: o.phase, label: card.signin!.label, ...LIVE[o.flow] } } : {}) }
     : undefined;
   const run: RunS = {
-    state: o.run, target: { executor: "signin.cli", args: { tool: o.tool, flow: o.flow } }, active: "main",
-    plan: o.run === "idle" || o.run === "planning" ? undefined : { planId: "plan-1", executor: "signin.cli", card: o.run === "missing" ? { ...card, missing: { executor: "pkg.install", args: { pkg: "codex" }, text: L("Codex is not installed yet.", "Codex n'est pas encore installé.") } } : card },
+    state: o.run, target: { executor: "signin.cli", args: { tool: o.tool, flow: o.flow } }, active: o.installing ? "install" : "main",
+    plan: o.run === "idle" || o.run === "planning" ? undefined
+      // "Install it first" agreed: the missing program's own plan.
+      : o.installing ? { planId: "plan-2", executor: "pkg.install", card: { title: L("Install Codex", "Installer Codex"), lead: L("Codex, the program that signs in to ChatGPT.", "Codex, le programme qui se connecte à ChatGPT."), items: [{ name: L("Codex", "Codex") }] } as never }
+      : { planId: "plan-1", executor: "signin.cli", card: o.run === "missing" ? { ...card, missing: { executor: "pkg.install", args: { pkg: "codex" }, text: L("Codex is not installed yet.", "Codex n'est pas encore installé.") } } : card },
     run: view, proof: o.run === "done" ? "pass" : o.run === "proving" ? "checking" : "unread", proofTries: 0, proofMode: "machine",
   };
   const host = o.local === false ? REF_HOSTS["hosted-free"] : REF_HOSTS.local;
@@ -58,6 +61,7 @@ export function signinCells(p: Params) {
     { label: "expired", make: () => signinStill({ tool: "claude", flow: "link-code", run: "cancelled", extra: { expired: true } }) },
     { label: "blocked · no screen", make: () => signinStill({ tool: "claude", flow: "tool-browser", run: "idle", local: false, kinds: ["link-code", "tool-browser"] }) },
     { label: "blocked · not installed", make: () => signinStill({ tool: "codex", flow: "device-code", run: "missing" }) },
+    { label: "installing first", make: () => signinStill({ tool: "codex", flow: "device-code", run: "planned", installing: true }) },
   ];
 }
 

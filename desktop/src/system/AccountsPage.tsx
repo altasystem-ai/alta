@@ -16,7 +16,11 @@ import { nameOf } from "./accounts-words";
 import { t, type Key } from "./strings-accounts";
 
 type Kind = Parameters<typeof ChangeDrawer>[0]["kind"];
-type Open = { drawer: "add" } | { drawer: "change"; kind: Kind; to?: string } | { drawer: "signin"; signin: SigninOpen } | { drawer: "run"; run: AccountRun } | null;
+type Open = { drawer: "add" } | { drawer: "change"; kind: Kind; to?: string } | { drawer: "signin"; signin: SigninOpen } | { drawer: "run"; run: AccountRun; before: string[] } | null;
+
+/** The ids of a mind's accounts in the machine's document. */
+const accountIds = (doc: SystemDocument | null | undefined, provider: string | undefined): string[] =>
+  (doc?.connections?.find(c => c.provider === provider && c.kind === "account")?.accounts ?? []).map(a => a.id);
 
 export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload, client, selected }: {
   view: "sources" | "accounts"; lang: Lang; doc: SystemDocument | null; catalog: CatalogChart[]; source: SystemSource; reload(): void; client: AltaClient;
@@ -58,6 +62,15 @@ export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload, cl
       {checking === "done" && <span className="system-quiet" role="status" data-part="signins-checked">{t(lang, "signins.checked", { time: new Date().toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" }) })}</span>}
     </span>
   );
+  // The proof of a run: an add, a login the document did not hold when it opened (the runtime's logins read again
+  // first); an order or a removal, its run.
+  const proveRun = useCallback(async (): Promise<"pass" | "fail" | "unverifiable"> => {
+    if (open?.drawer !== "run" || open.run.executor !== "account.add") return "pass";
+    if (!source.checkAccounts) return "unverifiable";
+    await source.checkAccounts().catch(() => undefined);
+    const now = accountIds(await source.system().catch(() => null), open.run.args.provider);
+    return now.some(id => !open.before.includes(id)) ? "pass" : "fail";
+  }, [open, source]);
   // Closing a run that changed an account: the runtime's logins read again first, so the list shown is the new one.
   const closeRun = useCallback(() => {
     setOpen(null);
@@ -74,10 +87,10 @@ export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload, cl
           <p className="eyebrow">{tr(lang, "system.crumb", { page: tr(lang, "nav.system.accounts") })}</p>
           <div className="system-head"><h1>{tr(lang, "system.accounts.title")}</h1>{action}</div>
           <p className="lead">{tr(lang, "system.accounts.lead")}</p>
-          <AccountsMaster lang={lang} doc={doc} catalog={catalog} selected={selected} signin={signin} run={r => setOpen({ drawer: "run", run: r })} />
+          <AccountsMaster lang={lang} doc={doc} catalog={catalog} selected={selected} signin={signin} run={r => setOpen({ drawer: "run", run: r, before: accountIds(doc, r.args.provider) })} />
         </>
       ) : <ConnectionsPage view={view} lang={lang} doc={doc} catalog={catalog} action={action} signin={signin} />}
-      {open?.drawer === "run" && <AccountRunDrawer open={open.run} lang={lang} client={client} crumb={runCrumb} onClose={closeRun} />}
+      {open?.drawer === "run" && <AccountRunDrawer open={open.run} lang={lang} client={client} crumb={runCrumb} onClose={closeRun} prove={proveRun} />}
       {open?.drawer === "signin" && <SigninDrawer open={open.signin} lang={lang} client={client} source={source} onClose={closeSignin} />}
       {open?.drawer === "add" && (
         <AddDrawer kind={view === "accounts" ? "account" : "source"} lang={lang} doc={doc} catalog={catalog} onClose={close}
