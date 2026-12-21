@@ -88,9 +88,12 @@ export function SessionsList({ lang, source, space, agents, projects }: {
   return (
     <main className="main" id="sessions" data-view="list">
       <div className="sessions-page">
-        <header>
-          <p className="eyebrow">{space.title}</p>
-          <h1>{t(lang, "title")}</h1>
+        <header className="sessions-head">
+          <div>
+            <p className="eyebrow">{space.title}</p>
+            <h1>{t(lang, "title")}</h1>
+          </div>
+          {page?.support !== "none" && <a className="session-pick" data-part="side" href={sessionsHash({ view: "side", space: space.id, ids: [] })}><Icon name="tiles" /><span>{t(lang, "side")}</span></a>}
         </header>
         {page?.support === "none" ? <p className="lead" data-part="none">{t(lang, "list.none")}</p> : (
           <>

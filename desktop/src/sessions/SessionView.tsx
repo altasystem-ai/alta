@@ -2,19 +2,19 @@
 // steps it took folded with their status), followed live through the stream of GET …/events (a piece of text is
 // appended as it comes; a lost stream opens again by itself, and the session is then read again), the card of what
 // the agent asks with the answers it takes, and the field to write to it: sent at once, or queued by the server
-// while a turn runs. A turn that runs can be stopped. Nothing here computes a state: the session's state, its items
+// while a turn runs. A turn that runs can be stopped. On its right, the panel of what the session makes (SessionPanel.tsx),
+// which can be folded. Nothing here computes a state: the session's state, its items
 // and what it asks are the server's.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import {
-  SESSION_TEXT_MAX, fullDate, sentLeft, sessionCatchUp, sessionLive, sessionParts, sessionReduce, stepsStatus,
-  type SessionAsk, type SessionEvent, type SessionItem, type SessionLive, type SessionPart, type SessionsSource,
-} from "@altasystem/ui-core";
+import { useLayoutEffect, useRef, useState } from "react";
+import { fullDate, sessionParts, stepsStatus, writtenPaths, type SessionItem, type SessionPart, type SessionsSource } from "@altasystem/ui-core";
 import { sessionsHash } from "../chrome/pages";
 import { textIn, type Lang } from "../i18n/strings";
-import { Markdown, MarkdownLine } from "./Markdown";
+import { AskCard } from "./AskCard";
+import { Markdown } from "./Markdown";
 import { refusedWords } from "./NewSession";
+import { SessionPanel, panelFolded, foldPanel } from "./SessionPanel";
+import { useSession } from "./live";
 import { Avatar, Icon, Pick } from "./parts";
-import { sessionsChanged } from "./source";
 import { t, timeWords } from "./strings";
 
 type Step = Extract<SessionItem, { kind: "step" }>;
@@ -32,12 +32,7 @@ function turnsOf(parts: readonly SessionPart[]): Turn[] {
   return out;
 }
 
-/** The answers of an ask, each with the words of its button: the page's own for its kind, the runtime's when two share a kind. */
-function askButtons(ask: SessionAsk, lang: Lang) {
-  return ask.options.map(o => ({ ...o, words: ask.options.filter(x => x.kind === o.kind).length > 1 ? o.label : t(lang, `ask.${o.kind}` as const) }));
-}
-
-function Steps({ lang, steps }: { lang: Lang; steps: Step[] }) {
+export function Steps({ lang, steps }: { lang: Lang; steps: Step[] }) {
   const [open, setOpen] = useState(false);
   const status = stepsStatus(steps);
   const last = [...steps].reverse().find(x => x.status === "running") ?? steps.at(-1)!;
@@ -67,48 +62,10 @@ function Steps({ lang, steps }: { lang: Lang; steps: Step[] }) {
 }
 
 export function SessionView({ lang, source, id }: { lang: Lang; source: SessionsSource; id: string }) {
-  const [live, setLive] = useState<SessionLive>();
-  const [missing, setMissing] = useState(false);
-  const [error, setError] = useState<unknown>();
-  const [lost, setLost] = useState(false);
-  /** The texts sent that no item of the session shows yet. */
-  const [sent, setSent] = useState<string[]>([]);
+  const { live, missing, error, lost, sent, turns, busy, refused, send: sendText, answer, stop, setMode } = useSession(source, id, lang);
   const [text, setText] = useState("");
-  const [busy, setBusy] = useState<"send" | "answer" | "stop" | "mode">();
-  const [refused, setRefused] = useState<string>();
-
-  useEffect(() => {
-    let gone = false, reads = 0, wasLost = false;
-    /** What the stream sends while the session is read: applied over the reading when it comes. */
-    let during: SessionEvent[] | null = [];
-    const read = () => {
-      const mine = ++reads;
-      during ??= [];
-      source.read(id).then(v => {
-        if (gone || mine !== reads) return;
-        setLive(sessionCatchUp(sessionLive(v), during ?? [])); during = null; setError(undefined); setMissing(false);
-      }, e => {
-        if (gone || mine !== reads) return;
-        during = null;
-        if ((e as { status?: number }).status === 404) setMissing(true); else setError(e);
-      });
-    };
-    read();
-    const close = source.events(id, {
-      // Open again after a loss: what was read is behind.
-      open: () => { if (gone) return; if (wasLost) read(); wasLost = false; setLost(false); },
-      lost: () => { if (!gone) { wasLost = true; setLost(true); } },
-      event: e => {
-        if (gone) return;
-        if (during) during.push(e); else setLive(s => (s ? sessionReduce(s, e) : s));
-        if (e.event === "item") setSent(s => sentLeft(s, e.item));
-        if (e.event === "state" || e.event === "ask") sessionsChanged();
-        // A turn ended: the session as the server keeps it, whatever the stream missed.
-        if (e.event === "state" && e.state === null) read();
-      },
-    });
-    return () => { gone = true; close(); };
-  }, [source, id]);
+  const [folded, setFolded] = useState(panelFolded);
+  const fold = (f: boolean) => { foldPanel(f); setFolded(f); };
 
   // The conversation stays at its end while it grows, unless the reader went up.
   const talk = useRef<HTMLDivElement>(null);
@@ -131,24 +88,21 @@ export function SessionView({ lang, source, id }: { lang: Lang; source: Sessions
   const s = live.session;
   const name = textIn(s.agent.title, lang);
   const running = s.state === "running";
-  const act = async (kind: NonNullable<typeof busy>, f: () => Promise<unknown>) => {
-    setBusy(kind); setRefused(undefined);
-    try { await f(); return true; } catch (e) { setRefused(refusedWords(e, lang)); return false; } finally { setBusy(undefined); }
-  };
   const send = async () => {
-    const words = text.trim();
-    if (!words || busy === "send") return;
-    if (words.length > SESSION_TEXT_MAX) { setRefused(t(lang, "tooLong", { max: SESSION_TEXT_MAX })); return; }
-    setText(""); setSent(x => [...x, words]); atEnd.current = true;
-    if (!(await act("send", () => source.send(id, words)))) { setSent(x => { const i = x.lastIndexOf(words); return i < 0 ? x : [...x.slice(0, i), ...x.slice(i + 1)]; }); setText(words); }
+    const words = text;
+    if (!words.trim() || busy === "send") return;
+    setText(""); atEnd.current = true;
+    if (!(await sendText(words))) setText(words);
   };
-  const answer = (ask: SessionAsk, option: string) => act("answer", () => source.answer(id, ask.id, option));
+  // The panel of what the session makes: there when it has a plan, a folder under git, or files it wrote.
+  const made = !!live.plan?.length || !!s.git || writtenPaths(live.items).length > 0;
   const mode = live.modes?.available.find(m => m.id === live.modes!.current);
   return (
     <main className="main session" id="sessions" data-view="session" data-session={s.id} data-state={s.state}>
       <section className="session-main">
         <header className="session-head">
           {back}
+          {made && folded && <button type="button" className="session-fold" data-part="panel-show" aria-expanded="false" onClick={() => fold(false)}><Icon name="panel" /> {t(lang, "panel.show")}</button>}
           <h1 className="session-title">{s.title || t(lang, "untitled")}</h1>
           <p className="session-meta">
             {s.state && <span className="session-chip" data-state={s.state} data-part="state">{t(lang, `state.${s.state}` as const)}</span>}
@@ -174,16 +128,7 @@ export function SessionView({ lang, source, id }: { lang: Lang; source: Sessions
                 </div>
               </div>
             ))}
-            {live.ask && (
-              <section className="session-ask" data-part="ask" data-ask={live.ask.id} aria-label={t(lang, "ask.label", { name })}>
-                <p className="session-ask-title"><MarkdownLine text={live.ask.title} /></p>
-                <div className="session-ask-options">
-                  {askButtons(live.ask, lang).map(o => (
-                    <button key={o.id} type="button" className="session-button" data-kind={o.kind} data-option={o.id} title={o.label} disabled={busy === "answer"} onClick={() => void answer(live.ask!, o.id)}>{o.words}</button>
-                  ))}
-                </div>
-              </section>
-            )}
+            {live.ask && <AskCard lang={lang} ask={live.ask} name={name} busy={busy === "answer"} onAnswer={o => void answer(live.ask!, o)} />}
             {sent.map((words, i) => (
               <div key={i} className="session-owner" data-part="sent">
                 <p className="session-bubble">{words}</p>
@@ -205,19 +150,20 @@ export function SessionView({ lang, source, id }: { lang: Lang; source: Sessions
                 {s.project && <span className="session-pick session-pick-fixed" data-part="project"><Icon name="folder" /><span>{s.project.title}</span></span>}
                 {live.modes && mode && (
                   <Pick up part="mode" label={t(lang, "mode.pick", { mode: mode.title })} value={mode.id} options={live.modes.available.map(m => ({ id: m.id, label: m.title }))}
-                    onPick={m => { if (m !== mode.id) void act("mode", () => source.setMode(id, m).then(modes => setLive(x => (x ? { ...x, modes } : x)))); }}>
+                    onPick={m => { if (m !== mode.id) void setMode(m); }}>
                     <span>{t(lang, "mode", { mode: mode.title })}</span><Icon name="down" size={12} />
                   </Pick>
                 )}
                 <span className="session-grow" />
                 {running && <span className="session-hint">{t(lang, "hint.running")}</span>}
-                {running && <button type="button" className="session-stop" data-part="stop" aria-label={t(lang, "stop")} title={t(lang, "stop")} disabled={busy === "stop"} onClick={() => void act("stop", () => source.stop(id))}><Icon name="stop" size={16} /></button>}
+                {running && <button type="button" className="session-stop" data-part="stop" aria-label={t(lang, "stop")} title={t(lang, "stop")} disabled={busy === "stop"} onClick={() => void stop()}><Icon name="stop" size={16} /></button>}
                 <button type="submit" className="session-send" aria-label={t(lang, "send")} title={t(lang, "send")} disabled={!text.trim()}><Icon name="send" size={16} /></button>
               </div>
             </form>
           </div>
         </div>
       </section>
+      {made && !folded && <SessionPanel lang={lang} source={source} live={live} turns={turns} onFold={() => fold(true)} />}
     </main>
   );
 }

@@ -10,6 +10,11 @@ const PATHS = {
   folder: "M3 5h5l2 2h7v9H3z",
   branch: "M6 3v14 M14 3v5 M14 8c0 4-8 2-8 6",
   back: "M16 10H4 M9 5l-5 5 5 5",
+  file: "M5 3h7l3 3v11H5z M12 3v3h3",
+  panel: "M3 4h14v12H3z M12 4v12",
+  plus: "M10 4v12 M4 10h12",
+  close: "M5 5l10 10 M15 5L5 15",
+  tiles: "M3 3h6v6H3z M11 3h6v6h-6z M3 11h6v6H3z M11 11h6v6h-6z",
 };
 export function Icon({ name, size = 14 }: { name: keyof typeof PATHS; size?: number }) {
   return (
