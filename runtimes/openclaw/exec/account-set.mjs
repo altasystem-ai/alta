@@ -3,20 +3,24 @@
 // commands (docs/cli/models.md of OpenClaw 2026.12), constant argv, never a shell; a secret is typed only in OpenClaw's
 // own prompt, in a Terminal window, never through Alta:
 //
-//   account.add      claude   openclaw models auth setup-token --provider anthropic --profile-id anthropic:<name>
-//                             (a second Claude subscription: the `cli` method reuses the Mac's one Claude Code sign-in)
+//   account.add      claude   claude setup-token (Claude Code prints a long-lived token of the account signed in in
+//                             the browser), then openclaw models auth paste-token --provider anthropic
+//                             --profile-id anthropic:<name> (it prompts for that token; `setup-token` of OpenClaw takes
+//                             no --profile-id)
 //                    codex    openclaw models auth login --provider openai --profile-id openai:<name>
 //                    gemini   openclaw models auth paste-api-key --provider google --profile-id google:<name>
-//                    in a Terminal window, the Gateway stopped first and started again after (OpenClaw refuses
-//                    `--profile-id` while its Gateway runs)
+//                    in a Terminal window, the Gateway stopped first (`gateway stop --force`: no terminal of its own
+//                    asks) and started again after, also when the window is closed or the command interrupted
+//   every command with `--agent main`: with several agents OpenClaw asks which store; the main agent's is the shared
+//   one every other agent reads through.
 //   account.order    openclaw models auth order set --provider <p> <profile ids…>, the Gateway stopped before and
 //                    started after (OpenClaw writes its auth store only offline; the Claude Code route is no profile
 //                    and is left out of OpenClaw's order)
-//   account.remove   openclaw gateway stop, openclaw models auth logout <profile id> --yes, openclaw gateway start
+//   account.remove   openclaw gateway stop --force, openclaw models auth logout <profile id> --yes, openclaw gateway start
 //
 // Capability `setup`, plan card, agreement. Undo: none (an account removed is signed in again with account.add).
 
-import { accounts, CLAUDE_CLI, forget as forgetAccounts, RUNTIME_PROVIDER } from "../lib/accounts.mjs";
+import { accounts, AUTH_AGENT, forget as forgetAccounts, isRoute, RUNTIME_PROVIDER } from "../lib/accounts.mjs";
 import { forget as forgetModels } from "../checks/model.mjs";
 import { oc, say, shown, why } from "../lib/oc.mjs";
 import { openInTerminal, programPath } from "../../../server/exec/terminal.mjs";
@@ -34,12 +38,14 @@ export function nextName(ids, rp) {
 /** The argv that signs one more account of a provider in, with that profile id. */
 export function addArgs(provider, profileId) {
   const rp = RUNTIME_PROVIDER[provider];
-  if (provider === "claude") return ["models", "auth", "setup-token", "--provider", rp, "--profile-id", profileId];
-  if (provider === "gemini") return ["models", "auth", "paste-api-key", "--provider", rp, "--profile-id", profileId];
-  return ["models", "auth", "login", "--provider", rp, "--profile-id", profileId];
+  const verb = provider === "claude" ? "paste-token" : provider === "gemini" ? "paste-api-key" : "login";
+  return ["models", "auth", verb, "--provider", rp, "--profile-id", profileId, "--agent", AUTH_AGENT];
 }
-export const orderArgs = (provider, order) => ["models", "auth", "order", "set", "--provider", RUNTIME_PROVIDER[provider], ...order.filter(id => id !== CLAUDE_CLI)];
-export const removeArgs = id => ["models", "auth", "logout", id, "--yes"];
+/** Claude: the token comes from Claude Code's own `setup-token`, run first in the same window. */
+export const FIRST = { claude: { name: "claude", args: ["setup-token"] } };
+export const orderArgs = (provider, order) => ["models", "auth", "order", "set", "--provider", RUNTIME_PROVIDER[provider], "--agent", AUTH_AGENT, ...order.filter(id => !isRoute(id))];
+export const removeArgs = id => ["models", "auth", "logout", id, "--yes", "--agent", AUTH_AGENT];
+export const STOP = ["gateway", "stop", "--force"];
 
 const notInstalled = probe => (probe?.installed ? {} : { blocked: say(`${name.en} is not installed on this machine.`, `${name.fr} n'est pas installé sur cette machine.`) });
 
@@ -56,7 +62,7 @@ const impl = {
     }
     if (step === "account.remove") {
       if (typeof a?.account !== "string" || !PROFILE.test(a.account)) p.push("account: an account's id");
-      else if (a.account === CLAUDE_CLI) p.push("account: the Claude Code sign-in of this Mac is signed out in Claude Code itself");
+      else if (isRoute(a.account)) p.push("account: a sign-in of another program (Claude Code, Codex) is signed out in that program itself");
     }
     return p;
   },
@@ -83,13 +89,14 @@ const impl = {
       };
     }
     const args = addArgs(a.provider, `${RUNTIME_PROVIDER[a.provider]}:account-n`);
+    const first = FIRST[a.provider];
     return {
       summary: `Open a Terminal window that runs ${shown(args)}`,
       title: say(`Add another ${label} account`, `Ajouter un autre compte ${label}`),
       body: say(
         `A Terminal window opens: the new account is signed in there, in ${name.en}'s own prompt. It is added after the others: the agents use it when the ones before are at their limit. ${name.en}'s Gateway stops for a moment and starts again.`,
         `Une fenêtre Terminal s'ouvre : le nouveau compte s'y connecte, dans l'invite de ${name.fr}. Il est ajouté après les autres : les agents s'en servent quand ceux d'avant sont à leur limite. La Gateway de ${name.fr} s'arrête un instant et repart.`),
-      command: shown(args), writes: [`${name.en}'s sign-in of one more ${label} account`], reversible: true, ...notInstalled(probe),
+      command: [...(first ? [`${first.name} ${first.args.join(" ")}`] : []), shown(args)].join(", then "), writes: [`${name.en}'s sign-in of one more ${label} account`], reversible: true, ...notInstalled(probe),
     };
   },
   /** @param {any} a @param {any} ctx @param {string} step */
@@ -97,8 +104,8 @@ const impl = {
     const done = r => { forgetAccounts(); forgetModels(); return r; };
     // OpenClaw writes its auth store only while its Gateway is stopped: stopped before, started again after.
     const offline = async (args, fail) => {
-      const stop = await oc(["gateway", "stop"], { signal, timeout: 90000 });
-      log?.(`openclaw gateway stop: ${stop.ok ? "done" : `exit ${stop.code}`}`);
+      const stop = await oc(STOP, { signal, timeout: 90000 });
+      log?.(`${shown(STOP)}: ${stop.ok ? "done" : `exit ${stop.code}`}`);
       const r = await oc(args, { signal, timeout: 60000 });
       log?.(`${shown(args)}: ${r.ok ? "done" : `exit ${r.code}`}`);
       const start = await oc(["gateway", "start"], { timeout: 90000 });
@@ -107,14 +114,20 @@ const impl = {
     };
     if (step === "account.order") {
       const args = orderArgs(a.provider, a.order.split(","));
-      if (args.length <= 6) return done({ ok: true });
+      if (args.length <= 8) return done({ ok: true });
       return offline(args, "OpenClaw did not take the order");
     }
     if (step === "account.remove") return offline(removeArgs(a.account), "OpenClaw did not remove the account");
     const rp = RUNTIME_PROVIDER[a.provider];
     const have = ((await accounts()).accounts[a.provider] ?? []).map(x => x.id);
     const args = addArgs(a.provider, `${rp}:${nextName(have, rp)}`);
-    const r = await openInTerminal({ name: "openclaw", args, before: [["gateway", "stop"]], after: [["gateway", "start"]], banner: `Alta: add another ${LABEL[a.provider]} account to ${name.en}. This window can be closed when it is done.`, log });
+    const first = FIRST[a.provider];
+    const firstPath = first ? programPath(first.name) : null;
+    if (first && !firstPath) return done({ ok: false, error: `${first.name} is not installed on this machine: its setup-token gives the token of the new account` });
+    const banner = first
+      ? `Alta: add another ${LABEL[a.provider]} account to ${name.en}. Claude Code signs the new account in and prints a token: copy it, then paste it when ${name.en} asks.`
+      : `Alta: add another ${LABEL[a.provider]} account to ${name.en}. This window can be closed when it is done.`;
+    const r = await openInTerminal({ name: "openclaw", args, before: [STOP], after: [["gateway", "start"]], ...(first ? { first: { path: firstPath, args: first.args } } : {}), banner, log });
     return done(r);
   },
 };

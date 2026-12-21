@@ -586,7 +586,9 @@ let lastLogins;
  * `accounts`, or undefined when it has no such verb, fails or cannot tell. With `cached`, the last answer, with no call.
  */
 export async function observeAccounts({ cached = false, runtime = machineRuntime() } = {}) {
-  if (cached) return lastLogins;
+  // Cached, but never read in this process (a page that asks the sign-ins again just after a start): read now, or the
+  // accounts would leave the document until the next full round.
+  if (cached && lastLogins !== undefined) return lastLogins;
   if (!runtime || !answers(runtime, "accounts", "check")) return (lastLogins = undefined);
   try {
     const a = (await call(runtime, "accounts", {}, "check"))?.accounts;

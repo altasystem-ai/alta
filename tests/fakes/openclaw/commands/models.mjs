@@ -5,9 +5,13 @@
 //   models auth login --provider openai [--set-default]           default openai/gpt-5.5 with an openai OAuth profile
 //   models set <provider/model>                                    default model, routes kept
 //   models auth list --json                                        the saved profiles (`profiles`), in their order
-//   models auth login|setup-token|paste-api-key --provider <p> --profile-id <p>:<name>
+//   models auth login|paste-token|paste-api-key --provider <p> --profile-id <p>:<name> --agent <id>
 //                                                                  one more profile (oauth, token, api_key); refused
-//                                                                  while the Gateway runs, as the real one does
+//                                                                  while the Gateway runs, as the real one does;
+//                                                                  `setup-token` takes no --profile-id (refused, as the
+//                                                                  real one: "does not recognize option")
+//   Like the real one with the five agents of the base install, every auth change (a login with --profile-id,
+//   paste-token, paste-api-key, order set, logout) asks `--agent <id>`.
 //   models auth order set --provider <p> <ids…>                    the provider's order (`order`), kept apart from the
 //                                                                  profiles as the real one does; refused while the
 //                                                                  Gateway runs
@@ -34,13 +38,17 @@ const gatewayLoaded = env => {
   try { return (JSON.parse(readFileSync(join(env.ALTA_USER_HOME ?? "/nonexistent", ".fake-launchd.json"), "utf8")).loaded ?? []).includes("ai.openclaw.gateway"); } catch { return false; }
 };
 
-const TYPE = { login: "oauth", "setup-token": "token", "paste-api-key": "api_key" };
+const TYPE = { login: "oauth", "paste-token": "token", "paste-api-key": "api_key" };
+const NO_AGENT = "Error: Multiple agents are configured. Pass --agent <id> to choose whose auth store to change.\n";
 
 export default async ({ argv, env }) => {
   const s = read(env);
   if (argv[0] === "status") return { code: 0, stdout: JSON.stringify(s) + "\n" };
   const profiles = s.profiles ?? [];
   if (argv[0] === "auth" && argv[1] === "list") return { code: 0, stdout: JSON.stringify({ profiles }) + "\n" };
+  if (argv[0] === "auth" && argv[1] === "setup-token" && argv.includes("--profile-id")) return { code: 1, stderr: "error: unknown option '--profile-id'\nOpenClaw does not recognize option \"--profile-id\".\n" };
+  const mutation = argv[0] === "auth" && ((TYPE[argv[1]] && opt(argv, "--profile-id")) || (argv[1] === "order" && argv[2] === "set") || argv[1] === "logout");
+  if (mutation && !opt(argv, "--agent")) return { code: 1, stderr: NO_AGENT };
   if (argv[0] === "auth" && TYPE[argv[1]] && opt(argv, "--profile-id")) {
     if (env.FAKE_TTY !== "1" && !process.stdin.isTTY) return { code: 1, stderr: `Error: models auth ${argv[1]} requires an interactive TTY.\n` };
     if (gatewayLoaded(env)) return { code: 1, stderr: "Error: --profile-id cannot be used while the Gateway runs: stop the Gateway and rerun this command offline.\n" };
@@ -57,7 +65,8 @@ export default async ({ argv, env }) => {
   }
   if (argv[0] === "auth" && argv[1] === "order" && argv[2] === "set") {
     if (gatewayLoaded(env)) return { code: 1, stderr: "Error: stop the Gateway first.\n" };
-    const provider = opt(argv, "--provider"), ids = argv.slice(argv.indexOf("--provider") + 2);
+    const provider = opt(argv, "--provider");
+    const ids = argv.slice(3).filter((x, i, all) => !x.startsWith("--") && !["--provider", "--agent"].includes(all[i - 1]));
     const mine = profiles.filter(p => p.provider === provider).map(p => p.id);
     if (!ids.length || ids.some(x => !mine.includes(x))) return { code: 1, stderr: "Error: unknown profile in the order.\n" };
     s.order = { ...(s.order ?? {}), [provider]: ids };

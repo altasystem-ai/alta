@@ -16,8 +16,16 @@ import { ocJson } from "./oc.mjs";
 
 /** OpenClaw's provider of each mind that keeps logins. */
 export const RUNTIME_PROVIDER = { claude: "anthropic", codex: "openai", gemini: "google" };
-/** The profile id of the Claude Code route (no profile of OpenClaw's: the Mac's own sign-in). */
-export const CLAUDE_CLI = "anthropic:claude-code";
+/**
+ * A route through another program's own sign-in (`auth.runtimeAuthRoutes` of `models status`: Claude through Claude
+ * Code, ChatGPT through Codex) keeps no profile of OpenClaw's: it is listed as one account `<provider>:route-<runtime>`,
+ * never put in OpenClaw's order, never signed out from here.
+ */
+export const ROUTE = ":route-";
+export const isRoute = id => typeof id === "string" && id.includes(ROUTE);
+const ROUTE_WHO = { "claude-cli": "Claude Code", codex: "Codex", "codex-cli": "Codex" };
+/** The agent whose auth store is the shared one every other agent reads through (OpenClaw's main agent). */
+export const AUTH_AGENT = "main";
 const PLANS = { api_key: { en: "API key" }, token: { en: "Token" } };
 
 const later = (...xs) => xs.filter(x => typeof x === "string" && !Number.isNaN(Date.parse(x))).sort().pop();
@@ -42,8 +50,8 @@ export function accountsFrom(list, status, now = new Date().toISOString(), order
       return { id: p.id, ...(who ? { who } : {}), ...(PLANS[p.type] ? { plan: PLANS[p.type].en } : {}), ...(held ? { limitedUntil: held } : {}), ...(expired ? { signedOut: true } : {}) };
     });
     const routes = Array.isArray(status?.auth?.runtimeAuthRoutes) ? status.auth.runtimeAuthRoutes : [];
-    if (mind === "claude" && routes.some(r => r?.provider === "anthropic" && r?.runtime === "claude-cli") && !rows.some(r => r.id === CLAUDE_CLI))
-      rows.unshift({ id: CLAUDE_CLI, who: "Claude Code" });
+    for (const r of routes.filter(r => r?.provider === rp && typeof r.runtime === "string" && /^[a-z][a-z0-9-]{0,30}$/.test(r.runtime)).reverse())
+      if (!rows.some(x => x.id === `${rp}${ROUTE}${r.runtime}`)) rows.unshift({ id: `${rp}${ROUTE}${r.runtime}`, who: ROUTE_WHO[r.runtime] ?? r.runtime });
     if (rows.length) out[mind] = rows;
   }
   return out;
@@ -58,13 +66,14 @@ export async function accounts() {
   if (memo.p && Date.now() - memo.at < 5000) return memo.p;
   const m = memo = { at: Date.now(), p: (async () => {
     // One after the other: OpenClaw's local store answers one reader at a time.
-    const l = await ocJson(["models", "auth", "list", "--json"], { timeout: 20000 });
-    const s = await ocJson(["models", "status", "--json"], { timeout: 20000 });
+    // `--agent main`: with several agents OpenClaw asks which store; the main agent's is the shared one.
+    const l = await ocJson(["models", "auth", "list", "--agent", AUTH_AGENT, "--json"], { timeout: 20000 });
+    const s = await ocJson(["models", "status", "--agent", AUTH_AGENT, "--json"], { timeout: 20000 });
     const held = new Set((Array.isArray(l.json?.profiles) ? l.json.profiles : []).map(p => p?.provider));
     /** @type {Record<string, string[]>} */
     const orders = {};
     for (const rp of Object.values(RUNTIME_PROVIDER)) if (held.has(rp)) {
-      const o = await ocJson(["models", "auth", "order", "get", "--provider", rp, "--json"], { timeout: 20000 });
+      const o = await ocJson(["models", "auth", "order", "get", "--provider", rp, "--agent", AUTH_AGENT, "--json"], { timeout: 20000 });
       if (Array.isArray(o.json?.order)) orders[rp] = o.json.order.filter(x => typeof x === "string");
     }
     return { accounts: accountsFrom(l.json, s.json, new Date().toISOString(), orders) };
