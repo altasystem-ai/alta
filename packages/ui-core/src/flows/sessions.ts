@@ -347,3 +347,64 @@ export function spaceAgents(space: Pick<SpaceRow, "instances" | "projects" | "ma
     ...space.instances.flatMap(of), ...space.projects.flatMap(p => p.instances.flatMap(of)),
   ]);
 }
+
+// ---------------------------------------------------------------- what a session makes: its files, its changes
+
+/** The files the agent wrote: the paths of its edit steps that did not fail, each once, the latest first. */
+export function writtenPaths(items: readonly SessionItem[]): string[] {
+  const out: string[] = [];
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    if (it.kind !== "step" || it.tool !== "edit" || it.status === "failed") continue;
+    for (const p of it.paths ?? []) if (!out.includes(p)) out.push(p);
+  }
+  return out;
+}
+
+/** One line of a patch: kept, added or removed, with its number in the new file (in the old one when removed). */
+export interface PatchLine { kind: "same" | "add" | "del"; n: number; text: string }
+/** One hunk of a patch: its lines, and what its header names after the ranges (a function, a section). */
+export interface PatchHunk { at?: string; lines: PatchLine[] }
+const HUNK = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@ ?(.*)$/;
+/**
+ * The hunks of a unified diff of one file, as `git diff` writes it. Everything before the first `@@` (the file's
+ * headers) and the lines that are not of a hunk (`\ No newline at end of file`) are passed over; a patch without a
+ * hunk (a binary file, an empty patch) gives none.
+ */
+export function parsePatch(patch: string): PatchHunk[] {
+  const hunks: PatchHunk[] = [];
+  let was = 0, now = 0, hunk: PatchHunk | undefined;
+  const lines = patch.split(/\r?\n/);
+  if (lines.at(-1) === "") lines.pop();
+  for (const line of lines) {
+    const m = HUNK.exec(line);
+    if (m) { was = Number(m[1]); now = Number(m[2]); hunk = { ...(m[3] ? { at: m[3] } : {}), lines: [] }; hunks.push(hunk); continue; }
+    if (!hunk) continue;
+    const text = line.slice(1);
+    if (line.startsWith("+")) hunk.lines.push({ kind: "add", n: now++, text });
+    else if (line.startsWith("-")) hunk.lines.push({ kind: "del", n: was++, text });
+    else if (line.startsWith(" ") || line === "") { hunk.lines.push({ kind: "same", n: now++, text }); was++; }
+  }
+  return hunks;
+}
+
+// ---------------------------------------------------------------- sessions side by side, and the home
+
+/** The most sessions shown side by side. */
+export const SIDE_MAX = 4;
+/** The tiles with one more: each session once, `SIDE_MAX` at most (one more is refused, the tiles stay). */
+export const tilesWith = (ids: readonly string[], id: string): string[] => (ids.includes(id) || ids.length >= SIDE_MAX ? [...ids] : [...ids, id]);
+export const tilesWithout = (ids: readonly string[], id: string): string[] => ids.filter(x => x !== id);
+/** The tiles an address names: each id once, `SIDE_MAX` at most, in its order. */
+export const tilesOf = (ids: readonly string[]): string[] => [...new Set(ids.filter(Boolean))].slice(0, SIDE_MAX);
+/** The tiles when the address names none: the sessions the server holds open, those that wait first. */
+export const openTiles = (rows: readonly SessionRow[]): string[] => recentSessions(rows.filter(r => r.state), SIDE_MAX).map(r => r.id);
+/** The end of a session for a tile: its last `n` parts (the steps taken in a row count for one). */
+export const sessionTail = (items: readonly SessionItem[], n = 2): SessionPart[] => sessionParts(items).slice(-n);
+
+/** What the home gathers of the sessions, as the server marks them: those that wait, those that run, the newest others. */
+export interface HomeSessions { waiting: SessionRow[]; running: SessionRow[]; recent: SessionRow[] }
+export function homeSessions(rows: readonly SessionRow[], n = 5): HomeSessions {
+  const sorted = [...rows].sort(newest);
+  return { waiting: sorted.filter(r => r.state === "waiting"), running: sorted.filter(r => r.state === "running"), recent: sorted.filter(r => !r.state).slice(0, n) };
+}

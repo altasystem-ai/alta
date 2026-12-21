@@ -38,7 +38,101 @@ interface DemoSession {
   items: DemoItem[]; plan?: { title: L; status: "pending" | "running" | "done" }[];
   ask?: { title: L; step?: number; options: { id: string; label: L; kind: SessionAsk["options"][number]["kind"] }[] };
   modes?: boolean;
+  /** What its folder changed, when it is a git repository: each file, its counts and its patch. */
+  changes?: { path: string; added: number; removed: number; patch: string }[];
 }
+
+/** One file changed: its patch as `git diff` writes it, and the counts of that patch. */
+const change = (path: string, body: string) => {
+  const lines = body.split("\n");
+  return {
+    path, added: lines.filter(x => x.startsWith("+")).length, removed: lines.filter(x => x.startsWith("-")).length,
+    patch: `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n${body}`,
+  };
+};
+const CART_CHANGES = [
+  change("src/cart/tax.ts", `@@ -1,5 +1,6 @@
+ import type { Cart, Item } from "./cart";
+-import { VAT } from "../catalog/rates";
++import type { Category } from "../catalog/rates";
++import { round2 } from "../money";
+ import { sum } from "../money";
+ 
+ /** The VAT of one item of the cart. */
+@@ -7,9 +8,36 @@ import { sum } from "../money";
+ export function taxFor(item: Item) {
+-  return item.price * VAT;
++  const rate = RATES[item.category] ?? 0.2;
++  return round2(item.price * rate);
+ }
+ 
++/** The rate of each category. */
++const RATES: Record<Category, number> = {
++  bread: 0.055,
++  pastry: 0.1,
++  drink: 0.2,
++};
++
+ /** The VAT of the whole cart. */
+-export function totalTax(cart: Cart) {
+-  return cart.items.reduce((n, item) => n + taxFor(item), 0);
+-}
++export function totalTax(cart: Cart) {
++  return round2(sum(cart.items.map(taxFor)));
++}
++
++/** The VAT of the cart by rate, as the receipt prints it. */
++export function taxByRate(cart: Cart): Map<number, number> {
++  const by = new Map<number, number>();
++  for (const item of cart.items) {
++    const rate = RATES[item.category] ?? 0.2;
++    by.set(rate, round2((by.get(rate) ?? 0) + item.price * rate));
++  }
++  return by;
++}
++
++export function reduced(item: Item): boolean {
++  return (RATES[item.category] ?? 0.2) < 0.2;
++}
+`),
+  change("src/cart/tax.test.ts", `@@ -12,3 +12,17 @@ describe("the VAT of the cart", () => {
+   it("a drink at 20%", () => {
+     expect(taxFor({ category: "drink", price: 3 })).toBe(0.6);
+   });
++
++  it("bread at 5.5%", () => {
++    expect(taxFor({ category: "bread", price: 2 })).toBe(0.11);
++  });
++
++  it("a pastry at 10%", () => {
++    expect(taxFor({ category: "pastry", price: 4 })).toBe(0.4);
++  });
++
++  it("the total, rounded to the cent", () => {
++    const cart = { items: [{ category: "bread", price: 1.1 }, { category: "drink", price: 3 }] };
++    expect(totalTax(cart)).toBe(0.66);
++    expect(reduced(cart.items[0])).toBe(true);
++  });
+ });
+`),
+  change("src/catalog/rates.ts", `@@ -1,6 +1,4 @@
+ /** The categories of the catalog. */
+ export type Category = "bread" | "pastry" | "drink";
+ 
+-/** One rate for every item. */
+-export const VAT = 0.2;
+ export const CURRENCY = "EUR";
+`),
+];
+const links = (path: string, line: number) => change(path, `@@ -${line},5 +${line},5 @@
+ 
+-[Order online](/order-form-2024)
++[Order online](/order)
+ 
+-[Order by phone](/order-form-2024#phone)
++[Order by phone](/order#phone)
+`);
+const LINK_CHANGES = [links("pages/contact.md", 18), links("pages/hours.md", 9), links("pages/order.md", 4)];
 
 const ALLOW = l("Allow", "Autoriser"), REJECT = l("Reject", "Refuser");
 const MODES: { id: string; title: L }[] = [{ id: "normal", title: l("Normal", "Normal") }, { id: "plan", title: l("Plan first", "Plan d'abord") }, { id: "auto", title: l("Accept edits", "Accepter les modifications") }];
@@ -84,6 +178,7 @@ export const DEMO_SESSIONS: readonly DemoSession[] = [
   {
     id: "demo-cart-vat", agent: ARCHITECT, title: l("Cart: 5.5% VAT on bread", "Panier : TVA à 5,5 % sur le pain"), ago: 21, state: "waiting", project: SITE, modes: true,
     git: { branch: "fix/cart-vat", added: 42, removed: 7 },
+    changes: CART_CHANGES,
     items: [
       { kind: "owner", min: 15, text: l("Fix the VAT of the cart: bread must be at 5.5%. Open a PR when the tests pass.", "Corriger la TVA du panier : le pain doit passer à 5,5 %. Ouvrir une PR quand les tests passent.") },
       { kind: "step", min: 14, tool: "search", title: l("Search “vat” in src/", "Recherche de « vat » dans src/") },
@@ -125,6 +220,7 @@ export const DEMO_SESSIONS: readonly DemoSession[] = [
   },
   {
     id: "demo-broken-links", agent: ARCHITECT, title: l("Broken links of the site", "Liens cassés du site"), ago: 380, project: SITE, git: { branch: "main", added: 6, removed: 6 },
+    changes: LINK_CHANGES,
     items: [
       { kind: "owner", min: 20, text: l("Check the links of the site.", "Vérifier les liens du site.") },
       { kind: "step", min: 15, tool: "fetch", title: l("Fetch the 42 pages of the site", "Lecture des 42 pages du site") },
@@ -324,9 +420,14 @@ export function sessionsDemo(o: SessionsDemoOptions = {}): SessionsSource {
       }, 0);
       return () => { clearTimeout(t); set.delete(on); };
     },
-    changes: id => ok(() => {
+    changes: (id, file) => ok(() => {
       const h = one(id);
-      return h.session.git ? { branch: h.session.git.branch, files: [] } : { branch: null, files: [] };
+      if (!h.session.git) return { branch: null, files: [] };
+      const changes = DEMO_SESSIONS.find(d => d.id === id)?.changes ?? [];
+      return {
+        branch: h.session.git.branch, files: changes.map(c => ({ path: c.path, added: c.added, removed: c.removed })),
+        ...(file !== undefined ? { patch: changes.find(c => c.path === file)?.patch ?? "" } : {}),
+      };
     }),
     mode: () => "demo",
   };
