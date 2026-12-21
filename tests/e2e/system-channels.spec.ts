@@ -49,11 +49,14 @@ test.describe("on the demo machine", () => {
     // The document says the connection is bound (the setup bound it); only the card's plan, read on the machine
     // (`already`: the runtime holds the bot's account), says whether its token is in.
     let signedIn = false;
+    // The page reads the document again after the pairing step and on each visit: a read still going when the test
+    // moves on, or ends, belongs to a page that is gone, and is let go.
     await page.route("**/api/system", async route => {
-      const doc = await (await route.fetch()).json();
+      let doc;
+      try { doc = await (await route.fetch()).json(); } catch { return; }
       const c = doc.connections.find((x: { id: string }) => x.id === "provider/telegram");
       c.status = "connected"; c.usedBy = c.usedBy?.length ? c.usedBy : ["machine/alta-os"];
-      await route.fulfill({ json: doc });
+      await route.fulfill({ json: doc }).catch(() => {});
     });
     // The demo server plans nothing: the card's plan is the machine's answer, as a server that may install gives it.
     let n = 0;
@@ -84,6 +87,7 @@ test.describe("on the demo machine", () => {
     // Paired before: the page ends on what is connected, with the default channel.
     await page.getByRole("button", { name: "Already paired on this machine" }).click();
     await expect(page.locator('[data-part="done"]')).toContainText("Telegram is connected: every agent answers there.");
+    await page.unrouteAll({ behavior: "wait" });
     expect(errors).toEqual([]);
   });
   test("WhatsApp, Slack and Discord each have a page: Slack's guide carries the app's manifest", async ({ page }) => {
