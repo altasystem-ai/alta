@@ -157,6 +157,16 @@ describe("one installed in a project, on the fake runtime", () => {
     expect(JSON.stringify(doc.outside ?? [])).not.toContain("weekly-review");
   });
 
+  it("its part's proof is read by the guard under its runtime name: the whole release in sync", async () => {
+    const guard = await import("../server/charts/guard.mjs" as any);
+    const { runCheck } = await import("../server/checks/index.mjs" as any);
+    const run = async () => { throw new Error("nothing to repair"); };
+    await guard.guardOnce({ caps: {}, now: Date.now(), check: (c: any) => runCheck(c, { home: HOME }), run });
+    const rel = json(state("system.json")).releases.find((r: any) => r.chart === "project-review");
+    expect(rel.objects.map((o: any) => [o.id.split("/").slice(3).join("/"), o.sync, o.reason]), JSON.stringify(rel)).toEqual(expect.arrayContaining([["automation/weekly-review", "synced", undefined], ["proof/part/review", "synced", undefined]]));
+    expect(rel).toMatchObject({ sync: "synced", health: "healthy" });
+  });
+
   it("is written again when the project's context or title changes, its label kept", async () => {
     ST.setProjectContext("atelier", "site", { instructions: "Prices come from the 2027 list.", files: [], agents: [] }, {});
     expect(await AU.automations.refreshProject("atelier", "site")).toBe(1);
