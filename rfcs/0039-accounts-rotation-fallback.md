@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | State | draft |
-| Format | `alta.system/1` (`connections[].accounts`, `connections[].rotation`, new); `alta.chart/0.1` (a need's `fallback`, new; a connector's `provides`, new); `alta.runtime/0.1` (capability `accounts`, verbs `account.add`, `account.order`, `account.remove`, new); the closed lists of executors (`account.add`, `account.order`, `account.remove`, new) |
+| Format | `alta.system/1` (`connections[].accounts`, `connections[].rotation`, new); `alta.chart/0.1` (a need's `fallback`, new; a connector's `provides`, new; the table of providers no longer closed); `alta.runtime/0.1` (capability `accounts`, verbs `account.add`, `account.order`, `account.remove`, new); the closed lists of executors (`account.add`, `account.order`, `account.remove`, `runtime.plugin`, new) |
 | Issue | none (asked by the owner on 2026-12-21) |
 | Authors | the maintainers |
 
@@ -21,7 +21,8 @@ Three things the owner cannot do, and one an author cannot do:
   is moved, by a machine-wide default, to another provider. Some agents would rather wait and try again with the model
   they were written for than do the task with another model.
 - **A provider is a row of the engine.** Adding an AI or a channel means changing `PROVIDERS` in `core/charts/needs.ts`
-  and the runtime adapter. A source is already open (a connector chart, §3c); an AI is not. The engine is meant to be
+  and the runtime adapter. (A chart can already pin one model, `model: "anthropic/claude-sonnet-4-6"`, but only of a
+  provider of the table.) A source is already open (a connector chart, §3c); an AI is not. The engine is meant to be
   extended by people who do not change it.
 
 The page this RFC serves: System › Accounts lists each provider with its accounts in order (the one in use, the next,
@@ -42,7 +43,7 @@ connections[]: {
   rotation?: Rotation                       with accounts only
 }
 Account = {
-  id: "<provider id>/<n>"                   n from 1, kept when the order changes
+  id: "<provider id>/<name>"                the runtime's own login: for OpenClaw its auth profile (`anthropic:default`, `openai:<address>`); kept when the order changes
   who: Text                                 the account as its provider names it (an address, "Key ••••7Q2"); never a token, never a whole key
   plan?: Text                               as the provider reports it ("Max", "Pro", "Billed by use")
   state: "in-use" | "ready" | "limited" | "signed-out"
@@ -89,25 +90,35 @@ Need {
 
 ### 3. A provider a chart declares (`alta.chart/0.1` §3c)
 
-A connector chart may declare one provider, built only from what the engine already has: no code from the file.
+The table of providers stops being closed. A connector chart may declare providers of any kind (a mind, a channel,
+embeddings, a voice, a transcription), with the same behaviour as a row of the table: a row in Accounts or Channels,
+sign-ins, several accounts, a proof, repairs, a need that names it. The engine's own providers become the first such
+charts, shipped with it.
 
 ```
-provides?: {
-  id: ^[a-z][a-z0-9-]{1,31}$                must not be a provider of the table
-  kind: "mind" | "embeddings"               this version: the kinds an OpenAI-compatible endpoint serves
+provides?: [ {
+  id: ^[a-z][a-z0-9-]{1,31}$                unique on the machine
+  kind: "mind" | "channel" | "embeddings" | "speech" | "transcription"
   title: Text
-  api: { compat: "openai", base: "https://…" }   the endpoint; https only, a host of `service.hosts`
-  models: { tiers?: { light?, mid?, strong?, strongest?: string }, embeddings?: string }
+  how: { api: "openai", base: "https://…" }          data only: an OpenAI-compatible endpoint (a mind, embeddings)
+     | { plugin: "<package>", id: "<runtime id>" }   code in the runtime: a plugin of the runtime, installed by the chart
+  models?: { tiers?: { light?, mid?, strong?, strongest?: string }, ids?: string[] }   a mind: what `tier` and `model` resolve to
   features?: string[]                       within the kind's closed list
-  service: { name: Text, hosts: string[], paid: boolean, data: ("prompts" | "files")[] }
-  signin: { flow: "secret" }                a key, typed in the page, kept by the runtime's own store (RFC 0038 rules)
-}
+  directions?: ("talk" | "read")[]          a channel only
+  service: { name: Text, hosts: string[], paid: boolean, data: ("prompts" | "files" | "messages" | "audio")[] }
+  signin: { flow: "secret" | "link-code" | "device-code" | "qr" }
+} ]
 ```
 
-- The provider gets the table's behaviour: a row in Accounts, sign-ins, several accounts (several keys), a proof
-  (`model { mind: <id> }` or `embeddings { provider: <id> }`), the repair `signin.again`.
-- A chart's need may name it in `accept`, `prefer` or `fallback` once the declaring chart is in `requires.charts`.
-- **Channels are not in this version**: a channel needs code in the runtime (a plugin). It stays a row of the table.
+- **Data only** (`how.api`): an endpoint and a key. Nothing is installed; the runtime is told the endpoint and the
+  key goes to its own store (RFC 0038 rules).
+- **Code in the runtime** (`how.plugin`): the provider's code is a plugin of the runtime (for OpenClaw a provider or
+  channel plugin, `openclaw plugins install <package>`), installed by the chart's install plan with the executor
+  `runtime.plugin` (capability `install`, its plan card names the package and its version). Alta runs none of it:
+  the runtime does, as it runs its own plugins. Nothing from the chart's file is run as code; the closed lists of
+  executors and checks stay closed.
+- A chart's need names a declared provider in `accept`, `prefer`, `default`, `fallback` or `model`
+  (`"<provider>/<model>"`) once the declaring chart is in `requires.charts`.
 
 ### 4. The runtime (`alta.runtime/0.1`)
 
@@ -126,8 +137,9 @@ A runtime without `accounts` keeps one account per provider; Accounts then shows
 - `chart.need-fallback` (error): `fallback` on a need that is not a mind; a provider outside the kind or outside
   `accept`; the bound provider itself; more than 3; a provider twice. Fix: "Keep `wait`, or name up to three other
   providers of the kind."
-- `chart.provides` (error): an unknown key; an id of the table; a kind outside `mind`, `embeddings`; a `base` that is
-  not https or whose host is not in `service.hosts`; `provides` on a chart that is not a connector of kind `account`.
+- `chart.provides` (error): an unknown key; an id already declared on the machine; a kind outside the list; a `base`
+  that is not https or whose host is not in `service.hosts`; `how.api` on a kind other than a mind or embeddings;
+  `directions` on a kind other than a channel; `provides` on a chart that is not a connector.
 
 ## Compatibility
 
@@ -159,14 +171,15 @@ recharge ». An agent's page: "If Claude cannot answer" / « Si Claude ne peut p
   some subscriptions do not give. The same as OpenClaw: at the limit only.
 - **A machine-wide fallback** ("when Claude is full, use ChatGPT"). Refused: the agent knows whether another model can
   do its work.
-- **Providers as code plugins.** Refused for this version: nothing from a file is run as code.
+- **Providers as Alta code plugins.** Refused: nothing from a file is run as code by Alta. The code of a provider
+  lives where the runtime already runs code, its own plugins (OpenClaw's provider and channel plugins).
 
 ## Implementation and examples
 
 `core/charts/needs.ts` (`fallback`, `provides`, the declared providers beside `PROVIDERS`), `core/system/connections.ts`
-(`accounts`, `rotation`), `core/system/accounts.ts` (the accounts file), the runtime adapter `openclaw` (the three
+(`accounts`, `rotation`), the providers of the table moved into charts shipped with the engine, `core/system/accounts.ts` (the accounts file), the runtime adapter `openclaw` (the three
 verbs, `agents.list[].model.fallbacks` from the bindings), the SDK rules, the schemas, `desktop/src/system/` (Accounts
-and the agent's page). Examples: `examples/chart-openai-compatible` (a provider declared by a chart), a need with
+and the agent's page). Examples: `examples/chart-openai-compatible` (a provider declared by a chart, data only), `examples/chart-channel-plugin` (a channel from a runtime plugin), a need with
 `fallback` in `examples/chart-agent`.
 
 ## Open questions
