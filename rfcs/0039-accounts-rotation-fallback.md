@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | State | draft |
-| Format | `alta.system/1` (`connections[].accounts`, `connections[].rotation`, new); `alta.chart/0.1` (a need's `fallback`, new; a connector's `provides`, new; the table of providers no longer closed); `alta.runtime/0.1` (capability `accounts`, verbs `account.add`, `account.order`, `account.remove`, new); the closed lists of executors (`account.add`, `account.order`, `account.remove`, `runtime.plugin`, new) |
+| Format | `alta.index/0.1` (a row's `provides`, new); `alta.system/1` (`connections[].accounts`, `connections[].rotation`, new); `alta.chart/0.1` (a need's `fallback`, new; a connector's `provides`, new; the table of providers no longer closed); `alta.runtime/0.1` (capability `accounts`, verbs `account.add`, `account.order`, `account.remove`, new); the closed lists of executors (`account.add`, `account.order`, `account.remove`, `runtime.plugin`, new) |
 | Issue | none (asked by the owner on 2026-12-21) |
 | Authors | the maintainers |
 
@@ -126,8 +126,17 @@ provides?: [ {
   card names the package and its version). It is used on that runtime instead of `api`; another runtime uses `api`.
 - **Neither for this runtime**: the provider is listed greyed, "Not available with this runtime" / « Pas
   disponible avec ce runtime », never bound (the degradation of `alta-runtime-0.1` §5.3).
-- A chart's need names a declared provider in `accept`, `prefer`, `default`, `fallback` or `model`
-  (`"<provider>/<model>"`) once the declaring chart is in `requires.charts`.
+- **A need that names a provider brings the chart that provides it.** A need names a declared provider like any
+  other, in `accept`, `prefer`, `default`, `fallback` or `model` (`"<provider>/<model>"`); the author writes no
+  `requires.charts` for it. At install, a provider that no chart of the machine provides is looked up in the store's
+  index (`alta.index/0.1`: each row lists the ids its chart `provides`), and the chart that provides it is added to
+  the plan as a dependency, under the same agreement: "It needs Antigravity, provided by the chart Antigravity" /
+  « Il a besoin d'Antigravity, fourni par le chart Antigravity ». A broad need (`mind: {}`) brings nothing: the owner
+  picks among what the machine has.
+- **One chart per provider id in the store.** An id is unique in the index (`index.provides-unique`), so the lookup
+  is never ambiguous and no chart can stand in for another's provider.
+- **A provider no chart provides** is said at once, before any step runs: "Antigravity is provided by no chart of the
+  store" / « Antigravity n'est fourni par aucun chart du store ».
 
 ### 4. The runtime (`alta.runtime/0.1`)
 
@@ -152,6 +161,9 @@ without `accounts` keeps one account per provider; Accounts then shows no "Add a
   that is not https (or `http://127.0.0.1` with `how.program`) or whose host is not in `service.hosts`; a protocol
   that does not serve the kind; a `how` with neither `api` nor a runtime's plugin;
   `directions` on a kind other than a channel; `provides` on a chart that is not a connector.
+- `index.provides-unique` (error, the store's index): two charts that provide the same id.
+- `chart.need-provider-unknown` (warning at lint, error at install): a need names a provider that neither the table,
+  a chart of the machine nor the store's index provides.
 
 ## Compatibility
 
