@@ -31,7 +31,7 @@ test.describe("on the demo machine", () => {
   test("the profile: each block with its state, who proposed and why, the document it comes from, a declined proposal", async ({ page }) => {
     const errors = errorsOf(page);
     await open(page, "#spaces/bakery/knowledge");
-    await expect(page.locator('.space-tabs [data-tab="knowledge"]')).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator('a.nav-item[href="#spaces/bakery/knowledge"]')).toHaveAttribute("aria-current", "page");
     await expect(block(page, "offer").locator('[data-part="state"]')).toHaveText("Confirmed");
     await expect(block(page, "offer").locator('[data-part="confirmed"]')).toContainText("Sourdough bread and pastries");
     const audience = block(page, "audience");

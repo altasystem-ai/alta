@@ -16,4 +16,3 @@ h1.space-add-title { font-size: 30px; }
 .charts-add .charts-made alta-chart-preview { flex: 1; min-height: 0; height: auto; }
 .space-add-talk { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 14px 20px; border-top: 1px solid var(--aui-color-line); background: var(--aui-color-canvas); }
 .space-add-talk p { margin: 0; }
-.charts-space-list { list-style: none; margin: 20px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }

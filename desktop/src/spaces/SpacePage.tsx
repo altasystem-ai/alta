@@ -1,13 +1,13 @@
-// One space (`#spaces/<space>[/<tab>[/<item>]]`): its header (the title its owner gave it, its state, its lead) and its
-// five tabs. Team is here (each instance with its role, its agents, its state, a link to its page, and "Add"); the
+// One space (`#spaces/<space>[/<tab>[/<item>]]`): its header (the view shown, the title its owner gave it, its state,
+// its lead) and the view. The views are listed in the left bar, for the workspace shown. Team is here (each instance with its role, its agents, its state, a link to its page, and "Add"); the
 // others are their own files, each with the props of props.ts: KnowledgeTab.tsx (and KnowledgeDocument.tsx for a
 // document open), DecisionsTab.tsx, ThreadsTab.tsx. The decisions that wait are the queue's count, never the page's.
 import { statusWord, type InstanceRow } from "@altasystem/ui-core";
-import { SPACE_TABS, spacesHash, type SpaceTab, type SpacesRoute } from "../chrome/pages";
+import { spacesHash, type SpaceTab, type SpacesRoute } from "../chrome/pages";
 import { resumeHash } from "../system/resume";
 import { textIn, type Lang } from "../i18n/strings";
 import { t } from "./strings";
-import { Back, Frame } from "./frame";
+import { Frame } from "./frame";
 import { KnowledgeTab } from "./KnowledgeTab";
 import { KnowledgeDocument } from "./KnowledgeDocument";
 import { DecisionsTab } from "./DecisionsTab";
@@ -21,7 +21,7 @@ export function SpacePage(p: SpaceProps & { route: Extract<SpacesRoute, { view: 
   const lead = space.instances.find(i => i.lead);
   return (
     <Frame id="space">
-      <Back lang={lang} />
+      <p className="eyebrow">{t(lang, `tab.${route.tab}` as const)}</p>
       <header className="space-head" data-space={space.id}>
         <h1>{space.title}</h1>
         <p className="space-head-line">
@@ -31,16 +31,7 @@ export function SpacePage(p: SpaceProps & { route: Extract<SpacesRoute, { view: 
           <span className="spaces-muted">{t(lang, "row.id", { id: space.id })}</span>
         </p>
       </header>
-      <nav className="flows-tabs space-tabs" aria-label={t(lang, "space.tabs")}>
-        {SPACE_TABS.map(tab => (
-          <a key={tab} className="flows-tab" role="tab" aria-selected={route.tab === tab} href={spacesHash({ view: "space", space: space.id, tab })} data-tab={tab}>
-            {t(lang, `tab.${tab}` as const)}
-            {tab === "decisions" && space.waiting ? <span className="flows-tab-n"> {space.waiting}</span> : null}
-            {tab === "projects" && space.projects.length ? <span className="flows-tab-n"> {space.projects.length}</span> : null}
-          </a>
-        ))}
-      </nav>
-      <div className="space-body" role="tabpanel" data-tab={route.tab}>
+      <div className="space-body" data-tab={route.tab}>
         <Tab {...p} tab={route.tab} />
       </div>
     </Frame>

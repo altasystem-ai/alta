@@ -22,10 +22,15 @@ const nav = (page: Page) => page.locator("nav .nav-item");
 test("the menu of a machine set up, the home, and Setup alone going to System", async ({ page }) => {
   const errors = errorsOf(page);
   await open(page);
-  await expect(page).toHaveURL(/#spaces$/);
-  // The spaces' entry keeps its own words (nav.spaces); the others, in this order, then System apart.
-  await expect(nav(page)).toHaveCount(5);
-  expect(await nav(page).evaluateAll(as => as.map(a => a.getAttribute("href")))).toEqual(["#spaces", "#charts", "#flows", "#apps", "#system"]);
+  // The home is the first entry: the decisions of the workspace shown (the first, none kept yet).
+  await expect(page).toHaveURL(/#spaces\/default\/decisions$/);
+  // What runs in the workspace shown, what is installed in it, then the machine.
+  await expect(nav(page)).toHaveCount(10);
+  expect(await nav(page).evaluateAll(as => as.map(a => a.getAttribute("href")))).toEqual([
+    "#spaces/default/decisions", "#spaces/default/threads", "#spaces/default/activity", "#spaces/default/projects",
+    "#spaces/default", "#spaces/default/knowledge", "#charts", "#flows", "#apps", "#system",
+  ]);
+  await expect(page.locator('a.nav-item[href="#spaces/default/decisions"]')).toHaveAttribute("aria-current", "page");
   await expect(page.locator('a.nav-item[href="#setup"]')).toHaveCount(0);
   await expect(page.locator('.nav-count[href="#system"]')).toHaveText("1");
   await expect(page.locator('.nav-count[href="#system"]')).toHaveAttribute("aria-label", "1 thing to do");

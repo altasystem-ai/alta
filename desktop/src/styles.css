@@ -65,6 +65,43 @@ body {
 .update-card .update-link { color: var(--aui-color-ink-soft); }
 .update-button:focus-visible, .update-link:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
 .update-line + .sidebar-foot, .update-card + .sidebar-foot { margin-top: 0; }
+/* The workspace shown, above the Mac app's updates and the language (WorkspacePicker.tsx): its button, and the list
+   it opens upward. */
+.ws { position: relative; margin-top: auto; margin-bottom: -12px; }
+.ws ~ .update-line, .ws ~ .update-card, .ws ~ .sidebar-foot { margin-top: 0; }
+.ws-button {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px; cursor: pointer; text-align: left;
+  font: inherit; color: var(--aui-color-ink); background: var(--aui-color-canvas); border: 1px solid var(--aui-color-line-strong);
+}
+.ws-button[aria-expanded="true"] { border-color: var(--aui-color-ink); }
+.ws-button:focus-visible, .ws-option:focus-visible, .ws-manage:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
+.ws-mark {
+  flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; font-size: 13px; font-weight: 600;
+  background: var(--aui-color-ink); color: var(--aui-color-canvas);
+}
+.ws-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.ws-label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--aui-color-muted); }
+.ws-name, .ws-option-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ws-name { font-weight: 500; }
+.ws-chevron { flex: none; color: var(--aui-color-muted); }
+.ws-pop {
+  position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 10; padding: 8px;
+  background: var(--aui-color-canvas); border: 1px solid var(--aui-color-ink);
+}
+.ws-pop-title { margin: 2px 6px 6px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--aui-color-muted); }
+.ws-pop ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.ws-option { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 4px 6px; color: var(--aui-color-ink); text-decoration: none; }
+.ws-option .ws-mark { width: 22px; height: 22px; font-size: 11px; background: var(--aui-color-surface-2); color: var(--aui-color-ink); }
+.ws-option[aria-current="true"] { background: var(--aui-color-surface-2); font-weight: 500; }
+.ws-option[aria-current="true"] .ws-mark { background: var(--aui-color-ink); color: var(--aui-color-canvas); }
+.ws-option-name { flex: 1; }
+.ws-option:hover, .ws-manage:hover { background: var(--aui-color-surface-2); }
+.nav-count.ws-count { position: static; }
+.ws-pop hr { margin: 6px 0; border: 0; border-top: 1px solid var(--aui-color-line); }
+.ws-manage { display: block; padding: 6px; font-size: 13px; color: var(--aui-color-ink-soft); text-decoration: none; white-space: nowrap; }
+/* Charts: the workspace shown, where a chart of workspace scope is added. */
+.charts-space { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 12px 0 0; color: var(--aui-color-ink-soft); }
+.charts-space .link { font: inherit; padding: 0; cursor: pointer; background: none; border: 0; color: var(--aui-color-ink); text-decoration: underline; text-underline-offset: 2px; }
 .demo-badge {
   margin: 0; padding: 2px 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .12em;
   border: 1px solid var(--aui-color-line-strong); color: var(--aui-color-ink-soft);
