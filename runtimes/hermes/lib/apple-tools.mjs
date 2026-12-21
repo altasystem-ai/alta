@@ -34,11 +34,14 @@ export const appleTools = {
     log?.("Apple's window installs the command line tools");
     if (!(await run(program(), ["--install"])).ok) return { ok: false, error: "macOS did not open its window for Apple's command line tools" };
     // Apple's window is a program of its own: closed before the tools are there, the install was given up.
-    for (let t = 0, gone = 0; t < WAIT; t += EVERY) {
+    // With nobody signed in on the screen (SSH), `--install` answers all the same and no window ever shows.
+    for (let t = 0, gone = 0, seen = false; t < WAIT; t += EVERY) {
       await new Promise(r => setTimeout(r, EVERY));
       if (!(await this.missing())) return { ok: true };
-      gone = (await run(SANDBOX ? join(program(), "../pgrep") : "/usr/bin/pgrep", ["-f", "Install Command Line Developer Tools"])).ok ? 0 : gone + 1;
-      if (gone >= GONE) return { ok: false, error: "Apple's command line tools were not installed: their window was closed" };
+      const open = (await run(SANDBOX ? join(program(), "../pgrep") : "/usr/bin/pgrep", ["-f", "^/.*/Install Command Line Developer Tools"])).ok;
+      if (open) { seen = true; gone = 0; } else gone++;
+      if (gone >= GONE) return { ok: false, error: seen ? "Apple's command line tools were not installed: their window was closed"
+        : "macOS showed no window for Apple's command line tools: the Mac's session must be open on its screen" };
     }
     return { ok: false, error: "Apple's command line tools are not there after an hour" };
   },

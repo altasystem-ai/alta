@@ -213,8 +213,10 @@ Not proven there: a command that waits for a yes, a sign-in that ended.
 `runtime.install` from nothing (Apple's tools already there): 150 s, the gateway under launchd, the plugin linked. The
 plugin taken away, the check `linked` failed, `repair runtime.link` put it back in 5.1 s with no restart. `alta runtime
 test hermes --live`: conformant, 0 failed, 68 checked. With `qwen3:8b`, `caller` wrote to `runner` with `agent_send` and
-reported its answer in 123 s. Not proven there: the daily cap reached, Telegram, a Claude account, and the two changes
-made after that run (Apple's window, the variant of a local model).
+reported its answer in 123 s. Without Apple's tools, in a VM signed in on its screen: the window opened, closed it
+ended the job in words, and with the tools put back while it waited the install went on alone to its end (170 s).
+`bind mind local` refused `qwen3:8b`. Not proven there: the button Install of Apple's window, the daily cap reached,
+Telegram, a Claude account, a turn on a variant of 65,536.
 
 ## Proven on v0.23.6, in the VM
 

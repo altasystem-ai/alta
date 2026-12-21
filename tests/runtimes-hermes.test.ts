@@ -110,6 +110,8 @@ describe("runtime.install", () => {
       expect(card.body.fr).toContain("outils en ligne de commande d'Apple");
       process.env.FAKE_APPLE_TOOLS = "closed";
       expect(await end((await call("runtime.install", {}, "apply")).job)).toMatchObject({ ok: false, error: expect.stringMatching(/their window was closed/) });
+      process.env.FAKE_APPLE_TOOLS = "none";
+      expect(await end((await call("runtime.install", {}, "apply")).job)).toMatchObject({ ok: false, error: expect.stringMatching(/session must be open on its screen/) });
       expect(hermesCalls().some(c => c.bin === "hermes-install")).toBe(false);
       delete process.env.FAKE_APPLE_TOOLS;
       expect(await end((await call("runtime.install", {}, "apply")).job)).toEqual({ running: false, ok: true });
