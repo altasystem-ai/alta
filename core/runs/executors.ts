@@ -206,6 +206,7 @@ const TALK_ARGS = {
 export const EXECUTORS: readonly ExecutorInfo[] = [
   { id: "agent.message", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, net: "run" },
   { id: "workflow.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", undo: "command", progress: true, phases: ALTA_PART_PHASES.modules, args: { id: WORKFLOWS } },
+  { id: "workflow.remove", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "command", args: { id: WORKFLOWS } },
   { id: "automation.enable", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", repair: "auto", args: { key: { kind: "text", pattern: KEY } } },
   { id: "automation.disable", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", args: { key: { kind: "text", pattern: KEY } } },
   { id: "skill.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", undo: "none", repair: "auto", args: { ref: { kind: "text", pattern: "^@[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,63}$" }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },

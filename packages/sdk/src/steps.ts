@@ -54,6 +54,7 @@ export function executorParams(id: string): ParamInfo[] | undefined {
 export const EXECUTOR_GUIDE: Readonly<Record<string, string>> = {
   "agent.message": "Sends a prepared message to one of the owner's agents, through the bound runtime.",
   "workflow.install": "Installs a workflow of the module index (`alta-step modules apply --with <id>`).",
+  "workflow.remove": "Takes a module off the machine when its chart is removed: the commands it linked in `~/.local/bin` and the skills it copied go to the archive. What it requires stays.",
   "automation.enable": "Turns an automation on, through the runtime; undone by turning it off.",
   "automation.disable": "Turns an automation off, through the runtime; undone by turning it on.",
   "flow.add": "Adds a flow the chart ships (`flows/<id>/`) to the flows of the machine and keeps the owner's approval of its files; the card lists them, and what starts the flow. Undone by removing the flow; its runs stay.",

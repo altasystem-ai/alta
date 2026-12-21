@@ -7,5 +7,5 @@ core.morning-brief.install  Install Morning Brief
   part-agent               action  Create the agent morning-brief  [runs agent.create]  [achievement: agent morning-brief]
   ready-1                  check   Morning Brief: proven  [achievement: agent morning-brief]
 
-core.morning-brief.remove  Remove Morning Brief
+core.morning-brief.remove  Uninstall Morning Brief
   undo-agent               action  Put the agent morning-brief away  [runs agent.archive]  [achievement: chart morning-brief]

@@ -17,6 +17,7 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 |---|---|---|---|---|
 | [`agent.message`](#agent-message) | Sends a prepared message to one of the owner's agents, through the bound runtime. | carte de plan | macos, linux | oui |
 | [`workflow.install`](#workflow-install) | Installs a workflow of the module index (`alta-step modules apply --with <id>`). | carte de plan | macos, linux | oui |
+| [`workflow.remove`](#workflow-remove) | Takes a module off the machine when its chart is removed: the commands it linked in `~/.local/bin` and the skills it copied go to the archive. What it requires stays. | carte de plan | macos, linux | oui |
 | [`automation.enable`](#automation-enable) | Turns an automation on, through the runtime; undone by turning it off. | carte de plan | macos, linux | oui |
 | [`automation.disable`](#automation-disable) | Turns an automation off, through the runtime; undone by turning it on. | carte de plan | macos, linux | oui |
 | [`skill.install`](#skill-install) | Installs a skill by its `@owner/name` from the runtime's skill registry, through the runtime. | carte de plan | macos, linux | oui |
@@ -99,6 +100,20 @@ Installs a workflow of the module index (`alta-step modules apply --with <id>`).
 
 ```json
 "run":  { "do": "workflow.install", "args": { "id": "ipad" }}
+```
+
+## `workflow.remove` {#workflow-remove}
+
+Takes a module off the machine when its chart is removed: the commands it linked in `~/.local/bin` and the skills it copied go to the archive. What it requires stays.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `flows-inngest`, `library` | oui |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "workflow.remove", "args": { "id": "ipad" }}
 ```
 
 ## `automation.enable` {#automation-enable}
