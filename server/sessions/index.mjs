@@ -7,6 +7,7 @@ import { readSpaces } from "../spaces/store.mjs";
 import { releaseInstances } from "../threads/index.mjs";
 import * as R from "../runtimes/index.mjs";
 import * as git from "./git.mjs";
+import { isWaiting } from "../runtimes/listen.mjs";
 import { createSessions } from "./store.mjs";
 
 /** The installed chart of kind `system` (the one whose main agent is the machine's), or null. */
@@ -19,6 +20,14 @@ export function systemChart(home = HOME) {
   return null;
 }
 
+/** The spaces the runtime's agents belong to, as the sessions and the listener (server/runtimes/listen.mjs) read them. */
+export const sessionSpaces = {
+  list: () => listSpaces(HOME),
+  instancesOf: releaseInstances(HOME, id => R.boundRuntime(id)),
+  systemChart: () => systemChart(HOME),
+  projectsOf: space => (readSpaces(HOME)?.spaces.find(s => s.id === space)?.projects ?? []).filter(p => typeof p?.path === "string"),
+};
+
 export const sessions = createSessions({
   home: HOME,
   runtime: {
@@ -28,11 +37,7 @@ export const sessions = createSessions({
     call: (id, verb, input, ctx) => Promise.resolve().then(() => R.call(id, verb, input, "apply", ctx)),
     locate: (id, agent) => R.locate(id, agent),
   },
-  spaces: {
-    list: () => listSpaces(HOME),
-    instancesOf: releaseInstances(HOME, id => R.boundRuntime(id)),
-    systemChart: () => systemChart(HOME),
-    projectsOf: space => (readSpaces(HOME)?.spaces.find(s => s.id === space)?.projects ?? []).filter(p => typeof p?.path === "string"),
-  },
+  spaces: sessionSpaces,
+  waiting: id => isWaiting(id),
   git,
 });

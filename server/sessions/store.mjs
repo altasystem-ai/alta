@@ -68,10 +68,11 @@ const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
  *   spaces: { list: () => { id: string }[], instancesOf: (space: string) => any[], systemChart: () => string | null,
  *     projectsOf: (space: string) => { id: string, title: string, path: string, context?: object }[] },
  *   git: { summary: (dir: string) => Promise<any>, changes: (dir: string, file?: string) => Promise<any>, forget?: (dir: string) => void },
+ *   waiting?: (session: string) => boolean,
  *   graceMs?: number, now?: () => Date, stateFile?: string,
  * }} deps
  */
-export function createSessions({ home, runtime, spaces, git, graceMs = 20000, now = () => new Date(), stateFile = join(home, ".local/state/alta/sessions.json") }) {
+export function createSessions({ home, runtime, spaces, git, waiting = () => false, graceMs = 20000, now = () => new Date(), stateFile = join(home, ".local/state/alta/sessions.json") }) {
   /** @type {Map<string, any>} the held sessions, by the runtime's session id */
   const held = new Map();
   let listed = null;   // { at, runtime, rows: RuntimeSession[] }
@@ -141,7 +142,7 @@ export function createSessions({ home, runtime, spaces, git, graceMs = 20000, no
         ...(project ? { project } : {}),
         ...(h?.state ? { state: h.state } : {}),
       },
-      cwd,
+      cwd, rid: rs.id,
     };
   }
   async function withGit({ row, cwd }) {
@@ -206,7 +207,8 @@ export function createSessions({ home, runtime, spaces, git, graceMs = 20000, no
     mine.sort((a, b) => (a.row.at < b.row.at ? 1 : a.row.at > b.row.at ? -1 : 0));
     const page = mine.slice(from, from + n);
     const sessions = [];
-    for (const r of page) sessions.push(await withGit(r));
+    // A session this server does not hold may wait for a yes all the same: the runtime said so (alta-runtime §3.7).
+    for (const r of page) sessions.push(await withGit(!r.row.state && waiting(r.rid) ? { ...r, row: { ...r.row, state: "waiting" } } : r));
     return { sessions, ...(mine.length > from + n ? { next: cursorOf(from + n) } : {}), support: "full" };
   }
 

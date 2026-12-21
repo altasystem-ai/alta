@@ -1,0 +1,7 @@
+{
+  "id": "alta-link",
+  "name": "Alta link",
+  "description": "Tells Alta OS what happens in OpenClaw (facts, never the words of a conversation) and holds Alta's daily cap between agents.",
+  "activation": { "onStartup": true },
+  "configSchema": { "type": "object", "additionalProperties": false }
+}

@@ -105,7 +105,7 @@ describe("verbs", () => {
     writeFileSync(join(vd, "os.json"), JSON.stringify({ name: "Nova", slug: "nova", "display-name": "Nova", language: "English", timezone: "Europe/Paris" }));
     const os = await alta(["template", join(ROOT, "engine"), "--values", join(vd, "os.json")]);
     expect(os.code, os.err).toBe(EXIT.ok);
-    expect(os.out).toMatch(/\nrepairs \(policy auto, the default\):\n {2}Fixed without asking, and reported:\n {2}- Restart Ollama\n {2}- Restart OpenClaw\n {2}- Put Alta's rules back in the agent's instructions\n {2}- Download qwen3-embedding:0\.6b again\n/);
+    expect(os.out).toMatch(/\nrepairs \(policy auto, the default\):\n {2}Fixed without asking, and reported:\n {2}- Restart Ollama\n {2}- Restart OpenClaw\n {2}- Link Alta to OpenClaw\n {2}- Put Alta's rules back in the agent's instructions\n {2}- Download qwen3-embedding:0\.6b again\n/);
     expect((await alta(["template", mb, "--host", "mars"])).code).toBe(EXIT.usage);
     expect((await alta(["template", mb, "--renderer", "game"])).code).toBe(EXIT.usage);
     const d = tmp();

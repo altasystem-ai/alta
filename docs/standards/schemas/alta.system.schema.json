@@ -795,6 +795,7 @@
                         "model.pull",
                         "runtime.recover",
                         "instructions.restore",
+                        "runtime.link",
                         "signin.refresh",
                         "channel.reconnect",
                         "automation.rerun",
