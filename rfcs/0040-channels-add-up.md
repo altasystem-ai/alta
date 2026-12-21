@@ -1,4 +1,4 @@
-# RFC 0039: The channels add up, one of them is the default
+# RFC 0040: The channels add up, one of them is the default
 
 | | |
 |---|---|
@@ -94,6 +94,10 @@ opens the drawer of the machine's defaults. Words in English and in French, nobo
 `tests/cli-system.test.ts`, `desktop/tests/channels.test.ts`, `tests/e2e/system-channels.spec.ts`.
 
 ## Open questions
+
+- Channels, sources and accounts declared by provider charts (`provides`, RFC 0039) with one channel protocol for
+  every runtime: the default channel is keyed by a provider id, so a channel a chart provides can be the default as a
+  channel of the table can; the page of a channel then reads its guide and its cards from the chart.
 
 - The runtime's own default destination for its automations (OpenClaw's `cron.delivery`) needs the owner's address on
   the default channel; writing it from the default channel is the next step.

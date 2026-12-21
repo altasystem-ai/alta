@@ -20,7 +20,7 @@ export function resumeConnection(t: ResumeTodo, connections: readonly Pick<Syste
   // A sign-in, a need or its bind: the connection's own page does them. A part of the chart stays in Setup.
   if (!/^(signin-|need-|part-bind-need-)/.test(t.step)) return undefined;
   const kind = connections.find(c => c.id === t.connection)?.kind ?? "channel";
-  // A channel is connected for the machine, whatever the workspace of the todo (RFC 0039): its page has no workspace.
+  // A channel is connected for the machine, whatever the workspace of the todo (RFC 0040): its page has no workspace.
   return { view: connectionViewOf(kind), connection: t.connection };
 }
 

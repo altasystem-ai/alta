@@ -445,7 +445,7 @@ hides the first setup when `setup.done` is true, without computing anything. Eve
 
 ## 3d. Defaults
 
-Proposal: RFC 0031 §6, RFC 0039 §2. Code: [`core/system/defaults.ts`](/reference/advanced/core-api/system-defaults) (`defaultRows`, `machineDefault`, `bindingChoices`,
+Proposal: RFC 0031 §6, RFC 0040 §2. Code: [`core/system/defaults.ts`](/reference/advanced/core-api/system-defaults) (`defaultRows`, `machineDefault`, `bindingChoices`,
 `defaultsProblems`).
 
 Which provider each kind of account, and the channel, goes to by default on this machine, which instances follow that default and which
@@ -464,7 +464,7 @@ defaults: [ {
 
 | Field | Required | Rule |
 |---|---|---|
-| `kind` | yes | a need kind whose connections are accounts, or `channel` (`DEFAULT_KINDS`, RFC 0039 §2: the channels connected add up, and the default channel is where an agent writes when nobody wrote to it first); each kind once, in the order of the need kinds |
+| `kind` | yes | a need kind whose connections are accounts, or `channel` (`DEFAULT_KINDS`, RFC 0040 §2: the channels connected add up, and the default channel is where an agent writes when nobody wrote to it first); each kind once, in the order of the need kinds |
 | `provider` | no | a provider of the kind: the owner's answer ([alta-chart-0.1](alta-chart-0.1) §4a, the answers file), else the binding of the kind the `default` space keeps ([alta-spaces-0.1](alta-spaces-0.1)); for `channel` that binding first, then the answer (the answers file has no word for WhatsApp, Slack nor Discord); else what is bound already: the one provider the system chart's needs of the kind are bound to, else the one provider every need of the kind of the machine scope and `default` is bound to |
 | `tier` | no | a mind only: the tier of `MIND_TIERS` every need of `follow` asks for, when there is one |
 | `follow` | yes | each need bound to a provider that neither keeps its own nor pins it; bound to `provider` when there is one |

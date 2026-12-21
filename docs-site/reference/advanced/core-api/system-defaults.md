@@ -16,7 +16,7 @@ The machine's default provider of each kind of account, in alta.system/1 (docs/s
 
 ### `DEFAULT_KINDS` <Badge type="info" text="const" />
 
-The kinds a machine has a default of: those of the `account` section, and the channel (RFC 0039): the channels
+The kinds a machine has a default of: those of the `account` section, and the channel (RFC 0040): the channels
 connected add up, and the default channel is where an agent writes when nobody wrote to it first.
 
 ```ts

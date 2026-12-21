@@ -17,7 +17,7 @@ import { INSTANCE_REF, instanceRef } from "./connections";
 type Text = { en: string; fr: string };
 
 /**
- * The kinds a machine has a default of: those of the `account` section, and the channel (RFC 0039): the channels
+ * The kinds a machine has a default of: those of the `account` section, and the channel (RFC 0040): the channels
  * connected add up, and the default channel is where an agent writes when nobody wrote to it first.
  */
 export const DEFAULT_KINDS: readonly NeedKind[] = NEED_KINDS.filter(k => NEED_CONNECTION[k] === "account" || k === "channel");
@@ -81,7 +81,7 @@ function boundOf(kind: NeedKind, releases: DefaultsInput["releases"]): { system:
 export function machineDefault(kind: NeedKind, input: Pick<DefaultsInput, "owner" | "spaces"> & Partial<Pick<DefaultsInput, "releases">>): string | undefined {
   const space = ofKind(input.spaces.find(s => s.id === "default")?.bindings?.[kind], kind);
   // A channel's default is kept by the default space first: the engine's answers file has no word for every channel
-  // (WhatsApp, Slack and Discord are the runtime's), so the space says it for all of them (RFC 0039 §2).
+  // (WhatsApp, Slack and Discord are the runtime's), so the space says it for all of them (RFC 0040 §2).
   const said = kind === "channel" ? space ?? ofKind(input.owner[kind], kind) : ofKind(input.owner[kind], kind) ?? space;
   if (said) return said;
   const { system, all } = boundOf(kind, input.releases ?? []);

@@ -142,7 +142,7 @@ export function ownerSetup({ picked, localOnly, except, space } = {}) {
   const connected = [...new Set(instances().filter(x => x.id !== except).flatMap(x => Object.values(readRecord(x.id, x.scope)?.bindings ?? {})).filter(x => typeof x === "string"))];
   // In a space, rule 4 of `bind` reads the space's choice of a kind before the owner's (RFC 0020 §9).
   const own = space && space !== MACHINE ? spaceBindings(spaceOfScope(space)) : {};
-  // The machine's default channel is the default space's (RFC 0039 §2): the answers file has no word for every channel.
+  // The machine's default channel is the default space's (RFC 0040 §2): the answers file has no word for every channel.
   const channel = spaceBindings(DEFAULT_SPACE).channel;
   return { owner: { ...N.ownerFromAnswers(answers), ...(typeof channel === "string" ? { channel } : {}), ...own }, connected, ...(localOnly ? { localOnly: true } : {}), ...(picked && typeof picked === "object" ? { picked } : {}) };
 }

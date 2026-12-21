@@ -1154,7 +1154,7 @@ export function writeDefault(kind, provider) {
   const before = readJson(answersPath()) ?? {};
   const same = !o || Object.entries(o).every(([k, v]) => before[k] === v);
   if (!same) writeOwner(o);
-  // The machine's default channel is always the default space's (RFC 0039 §2); another kind's only when it keeps one.
+  // The machine's default channel is always the default space's (RFC 0040 §2); another kind's only when it keeps one.
   const def = readSpaces()?.spaces.find(x => x.id === DEFAULT_SPACE);
   const keeps = kind === "channel" ? !!def : def?.bindings?.[kind] !== undefined;
   const space = keeps && def.bindings?.[kind] !== provider ? setSpaceBinding(DEFAULT_SPACE, kind, provider).written : false;

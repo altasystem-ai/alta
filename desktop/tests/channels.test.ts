@@ -1,4 +1,4 @@
-// System › Channels (RFC 0039): its words (the same keys in English and French, nobody addressed), the address of each
+// System › Channels (RFC 0040): its words (the same keys in English and French, nobody addressed), the address of each
 // channel's page, and what the page says of the machine's default channel.
 import { describe, expect, it } from "vitest";
 import { addressWords } from "@alta/core/charts/chart";

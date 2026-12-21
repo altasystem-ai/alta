@@ -617,7 +617,7 @@ refused; `why` is then Claude's own first line; `answers` is absent when it is n
 `--demo` nothing is read: `200 { signedIn: true }`.
 
 The machine's default provider of a kind of account, or its default channel ([alta-system-1](alta-system-1.md) §3d,
-RFC 0031 §6, RFC 0039 §2), is changed
+RFC 0031 §6, RFC 0040 §2), is changed
 through two routes of `server/routes/system.mjs` (`server/system/binding.mjs`). `POST /api/system/binding/plan { kind,
 provider }`, read only, no capability: `200 { kind, provider, from?, same?, choices, follow, kept, services, was?,
 signins, refused? }`: `from` the default now; `choices` the providers of the kind this machine can take, each `{

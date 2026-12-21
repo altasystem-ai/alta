@@ -62,7 +62,7 @@ describe("defaultRows (pure): who follows the machine's default and who keeps th
     expect(defaultRows({ owner: {}, spaces: [{ id: "atelier" }], releases: [rel("c", "atelier", { embeddings: emb }, { embeddings: "openai" })] })[0].provider).toBeUndefined();
     // A kind nobody uses and nobody chose is not listed.
     expect(defaultRows({ owner: {}, spaces: [], releases: [] })).toEqual([]);
-    // The channel is a default too (RFC 0039 §2), kept by the default space first: the answers file has no word for
+    // The channel is a default too (RFC 0040 §2), kept by the default space first: the answers file has no word for
     // every channel.
     expect(defaultRows({ owner: { channel: "telegram" }, spaces: [], releases: [] })).toEqual([{ kind: "channel", provider: "telegram", follow: [], own: [] }]);
     expect(machineDefault("channel", { owner: { channel: "telegram" }, spaces: [{ id: "default", bindings: { channel: "whatsapp" } }] })).toBe("whatsapp");

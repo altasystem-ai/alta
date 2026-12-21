@@ -1,4 +1,4 @@
-// System › Accounts, Machine and Channels: changing the default provider of a kind (RFC 0031 §6, RFC 0039 §2,
+// System › Accounts, Machine and Channels: changing the default provider of a kind (RFC 0031 §6, RFC 0040 §2,
 // alta.system/1 §3d). The drawer
 // reads the server's plan (POST /api/system/binding/plan): the choices this machine can take (those it cannot greyed,
 // with why; the current one marked), then what changes for the agents that follow the default, what leaves the machine,

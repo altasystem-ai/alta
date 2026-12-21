@@ -95,7 +95,7 @@ export async function bindingPlan(body, host, { kept: keepReady = true } = {}) {
     const live = liveDefaults();
     def = live.rows.find(r => r.kind === kind) ?? { kind, follow: [], own: [] };
     // A channel connected for the machine (its sign-in held when last read), even when no need is bound to it yet:
-    // the channels add up, and any of them can become the default (RFC 0039 §2).
+    // the channels add up, and any of them can become the default (RFC 0040 §2).
     const readings = storedReadings();
     const held = kind === "channel" ? N.providersOf("channel").map(x => x.id).filter(id => SI.channelHeld(id, readings)) : [];
     connected = [...new Set([...ownerSetup().connected, ...Object.values(live.owner), ...held])];
