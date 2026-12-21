@@ -8,7 +8,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { launchServer, sandboxEnv, startServer, ROOT, type Running } from "./helpers/server";
+import { launchServer, pastFirstDocument, sandboxEnv, startServer, ROOT, type Running } from "./helpers/server";
 import { checkSystem } from "../core/system/document";
 
 const FIXTURE = join(ROOT, "examples", "charts-repo", "charts", "night-reading");
@@ -40,7 +40,8 @@ beforeAll(async () => {
   home = env.ALTA_USER_HOME;
   cpSync(FIXTURE, join(env.ALTA_CHARTS, "night-reading"), { recursive: true });
   srv = await launchServer(["--allow-install", "--allow-setup"], { env, home });
-}, 20000);
+  await pastFirstDocument(home);
+}, 30000);
 afterAll(() => { srv?.stop(); rmSync(home, { recursive: true, force: true }); });
 
 describe("GET /api/system", () => {

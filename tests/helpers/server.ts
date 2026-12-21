@@ -1,7 +1,7 @@
 // Starts the game server for a test: a temporary home, the fake programs of tests/fakes/, the sandbox on.
 // Nothing here reads the developer's home or runs the real `openclaw`.
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, readFileSync, existsSync } from "node:fs";
+import { mkdtempSync, readFileSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -50,6 +50,17 @@ export async function launchServer(args: string[], opts: { env: Record<string, s
   });
   if (port === undefined) { proc.kill(); throw new Error(`server did not start: ${out}`); }
   return { port, home: opts.home ?? opts.env.ALTA_USER_HOME, base: `http://127.0.0.1:${port}`, proc, out: () => out, stop: () => proc.kill() };
+}
+
+/**
+ * Waits for the document a server writes soon after its start (readAccountsAtStart), and removes it: a test that places
+ * a document of its own under a live server does it after, or a slow start would write over it.
+ */
+export async function pastFirstDocument(home: string, timeoutMs = 15000) {
+  const f = join(home, ".local/state/alta/system.json");
+  for (const end = Date.now() + timeoutMs; !existsSync(f); await new Promise(r => setTimeout(r, 50)))
+    if (Date.now() > end) throw new Error("the server wrote no document after its start");
+  rmSync(f);
 }
 
 export async function startServer(args: string[] = [], env: Record<string, string> = {}): Promise<Running> {
