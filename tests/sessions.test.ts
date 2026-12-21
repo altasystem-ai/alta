@@ -1,4 +1,4 @@
-// Sessions (alta-runtime §3.4; runs-routes-checks, "Sessions"): what ACP says turned into what a page reads (pure),
+// Sessions (alta-runtime §3.5; runs-routes-checks, "Sessions"): what ACP says turned into what a page reads (pure),
 // the adapter's session verbs on the fake `openclaw acp` (its argv, what goes in the journal), the store that holds a
 // session open over an adapter (queue, ask, release), git read in a session's folder, and the demo's file. Everything
 // in a temporary home, on the fakes of tests/fakes.

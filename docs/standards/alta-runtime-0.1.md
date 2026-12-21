@@ -4,7 +4,7 @@ Code: `core/runtimes/` (`runtime.ts` types and `checkRuntime`, `registry.ts` the
 `registry.gen.ts` that `npm run runtimes:gen` writes from `runtimes/*/runtime.json` (a test fails when it is stale: an
 adapter is added without editing core), `tools.ts` the Alta tools and `translateTools`, `capabilities.ts`
 `requiredCapabilities` and `degrade`, `select.ts` `bindRuntime`, `locality.ts`, `observe.ts` the answer of `observe` and
-its conformance), `core/sessions/session.ts` (what the session verbs of §3.4 carry, turned into what a page reads), `server/runtimes/` (the dispatcher: an abstract executor or check goes to the adapter of the runtime
+its conformance), `core/sessions/session.ts` (what the session verbs of §3.5 carry, turned into what a page reads), `server/runtimes/` (the dispatcher: an abstract executor or check goes to the adapter of the runtime
 its chart is bound to; `observe`), `runtimes/<id>/` (one folder per
 adapter: its manifest `runtime.json`, its code, its tests, its chart `runtime-<id>`), `engine/lib/alta_runtime.py` (the
 engine's reader), `docs/standards/schemas/alta.runtime.schema.json` (the manifest's JSON Schema, from the SDK). Tests: `tests/runtimes*.test.ts` (`tests/runtimes-observe.test.ts` for §3.2), `tests/runtime-purity.test.ts`, `engine/tests/test_runtimes.py`.
@@ -93,6 +93,7 @@ Rules (`checkRuntime`, rule ids `runtime.*`):
 | `mind.local` | think with a model on the machine |
 | `transcription` | transcribe voice notes with a program of the machine (`bind { kind: "transcription" }`) |
 | `phones` | list the phones paired to it and, on one whose owner turned its screen control on, see the screen and do one act (the verbs `phones`, `phone.see`, `phone.act`, section 3.3; RFC 0036) |
+| `accounts` | keep several logins of one mind's provider, use them in an order and switch to the next when one reaches its limit (the verbs `accounts` and `account.set`, section 3.4; RFC 0039) |
 
 Levels: `native`, the runtime does it itself; `assisted`, the adapter does it for the runtime (a job of the guard loop
 that fires an automation, a file the adapter keeps in step); `none`, it cannot.
@@ -171,10 +172,11 @@ selects it for the runtime's own program (`profile.env`).
 
 ## 3. The verbs
 
-An adapter answers twelve verbs, and twelve it may leave out: `observe` (section 3.2), `mcp.set` (an MCP server of a
+An adapter answers twelve verbs, and fourteen it may leave out: `observe` (section 3.2), `mcp.set` (an MCP server of a
 chart, alta-chart §10a; an adapter without it cannot connect one, and the step says the runtime does not answer it),
-the three verbs of phones, `phones`, `phone.see` and `phone.act` (section 3.3), which go with the capability
-`phones`: an adapter that says `phones: "none"` leaves them out, and the seven session verbs (section 3.4), all of
+and the three verbs of phones, `phones`, `phone.see` and `phone.act` (section 3.3), which go with the capability
+`phones`: an adapter that says `phones: "none"` leaves them out; likewise the two verbs of accounts, `accounts` and
+`account.set` (section 3.4), which go with the capability `accounts`; and the seven session verbs (section 3.5), all of
 them or none. Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
 unchanged): today the adapter `openclaw` is called in the server's process, through exactly this contract; an adapter
 in another process will be called over JSON-RPC on standard input and output with the same messages. A verb that writes
@@ -502,9 +504,51 @@ status --json` (read only); `accessibility` is true when the node declares both 
 and `--params {"snapshotId":…,"action":…}`: a constant argv, the JSON one argument, never a shell. The answer of
 `nodes invoke` is `{ ok, payload | payloadJSON }`. Verified with OpenClaw 2026.12.10 and 2026.12.12.
 
-### 3.4 Sessions: the seven session verbs, and ACP
+### 3.4 Accounts: `accounts`, `account.set`
 
-Proposal: RFC "Sessions" (`rfcs/0041-sessions.md`). A **session** is a conversation with one agent, kept by the
+Proposal: RFC 0039 (`rfcs/0039-accounts-rotation-fallback.md`). An **account** is one login of a mind's provider that
+the runtime keeps (OpenClaw: an auth profile). The runtime uses a provider's accounts in an order and switches to the
+next only when one reaches its limit; Alta keeps the owner's order and how the first comes back in its accounts file
+(`~/.config/alta/accounts.json`, `alta.accounts/0.1`, mode 600, no secret) and shows them in the document
+([alta-system-1](alta-system-1.md) §3b `accounts`). Both verbs are called by the server only.
+
+| Verb | Writes | Input | Output |
+|---|---|---|---|
+| `accounts` | no | `{}` | `{ accounts: { <provider>: RuntimeAccount[] } }`, by Alta's provider id, in the runtime's order; a provider with no login is left out |
+| `account.set` | yes | `{ state: "add", provider }`, `{ state: "order", provider, order: string[] }` or `{ state: "remove", provider, account }` | plan, apply, check as above |
+
+```
+RuntimeAccount {
+  id: string                                <provider>:<name>, the runtime's id of the login
+  who?: string                              the account as its provider names it (an address, "API key"); never a secret
+  plan?: string                             as the provider says it
+  limitedUntil?: ISO date                   until when the runtime will not use it (a limit, a cooldown)
+  signedOut?: boolean                       its sign-in ended and the runtime cannot renew it
+}
+```
+
+`add` opens the runtime's own sign-in in a Terminal window: the secret is typed there, never through Alta. The
+executors `account.add`, `account.order` and `account.remove` (capability `setup`) call it.
+
+OpenClaw: every command names `--agent main` (with several agents OpenClaw asks whose auth store; the main agent's
+is the shared one the others read through). `accounts` reads `openclaw models auth list --json`, `openclaw models auth order get --provider <p> --json` (the order it uses them in: the list keeps the order they were saved in) and
+`openclaw models status --json`, one after the other; a route through another program's own sign-in
+(`auth.runtimeAuthRoutes`: Claude through Claude Code, ChatGPT through Codex) keeps no profile and is listed as one
+account `<provider>:route-<runtime>`, never put in OpenClaw's order nor signed out from here. `add` opens a Terminal
+window that runs `openclaw models auth paste-token` (Claude, after `claude setup-token`, which prints the token of the
+account signed in), `login` (ChatGPT) or `paste-api-key` (Gemini) with `--profile-id <provider>:account-<n>`;
+`order` runs `openclaw models auth order set --provider <p> <ids…>` and `remove` runs
+`openclaw models auth logout <id> --yes`. Each change runs with the Gateway stopped before (`openclaw gateway stop --force`: OpenClaw writes its
+auth store only offline, and asks a confirmation out of a terminal without `--force`) and started again after, also
+when the Terminal window is closed or the command interrupted; `claude setup-token` runs before the Gateway stops, so
+the agents keep running while the owner signs in. A command refused because OpenClaw's state is under its own
+maintenance ("offline maintenance … retry when it finishes") is run again a few times, two seconds apart.
+`accounts` and the owner's "Check the sign-ins" read the logins now; an AI the runtime holds logins of is a
+connected account, whatever a proof of Alta says.
+
+### 3.5 Sessions: the seven session verbs, and ACP
+
+Proposal: RFC "Sessions" (`rfcs/0044-sessions.md`). A **session** is a conversation with one agent, kept by the
 runtime. The owner starts one, follows it live, answers what the agent asks and finds every session of the runtime
 in one list, through the routes `/api/sessions` of the server ([runs-routes-checks](runs-routes-checks.md),
 "Sessions"). Between the server and an adapter, the contract for sessions is **ACP**, the Agent Client Protocol
@@ -631,7 +675,7 @@ their fields. `agent { id, server? }`: with `server` (an MCP server's runtime na
 agent's switches also let it reach a tool of that server; the proof that an agent of one instance never reaches
 another instance's Alta server. A check the bound adapter does not answer is `unverifiable`, never `pass`.
 
-No executor and no check routes to the session verbs (§3.4): the routes `/api/sessions` call them. No executor and no check routes to `observe`: the server calls it itself, once per runtime and target, through the
+No executor and no check routes to the session verbs (§3.5): the routes `/api/sessions` call them. No executor and no check routes to `observe`: the server calls it itself, once per runtime and target, through the
 dispatcher (§3.2). The check `automation { key, enabled?, ranWithinHours? }` reads its `automations` so
 ([runs-routes-checks](runs-routes-checks.md)): an adapter that cannot tell makes it `unverifiable`.
 
@@ -877,7 +921,7 @@ alta runtime test <id>                      the conformance charts (hello, clock
 2. Fill the manifest honestly: a capability it cannot enforce is `none`; map each Alta tool to the units that give it.
 3. Implement `describe` and `detect`, then the verbs; each writing verb's `plan` first. Keep the owner label the
    server gives and answer `observe` (§3.2); until then the dispatcher answers `"unknown"` for it. For a runtime
-   that has an ACP program, the seven session verbs (§3.4) are that program's argv given to `runtimes/lib/acp.mjs`
+   that has an ACP program, the seven session verbs (§3.5) are that program's argv given to `runtimes/lib/acp.mjs`
    (`connect`, `initializeParams`) and the names of its sessions and agents; until then the owner sees no session.
 4. `alta runtime test <id>` passes the conformance charts.
 5. Write its chart `runtime-<id>`.

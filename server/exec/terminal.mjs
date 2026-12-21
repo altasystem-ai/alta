@@ -45,7 +45,7 @@ export function windowOpen(id, now = Date.now()) {
 }
 
 const PLAIN_PATH = /^\/[A-Za-z0-9._/ -]{1,300}$/;
-const PLAIN_ARG = /^[A-Za-z0-9._/=-]{1,80}$/;
+const PLAIN_ARG = /^[A-Za-z0-9._/=:-]{1,80}$/;
 
 /** The words of a command, as the player reads them ("claude auth login"). */
 export const shown = (name, args) => [name, ...args].join(" ");
@@ -56,10 +56,15 @@ export function programPath(name) {
   return p.includes("/") ? p : null;
 }
 
-/** The text of the .command file: fixed, with the program's full path and constant arguments only. */
-export function script(path, args, banner, pidFile, { before = [], after = [] } = {}) {
+/**
+ * The text of the .command file: fixed, with the program's full path and constant arguments only.
+ * @param {string} path @param {string[]} args @param {string} banner @param {string} [pidFile]
+ * @param {{ before?: string[][], after?: string[][], first?: { path: string, args: string[] } }} [more]
+ */
+export function script(path, args, banner, pidFile, { before = [], after = [], first } = {}) {
   if (!PLAIN_PATH.test(path)) throw new Error("program path is not a plain path");
-  if (![args, ...before, ...after].every(l => l.every(a => PLAIN_ARG.test(a)))) throw new Error("argument is not constant");
+  if (first && !PLAIN_PATH.test(first.path)) throw new Error("program path is not a plain path");
+  if (![args, ...before, ...after, ...(first ? [first.args] : [])].every(l => l.every(a => PLAIN_ARG.test(a)))) throw new Error("argument is not constant");
   if (pidFile !== undefined && !PLAIN_PATH.test(pidFile)) throw new Error("pid file is not a plain path");
   // The banner keeps letters, digits and plain punctuation only: no quote, no $, no backslash can reach the shell.
   const line = String(banner).replace(/[^A-Za-z0-9 .,:;()«»àâçéèêëîïôûùüœÀÉ-]/g, " ").slice(0, 200);
@@ -69,18 +74,24 @@ export function script(path, args, banner, pidFile, { before = [], after = [] } 
   const call = l => `'${path}' ${l.map(a => `'${a}'`).join(" ")}`;
   // `before` / `after`: the same program, best effort (an error there never stops the main command or hides its code).
   const pre = before.map(l => `${call(l)} || true\n`).join("");
-  if (!after.length) return `#!/bin/sh\nclear\nprintf '%s\\n\\n' '${line}'\n${vars}${pid}${pre}exec ${call(args)}\n`;
-  const post = after.map(l => `${call(l)} || true\n`).join("");
-  return `#!/bin/sh\nclear\nprintf '%s\\n\\n' '${line}'\n${vars}${pid}${pre}${call(args)}\nrc=$?\n${post}exit $rc\n`;
+  // `first`: another program run before everything else, in the same window (Claude Code's `setup-token` prints the
+  // token the command then asks for); best effort too. It runs before `before`, so a Gateway stopped there stays
+  // stopped only while the command itself waits, not while the owner signs in.
+  const one = first ? `'${first.path}' ${first.args.map(a => `'${a}'`).join(" ")} || true\n` : "";
+  if (!after.length) return `#!/bin/sh\nclear\nprintf '%s\\n\\n' '${line}'\n${vars}${pid}${one}${pre}exec ${call(args)}\n`;
+  // What runs after runs also when the window is closed or the command interrupted (a Gateway stopped before is
+  // started again).
+  const post = after.map(l => `${call(l)} || true`).join("; ");
+  return `#!/bin/sh\nclear\nprintf '%s\\n\\n' '${line}'\n${vars}${pid}${one}trap '${post.replace(/'/g, "'\\''")}; exit 130' INT HUP TERM\n${pre}${call(args)}\nrc=$?\ntrap - INT HUP TERM\n${post}\nexit $rc\n`;
 }
 
 /**
  * Opens the command in a new Terminal window (macOS). Returns { ok, opened, command } where command is what the
  * player can type themselves when nothing opened.
- * @param {{ name: string, path?: string, args: string[], before?: string[][], after?: string[][], banner: string,
+ * @param {{ name: string, path?: string, args: string[], before?: string[][], after?: string[][], first?: { path: string, args: string[] }, banner: string,
  *   os?: string, log?: (msg: string, data?: any) => void }} opts
  */
-export async function openInTerminal({ name, path: given, args, before, after, banner, os = PLATFORM, log }) {
+export async function openInTerminal({ name, path: given, args, before, after, first, banner, os = PLATFORM, log }) {
   const command = shown(name, args);
   // `path`: a program the server found itself (the engine's base script shipped with the game), else by its name.
   const path = given ?? programPath(name);
@@ -92,7 +103,7 @@ export async function openInTerminal({ name, path: given, args, before, after, b
   await chmod(dir, 0o700);
   // A temporary folder with an unusual name (not a plain path) still opens the window, untracked.
   const file = join(dir, `${name}-signin.command`), pid = join(dir, "pid"), pidFile = PLAIN_PATH.test(pid) ? pid : undefined;
-  await writeFile(file, script(path, args, banner, pidFile, { before, after }), { mode: 0o700 });
+  await writeFile(file, script(path, args, banner, pidFile, { before, after, first }), { mode: 0o700 });
   await chmod(file, 0o700);
   const ok = await new Promise(resolve => execFile(openBin, ["-a", "Terminal", file], { timeout: 15000, env: childEnv() }, err => resolve(!err)));
   log?.(ok ? "terminal opened" : "terminal did not open", { program: name });

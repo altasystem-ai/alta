@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | State | draft |
-| Format | `alta.index/0.1` (a row's `provides`, new); `alta.system/1` (`connections[].accounts`, `connections[].rotation`, new); `alta.chart/0.1` (a need's `fallback`, new; a connector's `provides`, new; the table of providers no longer closed); `alta.runtime/0.1` (capability `accounts`, verbs `account.add`, `account.order`, `account.remove`, new); the closed lists of executors (`account.add`, `account.order`, `account.remove`, `runtime.plugin`, new) |
+| Format | `alta.index/0.1` (a row's `provides`, new); `alta.system/1` (`connections[].accounts`, new); `alta.chart/0.1` (a need's `fallback`, new; a connector's `provides`, new; the table of providers no longer closed); `alta.runtime/0.1` (capability `accounts`, verbs `account.add`, `account.order`, `account.remove`, new); the closed lists of executors (`account.add`, `account.order`, `account.remove`, `runtime.plugin`, new) |
 | Issue | none (asked by the owner on 2026-12-21) |
 | Authors | the maintainers |
 
@@ -40,19 +40,14 @@ lists its accounts, in their order of use.
 connections[]: {
   ...
   accounts?: [ Account ]                    an account connection only; 1 to 8 (MAX_ACCOUNTS); in order of use
-  rotation?: Rotation                       with accounts only
 }
 Account = {
-  id: "<provider id>/<name>"                the runtime's own login: for OpenClaw its auth profile (`anthropic:default`, `openai:<address>`); kept when the order changes
+  id: "<runtime provider>:<name>"           the runtime's own login: for OpenClaw its auth profile (`anthropic:default`, `openai:<address>`); kept when the order changes
   who: Text                                 the account as its provider names it (an address, "Key ••••7Q2"); never a token, never a whole key
   plan?: Text                               as the provider reports it ("Max", "Pro", "Billed by use")
   state: "in-use" | "ready" | "limited" | "signed-out"
   until?: <ISO date>                        limited only: when its limit resets, when the provider says it
   usage?: [ { window: "5h" | "day" | "week" | "month", used: 0..1, resets?: <ISO date> } ]   shown only, where the provider reports it; never decides a switch
-  signin: Signin                            its own sign-in (RFC 0038), renewable alone
-}
-Rotation = {
-  back: "reset" | "full"                    when the first account comes back: as soon as its limit resets (default), or only when the one in use is limited
 }
 ```
 
@@ -60,12 +55,13 @@ Rotation = {
   rate limit, a quota, a plan's window). The runtime then continues the same turn on the next `ready` account, from
   the transcript as it was, with what was already done (for OpenClaw: auth-profile rotation, then bounded recovery).
   The task is not lost and nothing is asked of the owner.
-- **`back`.** `reset`: the first account is used again as soon as its limit resets (the best plan whenever it can be).
-  `full`: the one in use stays until it is limited (fewer switches in a long task).
+- **Back to the first** as soon as its limit resets, as the runtime does by itself (OpenClaw: an auth profile is
+  eligible again once its cooldown ends). No setting: a runtime offers no other way, so a choice would promise what it
+  cannot keep.
 - **When every account is limited**, the agent's own fallback decides (section 2). The machine has no rule of its
   own for that.
 - **Who writes it.** The order is the owner's, kept in the machine's accounts file
-  (`~/.config/alta/accounts.json`, `alta.accounts/0.1`: `{ "<provider>": { "order": [ids], "back": … } }`).
+  (`~/.config/alta/accounts.json`, `alta.accounts/0.1`: `{ schema, providers: { "<provider>": { "order": [ids] } } }`).
   The server builds `accounts` from that file, the runtime's logins and their last readings; a page never computes a
   state or a share.
 
@@ -182,10 +178,10 @@ a provider of the table, and an upgrade that adds or changes it asks again.
 
 ## How it is shown
 
-Accounts: one provider at a time, its accounts in order ("In use", "Next", "Limited until 14:00"), drag to reorder,
-"Add another Claude account" / « Ajouter un autre compte Claude ». Rotation drawer: "Switch to the next: at the limit"
-/ « Passer au suivant : à la limite », "Come back to the first: as soon as its limit resets" / « Revenir au premier : dès que sa limite se
-recharge ». An agent's page: "If Claude cannot answer" / « Si Claude ne peut pas répondre », "Wait and try again" /
+Accounts: one provider at a time, its accounts in order ("In use", "Next", "Limited until 14:00"), moved up or
+down, "Add another Claude account" / « Ajouter un autre compte Claude ». Rotation, read only: "Switch to the next: when
+its limit is reached" / « Passer au suivant : quand sa limite est atteinte », "Come back to the first: as soon as its
+limit resets" / « Revenir au premier : dès que sa limite se réinitialise ». An agent's page: "If Claude cannot answer" / « Si Claude ne peut pas répondre », "Wait and try again" /
 « Attendre et réessayer », "Use ChatGPT meanwhile" / « Utiliser ChatGPT en attendant ».
 
 ## Alternatives
@@ -202,7 +198,7 @@ recharge ». An agent's page: "If Claude cannot answer" / « Si Claude ne peut p
 ## Implementation and examples
 
 `core/charts/needs.ts` (`fallback`, `provides`, the declared providers beside `PROVIDERS`), `core/system/connections.ts`
-(`accounts`, `rotation`), the providers of the table moved into charts shipped with the engine, `core/system/accounts.ts` (the accounts file), the runtime adapter `openclaw` (the three
+(`accounts`), the providers of the table moved into charts shipped with the engine, `core/system/accounts.ts` (the accounts file), the runtime adapter `openclaw` (the three
 verbs, `agents.list[].model.fallbacks` from the bindings), the SDK rules, the schemas, `desktop/src/system/` (Accounts
 and the agent's page). Examples: `examples/chart-openai-compatible` (a provider declared by a chart, data only), `examples/chart-channel-program` (a channel served by a program over `alta-channel/0.1`), a need with
 `fallback` in `examples/chart-agent`.

@@ -1,5 +1,5 @@
 // The sessions of the machine's runtime, as the routes /api/sessions give them (runs-routes-checks, "Sessions";
-// alta-runtime §3.4). The runtime keeps the sessions; this file holds only what a page follows live: for each session
+// alta-runtime §3.5). The runtime keeps the sessions; this file holds only what a page follows live: for each session
 // a page has open or a turn runs in, the adapter's held session (one program of the runtime each), what ACP said so
 // far turned into items, the ask that waits, and the owner's texts that wait for the turn to end.
 //

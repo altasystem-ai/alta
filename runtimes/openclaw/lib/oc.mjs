@@ -21,23 +21,40 @@ export { childEnv };
 /** The words of a command as the player reads them. */
 export const shown = args => ["openclaw", ...args].join(" ");
 
+/** OpenClaw's state is locked by its own maintenance (a SQLite pass): the command can be run again once it ends. */
+export const BUSY = /offline maintenance|retry when it finishes/i;
+/** How many times a command met by that maintenance is run again, and how long it waits before each. */
+export const BUSY_TRIES = 5, BUSY_WAIT_MS = 2000;
+
 /**
  * Runs `openclaw <args>`. `stdin`: a Buffer or string written then closed (none: closed at once, so nothing waits on a
- * prompt). `quiet`: the output is dropped. Resolves { ok, code, out, err, aborted }; never throws.
+ * prompt). `quiet`: the output is dropped. A command refused because OpenClaw's state is under its own maintenance
+ * is run again, a few times, once it may be over. Resolves { ok, code, out, err, aborted }; never throws.
  * @param {string[]} args
- * @param {{ stdin?: string | Buffer | null, signal?: AbortSignal, timeout?: number, quiet?: boolean }} [opts]
+ * @param {{ stdin?: string | Buffer | null, signal?: AbortSignal, timeout?: number, quiet?: boolean, wait?: number }} [opts]
  * @returns {Promise<{ ok: boolean, code: number, out: string, err: string, aborted: boolean }>}
  */
-export function oc(args, { stdin, signal, timeout = 60000, quiet = false } = {}) {
+export async function oc(args, { stdin, signal, timeout = 60000, quiet = false, wait = BUSY_WAIT_MS } = {}) {
+  for (let i = 1; ; i++) {
+    const r = await once(args, stdin, signal, timeout);
+    if (r.ok || r.aborted || i >= BUSY_TRIES || !BUSY.test(r.err + "\n" + r.out) || signal?.aborted) {
+      return quiet ? { ...r, out: "", err: "" } : { ...r, err: r.err.slice(0, 2000) };
+    }
+    await new Promise(res => setTimeout(res, wait));
+  }
+}
+
+/** One run of the command, its whole output kept (oc drops it when quiet). */
+function once(args, stdin, signal, timeout) {
   return new Promise(resolve => {
     let child;
     try {
       child = execFile(program(), args, { env: childEnv({ NO_COLOR: "1" }), timeout, maxBuffer: 8 * 1024 * 1024, signal, encoding: "utf8" },
         (e, stdout, stderr) => resolve({
           ok: !e, code: e ? (typeof e.code === "number" ? e.code : 1) : 0, aborted: e?.name === "AbortError",
-          out: quiet ? "" : String(stdout ?? ""), err: quiet ? "" : String(stderr ?? "").slice(0, 2000),
+          out: String(stdout ?? ""), err: String(stderr ?? ""),
         }));
-    } catch (e) { resolve({ ok: false, code: 1, out: "", err: quiet ? "" : String(e?.message ?? e), aborted: false }); return; }
+    } catch (e) { resolve({ ok: false, code: 1, out: "", err: String(e?.message ?? e), aborted: false }); return; }
     child.stdin?.on("error", () => {});
     child.stdin?.end(stdin ?? undefined);
   });

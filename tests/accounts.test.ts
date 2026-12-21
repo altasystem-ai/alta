@@ -1,0 +1,211 @@
+// Several accounts of one AI (RFC 0039 §1, §4): the accounts of a provider from the runtime's logins and the owner's
+// order (core/system/accounts.ts), their place in the document's connections, the adapter's reading of OpenClaw's two
+// documents, and the three executors played on the fake openclaw (the argv it got, the order it keeps, the accounts
+// file Alta writes). Everything in a temporary home.
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { calls, sandboxEnv } from "./helpers/server";
+
+const HOME = mkdtempSync(join(tmpdir(), "alta-accounts-"));
+Object.assign(process.env, sandboxEnv(HOME));
+
+const A = await import("../core/system/accounts");
+const { connectionRows } = await import("../core/system/connections") as any;
+const OCA = await import("../runtimes/openclaw/lib/accounts.mjs" as any);
+const SET = await import("../runtimes/openclaw/exec/account-set.mjs" as any);
+const rt = await import("../server/runtimes/index.mjs" as any);
+const order = (await import("../server/exec/account-order.mjs" as any)).default;
+const remove = (await import("../server/exec/account-remove.mjs" as any)).default;
+const { accountsPath, readAccountsFile } = await import("../server/lib/accounts-file.mjs" as any);
+
+const NOW = "2026-12-21T10:00:00Z";
+const fakeModels = join(HOME, ".fake-openclaw-models.json");
+const seed = (profiles: any[], routes: any[] = []) => {
+  writeFileSync(fakeModels, JSON.stringify({ defaultModel: null, resolvedDefault: null, auth: { runtimeAuthRoutes: routes, providersWithOAuth: [] }, profiles }));
+  OCA.forget();
+};
+
+describe("a provider's accounts (core/system/accounts.ts)", () => {
+  const logins = [
+    { id: "anthropic:account-2", who: "team@corner-bakery.fr", plan: "Token" },
+    { id: "anthropic:route-claude-cli", who: "Claude Code" },
+    { id: "anthropic:account-3", who: "sk-ant-api03-abcdefghijklmnop1234567890" },
+  ];
+  it("in the runtime's order; the first usable one in use, the others next", () => {
+    expect(A.accountsOf(logins, undefined, "claude", NOW).map(a => [a.id, a.state])).toEqual([
+      ["anthropic:account-2", "in-use"], ["anthropic:route-claude-cli", "ready"], ["anthropic:account-3", "ready"]]);
+  });
+  it("the owner's order first, the logins it does not name after; an id the runtime no longer has is dropped", () => {
+    const file = { schema: A.ACCOUNTS_SCHEMA, providers: { claude: { order: ["anthropic:route-claude-cli", "anthropic:gone"] } } } as const;
+    expect(A.accountsOf(logins, file as any, "claude", NOW).map(a => a.id)).toEqual(["anthropic:route-claude-cli", "anthropic:account-2", "anthropic:account-3"]);
+  });
+  it("limited until a date that has not passed; signed out; a later one takes over", () => {
+    const l = [{ id: "anthropic:a", limitedUntil: "2026-12-21T14:00:00Z" }, { id: "anthropic:b", signedOut: true }, { id: "anthropic:c" }, { id: "anthropic:d", limitedUntil: "2026-12-21T09:00:00Z" }];
+    expect(A.accountsOf(l, undefined, "claude", NOW).map(a => [a.state, a.until])).toEqual([
+      ["limited", "2026-12-21T14:00:00Z"], ["signed-out", undefined], ["in-use", undefined], ["ready", undefined]]);
+  });
+  it("never shows what looks like a secret: the login's name instead", () => {
+    expect(A.accountsOf(logins, undefined, "claude", NOW)[2].who).toBe("account-3");
+  });
+  it("the document refuses two accounts in use, an id that is no login, an unknown key", () => {
+    const bad = A.accountsProblems([{ id: "anthropic:a", who: "a", state: "in-use" }, { id: "nope", who: "b", state: "in-use", token: "x" }], "c");
+    expect(bad.map(p => p.field)).toEqual(expect.arrayContaining(["c.accounts", "c.accounts[1].id", "c.accounts[1].token"]));
+    expect(A.accountsProblems([{ id: "anthropic:a", who: "a", state: "in-use" }], "c")).toEqual([]);
+  });
+  it("the accounts file: one order per provider, nothing else", () => {
+    expect(A.accountsFileProblems({ schema: A.ACCOUNTS_SCHEMA, providers: { claude: { order: ["anthropic:a"] } } })).toEqual([]);
+    expect(A.accountsFileProblems({ schema: A.ACCOUNTS_SCHEMA, providers: { claude: { order: ["anthropic:a"], back: "full" } } })).not.toEqual([]);
+    expect(A.withOrder(undefined, "codex", ["openai:a"])).toEqual({ schema: A.ACCOUNTS_SCHEMA, providers: { codex: { order: ["openai:a"] } } });
+  });
+});
+
+describe("the document's account rows list their accounts", () => {
+  const rows = connectionRows({
+    releases: [{ chart: "alta-os", space: "machine", system: true, bindings: { mind: "claude" }, health: "healthy", needs: { mind: { health: "healthy" } } }],
+    catalog: [], spaces: [],
+    accounts: (id: string) => (id === "claude" ? A.accountsOf([{ id: "anthropic:route-claude-cli", who: "Claude Code" }, { id: "anthropic:account-2", who: "b@example.test" }], undefined, id, NOW)
+      : id === "gemini" ? A.accountsOf([{ id: "google:account-2", who: "account-2" }, { id: "google:account-3", who: "account-3" }], undefined, id, NOW) : undefined),
+  });
+  it("an AI the runtime holds logins of is connected and shows them, though no chart uses it and no proof of Alta saw it", () => {
+    const g = rows.find((r: any) => r.id === "provider/gemini");
+    expect(g.status).toBe("connected");
+    expect(g.accounts.map((a: any) => a.id)).toEqual(["google:account-2", "google:account-3"]);
+  });
+  it("on a connected account, in their order; none on the others", () => {
+    expect(rows.find((r: any) => r.id === "provider/claude").accounts.map((a: any) => a.state)).toEqual(["in-use", "ready"]);
+    expect(rows.find((r: any) => r.id === "provider/codex").accounts).toBeUndefined();
+    expect(rows.find((r: any) => r.id === "provider/claude").detail).toBeUndefined();
+  });
+});
+
+describe("OpenClaw's logins as accounts (runtimes/openclaw/lib/accounts.mjs)", () => {
+  it("in OpenClaw's order of each provider, the profiles it does not name after", () => {
+    const list = { profiles: [{ id: "google:a", provider: "google", type: "api_key" }, { id: "google:b", provider: "google", type: "api_key" }, { id: "google:c", provider: "google", type: "api_key" }] };
+    expect(OCA.accountsFrom(list, {}, NOW, { google: ["google:c", "google:a"] }).gemini.map((a: any) => a.id)).toEqual(["google:c", "google:a", "google:b"]);
+  });
+  it("keyed by Alta's providers; a ChatGPT key is no ChatGPT account; the Claude Code route is one account", () => {
+    const list = { profiles: [
+      { id: "anthropic:account-2", provider: "anthropic", type: "token", email: "b@example.test", cooldownUntil: "2026-12-21T12:00:00Z" },
+      { id: "openai:account-2", provider: "openai", type: "oauth", email: "c@example.test" },
+      { id: "openai:key", provider: "openai", type: "api_key" },
+      { id: "google:account-2", provider: "google", type: "api_key" },
+      { id: "anthropic:old", provider: "anthropic", type: "token", expiresAt: "2026-12-01T00:00:00Z" },
+    ] };
+    const status = { auth: { runtimeAuthRoutes: [{ provider: "anthropic", runtime: "claude-cli" }] } };
+    expect(OCA.accountsFrom(list, status, NOW)).toEqual({
+      claude: [{ id: "anthropic:route-claude-cli", who: "Claude Code" }, { id: "anthropic:account-2", who: "b@example.test", plan: "Token", limitedUntil: "2026-12-21T12:00:00Z" }, { id: "anthropic:old", plan: "Token", signedOut: true }],
+      codex: [{ id: "openai:account-2", who: "c@example.test" }],
+      gemini: [{ id: "google:account-2", who: "API key", plan: "API key" }],
+    });
+  });
+  it("a route through another program's sign-in (Codex for ChatGPT too) is one account", () => {
+    expect(OCA.accountsFrom({ profiles: [] }, { auth: { runtimeAuthRoutes: [{ provider: "openai", runtime: "codex" }] } }, NOW)).toEqual({ codex: [{ id: "openai:route-codex", who: "Codex" }] });
+  });
+  it("the next name of a new login, and OpenClaw's own command for each provider, on the main agent's store", () => {
+    expect(SET.nextName(["anthropic:account-2"], "anthropic")).toBe("account-3");
+    expect(SET.addArgs("claude", "anthropic:account-3")).toEqual(["models", "auth", "paste-token", "--provider", "anthropic", "--profile-id", "anthropic:account-3", "--agent", "main"]);
+    expect(SET.FIRST.claude).toEqual({ name: "claude", args: ["setup-token"] });
+    expect(SET.addArgs("codex", "openai:account-2")).toEqual(["models", "auth", "login", "--provider", "openai", "--profile-id", "openai:account-2", "--agent", "main"]);
+    expect(SET.addArgs("gemini", "google:account-2")).toEqual(["models", "auth", "paste-api-key", "--provider", "google", "--profile-id", "google:account-2", "--agent", "main"]);
+    expect(SET.orderArgs("claude", ["anthropic:route-claude-cli", "anthropic:a", "anthropic:b"])).toEqual(["models", "auth", "order", "set", "--provider", "anthropic", "--agent", "main", "anthropic:a", "anthropic:b"]);
+  });
+  it("the Terminal window: an id with a colon is a constant argument; the Gateway comes back when the window closes", async () => {
+    const { script } = await import("../server/exec/terminal.mjs" as any);
+    const sh = script("/usr/bin/openclaw", SET.addArgs("claude", "anthropic:account-2"), "Alta", undefined, { before: [SET.STOP], after: [["gateway", "start"]], first: { path: "/usr/bin/claude", args: ["setup-token"] } });
+    // Claude Code signs in first, with the Gateway still running; it stops only for the paste, under the trap that
+    // starts it again.
+    const at = (x: string) => sh.indexOf(x);
+    expect(sh).toMatch(/trap .*'gateway'.*'start'.* INT HUP TERM\n/);
+    expect(at("'/usr/bin/claude' 'setup-token'")).toBeLessThan(at("trap "));
+    expect(at("trap ")).toBeLessThan(at("'stop' '--force'"));
+    expect(at("'stop' '--force'")).toBeLessThan(at("'paste-token'"));
+    expect(() => script("/usr/bin/openclaw", ["a;b"], "Alta")).toThrow("argument is not constant");
+  });
+  it("refuses what is not an account and the Claude Code sign-in", () => {
+    expect(SET.accountRemove.validate({ provider: "claude", account: "anthropic:route-claude-cli" })).not.toEqual([]);
+    expect(SET.accountOrder.validate({ provider: "claude", order: "anthropic:a,anthropic:a" })).not.toEqual([]);
+    expect(SET.accountAdd.validate({ provider: "mistral" })).not.toEqual([]);
+    expect(SET.accountAdd.validate({ provider: "codex" })).toEqual([]);
+  });
+});
+
+describe("the executors on the fake openclaw", () => {
+  beforeEach(() => seed([
+    { id: "openai:account-2", provider: "openai", type: "oauth", email: "a@example.test" },
+    { id: "openai:account-3", provider: "openai", type: "oauth", email: "b@example.test" },
+  ]));
+  it("the verb accounts reads OpenClaw's logins", async () => {
+    expect((await rt.call("openclaw", "accounts", {}, "check")).accounts.codex.map((a: any) => a.id)).toEqual(["openai:account-2", "openai:account-3"]);
+  });
+  it("account.order: OpenClaw's order changed with its own command, the Gateway stopped around it, and kept in Alta's accounts file", async () => {
+    const before = calls(HOME).length;
+    expect(await order.run({ provider: "codex", order: "openai:account-3,openai:account-2" }, {})).toMatchObject({ ok: true });
+    const argv = calls(HOME).slice(before).filter(c => c.bin === "openclaw").map(c => c.argv.join(" "));
+    const set = "models auth order set --provider openai --agent main openai:account-3 openai:account-2";
+    expect(argv.indexOf("gateway stop --force")).toBeGreaterThanOrEqual(0);
+    expect(argv.indexOf("gateway stop --force")).toBeLessThan(argv.indexOf(set));
+    expect(argv.indexOf(set)).toBeLessThan(argv.indexOf("gateway start"));
+    // OpenClaw keeps the order apart from its list of profiles: the verb reads it.
+    expect(JSON.parse(readFileSync(fakeModels, "utf8")).order).toEqual({ openai: ["openai:account-3", "openai:account-2"] });
+    OCA.forget();
+    expect((await rt.call("openclaw", "accounts", {}, "check")).accounts.codex.map((a: any) => a.id)).toEqual(["openai:account-3", "openai:account-2"]);
+    expect(readAccountsFile()).toEqual({ schema: A.ACCOUNTS_SCHEMA, providers: { codex: { order: ["openai:account-3", "openai:account-2"] } } });
+    expect(existsSync(accountsPath())).toBe(true);
+  });
+  it("account.remove: the Gateway stopped, the login signed out, the Gateway started again", async () => {
+    const before = calls(HOME).length;
+    expect(await remove.run({ provider: "codex", account: "openai:account-2" }, {})).toMatchObject({ ok: true });
+    const argv = calls(HOME).slice(before).filter(c => c.bin === "openclaw").map(c => c.argv.join(" "));
+    const out = "models auth logout openai:account-2 --yes --agent main";
+    expect(argv.indexOf("gateway stop --force")).toBeGreaterThanOrEqual(0);
+    expect(argv.indexOf("gateway stop --force")).toBeLessThan(argv.indexOf(out));
+    expect(argv.indexOf(out)).toBeLessThan(argv.indexOf("gateway start"));
+    expect(JSON.parse(readFileSync(fakeModels, "utf8")).profiles.map((p: any) => p.id)).toEqual(["openai:account-3"]);
+  });
+  it("the fake answers as the real one: no --profile-id on setup-token, --agent on each change, --force to stop out of a terminal", async () => {
+    const { execFileSync } = await import("node:child_process");
+    const run = (args: string[]) => { try { execFileSync(process.env.ALTA_OPENCLAW!, args, { env: { ...process.env, FAKE_TTY: "1" }, stdio: "pipe" }); return ""; } catch (e: any) { return String(e.stderr); } };
+    expect(run(["models", "auth", "setup-token", "--provider", "anthropic", "--profile-id", "anthropic:x"])).toContain('does not recognize option "--profile-id"');
+    expect(run(["models", "auth", "logout", "openai:account-2", "--yes"])).toContain("Pass --agent");
+    expect(run(["models", "auth", "order", "set", "--provider", "openai", "openai:account-2"])).toContain("Pass --agent");
+    let refused = "";
+    try { execFileSync(process.env.ALTA_OPENCLAW!, ["gateway", "stop"], { env: { ...process.env, FAKE_TTY: "0" }, stdio: "pipe" }); } catch (e: any) { refused = String(e.stderr); }
+    expect(refused).toContain("--force");
+  });
+  it("a document written from the last reading right after a start keeps the accounts of the one already written", async () => {
+    const { observeAccounts, systemPath } = await import("../server/system/document.mjs" as any);
+    const { mkdirSync } = await import("node:fs");
+    const { dirname } = await import("node:path");
+    mkdirSync(dirname(systemPath()), { recursive: true });
+    writeFileSync(systemPath(), JSON.stringify({ connections: [{ id: "provider/codex", kind: "account", provider: "codex", accounts: [{ id: "openai:a", who: "a@example.test", state: "in-use" }, { id: "openai:b", who: "b@example.test", state: "limited", until: "2026-12-21T14:00:00Z" }] }] }));
+    expect(await observeAccounts({ cached: true, runtime: "openclaw" })).toEqual({ codex: [{ id: "openai:a", who: "a@example.test" }, { id: "openai:b", who: "b@example.test", limitedUntil: "2026-12-21T14:00:00Z" }] });
+  });
+  it("the first reading from the last one also reads the runtime once, in the background, so the accounts come without a guard round", async () => {
+    const { observeAccounts } = await import("../server/system/document.mjs" as any);
+    const fresh = await rt.call("openclaw", "accounts", {}, "check");
+    await vi.waitFor(async () => expect(await observeAccounts({ cached: true, runtime: "openclaw" })).toEqual(fresh.accounts), { timeout: 15000, interval: 200 });
+  });
+  it("a command met by OpenClaw's own maintenance is run again once it ends", async () => {
+    const { oc } = await import("../runtimes/openclaw/lib/oc.mjs" as any);
+    const busy = join(HOME, ".fake-busy");
+    process.env.FAKE_OPENCLAW_BUSY = busy;
+    try {
+      writeFileSync(busy, "2");
+      const r = await oc(["models", "auth", "list", "--agent", "main", "--json"], { wait: 10 });
+      expect(r.ok).toBe(true);
+      expect(readFileSync(busy, "utf8")).toBe("0");
+      writeFileSync(busy, "9");
+      const no = await oc(["models", "auth", "list", "--agent", "main", "--json"], { wait: 10 });
+      expect(no.ok).toBe(false);
+      expect(no.err).toContain("offline maintenance");
+    } finally { delete process.env.FAKE_OPENCLAW_BUSY; }
+  });
+  it("account.add: a plan card that names OpenClaw's own sign-in, in a Terminal window", async () => {
+    const plan = SET.accountAdd.plan({ provider: "codex" }, { installed: true });
+    expect(plan.command).toContain("models auth login --provider openai --profile-id openai:account-n --agent main");
+    expect(SET.accountAdd.plan({ provider: "claude" }, { installed: true }).command).toMatch(/^claude setup-token, then openclaw models auth paste-token/);
+    expect(plan.title).toMatchObject({ en: "Add another ChatGPT account", fr: "Ajouter un autre compte ChatGPT" });
+  });
+});

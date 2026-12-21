@@ -691,10 +691,10 @@ the context returning it); `:name` segments are parameters.
 ### Sessions {#sessions}
 
 `server/routes/sessions.mjs`, `server/sessions/` (the store and git), `core/sessions/session.ts` (the types and the
-rules). Proposal: RFC "Sessions" (`rfcs/0041-sessions.md`). The owner starts a session with one of the machine's
+rules). Proposal: RFC "Sessions" (`rfcs/0044-sessions.md`). The owner starts a session with one of the machine's
 agents, follows it live, answers what it asks, and finds every session of the runtime in one list. A page never talks
 to the runtime: it calls these routes, and the server calls the session verbs of the bound runtime's adapter, which
-are ACP ([alta-runtime-0.1](alta-runtime-0.1.md) §3.4). Only what ACP gives is here: no channel a session came from,
+are ACP ([alta-runtime-0.1](alta-runtime-0.1.md) §3.5). Only what ACP gives is here: no channel a session came from,
 no state of a session this server did not open, no terminal.
 
 ```

@@ -1,4 +1,4 @@
-// Sessions on OpenClaw (alta-runtime §3.4): the seven session verbs, called by the server only. OpenClaw speaks ACP
+// Sessions on OpenClaw (alta-runtime §3.5): the seven session verbs, called by the server only. OpenClaw speaks ACP
 // (Agent Client Protocol) through its own bridge, `openclaw acp`: JSON-RPC on standard input and output, forwarded to
 // the Gateway (OpenClaw docs/cli/acp.md, src/acp/translator.ts). The argv is the constant `["acp"]`, never a shell;
 // what the owner writes goes on standard input inside `session/prompt`, never in argv.
@@ -49,7 +49,7 @@ export const agentOfKey = key => KEY.exec(String(key ?? ""))?.[1];
 /** The key of a new session of an agent (pure but for the random part). */
 export const newKey = agent => `agent:${agent}:alta-${randomUUID()}`;
 
-/** A row of `session/list` as the verb gives it (pure): RuntimeSession of alta-runtime §3.4, or null. */
+/** A row of `session/list` as the verb gives it (pure): RuntimeSession of alta-runtime §3.5, or null. */
 export function rowOf(s, spawnCwd = HOME) {
   if (!s || typeof s !== "object" || typeof s.sessionId !== "string" || !s.sessionId || s.sessionId.length > MAX_ID) return null;
   const agent = agentOfKey(s.sessionId);

@@ -34,7 +34,8 @@
     "mind.choice": "native",
     "mind.local": "native",
     "transcription": "none",
-    "phones": "none"
+    "phones": "none",
+    "accounts": "none"
   },
   "provides": {
     "mind": [

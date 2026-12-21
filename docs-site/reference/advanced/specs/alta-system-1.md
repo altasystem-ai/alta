@@ -330,7 +330,16 @@ connections: [ {
   space?: <space id>                                       a connector installed in a space, a space's sites
   detail?: Text                                            one sentence of the server
   signins?: [ Signin ]                                     a connected row's, or an account's or a part of the machine's: the sign-ins that keep it (below)
+  accounts?: [ Account ]                                   a connected account of a provider: its logins, in their order of use (below)
 } ]
+Account {
+  id: "<runtime provider>:<name>"                          the runtime's own login (OpenClaw: its auth profile)
+  who: string                                              the account as its provider names it, 80 characters at most; never a token or a whole key
+  plan?: string                                            as the runtime says it, 40 characters at most
+  state: "in-use" | "ready" | "limited" | "signed-out"     one in use at a time
+  until?: ISO date                                         limited only: when its limit resets
+  usage?: [ { window: "5h" | "day" | "week" | "month", used: 0..1, resets?: ISO date } ]   shown only
+}
 ```
 
 | Field | Required | Rule |
@@ -345,7 +354,7 @@ connections: [ {
 | `from` | connected: yes | who set it up: `setup` (the system chart), `owner`, or the id of the chart that brought it; absent on a row that is not connected |
 | `usedBy` | yes | the instances that use it, each once, each a release of the document; empty unless connected |
 | `space` | no | the space of a connector installed in a space, or of a space's sites; a space of the document |
-| `detail` | no | one sentence, 160 characters at most in each language: where a provider runs ("On this machine: nothing leaves it." / « Sur cette machine : rien n'en sort. », "Online, through Claude." / « En ligne, par Claude. »), a connector's `summary`, how many sites a browser keeps ("3 sites." / « 3 sites. »); never an `@`, a `://`, a token-like word or a long number |
+| `detail` | no | one sentence, 160 characters at most in each language: where a provider runs when it runs on the machine ("On this machine: nothing leaves it." / « Sur cette machine : rien n'en sort. »), a connector's `summary`, how many sites a browser keeps ("3 sites." / « 3 sites. »); never an `@`, a `://`, a token-like word or a long number |
 
 How the server builds them:
 
@@ -395,6 +404,7 @@ Signin = {
 
 | Field | Rule |
 |---|---|
+| `accounts` | no | a connected account of a provider only (RFC 0039 §1, [`core/system/accounts.ts`](/reference/advanced/core-api/system-accounts)), 1 to 8: the runtime's answer to `accounts` ([alta-runtime-0.1](alta-runtime-0.1) §3.4) in the owner's order (the machine's accounts file `~/.config/alta/accounts.json`, `alta.accounts/0.1`, `{ schema, providers: { <provider>: { order: [ids] } } }`), then the logins it does not name; `signed-out`, `limited` while the runtime will not use it, the first of the others `in-use`, the rest `ready`. The runtime switches to the next at the limit and comes back to the first as soon as its limit resets. Rule `system.connection` |
 | `signins` | 1 to 16 entries (`MAX_SIGNINS`), only on a connected row, an account or a part of the machine; the same `id` and `renew` once |
 | `id` | `signin-<id>` (`SIGNIN_STEP`): `signin-need-<need>` for a provider's, `signin-<id>` for a chart's own `signins`, `signin-need-<need>-site-<n>` for a site |
 | `title` | the provider's name; a chart's sign-in, its connection's title, with the services a `connector.connect` adds ("Google: Search Console and Analytics"); a site, its host |

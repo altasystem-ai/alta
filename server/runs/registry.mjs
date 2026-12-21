@@ -31,6 +31,9 @@ const ALTA_PARTS = ["machine", "mind", "memory", "agents", "map", "modules"];
 const CONFIG_PATHS = [...new Set(MANIFESTS.flatMap(m => m.settings ?? []))].sort();
 const PANES = ["microphone", "speech", "accessibility", "screen", "notifications", "full-disk"];
 const CHANNELS = ["telegram", "whatsapp", "slack", "discord"];
+const ACCOUNT_PROVIDERS = ["claude", "codex", "gemini"];
+const ACCOUNT_PATTERN = "^[a-z][a-z0-9-]{0,31}:[A-Za-z0-9@._+-]{1,80}$";
+const ACCOUNT_ORDER_PATTERN = "^[a-z][a-z0-9-]{0,31}:[A-Za-z0-9@._+-]{1,80}(,[a-z][a-z0-9-]{0,31}:[A-Za-z0-9@._+-]{1,80}){0,7}$";
 const KEY = "^[a-z0-9][a-z0-9._-]{0,63}$";
 const SIGNIN_TOOLS = ["claude", "codex", "gh", "openai", "voyage", "gemini", "antigravity", "postgres", "wacli", "rmapi", "practice"];
 const SIGNIN_FLOWS = ["link-code", "page-code", "device-code", "email-link", "secret", "tool-browser"];
@@ -125,6 +128,12 @@ export const EXECUTORS = [
   { id: "pkg.install", file: "pkg-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "B", undo: "command", progress: true, args: { pkg: PKGS } },
   { id: "runtime.config-set", file: "runtime-config-set.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "auto",
     args: { path: CONFIG_PATHS, value: { kind: "text", max: 500 } } },
+  { id: "account.add", file: "account-add.mjs", cap: "setup", os: MAC_LINUX, hosted: false, writes: true, lot: "C", needs: ["terminal", "gui"], undo: "none", secret: { via: ["terminal"] },
+    args: { provider: ACCOUNT_PROVIDERS } },
+  { id: "account.order", file: "account-order.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none",
+    args: { provider: ACCOUNT_PROVIDERS, order: { kind: "text", max: 800, pattern: ACCOUNT_ORDER_PATTERN } } },
+  { id: "account.remove", file: "account-remove.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none",
+    args: { provider: ACCOUNT_PROVIDERS, account: { kind: "text", max: 120, pattern: ACCOUNT_PATTERN } } },
   { id: "mac.open-pane", file: "mac-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lot: "B", needs: ["gui"], card: "none", args: { pane: PANES } },
   { id: "app.open", file: "app-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lot: "B", needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },
   { id: "channel.connect", file: "channel-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "command", secret: { via: ["tool", "page", "terminal"] },

@@ -38,6 +38,7 @@ import { dirname, join } from "node:path";
 import { HOME, ROOT } from "../lib/paths.mjs";
 import { readLinks } from "../phones/adb.mjs";
 import { readAlert } from "../lib/alert.mjs";
+import { readAccountsFile } from "../lib/accounts-file.mjs";
 import { core } from "../lib/core.mjs";
 import { answersPath, inside, installedChart, instances, MACHINE, release, releaseBindings } from "../lib/charts.mjs";
 import { spacesOfDocument } from "../spaces/store.mjs";
@@ -66,6 +67,7 @@ const SI = await core("system/signins.ts");
 const K = await core("charts/connects.ts");
 const PH = await core("phones/phone.ts");
 const DF = await core("system/defaults.ts");
+const AC = await core("system/accounts.ts");
 
 export const systemPath = () => join(HOME, ".local/state/alta/system.json");
 /**
@@ -197,7 +199,7 @@ const createdBy = (p, chart) => T.createdBy(p ?? {}, chart ?? {});
  *   journal   the repairs journal's lines (guard.mjs `ledgerLines`): each object's `lastRepair` (tell.mjs `lastRepairs`)
  * The caller checks it (`checkSystem`) before anything reads it.
  */
-export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, spaces = S.DEFAULT_SPACES, releases, guard, round = [], observed = [], journal = [], connectors = [], carries, setupDoneAt, systemChart, owner = {}, phones, phoneLinks = [], signinReadings = {} }) {
+export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, spaces = S.DEFAULT_SPACES, releases, guard, round = [], observed = [], journal = [], connectors = [], carries, setupDoneAt, systemChart, owner = {}, phones, phoneLinks = [], signinReadings = {}, logins, accountsFile }) {
   const answerOf = runtime => observed.find(o => o.runtime === runtime)?.answer;
   const atMs = Date.parse(at);
   const readOf = runtime => observed.find(o => o.runtime === runtime)?.at ?? at;
@@ -460,6 +462,8 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     spaces: spaces.map(x => ({ id: x.id, ...(x.bindings ? { bindings: x.bindings } : {}), ...(x.channels?.length ? { channels: x.channels } : {}), ...(siteHosts(x.id) ? { sites: siteHosts(x.id) } : {}) })),
     ...(carries ? { carries } : {}),
     signedIn: id => SI.accountSignedIn(id, signinReadings) || SI.channelHeld(id, signinReadings),
+    // Each account's logins (RFC 0039 §1): the runtime's answer to `accounts`, in the owner's order.
+    accounts: id => (logins?.[id] ? AC.accountsOf(logins[id], accountsFile, id, at) : undefined),
   });
   const connections = SI.withSignins(connRows, { releases: siRels, spaces: spaces.map(x => ({ id: x.id, ...(Array.isArray(x.sites) ? { sites: x.sites } : {}) })), readings: signinReadings, now: at });
   // A todo about a connection names it (RFC 0031 §4).
@@ -575,6 +579,43 @@ export async function observePhones({ cached = false, runtime = machineRuntime()
   return lastPhones;
 }
 
+/** The logins of the document already written, as the runtime's answer would give them (no call). */
+function loginsOfDocument() {
+  const doc = readJson(systemPath());
+  const out = {};
+  for (const c of Array.isArray(doc?.connections) ? doc.connections : []) {
+    if (c?.kind !== "account" || !Array.isArray(c.accounts) || typeof c.provider !== "string") continue;
+    out[c.provider] = c.accounts.map(a => ({ id: a.id, who: a.who, ...(a.plan ? { plan: a.plan } : {}), ...(a.until ? { limitedUntil: a.until } : {}), ...(a.state === "signed-out" ? { signedOut: true } : {}) }));
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** The last answer of the machine's runtime to `accounts` in this process, and whether it was ever asked. */
+let lastLogins, readOnce = false;
+/**
+ * What the machine's runtime says of each account's logins (RFC 0039 §4, read only): the `accounts` of its answer to
+ * `accounts`, or undefined when it has no such verb, fails or cannot tell. With `cached`, the last answer, with no call.
+ */
+export async function observeAccounts({ cached = false, runtime = machineRuntime() } = {}) {
+  // Cached, but never read in this process (a page that asks the sign-ins again just after a start): the accounts of
+  // the document already written, and a first reading now, in the background, that writes the document again once
+  // it is in, instead of leaving the accounts out until the next guard round.
+  if (cached) {
+    if (!readOnce) {
+      readOnce = true;
+      void observeAccounts({ runtime }).then(() => import("./refresh.mjs")).then(m => m.refreshSystem(undefined, { cached: true })).catch(() => {});
+    }
+    return lastLogins ?? loginsOfDocument();
+  }
+  readOnce = true;
+  if (!runtime || !answers(runtime, "accounts", "check")) return (lastLogins = undefined);
+  try {
+    const a = (await call(runtime, "accounts", {}, "check"))?.accounts;
+    lastLogins = a && typeof a === "object" && !Array.isArray(a) ? a : undefined;
+  } catch { lastLogins = undefined; }
+  return lastLogins;
+}
+
 /** Writes in the order they start: a write never replaces the document of one that started after it. */
 let started = 0, written = 0;
 
@@ -599,10 +640,11 @@ export async function writeSystem({ guard, round = [], now = Date.now(), repair 
   const setupDoneAt = readSetupDone();
   const owner = N.ownerFromAnswers(readJson(answersPath()));
   const phones = await observePhones({ cached });
+  const logins = await observeAccounts({ cached });
   // The proofs of the sign-ins (RFC 0038 §3): those not read for a while, unless only the last readings are wanted.
   const inputs = connectionInputs();
   const signinReadings = cached ? storedReadings() : await readSignins(releases, { now, carries: inputs.carries });
-  const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), spaces, releases, guard, round, observed, journal, ...inputs, setupDoneAt, owner, phones, phoneLinks: Object.keys(readLinks()), signinReadings }), { now: iso(now) });
+  const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), spaces, releases, guard, round, observed, journal, ...inputs, setupDoneAt, owner, phones, phoneLinks: Object.keys(readLinks()), signinReadings, logins, accountsFile: readAccountsFile() }), { now: iso(now) });
   const problems = S.checkSystem(doc);
   if (problems.length) return { written: false, path, doc, problems };
   if (ticket < written) return { written: false, path, doc, stale: true };

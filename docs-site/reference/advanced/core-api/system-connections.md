@@ -86,6 +86,8 @@ interface SystemConnection {
   detail?: Text;
   /** Connected only: the sign-ins that keep it, their state and how to sign in again (RFC 0038 §3, core/system/signins.ts). */
   signins?: ConnectionSignin[];
+  /** An account's logins, in their order of use (RFC 0039 §1, core/system/accounts.ts). */
+  accounts?: Account[];
 }
 ```
 
@@ -127,10 +129,10 @@ const sitesConnectionId = (space: string) => …
 
 ### `providerDetail` <Badge type="info" text="function" />
 
-The server's sentence about a provider: where it runs, never an address.
+The server's sentence about a provider: only one that runs on the machine has one (nothing leaves it).
 
 ```ts
-function providerDetail(p: Provider): Text
+function providerDetail(p: Provider): Text | undefined
 ```
 
 ### `ConnRelease` <Badge type="info" text="interface" />
@@ -166,6 +168,8 @@ interface ConnInput {
   carries?: (p: Provider) => boolean;
   /** Is this account's sign-in in place on the machine, or this channel's account held by it (its proof as last read, RFC 0038 §5)? Absent: none is. */
   signedIn?: (providerId: string) => boolean;
+  /** An account's logins in their order (RFC 0039 §1, `accountsOf`). Absent, or no login: none listed. */
+  accounts?: (providerId: string) => Account[] | undefined;
 }
 ```
 

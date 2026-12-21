@@ -418,6 +418,19 @@
      ]
     },
     {
+     "name": "capabilities.accounts",
+     "anchor": "runtime-capabilities-accounts",
+     "depth": 1,
+     "type": "enum",
+     "required": true,
+     "description": "How it offers accounts: native, assisted or none.",
+     "values": [
+      "native",
+      "assisted",
+      "none"
+     ]
+    },
+    {
      "name": "provides",
      "anchor": "runtime-provides",
      "depth": 0,

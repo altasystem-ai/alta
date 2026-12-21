@@ -611,13 +611,20 @@ const resumeHint = (id: string, sp: { space?: string; project?: string }) =>
 
 /** The health of one release in the machine's document (GET /api/system, alta.system/1), or undefined when unread. */
 async function releaseHealth(s: Server, id: string, b: Json): Promise<string | undefined> {
-  try {
-    const r = await s.get("/api/system");
-    if (r.status !== 200) return undefined;
-    const space = typeof b.space === "string" ? b.space.split("@")[0] : undefined;
-    const row = ((r.body?.releases ?? []) as Json[]).find(x => x.chart === id && (b.project ? x.project === b.project : !x.project) && (!space || space === "default" || x.space === space));
-    return typeof row?.health === "string" ? row.health : undefined;
-  } catch { return undefined; }
+  const space = typeof b.space === "string" ? b.space.split("@")[0] : undefined;
+  // The server writes the document again just after it records a release, without waiting: a release it answers for
+  // that the document does not name yet is waited for a few seconds, never read as installed meanwhile.
+  for (let i = 0; i < 20; i++) {
+    try {
+      const r = await s.get("/api/system");
+      if (r.status === 200) {
+        const row = ((r.body?.releases ?? []) as Json[]).find(x => x.chart === id && (b.project ? x.project === b.project : !x.project) && (!space || space === "default" || x.space === space));
+        if (typeof row?.health === "string") return row.health;
+      }
+    } catch { return undefined; }
+    await new Promise(res => setTimeout(res, 250));
+  }
+  return undefined;
 }
 
 /** `alta rollback <chart> [<revision>] [--yes] [--replace-edited]`: a new revision with an earlier one's version, values and files. */

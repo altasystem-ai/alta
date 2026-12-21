@@ -1,9 +1,9 @@
-# RFC 0041: Sessions: an owner talks with an agent and follows it live; the runtime side is ACP
+# RFC 0044: Sessions: an owner talks with an agent and follows it live; the runtime side is ACP
 
 | | |
 |---|---|
 | State | accepted |
-| Format | `alta.runtime/0.1` (seven optional session verbs, §3.4), the table of routes (`/api/sessions`), a file of the server (`alta.sessions/0.1`) |
+| Format | `alta.runtime/0.1` (seven optional session verbs, §3.5), the table of routes (`/api/sessions`), a file of the server (`alta.sessions/0.1`) |
 | Issue | none (from the owner's request: start a session with an agent, follow it, answer what it asks, find every session in one list) |
 | Authors | the maintainers |
 
@@ -40,7 +40,7 @@ What is outside: what ACP does not give is not in the contract. No channel a ses
 session this server did not open, no terminal, no dashboard, no schedule, no context of a project. A page talks to
 the server only, never to the runtime.
 
-### 2. Seven session verbs, all or none (`alta.runtime/0.1` §3.4)
+### 2. Seven session verbs, all or none (`alta.runtime/0.1` §3.5)
 
 | Verb | ACP | Input | Output |
 |---|---|---|---|
@@ -203,7 +203,7 @@ verb `send` are unchanged.
 - **Adapter**: `runtimes/lib/acp.mjs` (the ACP client any adapter can use), `runtimes/openclaw/lib/sessions.mjs`.
 - **Server**: `server/sessions/` (the store, git), `server/routes/sessions.mjs`, the routes table.
 - **SDK, JSON schema**: none (no document gains a field).
-- **Docs**: `docs/standards/alta-runtime-0.1.md` §3.4, `docs/standards/runs-routes-checks.md` "Sessions",
+- **Docs**: `docs/standards/alta-runtime-0.1.md` §3.5, `docs/standards/runs-routes-checks.md` "Sessions",
   `docs/standards/test-fakes.md`, the runtimes pages of the docs (reference, writing an adapter).
 - **Tests and fakes**: `tests/sessions.test.ts`, `tests/sessions-server.test.ts`, the fake bridge
   `tests/fakes/openclaw/commands/acp.mjs`, the fake `git`.

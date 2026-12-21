@@ -174,6 +174,11 @@ export const CONFIG_PATHS: readonly string[] = runtimeSettings();
 export const PANES = ["microphone", "speech", "accessibility", "screen", "notifications", "full-disk"] as const;
 /** Chat channels a step may connect (through the bound runtime). */
 export const CHANNELS = ["telegram", "whatsapp", "slack", "discord"] as const;
+/** The minds whose logins the runtime keeps several of (RFC 0039 §4). */
+export const ACCOUNT_PROVIDERS = ["claude", "codex", "gemini"] as const;
+/** An account's id, the runtime's login (core/system/accounts.ts ACCOUNT_ID), and an order of them. */
+export const ACCOUNT_PATTERN = "^[a-z][a-z0-9-]{0,31}:[A-Za-z0-9@._+-]{1,80}$";
+export const ACCOUNT_ORDER_PATTERN = "^[a-z][a-z0-9-]{0,31}:[A-Za-z0-9@._+-]{1,80}(,[a-z][a-z0-9-]{0,31}:[A-Za-z0-9@._+-]{1,80}){0,7}$";
 
 const KEY = "^[a-z0-9][a-z0-9._-]{0,63}$";
 
@@ -295,6 +300,14 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // Changes one setting of the bound runtime (its manifest's `settings`), after a dry run in the plan.
   { id: "runtime.config-set", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "auto",
     args: { path: CONFIG_PATHS, value: { kind: "text", max: 500 } } },
+  // The logins of a mind kept by the runtime (RFC 0039 §4): one more (signed in in a Terminal window, the secret typed in
+  // the runtime's own prompt), their order of use, one less.
+  { id: "account.add", cap: "setup", os: MAC_LINUX, hosted: false, writes: true, net: "run", hosts: [...CLAUDE_SIGNIN_HOSTS, ...OPENAI_SIGNIN_HOSTS, "generativelanguage.googleapis.com", "aistudio.google.com"], needs: ["terminal", "gui"], undo: "none", secret: { via: ["terminal"] },
+    args: { provider: ACCOUNT_PROVIDERS } },
+  { id: "account.order", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
+    args: { provider: ACCOUNT_PROVIDERS, order: { kind: "text", max: 800, pattern: ACCOUNT_ORDER_PATTERN } } },
+  { id: "account.remove", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
+    args: { provider: ACCOUNT_PROVIDERS, account: { kind: "text", max: 120, pattern: ACCOUNT_PATTERN } } },
   // Opens a pane of System Settings, or an app: changes nothing, so no card.
   { id: "mac.open-pane", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["gui"], card: "none", args: { pane: PANES } },
   { id: "app.open", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },

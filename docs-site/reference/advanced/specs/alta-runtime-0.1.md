@@ -11,7 +11,7 @@ Code: [`core/runtimes/`](https://github.com/altasystem-ai/alta/tree/main/core/ru
 `registry.gen.ts` that `npm run runtimes:gen` writes from `runtimes/*/runtime.json` (a test fails when it is stale: an
 adapter is added without editing core), `tools.ts` the Alta tools and `translateTools`, `capabilities.ts`
 `requiredCapabilities` and `degrade`, `select.ts` `bindRuntime`, `locality.ts`, `observe.ts` the answer of `observe` and
-its conformance), [`core/sessions/session.ts`](/reference/advanced/core-api/sessions-session) (what the session verbs of §3.4 carry, turned into what a page reads), [`server/runtimes/`](https://github.com/altasystem-ai/alta/tree/main/server/runtimes) (the dispatcher: an abstract executor or check goes to the adapter of the runtime
+its conformance), [`server/runtimes/`](https://github.com/altasystem-ai/alta/tree/main/server/runtimes) (the dispatcher: an abstract executor or check goes to the adapter of the runtime
 its chart is bound to; `observe`), `runtimes/<id>/` (one folder per
 adapter: its manifest `runtime.json`, its code, its tests, its chart `runtime-<id>`), `engine/lib/alta_runtime.py` (the
 engine's reader), [`docs/standards/schemas/alta.runtime.schema.json`](https://github.com/altasystem-ai/alta/blob/main/docs/standards/schemas/alta.runtime.schema.json) (the manifest's JSON Schema, from the SDK). Tests: `tests/runtimes*.test.ts` ([`tests/runtimes-observe.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/runtimes-observe.test.ts) for §3.2), [`tests/runtime-purity.test.ts`](https://github.com/altasystem-ai/alta/blob/main/tests/runtime-purity.test.ts), `engine/tests/test_runtimes.py`.
@@ -100,6 +100,7 @@ Rules (`checkRuntime`, rule ids `runtime.*`):
 | `mind.local` | think with a model on the machine |
 | `transcription` | transcribe voice notes with a program of the machine (`bind { kind: "transcription" }`) |
 | `phones` | list the phones paired to it and, on one whose owner turned its screen control on, see the screen and do one act (the verbs `phones`, `phone.see`, `phone.act`, section 3.3; RFC 0036) |
+| `accounts` | keep several logins of one mind's provider, use them in an order and switch to the next when one reaches its limit (the verbs `accounts` and `account.set`, section 3.4; RFC 0039) |
 
 Levels: `native`, the runtime does it itself; `assisted`, the adapter does it for the runtime (a job of the guard loop
 that fires an automation, a file the adapter keeps in step); `none`, it cannot.
@@ -178,11 +179,11 @@ selects it for the runtime's own program (`profile.env`).
 
 ## 3. The verbs
 
-An adapter answers twelve verbs, and twelve it may leave out: `observe` (section 3.2), `mcp.set` (an MCP server of a
+An adapter answers twelve verbs, and five it may leave out: `observe` (section 3.2), `mcp.set` (an MCP server of a
 chart, alta-chart §10a; an adapter without it cannot connect one, and the step says the runtime does not answer it),
-the three verbs of phones, `phones`, `phone.see` and `phone.act` (section 3.3), which go with the capability
-`phones`: an adapter that says `phones: "none"` leaves them out, and the seven session verbs (section 3.4), all of
-them or none. Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
+and the three verbs of phones, `phones`, `phone.see` and `phone.act` (section 3.3), which go with the capability
+`phones`: an adapter that says `phones: "none"` leaves them out; likewise the two verbs of accounts, `accounts` and
+`account.set` (section 3.4), which go with the capability `accounts`. Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
 unchanged): today the adapter `openclaw` is called in the server's process, through exactly this contract; an adapter
 in another process will be called over JSON-RPC on standard input and output with the same messages. A verb that writes
 has three modes, as a part has (alta-chart §11): `plan` (reads the live state, returns the plan card, writes nothing),
@@ -509,102 +510,47 @@ status --json` (read only); `accessibility` is true when the node declares both 
 and `--params {"snapshotId":…,"action":…}`: a constant argv, the JSON one argument, never a shell. The answer of
 `nodes invoke` is `{ ok, payload | payloadJSON }`. Verified with OpenClaw 2026.12.10 and 2026.12.12.
 
-### 3.4 Sessions: the seven session verbs, and ACP
+### 3.4 Accounts: `accounts`, `account.set`
 
-Proposal: RFC "Sessions" (`rfcs/0041-sessions.md`). A **session** is a conversation with one agent, kept by the
-runtime. The owner starts one, follows it live, answers what the agent asks and finds every session of the runtime
-in one list, through the routes `/api/sessions` of the server ([runs-routes-checks](runs-routes-checks),
-"Sessions"). Between the server and an adapter, the contract for sessions is **ACP**, the Agent Client Protocol
-(https://agentclientprotocol.com): the verbs below are ACP's methods under the names of this page, and what they
-carry is ACP's own objects, as they are. What ACP does not give is not in the contract: no channel a session came
-from, no state of a session the server did not open, no terminal.
+Proposal: RFC 0039 (`rfcs/0039-accounts-rotation-fallback.md`). An **account** is one login of a mind's provider that
+the runtime keeps (OpenClaw: an auth profile). The runtime uses a provider's accounts in an order and switches to the
+next only when one reaches its limit; Alta keeps the owner's order and how the first comes back in its accounts file
+(`~/.config/alta/accounts.json`, `alta.accounts/0.1`, mode 600, no secret) and shows them in the document
+([alta-system-1](alta-system-1) §3b `accounts`). Both verbs are called by the server only.
 
-These verbs are called by the server only: never by a chart, a step or an agent. They have one mode. An adapter
-answers all seven or none: with one missing, the server answers `support: "none"` and calls none of them. They go
-with no capability of the manifest: a chart never asks for sessions.
-
-| Verb | ACP | Input | Output |
+| Verb | Writes | Input | Output |
 |---|---|---|---|
-| `session.list` | `session/list` | `{ cursor? }` | `{ sessions: RuntimeSession[], next? }`: one page, newest first; `next` the cursor of the page after |
-| `session.new` | `session/new` | `{ agent, cwd }` (`agent`: its runtime name; `cwd`: an absolute folder) | `{ session, modes? }`: the new session's id; the session is held open |
-| `session.load` | `session/load` | `{ session, cwd }` | `{ modes? }`: the session is held open; its history comes as updates before the answer |
-| `session.prompt` | `session/prompt` | `{ session, text }` (`text`: 16000 characters at most, as `send`; on the program's standard input, never in argv) | `{ stop }` when the turn ends: ACP's stop reason (`end_turn`, `max_tokens`, `max_turn_requests`, `refusal`, `cancelled`) |
-| `session.mode` | `session/set_mode` | `{ session, mode }` | `{}` |
-| `session.cancel` | `session/cancel` | `{ session }` | `{}`: the turn that runs is asked to stop and ends with `stop: "cancelled"` |
-| `session.close` | `session/close` | `{ session }` | `{}`: the session is no longer held; it stays in the runtime |
+| `accounts` | no | `{}` | `{ accounts: { <provider>: RuntimeAccount[] } }`, by Alta's provider id, in the runtime's order; a provider with no login is left out |
+| `account.set` | yes | `{ state: "add", provider }`, `{ state: "order", provider, order: string[] }` or `{ state: "remove", provider, account }` | plan, apply, check as above |
 
 ```
-RuntimeSession {
-  id: string                                the runtime's own id of the session, 300 characters at most
-  agent?: string                            the runtime name of its agent; absent when the runtime cannot tell
-                                            (the server then lists no row for it)
-  title?: string                            the runtime's title, one line
-  at?: ISO date                             its last activity
-  cwd?: string                              its folder, absolute, when the runtime keeps one
+RuntimeAccount {
+  id: string                                <provider>:<name>, the runtime's id of the login
+  who?: string                              the account as its provider names it (an address, "API key"); never a secret
+  plan?: string                             as the provider says it
+  limitedUntil?: ISO date                   until when the runtime will not use it (a limit, a cooldown)
+  signedOut?: boolean                       its sign-in ended and the runtime cannot renew it
 }
 ```
 
-`modes` is ACP's `SessionModeState`, `{ currentModeId, availableModes: [{ id, name, description? }] }`.
+`add` opens the runtime's own sign-in in a Terminal window: the secret is typed there, never through Alta. The
+executors `account.add`, `account.order` and `account.remove` (capability `setup`) call it.
 
-**A held session.** `session.new` and `session.load` open a session and keep it open (for a runtime with an ACP
-program: that program, one per session). For as long as it is held, the adapter hands the server what the runtime
-says through two things the server lends in `ctx` for the life of the session, which never cross as data:
-
-- `ctx.update(update)`: one ACP `SessionUpdate`, the `update` object of a `session/update` notification, as it is
-  (`user_message_chunk`, `agent_message_chunk`, `agent_thought_chunk`, `tool_call`, `tool_call_update`, `plan`,
-  `current_mode_update`, `session_info_update`, and the others, which the server leaves aside). Over JSON-RPC: a
-  notification.
-- `ctx.ask(request)`: one ACP permission request, `{ toolCall, options: [{ optionId, name, kind }] }`
-  (`session/request_permission`); it resolves with ACP's `RequestPermissionOutcome`, `{ outcome: "selected",
-  optionId }` or `{ outcome: "cancelled" }`. Over JSON-RPC: a request the adapter sends. The answer is the owner's or
-  none: with nobody to ask (no `ctx.ask`, no turn of the server running), the adapter answers `cancelled`. Neither
-  an adapter nor the server ever answers `selected` on its own.
-
-Rules every adapter follows:
-
-- **A constant argv, never a shell.** What the owner writes reaches the runtime only inside `session/prompt`.
-- **The agent gets nothing of the machine through the client.** The adapter says in `initialize` that it reads and
-  writes no file and opens no terminal (`clientCapabilities: { fs: { readTextFile: false, writeTextFile: false },
-  terminal: false }`), and answers no such request. It sends no MCP server of its own (`mcpServers: []`).
-- **One turn at a time in a session.** `session.prompt` while one runs answers `TurnRuns`; the server keeps the
-  owner's next text and sends it when the turn ends.
-- **Errors** are `{ error, code }`, `error` one line in the runtime's own words: `BadInput`; `SessionClosed` (the
-  session is not held, or its program ended: the server opens it again with `session.load` before the next turn);
-  `TurnRuns`; `RuntimeRefused` (the runtime answered an error); `RuntimeSilent` (it did not answer in time).
-- **Nothing of a text is logged** by an adapter, and no session id, title or text goes in an argv.
-
-What the server makes of ACP for a page ([`core/sessions/session.ts`](/reference/advanced/core-api/sessions-session), `reduceUpdate`, `askOf`, `modesOf`):
-
-| ACP | For a page |
-|---|---|
-| `user_message_chunk`, `agent_message_chunk` | an item `owner` or `agent`; the chunks of one message are one item, then more text for it. The owner's own text echoed during a turn the server sent is not a second item |
-| `agent_thought_chunk` | an item `step` with `tool: "think"`, its title the first words of the thought, `running` until something else comes |
-| `tool_call`, `tool_call_update` | an item `step` by `toolCallId`: `title`, `status` (`pending`, `in_progress` → `running`, `completed` → `done`, `failed`), `tool` from `kind` (`delete` and `move` → `edit`, `switch_mode` → `other`), `paths` from `locations` (relative to the session's folder when inside it, `~/…` under the home) |
-| `plan` | the plan: `[{ title: content, status }]` (`in_progress` → `running`, `completed` → `done`) |
-| `session/request_permission` | the ask: `{ id, title: toolCall.title, step?, options: [{ id: optionId, label: name, kind }] }` (`allow_once` → `allow`, `allow_always` → `allow-always`, `reject_once` → `reject`, `reject_always` → `reject-always`) |
-| `SessionModeState`, `current_mode_update` | the modes: `{ current, available: [{ id, title: name }] }` |
-| `session_info_update` | the session's title and last activity |
-| a turn that ends `cancelled`, or with an error | every step still `pending` or `running` is `failed` |
-
-OpenClaw (`runtimes/openclaw/lib/sessions.mjs`): its own ACP bridge, `openclaw acp`, a constant argv, started in the
-home folder with OpenClaw's profile like every program of the adapter; one process per held session, one per list,
-ended when the session is closed, the list answered or the server stops. Read in OpenClaw's documentation
-(docs/cli/acp.md) and source (src/acp/translator.ts), 2026.12:
-
-- A session of the Gateway is named by its key, `agent:<agent id>:<rest>`. The bridge lists every session with
-  `sessionId` = that key and takes the key back in `session/load`: the key is the session's `id`, and its second
-  part the session's `agent`. A key of another form names no agent.
-- ACP picks no agent: `session.new` sends `session/new` with `_meta.sessionKey: "agent:<agent>:alta-<uuid>"`. The
-  bridge answers a `sessionId` of its own for the life of the process, which the adapter keeps beside the key.
-- With a key given, the Gateway does not keep the folder of the session, and the bridge lists such a session with
-  its own working directory: a listed `cwd` equal to the folder the bridge was started in is left out. A session
-  whose title is its key has no title.
-- `session/load` replays the owner's and the agent's texts and the thoughts, not past tool calls. The bridge sends
-  no `plan` today. Its modes are the Gateway's thought levels (`session/set_mode` sets the level). A permission
-  request (an exec approval of the Gateway) comes only during a turn of this bridge. A second `session/prompt` on
-  a session cancels the turn that runs, which is why the server sends one at a time.
-
-Not tried on a real OpenClaw yet: the tests run on the fake bridge of [`tests/fakes`](https://github.com/altasystem-ai/alta/tree/main/tests/fakes) ([test-fakes](test-fakes)).
+OpenClaw: every command names `--agent main` (with several agents OpenClaw asks whose auth store; the main agent's
+is the shared one the others read through). `accounts` reads `openclaw models auth list --json`, `openclaw models auth order get --provider <p> --json` (the order it uses them in: the list keeps the order they were saved in) and
+`openclaw models status --json`, one after the other; a route through another program's own sign-in
+(`auth.runtimeAuthRoutes`: Claude through Claude Code, ChatGPT through Codex) keeps no profile and is listed as one
+account `<provider>:route-<runtime>`, never put in OpenClaw's order nor signed out from here. `add` opens a Terminal
+window that runs `openclaw models auth paste-token` (Claude, after `claude setup-token`, which prints the token of the
+account signed in), `login` (ChatGPT) or `paste-api-key` (Gemini) with `--profile-id <provider>:account-<n>`;
+`order` runs `openclaw models auth order set --provider <p> <ids…>` and `remove` runs
+`openclaw models auth logout <id> --yes`. Each change runs with the Gateway stopped before (`openclaw gateway stop --force`: OpenClaw writes its
+auth store only offline, and asks a confirmation out of a terminal without `--force`) and started again after, also
+when the Terminal window is closed or the command interrupted; `claude setup-token` runs before the Gateway stops, so
+the agents keep running while the owner signs in. A command refused because OpenClaw's state is under its own
+maintenance ("offline maintenance … retry when it finishes") is run again a few times, two seconds apart.
+`accounts` and the owner's "Check the sign-ins" read the logins now; an AI the runtime holds logins of is a
+connected account, whatever a proof of Alta says.
 
 ## 4. Routing
 
@@ -638,7 +584,7 @@ their fields. `agent { id, server? }`: with `server` (an MCP server's runtime na
 agent's switches also let it reach a tool of that server; the proof that an agent of one instance never reaches
 another instance's Alta server. A check the bound adapter does not answer is `unverifiable`, never `pass`.
 
-No executor and no check routes to the session verbs (§3.4): the routes `/api/sessions` call them. No executor and no check routes to `observe`: the server calls it itself, once per runtime and target, through the
+No executor and no check routes to `observe`: the server calls it itself, once per runtime and target, through the
 dispatcher (§3.2). The check `automation { key, enabled?, ranWithinHours? }` reads its `automations` so
 ([runs-routes-checks](runs-routes-checks)): an adapter that cannot tell makes it `unverifiable`.
 
@@ -883,9 +829,7 @@ alta runtime test <id>                      the conformance charts (hello, clock
    `npm run runtimes:gen` adds it to the registry.
 2. Fill the manifest honestly: a capability it cannot enforce is `none`; map each Alta tool to the units that give it.
 3. Implement `describe` and `detect`, then the verbs; each writing verb's `plan` first. Keep the owner label the
-   server gives and answer `observe` (§3.2); until then the dispatcher answers `"unknown"` for it. For a runtime
-   that has an ACP program, the seven session verbs (§3.4) are that program's argv given to `runtimes/lib/acp.mjs`
-   (`connect`, `initializeParams`) and the names of its sessions and agents; until then the owner sees no session.
+   server gives and answer `observe` (§3.2); until then the dispatcher answers `"unknown"` for it.
 4. `alta runtime test <id>` passes the conformance charts.
 5. Write its chart `runtime-<id>`.
 

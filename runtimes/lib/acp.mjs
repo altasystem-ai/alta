@@ -1,5 +1,5 @@
 // A client of ACP (Agent Client Protocol, https://agentclientprotocol.com) over a program's standard input and output:
-// JSON-RPC 2.0, one message per line. The session verbs of an adapter (alta-runtime §3.4) are ACP's own methods, so an
+// JSON-RPC 2.0, one message per line. The session verbs of an adapter (alta-runtime §3.5) are ACP's own methods, so an
 // adapter whose runtime has an ACP program gives its argv here and maps nothing but names.
 //
 //   connect({ program, args, env, cwd, onUpdate, onAsk, onExit })

@@ -61,7 +61,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/projects/kits.ts`](./projects-kits) | 20 | The kits a project chart installs into a project's folder (RFC 0029 §4, alta-spaces-0.1 §6): |
 | [`core/projects/project.ts`](./projects-project) | 16 | Projects (RFC 0029 §2, alta-spaces-0.1 §6): |
 | [`core/runs/card.ts`](./runs-card) | 23 | The plan card an executor's `plan` returns (POST /api/runs/plan → `card`), as the page reads it, and the words of a run's report lines. |
-| [`core/runs/executors.ts`](./runs-executors) | 27 | The closed list of executors (PLAN-V2 §3.3), as the core knows it: |
+| [`core/runs/executors.ts`](./runs-executors) | 30 | The closed list of executors (PLAN-V2 §3.3), as the core knows it: |
 | [`core/runs/inputs.ts`](./runs-inputs) | 33 | What a step asks the owner before its executor runs (steps format 0.3, `Step.inputs`), and how the answers become the executor's arguments. |
 | [`core/runs/phases.ts`](./runs-phases) | 11 | The phases of the executors that report progress (the `phases` of their row in core/runs/executors.ts): |
 | [`core/runs/signin.ts`](./runs-signin) | 20 | Sign-in with a program's own command line, as the standard declares it (docs/standards/runs-routes-checks.md, "Sign-in"). |
@@ -80,6 +80,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/steps/checks.ts`](./steps-checks) | 34 | Checks, the proofs of a step or a chart, and the closed list of their types. |
 | [`core/steps/step.ts`](./steps-step) | 28 | Steps, what a chart's install plan, or any file that holds steps, asks of the owner, one at a time. |
 | [`core/steps/text.ts`](./steps-text) | 3 | The words of a step, a check or a chart, in the reader's language. |
+| [`core/system/accounts.ts`](./system-accounts) | 18 | The accounts of a provider (RFC 0039 §1, alta-system-1 §3b): |
 | [`core/system/connections.ts`](./system-connections) | 21 | The connections of a machine and its first setup, in alta.system/1 (docs/standards/alta-system-1.md §3b and §3c, RFC 0031 §4 and §5). |
 | [`core/system/defaults.ts`](./system-defaults) | 16 | The machine's default provider of each kind of account, in alta.system/1 (docs/standards/alta-system-1.md §3d, RFC 0031 §6): |
 | [`core/system/document.ts`](./system-document) | 79 | The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): |

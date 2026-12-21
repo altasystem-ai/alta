@@ -84,7 +84,7 @@ Read in OpenClaw's source and docs (2026.11.1 to 2026.12.10):
 
 Tests: `tests/openclaw-spaces.test.ts`, on the fake OpenClaw (which rewrites ids as the real one does).
 
-## Sessions (alta-runtime §3.4)
+## Sessions (alta-runtime §3.5)
 
 `lib/sessions.mjs` answers the seven session verbs over OpenClaw's own ACP bridge, `openclaw acp` (JSON-RPC on
 standard input and output; the client is `../lib/acp.mjs`). One process per held session, one per list; each is

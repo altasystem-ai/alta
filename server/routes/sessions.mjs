@@ -1,4 +1,4 @@
-// The sessions of the machine's agents (runs-routes-checks, "Sessions"; alta-runtime §3.4): the owner starts a session
+// The sessions of the machine's agents (runs-routes-checks, "Sessions"; alta-runtime §3.5): the owner starts a session
 // with an agent, follows it live, answers what it asks, and finds every session of the runtime in one list. Behind
 // the server's token and exact Host and Origin checks like every route (http.mjs). A page never talks to the runtime:
 // the runtime side is the adapter's session verbs (ACP), held by server/sessions/store.mjs.

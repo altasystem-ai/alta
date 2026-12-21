@@ -156,7 +156,7 @@ A session is a conversation with one agent, kept by the runtime. The owner start
 
 While a session is held open, the adapter calls `ctx.update(update)` with each ACP `SessionUpdate`, and `ctx.ask(request)` with each permission request; `ctx.ask` resolves with the owner's answer, or `{ outcome: "cancelled" }`. An adapter never agrees in the owner's place. The owner's text reaches the runtime on standard input, never in argv, and the adapter offers the agent no file and no terminal of the machine through the client. A failure is `{ error, code }`.
 
-These verbs are called by the server only. An adapter answers all seven or none: with one missing, the server says the runtime has no sessions and a page shows none ([the specification, §3.4](/reference/advanced/specs/alta-runtime-0.1)).
+These verbs are called by the server only. An adapter answers all seven or none: with one missing, the server says the runtime has no sessions and a page shows none ([the specification, §3.5](/reference/advanced/specs/alta-runtime-0.1)).
 
 `RenderInput` is everything the runtime needs to render one agent. The server builds it from the installed chart and its release, so an adapter never reads Alta's files and can run in another process:
 

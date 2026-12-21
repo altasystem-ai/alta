@@ -43,7 +43,7 @@ DEFAULT = "openclaw"   # the runtime of every world and release that names none 
 ID_RE = re.compile(r"^[a-z][a-z0-9-]{1,31}$")
 CAPABILITIES = ("agent.persistent", "agent.files", "skills", "schedule", "channel", "browser", "mcp", "multi-agent",
                 "permissions.tools", "exec.allowlist", "mind.choice", "mind.local",
-                "transcription", "phones")
+                "transcription", "phones", "accounts")
 LEVELS = ("native", "assisted", "none")
 KEYS = ("$comment", "schema", "id", "title", "adapter", "runtime", "chart", "hosts", "local", "capabilities", "provides", "repairs", "installHosts",
         "tools", "home", "profile", "bin", "settings", "extension")

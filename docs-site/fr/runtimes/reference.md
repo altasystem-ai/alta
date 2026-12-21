@@ -157,7 +157,7 @@ Une session est une conversation avec un agent, gardée par le runtime. Le propr
 
 Tant qu'une session est tenue ouverte, l'adaptateur appelle `ctx.update(update)` avec chaque `SessionUpdate` d'ACP, et `ctx.ask(request)` avec chaque demande de permission ; `ctx.ask` se résout avec la réponse du propriétaire, ou `{ outcome: "cancelled" }`. Un adaptateur n'accepte jamais à la place du propriétaire. Le texte du propriétaire arrive au runtime sur l'entrée standard, jamais dans argv, et l'adaptateur n'offre à l'agent ni fichier ni terminal de la machine à travers le client. Un échec est `{ error, code }`.
 
-Ces verbes ne sont appelés que par le serveur. Un adaptateur répond aux sept ou à aucun : s'il en manque un, le serveur dit que le runtime n'a pas de sessions et une page n'en montre aucune ([la spécification, §3.4](/reference/advanced/specs/alta-runtime-0.1)).
+Ces verbes ne sont appelés que par le serveur. Un adaptateur répond aux sept ou à aucun : s'il en manque un, le serveur dit que le runtime n'a pas de sessions et une page n'en montre aucune ([la spécification, §3.5](/reference/advanced/specs/alta-runtime-0.1)).
 
 `RenderInput` est tout ce dont le runtime a besoin pour rendre un agent. Le serveur le construit depuis le chart installé et sa release, donc un adaptateur ne lit jamais les fichiers d'Alta et peut tourner dans un autre processus :
 

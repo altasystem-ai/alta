@@ -1,4 +1,4 @@
-// Sessions (RFC "Sessions": the session verbs of alta-runtime §3.4, the routes /api/sessions of runs-routes-checks).
+// Sessions (RFC "Sessions": the session verbs of alta-runtime §3.5, the routes /api/sessions of runs-routes-checks).
 // A session is a conversation with one agent that the runtime keeps. The runtime layer speaks ACP (Agent Client
 // Protocol): an adapter hands the server ACP's own `session/update` payloads and permission requests, and this file
 // turns them into what a page reads (items, a plan, an ask, modes). Pure: no disk, no clock of its own, no network.
@@ -45,7 +45,7 @@ export interface Ask { id: string; title: string; step?: string; options: { id: 
 /** The modes of a session (ACP session modes). */
 export interface Modes { current: string; available: { id: string; title: string }[] }
 
-/** A session as an adapter's `session.list` names it (alta-runtime §3.4). */
+/** A session as an adapter's `session.list` names it (alta-runtime §3.5). */
 export interface RuntimeSession { id: string; agent?: string; title?: string; at?: string; cwd?: string }
 
 // ---------------------------------------------------------------- limits
@@ -63,7 +63,7 @@ export const MAX_PATHS = 20;
 export const MAX_PATCH_BYTES = 200 * 1024;
 /** The most characters of a runtime's own session id. */
 export const MAX_RUNTIME_SESSION_ID = 300;
-/** The session verbs of an adapter (alta-runtime §3.4): all of them, or none. */
+/** The session verbs of an adapter (alta-runtime §3.5): all of them, or none. */
 export const SESSION_VERBS = ["session.list", "session.new", "session.load", "session.prompt", "session.mode", "session.cancel", "session.close"] as const;
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);

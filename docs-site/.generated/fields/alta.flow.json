@@ -965,7 +965,8 @@
       "mind.choice",
       "mind.local",
       "transcription",
-      "phones"
+      "phones",
+      "accounts"
      ],
      "when": "when `agreeable` is `true`"
     },
