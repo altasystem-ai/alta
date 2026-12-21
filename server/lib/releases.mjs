@@ -1146,13 +1146,18 @@ function writeOwner(fields) {
  * something was written.
  */
 export function writeDefault(kind, provider) {
+  const row = N.provider(provider);
+  if (!row || row.kind !== kind) throw err(400, `${provider} is not a provider of ${kind}`);
+  // A channel the engine has no word for (WhatsApp, Slack, Discord) has no answer: the default space alone keeps it.
   const o = N.ownerAnswer(kind, provider);
-  if (!o) throw err(400, `${provider} is not a provider of ${kind}`);
+  if (!o && kind !== "channel") throw err(400, `${provider} is not a provider of ${kind}`);
   const before = readJson(answersPath()) ?? {};
-  const same = Object.entries(o).every(([k, v]) => before[k] === v);
+  const same = !o || Object.entries(o).every(([k, v]) => before[k] === v);
   if (!same) writeOwner(o);
+  // The machine's default channel is always the default space's (RFC 0040 §2); another kind's only when it keeps one.
   const def = readSpaces()?.spaces.find(x => x.id === DEFAULT_SPACE);
-  const space = def?.bindings?.[kind] !== undefined && def.bindings[kind] !== provider ? setSpaceBinding(DEFAULT_SPACE, kind, provider).written : false;
+  const keeps = kind === "channel" ? !!def : def?.bindings?.[kind] !== undefined;
+  const space = keeps && def.bindings?.[kind] !== provider ? setSpaceBinding(DEFAULT_SPACE, kind, provider).written : false;
   return !same || space;
 }
 

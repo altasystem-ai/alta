@@ -101,6 +101,20 @@ sys.exit(0 if d == {"engine": "postgres", "port": 5432, "deep": {"on": True}, "v
   t "no Python: a broken config file is left as it is, exit 3" $(( rc != 3 )) "$rc"
 fi
 
+# live: the provider is asked with the key on curl's standard input, never in its arguments (a fake curl)
+B=$T/bin; mkdir -p $B
+print -r -- '#!/bin/bash
+printf "%s\n" "$*" >"$FAKE_DIR/argv"; cat >"$FAKE_DIR/stdin"; printf %s "$FAKE_CODE"' >$B/curl; chmod +x $B/curl
+live() { FAKE_DIR=$T FAKE_CODE=$1 PATH=$B:$PATH "$K" live $2 2>$T/err; print -r -- "rc=$?"; }
+rm -f $CF
+[[ $(live 200 openai) == "rc=1" && ! -e $T/argv ]]; t "live with no key: exit 1, nobody asked" $?
+print -r -- "$KEY" | "$K" set openai >/dev/null; print -r -- "$KEY2" | "$K" set voyage >/dev/null
+[[ $(live 200 openai) == $'accepted\nrc=0' ]]; t "live: a key OpenAI accepts" $?
+grep -qF "Bearer $KEY" $T/stdin && ! grep -qF "$KEY" $T/argv; t "live: the key on standard input only" $?
+[[ $(live 200 voyage) == $'accepted\nrc=0' ]] && grep -qF "Bearer $KEY2" $T/stdin && grep -q api.voyageai.com $T/argv; t "live: Voyage is asked with its own key" $?
+[[ $(live 401 openai) == "rc=1" ]] && ! grep -qF "$KEY" $T/err; t "live: a refused key, exit 1, the key not printed" $?
+[[ $(live 000 openai) == "rc=3" && $(live 500 openai) == "rc=3" ]]; t "live: the provider not reached, exit 3" $?
+
 # the key is never in an argv: the Python child gets the path and the field name only
 grep -q '"$key"' $K && ! grep -qE '(PY|PERL)"[^|]*\$key' $K; t "the script hands the key to python or perl on its standard input only" $?
 

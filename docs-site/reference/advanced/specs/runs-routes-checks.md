@@ -621,10 +621,11 @@ this machine and whether it answers, so that a page shows it and asks before usi
 sign-in step: `signin { tool }` for a tool marked `kept` in [`core/runs/signin.ts`](/reference/advanced/core-api/runs-signin) (every one but `postgres`, the
 machine's own), `account { service: "google" }`, `channel { id }` or `browser { site }`; `400` for any other. It answers
 `200 { signedIn, account?, answers?, why? }`. `account` is the name the account gives (an e-mail), sent to the owner's
-page only, never kept nor logged. `answers` comes from the provider itself, and is absent when it is not known: Claude
-is really asked one short question (`claude -p`), because `claude auth status` also says "signed in" for an account that
-is refused; `rmapi account` asks the reMarkable cloud; `alta-google status --live` asks Google. When it is `false`, `why`
-is the program's own first line. With `--demo` nothing is read: `200 { signedIn: true }`.
+page only, never kept nor logged. `answers` comes from the provider itself, by
+the check `signin`, `channel` or `account` with `live: true` (see the checks), because a status says "signed in" for an
+account that is refused too. It is absent when it is not known: the provider not reached, a tool with no question that
+changes nothing (`wacli`), a site of the agent's browser. When it is `false`, `why` is the program's own first line, when
+it has one. With `--demo` nothing is read: `200 { signedIn: true }`.
 
 An account found connected is never taken silently: every page that sets up a chart shows it (`heldAccount()` of
 `@altasystem/ui-core`), and the owner keeps it or connects another one. Another one is the same sign-in run again. For a
@@ -633,7 +634,8 @@ of its file (`rmapi`, `RMAPI_CONFIG`: the sign-in is made in a new file, which t
 it ended well), `leave` the arguments that sign out first (`wacli auth logout`, once the owner agreed to the new
 sign-in; if that one is then given up, no account is left).
 
-The machine's default provider of a kind of account ([alta-system-1](alta-system-1) §3d, RFC 0031 §6) is changed
+The machine's default provider of a kind of account, or its default channel ([alta-system-1](alta-system-1) §3d,
+RFC 0031 §6, RFC 0040 §2), is changed
 through two routes of [`server/routes/system.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/routes/system.mjs) ([`server/system/binding.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/system/binding.mjs)). `POST /api/system/binding/plan { kind,
 provider }`, read only, no capability: `200 { kind, provider, from?, same?, choices, follow, kept, services, was?,
 signins, refused? }`: `from` the default now; `choices` the providers of the kind this machine can take, each `{
@@ -644,15 +646,16 @@ or `inPlace` before `Ready`); `kept` each one that keeps its own, `{ instance, n
 document's reasons, `unfit` when the new provider is no candidate of that need, `refused` when its own change is
 refused now); `services` what leaves the machine through the new provider and `was` through the old one (`{ name,
 hosts, account, data }`, none for a local one); `signins` the new provider's sign-ins when it is not connected yet
-(`{ id, why }`, each the step `signin-<id>` of the instances changed); `same` when nothing changes. Nothing is written.
+(`{ id, why }`, each the step `signin-<id>` of the instances changed; a channel connected for the machine, its
+sign-in held when last read, counts as connected though no need is bound to it); `same` when nothing changes. Nothing is written.
 `POST /api/system/binding { kind, provider, revisions }`, capability `install`: `revisions` is
 `{ <instance>: <revision> }` as the plan listed `follow`; `200 { kind, provider, written, changed: [{ instance, revision, inPlace? }],
-failed: [{ instance, need, reason, error }], signins }`: the owner's answer written (and the `default` space's binding
-of the kind when it keeps one; `written` false when it was already that), then each instance changed as
+failed: [{ instance, need, reason, error }], signins }`: the owner's answer written when the engine has a word for the
+provider (and the `default` space's binding of the kind when it keeps one, always for `channel`; `written` false when it was already that), then each instance changed as
 `POST /api/charts/change` (or `POST /api/charts/answer` before `Ready`); a failure on one is said in `failed` and leaves
 the others changed. The server then plays each changed instance's steps the owner already agreed to (the agreement
 covers them), so a sign-in still to make is what is left, a todo of the document. Both answer `400 { reason: "Kind" }`
-for a kind that is not one of an account, `400 { reason: "Provider" }` for a provider not of that kind; the agreement
+for a kind that is neither one of an account nor `channel`, `400 { reason: "Provider" }` for a provider not of that kind; the agreement
 `400` without `revisions`, `409 { reason: "Refused" }` when this host cannot take the provider, `409 { reason: "Stale"
 }` when the instances that follow, or one of their revisions, moved since the plan (the plan is read again), and, with
 `--demo`, `403 { reason: "Demo" }` (the plan is the demo document's, nothing of the machine is read). The CLI says the
@@ -787,6 +790,7 @@ name that entry. The SDK describes an app's kind with `registerStepKind(def, inf
 | Check | Passes when (read only) | Fails with |
 |---|---|---|
 | `signin { tool }` | the tool's status command (`status` of `SIGNIN_TOOLS`): `claude auth status --json` says `loggedIn: true` (only that field is read); `codex login status`, `gh auth status --hostname github.com`, `alta-memory-key status openai` (or `voyage`: a key is set for that provider, never read back), `alta-signin-practice status` exit 0 (their output is not read); `wacli --read-only --json auth status` says `data.authenticated: true` (only that field); `rmapi`: `read: "file"`, its pairing file exists (`~/Library/Application Support/rmapi/rmapi.conf` or `~/.config/rmapi/rmapi.conf`; never read, nothing run) | "Claude Code is not installed on this machine…" (the tool's product name), or "not signed in to Claude Code yet" |
+| `signin { tool, live: true }` | the status passes, then the account answers its provider now (`live` of `SIGNIN_TOOLS`): `claude -p`, `codex exec` and `agy -p` answer one short question (a call to the mind each time), `gh api user` gives a login, `alta-memory-key live` and `alta-mind-key live` find the key accepted, `rmapi account` names the account. Refused by the lint for a tool with no such question (`wacli`, `postgres`) and in an `alive` proof (`chart.alive-cost`). A provider not reached is unverifiable | "signed in to Claude Code, but the account is refused" |
 | `signin { mind }` | the same as `tool` (`claude` or `codex`), for packs written before `tool`; a check names exactly one | as above |
 | `model { mind: "claude" }` | `openclaw models status --json`: default model `anthropic/…` and a runtime route `anthropic` → `claude-cli` | the default model is not Claude, or not through the Claude Code sign-in |
 | `model { mind: "codex" }` | default model `openai/…` with an OpenAI runtime route or OAuth profile | the default model is not ChatGPT (Codex), or has no ChatGPT sign-in |
@@ -808,6 +812,7 @@ chart's part: its first proof and each proof that names a need.
 | `permission { name }` | `openclaw nodes status --json`: the node of the Mac app (`clientId: "openclaw-macos"` or `deviceFamily: "Mac"`, the connected one first) has `permissions.<key>` true (`speech` → `speechRecognition`, `screen` → `screenRecording`, the others by their name) | "the OpenClaw app is not connected on this Mac", or "may not use … yet" |
 | `browser { site }` (RFC 0038) | the agent's own browser keeps a session for the site: OpenClaw's profile `openclaw`, its Cookies database read by `sqlite3 -readonly "file:<Cookies>?mode=ro&immutable=1"`, only the columns `host_key`, `is_persistent` and `expires_utc`: at least one persistent cookie of the host or a parent domain not yet expired. The result's `expires` is their latest expiry. A database that cannot be read is unverifiable | "no session kept for `<site>` in the agent's browser"; never a cookie's name or value |
 | `channel { id, state? }` | `openclaw channels list --json`: `chat.<id>.accounts` is not empty and the channel answers, `openclaw channels status --channel <id> --probe --json`: an account of `channelAccounts.<id>` with `linked: true` (WhatsApp) or `probe.ok: true` (a bot: the service accepts its token); an account left without a session, or holding a token well formed and false, does not count; a service this machine does not reach (`probe.status` null) is unverifiable, not a fail; with `state: "paired"` also `openclaw pairing list <id> --json` has no `requests` | "`<id>` has no account in OpenClaw yet", "whatsapp is not linked yet", or "a pairing request still waits" |
+| `channel { id, live: true }` | the same, and it answers now: a bot's token accepted (`probe.ok`), a WhatsApp session connected (`connected: true`); anything else that is set is unverifiable | as above |
 | `alert { provider? }` | `~/.config/alta/alert.json` (read by the server, no program): there, mode 600, with `provider` its `channel` the provider's alert word (`telegram` → `telegram-bot`), the fields the engine's sender needs, no inline token. Never the destination nor where the token is kept | "no alert channel yet", "the alert channel cannot be used: …", or "the alert channel is ntfy, not telegram-bot" |
 | `transcription { local: true }` | `openclaw infer audio providers --json`: a provider `local/…` with the audio capability is `configured`, and no provider outside `local/…` is configured or selected (OpenClaw would pick that one first). Answered by the bound runtime; a runtime without transcription answers unverifiable | "voice notes would go to an online service first", or "no transcription on this machine yet" |
 | `identity` | `~/.openclaw/workspace/IDENTITY.md` has a `**Name:**` field with a name (same line or the indented line under it; OpenClaw's template hint `_(pick something you like)_` is no name), or `openclaw agents list --json` gives the agent `main` an `identityName` with `identitySource: "config"` (what `agents set-identity` writes) | "no name in IDENTITY.md nor in OpenClaw's config"; the name read from the config is never returned |

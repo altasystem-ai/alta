@@ -5,8 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { iconSvg } from "@altasystem/ui";
 import { JOURNEY, SHIPPED, type Session } from "../journey/session";
 import { tr, type Lang } from "../i18n/strings";
-import type { Page } from "../chrome/pages";
-import { moveNeed } from "../system/channels/TelegramPage";
+import { systemHash, type Page } from "../chrome/pages";
 import { ChartSetup } from "./ChartSetup";
 
 type Go = (page: Page, chart?: string, step?: string) => void;
@@ -118,19 +117,9 @@ function Ready({ session, lang, made, go }: { session: Session; lang: Lang; made
       setState(run.state === "ok" ? "" : "failed");
     } catch { setState("failed"); }
   }, [session]);
-  // Telegram is the answer to a question of the team's chart: given here, then its steps (the bot, the phone) follow.
-  // The answer takes a few seconds (the agents are asked first): the card says so, and says when it did not go through.
-  const [phone, setPhone] = useState<"" | "opening" | "failed">("");
-  const telegram = useCallback(async () => {
-    const a = { id: "core-agents", need: "channel", provider: "telegram" };
-    setPhone("opening");
-    try {
-      if (!session.demo) await moveNeed(session.client, a);
-      go("setup", a.id, "signin-need-telegram");
-    } catch { setPhone("failed"); }
-  }, [session, go]);
+  // The channels add up (RFC 0040): connecting one moves no agent, so the card opens System › Channels.
   const next = [
-    ["telegram", "ready.phone", phone === "opening" ? "ready.opening" : phone === "failed" ? "ready.phoneFailed" : "ready.phoneLink", () => void telegram()],
+    ["telegram", "ready.phone", "ready.phoneLink", () => { location.hash = systemHash({ view: "channels" }); }],
     ["mac", "ready.system", "ready.systemLink", () => go("system")],
     ["apps", "ready.apps", "ready.appsLink", () => go("charts")],
   ] as const;
@@ -151,9 +140,9 @@ function Ready({ session, lang, made, go }: { session: Session; lang: Lang; made
         <h2 className="ready-next">{tr(lang, "ready.next")}</h2>
         <ul className="ready-cards">
           {next.map(([icon, title, link, open]) => (
-            <li key={icon}><button type="button" data-card={icon} disabled={icon === "telegram" && phone === "opening"} onClick={open}>
+            <li key={icon}><button type="button" data-card={icon} onClick={open}>
               <span className="setup-tile setup-tile-s"><Icon name={icon} size={24} /></span>
-              <span className="ready-words"><span className="ready-title">{tr(lang, title, { agent })}</span><span className="ready-link" role={icon === "telegram" ? "status" : undefined}>{tr(lang, link)}</span></span>
+              <span className="ready-words"><span className="ready-title">{tr(lang, title, { agent })}</span><span className="ready-link">{tr(lang, link)}</span></span>
             </button></li>
           ))}
         </ul>

@@ -9,19 +9,21 @@
 #                                  created): a line already
 #                                  there is replaced, every other line kept as it is, the file replaced atomically
 #   alta-mind-key status gemini    exit 0 when a non-empty GEMINI_API_KEY line is there, 1 when not; prints nothing
+#   alta-mind-key live gemini      asks Google whether it accepts the key kept (its list of models): prints "accepted",
+#                                  exit 0; exit 1 when it refuses it, or when none is set; 3 when it was not reached
 #
 # The sign-in tool `gemini` of the game runs it (core/runs/signin.ts, flow `secret`: the key typed in the page reaches
 # this program's standard input only). The key is never an argument, never in the environment of a child, never
-# printed, logged or read back: `status` only says whether one is there. Bash builtins only touch it.
+# printed or logged: `status` only says whether one is there, `live` hands it to curl on its standard input.
 # Exit: 0 done, 1 refused (not a key, or no key set), 2 usage (an unknown command or provider), 3 the file cannot be
 # read or written.
 set -u
 umask 077
 
-usage() { echo "usage: alta-mind-key set|status gemini" >&2; exit 2; }
+usage() { echo "usage: alta-mind-key set|status|live gemini" >&2; exit 2; }
 [ $# -eq 2 ] || usage
 cmd=$1 provider=$2
-case $cmd in set|status) ;; *) usage ;; esac
+case $cmd in set|status|live) ;; *) usage ;; esac
 case $provider in
   gemini) var=GEMINI_API_KEY ;;
   *) echo "alta-mind-key: unknown provider '$provider' (known: gemini)" >&2; exit 2 ;;
@@ -53,6 +55,21 @@ if [ "$cmd" = status ]; then
   # A value that is not empty (quotes and spaces alone do not count). The pattern names the variable only.
   grep -Eq "${line_re}[[:space:]]*[\"']?[^[:space:]\"'#]" "$file" </dev/null 2>/dev/null
   exit $?
+fi
+
+# live: the last line of that variable, without its quotes, on curl's standard input.
+if [ "$cmd" = live ]; then
+  "$0" status "$provider" || { echo "no $provider key is set" >&2; exit 1; }
+  key=
+  while IFS= read -r l || [ -n "$l" ]; do [[ $l =~ $line_re ]] && key=${l#*=}; done <"$file"
+  [[ $key =~ ([A-Za-z0-9._~+/=-]{20,200}) ]] && key=${BASH_REMATCH[1]} || key=
+  code=$(printf 'header = "x-goog-api-key: %s"\n' "$key" | curl -q -sS -o /dev/null -w '%{http_code}' --max-time 20 -K - 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1' 2>/dev/null)
+  key=
+  case $code in
+    200|429) echo accepted; exit 0 ;;
+    400|401|403) echo "$provider refuses this key" >&2; exit 1 ;;
+    *) echo "$provider was not reached, or did not say" >&2; exit 3 ;;
+  esac
 fi
 
 # set: one line on standard input

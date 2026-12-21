@@ -16,8 +16,11 @@ import { INSTANCE_REF, instanceRef } from "./connections";
 
 type Text = { en: string; fr: string };
 
-/** The kinds a machine has a default of here: those of the `account` section (a channel's default is its own page's). */
-export const DEFAULT_KINDS: readonly NeedKind[] = NEED_KINDS.filter(k => NEED_CONNECTION[k] === "account");
+/**
+ * The kinds a machine has a default of: those of the `account` section, and the channel (RFC 0040): the channels
+ * connected add up, and the default channel is where an agent writes when nobody wrote to it first.
+ */
+export const DEFAULT_KINDS: readonly NeedKind[] = NEED_KINDS.filter(k => NEED_CONNECTION[k] === "account" || k === "channel");
 /**
  * Why a need keeps its own provider instead of the default (closed): `pinned` (its chart allows one provider, or pins
  * a model), `ask` (its chart says `reuse: "ask"`), `space` (its space has its own default of the kind), `picked` (bound to
@@ -76,7 +79,10 @@ function boundOf(kind: NeedKind, releases: DefaultsInput["releases"]): { system:
  * "not chosen yet" of a kind its charts all use the same way.
  */
 export function machineDefault(kind: NeedKind, input: Pick<DefaultsInput, "owner" | "spaces"> & Partial<Pick<DefaultsInput, "releases">>): string | undefined {
-  const said = ofKind(input.owner[kind], kind) ?? ofKind(input.spaces.find(s => s.id === "default")?.bindings?.[kind], kind);
+  const space = ofKind(input.spaces.find(s => s.id === "default")?.bindings?.[kind], kind);
+  // A channel's default is kept by the default space first: the engine's answers file has no word for every channel
+  // (WhatsApp, Slack and Discord are the runtime's), so the space says it for all of them (RFC 0040 §2).
+  const said = kind === "channel" ? space ?? ofKind(input.owner[kind], kind) : ofKind(input.owner[kind], kind) ?? space;
   if (said) return said;
   const { system, all } = boundOf(kind, input.releases ?? []);
   return system.length === 1 ? system[0] : all.length === 1 ? all[0] : undefined;
