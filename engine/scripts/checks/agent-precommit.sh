@@ -51,13 +51,14 @@ print(c.get("author") or "")' "$top/chart.json" 2>/dev/null) || pp_block "chart.
   # Allowed targets: the owner's private group from system.toml (`group`, written by alta-bootstrap; default
   # <owner>-os) as <group>/<domain>, domain = repo dir minus "<owner>-"; plus the legacy <owner>-system/<repo dir>.
   # The group is trusted only when system.toml's owner is absent or this repo's owner, and never a shared group.
-  group=$(/usr/bin/env python3 -I -c 'import os,re,sys,tomllib
-p=os.environ.get("ALTA_SYSTEM_TOML") or os.path.expanduser("~/.config/alta/system.toml")
-d=tomllib.load(open(p,"rb")) if os.path.exists(p) else {}
+  group=$(/usr/bin/env python3 -I -c 'import re,sys
+sys.path.insert(0,sys.argv[2])
+import alta_owner   # reads system.toml under Python 3.9 too
+d=alta_owner.system_toml()
 o=sys.argv[1]; g=d.get("group")
 if d.get("owner") not in (None,o) or g is None: g=o+"-os"
 if not isinstance(g,str) or not re.fullmatch(r"[a-z0-9][a-z0-9._-]*[a-z0-9]",g) or g in ("alta-system","altasystem-ai"): sys.exit(3)
-print(g)' "$owner" 2>/dev/null) || pp_block "system.toml group missing, malformed or a shared group (push guard fails closed)"
+print(g)' "$owner" "${0:A:h:h:h}/lib" 2>/dev/null) || pp_block "system.toml group missing, malformed or a shared group (push guard fails closed)"
   domain="${name#${owner}-}"
   for target in "${group}/${domain}" "${owner}-system/${name}"; do
     "$githost" match "$url" "$target" 2>/dev/null && exit 0
