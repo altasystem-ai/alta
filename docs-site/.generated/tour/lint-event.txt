@@ -1,0 +1,12 @@
+FAIL support-desk (chart)
+     runs on: openclaw, hermes (without agents[0].permissions.tools.allow[3], agents[1].permissions.tools.allow[0], agents[1].permissions.tools.allow[1])
+     error: flows[0]: A flow the chart ships is malformed: its folder is not flows/<flow id>, its flow.json is missing or not valid, it names another chart, no part flow.add adds it, it names an event of the chart that events does not declare, or an agent step needs a tool its agent's permissions.tools refuses. [chart.flows]
+       detail: flows[0]: the flow names the event chart.support-desk.reply.sent, which this chart does not declare in events (chart.flows)
+       fix: List the folder in flows, keep a valid flow.json in it, add a part { "do": "flow.add", "args": { "flow": "<flow id>" } }, and give each agent the tools its steps need.
+       docs: https://docs.altasystem.ai/reference/errors#chart-flows
+     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
+       fix: Replace them with the commit git prints and the digest alta package prints.
+       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
+ok   support-desk/flows/answer-ticket/flow.json (flow)
+ok   support-desk/flows/weekly-digest/flow.json (flow)
+3 checked, 1 error, 1 warning

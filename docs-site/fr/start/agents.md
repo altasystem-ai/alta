@@ -93,7 +93,7 @@ alta template morning-brief
 | Lui demander de lancer `alta lint` jusqu'à ce que ça passe | Faire confiance à un chart jamais vérifié |
 | Le laisser lire les exemples avec `docs` | Des champs inventés de mémoire |
 
-Les outils d'auteur ne touchent jamais la machine hors de leur dossier racine. Un agent qui travaille sur la machine d'un propriétaire ne peut que proposer des actions ; le propriétaire accepte chaque plan. Voir [Jetons, capacités et accord](/fr/reference/mcp/consent).
+Les outils d'auteur ne touchent jamais la machine hors de leur dossier racine : ils n'installent rien. Pour mettre le chart sur une machine, lancer `alta install ./<dossier>` ([Installer un chart sur un Mac](/fr/start/first-install)).
 
 <NextSteps :items="[
   { title: 'Démarrage rapide', text: 'Un premier chart en 5 minutes, sur n’importe quelle machine.', link: '/fr/start/quickstart', kind: 'tutorial' },

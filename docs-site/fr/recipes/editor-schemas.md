@@ -16,7 +16,7 @@ description: "Les noms de champs, les valeurs permises et les erreurs pendant la
 alta schemas --out .alta/schemas
 ```
 
-La commande répond par une ligne, comme `wrote 23 schemas to` suivi du dossier. Dire ensuite à VS Code quel schéma va avec quel fichier, dans `.vscode/settings.json` :
+La commande répond par une ligne, comme `wrote 24 schemas to` suivi du dossier. Dire ensuite à VS Code quel schéma va avec quel fichier, dans `.vscode/settings.json` :
 
 <!-- example: examples/recipes/vscode/settings.json -->
 ```json [.vscode/settings.json]

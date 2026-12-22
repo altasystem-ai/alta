@@ -26,14 +26,14 @@ Look at the three lines `native`, `assisted` and `none` of each adapter: OpenCla
 An adapter is code of the Alta OS repository, one folder per runtime under `runtimes/<id>/`, reviewed like every closed list and never downloaded. It holds:
 
 - its **manifest**, `runtime.json`: what the runtime is, the versions it speaks to, where it runs, the level of each capability, the providers it can use, the repairs it carries out, and which of its own tools give each Alta tool;
-- its code, `adapter.mjs`, which answers twelve **verbs** (`describe`, `detect`, `runtime.install`, `agent.render`, `locate`, `automation.set`, `check`, `send`…) and may answer sixteen more (`observe`, `mcp.set`, the three verbs of phones, the seven session verbs and the four automation verbs), every input and output in JSON;
+- its code, `adapter.mjs`, which answers twelve **verbs** (`describe`, `detect`, `runtime.install`, `agent.render`, `locate`, `automation.set`, `check`, `send`…) and may answer twenty-two more (`observe`, `mcp.set`, the three verbs of phones, the two of accounts, the seven session verbs, the four automation verbs, the three that listen to the runtime and `runtime.keep`), every input and output in JSON;
 - its tests, and its **runtime chart** `runtime-<id>`, the chart of kind `runtime` that installs the runtime and proves it alive.
 
 The executors and checks a chart names stay the same closed lists. Those that act on the runtime (`agent.create`, `automation.enable`, `channel.connect`, `runtime.recover`…) are sent to the adapter of the runtime the chart is bound to. The server resolves everything an adapter needs (the agent's files, its model, its tools, its skills) and sends it in the verb's input: an adapter never reads Alta's own files. The whole contract is on the [reference page](/runtimes/reference).
 
 ## Capabilities
 
-A capability is one thing a chart may ask of a runtime, from a closed list of fourteen: `agent.persistent`, `agent.files`, `skills`, `schedule`, `channel`, `browser`, `mcp`, `multi-agent`, `permissions.tools`, `exec.allowlist`, `mind.choice`, `mind.local`, `transcription`, `phones`. A runtime offers each one at a **level**:
+A capability is one thing a chart may ask of a runtime, from a closed list of fifteen: `agent.persistent`, `agent.files`, `skills`, `schedule`, `channel`, `browser`, `mcp`, `multi-agent`, `permissions.tools`, `exec.allowlist`, `mind.choice`, `mind.local`, `transcription`, `phones`, `accounts`. A runtime offers each one at a **level**:
 
 | Level | Meaning |
 |---|---|

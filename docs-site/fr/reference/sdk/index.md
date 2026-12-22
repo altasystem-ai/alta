@@ -19,8 +19,8 @@ Une app ajoute ses propres formats par un point d'entrée à elle. L'importer le
 | Obtenir un schéma JSON | [`schemas`](/fr/reference/sdk/schemas) |
 | Typer mon code | [Types](/fr/reference/sdk/types) |
 
-<Callout type="soon">
+Il est sur npm :
 
-Le paquet est construit dans le dépôt ; il ira sur npm quand le dépôt sera public.
-
-</Callout>
+```sh [Terminal]
+npm install @altasystem/sdk
+```

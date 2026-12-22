@@ -4,7 +4,7 @@
 // usage: node scripts/oss/version-packages.mjs     (the "version" command of .github/workflows/release.yml)
 // Changesets bumps package.json and CHANGELOG.md, then the lock file follows; the sources name their version too (SDK_VERSION, VERSION), and so
 // does the docs home page's badge (`<b>CLI</b> alta <major>.<minor>`). tests/packages-publish.test.ts and
-// tests/docs-site.test.ts require them to agree. This keeps the "Version packages" pull request green.
+// tests/docs-site.test.ts require them to agree. The docs' changelog is read from the packages' (gen-changelog.mjs). This keeps the "Version packages" pull request green.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -46,6 +46,7 @@ export function syncConstants(root = ROOT) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   execFileSync("npx", ["changeset", "version"], { cwd: ROOT, stdio: "inherit" });
   for (const f of syncConstants()) console.log(`version constant updated: ${f}`);
+  execFileSync(process.execPath, ["docs-site/scripts/gen-changelog.mjs"], { cwd: ROOT, stdio: "inherit" });
   // the lock file names each workspace's version: a clone's `npm ci` needs it to agree (tests/packages-publish.test.ts)
   execFileSync("npm", ["install", "--package-lock-only", "--ignore-scripts"], { cwd: ROOT, stdio: "inherit" });
 }

@@ -113,7 +113,7 @@ alta lint morning-brief
 (drawn from the CLI)
 ```
 
-Rien à déclarer : le canal du propriétaire est Telegram ou la boîte de réception locale, et le service, les connexions et les réparations viennent avec.
+Rien à déclarer : le canal du propriétaire est Telegram, WhatsApp, Slack, Discord ou la boîte de réception locale, et le service, les connexions et les réparations viennent avec.
 
 </Step>
 

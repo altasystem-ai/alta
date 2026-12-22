@@ -29,15 +29,9 @@ cp -r alta/examples/chart-team/support-desk .
 alta lint support-desk
 ```
 
+<!-- example: docs-site/.generated/tour/lint.txt -->
 ```text [Output]
-ok   support-desk (chart)
-     runs on: openclaw
-     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
-       fix: Replace them with the commit git prints and the digest alta package prints.
-       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
-ok   support-desk/flows/answer-ticket/flow.json (flow)
-ok   support-desk/flows/weekly-digest/flow.json (flow)
-3 checked, 0 errors, 1 warning
+(drawn from the CLI)
 ```
 
 `alta lint` reads the chart and its two flows. The warning is expected: the example's `source` holds zeros until the chart is published from git ([Publish a chart](/marketplace/publish)).
@@ -62,7 +56,7 @@ To start a team of your own instead, `alta chart new <name> --kind team` writes 
 A chart **declares** its MCP servers, and **allows** their tools to its agents. A server installs like any other part.
 
 - A server is declared in the chart's `mcp` field: where it comes from (an npm or PyPI package at an exact version, or an online address), its configuration, and the secrets the owner must type. See [Install MCP servers](/charts/guides/mcp-servers).
-- Each server becomes a part `mcp-<server>`: a plan card, the owner's agreement, a proof that the runtime knows it, a repair, an undo. A secret goes from the page to the runtime's secret store, never in a command line or a file of the chart.
+- Each server becomes a part `mcp-<server>`: a plan card, a proof that the runtime knows it, a repair, an undo. A secret goes from the page to the runtime's secret store, never in a command line or a file of the chart.
 - An MCP tool is written `mcp.<server>.<tool>` in an agent's `permissions.tools.allow`, like any Alta tool: `mcp.linear.list_issues`. The runtime turns it into its own name (OpenClaw: `linear__list_issues`). A tool that is not listed is refused, and `alta lint` checks that the server is declared.
 - What the server sends off the machine is declared in `external.services`: the consent step shows it, and `alta lint` checks it against `locality`.
 - `mcp.alta.event_emit` is a tool of Alta's own MCP server, which no chart declares. A chart whose agents allow one of its tools gets a generated part, `alta`, placed before every other part: it connects that server to the chart's agents. The tool lets an agent say an event without `shell.run`.
@@ -231,36 +225,16 @@ Running the triage again may cost a model call, so this repair is always asked. 
 alta lint support-desk
 ```
 
+<!-- example: docs-site/.generated/tour/lint-tool.txt -->
 ```text [Output]
-FAIL support-desk (chart)
-     runs on: openclaw (without agents[0].permissions.tools.allow[1])
-     error: agents[0].permissions.tools.allow[1]: permissions.tools names a tool that is not an Alta tool (a runtime's own name, such as read or exec), or names a knowledge tool or thread.open or thread.read by its MCP name (mcp.alta.knowledge_read, mcp.alta.thread_open). [chart.tool]
-       detail: agents[0].permissions.tools.allow[1]: linear__get_issue is not an Alta tool: write mcp.linear.get_issue (chart.tool)
-       fix: Write the Alta tool: fs.read, fs.write, shell.run, web.browse, channel.send, agent.send, knowledge.read, thread.open, mcp.<server>.<tool>… (alta-runtime §6); never mcp.alta.knowledge_read or mcp.alta.thread_open, which are the Alta tools knowledge.read and thread.open. The message names the one to write.
-       docs: https://docs.altasystem.ai/reference/errors#chart-tool
-     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
-       fix: Replace them with the commit git prints and the digest alta package prints.
-       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
-ok   support-desk/flows/answer-ticket/flow.json (flow)
-ok   support-desk/flows/weekly-digest/flow.json (flow)
-3 checked, 1 error, 1 warning
+(drawn from the CLI)
 ```
 
 The `detail` line names the tool to write. Put `mcp.linear.get_issue` back, then have the last step of `flows/answer-ticket/flow.json` say an event the chart does not declare: `chart.support-desk.reply.sent`.
 
+<!-- example: docs-site/.generated/tour/lint-event.txt -->
 ```text [Output]
-FAIL support-desk (chart)
-     runs on: openclaw
-     error: flows[0]: A flow the chart ships is malformed: its folder is not flows/<flow id>, its flow.json is missing or not valid, it names another chart, no part flow.add adds it, it names an event of the chart that events does not declare, or an agent step needs a tool its agent's permissions.tools refuses. [chart.flows]
-       detail: flows[0]: the flow names the event chart.support-desk.reply.sent, which this chart does not declare in events (chart.flows)
-       fix: List the folder in flows, keep a valid flow.json in it, add a part { "do": "flow.add", "args": { "flow": "<flow id>" } }, and give each agent the tools its steps need.
-       docs: https://docs.altasystem.ai/reference/errors#chart-flows
-     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
-       fix: Replace them with the commit git prints and the digest alta package prints.
-       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
-ok   support-desk/flows/answer-ticket/flow.json (flow)
-ok   support-desk/flows/weekly-digest/flow.json (flow)
-3 checked, 1 error, 1 warning
+(drawn from the CLI)
 ```
 
 Put `chart.support-desk.reply.approved` back: `alta lint support-desk` ends again with `0 errors`.
@@ -276,51 +250,25 @@ alta template support-desk --consent
 
 `--consent` prints the consent step, the one an app shows first. The risk level is computed from what the chart asks for, never declared:
 
+<!-- example: docs-site/.generated/tour/consent.en.txt -->
 ```text [Output]
-What this asks for
-
-Asked by Support desk: 2 agents: Triage, Writer; 3 sign-ins; 1 MCP server. Each change shows its own card before it runs.
-
-- Thinking with the Claude subscription, a strong model · change
-- Messages sent on Telegram
-
-Risk: high. It can change this machine or act on its own. The reasons are below.
-- Automations call an online model on their own (triage-hourly), and more than prompts leaves this machine (messages, identifiers).
-- It installs programs on this machine.
-- It needs a sign-in (Claude, Telegram).
-- An agent writes on a messaging channel (Telegram).
-- An agent may reach the network where it chooses (channel.send).
-- Its agents send tool calls to online MCP servers (linear: mcp.linear.app).
-- It talks to online services while it runs (linear, Claude, Telegram).
-
-Tools it connects to the agents:
-- MCP server linear: connects to https://mcp.linear.app/mcp. Asks for: A Linear API key (kept in the runtime's secret store).
-
-Needs online services to work.
-- Linear: Reads the new tickets through its MCP server. A paid account is needed. What leaves this machine: messages, who the owner is (an account, an address).
-- Claude: It thinks with the Claude subscription: what it is asked goes to Claude. A paid account is needed. What leaves this machine: what it is asked.
-- Telegram: It sends its messages on Telegram. An account is needed. What leaves this machine: messages.
-
-Always asked:
-- Run triage-hourly again: it may cost money.
-- Sign in to Claude again: a person must act.
-- Reconnect Telegram: a person must act.
-- Pair Telegram again: a person must act.
+(drawn from the CLI)
 ```
 
-The risk is high because the triage agent runs by itself every hour with an online model, and more than prompts leaves the machine. With no machine to read, `alta template` shows each need with the first provider that fits: Claude for the mind, and Telegram, the only channel that can write first.
+The risk is high because the triage agent runs by itself every hour with an online model, and more than prompts leaves the machine. With no machine to read, `alta template` shows each need with the first provider that fits: Claude for the mind, and Telegram for the channel.
 
-To see which runtime it runs on, `alta chart plan` tries another one. Its first three lines say it:
+To see which runtime it runs on, `alta chart plan` tries another one. Its first five lines say it:
 
 ```sh [Terminal]
-alta chart plan support-desk --runtime hermes | head -3
+alta chart plan support-desk --runtime hermes | head -5
 ```
 
+<!-- example: docs-site/.generated/tour/plan-hermes.txt -->
 ```text [Output]
-support-desk 0.1.0 (team) on local: installable
-runtime: none — Needs agents that talk to each other; Hermes Agent cannot connect them. (RuntimeLacks)
-  requires: agent.persistent, agent.files, schedule, channel, mcp, multi-agent, permissions.tools
+(drawn from the CLI)
 ```
+
+`degraded` means that the chart installs, without the parts it names. On Hermes Agent, the triage agent loses `channel.send`, which that runtime does not have, and the writer loses `fs.read` and `fs.write`, which it gives only together with `fs.edit` and `fs.patch`. A permission is left out, never widened. On OpenClaw, the same command ends with `result: ok`. See [Degradation](/runtimes/#degradation).
 
 ## 11. Package it
 
@@ -328,16 +276,9 @@ runtime: none — Needs agents that talk to each other; Hermes Agent cannot conn
 alta package support-desk
 ```
 
+<!-- example: docs-site/.generated/tour/package.txt -->
 ```text [Output]
-packaged 12 files into ./support-desk.alta.tar (24064 bytes)
-  archive sha256: 20a4b102659419893e70acfb6d540c05fa8d228dd4393e4ee47989943563a8fa
-  tree digest (the source.sha256 of a chart): 01a693d6df9d0187796b5a53981bf592166731cd638821ba9488d4c45c6af980
-  source block (the commit and the address come from `alta publish`):
-    {
-      "git": "https://<your repository>",
-      "commit": "<full commit of the push>",
-      "sha256": "01a693d6df9d0187796b5a53981bf592166731cd638821ba9488d4c45c6af980"
-    }
+(drawn from the CLI)
 ```
 
 The tree digest is what a published chart pins in `source.sha256`, with a full commit. It depends only on the files of the folder: an unchanged copy of the example gives the same one. The command prints the archive's full path; it is shortened to `./` here.
@@ -397,7 +338,7 @@ To remove the chart: `alta uninstall support-desk` undoes each part in reverse o
 |---|---|---|
 | `[chart.tool]` | a tool is written with the runtime's own name | write `mcp.<server>.<tool>` (<ErrorRef id="chart.tool" />) |
 | `[chart.flows]` | a flow names an event the chart does not declare, or has no `flow.add` part | read the `detail` line (<ErrorRef id="chart.flows" />) |
-| `runtime: none` … `(RuntimeLacks)` | the runtime cannot connect two agents | install it on a machine whose runtime is OpenClaw |
+| `result: degraded` in the plan | the runtime does not give an agent every tool the chart allows | read the tools it names; install it on a machine whose runtime is OpenClaw to keep them all |
 | `alta install` stops at a required chart | `flows-inngest` is not on the machine | install the module first, then run the command again |
 | the event is said and no run starts | no engine listens: the local engine starts a flow only by hand | `flows-inngest status` |
 
@@ -406,7 +347,7 @@ To remove the chart: `alta uninstall support-desk` undoes each part in reverse o
 - **An MCP server that signs in with OAuth** is not covered: the chart gives a key (a header or a variable). A server whose only sign-in is in a browser is still registered by hand.
 - **`alta lint` knows the tools of an MCP server only when the chart lists them.** With `tools` in the server's entry, a mistyped name (`mcp.linear.list_issue`) is an error (<ErrorRef id="chart.mcp-tool" />); without it, any well-formed `mcp.<server>.<tool>` passes and the mistake is found when the agent runs.
 - **A flow starts by itself only with Inngest.** The local engine runs the same steps, but only when a person starts the run. The `flows-inngest` module runs on macOS only for now.
-- **A team needs a runtime that connects its agents.** Today that is OpenClaw: `alta lint` says `runs on: openclaw` for this chart.
+- **Hermes Agent runs this team with fewer tools.** `alta lint` names them after `runs on:`. OpenClaw gives them all.
 
 <NextSteps :items="[
   { title: 'Emit events', text: 'Declare an event, say it from an agent, a flow or code, and set the pace of the starts.', link: '/charts/guides/emit-events', kind: 'guide' },

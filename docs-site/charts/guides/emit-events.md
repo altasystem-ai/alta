@@ -141,7 +141,7 @@ A trigger `alta lint` refuses is <ErrorRef id="flow.on" />.
 
 ## Start a flow on what the engine says {#engine-events}
 
-The engine says its own events, with no code of yours: a run started, ended or failed (`flow.run.…`), a step too (`flow.step.…`), an agent was asked, answered, failed or refused (`agent.…`), a person was asked or answered (`person.…`). `flows-inngest event names` lists them with their facts. No program or agent may say them: the machine refuses.
+The engine says its own events, with no code of yours: a run started, ended or failed (`flow.run.…`), a step too (`flow.step.…`), an agent was asked, answered, failed or refused (`agent.…`), a person was asked or answered (`person.…`). It also says what the agents' runtime does on its own: a turn that failed (`agent.turn.failed`), an agent that gave another one work (`agent.messaged`), a command that waits for an approval (`approval.asked`, `approval.closed`), an automation that ran or failed (`automation.done`, `automation.failed`), a skill an agent learned (`skill.learned`). `flows-inngest event names` lists them with their facts. No program or agent may say them: the machine refuses.
 
 A flow starts on one as on a chart's event. This one hands each refusal of an agent to another agent, which writes what to change:
 
