@@ -12,7 +12,7 @@ import { expandChart, withMainPart } from "@alta/core/charts/bindings";
 import { chartToQuests } from "@alta/core/quests/from-chart";
 import { hasStep, proofStep } from "@alta/core/system/todo";
 import { todoConnection, providerConnectionId } from "@alta/core/system/connections";
-import { stepGuide } from "../src/journey/session";
+import { missingRequires, resumeGuide, stepGuide } from "../src/journey/session";
 import { resumeConnection, resumeHash } from "../src/system/resume";
 import { connectionPageOf } from "../src/system/connection-pages";
 import { pageOf, chartOf as chartOfHash, stepOf, setupSpaceOf, systemRouteOf } from "../src/chrome/pages";
@@ -79,6 +79,23 @@ describe("a todo's Resume opens its step", () => {
     expect(resumeHash({ ...tg, space: "bakery" }, rows as never)).toBe("#system/channels/provider/telegram");
     expect(resumeHash({ chart: "alta-os", space: "machine", step: "part-agents" })).toBe("#setup/alta-os/part-agents");
     expect(resumeHash({ chart: "sales", space: "altacross", step: "part-agent" })).toBe("#setup/sales/part-agent?space=altacross");
+  });
+});
+
+describe("a part done again after an add left on the way", () => {
+  const briefing = charts.find(c => c.id === "briefing"), remarkable = charts.find(c => c.id === "remarkable");
+  const served = (values: Record<string, unknown>, installed: Record<string, string>) => ({
+    charts: { "alta-os": "9.0.0", "local-voice": "9.0.0", ...installed },
+    game: { branches: [{ quests: [briefing, remarkable].flatMap(c => chartToQuests(c, { bindings: bind(c), ...(c === briefing ? { values } : {}) } as never).quests) }] },
+  });
+  const played = (g: unknown) => (resumeGuide(stepGuide(g, "briefing", "part-install"), missingRequires(g, "briefing")) as { beats: { quest: string; only?: string[] }[] }).beats.map(b => [b.quest, b.only]);
+
+  it("Briefs for the reMarkable: the reMarkable is installed first, then the part", () => {
+    expect(played(served({ "delivery-target": "remarkable" }, {}))).toEqual([["core.remarkable.install", undefined], ["core.briefing.install", ["part-install"]]]);
+  });
+  it("the reMarkable already there, or not asked for: the part alone", () => {
+    expect(played(served({ "delivery-target": "remarkable" }, { remarkable: "9.0.0" }))).toEqual([["core.briefing.install", ["part-install"]]]);
+    expect(played(served({ "delivery-target": "ipad" }, { ipad: "9.0.0" }))).toEqual([["core.briefing.install", ["part-install"]]]);
   });
 });
 

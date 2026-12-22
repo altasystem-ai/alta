@@ -3,7 +3,7 @@
 // run with its progress, sign-in, choice, proof). Nothing is decided here. The setup of the machine is FirstSetup.
 import { useEffect, useRef, useState } from "react";
 import { spaceClient, type AltaClient, type JourneyView } from "@altasystem/ui-core";
-import { SHIPPED, chartGuide, installGuide, installKey, requiresFirst, stepGuide, type Session } from "../journey/session";
+import { SHIPPED, chartGuide, installGuide, installKey, requiresFirst, resumeGuide, stepGuide, type Session } from "../journey/session";
 import { tr, textIn, type Lang } from "../i18n/strings";
 
 type JourneyEl = HTMLElement & {
@@ -32,8 +32,10 @@ export function ChartSetup({ session, lang, chart, step, space, go }: { session:
     setLost(undefined);
     if (step) {
       // The install quest of an instance of a space is served only when asked for as `<space>/<chart>`.
-      session.client.game(false, [installKey(chart, space)]).then(
-        g => { if (gone) return; const s = stepGuide(g, chart, step, space); if (s) setGuide(s); else setLost("missing"); },
+      // A part of the chart cannot be done before the charts it asks for: those not installed yet are played first.
+      const first = /^part-/.test(step) ? requiresFirst(session.client, chart, space) : Promise.resolve([]);
+      Promise.all([session.client.game(false, [installKey(chart, space)]), first]).then(
+        ([g, f]) => { if (gone) return; const s = stepGuide(g, chart, step, space); if (s) setGuide(resumeGuide(s, f)); else setLost("missing"); },
         () => { if (!gone) setLost("unread"); });
       return () => { gone = true; };
     }
