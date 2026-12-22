@@ -4,9 +4,10 @@
 // Only local, read-only git commands are run (listed in GIT_READ_ONLY); there is no network code in this file.
 
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { readFileSync, realpathSync } from "node:fs";
+import { join, relative, resolve, sep } from "node:path";
 import { treeDigest, type PackFile } from "../../../packages/sdk/src/index";
+import { readTree } from "../../../packages/sdk/src/node";
 import { check, type CheckReport } from "./check";
 
 /** The only git subcommands publish runs: all local and read-only. */
@@ -74,9 +75,12 @@ export async function publish(dir: string, opts: { cwd?: string; git?: Git } = {
   r.remote = url.code === 0 ? url.out : undefined;
   const https = r.remote ? httpsOf(r.remote) : undefined;
   if (!https) r.problems.push(r.remote ? `the remote ${r.remote} has no https address the import can clone without credentials` : "no remote");
-  // The tree digest of the folder, over the files git tracks there (what a clone of the commit holds).
-  const tracked = git(["ls-files", "-z", "--", "."], abs);
-  const files: PackFile[] = tracked.out.split("\0").filter(Boolean).map((p: string) => ({ path: p, bytes: new Uint8Array(readFileSync(join(abs, p))) }));
+  // The tree digest of the folder as `alta package` and the import read a clone of the commit: the files git tracks
+  // there (one git ignores is not in the clone), a link followed, without what a pack leaves out.
+  const tracked = new Set(git(["ls-files", "-z", "--", "."], abs).out.split("\0").filter(Boolean));
+  const root = realpathSync(abs);
+  const inClone = (p: string) => tracked.has(p) || tracked.has(relative(root, realpathSync(join(abs, p))).split(sep).join("/"));
+  const files: PackFile[] = readTree(abs).filter(f => inClone(f.path));
   if (!files.length) r.problems.push("no tracked file in the folder");
   if (https && r.commit && files.length) r.source = { git: https, ...(r.ref ? { ref: r.ref } : {}), commit: r.commit, sha256: treeDigest(files) };
   if (r.source) {

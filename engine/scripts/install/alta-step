@@ -27,6 +27,7 @@ import glob
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -203,6 +204,34 @@ def mark_clean_start():
         print(f"NOTE  machine  the clean-start note was not written: {e}", file=sys.stderr)
 
 
+# How long a part asked to stop has to end before it is ended: less than what the caller gives alta-step (30 s).
+STOP_GRACE_S = 20
+
+
+def stop_with(p):
+    """alta-bootstrap runs in a session of its own (no terminal to ask on), so what stops alta-step does not reach it.
+    Asked to stop, alta-step stops the part and every program it started. Returns the list of the signals received."""
+    got = []
+
+    def end(sig):
+        try:
+            os.killpg(p.pid, sig)   # its session's group: the bootstrap, and the brew or npm it runs
+        except (ProcessLookupError, PermissionError):
+            pass
+
+    def on(sig, _frame):
+        if not got:
+            last = threading.Timer(STOP_GRACE_S, end, (signal.SIGKILL,))
+            last.daemon = True
+            last.start()
+        got.append(sig)
+        end(signal.SIGTERM)
+
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(sig, on)
+    return got
+
+
 # The inputs a part is applied with that its marker keeps (STEPS.md §4): the value of each of these options, as given.
 # A caller compares them with what it would pass now; a part applied with another value is to apply again.
 INPUT_OPTIONS = {"--model": "model", "--channel": "channel", "--embeddings": "embeddings", "--database": "database"}
@@ -295,6 +324,7 @@ def cmd_part(pid, argv):
                              start_new_session=True)
     except OSError as e:
         return done("engine", f"cannot run alta-bootstrap: {e}")
+    stopped = stop_with(p)
     out = []
     reader = threading.Thread(target=lambda: out.append(p.stdout.read()), daemon=True)
     reader.start()
@@ -321,6 +351,8 @@ def cmd_part(pid, argv):
         b = json.loads(stdout.strip().splitlines()[-1]) if stdout.strip() else None
     except ValueError:
         b = None
+    if stopped and p.returncode != 0:
+        return done("fail", f"{mode} {pid} was stopped before its end: the same command goes on from there")
     if p.returncode == 64:
         return done("usage", ("".join(last).strip().splitlines() or ["usage error"])[-1])
     if not isinstance(b, dict):

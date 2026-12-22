@@ -103,6 +103,13 @@ describe("flow.add and the check flow", () => {
     const off = createEngine({ caps: { install: false }, host });
     await expect(off.plan("flow.add", { chart: "studio", flow: "review-draft" })).rejects.toMatchObject({ status: 403 });
     const e = createEngine({ caps: { install: true }, host });
+    // A file changed between the card and the yes: nothing is added, the yes was for the files shown.
+    const early = await e.plan("flow.add", { chart: "studio", flow: "review-draft" });
+    const notes = join(folder, "flows/review-draft/briefs/notes.md"), was = readFileSync(notes, "utf8");
+    writeFileSync(notes, `${was}One more line.\n`);
+    expect(await e.run(early.planId, { agree: true, wait: true })).toMatchObject({ state: "failed" });
+    expect(existsSync(join(HOME, ".local/state/alta/flows/flows/review-draft"))).toBe(false);
+    writeFileSync(notes, was);
     const p = await e.plan("flow.add", { chart: "studio", flow: "review-draft" });
     expect(p.card.title).toMatchObject({ en: "Add the flow", fr: "Ajouter le flow" });
     await expect(e.run(p.planId, { agree: false })).rejects.toMatchObject({ status: 400 });

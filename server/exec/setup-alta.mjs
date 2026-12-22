@@ -187,7 +187,7 @@ async function step(mode, a, { signal, onLine, timeoutMs, stdin = null } = {}) {
   return withAnswers(a, async file => {
     const r = await runProgram(s.cmd, [...s.pre, ...stepArgs(mode, a, file, !!stdin)], { signal, onLine, timeoutMs, stdin, env: await engineEnv() });
     const j = lastJson(r.stdout);
-    if (!j || j.schema !== "alta.step/1") {
+    if (!j || j.schema !== "alta.step/1" || ((r.timedOut || r.aborted) && j.status !== "ok")) {
       return { status: "engine", exit: r.code, steps: [], needs: [], missing: [], summary: {}, error: r.timedOut ? "the install took too long" : r.aborted ? "cancelled" : (r.stderrTail.at(-1) ?? `alta-step exited ${r.code}`) };
     }
     return j;

@@ -59,6 +59,8 @@ alta-step <part> plan|apply|check [--answers FILE] [--with IDS] [--steps IDS] [-
 - `plan` reads the live state and says what apply would do. Writes nothing (no paid model call either).
 - `apply` does it. Implies `--yes` (the caller asked the owner first: show the plan, then apply). Refused with
   `blocked` while a required part has no successful apply recorded. One apply at a time (lock): `busy` otherwise.
+  Asked to stop (`SIGTERM`, `SIGINT`, `SIGHUP`), it stops the part and the programs the part runs, answers `fail` and
+  records nothing; the same command goes on from there.
 - `check` verifies; a difference is `drift`. Read-only.
 - Always non-interactive: nothing is read from the terminal. A question the run cannot answer is a `need`; answer it
   in `--answers FILE` (JSON, or TOML for a `.toml` file; keys: slug, group, company, display_name, language,
