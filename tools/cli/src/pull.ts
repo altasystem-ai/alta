@@ -49,7 +49,10 @@ export async function pull(spec: string | undefined, o: { repo?: string; json?: 
   const tree = treeDigest(files);
   if (tree !== v.digest) return fail(`${id} ${v.version}: the tree digest of the archive is ${tree}, the index says ${v.digest}: the files are not the ones the index lists`);
   const folder = join(staging, id);
-  for (const f of files) { mkdirSync(join(folder, f.path, ".."), { recursive: true }); writeFileSync(join(folder, f.path), f.bytes); }
+  // `wx`: two names this disk takes for one (they differ by case only) are refused, not written over one another.
+  try {
+    for (const f of files) { mkdirSync(join(folder, f.path, ".."), { recursive: true }); writeFileSync(join(folder, f.path), f.bytes, { flag: "wx" }); }
+  } catch (e) { return fail(`${id} ${v.version}: the archive cannot be written on this disk: ${(e as Error).message}`); }
   let chart: { id?: string; version?: string };
   try { chart = JSON.parse(readFileSync(join(folder, "chart.json"), "utf8")); } catch { return fail(`${id} ${v.version}: the archive holds no chart.json`); }
   if (chart.id !== id || chart.version !== v.version) return fail(`${id} ${v.version}: the archive holds ${chart.id} ${chart.version}, not what the index lists`);

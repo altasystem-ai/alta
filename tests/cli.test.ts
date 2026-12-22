@@ -3,7 +3,7 @@
 // no verb writes to the machine. Nothing here reads the real home, calls a real program (git is a fake) or the network.
 import { spawnSync } from "node:child_process";
 import dns from "node:dns";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import https from "node:https";
 import net from "node:net";
@@ -13,7 +13,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { main, parseArgs, VERBS, ALIASES, RESERVED_VERBS, EXIT, COMMANDS } from "../tools/cli/src/world/cli";
 import { publish, httpsOf, GIT_READ_ONLY, type Git } from "../tools/cli/src/publish";
 import { prepare, buildStage, stageEnv, freePort, portFree } from "../tools/cli/src/world/dev";
-import { RULES, treeDigest, unpack } from "../packages/sdk/src/index";
+import { pack, RULES, treeDigest, unpack } from "../packages/sdk/src/index";
 import { GENRES } from "../packages/sdk/src/world/index";
 import { readTree } from "../packages/sdk/src/node";
 import { launchServer } from "./helpers/server";
@@ -355,6 +355,20 @@ describe("alta publish (dry run)", () => {
     for (const c of calls) expect((GIT_READ_ONLY as readonly string[]).includes(c[0]), c.join(" ")).toBe(true);
     expect(calls.flat()).not.toEqual(expect.arrayContaining(["push"]));
     expect(calls.flat()).not.toEqual(expect.arrayContaining(["fetch"]));
+  });
+  it("gives the digest a clone packs to: a tracked file a pack leaves out, a link to a folder, a file git ignores", async () => {
+    const d = tmp(), repo = join(d, "repo");
+    await alta(["chart", "new", repo]);
+    mkdirSync(join(repo, "notes"), { recursive: true });
+    writeFileSync(join(repo, "notes", "a.md"), "a note\n");
+    symlinkSync("notes", join(repo, "linked"));
+    writeFileSync(join(repo, ".DS_Store"), "litter");
+    const clone = pack(readTree(repo)).tree;   // what the import reads: nothing git ignores is in a clone
+    const tracked = [...readTree(repo).map(f => f.path).filter(p => !p.startsWith("linked/")), "linked", ".DS_Store"];
+    writeFileSync(join(repo, "ignored.log"), "only here");
+    const git = fakeGit({ ...scenario, top: repo }, []);
+    const r = await publish(repo, { git: (a, cwd) => (a[0] === "ls-files" ? { code: 0, out: tracked.join("\0") } : git(a, cwd)) });
+    expect(r.source?.sha256).toBe(clone);
   });
   it("says what is missing: uncommitted, not pushed, no https remote, not a repository", async () => {
     const d = tmp();
