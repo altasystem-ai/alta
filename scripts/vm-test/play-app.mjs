@@ -227,15 +227,19 @@ async function resume(m) {
   await until(async () => { await open(m, "#charts/briefing"); await sleep(2000); return row.count(); }, 7 * 60_000, "the page of Briefs shows nothing to resume");
   const says = (await row.first().innerText()).replace(/\s+/g, " ");
   await row.first().locator("a").click();
+  // Local voice, when Briefs speaks with it, is one of them: a model of 4 GB.
   await until(async () => {
     if (ready(m, "briefing")) return true;
+    // The charts it needs first, in the same list: an account found on the machine is kept, each part agreed to.
+    const held = seen(m, 'main [data-part="held-keep"]');
+    if (await held.count()) { await held.first().click({ timeout: 5000 }).catch(() => {}); return false; }
     if (await seen(m, "main alta-signin").count()) { await sleep(20_000); if (await seen(m, "main alta-signin").count()) throw new Error("Resume asks for an account that was put on this VM (accounts.mjs --vm)"); }
     for (const p of ["keep", "next", "install"]) if (await part(p).count()) { await part(p).first().click({ timeout: 5000 }).catch(() => {}); return false; }
     const failed = vm(m, `python3 -c 'import json,os;c=json.load(open(os.path.expanduser("~/.local/state/alta/charts/briefing/release.json"))).get("conditions",{});print(",".join(k for k,v in c.items() if v.get("state")=="Failed"))' 2>/dev/null || true`);
     if (failed) throw new Error(`Resume ("${says}") runs ${failed}, which fails, and the page stays there: a step before it was left out`);
     await agree(m);
     return false;
-  }, 20 * 60_000, `after Resume ("${says}"), the install of Briefs does not end`);
+  }, 90 * 60_000, `after Resume ("${says}"), the install of Briefs does not end`);
   return `its page says "${says}", and Resume ends the install`;
 }
 
