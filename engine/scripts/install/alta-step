@@ -8,7 +8,7 @@
                                       [--database own|existing] [--model local|claude|codex]
                                       [--untested-platform] [--secrets-stdin]
 
-Parts, in order: machine, mind, tools, memory, agents, map, modules. Each one is a separate, idempotent command: plan reads
+Parts, in order: machine, mind, tools, memory, agents, map, modules, upkeep. Each one is a separate, idempotent command: plan reads
 and says what apply would do, apply does it, check verifies it. Nothing chains: a part never runs another part, and
 apply refuses (status "blocked") while a part it requires has not been applied. Always non-interactive: a question
 it cannot answer is a "need" (answer it with --answers FILE, then run the same command again).
@@ -64,7 +64,7 @@ PARTS = (
     ("tools", "The tools", ["machine"], ["H3", "H4"],
      "the CLI packages of the memory, the agents and the modules, and the apps chosen (--apps)"),
     ("memory", "The memory", ["machine", "mind", "tools"], ["R1", "S3", "X", "G1"],
-     "Bun and gbrain, Postgres + pgvector, the brain, gbrain serve, embeddings, autopilot, the add-on supabase if "
+     "Bun and gbrain, Postgres + pgvector, the brain, gbrain serve, embeddings, the add-on supabase if "
      "asked (--with supabase), gbrain in the Gateway"),
     ("agents", "The agents", ["mind", "memory"], ["O1", "O2", "O3", "O4", "O6", "O7", "O8", "M1", "1-8"],
      "owner and system.toml, the owner core repo, the main workspace, the four core agents (operator, reviewer, "
@@ -74,6 +74,8 @@ PARTS = (
     ("modules", "The modules", ["agents"], ["W", "M2", "M3", "Y1", "Y2"],
      "modules chosen with --with (packages and workflows), task boards, module automations, the "
      "rhythm and every automation turned on once"),
+    ("upkeep", "The memory's upkeep", ["memory"], ["S6", "S7"],
+     "the local model the memory sorts and links its notes with (with local embeddings), and its maintenance daemon"),
 )
 PART_IDS = [p[0] for p in PARTS]
 

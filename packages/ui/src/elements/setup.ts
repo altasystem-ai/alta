@@ -23,8 +23,8 @@ import { signinTool, splitHosts } from "../../../../core/runs/signin";
 import type { Choice } from "../../../../core/quests/standard";
 import {
   answersOf, cardOf, readyOf, createJourneyStore, createRunStore, createSigninStore, failLines, runPrinted, stopReason, fieldOf, fieldProblem, givenAnswer, heldAccount, journeyChainSteps, journeyClient, nextOf, proposed,
-  providerTitle, questionsOf, refOfStep, releaseOf, rowsOf, runNow, screensOf, textOf, weightOf, type SetupUse,
-  type AltaClient, type Asked, type AskedScreen, type GuideScreens, type JourneyE, type JourneyS, type JourneyStep, type RowView, type RunE, type RunS, type RunView, type SigninTried,
+  providerTitle, questionsOf, refOfStep, releaseOf, rowsOf, runNow, screensOf, textOf, weightOf, runMinutesLeft, type SetupUse,
+  type AltaClient, type Asked, type AskedScreen, type GuideScreens, type JourneyE, type JourneyS, type JourneyStep, type Pace, type RowView, type RunE, type RunS, type RunView, type SigninTried,
   type SetupPhase, type SigninFlow, type SigninS, type SigninStores, type Store, type StringKey, type Text,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
@@ -146,13 +146,38 @@ export class AltaSetup extends AltaElement {
   /** From the page's welcome to the first question. */
   begin() { if (this.phase === "start") this.go("questions"); }
 
-  /** Once the agent answers, what is left to install behind it: the lines done and in all, the one going, and whether it waits for the person. */
-  get rest(): { done: number; total: number; now?: string; waits: boolean } | undefined {
+  /**
+   * Once the agent answers, what is left to install behind it: the lines done and in all, the one going (what it does,
+   * how far it is), the minutes left in all, and whether it waits for the person.
+   */
+  get rest(): { done: number; total: number; now?: string; doing?: string; percent?: number; minutes?: number; waits: boolean } | undefined {
     const g = this.guide, v = this.view;
     if (this.phase !== "install" || !g || !v || !readyOf(g, v)) return undefined;
     const rows = this.rows.filter(r => r.on), row = this.step && this.rowOf(refOfStep(this.step)), sg = this.signin?.signin.get(), run = this.run?.get();
     const waits = !!this.asking || !!this.held?.tried || !!this.play || (!!this.trouble && !this.trouble.at) || sg?.state === "waiting" || (sg?.state === "ready" && sg.flow === "secret") || (run?.state === "waiting" && !!run.wait);
-    return { done: rows.filter(r => r.state === "done").length, total: rows.length, ...(row ? { now: textOf(row.row.title, this.langOf) } : {}), waits };
+    return { done: rows.filter(r => r.state === "done").length, total: rows.length, ...(row ? { now: textOf(row.row.title, this.langOf) } : {}),
+      ...(row && !waits && !this.trouble ? { ...this.goingNow(), minutes: this.meter(rows).left } : {}), waits };
+  }
+  /** What the run going does, in words, and its percentage once it has one. */
+  private goingNow(): { doing?: string; percent?: number } {
+    const n = runNow(this.run?.get(), this.langOf);
+    return { ...(n.title ? { doing: n.title } : {}), ...(n.percent ? { percent: Math.floor(n.percent) } : {}) };
+  }
+  private pace?: Pace;
+  /** The share of the install already done (0 to 1) and the minutes left: the rows' estimates, and the pace measured for the run going. */
+  private meter(rows: RowView[]): { gone: number; left: number } {
+    const s = this.run?.get(), now = this.step ? this.rowOf(refOfStep(this.step)) : undefined, { percent, phase } = runNow(s, this.langOf);
+    const part = Math.max(0, Math.min(1, (percent ?? 0) / 100));
+    const share = (r: RowView) => (r.state === "done" ? 1 : !r.steps.length ? 0 : (r.steps.filter(x => x.state === "done").length + (r.row.id === now?.row.id ? part : 0)) / r.steps.length);
+    const w = weightOf(rows), gone = rows.reduce((n, r) => n + share(r) * (r.row.minutes ?? 1), 0);
+    let measured: number | undefined;
+    if (s?.run?.id && percent) {
+      const p: Pace = { run: s.run.id, phase, at: Date.now(), percent };
+      if (this.pace?.run !== p.run || this.pace?.phase !== p.phase) this.pace = p;
+      measured = runMinutesLeft(this.pace, p);
+    }
+    const planned = now ? ((now.row.minutes ?? 1) * (1 - part)) / (now.steps.length || 1) : 0;
+    return { gone: gone / (w.total || 1), left: Math.max(1, Math.round(w.total - gone + Math.max(0, (measured ?? 0) - planned))) };
   }
   /** Which install this is: the charts it ships. */
   private get ships(): string { return [...(this._shipped ?? [])].sort().join(" "); }
@@ -914,11 +939,8 @@ export class AltaSetup extends AltaElement {
     if (this.signin && this.step && sg && (sg.run.active === "install" || !["idle", "planning"].includes(sg.state))) return this.drawSignin(this.step);
     const rows = this.rows.filter(r => r.on);
     const s = this.run?.get(), now = this.step ? this.rowOf(refOfStep(this.step)) : undefined;
-    const part = Math.max(0, Math.min(1, (runNow(s, lang).percent ?? 0) / 100));
-    const share = (r: RowView) => (r.state === "done" ? 1 : !r.steps.length ? 0 : (r.steps.filter(x => x.state === "done").length + (r.row.id === now?.row.id ? part : 0)) / r.steps.length);
-    const w = weightOf(rows), gone = rows.reduce((n, r) => n + share(r) * (r.row.minutes ?? 1), 0);
-    this.top = Math.max(this.top, Math.min(99, Math.round((gone / (w.total || 1)) * 100)));
-    const left = Math.max(1, Math.round(w.total - gone));
+    const { gone, left } = this.meter(rows);
+    this.top = Math.max(this.top, Math.min(99, Math.round(gone * 100)));
     const head = this.node("meter", "div", "meter"), pct = this.node("percent", "span", "percent"), rest = this.node("left", "span", "left");
     this.text(pct, this.t("run.percent", { n: this.top })); this.text(rest, this.trouble ? "" : this.t(left > 1 ? "setup.left" : "setup.leftOne", { n: left }));
     this.kids(head, [pct, rest]);

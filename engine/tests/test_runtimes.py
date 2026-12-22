@@ -190,7 +190,7 @@ try:
     req = {"charts": [{"id": "alta-os", "version": ">=0.5.0"}, {"id": "a", "version": "*"}, {"id": "opt", "version": "*", "optional": True},
                       {"id": "b", "version": "*", "when": {"value": "send-to", "is": ["b"]}},
                       {"id": "c", "version": "*", "when": {"value": "send-to", "is": ["c"]}}]}
-    c = dict(base, id="two", kind="module", requires=req, values={"send-to": {"kind": "choice", "default": "b",
+    c = dict(base, id="two", kind="module", requires=req, package={"scripts": {"macos": {"install": "install.sh", "check": "check.sh"}}}, values={"send-to": {"kind": "choice", "default": "b",
              "choices": [{"id": "b"}, {"id": "c"}]}})
     t("required(): the default's chart when nothing was chosen", alta_chart.required(c) == ["a", "b"], alta_chart.required(c))
     t("required(): the chosen answer's chart, under either spelling of the value", alta_chart.required(c, {"send-to": "c"}) == ["a", "c"]

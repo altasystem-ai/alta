@@ -1712,6 +1712,66 @@
      ]
     },
     {
+     "id": "upkeep",
+     "act": 2,
+     "giver": "daemon",
+     "title": {
+      "en": "Keep my memory in order",
+      "fr": "Entretiens ma mémoire"
+     },
+     "summary": {
+      "en": "A model on this machine sorts and links what I remember.",
+      "fr": "Un modèle sur cette machine trie et relie ce que je retiens."
+     },
+     "quote": {
+      "en": "“I remember already. This is how I put things together.”",
+      "fr": "« Je me souviens déjà. C'est comme ça que je fais les liens. »"
+     },
+     "why": {
+      "en": "The download is large and goes on in the background: you can play on while it runs.",
+      "fr": "Le téléchargement est gros et continue en arrière-plan : tu peux jouer pendant ce temps."
+     },
+     "requires": [
+      "core.settle"
+     ],
+     "reward": {
+      "xp": 50,
+      "skills": []
+     },
+     "ask": {
+      "en": "Help me set up the upkeep of the memory.",
+      "fr": "Aide-moi à installer l'entretien de la mémoire."
+     },
+     "uid": "core.upkeep",
+     "support": {
+      "platforms": [
+       {
+        "os": "macos"
+       }
+      ]
+     },
+     "from": {
+      "chart": "memory-upkeep",
+      "parts": [
+       "upkeep"
+      ],
+      "ready": true
+     },
+     "steps": [
+      {
+       "id": "part-upkeep",
+       "title": {
+        "en": "The memory's model",
+        "fr": "Le modèle de la mémoire"
+       },
+       "hint": {
+        "en": "5.2 GB to download, in the background",
+        "fr": "5,2 Go à télécharger, en arrière-plan"
+       }
+      }
+     ]
+    },
+    {
      "id": "build",
      "act": 2,
      "giver": "architect",

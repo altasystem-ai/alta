@@ -138,6 +138,19 @@ export function weightOf(rows: readonly RowView[]): { mb: number; minutes: numbe
   return { mb, minutes, total };
 }
 
+/** Where a run was when its pace began to be read (at each of its phases again), and when (ms). */
+export interface Pace { run: string; phase?: string; at: number; percent: number }
+/**
+ * The minutes a run still needs, at the pace it has gone since `from`; undefined while too little was seen to tell. A
+ * large download on a slow network takes far longer than the row's estimate: what is said then is what is measured.
+ */
+export function runMinutesLeft(from: Pace | undefined, now: Pace): number | undefined {
+  if (!from || from.run !== now.run || from.phase !== now.phase) return undefined;
+  const ms = now.at - from.at, gone = now.percent - from.percent;
+  if (ms < 30_000 || gone < 3 || now.percent >= 100) return undefined;
+  return ((100 - now.percent) * ms) / gone / 60_000;
+}
+
 export interface MadeCard { icon?: string; name?: string | Text; kind?: Text; facts: { label: Text; values: (string | Text)[]; icon?: string }[] }
 /** What is being made, as the screens before `until` answered it. */
 export function cardOf(g: GuideScreens, v: JourneyView, answers: Readonly<Record<string, string>>, until = Infinity): MadeCard {

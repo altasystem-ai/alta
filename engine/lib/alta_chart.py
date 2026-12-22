@@ -2,7 +2,7 @@
 
 A chart is a folder with chart.json. Alta's own charts are in the Alta OS repo: <root>/modules/<id>/ (modules and the
 packages they use), <root>/agents/ (the team chart core-agents: the four core agents, their files under agents/<id>/)
-and <root>/engine/ (alta-os, the seven parts). The engine reads them here and nowhere else, as plain JSON (Python 3.9,
+and <root>/engine/ (alta-os, the seven parts of the system). The engine reads them here and nowhere else, as plain JSON (Python 3.9,
 standard library only), and gives its callers the shapes they work with:
 
   load(folder)              the chart of a folder, or None (no chart.json); ChartError when it is not valid JSON
@@ -207,6 +207,12 @@ def module(folder):
             row = d["platforms"].setdefault(o, {})
             if not row.get("install"):
                 row["instructions"] = CHART_PROJECT_INSTALL
+    # A module of the engine's own (memory-upkeep): its part is a part of alta-step.
+    elif c.get("kind") == "module" and not c.get("package"):
+        for o in d["platforms"]["os"]:
+            row = d["platforms"].setdefault(o, {})
+            if not row.get("install"):
+                row["instructions"] = CHART_ENGINE_INSTALL
     rr = requires_runtime(c)
     if rr:
         d["requires_runtime"] = rr
@@ -255,7 +261,9 @@ def index(modules_dir, chosen=None):
                 pkgs[cid]["type"] = "skill"
                 pkgs[cid]["ref"] = c["package"].get("ref")
             continue
-        if is_project_chart(c):   # installed per project by the owner's server, never by --with
+        # Never by --with: a project's (the owner's server installs it per project), or one with no script (memory-upkeep: its
+        # part is a part of the engine).
+        if is_project_chart(c) or not c.get("package"):
             continue
         reqs = required(c, chosen(cid) if chosen else None)
         wfs[cid] = {"summary": _en(c.get("summary")), "version": c.get("version"), "requires": reqs,
@@ -268,6 +276,7 @@ TEAM = "core-agents"
 CHART_AGENT_INSTALL = "Rendered into the runtime by the chart's own parts (agent.create): no install script."
 CHART_PROJECT_INSTALL = ("Installed into one project's folder by the owner's server (alta install <id> --space <id> --project <id>, "
                          "executor project.kit): no install script.")
+CHART_ENGINE_INSTALL = "Installed by the engine itself, as one of its parts (alta-step apply, executor setup.alta-apply): no install script."
 
 
 def is_project_chart(c):

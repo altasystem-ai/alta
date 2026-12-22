@@ -10,14 +10,14 @@ import { valueStep } from "../core/charts/plan";
 import { afterAnswer, answerProblems, prefilled, suggested, valueProblems, type Value } from "../core/charts/values";
 import { choicesFor } from "../core/steps/step";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
-import { answersOf, cardOf, journey, journeyClient, nextOf, proposed, questionsOf, rowsOf, screensOf, readyOf, weightOf, type AltaClient, type GameAnswer } from "../packages/ui-core/src/index";
+import { answersOf, cardOf, journey, journeyClient, nextOf, proposed, questionsOf, rowsOf, screensOf, readyOf, runMinutesLeft, weightOf, type AltaClient, type GameAnswer } from "../packages/ui-core/src/index";
 import { servedGame, type FakeRelease } from "../packages/ui/harness/wake";
 
 const ROOT = join(import.meta.dirname, "..");
 const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
 const GUIDE = json("desktop/setup/journey.json");
 const G = screensOf(GUIDE)!;
-const SHIPPED = ["alta-os", "flows-inngest", "core-agents", "local-transcription"];
+const SHIPPED = ["alta-os", "flows-inngest", "core-agents", "local-transcription", "memory-upkeep"];
 const GiB = 2 ** 30;
 const mac = (memory: number, more: object = {}): Host => ({ ...REF_HOSTS.local, machine: { cores: 10, memory: memory * GiB, disk: 500 * GiB } as never, ...more });
 const view = (host: Host, release: FakeRelease = {}) =>
@@ -50,7 +50,7 @@ describe("the questions of the setup Alta OS ships", () => {
 
 describe("the setup leaves no part out", () => {
   const PLACES = JSON.parse(readFileSync(join(ROOT, "content/branches.json"), "utf8")).branches.flatMap((b: any) => b.quests);
-  const charts: Record<string, any> = Object.fromEntries(["engine", "modules/flows-inngest", "modules/local-transcription"].map(f => [json(`${f}/chart.json`).id, json(`${f}/chart.json`)]));
+  const charts: Record<string, any> = Object.fromEntries(["engine", "modules/flows-inngest", "modules/local-transcription", "modules/memory-upkeep"].map(f => [json(`${f}/chart.json`).id, json(`${f}/chart.json`)]));
   it("every part of a chart it installs, the MCP servers' included, is played by a beat and has its line", () => {
     const rows = new Set(G.install.flatMap((r: any) => r.steps));
     for (const [id, chart] of Object.entries(charts)) {
@@ -73,9 +73,22 @@ describe("the lines of the install and the card", () => {
     return rowsOf(G, v, answers(host, v, picks), on);
   };
   it("follow the answers", () => {
-    expect(lines({}).map(r => r.row.id)).toEqual(["tools", "openclaw", "claude", "packages", "memory", "team", "flows", "voice", "apps", "remote"]);
+    expect(lines({}).map(r => r.row.id)).toEqual(["tools", "openclaw", "claude", "packages", "memory", "team", "flows", "voice", "apps", "remote", "upkeep"]);
     const other = lines({ "assistant/need-mind": "codex", "team/need-embeddings": "openai" }).map(r => r.row.id);
-    expect(other).toEqual(["tools", "openclaw", "codex", "packages", "openai-key", "memory-online", "team", "flows", "voice", "apps", "remote"]);
+    expect(other).toEqual(["tools", "openclaw", "codex", "packages", "openai-key", "memory-online", "team", "flows", "voice", "apps", "remote", "upkeep-online"]);
+  });
+  it("the minutes left follow the pace seen, never a guess from too little", () => {
+    const from = { run: "r", phase: "model", at: 0, percent: 10 };
+    expect(runMinutesLeft(undefined, from)).toBeUndefined();
+    expect(runMinutesLeft(from, { ...from, at: 10_000, percent: 20 })).toBeUndefined();
+    expect(runMinutesLeft(from, { ...from, at: 60_000, percent: 11 })).toBeUndefined();
+    expect(runMinutesLeft(from, { ...from, phase: "autopilot", at: 60_000, percent: 20 })).toBeUndefined();
+    expect(runMinutesLeft(from, { ...from, at: 600_000, percent: 20 })).toBeCloseTo(80);
+  });
+  it("the memory's model is the last line, on its own: no other line waits for it", () => {
+    const rows = lines({}), last = rows.at(-1)!;
+    expect(last.row).toMatchObject({ id: "upkeep", size: 5200, steps: ["upkeep/part-upkeep"] });
+    expect(rows.find(r => r.row.id === "memory")!.row.size).toBeLessThan(1000);
   });
   it("a line left out weighs nothing", () => {
     const all = weightOf(lines({})), less = weightOf(lines({}, { voice: false }));

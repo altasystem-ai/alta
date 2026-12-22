@@ -72,6 +72,8 @@ describe("journey.json", () => {
       "agents/need-mind", "agents/signin-need-claude", "agents/part-bind-need-mind", "agents/need-channel",
       "agents/ready-1", "agents/ready-2", "agents/ready-3", "agents/ready-4",
       "voice/part-model", "voice/part-connect",
+      // The largest download, which nothing waits for.
+      "upkeep/part-upkeep",
     ];
     expect(played).toEqual(wanted);
   });

@@ -361,7 +361,7 @@ Reads what an install part would do (`alta-step <part> plan`); changes nothing.
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `part` | choice | `machine`, `mind`, `tools`, `memory`, `agents`, `map`, `modules` | oui |
+| `part` | choice | `machine`, `mind`, `tools`, `memory`, `agents`, `map`, `modules`, `upkeep` | oui |
 | `steps` | text | `^[A-Z][0-9]{0,2}(,[A-Z][0-9]{0,2}){0,31}$` | non |
 | `model` | choice | `local`, `claude`, `codex` | non |
 | `channel` | choice | `telegram`, `none` | non |
@@ -391,7 +391,7 @@ Applies an install part (`alta-step <part> apply`), with progress.
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `part` | choice | `machine`, `mind`, `tools`, `memory`, `agents`, `map`, `modules` | oui |
+| `part` | choice | `machine`, `mind`, `tools`, `memory`, `agents`, `map`, `modules`, `upkeep` | oui |
 | `steps` | text | `^[A-Z][0-9]{0,2}(,[A-Z][0-9]{0,2}){0,31}$` | non |
 | `model` | choice | `local`, `claude`, `codex` | non |
 | `channel` | choice | `telegram`, `none` | non |
@@ -422,7 +422,7 @@ Checks an install part (`alta-step <part> check`); changes nothing.
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `part` | choice | `machine`, `mind`, `tools`, `memory`, `agents`, `map`, `modules` | oui |
+| `part` | choice | `machine`, `mind`, `tools`, `memory`, `agents`, `map`, `modules`, `upkeep` | oui |
 | `steps` | text | `^[A-Z][0-9]{0,2}(,[A-Z][0-9]{0,2}){0,31}$` | non |
 | `model` | choice | `local`, `claude`, `codex` | non |
 | `channel` | choice | `telegram`, `none` | non |
