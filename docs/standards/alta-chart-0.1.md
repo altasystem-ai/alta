@@ -2220,7 +2220,7 @@ reason `install`, with the values `from` fills and the bindings answered with no
 `bind`). Its condition is then the worst of its parts and proofs: `NeedsInput` while a value or a need waits for its
 step, then `Planned`, `Running`, `Ready`. Each value step and need step writes its answer into that revision
 (`POST /api/charts/answer`); until the release is `Ready` (every ready proof passes), "change" rewrites it in place;
-after, `POST /api/charts/answer` answers 409 `Ready`: a value changes with an upgrade (a new revision and a new plan),
+after, the answer it already has is accepted and changes nothing, and another one gets 409 `Ready`: a value changes with an upgrade (a new revision and a new plan),
 a need's provider by the path below. Either way the need step keeps its "change". A part reads its `"$<id>"`
 arguments and its `need:` words from the release. The install dialog (`POST /api/charts/install`) is itself the consent: it writes the record
 with every value and binding given.

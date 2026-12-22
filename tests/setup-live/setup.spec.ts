@@ -66,10 +66,18 @@ test("a blank Mac: the questions with their sign-ins, opened again, then an inst
   const asked: string[] = [];
   await page.exposeFunction("asked", (k: string) => asked.push(k));
   await setup(page).evaluate(e => e.addEventListener("alta-setup-need", x => (window as any).asked((x as CustomEvent).detail.kind)));
+  // Nor a stop that a new try settles by itself: on a blank Mac every step goes through at once.
+  const stops: string[] = [];
+  await page.exposeFunction("stopped", (t: string) => stops.push(t));
+  await setup(page).evaluate(e => new MutationObserver(() => {
+    const t = /.*the install stopped\n.*/.exec((e as HTMLElement).innerText)?.[0];
+    if (t) (window as any).stopped(t);
+  }).observe(e, { subtree: true, childList: true, characterData: true }));
   await part(page, "install").click();
   await expect(setup(page)).toHaveAttribute("data-state", "done", { timeout: 150_000 });
   await expect(page.getByText("Nova is ready")).toBeVisible();
   expect(asked).toEqual([]);
+  expect(stops).toEqual([]);
 
   // Every button of the last page does what it says.
   const card = (id: string) => page.locator(`.ready-cards [data-card="${id}"]`);
