@@ -118,7 +118,7 @@ async function ask(m, question, ms) {
 }
 
 /** Adds a chart from the Charts page: its questions (`answers`: a choice's words), its one agreement, its install. */
-async function add(m, chart, answers = [], ms = 25 * 60_000) {
+async function add(m, chart, answers = [], still = 25 * 60_000) {
   await open(m, `#charts/${chart}/add`);
   const part = p => seen(m, `alta-setup [data-part="${p}"]:not([aria-disabled="true"])`);
   const title = () => seen(m, 'alta-setup h2[data-part="title"]').first().innerText().catch(() => "");
@@ -142,14 +142,18 @@ async function add(m, chart, answers = [], ms = 25 * 60_000) {
     await part(at).first().click();
   }
   await part("install").first().click();
+  // Several GB on a slow network: the install stops when the page has not moved for `still`, not after a fixed time.
+  let shown = "", moved = Date.now();
   await until(async () => {
     const t = await text(m);
+    if (t !== shown) { shown = t; moved = Date.now(); }
+    if (Date.now() - moved > still) throw new Error(`${chart} is not added: its page has not moved for ${Math.round(still / 60_000)} min`);
     if (/is added/i.test(t)) return true;
     // An account found on the machine once its program is there: kept.
     if (await part("keep").count()) await part("keep").first().click();
     if (/Several tries did not work|once this is settled/i.test(t)) throw new Error(`${chart}: the install stopped: ${t.replace(/\s+/g, " ").slice(-250)}`);
     return false;
-  }, ms, `${chart} is not added`);
+  }, 4 * 3600_000, `${chart} is not added`);
   if (!ready(m, chart)) throw new Error(`the page says ${chart} is added, the machine says its install is not done`);
 }
 
