@@ -146,7 +146,7 @@ def main():
         print("RMDOC", out)
         if not a.apply: print("DRY_RUN replace not uploaded (add --apply)"); return
         z2 = ra.fetch(docpath, os.path.join(tmp, "dl2"))
-        if zipfile.ZipFile(z2).read(member) != old: abort("document changed in the cloud since download; retry")
+        if not ra.same_doc(z1, z2): abort("document changed in the cloud since download; retry")
         ra.rmapi("put", "--force", out, folder)
         if ra.stat_id(docpath) != doc_id: abort(f"document ID changed after upload! backup at {backup}")
         z3 = ra.fetch(docpath, os.path.join(tmp, "dl3"))

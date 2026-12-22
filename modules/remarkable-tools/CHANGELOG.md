@@ -2,6 +2,13 @@
 
 All notable changes to this package. Versions follow semver; releases are git tags `v<version>`.
 
+## 0.2.5 - 2026-12-22
+- A page written on the tablet between the download and the upload stops the upload, whichever page it is: the upload
+  replaces the whole document (`rm-append-lines.py`, `rm-new-notebook.py --replace`).
+- `rm-write-queue.py`: a night without network no longer drops the queued lines, and lines uploaded but not verified
+  are never written a second time.
+- `rm-watch.py` remembers a change once it said it.
+
 ## 0.2.2 - 2026-11-30
 - Fix (regression of 0.2.1): rmapi is looked up in the config's `rmapi` key, then on PATH, then in the XDG user bin
   dir (`$XDG_BIN_HOME`, default `~/.local/bin`, where rmapi's install puts it). 0.2.1 dropped the last step, so

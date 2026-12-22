@@ -24,10 +24,12 @@ run = lambda *a: subprocess.run([RM, *a], capture_output=True, text=True, timeou
 run("ls", "/")                                            # sync tree cache
 tree = json.load(open(C)); cur = {d["DocumentID"]: d["Hash"] for d in tree.get("Docs", []) if d.get("DocumentID")}
 old = json.load(open(SNAP)) if os.path.exists(SNAP) else None
-json.dump(cur, open(SNAP, "w"))
-if old is None: print("BASELINE", len(cur)); raise SystemExit
+def seen():   # once the changes are said: a run that stops before says them again
+    with open(SNAP + ".tmp", "w") as f: json.dump(cur, f)
+    os.replace(SNAP + ".tmp", SNAP)
+if old is None: seen(); print("BASELINE", len(cur)); raise SystemExit
 changed = [i for i in cur if i in old and cur[i] != old[i]]; new = [i for i in cur if i not in old]; gone = [i for i in old if i not in cur]
-if not (changed or new or gone): raise SystemExit
+if not (changed or new or gone): raise SystemExit   # the snapshot already says it
 idmap = json.load(open(MAP)) if os.path.exists(MAP) else {}
 if any(i not in idmap for i in changed + new):
     known = set(idmap.values())
@@ -50,3 +52,4 @@ for i in new:
     if not own(i): print("NEW", idmap.get(i, i))
 for i in gone: print("DELETED", idmap.pop(i, i))
 json.dump(idmap, open(MAP, "w"))
+seen()
