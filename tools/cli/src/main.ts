@@ -585,7 +585,22 @@ ${GROUPS.map(g => `  alta ${g.verb} <${g.commands.map(c => c.verb.split(" ")[1])
 
 A chart: a folder with chart.json (alta.chart/0.1). Values: what its owner chooses. A release: a chart installed here.
 ${HELP.reserved.length ? `Not in this version: ${HELP.reserved.join(", ")}. ` : ""}Exit codes: 0 ok, 1 problems, 2 usage, 3 not in this version.
+One command, with its arguments, options and examples: alta help <command>.
 Docs: ${DOCS_URL}`;
+
+/** The help of one command (`alta help <command>`, `alta <command> --help`): its usage, arguments, options and examples. */
+function commandHelp(spec: CommandSpec): string {
+  const own = spec.options.filter(o => !o.space || o.space === "protocol" || o.space === spec.space);
+  const lines = (title: string, rows: [string, string][]) => (rows.length ? [`\n${title}:`, ...rows.map(([name, text]) => `  ${name}\n        ${text}`)] : []);
+  return [
+    `${spec.usage}${spec.aliases ? `   (alias: ${spec.aliases.join(", ")})` : ""}`, `  ${spec.summary}`,
+    ...lines("Arguments", spec.args.map(a => [a.name, a.description])),
+    ...lines("Options", own.map(o => [`--${o.name}${o.type === "flag" ? "" : ` <${o.type}>`}`, `${o.description}${o.default ? ` Default: ${o.default}.` : ""}`])),
+    ...lines("Examples", spec.examples.map(e => [e.command, e.title])),
+    `\nDocs: ${spec.docs}`,
+  ].join("\n");
+}
+const asksHelp = (argv: string[]) => argv.includes("--help") || argv.includes("-h");
 
 /** Adds an app's option to `alta lint` (its scope reads it: `CheckOptions.options`). */
 export function registerLintOption(o: CommandSpec["options"][number] & { space: Space }): void {
@@ -632,6 +647,9 @@ const str = (v: string | true | undefined) => (typeof v === "string" ? v : undef
 
 export async function main(argv: string[], io: IO = { out: s => process.stdout.write(s + "\n"), err: s => process.stderr.write(s + "\n"), cwd: process.cwd() }): Promise<number> {
   const [first, ...rest] = argv;
+  // `alta help <command>`: the same as `alta <command> --help`.
+  if (first === "help" && rest[0] === MCP_COMMAND.verb) { io.out(commandHelp(MCP_COMMAND)); return EXIT.ok; }   // the launcher runs it
+  if (first === "help" && rest[0] && !rest[0].startsWith("-")) return main([rest[0], ...rest.slice(1).filter(a => !a.startsWith("-")), "--help"], io);
   if (!first || first === "help" || first === "--help" || first === "-h") { io.out(rest.includes("--json") ? JSON.stringify(HELP, null, 2) : usageText()); return EXIT.ok; }
   if (first === "version" || first === "--version") { io.out(SDK_VERSION); return EXIT.ok; }
   if (RESERVED_VERBS[first]) { io.err(`alta ${first}: not in this version. ${RESERVED_VERBS[first]}`); return EXIT.notYet; }
@@ -640,6 +658,7 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
   if (group) return runGroup(group, rest, io);
   const spec = COMMANDS.find(c => c.verb === verb);
   if (!spec) { io.err(`unknown command ${first}\n\n${usageText()}`); return EXIT.usage; }
+  if (asksHelp(rest)) { io.out(commandHelp(spec)); return EXIT.ok; }
   const parsed = parseFor(spec, rest);
   if (typeof parsed === "string") { io.err(`${parsed}\nusage: ${spec.usage}`); return EXIT.usage; }
   const { pos, opt } = parsed;
@@ -856,6 +875,7 @@ async function runGroup(g: CommandGroup, argv: string[], io: IO): Promise<number
   if (!sub || sub === "help" || sub === "--help") { (sub ? io.out : io.err)(usage); return sub ? EXIT.ok : EXIT.usage; }
   const spec = g.commands.find(c => c.verb === `${g.verb} ${sub}`);
   if (!spec) { io.err(`unknown command alta ${g.verb} ${sub}\n${usage}`); return EXIT.usage; }
+  if (asksHelp(rest)) { io.out(commandHelp(spec)); return EXIT.ok; }
   const parsed = parseFor(spec, rest);
   if (typeof parsed === "string") { io.err(`${parsed}\nusage: ${spec.usage}`); return EXIT.usage; }
   return g.run(spec, parsed.pos, parsed.opt, io);

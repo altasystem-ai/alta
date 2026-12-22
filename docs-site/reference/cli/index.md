@@ -6,7 +6,7 @@ type: "index"
 
 # The `alta` command
 
-[Install it](/start/install), then run `alta help`. Every command below prints `alta help` with `--json` too, for an agent or a script.
+[Install it](/start/install), then run `alta help`. `alta help <command>` (or `alta <command> --help`) prints one command with its arguments, options and examples; `alta help --json` prints them all, for an agent or a script.
 
 | Command | What it does |
 |---|---|
