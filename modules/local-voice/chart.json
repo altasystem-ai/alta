@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "local-voice",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "kind": "module",
   "connects": { "kind": "machine" },
   "title": {
@@ -153,6 +153,15 @@
       }
     }
   },
+  "services": [
+    {
+      "id": "local-voice",
+      "label": {
+        "macos": "ai.altasystem.local-voice"
+      },
+      "port": 8797
+    }
+  ],
   "parts": [
     {
       "id": "install",
