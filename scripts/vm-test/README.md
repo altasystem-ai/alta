@@ -70,6 +70,13 @@ the setup offers Claude and ChatGPT only.
 Daemon's name, each step's agreement. Its log is `drive.log`, and ends on `RESULT: played to the end`, `FAILED <step>`,
 `BLOCKED <step>` or `STALLED`.
 
+## An OpenClaw update that breaks
+
+`zsh scripts/vm-test/broken-update.sh <vm>`, on a VM kept after a run played to the end (`--keep`): it installs a next
+version of OpenClaw whose Gateway stops as soon as it starts, then touches nothing. Alta OS has to restart it, go back
+to the version before by itself, and the agent has to answer. About an hour at most; the log is `broken-update.log`,
+next to the run's, and ends on a `RESULT:` line.
+
 ## The test accounts, each developer's own
 
 `npm run test:accounts` asks for each account the real tests use, checks that it answers, and keeps it in the login
