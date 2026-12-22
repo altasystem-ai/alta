@@ -35,6 +35,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bin, childEnv } from "../lib/bins.mjs";
+import { onEnded } from "../lib/child.mjs";
 import { altaOsDir, engineEnv } from "../lib/alta-os.mjs";
 import { HOME } from "../lib/paths.mjs";
 import { SANDBOX, assertSandbox } from "../lib/sandbox.mjs";
@@ -159,8 +160,17 @@ export default {
     const done = () => { unwatch(); rmSync(dir, { recursive: true, force: true }); };
     log("base install started");
     let phase = null, within = 0;
-    const onData = c => {
-      for (const raw of String(c).split("\n")) {
+    // Whole lines: one cut between two reads would hide a step, or half of why it stopped.
+    const onData = () => {
+      let rest = "";
+      return c => {
+        const parts = (rest + c).split("\n");
+        rest = parts.pop() ?? "";
+        onLines(parts);
+      };
+    };
+    const onLines = list => {
+      for (const raw of list) {
         const l = clean(raw);
         if (!l.trim()) continue;
         run.lines.push(l); if (run.lines.length > 400) run.lines.shift();
@@ -176,11 +186,11 @@ export default {
         else if (/\bFAIL\b/.test(l)) log(l.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "").trim());
       }
     };
-    child.stdout.on("data", onData);
-    child.stderr.on("data", onData);
+    const reads = [child.stdout, child.stderr].map(s => { const read = onData(); s.setEncoding("utf8").on("data", read); return read; });
     const ended = new Promise(resolve => {
       child.on("error", e => { run.code = -1; run.lines.push(String(e.message)); done(); job.end(false, failure(run.lines)); resolve(); });
-      child.on("exit", code => { run.code = code ?? -1; done(); log(`base install ended (${run.code})`); job.end(run.code === 0, failure(run.lines)); resolve(); });
+      // Its last lines read first: the reason it stopped is among them.
+      onEnded(child, code => { for (const read of reads) read("\n"); run.code = code; done(); log(`base install ended (${run.code})`); job.end(run.code === 0, failure(run.lines)); resolve(); });
     });
     // Answer once the preflight (and its password) is behind, or the install stopped, or SETTLE_MS passed.
     const past = new Promise(resolve => { const t = setInterval(() => { if (run.lines.some(l => /==> \[0[2-9]\]/.test(l))) { clearInterval(t); resolve(); } }, 250); ended.then(() => clearInterval(t)); });

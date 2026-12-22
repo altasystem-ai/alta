@@ -114,7 +114,8 @@ export function emitAll(events, source, { space } = {}) {
 
 let flushing = null;
 /**
- * Gives Inngest what the outbox holds, oldest first; stops at the first one it does not take (it is tried again later).
+ * Gives Inngest what the outbox holds, oldest first; stops when it does not answer (tried again later). One event it
+ * refuses by itself waits aside, and the next ones go on.
  * Returns how many were sent and how many wait. One at a time per process; two processes may send the same event, and
  * Inngest keeps one (the event's id).
  */
@@ -139,7 +140,7 @@ export function flush() {
           await sendEvent(inngestName(event.name), { ...event.data, source: event.source, ...(event.space ? { space: event.space } : {}) }, { id: event.id, ts: Date.parse(event.at) });
           rmSync(path, { force: true });
           sent++;
-        } catch { down = true; left++; }
+        } catch (e) { if (!e?.refused) down = true; left++; }   // one it refuses never holds the others back
       }
     } catch { /* no outbox yet: nothing to send */ }
     return { sent, left };
