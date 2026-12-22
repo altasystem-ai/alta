@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { CHART_COPY, chartCopy, chartFolder, flowsHome } from "./store.mjs";
 import { holdBack } from "../activity/activity.mjs";
+import { onEnded, stopChild } from "../lib/child.mjs";
 
 const MAX_OUT = 1024 * 1024;
 /**
@@ -37,8 +38,8 @@ export function secretValue(name) {
   const file = join(flowsHome(), "secrets.env");
   if (!existsSync(file)) return undefined;
   for (const line of readFileSync(file, "utf8").split("\n")) {
-    const m = /^\s*([A-Z][A-Z0-9_]*)\s*=\s*(.*)\s*$/.exec(line);
-    if (m && m[1] === name) return m[2].replace(/^["']|["']$/g, "");
+    const m = /^\s*([A-Z][A-Z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line);
+    if (m && m[1] === name) return m[2].replace(/^(["'])(.*)\1$/, "$2");
   }
   return undefined;
 }
@@ -73,16 +74,17 @@ export function secretProblems(flow) {
 /** Runs a child with a constant argv, the text on standard input, a time limit; keeps its output in `log`. */
 export function runChild(argv, { cwd, env, stdin, timeoutMs, log, signal }) {
   return new Promise(resolve => {
-    let out = "", err = "", done = false;
-    const finish = r => { if (done) return; done = true; clearTimeout(timer); if (log) { try { writeFileSync(log, `$ ${argv.join(" ")}\n--- message\n${stdin ?? ""}\n--- stdout\n${out}\n--- stderr\n${err}\n--- ${JSON.stringify(r)}\n`, { mode: 0o600 }); } catch { /* the log is best effort */ } } resolve(r); };
-    let child;
-    try { child = spawn(argv[0], argv.slice(1), { cwd, env, stdio: ["pipe", "pipe", "pipe"], signal }); }
+    let out = "", err = "", done = false, child, timer;
+    const cancel = () => { stopChild(child, 5000); finish({ code: -1, out, err: `${err}\ncancelled` }); };
+    const finish = r => { if (done) return; done = true; clearTimeout(timer); signal?.removeEventListener("abort", cancel); if (log) { try { writeFileSync(log, `$ ${argv.join(" ")}\n--- message\n${stdin ?? ""}\n--- stdout\n${out}\n--- stderr\n${err}\n--- ${JSON.stringify(r)}\n`, { mode: 0o600 }); } catch { /* the log is best effort */ } } resolve(r); };
+    try { child = spawn(argv[0], argv.slice(1), { cwd, env, stdio: ["pipe", "pipe", "pipe"] }); }
     catch (e) { return finish({ code: -1, out, err: String(e?.message ?? e) }); }
-    const timer = setTimeout(() => { child.kill("SIGTERM"); setTimeout(() => child.kill("SIGKILL"), 5000).unref?.(); finish({ code: -1, out, err: `${err}\ntimed out after ${Math.round(timeoutMs / 1000)} s` }); }, timeoutMs);
-    child.stdout.on("data", c => { if (out.length < MAX_OUT) out += c; });
-    child.stderr.on("data", c => { if (err.length < MAX_OUT) err += c; });
+    timer = setTimeout(() => { stopChild(child, 5000); finish({ code: -1, out, err: `${err}\ntimed out after ${Math.round(timeoutMs / 1000)} s` }); }, timeoutMs);
+    child.stdout.setEncoding("utf8").on("data", c => { if (out.length < MAX_OUT) out += c; });
+    child.stderr.setEncoding("utf8").on("data", c => { if (err.length < MAX_OUT) err += c; });
+    if (signal?.aborted) cancel(); else signal?.addEventListener("abort", cancel, { once: true });
     child.on("error", e => finish({ code: -1, out, err: `${err}\n${e.message}` }));
-    child.on("close", code => finish({ code: code ?? -1, out, err }));
+    onEnded(child, code => finish({ code, out, err }));
     child.stdin.on("error", () => {});
     child.stdin.end(stdin ?? "");
   });

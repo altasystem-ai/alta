@@ -21,6 +21,7 @@ import { constants, existsSync } from "node:fs";
 import { copyFile, mkdir, rename } from "node:fs/promises";
 import { join } from "node:path";
 import { childEnv } from "../lib/bins.mjs";
+import { onEnded, stopChild } from "../lib/child.mjs";
 import { HOME } from "../lib/paths.mjs";
 import { MAX_SECONDS } from "../lib/audio.mjs";
 import { run as read } from "../checks/run.mjs";
@@ -135,12 +136,12 @@ export default {
       // The output is not kept: a description is the player's own words.
       const child = spawn(lv, args, { stdio: ["ignore", "ignore", "pipe"], env: childEnv({ NO_COLOR: "1" }) });
       let err = "";
-      const timer = setTimeout(() => child.kill("SIGTERM"), 20 * 60 * 1000);
-      const onAbort = () => child.kill("SIGTERM");
+      const timer = setTimeout(() => stopChild(child), 20 * 60 * 1000);
+      const onAbort = () => stopChild(child);
       signal?.addEventListener("abort", onAbort, { once: true });
       child.stderr.setEncoding("utf8").on("data", c => { err = (err + c).slice(-400); });
       child.on("error", () => { clearTimeout(timer); resolve(-1); });
-      child.on("close", c => { clearTimeout(timer); signal?.removeEventListener("abort", onAbort); resolve(c ?? -1); });
+      onEnded(child, c => { clearTimeout(timer); signal?.removeEventListener("abort", onAbort); resolve(c); });
     });
     if (signal?.aborted) return { ok: false, error: "cancelled" };
     if (code !== 0) { log("the voice engine failed"); return { ok: false, error: "the voice could not be made" }; }

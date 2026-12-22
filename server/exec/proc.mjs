@@ -16,6 +16,7 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { bin, childEnv } from "../lib/bins.mjs";
+import { onEnded, stopChild } from "../lib/child.mjs";
 import { PLATFORM, SANDBOX } from "../lib/sandbox.mjs";
 import { SECRETISH } from "./args.mjs";
 
@@ -60,7 +61,8 @@ export function cleanLine(line, hide = []) {
 const unsetEnv = (env, unset) => (unset instanceof RegExp ? Object.fromEntries(Object.entries(env).filter(([k]) => !unset.test(k))) : env);
 
 /**
- * Runs `path` with `args`. Resolves { code, stdout, stderrTail[], timedOut, aborted } and never rejects.
+ * Runs `path` with `args`. Resolves { code, stdout, stderrTail[], timedOut, aborted } and never rejects. A run already
+ * cancelled starts nothing.
  * `stdin`: a Buffer or a string written once, then closed (the caller zeroes its Buffer afterwards). `cwd`: the folder
  * it runs in (a project's folder, for a kit's installer), else the server's.
  * @param {string} path
@@ -76,6 +78,7 @@ export function runProgram(path, args, { stdin = null, noStdin = false, timeoutM
     const tail = [];
     // `script` echoes the end of its (empty) input as "^D" before the program's first line.
     const line = l => { const c = cleanLine(noStdin ? String(l).replace(/^(\^D)+/, "") : l, hide); if (c === null) return; tail.push(c); if (tail.length > 20) tail.shift(); onLine?.(c); };
+    if (signal?.aborted) { resolve({ code: -1, stdout: "", stderrTail: [], timedOut: false, aborted: true }); return; }
     let child;
     try {
       // noStdin: /dev/null on standard input (macOS `script` refuses a pipe there: "tcgetattr/ioctl").
@@ -93,11 +96,14 @@ export function runProgram(path, args, { stdin = null, noStdin = false, timeoutM
       if (obuf) line(obuf);
       resolve({ code, stdout: out, stderrTail: tail, timedOut, aborted: !!signal?.aborted });
     };
-    const onAbort = () => child.kill("SIGTERM");
+    const onAbort = () => stopChild(child);
     signal?.addEventListener?.("abort", onAbort, { once: true });
-    const timer = setTimeout(() => { timedOut = true; child.kill("SIGTERM"); }, timeoutMs);
+    const timer = setTimeout(() => { timedOut = true; stopChild(child); }, timeoutMs);
+    // Whole characters: an accent cut between two reads stays one.
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
     child.stdout.on("data", c => {
-      size += c.length;
+      size += Buffer.byteLength(c);
       if (size <= maxOut) out += c;
       if (lines !== "both") return;
       obuf += c;
@@ -112,7 +118,7 @@ export function runProgram(path, args, { stdin = null, noStdin = false, timeoutM
       for (const p of parts) line(p);
     });
     child.on("error", e => { tail.push(cleanLine(String(e?.message ?? e)) ?? "could not start"); end(-1); });
-    child.on("close", code => end(code ?? -1));
+    onEnded(child, end);
     if (noStdin) return;
     child.stdin.on("error", () => {});
     if (stdin != null) child.stdin.end(stdin); else child.stdin.end();

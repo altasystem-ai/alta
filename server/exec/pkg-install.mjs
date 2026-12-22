@@ -53,6 +53,7 @@ import { accessSync, chmodSync, constants, copyFileSync, mkdirSync, mkdtempSync,
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { bin, childEnv } from "../lib/bins.mjs";
+import { onEnded, stopChild } from "../lib/child.mjs";
 import { HOME } from "../lib/paths.mjs";
 import { SANDBOX, assertSandbox } from "../lib/sandbox.mjs";
 import { programPath } from "./terminal.mjs";
@@ -195,8 +196,8 @@ function spawnLines(file, args, { env, cwd, signal, timeoutMs, line }) {
   return new Promise(resolve => {
     let tail = "", child;
     try { child = spawn(file, args, { stdio: ["ignore", "pipe", "pipe"], env, cwd }); } catch { resolve(-1); return; }
-    const timer = setTimeout(() => child.kill("SIGTERM"), timeoutMs);
-    const onAbort = () => child.kill("SIGTERM");
+    const timer = setTimeout(() => stopChild(child), timeoutMs);
+    const onAbort = () => stopChild(child);
     signal?.addEventListener("abort", onAbort, { once: true });
     const take = chunk => {
       const lines = (tail + chunk).split(/\r?\n/);
@@ -206,7 +207,7 @@ function spawnLines(file, args, { env, cwd, signal, timeoutMs, line }) {
     child.stdout.setEncoding("utf8").on("data", take);
     child.stderr.setEncoding("utf8").on("data", take);
     child.on("error", () => { clearTimeout(timer); resolve(-1); });
-    child.on("close", c => { clearTimeout(timer); signal?.removeEventListener("abort", onAbort); take("\n"); resolve(c ?? -1); });
+    onEnded(child, c => { clearTimeout(timer); signal?.removeEventListener("abort", onAbort); take("\n"); resolve(c); });
   });
 }
 
@@ -381,8 +382,8 @@ export default {
         stdio: ["ignore", "pipe", "pipe"],
         env: childEnv({ NONINTERACTIVE: "1", HOMEBREW_NO_COLOR: "1", HOMEBREW_NO_ENV_HINTS: "1" }),
       });
-      const timer = setTimeout(() => child.kill("SIGTERM"), 30 * 60 * 1000);
-      const onAbort = () => child.kill("SIGTERM");
+      const timer = setTimeout(() => stopChild(child), 30 * 60 * 1000);
+      const onAbort = () => stopChild(child);
       signal?.addEventListener("abort", onAbort, { once: true });
       const take = chunk => {
         const lines = (tail + chunk).split(/\r?\n/);
@@ -397,7 +398,7 @@ export default {
       child.stdout.setEncoding("utf8").on("data", take);
       child.stderr.setEncoding("utf8").on("data", take);
       child.on("error", () => { clearTimeout(timer); resolve(-1); });
-      child.on("close", c => { clearTimeout(timer); signal?.removeEventListener("abort", onAbort); take("\n"); resolve(c ?? -1); });
+      onEnded(child, c => { clearTimeout(timer); signal?.removeEventListener("abort", onAbort); take("\n"); resolve(c); });
     });
     if (signal?.aborted) return { ok: false, error: "cancelled" };
     if (code !== 0) return { ok: false, error: `Homebrew could not install ${p.label}`, pkg: a.pkg };

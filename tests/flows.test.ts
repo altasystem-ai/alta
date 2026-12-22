@@ -914,8 +914,10 @@ describe("a secret a script step needs", () => {
     expect(() => engine.start({ folder, inputs: {}, id: "20261212-secret" }))
       .toThrow(`the secret FLOWTEST_VOICE_KEY (service voice) is not set: add a line FLOWTEST_VOICE_KEY=<value> to ${join(home, "flows", "secrets.env")} (mode 600)`);
     expect(store.listRuns()).toEqual([]);
-    writeFileSync(join(home, "flows", "secrets.env"), "FLOWTEST_VOICE_KEY=abc\n", { mode: 0o600 });
+    writeFileSync(join(home, "flows", "secrets.env"), "FLOWTEST_VOICE_KEY = \"abc\" \r\n", { mode: 0o600 });
     expect(flowSecrets(flow)[0].set).toBe(true);
+    // Neither the quotes around it nor what the editor left after it are of the value.
+    expect((await import("../server/flows/doers.mjs")).secretValue("FLOWTEST_VOICE_KEY")).toBe("abc");
     const run = engine.start({ folder, inputs: {}, id: "20261212-secre2" });
     await engine.idle(run.id);
     expect(engine.get(run.id).steps.say).toMatchObject({ state: "done", note: "said" });
