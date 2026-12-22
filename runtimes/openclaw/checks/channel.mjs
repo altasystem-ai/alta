@@ -13,7 +13,7 @@
 // with its chat id: the group the owner created and sent /start in; with `agent`, that agent's route (its topic, or the
 // whole group). The chat id never goes in the result. Note: OpenClaw says `pairing list` may prune expired requests while it lists (docs/cli/pairing.md).
 
-import { run } from "../../../server/checks/run.mjs";
+import { ask } from "../lib/oc.mjs";
 import { groupMap, routedInMap } from "../exec/channel-group.mjs";
 import { STATUS, linkedOf, liveOf, whyNot } from "../lib/linked.mjs";
 
@@ -21,7 +21,7 @@ const ID = /^[a-z][a-z0-9-]{0,31}$/;
 let memo = { at: 0, p: null };
 async function inventory(openclaw) {
   if (memo.p && Date.now() - memo.at < 5000) return memo.p;
-  memo = { at: Date.now(), p: run(openclaw, ["channels", "list", "--json"], 20000).then(r => { try { return r.ok ? JSON.parse(r.out) : null; } catch { return null; } }) };
+  memo = { at: Date.now(), p: ask(openclaw, ["channels", "list", "--json"], 20000).then(r => { try { return r.ok ? JSON.parse(r.out) : null; } catch { return null; } }) };
   return memo.p;
 }
 /** Tests reset the cache between two states of the fake. */
@@ -35,7 +35,8 @@ export default async function channel(k, env, via = "") {
   // RFC 0041: OpenClaw's default destination (cron.delivery) is this channel, to a recipient (Alta's own record of who
   // is paired is the server's, never read here: the address is not said in the detail).
   if (state === "default") {
-    const r = await run(env.openclaw, ["config", "get", "cron.delivery", "--json"], 20000);
+    const r = await ask(env.openclaw, ["config", "get", "cron.delivery", "--json"], 20000);
+    if (r.busy) return { status: "unverifiable", detail: `openclaw config get cron.delivery did not answer${via}` };
     let d = null;
     try { d = JSON.parse(r.out); } catch { /* not JSON */ }
     if ((!r.ok && !r.out?.trim()) || d?.ok === false) return { status: "fail", detail: `OpenClaw has no default destination yet: automatic messages do not go to ${id}${via}` };
@@ -49,7 +50,7 @@ export default async function channel(k, env, via = "") {
   if (!n) return { status: "fail", detail: `${id} has no account in OpenClaw yet${via}` };
   // An account in the config is not a channel that answers: WhatsApp must be linked, a bot's token accepted by its
   // service (lib/linked.mjs). A channel whose status does not say (a plugin that has no probe) counts by its account.
-  const r = await run(env.openclaw, STATUS(id), 30000);
+  const r = await ask(env.openclaw, STATUS(id), 30000);
   let answers = null, why = null, live = null;
   try { const st = r.ok ? JSON.parse(r.out) : null; answers = linkedOf(st, id); why = whyNot(st, id); live = liveOf(st, id); } catch { /* not JSON: not read */ }
   if (id === "whatsapp") {
@@ -72,7 +73,7 @@ export default async function channel(k, env, via = "") {
     if (state === "configured") return { status: "pass", detail: `${id}: the group ${k.group} is routed in OpenClaw${via}` };
   }
   if (state === "configured") return { status: "pass", detail: `${id} is connected to OpenClaw${via}` };
-  const p = await run(env.openclaw, ["pairing", "list", id, "--json"], 20000);
+  const p = await ask(env.openclaw, ["pairing", "list", id, "--json"], 20000);
   let requests = null;
   try { requests = p.ok ? JSON.parse(p.out).requests : null; } catch { /* not JSON: no requests read */ }
   if (!Array.isArray(requests)) return { status: "unverifiable", detail: `openclaw pairing list did not answer${via}` };

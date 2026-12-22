@@ -58,7 +58,7 @@ import { pulled } from "../../../server/exec/model-pull.mjs";
 import { bin } from "../../../server/lib/bins.mjs";
 import { core } from "../../../server/lib/core.mjs";
 import { localModel } from "../../../server/lib/local-model.mjs";
-import { oc, why } from "../lib/oc.mjs";
+import { BUSY, oc, why } from "../lib/oc.mjs";
 import { openInTerminal, programPath, shown } from "../../../server/exec/terminal.mjs";
 import { PLATFORM } from "../../../server/lib/sandbox.mjs";
 import { manifest } from "../lib/manifest.mjs";
@@ -176,8 +176,6 @@ async function bindAntigravity({ log, progress, signal, primary = false } = {}) 
 /** Providers OpenClaw binds without asking anything: run by the server under a pseudo-terminal on a Mac. */
 export const QUIET = new Set(["claude"]);
 const LOGIN_MS = 120_000, GATEWAY_MS = 90_000;
-/** OpenClaw's words when its state is held by its own upkeep (a startup migration, Doctor, a schema lock). */
-export const BUSY = /schema lock held|offline maintenance|retry when it finishes|state database is busy|gateway state ownership/i;
 const BUSY_WAIT_MS = 20_000, BUSY_TRIES = 6;
 /** `gateway start` exits 2 while the Gateway is running but not ready yet (OpenClaw 2026.12 `still-starting`). */
 const STARTING = 2, STARTING_WORDS = /still starting|still-starting/i, SETTLE_TRIES = 5;
