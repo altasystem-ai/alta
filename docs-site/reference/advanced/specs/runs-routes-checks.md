@@ -499,6 +499,11 @@ already going` `{ run, target }`**: the run going and the target of the refused 
 plan stays unused until it expires, and the page or the caller plans again (the chart driver waits, then plans again).
 The check and the taking of the targets happen with no wait in between, so two agreements never both pass.
 
+A run that asks the person something (`asks`, a sign-in) gives way when nobody reads it any more: its page was closed or
+left, so nobody can finish it. A page that shows a run reads it every second (`GET /api/runs/:id`). When such a run holds
+a target another one needs, the engine waits up to 5 seconds for a read: one read keeps it, and the other run is refused
+as above; none, and it is stopped (`cancelled`), then the other run starts.
+
 What a lock never changes: every run has its own plan card and its own explicit agreement, its own secrets (held and
 zeroed per run), its own cancel, journal lines and result. A lock decides when a run may start, never whether it needs
 the owner's yes. A plan's card `following` names a run going of the same executor on the same targets, with the same values of its closed-list arguments (the tool, the mind, the channel), only: the sign-in of another tool gets its own card.

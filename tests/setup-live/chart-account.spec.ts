@@ -3,7 +3,7 @@
 // ways to add a chart: the drawer of the catalog, and the chart's own install. Its own server and home.
 import { expect, test, type Page } from "@playwright/test";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { sandbox, setupServerEnv } from "../../playwright.config";
@@ -218,4 +218,30 @@ test("the list of steps: the account is shown there too, kept, or changed", asyn
   await pairAnother(page, "alta-journey");
   await expect(step).toHaveAttribute("data-state", "done", { timeout: 30_000 });
   expect(readFileSync(conf(), "utf8")).toContain("abcdefgh@example.invalid");
+});
+
+test("the list of steps: a tablet paired before its program is there is shown once the program is installed", async ({ page }) => {
+  test.setTimeout(60_000);
+  const post = (path: string, body: unknown) => fetch(`${base}${path}`, { method: "POST", headers: { "X-Alta-Token": token, Origin: base, "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(r => r.status);
+  parts();
+  const program = join(home, "bin", "rmapi"), kept = readlinkSync(program);
+  rmSync(program);
+  // The maker's download, answered here: its program is there when the run ends.
+  await page.route("**/api/runs/plan", r => (r.request().postDataJSON().executor === "pkg.install"
+    ? r.fulfill({ json: { planId: "install-rmapi", executor: "pkg.install", card: { summary: "Install rmapi" } } }) : r.continue()));
+  await page.route("**/api/runs/run", r => {
+    if (r.request().postDataJSON().planId !== "install-rmapi") return r.continue();
+    symlinkSync(kept, program);
+    return r.fulfill({ json: { id: "install-rmapi", executor: "pkg.install", state: "ok", result: { ok: true } } });
+  });
+  expect(await post("/api/charts/consent", { id: "remarkable" })).toBe(200);
+  await page.goto(`${base}/?t=${token}#setup/remarkable`);
+  const list = page.locator("alta-journey"), held = list.locator('[data-part="held"]');
+  await list.locator('[data-part="install-first"]').click({ timeout: 30_000 });
+  await list.getByRole("button", { name: "Install", exact: true }).click();
+  await expect(held.locator('[data-part="held-title"]')).toHaveText("reMarkable is already connected", { timeout: 30_000 });
+  await expect(held.locator('[data-part="held-account"]')).toHaveText("Account: old@example.invalid");
+  await expect(list.locator("alta-signin")).toHaveCount(0);
+  await held.locator('[data-part="held-keep"]').click();
+  await expect(list.locator('[data-part="list"] > [data-step="signin-remarkable"]')).toHaveAttribute("data-state", "done", { timeout: 15_000 });
 });

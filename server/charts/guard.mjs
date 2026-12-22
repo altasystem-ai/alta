@@ -66,6 +66,7 @@ import { installedReleases, objectStates, writeSystem } from "../system/document
 import { ensureTarget } from "../lib/target.mjs";
 import { describeHost } from "../lib/mode.mjs";
 import { answers, boundRuntime, call } from "../runtimes/index.mjs";
+import { cleanLine } from "../exec/proc.mjs";
 
 const R = await core("charts/repairs.ts");
 const C = await core("charts/chart.ts");
@@ -96,6 +97,14 @@ export function ledger(entry, now = Date.now()) {
   mkdirSync(dirname(ledgerPath()), { recursive: true, mode: 0o700 });
   appendFileSync(ledgerPath(), JSON.stringify(line) + "\n", { mode: 0o600 });
   return line;
+}
+
+/**
+ * Why a repair failed, said in the guard's own log on this machine (one line, nothing that looks like a secret). Never in
+ * the ledger, which holds no output of a program: it is read by pages and told to the owner.
+ */
+function sayWhy(chart, repair, r) {
+  if (!r?.ok) console.error(`guard: the repair ${chart}/${repair} failed: ${cleanLine(r?.error ?? "") ?? "no reason that can be shown"}`);
 }
 
 /** The ledger's repair lines, newest last (the last `max`). */
@@ -307,6 +316,7 @@ async function reapplyMissing(st, { caps, now, run, paused, policy, runs, about 
         if (auto?.agent === SP.MAIN_AGENT) Object.assign(args, { chart: record.chart, ...(scope !== MACHINE && scope !== SP.DEFAULT_SPACE ? { space: scope } : {}) });
         const t0 = Date.now();
         const r = await run({ id: repair, kind: "part.reapply", executor: p.do, args: inSpace(args, p.do, scope) });
+        sayWhy(record.chart, repair, r);
         tried[oid] = now;
         runs.push({ at: now, chart: record.chart, repair, kind: "part.reapply", ...scopeWhere(scope) });
         state.recentRuns += 1;
@@ -400,6 +410,7 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
         delete inc.asked;
         const t0 = Date.now();
         const r = await run(where.space ? repairInSpace(decision.repair, where.space) : decision.repair);
+        sayWhy(id, decision.repair.id, r);
         const a = inc.attempts[decision.repair.id] ?? { count: 0, last: 0 };
         inc.attempts[decision.repair.id] = { count: a.count + 1, last: now };
         inc.lastRun = { repair: decision.repair.id, kind: decision.repair.kind, at: now };

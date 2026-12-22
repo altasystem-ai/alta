@@ -293,6 +293,21 @@ describe("run engine: a lock per target (machine, space, project)", () => {
     e.cancel(a.id);
   });
 
+  it("a sign-in no page reads any more gives way to another action; one a page shows keeps its place", async () => {
+    const e = createEngine({ caps: allCaps, host, execDir: join(__dirname, "fixtures", "exec"), journal: join(dir, "runs.jsonl"), openedFile: join(dir, "opened.txt"), unreadMs: 400 });
+    const signin = async () => e.run((await e.plan("signin.cli", { tool: "claude", flow: "link-code" })).planId, { agree: true });
+    // A page shows it: read every so often, it holds the machine, and the other action is refused with its name.
+    const shown = await signin(), page = setInterval(() => e.get(shown.id), 50);
+    await expect(e.direct("mac.open-pane", { pane: "speech" })).rejects.toMatchObject({ status: 409, body: { error: "a run is already going", run: shown.id } });
+    clearInterval(page);
+    // The page was closed: nobody can finish it, so it is stopped and the action runs; two at once never both pass.
+    const kit = (project: string) => e.plan("project.kit", { kit: "alta-architecture", space: "atelier", project }).then((p: any) => e.run(p.planId, { agree: true }));
+    const both = await Promise.allSettled([kit("site"), kit("blog")]);
+    expect(both.map(r => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect(e.get(shown.id)).toMatchObject({ state: "cancelled" });
+    e.cancel((both.find(r => r.status === "fulfilled") as any).value.id);
+  });
+
   it("a run that goes on is not forgotten, however many ended after it", async () => {
     const e = fx();
     const a = await ask(e, "site");

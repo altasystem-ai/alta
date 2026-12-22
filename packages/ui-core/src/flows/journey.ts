@@ -294,13 +294,13 @@ export function journeyChainSteps(view: JourneyView, beat: string, lang = "en"):
     const choice = s.answer ? (d.choices as { id: string; label: Text }[] | undefined)?.find(c => c.id === s.answer) : undefined;
     const value = choice ? textOf(choice.label, lang) : s.answer;
     // A chart's step (RFC 0003 §7): its answer goes to the release, proven by its check; done, it may change.
-    const release = releaseOf(d);
+    const release = releaseOf(d), account = heldAccount(d);
     return {
       id: s.step, title: s.title, kind: s.kind, proof: !release && (s.kind === "value" || d.check?.type === "seen") ? "word" : "machine",
       done: s.state === "done", ...(s.optional ? { optional: true } : {}), ...(s.hint ? { hint: s.hint } : {}),
       ...(value ? { value } : {}), ...(d.run ? { run: d.run } : {}), ...(d.choices ? { choices: d.choices } : {}),
       ...(d.inputs ? { inputs: d.inputs } : {}), ...(d.saves ? { saves: d.saves } : {}),
-      ...(d.cta ? { cta: d.cta } : {}), ...(d.lead ? { lead: d.lead } : {}), ...(s.held ? { held: s.held } : {}),
+      ...(d.cta ? { cta: d.cta } : {}), ...(d.lead ? { lead: d.lead } : {}), ...(s.held ? { held: s.held } : {}), ...(account ? { account } : {}),
       ...(release ? { release, ...(changeable(release, d.choices) ? { change: true } : {}), ...(s.answer ? { answer: s.answer } : {}) } : {}),
     };
   });
