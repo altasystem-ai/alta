@@ -51,7 +51,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync, appendFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { randomBytes } from "node:crypto";
 import { HOME, MAP } from "../lib/paths.mjs";
 import { installedChart, instances, MACHINE, releaseBindings } from "../lib/charts.mjs";
@@ -76,7 +76,7 @@ const B = await core("charts/bindings.ts");
 const T = await core("system/todo.ts");
 const SP = await core("spaces/spaces.ts");
 
-const EXEC = join(dirname(new URL(import.meta.url).pathname), "..", "exec");
+const EXEC = join(dirname(fileURLToPath(import.meta.url)), "..", "exec");
 export const statePath = () => join(HOME, ".local/state/alta/guard/state.json");
 export const ledgerPath = () => join(HOME, ".local/share/lifecycle/guardian/actions.jsonl");
 const LOCK = () => join(HOME, ".local/state/alta/bootstrap/lock");
