@@ -10,7 +10,8 @@
    ok / diff / drift / need / fail / busy / unsupported module / engine error; apply passes --yes, every run
    --part, --json, --non-interactive; ALTA_HOSTING=later by default; --model becomes ALTA_MODEL; a successful apply
    writes ~/.local/state/alta/steps/<part>.json and unblocks the next part; a failed apply writes nothing; the report
-   streams (a line reaches the caller while the part still runs); --secrets-stdin hands the secrets over on the
+   streams (a line reaches the caller while the part still runs); an apply asked to stop stops the part and the programs
+   it runs, and records nothing; --secrets-stdin hands the secrets over on the
    engine's standard input only (never argv or env) and refuses a name it does not take or a line that is not JSON.
 6. the real alta-bootstrap: no whole run (plan/apply/check without --part: exit 64), unknown part, --with outside
    modules, a --steps id of another part, the removed install verb and --machine (64); a module this host is not
@@ -22,6 +23,7 @@ Usage: python3 engine/tests/test_steps.py
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -147,6 +149,12 @@ if case == "slow":
         time.sleep(0.05)
     print("  OK    H2 second line", file=sys.stderr, flush=True)
     case = "ok"
+if case == "long":   # a part that runs a program of its own (brew, npm), then goes on for a while
+    import subprocess
+    kid = subprocess.Popen(["/bin/sleep", "60"])
+    open(os.path.join(os.environ["HOME"], "boot.pids"), "w").write(f"{os.getpid()} {kid.pid}")
+    print("  OK    H1 first line", file=sys.stderr, flush=True)
+    kid.wait()
 if case == "nojson":
     print("Traceback: boom", file=sys.stderr); sys.exit(1)
 rc = {"ok": 0, "diff": 0, "drift": 1, "need": 1, "fail": 1, "busy": 75, "unsup": 65, "refused": 69}[case]
@@ -243,6 +251,37 @@ pr.communicate(timeout=60)
 t("live report: alta-step passes each report line on as it comes (first line seen, the part still running)",
   "H1 first line" in first and alive and pr.returncode == 0, first)
 os.unlink(go)
+
+# asked to stop (a cancelled install, a Terminal window closed): the part does not go on by itself
+
+
+def gone(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return True
+    # A child of a killed parent may stay a zombie where nothing reaps it (a container): it no longer runs.
+    st = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
+    return not st or st.startswith("Z")
+
+
+hs = home("stopped")
+p = subprocess.Popen([sys.executable, FSTEP, "machine", "apply"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                     env=env(hs, ALTA_PLATFORM_OS="macos", FAKE_CASE="long"), stdin=subprocess.DEVNULL)
+for line in p.stderr:
+    if "first line" in line:
+        break
+pids = [int(x) for x in open(os.path.join(hs, "boot.pids")).read().split()]
+p.send_signal(signal.SIGTERM)
+so, se = p.communicate(timeout=30)
+j = json.loads(so)
+for _ in range(100):
+    if all(gone(x) for x in pids):
+        break
+    time.sleep(0.05)
+t("stopped: the part and the program it runs are stopped too", all(gone(x) for x in pids), pids)
+t("stopped: status fail, said in a line, no marker", p.returncode == 1 and j["status"] == "fail" and "was stopped" in se
+  and not os.path.exists(os.path.join(hs, ".local/state/alta/steps/machine.json")), so + se)
 
 # 5c. secrets on standard input
 SECRET = "123456789:AAstepstest-" + "z" * 24
