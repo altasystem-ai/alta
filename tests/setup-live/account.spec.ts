@@ -140,3 +140,24 @@ test("refused during the install: the reason, no try by itself, and another acco
   await expect(setup(page).locator('[data-row="openclaw"] [data-part="row-state"]')).toHaveText("Installed", { timeout: 60_000 });
   await expect(part(page, "trouble")).toHaveCount(0);
 });
+
+test("a step the server is already doing when the page asks for it: read again and followed, never shown as a stop", async ({ page }) => {
+  test.setTimeout(120_000);
+  await chooseClaude(page);
+  await part(page, "keep").click();
+  await part(page, "next").click();
+  await toInstall(page);
+  // The first agreement of the install meets the run the server started by itself (seen on a virtual Mac, 2026-12-22).
+  let refused = 0;
+  await page.route("**/api/runs/run", r => (refused++ ? r.continue() : r.fulfill({ status: 409, json: { error: "a run is already going", run: "the-server-s-own" } })));
+  const stops: string[] = [];
+  await page.exposeFunction("stopped", (t: string) => stops.push(t));
+  await setup(page).evaluate(e => new MutationObserver(() => {
+    const t = /.*the install stopped\n.*/.exec((e as HTMLElement).innerText)?.[0];
+    if (t) (window as any).stopped(t);
+  }).observe(e, { subtree: true, childList: true, characterData: true }));
+  await part(page, "install").click();
+  await expect(setup(page).locator('[data-row="openclaw"] [data-part="row-state"]')).toHaveText("Installed", { timeout: 60_000 });
+  expect(refused).toBeGreaterThan(1);
+  expect(stops).toEqual([]);
+});

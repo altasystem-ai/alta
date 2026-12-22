@@ -202,7 +202,7 @@ def pull_percent(path):
             tail = f.read().decode("utf-8", "replace")
     except OSError:
         return None
-    found = re.findall(r"(\d{1,3})%", tail)
+    found = re.findall(r"(\d{1,3})(?:\.\d+)?%", tail)
     return min(100, int(found[-1])) if found else None
 
 

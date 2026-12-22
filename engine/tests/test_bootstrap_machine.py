@@ -1001,6 +1001,28 @@ t("part machine, apply: the OpenClaw app and its command line download at the sa
   "BOTH=['app', 'cli'] LEFT={}" in out and "app here" in read(os.path.join(c.home, "Library", "Logs", "alta-openclaw-app.log")), c.show())
 out = c.run(SIDE, env={"ALTA_NO_PREFETCH": "1"})
 t("part machine: ALTA_NO_PREFETCH=1 starts nothing beside", "BOTH=[] LEFT={}" in out, c.show())
+MOVES = """
+import threading, time
+go = threading.Event()
+def app(out): out.stream.write("#####   50.0%\\r"); out.stream.flush(); go.wait(10)
+def cli(cmd, f):
+    d = os.path.join(os.path.expanduser("~"), ".npm", "_cacache", "tmp"); os.makedirs(d)
+    for i in range(1, 5):
+        with open(os.path.join(d, str(i)), "wb") as x: x.truncate(M.OC_CLI_BYTES // 4)
+        time.sleep(0.3)
+        if i == 2: go.set()
+import os
+M.oc_app_install, M.shell, M.oc_find = app, cli, lambda: None
+M.P.app_installed = lambda name: False
+m = M.Machine("apply", M.Out("install"), non_interactive=True)
+M.prefetch_openclaw(m)
+M.prefetch_join(m, "app")
+M.prefetch_join(m)
+"""
+out = c.run(MOVES, env={"ALTA_NO_PREFETCH": "0", "ALTA_PULL_POLL": "0.05"})
+pct = [int(x) for x in re.findall(r"downloading OpenClaw: (\d+)%", out)]
+t("part machine: while the app and the command line download, how far they are is said, and only goes up",
+  len(pct) >= 3 and pct[0] >= 12 and all(a < b for a, b in zip(pct, pct[1:])) and pct[-1] <= 95, c.show())
 c = Case("part-modules")
 c.fake("openclaw", 'echo "openclaw $*" >> "$HOME/oc.log"\ncase "$1 $2" in "automations list") echo \'{"jobs":[{"id":"a1","name":"Other","enabled":false}],"hasMore":false}\' ;; esac\nexit 0\n')
 out = c.run(MP, env={"IDS": "Y1,Y2"})
