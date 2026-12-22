@@ -9,14 +9,15 @@
 //     adapter refuses, changing nothing. What the guard makes of that refusal is written below as it is today.
 // runtime-hermes does not wire recover-runtime to runtime-alive yet: the test installs a copy of its chart that does.
 import { createServer, type Server } from "node:http";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { calls, sandboxEnv } from "./helpers/server";
 
 const ROOT = join(import.meta.dirname, "..");
 const FAKES = join(ROOT, "tests/fakes");
-const env = sandboxEnv(undefined, { ALTA_BIN_PATH: [join(FAKES, "bin"), join(FAKES, "ollama")].join(":"), ALTA_HERMES: join(FAKES, "hermes", "hermes") });
+const env = sandboxEnv(undefined, { ALTA_BIN_PATH: [join(FAKES, "bin"), join(FAKES, "ollama")].join(":"), ALTA_HERMES: join(FAKES, "hermes", "hermes"), ALTA_FAKES_DIR: FAKES });
 const HOME = env.ALTA_USER_HOME;
 Object.assign(process.env, env);
 const HH = join(HOME, ".hermes");
@@ -72,7 +73,11 @@ describe("the guard on Hermes: a dead gateway is restarted once; a live one is r
     await new Promise<void>(r => ollama.listen(0, "127.0.0.1", () => r()));
     mkdirSync(join(HOME, ".local/state/alta/services"), { recursive: true });
     writeFileSync(join(HOME, ".local/state/alta/services/ollama.json"), JSON.stringify({ id: "ollama", owner: "alta-os", label: "ai.altasystem.ollama", port: (ollama.address() as any).port, since: "2026-12-05T09:00:00Z" }));
-    guard = await import("../server/charts/guard.mjs" as any);
+    // The guard from a folder whose name has a space, as "Alta OS.app" carries it: a path read from its address keeps it
+    // written %20, no repair was ever found there, and none ran (a virtual Mac, 2026-12-22).
+    const app = join(HOME, "Alta OS.app");
+    for (const d of ["core", "server", "runtimes", "package.json"]) cpSync(join(ROOT, d), join(app, d), { recursive: true });
+    guard = await import(/* @vite-ignore */ pathToFileURL(join(app, "server/charts/guard.mjs")).href);
   });
   afterAll(() => { ollama?.close(); });
   afterEach(() => reset());
