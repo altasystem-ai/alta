@@ -173,12 +173,17 @@ function inFrame(details) {
   try { return !!(details.frame && details.frame.parent); } catch { return false; }
 }
 
+/** Whether the page itself asks, not a frame inside it (a site or an app shown there). */
+function ownPage(details) {
+  try { return new URL(details.requestingUrl).origin === origin; } catch { return false; }
+}
+
 function open(url) {
   origin = url.origin;
   const ses = session.fromPartition('alta-os'); // in memory: nothing on disk; each launch has a fresh token
   // The microphone, for the page's own origin only (a card that records your voice asks first); nothing else.
   ses.setPermissionRequestHandler((wc, permission, callback, details) =>
-    callback((permission === 'notifications' || (permission === 'media' && (details.mediaTypes || []).every(t => t === 'audio'))) && new URL(wc.getURL()).origin === origin));
+    callback((permission === 'notifications' || (permission === 'media' && (details.mediaTypes || []).every(t => t === 'audio'))) && new URL(wc.getURL()).origin === origin && ownPage(details)));
   ses.setPermissionCheckHandler((_wc, permission, requestingOrigin) => (permission === 'media' || permission === 'notifications') && requestingOrigin === origin);
   ses.webRequest.onBeforeRequest((details, callback) => {
     let allowed = false;

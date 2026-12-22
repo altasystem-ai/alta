@@ -98,6 +98,7 @@ describe("the server's apps", () => {
     expect(page.headers.get("content-security-policy")).toContain("frame-ancestors 'self'");
     expect((await fetch(`${s.base}/apps/acme.notes/app.js`)).headers.get("content-type")).toMatch(/javascript/);
     expect((await fetch(`${s.base}/apps/acme.notes/~icon`)).headers.get("content-type")).toBe("image/svg+xml");
+    expect((await fetch(`${s.base}/apps/acme.notes/%zz`)).status).toBe(400);
     const bare = await fetch(`${s.base}/apps/acme.notes?t=x`, { redirect: "manual" });
     expect([bare.status, bare.headers.get("location")]).toEqual([302, "/apps/acme.notes/?t=x"]);
     for (const bad of ["/apps/acme.notes/..%2falta-app.json", "/apps/acme.notes/%2e%2e/alta-app.json", "/apps/acme.broken/", "/apps/nobody/", "/apps/acme.notes/missing.js"])
