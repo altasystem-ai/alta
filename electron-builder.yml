@@ -60,6 +60,9 @@ extraResources:
   # the worker's packages with `npm ci`, which needs it.
   - from: runners/inngest/package-lock.json
     to: app/runners/inngest/package-lock.json
+# The interface speaks English and French: Electron's own words (menus, dialogs) in those two only. Each language is a file
+# signed one by one with Apple's timestamp: the 210 others added about seven minutes to each build.
+electronLanguages: [en, fr]
 mac:
   target:
     - target: dmg
