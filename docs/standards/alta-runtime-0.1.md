@@ -105,7 +105,7 @@ that fires an automation, a file the adapter keeps in step); `none`, it cannot.
 | `runtime` | `>=2026.11.0` |
 | `local` | `true` (the Gateway runs on the machine) |
 | `capabilities` | every one `native` (`phones`: OpenClaw's Android app, with its Accessibility Control on; section 3.3) |
-| `provides` | mind `claude`, `codex`, `local`; channel `telegram`, `inbox`; browser: the providers of the browser need |
+| `provides` | mind `claude`, `codex`, `gemini`, `antigravity`, `local`; channel `telegram`, `whatsapp`, `slack`, `discord`, `inbox`; browser: the providers of the browser need |
 | `repairs` | `service.restart`, `runtime.recover`, `runtime.link`, `channel.reconnect`, `signin.refresh`, `automation.rerun` |
 | `tools` | one OpenClaw tool per unit (`fs.read` → `read`, `shell.run` → `exec`, `runtime.admin` → `gateway`, `openclaw`…); MCP `{server}__{tool}` |
 | `settings` | `talk.provider`, `talk.speechLocale`, `update.channel`, `update.checkOnStart` |
