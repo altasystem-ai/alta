@@ -7,10 +7,9 @@
 import { lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { join, sep } from "node:path";
 import { core } from "../../lib/core.mjs";
-import { bin } from "../../lib/bins.mjs";
 import { listProjects, projectOf } from "../../spaces/store.mjs";
 import { kitMarker, kitOf, K } from "../../projects/kits.mjs";
-import { runProgram } from "../../exec/proc.mjs";
+import { readGit } from "../../sessions/git.mjs";
 
 const I = await core("runs/inputs.ts");
 export const READ_CAP = 64 * 1024;
@@ -65,8 +64,7 @@ function reports(root, rel) {
 }
 
 async function gitOf(path) {
-  const git = bin("git");
-  const run = args => runProgram(git, ["-C", path, ...args], { timeoutMs: 15000 });
+  const run = args => readGit(path, args);
   const [b, l, s] = [await run(["rev-parse", "--abbrev-ref", "HEAD"]), await run(["log", "-20", "--format=%s"]), await run(["status", "--porcelain"])];
   if (b.code !== 0) refuse("Unreadable", "git could not read this project");
   const commits = l.code === 0 ? l.stdout.split("\n").map(x => x.trim()).filter(Boolean).slice(0, 20).map(x => (secretish(x) ? "•••" : x.slice(0, 200))) : [];

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// A fake `alta-step` (engine/scripts/install/alta-step, contract engine/STEPS.md) for the tests: the six parts of the
+// A fake `alta-step` (engine/scripts/install/alta-step, contract engine/STEPS.md) for the tests: the seven parts of the
 // Alta install played in the test home, from a virgin machine to every part applied. It writes only in $ALTA_USER_HOME:
 // the engine's own markers (~/.local/state/alta/steps/<part>.json, what `blocked` and `list` read) and its own state
 // (~/.fake-alta.json: the model, the owner, the modules). Same JSON answer (alta.step/1), same exit codes, the human
@@ -37,7 +37,7 @@ const STATE = join(HOME, ".local", "state", "alta", "steps");
 const FAKE = join(HOME, ".fake-alta.json");
 const EXIT = { ok: 0, diff: 0, drift: 1, fail: 1, engine: 2, need: 3, blocked: 4, unsupported: 5, usage: 64, busy: 75 };
 const PARTS = {
-  machine: [], mind: ["machine"], memory: ["machine", "mind"], agents: ["mind", "memory"], map: ["agents"], modules: ["agents"],
+  machine: [], mind: ["machine"], tools: ["machine"], memory: ["machine", "mind", "tools"], agents: ["mind", "memory"], map: ["agents"], modules: ["agents"],
 };
 const ANSWER_KEYS = ["slug", "group", "company", "hosting", "display_name", "language", "timezone", "default_model", "telegram", "channel", "embeddings", "database"];
 
@@ -113,8 +113,7 @@ function lines(part, o, ans, st) {
   switch (part) {
     case "machine": return [
       ["H1 name", "machine name left as it is", null], ["H2 power", "never sleep on AC power", "pmset -c sleep 0"],
-      ["H3 packages", "brew install git jq ripgrep node python@3.13 ollama whisper-cpp", "packages installed"],
-      ["H4 apps", "install Tailscale, Google Chrome, Obsidian", "apps installed"], ["H5 PATH", "~/.local/bin searchable", "PATH ready"],
+      ["H5 PATH", "~/.local/bin searchable", "PATH ready"],
       ["H6 folders", "create ~/alta_system", "folders ready"], ["R5 OpenClaw app", "install OpenClaw.app", "OpenClaw.app installed"],
       ["R6 openclaw", "install the openclaw command line", "openclaw installed"], ["S4 engine", "link the Engine commands into ~/.local/bin", "commands linked"],
       ["S1 skills", "mirror the workshop skills", "skills mirrored"], ["S2 launchagents", "lint the LaunchAgent templates", "templates valid"],
@@ -125,6 +124,10 @@ function lines(part, o, ans, st) {
       ["R7 provider", "set OpenClaw's model provider", "provider set"], ["R8 main agent", "create the agent main", "agent main ready"],
       ["R9 gateway", "install the Gateway service", "Gateway running"], ["R10 inference", "one live question (one paid call)", "it answered"],
       ["R11 telegram", "later: your agent sets Telegram up with you", null], ["R13 1password", "not chosen", null],
+    ];
+    case "tools": return [
+      ["H3 packages", "brew install git jq ripgrep node python@3.13 ollama whisper-cpp", "packages installed"],
+      ["H4 apps", "install Tailscale, Google Chrome, Obsidian", "apps installed"],
     ];
     case "memory": return [
       ["R1 gbrain", "install Bun and gbrain", "gbrain installed"], ["S3 postgres", o.database === "existing" ? "use the Postgres already on this machine" : "install postgresql@18 + pgvector, Alta's own", "Postgres running"],

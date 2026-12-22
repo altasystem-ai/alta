@@ -95,8 +95,8 @@
     },
     "part-machine": {
      "say": {
-      "fr": "Maintenant OpenClaw, l'endroit où je vis, et ses outils. Tu lis la carte, tu dis oui.",
-      "en": "Now OpenClaw, the place where I live, and its tools. You read the card, you say yes."
+      "fr": "Maintenant OpenClaw, l'endroit où je vis. Tu lis la carte, tu dis oui.",
+      "en": "Now OpenClaw, the place where I live. You read the card, you say yes."
      }
     },
     "need-mind": {

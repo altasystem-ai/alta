@@ -79,6 +79,18 @@ describe("flow.add and the check flow", () => {
     expect(await check({ type: "flow", id: "review-draft" }, {})).toMatchObject({ status: "fail", detail: expect.stringMatching(/not approved as it is now/) });
     expect(await ex.run(a, {})).toEqual({ ok: true });
     expect((await check({ type: "flow", id: "review-draft" }, {})).status).toBe("pass");
+    // the undo of a step that took the place of a flow puts that flow back, approved as it was
+    const mine = join(HOME, ".local/state/alta/flows/flows/review-draft/briefs/notes.md");
+    const { approve, unapproved } = await import("../server/flows/store.mjs" as any);
+    writeFileSync(mine, "my own words\n");
+    approve(join(HOME, ".local/state/alta/flows/flows/review-draft"));
+    let state: any;
+    expect(await ex.run(a, { keep: (s: any) => { state = s; } })).toEqual({ ok: true });
+    expect(readFileSync(mine, "utf8")).not.toBe("my own words\n");
+    expect(await ex.undo(a, { state })).toEqual({ ok: true });
+    expect(readFileSync(mine, "utf8")).toBe("my own words\n");
+    const there = join(HOME, ".local/state/alta/flows/flows/review-draft");
+    expect(unapproved(there, JSON.parse(readFileSync(join(there, "flow.json"), "utf8")))).toEqual([]);
     // a flow that is not the chart's own is refused
     writeFileSync(join(folder, "flows/review-draft/flow.json"), flowText().replace('"chart": "studio"', '"chart": "another"'));
     expect((await ex.run(a, {})).error).toMatch(/names the chart another/);
@@ -103,6 +115,13 @@ describe("flow.add and the check flow", () => {
     const off = createEngine({ caps: { install: false }, host });
     await expect(off.plan("flow.add", { chart: "studio", flow: "review-draft" })).rejects.toMatchObject({ status: 403 });
     const e = createEngine({ caps: { install: true }, host });
+    // A file changed between the card and the yes: nothing is added, the yes was for the files shown.
+    const early = await e.plan("flow.add", { chart: "studio", flow: "review-draft" });
+    const notes = join(folder, "flows/review-draft/briefs/notes.md"), was = readFileSync(notes, "utf8");
+    writeFileSync(notes, `${was}One more line.\n`);
+    expect(await e.run(early.planId, { agree: true, wait: true })).toMatchObject({ state: "failed" });
+    expect(existsSync(join(HOME, ".local/state/alta/flows/flows/review-draft"))).toBe(false);
+    writeFileSync(notes, was);
     const p = await e.plan("flow.add", { chart: "studio", flow: "review-draft" });
     expect(p.card.title).toMatchObject({ en: "Add the flow", fr: "Ajouter le flow" });
     await expect(e.run(p.planId, { agree: false })).rejects.toMatchObject({ status: 400 });

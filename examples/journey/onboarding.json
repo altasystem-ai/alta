@@ -33,12 +33,12 @@
         },
         "part-machine": {
           "title": {
-            "en": "Install OpenClaw and its tools",
-            "fr": "Installer OpenClaw et ses outils"
+            "en": "Install OpenClaw",
+            "fr": "Installer OpenClaw"
           },
           "hint": {
-            "en": "The apps, the command line tools and the folders of your assistant. Nothing to type",
-            "fr": "Les apps, les outils en ligne de commande et les dossiers de ton assistant. Rien à taper"
+            "en": "The program your assistant lives in, and its folders. Nothing to type",
+            "fr": "Le programme où vit ton assistant, et ses dossiers. Rien à taper"
           }
         },
         "need-mind": {

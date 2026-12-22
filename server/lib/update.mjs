@@ -32,6 +32,8 @@ export const RELEASES_PAGE = `https://github.com/${REPO}/releases`;
 export const BUNDLE_ID = "ai.altasystem.os";
 export const APP_NAME = "Alta OS.app";
 export const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
+/** How long the app may take to quit for the swap. The swap program (SWAP) gives up before: about 60 s. */
+export const QUIT_WITHIN_MS = 90_000;
 const VERSION = /^(\d{1,4})\.(\d{1,4})\.(\d{1,4})$/;
 
 /** a < b: -1, a = b: 0, a > b: 1 (x.y.z only). */
@@ -160,7 +162,7 @@ export async function verifyApp({ app, version, current, exec = run }) {
 export function createUpdater({
   version, feed = FEED, cacheDir, root, enabled = true, fetchFn = globalThis.fetch,
   unpack = unpackDmg, verify = verifyApp, spawnFn = spawn, quit = null, canQuit = () => !!quit, openBin = "/usr/bin/open", dittoBin = "/usr/bin/ditto",
-  appPid = process.ppid, now = () => new Date(),
+  appPid = process.ppid, now = () => new Date(), quitWithinMs = QUIT_WITHIN_MS,
 }) {
   let s = { state: enabled ? "idle" : "off", latest: null, progress: null, error: null, checkedAt: null };
   let busy = null;
@@ -266,7 +268,11 @@ export function createUpdater({
     const log = join(cacheDir, "update.log");
     const child = spawnFn("/bin/sh", ["-c", SWAP, "alta-update", String(appPid), bundle, stagedApp(s.latest.version), log, openBin, dittoBin], { detached: true, stdio: "ignore" });
     child.unref?.();
-    set({ state: "installing" });
+    set({ state: "installing", error: null });
+    // Still here once the swap gave up: the app did not quit and nothing changed. The update is ready to be asked again.
+    setTimeout(() => {
+      if (s.state === "installing") set({ state: "ready", error: { code: "no-quit", message: "the app did not quit: nothing changed" } });
+    }, quitWithinMs).unref();
     quit();
     return state();
   }

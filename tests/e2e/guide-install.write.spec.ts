@@ -99,10 +99,10 @@ test("a blank machine, played in the guide: machine, OpenClaw, mind, sign-in, na
   const machine = now(page, "part-machine");
   await expect(machine).toBeVisible({ timeout: 20_000 });
   const mcard = machine.locator("alta-plan-card");
-  await expect(mcard.locator('[data-part="row"]')).toHaveCount(5, { timeout: 15_000 });
-  await expect(mcard.locator('[data-part="row"]').first()).toContainText("Command line tools");
+  await expect(mcard.locator('[data-part="row"]')).toHaveCount(3, { timeout: 15_000 });
+  await expect(mcard.locator('[data-part="row"]').first()).toContainText("OpenClaw");
   // How long it takes is on the card itself (its brief line, beside the action).
-  await expect(mcard).toContainText("5 to 15 min");
+  await expect(mcard).toContainText("1 to 5 min");
   // The part's verb.
   await expect(machine.locator('alta-agreement [data-part="action"]')).toHaveText("Install");
   await shot(page, "guide-1-machine-card");
@@ -151,6 +151,8 @@ test("a blank machine, played in the guide: machine, OpenClaw, mind, sign-in, na
 
   // The home: one card per part, in the engine's order.
   await expect.poll(() => page.evaluate(() => (window as any).__world.rail), { timeout: 20_000 }).toBe("core.settle");
+  // Its tools, once it answers: the packages, and the apps their defaults keep (no question).
+  await doIt(page, "part-tools");
   // Where the search of its memory works: on the machine, recommended when it has the room.
   const search = now(page, "need-embeddings");
   await expect(search).toBeVisible({ timeout: 20_000 });
@@ -211,7 +213,7 @@ test("a blank machine, played in the guide: machine, OpenClaw, mind, sign-in, na
 
   // What ran: the engine part by part, in order (the main agent is named by its own executor, not a part); the owner's short name went in the answers file, never in argv.
   const steps = readCalls().slice(before).filter(c => c.bin === "alta-step" && c.argv[1] === "apply").map(c => c.argv[0]);
-  expect(steps).toEqual(["machine", "mind", "memory", "agents", "agents", "map", "modules"]);
+  expect(steps).toEqual(["machine", "mind", "tools", "memory", "agents", "agents", "map", "modules"]);
   const agentsCall = readCalls().slice(before).find(c => c.bin === "alta-step" && c.argv[0] === "agents" && c.argv[1] === "apply")!;
   expect(agentsCall.argv).not.toContain("ada");
   expect(readCalls().slice(before).some(c => c.bin === "openclaw" && c.argv.join(" ") === "agents set-identity --agent main --name Nova --json")).toBe(true);

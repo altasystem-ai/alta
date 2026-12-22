@@ -80,9 +80,9 @@ export default {
       const limit = limitMs(a);
       const child = spawn(openclaw(), ["agent", "--agent", a.agent, ...session, ...timeoutArgs(limit), "--message-file", "-", "--json"], { env: childEnv(), stdio: ["pipe", "pipe", "pipe"], signal });
       const timer = setTimeout(() => { child.kill("SIGTERM"); end({ ok: false, error: `the agent did not answer in ${Math.round(limit / 1000)} s` }); }, limit);
-      child.stdout.on("data", c => { size += c.length; if (size <= 8 * 1024 * 1024) out += c; });
+      child.stdout.setEncoding("utf8").on("data", c => { size += c.length; if (size <= 8 * 1024 * 1024) out += c; });
       child.on("error", () => end({ ok: false, error: "the agent did not answer" }));
-      child.stderr.on("data", c => { err = (err + c).slice(-4000); });
+      child.stderr.setEncoding("utf8").on("data", c => { err = (err + c).slice(-4000); });
       child.on("close", code => end(code === 0 ? { ok: true, reply: parse(out) }
         : code === STILL_RUNNING ? { ok: false, running: true, reply: parse(out), error: "the turn ended while the agents it waits for still run" }
           : { ok: false, error: whyNot(out, err) }));

@@ -186,7 +186,7 @@ value or need is refused (`chart.when`). A chart without previews is shown with 
 | `module` | a capability around the agents: skills, commands, automations | `parts`, `proofs.ready` | |
 | `package` | a standalone tool a module uses (a command, or an MCP server: `mcp`, section 10a) | `package`, `proofs.installed` | `agents`, `automations` |
 | `skill` | one skill or a few | `skills` | `agents`, `services` |
-| `system` | a layer of Alta OS itself (the chart `alta-os`: the part `base`, then the six parts of the engine) | origin `alta` | |
+| `system` | a layer of Alta OS itself (the chart `alta-os`: the part `base`, then the seven parts of the engine) | origin `alta` | |
 | `runtime` | the runtime agents run on, and its adapter (`runtime-<id>`) | origin `alta`, `runtime`, a part `runtime.install`, proofs `{ type: runtime }` | `agents`, `automations`, `skills` |
 | `content` | data for one app or several, and nothing else | one extension at least (section 3a) | anything that acts on the machine (below) |
 | `bundle` | several published charts, each as its own instance, after one consent (RFC 0037) | `requires.charts` with 2 to 12 entries | anything of its own (below) |
@@ -1092,7 +1092,7 @@ providers bound. A need's sign-ins, its channel and its service count as if the 
 | `risk.exec` | high | an agent's `permissions.exec.mode` is `allowlist` (origin `alta` only) |
 | `risk.tools-floor` | high | an agent allows a tool of the floor (the Alta tools of the column Floor; origin `alta` only) |
 | `risk.setup` | high | a part whose executor needs the capability `setup` (it changes the machine's settings); or `setup` that no sign-in and no repair explains |
-| `risk.repair-grant` | high | a repair of the class `safe`, which runs without asking under the policy `auto` (the default) and may be granted under `ask` (§13: `service.restart`, `model.pull`, `runtime.recover`, `instructions.restore`, `runtime.link`). Its words name, in words and not by id, what runs without asking, then what stays asked: "Some repairs run without asking, then are reported (Restart Ollama). The others are always asked (Run daily again)." / « Certaines réparations tournent sans demander, puis sont signalées (Relancer Ollama). Les autres sont toujours demandées (Refaire tourner daily). » |
+| `risk.repair-grant` | high | a repair of the class `safe`, which runs without asking under the policy `auto` (the default) and may be granted under `ask` (§13: `service.restart`, `model.pull`, `runtime.recover`, `instructions.restore`, `runtime.link`, `runtime.rollback`). Its words name, in words and not by id, what runs without asking, then what stays asked: "Some repairs run without asking, then are reported (Restart Ollama). The others are always asked (Run daily again)." / « Certaines réparations tournent sans demander, puis sont signalées (Relancer Ollama). Les autres sont toujours demandées (Refaire tourner daily). » |
 | `risk.cloud-model` | high | an automation that `spends: "model"`, a `cloud` locality (declared, or the worst of `localityRange`), and a run-time service whose `data` goes beyond `prompts` |
 | `risk.owner-browser` | high | a browser need that may be bound to `owner-chrome` (the extension that drives the owner's own Chrome): bound to it, or, in the catalogue, naming it in `accept` |
 | `risk.install` | medium | the capability `install` |
@@ -1372,6 +1372,10 @@ Rules:
   written there would reach the agent as written (`chart.render-skill`).
 - An automation is always created **off**. Only a part that runs `automation.enable` turns it on, with a plan card
   (`chart.automation-enabled`). In a project chart nothing makes it before that part (section 3b).
+- **An automation of the main agent** (`agent: "main"`) is made by the part that turns it on: no part of the chart
+  creates that agent. At least one part `automation.enable` names it by its `key`, else it is refused
+  (`chart.automation`). That step makes it, on, with the chart's owner label; a new version that changes its entry, its
+  message or its schedule writes it again; the removal of the instance takes it away, and the main agent stays.
 - `schedule` is required unless the automation has an `x-<runtime>` block that starts it; such an automation is
   `optional` or the chart accepts only that runtime (`chart.runtime-extension`). `x-openclaw.trigger` is a file the
   runtime runs as code: only for origin `alta` (`chart.trigger-alta`).
@@ -1665,7 +1669,7 @@ naming `mcp.alta-<…>.<tool>`),
 
 ## 11. Parts
 
-A part is one unit of work. Every part has the same three modes; this is the contract the engine's six parts already
+A part is one unit of work. Every part has the same three modes; this is the contract the engine's seven parts already
 have (`engine/STEPS.md`), now for every chart.
 
 | Mode | Does | Writes |
@@ -1831,6 +1835,7 @@ come from the provider's row (section 4a) and are carried once per machine by th
 | `runtime.recover` | the runtime's own dead-lock recovery (for OpenClaw: the Gateway's, `pulse.py gateway-recover`, with all its checks) | `runtime.recover`, through the adapter | `safe` | yes; a runtime chart only |
 | `instructions.restore` | puts the engine's rules back in the main agent's instructions file (RFC 0046): a block of the engine's templates that is missing or differs is written again between its markers, the file is made from the runtime's own template when absent; the previous text is copied first; text outside the markers, an older hand-written section and broken markers are left to a person | `instructions.restore` (`alta-instructions repair`) | `safe` | yes; the system chart only |
 | `runtime.link` | puts in the runtime the engine's own piece that tells what happens there and holds the owner's cap between agents (RFC 0048, alta-runtime-0.1 §3.7), or replaces an older version of it; nothing else of the runtime changes and it keeps running | `runtime.link`, through the adapter | `safe` | yes; the system chart only |
+| `runtime.rollback` | puts the runtime back to the last version that worked, when it stopped answering after a new one (RFC 0050, alta-runtime-0.1 §3.9): data that version cannot read is replaced by the copy made while it worked, and kept aside; nothing is done when no such version is known, when the present one worked for more than a day, or during an update. While there is nothing to go back to, the guard passes over it | `runtime.rollback`, through the adapter | `safe` | yes; the system chart or a runtime chart only |
 | `automation.rerun` | runs once an automation of this chart that missed its time | `automation.run { key }` | `money` | **never**: always asked |
 | `channel.reconnect` | reconnects a channel with the account already there; no new device, no new sender | `channel.reconnect { channel }` | `person` (until verified on a machine) | not yet: always asked |
 | `part.reapply` | applies one part again: when its check says drift, or as the guard's sync repair of an object it creates | the part's executor | `person`; `safe` only as the sync repair of a missing object (below) | **never**: always a plan card |
@@ -2319,7 +2324,7 @@ an app's page, a dashboard, a phone):
 
 For `alta-os` on a Mac with nothing connected: `consent`, `requires-runtime-openclaw` (until the part `machine` has
 written the runtime's release), `part-base`, `part-machine`, `need-mind`, `signin-need-claude`, `part-bind-need-mind`,
-`part-mind`, `part-memory`, `need-channel`, `part-agents`, `part-map`, `part-modules`, `ready-1`, `ready-2`, `ready-3`.
+`part-mind`, `part-tools`, `part-memory`, `need-channel`, `part-agents`, `part-map`, `part-modules`, `ready-1`, `ready-2`, `ready-3`.
 
 **What each step comes with.** Every generated step carries `selector`: the one selector it comes with, computed with
 the order from the chart and its bindings (`installPlan`): `consent` (the consent and the `requires-<chart>` steps),

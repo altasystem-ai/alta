@@ -3,12 +3,14 @@
 These are the install steps that used to live in install.sh, then in `alta-bootstrap install` (one run of everything,
 removed in Alta OS: every part is its own command now, `alta-step <part> plan|apply|check`).
 
-  part machine:  H1 machine name (ALTA_COMPUTER_NAME)  H2 power: never sleep on AC  H3 CLI packages (Homebrew)
-                 H4 apps (Tailscale, Chrome, Obsidian; SKIP_GUI_APPS=1 skips)  H5 PATH directories searchable
-                 H6 folders (~/alta_system, ~/.local/bin)  R5 OpenClaw app (signed DMG)  R6 OpenClaw CLI
+  part machine:  H1 machine name (ALTA_COMPUTER_NAME)  H2 power: never sleep on AC  H5 PATH directories searchable
+                 H6 folders (~/alta_system, ~/.local/bin)  R5 OpenClaw app (signed DMG)  R6 OpenClaw CLI: only what
+                 the first agent needs, so that it answers as early as possible
   part mind:     R2 your Daemon's model (local/claude/codex)  R3 Claude Code  R4 its sign-in  R7 OpenClaw model provider
                  R8 main agent id  R9 Gateway service  R10 inference check (one live turn, apply only)  R11 Telegram
                  R13 1Password (on a saved yes)  (local transcription is the module chart local-transcription)
+  part tools:    H3 CLI packages (Homebrew)  H4 apps (Tailscale, Chrome, Obsidian; SKIP_GUI_APPS=1 skips): after the
+                 first agent answers, before the parts that use them
   part memory:   R1 Bun (user) and gbrain  (S3 is alta-bootstrap's)  G1 gbrain in the Gateway
   part modules:  Y1 "Daemon · rhythm" on once  Y2 every automation on once, then the install marker
 
@@ -271,9 +273,10 @@ def path_prepend(*dirs):
 
 
 def shell(script, out_stream, timeout=None, stdin=None):
-    """A short shell pipeline (curl ... | bash installers), output to the given stream. rc."""
+    """A short shell pipeline (curl ... | bash installers), output to the given stream. rc: of the first program of the
+    pipeline that failed (pipefail), so a download that failed is never read as an install that worked."""
     try:
-        p = subprocess.run(["/bin/bash", "-c", script], stdin=stdin or subprocess.DEVNULL, stdout=out_stream,
+        p = subprocess.run(["/bin/bash", "-o", "pipefail", "-c", script], stdin=stdin or subprocess.DEVNULL, stdout=out_stream,
                            stderr=subprocess.STDOUT, timeout=timeout)
         return p.returncode
     except (OSError, subprocess.TimeoutExpired):
@@ -400,7 +403,7 @@ class Machine:
         self.claude_refusal = ""   # why Claude, signed in, refuses to answer (its own words), else empty
         self.oc_live = False
         self.openclaw_ok = False
-        self.prefetch = None
+        self.prefetch = {}   # "app", "cli": the threads of prefetch_openclaw
         self.tg = {"token": "", "group": "", "owner_id": "", "bot": "", "bot_id": "", "skip": False, "pending": False}
         self.handoff = ""
         self.setup_here = False
@@ -428,7 +431,7 @@ CASKS_GUI = ("tailscale-app", "google-chrome", "obsidian")
 
 
 def chosen_apps():
-    """The apps of H4: those named in ALTA_APPS (`alta-step machine … --apps LIST`, "none" for none), else all of them."""
+    """The apps of H4: those named in ALTA_APPS (`alta-step tools … --apps LIST`, "none" for none), else all of them."""
     v = env("ALTA_APPS")
     return CASKS_GUI if not v else tuple(c for c in CASKS_GUI if c in v.split(","))
 
@@ -542,8 +545,8 @@ def h6_folders(m):
     o.ok("~/alta_system, ~/.local/bin")
 
 
-MACHINE_BASE = (("H1", h1_machine_name), ("H2", h2_power), ("H3", h3_packages), ("H4", h4_apps),
-                ("H5", h5_path_dirs), ("H6", h6_folders))
+MACHINE_BASE = (("H1", h1_machine_name), ("H2", h2_power), ("H5", h5_path_dirs), ("H6", h6_folders),
+                ("H3", h3_packages), ("H4", h4_apps))
 
 
 # ------------------------------------------------------------------ R1 Bun (user) and gbrain
@@ -600,6 +603,10 @@ def local_model_start(m):
     if m.model != "local" or not m.writes:
         return
     m.local_model = env("ALTA_LOCAL_MODEL") or local_model_for_ram()
+    # Its program comes with the mind: the other packages (H3, part tools) are installed after the first agent answers.
+    if not P.pkg_installed("ollama"):
+        done, _ = P.pkg_install("ollama")
+        m.out.ok("ollama (installed)") if done else m.out.warn(f"{P.pkg_hint('ollama')} failed")
     ok, detail = OL.ensure_serve(wait=False, say=m.out.say)
     if not ok:
         m.out.warn(f"Ollama could not be set up as a service: {detail}")
@@ -907,11 +914,13 @@ def r4_claude_signin(m):
             break
 
 
-# ------------------------------------------------------------------ R5 / R6 OpenClaw app and CLI (prefetched)
-# Card 10ddaac5: nothing waits for the user. The app DMG and the CLI download while the user signs in to Claude in a
-# second window; their own steps then only report (or redo in the foreground if needed).
+# ------------------------------------------------------------------ R5 / R6 OpenClaw app and CLI (side by side)
+# The app's DMG and the CLI's npm install wait mostly for the network: the part machine starts both at once, and each
+# one's own step waits for its own, then only reports (or redoes it in the foreground, where its failure is said).
 OC_RELEASES = "https://api.github.com/repos/openclaw/openclaw/releases?per_page=30"
 OC_RELEASES_PAGE = "https://github.com/openclaw/openclaw/releases"
+# The app's own update feed: each release with the oldest macOS it opens on (26.2 since 2026.10.10, 15.0 before).
+OC_APPCAST = "https://raw.githubusercontent.com/openclaw/openclaw/main/appcast.xml"
 
 
 def oc_app_asset():
@@ -930,9 +939,44 @@ def oc_app_asset():
     return None
 
 
+def version_tuple(text):
+    """(26, 2) for "26.2"; () when it does not start with a number."""
+    m = re.match(r"\d+(?:\.\d+)*", str(text or "").strip())
+    n = [int(x) for x in m.group(0).split(".")] if m else []
+    while n and n[-1] == 0:
+        n.pop()
+    return tuple(n)
+
+
+def oc_app_too_new():
+    """(macOS the newest OpenClaw app needs, macOS of this Mac) when it would not open here, else None (also when either
+    is not known: the download then goes on). An older app is never taken instead: it refuses the state the current
+    OpenClaw CLI writes."""
+    rc, here, _ = run(["sw_vers", "-productVersion"], timeout=15)
+    here = here.strip()
+    if rc != 0 or not version_tuple(here):
+        return None
+    rc, feed, _ = run(["curl", "-fsSL", "--retry", "3", OC_APPCAST], timeout=60)
+    needs = {}
+    for item in re.findall(r"<item>.*?</item>", feed if rc == 0 else "", re.S):
+        v = re.search(r"<sparkle:shortVersionString>\s*([0-9.]+)", item)
+        n = re.search(r"<sparkle:minimumSystemVersion>\s*([0-9.]+)", item)
+        if v and n:
+            needs[version_tuple(v.group(1))] = n.group(1)
+    if not needs:
+        return None
+    need = needs[max(needs)]
+    return (need, here) if version_tuple(here) < version_tuple(need) else None
+
+
 def oc_app_install(o):
     if P.app_installed("OpenClaw"):
         o.ok(f"already in {P.apps_dir()}")
+        return
+    old = oc_app_too_new()
+    if old:
+        o.ok(f"no OpenClaw app on this Mac: it needs macOS {old[0]} or later (here: {old[1]}). The CLI and its Gateway do "
+             "the work; after an update of macOS, this step installs the app")
         return
     asset = oc_app_asset()
     if not asset or not asset[1]:
@@ -988,36 +1032,36 @@ def oc_version():
 
 
 def prefetch_openclaw(m):
+    """Starts what is missing of the OpenClaw app ("app") and CLI ("cli") in the background, each with its own log."""
     if not m.writes or flag("ALTA_NO_PREFETCH"):
         return
-    if (P.app_installed("OpenClaw") or not P.DESKTOP_APPS) and which("openclaw"):
+    jobs = {}
+    if P.DESKTOP_APPS and not flag("SKIP_OPENCLAW_APP") and not P.app_installed("OpenClaw"):
+        jobs["app"] = lambda f: oc_app_install(Out("install", stream=f))
+    if not flag("SKIP_OPENCLAW_SETUP") and not oc_find():
+        jobs["cli"] = lambda f: shell(OC_CLI_INSTALL, f)
+    if len(jobs) < 2:   # one alone gains nothing: its own step does it, its lines in the report
         return
-    os.makedirs(os.path.join(HOME, "alta_system"), exist_ok=True)
-    log = os.path.join(HOME, "alta_system", ".install-openclaw-prefetch.log")
+    os.makedirs(P.logs_dir(), exist_ok=True)
 
-    def work():
-        with open(log, "w") as f:
-            po = Out("install", stream=f)
+    def work(name, job):
+        with open(os.path.join(P.logs_dir(), f"alta-openclaw-{name}.log"), "w", encoding="utf-8") as f:
             try:
-                if not flag("SKIP_OPENCLAW_APP") and P.DESKTOP_APPS:
-                    oc_app_install(po)
-                if not oc_find():
-                    shell(OC_CLI_INSTALL, f)
-            except Exception as e:  # a background download never stops the install; its own steps redo it
-                f.write(f"prefetch: {e}\n")
+                job(f)
+            except Exception as e:  # a background download never stops the install; its own step redoes it
+                f.write(f"{name}: {e}\n")
 
-    m.prefetch = threading.Thread(target=work, daemon=True)
-    m.prefetch.start()
-    m.out.ok(f"OpenClaw app and CLI downloading in the background (log: {log.replace(HOME, '~', 1)})")
+    for name, job in jobs.items():
+        m.prefetch[name] = threading.Thread(target=work, args=(name, job), daemon=True)
+        m.prefetch[name].start()
+    m.out.say("the OpenClaw app and its command line download at the same time")
 
 
-def prefetch_join(m):
-    if not m.prefetch:
-        return
-    if m.prefetch.is_alive():
-        m.out.say("waiting for the background OpenClaw download to finish")
-    m.prefetch.join()
-    m.prefetch = None
+def prefetch_join(m, *names):
+    for name in names or tuple(m.prefetch):
+        th = m.prefetch.pop(name, None)
+        if th:
+            th.join()
 
 
 def r5_openclaw_app(m):
@@ -1025,7 +1069,7 @@ def r5_openclaw_app(m):
         return
     o = m.out
     o.step("R5")
-    prefetch_join(m)
+    prefetch_join(m, "app")
     if not P.DESKTOP_APPS:
         o.ok("no OpenClaw app on Linux: the CLI and its Gateway service (systemd --user) do the work")
     elif P.app_installed("OpenClaw"):
@@ -1041,7 +1085,7 @@ def r6_openclaw_cli(m):
         return
     o = m.out
     o.step("R6")
-    prefetch_join(m)
+    prefetch_join(m, "cli")
     if oc_find():
         o.ok(oc_version())
         return
@@ -1793,7 +1837,7 @@ def machine_phase(opts, report, need_fn, ids):
         for rid in ids:
             if only and rid not in only:
                 continue
-            if rid == "R4":
+            if rid == "R5" and "R6" in ids and (not only or "R6" in only):
                 prefetch_openclaw(m)
             if rid in ("R3", "R4", "R7") and "R2" in m.needed:
                 continue
@@ -1832,8 +1876,12 @@ def gbrain_into_gateway(m):
     envf = RT.runtime_path(".env")
     try:
         old = open(envf, encoding="utf-8").read().splitlines()
-    except OSError:
+    except FileNotFoundError:
         old = []
+    except (OSError, UnicodeDecodeError):   # never written over: it holds the runtime's other keys
+        o.warn(f"could not read {RT.runtime_home(tilde=True)}/.env, so your memory is not connected: check who owns that file, "
+               "then run this command again")
+        return
     if not any(l.startswith("GBRAIN_MCP_BEARER=gbrain_") for l in old):
         _, out, _ = run([gb, "auth", "create", "openclaw-gateway", "--scopes", "read,write"], timeout=60)
         tok = next((l.strip() for l in out.splitlines() if re.fullmatch(r"\s*gbrain_[A-Za-z0-9_-]+\s*", l)), "")
@@ -1857,7 +1905,8 @@ def gbrain_into_gateway(m):
 
 
 def all_jobs():
-    """Every OpenClaw automation, disabled ones too (every page of the list is read), or None when it cannot be read."""
+    """Every OpenClaw automation, disabled ones too (every page of the list is read), or None when any page of it cannot
+    be read: a part of the list is never taken for the whole."""
     def call(argv):
         rc, out, _ = oc(argv)
         try:
@@ -1865,13 +1914,16 @@ def all_jobs():
         except ValueError:
             return None
     page, jobs = call(["automations", "list", "--all", "--json"]), []
-    while page:
-        jobs += page.get("jobs") or []
+    while isinstance(page, dict):
+        found = page.get("jobs") or []
+        jobs += found
         if not page.get("hasMore"):
-            break
+            return jobs
+        if not found:
+            break   # a page that says there is more and gives nothing: never asked for again and again
         page = call(["gateway", "call", "cron.list", "--params",
                      json.dumps({"includeDisabled": True, "offset": page.get("nextOffset", len(jobs)), "limit": 200})])
-    return jobs if jobs or page is not None else None
+    return None
 
 
 def rhythm_job():

@@ -56,7 +56,7 @@ test.beforeAll(async () => {
   }
   const steps = join(HOME, ".local/state/alta/steps");
   mkdirSync(steps, { recursive: true });
-  for (const [part, inputs] of [["machine", {}], ["mind", { model: "claude" }], ["memory", {}], ["agents", { channel: "none" }]] as const) {
+  for (const [part, inputs] of [["machine", {}], ["mind", { model: "claude" }], ["tools", {}], ["memory", {}], ["agents", { channel: "none" }]] as const) {
     writeFileSync(join(steps, `${part}.json`), JSON.stringify({ part, status: "ok", at: new Date().toISOString(), engine: "fake", summary: {}, inputs }));
   }
   expect((await post("/api/charts/consent", { id: "morning-brief" })).status).toBe(200);

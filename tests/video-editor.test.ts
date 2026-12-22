@@ -4,7 +4,7 @@
 // run for real as the engine runs them, in a temporary home: synthetic rushes made with ffmpeg, the fake whisper-cli of
 // tests/fakes, a real render checked with ffprobe, and the event said to a fake server of the machine.
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -288,6 +288,28 @@ describe.skipIf(!FFMPEG)("real conditions: index, render from the rushes, motion
     expect(readdirSync(RUSHES).sort()).toEqual(before);
     const again = await runStep("index-rushes", "index.mjs", { reads: { settings }, writes: ["index"] });
     expect(again.last).toMatch(/0 new rushes indexed/);
+  });
+  it("index-rushes: a rush indexed with no transcription on the machine gets its words once there is one; files that cannot be read never hold the others back", async () => {
+    const dir = join(HOME, "Movies/Later");
+    mkdirSync(dir, { recursive: true });
+    for (let i = 0; i < 13; i++) writeFileSync(join(dir, `a-broken-${String(i).padStart(2, "0")}.mp4`), "not a video");
+    copyFileSync(join(RUSHES, "portrait.mov"), join(dir, "z-good.mov"));
+    const later = folderWith("later", { "settings.json": { rushes: dir, ...look } });
+    const model = join(HOME, ".local/share/alta/models/whisper/ggml-large-v3-turbo-q5_0.bin");
+    const index = async () => {
+      const r = await runStep("index-rushes", "index.mjs", { reads: { settings: later }, writes: ["index"] });
+      expect(r.code, r.last).toBe(0);
+      return { last: r.last, ...JSON.parse(readFileSync(join(r.writes.index, "index.json"), "utf8")) };
+    };
+    renameSync(model, `${model}.away`);
+    let first: any;
+    try { first = await index(); } finally { renameSync(`${model}.away`, model); }
+    expect(first.indexed.map((x: any) => [x.name, x.transcribed, x.again])).toEqual([["z-good.mov", false, undefined]]);
+    expect([first.unreadable.length, first.waiting]).toEqual([13, 0]);
+    const second = await index();
+    expect(second.indexed.map((x: any) => [x.id, x.words, x.transcribed, x.again])).toEqual([[first.indexed[0].id, 9, true, true]]);
+    expect(second.last).toMatch(/0 new rushes indexed, 1 read again for their words/);
+    expect((await index()).indexed).toEqual([]);
   });
   it("index-rushes refuses a rushes folder outside the home or in a hidden folder of it", async () => {
     mkdirSync(join(HOME, ".config/x"), { recursive: true });

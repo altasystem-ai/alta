@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
 import { core } from "../lib/core.mjs";
 
-export const PARTS = ["machine", "mind", "memory", "agents", "map", "modules"];
+export const PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "modules"];
 const N = await core("charts/needs.ts");
 
 export default async function part(k, env, via = "") {

@@ -716,6 +716,15 @@
      "type": "text",
      "required": false,
      "description": "How long the install takes, in words."
+    },
+    {
+     "name": "ready",
+     "anchor": "screens-ready",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The step of an install line after which the agent answers: an interface may open it then, the rest going on behind (RFC 0051).",
+     "bounds": "matches `^[^/]+/[^/]+$`"
     }
    ]
   },

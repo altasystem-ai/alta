@@ -96,6 +96,7 @@ SECRET_RES = [re.compile(p) for p in (
     r"[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}", r"eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]*")]
 SECRET_KV_RE = re.compile(
     r"(?i)\b(password|passwd|pwd|token|api[_-]?key|secret|bearer)(\s*[:=]\s*|(?<=earer)\s+)([^\s\"',;]{6,})")
+SECRET_KEY_RE = re.compile(r"(?i)^(.*[_-])?(password|passwd|pwd|token|api[_-]?key|secret|bearer)$|[a-z](Token|Secret|Password|ApiKey)$")
 CARD_RE = re.compile(r"\b(?:[0-9][ -]?){14,18}[0-9]\b")
 
 
@@ -339,7 +340,14 @@ def redact(v, n):
             return m.group(1) + m.group(2) + "[REDACTED]"
         return SECRET_KV_RE.sub(kv, v)
     if isinstance(v, dict):
-        return {k: redact(x, n) for k, x in v.items()}
+        out = {}
+        for k, x in v.items():
+            if isinstance(x, str) and len(x) >= 6 and SECRET_KEY_RE.search(k):   # {"token": "…"}: the name says it
+                n[0] += 1
+                out[k] = "[REDACTED]"
+            else:
+                out[k] = redact(x, n)
+        return out
     if isinstance(v, list):
         return [redact(x, n) for x in v]
     return v
@@ -440,21 +448,29 @@ def update_witness(p):
 
 
 def append(rec):
-    """Append one record (O_APPEND, fsync) and refresh the witness. Called under locked()."""
+    """Append one record (O_APPEND, fsync) and refresh the witness. Called under locked(). A write cut short (disk full,
+    power lost) leaves a broken line: this record is refused, and the next one starts on a line of its own."""
     d = journal_dir()
     os.makedirs(d, mode=0o700, exist_ok=True)
     p = os.path.join(d, "journal-" + datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m") + ".jsonl")
-    line = json.dumps(rec, ensure_ascii=False, separators=(",", ":")) + "\n"
-    fd = os.open(p, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+    line = (json.dumps(rec, ensure_ascii=False, separators=(",", ":")) + "\n").encode()
+    fd = os.open(p, os.O_RDWR | os.O_APPEND | os.O_CREAT, 0o600)
     try:
-        os.write(fd, line.encode())
+        size = os.fstat(fd).st_size
+        if size and os.pread(fd, 1, size - 1) != b"\n":
+            line = b"\n" + line
+        done = os.write(fd, line)
         os.fsync(fd)
+    except OSError as e:
+        raise Fail(f"the journal could not be written: {e.strerror}")
     finally:
         os.close(fd)
+    if done != len(line):
+        raise Fail("the journal could not be written: no space left")
     update_witness(p)
 
 
-def read_journal(strict=False):
+def read_journal():
     """Fold the journal. Returns (events {id: envelope}, last route record {id: rec}, order [ids], errors)."""
     events, last, order, errs = {}, {}, [], []
     for p in journal_files():
@@ -481,8 +497,6 @@ def read_journal(strict=False):
                         raise ValueError(f"unknown rec {kind!r}")
                 except Exception as e:
                     errs.append(f"{os.path.basename(p)}:{n}: {e}")
-    if strict and errs:
-        raise Fail("journal unreadable: " + errs[0])
     return events, last, order, errs
 
 
@@ -625,7 +639,7 @@ def cmd_emit(a):
     if a.parent and not EVENT_ID_RE.match(a.parent):
         raise Fail("--parent must be an event id")
     with locked():
-        events, _, _, _ = read_journal(strict=True)
+        events, _, _, _ = read_journal()   # a broken line is for `check` to say: it stops no new event
         if a.parent:
             d = depth_of(a.parent, events)
             if d > MAX_DEPTH:
@@ -679,7 +693,7 @@ def cmd_replay(a):
         print(f"OK replay dry-run {len(todo)}")
         return
     with locked():
-        events, last, order, _ = read_journal(strict=True)
+        events, last, order, _ = read_journal()
         if a.id:
             if a.id not in events:
                 raise Fail(f"unknown event {a.id}")

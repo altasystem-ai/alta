@@ -29,7 +29,7 @@ for (const motion of ["on", "off"]) {
     await page.keyboard.press("Enter");
     await expect(said).toHaveText("Step 2 of 10 done: Read what waking it asks for.", { timeout: 5000 });
     // Each setup: the focus waits on its primary action; Enter agrees; the run goes; the proof passes; the chain moves.
-    for (const [title, n] of [["Prepare your Mac", 3], ["Bring in OpenClaw and its tools", 4]] as const) {
+    for (const [title, n] of [["Prepare your Mac", 3], ["Bring in OpenClaw", 4]] as const) {
       await expect(current(page)).toHaveText(title);
       await expect.poll(() => focused(page), { timeout: 8000 }).toMatch(/^action:/);
       await page.keyboard.press("Enter");

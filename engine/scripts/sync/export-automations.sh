@@ -40,6 +40,12 @@ jobs = [
   {"id": "00000000-0000-4000-8000-00000000000d", "name": "manifest-labelled job", "agentId": "main", "enabled": True,
    "schedule": {"kind": "cron", "expr": "0 10 * * *"}, "delivery": {"mode": "none"},
    "payload": {"kind": "agentTurn", "message": secret}},
+  {"id": "00000000-0000-4000-8000-00000000000e", "name": "private command", "agentId": "priv-agent", "enabled": True,
+   "schedule": {"kind": "cron", "expr": "0 11 * * *"}, "delivery": {"mode": "none"},
+   "payload": {"kind": "command", "argv": ["~/.local/bin/demo-tool", secret], "timeoutSeconds": 60}},
+  {"id": "00000000-0000-4000-8000-00000000000f", "name": "private event", "agentId": "priv-agent", "enabled": True,
+   "schedule": {"kind": "cron", "expr": "0 12 * * *"}, "delivery": {"mode": "none"},
+   "payload": {"kind": "systemEvent", "text": secret}},
 ]
 json.dump({"jobs": jobs, "hasMore": False}, open(p, "w"))
 PY
@@ -52,17 +58,19 @@ PY
 import json, os, re, sys
 d, secret = sys.argv[1], sys.argv[2]
 L = lambda i: json.load(open(os.path.join(d, f"00000000-0000-4000-8000-00000000000{i}.json")))
-a, b, c, dd = L("a"), L("b"), L("c"), L("d")
+a, b, c, dd, cmd, ev = L("a"), L("b"), L("c"), L("d"), L("e"), L("f")
 M = re.compile(r"^\[private: priv-agent, sha256 [0-9a-f]{12}\]$")
 errs = []
 if not M.match(a["payload"]["message"]) or not M.match(a["description"]): errs.append("private agent job not redacted")
 if not re.match(r"^\[private: open-agent, sha256 [0-9a-f]{12}\]$", b["payload"]["message"]): errs.append("labelled job not redacted")
 if not re.match(r"^\[private: main, sha256 [0-9a-f]{12}\]$", dd["payload"]["message"]): errs.append("MANIFEST-labelled job not redacted")
-for j in (a, b, dd):
+for j in (a, b, dd, cmd, ev):
     if secret in json.dumps(j) or "breathing" in json.dumps(j): errs.append(f"{j['name']}: plain text left")
     if j.get("private") is not True: errs.append(f"{j['name']}: no private flag")
     for k in ("id", "name", "agentId", "schedule", "enabled", "delivery"):
         if k not in j: errs.append(f"{j['name']}: structural field {k} dropped")
+if cmd["payload"].get("kind") != "command" or cmd["payload"].get("timeoutSeconds") != 60 \
+        or "~/.local/bin/demo-tool" not in cmd.get("refs", []): errs.append(f"command job: {cmd}")
 if a.get("refs") != ["skills/demo-skill/SKILL.md", "~/.local/bin/demo-tool"]: errs.append(f"refs wrong: {a.get('refs')}")
 if "state" in a: errs.append("runtime state kept")
 if c["payload"]["message"] != "Open message: run ~/.local/bin/demo-tool." or c["description"] != "public text" \
@@ -95,6 +103,9 @@ PY
   /usr/bin/python3 -I -c 'import json,sys; j=json.load(open(sys.argv[1])); sys.exit(0 if j["payload"]["message"] == sys.argv[2] and "private" not in j else 1)' \
     "$T/repo/automations/00000000-0000-4000-8000-00000000000a.json" "$SECRET" 2>/dev/null \
     && ok "shareable agent chart: its job is exported as it is" || ko "shareable agent chart: job still redacted"
+  mkdir -p "$T/agents-broken/x-priv"; print '{"kind": "agent", ' > "$T/agents-broken/x-priv/chart.json"
+  ALTA_OS_REPO="$T/repo" ALTA_AGENTS_ROOT="$T/agents-broken" ALTA_AUTOMATIONS_LIST="$T/list.json" /bin/zsh "$SELF" >/dev/null 2>&1 \
+    && ko "export ran with an agent chart it could not read (would leak)" || ok "an agent chart that cannot be read: export refuses (exit $?)"
   mkdir -p "$T/empty"
   ALTA_OS_REPO="$T/repo" ALTA_AGENTS_ROOT="$T/empty" ALTA_AUTOMATIONS_LIST="$T/list.json" /bin/zsh "$SELF" >/dev/null 2>&1 \
     && ko "export ran with no agent chart (would leak)" || ok "no agent chart: export refuses (exit $?)"
@@ -118,7 +129,8 @@ import alta_owner, automation_privacy as ap
 raw = open(src).read(); raw = raw[raw.index("{"):]           # skip any banner before the JSON
 d = json.loads(raw); jobs = d["jobs"]
 if d.get("hasMore"): sys.exit("FAIL listing is paginated (hasMore); extend the exporter")
-priv, n_agents = ap.private_agents()
+try: priv, n_agents = ap.private_agents()
+except ValueError as e: print(f"FAIL {e}, refusing a plain-text export", file=sys.stderr); sys.exit(2)
 if not n_agents:
     print(f"FAIL no agent config under {ap.agents_sources()}: cannot tell private agents, refusing a plain-text export "
           "(set ALTA_AGENTS_ROOT)", file=sys.stderr); sys.exit(2)

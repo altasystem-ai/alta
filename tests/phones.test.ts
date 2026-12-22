@@ -239,6 +239,28 @@ describe("the lease and the tools phone_see, phone_act (RFC 0036 §4, §5)", () 
     expect(await refused(act(s.snapshotId, { type: "global_action", name: "back" }))).toBe("Stopped");
     expect(lease.takeBack(l).stopped).toMatchObject({ code: "UnexpectedScreen" });
   });
+  it("calls made together go one after the other: a look never gives back an act, nor lifts a stop", async () => {
+    const l = lent({ acts: 6, left: 6 });
+    const s1 = await see();
+    const [, done, s2] = await Promise.all([see(), refused(act(s1.snapshotId, { type: "wait", ms: 5 })), see()]);
+    expect(done).toBe("StaleSnapshot");   // the look before it took its turn first
+    expect(await act(s2.snapshotId, { type: "wait", ms: 5 })).toMatchObject({ actsLeft: 5 });
+    expect((await see()).actsLeft).toBe(5);
+    lease.takeBack(l);
+  });
+  it("a look during which another program acted keeps that program's count and its stop, and is already used", async () => {
+    const screen = { snapshotId: "s-1", package: APP, nodes: [] };
+    let meanwhile = () => {};
+    const [look, doing] = phoneTools(async (verb: string) => { if (verb === "phone.see") { meanwhile(); return screen; } return { code: "ok" }; });
+    const l = lent({ acts: 6, left: 6 });
+    meanwhile = () => lease.keep({ ...lease.readLease(who), left: 5 });
+    expect((await look.handler(ctx())).actsLeft).toBe(5);
+    expect(await refused(doing.handler(ctx(), { snapshotId: "s-1", action: { type: "wait", ms: 5 } }))).toBe("StaleSnapshot");
+    meanwhile = () => lease.keep({ ...lease.readLease(who), stopped: { code: "UnexpectedScreen", reason: "elsewhere", at: l.startedAt } });
+    await look.handler(ctx());
+    expect(await refused(doing.handler(ctx(), { snapshotId: "s-1", action: { type: "wait", ms: 5 } }))).toBe("Stopped");
+    lease.takeBack(l);
+  });
 });
 
 // ---------------------------------------------------------------- end to end: a flow's agent step drives the fake phone

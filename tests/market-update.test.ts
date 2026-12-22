@@ -42,7 +42,7 @@ const homeWithRepo = () => {
 };
 
 beforeAll(serveRepo, 60_000);
-afterAll(() => { if (savedHttp === undefined) delete process.env.ALTA_TEST_HTTP; else process.env.ALTA_TEST_HTTP = savedHttp; http?.close(); for (const d of temps) rmSync(d, { recursive: true, force: true }); });
+afterAll(() => { if (savedHttp === undefined) delete process.env.ALTA_TEST_HTTP; else process.env.ALTA_TEST_HTTP = savedHttp; http?.close(); for (const d of temps) rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); });
 
 describe("the update of the catalog from the page", () => {
   let srv: Running | undefined, base = "", home = "";

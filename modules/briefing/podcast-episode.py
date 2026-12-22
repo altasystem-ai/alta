@@ -196,11 +196,35 @@ def load_state(ep):
     return {"cursor": 0, "intro_sent": False, "outro_sent": False, "audio": {}}
 
 
-def save_state(ep, st):
+class FileLock:
+    """One holder at a time of ROOT/<name>, across the automation and the button handlers."""
+    def __init__(self, name):
+        self.name = name
+
+    def __enter__(self):
+        ROOT.mkdir(parents=True, exist_ok=True)
+        self.f = open(ROOT / self.name, "w")
+        fcntl.flock(self.f, fcntl.LOCK_EX)
+        return self
+
+    def __exit__(self, *a):
+        fcntl.flock(self.f, fcntl.LOCK_UN)
+        self.f.close()
+
+
+def save_state(ep, st, clip=None):
+    """Where the listener is, or (clip) one more clip made. A build runs while buttons are pressed: each writes its own
+    part over the file as it is now, never over the other's."""
     p = ep_dir(ep) / "state.json"
-    tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
-    tmp.replace(p)
+    with FileLock(".state.lock"):
+        now = load_state(ep)
+        if clip:
+            now["audio"][clip] = st["audio"][clip]
+        else:
+            now = {**st, "audio": {**st["audio"], **now["audio"]}}
+        tmp = p.with_suffix(".tmp")
+        tmp.write_text(json.dumps(now, ensure_ascii=False, indent=1), encoding="utf-8")
+        tmp.replace(p)
 
 
 def listener_target():
@@ -334,17 +358,14 @@ def wait_memory():
     die(f"memory free {free_pct()}% stayed below {MIN_FREE_PCT}%, synthesis skipped")
 
 
-class SynthLock:
-    """One synthesis at a time on this Mac, across the automation and button handlers."""
-    def __enter__(self):
-        ROOT.mkdir(parents=True, exist_ok=True)
-        self.f = open(ROOT / ".synth.lock", "w")
-        fcntl.flock(self.f, fcntl.LOCK_EX)
-        return self
+def SynthLock():
+    """One synthesis at a time on this Mac."""
+    return FileLock(".synth.lock")
 
-    def __exit__(self, *a):
-        fcntl.flock(self.f, fcntl.LOCK_UN)
-        self.f.close()
+
+def PlayLock(ep):
+    """One batch at a time for an episode: two presses in a row send two items, never the same one twice."""
+    return FileLock(f".play-{ep}.lock")
 
 
 def synth(ep, name, text, st):
@@ -364,7 +385,7 @@ def synth(ep, name, text, st):
             die(f"tts {name}: {(r.stderr or r.stdout).strip()[-300:]}")
         m = re.search(r"duration=(\d+)s", r.stdout)
         st["audio"][name] = {"duration": int(m.group(1)) if m else None, "synth_s": round(time.time() - t0)}
-        save_state(ep, st)
+        save_state(ep, st, clip=name)
         print(f"NEW {name} {st['audio'][name]}", file=sys.stderr)
     out.parent.mkdir(parents=True, exist_ok=True)
     if not out.exists() or out.stat().st_mtime < ogg.stat().st_mtime:
@@ -469,7 +490,12 @@ def cmd_start(args):
     if not args:
         die("start DATE", 2)
     ep = valid_ep(args[0])
-    data, st = load_items(ep), load_state(ep)
+    data = load_items(ep)
+    with PlayLock(ep):
+        emit(opening(ep, data, load_state(ep)))
+
+
+def opening(ep, data, st):
     acts = []
     if not st["intro_sent"]:
         st["intro_sent"] = True
@@ -477,8 +503,7 @@ def cmd_start(args):
         acts.append(voice(path, data.get("caption") or f"🎙️ Morning podcast · {ep}",
                           [{"label": "▶ Tout jouer", "action": {"type": "callback", "value": f"mp:all:{ep}"}}]))
         save_state(ep, st)
-    acts += advance(ep, data, st, max(0, FIRST_BATCH - st["cursor"]))
-    emit(acts)
+    return acts + advance(ep, data, st, max(0, FIRST_BATCH - st["cursor"]))
 
 
 def cmd_cb(args):
@@ -490,10 +515,16 @@ def cmd_cb(args):
     if not m:
         die(f"not a podcast callback: {v!r}", 2)
     verb, ep, n = m.group(1), valid_ep(m.group(2)), int(m.group(3) or 0)
-    data, st = load_items(ep), load_state(ep)
+    data = load_items(ep)
     total = len(data["items"])
     if verb in ("more", "seen") and not 1 <= n <= total:
         die(f"item {n} out of range 1-{total}", 2)
+    with PlayLock(ep):
+        press(verb, ep, n, data, load_state(ep))
+
+
+def press(verb, ep, n, data, st):
+    total = len(data["items"])
     if verb == "next":
         emit(advance(ep, data, st, 1))
     elif verb == "all":

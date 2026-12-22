@@ -907,6 +907,12 @@ def execute(argv, timeout_s, cap=OUTPUT_CAP):
                 err = (err + chunk)[-4096:]
         if status:
             break
+    if not status:
+        # Its output is closed: what it still does counts in its time too.
+        try:
+            p.wait(timeout=max(deadline - time.monotonic(), 0.1))
+        except subprocess.TimeoutExpired:
+            status = "timeout"
     if status:
         try:
             os.killpg(p.pid, signal.SIGKILL)

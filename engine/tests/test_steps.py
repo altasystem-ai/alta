@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The step contract of engine/STEPS.md: alta-step and alta-bootstrap --part.
 
-1. alta-step list --json: schema alta.steps/1, the six parts in order with their requires, every module and agent with
+1. alta-step list --json: schema alta.steps/1, the seven parts in order with their requires, every module and agent with
    its [platforms]; on a host that is not listed, supported is false with the reason.
 2. usage: no mode, unknown part, unknown argument, --with outside modules (exit 64, one JSON object or a message).
 3. unsupported: a Linux host (ALTA_PLATFORM_OS=linux) gets status unsupported, exit 5, and alta-bootstrap never runs.
@@ -10,7 +10,8 @@
    ok / diff / drift / need / fail / busy / unsupported module / engine error; apply passes --yes, every run
    --part, --json, --non-interactive; ALTA_HOSTING=later by default; --model becomes ALTA_MODEL; a successful apply
    writes ~/.local/state/alta/steps/<part>.json and unblocks the next part; a failed apply writes nothing; the report
-   streams (a line reaches the caller while the part still runs); --secrets-stdin hands the secrets over on the
+   streams (a line reaches the caller while the part still runs); an apply asked to stop stops the part and the programs
+   it runs, and records nothing; --secrets-stdin hands the secrets over on the
    engine's standard input only (never argv or env) and refuses a name it does not take or a line that is not JSON.
 6. the real alta-bootstrap: no whole run (plan/apply/check without --part: exit 64), unknown part, --with outside
    modules, a --steps id of another part, the removed install verb and --machine (64); a module this host is not
@@ -22,6 +23,7 @@ Usage: python3 engine/tests/test_steps.py
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -68,10 +70,11 @@ h = home("list")
 rc, j, so, se = step(["list", "--json"], h, ALTA_PLATFORM_OS="macos", ALTA_ARCH="arm64")
 t("list: exit 0, schema alta.steps/1", rc == 0 and j and j["schema"] == "alta.steps/1", so + se)
 parts = [p["id"] for p in (j or {}).get("parts", [])]
-t("list: the six parts in order", parts == ["machine", "mind", "memory", "agents", "map", "modules"], parts)
+t("list: the seven parts in order", parts == ["machine", "mind", "tools", "memory", "agents", "map", "modules"], parts)
 req = {p["id"]: p["requires"] for p in (j or {}).get("parts", [])}
 t("list: requires form a chain to machine, none for machine",
-  req.get("machine") == [] and req.get("mind") == ["machine"] and req.get("agents") == ["mind", "memory"]
+  req.get("machine") == [] and req.get("mind") == ["machine"] and req.get("tools") == ["machine"]
+  and req.get("memory") == ["machine", "mind", "tools"] and req.get("agents") == ["mind", "memory"]
   and req.get("map") == ["agents"] and req.get("modules") == ["agents"], req)
 t("list: nothing applied in a fresh HOME", all(p["applied"] is None for p in (j or {}).get("parts", [])))
 mods = {os.path.basename(m["path"]): m for m in (j or {}).get("modules", [])}   # folder: google is a workflow and a package
@@ -147,6 +150,12 @@ if case == "slow":
         time.sleep(0.05)
     print("  OK    H2 second line", file=sys.stderr, flush=True)
     case = "ok"
+if case == "long":   # a part that runs a program of its own (brew, npm), then goes on for a while
+    import subprocess
+    kid = subprocess.Popen(["/bin/sleep", "60"])
+    open(os.path.join(os.environ["HOME"], "boot.pids"), "w").write(f"{os.getpid()} {kid.pid}")
+    print("  OK    H1 first line", file=sys.stderr, flush=True)
+    kid.wait()
 if case == "nojson":
     print("Traceback: boom", file=sys.stderr); sys.exit(1)
 rc = {"ok": 0, "diff": 0, "drift": 1, "need": 1, "fail": 1, "busy": 75, "unsup": 65, "refused": 69}[case]
@@ -226,7 +235,10 @@ rc, j, so, se = step(["machine", "plan", "--untested-platform"], hm, script=FSTE
 t("--untested-platform: a Linux host runs the part anyway", rc == 0 and j["status"] == "ok" and j["host"]["os"] == "linux", so + se)
 rc, j, so, se = step(["list", "--json"], hm, script=FSTEP)
 t("list: applied parts carry their marker", {p["id"]: bool(p["applied"]) for p in j["parts"]}
-  == {"machine": True, "mind": True, "memory": False, "agents": False, "map": False, "modules": False}, so[-400:])
+  == {"machine": True, "mind": True, "tools": False, "memory": False, "agents": False, "map": False, "modules": False}, so[-400:])
+rc, j, so, se = step(["memory", "apply", "--embeddings", "openai"], hm, script=FSTEP, ALTA_PLATFORM_OS="macos")
+t("memory apply before the tools: blocked, missing [tools]", rc == 4 and j["missing"] == ["tools"], so)
+step(["tools", "apply"], hm, script=FSTEP, ALTA_PLATFORM_OS="macos")
 rc, j, so, se = step(["memory", "apply", "--embeddings", "openai"], hm, script=FSTEP, ALTA_PLATFORM_OS="macos")
 t("memory apply: --embeddings reaches the engine as given, and the marker keeps it (the provider's word)",
   rc == 0 and calls()[-1]["argv"][-2:] == ["--embeddings", "openai"]
@@ -243,6 +255,37 @@ pr.communicate(timeout=60)
 t("live report: alta-step passes each report line on as it comes (first line seen, the part still running)",
   "H1 first line" in first and alive and pr.returncode == 0, first)
 os.unlink(go)
+
+# asked to stop (a cancelled install, a Terminal window closed): the part does not go on by itself
+
+
+def gone(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return True
+    # A child of a killed parent may stay a zombie where nothing reaps it (a container): it no longer runs.
+    st = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
+    return not st or st.startswith("Z")
+
+
+hs = home("stopped")
+p = subprocess.Popen([sys.executable, FSTEP, "machine", "apply"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                     env=env(hs, ALTA_PLATFORM_OS="macos", FAKE_CASE="long"), stdin=subprocess.DEVNULL)
+for line in p.stderr:
+    if "first line" in line:
+        break
+pids = [int(x) for x in open(os.path.join(hs, "boot.pids")).read().split()]
+p.send_signal(signal.SIGTERM)
+so, se = p.communicate(timeout=30)
+j = json.loads(so)
+for _ in range(100):
+    if all(gone(x) for x in pids):
+        break
+    time.sleep(0.05)
+t("stopped: the part and the program it runs are stopped too", all(gone(x) for x in pids), pids)
+t("stopped: status fail, said in a line, no marker", p.returncode == 1 and j["status"] == "fail" and "was stopped" in se
+  and not os.path.exists(os.path.join(hs, ".local/state/alta/steps/machine.json")), so + se)
 
 # 5c. secrets on standard input
 SECRET = "123456789:AAstepstest-" + "z" * 24

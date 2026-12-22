@@ -60,8 +60,10 @@ describe("journey.json", () => {
     const v = journey(file, { ...mac, game: g }, {}, { shipped: SHIPPED });
     const played = v.steps.map(s => `${s.beat}/${s.step}`);
     const wanted = [
-      "assistant/part-base", "assistant/value-apps", "assistant/value-remote", "assistant/value-agent", "assistant/part-machine", "assistant/need-mind", "assistant/signin-need-claude",
+      "assistant/part-base", "assistant/value-agent", "assistant/part-machine", "assistant/need-mind", "assistant/signin-need-claude",
       "assistant/part-bind-need-mind", "assistant/part-mind", "assistant/value-name", "assistant/part-main",
+      // The first agent answers: what it does without comes after.
+      "team/value-apps", "team/value-remote", "team/part-tools",
       // No Postgres on this Mac: Alta's own is bound with no question, the step shows it done; one found: it asks.
       "team/need-embeddings", "team/need-database", "team/value-memory", "team/part-memory", "team/value-display-name", "team/part-agents", "team/part-map", "team/part-modules",
       // The flows engine (chart flows-inngest), after the memory: it keeps its runs in the memory's Postgres.

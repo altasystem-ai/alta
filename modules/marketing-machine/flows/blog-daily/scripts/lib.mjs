@@ -1,9 +1,9 @@
 // What the scripts of this flow share: the step's input, files, the site's git folder, the online services.
 // A flow is copied alone onto the machine, so each flow of the chart marketing-machine carries its own copy.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { isAbsolute, join, relative, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, sep } from "node:path";
 
 /** The step's input (alta.flow-step/0.1), read from standard input. */
 export const step = () => JSON.parse(readFileSync(0, "utf8"));
@@ -97,12 +97,22 @@ export function pushTo(tree, push, local) {
   return { ok: true, commit };
 }
 
-/** A relative path inside a folder, or undefined when it would leave it. */
+/**
+ * A relative path inside a folder, or undefined when it would leave it: by `..`, through a link on the way, or into
+ * git's own files.
+ */
 export function inside(root, rel) {
-  if (typeof rel !== "string" || !rel || isAbsolute(rel) || rel.split(/[\\/]/).includes("..")) return undefined;
+  if (typeof rel !== "string" || !rel || isAbsolute(rel) || rel.split(/[\\/]/).some(x => x === ".." || x.toLowerCase() === ".git")) return undefined;
   const p = join(root, rel);
   const r = relative(root, p);
-  return r && !r.startsWith("..") && !isAbsolute(r) ? p : undefined;
+  if (!r || r.startsWith("..") || isAbsolute(r)) return undefined;
+  // The nearest part of the path that is there must still be in the folder, once its links are followed.
+  let at = p;
+  while (!lstatSync(at, { throwIfNoEntry: false })) at = dirname(at);
+  try {
+    const top = realpathSync(root), real = realpathSync(at);
+    return real === top || real.startsWith(top + sep) ? p : undefined;
+  } catch { return undefined; }
 }
 
 /** The secret of the step's service, from its environment; the step fails when it is missing. Never printed. */

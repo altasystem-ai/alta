@@ -355,6 +355,10 @@ function googleEnv(scopes: string[] | null) {
   mkdirSync(d, { recursive: true });
   if (scopes) writeFileSync(join(d, "account.json"), JSON.stringify({ email: "owner@example.com", scopes: ["email", "openid", G + "gmail.readonly", G + "calendar.readonly", ...scopes], services: [] }));
   writeFileSync(join(d, "client.json"), "x");
+  if (scopes) {   // the account `alta-google connect` saved
+    mkdirSync(join(d, "config/alta/google"), { recursive: true });
+    writeFileSync(join(d, "config/alta/google/account.json"), JSON.stringify({ email: "owner@example.com" }));
+  }
   return { dir: d, env: { PATH: `${AG_BIN}:${process.env.PATH}`, ALTA_GOG: join(ROOT, "modules/google-tools/tests/fake-gog"), FAKE_GOG: d, XDG_CONFIG_HOME: join(d, "config") } };
 }
 const gogLog = (d: string) => existsSync(join(d, "log.jsonl")) ? readFileSync(join(d, "log.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l) as string[]) : [];
@@ -463,6 +467,16 @@ describe("blog-daily: only the kept articles go to the site's folder, on a branc
     expect(out.left).toEqual([{ id: "old", why: "content/blog/old.md is already there" }]);
     expect(git(site, "show", `${out.branch}:content/blog/candle-hotel.md`).stdout).toMatch(/draft: false/);
     expect(existsSync(join(site, "content/blog/candle-hotel.md"))).toBe(false);
+  });
+
+  it("a folder that is a link out of the site, or git's own files, are never written or read", async () => {
+    const site = makeSite(), away = folderWith("away", { "note.txt": "not of the site\n" });
+    symlinkSync(away, join(site, "away"));
+    symlinkSync(join(away, "note.txt"), join(site, "note.txt"));
+    symlinkSync(join(away, "absent.txt"), join(site, "absent.txt"));
+    const { inside } = await import(join(MODULE, "flows/blog-daily/scripts/lib.mjs"));
+    for (const p of ["away", "away/new.md", "note.txt", "absent.txt", ".git", ".git/config", "content/.GIT/x", "../x"]) expect(inside(site, p), p).toBeUndefined();
+    for (const p of ["content/blog/new.md", "new/folder/a.md"]) expect(inside(site, p), p).toBe(join(site, p));
   });
 
   it("an article written in several languages is one item: its languages go together, or none does", () => {
@@ -579,7 +593,7 @@ describe("site-publish: the Lovable project is published only when the owner kee
 
 describe("ads-create: paused first, online only when kept, and only with a spending limit", () => {
   const spec = { adAccount: "act_123456789", pageId: "987654321", name: "Gift boxes", objective: "OUTCOME_TRAFFIC", currency: "EUR", dailyBudget: 1500,
-    maxTotal: 13500, monthlyBudget: 60000, endTime: new Date(Date.now() + 9 * 864e5).toISOString(), targeting: { geo_locations: { countries: ["FR"] } },
+    monthlyBudget: 60000, endTime: new Date(Date.now() + 9 * 864e5).toISOString(), targeting: { geo_locations: { countries: ["FR"] } },
     link: "https://shop.example/boxes", message: "Boxes", headline: "Boxes", imageUrl: "https://shop.example/boxes.jpg" };
   const META = [
     { match: "GET https://graph.facebook.com/v23.0/act_123456789?", json: { currency: "EUR", spend_cap: "60000", amount_spent: "1200" } },
@@ -604,9 +618,23 @@ describe("ads-create: paused first, online only when kept, and only with a spend
     expect(r.calls.filter(c => c.method === "POST")).toEqual([]);
   });
   it("create refuses an ad that would spend more than the monthly budget", () => {
-    const r = runStep("ads-create", "create.mjs", { reads: { spec: folderWith("spec", { "ad.json": { ...spec, maxTotal: 90000 } }) }, writes: ["created"], answers: META, env: { META_ADS_TOKEN: "t" } });
+    // Counted from the daily budget and the end date Meta is given, whatever total the ad file claims.
+    const r = runStep("ads-create", "create.mjs", { reads: { spec: folderWith("spec", { "ad.json": { ...spec, maxTotal: 1500, endTime: new Date(Date.now() + 60 * 864e5).toISOString() } }) }, writes: ["created"], answers: META, env: { META_ADS_TOKEN: "t" } });
     expect(r.code).toBe(1);
+    expect(r.last).toMatch(/more than the monthly budget/);
     expect(r.calls).toEqual([]);
+  });
+  it("the item to keep says the real cost: every day until the end, in the account's own currency", () => {
+    const create = (over: object, currency = "EUR") => runStep("ads-create", "create.mjs", { reads: { spec: folderWith("spec", { "ad.json": { ...spec, ...over } }) }, writes: ["created"],
+      answers: [{ match: "GET https://graph.facebook.com/v23.0/act_123456789?", json: { currency, spend_cap: "60000", amount_spent: "0" } }, ...META], env: { META_ADS_TOKEN: "t" } });
+    const title = (r: ReturnType<typeof create>) => JSON.parse(readFileSync(join(r.writes.created, "items.json"), "utf8")).items[0].title;
+    const eur = create({ maxTotal: 1500 });
+    expect(title(eur)).toMatch(/15\.00 EUR a day · at most 135\.00 EUR$/);
+    expect(JSON.parse(readFileSync(join(eur.writes.created, "created.json"), "utf8")).maxTotal).toBe(13500);
+    expect(title(create({ currency: "JPY" }, "JPY"))).toMatch(/1500 JPY a day · at most 13500 JPY$/);
+    const other = create({}, "USD");
+    expect(other.last).toMatch(/prepared in EUR and the ad account is in USD/);
+    expect(other.calls.filter(c => c.method === "POST")).toEqual([]);
   });
   it("activate calls nothing when the ad was left, and sets ACTIVE only when kept", () => {
     const created = folderWith("created", { "created.json": { account: "act_123456789", campaign: "11111", adset: "22222", creative: "33333", ad: "44444", maxTotal: 13500 } });

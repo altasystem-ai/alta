@@ -2,7 +2,7 @@
 // found with the bare PATH of an app opened from the Finder. Plus the copy of Alta OS the app makes on first start.
 import { describe, expect, it, afterEach } from "vitest";
 import { fork, type ChildProcess } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, symlinkSync, writeFileSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { request } from "node:http";
@@ -70,8 +70,10 @@ describe("the server started by the Mac app", { timeout: 20_000 }, () => {
     delete (env as any).ALTA_BIN_PATH; delete (env as any).ALTA_OPENCLAW;
     // not the demo: the server asks openclaw for the gateway's port when it starts
     const s = await forkServer(["--port", "0", "--packaged"], env);
-    for (let i = 0; i < 50 && !calls(h).length; i++) await new Promise(r => setTimeout(r, 100));
-    expect(calls(h).map(c => c.argv.join(" "))).toContain("config get gateway.port");
+    // Other questions of the start (a version) may come first, in any order.
+    const asked = () => calls(h).map(c => c.argv.join(" "));
+    for (let i = 0; i < 100 && !asked().includes("config get gateway.port"); i++) await new Promise(r => setTimeout(r, 100));
+    expect(asked()).toContain("config get gateway.port");
     expect(s.out()).not.toMatch(/sandbox:/);
   });
 
@@ -135,6 +137,18 @@ describe("ensureAltaOs", () => {
     expect(ensureAltaOs({ root: r, dir }).state).toBe("updated");
     expect(readFileSync(join(dir, "engine", "a.txt"), "utf8")).toBe("new");
     expect(existsSync(join(dir, "engine", "kept.txt"))).toBe(true); // nothing is deleted
+  });
+  it("a first copy cut short is made again at the next start, never taken for the owner's own folder", () => {
+    const r = root(), dir = join(home(), "alta-os");
+    // The app carries a link to nothing: the copy stops on the way.
+    const locked = join(r, "modules", "link");
+    symlinkSync(join(r, "nowhere"), locked);
+    expect(() => ensureAltaOs({ root: r, dir })).toThrow();
+    expect(existsSync(dir)).toBe(true);
+    rmSync(locked);
+    expect(ensureAltaOs({ root: r, dir }).state).toBe("updated");
+    expect(readFileSync(join(dir, "agents", "a.txt"), "utf8")).toBe("agents");
+    expect(ensureAltaOs({ root: r, dir }).state).toBe("ours");
   });
   it("refreshes its copy when the carried files change under the same engine version", () => {
     const r = root(), dir = join(home(), "alta-os");

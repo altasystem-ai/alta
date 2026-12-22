@@ -102,7 +102,7 @@ describe("alta-os: the base of the Mac is a part", () => {
   it("core.settle renders the part memory, with the part's own arguments", () => {
     const memory = os.parts.find((p: any) => p.id === "memory");
     expect(memory.args).toEqual({ part: "memory", embeddings: "need:embeddings", database: "need:database" });
-    expect(memory.requires).toEqual(["machine", "mind", "need:embeddings", "need:database"]);
+    expect(memory.requires).toEqual(["machine", "mind", "tools", "need:embeddings", "need:database"]);
     expect(quest("core.settle").from).toMatchObject({ parts: expect.arrayContaining(["memory"]), needs: expect.arrayContaining(["embeddings"]) });
     // The need's default binds ollama with no question (rule 4b): the part runs with its word.
     const steps = chartToQuests(os).quests[0].steps;
@@ -187,7 +187,7 @@ describe("the main agent (kind system only)", () => {
     const steps = chartToQuests(os(), { values: { name: "Nova" } }).quests[0].steps;
     const at = steps.findIndex(s => s.id === "part-main");
     expect(steps[at]).toMatchObject({ kind: "action", run: { do: "agent.render-main", args: { name: "Nova" } }, check: { type: "identity" } });
-    expect(steps.slice(at - 2, at + 2).map(s => s.id)).toEqual(["part-mind", "value-name", "part-main", "need-embeddings"]);
+    expect(steps.slice(at - 2, at + 2).map(s => s.id)).toEqual(["part-mind", "value-name", "part-main", "value-apps"]);
     // only a system chart's `main` generates it
     expect(expandChart(load("tests/fixtures/charts/pinned-brief"), {}).parts.some(p => p.id === "main")).toBe(false);
     const noMain = os(); delete noMain.main;
@@ -261,8 +261,8 @@ describe("order, widening and repairs", () => {
     expect(widenings(a, d)).toEqual([]);
     expect(widenings(b, a)).toEqual([]);
   });
-  it("only five repairs are grantable now, each an executor marked repair auto", () => {
-    expect(REPAIR_KINDS.filter(k => grantable(k.kind)).map(k => k.kind).sort()).toEqual(["instructions.restore", "model.pull", "runtime.link", "runtime.recover", "service.restart"]);
+  it("only six repairs are grantable now, each an executor marked repair auto", () => {
+    expect(REPAIR_KINDS.filter(k => grantable(k.kind)).map(k => k.kind).sort()).toEqual(["instructions.restore", "model.pull", "runtime.link", "runtime.recover", "runtime.rollback", "service.restart"]);
     for (const k of REPAIR_KINDS.filter(k => grantable(k.kind))) expect(EXECUTORS.find(e => e.id === k.executor)?.repair, k.kind).toBe("auto");
   });
 });

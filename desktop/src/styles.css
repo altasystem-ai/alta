@@ -494,6 +494,13 @@ h1 { margin: 0; font-family: var(--aui-font-display); font-weight: var(--aui-tit
 .ready-title { font-size: 16px; font-weight: 500; line-height: 1.35; }
 .ready-link { font-size: 14px; color: var(--aui-color-ink-soft); text-decoration: underline; text-underline-offset: 3px; }
 .ready-care { margin: 0; color: var(--aui-color-muted); }
+.main.setup[hidden] { display: none; }
+.ready-rest { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin: 0; padding: 16px 20px; border: 1px solid var(--aui-color-line); }
+.ready-rest p { display: grid; gap: 4px; margin: 0; }
+.ready-rest span { color: var(--aui-color-ink-soft); }
+.ready-rest button { flex: none; font: inherit; padding: 6px 0; border: 0; background: none; color: var(--aui-color-ink); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.ready-rest button:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 3px; }
+p.ready-rest { padding: 8px 44px; border-width: 0 0 1px; }
 @media (max-width: 1240px) {
   .welcome, .ready { padding-inline: 48px; }
   .welcome-grid { grid-template-columns: minmax(0, 1fr) 220px minmax(0, 1fr); }

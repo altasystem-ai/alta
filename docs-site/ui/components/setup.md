@@ -44,6 +44,7 @@ Dispatched on the element, bubbling. Listen with `addEventListener`.
 
 - <span id="event-alta-setup-change"></span>`alta-setup-change`
 - <span id="event-alta-setup-need"></span>`alta-setup-need`
+- <span id="event-alta-setup-rest"></span>`alta-setup-rest`
 
 ## Parts
 

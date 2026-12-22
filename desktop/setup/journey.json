@@ -146,7 +146,7 @@
           "fr": "Tout de suite : le mot de passe du Mac, dans une fenêtre macOS."
         },
         "size": 900,
-        "minutes": 10
+        "minutes": 4
       },
       {
         "id": "openclaw",
@@ -170,8 +170,8 @@
             "openclaw"
           ]
         },
-        "size": 1200,
-        "minutes": 10
+        "size": 500,
+        "minutes": 4
       },
       {
         "id": "claude",
@@ -249,6 +249,23 @@
         },
         "size": 5200,
         "minutes": 10
+      },
+      {
+        "id": "packages",
+        "icon": "terminal",
+        "title": {
+          "en": "Ollama, FFmpeg, whisper.cpp, restic",
+          "fr": "Ollama, FFmpeg, whisper.cpp, restic"
+        },
+        "why": {
+          "en": "The tools of the memory, the voice and the backups",
+          "fr": "Les outils de la mémoire, de la voix et des sauvegardes"
+        },
+        "steps": [
+          "team/part-tools"
+        ],
+        "size": 700,
+        "minutes": 4
       },
       {
         "id": "openai-key",
@@ -424,11 +441,11 @@
           "fr": "Pour le web et pour les notes"
         },
         "steps": [
-          "assistant/part-machine"
+          "team/part-tools"
         ],
         "optional": {
           "on": true,
-          "answer": "assistant/value-apps"
+          "answer": "team/value-apps"
         },
         "size": 600,
         "minutes": 2
@@ -445,11 +462,11 @@
           "fr": "Accès à distance. Redemande le mot de passe, et un compte"
         },
         "steps": [
-          "assistant/part-machine"
+          "team/part-tools"
         ],
         "optional": {
           "on": false,
-          "answer": "assistant/value-remote"
+          "answer": "team/value-remote"
         },
         "size": 100,
         "minutes": 1
@@ -459,6 +476,7 @@
       "en": "20 minutes to 1 hour",
       "fr": "20 minutes à 1 heure"
     },
+    "ready": "assistant/part-main",
     "answers": [
       {
         "step": "agents/need-mind",
@@ -477,8 +495,6 @@
       "quest": "core.wake",
       "only": [
         "part:base",
-        "value:apps",
-        "value:remote",
         "value:agent",
         "part:machine",
         "need:mind",
@@ -526,12 +542,12 @@
         },
         "part-machine": {
           "title": {
-            "en": "Install the agent and its tools",
-            "fr": "Installer l'agent et ses outils"
+            "en": "Install the agent",
+            "fr": "Installer l'agent"
           },
           "hint": {
-            "en": "The agent, the command line tools and the folders it works in.",
-            "fr": "L'agent, les outils en ligne de commande et les dossiers dans lesquels il travaille."
+            "en": "The agent and the folders it works in.",
+            "fr": "L'agent et les dossiers dans lesquels il travaille."
           }
         },
         "need-mind": {
@@ -643,6 +659,9 @@
       "kind": "quest",
       "quest": "core.settle",
       "only": [
+        "value:apps",
+        "value:remote",
+        "part:tools",
         "need:embeddings",
         "need:database",
         "value:memory",
@@ -657,6 +676,16 @@
         "fr": "Une mémoire sur ce Mac, les quatre agents de l'équipe, et le gardien qui veille sur eux."
       },
       "steps": {
+        "part-tools": {
+          "title": {
+            "en": "Install the tools",
+            "fr": "Installer les outils"
+          },
+          "hint": {
+            "en": "The command line tools the memory and the team use, and the apps chosen.",
+            "fr": "Les outils en ligne de commande dont se servent la mémoire et l'équipe, et les apps choisies."
+          }
+        },
         "value-memory": {
           "title": {
             "en": "Choose its memory",

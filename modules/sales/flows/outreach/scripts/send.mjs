@@ -3,10 +3,12 @@
 // added here, never left to the agent: the sender's name and company, the company's postal address, and one line to
 // stop (a reply with "stop" ends every email to that address). A List-Unsubscribe header points to the same mailbox.
 // At most the sender's daily number of first emails (40 at most), counted from the emails this space sent today;
-// follow-ups count apart (40 at most). Writes `sent` (sent.json).
+// follow-ups count apart (40 at most). The owner may choose days after the check: what came since (a stop, a bounce, an
+// answer, an email of another run) is read again here. Writes `sent` (sent.json) after each email, so the step run again
+// goes on from there and nobody receives the same email twice.
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
-import { address, domainOf, done, fail, fileIn, folder, history, localDay, readJson, step, writeJson } from "./lib.mjs";
+import { address, domainOf, done, fail, fileIn, folder, history, localDay, readJson, step, tryJson, writeJson } from "./lib.mjs";
 import { HOSTS, Smtp } from "./smtp.mjs";
 
 export const MAX_PER_DAY = 40;
@@ -40,15 +42,22 @@ if (!postal) fail("The company's postal address is missing: complete the block s
 const fresh = new Map((todo.fresh ?? []).map(t => [t.to, t]));
 const due = new Map((todo.followUps ?? []).map(t => [t.to, t]));
 const h = history(input.dir, { space: input.space });
+const sentFile = join(out, "sent.json");
+// The emails this run sent before it was cut short.
+const sent = tryJson(sentFile)?.sent ?? [], refused = [];
+const before = new Set(sent.map(s => s.id));
+const written = new Map(h.sent.map(s => [s.to, Number(s.step ?? 1)]));
+for (const s of sent) written.set(s.to, Number(s.step ?? 1));
+const answered = new Set(h.replies.map(r => r.from));
 const today = localDay(Date.now());
-const sentToday = h.sent.filter(s => localDay(s.at) === today);
+const sentToday = [...h.sent, ...sent].filter(s => localDay(s.at) === today);
 let firstLeft = Math.min(MAX_PER_DAY, Math.max(0, Number(sender.perDay) || 20)) - sentToday.filter(s => Number(s.step ?? 1) === 1).length;
 let followLeft = MAX_PER_DAY - sentToday.filter(s => Number(s.step ?? 1) > 1).length;
 
 const encodeWord = s => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${Buffer.from(s).toString("base64")}?=`);
-const sent = [], refused = [];
+const keep = () => writeJson(sentFile, { at: new Date().toISOString(), from, sent, refused });
 let smtp = null;
-for (const e of (drafts.emails ?? []).filter(x => picked.has(x?.id))) {
+for (const e of (drafts.emails ?? []).filter(x => picked.has(x?.id) && !before.has(x.id))) {
   const to = address(e.to);
   const follow = to && due.get(to);
   const first = to && fresh.get(to);
@@ -56,6 +65,9 @@ for (const e of (drafts.emails ?? []).filter(x => picked.has(x?.id))) {
   const body = String(e.body ?? "").trim();
   const why = !to ? "not an address"
     : !first && !follow ? "an address the step check did not accept today"
+    : h.stops.has(to) ? "asked to stop or bounced"
+    : follow && answered.has(to) ? "answered since the check"
+    : (written.get(to) ?? 0) >= (follow ? Number(follow.step) : 1) ? "already written to"
     : !subject ? "no subject"
     : !body || body.length > MAX_BODY ? `a body of 1 to ${MAX_BODY} characters`
     : first && firstLeft <= 0 ? "the daily number of first emails is reached"
@@ -70,19 +82,27 @@ for (const e of (drafts.emails ?? []).filter(x => picked.has(x?.id))) {
     `List-Unsubscribe: <mailto:${from}?subject=stop>`,
     ...(follow ? [`In-Reply-To: ${follow.inReplyTo}`, `References: ${(follow.references ?? []).join(" ")}`] : []),
   ];
+  const t = follow ?? first;
+  const entry = { id: e.id, to, lead: t.lead, company: t.company, step: follow ? follow.step : 1, subject, messageId };
+  const wrote = more => {
+    sent.push({ ...entry, at: new Date().toISOString(), ...more });
+    written.set(to, entry.step);
+    if (follow) followLeft--; else firstLeft--;
+    keep();
+  };
   try {
     if (!smtp) { smtp = new Smtp({ host, user: from, pass, name: domainOf(from) }); await smtp.open(); }
     const queued = await smtp.send(from, to, `${head.join("\n")}\n\n${body}\n\n${foot}\n`);
-    const t = follow ?? first;
-    sent.push({ id: e.id, to, lead: t.lead, company: t.company, step: follow ? follow.step : 1, subject, messageId, at: new Date().toISOString(), queued: String(queued).slice(0, 120) });
-    if (follow) followLeft--; else firstLeft--;
+    wrote({ queued: String(queued).slice(0, 120) });
   } catch (err) {
     const msg = String(err?.message ?? err).split(pass).join("•••").slice(0, 200);
-    refused.push({ id: e.id, to, why: msg });
-    if (!sent.length && /^\S+ answered 5(30|35)|connect|timeout|closed|not a mail server/i.test(msg)) { writeJson(join(out, "sent.json"), { sent, refused }); fail(`The mailbox could not be used: ${msg}`); }
+    // The whole email went and no answer came: it may have left, so it is never sent a second time.
+    if (err?.unanswered) wrote({ unsure: msg });
+    else refused.push({ id: e.id, to, why: msg });
+    if (!sent.length && /^\S+ answered 5(30|35)|connect|timeout|closed|not a mail server/i.test(msg)) { keep(); fail(`The mailbox could not be used: ${msg}`); }
     if (smtp) { await smtp.close(); smtp = null; }
   }
 }
 if (smtp) await smtp.close();
-writeJson(join(out, "sent.json"), { at: new Date().toISOString(), from, sent, refused });
+keep();
 done(`${sent.length} email${sent.length === 1 ? "" : "s"} sent${refused.length ? `, ${refused.length} not sent` : ""}`);

@@ -153,7 +153,7 @@ export interface ExecutorInfo {
    * that target too. "project": only the project its `where` names (a project's team working in its own folder): runs
    * of other projects and of the machine go on beside it. Needs a `project` argument.
    */
-  lock?: "machine" | "project";
+  lock?: "machine" | "project" | "none";
 }
 
 const MAC_LINUX: OS[] = ["macos", "linux"];
@@ -163,11 +163,11 @@ const setup = (id: string, hosted = false, os: OS[] = ["macos"]): ExecutorInfo =
 export const PKGS = ["claude", "codex", "antigravity", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli"] as const;
 /** The modules a step may install: the module charts of modules/ (modules/<id>/chart.json, kind module; tests/charts.test.ts keeps the two equal). */
 export const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription", "flows-inngest", "library"] as const;
-/** The six parts of the Alta install (engine/STEPS.md). */
 /** The name of the runtime's main agent: letters, digits, spaces and . ' _ - only, 40 characters at most, never starting
  *  with "-" (an argument of the runtime's command, never read as an option). */
 export const MAIN_NAME_PATTERN = "^[\\p{L}\\p{N}][\\p{L}\\p{N} .'_-]{0,39}$";
-export const ALTA_PARTS = ["machine", "mind", "memory", "agents", "map", "modules"] as const;
+/** The seven parts of the Alta install (engine/STEPS.md). */
+export const ALTA_PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "modules"] as const;
 /** Runtime settings a step may change (`runtime.config-set`): the `settings` of the runtimes' manifests; never a path that holds a credential. */
 export const CONFIG_PATHS: readonly string[] = runtimeSettings();
 /** System Settings panes `mac.open-pane` opens. */
@@ -207,8 +207,8 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   { id: "agent.message", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, net: "run" },
   { id: "workflow.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", undo: "command", progress: true, phases: ALTA_PART_PHASES.modules, args: { id: WORKFLOWS } },
   { id: "workflow.remove", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "command", args: { id: WORKFLOWS } },
-  // `chart`, `space`, `project`: the project instance an automation of a project is made for, or taken away from (RFC
-  // 0047), filled by the install plan; absent for any other automation.
+  // `chart`, `space`, `project`: the instance an automation of a project (RFC 0047) or of the main agent is made for, or
+  // taken away from, filled by the install plan; absent for any other automation.
   { id: "automation.enable", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", repair: "auto", args: { key: { kind: "text", pattern: KEY }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   { id: "automation.disable", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", args: { key: { kind: "text", pattern: KEY }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   { id: "skill.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", undo: "none", repair: "auto", args: { ref: { kind: "text", pattern: "^@[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,63}$" }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
@@ -270,7 +270,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
       embeddings: { kind: "choice" as const, values: ["ollama", "openai", "voyage"], required: false },
       // The word of the provider the need `database` is bound to (RFC 0015): Alta's own Postgres, or the one already there.
       database: { kind: "choice" as const, values: ["own", "existing"], required: false },
-      // Machine part: Chrome and Obsidian (default yes), Tailscale (default yes); a no leaves them out.
+      // Tools part: Chrome and Obsidian (default yes), Tailscale (default yes); a no leaves them out.
       apps: { kind: "boolean" as const, required: false },
       remote: { kind: "boolean" as const, required: false },
       // The answers of the engine's answers file (never a secret), and the modules or the add-on of --with.
@@ -314,7 +314,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
     args: { provider: ACCOUNT_PROVIDERS, account: { kind: "text", max: 120, pattern: ACCOUNT_PATTERN } } },
   // Opens a pane of System Settings, or an app: changes nothing, so no card.
   { id: "mac.open-pane", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["gui"], card: "none", args: { pane: PANES } },
-  { id: "app.open", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },
+  { id: "app.open", cap: null, os: ["macos"], hosted: false, writes: false, lock: "none", needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },
   // Telegram and Discord: the bot token typed in the card (standard input), or for Telegram in a Terminal window; Slack:
   // the bot token and the app-level token (`app_token`, Socket Mode) typed in the card; WhatsApp: the channel's own
   // login (a QR code in a Terminal window). `--token <value>` is never used (argv).
@@ -446,6 +446,9 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   { id: "instructions.restore", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none", repair: "auto", args: {} },
   // runtime.link: the engine's own plugin put in the runtime, or its current version (alta-runtime §3.7).
   { id: "runtime.link", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none", repair: "auto", args: {} },
+  // runtime.rollback: the last version of the runtime that worked, with data it can read (alta-runtime §3.9). No hosts
+  // here: they are the bound runtime's, which the chart's own service names.
+  { id: "runtime.rollback", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "install", undo: "none", repair: "auto", args: {} },
   // The runtime's update status, or a search of its memory with a fixed query: shows a summary, changes nothing.
   // The runtime itself (alta-runtime §3): installed or updated by its adapter, from the runtime's own installer.
   ...(["runtime.install", "runtime.update"] as const).map(id => ({ id, cap: "install" as const, os: MAC_LINUX, hosted: true, writes: true, net: "install" as const,
@@ -573,7 +576,8 @@ export function executorTableProblems(list: readonly ExecutorInfo[] = EXECUTORS,
       if (e.spends) p.push(`${e.id}: a repair never spends a model`);
     }
     if (e.spends !== undefined && e.spends !== "model") p.push(`${e.id}: spends is "model" or absent`);
-    if (e.lock !== undefined && e.lock !== "machine" && e.lock !== "project") p.push(`${e.id}: lock is "machine", "project" or absent`);
+    if (e.lock !== undefined && !["machine", "project", "none"].includes(e.lock)) p.push(`${e.id}: lock is "machine", "project", "none" or absent`);
+    if (e.lock === "none" && (e.writes || e.repair)) p.push(`${e.id}: lock "none" is for an action that writes nothing`);
     if (e.lock === "project" && !e.args?.project) p.push(`${e.id}: lock "project" needs a project argument`);
     if (e.lock === "project" && e.repair) p.push(`${e.id}: a repair holds the machine`);
     for (const [k, s] of Object.entries(e.args ?? {})) {

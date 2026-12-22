@@ -245,7 +245,8 @@ messages need), never as a demo: otherwise `thread.open` is refused (`TurnedOff`
 - **Its own folders only.** Before each turn the engine copies into the agent's own working folder (the runtime's
   `locate`): `<work>/threads/<thread id>/turns/<n>.md`, `files/<n>/` and an empty `result/`. A `files` task is done
   once a file that was not there before the turn is in `<work>/threads/<thread id>/result/`; the engine copies it to
-  the thread's `result/`. The files an opener gives must be regular files inside its own folders, 25 MB in all.
+  the thread's `result/`. The files an opener gives must be regular files inside its own folders, 25 MB in all. No symbolic link there is followed: one in the place of a folder
+  or a file the engine writes is replaced, and a link in `result/` is not a file of the result.
 - **One retry.** An answer the engine cannot keep (no answer, a last line that is `invalid`, a text that looks like a
   secret, an empty reply, a turn the format refuses such as `done` with no new file) is asked once more, the message
   saying why; a second one closes the thread as `failed` with that reason. A turn not answered within its wait (and five

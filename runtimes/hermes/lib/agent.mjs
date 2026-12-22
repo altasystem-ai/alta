@@ -30,10 +30,11 @@
 //                  its automations and its skills (lib/observe.mjs: Hermes has no field for it). A skill install with
 //                  no `owner` labels nothing.
 
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { cp, mkdir, readdir, rename, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
 import { archiveSlot, CHART_ID, inside } from "../../../server/lib/charts.mjs";
+import { holdsFolder } from "../../lib/folder.mjs";
 import { altaUnits, translateTools } from "../../lib/tools.mjs";
 import { agentHome, hermesHome, hm, pflag, profileHome, say, shown, why } from "./hm.mjs";
 import { link, linkOf, peersDiffer, setPeers, skillAt } from "./link.mjs";
@@ -158,7 +159,7 @@ export function probe(i, manifest) {
     const same = !!j && j.prompt === a.text && (j.schedule?.display === s?.when || j.schedule?.expr === s?.when) && (j.timezone ?? undefined) === (s?.tz ?? undefined);
     return { key: a.key, state: !j ? "new" : same && j.workdir === workOf(i.agent) ? "same" : "edit" };
   });
-  const skills = (i.skills ?? []).filter(s => (s.dir ? !sameDir(s.dir, placeOf(i.agent, s.id)) : !skillAt(i.agent, hubName(s.id)))).map(s => s.id);
+  const skills = (i.skills ?? []).filter(s => (s.dir ? !holdsFolder(s.dir, placeOf(i.agent, s.id)) : !skillAt(i.agent, hubName(s.id)))).map(s => s.id);
   const ownerChange = present && labelsDiffer(i.agent, labelsFor(i));
   // Alta's plugin (lib/link.mjs): absent, of another version, or with other agents to write to.
   const linkChange = !!i.files && (["none", "absent", "old"].includes(linkOf(i.agent)) || peersDiffer(i.agent, i.instanceAgents));
@@ -183,7 +184,7 @@ export function cfgOf(agent) {
   const f = join(agentHome(agent), "config.yaml");
   try { return JSON.parse(readFileSync(f, "utf8")); } catch { return yamlLite(f); }
 }
-/** Just the three keys the adapter writes, read from Hermes' YAML without a parser (block style, as Hermes writes it). */
+/** Just the keys the adapter uses, read from Hermes' YAML without a parser (block style, as Hermes writes it). */
 function yamlLite(f) {
   let s = "";
   try { s = readFileSync(f, "utf8"); } catch { return {}; }
@@ -196,18 +197,18 @@ function yamlLite(f) {
   const dl = /^ {2}disabled_toolsets:[ ]*(\[.*\])?\n?((?:[ ]{2,}- .*\n?)*)/m.exec(a);
   const unq = x => x.trim().replace(/^['"]|['"]$/g, "");
   out.agent = { disabled_toolsets: dl ? (dl[1] ? dl[1].slice(1, -1).split(",").map(unq).filter(Boolean) : dl[2].split("\n").map(l => unq(l.replace(/^\s*- /, ""))).filter(Boolean)) : [] };
+  // Each MCP server by its name, with `enabled` when it says one.
+  let server = null;
+  for (const l of block("mcp_servers").split("\n")) {
+    const n = /^ {2}(\S.*?):[ ]*$/.exec(l), e = /^ {4}enabled:[ ]*(\S+)/.exec(l);
+    if (n) (out.mcp_servers ??= {})[server = unq(n[1])] = {};
+    else if (e && server) out.mcp_servers[server].enabled = !/^(false|no|off)$/i.test(unq(e[1]));
+  }
   return out;
 }
 
 /** Where a skill of the engine goes: over the copy the agent has, wherever it keeps it, else skills/<id>/. */
 const placeOf = (agent, id) => skillAt(agent, id) ?? join(agentHome(agent), "skills", id);
-
-function sameDir(a, b) {
-  try {
-    const walk = d => readFileSync(join(d, "SKILL.md"), "utf8");
-    return statSync(b).isDirectory() && walk(a) === walk(b);
-  } catch { return false; }
-}
 
 export function plan(i, p) {
   const name = nameOf(i.name) ?? i.agent;
@@ -260,7 +261,7 @@ async function copySkills(agent, skills, { log, signal } = {}) {
     }
     if (!existsSync(join(s.dir, "SKILL.md"))) return { ok: false, error: `skill ${s.id}: no SKILL.md in its folder` };
     const to = placeOf(agent, s.id);
-    if (sameDir(s.dir, to)) continue;
+    if (holdsFolder(s.dir, to)) continue;
     if (existsSync(to)) await archive(to, `${agent}-skill-${s.id}`);
     await cp(s.dir, to, { recursive: true, errorOnExist: true, filter: src => !/(^|\/)\.git(\/|$)/.test(src) });
     log?.(`skill ${s.id} copied`);
@@ -344,7 +345,7 @@ export async function render(i, manifest, { signal, log, keep } = {}) {
 /** check of agent.render: the profile is there and holds what the input says. */
 export function renderCheck(i, manifest) {
   if (validate(i).length) return { ok: false };
-  if (i.files === undefined) return { ok: (i.skills ?? []).every(s => (s.dir ? sameDir(s.dir, placeOf(i.agent, s.id)) : !!skillAt(i.agent, hubName(s.id)))) && !labelsDiffer(i.agent, labelsFor(i)) };
+  if (i.files === undefined) return { ok: (i.skills ?? []).every(s => (s.dir ? holdsFolder(s.dir, placeOf(i.agent, s.id)) : !!skillAt(i.agent, hubName(s.id)))) && !labelsDiffer(i.agent, labelsFor(i)) };
   const p = probe(i, manifest);
   return { ok: p.present && !p.files.length && !p.toolsChange && !p.modelChange && !p.cwdChange && !p.skills.length && p.jobs.every(j => j.state === "same") && !p.ownerChange && !p.linkChange };
 }

@@ -107,9 +107,13 @@ export function ensureAltaOs({ root = ROOT, dir = altaOsDir(), now = () => new D
     state = "updated";
   }
   mkdirSync(dir, { recursive: true, mode: 0o755 });
+  const mark = (engine, files) => writeFileSync(marker, JSON.stringify({ from: "alta-app", engine, files, at: now().toISOString() }, null, 2) + "\n", { mode: 0o644 });
+  // Marked ours before the first file, with no fingerprint: a copy cut short (the app quit, the disk full) is made again
+  // at the next start, never taken for a folder of the owner's.
+  if (!existsSync(marker)) mark(null, null);
   // dereference: a link the app carries (agents/automations/*) is copied as its file, never as a link into the app.
   for (const p of partsOf(root)) cpSync(join(root, p), join(dir, p), { recursive: true, force: true, dereference: true, filter: skip, preserveTimestamps: true });
-  writeFileSync(marker, JSON.stringify({ from: "alta-app", engine, files, at: now().toISOString() }, null, 2) + "\n", { mode: 0o644 });
+  mark(engine, files);
   rmSync(old, { force: true });
   return { dir, state };
 }

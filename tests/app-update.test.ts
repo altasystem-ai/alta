@@ -141,6 +141,20 @@ describe("an update, from the check to the swap", () => {
     expect(opts.detached).toBe(true);
   });
 
+  it("an app that did not quit: the update is ready again and says so, and the next press starts the swap again", async () => {
+    releases = [withDownload("0.2.7")];
+    const { u, calls } = updater({ quitWithinMs: 20 });
+    await u.check();
+    await u.download();
+    await u.wait();
+    expect(u.install().state).toBe("installing");
+    await expect.poll(() => u.state().state).toBe("ready");
+    expect(u.state()).toMatchObject({ canInstall: true, error: { code: "no-quit" } });
+    expect(u.install()).toMatchObject({ state: "installing", error: null });
+    expect(calls.spawn).toHaveLength(2);
+    expect(calls.quit).toBe(2);
+  });
+
   it("refuses a download whose sha256 is not the published one, and keeps nothing of it", async () => {
     releases = [withDownload("0.2.7")];
     served = Buffer.from(DMG.toString().replace("real", "fake"));

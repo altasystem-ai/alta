@@ -65,6 +65,7 @@ import { readGrants, readPolicy, repairDigest, setPaused } from "./grants.mjs";
 import { installedReleases, objectStates, writeSystem } from "../system/document.mjs";
 import { ensureTarget } from "../lib/target.mjs";
 import { describeHost } from "../lib/mode.mjs";
+import { answers, boundRuntime, call } from "../runtimes/index.mjs";
 
 const R = await core("charts/repairs.ts");
 const C = await core("charts/chart.ts");
@@ -140,6 +141,19 @@ async function runRepair(repair) {
     const r = await ex.run(args, { signal: ac.signal, log() {}, progress() {}, keep() {}, state: undefined, env: { actor: "guard" } });
     return r?.ok ? { ok: true } : { ok: false, error: String(r?.error ?? "failed").slice(0, 200) };
   } catch (e) { return { ok: false, error: String(e?.message ?? e).slice(0, 200) }; }
+}
+
+/** The repairs of a chart that put its runtime back to a version that worked (alta-runtime §3.9). */
+const rollbacks = chart => (chart.repairs ?? []).filter(r => r.kind === "runtime.rollback").map(r => r.id);
+/** A copy of the runtime's data while it works, when one is due (the adapter's verb `runtime.keep`). */
+async function keepRuntime(chart) {
+  const rt = boundRuntime(chart);
+  if (rt && answers(rt, "runtime.keep")) return call(rt, "runtime.keep", {}, "apply");
+}
+/** Has the runtime a version to go back to? (The plan of its repair, read only.) */
+async function canRollBack(chart) {
+  const rt = boundRuntime(chart);
+  try { return !!rt && answers(rt, "repair", "plan") && !(await call(rt, "repair", { kind: "runtime.rollback", args: {} }, "plan")).blocked; } catch { return false; }
 }
 
 /** A part's install is under way (its step's condition): its check is not read yet. */
@@ -276,7 +290,8 @@ async function reapplyMissing(st, { caps, now, run, paused, policy, runs, about 
       if (!at || at.chart !== record.chart || at.scope !== spaceOfScope(scope) || at.project !== record.project || at.kind === "connection" || o?.sync !== "out-of-sync" || o?.reason !== "ObjectMissing") continue;
       const p = partOf.get(`${at.kind}/${at.local}`);
       if (!p) continue;
-      const spends = p.do === "automation.enable" && (chart.automations ?? []).some(a => a.key === p.args?.key && a.spends === "model");
+      const auto = p.do === "automation.enable" ? (chart.automations ?? []).find(a => a.key === p.args?.key) : undefined;
+      const spends = auto?.spends === "model";
       const cls = R.reapplyClass(o.reason, executorInfo(p.do), spends);
       const d = R.decideReapply({ reason: o.reason, class: cls, partAsks: p.repair === "ask", tried: oid in tried }, state);
       const repair = R.reapplyId(String(p.id));
@@ -288,6 +303,8 @@ async function reapplyMissing(st, { caps, now, run, paused, policy, runs, about 
         if (p.do === "automation.enable" && typeof args.key === "string") args.key = SP.runtimeName(scope, args.key);
         const info = executorInfo(p.do)?.args;
         if (info?.chart && args.chart === undefined && (!info.project || isProjectScope(scope))) args.chart = record.chart;
+        // The main agent's: its step makes it, for the instance it names.
+        if (auto?.agent === SP.MAIN_AGENT) Object.assign(args, { chart: record.chart, ...(scope !== MACHINE && scope !== SP.DEFAULT_SPACE ? { space: scope } : {}) });
         const t0 = Date.now();
         const r = await run({ id: repair, kind: "part.reapply", executor: p.do, args: inSpace(args, p.do, scope) });
         tried[oid] = now;
@@ -307,10 +324,10 @@ async function reapplyMissing(st, { caps, now, run, paused, policy, runs, about 
 
 /**
  * One round. `opts`: { caps, now?, run?(repair) → {ok}, check?(check) → {status}, send?(text) → {ok, where?} (tell.mjs),
- * observe?(runtime) }. Returns what it did, per proof: [{ chart, proof, status, decision? , result? }].
- * @param {{ caps?: Record<string, any>, now?: number, run?: (repair: any) => Promise<{ ok: boolean, error?: any }>, check?: (check: any) => any, send?: (text: string) => any, observe?: (runtime: string) => any }} [opts]
+ * observe?(runtime), keep?(chart), canRollBack?(chart) → boolean }. Returns what it did, per proof: [{ chart, proof, status, decision? , result? }].
+ * @param {{ caps?: Record<string, any>, now?: number, run?: (repair: any) => Promise<{ ok: boolean, error?: any }>, check?: (check: any) => any, send?: (text: string) => any, observe?: (runtime: string) => any, keep?: (chart: string) => any, canRollBack?: (chart: string) => Promise<boolean> }} [opts]
  */
-export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, check, send, observe } = {}) {
+export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, check, send, observe, keep = keepRuntime, canRollBack: rollBack = canRollBack } = {}) {
   const st = readJson(statePath()) ?? { proofs: {}, incidents: [], objects: {} };
   st.proofs ??= {}; st.incidents ??= []; st.objects ??= {};
   const day = now - R.REPAIR_RULES.dayMs;
@@ -361,11 +378,17 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
       if (!inc) {
         if (before?.lastRun) ledger({ marker: "OK", chart: id, proof: proof.id, repair: before.lastRun.repair, kind: before.lastRun.kind, result: "fixed", ms: now - before.openedAt, class: R.repairClass(before.lastRun.kind), ...tags }, now);
         st.proofs[key] = { failures: 0, incident: null, lastAt: now };
+        // The runtime works: a copy of its data, when one is due, is what a version that does not is left with.
+        if (caps.repair && !pausedNow && (proof.repair ?? []).some(r => rollbacks(ic.chart).includes(r))) {
+          try { const k = await keep(id); if (k?.ok === false) console.error(`guard: the runtime's data was not copied: ${k.error}`); } catch (e) { console.error(`guard: the runtime's data was not copied: ${e.message}`); }
+        }
         out.push({ chart: id, ...where, proof: proof.id, status: res.status });
         continue;
       }
       if (inc.failures === (proof.grace ?? R.REPAIR_RULES.grace) && !inc.counted) { st.incidents.push({ at: now, chart: id, proof: proof.id, ...where }); inc.counted = true; }
-      const decision = R.decideRepair(inc, ic.chart, R.grantsOfScope(grants, at), { runs, incidents: st.incidents }, { capOn: !!caps.repair, paused: pausedNow, busy: busy(now), digests, policy: machinePolicy, ...where }, now);
+      const back = (proof.repair ?? []).filter(r => rollbacks(ic.chart).includes(r));
+      const idle = back.length && inc.failures > 1 && !(await rollBack(id)) ? back : [];
+      const decision = R.decideRepair(inc, ic.chart, R.grantsOfScope(grants, at), { runs, incidents: st.incidents }, { capOn: !!caps.repair, paused: pausedNow, busy: busy(now), digests, policy: machinePolicy, idle, ...where }, now);
       /** @type {Record<string, any>} */
       const row = { chart: id, ...where, proof: proof.id, status: res.status, decision: decision.do };
       // A stop sets the object's reason until the incident closes; a run or another request clears it, a wait keeps it.

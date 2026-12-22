@@ -2,7 +2,7 @@
 // turn after turn through the runtime's `send` in a session of its own, closed by its result; the limits, the time,
 // one retry, stop, pause, the depth, the space never crossed, the capability, the store checked, the tools of Alta's
 // MCP server, the owner's routes. Everything runs in a temporary home with the fake runtime of tests/fakes/runtime.
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -115,6 +115,53 @@ describe("a thread from the lead to a member", () => {
     expect(threadOf(s, thread).result).toMatchObject({ state: "failed" });
     expect(s.rt.calls[1].text).toContain("The previous answer was not kept: a files task is done once a new file is in the result folder");
     expect(s.events.at(-1).data).toMatchObject({ result: "failed", reason: expect.stringContaining("files task") });
+  });
+
+  it("links in the agent's folder are never followed: nothing is written nor taken outside of it", async () => {
+    const outside = mkdtempSync(join(tmpdir(), "alta-threads-outside-"));
+    writeFileSync(join(outside, "kept.txt"), "kept");
+    const id = (text: string) => /\((th-[a-z0-9]{12})\)/.exec(text)![1];
+    const s = setup({
+      writer: [
+        ({ work, text }: any) => {
+          const here = join(work, "threads", id(text));
+          rmSync(join(here, "turns/1.md")); symlinkSync(join(outside, "kept.txt"), join(here, "turns/1.md"));
+          symlinkSync(join(outside, "new.txt"), join(here, "turns/2.md"));
+          renameSync(join(here, "files/1"), join(here, "files/old")); symlinkSync(outside, join(here, "files/1"));
+          return "Which price?";
+        },
+        ({ work, text }: any) => {
+          const here = join(work, "threads", id(text));
+          expect(readFileSync(join(here, "turns/1.md"), "utf8")).toBe("Draft the post.");
+          symlinkSync(join(outside, "kept.txt"), join(here, "result/link.txt"));
+          writeFileSync(join(here, "result/post.md"), "Rye.");
+          return DONE();
+        },
+      ],
+      director: ["4 euros.", "Good."],
+    });
+    writeFileSync(join(s.rt.locate({ agent: "director" }).work, "bread.jpg"), "jpg");
+    const { thread } = s.relay.open(LEAD_CTX, { to: "writer", subject: "A post", text: "Draft the post.", task: "post.draft", files: ["bread.jpg"] });
+    await s.relay.idle();
+    expect(threadOf(s, thread).result).toMatchObject({ state: "done", files: ["result/post.md"] });
+    expect(readdirSync(outside)).toEqual(["kept.txt"]);
+    expect(readFileSync(join(outside, "kept.txt"), "utf8")).toBe("kept");
+    expect(readFileSync(join(s.rt.locate({ agent: "writer" }).work, "threads", thread, "files/1/bread.jpg"), "utf8")).toBe("jpg");
+  });
+
+  it("a result folder turned into a link gives no file", async () => {
+    const outside = mkdtempSync(join(tmpdir(), "alta-threads-outside-"));
+    writeFileSync(join(outside, "private.txt"), "private");
+    const swap = ({ work, text }: any) => {
+      const dir = join(work, "threads", /\((th-[a-z0-9]{12})\)/.exec(text)![1], "result");
+      rmSync(dir, { recursive: true }); symlinkSync(outside, dir);
+      return DONE();
+    };
+    const s = setup({ writer: [swap, DONE()] });
+    const { thread } = s.relay.open(LEAD_CTX, { to: "writer/writer", subject: "A post", text: "Draft it.", task: "post.draft" });
+    await s.relay.idle();
+    expect(threadOf(s, thread).result).toMatchObject({ state: "failed" });
+    expect(existsSync(join(S.threadDir("default", thread, s.home), "result/private.txt"))).toBe(false);
   });
 
   it("closes as limit at its last turn, declined and refused by the receiver", async () => {

@@ -42,7 +42,7 @@
     {
       "chart": "alta-os",
       "space": "machine",
-      "version": "0.9.6",
+      "version": "0.9.7",
       "revision": 3,
       "target": "maya-mac",
       "objects": [
@@ -162,7 +162,7 @@
     {
       "chart": "briefing",
       "space": "machine",
-      "version": "0.3.3",
+      "version": "0.3.4",
       "revision": 1,
       "target": "maya-mac",
       "objects": [
@@ -717,7 +717,7 @@
     {
       "chart": "marketing-machine",
       "space": "bakery",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "revision": 1,
       "target": "maya-mac",
       "objects": [

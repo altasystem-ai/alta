@@ -461,7 +461,10 @@ const create = {
     if (left.length) log?.(`render marks left as they are: ${left.join(", ")}`);
     const skills = await writeSkills(skillsOf(a), dir);
     if (skills.length) log?.(`skills copied: ${skills.join(", ")}`);
-    if (!(await agentListed(a.agent, signal))) {
+    const listed = await agentListed(a.agent, signal);
+    if (listed === null) return { ok: false, error: "openclaw agents list did not answer" };
+    const added = !listed;
+    if (added) {
       const r = await ocJson(addArgs(a.agent, dir, modelOf(a)), { signal, timeout: 120000 });
       if (!r.ok) return { ok: false, error: why(r, "openclaw agents add failed") };
       // OpenClaw rewrites an id it does not take, in silence: the agent it added must be the one asked.
@@ -473,11 +476,15 @@ const create = {
     // OpenClaw writes in the workspace it is given (the Name line of IDENTITY.md, as it adds the agent): the chart's
     // texts are put back, so the files on the machine are those the release wrote (an upgrade reads them as not edited).
     await writeFiles(a.files, dir);
-    {
-      const r = await oc(toolsArgs(a.agent, config.tools), { signal, timeout: 30000 });
-      if (!r.ok) return { ok: false, error: why(r, "the agent's tools were not set") };
-      const s = await oc(subagentsArgs(a.agent, config.subagents), { signal, timeout: 30000 });
-      if (!s.ok) return { ok: false, error: why(s, "the agents it may start were not set") };
+    /** @type {[string[], string][]} */
+    const limits = [[toolsArgs(a.agent, config.tools), "the agent's tools were not set"], [subagentsArgs(a.agent, config.subagents), "the agents it may start were not set"]];
+    for (const [args, said] of limits) {
+      const r = await oc(args, { signal, timeout: 30000 });
+      if (r.ok) continue;
+      // An agent OpenClaw has just added never stays with OpenClaw's own default tools: it leaves again (also when the
+      // run is cancelled, so without its signal).
+      if (added) { const d = await oc(deleteArgs(a.agent), { timeout: 60000 }); log?.(d.ok ? "the agent was taken out of OpenClaw again" : `the agent stays in OpenClaw without its limits: ${shown(deleteArgs(a.agent))} removes it`); }
+      return { ok: false, error: why(r, said) };
     }
     for (const au of a.automations ?? []) {
       const argv = cronArgs(a.agent, au);

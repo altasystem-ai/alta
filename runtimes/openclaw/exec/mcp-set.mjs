@@ -12,7 +12,8 @@
 // it goes to OpenClaw's global environment file `<home>/.env` (mode 0600, written whole then renamed), under the name
 // ALTA_MCP_<SERVER>_<KEY>, and the entry says `${ALTA_MCP_<SERVER>_<KEY>}` (docs/gateway/config-secrets-env.md, "Env var
 // substitution"; the same file the engine keeps the memory's token in). A secret not given again keeps the one written
-// before; one never given stops the run. The undo takes the lines it wrote away.
+// before; one never given stops the run. A server OpenClaw did not save leaves the file as it was, and a secret a new
+// version of the chart no longer asks for leaves it. The undo takes the lines it wrote away.
 //
 // Names. OpenClaw cuts the server's part of a tool's name to 30 characters (and the whole `<server>__<tool>` to 64), and
 // matches its tool policy on the cut name: a server is registered only under a name of 30 characters at most, starting
@@ -21,12 +22,13 @@
 // the instance's agents that allow one of its tools; on the embedded harness each agent's `tools.allow` keeps it.
 //
 // What the adapter registered, and for which chart, is kept in its own file <home>/alta-mcp.json (0600): { <name>:
-// { chart, revision, vars, space?, share? } }. A name registered by hand or by another chart is replaced only after the
+// { chart, revision, vars, entry, space?, share? } } (`entry`: the entry saved, `${VAR}` in place of each secret). The undo
+// of a step that changed this chart's own server puts that entry back; the secret typed last stays. A name registered by hand or by another chart is replaced only after the
 // card says so, and its entry before goes back on undo (a value OpenClaw hid cannot come back: it is typed again). A
 // server of a space (its owner label says `share: "space"`, alta-runtime §3.2) is the space's: any instance of that
 // space changes it or takes it away, whichever chart registered it.
 
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { runtimeHome } from "../../lib/home.mjs";
 import { manifest } from "../lib/manifest.mjs";
@@ -76,9 +78,14 @@ function writeEnv(lines) {
   mkdirSync(h, { recursive: true });
   const p = join(h, ".env"), tmp = `${p}.alta-tmp`;
   const body = Buffer.concat(lines.flatMap(l => [l, Buffer.from("\n")]));
-  writeFileSync(tmp, body, { mode: 0o600 });
-  body.fill(0);
-  renameSync(tmp, p);
+  try {
+    rmSync(tmp, { force: true }); // one a stopped run left would keep its own mode
+    writeFileSync(tmp, body, { mode: 0o600, flag: "wx" });
+    renameSync(tmp, p);
+  } finally {
+    body.fill(0);
+    rmSync(tmp, { force: true });
+  }
 }
 
 /** The secret values of the entry: [where, key, arg] for each `{ secret }`. */
@@ -143,7 +150,7 @@ export default {
     if (inputProblems(a).length) return { error: inputProblems(a).join("; ") };
     const now = await saved(a.name);
     const rec = records()[a.name];
-    return { present: now?.present ?? null, ours: isOurs(rec, a), owner: rec?.chart ?? null, same: now?.present ? JSON.stringify(now.entry) === JSON.stringify(entryOf(a)) : false };
+    return { present: now?.present ?? null, ours: isOurs(rec, a), owner: rec?.chart ?? null, known: isObj(rec?.entry), same: now?.present ? JSON.stringify(now.entry) === JSON.stringify(entryOf(a)) : false };
   },
   plan(a, probe) {
     const bad = inputProblems(a).join("; ");
@@ -167,7 +174,7 @@ export default {
       writes: [`OpenClaw's config: mcp.servers.${a.name}`, ...(slots.length ? [`${h.shown}/.env: ${slots.map(([, k]) => varName(a.name, k)).join(", ")}`] : []), `${h.shown}/${RECORD}`],
       reversible: true,
       ...(probe?.ours && probe.same && !slots.length ? { already: true } : {}),
-      undo: { how: "auto", command: shown(probe?.present && !probe.ours ? ["mcp", "set", a.name, "<the entry before>"] : ["mcp", "unset", a.name]),
+      undo: { how: "auto", command: shown(probe?.present && (!probe.ours || probe.known) ? ["mcp", "set", a.name, "<the entry before>"] : ["mcp", "unset", a.name]),
         text: say("The game puts back what was there before and takes the secrets it wrote away.", "Le jeu remet ce qu'il y avait avant et retire les secrets qu'il a écrits.") },
     };
   },
@@ -214,15 +221,27 @@ export default {
       }
       const r = await oc(["mcp", "set", a.name, JSON.stringify(entryOf(a))], { signal, timeout: 30000 });
       log?.(r.ok ? "MCP server saved" : "MCP server not saved", { server: a.name });
-      if (!r.ok) return { ok: false, error: why(r, "openclaw mcp set failed") };
-      all[a.name] = { chart: a.chart, ...(a.owner?.revision ? { revision: a.owner.revision } : {}), ...(a.owner?.share === "space" && typeof a.owner.space === "string" ? { space: a.owner.space, share: "space" } : {}), vars };
+      if (!r.ok) {
+        // no server saved: the secrets of this run leave with it, the lines they replaced come back
+        if (given.length) {
+          const wrote = new Set(given.map(([v]) => v));
+          writeEnv([...envLines().filter(l => !wrote.has(lineVar(l))), ...lines.filter(l => wrote.has(lineVar(l)))]);
+        }
+        return { ok: false, error: why(r, "openclaw mcp set failed") };
+      }
+      all[a.name] = { chart: a.chart, ...(a.owner?.revision ? { revision: a.owner.revision } : {}), ...(a.owner?.share === "space" && typeof a.owner.space === "string" ? { space: a.owner.space, share: "space" } : {}), vars, entry: entryOf(a) };
       keep(all);
-      if (given.length) {
+      // a secret the chart's new version no longer asks for leaves the file
+      const unused = new Set((ours && Array.isArray(rec.vars) ? rec.vars : []).filter(v => !vars.includes(v)));
+      const now = unused.size ? envLines() : [];
+      const left = now.filter(l => !unused.has(lineVar(l)));
+      if (left.length !== now.length) writeEnv(left);
+      if (given.length || left.length !== now.length) {
         const g = await oc(["gateway", "restart"], { signal, timeout: 120000 });
-        log?.(g.ok ? "Gateway restarted" : "Gateway not restarted: restart it to read the new secret");
+        log?.(g.ok ? "Gateway restarted" : "Gateway not restarted: restart it to read its secrets again");
       }
       // The entry before (redacted by OpenClaw) goes back on undo when it was not this chart's own.
-      return { ok: true, server: a.name, ...(before.present && !ours ? { before: before.entry, beforeOwner: rec?.chart ?? null } : {}), ...(ours ? { kept: true } : {}), vars };
+      return { ok: true, server: a.name, ...(before.present && !ours ? { before: before.entry, beforeOwner: rec?.chart ?? null } : {}), ...(ours ? { kept: true } : {}), ...(before.present && ours && isObj(rec.entry) ? { own: rec } : {}), vars };
     } finally {
       for (const [, l] of given) l.fill(0);
     }
@@ -237,19 +256,24 @@ export default {
     if (!result?.ok) return { ok: false, error: "nothing to undo" };
     const name = String(result.server ?? a.name);
     if (!NAME.test(name)) return { ok: false, error: "nothing to undo" };
-    const r = result.before ? await oc(["mcp", "set", name, JSON.stringify(result.before)], { signal, timeout: 30000 })
+    // The entry that goes back: the one of another owner, or this chart's own before its change.
+    const own = isObj(result.own) && isObj(result.own.entry) ? result.own : null;
+    const back = own?.entry ?? result.before;
+    const r = back ? await oc(["mcp", "set", name, JSON.stringify(back)], { signal, timeout: 30000 })
       : await oc(["mcp", "unset", name], { signal, timeout: 30000 });
-    if (!r.ok && result.before) return { ok: false, error: why(r, "openclaw mcp set failed") };
+    if (!r.ok && back) return { ok: false, error: why(r, "openclaw mcp set failed") };
     const all = records();
     const vars = new Set(Array.isArray(all[name]?.vars) ? all[name].vars : Array.isArray(result.vars) ? result.vars : []);
+    for (const v of own?.vars ?? []) vars.delete(v); // the entry that goes back still reads them
     const lines = envLines();
     const left = lines.filter(l => !vars.has(lineVar(l)));
     if (left.length !== lines.length) writeEnv(left);
-    if (result.before && result.beforeOwner) all[name] = { chart: result.beforeOwner, vars: [] };
+    if (own) all[name] = own;
+    else if (result.before && result.beforeOwner) all[name] = { chart: result.beforeOwner, vars: [] };
     else delete all[name];
     keep(all);
     if (left.length !== lines.length) await oc(["gateway", "restart"], { signal, timeout: 120000 });
-    log?.("MCP server taken away", { server: name });
+    log?.(back ? "the MCP server of before is back" : "MCP server taken away", { server: name });
     return { ok: true };
   },
 };

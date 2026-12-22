@@ -8,7 +8,7 @@ original .rm file (the file itself is never re-serialized, because an rmscene ro
 
 Default is a dry run: it downloads, backs up, builds the new page and renders a preview PNG,
 but uploads nothing. With --apply it also:
-  1. re-downloads the doc right before upload and aborts if it changed (tablet edited it meanwhile),
+  1. re-downloads the doc right before upload and aborts if any page changed (tablet edited it meanwhile),
   2. uploads with `rmapi put --force` (same document ID, kept from the .rmdoc),
   3. re-downloads and checks the cloud .rm equals the local result byte-for-byte,
      the doc ID is unchanged, and the original strokes are intact.
@@ -273,6 +273,15 @@ def rezip(src_zip, out_zip, member, data):
             zout.writestr(info, data if info.filename == member else zin.read(info.filename))
 
 
+def same_doc(za, zb):
+    """Two downloads of a document hold the same pages and content. The upload replaces the whole document, so a change
+    on any page counts, not only on the page written; .metadata (last opened, folder) is not part of it."""
+    def parts(p):
+        with zipfile.ZipFile(p) as z:
+            return {i.filename: (i.file_size, i.CRC) for i in z.infolist() if not i.filename.endswith(".metadata")}
+    return parts(za) == parts(zb)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("doc"); ap.add_argument("lines", nargs="+")
@@ -322,12 +331,13 @@ def main():
         print("DRY_RUN nothing uploaded (pass --apply to write)"); return
 
     z2 = fetch(a.doc, os.path.join(tmp, "dl2"))
-    if zipfile.ZipFile(z2).read(member) != orig: abort("document changed in the cloud since download; retry")
+    if not same_doc(z1, z2): abort("document changed in the cloud since download; retry")
     up = os.path.join(tmp, "up"); os.makedirs(up)
     out_zip = os.path.join(up, os.path.basename(z1)); rezip(z1, out_zip, member, new)
     folder = "/".join(a.doc.rstrip("/").split("/")[:-1]) or "/"
+    print("UPLOADING", a.doc, flush=True)   # rm-write-queue never writes the same lines again after this, unless put failed
     rmapi("put", "--force", out_zip, folder)
-    print("UPLOADED", a.doc)
+    print("UPLOADED", a.doc, flush=True)
 
     if stat_id(a.doc) != doc_id: abort(f"document ID changed after upload! backup at {backup}")
     z3 = fetch(a.doc, os.path.join(tmp, "dl3"))

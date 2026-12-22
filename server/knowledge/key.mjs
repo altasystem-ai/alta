@@ -27,23 +27,42 @@ export const keyFile = (home = HOME) => join(home, ".config/alta/knowledge.key")
 const useKeychain = home => process.platform === "darwin" && process.env.ALTA_SANDBOX !== "1" && !process.env.ALTA_USER_HOME && home === homedir();
 const security = () => "/usr/bin/security";
 
-function fromKeychain(create) {
-  try {
-    const v = execFileSync(security(), ["find-generic-password", "-s", KEYCHAIN.service, "-a", KEYCHAIN.account, "-w"], { encoding: "utf8", timeout: 15000, stdio: ["ignore", "pipe", "ignore"] }).trim();
-    if (SHAPE.test(v)) return v;
-  } catch { /* absent */ }
-  if (!create) return null;
-  const v = randomBytes(32).toString("hex");
-  execFileSync(security(), ["-i"], { input: `add-generic-password -U -s "${KEYCHAIN.service}" -a "${KEYCHAIN.account}" -w "${v}"\n`, timeout: 15000, stdio: ["pipe", "ignore", "ignore"] });
-  return v;
+/** `security` says 44 for an item that is not there: any other failure (a locked keychain, a refusal) says nothing of it. */
+const NOT_THERE = 44;
+
+/**
+ * The key kept in the keychain, made when it is not there (`create`). Throws when the keychain does not answer, or
+ * holds something else under that name: a new key in its place would undo every confirmation of the owner.
+ */
+export function fromKeychain(create, exec = execFileSync) {
+  const read = () => {
+    let v;
+    try {
+      v = String(exec(security(), ["find-generic-password", "-s", KEYCHAIN.service, "-a", KEYCHAIN.account, "-w"], { encoding: "utf8", timeout: 15000, stdio: ["ignore", "pipe", "ignore"] })).trim();
+    } catch (e) {
+      if (e?.status === NOT_THERE) return null;
+      throw new Error("the keychain does not give the key of the confirmed texts: unlock it, then try again", { cause: e });
+    }
+    if (!SHAPE.test(v)) throw new Error(`the keychain item ${KEYCHAIN.service} is not the key of the confirmed texts`);
+    return v;
+  };
+  const there = read();
+  if (there || !create) return there;
+  exec(security(), ["-i"], { input: `add-generic-password -s "${KEYCHAIN.service}" -a "${KEYCHAIN.account}" -w "${randomBytes(32).toString("hex")}"\n`, timeout: 15000, stdio: ["pipe", "ignore", "ignore"] });
+  // Read back: `security -i` ends well even when the item was not kept, and another server may have made it first.
+  const kept = read();
+  if (!kept) throw new Error("the keychain did not keep the key of the confirmed texts");
+  return kept;
 }
 
 function fromFile(home, create) {
   const f = keyFile(home);
-  try {
-    const v = readFileSync(f, "utf8").trim();
-    if (SHAPE.test(v)) { chmodSync(f, 0o600); return v; }
-  } catch { /* absent */ }
+  if (existsSync(f)) {
+    const there = readFileSync(f, "utf8").trim();
+    if (!SHAPE.test(there)) throw new Error(`${f} is not the key of the confirmed texts`);
+    chmodSync(f, 0o600);
+    return there;
+  }
   if (!create) return null;
   const v = randomBytes(32).toString("hex");
   mkdirSync(dirname(f), { recursive: true, mode: 0o700 });

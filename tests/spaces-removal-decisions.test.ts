@@ -1,7 +1,7 @@
 // Removing a space (RFC 0020 §10, RFC 0022): its standing agreements end, journaled `ended`, and its open decisions
 // close as `gone`, even when no instance's own removal ended or closed them (a removed instance's agreement left in the
 // file, a todo or a block of the space left behind). The other spaces keep theirs. A temporary home.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { sandboxEnv } from "./helpers/server";
@@ -66,5 +66,16 @@ describe("removing a space ends what it holds in the owner's queue", () => {
     expect(A.endSpace("atelier", NOW, HOME)).toBe(0);
     expect(A.endSpace("machine", NOW, HOME)).toBe(0);
     expect(json(join(HOME, ".config/alta/agreements.json")).agreements).toHaveLength(1);
+  });
+
+  it("an answer given before a build that fails still closes its item at the next one", async () => {
+    const { noteBlockAnswer, answeredPath } = await import("../server/decisions/store.mjs" as any);
+    noteBlockAnswer({ space: "default", key: "offer", event: "knowledge.block.confirmed", at: "2026-12-14T12:02:00.000Z" }, HOME);
+    const failing = { blocks: async () => [], say: () => {}, tz: () => { throw new Error("no zone"); } };
+    await expect(build.buildOnce(failing, "2026-12-14T12:03:00.000Z", HOME)).rejects.toThrow("no zone");
+    expect(readFileSync(answeredPath(HOME), "utf8").trim().split("\n")).toHaveLength(1);
+    const q = await build.buildOnce({ blocks: async () => [], say: () => {} }, "2026-12-14T12:04:00.000Z", HOME);
+    expect(q.closed.find((c: any) => c.id === "block:default:offer")).toMatchObject({ outcome: "confirmed", by: "owner" });
+    expect(existsSync(answeredPath(HOME))).toBe(false);
   });
 });

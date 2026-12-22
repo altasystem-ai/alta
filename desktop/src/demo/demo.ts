@@ -34,13 +34,20 @@ const CARDS: Record<string, PlanCard> = {
   },
   "part-base": BASE_CARD,
   "part-machine": {
-    title: L("Install OpenClaw and its tools", "Installer OpenClaw et ses outils"),
+    title: L("Install OpenClaw", "Installer OpenClaw"),
     items: [
       { name: "OpenClaw", what: L("the agent", "l'agent") },
+    ],
+    phases: [phase("folders", "Creating the folders", "Création des dossiers"), phase("download", "Downloading OpenClaw", "Téléchargement d'OpenClaw")],
+    duration: L("1 to 5 min", "1 à 5 min"), size: L("about 500 MB", "environ 500 Mo"), ways: ["page", "terminal"],
+  },
+  "part-tools": {
+    title: L("Install the tools", "Installer les outils"),
+    items: [
       { name: L("Command line tools", "Outils en ligne de commande"), what: L("gh, jq, ripgrep", "gh, jq, ripgrep") },
     ],
-    phases: [phase("download", "Downloading OpenClaw", "Téléchargement d'OpenClaw"), phase("tools", "Installing gh, jq, ripgrep", "Installation de gh, jq, ripgrep"), phase("folders", "Creating the folders", "Création des dossiers")],
-    duration: L("3 to 10 min", "3 à 10 min"), size: L("about 400 MB", "environ 400 Mo"), ways: ["page", "terminal"],
+    phases: [phase("packages", "Installing gh, jq, ripgrep", "Installation de gh, jq, ripgrep")],
+    duration: L("2 to 10 min", "2 à 10 min"), size: L("about 700 MB", "environ 700 Mo"), ways: ["page"],
   },
   "part-bind-need-mind": {
     title: L("Connect OpenClaw to the chosen AI", "Brancher OpenClaw sur l'IA choisie"),

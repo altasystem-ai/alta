@@ -11,10 +11,11 @@
 // No OpenClaw command is run to write: the skill is text in the agent's folder. Proof: its SKILL.md is there.
 
 import { randomBytes } from "node:crypto";
-import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync } from "node:fs";
 import { cp, mkdir, rename } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { HOME } from "../../../server/lib/paths.mjs";
+import { holdsFolder } from "../../lib/folder.mjs";
 import { runtimeHome } from "../../lib/home.mjs";
 import { say } from "../lib/oc.mjs";
 import { manifest } from "../lib/manifest.mjs";
@@ -32,7 +33,6 @@ const skillOf = a => {
   const k = Array.isArray(a?.skills) ? a.skills[0] : null;
   return k && typeof k.id === "string" && SKILL.test(k.id) && typeof k.dir === "string" && resolve(k.dir) === k.dir ? k : null;
 };
-const same = (a, b) => { try { return readFileSync(a, "utf8") === readFileSync(b, "utf8"); } catch { return false; } };
 
 export default {
   id: "skill.give",
@@ -50,7 +50,7 @@ export default {
     const to = target(a.agent, k.id), scripts = join(k.dir, "scripts");
     return {
       id: k.id, scripts: existsSync(scripts) ? readdirSync(scripts).sort().slice(0, 8) : [], revision: a.revision ?? null, listed: a.agent === "main" ? true : await agentListed(a.agent),
-      there: existsSync(to), same: same(join(k.dir, "SKILL.md"), join(to, "SKILL.md")),
+      there: existsSync(to), same: holdsFolder(k.dir, to),
     };
   },
   plan(a, probe) {

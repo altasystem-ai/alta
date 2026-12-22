@@ -66,7 +66,7 @@ export function channelOf(a) {
   return N.provider(id)?.word ?? "none";
 }
 
-/** The apps the machine part installs, as the engine names them: Chrome and Obsidian (`apps`), Tailscale (`remote`). */
+/** The apps the tools part installs, as the engine names them: Chrome and Obsidian (`apps`), Tailscale (`remote`). */
 export const appsOf = a => [...(a?.apps === false || a?.apps === "false" ? [] : ["google-chrome", "obsidian"]), ...(a?.remote === false || a?.remote === "false" ? [] : ["tailscale-app"])];
 
 /** The engine's argv after the program (and alta-step's own path when Python runs it). */
@@ -79,7 +79,7 @@ export function stepArgs(mode, a, answersFile = null, secrets = false) {
   if (channel) v.push("--channel", channel);
   if (a.embeddings) v.push("--embeddings", a.embeddings);
   if (a.database) v.push("--database", a.database);
-  if (a.part === "machine" && (a.apps !== undefined || a.remote !== undefined)) v.push("--apps", appsOf(a).join(",") || "none");
+  if (a.part === "tools" && (a.apps !== undefined || a.remote !== undefined)) v.push("--apps", appsOf(a).join(",") || "none");
   if (answersFile) v.push("--answers", answersFile);
   if (secrets) v.push("--secrets-stdin");
   return v;
@@ -144,7 +144,7 @@ function validate(id, a) {
   const p = argsProblems(id, a);
   if (p.length) return p;
   if (a.embeddings && a.part !== "memory") p.push("embeddings belongs to the memory part");
-  if ((a.apps !== undefined || a.remote !== undefined) && a.part !== "machine") p.push("apps and remote belong to the machine part");
+  if ((a.apps !== undefined || a.remote !== undefined) && a.part !== "tools") p.push("apps and remote belong to the tools part");
   if (a.database && a.part !== "memory") p.push("database belongs to the memory part");
   if (a.with) {
     const ids = a.with.split(",");
@@ -187,7 +187,7 @@ async function step(mode, a, { signal, onLine, timeoutMs, stdin = null } = {}) {
   return withAnswers(a, async file => {
     const r = await runProgram(s.cmd, [...s.pre, ...stepArgs(mode, a, file, !!stdin)], { signal, onLine, timeoutMs, stdin, env: await engineEnv() });
     const j = lastJson(r.stdout);
-    if (!j || j.schema !== "alta.step/1") {
+    if (!j || j.schema !== "alta.step/1" || ((r.timedOut || r.aborted) && j.status !== "ok")) {
       return { status: "engine", exit: r.code, steps: [], needs: [], missing: [], summary: {}, error: r.timedOut ? "the install took too long" : r.aborted ? "cancelled" : (r.stderrTail.at(-1) ?? `alta-step exited ${r.code}`) };
     }
     return j;
@@ -250,7 +250,7 @@ const make = id => {
         writes: mode === "apply" ? [`the part ${a.part} of Alta on this machine: ${w.what.en}`] : [],
         reversible: mode !== "apply",
         // The short list the card shows first (core/runs/card.ts): what this part installs, a few words each.
-        items: partItems(a.part, null, a.part === "machine" ? appsOf(a) : undefined),
+        items: partItems(a.part, null, a.part === "tools" ? appsOf(a) : undefined),
         ...(mode === "check" ? {} : { duration: PART_ITEMS[a.part].duration, ...(PART_ITEMS[a.part].size ? { size: PART_ITEMS[a.part].size } : {}) }),
       };
       const emb = mode === "check" ? null : embeddingsWords(a);
@@ -269,7 +269,7 @@ const make = id => {
         fr: `${v.words.fr} Elle installe ${w.what.fr}. ${v.counts.todo} chose(s) à faire, ${v.counts.done} déjà en place.`,
       });
       /** @type {import("./proc.mjs").PlanCard} */
-      const out = { ...card, body, items: partItems(a.part, v.steps, a.part === "machine" ? appsOf(a) : undefined), status: v.status, steps: v.steps, counts: v.counts, needs: v.needs, ask: v.ask, missing: v.missing };
+      const out = { ...card, body, items: partItems(a.part, v.steps, a.part === "tools" ? appsOf(a) : undefined), status: v.status, steps: v.steps, counts: v.counts, needs: v.needs, ask: v.ask, missing: v.missing };
       // A secret the part needs: a password field of the card, its value sent with the agreement only.
       // The engine asks the bot token only at apply (O8 creates the topics then): its plan shows the topics to create.
       const secretArgs = mode !== "apply" ? [] : [...new Set([...v.needs.filter(n => n.secret).map(n => n.arg),

@@ -641,18 +641,17 @@ function rewriteSteps(before, c, folder, values) {
 }
 
 /**
- * The keys of the automations of a project chart (RFC 0047) that differ from the installed revision's: the entry, its
- * message or the values its schedule reads. Its part writes them, so its step runs again. None for any other chart.
+ * The keys of the automations a part of the chart makes (those of a project chart, RFC 0047, and of the main agent) that
+ * differ from the installed revision's: the entry, its message or the values its schedule reads. Their step runs again.
  */
 function rewrittenAutomations(before, c, folder, values) {
-  if (SP.chartScope(c) !== "project") return new Set();
   const src = sourceOf(before), old = src ? readJson(join(src, "chart.json")) : null;
   const of = (root, chart, a, given) => {
     let text = null;
     try { text = readFileSync(join(root, a.message), "utf8"); } catch { /* no message: it differs from one that has it */ }
     return K.canonicalJson({ a: V.resolveRefs(a, V.withDefaults(chart.values, given ?? {})), text });
   };
-  return new Set((c.automations ?? []).filter(a => {
+  return new Set((c.automations ?? []).filter(a => SP.chartScope(c) === "project" || a.agent === SP.MAIN_AGENT).filter(a => {
     const o = (old?.automations ?? []).find(x => x.key === a.key);
     return !o || of(src, old, o, before.values) !== of(folder, c, a, values ?? before.values);
   }).map(a => a.key));
@@ -1005,6 +1004,9 @@ function refuseBlockConflict(c, scope) {
   if (b) throw err(409, b.detail, { reason: b.reason, chart: b.chart, block: b.block });
 }
 
+/** What an agreement was given on: the revision, its answers, its pin, whether it is being removed. */
+const sealOf = r => (r ? K.canonicalJson([r.revision ?? 1, r.values ?? {}, r.bindings ?? {}, r.talk ?? {}, r.pinned === true, !!r.removing]) : "");
+
 /** Why a release is not recorded when this server does not serve its plan (server/game.mjs servesPlan). */
 export const NOT_SERVED = (id, scope) => `this server does not serve the plan of ${id} (${questOf(id, scope)}), so its steps could not run: nothing recorded`;
 
@@ -1038,6 +1040,8 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
   // The runtime the chart is bound to (alta-runtime §9): the one of the release being upgraded, else the machine's; its
   // version read now (detect, read only), the adapter's version from its manifest.
   const runtime = await runtimeRecord(before?.runtime?.id ?? boundRuntime());
+  // Pinned, upgraded, installed or put away while the plan and the runtime were read: this agreement was for another state.
+  if (sealOf(release(id, scope)) !== sealOf(before)) throw err(409, `${id} changed meanwhile: look at the plan again`, { reason: "Stale" });
   const d = digest(folder);
   const kept = keepVersion(id, c.version, folder, d);
   const bound = B.bindingIds(bindings);
@@ -1068,16 +1072,16 @@ export async function updateDueCharts(host, { drivable } = {}) {
     const c = folder ? readJson(join(folder, "chart.json")) : null;
     const offered = c?.version;
     if (!K.updateDue(r, offered)) continue;
+    const at = scope === MACHINE ? {} : { space: scope };   // the instance's space; none for the machine scope
     // A version that asks for more than the owner agreed to (a widening) never updates in the background: it waits
     // for the owner's update, with its consent screen.
     const was = r.kept ? readJson(join(r.kept, "chart.json")) : null;
     const wider = was ? C.widenings(was, c) : ["the installed version's files are not kept here"];
-    if (wider.length) { out.push({ id, from: r.version, to: offered, ok: false, error: "Widens", widens: wider }); continue; }
+    if (wider.length) { out.push({ id, ...at, from: r.version, to: offered, ok: false, error: "Widens", widens: wider }); continue; }
     // The values and the bindings the new version still has; a new value takes its default, a new need is bound as at
     // an install.
     const bindings = Object.fromEntries(Object.entries(r.bindings ?? {}).filter(([n]) => c.needs && Object.hasOwn(c.needs, n)));
     const values = Object.fromEntries(Object.entries(r.values ?? {}).filter(([v]) => c.values && Object.hasOwn(c.values, v)));
-    const at = scope === MACHINE ? {} : { space: scope };   // the instance's space; none for the machine scope
     try {
       const a = await admit({ id, values, bindings, ...at }, host, { drivable, auto: true });
       out.push({ id, ...at, from: r.version, to: a.version, ok: true });
@@ -1098,6 +1102,8 @@ export async function consent({ id, space, without }, host) {
   const probe = vet({ id, values: {}, partial: true, space }, host);
   const scope = scopeFor(probe.c, spaceArg(space), { strict: true });
   const leftOut = withoutOf(probe.c, without);
+  // Read first: from here to the record nothing waits, so two agreements given at once make one revision.
+  const runtime = await runtimeRecord(boundRuntime());
   const have = release(id, scope);
   if (!have) refuseBundle(probe.c, scope, host, leftOut);
   if (have) return { ok: true, chart: id, space: scope, version: have.version, revision: have.revision ?? 1, written: false };
@@ -1110,7 +1116,6 @@ export async function consent({ id, space, without }, host) {
   refuseOwned(c, scope);
   refuseInSpace(c, scope);
   refuseBlockConflict(c, scope);
-  const runtime = await runtimeRecord(boundRuntime());
   const d = digest(folder);
   const kept = keepVersion(id, c.version, folder, d);
   const answered = B.bindingIds(Object.fromEntries(Object.entries(bindings).filter(([, b]) => P.answeredBinding(b))));
@@ -1196,6 +1201,17 @@ export function writeDefault(kind, provider) {
 }
 
 /**
+ * The release as it is now, after a wait: what was written into it meanwhile is kept by the write that follows. 409
+ * `Stale` when it is no longer the revision `was` read before the wait, `Removing` when it is being uninstalled.
+ */
+function unmoved(id, scope, was) {
+  const now = release(id, scope);
+  if (!now || (now.revision ?? 1) !== (was.revision ?? 1)) throw err(409, `${id} changed meanwhile: look at it again`, { reason: "Stale" });
+  if (now.removing) throw err(409, `${id} is being uninstalled`);
+  return now;
+}
+
+/**
  * The answer of a value step or a need step of a chart's install (RFC 0003 §7), or its "change": written into the
  * current revision of the release, in place, until the release is Ready. After, 409 `Ready`: a value changes with an
  * upgrade, a need's provider with a new revision (changePlan, then change).
@@ -1206,7 +1222,7 @@ export function writeDefault(kind, provider) {
  */
 export async function answer({ id, value, answer: x, need, provider, talk, space }, host) {
   const scope = releaseScope(id, spaceArg(space));
-  const r = scope ? release(id, scope) : null;
+  let r = scope ? release(id, scope) : null;
   if (!r) throw err(409, `agree to what ${id} asks for first`, { reason: "NotInstalled" });
   if ((value === undefined) === (need === undefined)) throw err(400, "value or need: one of them");
   if (talk !== undefined && (need === undefined || provider !== undefined)) throw err(400, "talk goes with need alone: the group a channel need goes to");
@@ -1218,6 +1234,8 @@ export async function answer({ id, value, answer: x, need, provider, talk, space
     if (need !== undefined && provider !== undefined && r.bindings?.[String(need)] === String(provider)) return { ok: true, chart: id, revision: r.revision ?? 1, need: String(need), provider: String(provider), written: false };
     throw err(409, `${id} is installed and works: a value now changes with an upgrade, a provider with a new revision (POST /api/charts/change/plan)`, { reason: "Ready" });
   }
+  // The proofs took a while: what was written meanwhile (another answer, a part's condition) is kept.
+  r = unmoved(id, scope, r);
   const fields = {};
   if (value !== undefined) {
     const v = String(value);
@@ -1266,7 +1284,7 @@ export async function answer({ id, value, answer: x, need, provider, talk, space
 async function changeOf({ id, need, provider, space }, host, { kept = false } = {}) {
   if (!CHART_ID.test(String(id ?? ""))) throw err(400, "id: a chart id");
   const scope = scopeOfInstalled(id, space);
-  const r = release(id, scope);
+  let r = release(id, scope);
   if (r.removing) throw err(409, `${id} is being uninstalled`);
   const c = releaseChart(r);
   if (c?.id !== id) throw err(409, `the files of ${id} are not here`);
@@ -1275,6 +1293,7 @@ async function changeOf({ id, need, provider, space }, host, { kept = false } = 
   if (!b) throw err(400, `${n} is not a need of ${id}`);
   if (!N.canPick(b, p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
   if (!(await (kept ? readyForPlan(id, scope) : isReady(id, scope)))) return { r, scope, n, p, ready: false };
+  r = unmoved(id, scope, r);
   const no = K.revisionRefusal(r, r.version, "change");
   if (no) throw err(409, no.detail, { reason: no.refusal, ...(r.pinReason ? { pinReason: r.pinReason } : {}) });
   const now = releaseBindings(c, r, host);
@@ -1361,7 +1380,7 @@ export function rollback({ id, revision, replaceEdited = false, space }, host) {
   refuseMainChange(r, c, scope);
   guardRevision(r, c, "rollback", replaceEdited === true);
   const labels = carriedLabels(r, c, rewrittenAgents(r, c, folder, V.withDefaults(c.values, target.values ?? {})), rewrittenAutomations(r, c, folder, target.values ?? {}));
-  const rec = record(id, scope, r, { ...(labels ? { labels } : {}), version: c.version, digest: target.digest, values: V.withDefaults(c.values, target.values ?? {}), ...(r.bindings ? { bindings: r.bindings } : {}), ...(Array.isArray(r.main) && r.main.length ? { main: r.main } : {}), folder, kept: folder, reason: "rollback", from: target.revision,
+  const rec = record(id, scope, r, { ...(labels ? { labels } : {}), version: c.version, digest: target.digest, values: V.withDefaults(c.values, target.values ?? {}), ...(r.bindings ? { bindings: r.bindings } : {}), ...(r.talk && Object.keys(r.talk).length ? { talk: r.talk } : {}), ...(Array.isArray(r.main) && r.main.length ? { main: r.main } : {}), folder, kept: folder, reason: "rollback", from: target.revision,
     ...(r.runtime ? { runtime: r.runtime } : {}) });
   return { ok: true, chart: id, space: scope, version: c.version, revision: rec.revision, from: target.revision, quest: questOf(id, scope, "rollback") };
 }

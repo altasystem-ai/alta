@@ -27,7 +27,7 @@ const PKGS = ["claude", "codex", "antigravity", "ollama", "whisper-cpp", "gogcli
 const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription", "flows-inngest", "library"];
 /** The name of the runtime's main agent (core/runs/executors.ts MAIN_NAME_PATTERN). */
 const MAIN_NAME_PATTERN = "^[\\p{L}\\p{N}][\\p{L}\\p{N} .'_-]{0,39}$";
-const ALTA_PARTS = ["machine", "mind", "memory", "agents", "map", "modules"];
+const ALTA_PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "modules"];
 const CONFIG_PATHS = [...new Set(MANIFESTS.flatMap(m => m.settings ?? []))].sort();
 const PANES = ["microphone", "speech", "accessibility", "screen", "notifications", "full-disk"];
 const CHANNELS = ["telegram", "whatsapp", "slack", "discord"];
@@ -57,8 +57,8 @@ export const EXECUTORS = [
   { id: "agent.message", file: "agent-message.mjs", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, lot: "P0" },
   { id: "workflow.install", file: "workflow-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "command", progress: true, args: { id: WORKFLOWS } },
   { id: "workflow.remove", file: "workflow-remove.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "command", args: { id: WORKFLOWS } },
-  // `chart`, `space`, `project`: the project instance an automation of a project is made for, or taken away from (RFC
-  // 0047), filled by the install plan; absent for any other automation.
+  // `chart`, `space`, `project`: the instance an automation of a project (RFC 0047) or of the main agent is made for, or
+  // taken away from, filled by the install plan; absent for any other automation.
   { id: "automation.enable", file: "automation-toggle.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "auto", repair: "auto", args: { key: { kind: "text", pattern: KEY }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   { id: "automation.disable", file: "automation-toggle.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "auto", args: { key: { kind: "text", pattern: KEY }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   { id: "skill.install", file: "skill-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "none", repair: "auto", args: { ref: { kind: "text", pattern: "^@[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,63}$" }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
@@ -102,7 +102,7 @@ export const EXECUTORS = [
       channel: { kind: "choice", values: ["telegram", "none"], required: false },
       embeddings: { kind: "choice", values: ["ollama", "openai", "voyage"], required: false },
       database: { kind: "choice", values: ["own", "existing"], required: false },
-      // Machine part: Chrome and Obsidian (default yes), Tailscale (default yes); a no leaves them out.
+      // Tools part: Chrome and Obsidian (default yes), Tailscale (default yes); a no leaves them out.
       apps: { kind: "boolean", required: false },
       remote: { kind: "boolean", required: false },
       // The answers of the engine's answers file (never a secret), and the modules or the add-on of --with.
@@ -140,7 +140,7 @@ export const EXECUTORS = [
   { id: "account.remove", file: "account-remove.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none",
     args: { provider: ACCOUNT_PROVIDERS, account: { kind: "text", max: 120, pattern: ACCOUNT_PATTERN } } },
   { id: "mac.open-pane", file: "mac-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lot: "B", needs: ["gui"], card: "none", args: { pane: PANES } },
-  { id: "app.open", file: "app-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lot: "B", needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },
+  { id: "app.open", file: "app-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lock: "none", lot: "B", needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },
   { id: "channel.connect", file: "channel-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "command", secret: { via: ["tool", "page", "terminal"] },
     args: { channel: CHANNELS, token: { kind: "secret", required: false }, app_token: { kind: "secret", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, talk: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$", required: false } } },
   { id: "channel.pair-approve", file: "channel-pair.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "none",
@@ -211,6 +211,7 @@ export const EXECUTORS = [
   { id: "runtime.recover", file: "runtime-recover.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto", args: {} },
   { id: "instructions.restore", file: "instructions-restore.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto", args: {} },
   { id: "runtime.link", file: "runtime-link.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto", args: {} },
+  { id: "runtime.rollback", file: "runtime-rollback.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "RT", undo: "none", repair: "auto", args: {} },
   // The runtime itself (alta-runtime §3, §8): installed or updated by its adapter (`runtime.install`, `runtime.update`).
   ...["runtime.install", "runtime.update"].map(id => ({ id, file: "runtime-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "RT",
     undo: "command", progress: true, job: true, args: { runtime: RUNTIME_IDS } })),

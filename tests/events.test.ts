@@ -149,6 +149,7 @@ describe("the send to Inngest", () => {
       req.on("data", c => (body += c));
       req.on("end", () => {
         if (!up) { res.writeHead(503); return res.end("down"); }
+        if (JSON.parse(body).name === "alta/custom.not.taken") { res.writeHead(400); return res.end("not of its form"); }
         got.push({ url: req.url, ...JSON.parse(body) });
         res.writeHead(200, { "content-type": "application/json" }); res.end('{"ids":["01X"],"status":200}');
       });
@@ -170,6 +171,13 @@ describe("the send to Inngest", () => {
       expect(got[1].data).toEqual({ audio: "a1", chars: 120, lang: "fr", source: "voice" });
       expect(typeof got[1].ts).toBe("number");
       expect(readdirSync(join(home, "flows/events/outbox"))).toEqual([]);
+      // One Inngest refuses by itself waits aside: those said after it still go.
+      emit("custom.not.taken", {}, { source: "voice" });
+      await flush();
+      emit("custom.taken", {}, { source: "voice" });
+      for (let i = 0; i < 50 && got.length < 3; i++) { await flush(); await new Promise(r => setTimeout(r, 20)); }
+      expect(got.slice(2).map(g => g.name)).toEqual(["alta/custom.taken"]);
+      expect(readdirSync(join(home, "flows/events/outbox"))).toHaveLength(1);
     } finally { server.close(); }
   });
 

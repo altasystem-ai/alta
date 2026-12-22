@@ -29,7 +29,7 @@ echo \"\$*\" >> $T/gen.log; out=; pre=
 while [ \$# -gt 0 ]; do case \$1 in --output_path) out=\$2 ;; --file_prefix) pre=\$2 ;; esac; shift; done
 printf 'RIFFfake' > \"\$out/\${pre}_000.wav\"" > $T/tools/mlx-audio/bin/mlx_audio.tts.generate
 print -r -- "#!/bin/sh
-echo \"\$*\" >> $T/lc.log; [ \"\$1\" = print ] && [ -f $T/loaded ] && exit 0; [ \"\$1\" = bootstrap ] && touch $T/loaded; [ \"\$1\" = print ] && exit 1; exit 0" > $F/launchctl
+echo \"\$*\" >> $T/lc.log; [ \"\$1\" = print ] && [ -f $T/leaving ] && { rm -f $T/leaving $T/loaded; exit 0; }; [ \"\$1\" = print ] && [ -f $T/loaded ] && exit 0; [ \"\$1\" = bootout ] && touch $T/leaving; [ \"\$1\" = bootstrap ] && touch $T/loaded; [ \"\$1\" = print ] && exit 1; exit 0" > $F/launchctl
 print -r -- "#!/bin/sh
 for a; do o=\$a; done; cp \"\$4\" \"\$o\" 2>/dev/null || printf 'x' > \"\$o\"" > $F/ffmpeg
 chmod +x $F/* $T/tools/mlx-audio/bin/*
@@ -48,6 +48,9 @@ t "install: a first voice, preset ryan, in French (onboarding language)" eval 'g
 t "install: local-tts voice block written (it had none)" eval 'grep -q "\"made_by\": \"local-voice\"" $H/.config/local-tts/config.json'
 : > $T/dl.log; : > $T/uv.log
 t "install again: nothing downloaded, the voice kept" eval 'out=$(inst) && [[ ! -s $T/dl.log && ! -s $T/uv.log && $out == *"KEEP voice"* ]]'
+: > $T/lc.log
+t "another port: the server is stopped, waited for (launchd holds it a moment), and loaded again" eval 'out=$(env $ENVS LOCAL_VOICE_PORT=2 zsh $ROOT/scripts/install.sh) && [[ $out == *"WRITE LaunchAgent"* && $out == *"LOAD server"* && -f $T/loaded ]] && grep -q "^bootstrap " $T/lc.log'
+inst >/dev/null
 t "check passes (install-only), WARN design" eval 'out=$(chk --install-only) && [[ $out == *"WARN  model design"* ]]'
 t "design without its model: clear refusal" eval 'out=$(lv design "warm" 2>&1); [[ $? -ne 0 && $out == *"--with-design"* ]]'
 inst --with-design >/dev/null
@@ -58,6 +61,8 @@ print 'rec' > $T/me.m4a
 t "clone: a recording becomes the voice, with the reference sentence" eval 'lv clone $T/me.m4a && grep -q "\"mode\": \"clone\"" $V/voice.json && grep -q "Je suis ton Daemon" $V/voice.json'
 t "unknown preset refused" not lv preset nobody
 t "say: no server, the engine speaks with the saved reference" eval 'lv say "Bonjour" $T/l.wav && [[ -f $T/l.wav ]] && tail -1 $T/gen.log | grep -q -- "--ref_audio $V/reference.wav"'
+lv preset ryan --lang en >/dev/null
+t "say: the language of the voice, or the one asked for, even when it is the owner's" eval 'lv say "Hello" $T/l.wav && tail -1 $T/gen.log | grep -q -- "--lang_code en" && lv say "Bonjour" $T/l.wav --lang fr && tail -1 $T/gen.log | grep -q -- "--lang_code fr"'
 t "nothing was written inside the checkout" eval '[[ $(git -C $ROOT status --porcelain --untracked-files=all -- . 2>/dev/null) == $GIT0 ]]'
 print "local-voice selftest: $pass passed, $failn failed"
 (( failn == 0 ))

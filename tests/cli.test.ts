@@ -3,7 +3,7 @@
 // no verb writes to the machine. Nothing here reads the real home, calls a real program (git is a fake) or the network.
 import { spawnSync } from "node:child_process";
 import dns from "node:dns";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import https from "node:https";
 import net from "node:net";
@@ -13,7 +13,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { main, parseArgs, VERBS, ALIASES, RESERVED_VERBS, EXIT, COMMANDS } from "../tools/cli/src/world/cli";
 import { publish, httpsOf, GIT_READ_ONLY, type Git } from "../tools/cli/src/publish";
 import { prepare, buildStage, stageEnv, freePort, portFree } from "../tools/cli/src/world/dev";
-import { RULES, treeDigest, unpack } from "../packages/sdk/src/index";
+import { pack, RULES, treeDigest, unpack } from "../packages/sdk/src/index";
 import { GENRES } from "../packages/sdk/src/world/index";
 import { readTree } from "../packages/sdk/src/node";
 import { launchServer } from "./helpers/server";
@@ -105,7 +105,7 @@ describe("verbs", () => {
     writeFileSync(join(vd, "os.json"), JSON.stringify({ name: "Nova", slug: "nova", "display-name": "Nova", language: "English", timezone: "Europe/Paris" }));
     const os = await alta(["template", join(ROOT, "engine"), "--values", join(vd, "os.json")]);
     expect(os.code, os.err).toBe(EXIT.ok);
-    expect(os.out).toMatch(/\nrepairs \(policy auto, the default\):\n {2}Fixed without asking, and reported:\n {2}- Restart Ollama\n {2}- Restart OpenClaw\n {2}- Link Alta to OpenClaw\n {2}- Put Alta's rules back in the agent's instructions\n {2}- Download qwen3-embedding:0\.6b again\n/);
+    expect(os.out).toMatch(/\nrepairs \(policy auto, the default\):\n {2}Fixed without asking, and reported:\n {2}- Restart Ollama\n {2}- Restart OpenClaw\n {2}- Go back to the last OpenClaw version that worked\n {2}- Link Alta to OpenClaw\n {2}- Put Alta's rules back in the agent's instructions\n {2}- Download qwen3-embedding:0\.6b again\n/);
     expect((await alta(["template", mb, "--host", "mars"])).code).toBe(EXIT.usage);
     expect((await alta(["template", mb, "--renderer", "game"])).code).toBe(EXIT.usage);
     const d = tmp();
@@ -356,6 +356,20 @@ describe("alta publish (dry run)", () => {
     expect(calls.flat()).not.toEqual(expect.arrayContaining(["push"]));
     expect(calls.flat()).not.toEqual(expect.arrayContaining(["fetch"]));
   });
+  it("gives the digest a clone packs to: a tracked file a pack leaves out, a link to a folder, a file git ignores", async () => {
+    const d = tmp(), repo = join(d, "repo");
+    await alta(["chart", "new", repo]);
+    mkdirSync(join(repo, "notes"), { recursive: true });
+    writeFileSync(join(repo, "notes", "a.md"), "a note\n");
+    symlinkSync("notes", join(repo, "linked"));
+    writeFileSync(join(repo, ".DS_Store"), "litter");
+    const clone = pack(readTree(repo)).tree;   // what the import reads: nothing git ignores is in a clone
+    const tracked = [...readTree(repo).map(f => f.path).filter(p => !p.startsWith("linked/")), "linked", ".DS_Store"];
+    writeFileSync(join(repo, "ignored.log"), "only here");
+    const git = fakeGit({ ...scenario, top: repo }, []);
+    const r = await publish(repo, { git: (a, cwd) => (a[0] === "ls-files" ? { code: 0, out: tracked.join("\0") } : git(a, cwd)) });
+    expect(r.source?.sha256).toBe(clone);
+  });
   it("says what is missing: uncommitted, not pushed, no https remote, not a repository", async () => {
     const d = tmp();
     await alta(["world", "new", "quest-pack", join(d, "repo")]);
@@ -454,6 +468,21 @@ describe("alta.game/0.3 for authors", () => {
     expect(h.standards).toContainEqual({ kind: "chart", schemas: ["alta.chart/0.1"], current: "alta.chart/0.1" });
     expect(h.reserved).toEqual([]);
     expect((await alta(["help"])).out).toContain("alta.chart/0.1");
+  });
+
+  it("alta help <command>, alta <command> --help and -h: its arguments, options and examples, exit 0, nothing run", async () => {
+    const by = await alta(["help", "package"]);
+    expect(by.code).toBe(0);
+    for (const x of ["alta package <dir>", "Arguments:", "--public", "Examples:", "/reference/cli/package"]) expect(by.out).toContain(x);
+    expect((await alta(["package", "--help"])).out).toBe(by.out);
+    expect((await alta(["pack", ".", "-h"])).out).toBe(by.out);
+    expect((await alta(["lint", "--help"])).out).not.toContain("--game");   // an app's option: in the app's own help
+    expect((await alta(["world", "new", "--help"])).out).toContain("alta world new <genre> <dir>");
+    expect((await alta(["help", "world"])).out).toContain("alta world template");
+    expect((await alta(["help", "mcp"])).out).toContain("alta mcp --author");
+    expect((await alta(["help", "nope"])).code).toBe(2);
+    // Every command has a help that names each of its options.
+    for (const c of COMMANDS) { const h = (await alta(["help", c.verb])).out; for (const o of c.options.filter(x => !x.space || x.space === "protocol")) expect(h, c.verb).toContain(`--${o.name}`); }
   });
 });
 

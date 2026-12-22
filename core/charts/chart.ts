@@ -1024,6 +1024,9 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     if (!bothLangs(a?.title)) say("chart.texts", `${at}.title`, "a title in English and French");
     // In a project chart it is a role of the space (`role:<role>`), checked by chart.project-scope.
     if (!isProjectChart(c) && a?.agent !== "main" && !agentIds.has(a?.agent)) say("chart.automation", `${at}.agent`, `${String(a?.agent)} is not an agent of this chart (or main)`);
+    // No part creates the main agent: the automation is made by the step that turns it on, or never.
+    if (!isProjectChart(c) && a?.agent === "main" && !(Array.isArray(c.parts) ? c.parts : []).some(p => p?.do === "automation.enable" && (p.args as Record<string, unknown> | undefined)?.key === a.key))
+      say("chart.automation", at, `no part creates it: add a part { "do": "automation.enable", "args": { "key": "${String(a?.key)}" } }`);
     // Private blocks of a runtime (alta-runtime §7): x-<runtime id> { trigger }.
     const started: string[] = [];
     for (const [k, x] of Object.entries(isObj(a) ? a : {})) {
@@ -1336,6 +1339,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       case "runtime.recover": if (c.kind !== "runtime") target("a runtime is recovered by its own runtime chart only"); break;
       case "instructions.restore": if (c.kind !== "system") target("the engine's rules are put back by the system chart only"); break;
       case "runtime.link": if (c.kind !== "system") target("the engine's plugin is put back in the runtime by the system chart only"); break;
+      case "runtime.rollback": if (c.kind !== "system" && c.kind !== "runtime") target("a runtime goes back to an earlier version by the system chart or its own runtime chart only"); break;
       case "automation.rerun": if (a.key !== undefined && !keys.has(String(a.key))) target(`${a.key} is not an automation of this chart`); break;
       case "signin.refresh": {
         const tools = Object.values(signins).filter(s => s?.use === "signin.cli").map(s => s.args?.tool);

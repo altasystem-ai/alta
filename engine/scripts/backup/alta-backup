@@ -13,7 +13,8 @@ Orchestration:
   dump                 database pre-dumps into ~/.local/share/backup/dumps/<date>/
   nightly              dumps, then backup on every ready connector in order (never in parallel); lunar extras
   tick                 LaunchAgent entry point: runs whatever is due (nightly 01:00, Friday 02:00 restore-test,
-                       18:00 freshness status). Exits 2 cleanly while no target is ready.
+                       18:00 freshness status, and what was missed before it). Exits 2 cleanly while no target is
+                       ready.
   password-init        generate the restic password into the macOS Keychain if absent (never printed)
   r2-init --endpoint URL --bucket NAME   the R2 (S3) target: its two keys read from standard input as JSON lines
                        {"name": "access_key_id"|"secret_access_key", "value": V} into the Keychain items of
@@ -51,6 +52,12 @@ if not ARGS or ARGS[0] in ("-h", "--help"):
     print(__doc__); sys.exit(0)
 FLAGS = {a for a in ARGS if a.startswith("--")}
 POS = [a for i, a in enumerate(ARGS) if not a.startswith("--") and not (i and ARGS[i - 1] == "--max-age-hours")]
+def now():
+    """The machine's local time; $ALTA_BACKUP_NOW (tests), an ISO date and time."""
+    v = os.environ.get("ALTA_BACKUP_NOW")
+    return dt.datetime.fromisoformat(v) if v else dt.datetime.now()
+
+
 NOW = lambda: dt.datetime.now().astimezone().isoformat(timespec="seconds")
 
 
@@ -62,6 +69,24 @@ def log(msg):
     os.makedirs(os.path.join(STATE, "logs"), exist_ok=True)
     with open(os.path.join(STATE, "logs", f"{dt.date.today().isoformat()}.log"), "a") as f:
         f.write(f"{NOW()} {msg}\n")
+
+
+# ---------- state files ----------
+def read_state(path):
+    """A state file of this module, {} when it is absent or was cut short: it is made again by the next run."""
+    try:
+        with open(path) as f:
+            st = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return st if isinstance(st, dict) else {}
+
+
+def write_state(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".tmp", "w") as f:
+        json.dump(obj, f, indent=1)
+    os.replace(path + ".tmp", path)
 
 
 # ---------- config ----------
@@ -163,12 +188,10 @@ def hold(on):
 # ---------- running a connector ----------
 def save_state(name, verb, res, code):
     p = os.path.join(STATE, "state", f"{name}.json")
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    st = json.load(open(p)) if os.path.isfile(p) else {}
+    st = read_state(p)
     st[verb] = {"ok": res.get("ok"), "exit": code, "ended": res.get("ended"),
                 "details": {k: v for k, v in (res.get("details") or {}).items() if k != "stderr_tail"}}
-    tmp = p + ".tmp"
-    json.dump(st, open(tmp, "w"), indent=1); os.replace(tmp, p)
+    write_state(p, st)
 
 
 def run_connector(cfg, verb, extra=(), scope=None, state=True):
@@ -368,8 +391,9 @@ def do_dumps(root=DUMPS):
             if rg.returncode:
                 results[-1]["globals"] = "failed"
     keep = int(load_yaml(os.path.join(MOD, "scope", "dumps.yaml")).get("keep_local_days", 3))
-    for old in sorted(glob.glob(os.path.join(root, "????-??-??")))[:-keep]:  # only this module's own dump folders
-        shutil.rmtree(old, ignore_errors=True)
+    if results and all(d["ok"] for d in results):  # a day whose dump failed never costs the last good one
+        for old in sorted(glob.glob(os.path.join(root, "????-??-??")))[:-keep]:  # only this module's own dump folders
+            shutil.rmtree(old, ignore_errors=True)
     return results
 
 
@@ -431,8 +455,7 @@ def status(cs, names):
     rows, codes = [], []
     for n in names:
         res, code = run_connector(cs[n], "status", state=False)
-        st_p = os.path.join(STATE, "state", f"{n}.json")
-        st = json.load(open(st_p)) if os.path.isfile(st_p) else {}
+        st = read_state(os.path.join(STATE, "state", f"{n}.json"))
         d = res.setdefault("details", {})
         d["last_verify"] = (st.get("verify") or {}).get("ended"), (st.get("verify") or {}).get("ok")
         d["last_restore_test"] = (st.get("restore-test") or {}).get("ended"), (st.get("restore-test") or {}).get("ok")
@@ -444,8 +467,7 @@ def status(cs, names):
         rows.append(res); codes.append(code)
     out = rows[0] if len(rows) == 1 else {"ok": worst(codes) == 0, "connector": "--all", "verb": "status",
                                           "ended": NOW(), "details": {"results": rows}}
-    os.makedirs(STATE, exist_ok=True)
-    json.dump(out, open(os.path.join(STATE, "last-status.json"), "w"), indent=1)
+    write_state(os.path.join(STATE, "last-status.json"), out)
     emit(out, worst(codes))
 
 
@@ -495,10 +517,9 @@ def cmd_nightly(emit_result=True):
 
 def _mark(job):
     p = os.path.join(STATE, "state", "_schedule.json")
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    st = json.load(open(p)) if os.path.isfile(p) else {}
-    st[job] = dt.date.today().isoformat()
-    json.dump(st, open(p, "w"), indent=1)
+    st = read_state(p)
+    st[job] = now().date().isoformat()
+    write_state(p, st)
 
 
 def cmd_restore_rotate():
@@ -520,19 +541,16 @@ def cmd_restore_rotate():
 
 
 def cmd_tick():
-    """Run what is due. Robust to sleep: a job missed at its hour runs at the next tick of the same day."""
-    p = os.path.join(STATE, "state", "_schedule.json")
-    st = json.load(open(p)) if os.path.isfile(p) else {}
-    now, today = dt.datetime.now(), dt.date.today().isoformat()
+    """Run what is due. A job missed at its hour (the Mac asleep, no target plugged in, memory short) runs at the next
+    tick of the same day, the evening one included."""
+    st = read_state(os.path.join(STATE, "state", "_schedule.json"))
+    at = now(); today = at.date().isoformat()
     ran, codes = [], []
-    if 1 <= now.hour < 17 and st.get("nightly") != today:
-        res, code = cmd_nightly(emit_result=False); ran.append(res); codes.append(code)
-        if code == 2:
-            _mark("nightly")  # nothing ready: do not retry all day
-    if now.weekday() == 4 and now.hour >= 2 and st.get("restore-test") != today:
-        res, code = cmd_restore_rotate(); ran.append(res); codes.append(code)
-        _mark("restore-test")
-    if now.hour >= 17 and st.get("status") != today:
+    if at.hour >= 1 and st.get("nightly") != today:
+        res, code = cmd_nightly(emit_result=False); ran.append(res); codes.append(code)   # marked once it ran
+    if at.weekday() == 4 and at.hour >= 2 and st.get("restore-test") != today:
+        res, code = cmd_restore_rotate(); ran.append(res); codes.append(code)             # marked once it ran
+    if at.hour >= 17 and st.get("status") != today:
         cs = connectors()
         names = [n for n, c in cs.items() if ready(c)]
         rows = []
@@ -543,8 +561,7 @@ def cmd_tick():
                 code = 2; res.setdefault("details", {})["warn"] = "no snapshot younger than 26 h"
             rows.append(res); codes.append(code)
         out = {"ok": worst(codes) == 0, "connector": "--all", "verb": "status", "ended": NOW(), "details": {"results": rows}}
-        os.makedirs(STATE, exist_ok=True)
-        json.dump(out, open(os.path.join(STATE, "last-status.json"), "w"), indent=1)
+        write_state(os.path.join(STATE, "last-status.json"), out)
         ran.append(out); _mark("status")
     if not ran:
         emit({"ok": True, "verb": "tick", "details": {"reason": "nothing due"}}, 0)
@@ -698,7 +715,7 @@ def cmd_check():
         warns.append("restic password not in the secret store yet (alta-backup password-init)")
     ls = os.path.join(STATE, "last-status.json")
     if os.path.isfile(ls):
-        st = json.load(open(ls))
+        st = read_state(ls)
         for r in (st.get("details") or {}).get("results", [st]):
             d = r.get("details") or {}
             if d.get("warn") or d.get("reason"):

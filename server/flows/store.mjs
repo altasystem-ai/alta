@@ -15,7 +15,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { constants, copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, join, parse, relative, resolve, sep } from "node:path";
 import { tellRun } from "../events/runs.mjs";
 import { core } from "../lib/core.mjs";
 
@@ -189,6 +189,27 @@ export function prepareRun(id, flowFolder, flow, inputs) {
   }
   try { return fillRun(dir, flowFolder, flow, inputs); } catch (e) { rmSync(dir, { recursive: true, force: true }); throw e; }
 }
+/**
+ * Copies files into a folder, each under its own name; two files given together with one name (photos of two phones)
+ * are both kept, the second as `name-2.ext`. A disk may not tell upper case from lower case, so neither does this.
+ * Returns where each one went.
+ */
+export function copyAll(files, into) {
+  const taken = new Set(files.map(f => basename(f).toLowerCase())), used = new Set();
+  return files.map(p => {
+    const src = resolve(p);
+    let name = basename(src);
+    if (used.has(name.toLowerCase())) {
+      const { name: stem, ext } = parse(name);
+      let n = 2;
+      do name = `${stem}-${n++}${ext}`; while (taken.has(name.toLowerCase()) || used.has(name.toLowerCase()));
+    }
+    used.add(name.toLowerCase());
+    const to = join(into, name);
+    copyFileSync(src, to, constants.COPYFILE_FICLONE);
+    return to;
+  });
+}
 function fillRun(dir, flowFolder, flow, inputs) {
   mkdirSync(join(dir, "work"), { recursive: true, mode: 0o700 });
   copyFlow(dir, flowFolder, flow);
@@ -198,8 +219,8 @@ function fillRun(dir, flowFolder, flow, inputs) {
     if (kind !== "file" && kind !== "files") { out[name] = v; continue; }
     const into = join(dir, "inputs", name);
     mkdirSync(into, { recursive: true });
-    const copy = p => { const src = resolve(p); const to = join(into, basename(src)); copyFileSync(src, to, constants.COPYFILE_FICLONE); return to; };
-    out[name] = Array.isArray(v) ? v.map(copy) : copy(v);
+    const copied = copyAll(Array.isArray(v) ? v : [v], into);
+    out[name] = Array.isArray(v) ? copied : copied[0];
   }
   return out;
 }
@@ -338,6 +359,30 @@ export function addFlow(folder, { space } = {}) {
   renameSync(tmp, to);
   if (approved) keepApproval(flow, to, scriptDigests(to, flow));
   return { id: key, dir: to, replaced, approved };
+}
+
+/**
+ * Keeps the flow of the machine as it is, before another takes its place: `{ dir, approved }` (one kept copy per key,
+ * beside the flows), or null when there is none. `putBack` gives it back.
+ */
+export function keepFlow(key) {
+  const from = libraryDir(key);
+  if (!from) return null;
+  const { flow } = readFlowFolder(from);
+  const dir = join(flowsHome(), "replaced", key);
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dirname(dir), { recursive: true, mode: 0o700 });
+  cpSync(from, dir, { recursive: true, filter: src => !lstatSync(src).isSymbolicLink() });
+  return { dir, approved: everApproved(flow, from) && !unapproved(from, flow).length };
+}
+/** Puts a kept flow back under its key, approved only if it was. */
+export function putBack(key, kept) {
+  const to = keyDir(key);
+  if (!to || !existsSync(join(kept.dir, "flow.json"))) throw new Error(`${key}: the copy of the flow before is gone`);
+  rmSync(to, { recursive: true, force: true });
+  mkdirSync(dirname(to), { recursive: true, mode: 0o700 });
+  renameSync(kept.dir, to);
+  if (kept.approved) approve(to);
 }
 
 /** Removes a flow from the machine, by its key (its runs stay, with their own copy). */

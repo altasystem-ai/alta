@@ -32,7 +32,7 @@ Exit: 0 ok, 1 failed, 2 bad usage, 3 not connected, 4 connected without that ser
 import argparse, datetime, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 
-VERSION = "0.2.4"
+VERSION = "0.2.6"
 HERE = Path(__file__).resolve().parent
 CONF = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "alta" / "google"
 G = "https://www.googleapis.com/auth/"
@@ -172,13 +172,9 @@ def services(scopes):
 
 
 def the_account(accounts):
-    """The account Alta uses: the one connect saved, else the first gog account with Gmail or Calendar."""
+    """The account Alta uses: the one connect saved, never another account gog holds for the owner's own use."""
     want = account().get("email")
-    for a in accounts:
-        if a.get("email") == want:
-            return a
-    good = [a for a in accounts if set(a.get("services") or []) & {"gmail", "calendar"}]
-    return good[0] if good else None
+    return next((a for a in accounts if want and a.get("email") == want), None)
 
 
 def email_or_fail(service=None):
@@ -202,12 +198,8 @@ def wanted_extras(o):
 # ---------------------------------------------------------------- connect / status / disconnect
 
 def connect(o):
-    # The address: the one given, else the one connect saved, else the account gog already holds (a Mac connected
-    # before account.json existed): adding a service to a connection asks no address again.
+    # The address: the one given, else the one connect saved: adding a service to a connection asks no address again.
     email = (o.email or account().get("email") or "").strip()
-    if not email and (o.search_console or o.analytics):
-        a = the_account(gog_accounts())
-        email = (a or {}).get("email") or ""
     if not EMAIL.fullmatch(email):
         raise Fail("which Google address? alta-google connect --email you@gmail.com", 2)
     ensure_client(o.client)
@@ -285,18 +277,12 @@ def status_dict(live=False):
 
 
 def disconnect(o):
-    email = None
-    try:
-        a = the_account(gog_accounts())
-        email = a and a["email"]
-        if email:
-            gog(["auth", "remove", email, "--force"])
-    except Fail:
-        pass
-    try:
-        (CONF / "account.json").unlink()
-    except OSError:
-        pass
+    """gog forgets the token first. When it cannot, the account stays connected and the command fails with gog's words."""
+    a = the_account(gog_accounts())
+    email = a and a["email"]
+    if email:
+        gog(["auth", "remove", email, "--force"])
+    (CONF / "account.json").unlink(missing_ok=True)
     emit(o, {"event": "disconnected", "email": email},
          f"Disconnected {email or '(nothing was connected)'}. To revoke the access at Google too: myaccount.google.com/permissions")
     return 0

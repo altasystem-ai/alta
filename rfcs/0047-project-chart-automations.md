@@ -112,6 +112,6 @@ An adapter that does not know `owner` on the two verbs answers `ChartOwned` or `
 
 ## Implementation
 
-`core/projects/chart.ts`, `core/charts/plan.ts`, `server/projects/automation.mjs`,
+`core/projects/chart.ts`, `core/charts/plan.ts`, `server/automations/made.mjs`,
 `runtimes/openclaw/lib/automations.mjs`; the example `examples/chart-module/project-review`;
 `tests/project-automations.test.ts`.
