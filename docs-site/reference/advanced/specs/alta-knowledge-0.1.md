@@ -114,7 +114,7 @@ said to an agent, the result of a thread between agents (RFC 0023), a file the o
   files/<id>.<ext>                a file the owner added (pdf, png, jpg, webp, txt, md, csv); its header is a document
   index.json                      one row per document, rebuilt from the headers (alta knowledge reindex)
   words.json                      the word index of §4, rebuilt the same way
-  removed/                        what the owner removed, kept 30 days
+  removed/                        what the owner removed, kept 30 days from then; a profile that no longer reads
 ```
 
 What the server counts beside them is in `~/.local/state/alta/spaces/<space>/knowledge.json`, mode 600: the times of
@@ -347,7 +347,9 @@ seal = "hs256:" + hex(HMAC-SHA256(key, JSON.stringify([space, key of the block o
 this one), `at` its time. A document is never rewritten (a new version is a new document): its seal is made with
 `rev` 1, its text, and the `at` of its header; a document whose seal does not hold is read as not confirmed.
 The key is made by the server on the machine and kept in the owner's keychain (service `alta-knowledge`, account `seal`, written through `security -i` on its standard input; elsewhere, and on every test or
-sandboxed machine, `~/.config/alta/knowledge.key`, mode 600); the pure functions take it as a parameter. A
+sandboxed machine, `~/.config/alta/knowledge.key`, mode 600); the pure functions take it as a parameter. A new
+key is made only when there is none: when the keychain is locked or refuses, nothing is read as confirmed or written
+until it answers, and the key is never replaced. A
 `confirmed` whose seal does not hold is read as `proposed` (reason `SealInvalid`), and the machine's document says so.
 The seal stops a file edited by hand or by a program; it is not a boundary against a program that runs as the owner
 with the key's access, which no agent of a community chart can be (`exec.mode` is `deny` outside origin `alta`,

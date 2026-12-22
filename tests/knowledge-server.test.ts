@@ -3,7 +3,7 @@
 // the four tools called as Alta's MCP server of an instance calls them (server/alta-mcp/tools/knowledge.mjs), the
 // owner's gestures, the seal, the documents and their status, the limits, a step that waits for a block, the routes,
 // the demo. Nothing here reads the developer's home: ALTA_USER_HOME, ALTA_SANDBOX=1, the events in the temporary home.
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -18,7 +18,7 @@ const S = await import("../server/knowledge/store.mjs" as any);
 const TOOLS = (await import("../server/alta-mcp/tools/knowledge.mjs" as any)).default as any[];
 const { waitingBlocks, flowWaitLines } = await import("../server/knowledge/requires.mjs" as any);
 const { blockConflictOf, knowledgePlanOptions } = await import("../server/knowledge/install.mjs" as any);
-const { keyFile } = await import("../server/knowledge/key.mjs" as any);
+const { keyFile, fromKeychain } = await import("../server/knowledge/key.mjs" as any);
 const R = await import("../core/flows/run");
 const { checkSystem } = await import("../core/system/document").then(m => ({ checkSystem: (d: unknown) => m.systemProblems(d) }));
 
@@ -162,6 +162,58 @@ describe("the owner's gestures", () => {
     expect(S.documentGesture(bakery(), n.id, { do: "remove" })).toEqual({ ok: true, removed: n.id });
     expect(S.readDocument(bakery(), n.id).code).toBe("NoDocument");
     expect(existsSync(join(home, ".local/share/alta/spaces/bakery/knowledge/removed", `${n.id}.md`))).toBe(true);
+  });
+
+  it("a document written long ago is kept 30 days from its removal, with its file; what was removed earlier goes", () => {
+    const dir = join(home, ".local/share/alta/spaces/bakery/knowledge"), gone = join(dir, "removed");
+    const old = new Date(Date.now() - 40 * 86_400_000);
+    const f = S.ownerFile(bakery(), { name: "old.pdf", title: "An old menu", bytes: Buffer.from("%PDF-1.4 old") }, { now: old.toISOString() });
+    const doc = join(dir, "documents", old.toISOString().slice(0, 4), `${f.id}.md`);
+    for (const p of [doc, join(dir, "files", `${f.id}.pdf`)]) utimesSync(p, old, old);
+    writeFileSync(join(gone, "d-earlier.md"), "removed 40 days ago");
+    utimesSync(join(gone, "d-earlier.md"), old, old);
+    expect(S.documentGesture(bakery(), f.id, { do: "remove" }).ok).toBe(true);
+    expect(readdirSync(gone)).toEqual(expect.arrayContaining([`${f.id}.md`, `${f.id}.pdf`]));
+    expect(readdirSync(gone)).not.toContain("d-earlier.md");
+  });
+
+  it("a profile that does not read is set aside, never written over", () => {
+    const dir = join(home, ".local/share/alta/spaces/bakery/knowledge"), file = join(dir, "profile.json");
+    const before = readFileSync(file, "utf8");
+    const torn = before.slice(0, -20);
+    writeFileSync(file, torn);
+    try {
+      expect(S.ownerGesture(bakery(), "voice", { do: "write", rev: 0, text: "Warm." }).ok).toBe(true);
+      const aside = readdirSync(join(dir, "removed")).filter(n => n.startsWith("profile."));
+      expect(aside).toHaveLength(1);
+      expect(readFileSync(join(dir, "removed", aside[0]), "utf8")).toBe(torn);
+    } finally { writeFileSync(file, before); }
+  });
+
+  it("the seal key is made only when the keychain says there is none", () => {
+    const KEY = "a".repeat(64);
+    /** A keychain: `item` what it holds, `locked` when it answers nothing of it, `keeps` false when a write is lost. */
+    const chain = (o: { item?: string; locked?: boolean; keeps?: boolean }) => {
+      const writes: string[] = [];
+      const exec = (_: string, args: string[], opts: { input?: string }) => {
+        if (args[0] === "-i") { writes.push(opts.input!); if (o.keeps !== false) o.item = /-w "([0-9a-f]{64})"/.exec(opts.input!)![1]; return ""; }
+        if (o.locked) throw Object.assign(new Error("security"), { status: 36 });
+        if (o.item === undefined) throw Object.assign(new Error("security"), { status: 44 });
+        return `${o.item}\n`;
+      };
+      return { exec, writes };
+    };
+    const there = chain({ item: KEY });
+    expect(fromKeychain(true, there.exec)).toBe(KEY);
+    for (const o of [{ item: KEY, locked: true }, { item: "something else" }]) {
+      const c = chain(o);
+      expect(() => fromKeychain(true, c.exec)).toThrow(/key of the confirmed texts/);
+      expect(c.writes).toEqual([]);
+    }
+    expect(there.writes).toEqual([]);
+    expect(fromKeychain(false, chain({}).exec)).toBeNull();
+    expect(fromKeychain(true, chain({}).exec)).toMatch(/^[0-9a-f]{64}$/);
+    expect(() => fromKeychain(true, chain({ keeps: false }).exec)).toThrow(/did not keep/);
   });
 
   it("an owner's file is kept with its header; reindex rebuilds the index from the headers", () => {

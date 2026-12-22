@@ -18,7 +18,7 @@
 // content/demo/space, read only, sealed with the demo's key).
 
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { core } from "../lib/core.mjs";
 import { HOME, ROOT } from "../lib/paths.mjs";
@@ -153,7 +153,20 @@ export function readProfile(store) {
   const p = store.dir ? readJson(profilePath(store)) : null;
   return isObj(p) && isObj(p.blocks) ? { schema: P.PROFILE_SCHEMA, space: store.space, blocks: p.blocks } : { schema: P.PROFILE_SCHEMA, space: store.space, blocks: {} };
 }
-function writeProfile(store, profile) { ensureKnowledge(store); writePrivate(profilePath(store), profile); }
+function writeProfile(store, profile) {
+  ensureKnowledge(store);
+  // A profile that is there and does not read (edited by hand) is set aside, never written over.
+  const p = profilePath(store), was = readJson(p);
+  if (!isObj(was) || !isObj(was.blocks)) toRemoved(store, p, `profile.${Date.now()}.json`);
+  writePrivate(p, profile);
+}
+/** Moves a file to removed/, where it is kept 30 days from now (the date of a moved file is still the one it was written). */
+function toRemoved(store, file, name) {
+  const to = join(store.dir, "removed", name), now = new Date();
+  mkdirSync(dirname(to), { recursive: true, mode: 0o700 });
+  renameSync(file, to);
+  utimesSync(to, now, now);
+}
 
 const EMPTY_STATE = () => ({ proposals: {}, written: {}, stale: [], gestures: {} });
 /**
@@ -650,9 +663,8 @@ export function documentGesture(store, id, body, { now } = {}) {
   } else {
     // Removed: kept 30 days in removed/, then gone. What was removed earlier than that goes now.
     const gone = join(store.dir, "removed");
-    mkdirSync(gone, { recursive: true, mode: 0o700 });
-    renameSync(file, join(gone, `${id}.md`));
-    if (typeof h.file === "string") { try { renameSync(join(store.dir, h.file), join(gone, h.file.slice(6))); } catch { /* no attached file: nothing to move */ } }
+    toRemoved(store, file, `${id}.md`);
+    if (typeof h.file === "string") { try { toRemoved(store, join(store.dir, h.file), h.file.slice(6)); } catch { /* no attached file: nothing to move */ } }
     for (const n of readdirSync(gone)) { try { if (Date.now() - statSync(join(gone, n)).mtimeMs > REMOVED_KEEP_MS) rmSync(join(gone, n), { force: true }); } catch { /* gone already: nothing to remove */ } }
     writeState(store, { ...state, stale: state.stale.filter(x => x !== id), gestures: settle });
     reindex(store);
