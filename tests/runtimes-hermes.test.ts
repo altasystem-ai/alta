@@ -108,6 +108,7 @@ describe("runtime.install", () => {
       const card = await call("runtime.install", {}, "plan");
       expect(card.command).toMatch(/^xcode-select --install; bash install\.sh/);
       expect(card.body.fr).toContain("outils en ligne de commande d'Apple");
+      expect(card.body.fr).toContain("son icône est dans le Dock");
       process.env.FAKE_APPLE_TOOLS = "closed";
       expect(await end((await call("runtime.install", {}, "apply")).job)).toMatchObject({ ok: false, error: expect.stringMatching(/their window was closed/) });
       process.env.FAKE_APPLE_TOOLS = "none";

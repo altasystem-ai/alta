@@ -80,14 +80,16 @@ While the Setup is not finished, the menu holds only **Setup**, with how many of
 | Page | What it shows |
 | --- | --- |
 | Overview | What is left to do, each with a button that opens the Setup on that step; the four settings at a glance; how many agents, charts and objects run, with a link to every object. |
-| Channels | The messaging apps the agents are in (Telegram, the local inbox), connected or available, with what each is used for: **Talk** (the agents write there and answer) or **Read** (they read the messages and never write). |
+| Channels | The messaging apps the agents are in (Telegram, WhatsApp, Slack, Discord), connected or available, with what each is used for: **Talk** (the agents write there and answer) or **Read** (they read the messages and never write). |
 | Sources | What the agents read and where they send what they make (mail and calendar, a tablet, a drive), with **Read** and **Send**. |
-| Accounts | The AIs the agents think, speak and listen with. The choice is made model by model. |
+| Accounts | The AIs the agents think, speak and listen with: on the left, those connected and those available; on the right, the one picked, with its accounts in their order of use. |
 | Machine | The version of Alta OS, the language, how the guard repairs and where it sends alerts, what the server may do, and the first install with a link to its steps. |
 
 On Channels, Sources and Accounts, each row says its state, whether it was set at setup, by hand or brought by a chart, and which charts use it. A row that a chart brings opens that chart (**Manage**), or the drawer that adds it (**Connect**). **Add a source** and **Add an account** list what the Mac can still take, each with what adds it.
 
-**Use** on a provider in **Add an account**, or **Change** on a line of **Which does what** on Machine (the parts of the Mac: a local model, a browser, a database), opens a drawer: the providers the Mac can take (those it cannot are greyed with why, the current one marked), then what changes: the agents that follow the default, those that keep their own, and where what they are asked now goes. One button agrees; each of those agents then gets a new revision with the new provider, and a provider not connected yet is connected right after. The same from a terminal: `alta system bind mind gemini` shows the plan, `--yes` agrees. **Change** on an agent of **An agent on its own** opens that chart's own change. A source another chart still uses cannot be removed: its page says which charts use it.
+An AI can hold several accounts, such as two Claude subscriptions. **Add another … account** adds one, and the arrows set the order. The agents use the first; when it reaches its limit, they switch to the next and the task goes on, then they come back to the first as soon as its limit resets. This needs a runtime that keeps several accounts: OpenClaw does, Hermes Agent does not.
+
+**Use** on a provider in **Add an account**, or **Change** on a line of **Which does what** on Machine (the parts of the Mac: a local model, a browser, a database), opens a drawer: the providers the Mac can take (those it cannot are greyed with why, the current one marked), then what changes: the agents that follow the default, those that keep their own, and where what they are asked now goes. One button applies the change; each of those agents then gets a new revision with the new provider, and a provider not connected yet is connected right after. The same from a terminal: `alta system bind mind gemini` shows the plan, `--yes` applies it. **Change** on an agent of **An agent on its own** opens that chart's own change. A source another chart still uses cannot be removed: its page says which charts use it.
 
 **Charts** has three tabs: **Discover** (what can be added), **Added** (what is on the Mac, with its state) and **Updates** (a newer version waiting). Each card says what the chart uses: a ticked name is already connected in System, a dashed one is connected while adding the chart, then stays in System. The drawer that adds a chart says the same under **What it uses**, before its one button.
 
@@ -145,7 +147,7 @@ npm run app -- --actions
 
 ## Add an app {#apps}
 
-An app for Alta OS adds pages of its own to the window, next to Charts, Flows and System. It reads the machine through Alta OS and acts on it with the same plan cards and the same agreement. An app is a folder:
+An app for Alta OS adds pages of its own to the window, next to Charts, Flows and System. It reads the machine through Alta OS and acts on it with the same plan cards. An app is a folder:
 
 ```text
 my-app/

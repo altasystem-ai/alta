@@ -59,7 +59,7 @@ async function planOn(charts, cwd, code) {
       ok(alta(["space", "add", SPACE, "--title", "Acme"], cwd, env), "space add");
       return ok(alta(args(INSTALL), cwd, env), `install (the charts of ${charts})`, code).split(String(server.port)).join("8790");
     } finally { server.stop(); }
-  } finally { rmSync(home, { recursive: true, force: true }); }
+  } finally { rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
 }
 
 export async function generate() {
@@ -106,8 +106,8 @@ export async function generate() {
     out[".generated/bundle/install-greyed.txt"] = greyed + "\n";
     return out;
   } finally {
-    rmSync(dir, { recursive: true, force: true });
-    rmSync(home, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 }
 

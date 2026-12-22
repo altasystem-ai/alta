@@ -210,13 +210,11 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-try:
-    import tomllib
-except ImportError:  # /usr/bin/python3 is 3.9: install.sh installs python@3.13
-    tomllib = None
-
 ENGINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
 sys.path.insert(0, os.path.join(ENGINE, "lib"))
+import alta_python  # noqa: E402  Python 3.11+ (tomllib): re-runs this script under one when started by an older one
+alta_python.require(__file__, "alta-bootstrap")
+import tomllib  # noqa: E402
 import alta_owner  # noqa: E402  linked_files / ENGINE_MARKER: one definition of a linked command (folder layout)
 import alta_platform as P  # noqa: E402  user services (launchd on macOS, systemd --user on Linux) and other OS calls
 import alta_ollama as OL  # noqa: E402  the one `ollama serve` of a machine (Alta's LaunchAgent on macOS), pulls that retry
@@ -534,8 +532,6 @@ def ask(prompt, default=None, opts=None):
 
 
 def read_toml(path):
-    if tomllib is None:
-        raise SystemExit("FAIL alta-bootstrap needs Python 3.11+ (tomllib): brew install python@3.13")
     with open(path, "rb") as f:
         return tomllib.load(f)
 
@@ -5430,9 +5426,6 @@ def workflows_preflight(opts):
 
 
 def run_main(opts):
-    if tomllib is None:
-        print("FAIL alta-bootstrap needs Python 3.11+ (tomllib): brew install python@3.13", file=sys.stderr)
-        return 2
     rc = workflows_preflight(opts)   # --with module ids (part modules), resolved before any write
     if rc:
         return rc
@@ -6317,9 +6310,6 @@ def _selftest_full_workflow(tmp, t):
 def selftest(section=None):
     """Temp HOME, fake glab/openclaw/decision-cache, a local bare git 'host'. No network, no live write.
     section: None runs everything, else one part of it (see SELFTEST_SECTIONS)."""
-    if tomllib is None:   # same refusal as run_main: every bs() child would fail on 3.9 and crash the asserts
-        print("FAIL alta-bootstrap needs Python 3.11+ (tomllib): brew install python@3.13", file=sys.stderr)
-        return 2
     if P.NAME != "macos":
         # Every fake here is a Mac's (launchctl, LaunchAgent plists in ~/Library, brew services, the Ollama stand-in that
         # reads the fake launchd state): on any host the selftest and each run it starts go through lib/alta_platform.py's

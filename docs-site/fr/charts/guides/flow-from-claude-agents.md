@@ -82,16 +82,18 @@ Le déclarer dans `chart.json`, avec les outils qu'il peut utiliser, et le crée
 
 L'id d'un agent est son nom sur toute la machine, à côté des agents des autres charts : choisir des ids propres au chart (`translator-a`, pas `reviewer`).
 
-`need:mind` est l'IA que le propriétaire a choisie dans l'installation (Claude avec sa connexion, ChatGPT, ou un modèle local). Les agents d'un chart tournent sur le runtime de la machine ; les outils d'un sous-agent (`Read`, `Write`, `Bash`) deviennent ceux d'Alta (`fs.read`, `fs.write`, `shell.run`) : la liste est dans la [référence des charts](/fr/charts/reference). Un agent sur `need:mind` réfléchit avec cette IA : un flow écrit pour Claude donne le même travail quand le propriétaire a choisi Claude dans l'installation, et un petit modèle local peut ne pas suivre un long brief.
+`need:mind` est l'IA que le propriétaire a choisie dans l'installation (Claude, ChatGPT ou un modèle local), ou depuis dans **Système > Comptes** (Gemini et Antigravity aussi). Les agents d'un chart tournent sur le runtime de la machine ; les outils d'un sous-agent (`Read`, `Write`, `Bash`) deviennent ceux d'Alta (`fs.read`, `fs.write`, `shell.run`) : la liste est dans la [référence des charts](/fr/charts/reference). Un agent sur `need:mind` réfléchit avec cette IA : un flow écrit pour Claude donne le même travail quand le propriétaire a choisi Claude dans l'installation, et un petit modèle local peut ne pas suivre un long brief.
 
-Pour mettre les agents sur des modèles différents, donner à chacun un besoin à lui, épinglé à un modèle, et le nommer sur l'agent :
+Pour mettre les agents sur des modèles différents, donner à chacun un besoin à lui, avec un `tier` (`light`, `mid`, `strong` ou `strongest`), et le nommer sur l'agent :
 
 ```json [chart.json]
-"needs": { "mind-fast": { "model": "anthropic/claude-haiku-4-5" }, "mind-deep": { "model": "anthropic/claude-sonnet-4-6" } },
+"needs": { "mind-fast": { "tier": "light" }, "mind-deep": { "tier": "strong" } },
 "agents": [ { "id": "translator-a", "model": "need:mind-deep", … }, { "id": "translator-c", "model": "need:mind-fast", … } ]
 ```
 
-Un modèle qu'aucun runtime n'offre (DeepL, Gemini, Mistral) s'appelle depuis une étape faite par un script, sa clé étant le secret d'un service (étape 4) : trois traductions par trois fournisseurs sont trois étapes de script, puis une étape d'agent qui choisit.
+Chaque agent reçoit alors le modèle de cette force chez l'IA que le propriétaire a choisie : le chart tourne avec Claude, ChatGPT ou Gemini, sans changer. Voir [Besoins](/fr/charts/concepts/needs).
+
+Un service qui n'est pas un esprit de la machine (DeepL, Mistral) s'appelle depuis une étape faite par un script, sa clé étant le secret d'un service (étape 4) : trois traductions par trois fournisseurs sont trois étapes de script, puis une étape d'agent qui choisit.
 
 ## 3. Faire du script des étapes
 

@@ -113,7 +113,7 @@ alta lint morning-brief
 (drawn from the CLI)
 ```
 
-Nothing to declare: the owner's channel is Telegram or the local inbox, and the service, the sign-ins and the repairs come with it.
+Nothing to declare: the owner's channel is Telegram, WhatsApp, Slack, Discord or the local inbox, and the service, the sign-ins and the repairs come with it.
 
 </Step>
 

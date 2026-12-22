@@ -6,19 +6,181 @@ description: "What changed for authors in the standards, the SDK, the CLI, the M
 
 # Changelog
 
-What changed for authors in the standards, the SDK, the CLI, the MCP and the docs, newest first. Each entry is **Added**, **Changed** or **Breaking**; a breaking entry says what to change in your files. The changes of an app built on the engine are in that app's docs.
+What changed for authors in the standards, the SDK, the CLI, the MCP and the docs, newest first. From 0.4.0 on, a version is what `@altasystem/cli` and `@altasystem/sdk` published on npm under that number; `alta help` prints the version installed on its first line. The changes of an app built on the engine are in that app's docs.
 
-## 0.4.0 (next)
+## 0.11.0
 
-On npm: `npm install --global @altasystem/cli` installs `alta`, and `npm install @altasystem/sdk` adds the SDK to a
-project ([Install the CLI](/start/install)). Each version is published from the
-repository's CI, with a provenance statement.
+### Added and changed
 
-### Docs
+- A bundle chart (`"kind": "bundle"`, RFC 0037) installs a whole service in one go: its members, published charts listed in `requires.charts`, each as its own instance after one consent. New rules `chart.bundle` and `chart.bundle-roles`; `alta.system/1` lists a bundle's `members`; the store card says "Pack · N charts in one install".
+- The documents of a space are read page by page, past 20: `GET /api/spaces/<space>/documents` and the tool `knowledge_search` take `from` and answer `total` and `next` (alta-knowledge-0.1 §4). `SpacesSource.documentPage` gives one page with the filters' choices; `alta knowledge search --from <n>` shows the next 20.
+- The machine's default provider of each kind of account: `defaults` in `alta.system/1` (§3d, rule `system.defaults`), the routes `POST /api/system/binding/plan` and `POST /api/system/binding` (one agreement changes every agent that follows the default) and `alta system bind <kind> <provider>`. `accountsView`, `SystemSource.bindingPlan`/`bind` in ui-core. A catalog row says when a newer version waits (`update`); `<alta-chart-catalog>` has three tabs (Discover, Added, Updates) and a "Uses" line on each card (`useChips`); `<alta-setup>` says what a chart uses before its agreement (`uses`, `setupUses`). Removing a connector other charts use is refused (`409 InUse`).
+- The JSON schema `alta.activity/0.1`: what the agents of a space did on a day, and the cap of their messages (RFC 0034); the event `agent.capped` in the catalog.
+- A space's search by meaning (alta-knowledge-0.1 §4): the executor `knowledge.meaning { space, state, provider? }`, the machine's document's `knowledge.meaning { provider, since?, pending }` with its JSON Schema, and a document row's `found: "meaning"` (`DocumentRow`).
+- Phones (RFC 0036 §7): the step field `phone.files` (the agreed files the engine puts in the phone's gallery before the agent is asked), `phone.node: { item }` (the phone named by the step's list item), and `files: true` on a phone of `alta.system/1` linked to the machine, in rule `flow.phone` and the JSON schemas.
+- Phones (RFC 0036): the step field `phone` (rule `flow.phone`), the tools `phone.see` and `phone.act`, and the optional `phones` list of `alta.system/1` (rule `system.phone`), in the JSON schemas.
 
-- **Added** [Install Alta OS](/start/alta-os), the desktop app `alta` installs charts through, and
-  the [Quickstart](/start/quickstart), the developer path end to end: it installs the chart folder
-  (`alta install ./morning-brief`) on a Mac running Alta OS, then upgrades and removes it.
+### Fixed
+
+- `alta repo update` refuses an index generated before the one already cached, even when its signature holds: an old signed index can no longer bring back a version withdrawn since.
+- `alta lint` checks a flow with the chart whose folder holds it (`<chart>/flows/<id>/`) before any other chart of the same id: a flow's agents and the blocks it requires are no longer read from an example that shares its chart's id.
+- `alta lint` refuses an MCP server whose `env` points npx or uvx at another registry or index, loads code first or trusts another certificate authority: every `NPM_CONFIG_*`, `UV_*`, `PIP_*`, `PYTHON*`, `LD_*`, `DYLD_*` variable and the proxy and certificate variables, so the consent's "runs &lt;package>@&lt;version> from npm" stays true.
+- `agent.create` on OpenClaw puts the chart's texts back after the runtime adds the agent, so its files no longer read as edited by hand; an upgrade with "replace edited" writes again every agent whose files differ on the machine.
+
+## 0.10.0
+
+### Added and changed
+
+- `alta decisions` (the owner's queue of decisions, `later`, `notify`) and `alta agreements` (`list`, `give`, `revoke`, `pause`, `resume`), through the machine's server (RFC 0022). `alta flow answer --pick <id,id>` keeps some of the items a step proposed; `--by` is gone: who answered is set by the server.
+- The connections of a machine (RFC 0031): a module chart may say it is a connector (`connects { kind, directions? }`, rule `chart.connects`), and a catalog row says `listed`, `connects` and what the chart uses (`uses`); a space keeps what it uses each channel for and its layout (`channels`, rule `spaces.channels`, route `POST /api/spaces/<space>/channels/<provider>` and `alta space channel`); the machine's document lists its channels, sources and accounts (`connections`, `todo[].connection`, rule `system.connection`) and how far its first setup is (`setup`, rule `system.setup`). The demo machine's document has them.
+- The machine's main agent can lead the space `default` (RFC 0032). A system chart's `main.roles: { "default": "<role>" }` gives it that role (rule `chart.main-role`); a chart of space scope's `space.main` names a role of its own whose agent is the main agent where the main agent holds it. The machine's document says `spaces[].roles.<role>.through` and `spaces[].idle` (schema and descriptions). `spacesView` gives each space its `mainLead` and `idle`, and each instance `through`; a row of the catalog of a space says `onMain`. `alta status` names the main agent as the lead and whether its directing is on.
+- A project's development team started on a request: `alta project ask <id> --space <space> "<request>"` (or `--file <path>`) shows the plan card of the new executor `project.run`, asks the owner's yes (or `--yes`), follows the run and prints the team's answer, whether it ends on a question, and the git state after. The server needs `--allow-projects`. The executors' reference describes `project.run`.
+- Projects (RFC 0029): a space lists its projects (`spaces.projects`), a module or content chart may say `space.scope: "project"` and install a kit with `project.kit` (rules `chart.project-scope`, `chart.project-kit`, `chart.project-mark`), the machine's document says each space's projects and a release's project (`system.project`), the check types `project` and `project-kit`, the Alta tools `project.list` and `project.read`, and `alta project add|list|rename|remove` with `--project` on `alta install` and `alta uninstall`.
+- A chart can fill a field from the computer: `suggest` on a text value (`computer.first_name`, `computer.full_name`, `answers.<key>`, `owner.<key>`). The question is still asked, with the suggestion in it.
+- A mind need takes `tier` (`light`, `mid`, `strong`, `strongest`; never with `model`): rule `chart.need-tier`. The mind provider `gemini` (a Gemini API key, sign-in tool `gemini`) is in the schema's provider lists, and the check `model` takes `primary` (RFC 0028).
+- An agent of a chart gets the chart's own skills its entry lists (`agents[].skills`, slugs of `skills` entries `{ slug, path }`), copied into its workspace when it is created. RFC 0027.
+- Threads between agents of one space (RFC 0023) now run: the consent step lists, per agent, whom it may ask, who may ask it and the work it takes (`threadsConsentLines`, `PlanConsent.threads`); `alta template` suggests a `threads` block for each agent that holds a role in its space; `alta runtime test` checks the conformance charts of threads.
+- RFC 0023, threads between agents of one space: the chart field `agents[].threads` (rules `chart.threads`, `chart.threads-tool`, `chart.threads-outward`, risk `risk.threads-outward`), the Alta tools `thread.open` and `thread.read`, the events `thread.opened`, `thread.answered` and `thread.closed`, and the format `alta.thread/0.1` (`checkThread`, `alta lint` and its JSON Schema).
+- A chart that is `soon` is only its card: `capabilities`, `parts` and `proofs` are no longer required in the schema until its first ready version.
+- A chart can show what it makes before it is added (`previews`: pictures and short sounds of the chart, each following a choice with `when`), need a voice (`speech`) or a transcription (`transcription`) on the machine or online, and be announced before it is ready (`"status": "soon"`, never installable). RFC 0019.
+- Decisions (RFC 0022): `alta lint` reads the owner's queue of decisions (`alta.decisions/0.1`) and standing agreements (`alta.agreements/0.1`), with their JSON Schemas; a flow's human step may ask `pick` (`items`, `pick`) and a review may be marked `agreeable` (rules `flow.pick`, `flow.agreeable`); the warning `chart.owner-channel`; the events `decision.opened` and `decision.closed`, and the fact `picked` of `person.answered`. The flows API's `AskingRow` may carry `count`, and its `ask` may be `pick`.
+- The queue of decisions (`alta.decisions/0.1`) says what waits: `waiting { total, spaces }`, the open items not put aside, counted by the server at each build, put aside and filter (`waitingOf`), so a page or a command line reads the count and never computes it. `alta lint` and the JSON Schema refuse a queue whose `waiting` is not its open items' (`decisions.format`).
+- A flow's step may run once per item of a list an earlier step writes: `each` names what that step writes, and its folder holds `items.json`. The run keeps the items in `lists`; `itemLabel` takes them to show an item by its title, and `eachWords` gives the words of what a step runs for.
+- A chart may give the page of its instance tabs of its own: the extension `alta.os` (`extensions["alta.os"].views`, alta-os-extension-0.1), each view a list of sections of a closed list of kinds (`documents`, `flows`, `decisions`, `values`) that name ids the chart declares. The SDK registers its validator (rules `os.extension`, `os.view`, `os.text`, `os.section`, `os.kind`, `os.flow`, `os.value`) and its schema `alta.os-extension`; `GET /api/charts` gives each row its checked `views`; the UI library reads them (`instanceTabs`, `viewOf`, `sectionDocuments`, `sectionFlows`, `sectionDecisions`, `sectionValues`).
+- A flow may name the skills it delivers (`skills`: names its steps write, each a folder with a `SKILL.md`): the machine keeps each one by revision when the run ends (alta-skill-0.1). New rule `flow.skills`. New executor `skill.give`: gives a skill made on the machine to an agent, after the owner's agreement.
+- `workflow.install` accepts the id `library`: the module that gives agents a library and the `learn-topic` flow (a topic, its reference books, one reading note per book, a skill kept by revision).
+- The check `mcp` takes `url`: the address the MCP server must be saved at in the runtime (https, or http on 127.0.0.1); a server saved at another address fails. The proof `alta-mcp` uses it to fail when the runtime holds an older address of the owner's server.
+- A step of a chart's removal is proven by its own run: the check `chart { id, undone }` passes once the release being removed notes the step, so a removal played from a page goes on to its end. The demo of the flows holds the two runs its queue of decisions points to, with what each pick offers.
+- The check `agent` takes `server` (the agent reaches a tool of that MCP server), the executor `channel.group` routes a space's group to one agent, and `alta runtime test --live` checks that two instances of one space never reach each other's Alta server.
+- A whole setup as a few screens: `<alta-setup>` plays the `screens` of a guide (`alta.onboarding/0.3`, RFC 0018), the questions first, then one list of what is installed, then the install and the end, beside a card of what is being made. A choice has an `icon` and can be announced (`soon`); a value reads several sources (`from`), another value included; a provider the machine is too small for stays in the question, greyed with what is missing.
+   A sign-in or a key an answer brings is asked right after its question; a done choice of a chart says the answer it has, so a setup opened again keeps it; a pasted code is sent with "Validate".
+   A value that can be made from another one is asked after it, so it has its answer by then.
+- A chart is added to a space from the page: the catalog of a space (`spaceCatalogSource`, `addRows`: the role each chart brings, why it cannot be added yet), the setup's client for one space (`spaceClient`, the space named in every request about an instance, a channel group sent once its need is bound), and `chartGuideOf` takes the space of each chart. The machine's document lists a space's channel groups (`spaces[].talk`, alta-system-1 §3a), in its JSON Schema too.
+- The knowledge of a space (`alta-knowledge-0.1`): `alta lint` checks a space's profile (`alta.profile/0.1`) and the header of its documents (`alta.document/0.1`), a chart's `knowledge { blocks, reads, writes }`, and `requires.blocks` on a flow and on an agent step. Four Alta tools join the closed list (`knowledge.read`, `knowledge.search`, `knowledge.write`, `knowledge.propose`), with the `knowledge.*` events. RFC 0021.
+- A machine holds spaces (`alta.spaces/0.1`, checked by `alta lint`), and a chart says whether it is installed in each space or once per machine, the role of its agents in their space, and the connections of the space it uses (`space`; `mcp.<server>.share`; render marks `space` and `space_title`; rules `chart.space`, `chart.space-cross`, `chart.name-dash`, `spaces.format`, `spaces.id`, `system.space`). Breaking before 1.0: the machine's document lists its `spaces`, each release and todo says its `space`, and an object id carries it (`<target>/<space or machine>/<chart>/<kind>/<local id>`); an event may say its `space`. RFC 0020.
+- RFC 0020, spaces: `emit` of `@altasystem/sdk/node` takes `space` (the space the event happened in; `ALTA_SPACE` of the environment when not given), and a said event may carry `space`.
+- A runtime manifest no longer has `separation`, and the executor `runtime.config-unset` is gone. Installing a chart in a space changes nothing in the runtime's settings for every agent (OpenClaw's Gateway-wide `tools.sessions.visibility` is never written, and a value already there is left as it is) and adds nothing to an agent's tool policy beyond its chart's own. The agents of a space keep the runtime's own session tools: on OpenClaw they can read and write the sessions of the owner's other agents and of other spaces' agents. A space still keeps its files, its knowledge, its connections and Alta's own tools (held to the space by the instance's token) to itself.
+- `channel.group` finds a space's Telegram group from the /start sent in it (no chat id to copy), makes a topic per agent (`topic: "new"`, `name`) and allows the sender; the check `channel` takes `agent` with `group`.
+
+### Fixed
+
+- A chart's own skill reaches an agent: in a chart with agents, a skill that no agent lists in its `skills` and no part `workflow.install` installs is refused (new rule `chart.skill-unlisted`). The check `skill` takes an optional `agent`, and the step of `agent.create` is proven only when the agent has each skill its entry lists. A todo of `alta.system/1` names the objects it is about (`objects`); `InstanceRow.todos` carries them for a page. `alta status --todo` says what each todo is about, and `alta status --space <id>` lists that space's releases.
+- `alta flow` names a flow of a space by the key it is started with: `alta flow list` shows `<space>--<flow>` and the space, `show`, `start`, `runs` and `approve` take the key or the flow's id with `--space <space>`, and every command it prints (start a run, approve, show) works as printed.
+- A step of an install plan that turns an automation on or off, and the todo and the decision that come from it (`alta install`, `alta status`, `alta decisions`), name the automation by the title its chart declares (`automations[].title`), its key only when it has none.
+- A Postgres already on the machine says which one it is on its choice: its version, what installed it, its port.
+- `alta upgrade` and `alta rollback` take `--space` and `--project`; a failed step prints its reason (the run's `message` or `error`) instead of "see the run journal"; a release whose steps did not all end well is said "recorded, not installed", never "installed".
+- A chart's own skill (`skills[]` `{ slug, path }`) may carry a `when`: it is given to its agents only while its value holds (a mission turned on), and is neither checked nor wanted otherwise; a `when` on a pinned skill is `chart.when`. `alta uninstall` prints the removal's own summary, which names the folder of the archive, and `alta install --yes` prints a step's notice under it, also when the step is already there.
+- `agent.archive` copies the agent's workspace into the archive of the removed instance before the runtime deletes the agent.
+
+## 0.9.1
+
+### Fixed
+
+- `alta flow retry <run>`: a failed run goes on from the step that failed; what was done stays done.
+- `alta lint` says when an agent step of a shipped flow needs a tool its agent's `permissions.tools` refuses (`chart.flows`).
+
+## 0.9.0
+
+### Added and changed
+
+- `alta flow` starts, follows and answers the runs of a machine's flows from a terminal, through the machine's server (its flows API): `list`, `show`, `start <flow> name=value…` (a file input is a local path, streamed to the server first), `runs`, `status <run> [--watch]` (each step with its mark, what a waiting step asks and the exact command that answers it), `answer <run> <step[@item]> yes | no "<comment>" | --text | --files`, `cancel`, and `approve <flow> [--yes]` for a flow whose files changed since they were approved. `--json` prints the server's document.
+
+### Fixed
+
+- An installed chart no longer shows "Not read" because of a part that was already there when it was installed: the guard reads it. An automation whose last run failed shows as broken (`LastRunFailed`). A new chart's summary says that its author has not described it yet, instead of an instruction.
+- `alta help` and the package description say what a chart is for: package an agent once; it runs anywhere, and keeps running.
+- `alta flow show` lists the secrets a flow's script steps need and whether each is set on the machine (never its value), and `alta flow start` refuses a flow whose secret is missing before anything starts, naming each secret and the file it goes in (`~/.local/state/alta/flows/secrets.env`, a line NAME=value, mode 600).
+- `alta upgrade` of a chart that ships a flow runs its `flow.add` part again when the flow's files changed (the proof `flow` compares the machine's copy with the release's chart), so the machine gets the new flow, approved. Agents an upgrade keeps stay "As wanted" at the new revision instead of "written for revision 1, not 2". The plan says, part by part, what is kept, changed, new or removed against the installed revision.
+
+## 0.8.0
+
+### Added and changed
+
+- A chart service declares how it answers on its port, `"protocol": "http" | "tcp"` (default `http`): `alta lint` refuses another value or a protocol without a port, and the check `service { id }` proves a `tcp` service with a plain connection that sends nothing.
+
+### Fixed
+
+- An agent, an automation or an MCP server belongs to one installed chart: `alta install` refuses a chart that declares one another installed chart owns (naming the owner and what to rename) instead of saying "already there", and `alta uninstall` never puts away what another chart declares too. `alta chart new --kind agent` names the agent after the chart, its "next:" line says `alta lint ./<folder>` then `alta install ./<folder>`, and the proofs after `--yes` name the need a check proves instead of printing the chart's check twice.
+- The consent step's lines no longer take the chart's title as their subject, so they read right for a plural title: "Asked by The core agents: …", "- Thinking with the Claude subscription", "- Messages sent to the local inbox" (French: « Demandé par … », « Réflexion avec … », « Messages envoyés … »). The `bindingLines` helper no longer takes a title.
+
+## 0.7.0
+
+### Added and changed
+
+- alta install, upgrade and uninstall take a chart folder: `alta install ./morning-brief` lints it, copies it to `~/.local/share/alta/charts/local/<id>/` and installs it through the machine's server; an id the server already reads from another folder is refused before anything is copied.
+- The executor `database.create { name, database, feature? }`: a chart creates its own database in the Postgres the owner's need `database` is bound to.
+
+### Fixed
+
+- `alta lint` warns (`chart.render-engine`) when an agent file of a community chart holds an engine render mark (`agents`, `engine`, `os_repo`, `model_primary`, `template_ref`, `telegram_group`, `telegram_topic`): only a machine the engine set up fills it. The owner marks (`owner_slug`, `owner_display`, `language`, `timezone`, `home`) are now filled on every machine when a revision is installed, upgraded or rolled back, and kept in its release record.
+
+## 0.6.0
+
+### Added and changed
+
+- A `part` check may name the input `database` (`own`, `existing`, or `need:<id>`), next to `model`, `channel` and `embeddings`. A sign-in whose secret is a password says so: the secret field of `<alta-signin>` reads "password" in place of "key" when the card's sign-in carries `secret: "password"` (new strings `signin.password.label`, `signin.password.phrase`, `signin.ready.secret-password`).
+
+## 0.5.0
+
+### Added and changed
+
+- A new kind of document, `alta.app/0.1`: the manifest of an app for Alta OS (`alta-app.json`: its id, name, summary, version, page, icon, the entries of its left bar, its register, its docs). The SDK validates it (`checkApp`, rules `app.schema`, `app.unknown-key`, `app.id`, `app.text`, `app.version`, `app.view`, `app.icon`, `app.nav`, `app.register`, `app.docs`, `app.duplicate`) and `alta lint` checks it with its folder; a page that is not built yet is a warning there. RFC 0017, `docs/standards/alta-app-0.1.md`.
+- A chart can say it needs a database (RFC 0015): the need kind `database` with the feature `vector`, bound by the owner to `postgres-own` (a Postgres that is Alta's own) or `postgres-existing` (the one already on the machine), and the check `database { provider, feature?, name? }`. The schemas, the rule `check.database` and the reference pages know them.
+
+### Fixed
+
+- The READMEs no longer say the packages are not on the registry.
+
+## 0.4.0
+
+### Added and changed
+
+- New format `alta.flow/0.1` (flows of work: steps done by agents, scripts and people, loops back and retries) and `alta.run/0.1`: `alta lint` checks a `flow.json` with the rules `flow.*`; `alta schemas` writes `alta.flow.schema.json`.
+- Published on npm from the repository's CI, with a provenance statement: `npm install --global @altasystem/cli`, `npm install @altasystem/sdk`.
+- `alta runtime test <id> --live` runs the conformance of `observe` (alta-runtime §3.2): once each conformance chart's agents are rendered, every agent is listed present and every automation listed, each with the chart's owner label (expect.json `observe.after`), or that list is `"unknown"`; two answers in a row are closed, equal and hold no model and no line of an agent's files. The executor `skill.install` takes an optional `chart` (the chart whose part runs it), so the runtime labels the skill.
+- Repairs at install: `repairPlan` and `repairLines` say, under the machine's policy, what a chart repairs by itself and reports (`safe` under `auto`) and what is always asked, with why. The consent step shows that block in English and French; `alta template` prints it, and `--json` gives `repairPolicy` and `repairs` (`class`, `alone`, `asked`).
+   The risk reason `risk.repair-grant` now says what runs without asking, then is reported, and what stays asked, in words (no longer "if you allow it").
+- `alta repairs policy` shows the machine's repair policy (`auto` or `ask`, with what is wrong with the value in `system.toml` when it is neither: exit 1), and `alta repairs policy auto|ask` sets it through the machine's server (`POST /api/repairs/policy`), which writes the `repair` line of `~/.config/alta/system.toml` and nothing else. Next to the policy, `alta repairs policy` and `alta repairs list` show the machine switch as the guard job obeys it, `allow_repair = true` in `system.toml` (`allowRepair` in `GET /api/repairs`, which replaces `capOn`, the flag of the server that answered). `alta repairs list` shows each repair's class and the policy that applies to it; under `auto` a safe repair reads "repaired by itself, then reported".
+- A runtime manifest says where the runtime keeps its state: `home` (required, such as `~/.openclaw`) and, for a runtime that can keep a named second install on the same account, `profile` (`{ "home": "~/.openclaw-{profile}", "env": "OPENCLAW_PROFILE" }`). New rule `runtime.home`; the JSON schema has both fields. Breaking before 1.0: a manifest without `home` no longer passes. `alta runtime new` writes `home`, and its skeleton's `locate` answers `{ runtime: { home, profile? } }`.
+- `alta status` reads this machine's state document (`alta.system/1`) from its server (`GET /api/system`): sync and health per release, `alta status <chart>` one line per object with what differs, `--todo` what is left to do, always with the time the document was computed; `--json` prints the document as served. The output `alta.status/1` is removed, with no alias. `--history <chart>` is unchanged.
+- A chart declares the events its agents and programs say: `events: [{ name, title, needs?, may? }]` (rule `chart.events`). On the machine the event is `chart.<chart id>.<name>`; it is accepted only while a chart that declares it is installed, with the facts that chart lists, and a flow may start on it (`on`).
+- A chart ships its flows: `flows: ["flows/<flow id>"]` (rule `chart.flows`), each added to the machine by a part of the new executor `flow.add { flow }`, whose plan card lists the flow's files with their sha256 and what starts it; the owner's agreement is the approval of those files. New check type `flow { id }`: the flow is on the machine, valid and approved as it is now.
+- A chart declares its MCP servers in `mcp` (npm, PyPI, an online address, or a server of Alta). Each one installs, proves, repairs and uninstalls as a part; `alta lint` checks the servers, their secrets and the `mcp.<server>.<tool>` tools.
+- Charts: a part may say `"repair": "ask"` (never less careful than the machine's policy), an `alive` proof names the part it watches with `part`; new rules `chart.part-repair` and `chart.alive-part`.
+- A chart's texts address nobody: new rule `chart.texts-address`, an error for tu or vous in French (tu, te, t', ton, ta, tes, toi, vous, votre, vos), a warning for you or your in English. The tone belongs to the journey that shows the chart. New helpers `chartTexts` (every Text of a chart, with its field) and `addressWords`.
+- Agent Charts may give a skill a `title`, an agent a `summary` and an `alive` proof a `title`, each in English and French (`chart.texts`), so an interface shows words, not ids.
+- New rule `beat.consent-hint`: a guide gives a chart's `consent` a title only, never a `hint` (the list of what the chart asks for). `journey()` shows the consent's hint as the server serves it, whatever the guide says.
+- A check type `embeddings { provider: "ollama" }`: the embeddings model the memory indexes with is on the machine (not the runtime's mind, which `model { mind }` reads). In the check catalogue, the rule `check.embeddings` with its fix, and the JSON schemas.
+- `emit(name, data?, { chart?, id?, source? })` in `@altasystem/sdk/node`: a program of a chart says an event on the owner's machine, through the new route `POST /api/events` of its server. No client or key of the flows engine in the chart's code; the machine checks that an installed chart declares the event, keeps it and passes it on. It never throws.
+- Events of the machine (`alta.event/0.1`, schema `alta.event`): a closed catalog (`agent.asked`, `agent.answered`, `agent.failed`, `agent.refused`, `person.asked`, `person.answered`, `flow.run.*`, `flow.step.*`, `audio.received`, `audio.transcribed`) and `custom.<name>`. A flow may start on an event: `on: [{ event, when?, inputs?, batch? }]` (rule `flow.on`; `batch: { max, wait }` gives one run for several events). A step that will not do its work ends with `{"refused":"why"}`: it fails at once and is never tried again. Engine capability `start.event`.
+- Flows: a service may set `limit: { atOnce }` (1 to 64), how many steps may call it at the same time over every run of the flow. New rule `flow.service-limit`; both engines hold the limit.
+- A flow's trigger says how its starts are paced: `quiet` (one run once no such event came for that long), `limit` (`{ runs, per, over?: "wait" | "drop" }`), `key` (one count per value of a fact), and a trigger may be a `schedule` (five cron fields, with `tz`) instead of an event. Rules `flow.on-pace` and `flow.on-schedule`.
+- A clean start on a machine that already has an install: the executor `setup.fresh-start` and the check type `fresh` are in the SDK's executor guide and check catalogue (and the JSON schemas). The agreement of `setup.fresh-start` says "Go ahead", not "Install": it installs nothing, it sets the previous install aside.
+- Voice notes transcribed on the machine: the executor `transcription.connect` and the check type `transcription { local: true }` are in the SDK's executor guide and check catalogue (and the JSON schemas).
+- A part is applied with inputs; when they change, it is no longer up to date. `part { id, inputs }`: `inputs` lists the needs a part is applied with (`{ "channel": "need:channel" }`, under the name of the argument that passes each), and the check passes only when the engine's marker kept those inputs as they are bound now (in the engine's words, `inbox` is `none`). The engine's marker keeps `inputs` (`--model`, `--channel`). The list is checked both ways: `chart.part-inputs-missing`, `chart.part-inputs-unused`, `chart.part-inputs`. alta-os 0.7.0: the parts `agents` and `mind` name their inputs.
+- A new condition reason, `Unreadable`: an alive proof that has read `unverifiable` at every reading for 24 hours is `unknown` with this reason and a message that says since when, in `alta.system/1` and its JSON Schema. `REASONS` gains it, with its words in English and French.
+   `<alta-system-drawer>` no longer shows a state's `message` (a technical detail, alta-system-1 §1): it shows the reason's words and the date. The part `why-message` and the item's `message` are removed.
+- Each repair kind has a class (`safe`, `person`, `money`, `data`), and `decideRepair` takes the machine's policy (`auto` or `ask`): under `auto` only a `safe` repair runs by itself. New rule `repair.class` on the tables in code.
+- A step of a flow says events when it is done: `emits: [{ event, data? }]` (rule `flow.emits`), a chart's event or a `custom.` one, with facts written in the flow or taken from a text or choice input. The schemas of a flow's `on` and of an event now accept a chart's event name (`chart.<chart id>.<name>`), as the validator already did.
+- `alta lint` checks the state of a machine, `alta.system/1` (named by its `format` field): every problem of the document's own check gets its rule (`system.format`, `system.key`, `system.status`, `system.id`, `system.todo-step`, `system.diff`), its fix and its section on the errors page. The JSON Schema `alta.system.schema.json` describes its fields; the standard page is `docs/standards/alta-system-1.md`, with an example in `examples/system/`.
+- A chart of kind `system` describes the runtime's own main agent with `main: { "name": "$name" }` (rules `chart.main-kind`, `chart.main-name`); it generates the part `main`, the executor `agent.render-main { name }` (the bound runtime's `agent.render` of its main agent), proven by `identity`. The executor `setup.daemon-name` is removed: use `agent.render-main`.
+- An object of `alta.system/1` may carry a `summary` in English and French: an agent's, from its chart's `agents[].summary`. The JSON Schema and `checkSystem` accept it.
+
+### Fixed
+
+- A need's provider changes after the release is Ready by a new revision, by plan then agreement: `AltaClient.chartChangePlan` (POST /api/charts/change/plan, read only) and `chartChange` (POST /api/charts/change). `<alta-step-chain>` keeps the
+  **Change** button of a need step after Ready; another provider picked there shows the plan of the new revision under the choice (the new binding, the steps that run again, what leaves the machine), then "Agree to this revision" or "Keep". A release history record keeps its revision's `bindings`, and `alta status --history` shows the reason `change`.
+- `alta status` prints the words of the statuses and reasons ("Not as wanted", "Broken", "A sign-in is missing") instead of their ids.
+- The alert channel is a need: an optional need never asks for a connection of its own (bound only to a provider already connected, or one another need of the chart goes with; else left out), and an optional need left unbound does not lower a chart's declared locality floor. A `when` on a need without `is` holds whenever the need is bound. New check `alert { provider? }` (rule `check.alert`), executor `alert.connect { provider }` (any provider id; one with no alert form makes the card `unsupported`, a new plan card field), a provider's `alert` word (`ALERT_PROVIDERS`), and the field `alert: { status, provider? }` of the `alta.system/1` document (`ready`, `none`, `unusable`; `provider` an open list) with its words (`alertWords`, `system.alert.<status>`).
+- The check `automation`: `key` is the automation's key in the runtime (read from the verb `observe`), or a word of it; unverifiable when the runtime cannot tell.
+- `runtime.bind { kind: "mind", provider: "claude" }` no longer opens a Terminal window on a Mac: the runtime's own login asks nothing, so the server runs it itself under a pseudo-terminal (Gateway stopped, then started again), with progress. The Terminal window stays as the fallback, and for `codex`.
+- alta-os 0.8.0 needs `embeddings` (`default: "ollama"`): the part `memory` is applied with `need:embeddings` and names it in its proof's inputs; the alive proof and repair of the embeddings model come from the provider's row (`need-ollama`, `need-ollama-pull`). The executor `setup.alta-apply` takes `embeddings` as `ollama`, `openai` or `voyage`, and no longer takes `embeddings_key` or `embeddings_provider` (a cloud key is the provider's sign-in). The check `part { id, inputs }` takes `embeddings` among its inputs. `chart.capabilities` accepts the capability of a repair a need's provider carries. The engine's answers key `embeddings` is the owner's default of the kind.
+- Flows: the warning about agents that are not checked names the flow's chart instead of saying no chart was given.
+- Flows: a human step may say who is asked (`to`, a text; rule `flow.to`), in the `alta.flow` schema and its field descriptions. A run may carry a `title` of a few words (`alta.run/0.1`).
+- Repairs: `decideRepair` applies a part's `"repair": "ask"` to the proof that names it (`proofPolicy`), and `stopReason` gives the reason a stop of the guard sets on the proof's object (`RepairGaveUp`, `RepairFlapping`, `RepairsPaused`).
+- A fourth need kind, `embeddings` (how the memory indexes its pages for search), with three providers: `ollama` (on the machine), `openai` and `voyage` (cloud, a key signed in with the `secret` flow, sign-in tools `openai` and `voyage`). A need's optional `default` names a candidate bound with no question when the owner has no default of the kind (rule 4b of the binding). New rule `chart.need-default-provider`; `chart.need-kind` takes `embeddings`; the check `embeddings { provider }` takes `openai` and `voyage`. Schemas: a need's `default`, the kind `embeddings`.
+- The words the library writes around a chart address nobody, like a chart's own texts: the steps `chartToQuests` generates (need titles, sign-ins, sites, the main agent, inputs, the consent), the provider table, the risk, locality and data words, and the copy of states and reasons. "How it sends its messages", not "How it writes to you"; "Name the main agent", not "Name your main agent".
+- The system chart is found by its kind `system`, never by its id: `ROOT_CHARTS` is replaced by `rootFolder(chart)`, which lets an Alta chart of kind `system` live in the folder `engine/` whatever its id.
 
 ## 0.3.0
 
@@ -67,7 +229,7 @@ find it and roll it back.
 - **Added** the Marketplace and Contribute sections, the locality concept and guide, the Catalogue window guide;
   every new page's output comes from a real run.
 
-## 0.2.0 (not yet released)
+## 0.2.0
 
 Agent Charts: one package format for everything Alta OS installs. See
 [Agent Charts](/charts/).
@@ -110,10 +272,9 @@ Agent Charts: one package format for everything Alta OS installs. See
   French, a fake client for tests) and `@altasystem/ui` (the elements, two themes, a Tailwind preset). Private for
   now.
 
-## 0.1.0 (not yet released)
+## 0.1.0
 
-The first version of the tools. Nothing is on npm yet: install `alta` from the repository
-([Install the CLI](/start/install)).
+The first version of the tools, used from the repository. The first version on npm is 0.3.0.
 
 ### Standards
 

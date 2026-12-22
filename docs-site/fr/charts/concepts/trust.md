@@ -50,7 +50,7 @@ Une mise à jour qui ajoute une capacité, un outil, un canal, une connexion, un
 - Lancer une commande à lui, ou ajouter une action aux listes fermées.
 - Contenir un secret, ou en relire un.
 - Cocher une case de réparation à la place du propriétaire, ou tout permettre d'un coup.
-- Changer la machine avant le oui du propriétaire.
+- Faire un changement que son plan ne liste pas.
 
 La liste complète des règles est sur [la page des erreurs](/fr/reference/errors) ; chacune renvoie à sa correction.
 

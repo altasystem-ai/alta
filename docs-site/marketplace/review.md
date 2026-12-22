@@ -8,7 +8,7 @@ description: "What happens between a pull request to the community registry and 
 
 By the end of this page, you can read the review status of any version in the store, and you know which checks set it and who decides. Every version of a chart in a charts repository carries one status; three of them let people install it, three block it.
 
-The review is a signal for people choosing a chart. What protects a machine is the same for every chart: closed lists of actions, and a plan the owner agrees to before any change.
+The review is a signal for people choosing a chart. What protects a machine is the same for every chart: closed lists of actions, and a plan that lists every change with its undo.
 
 > **Alpha.** The store is in alpha: charts repositories, the index format and the review process can still change.
 
@@ -48,7 +48,7 @@ A version can also be **withdrawn** later, with a reason: it stays in the index 
 ## What a review does not do
 
 - It is not what keeps a machine safe: a chart runs nothing. It names actions Alta OS already knows, and the owner sees each one first.
-- It does not replace your own judgement: the badge, the services and the plan are in front of you before you agree. See [Badges](/marketplace/badges).
+- It does not replace your own judgement: the badge, the services and the plan are in front of you before you install. See [Badges](/marketplace/badges).
 - It does not catch everything: the text audit is a set of heuristics. It misses what a careful author hides, and it flags honest sentences.
 - It does not watch a chart after install: what an agent does at run time is bounded by its permissions, which its runtime enforces.
 

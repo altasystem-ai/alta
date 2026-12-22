@@ -75,6 +75,7 @@ the engine is started with `ALTA_RUNTIME`, `ALTA_RUNTIME_HOME` and `ALTA_RUNTIME
 | `mind.local` | think with a model on the machine | a mind need bound or pinned to a local provider |
 | `transcription` | transcribe voice notes with a program of the machine | a part `transcription.connect` |
 | `phones` | list the phones paired to it and, on one whose owner turned its screen control on, see the screen and do one act | an agent that allows `phone.see` or `phone.act` |
+| `accounts` | keep several logins of one mind's provider, use them in an order and switch to the next when one reaches its limit | never: the owner sets it, in the machine's settings |
 
 Levels: `native` (the runtime does it), `assisted` (the adapter does it for the runtime), `none`.
 
@@ -114,7 +115,7 @@ The level of `permissions.tools` follows: `native` when each unit gives one Alta
 
 ## The verbs {#verbs}
 
-An adapter answers twelve verbs, and sixteen it may leave out: `observe`, `mcp.set`, the three verbs of phones (`phones`, `phone.see`, `phone.act`), which go with the capability `phones`, and the seven session verbs (`session.list`, `session.new`, `session.load`, `session.prompt`, `session.mode`, `session.cancel`, `session.close`), all of them or none, and the four automation verbs (`automation.list`, `automation.runs`, `automation.write`, `automation.remove`), all of them or none.
+An adapter answers twelve verbs, and twenty-two it may leave out: `observe`, `mcp.set`, the three verbs of phones (`phones`, `phone.see`, `phone.act`), which go with the capability `phones`, the two verbs of accounts (`accounts`, `account.set`), which go with the capability `accounts`, the seven session verbs (`session.list`, `session.new`, `session.load`, `session.prompt`, `session.mode`, `session.cancel`, `session.close`), all of them or none, the four automation verbs (`automation.list`, `automation.runs`, `automation.write`, `automation.remove`), all of them or none, the three that listen to the runtime (`events` and `limits.set`, both or none, and `skill.learned`), and `runtime.keep`, which goes with the repair `runtime.rollback`.
 
 Every input and every output is JSON: it survives `JSON.parse(JSON.stringify(x))` unchanged. A verb that writes has three modes, as a part has: `plan` (reads the live state, returns the plan card, writes nothing), `apply` (after the owner agrees), `check` (reads, returns proofs).
 
@@ -139,6 +140,33 @@ Every input and every output is JSON: it survives `JSON.parse(JSON.stringify(x))
 | `phone.act` | the phone, never the machine | `{ node, snapshotId, action }` | `{ code, message? }`, or `{ error, code }` |
 
 The three verbs of phones are called by the server only, never by a chart, a step or an agent. An adapter whose manifest says `phones: "none"` leaves them out ([the specification, §3.3](/reference/advanced/specs/alta-runtime-0.1)).
+
+### Account verbs
+
+An account is one login of a mind's provider that the runtime keeps. The runtime uses the accounts of a provider in an order, and switches to the next when one reaches its limit. The two verbs go with the capability `accounts`; the server calls them, never a chart.
+
+| Verb | Writes | Input | Output |
+|---|---|---|---|
+| `accounts` | no | `{}` | `{ accounts: { <provider>: [{ id, who?, plan?, limitedUntil?, signedOut? }] } }`, in the runtime's order; a provider with no login is left out |
+| `account.set` | yes | `{ state: "add", provider }`, `{ state: "order", provider, order }` or `{ state: "remove", provider, account }` | plan, apply, check |
+
+`add` opens the runtime's own sign-in in a Terminal window: the secret is typed there, never through Alta ([the specification, §3.4](/reference/advanced/specs/alta-runtime-0.1)).
+
+### Listening verbs
+
+By these verbs, the engine learns what the runtime does on its own, and says it as [events](/charts/guides/emit-events#engine-events) a flow can start on. They go with no capability, run no program, and are called by the server only.
+
+| Verb | Input | Output |
+|---|---|---|
+| `events` | `{ after? }`, the `seq` of the last fact read | `{ events, last }`, oldest first, 500 at most; each `{ seq, at, name, … }` with `name` one of `turn.failed`, `approval.asked`, `approval.closed`, `automation.ended`, `skill.changed`, `agent.messaged`, `agent.capped`; `"unknown"` when the runtime was never linked |
+| `limits.set` | `{ limits }`, the owner's caps of messages between agents and what is already counted | `{}` |
+| `skill.learned` | `{ agent, skill }`, or `{}` for all of them | `{ skills: [{ agent, skill, dir }] }`: the folder of each skill an agent wrote for itself |
+
+A fact holds no word of a conversation, no command and no text of an error. `events` and `limits.set` go together: an adapter answers both or none. The check `runtime` with `state: "linked"` says whether the runtime is linked, and the repair `runtime.link` links it ([the specification, §3.7 and §3.8](/reference/advanced/specs/alta-runtime-0.1)).
+
+### The verb of a version that worked
+
+`runtime.keep` takes `{}` and answers `{ ok: true, kept, version? }`: the adapter copies the runtime's data once a day while it works, and at a new version. The repair `runtime.rollback` uses that copy to go back to the version that worked, when a new one no longer answers. The machine's guard calls the verb, and no capability goes with it ([the specification, §3.9](/reference/advanced/specs/alta-runtime-0.1)).
 
 ### Session verbs
 
@@ -222,7 +250,7 @@ Every adapter: is **idempotent** (`apply` twice is `apply` once), **deletes noth
 | `agent.message` | `send` |
 | `mcp.add`, `mcp.remove` | `mcp.set` (`state: "off"` for the removal) |
 | `runtime.config-set`, `runtime.read` | the adapter's own helpers: the `settings` of its manifest; read only |
-| repairs `service.restart` of the runtime, `runtime.recover`, `runtime.rollback`, `channel.reconnect` | `repair` |
+| repairs `service.restart` of the runtime, `runtime.recover`, `runtime.rollback`, `runtime.link`, `channel.reconnect` | `repair` |
 | checks `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity`, `transcription`, `mcp` | `check` |
 | checks `file-exists`, `file-contains` on an agent's files (`agent:<id>/<path>`) | `locate`, then the server reads the file |
 

@@ -35,6 +35,8 @@ import threading
 HERE = os.path.dirname(os.path.realpath(__file__))
 ENGINE = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ENGINE, "lib"))
+import alta_python  # noqa: E402  Python 3.11+ (alta-bootstrap runs under this one): re-runs this script under one when started by an older one
+alta_python.require(__file__, "alta-step")
 import alta_owner  # noqa: E402
 import alta_platforms  # noqa: E402
 
@@ -358,7 +360,8 @@ def cmd_part(pid, argv):
     if p.returncode == 64:
         return done("usage", ("".join(last).strip().splitlines() or ["usage error"])[-1])
     if not isinstance(b, dict):
-        return done("engine", f"alta-bootstrap exited {p.returncode} without its JSON report")
+        why = next((l.strip() for l in reversed(last) if l.strip()), "")   # what it said last: the reason, for the owner
+        return done("engine", f"alta-bootstrap exited {p.returncode} without its JSON report" + (f": {why}" if why else ""))
     for k in ("steps", "needs", "ask", "summary"):
         obj[k] = b.get(k, obj[k])
     obj["need"] = b.get("need")

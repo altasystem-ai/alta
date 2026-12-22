@@ -36,8 +36,12 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 .vp-doc td { color: var(--alta-soft); }
 .vp-doc thead tr:not(:has(th:not(:empty))) { display: none; }
 .vp-doc thead:has(tr:not(:has(th:not(:empty)))) + tbody tr:first-child td { border-top: 0; }
-.vp-doc td code { white-space: nowrap; }
-@media (max-width: 640px) { .vp-doc td code { white-space: normal; word-break: break-word; } .vp-doc table { font-size: 14.5px; } .vp-doc th, .vp-doc td { padding: 10px 12px; } }
+/* A name in the first column stays on one line; a long shape in the others wraps at its spaces, so a table never widens the page. */
+.vp-doc td code { white-space: normal; }
+.vp-doc td:first-child code { white-space: nowrap; }
+/* The specifications hold tables no wrapping makes narrow enough: they scroll on their own. */
+.vp-doc[class*="_advanced_specs_"] table { display: block; overflow-x: auto; }
+@media (max-width: 640px) { .vp-doc td code, .vp-doc td:first-child code { white-space: normal; word-break: break-word; } .vp-doc table { font-size: 14.5px; } .vp-doc th, .vp-doc td { padding: 10px 12px; } }
 
 /* ---------- Chrome: a quiet top bar, a left nav, an "On this page" rail ---------- */
 .VPNav { backdrop-filter: saturate(180%) blur(12px); -webkit-backdrop-filter: saturate(180%) blur(12px); }

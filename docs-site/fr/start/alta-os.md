@@ -80,14 +80,16 @@ Tant que l'installation n'est pas finie, le menu ne contient qu'**Installation**
 | Page | Ce qu'elle montre |
 | --- | --- |
 | Vue d'ensemble | Ce qui reste à faire, chacun avec un bouton qui ouvre l'installation sur cette étape ; les quatre réglages d'un coup d'œil ; combien d'agents, de charts et d'objets tournent, avec un lien vers chaque objet. |
-| Canaux | Les messageries où sont les agents (Telegram, la boîte locale), connectées ou disponibles, avec ce à quoi chacune sert : **Discuter** (les agents y écrivent et y répondent) ou **Lire** (ils lisent les messages et n'écrivent jamais). |
+| Canaux | Les messageries où sont les agents (Telegram, WhatsApp, Slack, Discord), connectées ou disponibles, avec ce à quoi chacune sert : **Discuter** (les agents y écrivent et y répondent) ou **Lire** (ils lisent les messages et n'écrivent jamais). |
 | Sources | Ce que les agents lisent et où ils envoient ce qu'ils produisent (courrier et agenda, une tablette, un disque), avec **Lire** et **Envoyer**. |
-| Comptes | Les IA avec lesquelles les agents pensent, parlent et écoutent. Le choix se fait modèle par modèle. |
+| Comptes | Les IA avec lesquelles les agents pensent, parlent et écoutent : à gauche, celles qui sont connectées et celles qui sont disponibles ; à droite, celle qui est choisie, avec ses comptes dans leur ordre d'utilisation. |
 | Machine | La version d'Alta OS, la langue, comment la garde répare et où elle envoie les alertes, ce que le serveur a le droit de faire, et la première installation avec un lien vers ses étapes. |
 
 Sur Canaux, Sources et Comptes, chaque ligne dit son état, si elle a été réglée à l'installation, à la main ou apportée par un chart, et quels charts s'en servent. Une ligne qu'un chart apporte ouvre ce chart (**Gérer**), ou le tiroir qui l'ajoute (**Connecter**). **Ajouter une source** et **Ajouter un compte** listent ce que le Mac peut encore prendre, chacun avec ce qui l'ajoute.
 
-**Utiliser** sur un fournisseur dans **Ajouter un compte**, ou **Changer** sur une ligne de **Qui fait quoi** dans Machine (les parties du Mac : un modèle local, un navigateur, une base de données), ouvre un tiroir : les fournisseurs que le Mac peut prendre (ceux qu'il ne peut pas sont grisés avec la raison, l'actuel marqué), puis ce qui change : les agents qui suivent le choix par défaut, ceux qui gardent le leur, et où part désormais ce qui leur est demandé. Un seul bouton donne l'accord ; chacun de ces agents reçoit alors une nouvelle révision avec le nouveau fournisseur, et un fournisseur pas encore connecté se connecte juste après. Même chose depuis un terminal : `alta system bind mind gemini` montre le plan, `--yes` donne l'accord. **Changer** sur un agent de **Un agent à part** ouvre le changement propre à son chart. Une source qu'un autre chart utilise encore ne peut pas être retirée : sa page dit quels charts s'en servent.
+Une IA peut avoir plusieurs comptes, par exemple deux abonnements Claude. **Ajouter un autre compte …** en ajoute un, et les flèches règlent l'ordre. Les agents utilisent le premier ; quand il atteint sa limite, ils passent au suivant et la tâche continue, puis ils reviennent au premier dès que sa limite est levée. Il faut un runtime qui garde plusieurs comptes : OpenClaw le fait, Hermes Agent non.
+
+**Utiliser** sur un fournisseur dans **Ajouter un compte**, ou **Changer** sur une ligne de **Qui fait quoi** dans Machine (les parties du Mac : un modèle local, un navigateur, une base de données), ouvre un tiroir : les fournisseurs que le Mac peut prendre (ceux qu'il ne peut pas sont grisés avec la raison, l'actuel marqué), puis ce qui change : les agents qui suivent le choix par défaut, ceux qui gardent le leur, et où part désormais ce qui leur est demandé. Un seul bouton applique le changement ; chacun de ces agents reçoit alors une nouvelle révision avec le nouveau fournisseur, et un fournisseur pas encore connecté se connecte juste après. Même chose depuis un terminal : `alta system bind mind gemini` montre le plan, `--yes` l'applique. **Changer** sur un agent de **Un agent à part** ouvre le changement propre à son chart. Une source qu'un autre chart utilise encore ne peut pas être retirée : sa page dit quels charts s'en servent.
 
 **Charts** a trois onglets : **Découvrir** (ce qui peut s'ajouter), **Ajoutés** (ce qui est sur le Mac, avec son état) et **Mises à jour** (une version plus récente attend). Chaque carte dit ce que le chart utilise : un nom coché est déjà connecté dans Système, un nom en pointillés se connecte pendant l'ajout du chart, puis reste dans Système. Le tiroir qui ajoute un chart dit la même chose sous **Ce qu'il utilise**, avant son unique bouton.
 
@@ -145,7 +147,7 @@ npm run app -- --actions
 
 ## Ajouter une app {#apps}
 
-Une app pour Alta OS ajoute ses propres pages à la fenêtre, à côté de Charts, Flows et Système. Elle lit la machine par Alta OS et agit dessus avec les mêmes cartes de plan et le même accord. Une app est un dossier :
+Une app pour Alta OS ajoute ses propres pages à la fenêtre, à côté de Charts, Flows et Système. Elle lit la machine par Alta OS et agit dessus avec les mêmes cartes de plan. Une app est un dossier :
 
 ```text
 my-app/
