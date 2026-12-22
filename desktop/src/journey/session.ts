@@ -84,10 +84,10 @@ export async function requiresFirst(client: Pick<AltaClient, "game">, chart: str
   return first;
 }
 
-const installBeat = (id: string) => ({ id, kind: "quest", quest: planUid(id) });
+const installBeat = (id: string, space?: string) => ({ id, kind: "quest", quest: planUid(id, space) });
 /** A chart's install with the charts it requires first: one beat per chart, the required ones before it. */
-export const installGuide = (chart: string, first: readonly string[] = []): unknown => ({
-  schema: "alta.onboarding/0.3", beats: [...first, chart].map(installBeat),
+export const installGuide = (chart: string, first: readonly string[] = [], space?: string): unknown => ({
+  schema: "alta.onboarding/0.3", beats: [...first.map(id => installBeat(id)), installBeat(chart, space)],
 });
 
 /**
@@ -96,7 +96,7 @@ export const installGuide = (chart: string, first: readonly string[] = []): unkn
  */
 export const resumeGuide = (step: unknown, first: readonly string[] = []): unknown => {
   const g = step as { schema: string; beats: unknown[] };
-  return { ...g, beats: [...first.map(installBeat), ...g.beats] };
+  return { ...g, beats: [...first.map(id => installBeat(id)), ...g.beats] };
 };
 
 const KEY = "alta-os.token";

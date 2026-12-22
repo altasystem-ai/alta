@@ -196,6 +196,15 @@ The chosen values with each value's default where nothing was chosen.
 function withDefaults(values: Record<string, Value> | undefined, chosen: Record<string, unknown> = {}): Record<string, unknown>
 ```
 
+### `revisedValues` <Badge type="info" text="function" />
+
+The values of a new revision of a chart already added: `withDefaults`, and an optional value never answered is kept
+empty, as when its step is left out. Changing one setting, or an update, asks nothing the add went without.
+
+```ts
+function revisedValues(values: Record<string, Value> | undefined, chosen: Record<string, unknown> = {}): Record<string, unknown>
+```
+
 ### `resolveRefs` <Badge type="info" text="function" />
 
 An argument table with every "$&lt;id&gt;" replaced by the chosen value, and every "need:&lt;id&gt;" by the engine's word of the
