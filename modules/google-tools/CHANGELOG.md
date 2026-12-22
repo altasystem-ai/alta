@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.6 (2026-12-22)
+Only the account `connect` saved is used: another account that gog holds for the owner's own use is never read in its
+place. `disconnect` fails with gog's words, and the account stays connected, when gog cannot forget the token.
+
 ## 0.2.5 (2026-12-16)
 `connect --search-console` (or `--analytics`) needs no `--email` on a Mac already connected: the address is the one
 `connect` saved, else the account gog already holds (a connection made before `account.json` existed). This is what

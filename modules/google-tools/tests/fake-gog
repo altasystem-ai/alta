@@ -1,6 +1,6 @@
 #!/usr/bin/python3 -I
 """Fake gog for tests/selftest.sh: logs each call to $FAKE_GOG/log.jsonl and answers from state files in $FAKE_GOG
-(account.json = connected; revoked, gmail_off, mismatch = failure modes). Never touches the network or the Keychain."""
+(account.json = connected; revoked, gmail_off, mismatch, keep = failure modes). Never touches the network or the Keychain."""
 import json, os, sys
 D = os.environ["FAKE_GOG"]
 a = sys.argv[1:]
@@ -39,6 +39,7 @@ if cmd[:2] == ["auth", "list"]:
     if has("revoked") and "--check" in a: x["error"] = "invalid_grant"
     out({"accounts": [x]})
 if cmd[:2] == ["auth", "remove"]:
+    if has("keep"): err("keychain: the user name or passphrase is not correct")
     os.remove(D + "/account.json"); out({"removed": True})
 if not acct: err("no refresh token for account")
 if has("revoked"): err("oauth2: invalid_grant: Token has been expired or revoked.")

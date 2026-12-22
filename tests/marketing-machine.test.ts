@@ -355,6 +355,10 @@ function googleEnv(scopes: string[] | null) {
   mkdirSync(d, { recursive: true });
   if (scopes) writeFileSync(join(d, "account.json"), JSON.stringify({ email: "owner@example.com", scopes: ["email", "openid", G + "gmail.readonly", G + "calendar.readonly", ...scopes], services: [] }));
   writeFileSync(join(d, "client.json"), "x");
+  if (scopes) {   // the account `alta-google connect` saved
+    mkdirSync(join(d, "config/alta/google"), { recursive: true });
+    writeFileSync(join(d, "config/alta/google/account.json"), JSON.stringify({ email: "owner@example.com" }));
+  }
   return { dir: d, env: { PATH: `${AG_BIN}:${process.env.PATH}`, ALTA_GOG: join(ROOT, "modules/google-tools/tests/fake-gog"), FAKE_GOG: d, XDG_CONFIG_HOME: join(d, "config") } };
 }
 const gogLog = (d: string) => existsSync(join(d, "log.jsonl")) ? readFileSync(join(d, "log.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l) as string[]) : [];
