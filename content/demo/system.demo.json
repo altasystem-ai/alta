@@ -717,7 +717,7 @@
     {
       "chart": "marketing-machine",
       "space": "bakery",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "revision": 1,
       "target": "maya-mac",
       "objects": [
