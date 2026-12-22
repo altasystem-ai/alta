@@ -3,7 +3,8 @@
 // started, read and answered through the API; files never leave their folder; actions need the capability; the demo
 // serves content/demo/flows.demo.json as scripts/flows-demo.mjs builds it.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -15,6 +16,7 @@ const T = { "X-Alta-Token": "test-token" };
 
 let srv: Running;
 let home = "";
+let serverEnv: Record<string, string> = {};
 const flowsHome = () => join(home, "flows");
 
 async function call(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
@@ -33,6 +35,7 @@ async function until<T>(f: () => Promise<T>, ok: (v: T) => boolean, ms = 8000): 
 beforeAll(async () => {
   home = mkdtempSync(join(tmpdir(), "alta-flows-api-"));
   const env = sandboxEnv(home, { ALTA_FLOWS_HOME: flowsHome(), ALTA_FLOW_AGENTS: "claude", ALTA_FLOW_CLAUDE: FAKE_CLAUDE, INNGEST_BASE_URL: "http://127.0.0.1:9" });
+  serverEnv = env;
   const r = spawnSync(process.execPath, [join(ROOT, "server/flows/cli.mjs"), "add", EXAMPLE], { env: { ...process.env, ...env }, encoding: "utf8" });
   expect(r.status).toBe(0);
   // A symbolic link inside the added flow's folder, pointing out of it: never served.
@@ -195,6 +198,25 @@ describe("/api/flows: a run, from the start to the end", () => {
     const u = await call("PUT", "/api/flows/uploads/b.md", "b\n");
     const r = await call("POST", "/api/flows/translate-review/runs", { inputs: { source: u.body.path, languages: ["en"] }, engine: "inngest" });
     expect(r).toEqual({ status: 409, body: { error: "engine not available", engine: "inngest" } });
+  });
+
+  it("takes up a failed run of a space on Inngest: the flow is named with its space, the new event kept", async () => {
+    const sent: any[] = [];
+    const inngest = createServer((req, res) => { let b = ""; req.on("data", c => { b += c; }); req.on("end", () => { if (req.method === "POST") sent.push(JSON.parse(b)); res.setHeader("content-type", "application/json"); res.end('{"ids":["01EVENTNEW0001"]}'); }); });
+    await new Promise<void>(r => inngest.listen(0, "127.0.0.1", () => r()));
+    const runs = join(flowsHome(), "runs"), id = "20261222-spacer";
+    const from = readdirSync(runs)[0];
+    cpSync(join(runs, from), join(runs, id), { recursive: true });
+    const run = JSON.parse(readFileSync(join(runs, id, "run.json"), "utf8"));
+    const key = Object.keys(run.steps)[0];
+    writeFileSync(join(runs, id, "run.json"), JSON.stringify({ ...run, id, engine: "inngest", space: "atelier", state: "failed", error: "x", steps: { ...run.steps, [key]: { ...run.steps[key], state: "failed", error: "x" } } }));
+    const other = await launchServer(["--allow-flows"], { env: { ...serverEnv, INNGEST_BASE_URL: `http://127.0.0.1:${(inngest.address() as any).port}` }, home });
+    try {
+      const r = await fetch(`${other.base}/api/flows/runs/${id}/retry`, { method: "POST", headers: { ...T, Origin: other.base, "Content-Type": "application/json" }, body: "{}" });
+      expect(r.status).toBe(200);
+      expect(sent).toEqual([{ name: "alta/flow.start", data: { run: id, flow: "atelier--translate-review" } }]);
+      expect(JSON.parse(readFileSync(join(runs, id, "engine.json"), "utf8")).event).toBe("01EVENTNEW0001");
+    } finally { other.stop(); inngest.close(); rmSync(join(runs, id), { recursive: true, force: true }); }
   });
 });
 

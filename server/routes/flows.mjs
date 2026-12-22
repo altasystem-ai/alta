@@ -297,7 +297,7 @@ export async function answerStep(id, key, a, by) {
     if (problem) return { status: 400, body: { error: "bad input", problems: [problem] } };
     let next;
     if ((run.engine ?? "local") === "inngest") {
-      await keepAnswer({ flow, run, key, dir: runDir(id), answer });
+      keepAnswer({ flow, run, key, dir: runDir(id), answer });
       writeAnswer(id, key, answer);
       noteAnswer({ run: id, key, ask: step.ask, answer, by });
       try { await sendEvent("alta/flow.answer", { run: id, key }); }
@@ -360,7 +360,10 @@ async function retry(res, id) {
   }
   const next = local().retry(id);
   if (run.engine === "inngest") {
-    try { await sendEvent("alta/flow.start", { run: id, flow: next.flow.id }); }
+    try {
+      const ids = await sendEvent("alta/flow.start", { run: id, flow: flowKey(next.flow.id, next.space) });
+      if (ids?.[0]) saveEngineRef(id, { engine: "inngest", event: ids[0] });
+    }
     catch (e) { return send(res, 502, { error: "Inngest did not take the run up again", reason: String(e.message).slice(0, 300) }); }
   }
   return send(res, 200, { run: runSummary(next) });

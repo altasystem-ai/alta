@@ -272,7 +272,7 @@ switch (cmd) {
     const problem = answerProblem(flow.steps.find(s => s.id === r.step), answer);
     if (problem) fail(problem);
     if ((run.engine ?? "local") === "inngest") {
-      await keepAnswer({ flow, run, key, dir: runDir(id), answer });
+      keepAnswer({ flow, run, key, dir: runDir(id), answer });
       writeAnswer(id, key, answer);
       noteAnswer({ run: id, key, ask, answer, by: "cli" });
       // Inngest down: the answer is kept in the run; the worker tells it again once Inngest runs (alta-flow §8.2).

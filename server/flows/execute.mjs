@@ -1,11 +1,11 @@
 // One instance of a step, done: the bridge between the pure run rules (core/flows/run.ts) and the doers. Both engines
 // (local.mjs here, runners/inngest/) call `doStep` for an agent or a script step, and `answerOf` for a person's answer.
 
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { core } from "../lib/core.mjs";
 import { doAgent, doScript } from "./doers.mjs";
-import { changedInRun } from "./store.mjs";
+import { changedInRun, copyAll } from "./store.mjs";
 import { keepSkill } from "../skills/store.mjs";
 import { lend, takeBack } from "../phones/lease.mjs";
 import { phoneFiles, pushFiles, serialOf } from "../phones/adb.mjs";
@@ -281,19 +281,20 @@ function pickProblemOf(step, answer) {
   return P.pickProblem(step, answer.items, { picked: answer.picked, ...(answer.comment !== undefined ? { comment: answer.comment } : {}) });
 }
 
-/** Puts what a person gave where the step writes: the files copied into its first `writes` folder, a text as `text.md`. */
-export async function keepAnswer({ flow, run, key, dir, answer }) {
-  const { cpSync, mkdirSync, writeFileSync, existsSync, statSync } = await import("node:fs");
-  const { basename } = await import("node:path");
+/**
+ * Puts what a person gave where the step writes: the files copied into its first `writes` folder, a text as `text.md`.
+ * All at once: nothing else of the run moves between the answer read and the answer kept.
+ */
+export function keepAnswer({ flow, run, key, dir, answer }) {
   const step = flow.steps.find(s => s.id === run.steps[key].step);
   const io = R.ioOf(flow, run, key);
   const first = Object.values(io.writes)[0];
   if (!first) return;
   const into = join(dir, first);
   mkdirSync(into, { recursive: true });
-  if (step.ask === "files") for (const f of answer.files) {
-    if (!existsSync(f) || !statSync(f).isFile()) throw new Error(`no file ${f}`);
-    cpSync(f, join(into, basename(f)));
+  if (step.ask === "files") {
+    for (const f of answer.files) if (!existsSync(f) || !statSync(f).isFile()) throw new Error(`no file ${f}`);
+    copyAll(answer.files, into);
   }
   if (step.ask === "text") writeFileSync(join(into, "text.md"), String(answer.text));
   if (step.ask === "pick") writeFileSync(join(into, P.PICKED_FILE), JSON.stringify(P.pickedOf(answer.items, answer), null, 2) + "\n");
