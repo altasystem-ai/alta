@@ -1420,7 +1420,9 @@ Rules:
   `id`, the same label or the same port; a chart that only needs it writes `uses` (`service.owner`). The registry is
   `~/.local/state/alta/services/<id>.json` (`{ id, owner, label, port, protocol, since }`). A part whose executor would start a
   service another owner holds answers `Blocked`, reason `ServiceOwned`, naming the owner. Only the owner chart may
-  declare a repair that restarts it.
+  declare a repair that restarts it. When the owner chart is removed, its module's removal (`workflow.remove`) stops each service it owns
+  that has its file on the machine (macOS `launchctl bootout`, Linux `systemctl --user disable --now`) and moves that
+  file to the archive.
 - **One owner per object.** An installed chart **owns** the agents it declares (`agents[].id`), its automations
   (`automations[].key`) and the MCP servers it connects (their name in the runtime; the shared Alta server is
   nobody's) (`core/charts/owners.ts`). Two installed charts never own the same one: the install, upgrade or rollback of

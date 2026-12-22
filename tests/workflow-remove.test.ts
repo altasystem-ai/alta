@@ -10,6 +10,9 @@ import { ROOT } from "./helpers/server";
 
 const HOME = mkdtempSync(join(tmpdir(), "alta-workflow-remove-"));
 process.env.ALTA_USER_HOME = HOME;
+// The fakes only: the services' stop goes to tests/fakes/bin/launchctl, never to this machine's launchd.
+process.env.ALTA_SANDBOX = "1";
+process.env.ALTA_BIN_PATH = join(ROOT, "tests/fakes/bin");
 process.env.ALTA_WORKSHOP_SKILLS = join(HOME, "skills");
 process.env.ALTA_OS_REPO = join(HOME, "core");
 const MANIFEST = `layer: owner
@@ -55,7 +58,7 @@ describe("workflow.remove", () => {
     expect(ex.validate({ id: "briefing" })).toEqual([]);
     expect(ex.validate({ id: "nope" }).length).toBeGreaterThan(0);
     const probe = await ex.probe({ id: "briefing" });
-    expect(probe).toEqual({ links: ["ai-news.py", "sunrise.py", "title"], skills: ["morning-briefing", "bedtime-briefing"], manifest: true });
+    expect(probe).toEqual({ links: ["ai-news.py", "sunrise.py", "title"], skills: ["morning-briefing", "bedtime-briefing"], manifest: true, services: [] });
     const card = ex.plan({ id: "briefing" }, probe);
     expect(card.title).toEqual({ en: "Uninstall: Briefs", fr: "Désinstaller : Points du jour" });
     expect(card.body.en).toContain("3 command(s) of ~/.local/bin (ai-news.py, sunrise.py, title)");
@@ -82,8 +85,31 @@ describe("workflow.remove", () => {
     await ex.run({ id: "briefing" });
     // Run again: nothing left, it says so.
     expect(ex.plan({ id: "briefing" }, await ex.probe({ id: "briefing" })).body.en).toBe("Nothing of Briefs is left on this machine.");
-    expect(await ex.run({ id: "briefing" })).toMatchObject({ ok: true, archived: { links: [], skills: [] }, manifest: false });
+    expect(await ex.run({ id: "briefing" })).toMatchObject({ ok: true, archived: { links: [], skills: [], services: [] }, manifest: false });
     expect(existsSync(join(bin, "rm-deliver"))).toBe(true);
+  });
+
+  it("stops the services the module's chart owns, and archives their files", async () => {
+    if (process.platform !== "darwin") return;
+    const agents = join(HOME, "Library/LaunchAgents"), plist = join(agents, "ai.altasystem.local-voice.plist");
+    mkdirSync(agents, { recursive: true });
+    writeFileSync(plist, "<plist/>");
+    writeFileSync(join(agents, "ai.altasystem.other.plist"), "<plist/>");
+    writeFileSync(join(HOME, ".fake-launchd.json"), JSON.stringify({ loaded: ["ai.altasystem.local-voice", "ai.altasystem.other"] }));
+    const ex = (await import("../server/exec/workflow-remove.mjs" as any)).default;
+    const probe = await ex.probe({ id: "local-voice" });
+    expect(probe.services).toEqual(["ai.altasystem.local-voice"]);
+    const card = ex.plan({ id: "local-voice" }, probe);
+    expect(card.body.en).toContain("Its service ai.altasystem.local-voice stops, and its file goes to the archive.");
+    expect(card.body.fr).toContain("Son service ai.altasystem.local-voice s'arrête");
+    expect(await ex.run({ id: "local-voice" })).toMatchObject({ ok: true, archived: { services: ["ai.altasystem.local-voice"] } });
+    expect(JSON.parse(readFileSync(join(HOME, ".fake-launchd.json"), "utf8")).loaded).toEqual(["ai.altasystem.other"]);
+    expect(existsSync(plist)).toBe(false);
+    expect(existsSync(join(agents, "ai.altasystem.other.plist"))).toBe(true);
+    const day = readdirSync(join(HOME, ".local/share/archive"))[0];
+    expect(readdirSync(join(HOME, ".local/share/archive", day, "local-voice")).some(f => f.startsWith("ai.altasystem.local-voice.plist."))).toBe(true);
+    // Nothing left: run again, nothing stopped.
+    expect((await ex.probe({ id: "local-voice" })).services).toEqual([]);
   });
 
   it("its card, through the runs engine, says how to undo it: add the chart again", async () => {

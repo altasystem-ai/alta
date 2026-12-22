@@ -6,6 +6,9 @@
 //     helper `workshopSkills`, $ALTA_WORKSHOP_SKILLS when set), as its installer copied them.
 //   - its entry in the owner's MANIFEST.yaml (`modules.<id>`, the one its install wrote with the source
 //     alta-system/workflows/<id>), committed alone when the file was clean, as the install does.
+//   - each service the module's chart owns (`services[]`, alta-chart §9) that has its file here: it is stopped
+//     (macOS `launchctl bootout gui/<uid>/<label>`, Linux `systemctl --user disable --now <unit>`), and its file
+//     (~/Library/LaunchAgents/<label>.plist, ~/.config/systemd/user/<unit>.service) goes to the archive.
 // Then the system map is collected again (`alta-map collect`), so a module just taken off no longer reads as running:
 // adding the chart again right after installs it, instead of finding it there from the last collect.
 // What it requires (packages, other modules) stays: another chart may use them. Proof: the run's result.
@@ -13,6 +16,7 @@
 import { execFile } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, renameSync, writeFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
+import { platform, userInfo } from "node:os";
 import { argsProblems } from "./args.mjs";
 import { HOME, ROOT } from "../lib/paths.mjs";
 import { helpers } from "../runtimes/index.mjs";
@@ -23,6 +27,19 @@ const t = (en, fr) => ({ en, fr });
 const binDir = () => join(HOME, ".local/bin");
 const skillsDir = () => process.env.ALTA_WORKSHOP_SKILLS || helpers().workshopSkills?.() || "";
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const LABEL = /^[A-Za-z0-9][A-Za-z0-9._@-]{0,120}$/;
+const uid = () => { try { return userInfo().uid; } catch { return process.getuid?.() ?? 501; } };
+
+/** A service of the chart on this system: its label, its file and the command that stops it; null when it has none here. */
+function serviceHere(s, os = platform()) {
+  const label = os === "darwin" ? s?.label?.macos : os === "linux" ? s?.label?.linux : undefined;
+  if (typeof label !== "string" || !LABEL.test(label)) return null;
+  if (os === "darwin") return { label, file: join(HOME, "Library/LaunchAgents", `${label}.plist`), stop: ["launchctl", ["bootout", `gui/${uid()}/${label}`]] };
+  const unit = label.endsWith(".service") ? label : `${label}.service`;
+  return { label, file: join(HOME, ".config/systemd/user", unit), stop: ["systemctl", ["--user", "disable", "--now", unit]] };
+}
+/** The services of the module's chart whose file is on this machine. */
+const servicesLeft = id => (chartOf(id)?.services ?? []).map(s => serviceHere(s)).filter(s => s && existsSync(s.file));
 
 /** The module's chart, from the modules of this checkout; null when it has none. */
 function chartOf(id) {
@@ -45,7 +62,7 @@ function manifestEntry(text, id) {
 }
 const run = (cmd, argv, opts = {}) => new Promise(res => execFile(cmd, argv, { timeout: 180_000, env: childEnv(), ...opts }, (e, out, err) => res({ code: e ? (e.code ?? 1) : 0, out: String(out ?? ""), err: String(err ?? "") })));
 
-/** What the module left on the machine: `{ links: [name], skills: [slug], manifest: boolean }`, read only. */
+/** What the module left on the machine: `{ links: [name], skills: [slug], manifest: boolean, services: [label] }`, read only. */
 export function leftBy(id) {
   const mine = [`${sep}modules${sep}${id}${sep}`, `${sep}overlays${sep}${id}${sep}hooks${sep}`];
   const links = [];
@@ -64,7 +81,7 @@ export function leftBy(id) {
   const man = manifestFile();
   let manifest = false;
   try { manifest = !!(man && manifestEntry(readFileSync(man, "utf8"), id)); } catch { /* unreadable: left as is */ }
-  return { links, skills, manifest };
+  return { links, skills, manifest, services: servicesLeft(id).map(s => s.label) };
 }
 
 /** Takes `modules.<id>` out of the owner's MANIFEST.yaml; commits it alone when the file was clean. True when it did. */
@@ -91,20 +108,21 @@ export default {
   plan(a, probe) {
     const name = chartOf(a.id)?.title;
     const en = name?.en ?? a.id, fr = name?.fr ?? name?.en ?? a.id;
-    const { links = [], skills = [], manifest = false } = probe ?? {};
-    const none = !links.length && !skills.length && !manifest;
+    const { links = [], skills = [], manifest = false, services = [] } = probe ?? {};
+    const none = !links.length && !skills.length && !manifest && !services.length;
     const what = { en: [links.length ? `${links.length} command(s) of ~/.local/bin (${links.join(", ")})` : "", skills.length ? `the skill(s) ${skills.join(", ")}` : ""].filter(Boolean).join(" and "),
       fr: [links.length ? `${links.length} commande(s) de ~/.local/bin (${links.join(", ")})` : "", skills.length ? `la ou les compétences ${skills.join(", ")}` : ""].filter(Boolean).join(" et ") };
     const archived = what.en ? t(`${what.en} go to the archive (~/.local/share/archive), nothing is deleted.`, `${what.fr} vont dans l'archive (~/.local/share/archive), rien n'est effacé.`) : null;
     const listed = manifest ? t("Its line in MANIFEST.yaml is taken out.", "Sa ligne de MANIFEST.yaml est retirée.") : null;
+    const stopped = services.length ? t(`Its service ${services.join(", ")} stops, and its file goes to the archive.`, `Son service ${services.join(", ")} s'arrête, et son fichier va dans l'archive.`) : null;
     return {
       summary: `Take the module ${a.id} off this machine`,
       title: t(`Uninstall: ${en}`, `Désinstaller : ${fr}`),
       body: none
         ? t(`Nothing of ${en} is left on this machine.`, `Il ne reste rien de ${fr} sur cette machine.`)
-        : t([archived?.en, listed?.en, "What it requires stays: another chart may use it."].filter(Boolean).join(" "),
-          [archived?.fr, listed?.fr, "Ce dont il a besoin reste : un autre chart peut s'en servir."].filter(Boolean).join(" ")),
-      writes: none ? [] : [...links.map(n => `~/.local/bin/${n} (to the archive)`), ...skills.map(s => `${skillsDir().replace(HOME, "~")}/${s} (to the archive)`), ...(manifest ? [`MANIFEST.yaml: modules.${a.id} (taken out)`] : [])],
+        : t([stopped?.en, archived?.en, listed?.en, "What it requires stays: another chart may use it."].filter(Boolean).join(" "),
+          [stopped?.fr, archived?.fr, listed?.fr, "Ce dont il a besoin reste : un autre chart peut s'en servir."].filter(Boolean).join(" ")),
+      writes: none ? [] : [...links.map(n => `~/.local/bin/${n} (to the archive)`), ...skills.map(s => `${skillsDir().replace(HOME, "~")}/${s} (to the archive)`), ...(manifest ? [`MANIFEST.yaml: modules.${a.id} (taken out)`] : []), ...services.map(l => `the service ${l} (stopped, its file to the archive)`)],
       reversible: false,
       undo: { how: "command", command: "", text: t("Adding the chart again installs the module again.", "Ajouter de nouveau le chart réinstalle le module.") },
     };
@@ -113,21 +131,28 @@ export default {
   async run(a, { log } = {}) {
     try {
       const { links, skills } = leftBy(a.id);
+      const services = servicesLeft(a.id);
       const stamp = new Date().toISOString();
       const arch = join(HOME, ".local/share/archive", stamp.slice(0, 10), a.id);
       const suffix = stamp.slice(11, 19).replace(/:/g, "");
-      if (links.length || skills.length) mkdirSync(join(arch, "skills"), { recursive: true });
+      if (links.length || skills.length || services.length) mkdirSync(join(arch, "skills"), { recursive: true });
+      // Its services first: a running one would keep the commands taken away below.
+      for (const s of services) {
+        const r = await run(bin(s.stop[0]), s.stop[1]);
+        log?.(r.code ? `${s.stop[0]} ${s.stop[1][0]} ${s.label} exited ${r.code}: ${(r.err || r.out).trim().slice(-200)}` : `stopped the service ${s.label}`);
+        renameSync(s.file, join(arch, `${s.file.split("/").pop()}.${suffix}`)); log?.(`archived ${s.file.replace(HOME, "~")}`);
+      }
       for (const n of links) { renameSync(join(binDir(), n), join(arch, `${n}.${suffix}`)); log?.(`archived ~/.local/bin/${n}`); }
       for (const s of skills) { renameSync(join(skillsDir(), s), join(arch, "skills", `${s}.${suffix}`)); log?.(`archived the skill ${s}`); }
       const manifest = await unlist(a.id, log);
-      if (!links.length && !skills.length && !manifest) log?.(`nothing of ${a.id} was left on this machine`);
+      if (!links.length && !skills.length && !manifest && !services.length) log?.(`nothing of ${a.id} was left on this machine`);
       // The system map again, so the module no longer reads as running (a missing alta-map: the next collect does it).
       const map = bin("alta-map");
       if (map.includes("/")) {
         const r = await run(map, ["collect"]);
         log?.(r.code ? `alta-map collect exited ${r.code}: ${(r.err || r.out).trim().slice(-200)}` : "the system map is collected again");
       }
-      return { ok: true, archived: { links, skills }, manifest };
+      return { ok: true, archived: { links, skills, services: services.map(s => s.label) }, manifest };
     } catch (e) { return { ok: false, error: String(e?.message ?? e).slice(0, 300) }; }
   },
 };
