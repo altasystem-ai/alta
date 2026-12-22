@@ -469,6 +469,21 @@ describe("alta.game/0.3 for authors", () => {
     expect(h.reserved).toEqual([]);
     expect((await alta(["help"])).out).toContain("alta.chart/0.1");
   });
+
+  it("alta help <command>, alta <command> --help and -h: its arguments, options and examples, exit 0, nothing run", async () => {
+    const by = await alta(["help", "package"]);
+    expect(by.code).toBe(0);
+    for (const x of ["alta package <dir>", "Arguments:", "--public", "Examples:", "/reference/cli/package"]) expect(by.out).toContain(x);
+    expect((await alta(["package", "--help"])).out).toBe(by.out);
+    expect((await alta(["pack", ".", "-h"])).out).toBe(by.out);
+    expect((await alta(["lint", "--help"])).out).not.toContain("--game");   // an app's option: in the app's own help
+    expect((await alta(["world", "new", "--help"])).out).toContain("alta world new <genre> <dir>");
+    expect((await alta(["help", "world"])).out).toContain("alta world template");
+    expect((await alta(["help", "mcp"])).out).toContain("alta mcp --author");
+    expect((await alta(["help", "nope"])).code).toBe(2);
+    // Every command has a help that names each of its options.
+    for (const c of COMMANDS) { const h = (await alta(["help", c.verb])).out; for (const o of c.options.filter(x => !x.space || x.space === "protocol")) expect(h, c.verb).toContain(`--${o.name}`); }
+  });
 });
 
 describe("parseArgs", () => {

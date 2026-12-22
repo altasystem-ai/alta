@@ -102,6 +102,7 @@ run "manifests: [platforms] everywhere (test_manifests.py)" $PY -I $E/tests/test
 run "core agents: declared automations = engine wake (test_core_agents_chart.py)" $PY -I $E/tests/test_core_agents_chart.py $ROOT
 run "runtimes: the manifests and the chart shapes (test_runtimes.py)" $PY -I $E/tests/test_runtimes.py $ROOT
 run "steps: the contract of STEPS.md (test_steps.py)" $PY -I $E/tests/test_steps.py
+run "machine: what a step reads before it writes (test_machine_reads.py)" $PY -I $E/tests/test_machine_reads.py
 run "fresh start: set a previous install aside (test_fresh_start.py)" $PY -I $E/tests/test_fresh_start.py
 run "machine steps (test_bootstrap_machine.py)"    $PY -I $E/tests/test_bootstrap_machine.py $E
 run "test_python_floor.py (system python 3.9)"     /usr/bin/python3 -I $E/tests/test_python_floor.py $E
