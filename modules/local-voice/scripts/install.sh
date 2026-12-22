@@ -117,7 +117,15 @@ EOF
   else
     print "WRITE LaunchAgent $LV_AGENT (127.0.0.1:$LV_PORT)"
     if (( ! DRY )); then mkdir -p ${LV_PLIST:h} $LV_DATA/voice-server ${LV_LOG:r} ${LV_LOG:h}; print -r -- $plist > $LV_PLIST.tmp && mv $LV_PLIST.tmp $LV_PLIST
-      $LV_LAUNCHCTL bootout gui/$UID/$LV_AGENT >/dev/null 2>&1 || true; fi
+      # launchd takes a moment to let go of a service it stops (it still answers `print` meanwhile): wait until it is
+      # gone, or the load below would be skipped and the server would stay stopped.
+      if $LV_LAUNCHCTL print gui/$UID/$LV_AGENT >/dev/null 2>&1; then
+        $LV_LAUNCHCTL bootout gui/$UID/$LV_AGENT >/dev/null 2>&1 || true
+        n=$(( ${ALTA_LV_STOP_WAIT:-20} * 2 ))
+        for (( i = 0; i < n; i++ )); do $LV_LAUNCHCTL print gui/$UID/$LV_AGENT >/dev/null 2>&1 || break; sleep 0.5; done
+        if $LV_LAUNCHCTL print gui/$UID/$LV_AGENT >/dev/null 2>&1; then print "FAIL $LV_AGENT did not stop: it still runs its old settings ($LV_LOG)"; exit 1; fi
+      fi
+    fi
   fi
   busy=$( { /usr/sbin/lsof -nP -iTCP:$LV_PORT -sTCP:LISTEN 2>/dev/null || true; } | awk 'NR==2{print $1 " pid " $2}')
   [[ -n $busy ]] && ! lv_server_ok && print "WARN port $LV_PORT is used by $busy: set LOCAL_VOICE_PORT to a free port and run this again"
