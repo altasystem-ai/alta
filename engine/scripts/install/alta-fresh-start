@@ -924,6 +924,22 @@ def merge(m, inv):
                                    "dumped": False, "renamed_to": "%s_before_fresh_%s" % (d["name"], ts), "renamed": False})
 
 
+def newer_only(m, inv):
+    """The inventory without what is the backup's own and in its place: what a stopped apply had not moved yet, and what
+    a stopped restore already put back. The rest is a newer install's."""
+    here = [x["from"] for x in m["moves"] if not x.get("absent") and (not x.get("done") or x.get("back"))]
+
+    def own(path):
+        return any(path == h or path.startswith(h + "/") or h.startswith(path + "/") for h in here)
+
+    dbs = {d["name"] for d in m["databases"] if not d.get("renamed") or d.get("back")}
+    # A label with no file of its own is the old install's when apply had not stopped it.
+    labels = {s["label"] for s in m["services"] if not s["plist"] and not s.get("stopped")}
+    return dict(inv, folders=[f for f in inv["folders"] if not own(f["from"])],
+                services=[s for s in inv["services"] if not (own(s["plist"]) if s["plist"] else s["label"] in labels)],
+                postgres=dict(inv["postgres"], databases=[d for d in inv["postgres"]["databases"] if d["name"] not in dbs]))
+
+
 def take_aside(m, folder):
     """Stops, backs up and moves: F2, F3, F4. False at the first failure (the manifest says how far it went)."""
     return (stop_services(m, folder) and back_up_databases(m, folder) and stop_services(m, folder, database=True)
@@ -1046,11 +1062,12 @@ def cmd_restore(ref):
         if m.get("status") == "restored":
             R.line("OK", "R1", "this backup was already put back on %s" % str(m.get("restored", ""))[:10])
             return answer("restore", "ok", backup=tilde(folder))
-        # 1. Whatever runs now (a newer install) is set aside first, into this backup, never deleted.
+        # 1. Whatever runs now (a newer install) is set aside first, into this backup, never deleted. What of this backup
+        #    is in its place (apply or a restore stopped midway) stays there.
         sub = m.get("replaced") or "replaced-" + stamp()
         m["replaced"], m["status"] = sub, "restoring"
         save(folder, m)
-        inv = inventory()
+        inv = newer_only(m, inventory())
         rpath = os.path.join(folder, sub)
         rm = read_json(os.path.join(rpath, "manifest.json"))
         if not rm:
@@ -1086,7 +1103,7 @@ def cmd_restore(ref):
         # 3. The database under its name again. Alta's own Postgres first: its data folder and its file are back.
         lc = program("ALTA_FRESH_LAUNCHCTL", "/bin/launchctl")
         for s in m["services"]:
-            if s["label"] != PG_SERVICE or not s.get("loaded") or not s.get("plist") or s.get("started"):
+            if s["label"] != PG_SERVICE or not s.get("loaded") or not s.get("plist") or s.get("started") or not s.get("stopped"):
                 continue
             rc, out, err = run([lc, "bootstrap", "gui/%d" % uid(), untilde(s["plist"])], timeout=60) if lc else (127, "", "launchctl missing")
             R.line("OK" if rc == 0 else "WARN", "R3", "%s %s" % (s["label"], "started" if rc == 0 else "not started (%s)" % short(err or out)))
@@ -1111,8 +1128,9 @@ def cmd_restore(ref):
             save(folder, m)
             R.line("OK", "R3", "%s is %s again" % (db["renamed_to"], db["name"]))
         # 4. The services that ran before, started again from their files.
+        running = launchctl_labels() or set()
         for s in m["services"]:
-            if not s.get("loaded") or not s.get("plist") or s.get("started"):
+            if not s.get("loaded") or not s.get("plist") or s.get("started") or s["label"] in running:
                 continue
             rc, out, err = run([lc, "bootstrap", "gui/%d" % uid(), untilde(s["plist"])], timeout=60) if lc else (127, "", "launchctl missing")
             R.line("OK" if rc == 0 else "WARN", "R4", "%s %s" % (s["label"], "started" if rc == 0 else "not started (%s)" % short(err or out)))
