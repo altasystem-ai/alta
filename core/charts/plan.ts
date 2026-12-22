@@ -97,8 +97,8 @@ export function partTitle(p: ChartPart, args: Record<string, unknown>, undo = fa
   if (p.title && !undo) return p.title as T2;
   const x = String(args.agent ?? args.flow ?? args.server ?? args.key ?? args.id ?? args.model ?? args.ref ?? args.pkg ?? "");
   const auto = (c?.automations ?? []).find(a => a?.key === (p.args as Record<string, unknown> | undefined)?.key)?.title as T2 | undefined;
-  // An automation of a project is taken away with its instance, not turned off (RFC 0047).
-  if (undo && p.do === "automation.enable" && args.project !== undefined) return t(`Remove: ${auto?.en ?? x}`, `Retirer : ${auto?.fr ?? auto?.en ?? x}`);
+  // An automation its own step made is taken away with its instance, not turned off (RFC 0047).
+  if (undo && p.do === "automation.enable" && args.chart !== undefined) return t(`Remove: ${auto?.en ?? x}`, `Retirer : ${auto?.fr ?? auto?.en ?? x}`);
   if (auto && (p.do === "automation.enable" || p.do === "automation.disable")) {
     return (undo ? INVERSE[p.do] : p.do) === "automation.enable" ? t(`Turn on: ${auto.en}`, `Activer : ${auto.fr ?? auto.en}`) : t(`Turn off: ${auto.en}`, `Désactiver : ${auto.fr ?? auto.en}`);
   }
@@ -628,13 +628,20 @@ function mainArg(onMain: readonly string[] | undefined, d: string, args: Record<
   if ((d === "agent.create" || d === "agent.archive") && typeof args.agent === "string" && onMain?.includes(args.agent)) args.main = true;
 }
 
+/** Whether the chart gives this automation to the machine's main agent: no part creates that agent, so the step makes it. */
+const automationOnMain = (c: Pick<Chart, "automations">, key: unknown): boolean => (c.automations ?? []).some(a => a?.key === key && a?.agent === "main");
+
 /** In a project instance: `<space>--<project>--<key>`, with the instance the step acts for (RFC 0047). */
-function spacedKey(o: Pick<PlanOptions, "space" | "project">, chart: string, d: string, args: Record<string, unknown>) {
+function spacedKey(o: Pick<PlanOptions, "space" | "project">, c: Pick<Chart, "id" | "automations">, d: string, args: Record<string, unknown>) {
+  const chart = c.id;
+  // The instance is the plan's to say, never the chart's own arguments.
+  if (d === "automation.enable" || d === "automation.disable") { delete args.chart; delete args.space; delete args.project; }
   const { space, project } = o;
   if (project && (d === "automation.enable" || d === "automation.disable") && typeof args.key === "string") {
     Object.assign(args, { key: projectKey(space, project, args.key), chart, space: space ?? "default", project });
     return;
   }
+  if ((d === "automation.enable" || d === "automation.disable") && automationOnMain(c, args.key)) Object.assign(args, { chart, ...(space && space !== "default" ? { space } : {}) });
   if (space && space !== "default" && (d === "automation.enable" || d === "automation.disable" || d === "automation.run") && typeof args.key === "string") args.key = runtimeName(space, args.key);
 }
 
@@ -701,7 +708,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     }
     mainArg(o.onMain, p.do, args);
     // An automation's step names it by its key, which is the runtime's own name there: `<space>--<key>`.
-    spacedKey(o, c.id, p.do, args);
+    spacedKey(o, c, p.do, args);
     // The secrets an MCP server asks are typed at its step (§10a): one input each, feeding secret1 … secret4.
     const secrets = p.do === "mcp.add" ? mcpSecrets(mcpOf(c)[String(p.args?.server ?? "")] as McpServer) : [];
     for (const x of secrets) args[x.arg] = { input: x.arg };
@@ -854,7 +861,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove" || inv === "alta.disconnect") args.chart = c.id;
     if (args.chart && o.space && o.space !== "default") args.space = o.space;
     mainArg(o.onMain, inv, args);
-    spacedKey(o, c.id, inv, args);
+    spacedKey(o, c, inv, args);
     push({ id: `retire-${p.id}`, kind: "action", title: partTitle(p, args, true, c), run: { do: inv, args } } as Step);
   }
 
@@ -887,7 +894,7 @@ export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
     if (inv === "agent.archive" || inv === "mcp.remove" || inv === "flow.remove" || inv === "alta.disconnect") args.chart = c.id;
     if (args.chart && o.space && o.space !== "default") args.space = o.space;
     mainArg(o.onMain, inv, args);
-    spacedKey(o, c.id, inv, args);
+    spacedKey(o, c, inv, args);
     undo.push({ id: `undo-${p.id}`, kind: "action", title: partTitle(p, args, true, c), run: { do: inv, args }, check: undone(`undo-${p.id}`) } as Step);
   }
   // The last instance that uses a server of the space takes it away (RFC 0020 §9): its declarer was removed before it.

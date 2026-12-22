@@ -738,8 +738,9 @@ times are whoever declares it's), `RuntimeSilent` (the runtime did not answer), 
 line). The server checks what a runtime answers field by field (`core/automations/automation.ts`) and drops what is
 not of its form.
 
-**With `owner`** (RFC 0047), the server writes the automation a chart installed in a project declares, under the `key` it
-gives (`<space>--<project>--<key>`). An automation with that key that is not there is made, on; one whose label is of the
+**With `owner`** (RFC 0047), the server writes the automation a chart declares for a role of its project or for the
+machine's main agent (`agent: "main"`), under the `key` it gives (`<space>--<project>--<key>`; `<key>`, or
+`<space>--<key>` in a space other than `default`). An automation with that key that is not there is made, on; one whose label is of the
 same `chart`, `space` and `project` (any `revision`) is changed and keeps its state; any other is `ChartOwned`. The label
 is written with it. `automation.remove` with `owner` follows the same rule, takes the label away, and answers `{}` when
 the automation is already gone.
@@ -875,7 +876,7 @@ written in the dispatcher).
 | `skill.install` | `agent.render` with `skills` only (the step's agent, `main` by default), and the `owner` label of the chart whose part it is |
 | `skill.give` | `agent.render` with `skills: [{ id, dir }]` only: a skill made on the machine, `dir` the folder of its revision in the store. The adapter copies it into the agent's own skills (`main` too) |
 | `agent.render-main` | `agent.render { agent: "main", name }`: the runtime's own main agent's name only |
-| `automation.enable`, `automation.disable`, `automation.run` | `automation.set` `on`, `off`, `once` (the automation's agent). In a project instance (`project` in the step), `automation.enable` is `automation.write` and `automation.disable` is `automation.remove`, with the `owner` label (§3.6) |
+| `automation.enable`, `automation.disable`, `automation.run` | `automation.set` `on`, `off`, `once` (the automation's agent). For an automation no part creates with its agent (`chart` in the step: a project instance's, or one of the main agent), `automation.enable` is `automation.write` and `automation.disable` is `automation.remove`, with the `owner` label (§3.6) |
 | `runtime.bind { kind, provider, primary? }` | `bind { kind, provider, primary }` (a mind: the runtime then can think with it; with `primary`, its default model. A channel, with `primary`: the runtime's destination for automatic messages, the server adding `args.to`, RFC 0041) |
 | `channel.connect`, `channel.pair-approve`, `channel.reconnect` | `bind { kind: "channel" }` |
 | `channel.group { channel, group, agent, chat?, topic?, name? }` | `bind { kind: "channel", provider, args: { group, agent, chat?, topic?, name? } }`: a space's group (its runtime name `<space>--<talk id>`) routed to one agent: the whole group, one topic, or a topic the bot makes once, named `name` (`topic: "new"`). The owner creates the group, adds the bot and sends /start in it (a bot cannot create a group); without `chat` and none kept, the run finds the group from that /start, the runtime's own reader of the bot's messages paused meanwhile, and keeps its address in its own map. The person who sent /start may write in the group. The run says the fix when the bot cannot read the group or make topics there |

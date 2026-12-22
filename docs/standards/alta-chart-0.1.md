@@ -1365,6 +1365,10 @@ Rules:
   written there would reach the agent as written (`chart.render-skill`).
 - An automation is always created **off**. Only a part that runs `automation.enable` turns it on, with a plan card
   (`chart.automation-enabled`). In a project chart nothing makes it before that part (section 3b).
+- **An automation of the main agent** (`agent: "main"`) is made by the part that turns it on: no part of the chart
+  creates that agent. At least one part `automation.enable` names it by its `key`, else it is refused
+  (`chart.automation`). That step makes it, on, with the chart's owner label; a new version that changes its entry, its
+  message or its schedule writes it again; the removal of the instance takes it away, and the main agent stays.
 - `schedule` is required unless the automation has an `x-<runtime>` block that starts it; such an automation is
   `optional` or the chart accepts only that runtime (`chart.runtime-extension`). `x-openclaw.trigger` is a file the
   runtime runs as code: only for origin `alta` (`chart.trigger-alta`).
