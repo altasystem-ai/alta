@@ -148,6 +148,27 @@ describe("a group the owner sends /start in", () => {
     expect((await call("bind", a, "apply")).ok).toBe(true);
     expect(config().bindings.some((b: any) => b.agentId === "lune--lead" && b.match.peer.id === chat)).toBe(true);
   });
+  it("an undo takes back only its own route: the ones other agents got since stay", async () => {
+    keep();
+    writeFileSync(join(home, ".fake-openclaw-config.json"), "{}");
+    const [shared, one, two] = ["-1007770001111", "-1007770002222", "-1007770003333"];
+    for (const c of [shared, one, two]) state.chats[c] = { title: "T", is_forum: true, bot: { status: "administrator", can_manage_topics: true } };
+    // two agents in one group: the first one's undo keeps the group and the second one's topic
+    const a = bind({ group: "lune--shared", agent: "lune--lead", topic: "new", name: "Ada", chat: shared });
+    const b = bind({ group: "lune--shared", agent: "lune--writer", topic: "new", name: "Iris", chat: shared });
+    const [ra, rb] = [await call("bind", a, "apply"), await call("bind", b, "apply")];
+    expect((await call("bind", { ...a, result: ra }, "undo")).ok).toBe(true);
+    expect(config()[`channels.telegram.groups.${shared}`]).toEqual({ requireMention: false });
+    expect(config()[`channels.telegram.groups.${shared}.topics.${rb.topic}.agentId`]).toBe("lune--writer");
+    expect(groups()["lune--shared"].topics).toEqual({ "lune--writer": rb.topic });
+    // two groups, one agent each: the first one's undo keeps the second one's route
+    const c = bind({ group: "lune--one", agent: "lune--lead", chat: one });
+    const rc = await call("bind", c, "apply");
+    expect((await call("bind", bind({ group: "lune--two", agent: "lune--writer", chat: two }), "apply")).ok).toBe(true);
+    expect((await call("bind", { ...c, result: rc }, "undo")).ok).toBe(true);
+    expect(config().bindings.map((x: any) => x.match.peer.id)).toEqual([two]);
+    expect(groups()["lune--one"]).toBeUndefined();
+  });
 });
 
 describe("the check of an agent's route in a group", () => {

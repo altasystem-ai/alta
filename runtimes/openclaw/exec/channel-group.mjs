@@ -28,7 +28,7 @@
 //           createForumTopic (topic "new", once), then
 //           openclaw config set channels.telegram.groups.<chat>.topics.<topic>.agentId "<agent>" --strict-json, or
 //           openclaw config set bindings <the array, this route in place> --strict-json
-//   undo    the routes, the group's senders and its key as they were; the map as it was. A topic made stays in
+//   undo    this run's route, the group's senders and its key as they were, unless another agent uses the group since. A topic made stays in
 //           Telegram (the card says so).
 //
 // A group or topic already routed to another agent that the adapter did not route is never taken: the card says so.
@@ -129,8 +129,8 @@ export default {
       ? say("Alta does not keep the bot's token: connect the bot with its token typed in the card first (not in a Terminal window).",
         "Alta ne garde pas le jeton du bot : brancher d'abord le bot avec son jeton saisi dans la carte (pas dans une fenêtre Terminal).")
       : null;
-    const undo = { how: "auto", text: say("The routes and the group's senders before come back, and the group leaves OpenClaw's list when this step added it. A topic made stays in Telegram.",
-      "Les routes et les expéditeurs du groupe d'avant reviennent, et le groupe quitte la liste d'OpenClaw quand cette étape l'y a mis. Un sujet créé reste dans Telegram.") };
+    const undo = { how: "auto", text: say("The route and the group's senders before come back, and the group leaves OpenClaw's list when this step added it and no other agent uses it. A topic made stays in Telegram.",
+      "La route et les expéditeurs du groupe d'avant reviennent, et le groupe quitte la liste d'OpenClaw quand cette étape l'y a mis et qu'aucun autre agent ne s'en sert. Un sujet créé reste dans Telegram.") };
     const to = made ? say(`a new topic “${a.name}”, made by the bot`, `un nouveau sujet « ${a.name} », créé par le bot`) : null;
     if (!probe?.chat) {
       const min = Math.round(FIND_WAIT_MS() / 60000) || 1;
@@ -267,14 +267,32 @@ export default {
   async undo(a, { result, signal, log } = {}) {
     if (!result?.ok || !result.before || !CHAT.test(String(result.chat))) return { ok: false, error: "nothing to undo" };
     const { chat, before } = result;
-    const r = result.topic
-      ? await oc(before.topic ? setArgs(topicKey(chat, result.topic), before.topic) : ["config", "unset", topicKey(chat, result.topic)], { signal, timeout: 30000 })
-      : await oc(before.bindings ? setArgs("bindings", before.bindings) : ["config", "unset", "bindings"], { signal, timeout: 30000 });
+    // Only what this run changed goes back: a route another agent got since, in this group or another, stays.
+    let r;
+    if (result.topic) r = await oc(before.topic ? setArgs(topicKey(chat, result.topic), before.topic) : ["config", "unset", topicKey(chat, result.topic)], { signal, timeout: 30000 });
+    else {
+      const now = await get("bindings", signal);
+      if (!now) return { ok: false, error: "openclaw config get did not answer" };
+      const old = Array.isArray(before.bindings) ? before.bindings.filter(b => isRoute(b, chat)) : [];
+      const list = [...(Array.isArray(now.value) ? now.value : []).filter(b => !isRoute(b, chat)), ...old];
+      r = await oc(list.length || before.bindings ? setArgs("bindings", list) : ["config", "unset", "bindings"], { signal, timeout: 30000 });
+    }
     if (!r.ok) return { ok: false, error: why(r, "the route before was not put back") };
-    if (!before.group) await oc(["config", "unset", groupKey(chat)], { signal, timeout: 30000 });
-    else await oc(before.allow ? setArgs(allowKey(chat), before.allow) : ["config", "unset", allowKey(chat)], { signal, timeout: 30000 });
     const all = groupMap();
-    if (before.map) all[result.group] = before.map; else delete all[result.group];
+    const now = isObj(all[result.group]) ? all[result.group] : {};
+    const topics = { ...(isObj(now.topics) ? now.topics : {}) };
+    delete topics[a.agent];
+    const others = Object.keys(topics).some(x => !before.map?.topics?.[x]) || (!!now.agent && now.agent !== a.agent && now.agent !== before.map?.agent);
+    if (others) {
+      const { topics: _t, agent, ...rest } = now;
+      if (before.map?.topics?.[a.agent]) topics[a.agent] = before.map.topics[a.agent];
+      const whole = result.topic ? agent : agent === a.agent ? before.map?.agent : agent;
+      all[result.group] = { ...rest, ...(whole ? { agent: whole } : {}), ...(Object.keys(topics).length ? { topics } : {}) };
+    } else {
+      if (!before.group) await oc(["config", "unset", groupKey(chat)], { signal, timeout: 30000 });
+      else await oc(before.allow ? setArgs(allowKey(chat), before.allow) : ["config", "unset", allowKey(chat)], { signal, timeout: 30000 });
+      if (before.map) all[result.group] = before.map; else delete all[result.group];
+    }
     keepMap(all);
     log?.("group route put back", { group: result.group });
     return { ok: true };
