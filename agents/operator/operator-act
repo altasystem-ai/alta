@@ -279,6 +279,10 @@ def over_budget(st):
 
 def cmd_anomalies(args):
     st = load_status()
+    if not st and "--json" in args and not os.path.exists(os.path.join(LIFE, "status.json")):
+        # Before the first pulse (hourly: up to an hour after an install) there is nothing to read: an answer, not a failure.
+        print(json.dumps({"ts": None, "anomalies": None}))
+        return 0
     if not st:
         say("FAIL", "no status.json (pulse not running?)", as_json="--json" in args)
         return 1
