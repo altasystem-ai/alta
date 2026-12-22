@@ -49,10 +49,29 @@ for (let i = 0; ; i++) {
 const setup = page.locator("alta-setup"), title = setup.locator('h2[data-part="title"]');
 const part = p => setup.locator(`[data-part="${p}"]`).filter({ visible: true });
 const usable = (...ps) => setup.locator(ps.map(p => `[data-part="${p}"]:not([aria-disabled="true"])`).join()).filter({ visible: true });
-await page.getByRole("button", { name: "Start", exact: true }).click({ timeout: 30_000 });
+// A setup already begun on a kept VM opens where it was, without its first screen.
+const start = page.getByRole("button", { name: "Start", exact: true });
+await start.or(title).first().waitFor({ timeout: 30_000 });
+if (await start.count()) await start.click();
+
+/** Ends, by the app's own route, a sign-in the page left running on the server: it refuses any other run meanwhile. */
+async function endLeftSignin() {
+  const rows = execFileSync(SSH, [VM, "cat ~/.local/share/alta/world/logs/runs.jsonl 2>/dev/null || true"], { encoding: "utf8" }).split("\n").filter(Boolean).map(l => JSON.parse(l));
+  const left = rows.filter(r => r.executor === "signin.cli" && r.event === "start" && !rows.some(x => x.run === r.run && x.event === "end"));
+  for (const { run } of left) {
+    // From the page: the server takes only its own origin.
+    const status = await page.evaluate(([id, token]) => fetch("/api/runs/cancel", { method: "POST", headers: { "Content-Type": "application/json", "X-Alta-Token": token }, body: JSON.stringify({ id }) }).then(r => r.status), [run, hs.token]);
+    log(`APP DEFECT: the sign-in ${run} still ran after its page was closed, and would refuse the install ("a run is already going"); cancelled: HTTP ${status}`);
+  }
+}
 
 // The questions, one screen each, until the list of what is installed.
-for (let last = ""; ;) {
+let reopened = false;
+await title.waitFor({ timeout: 60_000 });
+const resumed = (await title.textContent()).trim() === "Installing";
+if (resumed) log("the setup was already installing: it goes on");
+await endLeftSignin();
+for (let last = ""; !resumed;) {
   await page.waitForFunction(l => { const t = document.querySelector('alta-setup h2[data-part="title"]')?.textContent; return t && t !== l; }, last, { timeout: 120_000 })
     .catch(() => finish(1, `still on "${last}" after two minutes`));
   last = (await title.textContent()).trim();
@@ -62,7 +81,15 @@ for (let last = ""; ;) {
   for (let asked = 0, end = Date.now() + STALL_MS; ; await page.waitForTimeout(500)) {
     if ((await title.textContent().catch(() => last))?.trim() !== last || await usable("install", "next", "keep").count()) break;
     if (!await setup.locator("alta-signin").count()) asked = 0;
-    else if (Date.now() - (asked ||= Date.now()) > 60_000) await finish(1, `"${last}" needs an account: install-app.sh --claude signs in before (claude-test-token.sh)`);
+    else if (Date.now() - (asked ||= Date.now()) > 30_000) {
+      if (reopened) await finish(1, `"${last}" needs an account: install-app.sh --claude signs in before (claude-test-token.sh)`);
+      // The account was put in the VM before: the page should see it once the program is there. Said, not hidden.
+      log(`APP DEFECT: "${last}" asks for an account that this Mac may already have; the page is opened again to see`);
+      await shot("defect-signin"); reopened = true; asked = 0;
+      await page.goto("about:blank"); await page.goto(`${hs.url}/?t=${hs.token}#setup`);
+      await title.waitFor({ timeout: 60_000 });
+      await endLeftSignin();
+    }
     if (Date.now() > end) await finish(2, `nothing moved on "${last}"`);
   }
   if ((await title.textContent()).trim() !== last) continue;
@@ -75,8 +102,8 @@ for (let last = ""; ;) {
   if (wanted && await wanted.count()) { log(`answer: ${WANT.shift()}`); await wanted.first().click(); }
   await part("next").click();
 }
-await part("install").click({ timeout: 60_000 });
-log("Install pressed");
+if (!resumed) { await part("install").click({ timeout: 60_000 }); log("Install pressed"); }
+else if (await part("try").count()) { await part("try").first().click(); log("Try now pressed"); }
 
 /** One question to the agent, in the VM, as the app sends it: the end of the test is its real answer. */
 async function askAgent() {

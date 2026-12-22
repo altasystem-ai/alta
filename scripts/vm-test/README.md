@@ -94,6 +94,8 @@ It prints one line per step, then `RESULT: 6 passed, 0 failed, 3 not tested (…
 folder. **PASS**: played to the end. **FAIL**: its cause and its screenshot; only the steps that need it are left out.
 **SKIPPED**: not tested, with what is missing and the command that gives it. Exit 0 without a FAIL.
 
+On the reMarkable, a test writes in the folder `/Alta-test` only, briefs included, and removes what it wrote.
+
 Read the summary only; open a screenshot when a step fails. On a VM kept with `--keep`, one step is played again alone:
 
 ```sh

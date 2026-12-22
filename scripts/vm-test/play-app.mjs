@@ -134,7 +134,21 @@ async function add(m, chart, answers = [], ms = 25 * 60_000) {
   if (!installed(m, chart)) throw new Error(`the page says ${chart} is added, the machine has no release of it`);
 }
 
+/** Changes one value of a chart on its own page. */
+async function change(m, chart, value, to) {
+  await open(m, `#charts/${chart}/change/${value}`);
+  const field = seen(m, ".charts-value-field");
+  await field.waitFor({ timeout: 30_000 });
+  if (await field.inputValue() === to) return;
+  await field.fill(to);
+  await seen(m, ".charts-remove-acts button").click();
+  await until(async () => await m.page.evaluate(() => location.hash) === `#charts/${chart}`, 5 * 60_000, `${chart}: "${value}" is not changed`, 1000);
+}
+
 // ---------------------------------------------------------------- the steps
+
+/** The one folder of the test accounts that a test writes in, and removes from. */
+const FOLDER = "/Alta-test";
 
 async function agent(m) {
   const said = await ask(m, "How much is 17 times 23? Answer with the number only.", 4 * 60_000);
@@ -171,6 +185,10 @@ const target = m => vm(m, "alta-hook param briefing delivery_target");
 
 async function briefs(m) {
   if (!installed(m, "briefing")) await add(m, "briefing", [kept("remarkable") ? "reMarkable" : "iPad"]);
+  await change(m, "briefing", "journal-folder", FOLDER);
+  const folder = vm(m, "alta-hook param briefing journal_folder");
+  if (folder !== FOLDER) throw new Error(`the page keeps ${FOLDER}, but the briefs still go to ${folder}`);
+  if (target(m) === "remarkable") vm(m, `rmapi mkdir ${FOLDER} >/dev/null 2>&1; true`);
   const since = Number(vm(m, "date +%s"));
   m.brief = { since };
   m.brief.said = await ask(m, "Make this morning's brief now, with the skill morning-briefing, and deliver it. Then say in one line where the PDF is.", 20 * 60_000);
@@ -194,8 +212,11 @@ async function delivery(m) {
     return `${name} is in iCloud Drive/${folder}`;
   }
   const list = vm(m, `rmapi ls "/${folder}"`);
-  if (!list.includes(name.replace(/\.pdf$/, ""))) throw new Error(`${name} is not on the reMarkable, in /${folder}`);
-  return `${name} is on the reMarkable, in /${folder}`;
+  const title = name.replace(/\.pdf$/, "");
+  if (!list.includes(title)) throw new Error(`${name} is not on the reMarkable, in /${folder}`);
+  // A brief of the same day is never written over: this one makes room for the next test.
+  if (`/${folder}` === FOLDER) vm(m, `rmapi rm '${FOLDER}/${title.replaceAll("'", "'\\''")}'`);
+  return `${name} was on the reMarkable, in /${folder}, then removed`;
 }
 
 async function automation(m) {
@@ -232,13 +253,13 @@ async function remarkable(m) {
   vm(m, `cd "$HOME/alta-test" 2>/dev/null || { mkdir -p "$HOME/alta-test" && cd "$HOME/alta-test"; }
 set -e
 echo "${name}" > page.txt; /usr/sbin/cupsfilter -m application/pdf page.txt > "${name}.pdf" 2>/dev/null
-rmapi mkdir /Alta-test >/dev/null 2>&1 || true
-rmapi put "${name}.pdf" /Alta-test >/dev/null
-rm -rf back && mkdir back && cd back && rmapi get "/Alta-test/${name}" >/dev/null
+rmapi mkdir ${FOLDER} >/dev/null 2>&1 || true
+rmapi put "${name}.pdf" ${FOLDER} >/dev/null
+rm -rf back && mkdir back && cd back && rmapi get "${FOLDER}/${name}" >/dev/null
 unzip -oq *.rmdoc 2>/dev/null || unzip -oq *.zip
 cmp "$(ls *.pdf | head -1)" "../${name}.pdf"
-rmapi rm "/Alta-test/${name}" >/dev/null`, { timeout: 180_000 });
-  return "sent to /Alta-test, read back the same, then removed";
+rmapi rm "${FOLDER}/${name}" >/dev/null`, { timeout: 180_000 });
+  return "sent to the reMarkable, read back the same, then removed";
 }
 
 async function telegram(m) {
