@@ -86,7 +86,8 @@ describe.each([["machine", "my-module.daily"], ["atelier", "atelier--my-module.d
   it("removed by hand in the runtime: the guard puts it back once, through the same step", async () => {
     const guard = await import("../server/charts/guard.mjs" as any);
     const EX = (await import("../server/exec/automation-toggle.mjs" as any)).default.byId;
-    const kept = await job(), ran: any[] = [], T = Date.now();
+    const kept = await job(), ran: any[] = [];
+    const T = Date.now() + 600_000;   // later than any reading the steps before left behind, so that both rounds read again
     expect(await RT.call("openclaw", "automation.remove", { key: KEY, owner: kept.owner }, "apply")).toEqual({});
     const run = async (r: any) => { ran.push(r); return EX[r.executor].run(r.args, {}); };
     for (const now of [T, T + 300_000]) await guard.guardOnce({ caps: { repair: true }, now, check: async () => ({ status: "pass" }), run });

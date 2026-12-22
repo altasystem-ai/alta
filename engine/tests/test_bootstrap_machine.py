@@ -402,6 +402,24 @@ out = c.run(stuck.split("os.makedirs")[0] + 'print("SERVE=%s|%s" % OL.ensure_ser
 t("one Ollama: a job whose program is a dangling link is said at once (which file), never waited 90 s for",
   "SERVE=False|ai.altasystem.ollama runs ~/.local/bin/gbrain-local-ollama-serve.sh, which is missing" in out
   and not re.search(r"bootstrap|bootout|kickstart", read(os.path.join(c.home, "launchctl.calls"))[n_lc:]), c.show())
+# launchd lets go of a service a moment after bootout answered: a load that comes before is refused
+c = Case("service-lingers")
+c.fake("launchctl", """
+echo "$*" >> "$HOME/launchctl.calls"
+case "$1" in
+  print) [ -f "$HOME/going" ] || exit 0; n=$(cat "$HOME/going"); [ "$n" -gt 0 ] || exit 113; echo $((n - 1)) > "$HOME/going" ;;
+  bootout) echo "${LINGERS:-3}" > "$HOME/going" ;;
+esac
+""")
+linger = """
+import alta_platform as P
+print("GONE=%s STATUS=%s" % (P.service_unload("ai.altasystem.x"), P.service_status("ai.altasystem.x")))
+"""
+out = c.run(linger)
+t("a service asked to stop is waited for until launchd let go of it", "GONE=True STATUS=False" in out, c.show())
+os.unlink(os.path.join(c.home, "going"))
+out = c.run(linger, env={"LINGERS": "1000", "ALTA_SERVICE_STOP_WAIT": "0.5"})
+t("a service that never stops: the wait is bounded, and it is said", "GONE=False STATUS=True" in out, c.show())
 c = Case("ollama-bad-model")
 c.fake("ollama", 'echo "$*" >> "$HOME/ollama.calls"; echo "Error: pull model manifest: file does not exist"; exit 1\n')
 out = c.run("""

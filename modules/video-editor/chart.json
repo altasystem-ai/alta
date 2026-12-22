@@ -2,7 +2,7 @@
   "$comment": "The video editor of a space: one agent that writes cut lists and fills templates, never a line of code or a command. Every video is rendered by a fixed script of the chart with ffmpeg, reviewed by the owner (keep, or redo with a note), and only a kept video is announced to the other agents of the space.",
   "schema": "alta.chart/0.1",
   "id": "video-editor",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "agent",
   "title": {
     "en": "Video editing",

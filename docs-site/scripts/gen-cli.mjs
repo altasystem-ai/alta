@@ -17,7 +17,7 @@ const T = {
   en: {
     lead: "Every command of `alta`, as `alta help --json` describes it.", usage: "Usage", args: "Arguments", options: "Options", examples: "Examples",
     exit: "Exit codes", see: "See also", name: "Name", type: "Type", def: "Default", desc: "Description", req: "required", opt: "optional", out: "Output",
-    install: "[Install it](/start/install), then run `alta help`. Every command below prints `alta help` with `--json` too, for an agent or a script.",
+    install: "[Install it](/start/install), then run `alta help`. `alta help <command>` (or `alta <command> --help`) prints one command with its arguments, options and examples; `alta help --json` prints them all, for an agent or a script.",
     cmd: "Command", what: "What it does", reserved: "Reserved for a later version (they exit with code 3):", standards: "Standards it reads", kind: "Kind", current: "Current", all: "Accepted",
     noOut: "Starts a server and prints the address to open; stop it with Ctrl+C. The [quickstart](/quickstart) shows it.",
     noServer: "Talks to the machine's server (ALTA_TOKEN set): it prints the plan, then each change and the proofs.",
@@ -33,7 +33,7 @@ const T = {
   fr: {
     lead: "Chaque commande de `alta`, telle que `alta help --json` la décrit.", usage: "Usage", args: "Arguments", options: "Options", examples: "Exemples",
     exit: "Codes de sortie", see: "Voir aussi", name: "Nom", type: "Type", def: "Défaut", desc: "Description", req: "requis", opt: "facultatif", out: "Sortie",
-    install: "[L'installer](/fr/start/install), puis lancer `alta help`. Chaque commande ci-dessous affiche aussi `alta help` avec `--json`, pour un agent ou un script.",
+    install: "[L'installer](/fr/start/install), puis lancer `alta help`. `alta help <commande>` (ou `alta <commande> --help`) affiche une commande avec ses arguments, ses options et ses exemples ; `alta help --json` les affiche toutes, pour un agent ou un script.",
     cmd: "Commande", what: "Ce qu'elle fait", reserved: "Réservées pour une version suivante (elles sortent avec le code 3) :", standards: "Standards lus", kind: "Sorte", current: "Actuel", all: "Acceptés",
     noOut: "Démarre un serveur et affiche l'adresse à ouvrir ; arrête-le avec Ctrl+C. Le [démarrage rapide](/fr/quickstart) le montre.",
     noServer: "Parle au serveur de la machine (ALTA_TOKEN défini) : affiche le plan, puis chaque changement et les preuves.",

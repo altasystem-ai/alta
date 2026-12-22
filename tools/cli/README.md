@@ -73,7 +73,7 @@ A problem found by `lint` prints a `fix:` line and a `docs:` link to its rule, a
 | The network, when you ask | `repo`, `search`, `pull`, `publish` | add a charts repository and fetch its index, search the cached indexes offline, download one chart and check its digest; `publish` is a dry run that prints the `source` block and sends nothing |
 | Alta OS running on the machine | `install`, `upgrade`, `rollback`, `uninstall`, `status`, `repairs` | print the plan of a change, run it with `--yes`, read the state of every release, set what is repaired without asking |
 
-`alta help` lists every command with its options. Exit codes: 0 ok, 1 problems, 2 usage, 3 not in this version.
+`alta help` lists every command; `alta help <command>` (or `alta <command> --help`) shows its arguments, options and examples. Exit codes: 0 ok, 1 problems, 2 usage, 3 not in this version.
 
 The public store, [registry.altasystem.ai](https://registry.altasystem.ai), is a repository `alta` knows by default
 under the name `alta`. Nothing is fetched from it before `alta repo update` or `alta pull`.

@@ -187,3 +187,47 @@ describe("the automation verbs on OpenClaw", () => {
     expect(await call("automation.remove", { key, owner })).toEqual({});
   });
 });
+
+describe("what the server answers while a runtime changes (server/automations/store.mjs)", () => {
+  const AT = "2027-01-15T08:00:00.000Z";
+  async function store() {
+    const { createAutomations } = await import("../server/automations/store.mjs" as any);
+    const job = { key: "links", agent: "main", title: "Links", when: { every: "1d" }, state: "on", text: "Check." };
+    const rt = { state: "on", runs: [] as object[], held: undefined as Promise<void> | undefined };
+    const automations = createAutomations({
+      home: mkdtempSync(join(tmpdir(), "alta-automations-")),
+      spaces: { list: () => [], instancesOf: () => [], systemChart: () => null, projectsOf: () => [] },
+      runtime: {
+        machine: () => "openclaw", answers: () => true,
+        call: async (_: string, verb: string, input: any) => {
+          if (verb === "automation.set") { rt.state = input.state; return { ok: true }; }
+          if (verb === "automation.runs") return { runs: rt.runs };
+          const answer = { automations: [{ ...job, state: rt.state }] };
+          await rt.held;
+          return answer;
+        },
+      },
+    });
+    return { rt, automations, id: A.automationId("links") };
+  }
+
+  it("a run that ended after the list was read is the last run of the row", async () => {
+    const { rt, automations, id } = await store();
+    expect((await automations.get(id)).automation.lastRun).toBeUndefined();
+    rt.runs = [{ at: AT, status: "ok", ms: 1200 }];
+    expect((await automations.get(id)).automation.lastRun).toEqual({ at: AT, status: "ok", ms: 1200 });
+  });
+
+  it("a list asked for before a change is never kept after it", async () => {
+    const { rt, automations, id } = await store();
+    let go = () => {};
+    rt.held = new Promise<void>(r => { go = r; });
+    const before = automations.list({ space: "default" });
+    await new Promise(r => setTimeout(r, 10));
+    rt.held = undefined;
+    expect((await automations.turn(id, "off")).automation.state).toBe("off");
+    go();
+    await before;
+    expect((await automations.list({ space: "default" })).automations[0].state).toBe("off");
+  });
+});
