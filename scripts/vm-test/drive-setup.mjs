@@ -25,7 +25,7 @@ const VM = arg("vm", "alta-vmtest"), AGENT = arg("agent", "Nova"), NAME = arg("n
 const WANT = [arg("mind", "claude"), arg("memory", "local")].map(w => ({ local: "On this Mac", claude: "Claude" })[w] ?? w);
 const OUT = arg("out", join(process.env.HOME, ".alta-vm-test", "runs", VM));
 const SSH = process.env.VM_SSH ?? join(process.env.HOME, ".alta-vm-test", "ssh");
-const STALL_MS = Number(arg("stall", String(25 * 60 * 1000)));
+const STALL_MS = Number(arg("stall", String(25 * 60 * 1000))), QUIET_MS = 5 * 60 * 1000;
 mkdirSync(OUT, { recursive: true });
 
 const t0 = Date.now();
@@ -182,9 +182,21 @@ const words = () => page.evaluate(() => {
   return [...(rest ? texts(rest) : []), ...(!el ? [] : rest ? texts(el) : el.innerText.split("\n")), ...rows].filter(Boolean).join("\n");
 }).catch(() => "");
 
+/** The last line of the run going on in the VM: { at, msg }, or null when none runs. A slow download moves it only. */
+async function lastLine() {
+  try {
+    const rows = execFileSync(SSH, [VM, "cat ~/.local/share/alta/world/logs/runs.jsonl 2>/dev/null || true"], { encoding: "utf8", timeout: 30_000 }).split("\n").filter(Boolean).map(l => JSON.parse(l));
+    const going = rows.findLast(r => r.event === "start" && !rows.some(x => x.run === r.run && x.event === "end"));
+    if (!going) return null;
+    const run = await page.evaluate(async ([id, token]) => (await fetch(`/api/runs/${id}`, { headers: { "X-Alta-Token": token } })).json(), [going.run, hs.token]);
+    const l = run.log?.at(-1);
+    return l ? { at: Date.parse(l.at), msg: l.msg } : null;
+  } catch { return null; }
+}
+
 // The install: it goes on by itself. Percentages and countdowns are not changes.
 let opened = null;
-let before = new Set(), key = "", moved = Date.now(), held = 0;
+let before = new Set(), key = "", moved = Date.now(), held = 0, looked = 0, heard = 0, alive = 0, told = null;
 for (;;) {
   await page.waitForTimeout(2000);
   if ((await setup.getAttribute("data-state", { timeout: 60_000 }).catch(() => null)) === "done") await installedToTheEnd();
@@ -200,5 +212,15 @@ for (;;) {
   // Every try by itself is over, or only a person can settle it.
   held = /Several tries did not work|once this is settled/.test(text) ? held + 1 : 0;
   if (held > 5) { if (await part("details").count()) await part("details").first().click().catch(() => {}); log(await setup.innerText()); await finish(1, "the install waits for a person"); }
-  if (Date.now() - moved > STALL_MS) await finish(2, "nothing moved on the screen");
+  // A screen that stands still while the run writes: not a stop, but a person sees nothing either. Asked once a minute.
+  const still = Date.now() - moved;
+  if (still > QUIET_MS && Date.now() - looked > 60_000) {
+    looked = Date.now();
+    const l = await lastLine();
+    if (l && l.at > heard) {
+      heard = l.at; alive = Date.now();
+      if (told !== key) { told = key; log(`APP DEFECT: the screen has not moved for ${Math.round(still / 60_000)} min, and the install goes on: ${l.msg.slice(0, 200)}`); await shot("defect-silent"); }
+    }
+  }
+  if (Date.now() - Math.max(moved, alive) > STALL_MS) await finish(2, "nothing moved on the screen, nor in the install's journal");
 }
