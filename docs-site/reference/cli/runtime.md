@@ -78,7 +78,7 @@ alta runtime list
 openclaw  OpenClaw · adapter 0.1.0 · runtime >=2026.11.0 · runs on the machine
   installed here: no (runtime-openclaw has no release on this machine)
   native    agent.persistent, agent.files, skills, schedule, channel, browser, mcp, multi-agent, permissions.tools, exec.allowlist, mind.choice, mind.local, transcription, phones, accounts
-  provides  mind: claude, codex, gemini, antigravity, local · channel: telegram, whatsapp, slack, discord, inbox · browser: agent-chrome, vm-chromium, owner-chrome
+  provides  mind: claude, codex, gemini, antigravity, local · channel: telegram, inbox · browser: agent-chrome, vm-chromium, owner-chrome
   repairs   service.restart, runtime.recover, runtime.link, channel.reconnect, signin.refresh, automation.rerun
 
 hermes  Hermes Agent · adapter 0.3.0 · runtime >=1.0.8 <1.1.0 · runs on the machine
@@ -228,9 +228,6 @@ alta runtime list --json
         ],
         "channel": [
           "telegram",
-          "whatsapp",
-          "slack",
-          "discord",
           "inbox"
         ],
         "browser": [
