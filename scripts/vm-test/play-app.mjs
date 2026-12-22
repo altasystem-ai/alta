@@ -27,6 +27,7 @@ export const STEPS = [
   { id: "agent", says: "the agent answers in a session of the app", run: agent },
   { id: "transcription", says: "a voice note is written down on the machine", run: transcription },
   { id: "voice", says: "Local voice is added, speaks, and its words are understood", needs: ["transcription"], run: voice },
+  { id: "resume", says: "an add left halfway is resumed from the chart's page", run: resume },
   { id: "briefs", says: "Briefs is added and a brief is made", needs: ["agent"], run: briefs },
   { id: "delivery", says: "the brief arrives where it is sent", needs: ["briefs"], run: delivery },
   { id: "automation", says: "an automation made in the page runs", needs: ["agent"], run: automation },
@@ -212,8 +213,32 @@ async function voice(m) {
 const brief = (m, since) => vm(m, `for f in "$HOME"/.local/share/morning-briefing/*/*.pdf(N.om[1]); do [ "$(stat -f %m "$f")" -ge ${since} ] && echo "$f"; done; true`);
 const target = m => vm(m, "alta-hook param briefing delivery_target");
 
+const tablet = () => kept("remarkable") ? "reMarkable" : "iPad";
+
+async function resume(m) {
+  if (installed(m, "briefing")) throw new Skip("Briefs is on this VM already", "a new VM, or --only uninstall first");
+  await open(m, "#charts/briefing/add");
+  const part = p => seen(m, `alta-setup [data-part="${p}"]:not([aria-disabled="true"])`);
+  await part("choice").filter({ hasText: tablet() }).first().click({ timeout: 60_000 });
+  await part("next").first().click();
+  await until(() => installed(m, "briefing"), 2 * 60_000, "its first answer is not kept", 1000);
+  // The page is left here, as a person closes a window.
+  const row = seen(m, '.system-todo-row[data-chart="briefing"]');
+  await until(async () => { await open(m, "#charts/briefing"); await sleep(2000); return row.count(); }, 7 * 60_000, "the page of Briefs shows nothing to resume");
+  const says = (await row.first().innerText()).replace(/\s+/g, " ");
+  await row.first().locator("a").click();
+  await until(async () => {
+    if (ready(m, "briefing")) return true;
+    if (await seen(m, "main alta-signin").count()) { await sleep(20_000); if (await seen(m, "main alta-signin").count()) throw new Error("Resume asks for an account that was put on this VM (accounts.mjs --vm)"); }
+    for (const p of ["keep", "next", "install"]) if (await part(p).count()) { await part(p).first().click({ timeout: 5000 }).catch(() => {}); return false; }
+    await agree(m);
+    return false;
+  }, 20 * 60_000, `after Resume ("${says}"), the install of Briefs does not end`);
+  return `its page says "${says}", and Resume ends the install`;
+}
+
 async function briefs(m) {
-  if (!ready(m, "briefing")) await add(m, "briefing", [kept("remarkable") ? "reMarkable" : "iPad"]);
+  if (!ready(m, "briefing")) await add(m, "briefing", [tablet()]);
   await change(m, "briefing", "journal-folder", FOLDER);
   const folder = vm(m, "alta-hook param briefing journal_folder");
   if (folder !== FOLDER) throw new Error(`the page keeps ${FOLDER}, but the briefs still go to ${folder}`);
@@ -354,6 +379,14 @@ async function uninstall(m) {
   const charts = Object.keys(LEFT).filter(c => installed(m, c));
   if (!charts.length) throw new Skip("no chart added on this VM to remove", "--only briefs,uninstall");
   const wrong = [];
+  if (charts.length > 1) {
+    await open(m, "#charts/local-voice/remove");
+    await seen(m, "main button", { hasText: /^\s*Uninstall\s*$/ }).first().click({ timeout: 30_000 });
+    const refused = seen(m, 'main .notice[role="alert"]');
+    await refused.first().waitFor({ timeout: 30_000 });
+    const why = (await refused.first().innerText()).trim();
+    if (!/used by Briefs/.test(why)) wrong.push(`Local voice, used by Briefs, is refused without its name: "${why}"`);
+  }
   for (const chart of charts) {
     await open(m, `#charts/${chart}/remove`);
     await seen(m, "main button", { hasText: /^\s*Uninstall\s*$/ }).first().click({ timeout: 30_000 });
