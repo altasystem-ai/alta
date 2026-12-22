@@ -70,24 +70,26 @@ It ends on one of these, in `~/.alta-vm-test/runs/<vm>/drive.log` (outside `test
 The log has one line per thing seen (`now: <quest> · <step> · <what the guide says>`) and per click, so it reads as the
 path a person took.
 
-## Alta OS: the Setup page
+## Alta OS: its setup
 
-`drive.mjs` plays the game's prologue. For Alta OS, `drive-setup.mjs` plays its **Setup** page instead (same tunnel,
-same VM from `prepare-vm.sh` and `install-app.sh`):
+`drive.mjs` plays the game's prologue. For Alta OS, `drive-setup.mjs` plays its own **setup** instead (same VM from
+`prepare-vm.sh` and `install-app.sh`):
 
 ```sh
-node scripts/vm-test/drive-setup.mjs --vm <vm> --mind claude --name Ada --until part-install --out ~/.alta-vm-test/runs/<vm>
+node scripts/vm-test/drive-setup.mjs --vm <vm> --mind local --name Ada
 ```
 
-It takes the step marked Now, opens its card in the panel, picks the choice asked (`--mind`, `--channel`), types the
-name, presses the card's button, and logs each step with its duration (`drive-setup.log`, a screenshot on each
-change). A failed step gets one Try again; the second failure stops the run with what the program said. `--until`
-stops once that step is done (`part-install`: the flows engine); `--skip-voice` stops at the voice steps.
+It answers the questions (`--mind`, `--memory`, `--agent`, `--name`; the other choices are the ones proposed), presses
+Install, then logs every change of the install with its time (`drive-setup.log`) and keeps a screenshot of each question
+and of each stop. A step that fails is tried again by the page itself; the run ends when the agent is ready, or when the
+page waits for a person, with what the program said. The tunnel has a port of its own: this Mac's own Alta OS can stay
+open.
 
-The Claude way stores the test token as Claude Code's own credentials in the VM (`~/.claude/.credentials.json`,
-`claudeAiOauth`): OpenClaw clears `CLAUDE_CODE_OAUTH_TOKEN` before it asks `claude auth status`, so a token in the
-environment alone left "Connect OpenClaw to the chosen AI" on "Claude CLI is not authenticated on this host". The local way needs a VM with 16 GB
-of memory (`tart set <vm> --memory 16384`): below that, the chart offers Claude and ChatGPT only.
+`--mind local` needs a VM with 16 GB of memory (`prepare-vm.sh … --memory 16384`): below that, the setup offers Claude and
+ChatGPT only. `--mind claude` stops at the sign-in unless `install-app.sh --claude` stored the test token first, as
+Claude Code's own credentials (`~/.claude/.credentials.json`, `claudeAiOauth`): OpenClaw clears `CLAUDE_CODE_OAUTH_TOKEN`
+before it asks `claude auth status`, so a token in the environment alone is not enough. The token must belong to an
+organization that allows it: a refused one stops at "This account is refused".
 
 ## What it does not test
 

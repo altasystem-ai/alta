@@ -20,9 +20,9 @@ if [[ $CLAUDE == --claude ]]; then
   security find-generic-password -s alta-test-claude-token -a alta-vm-test -w 2>/dev/null | "$SSH" "$VM" '
     read -r t; [ -n "$t" ] || { echo "no test token: run scripts/vm-test/claude-test-token.sh on the Mac first" >&2; exit 1; }
     umask 077; mkdir -p ~/.claude
-    T="$t" python3 -I -c "import json, os, time
-c = {\"claudeAiOauth\": {\"accessToken\": os.environ[\"T\"], \"expiresAt\": int((time.time() + 330 * 86400) * 1000), \"scopes\": [\"user:inference\"], \"subscriptionType\": \"max\"}}
-json.dump(c, open(os.path.expanduser(\"~/.claude/.credentials.json\"), \"w\"))"
+    # No python3 on a blank macOS (it comes with the command line tools): the shell writes the file. printf is a builtin,
+    # so the token is never in an argument of a program.
+    printf "{\"claudeAiOauth\": {\"accessToken\": \"%s\", \"expiresAt\": %s000, \"scopes\": [\"user:inference\"], \"subscriptionType\": \"max\"}}" "$t" "$(($(date +%s) + 330 * 86400))" > ~/.claude/.credentials.json
     chmod 600 ~/.claude/.credentials.json
     [ -f ~/.claude.json ] || echo "{\"hasCompletedOnboarding\": true}" > ~/.claude.json
     echo "Claude test token stored as the Claude Code credentials in the VM"'
