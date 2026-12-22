@@ -31,8 +31,8 @@ Playwright tests use fakes; this one is the only test that meets the real progra
    X
    chmod 700 ~/.alta-vm-test/ssh ~/.alta-vm-test/askpass
    ```
-4. **The Claude test token**: `zsh scripts/vm-test/claude-test-token.sh`. It is the account of every test that needs
-   Claude ([below](#the-claude-account-of-the-tests)); on a Mac that has one already, it only checks that it answers.
+4. **The test accounts**: `npm run test:accounts`, once, by the developer, at a terminal
+   ([below](#the-test-accounts-each-developers-own)).
 5. `npm ci` in the repository, and Google Chrome (Playwright drives it, as `npm run e2e` does; `PW_CHANNEL` for another).
 
 ## A run
@@ -69,6 +69,27 @@ the setup offers Claude and ChatGPT only.
 `--play world` plays Alta World's prologue instead, with `drive.mjs`: Skip on the films, Continue, the choice of mind, the
 Daemon's name, each step's agreement. Its log is `drive.log`, and ends on `RESULT: played to the end`, `FAILED <step>`,
 `BLOCKED <step>` or `STALLED`.
+
+## The test accounts, each developer's own
+
+`npm run test:accounts` asks for each account the real tests use, checks that it answers, and keeps it in the login
+keychain of the developer's own Mac. Nothing is shared between developers and nothing is in the repository: the same
+command on another Mac connects that developer's accounts. After that, no test asks for them again.
+
+| Account | What is asked, once |
+|---|---|
+| `claude` | An **Authorize** on claude.ai ([below](#the-claude-account-of-the-tests)) |
+| `remarkable` | A one-time code of my.remarkable.com. It makes a pairing of its own: this Mac's pairing stays as it is |
+| `telegram` | The token of a bot made for the tests with @BotFather. Never a bot in use: Telegram gives a bot's messages to one machine at a time |
+
+Enter skips one. Codes and tokens are typed by the developer, never by their coding agent; the agent uses what is there:
+
+- `npm run test:accounts -- --check` says in one line per account whether it answers (`--only claude,remarkable`, `--json`).
+  Exit 0: all answer; 1: one is missing or refused; 3: a service could not be asked.
+- `npm run test:accounts -- --vm <vm>` signs a test VM in with them.
+- `npm run test:accounts -- --connect remarkable` connects one again.
+
+A test whose account is missing says which one and gives this command; it never counts what it skipped as tested.
 
 ## The Claude account of the tests
 

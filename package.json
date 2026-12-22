@@ -23,6 +23,7 @@
     "e2e": "playwright test --trace off",
     "check:changed": "node scripts/check-changed.mjs",
     "test:vm": "zsh scripts/vm-test/run.sh",
+    "test:accounts": "node scripts/vm-test/accounts.mjs",
     "demo:map": "node server/server.mjs --demo",
     "app": "npm run build && electron desktop/shell/main.cjs",
     "desktop:dev": "npm run dev -w desktop",
