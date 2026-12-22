@@ -91,7 +91,9 @@ test, `npm run test:accounts -- --check` says which ones answer; `--vm <vm>` sig
 A test on a real machine never stops at Claude's sign-in, and never reports "no Claude account": the account of the tests
 is kept on the owner's Mac. `zsh scripts/vm-test/claude-test-token.sh` checks that Claude answers with it, and makes it
 again when Claude refuses it; `--vm <vm>` signs a test VM in, `--home <dir>` a temporary home on the Mac.
-`npm run test:vm -- <dmg>` does all of it, from a blank Mac to an answer of the agent. A local model never replaces Claude
+`npm run test:vm -- <dmg>` does all of it, from a blank Mac to the app used step by step. Read its last lines only (one per
+step, then `RESULT:`), and a screenshot only when a step says FAIL; a step SKIPPED is reported as not tried. One step again,
+on a VM kept with `--keep`: `node scripts/vm-test/play-app.mjs --vm <vm> --only <step>`. A local model never replaces Claude
 in silence. When the token is refused: [scripts/vm-test/README.md](scripts/vm-test/README.md#the-claude-account-of-the-tests).
 
 ## 5. Writing

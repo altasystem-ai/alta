@@ -48,6 +48,7 @@ for (let i = 0; ; i++) {
 }
 const setup = page.locator("alta-setup"), title = setup.locator('h2[data-part="title"]');
 const part = p => setup.locator(`[data-part="${p}"]`).filter({ visible: true });
+const usable = (...ps) => setup.locator(ps.map(p => `[data-part="${p}"]:not([aria-disabled="true"])`).join()).filter({ visible: true });
 await page.getByRole("button", { name: "Start", exact: true }).click({ timeout: 30_000 });
 
 // The questions, one screen each, until the list of what is installed.
@@ -57,8 +58,15 @@ for (let last = ""; ;) {
   last = (await title.textContent()).trim();
   log(`question: ${last}`);
   await shot(last);
+  // A sign-in first downloads its program, then goes on by itself when the account is there already.
+  for (let asked = 0, end = Date.now() + STALL_MS; ; await page.waitForTimeout(500)) {
+    if ((await title.textContent().catch(() => last))?.trim() !== last || await usable("install", "next", "keep").count()) break;
+    if (!await setup.locator("alta-signin").count()) asked = 0;
+    else if (Date.now() - (asked ||= Date.now()) > 60_000) await finish(1, `"${last}" needs an account: install-app.sh --claude signs in before (claude-test-token.sh)`);
+    if (Date.now() > end) await finish(2, `nothing moved on "${last}"`);
+  }
+  if ((await title.textContent()).trim() !== last) continue;
   if (await part("install").count()) break;
-  if (await setup.locator("alta-signin").count()) await finish(1, `"${last}" needs an account: install-app.sh --claude signs in before (claude-test-token.sh)`);
   if (await part("keep").count()) { await part("keep").click(); continue; }
   const names = part("field-input");
   if (await names.count()) { await names.nth(0).fill(AGENT); await names.nth(1).fill(NAME); }

@@ -1,0 +1,318 @@
+#!/usr/bin/env node
+// Alta OS used as a person uses it, on the test VM whose setup drive-setup.mjs played: its pages clicked by Playwright
+// from this Mac (through an SSH tunnel), and each step proven by its effect on the machine, not by a screen. No model
+// drives it: the only model is the agent's own, asked a few short questions.
+//
+//   node scripts/vm-test/play-app.mjs --vm <vm> [--only agent,automation] [--out DIR]
+//
+// One line per step: PASS, FAIL (its cause, its screenshot) or SKIPPED (what is missing, how to give it), then one line
+// for the whole, and result.json in the run's folder. A step skipped was not tested. A failure stops only the steps that
+// need it. Exit: 0 without a FAIL · 1 with one · 2 the app cannot be opened, or a wrong option.
+import { execFileSync, spawn } from "node:child_process";
+import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { kept } from "./accounts.mjs";
+
+const SSH = process.env.VM_SSH ?? join(process.env.HOME, ".alta-vm-test", "ssh");
+const CONNECT = id => `npm run test:accounts -- --connect ${id}`;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+export class Skip extends Error { constructor(why, how) { super(why); this.how = how; } }
+
+/** The steps in their order; `needs`: the steps that must not have failed before it. */
+export const STEPS = [
+  { id: "agent", says: "the agent answers in a session of the app", run: agent },
+  { id: "transcription", says: "a voice note is written down on the machine", run: transcription },
+  { id: "voice", says: "Local voice is added, speaks, and its words are understood", needs: ["transcription"], run: voice },
+  { id: "briefs", says: "Briefs is added and a brief is made", needs: ["agent"], run: briefs },
+  { id: "delivery", says: "the brief arrives where it is sent", needs: ["briefs"], run: delivery },
+  { id: "automation", says: "an automation made in the page runs", needs: ["agent"], run: automation },
+  { id: "remarkable", says: "a document goes to the reMarkable and comes back", run: remarkable },
+  { id: "telegram", says: "Telegram is connected in the page", run: telegram },
+  { id: "uninstall", says: "a chart is removed, and what it ran stops", run: uninstall },
+];
+
+/**
+ * Plays steps in order. `play(step)` throws a Skip or an error; `onFail(step)` returns the screenshot's path.
+ * A step whose need failed is skipped, and says which.
+ */
+export async function playAll(steps, play, onFail, say = () => {}) {
+  const rows = [];
+  for (const s of steps) {
+    const t0 = Date.now(), row = { step: s.id, says: s.says };
+    const lost = (s.needs ?? []).find(n => rows.some(r => r.step === n && (r.status === "FAIL" || r.lost)));
+    if (lost) Object.assign(row, { status: "SKIPPED", why: `${lost} did not pass`, lost: true });
+    else try { row.proof = await play(s); row.status = "PASS"; }
+    catch (e) {
+      if (e instanceof Skip) Object.assign(row, { status: "SKIPPED", why: e.message, ...(e.how ? { how: e.how } : {}) });
+      else Object.assign(row, { status: "FAIL", why: String(e?.message ?? e).split("\n").slice(0, 3).join(" ").slice(0, 400), shot: await onFail(s) });
+    }
+    row.seconds = Math.round((Date.now() - t0) / 1000);
+    rows.push(row); say(line(row));
+  }
+  return rows;
+}
+export const line = r => `${r.status.padEnd(7)} ${r.step} (${r.seconds}s): ${r.status === "PASS" ? r.proof : [r.why, r.how && `to test it: ${r.how}`, r.shot].filter(Boolean).join(" · ")}`;
+export const summary = rows => {
+  const n = s => rows.filter(r => r.status === s);
+  return `RESULT: ${n("PASS").length} passed, ${n("FAIL").length} failed, ${n("SKIPPED").length} not tested${n("SKIPPED").length ? ` (${n("SKIPPED").map(r => r.step).join(", ")})` : ""}`;
+};
+
+// ---------------------------------------------------------------- the machine
+
+/** A command in the VM's login shell, with where the setup puts its programs; a script goes on standard input. */
+function vm(m, script, { timeout = 60_000 } = {}) {
+  const env = 'export PATH="$HOME/.openclaw/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"\n';
+  try { return execFileSync(SSH, [m.vm, "/bin/zsh -l -s"], { encoding: "utf8", input: env + script, timeout, stdio: ["pipe", "pipe", "pipe"] }).trim(); }
+  catch (e) { throw new Error(`in the VM: ${`${e.stderr ?? ""}${e.stdout ?? ""}`.trim().slice(-300) || e.code || "no answer"}`); }
+}
+const release = chart => `$HOME/.local/state/alta/charts/${chart}/release.json`;
+const installed = (m, chart) => vm(m, `test -f "${release(chart)}" && echo yes || echo no`) === "yes";
+const words = s => s.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean);
+/** The words of a sentence that a transcription must hold, and how many it does. */
+export const heard = (said, text) => { const got = new Set(words(text)); return words(said).filter(w => got.has(w)).length / words(said).length; };
+
+/** Until `what` answers something, read again every few seconds. */
+async function until(what, ms, words, every = 3000) {
+  for (const end = Date.now() + ms; ;) {
+    const v = await what();
+    if (v) return v;
+    if (Date.now() > end) throw new Error(`${words} (waited ${Math.round(ms / 1000)} s)`);
+    await sleep(every);
+  }
+}
+
+// ---------------------------------------------------------------- the page
+
+/** An address of the app, opened again from nothing: a step never starts on what the one before left. */
+async function open(m, hash) {
+  await m.page.goto("about:blank");
+  await m.page.goto(`${m.url}/?t=${m.token}${hash}`);
+  await m.page.locator("main").first().waitFor({ timeout: 30_000 });
+}
+const seen = (m, sel, opts) => m.page.locator(sel, opts).filter({ visible: true });
+const text = m => m.page.locator("main").first().innerText().catch(() => "");
+
+/** A question to the main agent in a new session of the app: its last words, once it is done. */
+async function ask(m, question, ms) {
+  await open(m, "#sessions/new");
+  await seen(m, "textarea").first().fill(question);
+  await seen(m, ".session-send").first().click();
+  const talk = m.page.locator('main[data-view="session"]');
+  await talk.waitFor({ timeout: 60_000 });
+  return until(async () => {
+    const error = seen(m, '[data-part="turn-error"], [data-part="refused"]');
+    if (await error.count()) throw new Error(await error.first().innerText());
+    // Done: the page no longer offers to stop the turn.
+    if (await seen(m, '[data-part="stop"]').count()) return null;
+    const said = seen(m, '[data-part="agent-text"]');
+    return await said.count() ? (await said.last().innerText()).trim() : null;
+  }, ms, "the agent did not finish its answer", 1500);
+}
+
+/** Adds a chart from the Charts page: its questions (`answers`: a choice's words), its one agreement, its install. */
+async function add(m, chart, answers = [], ms = 25 * 60_000) {
+  await open(m, `#charts/${chart}/add`);
+  const part = p => seen(m, `alta-setup [data-part="${p}"]`);
+  await until(async () => await part("install").count() || await part("next").count(), 60_000, `${chart}: the page asks nothing`, 500);
+  while (!await part("install").count()) {
+    const before = await text(m);
+    for (const a of answers) { const c = part("choice").filter({ hasText: a }); if (await c.count()) { await c.first().click(); break; } }
+    await part("next").first().click({ timeout: 10_000 });
+    await until(async () => await text(m) !== before, 60_000, `${chart}: the page does not go on`, 300);
+    if (await seen(m, "alta-setup alta-signin").count()) throw new Skip(`${chart} asks for an account`, "npm run test:accounts");
+  }
+  await part("install").first().click();
+  await until(async () => {
+    const t = await text(m);
+    if (/is added/i.test(t)) return true;
+    if (/Several tries did not work|once this is settled/i.test(t)) throw new Error(`${chart}: the install stopped: ${t.replace(/\s+/g, " ").slice(-250)}`);
+    return false;
+  }, ms, `${chart} is not added`);
+  if (!installed(m, chart)) throw new Error(`the page says ${chart} is added, the machine has no release of it`);
+}
+
+// ---------------------------------------------------------------- the steps
+
+async function agent(m) {
+  const said = await ask(m, "How much is 17 times 23? Answer with the number only.", 4 * 60_000);
+  if (!/\b391\b/.test(said)) throw new Error(`a wrong answer: ${said.slice(0, 200)}`);
+  return "17 times 23 is 391";
+}
+
+const NOTE = "The blue train leaves the old station at seven in the morning";
+/** What the agent's program writes down of a recording of the VM. */
+const transcribe = (m, file) => vm(m, `openclaw infer audio transcribe --file "${file}" --json`, { timeout: 300_000 });
+
+async function transcription(m) {
+  vm(m, `mkdir -p "$HOME/alta-test" && /usr/bin/say -v Samantha -o "$HOME/alta-test/note.aiff" "${NOTE}"`);
+  const got = transcribe(m, "$HOME/alta-test/note.aiff");
+  if (heard(NOTE, got) < 0.8) throw new Error(`wrong words: ${got.slice(0, 250)}`);
+  return `"${NOTE}" written down`;
+}
+
+async function voice(m) {
+  const gb = Number(vm(m, "sysctl -n hw.memsize")) / 2 ** 30;
+  if (!installed(m, "local-voice")) {
+    if (gb < 16) throw new Skip(`Local voice needs 16 GB of memory, this VM has ${gb}`, "run.sh --memory 16384");
+    await add(m, "local-voice");
+  }
+  vm(m, `rm -f "$HOME/alta-test/voice.mp3"; mkdir -p "$HOME/alta-test"; local-voice say "${NOTE}" "$HOME/alta-test/voice.mp3"`, { timeout: 300_000 });
+  const got = transcribe(m, "$HOME/alta-test/voice.mp3");
+  if (heard(NOTE, got) < 0.8) throw new Error(`its voice is not understood: ${got.slice(0, 250)}`);
+  return "its voice says the sentence, and the machine writes it down";
+}
+
+/** The newest brief's PDF, when it is newer than `since` (seconds). */
+const brief = (m, since) => vm(m, `for f in "$HOME"/.local/share/morning-briefing/*/*.pdf(N.om[1]); do [ "$(stat -f %m "$f")" -ge ${since} ] && echo "$f"; done; true`);
+const target = m => vm(m, "alta-hook param briefing delivery_target");
+
+async function briefs(m) {
+  if (!installed(m, "briefing")) await add(m, "briefing", [kept("remarkable") ? "reMarkable" : "iPad"]);
+  const since = Number(vm(m, "date +%s"));
+  m.brief = { since };
+  m.brief.said = await ask(m, "Make this morning's brief now, with the skill morning-briefing, and deliver it. Then say in one line where the PDF is.", 20 * 60_000);
+  const file = brief(m, since);
+  if (!file) throw new Error(`no PDF was made; the agent says: ${m.brief.said.slice(0, 250)}`);
+  const pages = vm(m, `mdls -raw -name kMDItemNumberOfPages "${file}" 2>/dev/null; head -c 5 "${file}"; stat -f ' %z bytes' "${file}"`);
+  if (!pages.includes("%PDF-")) throw new Error(`${file} is not a PDF`);
+  m.brief.file = file;
+  return `${file.split("/").pop()} made (${pages.split(" ").slice(-2).join(" ")})`;
+}
+
+async function delivery(m) {
+  const file = m.brief?.file ?? brief(m, 0), to = target(m);
+  if (!file) throw new Skip("no brief on this VM", "--only briefs,delivery");
+  const name = file.split("/").pop();
+  const folder = vm(m, "alta-hook param briefing journal_folder").replace(/^\/+/, "");
+  if (to === "ipad") {
+    const root = "$HOME/Library/Mobile Documents/com~apple~CloudDocs";
+    if (vm(m, `test -d "${root}" && echo yes || echo no`) === "no") throw new Skip("iCloud Drive is off in this VM (it needs an Apple account)", CONNECT("remarkable"));
+    if (vm(m, `cmp -s "${file}" "${root}/${folder}/${name}" && echo same || echo no`) !== "same") throw new Error(`${name} is not in iCloud Drive/${folder}`);
+    return `${name} is in iCloud Drive/${folder}`;
+  }
+  const list = vm(m, `rmapi ls "/${folder}"`);
+  if (!list.includes(name.replace(/\.pdf$/, ""))) throw new Error(`${name} is not on the reMarkable, in /${folder}`);
+  return `${name} is on the reMarkable, in /${folder}`;
+}
+
+async function automation(m) {
+  const word = `alta${Date.now().toString(36)}`, title = `Test ${word}`;
+  await open(m, "#automations/new");
+  await seen(m, '[name="text"]').fill(`Write the word ${word}, and nothing else, in the file ~/alta-test/automation.txt (create the folder if it is missing).`);
+  await seen(m, '[data-kind="weekly"]').click();
+  await seen(m, '[name="title"]').fill(title);
+  const deliver = m.page.locator('[name="deliver"]');
+  if (await deliver.isChecked()) await deliver.click();
+  await seen(m, '[data-part="submit-run"]').click();
+  await seen(m, '[data-automation]').first().waitFor({ timeout: 60_000 });
+  const id = await seen(m, '[data-automation]').first().getAttribute("data-automation");
+  const status = await until(async () => {
+    const s = seen(m, '[data-part="history"] [data-status]');
+    const now = await s.count() ? await s.first().getAttribute("data-status") : null;
+    if (now && now !== "running") return now;
+    await m.page.reload(); await sleep(1500);
+    return null;
+  }, 6 * 60_000, "its page shows no run that ended", 5000);
+  if (status !== "ok") throw new Error(`its run is ${status}: ${(await seen(m, '[data-part="history"]').innerText()).replace(/\s+/g, " ").slice(0, 200)}`);
+  const wrote = vm(m, 'cat "$HOME/alta-test/automation.txt" 2>/dev/null; true');
+  if (wrote.trim() !== word) throw new Error(`its run ended well, but the file holds "${wrote.slice(0, 80)}"`);
+  await seen(m, '[data-part="remove"]').click();
+  await seen(m, '[data-part="remove-yes"]').click();
+  await until(async () => !(await text(m)).includes(title), 30_000, `${id} is still in the list`, 1000);
+  return "made in the page, run, its file written, then removed";
+}
+
+async function remarkable(m) {
+  if (!kept("remarkable")) throw new Skip("no reMarkable account of the tests", CONNECT("remarkable"));
+  if (vm(m, "command -v rmapi || true") === "") throw new Skip("the reMarkable's tool is not on this VM: Briefs brings it", "--only briefs,remarkable");
+  const name = `alta-test-${Date.now().toString(36)}`;
+  vm(m, `cd "$HOME/alta-test" 2>/dev/null || { mkdir -p "$HOME/alta-test" && cd "$HOME/alta-test"; }
+set -e
+echo "${name}" > page.txt; /usr/sbin/cupsfilter -m application/pdf page.txt > "${name}.pdf" 2>/dev/null
+rmapi mkdir /Alta-test >/dev/null 2>&1 || true
+rmapi put "${name}.pdf" /Alta-test >/dev/null
+rm -rf back && mkdir back && cd back && rmapi get "/Alta-test/${name}" >/dev/null
+unzip -oq *.rmdoc 2>/dev/null || unzip -oq *.zip
+cmp "$(ls *.pdf | head -1)" "../${name}.pdf"
+rmapi rm "/Alta-test/${name}" >/dev/null`, { timeout: 180_000 });
+  return "sent to /Alta-test, read back the same, then removed";
+}
+
+async function telegram(m) {
+  const token = kept("telegram");
+  if (!token) throw new Skip("no Telegram bot of the tests", CONNECT("telegram"));
+  await open(m, "#system/channels/provider/telegram");
+  const have = seen(m, '[data-act="have-token"]');
+  await until(async () => await have.count() || await seen(m, '[data-step="pair"][data-state="now"], [data-part="connected"]').count(), 60_000, "the page of Telegram asks nothing", 500);
+  if (await have.count()) {
+    await have.click();
+    await seen(m, '[data-step="card"] input[type="password"]').fill(token);
+    await seen(m, '[data-step="card"] alta-plan-card button').first().click();
+    await seen(m, '[data-step="pair"][data-state="now"]').waitFor({ timeout: 180_000 });
+  }
+  const state = vm(m, "openclaw channels status --probe --json", { timeout: 120_000 });
+  if (!/telegram/i.test(state) || !/"ok": ?true/.test(state)) throw new Error("the page goes on, but the agent program's own probe of Telegram does not pass");
+  return "its token typed in the page, and the agent program reaches the bot (the pairing needs a person's message)";
+}
+
+async function uninstall(m) {
+  const chart = ["local-voice", "briefing"].find(c => installed(m, c));
+  if (!chart) throw new Skip("no chart added on this VM to remove", "--only briefs,uninstall");
+  await open(m, `#charts/${chart}/remove`);
+  await seen(m, "main button", { hasText: /^\s*Uninstall\s*$/ }).first().click({ timeout: 30_000 });
+  await until(async () => {
+    const act = seen(m, 'main [data-part="action"]:not([aria-disabled="true"])');
+    if (await act.count()) await act.first().click().catch(() => {});
+    return !installed(m, chart);
+  }, 5 * 60_000, `${chart} is still installed`);
+  await sleep(5000);
+  const left = vm(m, chart === "local-voice" ? "launchctl list | grep ai.altasystem.local-voice; true" : 'ls "$HOME/.local/bin" | grep -E "^(briefing-|bedtime-)"; true');
+  if (left) throw new Error(`${chart} is removed, but this is still there: ${left.replace(/\s+/g, " ").slice(0, 200)}`);
+  return `${chart} removed, nothing of it runs`;
+}
+
+// ---------------------------------------------------------------- the run
+
+const freePort = () => new Promise(r => { const s = createServer(); s.listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => r(port)); }); });
+
+async function main(argv) {
+  const opts = {};
+  for (let i = 0; i < argv.length; i += 2) {
+    const k = argv[i].slice(2);
+    if (!argv[i].startsWith("--") || !["vm", "only", "out"].includes(k) || argv[i + 1] === undefined) { console.error(`unknown option ${argv[i]} (--vm NAME [--only ${STEPS.map(s => s.id).join(",")}] [--out DIR])`); return 2; }
+    opts[k] = argv[i + 1];
+  }
+  const only = opts.only?.split(","), bad = only?.find(o => !STEPS.some(s => s.id === o));
+  if (!opts.vm || bad) { console.error(bad ? `unknown step ${bad} (${STEPS.map(s => s.id).join(", ")})` : "--vm NAME is missing"); return 2; }
+  const out = opts.out ?? join(process.env.HOME, ".alta-vm-test", "runs", opts.vm);
+  mkdirSync(out, { recursive: true });
+
+  const { chromium } = await import("@playwright/test");
+  const m = { vm: opts.vm };
+  const hs = JSON.parse(vm(m, 'cat "$HOME/.local/share/alta/server.json"'));
+  // The server checks the address it is asked at: the browser keeps the VM's own port, and maps it to the tunnel's.
+  const port = new URL(hs.url).port, here = await freePort();
+  const tunnel = spawn(SSH, [opts.vm, "-N", "-L", `${here}:127.0.0.1:${port}`], { stdio: "ignore" });
+  const browser = await chromium.launch({ channel: process.env.PW_CHANNEL ?? "chrome", args: [`--host-resolver-rules=MAP 127.0.0.1:${port} 127.0.0.1:${here}`] });
+  let rows;
+  try {
+    m.url = hs.url; m.token = hs.token;
+    m.page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: "en-US" });
+    m.page.setDefaultTimeout(20_000);
+    for (let i = 0; ; i++) { try { await open(m, "#home"); break; } catch (e) { if (i > 20) throw new Error("the app's page does not open", { cause: e }); await sleep(500); } }
+    const t0 = Date.now();
+    rows = await playAll(STEPS.filter(s => !only || only.includes(s.id)), s => s.run(m), async s => {
+      const shot = join(out, `fail-${s.id}.png`);
+      return m.page.screenshot({ path: shot }).then(() => shot, () => undefined);
+    }, console.log);
+    console.log(`${summary(rows)} in ${Math.round((Date.now() - t0) / 60_000)} min`);
+  } finally { await browser.close(); tunnel.kill(); }
+  writeFileSync(join(out, "result.json"), JSON.stringify({ vm: opts.vm, at: new Date().toISOString(), steps: rows.map(({ lost, ...r }) => r) }, null, 2) + "\n");
+  return rows.some(r => r.status === "FAIL") ? 1 : 0;
+}
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.exitCode = await main(process.argv.slice(2)).catch(e => { console.error(`${e.message}`); return 2; });
+}
