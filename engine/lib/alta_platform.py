@@ -22,6 +22,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 # A hosted world's container image build (built by the host, outside this repository): no systemd, services as plain processes (see the container
 # backend at the end of the Linux block). Never set on a real host.
@@ -315,7 +316,14 @@ def service_load(plist_path):
 
 
 def service_unload(label):
+    """Stop LABEL and take it out of launchd. bootout can return while launchd still holds the job: a load that follows
+    at once is then refused, and the service stays stopped. So wait until it is gone (ALTA_SERVICE_STOP_WAIT s, 20)."""
     rc, _, _ = run([launchctl_bin(), "bootout", f"gui/{os.getuid()}/{label}"], timeout=60)
+    deadline = time.time() + float(os.environ.get("ALTA_SERVICE_STOP_WAIT") or 20)
+    while service_status(label):
+        if time.time() >= deadline:
+            return False
+        time.sleep(0.25)
     return rc == 0
 
 
