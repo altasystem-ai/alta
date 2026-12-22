@@ -1062,7 +1062,7 @@ def prefetch_openclaw(m):
 # says no percentage by itself, so the one shown is what has arrived against what is expected. Never above 95: only the
 # end of the install says it is there.
 OC_CLI_BYTES = 360 * 1024 * 1024
-OC_APP_SHARE = 0.25
+OC_APP_SHARE = 0.45
 
 
 def npm_cache_bytes():

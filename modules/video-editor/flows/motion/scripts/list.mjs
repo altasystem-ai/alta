@@ -2,6 +2,7 @@
 // the music folder. Writes templates.json and one copy of each template, <id>.json, for the agent to read.
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { motionTotal, templateProblems } from "./motion.mjs";
 import { done, fail, ffmpegTools, folder, musicFiles, probe, readJson, round, settingsOf, step, writeJson } from "./lib.mjs";
 
@@ -9,7 +10,7 @@ const input = step();
 const out = folder(input.writes.templates);
 const settings = settingsOf(input.reads.settings, "look");
 const { ffprobe } = ffmpegTools();
-const dir = new URL("../templates/", import.meta.url).pathname;
+const dir = fileURLToPath(new URL("../templates/", import.meta.url));
 const list = [];
 for (const name of readdirSync(dir).filter(n => n.endsWith(".json")).sort()) {
   const t = readJson(join(dir, name));
