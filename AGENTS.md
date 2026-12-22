@@ -83,6 +83,14 @@ never above it:
 - A release of the app is announced only after the flows it changes reached level 4 on the installed version.
 - A defect a person reports is fixed as its kind, with a test that keeps the kind away, not as the one line they saw.
 
+### A test that needs Claude has an account
+
+A test on a real machine never stops at Claude's sign-in, and never reports "no Claude account": the account of the tests
+is kept on the owner's Mac. `zsh scripts/vm-test/claude-test-token.sh` checks that Claude answers with it, and makes it
+again when Claude refuses it; `--vm <vm>` signs a test VM in, `--home <dir>` a temporary home on the Mac.
+`npm run test:vm -- <dmg>` does all of it, from a blank Mac to an answer of the agent. A local model never replaces Claude
+in silence. When the token is refused: [scripts/vm-test/README.md](scripts/vm-test/README.md#the-claude-account-of-the-tests).
+
 ## 5. Writing
 
 - Every text an owner or an author reads exists in English and in French, the same structure in both.
