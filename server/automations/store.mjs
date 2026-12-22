@@ -59,6 +59,7 @@ export function projectText(project, text) {
  */
 export function createAutomations({ home, runtime, spaces, ownerOf = () => ({}), declared = () => ({ error: "unknown" }), zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone, now = () => new Date(), stateFile = join(home, ".local/state/alta/automations.json") }) {
   let listed = null;   // { at, runtime, rows }
+  let changes = 0;     // how many times what the runtime holds was changed from here
   /** The automations this server started now, by key, until their run ends. */
   const running = new Set();
 
@@ -109,6 +110,7 @@ export function createAutomations({ home, runtime, spaces, ownerOf = () => ({}),
 
   async function runtimeRows(rt, { fresh = false } = {}) {
     if (!fresh && listed && listed.runtime === rt && Date.now() - listed.at < LIST_KEEP_MS) return listed.rows;
+    const asked = changes;
     const r = await verb(rt, "automation.list", {});
     const rows = [], seen = new Set();
     for (const x of Array.isArray(r.automations) ? r.automations : []) {
@@ -117,10 +119,11 @@ export function createAutomations({ home, runtime, spaces, ownerOf = () => ({}),
       seen.add(a.key);
       rows.push(a);
     }
-    listed = { at: Date.now(), runtime: rt, rows };
+    // A list asked for before a change is answered, never kept: it shows the automations as they were.
+    if (asked === changes) listed = { at: Date.now(), runtime: rt, rows };
     return rows;
   }
-  const forget = () => { listed = null; };
+  const forget = () => { listed = null; changes++; };
 
   /**
    * Who made an automation that is not the owner's: `{ chart, project? }` for one that bears an owner label or that an installed
@@ -188,6 +191,9 @@ export function createAutomations({ home, runtime, spaces, ownerOf = () => ({}),
     const r = await verb(rt, "automation.runs", { key, n });
     const runs = (Array.isArray(r.runs) ? r.runs : []).map(A.runtimeRun).filter(Boolean)
       .map(x => ({ ...x, ...(x.session ? { session: S.sessionId(x.session) } : {}) }));
+    // The runs are read after the list: a run that ended in between is the last one.
+    const last = runs[0];
+    if (last && !(row.lastRun && row.lastRun.at >= last.at)) row.lastRun = { at: last.at, status: last.status, ...(last.ms !== undefined ? { ms: last.ms } : {}) };
     return { automation: row, ...(a.text ? { text: A.instructionOf(a.text) } : {}), runs, zone: zone() };
   }
 

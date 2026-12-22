@@ -70,8 +70,10 @@ describe("the server started by the Mac app", { timeout: 20_000 }, () => {
     delete (env as any).ALTA_BIN_PATH; delete (env as any).ALTA_OPENCLAW;
     // not the demo: the server asks openclaw for the gateway's port when it starts
     const s = await forkServer(["--port", "0", "--packaged"], env);
-    for (let i = 0; i < 50 && !calls(h).length; i++) await new Promise(r => setTimeout(r, 100));
-    expect(calls(h).map(c => c.argv.join(" "))).toContain("config get gateway.port");
+    // Other questions of the start (a version) may come first, in any order.
+    const asked = () => calls(h).map(c => c.argv.join(" "));
+    for (let i = 0; i < 100 && !asked().includes("config get gateway.port"); i++) await new Promise(r => setTimeout(r, 100));
+    expect(asked()).toContain("config get gateway.port");
     expect(s.out()).not.toMatch(/sandbox:/);
   });
 
