@@ -24,6 +24,11 @@ LIBRARY = os.environ.get("ALTA_LIBRARY_ROOT") or os.path.expanduser("~/alta_syst
 DRM_EXTS = (".azw", ".azw3", ".azw4", ".kfx", ".mobi", ".prc", ".acsm", ".lcpl", ".ibooks")
 
 
+class NotBought(RuntimeError):
+    """Raised by purchase() when it is sure nothing was paid (price above the cap, refused before the order). Any other
+    error leaves the outcome unknown, and an unknown purchase counts in the monthly cap."""
+
+
 def cand(channel, native_id, title, author="", year=None, fmt="", licence="", url="", confidence=0.0,
          downloadable=False, note="", price=None, requires_purchase=False):
     """price: None, or {"amount": float, "currency": "EUR"} (ISO 4217). Any price makes it a paid candidate."""

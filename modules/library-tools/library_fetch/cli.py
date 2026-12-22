@@ -48,14 +48,14 @@ Private channels: $ALTA_LIBRARY_CHANNELS_DIR/<name>.py, class Channel subclassin
 library_fetch.channels.base.BaseChannel. Loaded only when owned by the user and not group/world-writable;
 used only when listed in `enabled`.
 Markers: CAND | NEW | SKIP | OK | WARN | FAIL | END. --help has no side effects."""
-import datetime, glob, hashlib, importlib, importlib.util, json, os, re, sys, tempfile, zipfile
+import datetime, glob, hashlib, importlib, importlib.util, json, os, re, sys, tempfile, uuid, zipfile
 
 sys.dont_write_bytecode = True
 
 import yaml  # noqa: E402
 
 from library_fetch.channels import ALL  # noqa: E402
-from library_fetch.channels.base import DRM_EXTS, LIBRARY, is_isbn  # noqa: E402
+from library_fetch.channels.base import DRM_EXTS, LIBRARY, NotBought, is_isbn  # noqa: E402
 
 CONFIG = os.environ.get("ALTA_LIBRARY_CONFIG") or os.path.expanduser("~/.config/alta/library-channels.yaml")
 PRIVATE_DIR = os.environ.get("ALTA_LIBRARY_CHANNELS_DIR") or os.path.expanduser("~/.config/alta/library-channels.d")
@@ -326,16 +326,23 @@ def spend_log(entry):
 
 
 def month_spent(currency):
-    p, month, total = os.path.join(STATE, "spend.jsonl"), datetime.date.today().strftime("%Y-%m"), 0.0
+    """What this month cost in that currency: what was paid, and the quoted price of each purchase nobody knows the end
+    of (an error after it began, a run cut before its answer): the money may be gone."""
+    p, month, total, open_ = os.path.join(STATE, "spend.jsonl"), datetime.date.today().strftime("%Y-%m"), 0.0, {}
     if os.path.isfile(p):
         for line in open(p, encoding="utf-8"):
             try:
                 e = json.loads(line)
             except ValueError:
                 continue
-            if e.get("status") == "bought" and e.get("ts", "").startswith(month) and e.get("currency") == currency:
+            if not e.get("ts", "").startswith(month) or e.get("currency") != currency:
+                continue
+            if e.get("status") == "attempt":
+                open_[e.get("attempt")] = float(e.get("quoted") or 0)
+            elif e.get("status") in ("bought", "refused"):
+                open_.pop(e.get("attempt"), None)
                 total += float(e.get("amount") or 0)
-    return total
+    return total + sum(open_.values())
 
 
 def cmd_buy(ref, opts):
@@ -369,15 +376,22 @@ def cmd_buy(ref, opts):
               f"into _sources/{slug}/"); print("END"); return 0
     ch = channel(c["channel"], cfg)
     base = {"candidate_id": c["id"], "channel": c["channel"], "title": c["title"], "quoted": amount, "currency": cur,
-            "max": max_amount}
+            "max": max_amount, "attempt": uuid.uuid4().hex[:12]}
     spend_log({**base, "status": "attempt"})
     try:
         r = ch.purchase(c, dest, {"amount": max_amount, "currency": cur})
-    except Exception as e:
-        spend_log({**base, "status": "failed", "error": str(e)[:200]})
+    except NotBought as e:
+        spend_log({**base, "status": "refused", "error": str(e)[:200]})
         print(f"FAIL purchase {c['id']}: {str(e)[:200]}"); return 1
+    except Exception as e:
+        spend_log({**base, "status": "unknown", "error": str(e)[:200]})
+        print(f"FAIL purchase {c['id']}: {str(e)[:200]}. It may have been paid: check the store's orders before buying it "
+              f"again ({amount} {cur} counts in the monthly cap)"); return 1
     paid, pcur = float(r.get("amount") or 0), str(r.get("currency") or "").upper()
-    spend_log({**base, "status": "bought", "amount": paid, "currency": pcur, "order_id": r.get("order_id"), "file": r.get("file")})
+    if pcur != cur:   # not a sum in the cap's currency: the quoted price stays counted
+        spend_log({**base, "status": "unknown", "paid": paid, "paid_currency": pcur, "order_id": r.get("order_id")})
+    else:
+        spend_log({**base, "status": "bought", "amount": paid, "order_id": r.get("order_id"), "file": r.get("file")})
     if pcur != cur or paid > max_amount:
         print(f"WARN connector charged {paid} {pcur}, above the cap {max_amount} {cur}: check the order {r.get('order_id')}")
     return finalize(c, slug, dest, r.get("file") or "", opts["topic"],
