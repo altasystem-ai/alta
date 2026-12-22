@@ -245,7 +245,7 @@ export const MANIFEST: ComponentEntry[] = [
       "drawer:screen": ["question", "review", "install", "signin"], "segment:on": [""], "row:state": ["done", "now", "todo", "bad"], "row:row": [],
       "card-icon:empty": [""], "card-name:empty": [""], "fact-words:empty": [""], "field-hint:bad": [""],
     },
-    events: ["alta-setup-change", "alta-setup-need"],
+    events: ["alta-setup-change", "alta-setup-need", "alta-setup-rest"],
     parts: [
       "note", "retry", "made", "heading", "card", "card-icon", "card-name", "card-kind", "facts", "fact", "fact-label", "fact-value", "fact-words", "fact-icon",
       "machine", "machine-name", "machine-size", "sizer", "drawer", "segments", "segment", "count", "title", "lead", "body", "foot", "next", "back",

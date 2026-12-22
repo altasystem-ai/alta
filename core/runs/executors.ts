@@ -153,7 +153,7 @@ export interface ExecutorInfo {
    * that target too. "project": only the project its `where` names (a project's team working in its own folder): runs
    * of other projects and of the machine go on beside it. Needs a `project` argument.
    */
-  lock?: "machine" | "project";
+  lock?: "machine" | "project" | "none";
 }
 
 const MAC_LINUX: OS[] = ["macos", "linux"];
@@ -314,7 +314,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
     args: { provider: ACCOUNT_PROVIDERS, account: { kind: "text", max: 120, pattern: ACCOUNT_PATTERN } } },
   // Opens a pane of System Settings, or an app: changes nothing, so no card.
   { id: "mac.open-pane", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["gui"], card: "none", args: { pane: PANES } },
-  { id: "app.open", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },
+  { id: "app.open", cap: null, os: ["macos"], hosted: false, writes: false, lock: "none", needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },
   // Telegram and Discord: the bot token typed in the card (standard input), or for Telegram in a Terminal window; Slack:
   // the bot token and the app-level token (`app_token`, Socket Mode) typed in the card; WhatsApp: the channel's own
   // login (a QR code in a Terminal window). `--token <value>` is never used (argv).
@@ -576,7 +576,8 @@ export function executorTableProblems(list: readonly ExecutorInfo[] = EXECUTORS,
       if (e.spends) p.push(`${e.id}: a repair never spends a model`);
     }
     if (e.spends !== undefined && e.spends !== "model") p.push(`${e.id}: spends is "model" or absent`);
-    if (e.lock !== undefined && e.lock !== "machine" && e.lock !== "project") p.push(`${e.id}: lock is "machine", "project" or absent`);
+    if (e.lock !== undefined && !["machine", "project", "none"].includes(e.lock)) p.push(`${e.id}: lock is "machine", "project", "none" or absent`);
+    if (e.lock === "none" && (e.writes || e.repair)) p.push(`${e.id}: lock "none" is for an action that writes nothing`);
     if (e.lock === "project" && !e.args?.project) p.push(`${e.id}: lock "project" needs a project argument`);
     if (e.lock === "project" && e.repair) p.push(`${e.id}: a repair holds the machine`);
     for (const [k, s] of Object.entries(e.args ?? {})) {

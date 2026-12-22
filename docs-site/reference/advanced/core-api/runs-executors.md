@@ -191,7 +191,7 @@ interface ExecutorInfo {
    * that target too. "project": only the project its `where` names (a project's team working in its own folder): runs
    * of other projects and of the machine go on beside it. Needs a `project` argument.
    */
-  lock?: "machine" | "project";
+  lock?: "machine" | "project" | "none";
 }
 ```
 

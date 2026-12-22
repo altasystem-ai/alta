@@ -26,7 +26,7 @@ the same list, tested equal field by field. Each executor: `id`, `cap` (ask, ins
 | `capture` | `audio` | the card records sound (needs `audio`, never hosted) |
 | `installs` | `{ pkg }`, `{ pkgArg }`, `{ workflow }` | what installs the missing program: a package of `pkg.install`, the package named by an argument, or a workflow of `workflow.install`. Two cards, two agreements: nothing chains by itself |
 | `progress` | boolean | the executor reports where its run is: one of its `phases` while it runs |
-| `lock` | `machine` (default), `project` | what its run holds while it goes ([Locks](#locks)): `machine`, the machine and the space or project its `where` names; `project`, only the project its `where` names (`project.run`). `project` needs a `project` argument and is never a repair (`executorTableProblems`) |
+| `lock` | `machine` (default), `project`, `none` | what its run holds while it goes ([Locks](#locks)): `machine`, the machine and the space or project its `where` names; `project`, only the project its `where` names (`project.run`). `project` needs a `project` argument and is never a repair; `none`, nothing: an action that writes nothing (`app.open`), run whatever else goes on (`executorTableProblems`) |
 | `spends` | `model` | each run spends calls of the model the owner's subscription or key pays for (`project.run`); the card says so, and such an executor is never a repair (`executorTableProblems`) |
 | `phases` | `CardPhase[]`, or `{ by: <argument>, lists: { <value>: CardPhase[] } }` | the milestones of its run, in order ([`core/runs/phases.ts`](/reference/advanced/core-api/runs-phases)): one list, or one per value of a closed argument (`setup.alta-apply`: one per `part`). The server puts them on the plan card (`card.phases`). A phase about the runtime composes its title with the bound runtime's name (its manifest's `title`), else says a neutral title: the table names no runtime. A phase that names one choice among others (a mind, a channel) says when it applies, `when: { arg, is: [values] }`: for another value of that argument the card leaves it out and the percent counts without its weight; the argument absent, the engine's default decides and the phase stays |
 
@@ -491,6 +491,7 @@ same ids the run journal keeps):
 | absent (`machine`) | a space and a project | `machine`, `project:<space>/<project>` |
 | `project` | a space and a project | `project:<space>/<project>` |
 | `project` | no project | `machine` |
+| `none` | any | none: it starts whatever else goes on |
 
 Two targets clash when they are the same, or when one is a space and the other a project of that space. A run starts
 only when none of its targets clashes with a target of a run going; otherwise `run` and `undo` answer **409 `a run is

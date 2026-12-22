@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { EXECUTORS as CORE_EXECUTORS } from "../core/runs/executors";
+import { EXECUTORS as CORE_EXECUTORS, executorTableProblems } from "../core/runs/executors";
 import { PKG_PHASES } from "../core/runs/phases";
 import { calls, runServer, sandboxEnv, startServer, type Running } from "./helpers/server";
 
@@ -255,7 +255,10 @@ describe("run engine: a lock per target (machine, space, project)", () => {
     expect(clash("project:atelier/site", "space:atelier")).toBe(true);
     expect(clash("space:atel", "project:atelier/site")).toBe(false);
     expect(clash("project:atelier/site", "project:atelier/blog")).toBe(false);
-    expect(CORE_EXECUTORS.filter(x => x.lock).map(x => [x.id, x.lock])).toEqual([["project.run", "project"]]);
+    expect(CORE_EXECUTORS.filter(x => x.lock).map(x => [x.id, x.lock])).toEqual([["project.run", "project"], ["app.open", "none"]]);
+    // An action that writes nothing holds nothing: it starts during an install (RFC 0051).
+    expect(targetsOf({ lock: "none" }, {})).toEqual([]);
+    expect(executorTableProblems(CORE_EXECUTORS.map(x => (x.id === "app.open" ? { ...x, writes: true } : x))).join()).toMatch(/app\.open: lock "none" is for an action that writes nothing/);
   });
 
   it("the teams of two projects work at once; the machine's actions go on beside them; the same project waits", async () => {

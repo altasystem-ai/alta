@@ -476,6 +476,7 @@
       "en": "20 minutes to 1 hour",
       "fr": "20 minutes à 1 heure"
     },
+    "ready": "assistant/part-main",
     "answers": [
       {
         "step": "agents/need-mind",

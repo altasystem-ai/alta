@@ -6,7 +6,8 @@ import { configure } from "@altasystem/ui";
 import { DEFAULT_SPACE, waitingCount } from "@altasystem/ui-core";
 import { useCurrentSpace } from "./chrome/workspace";
 import { Sidebar } from "./chrome/Sidebar";
-import { SetupPage } from "./setup/SetupPage";
+import { FirstSetup } from "./setup/SetupPage";
+import { ChartSetup } from "./setup/ChartSetup";
 import { SystemFrame } from "./system/SystemFrame";
 import { systemSourceOf, useSystemDoc } from "./system/source";
 import { FlowsPage } from "./flows/FlowsPage";
@@ -132,6 +133,9 @@ export function App({ session }: { session: Session }) {
   const onNav = useCallback((id: string) => setShownNav(id), []);
   const app = appRoute ? apps.find(a => a.id === appRoute.app) : undefined;
   const current = page === "app" && appRoute && app ? { app: app.id, nav: shownNav ?? appRoute.nav ?? app.nav[0]?.id ?? "" } : undefined;
+  // The first setup: shown at its address and wherever nothing else is yet; its install goes on behind the other pages.
+  const waits = !decided && (home || bareSetup), first = !waits && !chart && (page === "setup" || (page === "home" && decided && !setUp));
+  const [installing, setInstalling] = useState(false);
   const motion = matchMedia("(prefers-reduced-motion: reduce)").matches ? "off" : undefined;
   return (
     <alta-provider theme="alta" scheme="auto" register="impersonal" words="neutral" motion={motion}>
@@ -141,7 +145,7 @@ export function App({ session }: { session: Session }) {
           sessionsRoute={page === "sessions" ? sessionsRoute : undefined} sessions={sessionRows} automationsLook={automationsLook}
           spaceWaiting={queue ? (space: string) => waitingCount(queue, space) : undefined} />
         <PageBoundary lang={lang} page={page === "app" && app ? app.name[lang] : page === "dashboards" ? dashboardsWords(lang, "title") : page === "automations" ? automationsWords(lang, "title") : tr(lang, PAGE_NAME[page])} at={hash}>
-        {!decided && (home || bareSetup) ? <main className="main" aria-busy="true" />
+        {first ? null : waits ? <main className="main" aria-busy="true" />
           : page === "app" && appRoute ? <AppPage app={app} route={appRoute} lang={lang} token={session.token} onNav={onNav} />
           : page === "system" ? <SystemFrame session={session} lang={lang} setLang={setLang} route={systemRoute} system={system} source={systemSource} reload={reloadSystem} go={go} />
           : page === "charts" ? <ChartsPage key={charts.chart ? `${charts.chart}/${charts.act ?? ""}` : ""} session={session} lang={lang} route={charts} />
@@ -153,8 +157,9 @@ export function App({ session }: { session: Session }) {
           : page === "automations" ? <AutomationsPage session={session} lang={lang} route={automationsRouteOf(hash) ?? { view: "list" }} system={system} space={space} />
           : page === "decisions" ? <DecisionsPage lang={lang} source={spacesSource} route={decisions} example={spacesSource.mode() === "demo"} go={hash => { location.hash = hash; }} />
           : page === "apps" ? <AppsPage lang={lang} apps={apps} />
-          : <SetupPage key={`${setupSpace ?? ""}/${chart ?? ""}/${step ?? ""}`} session={session} lang={lang} chart={chart} step={step} space={setupSpace} go={go} />}
+          : chart ? <ChartSetup key={`${setupSpace ?? ""}/${chart}/${step ?? ""}`} session={session} lang={lang} chart={chart} step={step} space={setupSpace} go={go} /> : null}
         </PageBoundary>
+        {(first || installing) && <PageBoundary lang={lang} page={tr(lang, "nav.setup")} at="setup"><FirstSetup session={session} lang={lang} go={go} hidden={!first} onGoing={setInstalling} /></PageBoundary>}
       </div>
     </alta-provider>
   );

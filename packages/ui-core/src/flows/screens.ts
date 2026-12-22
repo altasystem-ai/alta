@@ -6,6 +6,7 @@
 //   answersOf(guide, view, picks)       each question's answer now: picked here, else the one the machine keeps
 //   rowsOf(guide, view, answers, on)    the lines of the install, for these answers, with their state
 //   nextOf(guide, view, rows, answers)  the step the install does next, or null when nothing is left
+//   readyOf(guide, view)               whether the agent answers already (`screens.ready`), the rest still to install
 //   weightOf(guide, view, rows, answers) the megabytes and the minutes still to go (estimates)
 //   cardOf(guide, view, answers, until) what is being made, as far as the questions already passed say it
 import type { GuideScreens, InstallRow, QuestionScreen, ScreenAsk } from "../../../../core/onboarding/onboarding";
@@ -109,6 +110,9 @@ export function nextOf(g: GuideScreens, v: JourneyView, rows: readonly RowView[]
   }
   return null;
 }
+
+/** The agent answers (`screens.ready`, RFC 0051): that step is done. False when the guide names none. */
+export const readyOf = (g: GuideScreens, v: JourneyView): boolean => !!g.ready && find(v, g.ready)?.state === "done";
 
 /** The answer the guide gives by itself to a question it does not ask (`screens.answers`, a single choice), or undefined. */
 export function givenAnswer(g: GuideScreens, step: JourneyStep, answers: Readonly<Record<string, string>>, host?: Host): string | undefined {

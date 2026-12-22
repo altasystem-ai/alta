@@ -110,8 +110,9 @@ function whereOf(ex, args) {
   } catch { return {}; }
 }
 
-/** The targets a run holds (RFC 0033): the machine unless the table says `lock: "project"`, and what `where` names. */
+/** The targets a run holds (RFC 0033): the machine unless the table says `lock: "project"` or `"none"`, and what `where` names. */
 export function targetsOf(info, where) {
+  if (info.lock === "none") return [];
   const named = where.space && where.project ? `project:${where.space}/${where.project}` : where.space ? `space:${where.space}` : null;
   if (info.lock === "project" && named?.startsWith("project:")) return [named];
   return named ? ["machine", named] : ["machine"];

@@ -154,6 +154,8 @@ interface GuideScreens {
   beats?: { id: string; when: { step: StepRef; is: string[] } }[];
   /** How long the install takes, in words. */
   time?: Text;
+  /** RFC 0051: the step once done from which the agent answers: an interface may open it then, the rest going on behind. */
+  ready?: StepRef;
 }
 ```
 

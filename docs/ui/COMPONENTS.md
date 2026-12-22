@@ -834,19 +834,23 @@ the steps, their states and their proofs come from the server, never from the el
 nothing: the page shows its own welcome and its own end. `drawer`: `data-screen="question | review | install |
 signin"`; `row`: `data-state="done | now | todo | bad"`.
 
-**Events.** `alta-setup-change` `{ phase }`; `alta-setup-need` `{ kind, title }` when the person is needed (a sign-in,
+**Events.** `alta-setup-change` `{ phase }`; `alta-setup-rest` `{ rest }` during the install, once the agent answers
+(`screens.ready`): `{ done, total, now?, waits }`, the lines installed and in all, the one going, and whether it waits
+for the person. The page may then show the agent and hide the element, left in the page: the install goes on.
+`alta-setup-need` `{ kind, title }` when the person is needed (a sign-in,
 a window of the system, a step that keeps failing): the page may send a notification.
 
 **Props.** `onboarding` (the guide), `shipped` (the charts the interface ships), `uses` (what the charts use,
 `setupUses()` of `@altasystem/ui-core`: said on the list before the agreement under "What it uses", each need under
 its need step's title with its provider, connected or connected while adding; a need a question asks has "Change",
 which goes back to that question), `begin()` (from `start` to the first
-question), `made` (read only: the name, the icon and the facts of the card). Attribute: `heading`. Slot `made`: the
+question), `rest` (read only: what the last `alta-setup-rest` said), `made` (read only: the name, the icon and the facts of the card). Attribute: `heading`. Slot `made`: the
 page's own view in place of the card of what is being made (a chart's `alta-chart-preview`); it is given `answers`
 (by step) and `host` at each draw.
 
 **The agreement.** The Install button agrees to the steps of the charts in `shipped` only. Every plan is still asked
-and kept in the details. A plan that asks for a secret, or a step of another chart, waits for its own card. A step
+and kept in the details. A plan that asks for a secret, or a step of another chart, waits for its own card. An install agreed to
+goes on by itself when the screen is opened again within a day, the app closed in between included. A step
 that fails is tried again by itself after 8 seconds, 30 seconds and 2 minutes, then waits for "Try again".
 
 **Sign-ins.** A sign-in or a key an answer brings comes right after that question, before the next one: its program is

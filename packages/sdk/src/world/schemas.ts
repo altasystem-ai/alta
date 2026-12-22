@@ -109,6 +109,7 @@ const ONB_DEFS: Record<string, Schema> = {
     card: obj({ icon: STEP_REF(), name: STEP_REF(), kind: STEP_REF(), facts: arr(obj({ label: ref("textRequired"), steps: arr(STEP_REF(), { minItems: 1 }) }, ["label", "steps"])) }, ["name", "facts"]),
     answers: arr(obj({ step: STEP_REF(), is: str({ minLength: 1 }), as: STEP_REF() }, ["step"])),
     time: ref("textRequired"),
+    ready: STEP_REF(),
   }, ["questions", "install"]),
   onboarding: {
     ...obj({

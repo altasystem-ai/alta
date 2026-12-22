@@ -197,6 +197,7 @@ Screens {
   card?:     { icon?: StepRef, name: StepRef, kind?: StepRef, facts: { label: Text, steps: StepRef[] }[] }
   answers?:  { step: StepRef, is?: string, as?: StepRef }[]
   time?:     Text
+  ready?:    StepRef                                      from this step on, the agent answers (RFC 0051)
 }
 StepRef = "<beat id>/<step id>"
 ```
@@ -210,6 +211,9 @@ StepRef = "<beat id>/<step id>"
 - `card` is what is being made, drawn beside the questions and filled in by the answers.
 - `answers` gives an answer with no question: a fixed one (`is`), or the one given to another question (`as`). A
   question that no screen shows and that has no such answer is asked when the install reaches it.
+- `ready` (optional, RFC 0051) names the step of an install line after which the agent answers. An interface may open
+  the agent as soon as that step is done: the rest of the lines goes on behind, under the same agreement, and the
+  person is told when it needs them. Without it, the agent is opened when every line is done.
 - `screens.beats` (optional), `{ id, when: { step, is } }`: a beat one answer brings (a chart required for that answer
   only). With another answer, none of its questions, lines or steps is asked, listed or done.
 - `screens` names steps the guide plays; it runs nothing and grants nothing. The single agreement holds for the charts
@@ -244,4 +248,5 @@ StepRef = "<beat id>/<step id>"
 9. on a beat whose `only` names a selector or a generated step, a `hint` in `steps.consent`: the chart's consent keeps
    its own, the list of what the chart asks for (`beat.consent-hint`);
 10. `screens` in a file that declares 0.1 or 0.2, with no install line, an id missing or repeated, a question asked
-   twice, or naming something that is not a step of a quest beat of the guide (`onboarding.screens`).
+   twice, a `ready` in no install line, or naming something that is not a step of a quest beat of the guide
+   (`onboarding.screens`).

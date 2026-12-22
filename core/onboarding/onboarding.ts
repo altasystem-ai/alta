@@ -116,6 +116,8 @@ export interface GuideScreens {
   beats?: { id: string; when: { step: StepRef; is: string[] } }[];
   /** How long the install takes, in words. */
   time?: Text;
+  /** RFC 0051: the step once done from which the agent answers: an interface may open it then, the rest going on behind. */
+  ready?: StepRef;
 }
 
 export const AUTO_PROOFS = new Set(["app-open", "hosted"]);
@@ -342,6 +344,10 @@ export function screensProblems(o: Onboarding): string[] {
     for (const k of ["size", "minutes"] as const) if (r?.[k] !== undefined && !(typeof r[k] === "number" && r[k]! >= 0)) p.push(`${at}: ${k} must be a number`);
   });
   if (s.card !== undefined) { ref("screens.card", s.card?.name); for (const f of s.card?.facts ?? []) { text("screens.card: label", f?.label, true); for (const x of f?.steps ?? []) ref("screens.card", x); } for (const k of ["icon", "kind"] as const) if (s.card?.[k] !== undefined) ref("screens.card", s.card[k]); }
+  if (s.ready !== undefined) {
+    ref("screens.ready", s.ready);
+    if (!s.install.some(r => r?.steps?.includes(s.ready!))) p.push(`screens.ready: ${s.ready} is in no install line`);
+  }
   for (const a of s.answers ?? []) {
     ref("screens.answers", a?.step);
     if ((typeof a?.is === "string") === (a?.as !== undefined)) p.push(`screens.answers: ${a?.step} takes is (an answer) or as (another question)`);
