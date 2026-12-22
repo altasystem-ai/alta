@@ -51,7 +51,9 @@ The scripts of the flows keep these, whatever an agent writes:
   address through one of the mail servers the service `mailbox` lists (port 465 with TLS, or 587 with STARTTLS; AUTH
   PLAIN; the app password in `SMTP_PASSWORD`, never printed), with the footer it adds itself (name, company, postal
   address, a line to stop), a `List-Unsubscribe` header, `In-Reply-To` and `References` for a follow-up, and at most
-  the sender's number of first emails a day (40 at most) and 40 follow-ups.
+  the sender's number of first emails a day (40 at most) and 40 follow-ups. What came since the check is read
+  again: an address that asked to stop, bounced, answered or was written to since receives nothing. A step cut short
+  and run again sends the rest only.
 - **inbox** reads Gmail through `alta-google mail` (the chart `google`, read only, a constant argv) and marks a
   reply `stop` by its words and a delivery failure `bounce`; both end every email to that address.
 
