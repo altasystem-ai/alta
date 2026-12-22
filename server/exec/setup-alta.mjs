@@ -200,6 +200,9 @@ const clean = l => ({ kind: String(l?.kind ?? "NOTE").slice(0, 8), where: String
 export function view(j, a) {
   const steps = (Array.isArray(j.steps) ? j.steps : []).slice(0, 120).map(clean);
   const count = k => steps.filter(s => s.kind === k).length;
+  // An engine that could not do its work says why on its last FAIL line: the card and the page show it.
+  const why = ["engine", "usage"].includes(j.status) && Array.isArray(j.steps) ? j.steps.filter(s => s?.kind === "FAIL").at(-1) : null;
+  const error = j.error ? String(j.error).slice(0, 300) : why ? clean(why).text : "";
   return {
     part: a.part, status: j.status, exit: j.exit,
     words: STATUS_WORDS[j.status] ?? STATUS_WORDS.engine,
@@ -210,7 +213,7 @@ export function view(j, a) {
     needs: (Array.isArray(j.needs) && j.needs.length ? j.needs : j.need ? [j.need] : []).slice(0, 12).map(n => mapNeed(n, { model: a.model })),
     ask: (Array.isArray(j.ask) ? j.ask : []).slice(0, 12).map(x => ({ key: String(x?.key ?? ""), question: String(x?.question ?? "").slice(0, 200), default: x?.default == null ? null : String(x.default).slice(0, 120) })),
     missing: Array.isArray(j.missing) ? j.missing.filter(p => PARTS.includes(p)) : [],
-    ...(j.error ? { error: String(j.error).slice(0, 300) } : {}),
+    ...(error ? { error } : {}),
   };
 }
 

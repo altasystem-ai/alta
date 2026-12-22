@@ -24,7 +24,7 @@ const { runCheck } = await import("../server/checks/index.mjs" as any);
 const account = await import("../server/checks/account.mjs" as any);
 const backupCheck = await import("../server/checks/backup.mjs" as any);
 const setupAlta = (await import("../server/exec/setup-alta.mjs" as any)).default;
-const { HELLO_NOTICE } = await import("../server/exec/setup-alta.mjs" as any);
+const { HELLO_NOTICE, view: viewOf } = await import("../server/exec/setup-alta.mjs" as any);
 const { mapNeed, NEEDS } = await import("../server/exec/alta.mjs" as any);
 const tablet = (await import("../server/exec/tablet-pair.mjs" as any)).default;
 const { cleanLine } = await import("../server/exec/proc.mjs" as any);
@@ -85,6 +85,13 @@ describe("the whole install, part by part, from a virgin machine", () => {
       expect(run.result.fails[0]).toMatchObject({ kind: "FAIL", where: "R5 OpenClaw app", text: expect.stringMatching(/failed \(FAKE_ALTA_STEP_FAIL\)/) });
       expect(run.log.some((l: any) => /^FAIL\s+R5/.test(l.msg))).toBe(true);
     } finally { delete process.env.FAKE_ALTA_STEP_FAIL; }
+  });
+
+  it("an engine that could not work: the card and the result say why, never only that it did not answer", () => {
+    const why = "alta-bootstrap exited 2 without its JSON report: FAIL alta-bootstrap needs Python 3.11+ (tomllib)";
+    const v = viewOf({ schema: "alta.step/1", status: "engine", exit: 2, steps: [{ kind: "FAIL", where: "mind", text: why }] }, { part: "mind" });
+    expect(v.error).toBe(why);
+    expect(viewOf({ schema: "alta.step/1", status: "diff", exit: 0, steps: [{ kind: "FAIL", where: "R5", text: "x" }] }, { part: "machine" }).error).toBeUndefined();
   });
 
   it("a plan that already holds FAIL lines: the card says how many would fail and which, in both languages", async () => {
