@@ -62,7 +62,9 @@ for (let last = ""; ;) {
   if (await part("keep").count()) { await part("keep").click(); continue; }
   const names = part("field-input");
   if (await names.count()) { await names.nth(0).fill(AGENT); await names.nth(1).fill(NAME); }
-  for (const w of WANT) { const c = part("choice").filter({ hasText: w }); if (await c.count()) await c.first().click(); }
+  // One answer per question, in their order (the mind, then the memory): both can offer "On this Mac".
+  const wanted = WANT.length ? part("choice").filter({ hasText: WANT[0] }) : null;
+  if (wanted && await wanted.count()) { log(`answer: ${WANT.shift()}`); await wanted.first().click(); }
   await part("next").click();
 }
 await part("install").click({ timeout: 60_000 });
