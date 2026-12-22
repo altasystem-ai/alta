@@ -41,10 +41,11 @@ describe("the updates in the left bar", () => {
   });
 
   it("has words for every failure and every reason the app cannot replace itself, in both languages", () => {
-    for (const code of ["network", "rate-limited", "size", "digest", "unpack", "verify", "anything"]) {
+    for (const code of ["network", "rate-limited", "size", "digest", "unpack", "verify", "no-quit", "anything"]) {
       expect(TABLES.en[errorKey(code)]).toBeTruthy();
       expect(TABLES.fr[errorKey(code)]).toBeTruthy();
     }
+    expect(errorKey("no-quit")).toBe("update.error.quit");
     for (const code of ["read-only", "translocated", "not-in-app", "no-app", null]) expect(TABLES.fr[problemKey(code)]).toBeTruthy();
   });
 });
