@@ -56,6 +56,32 @@ cfg, text = read()
 t("a key only another agent has is added to this one",
   cfg and cfg["agents"][a]["telegram_topic"] == 21 and cfg["agents"][b]["telegram_topic"] == 8, text)
 
+# The file is written whole: a write that fails half way leaves the one before, and nothing next to it.
+write(START)
+real, d = os.replace, os.path.dirname(B.config_path())
+
+
+def refuse(*_a, **_k):
+    raise OSError("no")
+
+
+os.replace = refuse
+try:
+    B.write_agent_key(a, "telegram_topic", 99)
+    said = False
+except OSError:
+    said = True
+finally:
+    os.replace = real
+t("a write that fails is said, and leaves the file before it", said and read()[1] == START and os.listdir(d) == ["system.toml"], os.listdir(d))
+kept = os.path.join(home, "kept.toml")
+os.rename(B.config_path(), kept)
+os.symlink(kept, B.config_path())
+B.write_agent_key(a, "telegram_topic", 21)
+t("a linked system.toml stays a link, its file is 0600", os.path.islink(B.config_path()) and "= 21" in open(kept, encoding="utf-8").read()
+  and os.stat(kept).st_mode & 0o777 == 0o600)
+os.unlink(B.config_path())
+
 write(START)
 B.forget_topics("-1001", "-1001", {"cfg": B.load_config()})
 t("the same group: its topics stay", read()[1] == START, read()[1])
