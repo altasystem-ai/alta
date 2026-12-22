@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "library-tools",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "kind": "package",
   "title": {
     "en": "Library tools",
