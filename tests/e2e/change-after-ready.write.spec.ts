@@ -33,7 +33,7 @@ function clean() {
 function homeReady() {
   clean();
   mkdirSync(STEPS, { recursive: true });
-  const marks: [string, Record<string, string>][] = [["machine", {}], ["mind", { model: "claude" }], ["memory", {}], ["agents", { channel: "none" }], ["map", {}], ["modules", {}]];
+  const marks: [string, Record<string, string>][] = [["machine", {}], ["mind", { model: "claude" }], ["tools", {}], ["memory", {}], ["agents", { channel: "none" }], ["map", {}], ["modules", {}]];
   for (const [p, inputs] of marks) writeFileSync(join(STEPS, `${p}.json`), JSON.stringify({ part: p, status: "ok", at: new Date().toISOString(), engine: "fake", summary: {}, inputs }));
   writeFileSync(join(HOME, ".fake-alta.json"), JSON.stringify({ model: "claude", slug: "nova", telegram: "skip" }));
   writeFileSync(join(HOME, ".fake-openclaw-agents.json"), JSON.stringify({ main: "Nova" }));
