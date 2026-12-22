@@ -108,6 +108,12 @@ export const readQueue = (home = HOME) => readJson(queuePath(home), null);
  * default), `tz`, `lang` (values, or functions read at each build). Returns the queue written, or null when it could not be built.
  */
 export async function buildOnce(deps = {}, now = new Date().toISOString(), home = HOME) {
+  // The answers taken for this build are given back whole when it writes no queue: the next one closes their items.
+  const taken = takeAnswered(home);
+  let queue = null;
+  try { return (queue = await buildWith(taken, deps, now, home)); } finally { if (!queue) keepAnswered(taken, home); }
+}
+async function buildWith(taken, deps, now, home) {
   const previous = readQueue(home);
   const target = readTarget(home).target ?? previous?.target ?? "local-machine";
   // A source of a space no longer on the machine is gone (RFC 0020 §10): its item closes as `gone`, even when the
@@ -123,7 +129,6 @@ export async function buildOnce(deps = {}, now = new Date().toISOString(), home 
 
   // First the queue as the sources say it, then without the steps an agreement answered: an item an agreement answered
   // at first sight still opens and closes, so its events and its closed line are said.
-  const taken = takeAnswered(home);
   const first = Q.buildDecisions({ target, steps, todos, blocks, settled: taken, notify: blank }, previous, now);
   const agreed = await applyAgreements(steps, { now, answer: deps.answer, home });
   let second = { queue: first.queue, events: [] };
@@ -131,15 +136,14 @@ export async function buildOnce(deps = {}, now = new Date().toISOString(), home 
     const done = new Set(agreed.map(x => x.id));
     second = Q.buildDecisions({ target, steps: steps.filter(s => !done.has(Q.stepDecisionId(s.run, s.key))), todos, blocks, settled: agreed, notify: blank }, first.queue, now);
   }
-  // An answer whose item is still open (an engine elsewhere has not taken it yet) waits for the next build, a day at most.
-  const open = new Set(second.queue.open.map(d => d.id));
-  keepAnswered(taken.filter(t => open.has(t.id) && Date.parse(now) - Date.parse(t.at) < 86_400_000), home);
-
   const val = v => (typeof v === "function" ? v() : v);
   const queue = maybeTell(second.queue, { now, send: deps.send ?? null, tz: val(deps.tz), lang: val(deps.lang), settings, home });
   const problems = Q.checkDecisions(queue);
   if (problems.length) { console.error(`decisions: the queue was not written: ${problems.slice(0, 3).join("; ")}`); return null; }
   writePrivate(queuePath(home), queue);
+  // An answer whose item is still open (an engine elsewhere has not taken it yet) waits for the next build, a day at most.
+  const open = new Set(second.queue.open.map(d => d.id));
+  keepAnswered(taken.filter(t => open.has(t.id) && Date.parse(now) - Date.parse(t.at) < 86_400_000), home);
   const say = deps.say ?? (e => emit(e.name, e.data, { source: e.source, ...(e.space ? { space: e.space } : {}) }));
   for (const e of [...first.events, ...second.events]) { try { say(e); } catch { /* an event is best effort: the build stands */ } }
   return queue;
