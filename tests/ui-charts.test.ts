@@ -34,7 +34,7 @@ describe("catalogView", () => {
       { id: "local-voice", version: "0.1.0", kind: "module", listed: false, categories: [], installed: "0.1.0" },
       { id: "google", version: "0.1.0", kind: "connector", listed: false, categories: [], installed: "0.1.0", connects: { kind: "account" } as never },
       { id: "local-transcription", version: "0.1.0", kind: "module", listed: false, categories: [], installed: "0.1.0", connects: { kind: "machine" } as never },
-      { id: "briefing", version: "0.3.3", kind: "module", listed: true, categories: ["assistant"] },
+      { id: "briefing", version: "0.3.4", kind: "module", listed: true, categories: ["assistant"] },
       { id: "rhythms", version: "0.1.0", kind: "module", listed: true, categories: ["assistant"] },
     ];
     const doc = { releases: [

@@ -26,7 +26,9 @@ if not cl:
 hk = os.environ.get("ALTA_HOOK") or "alta-hook"
 par = lambda n: subprocess.run([hk, "param", "briefing", n], capture_output=True, text=True, timeout=10).stdout.strip()
 ask = "List the up to 8 most important unread emails from the last 36 hours, one per line: sender, subject, one line on why it matters and whether action is needed. Classify from sender/subject/snippet; do not send, archive or modify anything. Plain text, {lang}, no preamble.".replace("{tz}", par("timezone") or "local").replace("{lang}", par("language") or "English")
-r = subprocess.run([cl, "-p", ask, "--allowedTools", "mcp__claude_ai_Gmail__*"], capture_output=True, text=True, timeout=55,
+# A mail or an event is someone else's text: only the connector's reading tools, never one that sends or changes.
+READS = [f"mcp__claude_ai_Gmail__{verb}_*" for verb in ("get", "list", "search")]
+r = subprocess.run([cl, "-p", ask, "--allowedTools", *READS], capture_output=True, text=True, timeout=55,
                    stdin=subprocess.DEVNULL, cwd="/tmp")
 if r.returncode != 0:
     print("claude failed", file=sys.stderr); sys.exit(1)

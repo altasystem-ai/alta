@@ -8,6 +8,7 @@
 # (<checkout>/scripts/run/alta-hook).
 DRY=0 OFF=0; for a in "$@"; do case "$a" in --dry-run) DRY=1 ;; --offline) OFF=1 ;; *) echo "unknown option $a" >&2; exit 64 ;; esac; done
 [ $OFF = 1 ] && [ $DRY = 0 ] && { echo "--offline needs --dry-run" >&2; exit 64; }
+umask 077   # the inputs hold mails and events: the owner's only
 export PATH="/opt/homebrew/bin:$HOME/.local/bin:$PATH"
 HK="${ALTA_HOOK:-${ALTA_ENGINE:+$ALTA_ENGINE/scripts/run/alta-hook}}"; HK="${HK:-$HOME/.local/bin/alta-hook}"
 net() { [ $OFF = 1 ] && { echo "(skipped: --offline)"; return 0; }; "$@"; }
@@ -35,8 +36,9 @@ echo "\n## Gmail + Calendar (alta-google, direct)"
 echo "### Calendar today (every shown calendar)"; net timeout 60 $AG events --days 1 2>&1 | head -40
 echo "### Unread mail (last 2 days)"; net timeout 60 $AG mail --query "is:unread newer_than:2d" --max 8 2>&1 | head -20
 else
+# A mail is someone else's text: only the connectors' reading tools are allowed, never one that sends or changes.
 echo "\n## Gmail + Calendar (via Claude Code connectors)"
-cd /tmp && net timeout 240 claude -p "Using only the Gmail connector and, if available, a Google Calendar connector: (1) list today's calendar events in ${TZV:-local} time, across every calendar the account can read, not only the primary one (or the single word NO_CALENDAR if no calendar tool exists); (2) list the up to 8 most important unread emails from the last 36 hours: sender, subject, one line on why it matters and whether action is needed. Classify from sender/subject/snippet; do not send, archive or modify anything. Plain text, $LANGV, no preamble." --allowedTools "mcp__claude_ai_Gmail__*" "mcp__claude_ai_Google_Calendar__*" 2>&1 | head -60
+cd /tmp && net timeout 240 claude -p "Using only the Gmail connector and, if available, a Google Calendar connector: (1) list today's calendar events in ${TZV:-local} time, across every calendar the account can read, not only the primary one (or the single word NO_CALENDAR if no calendar tool exists); (2) list the up to 8 most important unread emails from the last 36 hours: sender, subject, one line on why it matters and whether action is needed. Classify from sender/subject/snippet; do not send, archive or modify anything. Plain text, $LANGV, no preamble." --allowedTools "mcp__claude_ai_Gmail__get_*" "mcp__claude_ai_Gmail__list_*" "mcp__claude_ai_Gmail__search_*" "mcp__claude_ai_Google_Calendar__get_*" "mcp__claude_ai_Google_Calendar__list_*" "mcp__claude_ai_Google_Calendar__search_*" 2>&1 | head -60
 fi
 SYNC=$(param syncthing_folders)
 echo "\n## Data collection status"
