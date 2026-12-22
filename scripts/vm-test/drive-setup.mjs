@@ -148,6 +148,13 @@ async function firstAgent() {
   const wrong = await askAgent(19, 3);
   early = wrong ? `asked then, ${wrong}` : `its answer ${since()}`;
   log(`first question, the rest being installed: ${early}`);
+  // The page closed and opened again: the install goes on, agreed to once.
+  if ((await setup.getAttribute("data-state")) !== "install") return;
+  await page.goto("about:blank"); await page.goto(`${hs.url}/?t=${hs.token}#setup`);
+  await setup.waitFor({ state: "attached", timeout: 60_000 });
+  const goesOn = await page.waitForFunction(() => ["install", "done"].includes(document.querySelector("alta-setup")?.dataset.state), undefined, { timeout: 30_000 }).then(() => true, () => false);
+  if (goesOn && !await part("install").count()) log("page opened again: the install goes on, nothing asked");
+  else { log("APP DEFECT: opened again, the page does not go on with the install by itself"); await shot("defect-reopened"); }
 }
 
 /** Everything is installed: the times, then the agent's answer, which ends the run. */
@@ -164,15 +171,25 @@ async function installedToTheEnd() {
   return finish(0, "installed, the agent answers");
 }
 
+/**
+ * What the page says, one text per line: the line about the rest once the agent is opened, the setup's own texts (hidden
+ * then, so read one element at a time), and the state of each part by its name, so that the log times every one of them.
+ */
+const words = () => page.evaluate(() => {
+  const texts = e => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), out = []; while (w.nextNode()) out.push(w.currentNode.data.trim()); return out; };
+  const el = document.querySelector("alta-setup"), rest = document.querySelector(".ready-rest");
+  const rows = [...el?.querySelectorAll("[data-row]") ?? []].map(r => `${r.dataset.row}: ${r.querySelector('[data-part="row-state"]')?.textContent.trim() ?? ""}`);
+  return [...(rest ? texts(rest) : []), ...(!el ? [] : rest ? texts(el) : el.innerText.split("\n")), ...rows].filter(Boolean).join("\n");
+}).catch(() => "");
+
 // The install: it goes on by itself. Percentages and countdowns are not changes.
 let opened = null;
 let before = new Set(), key = "", moved = Date.now(), held = 0;
 for (;;) {
   await page.waitForTimeout(2000);
-  if ((await setup.getAttribute("data-state")) === "done") await installedToTheEnd();
+  if ((await setup.getAttribute("data-state", { timeout: 60_000 }).catch(() => null)) === "done") await installedToTheEnd();
   if (!opened && await page.locator(".ready-rest").count()) opened = firstAgent().catch(e => { early ??= `asked then, ${e.message}`; log(`the agent opened early: ${e.message}`); });
-  // Hidden once the agent is opened: the text is then the page's own line about the rest, and the setup's when it stops.
-  const text = `${opened ? await page.locator(".ready-rest").innerText().catch(() => "") : ""}\n${await setup.innerText().catch(() => "")}`;
+  const text = await words();
   const lines = text.split("\n").map(l => l.trim()).filter(l => l && !/^\d+ ?%$|minutes? left$| in \d+ s\./.test(l));
   if (lines.join("\n") !== key) {
     const fresh = lines.filter(l => !before.has(l));
