@@ -32,6 +32,7 @@ import { projectState } from "../spaces/paths.mjs";
 import { core } from "../lib/core.mjs";
 import { kitCheck, kitGenerated, kitMarker, kitOf, K, projectFile } from "../projects/kits.mjs";
 import { lastJson, runProgram } from "./proc.mjs";
+import { readGit } from "../sessions/git.mjs";
 import { releaseChart } from "../lib/release-folder.mjs";
 
 /**
@@ -142,8 +143,7 @@ export function bounded(s) {
 
 /** The git state of the folder: branch, how many files changed (not committed), the last commit's title, and HEAD. */
 async function gitState(path, signal) {
-  const git = bin("git");
-  const run = args => runProgram(git, ["-C", path, ...args], { signal, timeoutMs: 30000 });
+  const run = args => readGit(path, args, { signal, timeoutMs: 30000 });
   const [b, s, l, h] = [await run(["rev-parse", "--abbrev-ref", "HEAD"]), await run(["status", "--porcelain"]), await run(["log", "-1", "--format=%s"]), await run(["rev-parse", "HEAD"])];
   return {
     branch: b.code === 0 ? b.stdout.trim().split("\n")[0] || null : null,

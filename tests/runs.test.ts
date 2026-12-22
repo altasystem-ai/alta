@@ -290,6 +290,16 @@ describe("run engine: a lock per target (machine, space, project)", () => {
     e.cancel(a.id);
   });
 
+  it("a run that goes on is not forgotten, however many ended after it", async () => {
+    const e = fx();
+    const a = await ask(e, "site");
+    for (let i = 0; i < 55; i++) await e.direct("mac.open-pane", { pane: "microphone" });
+    expect(e.get(a.id)).toMatchObject({ state: "running" });
+    e.cancel(a.id);
+    await new Promise(ok => setTimeout(ok, 50));
+    expect(e.get(a.id).state).toBe("cancelled");
+  });
+
   it("a card follows the run of the same executor on the same targets only", async () => {
     const e = fx();
     const a = await ask(e, "site");

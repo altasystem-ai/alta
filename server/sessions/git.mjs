@@ -1,11 +1,12 @@
 // What git says of a session's folder (runs-routes-checks, "Sessions"): its branch, and what changed in the working
 // tree since the branch left the repository's default branch (their merge base). Read only: `git` with a constant
 // argv, never a shell, no lock taken (GIT_OPTIONAL_LOCKS=0), no program of the repository's own configuration run (no
-// file watcher, no external diff, no text conversion). Nothing is asked of the runtime.
+// file watcher, no signature program, no external diff, no text conversion). Nothing is asked of the runtime.
 //
 //   changes(dir)            { branch, files: [{ path, added, removed }] }, or { branch: null, files: [] } when the
 //                           folder is not a git work tree
 //   changes(dir, file)      the same, with `patch`: the unified diff of that file, 200 KB at most
+//   readGit(dir, args)      one read, for the other readers of a project's folder (an agent's project tool, a team's run)
 //   summary(dir)            { branch, added, removed } for a row of the list, kept a few seconds; null when not git
 
 import { existsSync } from "node:fs";
@@ -17,13 +18,22 @@ import { core } from "../lib/core.mjs";
 const { MAX_PATCH_BYTES } = await core("sessions/session.ts");
 
 /** The options every call starts with: the repository's own configuration starts no program. */
-const SAFE = Object.freeze(["-c", "core.fsmonitor=false"]);
+const SAFE = Object.freeze(["-c", "core.fsmonitor=false", "-c", "log.showSignature=false"]);
 const DIFF = Object.freeze(["--no-ext-diff", "--no-textconv", "--no-color", "--no-renames"]);
 const MAX_FILES = 500;
 const NONE = Object.freeze({ branch: null, files: [] });
 
-async function git(dir, args, { maxOut = 2 * 1024 * 1024 } = {}) {
-  const r = await runProgram(bin("git"), [...SAFE, "-C", dir, ...args], { timeoutMs: 15000, maxOut, env: { GIT_OPTIONAL_LOCKS: "0", GIT_TERMINAL_PROMPT: "0" } });
+/**
+ * Runs a read of git in a folder (a constant argv), as every read of a project's folder is: { code, stdout, … }.
+ * @param {string} dir
+ * @param {string[]} args
+ * @param {{ maxOut?: number, timeoutMs?: number, signal?: AbortSignal }} [opts]
+ */
+export const readGit = (dir, args, { maxOut = 2 * 1024 * 1024, timeoutMs = 15000, signal } = {}) =>
+  runProgram(bin("git"), [...SAFE, "-C", dir, ...args], { timeoutMs, maxOut, signal, env: { GIT_OPTIONAL_LOCKS: "0", GIT_TERMINAL_PROMPT: "0" } });
+
+async function git(dir, args, opts) {
+  const r = await readGit(dir, args, opts);
   return { ok: r.code === 0, out: String(r.stdout ?? "") };
 }
 

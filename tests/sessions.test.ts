@@ -236,10 +236,10 @@ describe("git in a session's folder (server/sessions/git.mjs)", () => {
     const withPatch = await git.changes(dir, "src/pages/prices.html");
     expect(withPatch.patch).toContain("+6.50");
     const argvs = calls(HOME).filter(c => c.bin === "git").map(c => c.argv);
-    expect(argvs.every(a => a[0] === "-c" && a[1] === "core.fsmonitor=false" && a[2] === "-C" && a[3] === dir)).toBe(true);
-    expect(argvs.map(a => a[4])).toEqual(expect.arrayContaining(["rev-parse", "symbolic-ref", "merge-base", "diff"]));
+    expect(argvs.every(a => a.slice(0, 6).join(" ") === `-c core.fsmonitor=false -c log.showSignature=false -C ${dir}`)).toBe(true);
+    expect(argvs.map(a => a[6])).toEqual(expect.arrayContaining(["rev-parse", "symbolic-ref", "merge-base", "diff"]));
     // read only: nothing but these four commands
-    expect(new Set(argvs.map(a => a[4]))).toEqual(new Set(["rev-parse", "symbolic-ref", "merge-base", "diff"]));
+    expect(new Set(argvs.map(a => a[6]))).toEqual(new Set(["rev-parse", "symbolic-ref", "merge-base", "diff"]));
     expect(argvs.find(a => a.includes("--"))?.slice(-2)).toEqual(["--", "src/pages/prices.html"]);
   });
   it("a patch is 200 KB at most, and a folder that is not a work tree has no branch", async () => {

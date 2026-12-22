@@ -463,7 +463,9 @@ export function createEngine(env) {
         // `tag`: what the caller attached to the plan (a chart's part step), with the run's result (scrubbed) when it
         // ended well; `job`: the job the run left going, if any.
         try { env.onEnd?.({ executor: r.executor, state: r.state, writes: !!info.writes, ...(r.state === "ok" && !r.undoOf ? { args: r.args } : {}), ...(tag ? { tag, ...(r.state === "ok" ? { result: r.result } : {}) } : {}), ...(r.state === "ok" && r.result?.job ? { job: r.result.job } : {}) }); } catch { /* the caller's hook never fails a run */ }
-        for (const k of [...runs.keys()].slice(0, Math.max(0, runs.size - KEEP_RUNS))) runs.delete(k);
+        // The runs that ended first are forgotten, never one that still runs (its page and its cancel need it) nor this one.
+        runs.delete(r.id); runs.set(r.id, r);
+        for (const [k, old] of [...runs].slice(0, Math.max(0, runs.size - KEEP_RUNS))) if (!active.has(old)) runs.delete(k);
       }
     })();
     if (wait) await done;
