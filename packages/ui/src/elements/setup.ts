@@ -451,16 +451,31 @@ export class AltaSetup extends AltaElement {
       target: { quest: step.quest, step: step.step }, host: this.hostNow, auto: true,
     });
     this.signin = stores; this.focusTitle = true;
-    let last = "";
+    let last = "", installed = false;
+    // Its program was missing, so nobody could know yet whether an account is there: read once it is installed.
+    const look = () => {
+      const held = heldAccount(step.def), agree = () => stores.run.send({ type: "agree" });
+      if (!held || !this.api?.trySignin) { agree(); return; }
+      this.api.trySignin(held.proof).catch((): SigninTried => ({ signedIn: false })).then(tried => {
+        if (this.signin !== stores) return;
+        if (!tried.signedIn) { agree(); return; }
+        // Shown and confirmed before it is used, as one found before.
+        this.stopStep(); this.held = { fresh: false, tried }; this.focusTitle = true;
+        if (!this.connecting) { this.holding = step; this.need("question", step); }
+        this.requestRender();
+      });
+    };
     const on = (s: SigninS) => {
       if (this.signin !== stores) return;
       if (s.state === "done") { this.ended(ref); return; }
       // Its program is missing: it is installed first, then the sign-in opens by itself.
-      if (s.run.state === "missing") { queueMicrotask(() => stores.run.send({ type: "install-first" })); return; }
+      if (s.run.state === "missing") { installed = true; queueMicrotask(() => stores.run.send({ type: "install-first" })); return; }
       // Cannot be made now (its program comes with the install): the install asks it when it gets there.
       if (this.connecting && (s.state === "blocked" || s.state === "unavailable")) { this.stopStep(); this.pass(step); return; }
       // The page is prepared without a click; a key has its own field and its own button.
-      if (s.state === "ready" && last !== "ready" && (s.flow !== "secret" || s.run.active === "install")) queueMicrotask(() => stores.run.send({ type: "agree" }));
+      if (s.state === "ready" && last !== "ready" && (s.flow !== "secret" || s.run.active === "install")) {
+        if (installed && s.run.active === "main") { installed = false; look(); } else queueMicrotask(() => stores.run.send({ type: "agree" }));
+      }
       if (s.state !== last && !this.connecting && (s.state === "waiting" || s.state === "ready" && s.flow === "secret")) this.need("signin", step);
       last = s.state;
       this.requestRender();

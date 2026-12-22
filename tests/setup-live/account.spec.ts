@@ -51,6 +51,16 @@ test("an account that answers: shown, then kept; opened again, it is not asked t
   await expect(title(page)).toHaveText("Choose its memory", { timeout: 30_000 });
 });
 
+test("an account there before its program: read once the program is installed, not asked again", async ({ page }) => {
+  rmSync(file("bin/claude"));
+  await chooseClaude(page);
+  await expect(title(page)).toHaveText("Claude is already connected", { timeout: 60_000 });
+  await expect(part(page, "after")).toContainText("It answers.");
+  await part(page, "keep").click();
+  await expect(title(page)).toHaveText("Choose its memory", { timeout: 30_000 });
+  expect(logins()).toBe(0);
+});
+
 test("an account that is refused: the reason is said, another one is connected, then tried too", async ({ page }) => {
   writeFileSync(file(".fake-claude-refused"), "");
   await chooseClaude(page);
