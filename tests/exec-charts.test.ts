@@ -124,6 +124,20 @@ describe("agent.create and agent.archive", () => {
     expect(await check({ type: "agent", id: "writer" })).toBe("fail");
   });
 
+  it("an agent whose limits OpenClaw refuses does not stay with OpenClaw's own default tools", async () => {
+    install("writing-desk", WRITER, { "agents/writer/AGENTS.md": "x\n", "agents/writer/SOUL.md": "Calm.\n" }, { values: { model: "anthropic/claude-sonnet-4-6" } });
+    const e = engine();
+    process.env.FAKE_OPENCLAW_FAIL = "config";
+    try {
+      const p = await e.plan("agent.create", { chart: "writing-desk", agent: "writer" });
+      expect((await e.run(p.planId, { agree: true, wait: true })).state).toBe("failed");
+    } finally { delete process.env.FAKE_OPENCLAW_FAIL; }
+    expect(await check({ type: "agent", id: "writer" })).toBe("fail");
+    // tried again, it is made with them
+    const p = await e.plan("agent.create", { chart: "writing-desk", agent: "writer" });
+    expect((await e.run(p.planId, { agree: true, wait: true })).state).toBe("ok");
+    expect(await check({ type: "agent", id: "writer" })).toBe("pass");
+  });
   it("is blocked when the chart is not installed", async () => {
     const p = await engine().plan("agent.create", { chart: "not-here", agent: "writer" });
     expect(p.card.blocked.en).toMatch(/not installed/);

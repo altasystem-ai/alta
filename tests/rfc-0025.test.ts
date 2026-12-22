@@ -166,6 +166,17 @@ describe("skill.give", () => {
     expect(readFileSync(join(target, "SKILL.md"), "utf8")).toContain("Second revision.");
     expect(readFileSync(join(r.result.archived, "SKILL.md"), "utf8")).not.toContain("Second revision.");
     expect(store.readSkill("posture").given).toMatchObject([{ agent: "main", revision: 2 }]);
+    // a reference changed and nothing else: the folder is not the same
+    mkdirSync(join(from, "references"), { recursive: true });
+    writeFileSync(join(from, "references", "how.md"), "One.\n");
+    expect(store.keepSkill(from, { flow: "make-skill", run: "run-000010" })).toMatchObject({ revision: 3 });
+    const ref = await e.plan("skill.give", { skill: "posture", agent: "main" });
+    expect(ref.card.already).toBeUndefined();
+    expect((await e.run(ref.planId, { agree: true, wait: true })).state).toBe("ok");
+    expect((await e.plan("skill.give", { skill: "posture", agent: "main" })).card.already).toBe(true);
+    writeFileSync(join(from, "references", "how.md"), "Two.\n");
+    expect(store.keepSkill(from, { flow: "make-skill", run: "run-000011" })).toMatchObject({ revision: 4 });
+    expect((await e.plan("skill.give", { skill: "posture", agent: "main" })).card.already).toBeUndefined();
     // going back: the earlier revision, named
     const back = await e.plan("skill.give", { skill: "posture", agent: "main", revision: "1" });
     await e.run(back.planId, { agree: true, wait: true });

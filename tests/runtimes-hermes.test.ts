@@ -213,6 +213,23 @@ describe("agent.render (a RenderInput), locate and agent.remove", () => {
     expect(hermesCalls()).toEqual([]);
     expect(await call("check", { type: "skill", name: "news" }, "check")).toMatchObject({ status: "pass" });
   });
+  it("a skill whose script alone changed is given again; the servers of a config in YAML are read", async () => {
+    installed();
+    const dir = join(mkdtempSync(join(tmpdir(), "alta-hermes-skill-")), "news");
+    mkdirSync(join(dir, "scripts"), { recursive: true });
+    writeFileSync(join(dir, "SKILL.md"), "---\nname: news\n---\nRead the news.");
+    writeFileSync(join(dir, "scripts", "get.py"), "print(1)\n");
+    const only = { agent: "main", skills: [{ id: "news", dir }] };
+    expect(await call("agent.render", only, "apply")).toEqual({ ok: true });
+    expect(await call("agent.render", only, "check")).toEqual({ ok: true });
+    writeFileSync(join(dir, "scripts", "get.py"), "print(2)\n");
+    expect(await call("agent.render", only, "check")).toEqual({ ok: false });
+    expect(await call("agent.render", only, "apply")).toEqual({ ok: true });
+    expect(readFileSync(join(HH, "skills", "news", "scripts", "get.py"), "utf8")).toBe("print(2)\n");
+    writeFileSync(join(HH, "config.yaml"), "model:\n  default: qwen3:8b\nmcp_servers:\n  docs:\n    url: https://mcp.example.com\n    headers:\n      enabled: no\n  \"old-one\":\n    command: npx\n    enabled: false\nterminal:\n  cwd: /tmp\n");
+    expect(AG.cfgOf("main").mcp_servers).toEqual({ docs: {}, "old-one": { enabled: false } });
+    expect(AG.cfgOf("main").terminal.cwd).toBe("/tmp");
+  });
   it("the spec's other forms: the server's error, no tools (Hermes' default toolsets), a skill from Hermes' hub", async () => {
     installed();
     const err = { chart: "nope", agent: "brief", error: "the chart nope is not installed" };
