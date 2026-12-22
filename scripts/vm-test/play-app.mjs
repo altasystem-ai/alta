@@ -374,7 +374,11 @@ async function telegram(m) {
   await open(m, "#system/channels/provider/telegram");
   const have = seen(m, '[data-act="have-token"]');
   await until(async () => await have.count() || await seen(m, '[data-step="pair"][data-state="now"], [data-part="connected"]').count(), 60_000, "the page of Telegram asks nothing", 500);
-  if (await have.count()) {
+  // The page asks for the token until it has read that the bot is connected already.
+  const connected = seen(m, '[data-step="pair"][data-state="now"], [data-part="connected"]');
+  for (let i = 0; i < 10 && !await connected.count(); i++) await sleep(1000);
+  const before = !!await connected.count();
+  if (!before) {
     await have.click();
     // The field is closed to the page's code: typed as a person does, with the keyboard.
     const field = seen(m, '[data-step="card"] alta-secret-field');
@@ -389,7 +393,7 @@ async function telegram(m) {
   }
   const state = vm(m, "openclaw channels status --probe --json", { timeout: 120_000 });
   if (!/telegram/i.test(state) || !/"ok": ?true/.test(state)) throw new Error("the page goes on, but the agent program's own probe of Telegram does not pass");
-  return "its token typed in the page, and the agent program reaches the bot (the pairing needs a person's message)";
+  return `${before ? "connected already" : "its token typed in the page"}, and the agent program reaches the bot (the pairing needs a person's message)`;
 }
 
 /** What a chart leaves behind once removed: nothing is expected. */
