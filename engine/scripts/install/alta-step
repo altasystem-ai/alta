@@ -55,14 +55,15 @@ EXIT = {"ok": 0, "diff": 0, "drift": 1, "fail": 1, "engine": 2, "need": 3, "bloc
 LINUX_NOTE = ("Linux code path (apt or dnf, systemd --user units) exists in lib/alta_platform.py and is tested against "
               "fakes only, never on a real Linux host")
 PARTS = (
-    ("machine", "The machine", [], ["H1", "H2", "H5", "H6", "R5", "R6", "S4", "S1", "S2"],
-     "machine name, power, PATH, folders, OpenClaw app and CLI, Engine commands, workshop "
+    ("machine", "The machine", [], ["H1", "H2", "H5", "H6", "R6", "S4", "S1", "S2"],
+     "machine name, power, PATH, folders, OpenClaw CLI, Engine commands, workshop "
      "skills, LaunchAgents lint"),
     ("mind", "The mind (LLM)", ["machine"], ["R2", "R3", "R4", "R7", "R8", "R9", "R10", "R11", "R13"],
      "the Daemon's model (local, claude or codex), Claude Code and its sign-in, OpenClaw provider, main agent, "
      "Gateway, one inference check, Telegram, 1Password if chosen, local voice"),
-    ("tools", "The tools", ["machine"], ["H3", "H4"],
-     "the CLI packages of the memory, the agents and the modules, and the apps chosen (--apps)"),
+    ("tools", "The tools", ["machine"], ["H3", "H4", "R5"],
+     "the CLI packages of the memory, the agents and the modules, the apps chosen (--apps) and "
+     "the OpenClaw app"),
     ("memory", "The memory", ["machine", "mind", "tools"], ["R1", "S3", "X", "G1"],
      "Bun and gbrain, Postgres + pgvector, the brain, gbrain serve, embeddings, the add-on supabase if "
      "asked (--with supabase), gbrain in the Gateway"),

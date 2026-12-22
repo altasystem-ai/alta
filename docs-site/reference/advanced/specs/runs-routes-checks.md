@@ -57,7 +57,7 @@ a run's milestones from the card alone. The executor only names, while it runs, 
 | `setup.fresh-start` | `prepare`, `services`, `database`, `folders`, `finish` | the engine's stages F1 to F5, and `n/m` while it moves |
 | `pkg.install` | `download`, `install` | Homebrew's `==> Fetching`, then `==> Pouring`; a maker's installer downloaded, then run |
 | `model.pull` | `download`, `verify` | `ollama pull`'s percentages, then "verifying sha256 digest" |
-| `runtime.install`, `runtime.update` | `program`, `service` | the adapter: OpenClaw's R5, R6, then R9; Hermes' installer, then its gateway |
+| `runtime.install`, `runtime.update` | `program`, `service` | the adapter: OpenClaw's R6, then R9; Hermes' installer, then its gateway |
 | `backup.run` | `dump`, `snapshot` | `alta-backup dump`, then `backup` |
 | `voice.make` | `archive`, `make` | the current voice set aside, then `local-voice` |
 

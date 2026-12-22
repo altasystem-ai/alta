@@ -170,7 +170,7 @@
             "openclaw"
           ]
         },
-        "size": 500,
+        "size": 400,
         "minutes": 4
       },
       {
@@ -264,7 +264,7 @@
         "steps": [
           "team/part-tools"
         ],
-        "size": 700,
+        "size": 1000,
         "minutes": 4
       },
       {

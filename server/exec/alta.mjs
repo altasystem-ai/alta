@@ -24,9 +24,9 @@ export const PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "mo
 export const REQUIRES = { machine: [], mind: ["machine"], tools: ["machine"], memory: ["machine", "mind", "tools"], agents: ["mind", "memory"], map: ["agents"], modules: ["agents"], upkeep: ["memory"] };
 /** Sub-step ids of each part, in their order (engine/STEPS.md §2): progress counts them as the engine reports them. */
 export const SUBSTEPS = {
-  machine: ["H1", "H2", "H5", "H6", "R5", "R6", "S4", "S1", "S2"],
+  machine: ["H1", "H2", "H5", "H6", "R6", "S4", "S1", "S2"],
   mind: ["R2", "R3", "R4", "R7", "R8", "R9", "R10", "R11", "R13"],
-  tools: ["H3", "H4"],
+  tools: ["H3", "H4", "R5"],
   memory: ["R1", "S3", "X", "G1"],
   agents: ["O1", "O2", "O3", "O4", "O6", "M1", "O7", "O8", "1", "2", "3", "4", "5", "6", "7", "8"],
   map: ["S5"],
@@ -40,9 +40,9 @@ export const SUBSTEPS = {
  * moves the run to its phase. Every sub-step of SUBSTEPS is in exactly one phase.
  */
 export const PART_PHASES = {
-  machine: { settings: ["H1", "H2"], folders: ["H5", "H6"], runtime: ["R5", "R6"], commands: ["S4", "S1", "S2"] },
+  machine: { settings: ["H1", "H2"], folders: ["H5", "H6"], runtime: ["R6"], commands: ["S4", "S1", "S2"] },
   mind: { model: ["R2"], claude: ["R3", "R4"], provider: ["R7"], agent: ["R8", "R9"], test: ["R10"], telegram: ["R11"], onepassword: ["R13"] },
-  tools: { packages: ["H3"], apps: ["H4"] },
+  tools: { packages: ["H3"], apps: ["H4"], app: ["R5"] },
   memory: { gbrain: ["R1"], postgres: ["S3"], addon: ["X"], gateway: ["G1"] },
   agents: { owner: ["O1", "O2", "O3", "O4", "O6"], workspace: ["M1"], topics: ["O7", "O8"], agents: ["1", "2", "3", "4", "5", "6", "7", "8"] },
   map: { map: ["S5"] },
@@ -131,7 +131,7 @@ export const PART_ITEMS = {
   machine: {
     duration: t("1 to 5 min", "1 à 5 min"), size: t("about 500 MB", "environ 500 Mo"),
     items: [
-      { ids: ["R5", "R6"], name: "OpenClaw", what: t("the app and its command line", "l'app et sa ligne de commande") },
+      { ids: ["R6"], name: "OpenClaw", what: t("the program of the agents", "le programme des agents") },
       { ids: ["H2"], name: t("Power settings", "Alimentation"), what: t("never sleeps on power", "jamais en veille sur secteur") },
       { ids: ["H1", "H5", "H6", "S4", "S1", "S2"], name: t("Alta's folders and commands", "Dossiers et commandes d'Alta"), what: t("in the home folder", "dans le dossier personnel") },
     ],
@@ -151,6 +151,7 @@ export const PART_ITEMS = {
     items: [
       { ids: ["H3"], name: t("Command line tools", "Outils en ligne de commande"), what: t("gh, uv, jq, ripgrep, Ollama, ffmpeg, whisper.cpp, restic", "gh, uv, jq, ripgrep, Ollama, ffmpeg, whisper.cpp, restic") },
       { ids: ["H4"], name: "Google Chrome, Obsidian, Tailscale", what: t("the web, notes, remote access", "le web, les notes, l'accès à distance") },
+      { ids: ["R5"], name: t("The OpenClaw app", "L'app OpenClaw"), what: t("a window on the same agent", "une fenêtre sur le même agent") },
     ],
   },
   memory: {
