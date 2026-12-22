@@ -333,6 +333,15 @@ n=$(grep -c "^pull $2" "$HOME/ollama.calls")
 if [ "$n" = 1 ]; then printf 'pulling manifest\nError: pull model manifest: Get "http://127.0.0.1:11434/api/pull": dial tcp 127.0.0.1:11434: connect: connection refused\n'; exit 1; fi
 for p in 5 37 88 100; do printf 'pulling 3e4c:  %s%% \r' $p; sleep 0.25; done; echo success
 """
+c = Case("ollama-with-the-mind")
+c.fake("brew", 'echo "$*" >> "$HOME/brew.calls"\n[ "$1 $3" = "list ollama" ] && [ ! -f "$HOME/ollama.done" ] && exit 1\n'
+               '[ "$1 $3" = "install ollama" ] && touch "$HOME/ollama.done"; exit 0\n')
+c.fake("ollama", "exit 0\n")
+CODE_MIND = 'm = M.Machine("apply", M.Out("install"), non_interactive=True); M.r2_model(m)\nif m.ollama_pull: m.ollama_pull.wait()'
+for want, model, when in ((0, "claude", "not for a cloud one"), (1, "local", "with a local one"), (1, "local", "not twice")):
+    c.run(CODE_MIND, env={"ALTA_MODEL": model, "ALTA_LOCAL_MODEL": "qwen3:4b"})
+    t(f"mind {model}: Ollama is installed with the mind, {when}",
+      read(os.path.join(c.home, "brew.calls")).count("install --quiet ollama") == want, c.show() + read(os.path.join(c.home, "brew.calls")))
 c = Case("one-ollama")
 c.fake("ollama", OLLAMA_FLAKY)
 c.fake("brew", "exit 0\n")
@@ -945,17 +954,21 @@ ok = M.machine_phase(dict(mode=os.environ.get("MODE", "plan"), non_interactive=T
                      R(), lambda k, q, **h: needs.append(k), os.environ["IDS"].split(","))
 print("OK=%s NEEDS=%s" % (ok, needs))
 """
-MACHINE_IDS = "H1,H2,H3,H4,H5,H6,R5,R6"
+MACHINE_IDS = "H1,H2,H5,H6,R5,R6"
 MIND_IDS = "R2,R3,R4,R7,R8,R9,R10,R11,R13"
 before = sorted(os.listdir(c.home))
 out = c.run(MP, env={"IDS": MACHINE_IDS})
 out_mind = c.run(MP, env={"IDS": MIND_IDS})
 out_mem = c.run(MP, env={"IDS": "R1,G1"})
-t("plan, part machine: report lines for H1..H6, R5, R6 only; nothing written",
+out_tools = c.run(MP, env={"IDS": "H3,H4"})
+t("plan, part machine: report lines for H1, H2, H5, H6, R5, R6 only; nothing written",
   out.startswith("== machine steps H1") and "OK=True" in out and "LINE OK    H1 machine-nam" in out
-  and "LINE OK    H3 cli-package   jq" in out and "LINE DIFF  H6 folders" in out
+  and " H3 " not in out and " H4 " not in out and "LINE DIFF  H6 folders" in out
   and re.search(r"LINE OK +R6 openclaw-cl +OpenClaw 2026.11.10", out) and not re.search(r"LINE \w+ +R[12] ", out)
   and sorted(os.listdir(c.home)) == before, c.show())
+t("plan, part tools: the packages (H3) and the apps (H4), nothing else, nothing written",
+  "LINE OK    H3 cli-package   jq" in out_tools and not re.search(r"LINE \w+ +(H[1256]|R\d+) ", out_tools)
+  and sorted(os.listdir(c.home)) == before, out_tools)
 t("plan, part mind: R2..R11 and no V1 (local transcription is a module), no paid call (no agent exec, no claude -p), nothing written",
   "OK=True" in out_mind and "LINE DIFF  R2 your-daemon" in out_mind and "LINE OK    R10 openclaw-in" in out_mind
   and "LINE OK    R11 telegram" in out_mind and not re.search(r"LINE \w+ +V1 ", out_mind) and not re.search(r"LINE \w+ +H1 ", out_mind)
@@ -968,6 +981,26 @@ t("plan, part memory: R1 then G1 (gbrain not in the Gateway yet: DIFF), nothing 
 out = c.run(MP, env={"MODE": "apply", "IDS": MIND_IDS, "ONLY": "R2"})
 t("apply, part mind, --steps R2 with no model and no terminal: a need, a FAIL, the part stops",
   "LINE FAIL  R2 your-daemon" in out and "OK=False NEEDS=['model']" in out and not re.search(r"LINE \w+ +R3 ", out), c.show())
+c = Case("side-by-side")
+SIDE = """
+import threading
+both = threading.Barrier(2, timeout=10)   # passes only when the two downloads run at the same time
+def app(out): both.wait(); out.ok("app here"); done.append("app")
+def cli(cmd, f): both.wait(); done.append("cli")
+done = []
+M.oc_app_install, M.shell, M.oc_find = app, cli, lambda: None
+M.P.app_installed = lambda name: False
+m = M.Machine("apply", M.Out("install"), non_interactive=True)
+M.prefetch_openclaw(m)
+M.prefetch_join(m, "app")
+M.prefetch_join(m)
+print("BOTH=%s LEFT=%s" % (sorted(done), m.prefetch))
+"""
+out = c.run(SIDE)
+t("part machine, apply: the OpenClaw app and its command line download at the same time, each with its own log",
+  "BOTH=['app', 'cli'] LEFT={}" in out and "app here" in read(os.path.join(c.home, "Library", "Logs", "alta-openclaw-app.log")), c.show())
+out = c.run(SIDE, env={"ALTA_NO_PREFETCH": "1"})
+t("part machine: ALTA_NO_PREFETCH=1 starts nothing beside", "BOTH=[] LEFT={}" in out, c.show())
 c = Case("part-modules")
 c.fake("openclaw", 'echo "openclaw $*" >> "$HOME/oc.log"\ncase "$1 $2" in "automations list") echo \'{"jobs":[{"id":"a1","name":"Other","enabled":false}],"hasMore":false}\' ;; esac\nexit 0\n')
 out = c.run(MP, env={"IDS": "Y1,Y2"})

@@ -226,8 +226,9 @@ MODULES_ROOT = alta_owner.modules_root(ENGINE)   # Alta OS: <root>/modules (<id>
 import alta_platforms  # noqa: E402  the platforms table of every module and core agent (from its chart's support)
 import alta_chart  # noqa: E402  Agent Charts: the one format of what the engine installs (modules, packages, core agents)
 # The parts (engine/STEPS.md): their step ids, in run order. "S3" covers S3 postgres ... autopilot.
-PARTS = {"machine": ["H1", "H2", "H3", "H4", "H5", "H6", "R5", "R6", "S4", "S1", "S2"],
+PARTS = {"machine": ["H1", "H2", "H5", "H6", "R5", "R6", "S4", "S1", "S2"],
          "mind": ["R2", "R3", "R4", "R7", "R8", "R9", "R10", "R11", "R13"],
+         "tools": ["H3", "H4"],
          "memory": ["R1", "S3", "X", "G1"],
          "agents": [],
          "map": ["S5"],
@@ -5461,12 +5462,14 @@ def run_part(opts):
         return ok or not apply
 
     if part == "machine":
-        ok = machine_steps(opts, PARTS["machine"][:8])
+        ok = machine_steps(opts, PARTS["machine"][:6])
         if not go(ok):
             return False
         return system_phase(opts, ctx, ["S4", "S1", "S2"]) and ok
     if part == "mind":
         return machine_steps(opts, PARTS["mind"])
+    if part == "tools":
+        return machine_steps(opts, PARTS["tools"])
     if part == "memory":
         ok = machine_steps(opts, ["R1"])
         if not go(ok):

@@ -42,15 +42,13 @@ export const BASE_PHASES: readonly TablePhase[] = [
 ];
 
 /**
- * The six parts of the Alta install (`alta-step <part> apply`, engine/STEPS.md §2), by the engine's sub-steps: the
+ * The seven parts of the Alta install (`alta-step <part> apply`, engine/STEPS.md §2), by the engine's sub-steps: the
  * engine prints `== step <id>` when a sub-step starts and its report lines name it; server/exec/alta.mjs
  * (`PART_PHASES`) says which sub-steps make each phase (tests/run-phases.test.ts keeps the two equal).
  */
 export const ALTA_PART_PHASES: Readonly<Record<string, readonly TablePhase[]>> = {
   machine: [
     phase("settings", "Name and power settings", "Nom et alimentation", 0.5),
-    phase("tools", "Command line tools", "Outils en ligne de commande", 4),
-    phase("apps", "Google Chrome, Obsidian or Tailscale, as chosen", "Google Chrome, Obsidian ou Tailscale, selon le choix", 3),
     phase("folders", "Folders and paths", "Dossiers et chemins", 0.5),
     ofRuntime("runtime", n => t(`${n.en}, the app and its command line`, `${n.fr}, l'app et sa ligne de commande`),
       "The agents' program, its app and command line", "Le programme des agents, son app et sa ligne de commande", 2),
@@ -66,6 +64,10 @@ export const ALTA_PART_PHASES: Readonly<Record<string, readonly TablePhase[]>> =
     phase("test", "A test question", "Une question d'essai", 1),
     when(phase("telegram", "Telegram", "Telegram", 0.3), "channel", ["telegram"]),
     phase("onepassword", "1Password, if it was chosen", "1Password, s'il a été choisi", 0.2),
+  ],
+  tools: [
+    phase("packages", "Command line tools", "Outils en ligne de commande", 4),
+    phase("apps", "Google Chrome, Obsidian or Tailscale, as chosen", "Google Chrome, Obsidian ou Tailscale, selon le choix", 3),
   ],
   memory: [
     phase("gbrain", "The brain's program", "Le programme du cerveau", 1),

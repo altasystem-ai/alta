@@ -73,9 +73,9 @@ describe("the lines of the install and the card", () => {
     return rowsOf(G, v, answers(host, v, picks), on);
   };
   it("follow the answers", () => {
-    expect(lines({}).map(r => r.row.id)).toEqual(["tools", "openclaw", "claude", "memory", "team", "flows", "voice", "apps", "remote"]);
+    expect(lines({}).map(r => r.row.id)).toEqual(["tools", "openclaw", "claude", "packages", "memory", "team", "flows", "voice", "apps", "remote"]);
     const other = lines({ "assistant/need-mind": "codex", "team/need-embeddings": "openai" }).map(r => r.row.id);
-    expect(other).toEqual(["tools", "openclaw", "codex", "openai-key", "memory-online", "team", "flows", "voice", "apps", "remote"]);
+    expect(other).toEqual(["tools", "openclaw", "codex", "packages", "openai-key", "memory-online", "team", "flows", "voice", "apps", "remote"]);
   });
   it("a line left out weighs nothing", () => {
     const all = weightOf(lines({})), less = weightOf(lines({}, { voice: false }));
@@ -111,7 +111,7 @@ describe("screens: the rules", () => {
     expect(problems(s => { s.questions[0].asks[0].step = "nowhere/value-agent"; })).toContainEqual(expect.stringMatching(/nowhere\/value-agent is not/));
     expect(problems(s => { s.questions[1].asks.push(s.questions[0].asks[0]); })).toContainEqual(expect.stringMatching(/asked twice/));
     expect(problems(s => { s.install = []; })).toContainEqual(expect.stringMatching(/at least one line/));
-    expect(problems(s => { s.answers.push({ step: "assistant/value-apps" }); })).toContainEqual(expect.stringMatching(/takes is .* or as/));
+    expect(problems(s => { s.answers.push({ step: "team/value-apps" }); })).toContainEqual(expect.stringMatching(/takes is .* or as/));
   });
   it("screens needs 0.3", () => {
     expect(checkOnboarding({ ...structuredClone(GUIDE), schema: "alta.onboarding/0.2" }, new Set(GUIDE.beats.map((b: any) => b.quest)))).toContain("screens needs 0.3");

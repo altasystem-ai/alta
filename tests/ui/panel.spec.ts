@@ -148,7 +148,7 @@ test("the seal: a step proven shows it, then closes; what the next step asks ope
   await rail(page).getByRole("button", { name: "Close" }).click();
   await expect(rail(page)).toHaveAttribute("data-panel", "open");
   await expect(rail(page)).toHaveAttribute("data-need", "agree");
-  await expect(rail(page).getByRole("heading", { name: "Bring in OpenClaw and its tools" })).toBeVisible();
+  await expect(rail(page).getByRole("heading", { name: "Bring in OpenClaw" })).toBeVisible();
 });
 
 test("the seal keeps its quest: a page that moves on to the next quest during the seal does not rename it", async ({ page }) => {

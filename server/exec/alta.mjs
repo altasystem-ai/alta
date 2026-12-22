@@ -1,4 +1,4 @@
-// What the executors of the Alta install share: where `alta-step` is, the six parts in the player's words, and how an
+// What the executors of the Alta install share: where `alta-step` is, the seven parts in the player's words, and how an
 // engine `need` becomes a field of the card (or another step Alta can do), engine/STEPS.md being the contract.
 //
 //   alta-step <part> plan|apply|check --json [--answers FILE] [--with IDS] [--steps IDS] [--model M] [--channel C]
@@ -20,12 +20,13 @@ import { assertSandbox } from "../lib/sandbox.mjs";
 import { engineRoot, engineRoots, insideApp } from "../lib/alta-os.mjs";
 
 const t = (en, fr) => ({ en, fr });
-export const PARTS = ["machine", "mind", "memory", "agents", "map", "modules"];
-export const REQUIRES = { machine: [], mind: ["machine"], memory: ["machine", "mind"], agents: ["mind", "memory"], map: ["agents"], modules: ["agents"] };
+export const PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "modules"];
+export const REQUIRES = { machine: [], mind: ["machine"], tools: ["machine"], memory: ["machine", "mind", "tools"], agents: ["mind", "memory"], map: ["agents"], modules: ["agents"] };
 /** Sub-step ids of each part, in their order (engine/STEPS.md §2): progress counts them as the engine reports them. */
 export const SUBSTEPS = {
-  machine: ["H1", "H2", "H3", "H4", "H5", "H6", "R5", "R6", "S4", "S1", "S2"],
+  machine: ["H1", "H2", "H5", "H6", "R5", "R6", "S4", "S1", "S2"],
   mind: ["R2", "R3", "R4", "R7", "R8", "R9", "R10", "R11", "R13"],
+  tools: ["H3", "H4"],
   memory: ["R1", "S3", "X", "G1"],
   agents: ["O1", "O2", "O3", "O4", "O6", "M1", "O7", "O8", "1", "2", "3", "4", "5", "6", "7", "8"],
   map: ["S5"],
@@ -38,8 +39,9 @@ export const SUBSTEPS = {
  * moves the run to its phase. Every sub-step of SUBSTEPS is in exactly one phase.
  */
 export const PART_PHASES = {
-  machine: { settings: ["H1", "H2"], tools: ["H3"], apps: ["H4"], folders: ["H5", "H6"], runtime: ["R5", "R6"], commands: ["S4", "S1", "S2"] },
+  machine: { settings: ["H1", "H2"], folders: ["H5", "H6"], runtime: ["R5", "R6"], commands: ["S4", "S1", "S2"] },
   mind: { model: ["R2"], claude: ["R3", "R4"], provider: ["R7"], agent: ["R8", "R9"], test: ["R10"], telegram: ["R11"], onepassword: ["R13"] },
+  tools: { packages: ["H3"], apps: ["H4"] },
   memory: { gbrain: ["R1"], postgres: ["S3"], addon: ["X"], gateway: ["G1"] },
   agents: { owner: ["O1", "O2", "O3", "O4", "O6"], workspace: ["M1"], topics: ["O7", "O8"], agents: ["1", "2", "3", "4", "5", "6", "7", "8"] },
   map: { map: ["S5"] },
@@ -66,8 +68,8 @@ export const PART_WORDS = {
   machine: {
     title: { en: "Prepare the machine", fr: "Préparer la machine" },
     what: {
-      en: "the command line tools and apps the system needs, the folders, power settings (never sleep on power), and OpenClaw with its command line",
-      fr: "les outils en ligne de commande et les apps dont le système a besoin, les dossiers, l'alimentation (jamais en veille sur secteur), et OpenClaw avec sa ligne de commande",
+      en: "the folders, power settings (never sleep on power), and OpenClaw with its command line",
+      fr: "les dossiers, l'alimentation (jamais en veille sur secteur), et OpenClaw avec sa ligne de commande",
     },
   },
   mind: {
@@ -75,6 +77,13 @@ export const PART_WORDS = {
     what: {
       en: "the model the assistant thinks with (local, Claude or Codex), OpenClaw's main agent and its background service, one test question, and the local voice",
       fr: "le modèle avec lequel l'assistant pense (local, Claude ou Codex), l'agent principal d'OpenClaw et son service en arrière-plan, une question d'essai, et la voix locale",
+    },
+  },
+  tools: {
+    title: { en: "Add the tools", fr: "Ajouter les outils" },
+    what: {
+      en: "the command line tools the memory, the agents and the modules use, and the chosen apps",
+      fr: "les outils en ligne de commande dont se servent la mémoire, les agents et les modules, et les apps choisies",
     },
   },
   memory: {
@@ -111,10 +120,8 @@ export const PART_WORDS = {
  */
 export const PART_ITEMS = {
   machine: {
-    duration: t("5 to 15 min", "5 à 15 min"), size: t("about 1 GB", "environ 1 Go"),
+    duration: t("1 to 5 min", "1 à 5 min"), size: t("about 500 MB", "environ 500 Mo"),
     items: [
-      { ids: ["H3"], name: t("Command line tools", "Outils en ligne de commande"), what: t("gh, uv, jq, ripgrep, Ollama, ffmpeg, whisper.cpp, restic", "gh, uv, jq, ripgrep, Ollama, ffmpeg, whisper.cpp, restic") },
-      { ids: ["H4"], name: "Google Chrome, Obsidian, Tailscale", what: t("the web, notes, remote access", "le web, les notes, l'accès à distance") },
       { ids: ["R5", "R6"], name: "OpenClaw", what: t("the app and its command line", "l'app et sa ligne de commande") },
       { ids: ["H2"], name: t("Power settings", "Alimentation"), what: t("never sleeps on power", "jamais en veille sur secteur") },
       { ids: ["H1", "H5", "H6", "S4", "S1", "S2"], name: t("Alta's folders and commands", "Dossiers et commandes d'Alta"), what: t("in the home folder", "dans le dossier personnel") },
@@ -128,6 +135,13 @@ export const PART_ITEMS = {
       { ids: ["R7", "R8"], name: t("The main agent", "L'agent principal"), what: t("OpenClaw's, with its model", "celui d'OpenClaw, avec son modèle") },
       { ids: ["R9"], name: t("A background service", "Un service en arrière-plan"), what: t("keeps it running", "le garde allumé") },
       { ids: ["R10"], name: t("A test question", "Une question d'essai"), what: t("checks that it answers", "vérifie qu'il répond") },
+    ],
+  },
+  tools: {
+    duration: t("3 to 10 min", "3 à 10 min"), size: t("about 1 GB", "environ 1 Go"),
+    items: [
+      { ids: ["H3"], name: t("Command line tools", "Outils en ligne de commande"), what: t("gh, uv, jq, ripgrep, Ollama, ffmpeg, whisper.cpp, restic", "gh, uv, jq, ripgrep, Ollama, ffmpeg, whisper.cpp, restic") },
+      { ids: ["H4"], name: "Google Chrome, Obsidian, Tailscale", what: t("the web, notes, remote access", "le web, les notes, l'accès à distance") },
     ],
   },
   memory: {
@@ -164,7 +178,7 @@ export const PART_ITEMS = {
   },
 };
 
-/** The apps the machine part can install, by the engine's name (engine/lib/alta_machine.py CASKS_GUI). */
+/** The apps the tools part can install, by the engine's name (engine/lib/alta_machine.py CASKS_GUI). */
 export const APP_NAMES = { "google-chrome": "Google Chrome", obsidian: "Obsidian", "tailscale-app": "Tailscale" };
 
 /** The sub-step id of a report line's `where` ("R10 openclaw-in" → "R10"). */

@@ -23,7 +23,7 @@ The game (client/, server/, core/) is the interface; it drives this engine.
 | `engine/tests/`, `engine/install/tests/` | engine tests; `engine/tests/run.sh` runs them all | `os/tests/`, `os/install/tests/` |
 | `modules/<id>/` | one chart per module (`os/workflows/<id>`) and per package (`os/packages/<id>`, now `google-tools`, `remarkable-tools`, `local-tts`): `modules/<id>/chart.json` | see `modules/README.md` |
 | `agents/` | the team chart `core-agents` (`agents/chart.json`), each core agent's files in `agents/<id>/`, and `EXEC-APPROVALS-FLOOR.md` | `os/agents/` |
-| `engine/chart.json` | the chart `alta-os` (kind system): its seven parts (`base`, the Mac's base programs by `setup.base`, then the six parts of `alta-step`), the ollama service, the proofs and repairs | |
+| `engine/chart.json` | the chart `alta-os` (kind system): its eight parts (`base`, the Mac's base programs by `setup.base`, then the seven parts of `alta-step`), the ollama service, the proofs and repairs | |
 
 Code finds these folders through `lib/alta_owner.py` (`alta_root()`, `agents_root()`, `modules_root()`,
 `has_modules()`) and reads them through `lib/alta_chart.py`, the one reader of Agent Charts
@@ -49,7 +49,7 @@ python3.13 engine/scripts/install/alta-step list        # the parts, and every m
 python3.13 engine/scripts/install/alta-step machine plan
 ```
 
-Six parts, each its own command (`machine`, `mind`, `memory`, `agents`, `map`, `modules`), each with `plan`, `apply`
+Seven parts, each its own command (`machine`, `mind`, `tools`, `memory`, `agents`, `map`, `modules`), each with `plan`, `apply`
 and `check`, one JSON object out, no chaining: the contract is [`STEPS.md`](STEPS.md). The former `install.sh` (which
 handed over to `alta-bootstrap install`, one run of everything) is gone; so are `--machine` and the whole run of
 `alta-bootstrap`. Every module and core agent declares its systems in its chart's `support`

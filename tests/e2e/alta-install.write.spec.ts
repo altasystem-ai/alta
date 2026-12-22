@@ -25,12 +25,13 @@ test("from a virgin machine to every part applied: plan cards, needs as fields, 
   expect(machine.card.title).toEqual({ en: "Prepare the machine", fr: "Préparer la machine" });
   expect(machine.run.state).toBe("ok");
   // The engine's report came back as lines, cleaned.
-  expect(machine.run.log.some((l: any) => /^OK\s+H3/.test(l.msg))).toBe(true);
+  expect(machine.run.log.some((l: any) => /^OK\s+R6/.test(l.msg))).toBe(true);
 
   // mind without a model: the need is a field of the card.
   const mind = await plan(request, "setup.alta-apply", { part: "mind" });
   expect(mind.body.card.needs[0]).toMatchObject({ key: "model", input: { id: "model", kind: "choice" } });
   expect((await play(request, "setup.alta-apply", { part: "mind", model: "local" })).run.state).toBe("ok");
+  expect((await play(request, "setup.alta-apply", { part: "tools" })).run.state).toBe("ok");
   expect((await play(request, "setup.alta-apply", { part: "memory", embeddings: "ollama" })).run.state).toBe("ok");
 
   // agents: the short name is asked, then travels in an answers file, never in argv.

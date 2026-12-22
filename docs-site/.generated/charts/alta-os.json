@@ -1,15 +1,15 @@
 {
   "schema": "alta.chart/0.1",
   "id": "alta-os",
-  "version": "0.9.6",
+  "version": "0.9.7",
   "kind": "system",
   "title": {
     "en": "Alta OS",
     "fr": "Alta OS"
   },
   "summary": {
-    "en": "The base of Alta: the Mac's base programs, the machine, the mind, the memory, the agents, the map and the modules, each a part to plan, apply and check.",
-    "fr": "La base d'Alta : les programmes de base du Mac, la machine, l'esprit, la mémoire, les agents, la carte et les modules, chaque partie se planifie, s'applique et se vérifie."
+    "en": "The base of Alta: the Mac's base programs, the machine, the mind, the tools, the memory, the agents, the map and the modules, each a part to plan, apply and check.",
+    "fr": "La base d'Alta : les programmes de base du Mac, la machine, l'esprit, les outils, la mémoire, les agents, la carte et les modules, chaque partie se planifie, s'applique et se vérifie."
   },
   "author": "Alta",
   "license": "FSL-1.1-ALv2",
@@ -481,9 +481,7 @@
       },
       "do": "setup.alta-apply",
       "args": {
-        "part": "machine",
-        "apps": "$apps",
-        "remote": "$remote"
+        "part": "machine"
       },
       "when": {
         "value": "agent",
@@ -534,6 +532,30 @@
       ]
     },
     {
+      "id": "tools",
+      "title": {
+        "en": "The tools",
+        "fr": "Les outils"
+      },
+      "do": "setup.alta-apply",
+      "args": {
+        "part": "tools",
+        "apps": "$apps",
+        "remote": "$remote"
+      },
+      "undo": "command",
+      "proof": [
+        {
+          "type": "part",
+          "id": "tools"
+        }
+      ],
+      "requires": [
+        "machine",
+        "mind"
+      ]
+    },
+    {
       "id": "memory",
       "title": {
         "en": "The memory",
@@ -548,6 +570,7 @@
       "requires": [
         "machine",
         "mind",
+        "tools",
         "need:embeddings",
         "need:database"
       ],

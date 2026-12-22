@@ -15,7 +15,7 @@ export const LOCAL_MAC: Host = { ...BIG_MAC, has: [...REF_HOSTS.local.has] };
 export const CARDS: Record<string, PlanCard> = {
   "part-base": BASE_CARD,
   "part-machine": {
-    title: L("Bring in OpenClaw and its tools", "Fais venir OpenClaw et ses outils"),
+    title: L("Bring in OpenClaw", "Fais venir OpenClaw"),
     items: [
       { name: "OpenClaw", what: L("your Daemon's home", "la maison de ton Daemon") },
       { name: L("Command line tools", "Outils en ligne de commande"), what: L("gh, jq, ripgrep", "gh, jq, ripgrep") },

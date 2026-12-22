@@ -35,7 +35,7 @@ test("the journey: the chart's consent, a step played under it, the need's answe
   await play(page).locator('[data-part="step"][data-state="current"] [data-part="action"]').click();
   await expect(row(page, "consent", "core.wake")).toHaveAttribute("data-state", "done", { timeout: 10_000 });
   // The current step is played in the chain under the list: Install, the run, the proof from the server.
-  for (const [step, next, n] of [["part-base", "Install OpenClaw and its tools", 4], ["part-machine", "Choose the model", 5]] as const) {
+  for (const [step, next, n] of [["part-base", "Install OpenClaw", 4], ["part-machine", "Choose the model", 5]] as const) {
     await play(page).locator('[data-part="step"][data-state="current"] [data-part="action"]').first().click();
     await expect(row(page, step)).toHaveAttribute("data-state", "done", { timeout: 15_000 });
     await expect(current(page)).toHaveText(next);
