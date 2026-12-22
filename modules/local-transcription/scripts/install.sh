@@ -30,7 +30,9 @@ else
   if (( ! DRY )); then
     mkdir -p ${LT_MODEL_PATH:h}
     part=$LT_MODEL_PATH.part
-    if ! curl -fsSL --retry 3 -C - -o $part $LT_URL; then
+    # A line that no longer moves for two minutes is dropped and tried again, from where it was.
+    curl -fsSL --retry 3 --speed-limit 1 --speed-time 120 -C - -o $part $LT_URL & pid=$!
+    if ! lt_watch $pid $part $LT_MB "the voice model"; then
       print "FAIL the voice model did not download completely: run this again (it resumes)"; exit 1
     fi
     if [[ $(lt_sha $part) != $LT_SHA ]]; then
