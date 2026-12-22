@@ -361,6 +361,30 @@ export function addFlow(folder, { space } = {}) {
   return { id: key, dir: to, replaced, approved };
 }
 
+/**
+ * Keeps the flow of the machine as it is, before another takes its place: `{ dir, approved }` (one kept copy per key,
+ * beside the flows), or null when there is none. `putBack` gives it back.
+ */
+export function keepFlow(key) {
+  const from = libraryDir(key);
+  if (!from) return null;
+  const { flow } = readFlowFolder(from);
+  const dir = join(flowsHome(), "replaced", key);
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dirname(dir), { recursive: true, mode: 0o700 });
+  cpSync(from, dir, { recursive: true, filter: src => !lstatSync(src).isSymbolicLink() });
+  return { dir, approved: everApproved(flow, from) && !unapproved(from, flow).length };
+}
+/** Puts a kept flow back under its key, approved only if it was. */
+export function putBack(key, kept) {
+  const to = keyDir(key);
+  if (!to || !existsSync(join(kept.dir, "flow.json"))) throw new Error(`${key}: the copy of the flow before is gone`);
+  rmSync(to, { recursive: true, force: true });
+  mkdirSync(dirname(to), { recursive: true, mode: 0o700 });
+  renameSync(kept.dir, to);
+  if (kept.approved) approve(to);
+}
+
 /** Removes a flow from the machine, by its key (its runs stay, with their own copy). */
 export function removeFlow(key) {
   const dir = keyDir(key);

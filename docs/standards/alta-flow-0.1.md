@@ -522,6 +522,7 @@ runs/<run id>/answers/                 a person's answer waiting for an engine t
 runs/<run id>/engine.json              what an engine that runs elsewhere said of the run (Inngest: its event and run ids)
 inngest.env                            written by the module flows-inngest (§8.2): Inngest's address and its two keys, mode 600
 flows/<flow id>/                       the flows the owner added (`alta-flow add`): a copy of each flow's folder, with its .chart/
+replaced/<key>/                        the flow a part `flow.add` took the place of, kept for the undo of that part
 uploads/<random>/<name>                files a page sent to the server (§12), given then as inputs or answers
 approvals.json                         the flows whose scripts the owner agreed to run, file by file (sha256), per flow
                                        version and per folder: approving a corrected copy elsewhere never takes the yes
@@ -556,7 +557,7 @@ starts it, and the owner's agreement there is the approval. The check `flow { id
 machine, valid and approved as its files are now, and, for a flow an installed chart ships, while the machine's copy
 is the one the release's chart ships (the same files, by sha256, compared with the release's kept copy of the chart).
 So an upgrade that changes the flow runs its `flow.add` part again: the plan card shows the files as they are now,
-and the yes replaces the machine's copy and approves it. The Inngest worker follows the flows of the machine (§8.2):
+and the yes replaces the machine's copy and approves it; its undo puts the copy before back, approved if it was. The Inngest worker follows the flows of the machine (§8.2):
 the next run reads the new copy, without a restart.
 
 **A run says what happens.** Each time a run is saved, what moved since is said as events (alta-event-0.1 §3): the

@@ -79,6 +79,18 @@ describe("flow.add and the check flow", () => {
     expect(await check({ type: "flow", id: "review-draft" }, {})).toMatchObject({ status: "fail", detail: expect.stringMatching(/not approved as it is now/) });
     expect(await ex.run(a, {})).toEqual({ ok: true });
     expect((await check({ type: "flow", id: "review-draft" }, {})).status).toBe("pass");
+    // the undo of a step that took the place of a flow puts that flow back, approved as it was
+    const mine = join(HOME, ".local/state/alta/flows/flows/review-draft/briefs/notes.md");
+    const { approve, unapproved } = await import("../server/flows/store.mjs" as any);
+    writeFileSync(mine, "my own words\n");
+    approve(join(HOME, ".local/state/alta/flows/flows/review-draft"));
+    let state: any;
+    expect(await ex.run(a, { keep: (s: any) => { state = s; } })).toEqual({ ok: true });
+    expect(readFileSync(mine, "utf8")).not.toBe("my own words\n");
+    expect(await ex.undo(a, { state })).toEqual({ ok: true });
+    expect(readFileSync(mine, "utf8")).toBe("my own words\n");
+    const there = join(HOME, ".local/state/alta/flows/flows/review-draft");
+    expect(unapproved(there, JSON.parse(readFileSync(join(there, "flow.json"), "utf8")))).toEqual([]);
     // a flow that is not the chart's own is refused
     writeFileSync(join(folder, "flows/review-draft/flow.json"), flowText().replace('"chart": "studio"', '"chart": "another"'));
     expect((await ex.run(a, {})).error).toMatch(/names the chart another/);
