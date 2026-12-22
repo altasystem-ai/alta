@@ -128,8 +128,8 @@ async function add(m, chart, answers = [], ms = 25 * 60_000) {
     const at = await until(async () => {
       if (await part("install").count()) return "install";
       if (await seen(m, "alta-setup alta-signin, alta-setup alta-step-chain").count()) {
-        // It may still find the account by itself.
-        if (Date.now() - (asked ||= Date.now()) > 30_000) throw new Error(`${chart}: "${await title()}" asks for an account that was put on this VM (accounts.mjs --vm)`);
+        // It may still find the account by itself: it asks its provider, for 90 s at most (server/lib/signin-live.mjs).
+        if (Date.now() - (asked ||= Date.now()) > 120_000) throw new Error(`${chart}: "${await title()}" asks for an account that was put on this VM (accounts.mjs --vm)`);
         return null;
       }
       asked = 0;
