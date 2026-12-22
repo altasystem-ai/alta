@@ -403,7 +403,7 @@ class Machine:
         self.claude_refusal = ""   # why Claude, signed in, refuses to answer (its own words), else empty
         self.oc_live = False
         self.openclaw_ok = False
-        self.prefetch = {}   # "app", "cli": the threads of prefetch_openclaw
+        self.prefetch, self.npm_before = {}, 0   # "app", "cli": the threads of prefetch_openclaw
         self.tg = {"token": "", "group": "", "owner_id": "", "bot": "", "bot_id": "", "skip": False, "pending": False}
         self.handoff = ""
         self.setup_here = False
@@ -1043,6 +1043,7 @@ def prefetch_openclaw(m):
     if len(jobs) < 2:   # one alone gains nothing: its own step does it, its lines in the report
         return
     os.makedirs(P.logs_dir(), exist_ok=True)
+    m.npm_before = npm_cache_bytes()
 
     def work(name, job):
         with open(os.path.join(P.logs_dir(), f"alta-openclaw-{name}.log"), "w", encoding="utf-8") as f:
@@ -1057,11 +1058,45 @@ def prefetch_openclaw(m):
     m.out.say("the OpenClaw app and its command line download at the same time")
 
 
+# What the CLI's packages put in npm's cache on an empty machine (openclaw 2026.12), and the app's share beside it: npm
+# says no percentage by itself, so the one shown is what has arrived against what is expected. Never above 95: only the
+# end of the install says it is there.
+OC_CLI_BYTES = 360 * 1024 * 1024
+OC_APP_SHARE = 0.25
+
+
+def npm_cache_bytes():
+    """How much npm's cache holds now, its files still arriving included."""
+    top, total = os.path.join(env("npm_config_cache") or os.path.expanduser("~/.npm"), "_cacache"), 0
+    for d, _, files in os.walk(top):
+        for f in files:
+            try:
+                total += os.lstat(os.path.join(d, f)).st_size
+            except OSError:   # npm moves a file once it is whole
+                pass
+    return total
+
+
+def prefetch_percent(m):
+    """How far the app and the CLI are, as one figure: 0 to 95."""
+    app = 100 if "app" not in m.prefetch else OL.pull_percent(os.path.join(P.logs_dir(), "alta-openclaw-app.log")) or 0
+    cli = 100 if "cli" not in m.prefetch else min(100, 100 * max(0, npm_cache_bytes() - m.npm_before) / OC_CLI_BYTES)
+    return min(95, int(app * OC_APP_SHARE + cli * (1 - OC_APP_SHARE)))
+
+
 def prefetch_join(m, *names):
+    """Waits for these downloads, saying how far the two are as it moves, so a page shows it on a slow network."""
+    every, last = float(env("ALTA_PULL_POLL", "3") or 3), 0
     for name in names or tuple(m.prefetch):
-        th = m.prefetch.pop(name, None)
-        if th:
-            th.join()
+        while name in m.prefetch:
+            m.prefetch[name].join(every)
+            if not m.prefetch[name].is_alive():
+                del m.prefetch[name]
+                break
+            pct = prefetch_percent(m)
+            if pct > last:
+                m.out.say(f"downloading OpenClaw: {pct}%")
+                last = pct
 
 
 def r5_openclaw_app(m):
