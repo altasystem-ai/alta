@@ -641,18 +641,17 @@ function rewriteSteps(before, c, folder, values) {
 }
 
 /**
- * The keys of the automations of a project chart (RFC 0047) that differ from the installed revision's: the entry, its
- * message or the values its schedule reads. Its part writes them, so its step runs again. None for any other chart.
+ * The keys of the automations a part of the chart makes (those of a project chart, RFC 0047, and of the main agent) that
+ * differ from the installed revision's: the entry, its message or the values its schedule reads. Their step runs again.
  */
 function rewrittenAutomations(before, c, folder, values) {
-  if (SP.chartScope(c) !== "project") return new Set();
   const src = sourceOf(before), old = src ? readJson(join(src, "chart.json")) : null;
   const of = (root, chart, a, given) => {
     let text = null;
     try { text = readFileSync(join(root, a.message), "utf8"); } catch { /* no message: it differs from one that has it */ }
     return K.canonicalJson({ a: V.resolveRefs(a, V.withDefaults(chart.values, given ?? {})), text });
   };
-  return new Set((c.automations ?? []).filter(a => {
+  return new Set((c.automations ?? []).filter(a => SP.chartScope(c) === "project" || a.agent === SP.MAIN_AGENT).filter(a => {
     const o = (old?.automations ?? []).find(x => x.key === a.key);
     return !o || of(src, old, o, before.values) !== of(folder, c, a, values ?? before.values);
   }).map(a => a.key));

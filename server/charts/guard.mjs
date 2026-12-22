@@ -276,7 +276,8 @@ async function reapplyMissing(st, { caps, now, run, paused, policy, runs, about 
       if (!at || at.chart !== record.chart || at.scope !== spaceOfScope(scope) || at.project !== record.project || at.kind === "connection" || o?.sync !== "out-of-sync" || o?.reason !== "ObjectMissing") continue;
       const p = partOf.get(`${at.kind}/${at.local}`);
       if (!p) continue;
-      const spends = p.do === "automation.enable" && (chart.automations ?? []).some(a => a.key === p.args?.key && a.spends === "model");
+      const auto = p.do === "automation.enable" ? (chart.automations ?? []).find(a => a.key === p.args?.key) : undefined;
+      const spends = auto?.spends === "model";
       const cls = R.reapplyClass(o.reason, executorInfo(p.do), spends);
       const d = R.decideReapply({ reason: o.reason, class: cls, partAsks: p.repair === "ask", tried: oid in tried }, state);
       const repair = R.reapplyId(String(p.id));
@@ -288,6 +289,8 @@ async function reapplyMissing(st, { caps, now, run, paused, policy, runs, about 
         if (p.do === "automation.enable" && typeof args.key === "string") args.key = SP.runtimeName(scope, args.key);
         const info = executorInfo(p.do)?.args;
         if (info?.chart && args.chart === undefined && (!info.project || isProjectScope(scope))) args.chart = record.chart;
+        // The main agent's: its step makes it, for the instance it names.
+        if (auto?.agent === SP.MAIN_AGENT) Object.assign(args, { chart: record.chart, ...(scope !== MACHINE && scope !== SP.DEFAULT_SPACE ? { space: scope } : {}) });
         const t0 = Date.now();
         const r = await run({ id: repair, kind: "part.reapply", executor: p.do, args: inSpace(args, p.do, scope) });
         tried[oid] = now;

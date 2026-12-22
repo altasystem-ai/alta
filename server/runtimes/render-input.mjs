@@ -5,8 +5,9 @@
 //   renderInput({ chart, agent, space? }) → RenderInput | { error }
 //   automationOwner(key)          → { chart, agent, owner } of the one installed instance whose automation has that
 //                                   runtime name, or {}: the input of automation.set
-//   projectAutomation({ chart, space, project, key })   what a project instance's automation is in the runtime (RFC
-//                                   0047): { agent, title, when, text, owner }, or { error }
+//   madeAutomation({ chart, space?, project?, key })   an automation its own step makes, as the runtime keeps it: a
+//                                   project instance's (RFC 0047) or one of the main agent's: { agent, title, when,
+//                                   text, owner }, or { error }
 //   roleAgent(space, role)        the runtime name of the agent that holds a role of a space, or null
 //   ownerLabel(release)           → the owner label of an installed chart's objects: { chart, revision, space? }
 //   chartOwner(chart, space?)     → the owner label of an installed chart, or undefined (not installed): what a skill
@@ -232,7 +233,7 @@ export function automationOwner(key) {
       if (isProjectScope(scope)) {
         const role = PC.roleRefOf(au.agent), agent = role ? roleAgent(spaceOfScope(scope), role) : null;
         hits.push({ chart: id, ...(agent ? { agent } : {}), owner: ownerLabel({ ...c.release, chart: id }) });
-      } else hits.push({ chart: id, agent: Array.isArray(c.release?.main) && c.release.main.includes(au.agent) ? SP.MAIN_AGENT : SP.runtimeName(scope, au.agent), owner: ownerLabel({ ...c.release, chart: id }) });
+      } else hits.push({ chart: id, agent: au.agent === SP.MAIN_AGENT || Array.isArray(c.release?.main) && c.release.main.includes(au.agent) ? SP.MAIN_AGENT : SP.runtimeName(scope, au.agent), owner: ownerLabel({ ...c.release, chart: id }) });
     }
   }
   return hits.length === 1 ? hits[0] : {};
@@ -251,22 +252,24 @@ export function roleAgent(space, role) {
 }
 
 /**
- * An automation of a project instance as the runtime keeps it (RFC 0047), its message without the project's context:
+ * An automation its own step makes (`automation.enable`), as the runtime keeps it: a project instance's (RFC 0047), its
+ * message without the project's context, or one a chart gives the machine's main agent (`agent: "main"`).
  * `{ agent, title, when, text, owner }`, or `{ error, owner? }`. `key`: its runtime name. The marks `{{project}}` and
  * `{{project_title}}` are the project's now.
  * @param {{ chart?: string, space?: string, project?: string, key?: string }} at
  */
-export function projectAutomation({ chart, space = SP.DEFAULT_SPACE, project, key }) {
-  const scope = projectScope(space, project);
-  const c = typeof chart === "string" && CHART_ID.test(chart) ? installedChart(chart, scope) : null;
-  if (!c || c.release.project !== project) return { error: `the chart ${chart} is not installed in the project ${project}` };
+export function madeAutomation({ chart, space, project, key }) {
+  const at = project === undefined ? space : projectScope(space ?? SP.DEFAULT_SPACE, project);
+  const c = typeof chart === "string" && CHART_ID.test(chart) ? installedChart(chart, at) : null;
+  if (!c || c.release.project !== project) return { error: `the chart ${chart} is not installed${project === undefined ? "" : ` in the project ${project}`}` };
+  const scope = project !== undefined ? at : SP.chartScope(c.raw) === "machine" ? MACHINE : scopeOfRecord(c.release);
   const owner = ownerLabel({ ...c.release, chart });
   const au = (c.chart.automations ?? []).find(x => typeof x?.key === "string" && SP.runtimeName(scope, x.key) === key);
   if (!au) return { error: `the chart ${chart} has no automation ${key}`, owner };
-  const role = PC.roleRefOf(au.agent), agent = role ? roleAgent(space, role) : null;
-  if (!agent) return { error: `no agent holds the role ${role} in ${space}`, owner };
+  const role = PC.roleRefOf(au.agent), agent = au.agent === SP.MAIN_AGENT ? SP.MAIN_AGENT : role ? roleAgent(space ?? SP.DEFAULT_SPACE, role) : null;
+  if (!agent) return { error: role ? `no agent holds the role ${role} in ${space ?? SP.DEFAULT_SPACE}` : `the automation ${key} is made with its agent`, owner };
   const when = whenOf(au, c.release);
-  const text = textOf(c.folder, au, { home: HOME, ...(c.release.render ?? {}), project, project_title: projectOf(space, project)?.title ?? project });
+  const text = textOf(c.folder, au, { home: HOME, ...(c.release.render ?? {}), ...(project === undefined ? {} : { project, project_title: projectOf(space ?? SP.DEFAULT_SPACE, project)?.title ?? project }) });
   if (!when || !text) return { error: `the automation ${key} has no ${when ? "message" : "schedule"} that can be read`, owner };
   return { agent, title: String(au.title?.en ?? au.key), when, text, owner };
 }
