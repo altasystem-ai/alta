@@ -73,6 +73,21 @@ test("a blank Mac: the questions with their sign-ins, opened again, then an inst
     const t = /.*the install stopped\n.*/.exec((e as HTMLElement).innerText)?.[0];
     if (t) (window as any).stopped(t);
   }).observe(e, { subtree: true, childList: true, characterData: true }));
+  // OpenClaw, still busy with the sign-in just made and proven, says nothing of it the next two times it is read: the
+  // sign-in is read again, not made again.
+  let proven = false, silent = 2;
+  await page.route("**/api/game*", async r => {
+    const res = await r.fetch(), body = await res.json(), fresh = r.request().url().includes("fresh=1");
+    const minds = Object.keys(body.checks ?? {}).filter(k => k.includes('"model"') && k.includes('"primary":true'));
+    const pass = minds.some(k => body.checks[k].status === "pass");
+    if (proven && pass && silent > 0) {
+      for (const k of minds) body.checks[k] = { status: "unverifiable", detail: "openclaw models status did not answer" };
+      if (fresh) silent--;
+    } else if (pass && fresh) proven = true;
+    await r.fulfill({ response: res, json: body });
+  });
+  const binds: string[] = [];
+  page.on("request", r => { if (r.url().endsWith("/api/runs/run") && r.postDataJSON()?.executor === "runtime.bind") binds.push(r.url()); });
   await part(page, "install").click();
   // The agent opens as soon as it answers, the rest still going on behind (RFC 0051): its conversation too.
   await expect(page.getByText("Nova is ready")).toBeVisible({ timeout: 90_000 });
@@ -118,6 +133,8 @@ test("a blank Mac: the questions with their sign-ins, opened again, then an inst
   }
 
   const ran = calls();
+  expect(silent).toBe(0);
+  expect(binds).toHaveLength(1);
   // Downloaded once, from its maker; signed in to once the code was right; the key only ever on standard input.
   expect(ran.filter(c => c.bin === "curl").map(c => c.argv.at(-1))).toEqual(["https://claude.ai/install.sh"]);
   expect(ran.filter(c => c.bin === "alta-memory-key" && c.argv[0] === "set").map(c => c.argv)).toEqual([["set", "openai"]]);

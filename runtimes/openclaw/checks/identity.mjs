@@ -7,7 +7,7 @@
 // The result never carries the name read from OpenClaw's config.
 
 import { daemonName, identityMdName, isDefaultName } from "../lib/identity-md.mjs";
-import { run } from "../../../server/checks/run.mjs";
+import { ask } from "../lib/oc.mjs";
 import { runtimeHome } from "../../lib/home.mjs";
 import { manifest } from "../lib/manifest.mjs";
 
@@ -17,7 +17,7 @@ export const identityName = daemonName;
 /** Whether OpenClaw's config gives the agent `main` a name (true, false), or null when OpenClaw did not answer. */
 export async function configNamed(openclaw) {
   if (!openclaw) return null;
-  const r = await run(openclaw, ["agents", "list", "--json"], 20000);
+  const r = await ask(openclaw, ["agents", "list", "--json"], 20000);
   if (!r.ok) return null;
   let list;
   try { list = JSON.parse(r.out); } catch { return null; }

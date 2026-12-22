@@ -5,7 +5,7 @@
 //   notifications → notifications, camera → camera, location → location
 // Run once for every permission check of a round (cached 5 s). The result never carries a node id or a device name.
 
-import { run } from "../../../server/checks/run.mjs";
+import { ask } from "../lib/oc.mjs";
 
 export const KEYS = { microphone: "microphone", speech: "speechRecognition", accessibility: "accessibility", screen: "screenRecording", notifications: "notifications", camera: "camera", location: "location" };
 const WORDS = { microphone: "the microphone", speech: "speech recognition", accessibility: "accessibility", screen: "screen recording", notifications: "notifications", camera: "the camera", location: "location" };
@@ -13,7 +13,7 @@ const WORDS = { microphone: "the microphone", speech: "speech recognition", acce
 let memo = { at: 0, p: null };
 async function nodes(openclaw) {
   if (memo.p && Date.now() - memo.at < 5000) return memo.p;
-  memo = { at: Date.now(), p: run(openclaw, ["nodes", "status", "--json"], 20000).then(r => { try { return r.ok ? JSON.parse(r.out) : null; } catch { return null; } }) };
+  memo = { at: Date.now(), p: ask(openclaw, ["nodes", "status", "--json"], 20000).then(r => { try { return r.ok ? JSON.parse(r.out) : null; } catch { return null; } }) };
   return memo.p;
 }
 export const forget = () => { memo = { at: 0, p: null }; };
