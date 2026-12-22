@@ -127,6 +127,8 @@ async function add(m, chart, answers = [], still = 25 * 60_000) {
     let asked = 0;
     const at = await until(async () => {
       if (await part("install").count()) return "install";
+      // Its install ended while no page was open: nothing is asked.
+      if (/is added/i.test(await text(m))) return "added";
       if (await seen(m, "alta-setup alta-signin, alta-setup alta-step-chain").count()) {
         // It may still find the account by itself: it asks its provider, for 90 s at most (server/lib/signin-live.mjs).
         if (Date.now() - (asked ||= Date.now()) > 120_000) throw new Error(`${chart}: "${await title()}" asks for an account that was put on this VM (accounts.mjs --vm)`);
@@ -136,6 +138,7 @@ async function add(m, chart, answers = [], still = 25 * 60_000) {
       if (await title() === last) return null;
       return await part("keep").count() ? "keep" : await part("next").count() ? "next" : null;
     }, 3 * 60_000, `${chart}: the page does not go on after "${last ?? "its opening"}"`, 500);
+    if (at === "added") return;
     if (at === "install") break;
     last = await title();
     if (at === "next") for (const a of answers) { const c = part("choice").filter({ hasText: a }); if (await c.count()) { await c.first().click(); break; } }
