@@ -76,6 +76,7 @@ pour qu'il ne devine jamais le dossier.
 | `mind.local` | penser avec un modèle sur la machine | un besoin d'esprit lié ou fixé à un fournisseur local |
 | `transcription` | transcrire les notes vocales avec un programme de la machine | une partie `transcription.connect` |
 | `phones` | lister les téléphones qui lui sont appairés et, sur celui dont le propriétaire a activé le contrôle de l'écran, voir l'écran et faire un geste | un agent qui permet `phone.see` ou `phone.act` |
+| `accounts` | garder plusieurs connexions à un même fournisseur d'esprit, les utiliser dans un ordre et passer à la suivante quand l'une atteint sa limite | jamais : le propriétaire le règle, dans les réglages de la machine |
 
 Niveaux : `native` (le runtime le fait), `assisted` (l'adaptateur le fait pour le runtime), `none`.
 
@@ -115,7 +116,7 @@ Le niveau de `permissions.tools` en découle : `native` quand chaque unité donn
 
 ## Les verbes {#verbs}
 
-Un adaptateur répond à douze verbes, et à seize dont il peut se passer : `observe`, `mcp.set`, les trois verbes des téléphones (`phones`, `phone.see`, `phone.act`), qui vont avec la capacité `phones`, et les sept verbes de session (`session.list`, `session.new`, `session.load`, `session.prompt`, `session.mode`, `session.cancel`, `session.close`), tous ou aucun, et les quatre verbes d'automatisation (`automation.list`, `automation.runs`, `automation.write`, `automation.remove`), tous ou aucun.
+Un adaptateur répond à douze verbes, et à vingt-deux dont il peut se passer : `observe`, `mcp.set`, les trois verbes des téléphones (`phones`, `phone.see`, `phone.act`), qui vont avec la capacité `phones`, les deux verbes des comptes (`accounts`, `account.set`), qui vont avec la capacité `accounts`, les sept verbes de session (`session.list`, `session.new`, `session.load`, `session.prompt`, `session.mode`, `session.cancel`, `session.close`), tous ou aucun, les quatre verbes d'automatisation (`automation.list`, `automation.runs`, `automation.write`, `automation.remove`), tous ou aucun, les trois qui écoutent le runtime (`events` et `limits.set`, les deux ou aucun, et `skill.learned`), et `runtime.keep`, qui va avec la réparation `runtime.rollback`.
 
 Chaque entrée et chaque sortie est du JSON : elle survit à `JSON.parse(JSON.stringify(x))` sans changer. Un verbe qui écrit a trois modes, comme une partie : `plan` (lit l'état réel, rend la carte de plan, n'écrit rien), `apply` (après l'accord du propriétaire), `check` (lit, rend des preuves).
 
@@ -140,6 +141,33 @@ Chaque entrée et chaque sortie est du JSON : elle survit à `JSON.parse(JSON.st
 | `phone.act` | le téléphone, jamais la machine | `{ node, snapshotId, action }` | `{ code, message? }`, ou `{ error, code }` |
 
 Les trois verbes des téléphones ne sont appelés que par le serveur, jamais par un chart, une étape ou un agent. Un adaptateur dont le manifeste dit `phones: "none"` s'en passe ([la spécification, §3.3](/reference/advanced/specs/alta-runtime-0.1)).
+
+### Verbes de comptes
+
+Un compte est une connexion à un fournisseur d'esprit, gardée par le runtime. Le runtime utilise les comptes d'un fournisseur dans un ordre, et passe au suivant quand l'un atteint sa limite. Les deux verbes vont avec la capacité `accounts` ; le serveur les appelle, jamais un chart.
+
+| Verbe | Écrit | Entrée | Sortie |
+|---|---|---|---|
+| `accounts` | non | `{}` | `{ accounts: { <provider>: [{ id, who?, plan?, limitedUntil?, signedOut? }] } }`, dans l'ordre du runtime ; un fournisseur sans connexion est absent |
+| `account.set` | oui | `{ state: "add", provider }`, `{ state: "order", provider, order }` ou `{ state: "remove", provider, account }` | plan, apply, check |
+
+`add` ouvre la connexion propre au runtime dans une fenêtre du Terminal : le secret s'y tape, jamais dans Alta ([la spécification, §3.4](/reference/advanced/specs/alta-runtime-0.1)).
+
+### Verbes d'écoute
+
+Par ces verbes, le moteur apprend ce que le runtime fait de lui-même, et le dit sous forme d'[événements](/fr/charts/guides/emit-events#engine-events) sur lesquels un flow peut démarrer. Ils ne vont avec aucune capacité, ne lancent aucun programme, et seul le serveur les appelle.
+
+| Verbe | Entrée | Sortie |
+|---|---|---|
+| `events` | `{ after? }`, le `seq` du dernier fait lu | `{ events, last }`, du plus ancien au plus récent, 500 au plus ; chacun `{ seq, at, name, … }` avec pour `name` l'un de `turn.failed`, `approval.asked`, `approval.closed`, `automation.ended`, `skill.changed`, `agent.messaged`, `agent.capped` ; `"unknown"` quand le runtime n'a jamais été relié |
+| `limits.set` | `{ limits }`, les plafonds de messages entre agents fixés par le propriétaire et ce qui est déjà compté | `{}` |
+| `skill.learned` | `{ agent, skill }`, ou `{}` pour tous | `{ skills: [{ agent, skill, dir }] }` : le dossier de chaque compétence qu'un agent a écrite pour lui-même |
+
+Un fait ne contient aucun mot d'une conversation, aucune commande et aucun texte d'erreur. `events` et `limits.set` vont ensemble : un adaptateur répond aux deux ou à aucun. La vérification `runtime` avec `state: "linked"` dit si le runtime est relié, et la réparation `runtime.link` le relie ([la spécification, §3.7 et §3.8](/reference/advanced/specs/alta-runtime-0.1)).
+
+### Le verbe d'une version qui marchait
+
+`runtime.keep` prend `{}` et répond `{ ok: true, kept, version? }` : l'adaptateur copie les données du runtime une fois par jour tant qu'il marche, et à chaque nouvelle version. La réparation `runtime.rollback` se sert de cette copie pour revenir à la version qui marchait, quand une nouvelle ne répond plus. Le gardien de la machine appelle ce verbe, et aucune capacité ne va avec ([la spécification, §3.9](/fr/reference/advanced/specs/alta-runtime-0.1)).
 
 ### Verbes de session
 
@@ -223,7 +251,7 @@ Tout adaptateur est **idempotent** (`apply` deux fois vaut `apply` une fois), **
 | `agent.message` | `send` |
 | `mcp.add`, `mcp.remove` | `mcp.set` (`state: "off"` pour le retrait) |
 | `runtime.config-set`, `runtime.read` | les aides propres de l'adaptateur : les `settings` de son manifeste ; lecture seule |
-| réparations `service.restart` du runtime, `runtime.recover`, `runtime.rollback`, `channel.reconnect` | `repair` |
+| réparations `service.restart` du runtime, `runtime.recover`, `runtime.rollback`, `runtime.link`, `channel.reconnect` | `repair` |
 | vérifications `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity`, `transcription`, `mcp` | `check` |
 | vérifications `file-exists`, `file-contains` sur les fichiers d'un agent (`agent:<id>/<path>`) | `locate`, puis le serveur lit le fichier |
 

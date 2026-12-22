@@ -141,7 +141,7 @@ Un déclencheur qu'`alta lint` refuse donne <ErrorRef id="flow.on" />.
 
 ## Démarrer un flow sur ce que dit le moteur {#engine-events}
 
-Le moteur émet ses propres événements, sans code de l'auteur : un run a démarré, fini ou échoué (`flow.run.…`), une étape aussi (`flow.step.…`), un agent a reçu du travail, a répondu, a échoué ou a refusé (`agent.…`), une personne a été sollicitée ou a répondu (`person.…`). `flows-inngest event names` les liste avec leurs faits. Aucun programme ni aucun agent ne peut les dire : la machine refuse.
+Le moteur émet ses propres événements, sans code de l'auteur : un run a démarré, fini ou échoué (`flow.run.…`), une étape aussi (`flow.step.…`), un agent a reçu du travail, a répondu, a échoué ou a refusé (`agent.…`), une personne a été sollicitée ou a répondu (`person.…`). Il dit aussi ce que le runtime des agents fait de lui-même : un tour qui a échoué (`agent.turn.failed`), un agent qui a confié un travail à un autre (`agent.messaged`), une commande qui attend une autorisation (`approval.asked`, `approval.closed`), une automatisation qui a tourné ou échoué (`automation.done`, `automation.failed`), une compétence qu'un agent a apprise (`skill.learned`). `flows-inngest event names` les liste avec leurs faits. Aucun programme ni aucun agent ne peut les dire : la machine refuse.
 
 Un flow démarre sur l'un d'eux comme sur l'événement d'un chart. Celui-ci confie chaque refus d'un agent à un autre agent, qui écrit quoi changer :
 

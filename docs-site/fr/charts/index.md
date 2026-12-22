@@ -27,10 +27,13 @@ La première commande écrit le dossier, la deuxième le vérifie avec les règl
 | Voir comment charts, agents, skills, automatisations et flows s'assemblent | [Comment tout s'imbrique](/fr/charts/concepts/overview) |
 | Lire `chart.json` section par section | [Anatomie d'un chart](/fr/charts/concepts/anatomy) |
 | Empaqueter un agent, avec une connexion et un horaire | [Empaqueter un agent](/fr/charts/guides/agent) |
+| Donner à un agent une compétence à lui | [Empaqueter une compétence](/fr/charts/guides/skill) |
+| Faire agir un agent à une heure donnée | [Planifier un agent](/fr/charts/guides/automations) |
 | Construire une équipe avec des outils MCP, des événements et des flows | [Déployer un chart d'équipe](/fr/charts/tour) |
 | Venir de Helm | [Venir de Helm](/fr/charts/guides/from-helm) |
 | Trouver un chart publié par quelqu'un | [Trouver et installer un chart](/fr/marketplace/find-and-install) |
 | Publier un chart | [Publier un chart](/fr/marketplace/publish) |
+| Comprendre pourquoi un chart installé ne marche pas | [Trouver pourquoi un chart ne marche pas](/fr/charts/guides/diagnose) |
 | Chercher un champ, une commande ou une règle de lint | [Référence des Agent Charts](/fr/charts/reference) |
 | Chercher un mot | [Glossaire](/fr/reference/glossary) |
 

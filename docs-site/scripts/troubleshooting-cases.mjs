@@ -97,7 +97,7 @@ export const CHART_CASES = [
     before: d => { d.title = "My Agent"; }, after: d => d, b: '"title": "My Agent",', a: '"title": { "en": "My Agent", "fr": "My Agent" },',
     say: T("Every text the owner reads is an object with one entry per language.", "Chaque texte que lit le propriétaire est un objet avec une entrée par langue.") },
   { rule: "chart.part-executor", title: T("An executor that is not in the list", "Un exécuteur hors de la liste"),
-    before: d => { d.parts[0].do = "shell.run"; d.capabilities = []; }, after: d => d, b: '"do": "shell.run",', a: '"do": "agent.create",',
+    before: d => { d.parts[0].do = "shell.run"; }, after: d => d, b: '"do": "shell.run",', a: '"do": "agent.create",',
     say: T("A chart never holds a command: each part names an executor of the closed list.", "Un chart ne contient jamais de commande : chaque partie nomme un exécuteur de la liste fermée.") },
   { rule: "chart.part-args", title: T("A part without its arguments", "Une partie sans ses arguments"),
     before: d => { d.parts[0].args = {}; }, after: d => d, b: '"args": {}', a: '"args": { "agent": "helper" }',

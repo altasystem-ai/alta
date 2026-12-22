@@ -26,14 +26,14 @@ alta runtime list
 Un adaptateur est du code du dépôt Alta OS, un dossier par runtime sous `runtimes/<id>/`, relu comme toute liste fermée et jamais téléchargé. Il contient :
 
 - son **manifeste**, `runtime.json` : ce qu'est le runtime, les versions auxquelles il parle, où il tourne, le niveau de chaque capacité, les fournisseurs qu'il sait utiliser, les réparations qu'il fait, et lesquels de ses propres outils donnent chaque outil Alta ;
-- son code, `adapter.mjs`, qui répond à douze **verbes** (`describe`, `detect`, `runtime.install`, `agent.render`, `locate`, `automation.set`, `check`, `send`…) et peut répondre à seize de plus (`observe`, `mcp.set`, les trois verbes des téléphones, les sept verbes de session et les quatre verbes d'automatisation), chaque entrée et chaque sortie en JSON ;
+- son code, `adapter.mjs`, qui répond à douze **verbes** (`describe`, `detect`, `runtime.install`, `agent.render`, `locate`, `automation.set`, `check`, `send`…) et peut répondre à vingt-deux de plus (`observe`, `mcp.set`, les trois verbes des téléphones, les deux des comptes, les sept verbes de session, les quatre verbes d'automatisation, les trois qui écoutent le runtime et `runtime.keep`), chaque entrée et chaque sortie en JSON ;
 - ses tests, et son **chart de runtime** `runtime-<id>`, le chart de sorte `runtime` qui installe le runtime et prouve qu'il est en vie.
 
 Les exécuteurs et les vérifications qu'un chart nomme restent les mêmes listes fermées. Ceux qui agissent sur le runtime (`agent.create`, `automation.enable`, `channel.connect`, `runtime.recover`…) sont envoyés à l'adaptateur du runtime auquel le chart est lié. Le serveur résout tout ce dont un adaptateur a besoin (les fichiers de l'agent, son modèle, ses outils, ses compétences) et le lui envoie dans l'entrée du verbe : un adaptateur ne lit jamais les fichiers d'Alta. Le contrat complet est sur la [page de référence](/fr/runtimes/reference).
 
 ## Les capacités
 
-Une capacité est une chose qu'un chart peut demander à un runtime, dans une liste fermée de quatorze : `agent.persistent`, `agent.files`, `skills`, `schedule`, `channel`, `browser`, `mcp`, `multi-agent`, `permissions.tools`, `exec.allowlist`, `mind.choice`, `mind.local`, `transcription`, `phones`. Un runtime offre chacune à un **niveau** :
+Une capacité est une chose qu'un chart peut demander à un runtime, dans une liste fermée de quinze : `agent.persistent`, `agent.files`, `skills`, `schedule`, `channel`, `browser`, `mcp`, `multi-agent`, `permissions.tools`, `exec.allowlist`, `mind.choice`, `mind.local`, `transcription`, `phones`, `accounts`. Un runtime offre chacune à un **niveau** :
 
 | Niveau | Sens |
 |---|---|

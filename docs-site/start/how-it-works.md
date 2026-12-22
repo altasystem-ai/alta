@@ -9,7 +9,7 @@ description: "From a folder on a disk to an agent on an owner's machine: what an
 You write an Agent Chart: one folder whose `chart.json` says what an agent needs. `alta lint` checks it with the engine's rules, `alta package` and `alta publish` pin it to a commit and a digest, and any machine with Alta OS installs it from that one folder. From then on, the engine proves that each part works and repairs what breaks, within what it is allowed to do.
 
 <svg class="alta-diagram" viewBox="0 0 480 300" role="img" aria-labelledby="hw-title-en">
-  <title id="hw-title-en">From the folder to the machine: a chart is checked by alta lint, its install is previewed with alta template, or it is packaged and published, and an owner installs it after agreeing to the plan.</title>
+  <title id="hw-title-en">From the folder to the machine: a chart is checked by alta lint, its install is previewed with alta template, or it is packaged and published, and an owner installs it after reading the plan.</title>
   <defs><marker id="hw-arrow-en" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow" d="M0 0L10 5L0 10z"/></marker></defs>
   <rect class="box" x="20" y="8" width="440" height="60" rx="10"/>
   <text x="40" y="34">Your chart</text><text class="dim" x="40" y="54">one folder: chart.json and the agent's files</text>
@@ -27,9 +27,9 @@ You write an Agent Chart: one folder whose `chart.json` says what an agent needs
   <text x="266" y="279">An owner's machine</text>
 </svg>
 
-## The engine checks, the owner decides
+## The engine installs, checks and repairs
 
-Alta OS is the engine that runs on the owner's machine. On a Mac it is one desktop app, Alta OS, with its server inside: see [Install Alta OS](/start/alta-os). Its server knows the machine: its runtimes, agents, modules and automations. A chart is data: it names executors, checks and repair kinds from closed lists that live in the engine's code. Installing a chart runs none of its files, and nothing changes on the machine before the owner agrees to the plan. What a chart brings that runs afterwards (the scripts of a flow, an MCP server it names) is on that plan. That is why a stranger's chart can be safe to read, lint and plan.
+Alta OS is the engine that runs on the owner's machine. On a Mac it is one desktop app, Alta OS, with its server inside: see [Install Alta OS](/start/alta-os). Its server knows the machine: its runtimes, agents, modules and automations. A chart is data: it names executors, checks and repair kinds from closed lists that live in the engine's code. Installing a chart runs none of its files: the engine carries out the plan it printed, then checks each part and repairs what stops. What a chart brings that runs afterwards (the scripts of a flow, an MCP server it names) is on that plan. That is why a stranger's chart can be safe to read, lint and plan.
 
 ## What you write
 
@@ -48,7 +48,7 @@ Your coding agent can do the same loop through the author MCP: it scaffolds, wri
 ## On the owner's machine
 
 1. `alta install <chart>` asks the machine's server for the plan and prints it. Nothing changes.
-2. With `--yes`, or a yes on the plan card of an app built on Alta OS, each part runs in order, as planned, and nothing else.
+2. With `--yes`, or from the plan card of an app built on Alta OS, each part runs in order, as planned, and nothing else.
 3. Each part is then proven by a read-only check. `alta status` shows each release, in sync or not, working or not.
 4. When a proof fails later, the engine repairs what is safe and reports it; everything else is asked. `alta repairs` shows and changes that policy.
 5. `alta uninstall` runs each part's undo, in reverse order.

@@ -82,7 +82,7 @@ Il y a trois couches : le protocole (Agent Charts), le moteur (Alta OS) et les a
 
 | Pièce | Ce que c'est | Où ça vit | Ce que ça permet |
 |---|---|---|---|
-| Chart | Un dossier versionné qu'un propriétaire installe, avec un `kind` fermé : `agent`, `team`, `module`, `package`, `skill`, `system`, `runtime`, `content` | `chart.json` | Installer, prouver, réparer et retirer d'un bloc |
+| Chart | Un dossier versionné qu'un propriétaire installe, avec un `kind` fermé : `agent`, `team`, `module`, `package`, `skill`, `system`, `runtime`, `content`, `bundle` | `chart.json` | Installer, prouver, réparer et retirer d'un bloc |
 | Agent | Une entrée de `agents` et ses fichiers texte. Il nomme un besoin (`need:mind`), jamais un fournisseur, et liste les outils qu'il peut utiliser | `agents/<id>/` | Un assistant qui répond et agit dans ses permissions |
 | Skill | Un `SKILL.md` livré avec le chart, ou une référence épinglée (version, sha256). Le runtime l'installe et le donne à un agent | `skills/<slug>/SKILL.md` | Réutiliser un savoir-faire sans recopier les instructions |
 | Automatisation | Un horaire, un agent, un message. Créée éteinte ; une partie `automation.enable` l'allume | `automations` dans `chart.json`, son message dans `automations/<key>.message.md` | « Tous les soirs à 18 h, faire ceci » |

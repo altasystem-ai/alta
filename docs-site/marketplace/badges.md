@@ -8,12 +8,12 @@ description: "Official, verified, community, withdrawn: what each badge of a cha
 
 By the end of this page, you know what each badge of a chart promises, what backs it, and which ones the store shows today. A badge says who stands behind a chart and who checked it. There are few of them, each backed by something anyone can check, and none says "safe".
 
-Whatever the badge, a chart only names actions Alta OS already knows, and nothing changes on a machine before its owner agrees to the plan.
+Whatever the badge, a chart only names actions Alta OS already knows, and its install plan lists every change with its undo.
 
 > **Alpha.** The store is in alpha: charts repositories, the index format and the review process can still change.
 
 <svg class="alta-diagram" viewBox="0 0 480 452" role="img" aria-labelledby="st-title-en">
-  <title id="st-title-en">From publisher to badge: a git repository, a pinned commit, a digest, the index with its review, the badge, then the owner's agreement.</title>
+  <title id="st-title-en">From publisher to badge: a git repository, a pinned commit, a digest, the index with its review, the badge, then the install plan.</title>
   <defs><marker id="st-arrow-en" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow" d="M0 0L10 5L0 10z"/></marker></defs>
   <rect class="box" x="20" y="8" width="440" height="60" rx="10"/>
   <text x="40" y="34">1. A git repository</text><text class="dim" x="40" y="54">the publisher's, over https</text>
@@ -31,7 +31,7 @@ Whatever the badge, a chart only names actions Alta OS already knows, and nothin
   <text x="40" y="346">5. The badge</text><text class="dim" x="40" y="366">official, verified or community</text>
   <path class="line" d="M240 380V394" marker-end="url(#st-arrow-en)"/>
   <rect class="box owner" x="20" y="398" width="440" height="50" rx="10"/>
-  <text x="40" y="428">6. The owner's agreement, on the plan</text>
+  <text x="40" y="428">6. The install plan, every change listed</text>
 </svg>
 
 ## The badges

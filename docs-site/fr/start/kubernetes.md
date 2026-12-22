@@ -31,8 +31,8 @@ Commande par commande, Helm face à `alta` : [Venir de Helm](/fr/charts/guides/f
 
 - **Une seule machine par défaut.** Chaque personne a une machine, et chaque release y est installée. Le contrat des runtimes nomme déjà la machine sur laquelle un verbe agit (une cible, `local` aujourd'hui), pour qu'une release puisse plus tard s'étendre sur plusieurs machines sans changer aucun chart. Tourner sur plusieurs machines n'est pas construit : aujourd'hui toute cible autre que `local` est refusée.
 - **Ce qui s'installe est un agent, pas un conteneur.** Il a besoin d'un esprit pour penser, d'un canal pour écrire à son propriétaire, et de connexions à des comptes. Un chart le dit sous forme de besoins ; le propriétaire lie chacun une fois.
-- **Le propriétaire ne code pas.** Il choisit les valeurs et dit oui à chaque plan, dans la page d'une app ou avec `alta install`. Rien ne change avant ce oui.
-- **Une réparation ne se lance seule que dans ce que le propriétaire a accepté.** Avec la politique par défaut, une réparation de la classe `safe` se lance et est signalée ; toute autre réparation est demandée. Le plan d'installation liste les deux.
+- **Le propriétaire ne code pas.** Il choisit les valeurs, dans la page d'une app ou avec `alta install`, et le moteur fait le reste.
+- **Le moteur répare tout seul.** Avec la politique par défaut, une réparation de la classe `safe` se lance et est signalée ; toute autre réparation est demandée. Le plan d'installation liste les deux.
 
 ## Ce qui marche aujourd'hui
 

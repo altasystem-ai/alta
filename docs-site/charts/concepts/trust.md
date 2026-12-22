@@ -50,7 +50,7 @@ An upgrade that adds a capability, a tool, a channel, a sign-in, a repair, an on
 - Run a command of its own, or add an action to the closed lists.
 - Hold a secret, or read one back.
 - Tick a repair box for the owner, or allow everything at once.
-- Change the machine before the owner's yes.
+- Make a change that its plan does not list.
 
 The full list of rules is on [the errors page](/reference/errors); each one links to its fix.
 

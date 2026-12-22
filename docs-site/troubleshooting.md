@@ -240,10 +240,13 @@ FAIL my-agent (chart)
        detail: parts[0].do: shell.run is not in the closed list of executors (chart.part-executor)
        fix: Use an executor of the closed list in do.
        docs: https://docs.altasystem.ai/reference/errors#chart-part-executor
+     error: capabilities: capabilities differs from what the named executors need, or holds forge or pay. [chart.capabilities]
+       fix: List exactly the capabilities the message gives.
+       docs: https://docs.altasystem.ai/reference/errors#chart-capabilities
      warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
        fix: Replace them with the commit git prints and the digest alta package prints.
        docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
-1 checked, 1 error, 1 warning
+1 checked, 2 errors, 1 warning
 ```
 
 ### A part without its arguments {#chart-part-args}

@@ -8,7 +8,7 @@ description: "Entre une pull request sur le registre communautaire et la premiè
 
 À la fin de cette page, le statut de relecture d'une version du store se lit d'un coup d'œil : quelles vérifications le fixent, et qui décide. Chaque version d'un chart dans un dépôt de charts porte un statut ; trois d'entre eux laissent installer, trois bloquent.
 
-La relecture est un signal pour qui choisit un chart. Ce qui protège une machine est le même pour tous les charts : des listes fermées d'actions, et un plan que le propriétaire accepte avant tout changement.
+La relecture est un signal pour qui choisit un chart. Ce qui protège une machine est le même pour tous les charts : des listes fermées d'actions, et un plan qui liste chaque changement avec son annulation.
 
 > **Alpha.** Le store est en alpha : les dépôts de charts, le format de l'index et la relecture peuvent encore changer.
 
@@ -48,7 +48,7 @@ Une version peut aussi être **retirée** plus tard, avec une raison : elle rest
 ## Ce qu'une relecture ne fait pas
 
 - Ce n'est pas elle qui protège une machine : un chart ne lance rien. Il nomme des actions qu'Alta OS connaît déjà, et le propriétaire voit chacune d'abord.
-- Elle ne remplace pas le jugement de chacun : le badge, les services et le plan sont affichés avant tout accord. Voir [Badges](/fr/marketplace/badges).
+- Elle ne remplace pas le jugement de chacun : le badge, les services et le plan sont affichés avant l'installation. Voir [Badges](/fr/marketplace/badges).
 - Elle ne voit pas tout : l'audit du texte est un ensemble d'heuristiques. Il manque ce qu'un auteur soigneux cache, et il signale des phrases honnêtes.
 - Elle ne surveille pas un chart après l'installation : ce qu'un agent fait en tournant est borné par ses permissions, que son runtime applique.
 
