@@ -476,7 +476,9 @@ const create = {
     // OpenClaw writes in the workspace it is given (the Name line of IDENTITY.md, as it adds the agent): the chart's
     // texts are put back, so the files on the machine are those the release wrote (an upgrade reads them as not edited).
     await writeFiles(a.files, dir);
-    for (const [args, said] of [[toolsArgs(a.agent, config.tools), "the agent's tools were not set"], [subagentsArgs(a.agent, config.subagents), "the agents it may start were not set"]]) {
+    /** @type {[string[], string][]} */
+    const limits = [[toolsArgs(a.agent, config.tools), "the agent's tools were not set"], [subagentsArgs(a.agent, config.subagents), "the agents it may start were not set"]];
+    for (const [args, said] of limits) {
       const r = await oc(args, { signal, timeout: 30000 });
       if (r.ok) continue;
       // An agent OpenClaw has just added never stays with OpenClaw's own default tools: it leaves again (also when the
