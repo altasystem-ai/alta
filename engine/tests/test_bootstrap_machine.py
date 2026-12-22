@@ -750,7 +750,12 @@ dmg = os.path.join(c.dir, "dmg-bytes")
 write(dmg, "fake dmg bytes\n")
 dmg_sum = hashlib.sha256(open(dmg, "rb").read()).hexdigest()
 c.fake("curl", f"""
-for a in "$@"; do case "$a" in https://api.github.com/*) api=1 ;; esac; done
+for a in "$@"; do case "$a" in https://api.github.com/*) api=1 ;; */appcast.xml) cast=1 ;; esac; done
+if [ -n "${{cast:-}}" ]; then
+  [ -n "${{FAKE_CAST_FAIL:-}}" ] && exit 22
+  item() {{ printf '<item>\n<sparkle:shortVersionString>%s</sparkle:shortVersionString>\n<sparkle:minimumSystemVersion>%s</sparkle:minimumSystemVersion>\n</item>\n' "$1" "$2"; }}
+  item 2026.10.9 15.0; item 2026.11.10 26.2; item 2026.10.7 15.0; exit 0
+fi
 if [ -n "${{api:-}}" ]; then
   printf '[{{"draft":false,"prerelease":false,"assets":[{{"name":"OpenClaw-2026.11.10-arm64.zip","browser_download_url":"https://x/zip","digest":"sha256:00"}},{{"name":"OpenClaw-2026.11.10-arm64.dmg","browser_download_url":"https://x/OpenClaw-2026.11.10-arm64.dmg","digest":"sha256:%s"}}]}}]' "${{FAKE_SUM:-{dmg_sum}}}"; exit 0
 fi
@@ -767,6 +772,7 @@ exit 0
 """)
 c.fake("codesign", "exit 0\n")
 c.fake("spctl", "exit 0\n")
+c.fake("sw_vers", 'echo "${FAKE_MACOS:-26.2}"\n')
 apps = os.path.join(c.dir, "Apps")
 APP = 'M.oc_app_install(M.Out("install"))'
 hd = os.path.join(c.home, "hdiutil.calls")
@@ -786,6 +792,15 @@ c.run(APP, env={"FAKE_MOUNT_FAIL": "1"})
 t("OpenClaw app: a failed mount says so with hdiutil's own message",
   "hdiutil could not mount OpenClaw-2026.11.10-arm64.dmg: hdiutil: attach failed - no mountable file systems" in c.out
   and not os.path.isdir(os.path.join(apps, "OpenClaw.app")), c.show())
+for old in ("13.6.1", "15.7", "26.1.2"):
+    c.run(APP, env={"FAKE_MACOS": old})
+    t(f"OpenClaw app: macOS {old} is older than the newest app opens on -> nothing downloaded, said why",
+      f"it needs macOS 26.2 or later (here: {old})" in c.out and "downloading" not in c.out
+      and not os.path.isdir(os.path.join(apps, "OpenClaw.app")), c.show())
+for env in ({"FAKE_MACOS": "27.0"}, {"FAKE_MACOS": "13.6", "FAKE_CAST_FAIL": "1"}):
+    c.run(APP, env=env)
+    t(f"OpenClaw app: installed with {env}", "OpenClaw.app installed (signed, notarized)" in c.out, c.show())
+    shutil.rmtree(os.path.join(apps, "OpenClaw.app"), ignore_errors=True)
 os.makedirs(os.path.join(apps, "OpenClaw.app"))
 c.run(APP)
 t("OpenClaw app: already there -> nothing downloaded", "already in" in c.out and "downloading" not in c.out, c.show())

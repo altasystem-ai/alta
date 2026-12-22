@@ -13,7 +13,8 @@ Alta OS is the engine that installs, proves and repairs charts on a machine. On 
 <Prereqs time="10 minutes, then the Setup: 20 minutes to 1 hour">
 
 - A Mac with Apple silicon (M1 or later).
-- macOS 13 or later.
+- macOS 13 or later. The OpenClaw app is added on macOS 26.2 or later; before that, its command and its Gateway do the
+  work without it.
 
 </Prereqs>
 
