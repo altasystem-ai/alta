@@ -12,7 +12,8 @@
 // it goes to OpenClaw's global environment file `<home>/.env` (mode 0600, written whole then renamed), under the name
 // ALTA_MCP_<SERVER>_<KEY>, and the entry says `${ALTA_MCP_<SERVER>_<KEY>}` (docs/gateway/config-secrets-env.md, "Env var
 // substitution"; the same file the engine keeps the memory's token in). A secret not given again keeps the one written
-// before; one never given stops the run. The undo takes the lines it wrote away.
+// before; one never given stops the run. A server OpenClaw did not save leaves the file as it was, and a secret a new
+// version of the chart no longer asks for leaves it. The undo takes the lines it wrote away.
 //
 // Names. OpenClaw cuts the server's part of a tool's name to 30 characters (and the whole `<server>__<tool>` to 64), and
 // matches its tool policy on the cut name: a server is registered only under a name of 30 characters at most, starting
@@ -26,7 +27,7 @@
 // server of a space (its owner label says `share: "space"`, alta-runtime §3.2) is the space's: any instance of that
 // space changes it or takes it away, whichever chart registered it.
 
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { runtimeHome } from "../../lib/home.mjs";
 import { manifest } from "../lib/manifest.mjs";
@@ -76,9 +77,14 @@ function writeEnv(lines) {
   mkdirSync(h, { recursive: true });
   const p = join(h, ".env"), tmp = `${p}.alta-tmp`;
   const body = Buffer.concat(lines.flatMap(l => [l, Buffer.from("\n")]));
-  writeFileSync(tmp, body, { mode: 0o600 });
-  body.fill(0);
-  renameSync(tmp, p);
+  try {
+    rmSync(tmp, { force: true }); // one a stopped run left would keep its own mode
+    writeFileSync(tmp, body, { mode: 0o600, flag: "wx" });
+    renameSync(tmp, p);
+  } finally {
+    body.fill(0);
+    rmSync(tmp, { force: true });
+  }
 }
 
 /** The secret values of the entry: [where, key, arg] for each `{ secret }`. */
@@ -214,12 +220,24 @@ export default {
       }
       const r = await oc(["mcp", "set", a.name, JSON.stringify(entryOf(a))], { signal, timeout: 30000 });
       log?.(r.ok ? "MCP server saved" : "MCP server not saved", { server: a.name });
-      if (!r.ok) return { ok: false, error: why(r, "openclaw mcp set failed") };
+      if (!r.ok) {
+        // no server saved: the secrets of this run leave with it, the lines they replaced come back
+        if (given.length) {
+          const wrote = new Set(given.map(([v]) => v));
+          writeEnv([...envLines().filter(l => !wrote.has(lineVar(l))), ...lines.filter(l => wrote.has(lineVar(l)))]);
+        }
+        return { ok: false, error: why(r, "openclaw mcp set failed") };
+      }
       all[a.name] = { chart: a.chart, ...(a.owner?.revision ? { revision: a.owner.revision } : {}), ...(a.owner?.share === "space" && typeof a.owner.space === "string" ? { space: a.owner.space, share: "space" } : {}), vars };
       keep(all);
-      if (given.length) {
+      // a secret the chart's new version no longer asks for leaves the file
+      const unused = new Set((ours && Array.isArray(rec.vars) ? rec.vars : []).filter(v => !vars.includes(v)));
+      const now = unused.size ? envLines() : [];
+      const left = now.filter(l => !unused.has(lineVar(l)));
+      if (left.length !== now.length) writeEnv(left);
+      if (given.length || left.length !== now.length) {
         const g = await oc(["gateway", "restart"], { signal, timeout: 120000 });
-        log?.(g.ok ? "Gateway restarted" : "Gateway not restarted: restart it to read the new secret");
+        log?.(g.ok ? "Gateway restarted" : "Gateway not restarted: restart it to read its secrets again");
       }
       // The entry before (redacted by OpenClaw) goes back on undo when it was not this chart's own.
       return { ok: true, server: a.name, ...(before.present && !ours ? { before: before.entry, beforeOwner: rec?.chart ?? null } : {}), ...(ours ? { kept: true } : {}), vars };
