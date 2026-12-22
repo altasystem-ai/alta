@@ -8,14 +8,15 @@
 // One line per step: PASS, FAIL (its cause, its screenshot) or SKIPPED (what is missing, how to give it), then one line
 // for the whole, and result.json in the run's folder. A step skipped was not tested. A failure stops only the steps that
 // need it. Exit: 0 without a FAIL · 1 with one · 2 the app cannot be opened, or a wrong option.
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { kept } from "./accounts.mjs";
 
 const SSH = process.env.VM_SSH ?? join(process.env.HOME, ".alta-vm-test", "ssh");
+const ACCOUNTS = join(dirname(fileURLToPath(import.meta.url)), "accounts.mjs");
 const CONNECT = id => `npm run test:accounts -- --connect ${id}`;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -30,6 +31,7 @@ export const STEPS = [
   { id: "delivery", says: "the brief arrives where it is sent", needs: ["briefs"], run: delivery },
   { id: "automation", says: "an automation made in the page runs", needs: ["agent"], run: automation },
   { id: "remarkable", says: "a document goes to the reMarkable and comes back", run: remarkable },
+  { id: "google", says: "Google is added, and the mail and the calendar are read", run: google },
   { id: "telegram", says: "Telegram is connected in the page", run: telegram },
   { id: "uninstall", says: "a chart is removed, and what it ran stops", run: uninstall },
 ];
@@ -142,6 +144,8 @@ async function add(m, chart, answers = [], ms = 25 * 60_000) {
   await until(async () => {
     const t = await text(m);
     if (/is added/i.test(t)) return true;
+    // An account found on the machine once its program is there: kept.
+    if (await part("keep").count()) await part("keep").first().click();
     if (/Several tries did not work|once this is settled/i.test(t)) throw new Error(`${chart}: the install stopped: ${t.replace(/\s+/g, " ").slice(-250)}`);
     return false;
   }, ms, `${chart} is not added`);
@@ -285,6 +289,37 @@ unzip -oq *.rmdoc 2>/dev/null || unzip -oq *.zip
 cmp "$(ls *.pdf | head -1)" "../${name}.pdf"
 rmapi rm "${FOLDER}/${name}" >/dev/null`, { timeout: 180_000 });
   return "sent to the reMarkable, read back the same, then removed";
+}
+
+/** Signs the VM in with the Google account of the tests; false while the app has not put gog there. */
+const googleIn = m => {
+  const r = spawnSync(process.execPath, [ACCOUNTS, "--vm", m.vm, "--only", "google"], { encoding: "utf8" });
+  if (r.status !== 0 && !/not installed there yet/.test(r.stdout)) throw new Error(`the VM did not take the Google account: ${r.stderr.trim().split("\n").at(-1)}`);
+  return r.status === 0;
+};
+
+async function google(m) {
+  if (!kept("google")) throw new Skip("no Google account of the tests", CONNECT("google"));
+  if (!ready(m, "google")) {
+    if (!googleIn(m)) {
+      // The app installs its Google program first: the account goes in then, in place of a sign-in on Google's page.
+      await open(m, "#charts/google/add");
+      const install = seen(m, 'alta-setup [data-part="install"]:not([aria-disabled="true"])');
+      await install.first().click({ timeout: 60_000 });
+      await until(async () => {
+        if (vm(m, "command -v gog >/dev/null && command -v alta-google >/dev/null && echo yes || echo no") === "yes") return true;
+        await agree(m);
+        return false;
+      }, 10 * 60_000, "the app does not install its Google program");
+      if (!googleIn(m)) throw new Error("gog is there, but the VM did not take the Google account");
+    }
+    await add(m, "google");
+  }
+  const state = JSON.parse(vm(m, "alta-google status --live --json", { timeout: 120_000 }));
+  if (!state.connected || state.state !== "ok" || !state.services?.gmail || !state.services?.calendar) throw new Error(`Google does not answer as it should: ${state.error ?? Object.values(state.service_errors ?? {})[0] ?? state.state}`);
+  // Read, and only counted: nothing of an account's mail or calendar goes to a log.
+  for (const what of ["mail --max 1", "events --days 7"]) vm(m, `alta-google ${what} --json >/dev/null`, { timeout: 120_000 });
+  return "added in the page, its mail and its calendar read";
 }
 
 async function telegram(m) {

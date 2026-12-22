@@ -87,6 +87,7 @@ the only one asked is the agent's own, a few short questions.
 | `delivery` | nothing | the same PDF on the reMarkable, or in iCloud Drive |
 | `automation` | a new automation, made and run, then removed | its run ended well, and the file it had to write |
 | `remarkable` | nothing | a document sent to `/Alta-test`, read back the same, then removed |
+| `google` | Google added from Charts, its account put in as soon as the app has installed `gog` | Google answers for the mail and the calendar, both read; nothing of them is written in the log |
 | `telegram` | the bot's token typed in System, Channels | the agent program's own probe of the bot |
 | `uninstall` | a chart removed from Charts | nothing of it runs or stays in the commands |
 
