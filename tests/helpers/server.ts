@@ -28,7 +28,9 @@ export function calls(home: string): { bin: string; argv: string[]; stdinBytes?:
   return existsSync(f) ? readFileSync(f, "utf8").trim().split("\n").filter(Boolean).map(l => JSON.parse(l)) : [];
 }
 
-export interface Running { port: number; home: string; base: string; proc: ChildProcess; out: () => string; stop(): void }
+export interface Running { port: number; home: string; base: string; proc: ChildProcess; out: () => string;
+  /** Stops the server; resolves once it is gone, so that its home can be removed (it writes until its end). */
+  stop(): Promise<void> }
 
 /** The line the server prints once it listens, with the port it really got (`--port 0`: the system picks a free one). */
 const LISTENING = /Alta server on 127\.0\.0\.1:(\d+)/;
@@ -49,7 +51,12 @@ export async function launchServer(args: string[], opts: { env: Record<string, s
     proc.on("exit", () => { clearTimeout(t); resolve(undefined); });
   });
   if (port === undefined) { proc.kill(); throw new Error(`server did not start: ${out}`); }
-  return { port, home: opts.home ?? opts.env.ALTA_USER_HOME, base: `http://127.0.0.1:${port}`, proc, out: () => out, stop: () => proc.kill() };
+  return { port, home: opts.home ?? opts.env.ALTA_USER_HOME, base: `http://127.0.0.1:${port}`, proc, out: () => out, stop: () => new Promise<void>(gone => {
+    if (proc.exitCode !== null || proc.signalCode !== null) return gone();
+    const late = setTimeout(() => proc.kill("SIGKILL"), 5000);
+    proc.once("exit", () => { clearTimeout(late); gone(); });
+    proc.kill();
+  }) };
 }
 
 /**
