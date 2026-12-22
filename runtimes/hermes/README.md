@@ -215,7 +215,11 @@ plugin taken away, the check `linked` failed, `repair runtime.link` put it back 
 test hermes --live`: conformant, 0 failed, 68 checked. With `qwen3:8b`, `caller` wrote to `runner` with `agent_send` and
 reported its answer in 123 s. Without Apple's tools, in a VM signed in on its screen: the window opened, closed it
 ended the job in words, and with the tools put back while it waited the install went on alone to its end (170 s).
-`bind mind local` refused `qwen3:8b`. Not proven there: the button Install of Apple's window, the daily cap reached,
+`bind mind local` refused `qwen3:8b`. On macOS 27 without Apple's
+tools (2026-12-22), Install clicked and the licence accepted: the tools came in under 2 minutes, the job went on alone
+2 s later and ended well (10 min 37 s in all, on a slower network), `installed`, `alive` and `linked` passing. The
+window's process (`Install Command Line Developer Tools`) stayed until after the tools were there; the window opened
+behind another app's. Not proven there: the daily cap reached,
 Telegram, a Claude account, a turn on a variant of 65,536.
 
 ## Proven on v0.23.6, in the VM
