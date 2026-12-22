@@ -19,10 +19,10 @@ source $ROOT/lib.sh
 export HF_HUB_OFFLINE=1   # never fetch at speaking time: models are downloaded by install.sh (or design, once)
 
 die() { print -u2 "local-voice: $*"; exit 1; }
-LANGC=$(lv_lang); TEXT=""; ARGS=()
+LANGC=$(lv_lang); ASKED=""; TEXT=""; ARGS=()
 while (( $# )); do
   case $1 in
-    --lang) shift; LANGC=${1:?--lang needs a code} ;;
+    --lang) shift; ASKED=${1:?--lang needs a code}; LANGC=$ASKED ;;
     --text) shift; TEXT=${1:?--text needs the exact words} ;;
     -h|--help) sed -n '2,17p' $0; exit 0 ;;
     *) ARGS+=($1) ;;
@@ -109,7 +109,7 @@ case $CMD in
     need_model base
     words=$(/usr/bin/python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["ref_text"])' $LV_VOICE/voice.json)
     lang=$(/usr/bin/python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["lang"])' $LV_VOICE/voice.json)
-    [[ $LANGC == $(lv_lang) ]] && LANGC=$lang
+    [[ -n $ASKED ]] || LANGC=$lang   # the language of the voice, unless one is asked for
     body=$(/usr/bin/python3 -I -c 'import json,sys;print(json.dumps({"model":sys.argv[1],"input":sys.argv[2],"voice":"default","response_format":"wav","ref_audio":sys.argv[3],"ref_text":sys.argv[4],"lang_code":sys.argv[5]}))' \
       "$(lv_model_dir base)" "$1" $LV_VOICE/reference.wav "$words" $LANGC)
     # the running server first (model already loaded, about real time); else the engine directly (loads the model)
