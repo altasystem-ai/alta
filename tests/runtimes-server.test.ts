@@ -199,11 +199,11 @@ describe("the adapter openclaw on the fake openclaw", () => {
     expect(calls(home).slice(n).filter(c => c.bin !== "openclaw")).toEqual([]);
     await expect(e.plan("runtime.install", { runtime: "nanobot" })).rejects.toMatchObject({ status: 400 });
   });
-  it("runtime.install: when the Gateway does not answer, the plan is the engine's OpenClaw steps only (R5,R6, then R9)", async () => {
+  it("runtime.install: when the Gateway does not answer, the plan is the engine's OpenClaw steps only (R6, then R9)", async () => {
     process.env.FAKE_OPENCLAW_GATEWAY = "down";
     const p = await engine().plan("runtime.install", { runtime: "openclaw" });
     expect(p.card.already).toBeUndefined();
-    expect(p.card.command).toBe("alta-step machine apply --json --steps R5,R6\nalta-step mind apply --json --steps R9");
+    expect(p.card.command).toBe("alta-step machine apply --json --steps R6\nalta-step mind apply --json --steps R9");
     expect(p.card.body.en).toMatch(/Gateway does not answer/);
   });
 });

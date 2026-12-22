@@ -79,7 +79,7 @@ const MODEL_PULL_PHASES: readonly TablePhase[]
 ### `RUNTIME_PHASES` <Badge type="info" text="const" />
 
 The runtime through its adapter (alta-runtime §3): its program installed or brought into range, then its service
-started (the default runtime: the engine's R5, R6, then R9; Hermes: its own installer, then its gateway).
+started (the default runtime: the engine's R6, then R9; Hermes: its own installer, then its gateway).
 
 ```ts
 const RUNTIME_PHASES: readonly TablePhase[]

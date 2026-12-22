@@ -114,7 +114,7 @@ function lines(part, o, ans, st) {
     case "machine": return [
       ["H1 name", "machine name left as it is", null], ["H2 power", "never sleep on AC power", "pmset -c sleep 0"],
       ["H5 PATH", "~/.local/bin searchable", "PATH ready"],
-      ["H6 folders", "create ~/alta_system", "folders ready"], ["R5 OpenClaw app", "install OpenClaw.app", "OpenClaw.app installed"],
+      ["H6 folders", "create ~/alta_system", "folders ready"],
       ["R6 openclaw", "install the openclaw command line", "openclaw installed"], ["S4 engine", "link the Engine commands into ~/.local/bin", "commands linked"],
       ["S1 skills", "mirror the workshop skills", "skills mirrored"], ["S2 launchagents", "lint the LaunchAgent templates", "templates valid"],
     ];
@@ -128,6 +128,7 @@ function lines(part, o, ans, st) {
     case "tools": return [
       ["H3 packages", "brew install git jq ripgrep node python@3.13 ollama whisper-cpp", "packages installed"],
       ["H4 apps", "install Tailscale, Google Chrome, Obsidian", "apps installed"],
+      ["R5 OpenClaw app", "install OpenClaw.app", "OpenClaw.app installed"],
     ];
     case "memory": return [
       ["R1 gbrain", "install Bun and gbrain", "gbrain installed"], ["S3 postgres", o.database === "existing" ? "use the Postgres already on this machine" : "install postgresql@18 + pgvector, Alta's own", "Postgres running"],
