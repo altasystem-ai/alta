@@ -153,6 +153,7 @@ export const WORLD_FIELD_DESCRIPTIONS: Record<string, string> = {
   "screens.card.facts.label": "What the line says.",
   "screens.card.facts.steps": "The steps whose answers it shows.",
   "screens.time": "How long the install takes, in words.",
+  "screens.ready": "The step of an install line after which the agent answers: an interface may open it then, the rest going on behind (RFC 0051).",
   "screens.answers": "Questions the guide answers without asking.",
   "screens.answers.step": "The question, `<beat>/<step>`.",
   "screens.answers.is": "The answer.",

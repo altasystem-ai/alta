@@ -1777,6 +1777,11 @@
         "time": {
           "$ref": "#/$defs/textRequired",
           "description": "How long the install takes, in words."
+        },
+        "ready": {
+          "type": "string",
+          "pattern": "^[^/]+/[^/]+$",
+          "description": "The step of an install line after which the agent answers: an interface may open it then, the rest going on behind (RFC 0051)."
         }
       },
       "required": [

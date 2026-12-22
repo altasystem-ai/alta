@@ -44,6 +44,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 - <span id="event-alta-setup-change"></span>`alta-setup-change`
 - <span id="event-alta-setup-need"></span>`alta-setup-need`
+- <span id="event-alta-setup-rest"></span>`alta-setup-rest`
 
 ## Parties
 

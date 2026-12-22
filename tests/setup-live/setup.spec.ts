@@ -74,8 +74,26 @@ test("a blank Mac: the questions with their sign-ins, opened again, then an inst
     if (t) (window as any).stopped(t);
   }).observe(e, { subtree: true, childList: true, characterData: true }));
   await part(page, "install").click();
+  // The agent opens as soon as it answers, the rest still going on behind (RFC 0051): its conversation too.
+  await expect(page.getByText("Nova is ready")).toBeVisible({ timeout: 90_000 });
+  await expect(setup(page)).toHaveAttribute("data-state", "install");
+  await expect(page.locator(".ready-rest")).toContainText(/The rest is being installed: \d+ of \d+/);
+  await page.getByRole("button", { name: "Say hello to Nova" }).click();
+  await expect(page.getByRole("button", { name: "Say hello to Nova" })).toBeEnabled({ timeout: 30_000 });
+  await expect(page.getByText("The conversation did not open")).toHaveCount(0);
+  // The install can be looked at, and left again.
+  await page.getByRole("button", { name: "See the install" }).click();
+  await expect(setup(page).locator('[data-row="memory-online"]')).toBeVisible();
+  await page.getByRole("button", { name: "Back to Nova" }).click();
+  // Another page, then the app closed and opened again: the install goes on without being agreed to twice.
+  await page.goto(page.url().replace(/#.*/, "#charts"));
+  await expect(setup(page)).toBeHidden();
+  await expect(setup(page)).toHaveAttribute("data-state", "install");
+  await page.goto(page.url().replace(/#.*/, "#setup"));
+  await page.reload();
+  await expect(page.getByText("Nova is ready")).toBeVisible({ timeout: 60_000 });
   await expect(setup(page)).toHaveAttribute("data-state", "done", { timeout: 150_000 });
-  await expect(page.getByText("Nova is ready")).toBeVisible();
+  await expect(page.locator(".ready-rest")).toHaveCount(0);
   expect(asked).toEqual([]);
   expect(stops).toEqual([]);
 

@@ -21,7 +21,7 @@ description: "Installer Alta OS, lire le plan du chart du démarrage rapide, l'i
 
 Télécharger l'app depuis la [version Alta OS 0.2.24](https://github.com/altasystem-ai/alta/releases/tag/v0.2.24), la faire glisser dans Applications et l'ouvrir.
 
-L'app s'ouvre sur sa page **Installation**. **Commencer** la lance : répondre à ses questions et laisser l'installation se terminer. L'app donne sa propre estimation : 20 minutes à 1 heure.
+L'app s'ouvre sur sa page **Installation**. **Commencer** la lance : répondre à ses questions et laisser l'installation se terminer. L'app donne sa propre estimation pour toute l'installation : 20 minutes à 1 heure. L'agent s'ouvre avant la fin, dès qu'il répond, et le reste continue derrière.
 
 Garder l'app ouverte : `alta` installe les charts par elle. Pour vérifier que `alta` la trouve :
 

@@ -10,7 +10,7 @@ import { valueStep } from "../core/charts/plan";
 import { afterAnswer, answerProblems, prefilled, suggested, valueProblems, type Value } from "../core/charts/values";
 import { choicesFor } from "../core/steps/step";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
-import { answersOf, cardOf, journey, journeyClient, nextOf, proposed, questionsOf, rowsOf, screensOf, weightOf, type AltaClient, type GameAnswer } from "../packages/ui-core/src/index";
+import { answersOf, cardOf, journey, journeyClient, nextOf, proposed, questionsOf, rowsOf, screensOf, readyOf, weightOf, type AltaClient, type GameAnswer } from "../packages/ui-core/src/index";
 import { servedGame, type FakeRelease } from "../packages/ui/harness/wake";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -112,6 +112,17 @@ describe("screens: the rules", () => {
     expect(problems(s => { s.questions[1].asks.push(s.questions[0].asks[0]); })).toContainEqual(expect.stringMatching(/asked twice/));
     expect(problems(s => { s.install = []; })).toContainEqual(expect.stringMatching(/at least one line/));
     expect(problems(s => { s.answers.push({ step: "team/value-apps" }); })).toContainEqual(expect.stringMatching(/takes is .* or as/));
+  });
+  it("ready names a step of an install line; the agent answers once it is done (RFC 0051)", () => {
+    expect(problems(s => { s.ready = "assistant/value-agent"; })).toContainEqual(expect.stringMatching(/is in no install line/));
+    expect(problems(s => { s.ready = "nowhere/part-main"; })).toContainEqual(expect.stringMatching(/screens\.ready: nowhere\/part-main is not/));
+    const v = view(mac(64)), at = v.steps.findIndex(x => `${x.beat}/${x.step}` === G.ready);
+    const upTo = (n: number) => ({ ...v, steps: v.steps.map((x, i) => ({ ...x, state: i < n ? "done" as const : x.state })) });
+    expect(at).toBeGreaterThan(0);
+    expect(readyOf(G, upTo(at))).toBe(false);
+    expect(readyOf(G, upTo(at + 1))).toBe(true);
+    // What is left then is the tools, the memory, the team, the flows and the voice: nothing the first conversation needs.
+    expect(v.steps.slice(at + 1).some(x => x.beat === "assistant")).toBe(false);
   });
   it("screens needs 0.3", () => {
     expect(checkOnboarding({ ...structuredClone(GUIDE), schema: "alta.onboarding/0.2" }, new Set(GUIDE.beats.map((b: any) => b.quest)))).toContain("screens needs 0.3");
