@@ -115,14 +115,26 @@ async function ask(m, question, ms) {
 /** Adds a chart from the Charts page: its questions (`answers`: a choice's words), its one agreement, its install. */
 async function add(m, chart, answers = [], ms = 25 * 60_000) {
   await open(m, `#charts/${chart}/add`);
-  const part = p => seen(m, `alta-setup [data-part="${p}"]`);
-  await until(async () => await part("install").count() || await part("next").count(), 60_000, `${chart}: the page asks nothing`, 500);
-  while (!await part("install").count()) {
-    const before = await text(m);
-    for (const a of answers) { const c = part("choice").filter({ hasText: a }); if (await c.count()) { await c.first().click(); break; } }
-    await part("next").first().click({ timeout: 10_000 });
-    await until(async () => await text(m) !== before, 60_000, `${chart}: the page does not go on`, 300);
-    if (await seen(m, "alta-setup alta-signin").count()) throw new Skip(`${chart} asks for an account`, "npm run test:accounts");
+  const part = p => seen(m, `alta-setup [data-part="${p}"]:not([aria-disabled="true"])`);
+  const title = () => seen(m, 'alta-setup h2[data-part="title"]').first().innerText().catch(() => "");
+  // One screen at a time: a question, an account found on the machine (kept), then the list of what is installed.
+  for (let last = null; ;) {
+    let asked = 0;
+    const at = await until(async () => {
+      if (await part("install").count()) return "install";
+      if (await seen(m, "alta-setup alta-signin, alta-setup alta-step-chain").count()) {
+        // It may still find the account by itself.
+        if (Date.now() - (asked ||= Date.now()) > 30_000) throw new Error(`${chart}: "${await title()}" asks for an account that was put on this VM (accounts.mjs --vm)`);
+        return null;
+      }
+      asked = 0;
+      if (await title() === last) return null;
+      return await part("keep").count() ? "keep" : await part("next").count() ? "next" : null;
+    }, 3 * 60_000, `${chart}: the page does not go on after "${last ?? "its opening"}"`, 500);
+    if (at === "install") break;
+    last = await title();
+    if (at === "next") for (const a of answers) { const c = part("choice").filter({ hasText: a }); if (await c.count()) { await c.first().click(); break; } }
+    await part(at).first().click();
   }
   await part("install").first().click();
   await until(async () => {
@@ -270,8 +282,11 @@ async function telegram(m) {
   await until(async () => await have.count() || await seen(m, '[data-step="pair"][data-state="now"], [data-part="connected"]').count(), 60_000, "the page of Telegram asks nothing", 500);
   if (await have.count()) {
     await have.click();
-    await seen(m, '[data-step="card"] input[type="password"]').fill(token);
-    await seen(m, '[data-step="card"] alta-plan-card button').first().click();
+    // The field is closed to the page's code: typed as a person does, with the keyboard.
+    const field = seen(m, '[data-step="card"] alta-secret-field');
+    await field.click();
+    await m.page.keyboard.insertText(token);
+    await seen(m, '[data-step="card"] alta-plan-card [data-part="action"]:not([aria-disabled="true"])').first().click();
     await seen(m, '[data-step="pair"][data-state="now"]').waitFor({ timeout: 180_000 });
   }
   const state = vm(m, "openclaw channels status --probe --json", { timeout: 120_000 });
@@ -279,20 +294,30 @@ async function telegram(m) {
   return "its token typed in the page, and the agent program reaches the bot (the pairing needs a person's message)";
 }
 
+/** What a chart leaves behind once removed: nothing is expected. */
+const LEFT = { briefing: 'ls "$HOME/.local/bin" | grep -E "^(briefing-|bedtime-)"; true', "local-voice": "launchctl list | grep ai.altasystem.local-voice; true" };
+
 async function uninstall(m) {
-  const chart = ["local-voice", "briefing"].find(c => installed(m, c));
-  if (!chart) throw new Skip("no chart added on this VM to remove", "--only briefs,uninstall");
-  await open(m, `#charts/${chart}/remove`);
-  await seen(m, "main button", { hasText: /^\s*Uninstall\s*$/ }).first().click({ timeout: 30_000 });
-  await until(async () => {
-    const act = seen(m, 'main [data-part="action"]:not([aria-disabled="true"])');
-    if (await act.count()) await act.first().click().catch(() => {});
-    return !installed(m, chart);
-  }, 5 * 60_000, `${chart} is still installed`);
-  await sleep(5000);
-  const left = vm(m, chart === "local-voice" ? "launchctl list | grep ai.altasystem.local-voice; true" : 'ls "$HOME/.local/bin" | grep -E "^(briefing-|bedtime-)"; true');
-  if (left) throw new Error(`${chart} is removed, but this is still there: ${left.replace(/\s+/g, " ").slice(0, 200)}`);
-  return `${chart} removed, nothing of it runs`;
+  // Briefs first: it speaks with Local voice, which stays while something uses it.
+  const charts = Object.keys(LEFT).filter(c => installed(m, c));
+  if (!charts.length) throw new Skip("no chart added on this VM to remove", "--only briefs,uninstall");
+  const wrong = [];
+  for (const chart of charts) {
+    await open(m, `#charts/${chart}/remove`);
+    await seen(m, "main button", { hasText: /^\s*Uninstall\s*$/ }).first().click({ timeout: 30_000 });
+    await until(async () => {
+      const refused = seen(m, 'main .notice[role="alert"]');
+      if (await refused.count()) throw new Error(await refused.first().innerText());
+      const act = seen(m, 'main [data-part="action"]:not([aria-disabled="true"])');
+      if (await act.count()) await act.first().click().catch(() => {});
+      return !installed(m, chart);
+    }, 5 * 60_000, `${chart} is still installed`);
+    await sleep(5000);
+    const left = vm(m, LEFT[chart]);
+    if (left) wrong.push(`${chart} is removed, but this is still there: ${left.replace(/\s+/g, " ").slice(0, 200)}`);
+  }
+  if (wrong.length) throw new Error(wrong.join("; "));
+  return `${charts.join(" and ")} removed, nothing of ${charts.length > 1 ? "them" : "it"} runs`;
 }
 
 // ---------------------------------------------------------------- the run
