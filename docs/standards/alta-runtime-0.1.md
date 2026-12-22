@@ -106,7 +106,7 @@ that fires an automation, a file the adapter keeps in step); `none`, it cannot.
 | `local` | `true` (the Gateway runs on the machine) |
 | `capabilities` | every one `native` (`phones`: OpenClaw's Android app, with its Accessibility Control on; section 3.3) |
 | `provides` | mind `claude`, `codex`, `gemini`, `antigravity`, `local`; channel `telegram`, `whatsapp`, `slack`, `discord`, `inbox`; browser: the providers of the browser need |
-| `repairs` | `service.restart`, `runtime.recover`, `runtime.link`, `channel.reconnect`, `signin.refresh`, `automation.rerun` |
+| `repairs` | `service.restart`, `runtime.recover`, `runtime.link`, `runtime.rollback`, `channel.reconnect`, `signin.refresh`, `automation.rerun` |
 | `tools` | one OpenClaw tool per unit (`fs.read` → `read`, `shell.run` → `exec`, `runtime.admin` → `gateway`, `openclaw`…); MCP `{server}__{tool}` |
 | `settings` | `talk.provider`, `talk.speechLocale`, `update.channel`, `update.checkOnStart` |
 | `home` | `~/.openclaw` |
@@ -172,12 +172,12 @@ selects it for the runtime's own program (`profile.env`).
 
 ## 3. The verbs
 
-An adapter answers twelve verbs, and twenty-one it may leave out: `observe` (section 3.2), `mcp.set` (an MCP server of a
+An adapter answers twelve verbs, and twenty-two it may leave out: `observe` (section 3.2), `mcp.set` (an MCP server of a
 chart, alta-chart §10a; an adapter without it cannot connect one, and the step says the runtime does not answer it),
 and the three verbs of phones, `phones`, `phone.see` and `phone.act` (section 3.3), which go with the capability
 `phones`: an adapter that says `phones: "none"` leaves them out; likewise the two verbs of accounts, `accounts` and
 `account.set` (section 3.4), which go with the capability `accounts`; the seven session verbs (section 3.5), all of
-them or none; the four automation verbs (section 3.6), all of them or none; `events` with `limits.set` (section 3.7), both or none; and `skill.learned` (section 3.8). Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
+them or none; the four automation verbs (section 3.6), all of them or none; `events` with `limits.set` (section 3.7), both or none; `skill.learned` (section 3.8); and `runtime.keep` (section 3.9), which goes with the repair `runtime.rollback`. Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
 unchanged): today the adapter `openclaw` is called in the server's process, through exactly this contract; an adapter
 in another process will be called over JSON-RPC on standard input and output with the same messages. A verb that writes
 has three modes, as a part has (alta-chart §11): `plan` (reads the live state, returns the plan card, writes nothing),
@@ -861,6 +861,38 @@ earlier version given back to its agent, and the last one given to another agent
 them are those `<profile>/skills/.usage.json` says an agent made (`created_by`: `agent` or `learn`), the archived ones aside.
 Played on a real Hermes Agent 1.0.8 on Linux: a skill an agent wrote, and a change to it.
 
+### 3.9 Back to a version that worked: `runtime.keep`
+
+Proposal: RFC "A runtime that a new version broke goes back to the one that worked"
+(`rfcs/0050-back-to-a-runtime-that-worked.md`). Called by the guard only, one mode, no capability, after the proof whose
+repairs name `runtime.rollback` passed.
+
+| Verb | Input | Output |
+|---|---|---|
+| `runtime.keep` | `{}` | `{ ok: true, kept: boolean, version? }`: `kept`, whether a copy was made now. A failure: `{ ok: false, error }`; the copy before stays |
+
+The adapter copies the runtime's data once a day while it works, and at a new version. It keeps the last copy of the
+version that works and the last one of the version before it. The repair `runtime.rollback` then:
+
+1. refuses, changing nothing, when no earlier version is known to have worked, when the present one worked for more than
+   a day, or when an update is under way;
+2. asks the runtime whether the earlier version reads the data as it is;
+3. stops the runtime and, only if it does not, puts the copy in the place of the data, which is moved aside;
+4. puts the version back, starts the runtime, and waits until it answers.
+
+A step that fails before the start puts the data back as it was. So does the next run, when the machine stopped in the
+middle. What a version cannot answer is all this covers: a runtime that answers while an agent does not is not undone.
+
+**OpenClaw.** Copies in `~/.local/state/alta/runtime/openclaw/` (mode 700): `openclaw backup create
+--no-include-workspace --verify`, unpacked by `openclaw backup restore`. The way back is OpenClaw's own, `openclaw update
+--tag <version> --yes --no-restart`, whose `--dry-run` says whether the version reads the data; only `openclaw.json` and the
+databases are swapped, all from one moment, and what was there goes to `aside/<time>/`. An `openclaw` command that no
+longer runs is put back with npm, in the prefix it was in. OpenClaw's automatic updates, when on, are turned off after a
+return. What was said since the copy is no longer shown, and WhatsApp may have to be linked again.
+
+Played on a real OpenClaw on Linux, from 2026.12.17 back to 2026.12.10, its data migrated in between, the Gateway started
+by a script in place of the system's service. Not played: OpenClaw on a Mac, a real channel.
+
 ## 4. Routing
 
 The executors and checks a chart names stay the closed lists of [runs-routes-checks](runs-routes-checks.md). Those that
@@ -884,7 +916,7 @@ written in the dispatcher).
 | `agent.message` | `send` |
 | `mcp.add`, `mcp.remove` | `mcp.set` with the McpInput of the chart's server (`state: "off"` for the removal) |
 | `runtime.config-set`, `runtime.read` | `bind`-free helpers of the adapter: `config.set { path, value }`, a path of `settings` of its manifest; read only |
-| repairs `service.restart` of the runtime, `runtime.recover`, `runtime.link`, `channel.reconnect` | `repair` |
+| repairs `service.restart` of the runtime, `runtime.recover`, `runtime.link`, `runtime.rollback`, `channel.reconnect` | `repair` |
 | checks `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity`, `transcription`, `mcp` | `check` |
 | checks `file-exists`, `file-contains` on an agent's files (`agent:<id>/<path>`) | `locate`, then the server reads the file |
 

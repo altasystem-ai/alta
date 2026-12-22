@@ -223,10 +223,11 @@ describe("the floor, row by row", () => {
   it("a skill package is downloaded at install; a repair that downloads counts at install", () => {
     const u = netUses({ package: { type: "skill" } } as any, {});
     expect(u).toMatchObject([{ phase: "install", covered: true }]);
-    // alta-os: the model.pull of its embeddings provider (ollama, the need's default), carried by the provider's row.
+    // alta-os: the model.pull of its embeddings provider (ollama, the need's default), carried by the provider's row,
+    // and the return to an earlier OpenClaw (runtime.rollback), carried by the npm row.
     const os = load("engine");
     const x = expandChart(os, { embeddings: bind(os, {}).embeddings });
-    expect(netUses(x, {}).filter(u => u.field.startsWith("repairs")).map(u => u.phase)).toEqual(["install"]);
+    expect(netUses(x, {}).filter(u => u.field.startsWith("repairs")).map(u => u.phase)).toEqual(["install", "install"]);
   });
   it("the executor table is coherent: hosts only with net, host names only", () => {
     expect(executorTableProblems()).toEqual([]);

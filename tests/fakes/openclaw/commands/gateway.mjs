@@ -1,5 +1,5 @@
 // Fake `openclaw gateway status [--require-rpc] [--json]`: the Gateway answers (exit 0) unless FAKE_OPENCLAW_GATEWAY=down
-// (exit 1, as the real command does when its RPC probe fails). `gateway stop` (the fresh start, engine/scripts/install/
+// (exit 1, as the real command does when its RPC probe fails) or FAKE_OPENCLAW_NOSTART names its version. `gateway stop` (the fresh start, engine/scripts/install/
 // alta-fresh-start; runtime.bind with --force) unloads ai.openclaw.gateway from the fake launchd
 // ($ALTA_USER_HOME/.fake-launchd.json); `gateway start` and `gateway restart` (runtime.bind, after the sign-in) load it
 // again (only when that file exists: a test without a fake launchd only sees the call). `gateway call web.login.start`
@@ -7,6 +7,7 @@
 // command is refused: the game never installs the Gateway from here.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { broken } from "../lib/version.mjs";
 import { webLogin } from "../lib/whatsapp-login.mjs";
 
 const LABEL = "ai.openclaw.gateway";
@@ -29,7 +30,7 @@ export default async ({ argv, env }) => {
   }
   if (argv[0] === "call") return webLogin({ argv, env });
   if (argv[0] !== "status") return { code: 2, stderr: "only `gateway status`, `stop`, `start` and `restart` are faked\n" };
-  const up = env.FAKE_OPENCLAW_GATEWAY !== "down";
+  const up = env.FAKE_OPENCLAW_GATEWAY !== "down" && !broken("NOSTART");
   if (argv.includes("--json")) return { code: up ? 0 : 1, stdout: JSON.stringify({ service: { loaded: true }, rpc: { ok: up } }) + "\n" };
   return up ? { stdout: "Gateway: running\nRPC probe: ok\n" } : { code: 1, stderr: "RPC probe: failed\n" };
 };

@@ -796,6 +796,7 @@
                         "runtime.recover",
                         "instructions.restore",
                         "runtime.link",
+                        "runtime.rollback",
                         "signin.refresh",
                         "channel.reconnect",
                         "automation.rerun",

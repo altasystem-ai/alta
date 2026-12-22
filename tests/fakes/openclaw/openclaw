@@ -6,6 +6,7 @@
 import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { broken, version } from "./lib/version.mjs";
 import { delayOf, fails, logCall, readStdin, sleep } from "../lib/fake.mjs";
 
 const argv = process.argv.slice(2);
@@ -27,8 +28,10 @@ if (busy && existsSync(busy)) {
   }
 }
 if (fails("openclaw", cmd)) { process.stderr.write(`fake openclaw: ${cmd} fails (FAKE_OPENCLAW_FAIL)\n`); process.exit(1); }
-// `openclaw --version`: FAKE_OPENCLAW_VERSION (default 2026.12.2), the shape of the real one ("OpenClaw 2026.12.2 (abc1234)").
-if (cmd === "--version") { process.stdout.write(`OpenClaw ${process.env.FAKE_OPENCLAW_VERSION ?? "2026.12.2"} (fake000)\n`); process.exit(0); }
+// A version whose program does not even run (FAKE_OPENCLAW_DEAD: that version).
+if (broken("DEAD")) { process.stderr.write("Error: Cannot find module './dist/entry.js'\n"); process.exit(1); }
+// `openclaw --version`: lib/version.mjs (default 2026.12.2), the shape of the real one ("OpenClaw 2026.12.2 (abc1234)").
+if (cmd === "--version") { process.stdout.write(`OpenClaw ${version()} (fake000)\n`); process.exit(0); }
 const file = join(dirname(realpathSync(fileURLToPath(import.meta.url))), "commands", `${cmd.replace(/[^a-z0-9-]/g, "")}.mjs`);
 if (!cmd || !existsSync(file)) { process.stderr.write(`fake openclaw: unknown command ${cmd}\n`); process.exit(2); }
 const r = await (await import(pathToFileURL(file).href)).default({ argv: argv.slice(1), stdin, env: process.env });
