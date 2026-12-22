@@ -4549,7 +4549,10 @@ def upkeep_gate(w, opts):
     prog = gbrain_prog()
     if not prog:
         return None, "ok"   # S2 reports the missing or broken template
-    if not os.access(prog, os.X_OK) or not brain_configured(prog):
+    if not os.access(prog, os.X_OK):
+        R.line("WARN", w, "gbrain not installed: the memory's upkeep waits for it")   # as S3 says it, never a stop
+        return None, "ok"
+    if not brain_configured(prog):
         R.line("FAIL" if apply else "DIFF", w, "no brain yet: it comes with the part memory")
         return None, "fail" if apply else "diff"
     addr = db_address()
@@ -8313,7 +8316,8 @@ def selftest(section=None):
       rc == 69 and "add-on inngest: not built yet" in out and "== system" not in out, out[-300:])
     wf_fix = os.path.join(tmp, "wf-fixture")   # a modules checkout with one module chart, sunrise (ALTA_WORKFLOWS: unpinned)
     os.makedirs(os.path.join(wf_fix, "sunrise"))
-    json.dump({"schema": "alta.chart/0.1", "id": "sunrise", "kind": "module", "version": "0.1.0", "summary": {"en": "Sun times"}},
+    json.dump({"schema": "alta.chart/0.1", "id": "sunrise", "kind": "module", "version": "0.1.0", "summary": {"en": "Sun times"},
+               "package": {"scripts": {"macos": {"install": "install.sh", "check": "check.sh"}}}},
               open(os.path.join(wf_fix, "sunrise", "chart.json"), "w"))
     rc, out = bs("plan", "--part", "modules", "--with", "redis", extra={"HOME": home, "BOOTSTRAP_FAKE_STATE": state, "ALTA_WORKFLOWS": wf_fix},
                  drop=nodrop)
@@ -8336,7 +8340,8 @@ def selftest(section=None):
     # INTERFACE.md section 3.5: the selection record in the owner core (in process, a temp core repo)
     sel_core, sel_wf = os.path.join(tmp, "sel-core"), os.path.join(tmp, "sel-wf")
     os.makedirs(os.path.join(sel_wf, "sunrise", "scripts"))
-    json.dump({"schema": "alta.chart/0.1", "id": "sunrise", "kind": "module", "version": "0.1.0", "summary": {"en": "Sun times"}},
+    json.dump({"schema": "alta.chart/0.1", "id": "sunrise", "kind": "module", "version": "0.1.0", "summary": {"en": "Sun times"},
+               "package": {"scripts": {"macos": {"install": "install.sh", "check": "check.sh"}}}},
               open(os.path.join(sel_wf, "sunrise", "chart.json"), "w"))
     os.makedirs(sel_core)
     open(os.path.join(sel_core, "MANIFEST.yaml"), "w").write("version: 1\nowner: x\n\nmodules: {}\n")
