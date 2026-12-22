@@ -628,6 +628,7 @@
                         "enum": [
                           "machine",
                           "mind",
+                          "tools",
                           "memory",
                           "agents",
                           "map",

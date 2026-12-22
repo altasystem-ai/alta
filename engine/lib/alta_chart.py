@@ -2,7 +2,7 @@
 
 A chart is a folder with chart.json. Alta's own charts are in the Alta OS repo: <root>/modules/<id>/ (modules and the
 packages they use), <root>/agents/ (the team chart core-agents: the four core agents, their files under agents/<id>/)
-and <root>/engine/ (alta-os, the six parts). The engine reads them here and nowhere else, as plain JSON (Python 3.9,
+and <root>/engine/ (alta-os, the seven parts). The engine reads them here and nowhere else, as plain JSON (Python 3.9,
 standard library only), and gives its callers the shapes they work with:
 
   load(folder)              the chart of a folder, or None (no chart.json); ChartError when it is not valid JSON

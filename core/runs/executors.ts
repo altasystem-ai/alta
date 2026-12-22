@@ -163,11 +163,11 @@ const setup = (id: string, hosted = false, os: OS[] = ["macos"]): ExecutorInfo =
 export const PKGS = ["claude", "codex", "antigravity", "ollama", "whisper-cpp", "gogcli", "rmapi", "ffmpeg", "restic", "wacli"] as const;
 /** The modules a step may install: the module charts of modules/ (modules/<id>/chart.json, kind module; tests/charts.test.ts keeps the two equal). */
 export const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription", "flows-inngest", "library"] as const;
-/** The six parts of the Alta install (engine/STEPS.md). */
 /** The name of the runtime's main agent: letters, digits, spaces and . ' _ - only, 40 characters at most, never starting
  *  with "-" (an argument of the runtime's command, never read as an option). */
 export const MAIN_NAME_PATTERN = "^[\\p{L}\\p{N}][\\p{L}\\p{N} .'_-]{0,39}$";
-export const ALTA_PARTS = ["machine", "mind", "memory", "agents", "map", "modules"] as const;
+/** The seven parts of the Alta install (engine/STEPS.md). */
+export const ALTA_PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "modules"] as const;
 /** Runtime settings a step may change (`runtime.config-set`): the `settings` of the runtimes' manifests; never a path that holds a credential. */
 export const CONFIG_PATHS: readonly string[] = runtimeSettings();
 /** System Settings panes `mac.open-pane` opens. */
@@ -270,7 +270,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
       embeddings: { kind: "choice" as const, values: ["ollama", "openai", "voyage"], required: false },
       // The word of the provider the need `database` is bound to (RFC 0015): Alta's own Postgres, or the one already there.
       database: { kind: "choice" as const, values: ["own", "existing"], required: false },
-      // Machine part: Chrome and Obsidian (default yes), Tailscale (default yes); a no leaves them out.
+      // Tools part: Chrome and Obsidian (default yes), Tailscale (default yes); a no leaves them out.
       apps: { kind: "boolean" as const, required: false },
       remote: { kind: "boolean" as const, required: false },
       // The answers of the engine's answers file (never a secret), and the modules or the add-on of --with.

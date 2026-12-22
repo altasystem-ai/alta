@@ -20,11 +20,11 @@ function clean() {
   for (const f of FAKES) rmSync(join(HOME, f), { force: true });
 }
 
-/** A Mac after "Wake your Daemon" (machine and mind applied), with a Postgres of the owner's that asks for a password. */
+/** A Mac after "Wake your Daemon" and its tools (machine, mind and tools applied), with a Postgres of the owner's that asks for a password. */
 function homeWithPostgres() {
   clean();
   mkdirSync(STEPS, { recursive: true });
-  for (const [p, inputs] of [["machine", {}], ["mind", { model: "claude" }]] as const)
+  for (const [p, inputs] of [["machine", {}], ["mind", { model: "claude" }], ["tools", {}]] as const)
     writeFileSync(join(STEPS, `${p}.json`), JSON.stringify({ part: p, status: "ok", at: new Date().toISOString(), engine: "fake", summary: {}, inputs }));
   writeFileSync(join(HOME, ".fake-alta.json"), JSON.stringify({ model: "claude" }));
   writeFileSync(join(HOME, ".fake-openclaw-agents.json"), JSON.stringify({ main: "Nova" }));

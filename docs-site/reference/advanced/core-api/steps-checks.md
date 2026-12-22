@@ -66,7 +66,7 @@ const BIN_NAME = /^[a-z0-9][a-z0-9._+-]{0,63}$/
 The parts of the Alta install a `part` check reads (engine/STEPS.md; the executors' ALTA_PARTS).
 
 ```ts
-const INSTALL_PARTS = ["machine", "mind", "memory", "agents", "map", "modules"] as const
+const INSTALL_PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "modules"] as const
 ```
 
 ### `PART_INPUTS` <Badge type="info" text="const" />

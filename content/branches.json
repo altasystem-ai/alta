@@ -2329,8 +2329,6 @@
       ],
       "values": [
        "agent",
-       "apps",
-       "remote",
        "name"
       ]
      },
@@ -2387,36 +2385,14 @@
        }
       },
       {
-       "id": "value-apps",
-       "title": {
-        "en": "Google Chrome and Obsidian",
-        "fr": "Google Chrome et Obsidian"
-       },
-       "hint": {
-        "en": "For the web and for notes",
-        "fr": "Pour le web et pour les notes"
-       }
-      },
-      {
-       "id": "value-remote",
-       "title": {
-        "en": "Tailscale",
-        "fr": "Tailscale"
-       },
-       "hint": {
-        "en": "To reach this machine from elsewhere. It asks for an account",
-        "fr": "Pour joindre cette machine d'ailleurs. Il demande un compte"
-       }
-      },
-      {
        "id": "part-machine",
        "title": {
-        "en": "Bring in OpenClaw and its tools",
-        "fr": "Fais venir OpenClaw et ses outils"
+        "en": "Bring in OpenClaw",
+        "fr": "Fais venir OpenClaw"
        },
        "hint": {
-        "en": "The apps, the command line tools and folders your Daemon lives with. Nothing to type",
-        "fr": "Les apps, les outils en ligne de commande et les dossiers de ton Daemon. Rien à taper"
+        "en": "The program your Daemon lives in, and its folders. Nothing to type",
+        "fr": "Le programme où vit ton Daemon, et ses dossiers. Rien à taper"
        }
       },
       {
@@ -2573,6 +2549,7 @@
      "from": {
       "chart": "alta-os",
       "parts": [
+       "tools",
        "memory",
        "agents",
        "alert",
@@ -2586,6 +2563,8 @@
        "alert"
       ],
       "values": [
+       "apps",
+       "remote",
        "memory",
        "slug",
        "display-name",
@@ -2595,6 +2574,39 @@
       "ready": true
      },
      "steps": [
+      {
+       "id": "value-apps",
+       "title": {
+        "en": "Google Chrome and Obsidian",
+        "fr": "Google Chrome et Obsidian"
+       },
+       "hint": {
+        "en": "For the web and for notes",
+        "fr": "Pour le web et pour les notes"
+       }
+      },
+      {
+       "id": "value-remote",
+       "title": {
+        "en": "Tailscale",
+        "fr": "Tailscale"
+       },
+       "hint": {
+        "en": "To reach this machine from elsewhere. It asks for an account",
+        "fr": "Pour joindre cette machine d'ailleurs. Il demande un compte"
+       }
+      },
+      {
+       "id": "part-tools",
+       "title": {
+        "en": "Give it its tools",
+        "fr": "Donne-lui ses outils"
+       },
+       "hint": {
+        "en": "The apps and the command line tools the memory and the team use",
+        "fr": "Les apps et les outils en ligne de commande dont se servent la mémoire et l'équipe"
+       }
+      },
       {
        "id": "value-memory",
        "title": {

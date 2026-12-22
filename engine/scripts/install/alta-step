@@ -8,7 +8,7 @@
                                       [--database own|existing] [--model local|claude|codex]
                                       [--untested-platform] [--secrets-stdin]
 
-Parts, in order: machine, mind, memory, agents, map, modules. Each one is a separate, idempotent command: plan reads
+Parts, in order: machine, mind, tools, memory, agents, map, modules. Each one is a separate, idempotent command: plan reads
 and says what apply would do, apply does it, check verifies it. Nothing chains: a part never runs another part, and
 apply refuses (status "blocked") while a part it requires has not been applied. Always non-interactive: a question
 it cannot answer is a "need" (answer it with --answers FILE, then run the same command again).
@@ -53,13 +53,15 @@ EXIT = {"ok": 0, "diff": 0, "drift": 1, "fail": 1, "engine": 2, "need": 3, "bloc
 LINUX_NOTE = ("Linux code path (apt or dnf, systemd --user units) exists in lib/alta_platform.py and is tested against "
               "fakes only, never on a real Linux host")
 PARTS = (
-    ("machine", "The machine", [], ["H1", "H2", "H3", "H4", "H5", "H6", "R5", "R6", "S4", "S1", "S2"],
-     "machine name, power, CLI packages and apps, PATH, folders, OpenClaw app and CLI, Engine commands, workshop "
+    ("machine", "The machine", [], ["H1", "H2", "H5", "H6", "R5", "R6", "S4", "S1", "S2"],
+     "machine name, power, PATH, folders, OpenClaw app and CLI, Engine commands, workshop "
      "skills, LaunchAgents lint"),
     ("mind", "The mind (LLM)", ["machine"], ["R2", "R3", "R4", "R7", "R8", "R9", "R10", "R11", "R13"],
      "the Daemon's model (local, claude or codex), Claude Code and its sign-in, OpenClaw provider, main agent, "
      "Gateway, one inference check, Telegram, 1Password if chosen, local voice"),
-    ("memory", "The memory", ["machine", "mind"], ["R1", "S3", "X", "G1"],
+    ("tools", "The tools", ["machine"], ["H3", "H4"],
+     "the CLI packages of the memory, the agents and the modules, and the apps chosen (--apps)"),
+    ("memory", "The memory", ["machine", "mind", "tools"], ["R1", "S3", "X", "G1"],
      "Bun and gbrain, Postgres + pgvector, the brain, gbrain serve, embeddings, autopilot, the add-on supabase if "
      "asked (--with supabase), gbrain in the Gateway"),
     ("agents", "The agents", ["mind", "memory"], ["O1", "O2", "O3", "O4", "O6", "O7", "O8", "M1", "1-8"],
@@ -275,8 +277,8 @@ def cmd_part(pid, argv):
         i += 1
     if "--with" in passthrough and pid not in ("memory", "modules"):
         return usage("--with belongs to the modules part (module ids) or the memory part (the add-on supabase)")
-    if "--apps" in passthrough and pid != "machine":
-        return usage("--apps belongs to the machine part (tailscale-app, google-chrome, obsidian, or none)")
+    if "--apps" in passthrough and pid != "tools":
+        return usage("--apps belongs to the tools part (tailscale-app, google-chrome, obsidian, or none)")
     secrets = {}
     if secrets_stdin:
         secrets, why = read_secrets(sys.stdin)

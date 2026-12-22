@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The step contract of engine/STEPS.md: alta-step and alta-bootstrap --part.
 
-1. alta-step list --json: schema alta.steps/1, the six parts in order with their requires, every module and agent with
+1. alta-step list --json: schema alta.steps/1, the seven parts in order with their requires, every module and agent with
    its [platforms]; on a host that is not listed, supported is false with the reason.
 2. usage: no mode, unknown part, unknown argument, --with outside modules (exit 64, one JSON object or a message).
 3. unsupported: a Linux host (ALTA_PLATFORM_OS=linux) gets status unsupported, exit 5, and alta-bootstrap never runs.
@@ -70,10 +70,11 @@ h = home("list")
 rc, j, so, se = step(["list", "--json"], h, ALTA_PLATFORM_OS="macos", ALTA_ARCH="arm64")
 t("list: exit 0, schema alta.steps/1", rc == 0 and j and j["schema"] == "alta.steps/1", so + se)
 parts = [p["id"] for p in (j or {}).get("parts", [])]
-t("list: the six parts in order", parts == ["machine", "mind", "memory", "agents", "map", "modules"], parts)
+t("list: the seven parts in order", parts == ["machine", "mind", "tools", "memory", "agents", "map", "modules"], parts)
 req = {p["id"]: p["requires"] for p in (j or {}).get("parts", [])}
 t("list: requires form a chain to machine, none for machine",
-  req.get("machine") == [] and req.get("mind") == ["machine"] and req.get("agents") == ["mind", "memory"]
+  req.get("machine") == [] and req.get("mind") == ["machine"] and req.get("tools") == ["machine"]
+  and req.get("memory") == ["machine", "mind", "tools"] and req.get("agents") == ["mind", "memory"]
   and req.get("map") == ["agents"] and req.get("modules") == ["agents"], req)
 t("list: nothing applied in a fresh HOME", all(p["applied"] is None for p in (j or {}).get("parts", [])))
 mods = {os.path.basename(m["path"]): m for m in (j or {}).get("modules", [])}   # folder: google is a workflow and a package
@@ -234,7 +235,10 @@ rc, j, so, se = step(["machine", "plan", "--untested-platform"], hm, script=FSTE
 t("--untested-platform: a Linux host runs the part anyway", rc == 0 and j["status"] == "ok" and j["host"]["os"] == "linux", so + se)
 rc, j, so, se = step(["list", "--json"], hm, script=FSTEP)
 t("list: applied parts carry their marker", {p["id"]: bool(p["applied"]) for p in j["parts"]}
-  == {"machine": True, "mind": True, "memory": False, "agents": False, "map": False, "modules": False}, so[-400:])
+  == {"machine": True, "mind": True, "tools": False, "memory": False, "agents": False, "map": False, "modules": False}, so[-400:])
+rc, j, so, se = step(["memory", "apply", "--embeddings", "openai"], hm, script=FSTEP, ALTA_PLATFORM_OS="macos")
+t("memory apply before the tools: blocked, missing [tools]", rc == 4 and j["missing"] == ["tools"], so)
+step(["tools", "apply"], hm, script=FSTEP, ALTA_PLATFORM_OS="macos")
 rc, j, so, se = step(["memory", "apply", "--embeddings", "openai"], hm, script=FSTEP, ALTA_PLATFORM_OS="macos")
 t("memory apply: --embeddings reaches the engine as given, and the marker keeps it (the provider's word)",
   rc == 0 and calls()[-1]["argv"][-2:] == ["--embeddings", "openai"]

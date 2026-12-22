@@ -159,7 +159,7 @@ describe("every executor that waits on ctx.secret, through the engine", () => {
   const alta = () => calls(home).filter(c => c.bin === "alta-step") as any[];
 
   it("setup.alta-apply: telegram_token typed in the page reaches the fake alta-step on --secrets-stdin only", async () => {
-    for (const [part, args] of [["machine", {}], ["mind", { model: "local" }], ["memory", { embeddings: "ollama" }]] as const)
+    for (const [part, args] of [["machine", {}], ["mind", { model: "local" }], ["tools", {}], ["memory", { embeddings: "ollama" }]] as const)
       expect((await play("setup.alta-apply", { part, ...args })).state, part).toBe("ok");
     const args = { part: "agents", telegram: "-1001234567890", slug: "nova", display_name: "Nova", timezone: "Europe/Paris" };
     // Without it: the engine says it needs the token, nothing is applied.

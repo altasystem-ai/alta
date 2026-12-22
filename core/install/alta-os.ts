@@ -16,8 +16,8 @@ import type { Need, OS } from "../platform/platform";
 export const INSTALL_SCHEMA = "alta.install/0.1";
 
 /** The parts, each a separate, idempotent command (P2: "machine only" is the only mode). */
-export type Part = "machine" | "mind" | "memory" | "agents" | "map" | "modules";
-export const PARTS: readonly Part[] = ["machine", "mind", "memory", "agents", "map", "modules"];
+export type Part = "machine" | "mind" | "tools" | "memory" | "agents" | "map" | "modules";
+export const PARTS: readonly Part[] = ["machine", "mind", "tools", "memory", "agents", "map", "modules"];
 
 export type Target = "macos" | "docker";
 export const TARGETS: readonly Target[] = ["macos", "docker"];
