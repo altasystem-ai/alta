@@ -208,6 +208,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -392,14 +393,55 @@ class StepFail(Exception):
 # ------------------------------------------------------------------ small helpers
 def run(argv, check=False, input_text=None, env=None, cwd=None, timeout=120):
     try:
-        p = subprocess.run(argv, input=input_text, capture_output=True, text=True, env=env, cwd=cwd, timeout=timeout)
+        p = subprocess.Popen(argv, stdin=None if input_text is None else subprocess.PIPE, stdout=subprocess.PIPE,
+                             stderr=subprocess.PIPE, text=True, env=env, cwd=cwd)
     except FileNotFoundError:
         return 127, "", f"{argv[0]}: not found"
+    try:
+        out, err = p.communicate(input_text, timeout=timeout)
     except subprocess.TimeoutExpired:
+        P.kill_tree(p.pid)   # what it started too: a download left alive would write beside the next try's
+        p.wait()
         return 124, "", f"{argv[0]}: timed out after {timeout}s"
     if check and p.returncode != 0:
-        raise StepFail(f"{' '.join(argv[:4])}... exit {p.returncode}: {(p.stderr or p.stdout).strip()[:200]}")
-    return p.returncode, p.stdout, p.stderr
+        raise StepFail(f"{' '.join(argv[:4])}... exit {p.returncode}: {(err or out).strip()[:200]}")
+    return p.returncode, out, err
+
+
+DOWNLOADING = re.compile(r"^downloading .*\d{1,3}%$")
+
+
+def run_script(argv, env=None, cwd=None, silent=None):
+    """A module's install script, as run(). It may download for as long as it takes: it is stopped, with everything it
+    started, only after SILENT seconds without a word (default 1800). Its lines "downloading <what>: N%" are said as
+    they come, for the page's progress."""
+    silent = silent or float(os.environ.get("ALTA_SCRIPT_SILENT_S") or 1800)
+    try:
+        p = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                             env=env, cwd=cwd, bufsize=1)
+    except FileNotFoundError:
+        return 127, "", f"{argv[0]}: not found"
+    said, heard = {"out": [], "err": []}, [time.monotonic()]
+
+    def listen(stream, kind):
+        for line in stream:
+            heard[0] = time.monotonic()
+            if DOWNLOADING.match(line.strip()):
+                print("  " + line.strip(), flush=True)
+            else:
+                said[kind].append(line)
+    readers = [threading.Thread(target=listen, args=a, daemon=True) for a in ((p.stdout, "out"), (p.stderr, "err"))]
+    for r in readers:
+        r.start()
+    while p.poll() is None:
+        if time.monotonic() - heard[0] > silent:
+            P.kill_tree(p.pid)
+            p.wait()
+            return 124, "".join(said["out"]), f"{argv[0]}: stopped after {silent:g}s without a word"
+        time.sleep(0.2)
+    for r in readers:
+        r.join(5)   # a service it left running may keep the pipe open
+    return p.returncode, "".join(said["out"]), "".join(said["err"])
 
 
 def glab_bin():
@@ -5330,7 +5372,7 @@ def package_step(opts, pid, pin, env, checkout=None):
             # A package's check may take arguments (checkArgs: --install-only when what it checks comes later, such as
             # a server the module that needs it starts).
             args = [a for a in (pin.get("check_args") or []) if isinstance(a, str)] if action == "check" else []
-            rc, out, err = run([script, *args], env=env, cwd=path, timeout=600)
+            rc, out, err = run([script, *args], env=env, cwd=path, timeout=600) if action == "check" else run_script([script, *args], env=env, cwd=path)
             if rc:
                 R.line("FAIL", label, f"{action} exited {rc}: {script_failure(out, err)}")
                 return False
@@ -5348,7 +5390,7 @@ def package_step(opts, pid, pin, env, checkout=None):
             return False
     for action in (("install", "check") if mode == "apply" else ("check",)):
         script = os.path.join(path, pin.get(action) or f"scripts/{action}.sh")
-        rc, out, err = run([script], env=env, cwd=path, timeout=600)
+        rc, out, err = run([script], env=env, cwd=path, timeout=600) if action == "check" else run_script([script], env=env, cwd=path)
         if rc:
             R.line("FAIL", label, f"{action} exited {rc}: {script_failure(out, err)}")
             return False
@@ -5388,7 +5430,8 @@ def workflows_phase(opts):
             R.line("DIFF", label, "install and verify")
             continue
         for action in (("script", "check") if mode == "apply" else ("check",)):
-            rc, output, errors = run(actions[action], env=env, cwd=os.path.dirname(actions[action][0]), timeout=600)
+            cwd = os.path.dirname(actions[action][0])
+            rc, output, errors = run(actions[action], env=env, cwd=cwd, timeout=600) if action == "check" else run_script(actions[action], env=env, cwd=cwd)
             if rc:
                 R.line("FAIL", label, f"{action} exited {rc}: {(errors or output).strip()[-500:]}")
                 return False

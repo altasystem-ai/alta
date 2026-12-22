@@ -50,3 +50,15 @@ lv_ref_text() {
     *)  print -r -- "Hello. I'm your Daemon. From now on, this is the voice I use to talk to you." ;;
   esac
 }
+# lv_watch <pid> <file or folder> <MB> <what>: waits for a download started in the background and says how far it is,
+# "downloading <what>: N%" (a new percentage, or a minute of the same one that still moves). Returns its exit code.
+lv_watch() {
+  local pid=$1 kb=0 seen=0 pct=0 told=-1 at=$SECONDS
+  while kill -0 $pid 2>/dev/null; do
+    kb=$(du -sk $2 2>/dev/null | cut -f1); kb=${kb:-0}
+    pct=$(( kb * 100 / ($3 * 1024) )); (( pct > 99 )) && pct=99
+    if (( kb > seen && (pct != told || SECONDS - at >= 60) )); then print "downloading $4: $pct%"; told=$pct; at=$SECONDS; seen=$kb; fi
+    sleep ${ALTA_DOWNLOAD_POLL:-2}
+  done
+  wait $pid
+}
