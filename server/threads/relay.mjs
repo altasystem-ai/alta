@@ -23,8 +23,8 @@
 // Nothing of a turn is ever logged, put in an event or a run: only in the thread's folder (store.mjs). A thread never
 // moves unless the server holds the capability `ask` and the space is not paused.
 
-import { copyFileSync, existsSync, mkdirSync, readdirSync, realpathSync, statSync } from "node:fs";
-import { basename, isAbsolute, join, resolve, sep } from "node:path";
+import { constants, copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, rmSync, statSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { core } from "../lib/core.mjs";
 import * as S from "./store.mjs";
 
@@ -184,21 +184,45 @@ export function createThreads(deps = {}) {
     taken.add(n);
     return n;
   };
-  const filesOfDir = d => { try { return readdirSync(d).filter(f => statSync(join(d, f)).isFile()); } catch { return []; } };
+  /** The files of a folder: its own, never what a link there points at. */
+  const filesOfDir = d => { try { return readdirSync(d).filter(f => lstatSync(join(d, f)).isFile()); } catch { return []; } };
   const bytesOf = dir => { let b = 0; const walk = d => { for (const f of (() => { try { return readdirSync(d); } catch { return []; } })()) { const p = join(d, f); const st = statSync(p); if (st.isDirectory()) walk(p); else b += st.size; } }; walk(dir); return b; };
+
+  // An agent writes in its working folder as it likes, a link included; the relay runs with the owner's rights. So what
+  // the relay writes there goes only into folders that are really there, onto no link, and what it takes from there is
+  // only the agent's own files.
+  /** The folder `rel` under `root`, made when absent; a link (or a file) in its place is taken away first. */
+  function ownFolder(root, rel) {
+    let at = root;
+    for (const part of rel.split("/")) {
+      at = join(at, part);
+      let st = null;
+      try { st = lstatSync(at); } catch { /* not there: made below */ }
+      if (st && !st.isDirectory()) rmSync(at, { force: true });
+      if (!st?.isDirectory()) mkdirSync(at, { mode: 0o700 });
+    }
+    return at;
+  }
+  /** Is this folder still the one the relay made, no part of its path turned into a link? */
+  const isOwn = d => { try { return realpathSync(d) === d; } catch { return false; } };
+  /** Copies a file to `to`, in place of what is there; a link there is replaced, never followed. */
+  function put(src, to) {
+    try { rmSync(to, { force: true }); copyFileSync(src, to, constants.COPYFILE_EXCL); } catch { /* a file may be missing */ }
+  }
 
   /** Copies what a side needs into its own working folder: <work>/threads/<id>/ (turns, files, the result folder). */
   function shareWith(t, a) {
     const work = workOf(a);
     if (!work) return null;
-    const here = join(work, "threads", t.id);
+    mkdirSync(work, { recursive: true, mode: 0o700 });
+    const here = ownFolder(realpathSync(work), `threads/${t.id}`);
     const dir = S.threadDir(t.space, t.id, home);
-    mkdirSync(join(here, "turns"), { recursive: true, mode: 0o700 });
+    ownFolder(here, "turns");
     for (const x of t.turns) {
-      try { copyFileSync(join(dir, "turns", `${x.n}.md`), join(here, "turns", `${x.n}.md`)); } catch { /* a turn's file may be missing */ }
-      for (const f of x.files ?? []) { mkdirSync(join(here, f, ".."), { recursive: true, mode: 0o700 }); try { copyFileSync(join(dir, f), join(here, f)); } catch { /* a file may be missing */ } }
+      put(join(dir, "turns", `${x.n}.md`), join(here, "turns", `${x.n}.md`));
+      for (const f of x.files ?? []) { ownFolder(here, dirname(f)); put(join(dir, f), join(here, f)); }
     }
-    mkdirSync(join(here, "result"), { recursive: true, mode: 0o700 });
+    ownFolder(here, "result");
     return here;
   }
 
@@ -301,7 +325,7 @@ export function createThreads(deps = {}) {
     const opener = find(t.space, t.from);
     if (byOpener || t.result.state === "stopped" || !opener || !moving() || S.isPaused(t.space, home)) return;
     const here = shareWith(t, opener);
-    if (here) for (const f of t.result.files ?? []) { try { copyFileSync(join(S.threadDir(t.space, t.id, home), f), join(here, f)); } catch { /* a file may be missing */ } }
+    if (here) for (const f of t.result.files ?? []) put(join(S.threadDir(t.space, t.id, home), f), join(here, f));
     const r = await sendTimed(t, opener, closingMessage(t, here));
     if (r.ok && !T.secretProblem(r.reply)) S.writeTurn(t.space, t.id, "close", String(r.reply ?? "").slice(0, T.ENGINE_LIMITS.turnChars), home);
   }
@@ -342,7 +366,7 @@ export function createThreads(deps = {}) {
       if (charsOf(body) > T.ENGINE_LIMITS.turnChars) issues.push(`${T.ENGINE_LIMITS.turnChars} characters at most`);
       const secret = T.secretProblem(body) ?? T.secretProblem(end.note) ?? T.secretProblem(end.reason);
       if (secret) issues.push(secret);
-      const fresh = resultDir && side === "to" ? filesOfDir(resultDir).filter(f => !before.has(f)) : [];
+      const fresh = resultDir && side === "to" && isOwn(resultDir) ? filesOfDir(resultDir).filter(f => !before.has(f)) : [];
       const taken = new Set(filesOfDir(join(S.threadDir(space, id, home), "result")));
       const names = fresh.map(f => ({ src: join(resultDir, f), name: uniqueName(taken, f) }));
       let res = null;
