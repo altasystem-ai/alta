@@ -99,8 +99,13 @@ export function ledger(entry, now = Date.now()) {
   return line;
 }
 
-/** Why a repair failed, for its line: the executor's own reason, one line with no secret in it. */
-const failure = r => (r?.ok ? {} : { error: cleanLine(r?.error ?? "")?.slice(0, 200) ?? "no reason given" });
+/**
+ * Why a repair failed, said in the guard's own log on this machine (one line, nothing that looks like a secret). Never in
+ * the ledger, which holds no output of a program: it is read by pages and told to the owner.
+ */
+function sayWhy(chart, repair, r) {
+  if (!r?.ok) console.error(`guard: the repair ${chart}/${repair} failed: ${cleanLine(r?.error ?? "") ?? "no reason that can be shown"}`);
+}
 
 /** The ledger's repair lines, newest last (the last `max`). */
 export function ledgerLines(max = 200) {
@@ -311,10 +316,11 @@ async function reapplyMissing(st, { caps, now, run, paused, policy, runs, about 
         if (auto?.agent === SP.MAIN_AGENT) Object.assign(args, { chart: record.chart, ...(scope !== MACHINE && scope !== SP.DEFAULT_SPACE ? { space: scope } : {}) });
         const t0 = Date.now();
         const r = await run({ id: repair, kind: "part.reapply", executor: p.do, args: inSpace(args, p.do, scope) });
+        sayWhy(record.chart, repair, r);
         tried[oid] = now;
         runs.push({ at: now, chart: record.chart, repair, kind: "part.reapply", ...scopeWhere(scope) });
         state.recentRuns += 1;
-        ledger({ marker: r?.ok ? "DONE" : "FAIL", chart: record.chart, repair, kind: "part.reapply", part: String(p.id), attempt: 1, result: r?.ok ? "ran" : "failed", ms: Date.now() - t0, ...failure(r), class: d.class, ...tags }, now);
+        ledger({ marker: r?.ok ? "DONE" : "FAIL", chart: record.chart, repair, kind: "part.reapply", part: String(p.id), attempt: 1, result: r?.ok ? "ran" : "failed", ms: Date.now() - t0, class: d.class, ...tags }, now);
       } else if (d.do === "ask") {
         asked[oid] = d.reason;
         // Only what the guard could have put back is journaled; a changed object or a part that asks is a todo only.
@@ -404,11 +410,12 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
         delete inc.asked;
         const t0 = Date.now();
         const r = await run(where.space ? repairInSpace(decision.repair, where.space) : decision.repair);
+        sayWhy(id, decision.repair.id, r);
         const a = inc.attempts[decision.repair.id] ?? { count: 0, last: 0 };
         inc.attempts[decision.repair.id] = { count: a.count + 1, last: now };
         inc.lastRun = { repair: decision.repair.id, kind: decision.repair.kind, at: now };
         runs.push({ at: now, chart: id, repair: decision.repair.id, kind: decision.repair.kind, ...where });
-        ledger({ marker: r.ok ? "DONE" : "FAIL", chart: id, repair: decision.repair.id, kind: decision.repair.kind, proof: proof.id, attempt: decision.attempt, result: r.ok ? "ran" : "failed", ms: Date.now() - t0, ...failure(r), ...(decision.grant ? { grant: decision.grant.id } : {}), class: decision.class, ...tags }, now);
+        ledger({ marker: r.ok ? "DONE" : "FAIL", chart: id, repair: decision.repair.id, kind: decision.repair.kind, proof: proof.id, attempt: decision.attempt, result: r.ok ? "ran" : "failed", ms: Date.now() - t0, ...(decision.grant ? { grant: decision.grant.id } : {}), class: decision.class, ...tags }, now);
         row.result = r.ok ? "ran" : "failed";
       } else if (decision.do === "ask" && inc.asked !== decision.reason) {
         inc.asked = decision.reason;

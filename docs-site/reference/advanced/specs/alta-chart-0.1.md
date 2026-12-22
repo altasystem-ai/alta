@@ -1944,15 +1944,14 @@ Rules of the grant:
   (`alta repairs pause`, `alta repairs resume`).
 - **Logged.** Every use and every refusal is one line of the Guardian's ledger
   (`~/.local/share/lifecycle/guardian/actions.jsonl`): `{ ts, ts_s, verb: "repair", marker, at, chart, repair, kind,
-  proof, attempt, result, ms, error?, grant?, object, class, policy, target }`, `result` one of `ran`, `failed`, `fixed`,
-  `asked` (with a `reason`), `gave-up`, `paused`, `told` (below, "Telling"). `error` says why a `failed` one failed:
-  the executor's own reason, one line of 200 characters at most with no secret in it. A `repair` value in `system.toml` that is neither `auto` nor `ask`,
+  proof, attempt, result, ms, grant?, object, class, policy, target }`, `result` one of `ran`, `failed`, `fixed`,
+  `asked` (with a `reason`), `gave-up`, `paused`, `told` (below, "Telling"). A `repair` value in `system.toml` that is neither `auto` nor `ask`,
   or a file that cannot be read, is read as `ask` and written once, again only when the problem changes:
   `{ marker: "WARN", result: "asked", reason: "policy", problem, policy: "ask", target? }`, with no chart. `grant` is on a run a grant allowed (under `ask`) only; `object` is
   the proof's object id in the machine's document ([alta-system-1](alta-system-1)) and `target` the machine's name,
   both once the machine has one; `class` is the repair's class (on an ask under `auto`, `needs`: the class that made it
   a request); `policy` is the policy that applied (the machine's, or `ask` for a proof whose part says so). An ask is
-  written once per incident. No value, no argument beyond the declared ones, and of the program's output nothing but the `error` line.
+  written once per incident. No value, no argument beyond the declared ones, no output of the program.
 - **Machine switch.** The server capability `repair` (`--allow-repair`) must be on. Without it the guard loop only
   reads, and every repair is asked. The job below passes it only when `~/.config/alta/system.toml` says
   `allow_repair = true` (the boolean; any other value is off). The installer writes it (RFC 0004, owner's decision

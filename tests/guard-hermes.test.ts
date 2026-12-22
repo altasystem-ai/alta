@@ -11,7 +11,7 @@
 import { createServer, type Server } from "node:http";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { calls, sandboxEnv } from "./helpers/server";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -112,6 +112,7 @@ describe("the guard on Hermes: a dead gateway is restarted once; a live one is r
 
   it("the gateway alive but degraded: runtime-alive fails, the adapter refuses and runs nothing; today the guard journals each refusal as `failed`, then gives up", async () => {
     gateway({ pid: process.pid, gateway_state: "degraded", active_agents: 1 });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const rs = await rounds(8);
     for (const r of rs) expect(row(r, "runtime-alive").status).toBe("fail");
     expect(row(rs[1], "runtime-alive")).toMatchObject({ decision: "run", result: "failed" });
@@ -119,9 +120,12 @@ describe("the guard on Hermes: a dead gateway is restarted once; a live one is r
     expect(hermesCalls().filter(c => c.startsWith("gateway"))).toEqual([]);
     // What the guard does with the refusal (no `refused` result exists): three failed attempts, then RepairGaveUp,
     // which the owner is told about at once. A network cut would do the same, once per incident.
-    const lines = journal().filter((l: any) => l.chart === "runtime-hermes");
-    expect(lines.map((l: any) => l.result)).toEqual(["failed", "failed", "failed", "gave-up"]);
-    // Each failure says why, in the adapter's own words.
-    for (const l of lines.slice(0, 3)) expect(l.error).toMatch(/nothing to restart/);
+    expect(journal().filter((l: any) => l.chart === "runtime-hermes").map((l: any) => l.result)).toEqual(["failed", "failed", "failed", "gave-up"]);
+    // Each failure says why in the guard's log, in the adapter's own words; the ledger holds none of it.
+    const said = log.mock.calls.map(c => String(c[0])).filter(l => l.includes("failed: "));
+    expect(said).toHaveLength(3);
+    for (const l of said) expect(l).toMatch(/^guard: the repair runtime-hermes\/recover-runtime failed: .*nothing to restart/);
+    expect(JSON.stringify(journal())).not.toMatch(/nothing to restart/);
+    log.mockRestore();
   });
 });
