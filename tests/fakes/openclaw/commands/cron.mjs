@@ -10,7 +10,7 @@
 //   cron edit <id> [--name N] [--agent A] [--cron E [--tz Z] | --every D | --at T] [--message M] [--announce | --no-deliver]
 //   cron runs <id> [--limit N] [--json]   { entries }: the runs of the job (FAKE_OPENCLAW_CRON_RUNS: a JSON object of
 //                                    entries by job id, else what `cron run` recorded), the newest first
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const DEFAULT = [
@@ -23,7 +23,13 @@ function jobs(env) {
   if (f && existsSync(f)) return JSON.parse(readFileSync(f, "utf8"));
   return env.FAKE_OPENCLAW_CRON ? JSON.parse(env.FAKE_OPENCLAW_CRON) : structuredClone(DEFAULT);
 }
-const save = (env, j) => { const f = file(env); if (f) writeFileSync(f, JSON.stringify(j)); };
+// Renamed into place: a `cron runs` read while a `cron run` ends never meets half a file.
+const save = (env, j) => {
+  const f = file(env);
+  if (!f) return;
+  writeFileSync(`${f}.${process.pid}`, JSON.stringify(j));
+  renameSync(`${f}.${process.pid}`, f);
+};
 
 export default async ({ argv, env }) => {
   const j = jobs(env);
