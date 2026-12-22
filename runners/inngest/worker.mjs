@@ -28,7 +28,7 @@ import { listLibrary, readFlowFolder } from "../../server/flows/store.mjs";
 import { flush } from "../../server/events/emit.mjs";
 import { healRuns } from "../../server/flows/heal.mjs";
 import { flowFunctions } from "./function.mjs";
-import { servable } from "./serving.mjs";
+import { registry, servable } from "./serving.mjs";
 
 // The SDK reads its settings from the environment: give it the module's when the environment has none.
 if (!process.env.INNGEST_DEV) for (const k of INNGEST_ENV_KEYS) if (!process.env[k] && inngestEnvFile()[k]) process.env[k] = inngestEnvFile()[k];
@@ -45,25 +45,24 @@ const say = s => console.log(`${new Date().toISOString()} ${s}`);
 
 let handler = null;
 let mark = null;
-let served = [];
-// What the Inngest server was told of: `served` once a sync went through (or at once where nothing is synced from here).
-let registered = [];
+// What the Inngest server was told of: what is served once a sync went through (or at once where nothing is synced from here).
+const registered = registry();
 // The version of each flow served (GET /health).
 const versions = {};
 // Where each flow given on the command line is (the flows of this machine are found by their id).
 const given = new Map();
 function build(flows) {
-  served = flows.map(f => f.key ?? f.id);
+  registered.serve(flows.map(f => f.key ?? f.id));
   const folderOf = given.size ? id => given.get(id) ?? null : undefined;
   handler = flows.length ? serve({ client: inngest, functions: flows.flatMap(f => flowFunctions(inngest, f, { agents, failed: msg => new NonRetriableError(msg), folderOf })) }) : null;
 }
 /** Asks the worker's own endpoint to register with the Inngest server (what a deploy does): a PUT, as the SDK documents. */
 async function sync() {
-  if (!handler) { registered = []; return; }
-  const now = served;
+  if (!handler) return;
+  const now = registered.ticket();
   try {
     const r = await fetch(`http://127.0.0.1:${port}/api/inngest`, { method: "PUT", signal: AbortSignal.timeout(10_000) });
-    if (r.ok) registered = now;
+    if (r.ok) registered.told(now);
     else say(`sync refused: ${r.status} ${(await r.text()).slice(0, 200)}`);
   } catch (e) { say(`sync failed: ${e.message}`); }
 }
@@ -80,7 +79,7 @@ if (folders.length) {
     say(`flow ${flow.id} ${flow.version}: ${flow.steps.length} steps`);
   }
   build(flows);
-  registered = served;
+  registered.told(registered.ticket());
 } else {
   // The version each flow of the machine has now: a new one is said in the log as soon as it is added (its runs take it
   // at their next step, `retry --flow` for a run going on), even when nothing Inngest knows of changed.
@@ -96,15 +95,14 @@ if (folders.length) {
     say(`serving ${now.flows.length} flow(s) of this machine${now.flows.length ? `: ${named}` : ""}`);
     for (const s of now.skipped) say(`not served: ${s.id}: ${s.why}`);
     // Until Inngest knows of the change, a flow that just came is not said to be served; one that left is gone at once.
-    registered = registered.filter(id => served.includes(id));
-    if (process.env.INNGEST_DEV) registered = served;
+    if (process.env.INNGEST_DEV) registered.told(registered.ticket());
     else if (!first) await sync();
   };
   await follow(true);
   // A sync that did not go through (Inngest started after the worker, or was restarting) is tried again at each look:
   // the worker never stays unknown to Inngest because of the order two services started in.
-  const pending = () => !process.env.INNGEST_DEV && handler && (registered.length !== served.length || served.some(id => !registered.includes(id)));
-  setInterval(() => follow(false).then(() => (pending() ? sync() : undefined)).catch(e => say(`follow failed: ${e.message}`)), watchMs).unref?.();
+  // A flow that changed and kept its id counts too.
+  setInterval(() => follow(false).then(() => (registered.pending() ? sync() : undefined)).catch(e => say(`follow failed: ${e.message}`)), watchMs).unref?.();
 }
 
 // The events Inngest has not taken yet (it was down, or a command ended before its send): given at each look.
@@ -116,9 +114,9 @@ const healSeconds = Number(process.env.ALTA_FLOW_WORKER_HEAL ?? 60);
 const healMs = healSeconds === 0 ? 0 : Math.min(86_400, Math.max(5, Number.isFinite(healSeconds) ? healSeconds : 60)) * 1000;
 let healing = false;
 const heal = async () => {
-  if (healing || !registered.length) return;
+  if (healing || !registered.ids().length) return;
   healing = true;
-  try { for (const line of await healRuns({ served: registered })) say(line); } catch (e) { say(`heal failed: ${e.message}`); } finally { healing = false; }
+  try { for (const line of await healRuns({ served: registered.ids() })) say(line); } catch (e) { say(`heal failed: ${e.message}`); } finally { healing = false; }
 };
 if (healMs) {
   setInterval(() => { heal(); }, healMs).unref?.();
@@ -127,7 +125,7 @@ if (healMs) {
 
 http.createServer((req, res) => {
   // What a check reads: the worker is up and which flows it serves. Nothing else of the machine.
-  if (req.method === "GET" && req.url === "/health") { res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify({ worker: "alta-flows", flows: registered, versions: Object.fromEntries(registered.map(id => [id, versions[id]])) })); }
+  if (req.method === "GET" && req.url === "/health") { res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify({ worker: "alta-flows", flows: registered.ids(), versions: Object.fromEntries(registered.ids().map(id => [id, versions[id]])) })); }
   if (!req.url?.startsWith("/api/inngest")) { res.writeHead(404); return res.end(); }
   if (!handler) { res.writeHead(503, { "content-type": "application/json" }); return res.end(JSON.stringify({ error: "no flow to serve yet" })); }
   return handler(req, res);

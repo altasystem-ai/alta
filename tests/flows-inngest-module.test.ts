@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs modules
-import { servable } from "../runners/inngest/serving.mjs";
+import { registry, servable } from "../runners/inngest/serving.mjs";
 // @ts-expect-error plain .mjs modules
 import { defaultEngine, inngestBase, inngestEnvFile, inngestInstalled } from "../server/flows/inngest.mjs";
 
@@ -86,5 +86,24 @@ describe("the quest that installs the flows engine", () => {
     const steps = served.steps as { id: string; selector?: string; run?: { do?: string; args?: Record<string, unknown> } }[];
     expect(steps.map(s => [s.id, s.selector])).toEqual([["consent", "consent"], ["requires-alta-os", "consent"], ["need-database", "need:database"], ["part-install", "part:install"], ["ready-1", "ready"]]);
     expect(steps.find(s => s.selector === "part:install")?.run).toMatchObject({ do: "workflow.install", args: { id: "flows-inngest" } });
+  });
+});
+
+describe("what Inngest was told of", () => {
+  it("a flow that changed and kept its id is told again until a sync goes through; one that left is gone at once", () => {
+    const r = registry();
+    expect(r.pending()).toBe(false);
+    r.serve(["a", "b"]);
+    expect([r.pending(), r.ids()]).toEqual([true, []]);
+    r.told(r.ticket());
+    expect([r.pending(), r.ids()]).toEqual([false, ["a", "b"]]);
+    r.serve(["a", "b"]);   // the schedule of `a` changed: the sync that says it has not gone through yet
+    expect([r.pending(), r.ids()]).toEqual([true, ["a", "b"]]);
+    const late = r.ticket();
+    r.serve(["b"]);        // changed again while that sync was going
+    r.told(late);
+    expect([r.pending(), r.ids()]).toEqual([true, ["b"]]);
+    r.told(r.ticket());
+    expect(r.pending()).toBe(false);
   });
 });
