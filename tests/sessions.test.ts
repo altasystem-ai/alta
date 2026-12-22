@@ -297,6 +297,12 @@ describe("the store holds a session open over an adapter (server/sessions/store.
     await expect(st.list({ space: "default", cursor: "nope" })).rejects.toMatchObject({ status: 400 });
   });
 
+  it("the main agent is called by the name chosen at the install", async () => {
+    const r = fakeRuntime();
+    const st = createSessions({ home: HOME, runtime: r.api, spaces: { ...spaces, mainName: () => ({ en: "Nova", fr: "Nova" }) }, git, graceMs: 30, stateFile: join(HOME, "kept-named.json") });
+    expect((await st.list({ space: "default" })).sessions[0].agent).toEqual({ chart: "alta-os", agent: "main", title: { en: "Nova", fr: "Nova" } });
+  });
+
   it("a runtime without the verbs: support none, and nothing is asked of it", async () => {
     const r = fakeRuntime();
     const st = createSessions({ home: HOME, runtime: { ...r.api, answers: (_: string, v: string) => v !== "session.prompt" }, spaces, git });

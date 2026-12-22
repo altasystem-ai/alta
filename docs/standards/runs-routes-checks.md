@@ -678,8 +678,9 @@ machine, each need with its provider and each connector chart it requires, with 
 ([alta-os-extension-0.1](alta-os-extension-0.1.md) §3): those of the installed release's kept chart.json when the
 chart is installed in the space named, else the catalog's, only when they pass the extension's validator; `viewFlows` names each flow its sections list (its title, the value that turns it on). `agents` is `[{ id, name, summary? }]`, the chart's agents (all of them: no value is chosen
 yet) with their `summary` when the chart gives one ([alta-chart-0.1](alta-chart-0.1.md) §9), then a system chart's
-main agent (`id: "main"`, no summary), whose name is the fixed words "Main agent" / "Agent principal" when the chart
-names it with a value; never an agent's files, prompt or model.
+main agent (`id: "main"`, no summary). When the chart names it with a value (`"$name"`), its name is the value chosen
+in the installed release, the same in both languages, and the fixed words "Main agent" / "Agent principal" before one
+is chosen; the machine's document names its object `agent/main` the same way. Never an agent's files, prompt or model.
 
 A need's provider changed after its release is `Ready` ([alta-chart-0.1](alta-chart-0.1.md) §14, "A provider changed
 after Ready") goes through two routes of `server/routes/charts.mjs`. `POST /api/charts/change/plan { id, need,

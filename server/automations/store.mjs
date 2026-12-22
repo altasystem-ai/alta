@@ -52,7 +52,7 @@ export function projectText(project, text) {
  *   home: string,
  *   runtime: { machine: () => string | null, answers: (id: string, verb: string) => boolean,
  *     call: (id: string, verb: string, input: object) => Promise<any> },
- *   spaces: { list: () => { id: string }[], instancesOf: (space: string) => any[], systemChart: () => string | null,
+ *   spaces: { list: () => { id: string }[], instancesOf: (space: string) => any[], systemChart: () => string | null, mainName?: () => { en: string, fr: string } | null,
  *     projectsOf: (space: string) => { id: string, title: string, path: string, context?: object }[] },
  *   ownerOf?: (key: string) => object, declared?: (owner: object, key: string) => object, zone?: () => string, now?: () => Date, stateFile?: string,
  * }} deps

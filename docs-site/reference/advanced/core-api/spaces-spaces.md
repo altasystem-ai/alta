@@ -356,6 +356,23 @@ The runtime's own main agent, as a holder of a role names it (RFC 0032).
 const MAIN_AGENT = "main"
 ```
 
+### `MAIN_TITLE` <Badge type="info" text="const" />
+
+What the main agent is called when its chart gives it no name and none was chosen.
+
+```ts
+const MAIN_TITLE = Object.freeze({ en: "Main agent", fr: "Agent principal" })
+```
+
+### `mainName` <Badge type="info" text="function" />
+
+The main agent's name (a system chart's `main.name`), in English and French: its words, or the value it names
+(`"$name"`) as chosen at the install, the same in both languages; else the fixed word.
+
+```ts
+function mainName(main: { name?: unknown } | null | undefined, chosen: Record<string, unknown> = {}): { en: string; fr: string }
+```
+
 ### `SPACE_ROLE` <Badge type="info" text="const" />
 
 A role: a word of the author's, or `lead`.

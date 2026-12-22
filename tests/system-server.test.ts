@@ -237,6 +237,14 @@ describe("the server's alta.system/1 document", () => {
     expect(conn).toMatchObject({ sync: "synced", health: "degraded", reason: "ProofFails" });
   });
 
+  it("the main agent's object carries the name chosen at the install", () => {
+    const sys = { id: "base-os", kind: "system", title: { en: "Base", fr: "Base" }, main: { name: "$name" }, values: { name: { kind: "text", label: { en: "Its name", fr: "Son nom" } } } };
+    const doc = D.buildDocument({ target: TARGET, at, guard: { proofs: {} }, round: [],
+      releases: [{ record: { chart: "base-os", version: "1.0.0", revision: 1, conditions: {}, values: { name: "Nova" } }, chart: sys, raw: sys, chosen: { name: "Nova" } }] });
+    expect(checkSystem(doc)).toEqual([]);
+    expect(doc.releases[0].objects.find((o: any) => o.kind === "agent")).toMatchObject({ title: { en: "Nova", fr: "Nova" } });
+  });
+
   it("nothing installed: an empty document that passes its check", () => {
     const doc = D.buildDocument({ target: TARGET, at: new Date(T).toISOString(), releases: [], guard: { proofs: {} } });
     // Nothing bound, no catalog given: every provider of the table available, nothing used; the setup not started.
@@ -260,8 +268,10 @@ describe("the catalog's agents (GET /api/charts)", () => {
     expect(R.catalogAgents({ ...CHART, agents: undefined })).toEqual([]);
   });
 
-  it("a system chart's main agent: a fixed word for a name given by a value, never the value", () => {
+  it("a system chart's main agent: the name chosen at the install, a fixed word before it is chosen", () => {
     expect(R.catalogAgents(chartAt("engine"))).toEqual([{ id: "main", name: { en: "Main agent", fr: "Agent principal" } }]);
+    expect(R.catalogAgents(chartAt("engine"), { name: " Nova " })).toEqual([{ id: "main", name: { en: "Nova", fr: "Nova" } }]);
+    expect(R.catalogAgents(chartAt("engine"), { name: "" })).toEqual([{ id: "main", name: { en: "Main agent", fr: "Agent principal" } }]);
     expect(R.catalogAgents({ kind: "system", main: { name: { en: "Ada", fr: "Ada" } } })).toEqual([{ id: "main", name: { en: "Ada", fr: "Ada" } }]);
   });
 

@@ -278,6 +278,21 @@ export interface ChartSpace {
 export const SPACE_KEYS = ["$comment", "scope", "roles", "requires", "uses", "main"] as const;
 /** The runtime's own main agent, as a holder of a role names it (RFC 0032). */
 export const MAIN_AGENT = "main";
+/** What the main agent is called when its chart gives it no name and none was chosen. */
+export const MAIN_TITLE = Object.freeze({ en: "Main agent", fr: "Agent principal" });
+
+/**
+ * The main agent's name (a system chart's `main.name`), in English and French: its words, or the value it names
+ * (`"$name"`) as chosen at the install, the same in both languages; else the fixed word.
+ */
+export function mainName(main: { name?: unknown } | null | undefined, chosen: Record<string, unknown> = {}): { en: string; fr: string } {
+  const n = main?.name;
+  if (n && typeof n === "object" && typeof (n as any).en === "string" && (n as any).en.trim() && typeof (n as any).fr === "string" && (n as any).fr.trim())
+    return { en: (n as any).en, fr: (n as any).fr };
+  const ref = typeof n === "string" && /^\$[a-z][a-z0-9-]*$/.test(n) ? chosen[n.slice(1)] : undefined;
+  const v = typeof ref === "string" ? ref.trim() : "";
+  return v ? { en: v, fr: v } : { ...MAIN_TITLE };
+}
 /** A role: a word of the author's, or `lead`. */
 export const SPACE_ROLE = /^[a-z][a-z0-9-]{1,31}$/;
 export const LEAD_ROLE = "lead";
