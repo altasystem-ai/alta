@@ -66,6 +66,7 @@ import { installedReleases, objectStates, writeSystem } from "../system/document
 import { ensureTarget } from "../lib/target.mjs";
 import { describeHost } from "../lib/mode.mjs";
 import { answers, boundRuntime, call } from "../runtimes/index.mjs";
+import { cleanLine } from "../exec/proc.mjs";
 
 const R = await core("charts/repairs.ts");
 const C = await core("charts/chart.ts");
@@ -97,6 +98,9 @@ export function ledger(entry, now = Date.now()) {
   appendFileSync(ledgerPath(), JSON.stringify(line) + "\n", { mode: 0o600 });
   return line;
 }
+
+/** Why a repair failed, for its line: the executor's own reason, one line with no secret in it. */
+const failure = r => (r?.ok ? {} : { error: cleanLine(r?.error ?? "")?.slice(0, 200) ?? "no reason given" });
 
 /** The ledger's repair lines, newest last (the last `max`). */
 export function ledgerLines(max = 200) {
@@ -310,7 +314,7 @@ async function reapplyMissing(st, { caps, now, run, paused, policy, runs, about 
         tried[oid] = now;
         runs.push({ at: now, chart: record.chart, repair, kind: "part.reapply", ...scopeWhere(scope) });
         state.recentRuns += 1;
-        ledger({ marker: r?.ok ? "DONE" : "FAIL", chart: record.chart, repair, kind: "part.reapply", part: String(p.id), attempt: 1, result: r?.ok ? "ran" : "failed", ms: Date.now() - t0, class: d.class, ...tags }, now);
+        ledger({ marker: r?.ok ? "DONE" : "FAIL", chart: record.chart, repair, kind: "part.reapply", part: String(p.id), attempt: 1, result: r?.ok ? "ran" : "failed", ms: Date.now() - t0, ...failure(r), class: d.class, ...tags }, now);
       } else if (d.do === "ask") {
         asked[oid] = d.reason;
         // Only what the guard could have put back is journaled; a changed object or a part that asks is a todo only.
@@ -404,7 +408,7 @@ export async function guardOnce({ caps = {}, now = Date.now(), run = runRepair, 
         inc.attempts[decision.repair.id] = { count: a.count + 1, last: now };
         inc.lastRun = { repair: decision.repair.id, kind: decision.repair.kind, at: now };
         runs.push({ at: now, chart: id, repair: decision.repair.id, kind: decision.repair.kind, ...where });
-        ledger({ marker: r.ok ? "DONE" : "FAIL", chart: id, repair: decision.repair.id, kind: decision.repair.kind, proof: proof.id, attempt: decision.attempt, result: r.ok ? "ran" : "failed", ms: Date.now() - t0, ...(decision.grant ? { grant: decision.grant.id } : {}), class: decision.class, ...tags }, now);
+        ledger({ marker: r.ok ? "DONE" : "FAIL", chart: id, repair: decision.repair.id, kind: decision.repair.kind, proof: proof.id, attempt: decision.attempt, result: r.ok ? "ran" : "failed", ms: Date.now() - t0, ...failure(r), ...(decision.grant ? { grant: decision.grant.id } : {}), class: decision.class, ...tags }, now);
         row.result = r.ok ? "ran" : "failed";
       } else if (decision.do === "ask" && inc.asked !== decision.reason) {
         inc.asked = decision.reason;

@@ -260,6 +260,15 @@ export class AltaStepChain extends AltaElement {
     return h;
   }
 
+  /** Draws a step again in another way, in its place. */
+  private redraw(step: ChainStep) {
+    const old = this.hosted.get(step.id);
+    if (!old) return;
+    old.stop();
+    this.hosted.set(step.id, this.make(step));
+    this.requestRender();
+  }
+
   /**
    * An account already connected on the machine: whose it is and whether it answers, then kept (the step is done) or
    * changed (the step's own sign-in, in its place).
@@ -391,7 +400,16 @@ export class AltaStepChain extends AltaElement {
         });
         const s = el<HTMLElement & { stores?: unknown }>("alta-signin", "signin", { tool: String(a.tool), signin: step.id });
         s.stores = stores;
-        const off = stores.signin.subscribe((x: SigninS) => { if (x.state === "done") this.finish(step.id); });
+        let missing = false;
+        const off = stores.signin.subscribe((x: SigninS) => {
+          if (x.state === "done") { this.finish(step.id); return; }
+          if (x.run.state === "missing") missing = true;
+          // Its program was missing and is there now: an account it already has is shown first, never asked for again.
+          else if (missing && x.run.active === "main" && x.state === "ready") {
+            missing = false;
+            if (step.account && client.trySignin) queueMicrotask(() => this.redraw({ ...step, held: step.account }));
+          }
+        });
         return {
           nodes: [s], stop() { off(); stores.stop(); },
           need: () => signinNeed(stores.signin.get()), watch: fn => stores.signin.subscribe(fn), run: () => stores.run.get(),

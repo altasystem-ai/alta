@@ -484,7 +484,7 @@ export class AltaSetup extends AltaElement {
     const ref = refOfStep(step);
     const store = createRunStore({ client: this.api!, target: { quest: step.quest, step: step.step }, auto: true });
     this.run = store;
-    let agreed = 0, freed = false;
+    let agreed = 0;
     const on = (s: RunS) => {
       if (this.run !== store) return;
       switch (s.state) {
@@ -499,8 +499,6 @@ export class AltaSetup extends AltaElement {
         case "unavailable": this.fail(ref, this.t("setup.trouble.version"), false); return;
         case "failed": case "cancelled": { const { why, person, signin } = stopReason(s.run, this.langOf); this.fail(ref, why, !person, false, person, signin); return; }
         case "refused":
-          // A sign-in left open by a page since closed or loaded again: this page shows none now, and nobody can finish it.
-          if (s.holder && !freed) { freed = true; void this.leftSignin(s.holder).then(ok => { if (this.run !== store) return; if (ok) store.send({ type: "plan" }); else this.fail(ref, s.problems?.[0]); }); break; }
           this.fail(ref, s.problems?.[0]); return;
         case "plan-error": this.fail(ref, s.problems?.[0]); return;
         case "done": this.ended(ref); return;
@@ -513,20 +511,6 @@ export class AltaSetup extends AltaElement {
     on(store.get());
   }
 
-  /** Stops a sign-in still going that holds the machine; false when what holds it is another action, or it does not stop. */
-  private async leftSignin(id: string): Promise<boolean> {
-    const api = this.api!;
-    try {
-      const signin = (r: RunView) => r.executor === "signin.cli" || r.executor === "llm.signin";
-      let r = await api.run(id);
-      if (r.state !== "running") return true;
-      if (!signin(r)) return false;
-      await api.cancel(id);
-      for (let i = 0; i < 20 && r.state === "running"; i++) { await new Promise(done => setTimeout(done, 250)); r = await api.run(id); }
-      return r.state !== "running";
-    } catch { return false; }
-  }
-
   private startSignin(step: JourneyStep) {
     const ref = refOfStep(step), a = step.def.run?.args ?? {};
     const stores = createSigninStore({
@@ -534,13 +518,16 @@ export class AltaSetup extends AltaElement {
       target: { quest: step.quest, step: step.step }, host: this.hostNow, auto: true,
     });
     this.signin = stores; this.focusTitle = true;
-    let last = "", installed = false, freed = false;
+    let last = "", installed = false;
     // Its program was missing, so nobody could know yet whether an account is there: read once it is installed.
-    const look = () => {
+    const look = (tries = 3) => {
       const held = heldAccount(step.def), agree = () => stores.run.send({ type: "agree" });
       if (!held || !this.api?.trySignin) { agree(); return; }
-      this.api.trySignin(held.proof).catch((): SigninTried => ({ signedIn: false })).then(tried => {
+      this.api.trySignin(held.proof).catch(() => undefined).then(tried => {
         if (this.signin !== stores) return;
+        // Not read: that says nothing of the account. Read again before one is asked for.
+        if (!tried && tries > 1) { setTimeout(() => { if (this.signin === stores) look(tries - 1); }, 2000); return; }
+        if (!tried) { agree(); return; }
         if (!tried.signedIn) { agree(); return; }
         // Shown and confirmed before it is used, as one found before.
         this.stopStep(); this.held = { fresh: false, tried }; this.focusTitle = true;
@@ -553,7 +540,6 @@ export class AltaSetup extends AltaElement {
       if (s.state === "done") { this.ended(ref); return; }
       // Its program is missing: it is installed first, then the sign-in opens by itself.
       if (s.run.state === "missing") { installed = true; queueMicrotask(() => stores.run.send({ type: "install-first" })); return; }
-      if (s.run.state === "refused" && s.run.holder && !freed) { freed = true; void this.leftSignin(s.run.holder).then(ok => { if (ok && this.signin === stores) stores.run.send({ type: "plan" }); }); return; }
       // Cannot be made now (its program comes with the install): the install asks it when it gets there.
       if (this.connecting && (s.state === "blocked" || s.state === "unavailable")) { this.stopStep(); this.pass(step); return; }
       // The page is prepared without a click; a key has its own field and its own button.
