@@ -8,8 +8,9 @@ or a pointer in the owner's core to the agent's own private repo (agents/<id>/ch
 labels), a `labels` or `tags` list holding "private", or a "[private]" marker in its name, displayName or description.
 
 A private job keeps every structural field (id, name, agent, schedule, enabled, delivery, ...). Its free-text fields
-(payload.message, payload.script, trigger.script, description) become "[private: <agent id>, sha256 <first 12 hex>]",
-the hash of the original field so the export still notices a change. `refs` lists the ~/.local/bin/<name> and repo
+(description, trigger.script, and everything of the payload but PAYLOAD_KEPT: a message, a script, a system event's
+text, a command and its arguments, a field added since) become "[private: <agent id>, sha256 <first 12 hex>]", the hash
+of the original field so the export still notices a change. `refs` lists the ~/.local/bin/<name> and repo
 paths the dependency fields used (explicit paths, ~/.local/bin/<name> for a linked-script name, skills/<name>/SKILL.md
 for a skill mention), so depmap.py and alta-os-check keep their callers and path checks. `private: true` marks the job, so the plain-text check works without the agent configs.
 
@@ -17,12 +18,18 @@ Stdlib only, safe under python3 -I. Used by scripts/sync/export-automations.sh, 
 scripts/checks/depmap.py."""
 import glob
 import hashlib
+import json
 import os
 import re
 
 HOME = os.path.expanduser("~")
-# (container, key) of every free-text field that can carry personal content
-TEXT_FIELDS = ((None, "description"), ("payload", "message"), ("payload", "script"), ("trigger", "script"))
+# (container, key) of the free-text fields outside the payload
+TEXT_FIELDS = ((None, "description"), ("trigger", "script"))
+# What a payload says of how it runs. Any other field of it is what it says or does: private content, a field this list
+# does not know included.
+PAYLOAD_KEPT = ("kind", "model", "fallbacks", "thinking", "toolsAllow", "timeoutSeconds")
+# The payload fields depmap and alta-os-check read for dependencies (dep_text): `refs` stands in for these.
+DEP_FIELDS = (("payload", "message"), ("payload", "script"), ("trigger", "script"), ("payload", "command"), ("payload", "argv"))
 MARKER_RE = re.compile(r"^\[private: [A-Za-z0-9_.-]+, sha256 [0-9a-f]{12}\]$")
 PATH_RE = re.compile(r"(?:~|\$HOME|\$\{HOME\}|/Users/[A-Za-z0-9_.-]+)/[^\s\"'`<>()|;,*\\]+")
 LABEL_RE = re.compile(r"\[private\]", re.I)
@@ -75,7 +82,6 @@ def _personal_ids(p):
     agent keeps its own private repo, R-059): its id. A custom agent repo (<repo>/chart.json, kind agent, its agents
     listed): each agent's id, the repo being the owner's own, unless the chart says "privacy": "shareable" (then none:
     its automations are exported as they are). Anything else: none."""
-    import json
     with open(p, encoding="utf-8") as f:
         c = json.load(f)
     if not isinstance(c, dict) or c.get("kind") != "agent" or c.get("privacy") == "shareable":
@@ -89,7 +95,8 @@ def _personal_ids(p):
 
 def private_agents(root=None):
     """(set of agent ids with personal content, number of agent sources read): see _personal_ids.
-    root: read <root>/*/chart.json only. Unreadable files are skipped."""
+    root: read <root>/*/chart.json only. A chart that cannot be read is a ValueError: skipped, the automations of a
+    private agent would be exported as they are."""
     if root:
         paths = sorted(glob.glob(os.path.join(root, "*", "chart.json"))); n = len(paths)
     else:
@@ -98,8 +105,8 @@ def private_agents(root=None):
     for p in paths:
         try:
             ids |= _personal_ids(p)
-        except Exception:
-            continue
+        except (OSError, ValueError, AttributeError, TypeError) as e:
+            raise ValueError(f"{p} cannot be read ({e}): cannot tell which agents are private")
     return ids, n
 
 
@@ -130,7 +137,7 @@ def manifest_private_ids(man):
 
 def load_manifest_private_ids(repo):
     """manifest_private_ids of <repo>/MANIFEST.yaml, parsed with the system ruby (stdlib python has no YAML)."""
-    import json, subprocess
+    import subprocess
     p = os.path.join(repo, "MANIFEST.yaml")
     if not os.path.exists(p):
         return set()
@@ -175,21 +182,42 @@ def refs_in(text, scripts=(), skills=()):
     return sorted(out)
 
 
+def _text_fields(job):
+    """[(container, key)] of the fields of a job that hold something to say, whatever their type."""
+    pl = job.get("payload")
+    kept = [("payload", k) for k in sorted(pl) if k not in PAYLOAD_KEPT] if isinstance(pl, dict) else []
+    out = []
+    for cont, key in list(TEXT_FIELDS) + kept:
+        box = job if cont is None else job.get(cont)
+        v = box.get(key) if isinstance(box, dict) else None
+        if v is None or v == "" or isinstance(v, (bool, int, float)) or (isinstance(v, str) and MARKER_RE.match(v)):
+            continue
+        out.append((cont, key))
+    return out
+
+
+def _as_text(v):
+    if isinstance(v, str):
+        return v
+    if isinstance(v, list) and all(isinstance(x, str) for x in v):
+        return " ".join(v)
+    return json.dumps(v, ensure_ascii=False, sort_keys=True)
+
+
 def redact(job, priv_agents, scripts=(), skills=(), private_ids=()):
     """Return the job unchanged when not private, else a copy with markers, `refs` and `private: true`."""
     if not is_private(job, priv_agents, private_ids):
         return job
     j = dict(job)
     agent, texts = agent_of(j), []
-    for cont, key in TEXT_FIELDS:
-        box = j if cont is None else j.get(cont)
-        if not isinstance(box, dict) or not isinstance(box.get(key), str) or MARKER_RE.match(box[key]):
-            continue
+    for cont, key in _text_fields(job):
+        box = j
         if cont is not None:
-            box = j[cont] = dict(box)
-        if key != "description":   # refs come from the fields depmap/alta-os-check read, so their callers stay the same
-            texts.append(box[key])
-        box[key] = marker(agent, box[key])
+            box = j[cont] = dict(j[cont])
+        text = _as_text(box[key])
+        if (cont, key) in DEP_FIELDS:   # the fields depmap/alta-os-check read, so their callers stay the same
+            texts.append(text)
+        box[key] = marker(agent, text)
     j["refs"] = sorted(set(job.get("refs") or []) | set(refs_in("\n".join(texts), scripts, skills)))
     j["private"] = True
     return j
@@ -197,12 +225,7 @@ def redact(job, priv_agents, scripts=(), skills=(), private_ids=()):
 
 def plain_text_fields(job):
     """Free-text fields of a job that are not a redaction marker (empty list = clean)."""
-    bad = []
-    for cont, key in TEXT_FIELDS:
-        box = job if cont is None else job.get(cont)
-        if isinstance(box, dict) and box.get(key) not in (None, "") and not MARKER_RE.match(str(box[key])):
-            bad.append(key if cont is None else f"{cont}.{key}")
-    return bad
+    return [key if cont is None else f"{cont}.{key}" for cont, key in _text_fields(job)]
 
 
 def dep_text(job):

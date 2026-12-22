@@ -128,6 +128,7 @@ run "alta-instructions selftest (the main agent's rules, checked and put back)" 
 run "test_allow_repair.py (automatic repair on at install)"    $PY -I $E/tests/test_allow_repair.py $E
 run "test_bootstrap_runtime_home.py (the runtime's home)"    $PY -I $E/tests/test_bootstrap_runtime_home.py $E
 run "test_runtime_home_guard.py (no ~/.openclaw in engine code; backup scope)"    $PY -I $E/tests/test_runtime_home_guard.py $E
+run "export-automations selftest (private jobs redacted)" zsh $E/scripts/sync/export-automations.sh --selftest
 run "test-engine-link-dangling.sh"                 zsh $E/tests/test-engine-link-dangling.sh
 run "test-alta-backup-r2.sh"                       zsh $E/tests/test-alta-backup-r2.sh
 run "test-transient-automations.sh"                zsh $E/tests/test-transient-automations.sh
