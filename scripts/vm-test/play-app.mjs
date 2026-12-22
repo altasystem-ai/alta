@@ -70,6 +70,8 @@ function vm(m, script, { timeout = 60_000 } = {}) {
 }
 const release = chart => `$HOME/.local/state/alta/charts/${chart}/release.json`;
 const installed = (m, chart) => vm(m, `test -f "${release(chart)}" && echo yes || echo no`) === "yes";
+/** Installed to the end: a chart whose add was left on the way has a release too, and nothing of it runs. */
+const ready = (m, chart) => { try { return JSON.parse(vm(m, `cat "${release(chart)}" 2>/dev/null || echo '{}'`)).conditions?.["part-install"]?.state === "Ready"; } catch { return false; } };
 const words = s => s.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean);
 /** The words of a sentence that a transcription must hold, and how many it does. */
 export const heard = (said, text) => { const got = new Set(words(text)); return words(said).filter(w => got.has(w)).length / words(said).length; };
@@ -143,7 +145,13 @@ async function add(m, chart, answers = [], ms = 25 * 60_000) {
     if (/Several tries did not work|once this is settled/i.test(t)) throw new Error(`${chart}: the install stopped: ${t.replace(/\s+/g, " ").slice(-250)}`);
     return false;
   }, ms, `${chart} is not added`);
-  if (!installed(m, chart)) throw new Error(`the page says ${chart} is added, the machine has no release of it`);
+  if (!ready(m, chart)) throw new Error(`the page says ${chart} is added, the machine says its install is not done`);
+}
+
+/** Agrees to the plan in front, when a page shows one. */
+async function agree(m) {
+  const act = seen(m, 'main [data-part="action"]:not([aria-disabled="true"])');
+  if (await act.count()) await act.first().click({ timeout: 5000 }).catch(() => {});
 }
 
 /** Changes one value of a chart on its own page. */
@@ -154,7 +162,12 @@ async function change(m, chart, value, to) {
   if (await field.inputValue() === to) return;
   await field.fill(to);
   await seen(m, ".charts-remove-acts button").click();
-  await until(async () => await m.page.evaluate(() => location.hash) === `#charts/${chart}`, 5 * 60_000, `${chart}: "${value}" is not changed`, 1000);
+  // The change is a new revision of the chart: each of its steps shows its plan, and runs once agreed.
+  await until(async () => {
+    if (await m.page.evaluate(() => location.hash) === `#charts/${chart}`) return true;
+    await agree(m);
+    return false;
+  }, 10 * 60_000, `${chart}: "${value}" is not changed`, 1000);
 }
 
 // ---------------------------------------------------------------- the steps
@@ -181,7 +194,7 @@ async function transcription(m) {
 
 async function voice(m) {
   const gb = Number(vm(m, "sysctl -n hw.memsize")) / 2 ** 30;
-  if (!installed(m, "local-voice")) {
+  if (!ready(m, "local-voice")) {
     if (gb < 16) throw new Skip(`Local voice needs 16 GB of memory, this VM has ${gb}`, "run.sh --memory 16384");
     await add(m, "local-voice");
   }
@@ -196,7 +209,7 @@ const brief = (m, since) => vm(m, `for f in "$HOME"/.local/share/morning-briefin
 const target = m => vm(m, "alta-hook param briefing delivery_target");
 
 async function briefs(m) {
-  if (!installed(m, "briefing")) await add(m, "briefing", [kept("remarkable") ? "reMarkable" : "iPad"]);
+  if (!ready(m, "briefing")) await add(m, "briefing", [kept("remarkable") ? "reMarkable" : "iPad"]);
   await change(m, "briefing", "journal-folder", FOLDER);
   const folder = vm(m, "alta-hook param briefing journal_folder");
   if (folder !== FOLDER) throw new Error(`the page keeps ${FOLDER}, but the briefs still go to ${folder}`);
@@ -287,7 +300,11 @@ async function telegram(m) {
     await field.click();
     await m.page.keyboard.insertText(token);
     await seen(m, '[data-step="card"] alta-plan-card [data-part="action"]:not([aria-disabled="true"])').first().click();
-    await seen(m, '[data-step="pair"][data-state="now"]').waitFor({ timeout: 180_000 });
+    await until(async () => {
+      const why = seen(m, '[data-step="card"] [role="alert"], [data-step="card"] [data-part="problem"], [data-step="card"] [data-part="error"]').filter({ hasText: /\S/ });
+      if (await why.count()) throw new Error(`the page refuses the bot: ${(await why.first().innerText()).trim()}`);
+      return seen(m, '[data-step="pair"][data-state="now"]').count();
+    }, 180_000, "the bot is not connected", 1000);
   }
   const state = vm(m, "openclaw channels status --probe --json", { timeout: 120_000 });
   if (!/telegram/i.test(state) || !/"ok": ?true/.test(state)) throw new Error("the page goes on, but the agent program's own probe of Telegram does not pass");
@@ -308,8 +325,7 @@ async function uninstall(m) {
     await until(async () => {
       const refused = seen(m, 'main .notice[role="alert"]');
       if (await refused.count()) throw new Error(await refused.first().innerText());
-      const act = seen(m, 'main [data-part="action"]:not([aria-disabled="true"])');
-      if (await act.count()) await act.first().click().catch(() => {});
+      await agree(m);
       return !installed(m, chart);
     }, 5 * 60_000, `${chart} is still installed`);
     await sleep(5000);
