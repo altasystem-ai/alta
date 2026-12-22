@@ -65,7 +65,7 @@ const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
  *   runtime: { machine: () => string | null, bound: (chart: string, space: string) => string | null,
  *     answers: (id: string, verb: string) => boolean, call: (id: string, verb: string, input: object, ctx?: object) => Promise<any>,
  *     locate: (id: string, agent: string) => { work?: string } | null },
- *   spaces: { list: () => { id: string }[], instancesOf: (space: string) => any[], systemChart: () => string | null,
+ *   spaces: { list: () => { id: string }[], instancesOf: (space: string) => any[], systemChart: () => string | null, mainName?: () => { en: string, fr: string } | null,
  *     projectsOf: (space: string) => { id: string, title: string, path: string, context?: object }[] },
  *   git: { summary: (dir: string) => Promise<any>, changes: (dir: string, file?: string) => Promise<any>, forget?: (dir: string) => void },
  *   waiting?: (session: string) => boolean,

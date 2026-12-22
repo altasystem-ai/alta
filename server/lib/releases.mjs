@@ -288,14 +288,14 @@ const isText = t => !!t && typeof t === "object" && typeof t.en === "string" && 
 const text = t => ({ en: t.en, fr: t.fr });
 /**
  * A chart's agents as the catalog shows them: `{ id, name, summary? }`, never their files, prompt or model. A system
- * chart's main agent comes last; its name is a fixed word when the chart names it with a value (`$<id>`), as in the
- * document of alta.system/1 (server/system/document.mjs).
+ * chart's main agent comes last, named as in the document of alta.system/1: the value its chart names (`$<id>`) as
+ * chosen in `values` (the release's), else a fixed word.
  */
-export function catalogAgents(c) {
+export function catalogAgents(c, values = {}) {
   const out = (Array.isArray(c?.agents) ? c.agents : []).filter(a => a && typeof a.id === "string").map(a => ({
     id: a.id, name: isText(a.name) ? text(a.name) : { en: a.id, fr: a.id }, ...(isText(a.summary) ? { summary: text(a.summary) } : {}),
   }));
-  if (c?.kind === "system" && c.main) out.push({ id: "main", name: isText(c.main.name) ? text(c.main.name) : { en: "Main agent", fr: "Agent principal" } });
+  if (c?.kind === "system" && c.main) out.push({ id: "main", name: SP.mainName(c.main, values) });
   return out;
 }
 
@@ -372,7 +372,7 @@ export function catalog(host, space, demo) {
       // The roles its agents hold in their space (`space.roles`, alta-chart §3b): `lead` or the author's words; none, a member.
       ...(scope !== MACHINE && Object.keys(SP.chartRoles(c)).length ? { roles: SP.chartRoles(c) } : {}),
       ...(onMain.length ? { onMain } : {}),
-      values: c.values ?? {}, ...(c.needs ? { needs: N.bind(c, setup, host) } : {}), agents: catalogAgents(c),
+      values: c.values ?? {}, ...(c.needs ? { needs: N.bind(c, setup, host) } : {}), agents: catalogAgents(c, r?.values),
       // What a catalog shows before it is added (RFC 0019): the card, the previews, what comes with it, why not here.
       ...L.listingOf(c, host, setup, { charts, installed: everywhere }),
       // The tabs of the page of an instance (`extensions["alta.os"]`, alta-os-extension-0.1), once checked: those of the
