@@ -6,8 +6,10 @@
 //
 // The questions are answered (--mind, --memory, --agent, --name; every other choice is the one proposed), Install is
 // pressed, then every change of the install is logged with its time, and a screenshot kept of each stop. A step that
-// fails is tried again by the page itself; the run ends when the page says the agent is ready and the agent has answered
-// a question through OpenClaw, or when the page waits for a person, with what the program said.
+// fails is tried again by the page itself. The page opens the agent as soon as it answers, the rest still being installed
+// (RFC 0051): it is asked a question then, its button is pressed, and the seconds its Gateway is away are counted. The run
+// ends when everything is installed and the agent has answered again, with the times of both and how long each run took,
+// or when the page waits for a person, with what the program said.
 //
 //   node scripts/vm-test/drive-setup.mjs --vm <vm> [--mind claude|local] [--memory local] [--agent Nova] [--name Ada]
 //        [--stall 1500000] [--out DIR]
@@ -102,29 +104,75 @@ for (let last = ""; !resumed;) {
   if (wanted && await wanted.count()) { log(`answer: ${WANT.shift()}`); await wanted.first().click(); }
   await part("next").click();
 }
+const pressed = Date.now(), since = () => `${Math.floor((Date.now() - pressed) / 60_000)} min ${Math.round((Date.now() - pressed) / 1000) % 60} s after Install`;
 if (!resumed) { await part("install").click({ timeout: 60_000 }); log("Install pressed"); }
 else if (await part("try").count()) { await part("try").first().click(); log("Try now pressed"); }
 
-/** One question to the agent, in the VM, as the app sends it: the end of the test is its real answer. */
-async function askAgent() {
+/** One question to the agent, in the VM, as the app sends it: what is wrong with its answer, or null. */
+async function askAgent(a, b) {
   // A login shell, plus where the setup puts OpenClaw and its Node.
   const cmd = `/bin/zsh -lc 'export PATH="$HOME/.openclaw/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"; openclaw agent --agent main --timeout 300 --message-file - --json'`;
-  log("question to the agent: 17 times 3");
-  let out;
-  try { out = execFileSync(SSH, [VM, cmd], { encoding: "utf8", input: "How much is 17 times 3? Answer with the number only.", timeout: 360_000 }); }
-  catch (e) { log(`${e.stdout ?? ""}\n${e.stderr ?? e}`.trim().slice(-2000)); return finish(1, "installed, but the agent did not answer"); }
+  log(`question to the agent: ${a} times ${b}`);
+  // Not waiting on it here: the page goes on meanwhile.
+  const { code, out, err } = await new Promise(done => {
+    const p = spawn(SSH, [VM, cmd], { timeout: 360_000 }); let out = "", err = "";
+    p.stdout.on("data", d => { out += d; }); p.stderr.on("data", d => { err += d; });
+    p.on("close", code => done({ code, out, err })); p.on("error", e => done({ code: 1, out, err: String(e) }));
+    p.stdin.end(`How much is ${a} times ${b}? Answer with the number only.`);
+  });
+  if (code !== 0) { log(`${out}\n${err}`.trim().slice(-2000)); return "the agent did not answer"; }
   const reply = parse(out), model = /"model": ?"([^"]+)"/.exec(out)?.[1] ?? "?";
   log(`answer (${model}): ${reply}`);
-  if (!/\b51\b/.test(reply)) return finish(1, "installed, but the agent's answer is not the right one");
+  return new RegExp(`\\b${a * b}\\b`).test(reply) ? null : "the agent's answer is not the right one";
+}
+
+/** The agent opened before the rest is installed: its button, a question, then its Gateway watched until the end. */
+let first, away, early;
+async function firstAgent() {
+  first = since();
+  log(`FIRST AGENT: the page opens it ${first}, the rest still being installed`);
+  await shot("first-agent");
+  const hello = page.getByRole("button", { name: /^Say hello to / });
+  await hello.click();
+  await page.waitForTimeout(1000);
+  await page.waitForFunction(() => [...document.querySelectorAll(".setup-go button")].some(b => !b.disabled), undefined, { timeout: 60_000 }).catch(() => {});
+  if (await page.getByText("The conversation did not open").count()) { log("APP DEFECT: the conversation did not open while the rest is being installed"); await shot("defect-hello"); }
+  // One line each time the Gateway goes away or comes back, with the VM's clock.
+  const watch = spawn(SSH, [VM, 'was=1; while :; do if nc -z -G 2 127.0.0.1 18789 2>/dev/null; then now=1; else now=0; fi; [ $now = $was ] || echo "$now $(date +%s)"; was=$now; sleep 1; done'], { stdio: ["ignore", "pipe", "ignore"] });
+  process.on("exit", () => watch.kill());
+  away = []; let left = "";
+  watch.stdout.on("data", d => {
+    const rows = (left + d).split("\n"); left = rows.pop();
+    for (const [now, at] of rows.map(x => x.split(" ").map(Number))) if (now) { const a = away.at(-1); if (a) { a.back = at; log(`the Gateway is back after ${at - a.at} s`); } } else { away.push({ at }); log("the Gateway is away"); }
+  });
+  const wrong = await askAgent(19, 3);
+  early = wrong ? `asked then, ${wrong}` : `its answer ${since()}`;
+  log(`first question, the rest being installed: ${early}`);
+}
+
+/** Everything is installed: the times, then the agent's answer, which ends the run. */
+async function installedToTheEnd() {
+  const all = since();
+  log(`EVERYTHING INSTALLED: ${all}`);
+  await opened;
+  const rows = execFileSync(SSH, [VM, "cat ~/.local/share/alta/world/logs/runs.jsonl 2>/dev/null || true"], { encoding: "utf8" }).split("\n").filter(Boolean).map(l => JSON.parse(l));
+  for (const a of rows.filter(r => r.event === "start")) { const b = rows.find(r => r.run === a.run && r.event === "end"); log(`  ran ${a.executor}: ${b ? `${Math.round((Date.parse(b.at) - Date.parse(a.at)) / 1000)} s, ${b.state}` : "no end"}`); }
+  log(`TIMES: first agent ${first ?? "not opened before the end"}${early ? ` (${early})` : ""}; everything ${all}; Gateway away ${away?.length ? away.map(a => (a.back ? `${a.back - a.at} s` : "to the end")).join(", ") : "never seen"}`);
+  const wrong = await askAgent(17, 3);
+  if (wrong) return finish(1, `installed, but ${wrong}`);
+  if (early?.startsWith("asked then")) return finish(1, `installed, the agent answers now, but not when the page opened it`);
   return finish(0, "installed, the agent answers");
 }
 
 // The install: it goes on by itself. Percentages and countdowns are not changes.
+let opened = null;
 let before = new Set(), key = "", moved = Date.now(), held = 0;
 for (;;) {
   await page.waitForTimeout(2000);
-  if ((await setup.getAttribute("data-state")) === "done") await askAgent();
-  const text = await setup.innerText().catch(() => "");
+  if ((await setup.getAttribute("data-state")) === "done") await installedToTheEnd();
+  if (!opened && await page.locator(".ready-rest").count()) opened = firstAgent().catch(e => { early ??= `asked then, ${e.message}`; log(`the agent opened early: ${e.message}`); });
+  // Hidden once the agent is opened: the text is then the page's own line about the rest, and the setup's when it stops.
+  const text = `${opened ? await page.locator(".ready-rest").innerText().catch(() => "") : ""}\n${await setup.innerText().catch(() => "")}`;
   const lines = text.split("\n").map(l => l.trim()).filter(l => l && !/^\d+ ?%$|minutes? left$| in \d+ s\./.test(l));
   if (lines.join("\n") !== key) {
     const fresh = lines.filter(l => !before.has(l));
