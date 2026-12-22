@@ -1,8 +1,8 @@
 # The clean-install test, in a VM
 
-What a new player does, played by a script, on a blank Mac: the signed DMG downloaded, the app installed from it, then
-the whole prologue played in the app (the base, the machine, the mind, Claude signed in, OpenClaw connected, the Daemon
-named, its home built). Everything is real: the installers, the network, Claude. Nothing runs on your own Mac's setup:
+What a new owner does, played by a script, on a blank Mac: the signed DMG downloaded, the app installed from it, its
+setup played (Claude signed in, OpenClaw installed and connected, the agent made), then a question to the agent, which
+has to answer. Everything is real: the installers, the network, Claude. Nothing runs on your own Mac's setup:
 the app lives in a throwaway macOS VM (Tart), and Playwright on your Mac drives the app's own page through an SSH tunnel.
 
 Run it before a release, and after any change to the install path, the onboarding or the runs engine. The unit and
@@ -31,73 +31,83 @@ Playwright tests use fakes; this one is the only test that meets the real progra
    X
    chmod 700 ~/.alta-vm-test/ssh ~/.alta-vm-test/askpass
    ```
-4. **Your Claude test token** (for the Claude way; skip it to test with a model on the machine only):
-   ```sh
-   zsh scripts/vm-test/claude-test-token.sh
-   ```
-   It runs `claude setup-token`: your browser opens, you sign in to Claude with your own account and authorize. The
-   script reads the token from the terminal by itself (nothing to copy or paste), checks that Claude answers with it,
-   and saves it in your Mac's keychain (service `alta-test-claude-token`). It never goes in a file, the repository or
-   the chat. Each person uses their own account: run it once on your Mac. The token lasts a year; run the script again
-   when Claude says it expired.
+4. **The Claude test token**: `zsh scripts/vm-test/claude-test-token.sh`. It is the account of every test that needs
+   Claude ([below](#the-claude-account-of-the-tests)); on a Mac that has one already, it only checks that it answers.
 5. `npm ci` in the repository, and Google Chrome (Playwright drives it, as `npm run e2e` does; `PW_CHANNEL` for another).
 
 ## A run
 
 ```sh
 npm run dist                                           # the signed, notarized DMG (or take a release's DMG)
-npm run test:vm -- dist-app/Alta-OS-*-arm64.dmg     # Claude way; --mind local for a model on the machine
+npm run test:vm -- dist-app/Alta-OS-*-arm64.dmg     # with Claude; --mind local for a model on the machine
 ```
 
-`scripts/vm-test/run.sh <dmg> [--mind claude|local] [--vm NAME] [--until settle|wake] [--keep]` does three things, each
-also a script of its own:
+`scripts/vm-test/run.sh <dmg> [--play setup|world] [--mind claude|local] [--vm NAME] [--until settle|wake] [--keep]` does
+four things, each also a script of its own:
 
 | Step | Script | What it does |
 |---|---|---|
+| Claude | `claude-test-token.sh` | Asks Claude one question with the test token, and has it made again if it is refused, before any VM is made |
 | Prepare | `prepare-vm.sh <vm> <dmg> --sudo-free` | Clones the blank image, logs `admin` in at boot (the app needs a screen session), copies the DMG to Downloads with a browser's quarantine, checks Gatekeeper accepts it |
-| Install | `install-app.sh <vm> [--claude]` | Mounts the DMG, copies the app to Applications, opens it, waits for its server. `--claude`: gives the VM's Claude Code your test token first (below) |
-| Play | `drive.mjs --vm <vm> --mind <mind>` | Opens the app's page from your Mac and clicks what a person clicks: Skip on the films, Continue, the choice of mind, the Daemon's name, each step's agreement. Stops at the first failure |
+| Install | `install-app.sh <vm> [--claude]` | Mounts the DMG, copies the app to Applications, opens it, waits for its server. `--claude`: signs the VM's Claude Code in with the test token first |
+| Play | `drive-setup.mjs --vm <vm> --mind <mind>` | Opens the app's page from your Mac, answers the setup's questions, presses Install, waits for the agent and asks it a question. Stops at the first failure |
 
 A run takes 30 to 60 minutes, most of it the downloads (Xcode command line tools, Homebrew, Node, OpenClaw, the model).
-It ends on one of these, in `~/.alta-vm-test/runs/<vm>/drive.log` (outside `test-results/`, which Playwright empties):
+The log is `~/.alta-vm-test/runs/<vm>/drive-setup.log` (outside `test-results/`, which Playwright empties), with every
+change of the install and its time, and a screenshot of each question and of each stop. It ends on a `RESULT:` line:
 
-- `RESULT: played to the end`: the guide is over, every step proven. The VM is deleted (keep it with `--keep`).
-- `FAILED <step>` or `BLOCKED <step>`: the step's own words follow in the log, with a screenshot (`NNN-failed-<step>.png`).
-  The VM stays: `tart run <vm>` to see its screen, `~/.alta-vm-test/ssh <vm>` for a shell, the step's journal in
-  `~/.local/state/alta/jobs` and `~/.local/state/alta/steps` there.
-- `STALLED`: nothing on screen moved for 25 minutes (`--stall <ms>` to change it), with a screenshot.
+- `installed, the agent answers`: played to the end. The VM is deleted (keep it with `--keep`).
+- Anything else: what the program said is above it. The VM stays: `tart run <vm>` to see its screen,
+  `~/.alta-vm-test/ssh <vm>` for a shell, the step's journal in `~/.local/state/alta/jobs` and
+  `~/.local/state/alta/steps` there. `nothing moved on the screen` comes after 25 minutes (`--stall <ms>`).
 
-The log has one line per thing seen (`now: <quest> · <step> · <what the guide says>`) and per click, so it reads as the
-path a person took.
+`drive-setup.mjs` takes `--mind`, `--memory`, `--agent` and `--name`; the other choices are the ones proposed. A step that
+fails is tried again by the page itself. The tunnel has a port of its own: this Mac's own Alta OS can stay open.
+`--mind local` needs a VM with 16 GB of memory (`prepare-vm.sh … --memory 16384`, which `run.sh` asks for): below that,
+the setup offers Claude and ChatGPT only.
 
-## Alta OS: its setup
+`--play world` plays Alta World's prologue instead, with `drive.mjs`: Skip on the films, Continue, the choice of mind, the
+Daemon's name, each step's agreement. Its log is `drive.log`, and ends on `RESULT: played to the end`, `FAILED <step>`,
+`BLOCKED <step>` or `STALLED`.
 
-`drive.mjs` plays the game's prologue. For Alta OS, `drive-setup.mjs` plays its own **setup** instead (same VM from
-`prepare-vm.sh` and `install-app.sh`):
+## The Claude account of the tests
 
-```sh
-node scripts/vm-test/drive-setup.mjs --vm <vm> --mind local --name Ada
-```
+A test that needs Claude never stops at a sign-in and never asks the owner for an account: it takes the test token, a
+long-lived token of Claude Code (`claude setup-token`, one year) kept in the Mac's keychain (service
+`alta-test-claude-token`).
 
-It answers the questions (`--mind`, `--memory`, `--agent`, `--name`; the other choices are the ones proposed), presses
-Install, then logs every change of the install with its time (`drive-setup.log`) and keeps a screenshot of each question
-and of each stop. A step that fails is tried again by the page itself; the run ends when the agent is ready, or when the
-page waits for a person, with what the program said. The tunnel has a port of its own: this Mac's own Alta OS can stay
-open.
+| Need | Command |
+|---|---|
+| Is Claude ready for the tests? | `zsh scripts/vm-test/claude-test-token.sh --check` |
+| Make it ready | `zsh scripts/vm-test/claude-test-token.sh` |
+| Claude Code of a VM signed in | `zsh scripts/vm-test/claude-test-token.sh --vm <vm>` |
+| Claude Code signed in for a test on this Mac, in a temporary home | `zsh scripts/vm-test/claude-test-token.sh --home <dir>` |
 
-`--mind local` needs a VM with 16 GB of memory (`prepare-vm.sh … --memory 16384`): below that, the setup offers Claude and
-ChatGPT only. `--mind claude` stops at the sign-in unless `install-app.sh --claude` stored the test token first, as
-Claude Code's own credentials (`~/.claude/.credentials.json`, `claudeAiOauth`): OpenClaw clears `CLAUDE_CODE_OAUTH_TOKEN`
-before it asks `claude auth status`, so a token in the environment alone is not enough. The token must belong to an
-organization that allows it: a refused one stops at "This account is refused".
+A token in the keychain proves nothing: Claude refuses it when its organization has no active subscription or does not
+allow it. So the check asks Claude a real question.
+
+### When the token is refused
+
+`claude-test-token.sh` then makes a new one, once a year at most while the subscription lives: Claude Code opens the
+browser on claude.ai, and the script waits 15 minutes.
+
+1. The script names the account signed in to this Mac's Claude Code. Use that one: its subscription is the active one.
+2. In a browser already signed in to claude.ai, choose the organization with the subscription, then **Authorize**. The
+   owner's coding agent may do this when the owner agreed to it.
+3. The script reads the token by itself, checks that Claude answers, and only then replaces the kept one.
+
+A password or a sign-in code is typed by the owner, never by an agent. An agent that meets one leaves the script
+waiting, and asks for that one thing, naming the page; it never goes on without Claude or with another model instead.
+Exit 3 is not a refusal: Claude could not be reached, or the account is at its limit; a new token would change nothing.
+
+Never copy the Mac's own sign-in (`Claude Code-credentials` in the keychain) into a VM: its refresh token is used by one
+machine at a time, and the Mac would be signed out.
 
 ## What it does not test
 
-- **The browser sign-in at claude.ai.** A person signs in there; a script cannot, and should not, with anyone's
-  account. The Claude way starts from Claude Code already signed in with your test token
-  (the token in `~/.claude/.credentials.json` in the VM, mode 600, and `hasCompletedOnboarding` in `~/.claude.json`, as
-  Claude Code's first run writes it). Everything after (OpenClaw on Claude, the Daemon answering) is real.
-  The sign-in card itself is tested with fakes (`tests/ui/signin.spec.ts`, `tests/e2e/signin.write.spec.ts`).
+- **The browser sign-in at claude.ai, in the VM.** The run starts from Claude Code already signed in with the test token
+  (`~/.claude/.credentials.json` in the VM, mode 600). Everything after (OpenClaw on Claude, the agent answering) is
+  real. The sign-in card itself is tested with fakes (`tests/ui/signin.spec.ts`, `tests/e2e/signin.write.spec.ts`).
 - **Gatekeeper's first-launch question** ("downloaded from the Internet, open it?"): `spctl` checks the app is accepted,
   then the quarantine is lifted, since that dialog cannot be clicked from SSH.
 - **macOS's admin password dialogs**: `--sudo-free` lets `sudo` run without a password in the test VM only. A VM made

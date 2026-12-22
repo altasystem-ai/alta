@@ -6,20 +6,21 @@
 //
 // The questions are answered (--mind, --memory, --agent, --name; every other choice is the one proposed), Install is
 // pressed, then every change of the install is logged with its time, and a screenshot kept of each stop. A step that
-// fails is tried again by the page itself; the run ends when the page says the agent is ready, or when it waits for a
-// person, with what the program said.
+// fails is tried again by the page itself; the run ends when the page says the agent is ready and the agent has answered
+// a question through OpenClaw, or when the page waits for a person, with what the program said.
 //
-//   node scripts/vm-test/drive-setup.mjs --vm <vm> [--mind local|claude] [--memory local] [--agent Nova] [--name Ada]
+//   node scripts/vm-test/drive-setup.mjs --vm <vm> [--mind claude|local] [--memory local] [--agent Nova] [--name Ada]
 //        [--stall 1500000] [--out DIR]
 import { spawn, execFileSync } from "node:child_process";
 import { appendFileSync, mkdirSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
+import { parse } from "../../runtimes/openclaw/exec/agent-message.mjs";
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const VM = arg("vm", "alta-vmtest"), AGENT = arg("agent", "Nova"), NAME = arg("name", "Ada");
-const WANT = [arg("mind", "local"), arg("memory", "local")].map(w => ({ local: "On this Mac", claude: "Claude" })[w] ?? w);
+const WANT = [arg("mind", "claude"), arg("memory", "local")].map(w => ({ local: "On this Mac", claude: "Claude" })[w] ?? w);
 const OUT = arg("out", join(process.env.HOME, ".alta-vm-test", "runs", VM));
 const SSH = process.env.VM_SSH ?? join(process.env.HOME, ".alta-vm-test", "ssh");
 const STALL_MS = Number(arg("stall", String(25 * 60 * 1000)));
@@ -57,7 +58,7 @@ for (let last = ""; ;) {
   log(`question: ${last}`);
   await shot(last);
   if (await part("install").count()) break;
-  if (await setup.locator("alta-signin").count()) await finish(1, `"${last}" needs an account: a person's step (--claude of install-app.sh signs in before)`);
+  if (await setup.locator("alta-signin").count()) await finish(1, `"${last}" needs an account: install-app.sh --claude signs in before (claude-test-token.sh)`);
   if (await part("keep").count()) { await part("keep").click(); continue; }
   const names = part("field-input");
   if (await names.count()) { await names.nth(0).fill(AGENT); await names.nth(1).fill(NAME); }
@@ -67,11 +68,25 @@ for (let last = ""; ;) {
 await part("install").click({ timeout: 60_000 });
 log("Install pressed");
 
+/** One question to the agent, in the VM, as the app sends it: the end of the test is its real answer. */
+async function askAgent() {
+  // A login shell, plus where the setup puts OpenClaw and its Node.
+  const cmd = `/bin/zsh -lc 'export PATH="$HOME/.openclaw/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"; openclaw agent --agent main --timeout 300 --message-file - --json'`;
+  log("question to the agent: 17 times 3");
+  let out;
+  try { out = execFileSync(SSH, [VM, cmd], { encoding: "utf8", input: "How much is 17 times 3? Answer with the number only.", timeout: 360_000 }); }
+  catch (e) { log(`${e.stdout ?? ""}\n${e.stderr ?? e}`.trim().slice(-2000)); return finish(1, "installed, but the agent did not answer"); }
+  const reply = parse(out), model = /"model": ?"([^"]+)"/.exec(out)?.[1] ?? "?";
+  log(`answer (${model}): ${reply}`);
+  if (!/\b51\b/.test(reply)) return finish(1, "installed, but the agent's answer is not the right one");
+  return finish(0, "installed, the agent answers");
+}
+
 // The install: it goes on by itself. Percentages and countdowns are not changes.
 let before = new Set(), key = "", moved = Date.now(), held = 0;
 for (;;) {
   await page.waitForTimeout(2000);
-  if ((await setup.getAttribute("data-state")) === "done") await finish(0, "installed, the agent is ready");
+  if ((await setup.getAttribute("data-state")) === "done") await askAgent();
   const text = await setup.innerText().catch(() => "");
   const lines = text.split("\n").map(l => l.trim()).filter(l => l && !/^\d+ ?%$|minutes? left$| in \d+ s\./.test(l));
   if (lines.join("\n") !== key) {
