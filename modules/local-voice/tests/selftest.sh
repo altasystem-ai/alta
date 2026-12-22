@@ -61,6 +61,8 @@ print 'rec' > $T/me.m4a
 t "clone: a recording becomes the voice, with the reference sentence" eval 'lv clone $T/me.m4a && grep -q "\"mode\": \"clone\"" $V/voice.json && grep -q "Je suis ton Daemon" $V/voice.json'
 t "unknown preset refused" not lv preset nobody
 t "say: no server, the engine speaks with the saved reference" eval 'lv say "Bonjour" $T/l.wav && [[ -f $T/l.wav ]] && tail -1 $T/gen.log | grep -q -- "--ref_audio $V/reference.wav"'
+lv preset ryan --lang en >/dev/null
+t "say: the language of the voice, or the one asked for, even when it is the owner's" eval 'lv say "Hello" $T/l.wav && tail -1 $T/gen.log | grep -q -- "--lang_code en" && lv say "Bonjour" $T/l.wav --lang fr && tail -1 $T/gen.log | grep -q -- "--lang_code fr"'
 t "nothing was written inside the checkout" eval '[[ $(git -C $ROOT status --porcelain --untracked-files=all -- . 2>/dev/null) == $GIT0 ]]'
 print "local-voice selftest: $pass passed, $failn failed"
 (( failn == 0 ))
