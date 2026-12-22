@@ -10,12 +10,23 @@ const PROGRAMS = {
   // One file per service, as the keychain holds it.
   security: `#!/bin/sh
 if [ "$1" = -i ]; then read -r l; s=$(echo "$l" | sed 's/.* -s \\([^ ]*\\) .*/\\1/'); echo "$l" | sed 's/.* -w "\\(.*\\)"$/\\1/' > "$STORE/$s"; exit; fi
+[ "$1" = unlock-keychain ] && exit 0
 cat "$STORE/$3" 2>/dev/null || exit 44
 `,
   rmapi: `#!/bin/sh
 case "$1" in
   account) grep -q GOOD "$RMAPI_CONFIG" && echo "User: a@example.com, SyncVersion: 1.5" || { echo "failed to authenticate"; exit 1; };;
   ls) read -r code; [ "$code" = abcdefgh ] || { echo "wrong code"; exit 2; }; printf 'devicetoken: GOOD\\nusertoken: x\\n' > "$RMAPI_CONFIG";;
+esac
+`,
+  // gog's store is the folder it is given; Google refuses every token but GOOD.
+  gog: `#!/bin/sh
+while [ "\${1#--}" != "$1" ]; do [ "$1" = --color ] && shift; shift; done
+d="\${GOG_HOME:-$HOME/gog}"; mkdir -p "$d"
+case "$1 $2 $3" in
+  "auth credentials set") cat > "$d/client";;
+  "auth tokens import") cat > "$d/token";;
+  "auth list --json") grep -q GOOD "$d/token" && echo '{"accounts":[{"valid":true}]}' || echo '{"accounts":[{"valid":false,"error":"invalid_grant"}]}';;
 esac
 `,
   vmssh: `#!/bin/sh
@@ -59,6 +70,18 @@ describe("test:accounts", () => {
     expect(r).toMatchObject({ code: 0, out: "reMarkable: signed in on alta-test\n" });
     expect(readFileSync(join(dir, "vm", "Library", "Application Support", "rmapi", "rmapi.conf"), "utf8")).toBe(conf);
     expect(existsSync(join(dir, "home", "Library"))).toBe(false);
+  });
+  it("Google: asked in a store of its own, then signed in in the VM once gog is there", () => {
+    const google = (token: string) => put("google", JSON.stringify({ client: { installed: { client_id: "c" } }, token: { email: "a@example.com", refresh_token: token } }));
+    expect(run("--check", "--only", "google")).toMatchObject({ code: 1, out: "Google: missing\n" });
+    google("OLD");
+    expect(run("--check", "--only", "google", "--json").out).toContain('"refused"');
+    google("GOOD");
+    expect(run("--check", "--only", "google")).toMatchObject({ code: 0, out: "Google: ready\n" });
+    expect(existsSync(join(dir, "home", "gog"))).toBe(false);
+    expect(run("--vm", "alta-test", "--only", "google")).toMatchObject({ code: 0, out: "Google: signed in on alta-test\n" });
+    expect(JSON.parse(readFileSync(join(dir, "vm", "gog", "token"), "utf8"))).toEqual({ email: "a@example.com", refresh_token: "GOOD" });
+    expect(JSON.parse(readFileSync(join(dir, "vm", "gog", "client"), "utf8"))).toEqual({ installed: { client_id: "c" } });
   });
   it("--vm fails on an account the test asked for and does not have", () => {
     expect(run("--vm", "alta-test", "--only", "remarkable").code).toBe(1);

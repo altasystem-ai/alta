@@ -113,12 +113,14 @@ command on another Mac connects that developer's accounts. After that, no test a
 | `claude` | An **Authorize** on claude.ai ([below](#the-claude-account-of-the-tests)) |
 | `remarkable` | A one-time code of my.remarkable.com. It makes a pairing of its own: this Mac's pairing stays as it is |
 | `telegram` | The token of a bot made for the tests with @BotFather. Never a bot in use: Telegram gives a bot's messages to one machine at a time |
+| `google` | A sign-in on Google's page, read only (Gmail, Calendar), with an account for the tests. It needs `gog` (`brew install gogcli`) and is kept apart: this Mac's own Google connection stays as it is |
 
 Enter skips one. Codes and tokens are typed by the developer, never by their coding agent; the agent uses what is there:
 
 - `npm run test:accounts -- --check` says in one line per account whether it answers (`--only claude,remarkable`, `--json`).
   Exit 0: all answer; 1: one is missing or refused; 3: a service could not be asked.
-- `npm run test:accounts -- --vm <vm>` signs a test VM in with them.
+- `npm run test:accounts -- --vm <vm>` signs a test VM in with them. Google comes once the app has installed `gog` there
+  (its Google chart does): before that, the command says so; run it again with `--only google` afterwards.
 - `npm run test:accounts -- --connect remarkable` connects one again.
 
 A test whose account is missing says which one and gives this command; it never counts what it skipped as tested.

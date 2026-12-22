@@ -54,6 +54,19 @@ describe("the parts' conditions, written by the run engine", () => {
     R = await import("../server/lib/releases.mjs" as any);
   });
 
+  it("a reading made before the chart was removed and added again says nothing of the new install", () => {
+    const at = "2026-12-07T13:00:00.000Z", key = "night-desk/agent";
+    const part = (installedAt: string, replaced?: unknown) => {
+      const d = D.buildDocument({ target: "m-test01", at, guard: { proofs: {}, parts: { [key]: { status: "ok", lastAt: Date.parse("2026-12-07T12:00:00Z"), checks: ["pass"] } } },
+        releases: [{ record: { ...rel(), installedAt, ...(replaced ? { replaced } : {}) }, chart: CHART, raw: CHART, chosen: {} }] });
+      return d.releases[0].objects.find((o: any) => o.id.endsWith("part/agent"));
+    };
+    expect(part("2026-12-07T11:00:00Z")).toMatchObject({ sync: "synced" });
+    expect(part("2026-12-07T12:30:00Z")).toMatchObject({ sync: "unknown", reason: "NotObserved" });
+    // A new revision of the same install (a value changed): its last reading stands until the next one.
+    expect(part("2026-12-07T12:30:00Z", { revision: 1, version: "1.0.0" })).toMatchObject({ sync: "synced" });
+  });
+
   it("the keys: a part step only, of an installed chart's install, rollback or `from` quest", () => {
     expect(C.partTag(QUEST, step("part-agent"))).toEqual({ chart: "night-desk", step: "part-agent", revision: 1, check: { type: "agent", id: "keeper" } });
     expect(C.partTag({ uid: "core.night-desk.rollback" }, step("part-schedule"))).toMatchObject({ step: "part-schedule" });

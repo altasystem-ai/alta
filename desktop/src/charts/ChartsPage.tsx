@@ -8,7 +8,7 @@
 // which plays this same drawer for that space (`ChartAdd` with `into`). The
 // removal and a value's change of an instance of a space carry it: `…/remove?space=<space>`, `…/change/<v>?space=<space>`.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { addable, answeredRequires, setupUses, chartDetailOf, chartGuideOf, instanceKey, questSpace, requiresInSpace, spaceClient, textOf, valueEditOf, valuesWith, type AltaClient, type ValueEdit, type ListedChart, type SpaceChart, type SystemSource, type ChartDetail } from "@altasystem/ui-core";
+import { addable, answeredRequires, setupUses, chartDetailOf, chartGuideOf, instanceKey, questSpace, requiresInSpace, spaceClient, textOf, valueEditOf, valuesWith, type AltaClient, type ValueEdit, type ListedChart, type SpaceChart, type SystemDocument, type SystemSource, type ChartDetail } from "@altasystem/ui-core";
 import { missingRequires, requiresFirst, type Session } from "../journey/session";
 import { chartsHash, spacesHash, type ChartsRoute } from "../chrome/pages";
 import { currentOf, keptSpace, PICK_SPACE, useCurrentSpace, type SpaceItem } from "../chrome/workspace";
@@ -17,6 +17,7 @@ import { chartsSource } from "./source";
 import { CatalogUpdate } from "./CatalogUpdate";
 import { listIn, nameOf } from "../system/accounts-words";
 import { t as tAccounts } from "../system/strings-accounts";
+import { TodoRows } from "../system/TodoRows";
 
 type Go = (hash: string) => void;
 const goTo: Go = hash => { location.hash = hash; };
@@ -245,6 +246,7 @@ function ChartDetailPage({ session, lang, source, agent, example, chart }: P & {
   const el = useRef<DetailEl | undefined>(undefined);
   const [missing, setMissing] = useState(false);
   const [title, setTitle] = useState<unknown>();
+  const [doc, setDoc] = useState<SystemDocument | null>(null);
   useEffect(() => {
     const d = document.createElement("alta-chart-detail") as DetailEl;
     let gone = false, again: ReturnType<typeof setTimeout> | undefined;
@@ -273,7 +275,7 @@ function ChartDetailPage({ session, lang, source, agent, example, chart }: P & {
       // Not added anywhere on this machine (no release in the document, none listed here): its page is the drawer that
       // adds it, never the page of a chart added.
       if (doc && !c.installed && !doc.releases.some(x => x.chart === chart)) { location.replace(chartsHash({ chart, act: "add" })); return; }
-      setTitle(c.title);
+      setTitle(c.title); setDoc(doc);
       const history = !session.demo && session.client.chartHistory ? (await session.client.chartHistory(chart).catch(() => null))?.releases ?? [] : [];
       if (gone) return;
       const detail = chartDetailOf(c, doc, history, catalog);
@@ -285,12 +287,15 @@ function ChartDetailPage({ session, lang, source, agent, example, chart }: P & {
   }, [session, source, chart]);
   useEffect(() => { if (agent) el.current?.setAttribute("agent", agent); }, [agent]);
   useEffect(() => { el.current?.setAttribute("lang", lang); }, [lang]);
+  const todo = doc?.todo.filter(t => t.chart === chart) ?? [];
   return (
     <main className="main charts" id="charts">
       <div className="page page-wide">
         <p className="eyebrow"><a className="link" href="#charts">{tr(lang, "charts.back")}</a> / <span>{title ? textOf(title as never, lang) : chart}</span></p>
         {example && <p className="notice" role="note">{tr(lang, "charts.demo")}</p>}
         {missing && <p className="notice" role="note">{tr(lang, "charts.missing")}</p>}
+        {/* What is left to do on it (an install left halfway, a proof that fails): the document's todos, each resumed from here. */}
+        {!!todo.length && <TodoRows todo={todo} connections={doc!.connections} lang={lang} />}
         <div className="charts-detail" ref={box} />
       </div>
     </main>
@@ -330,7 +335,7 @@ function ChartRemove({ session, lang, source, chart, space }: P & { chart: strin
   const [asked, setAsked] = useState(false);
   // Refused (any reason but InUse): the server's own words, so the page never says a reason it did not give.
   const [failed, setFailed] = useState<string>();
-  // Refused because other agents use this connector (409 InUse): who, as the document says it (its connection's `usedBy`).
+  // Refused because other agents use this connector (409 InUse): who, as the refusal names them (the document may not list them yet).
   const [inUse, setInUse] = useState<{ chart: string; list: string }>();
   useEffect(() => {
     if (!asked) return;
@@ -353,13 +358,12 @@ function ChartRemove({ session, lang, source, chart, space }: P & { chart: strin
       });
       j.onboarding = { schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: r.quest }] };
       box.current?.append(j);
-    })().catch(async (e: { reason?: string; code?: string; message?: string }) => {
+    })().catch(async (e: { reason?: string; code?: string; message?: string; usedBy?: string[] }) => {
       if (gone) return;
       if (e?.reason !== "InUse") { setFailed(e?.code || e?.message || "error"); setAsked(false); return; }
       const [doc, catalog] = await Promise.all([source.system().catch(() => null), source.charts().catch(() => [])]);
-      const row = doc?.connections.find(c => c.chart === chart);
       const title = catalog.find(c => c.id === chart)?.title;
-      if (!gone) setInUse({ chart: title ? textOf(title as never, lang) : chart, list: listIn(lang, (row?.usedBy ?? []).map(ref => nameOf(ref, doc, catalog, lang))) });
+      if (!gone) setInUse({ chart: title ? textOf(title as never, lang) : chart, list: listIn(lang, (e.usedBy ?? []).map(ref => nameOf(ref, doc, catalog, lang))) });
       setAsked(false);
     });
     return () => { gone = true; j?.remove(); };

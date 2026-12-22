@@ -85,8 +85,8 @@ never above it:
 
 ### The real tests have their accounts
 
-Each developer connects their test accounts once (`npm run test:accounts`: Claude, the reMarkable, Telegram). Before a real
-test, `npm run test:accounts -- --check` says which ones answer; `--vm <vm>` signs a test VM in.
+Each developer connects their test accounts once (`npm run test:accounts`: Claude, the reMarkable, Telegram, Google).
+Before a real test, `npm run test:accounts -- --check` says which ones answer; `--vm <vm>` signs a test VM in.
 
 A test on a real machine never stops at Claude's sign-in, and never reports "no Claude account": the account of the tests
 is kept on the owner's Mac. `zsh scripts/vm-test/claude-test-token.sh` checks that Claude answers with it, and makes it

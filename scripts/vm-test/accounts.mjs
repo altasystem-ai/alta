@@ -14,10 +14,13 @@
 //   remarkable   a pairing of its own of rmapi, never this Mac's: made with a one-time code of my.remarkable.com
 //   telegram     the token of a bot made for the tests with @BotFather. Never a bot in use: Telegram gives a bot's
 //                messages to one machine at a time
+//   google       a sign-in of its own with Google's page, read only (Gmail, Calendar), in a store of its own of gog:
+//                this Mac's own Google connection is neither used nor changed. In a VM, once the app installed gog there
 //
 // A secret goes from the keychain to the service, or to the VM on standard input: never on a screen, in an argument, a
 // log or a file of the repository. A driver of the tests reads one with `kept(id)`.
 import { execFileSync, spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -25,6 +28,7 @@ import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CLAUDE = join(HERE, "claude-test-token.sh");
+const GOOGLE = join(HERE, "..", "..", "modules", "google-tools", "alta-google");
 const SSH = process.env.VM_SSH ?? join(process.env.HOME, ".alta-vm-test", "ssh");
 const READY = "ready", MISSING = "missing", REFUSED = "refused", UNKNOWN = "not asked";
 const service = id => `alta-test-${id}`;
@@ -41,13 +45,13 @@ function keep(id, secret) {
   if (kept(id) !== secret) throw new Error("the keychain did not keep it");
 }
 
-/** What a person types, not shown on the screen. */
-function typed(question) {
+/** What a person types: not shown on the screen, unless it is no secret (`shown`). */
+function typed(question, shown = false) {
   process.stderr.write(question);
   const quiet = on => spawnSync("stty", [on ? "-echo" : "echo"], { stdio: ["inherit", "ignore", "ignore"] });
-  quiet(true);
+  if (!shown) quiet(true);
   try { return execFileSync("head", ["-n", "1"], { stdio: ["inherit", "pipe", "ignore"], encoding: "utf8" }).trim(); }
-  finally { quiet(false); process.stderr.write("\n"); }
+  finally { if (!shown) { quiet(false); process.stderr.write("\n"); } }
 }
 
 const rmapi = () => [join(process.env.HOME, ".local", "bin", "rmapi"), "/opt/homebrew/bin/rmapi", "/usr/local/bin/rmapi"].find(existsSync)
@@ -63,6 +67,19 @@ function withRmapi(conf, args, input) {
 }
 const NETWORK = /timed? ?out|no such host|network|connection (refused|reset)|unreachable|50[0-9]/i;
 const NO_RMAPI = "rmapi is not on this Mac (Alta OS installs it with the reMarkable; or github.com/ddvk/rmapi, release v0.0.35, in ~/.local/bin)";
+
+const gog = () => ["/opt/homebrew/bin/gog", "/usr/local/bin/gog"].find(existsSync) ?? (spawnSync("which", ["gog"], { encoding: "utf8" }).stdout.trim() || null);
+const NO_GOG = "gog is not on this Mac (brew install gogcli)";
+/** Work with a gog of its own: its settings, its client and its tokens in a folder deleted afterwards, never the keychain. */
+function withGog(work) {
+  const dir = mkdtempSync(join(tmpdir(), "alta-gog-"));
+  const env = { ...process.env, XDG_CONFIG_HOME: dir, GOG_HOME: join(dir, "gog"), GOG_KEYRING_BACKEND: "file", GOG_KEYRING_PASSWORD: randomBytes(24).toString("hex"), ALTA_GOG: gog() };
+  const run = (args, input = "") => {
+    const r = spawnSync(gog(), ["--no-input", "--color", "never", ...args], { env, input, encoding: "utf8", timeout: 120_000 });
+    return { ok: r.status === 0, out: r.stdout ?? "", said: `${r.stdout ?? ""}${r.stderr ?? ""}` };
+  };
+  try { return work({ dir, env, run }); } finally { rmSync(dir, { recursive: true, force: true }); }
+}
 
 async function bot(token) {
   // Telegram takes the token in the address: an error is said in our words, never with the address.
@@ -118,6 +135,44 @@ export const ACCOUNTS = {
     },
     // Nothing to put in place: the test types the token in the app, as a person does.
   },
+  google: {
+    label: "Google",
+    async check() {
+      const g = kept("google");
+      if (!g) return { state: MISSING };
+      if (!gog()) return { state: UNKNOWN, says: NO_GOG };
+      const { client, token } = JSON.parse(g);
+      return withGog(({ run }) => {
+        if (!run(["auth", "credentials", "set", "-"], JSON.stringify(client)).ok || !run(["auth", "tokens", "import", "-"], JSON.stringify(token)).ok) return { state: UNKNOWN, says: "gog did not take the account" };
+        const r = run(["auth", "list", "--json", "--check"]);
+        let a; try { a = JSON.parse(r.out).accounts?.[0]; } catch { /* said below */ }
+        if (a?.valid === true) return { state: READY };
+        const why = a ? String(a.error ?? "") : r.said;
+        return /invalid_grant|expired or revoked|unauthorized_client|invalid_client/i.test(why) ? { state: REFUSED, says: "Google refuses the sign-in kept" } : { state: UNKNOWN, says: "Google did not answer" };
+      });
+    },
+    async connect() {
+      if (!gog()) { console.log(NO_GOG); return false; }
+      const email = typed("Google: the address of an account for the tests, its page opens in the browser (Enter: skip): ", true);
+      if (!email) return false;
+      return withGog(({ dir, env, run }) => {
+        if (spawnSync("python3", ["-I", GOOGLE, "connect", "--email", email], { env, stdio: "inherit" }).status !== 0) return false;
+        const own = [env.ALTA_GOOGLE_CLIENT, join(dir, "alta", "google", "client.json")].find(f => f && existsSync(f)), out = join(dir, "token.json");
+        if (!own || !run(["auth", "tokens", "export", email, "--out", out]).ok) { console.log("gog did not give the sign-in back."); return false; }
+        keep("google", JSON.stringify({ client: { installed: JSON.parse(readFileSync(own, "utf8")).installed }, token: JSON.parse(readFileSync(out, "utf8")) }));
+        return true;
+      });
+    },
+    // In the VM's own keychain, as gog keeps it there; `admin` is the password of the blank images, no secret. The app
+    // brings gog with its Google chart: before that there is nothing to sign in.
+    toVm: vm => {
+      const { client, token } = JSON.parse(kept("google"));
+      const r = spawnSync(SSH, [vm, `PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"; command -v gog >/dev/null || exit 9; security unlock-keychain -p admin; IFS= read -r c; IFS= read -r t; printf '%s' "$c" | gog --no-input auth credentials set - && printf '%s' "$t" | gog --no-input auth tokens import -`],
+        { input: `${JSON.stringify(client)}\n${JSON.stringify(token)}\n`, stdio: ["pipe", "ignore", "ignore"] });
+      if (r.status === 9) return "gog is not installed there yet";
+      if (r.status !== 0) throw new Error(`Google: ${vm} did not take the account`);
+    },
+  },
 };
 
 async function main(argv) {
@@ -131,7 +186,8 @@ async function main(argv) {
     for (const id of ids) {
       if (!ACCOUNTS[id].toVm) continue;
       if (id !== "claude" && !kept(id)) { console.log(`${ACCOUNTS[id].label}: ${MISSING}, not signed in`); if (has("--only")) return 1; continue; }
-      ACCOUNTS[id].toVm(value("--vm"));
+      const not = ACCOUNTS[id].toVm(value("--vm"));
+      if (typeof not === "string") { console.log(`${ACCOUNTS[id].label}: not signed in (${not})`); if (has("--only")) return 1; continue; }
       console.log(`${ACCOUNTS[id].label}: signed in on ${value("--vm")}`);
     }
     return 0;
