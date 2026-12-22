@@ -42,7 +42,7 @@ export const UNDO_STEP = /^undo-[a-z0-9][a-z0-9-]{0,63}$/;
 /** A program name of a `bin` check (found by the server's lib/bins.mjs). */
 export const BIN_NAME = /^[a-z0-9][a-z0-9._+-]{0,63}$/;
 /** The parts of the Alta install a `part` check reads (engine/STEPS.md; the executors' ALTA_PARTS). */
-export const INSTALL_PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "modules"] as const;
+export const INSTALL_PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "modules", "upkeep"] as const;
 /**
  * The inputs a part of the Alta install is applied with, that its marker keeps (engine/STEPS.md §4): `alta-step
  * --model`, `--channel`, `--embeddings` and `--database`. A `part` check may name them (`inputs`): it passes only when the part was applied with them.

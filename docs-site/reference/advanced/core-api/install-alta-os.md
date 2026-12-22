@@ -25,7 +25,7 @@ const INSTALL_SCHEMA = "alta.install/0.1"
 The parts, each a separate, idempotent command (P2: "machine only" is the only mode).
 
 ```ts
-type Part = "machine" | "mind" | "tools" | "memory" | "agents" | "map" | "modules";
+type Part = "machine" | "mind" | "tools" | "memory" | "agents" | "map" | "modules" | "upkeep";
 ```
 
 ### `PARTS` <Badge type="info" text="const" />

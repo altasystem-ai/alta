@@ -360,7 +360,7 @@ Reads what an install part would do (`alta-step <part> plan`); changes nothing.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `part` | choice | `machine`, `mind`, `tools`, `memory`, `agents`, `map`, `modules` | yes |
+| `part` | choice | `machine`, `mind`, `tools`, `memory`, `agents`, `map`, `modules`, `upkeep` | yes |
 | `steps` | text | `^[A-Z][0-9]{0,2}(,[A-Z][0-9]{0,2}){0,31}$` | no |
 | `model` | choice | `local`, `claude`, `codex` | no |
 | `channel` | choice | `telegram`, `none` | no |
@@ -390,7 +390,7 @@ Applies an install part (`alta-step <part> apply`), with progress.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `part` | choice | `machine`, `mind`, `tools`, `memory`, `agents`, `map`, `modules` | yes |
+| `part` | choice | `machine`, `mind`, `tools`, `memory`, `agents`, `map`, `modules`, `upkeep` | yes |
 | `steps` | text | `^[A-Z][0-9]{0,2}(,[A-Z][0-9]{0,2}){0,31}$` | no |
 | `model` | choice | `local`, `claude`, `codex` | no |
 | `channel` | choice | `telegram`, `none` | no |
@@ -421,7 +421,7 @@ Checks an install part (`alta-step <part> check`); changes nothing.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `part` | choice | `machine`, `mind`, `tools`, `memory`, `agents`, `map`, `modules` | yes |
+| `part` | choice | `machine`, `mind`, `tools`, `memory`, `agents`, `map`, `modules`, `upkeep` | yes |
 | `steps` | text | `^[A-Z][0-9]{0,2}(,[A-Z][0-9]{0,2}){0,31}$` | no |
 | `model` | choice | `local`, `claude`, `codex` | no |
 | `channel` | choice | `telegram`, `none` | no |
