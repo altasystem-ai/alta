@@ -68,7 +68,7 @@ function withRmapi(conf, args, input) {
 const NETWORK = /timed? ?out|no such host|network|connection (refused|reset)|unreachable|50[0-9]/i;
 const NO_RMAPI = "rmapi is not on this Mac (Alta OS installs it with the reMarkable; or github.com/ddvk/rmapi, release v0.0.35, in ~/.local/bin)";
 
-const gog = () => ["/opt/homebrew/bin/gog", "/usr/local/bin/gog"].find(existsSync) ?? (spawnSync("which", ["gog"], { encoding: "utf8" }).stdout.trim() || null);
+const gog = () => spawnSync("which", ["gog"], { encoding: "utf8" }).stdout.trim() || (["/opt/homebrew/bin/gog", "/usr/local/bin/gog"].find(existsSync) ?? null);
 const NO_GOG = "gog is not on this Mac (brew install gogcli)";
 /** Work with a gog of its own: its settings, its client and its tokens in a folder deleted afterwards, never the keychain. */
 function withGog(work) {

@@ -83,6 +83,7 @@ the only one asked is the agent's own, a few short questions.
 | `agent` | a new session, a question | the right answer in the session |
 | `transcription` | nothing: a voice note made with `say` | the agent program writes down its words |
 | `voice` | Local voice added from Charts | it says a sentence, whose words are written down |
+| `resume` | Briefs added from Charts and left halfway, then Resume on its page | its install is done |
 | `briefs` | Briefs added from Charts, a brief asked in a session | a new PDF |
 | `delivery` | nothing | the same PDF on the reMarkable, or in iCloud Drive |
 | `automation` | a new automation, made and run, then removed | its run ended well, and the file it had to write |
