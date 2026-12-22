@@ -222,6 +222,30 @@ describe("the server's document against the fake runtimes", () => {
     await round();
   });
 
+  it("while the machine installs something, a part with no condition whose check fails is not judged: no drift, no todo, read again after", async () => {
+    const f = join(state, "charts", "clock", "release.json"), rec = JSON.parse(readFileSync(f, "utf8"));
+    const { "part-daily": _, ...rest } = rec.conditions;
+    const guardFile = join(state, "guard", "state.json"), st = JSON.parse(readFileSync(guardFile, "utf8"));
+    for (const k of Object.keys(st.parts)) if (k.endsWith("clock/daily")) delete st.parts[k];
+    writeFileSync(guardFile, JSON.stringify(st));
+    writeFileSync(f, JSON.stringify({ ...rec, conditions: rest }));
+    const job = join(state, "jobs", "install-1.json");
+    mkdirSync(join(state, "jobs"), { recursive: true });
+    writeFileSync(job, JSON.stringify({ state: "running", startedAt: doc().at }));
+    const failing = async (c: any) => ({ status: c.type === "automation" ? "fail" : "pass" });
+    await round(failing);
+    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "unknown", health: "unknown", reason: "NotObserved" });
+    expect(doc().todo.some((t: any) => t.step === "part-daily")).toBe(false);
+    // The install is over and its check still fails: a drift, with its todo.
+    writeFileSync(job, JSON.stringify({ state: "done", startedAt: doc().at }));
+    await round(failing);
+    expect(obj("clock", "proof/part/daily")).toMatchObject({ sync: "out-of-sync", reason: "PartDrift" });
+    expect(doc().todo).toContainEqual(expect.objectContaining({ chart: "clock", step: "part-daily" }));
+    rmSync(job);
+    writeFileSync(f, JSON.stringify(rec));
+    await round();
+  });
+
   it("a part whose proof failed when its run ended (ProofFails) is read again: once it passes, it is Ready, no todo", async () => {
     const f = join(state, "charts", "clock", "release.json"), rec = JSON.parse(readFileSync(f, "utf8"));
     writeFileSync(f, JSON.stringify({ ...rec, conditions: { ...rec.conditions, "part-daily": { state: "Failed", reason: "ProofFails", since: "2026-12-07T00:00:00Z" } } }));

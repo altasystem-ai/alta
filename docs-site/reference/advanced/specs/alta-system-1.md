@@ -60,7 +60,8 @@ at every round, when this install applies it here (its `when` holds and its exec
 when every check passes it is there already (the install found it "already there", or an installer applied it), and the
 guard writes it `Ready`; when a check fails it is not as the chart wants it now (an installer applied it with other
 inputs, or it was never applied): `out-of-sync` and `degraded` (`PartDrift`), with its todo, and no condition is
-written. A part this install does not apply here is not listed. A part whose last run left it `Failed` (its apply, its job or its proof failed) or `Unknown` (its
+written. While the machine installs something (an apply holds the engine's lock, or a job runs), such a failing check is
+not judged: the part may be the one being installed, and it is read again at the next round. A part this install does not apply here is not listed. A part whose last run left it `Failed` (its apply, its job or its proof failed) or `Unknown` (its
 proof unverifiable, its job lost) is read at every round, whatever applied it since (the install, a repair, the
 engine's own command), and the guard writes its condition by the reading: every check passes, `Ready`; one fails,
 `Failed` (its reason kept when it was `Failed`, else `ProofFails`); unverifiable, unchanged. Its `part/<id>` proof
