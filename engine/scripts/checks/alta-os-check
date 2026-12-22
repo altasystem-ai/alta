@@ -570,7 +570,11 @@ def main():
         fails += f_core; warns += w_core
     # private automations (plan 2026-11-27 engine flip §5): an exported job of a personal_content agent, labelled
     # private (MANIFEST `private: true`, labels, "[private]") or flagged private must carry only redaction markers, never its plain text
-    priv_agents, n_agents = automation_privacy.private_agents()
+    try:
+        priv_agents, n_agents = automation_privacy.private_agents()
+    except ValueError as e:
+        fails.append(str(e))
+        priv_agents, n_agents = set(), 1
     priv_ids = automation_privacy.manifest_private_ids(man)
     if not n_agents:
         warns.append(f"no agent config under {automation_privacy.agents_sources()}: private automations checked by their "

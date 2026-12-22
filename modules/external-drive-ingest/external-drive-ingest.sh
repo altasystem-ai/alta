@@ -87,6 +87,9 @@ def scan():
                 fd, temporary = tempfile.mkstemp(prefix=".import-", dir=library)
                 with os.fdopen(fd, "wb") as out, path.open("rb") as inp:
                     shutil.copyfileobj(inp, out)
+                # The date of the file is the date of the shot for a video or a sound without metadata: it goes with it.
+                taken = path.stat()
+                os.utime(temporary, ns=(taken.st_atime_ns, taken.st_mtime_ns))
                 digest = hashlib.sha256()
                 with open(temporary, "rb") as inp:
                     for block in iter(lambda: inp.read(1024 * 1024), b""):

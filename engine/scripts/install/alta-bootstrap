@@ -545,10 +545,20 @@ def expand(p):
 
 
 def write_private(path, text):
+    """The file is whole at every moment: written next to it (0600), then renamed over it. An install cut short leaves
+    the file before, never an empty or a cut one. A link keeps pointing at its file, which is the one replaced."""
+    path = os.path.realpath(path)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        f.write(text)
+    fd, tmp = tempfile.mkstemp(prefix=f".{os.path.basename(path)}.", dir=os.path.dirname(path))
+    try:
+        with os.fdopen(fd, "w") as f:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        os.unlink(tmp)
+        raise
 
 
 def engine_version():
@@ -1167,9 +1177,12 @@ def telegram_group_step(opts, ctx):
         return True
     if fresh and telegram_skipped(ctx.get("cfg")):
         drop_config_keys(["telegram"], ctx)
-    if key in (ctx.get("cfg") or {}):
+    before = (ctx.get("cfg") or {}).get(key)
+    if before is not None:
         replace_config_values({key: val})
         ctx["cfg"] = load_config()
+        if key == "telegram_group":
+            forget_topics(before, val, ctx)
     else:
         record({key: val}, ctx)
     R.line("OK", "O7 telegram", f"recorded {shown}")
@@ -1282,11 +1295,7 @@ def tg_find_step(opts, ctx):
     if any(k not in have_keys for k in found_keys):
         write_config({k: v for k, v in found_keys.items() if k not in have_keys}, config_path())
     ctx["cfg"] = load_config()
-    for aid in CORE_AGENTS:   # topics of another group are not this group's
-        a = ((ctx["cfg"].get("agents") or {}).get(aid) or {})
-        if a.get("telegram_topic") and str(have_keys.get("telegram_group")) != found["group"]:
-            write_agent_key(aid, "telegram_topic", "")
-    ctx["cfg"] = load_config()
+    forget_topics(have_keys.get("telegram_group"), found["group"], ctx)
     who = found["name"] + (f" @{found['username']}" if found["username"] else "")
     R.line("OK", "O7 telegram", f"found your group \"{found['title']}\" ({found['group']}); you: {who} "
                                 f"(Telegram id {found['owner']})")
@@ -1355,7 +1364,8 @@ def tg_api(token, method, params=None):
 
 
 def write_agent_key(aid, key, value):
-    """key = value under [agents.<aid>] in system.toml (table appended when absent); keeps every other line."""
+    """key = value under [agents.<aid>] in system.toml (table appended when absent, a key already there replaced: twice
+    the same key is a file that no longer parses); keeps every other line."""
     p = config_path()
     lines = open(p, encoding="utf-8").read().splitlines(True)
     hdr = f"[agents.{aid}]"
@@ -1365,8 +1375,20 @@ def write_agent_key(aid, key, value):
             lines[-1] += "\n"
         lines += ["\n", hdr + "\n", f"{key} = {toml_value(value)}\n"]
     else:
-        lines.insert(at + 1, f"{key} = {toml_value(value)}\n")
+        end = next((i for i in range(at + 1, len(lines)) if lines[i].lstrip().startswith("[")), len(lines))
+        had = next((i for i in range(at + 1, end) if re.match(rf"\s*{re.escape(key)}\s*=", lines[i])), None)
+        lines[at + 1 if had is None else had:at + 1 if had is None else had + 1] = [f"{key} = {toml_value(value)}\n"]
     write_private(p, "".join(lines))
+
+
+def forget_topics(before, group, ctx):
+    """The topics recorded for another group are not this group's: O8 creates them again there."""
+    if before is None or str(before) == str(group):
+        return
+    for aid in CORE_AGENTS:
+        if ((ctx["cfg"].get("agents") or {}).get(aid) or {}).get("telegram_topic"):
+            write_agent_key(aid, "telegram_topic", "")
+    ctx["cfg"] = load_config()
 
 
 def topics_step(opts, ctx):
@@ -3568,9 +3590,12 @@ def pg_distro():
 
 def pg_formula():
     """The postgresql@N formula pgvector ships the extension for (lowest of its build dependencies in `brew info
-    --json=v2 pgvector`), PG_FALLBACK when brew is missing or does not answer. Read once per run."""
+    --json=v2 pgvector`), PG_FALLBACK when brew is missing or does not answer. A cluster Alta already made keeps its own
+    major, whatever pgvector is built for today: another major's server refuses its data. Read once per run."""
     if "formula" not in PG_CHOICE and pg_distro():
         PG_CHOICE["formula"] = f"postgresql@{P.pg_major() or 16}"
+    if "formula" not in PG_CHOICE and (made := own_cluster_major()):
+        PG_CHOICE["formula"] = f"postgresql@{made}"
     if "formula" not in PG_CHOICE:
         f = PG_FALLBACK
         b = brew_bin()
@@ -3804,6 +3829,16 @@ def own_data_dir():
     return os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.join(HOME, ".local", "share"), "alta", "postgres")
 
 
+def own_cluster_major():
+    """The major version of Alta's own cluster (its PG_VERSION file), or None when there is no cluster yet."""
+    try:
+        with open(os.path.join(own_data_dir(), "PG_VERSION"), encoding="utf-8") as f:
+            v = f.read().strip()
+    except OSError:
+        return None
+    return int(v) if v.isdigit() else None
+
+
 def own_initdb(data):
     """initdb an EMPTY cluster as the owner: UTF8, trust on the loopback for the owner, peer on the socket. (rc, out, err)."""
     if pg_distro():
@@ -3932,9 +3967,13 @@ def s3_postgres_own(opts, port):
         os.makedirs(os.path.dirname(own_service_plist(data, PG_PORT)["StandardOutPath"]), exist_ok=True)
         with open(dst, "w", encoding="utf-8") as f:
             f.write(text)
-        rc, out, err = (0, "", "") if loaded and same else P.service_bootstrap(dst)
-        if loaded:
+        if loaded and same:
+            rc, out, err = 0, "", ""
             svc_restart(PG_SERVICE)
+        else:
+            if loaded:   # a restart would run the command the service manager read at the load, not the new one
+                svc_unload(PG_SERVICE)
+            rc, out, err = P.service_bootstrap(dst)
         if not pg_wait():
             return blocked("fail", f"{PG_SERVICE} (exit {rc}: {(err or out).strip()[:120]}): Postgres does not answer on "
                            f"{PG_HOST}:{PG_PORT} within {os.environ.get('ALTA_BOOTSTRAP_PG_WAIT', '60')}s; look in "
@@ -6785,6 +6824,28 @@ def selftest(section=None):
         t("S3 postgres: the service file of Alta's own Postgres is the server on 127.0.0.1 only, in its own data folder",
           (lambda a: a[1:] == ["-D", own_data(h), "-h", "127.0.0.1", "-p", "5432", "-k", own_data(h)])(
               plistlib.load(open(os.path.join(h, "Library", "LaunchAgents", PG_SERVICE + ".plist"), "rb"))["ProgramArguments"]))
+
+        # pgvector builds for newer majors than the one the cluster was made with: the cluster keeps its own server
+        h, s = s3_home("own-older-major", pg={"installed": ["postgresql@18", "pgvector"], "running": True, "db": True,
+                                              "vector": True, "service": "postgresql@18",
+                                              "pgvector_deps": ["postgresql@19", "postgresql@20"]})
+        rc, out = s3_run("plan", h, s)
+        t("S3 postgres: a cluster made with postgresql@18 stays on it when pgvector builds for 19 and 20",
+          re.search(r"^  OK    S3 postgres +postgresql@18 \+ pgvector running on 127\.0\.0\.1:5432", out, re.M)
+          and "postgresql@19" not in out, out[-700:])
+
+        # the service file on disk changed: the service is taken out and loaded again, never only restarted
+        h, s = s3_home("own-service-changed", pg={"installed": ["postgresql@18", "pgvector"], "running": True, "db": True,
+                                                  "vector": True, "service": "postgresql@18"})
+        _sp = os.path.join(h, "Library", "LaunchAgents", PG_SERVICE + ".plist")
+        _sd = plistlib.load(open(_sp, "rb"))
+        _sd["ThrottleInterval"] = 60
+        plistlib.dump(_sd, open(_sp, "wb"))
+        rc, out = s3_run("apply", h, s)
+        _pc = [c[0] for c in launchd(s)["calls"] if c[0] in ("bootout", "bootstrap", "kickstart") and PG_SERVICE in c[-1]]
+        t("S3 postgres: a changed service file is loaded again (bootout, then bootstrap), not only restarted",
+          _pc == ["bootout", "bootstrap"] and plistlib.load(open(_sp, "rb"))["ThrottleInterval"] == 5
+          and re.search(r"^  OK    S3 postgres ", out, re.M), str(_pc) + out[-700:])
 
         # a data folder that is not a cluster and not empty is never touched
         h, s = s3_home("own-junkdata", pg={"installed": ["postgresql@18", "pgvector"], "running": False, "db": False,

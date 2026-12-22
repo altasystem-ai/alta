@@ -129,7 +129,9 @@ A paid connector returns candidates with a `price` and implements `purchase()`. 
 | `get` refuses every paid candidate | core |
 | `buy` requires `--max <amount> <CURRENCY>` and `purchase.monthly_cap` in config | core |
 | Refuse on currency mismatch, quoted price > max, or month total + price > cap | core |
-| Log `attempt`, then `bought` or `failed`, to `$ALTA_LIBRARY_STATE/spend.jsonl` | core |
+| Log `attempt`, then `bought`, `refused` (nothing was paid) or `unknown`, to `$ALTA_LIBRARY_STATE/spend.jsonl` | core |
+| Count in the monthly cap what was bought, and the quoted price of each purchase whose end is not known | core |
+| **Raise `NotBought` when it is sure nothing was paid**; any other error (a timeout after the order) is `unknown` | connector, inside `purchase()` |
 | **Re-quote the live price and abort if it exceeds `max_price`** | connector, inside `purchase()` |
 | Place **one** order, download **one** file into `dest` | connector |
 | Return `{"file", "order_id", "amount", "currency"}` | connector |

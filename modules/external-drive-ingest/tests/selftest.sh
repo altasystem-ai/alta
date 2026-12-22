@@ -9,10 +9,14 @@ mkdir -p "$EXTERNAL_DRIVE_VOLUMES/Card/DCIM" "$EXTERNAL_DRIVE_VOLUMES/USB"
 printf photo > "$EXTERNAL_DRIVE_VOLUMES/Card/DCIM/photo.JPG"
 printf video > "$EXTERNAL_DRIVE_VOLUMES/USB/movie.mp4"
 printf audio > "$EXTERNAL_DRIVE_VOLUMES/USB/audio.wav"
+touch -t 202107141200 "$EXTERNAL_DRIVE_VOLUMES/USB/movie.mp4"
 printf ignore > "$EXTERNAL_DRIVE_VOLUMES/USB/note.txt"
 ln -s "$EXTERNAL_DRIVE_VOLUMES/USB/movie.mp4" "$EXTERNAL_DRIVE_VOLUMES/USB/link.mp4"
 "$ROOT/external-drive-ingest.sh"
 test "$(find "$ALTA_MEDIA_LIBRARY" -type f | wc -l | tr -d ' ')" = 3
+# An imported file keeps the date it has on the drive, not the day of the import.
+test ! "$ALTA_MEDIA_LIBRARY"/*.mp4 -nt "$EXTERNAL_DRIVE_VOLUMES/USB/movie.mp4"
+test ! "$ALTA_MEDIA_LIBRARY"/*.mp4 -ot "$EXTERNAL_DRIVE_VOLUMES/USB/movie.mp4"
 "$ROOT/external-drive-ingest.sh"
 test "$(find "$ALTA_MEDIA_LIBRARY" -type f | wc -l | tr -d ' ')" = 3
 test -f "$EXTERNAL_DRIVE_VOLUMES/Card/DCIM/photo.JPG"

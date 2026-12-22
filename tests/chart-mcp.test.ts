@@ -220,6 +220,25 @@ describe("mcp.add and mcp.remove through OpenClaw (fake)", () => {
     expect(readFileSync(envFile, "utf8")).not.toContain(TOKEN);
   });
 
+  it("the undo of a change of the chart's own server puts back the entry before, with its secret; the undo of the first one takes the server away", async () => {
+    const { default: add } = await import("../runtimes/openclaw/exec/mcp-set.mjs" as any);
+    const input = (version: string) => ({ chart: "issue-scout", server: "notes", name: "notes", stdio: { command: "npx", args: ["-y", `notes@${version}`], env: { TOKEN: { secret: "secret1" } } } });
+    const first = await add.run(input("1.0.0"), { secrets: { secret1: "notes-value" } });
+    expect(first).toMatchObject({ ok: true });
+    expect((await add.plan(input("2.0.0"), await add.probe(input("2.0.0")))).undo.command).toMatch(/mcp set/);
+    const next = await add.run(input("2.0.0"), { secrets: {} });
+    expect(next).toMatchObject({ ok: true });
+    expect(JSON.stringify(next)).not.toContain("notes-value");
+    expect(servers().notes.args).toEqual(["-y", "notes@2.0.0"]);
+    expect(await add.undo(input("2.0.0"), { result: next })).toEqual({ ok: true });
+    expect(servers().notes.args).toEqual(["-y", "notes@1.0.0"]);
+    expect(readFileSync(envFile, "utf8")).toContain("ALTA_MCP_NOTES_TOKEN=notes-value\n");
+    expect((await add.probe(input("1.0.0"))).ours).toBe(true);
+    expect(await add.undo(input("1.0.0"), { result: first })).toEqual({ ok: true });
+    expect(servers().notes).toBeUndefined();
+    expect(readFileSync(envFile, "utf8")).not.toContain("notes-value");
+  });
+
   it("a server OpenClaw does not save leaves the .env as it was; a secret a new version no longer asks for leaves it", async () => {
     const { default: add } = await import("../runtimes/openclaw/exec/mcp-set.mjs" as any);
     const input = (env: Record<string, unknown>) => ({ chart: "issue-scout", server: "tracker", name: "tracker", stdio: { command: "npx", args: ["-y", "tracker@1.0.0"], env } });
