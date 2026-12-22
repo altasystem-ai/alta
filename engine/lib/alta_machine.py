@@ -912,6 +912,8 @@ def r4_claude_signin(m):
 # second window; their own steps then only report (or redo in the foreground if needed).
 OC_RELEASES = "https://api.github.com/repos/openclaw/openclaw/releases?per_page=30"
 OC_RELEASES_PAGE = "https://github.com/openclaw/openclaw/releases"
+# The app's own update feed: each release with the oldest macOS it opens on (26.2 since 2026.10.10, 15.0 before).
+OC_APPCAST = "https://raw.githubusercontent.com/openclaw/openclaw/main/appcast.xml"
 
 
 def oc_app_asset():
@@ -930,9 +932,44 @@ def oc_app_asset():
     return None
 
 
+def version_tuple(text):
+    """(26, 2) for "26.2"; () when it does not start with a number."""
+    m = re.match(r"\d+(?:\.\d+)*", str(text or "").strip())
+    n = [int(x) for x in m.group(0).split(".")] if m else []
+    while n and n[-1] == 0:
+        n.pop()
+    return tuple(n)
+
+
+def oc_app_too_new():
+    """(macOS the newest OpenClaw app needs, macOS of this Mac) when it would not open here, else None (also when either
+    is not known: the download then goes on). An older app is never taken instead: it refuses the state the current
+    OpenClaw CLI writes."""
+    rc, here, _ = run(["sw_vers", "-productVersion"], timeout=15)
+    here = here.strip()
+    if rc != 0 or not version_tuple(here):
+        return None
+    rc, feed, _ = run(["curl", "-fsSL", "--retry", "3", OC_APPCAST], timeout=60)
+    needs = {}
+    for item in re.findall(r"<item>.*?</item>", feed if rc == 0 else "", re.S):
+        v = re.search(r"<sparkle:shortVersionString>\s*([0-9.]+)", item)
+        n = re.search(r"<sparkle:minimumSystemVersion>\s*([0-9.]+)", item)
+        if v and n:
+            needs[version_tuple(v.group(1))] = n.group(1)
+    if not needs:
+        return None
+    need = needs[max(needs)]
+    return (need, here) if version_tuple(here) < version_tuple(need) else None
+
+
 def oc_app_install(o):
     if P.app_installed("OpenClaw"):
         o.ok(f"already in {P.apps_dir()}")
+        return
+    old = oc_app_too_new()
+    if old:
+        o.ok(f"no OpenClaw app on this Mac: it needs macOS {old[0]} or later (here: {old[1]}). The CLI and its Gateway do "
+             "the work; after an update of macOS, this step installs the app")
         return
     asset = oc_app_asset()
     if not asset or not asset[1]:

@@ -13,7 +13,8 @@ Alta OS est le moteur qui installe, prouve et répare les charts sur une machine
 <Prereqs time="10 minutes, puis l'installation : 20 minutes à 1 heure">
 
 - Un Mac avec une puce Apple (M1 ou plus récent).
-- macOS 13 ou plus.
+- macOS 13 ou plus. L'app OpenClaw s'ajoute à partir de macOS 26.2 ; avant, sa commande et sa Gateway font le travail
+  sans elle.
 
 </Prereqs>
 
