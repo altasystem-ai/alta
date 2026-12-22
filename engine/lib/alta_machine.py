@@ -481,12 +481,14 @@ def h2_power(m):
 def h3_packages(m):
     o = m.out
     o.step("H3")
-    for f in FORMULAE + P.EXTRA_FORMULAE:
+    tools = FORMULAE + P.EXTRA_FORMULAE
+    for i, f in enumerate(tools):
         if P.pkg_installed(f):
             o.ok(f)
         elif not m.writes:
             o.diff(P.pkg_hint(f))
         else:
+            o.say(f"downloading the command line tools: {100 * i // len(tools)}%")
             done, rc = P.pkg_install(f)
             if done:
                 o.ok(f"{f} (installed)")
@@ -507,8 +509,8 @@ def h4_apps(m):
     apps = chosen_apps()
     if not apps:
         m.out.ok("no app chosen")
-    for c in apps:
-        install_cask(m, c)
+    for i, c in enumerate(apps):
+        install_cask(m, c, (i, len(apps)))
 
 
 def h5_path_dirs(m):
@@ -916,9 +918,10 @@ def r4_claude_signin(m):
 # ------------------------------------------------------------------ R5 / R6 OpenClaw app and CLI
 # R6, the CLI and its Gateway, is what the first agent needs: the part machine installs it. R5, the app, is a window on
 # the same agent (about 300 MB): the part tools installs it, once the agent answers.
-def with_percent(o, what, percent, job):
+def with_percent(o, what, percent, job, share=(0, 1)):
     """Runs job() and says how far it is as percent() (0 to 100) goes up, so a page shows it on a slow network. Never above
-    95: only the end of the step says it is there. Returns what job() returns, raises what it raises."""
+    95: only the end of the step says it is there. `share`: this download is the i-th (from 0) of n in its step, and the
+    percentage said is the step's. Returns what job() returns, raises what it raises."""
     every, last, got = float(env("ALTA_PULL_POLL", "3") or 3), 0, {}
 
     def work():
@@ -933,7 +936,7 @@ def with_percent(o, what, percent, job):
         th.join(every)
         if not th.is_alive():
             break
-        pct = min(95, int(percent()))
+        pct = int((100 * share[0] + min(95, percent())) / share[1])
         if pct > last:
             o.say(f"downloading {what}: {pct}%")
             last = pct
@@ -1758,7 +1761,7 @@ def r11_telegram(m):
 
 
 # ------------------------------------------------------------------ R13 1Password (optional)
-def install_cask(m, cask):
+def install_cask(m, cask, share=(0, 1)):
     o = m.out
     if P.pkg_installed(cask, cask=True):
         o.ok(cask)
@@ -1767,7 +1770,7 @@ def install_cask(m, cask):
         o.diff(P.pkg_hint(cask, cask=True))
         return
     secs = int(env("CASK_TIMEOUT", "900"))
-    ok, rc = P.pkg_install(cask, cask=True, timeout=secs)
+    ok, rc = with_percent(o, cask, P.cask_download(cask), lambda: P.pkg_install(cask, cask=True, timeout=secs), share)
     if ok:
         o.ok(f"{cask} (installed)")
     elif rc == 2:
