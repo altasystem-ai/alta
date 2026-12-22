@@ -58,7 +58,7 @@ export function UpdateCard({ lang, token }: { lang: Lang; token?: string }) {
       {u.state === "ready" && <>
         <p className="update-title">{tr(lang, "update.ready", { version: v })}</p>
         {u.canInstall ? <>
-          <p className="update-text">{tr(lang, "update.readyText")}</p>
+          <p className="update-text" title={u.error?.message}>{tr(lang, u.error ? errorKey(u.error.code) : "update.readyText")}</p>
           <div className="update-actions">
             <button type="button" className="update-button" onClick={() => void press("install")}>{tr(lang, "update.install")}</button>
             {notes}
