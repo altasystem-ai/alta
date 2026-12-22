@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "briefing",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "kind": "module",
   "title": {
     "en": "Briefs",
@@ -540,12 +540,7 @@
         "compose_config": "briefs.default.toml",
         "podcast": "podcast-episode.py"
       },
-      "packages": {
-        "remarkable-tools": {
-          "version": ">=0.2, <0.3",
-          "via": "~/.local/bin/rm-pull-annotations.py, rm-deliver (default delivery target)"
-        }
-      },
+      "packages": {},
       "workflows": {},
       "requires": {
         "devices": [
@@ -565,10 +560,6 @@
           }
         ],
         "bins": [
-          {
-            "name": "rmapi",
-            "how": "~/.local/bin/rmapi, paired (package remarkable README)"
-          },
           {
             "name": "claude",
             "how": "Claude Code CLI with the calendar and mail connectors"

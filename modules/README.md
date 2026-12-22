@@ -57,7 +57,7 @@ fresh-HOME install of a module is `engine/tests/test_bootstrap_full_workflow.py`
 | `ipad` | ready | none |
 | `people-digest` | ready | none |
 | `remarkable` | ready | package `remarkable-tools` 0.2.2 |
-| `briefing` (with the morning podcast) | ready | module `sunrise`, package `remarkable-tools`; optional `people-digest`, `health-watch`, `plaud-pull` |
+| `briefing` (with the morning podcast) | ready | module `sunrise`, module `remarkable` or `ipad` (where the briefs go); optional `people-digest`, `health-watch`, `plaud-pull` |
 | `external-drive-ingest` | ready | Python 3; macOS StartOnMount LaunchAgent imports external storage media, no private packages |
 | `rhythms` | ready (needs an Engine with `alta-rhythm`) | none; the Engine's automation "Daemon · rhythm" runs its skills |
 | `local-transcription` | ready | whisper-cli from the machine part of Alta OS; the runtime turns it on (`transcription.connect`) |

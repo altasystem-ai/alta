@@ -26,5 +26,5 @@ OpenAI API (`openai-speech.py`, the key of the sign-in `openai`), a local voice 
     scripts/check.sh [--no-selftest]               # read-only
     zsh tests/selftest.sh                          # offline, temp HOME
 
-Needs the remarkable package (rmapi), Chrome, claude (connectors). Optional tools: health-watch, people-digest,
+Needs the module remarkable (rmapi) or ipad, as the briefs go to one or the other, Chrome, claude (connectors). Optional tools: health-watch, people-digest,
 plaud, local-tts (podcast). The sunrise line is part of this module (`sunrise.py`, value `sunrise-node`).

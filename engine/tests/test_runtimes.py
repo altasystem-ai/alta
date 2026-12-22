@@ -185,6 +185,29 @@ try:
     t("module(): requires.runtime passed through", alta_chart.module(os.path.join(mods, "wf"))["requires_runtime"]
       == {"openclaw": ">=2026.11.0"})
 
+    # A chart required for one answer only (requires.charts[].when) is installed for that answer only: an iPad's owner is
+    # never asked for the reMarkable's tool.
+    req = {"charts": [{"id": "alta-os", "version": ">=0.5.0"}, {"id": "a", "version": "*"}, {"id": "opt", "version": "*", "optional": True},
+                      {"id": "b", "version": "*", "when": {"value": "send-to", "is": ["b"]}},
+                      {"id": "c", "version": "*", "when": {"value": "send-to", "is": ["c"]}}]}
+    c = dict(base, id="two", kind="module", requires=req, values={"send-to": {"kind": "choice", "default": "b",
+             "choices": [{"id": "b"}, {"id": "c"}]}})
+    t("required(): the default's chart when nothing was chosen", alta_chart.required(c) == ["a", "b"], alta_chart.required(c))
+    t("required(): the chosen answer's chart, under either spelling of the value", alta_chart.required(c, {"send-to": "c"}) == ["a", "c"]
+      and alta_chart.required(c, {"send_to": "c"}) == ["a", "c"])
+    del c["values"]["send-to"]["default"]; c["values"]["send-to"]["choices"][1]["recommended"] = True
+    t("required(): the recommended choice without a default", alta_chart.required(c) == ["a", "c"])
+    wjson(os.path.join(mods, "two", "chart.json"), c)
+    got = alta_chart.index(mods, lambda cid: {"send_to": "b"} if cid == "two" else {})["workflows"]["two"]["requires"]
+    t("index(): what a chart requires follows its owner's values", got == ["a", "b"], got)
+    briefs = os.path.join(ROOT, "modules")
+    if os.path.isfile(os.path.join(briefs, "briefing", "chart.json")):
+        need = lambda to: alta_chart.index(briefs, lambda cid: {"delivery_target": to} if cid == "briefing" else {})["workflows"]["briefing"]
+        t("the briefs to an iPad bring the iPad's module and nothing of the reMarkable",
+          need("ipad")["requires"] == ["ipad"] and need("ipad")["packages"] == [], need("ipad"))
+        t("the briefs to a reMarkable bring its module, which brings its package", need("remarkable")["requires"] == ["remarkable"]
+          and alta_chart.index(briefs)["workflows"]["remarkable"]["packages"] == ["remarkable-tools"], need("remarkable"))
+
     wjson(os.path.join(root, "runtimes", "openclaw", "runtime-openclaw", "chart.json"),
           {"schema": alta_chart.SCHEMA, "id": "runtime-openclaw", "kind": "runtime", "runtime": "openclaw"})
     wjson(os.path.join(root, "runtimes", "other", "runtime-other", "chart.json"),
