@@ -1242,6 +1242,7 @@
                         "runtime.recover",
                         "instructions.restore",
                         "runtime.link",
+                        "runtime.rollback",
                         "runtime.install",
                         "runtime.update",
                         "runtime.read"
@@ -1340,6 +1341,7 @@
                                 "runtime.recover",
                                 "instructions.restore",
                                 "runtime.link",
+                                "runtime.rollback",
                                 "runtime.install",
                                 "runtime.update",
                                 "runtime.read"
@@ -1436,6 +1438,7 @@
                                 "runtime.recover",
                                 "instructions.restore",
                                 "runtime.link",
+                                "runtime.rollback",
                                 "runtime.install",
                                 "runtime.update",
                                 "runtime.read"
@@ -1532,6 +1535,7 @@
                                 "runtime.recover",
                                 "instructions.restore",
                                 "runtime.link",
+                                "runtime.rollback",
                                 "runtime.install",
                                 "runtime.update",
                                 "runtime.read"

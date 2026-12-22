@@ -223,7 +223,7 @@ Tout adaptateur est **idempotent** (`apply` deux fois vaut `apply` une fois), **
 | `agent.message` | `send` |
 | `mcp.add`, `mcp.remove` | `mcp.set` (`state: "off"` pour le retrait) |
 | `runtime.config-set`, `runtime.read` | les aides propres de l'adaptateur : les `settings` de son manifeste ; lecture seule |
-| réparations `service.restart` du runtime, `runtime.recover`, `channel.reconnect` | `repair` |
+| réparations `service.restart` du runtime, `runtime.recover`, `runtime.rollback`, `channel.reconnect` | `repair` |
 | vérifications `runtime`, `agent`, `skill`, `channel`, `model`, `config`, `permission`, `identity`, `transcription`, `mcp` | `check` |
 | vérifications `file-exists`, `file-contains` sur les fichiers d'un agent (`agent:<id>/<path>`) | `locate`, puis le serveur lit le fichier |
 
