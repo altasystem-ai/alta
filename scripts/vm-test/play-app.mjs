@@ -233,7 +233,15 @@ async function resume(m) {
     // The charts it needs first, in the same list: an account found on the machine is kept, each part agreed to.
     const held = seen(m, 'main [data-part="held-keep"]');
     if (await held.count()) { await held.first().click({ timeout: 5000 }).catch(() => {}); return false; }
-    if (await seen(m, "main alta-signin").count()) { await sleep(20_000); if (await seen(m, "main alta-signin").count()) throw new Error("Resume asks for an account that was put on this VM (accounts.mjs --vm)"); }
+    // Its program is missing: installed first. Then the account that was there is shown, never a sign-in.
+    const signin = seen(m, "main alta-signin");
+    if (await signin.count()) {
+      const first = signin.locator('[data-part="install-first"]'), go = signin.getByRole("button", { name: "Install", exact: true });
+      for (const b of [first, go]) if (await b.count()) { await b.first().click({ timeout: 5000 }).catch(() => {}); return false; }
+      const asks = async () => await signin.count() && (await signin.first().getAttribute("data-state") === "ready" || await signin.first().getAttribute("data-wait") === "code");
+      if (await asks()) { await sleep(20_000); if (await asks()) throw new Error("Resume asks for an account that was put on this VM (accounts.mjs --vm)"); }
+      return false;
+    }
     for (const p of ["keep", "next", "install"]) if (await part(p).count()) { await part(p).first().click({ timeout: 5000 }).catch(() => {}); return false; }
     const failed = vm(m, `python3 -c 'import json,os;c=json.load(open(os.path.expanduser("~/.local/state/alta/charts/briefing/release.json"))).get("conditions",{});print(",".join(k for k,v in c.items() if v.get("state")=="Failed"))' 2>/dev/null || true`);
     if (failed) throw new Error(`Resume ("${says}") runs ${failed}, which fails, and the page stays there: a step before it was left out`);
