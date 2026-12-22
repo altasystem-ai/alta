@@ -271,9 +271,10 @@ def path_prepend(*dirs):
 
 
 def shell(script, out_stream, timeout=None, stdin=None):
-    """A short shell pipeline (curl ... | bash installers), output to the given stream. rc."""
+    """A short shell pipeline (curl ... | bash installers), output to the given stream. rc: of the first program of the
+    pipeline that failed (pipefail), so a download that failed is never read as an install that worked."""
     try:
-        p = subprocess.run(["/bin/bash", "-c", script], stdin=stdin or subprocess.DEVNULL, stdout=out_stream,
+        p = subprocess.run(["/bin/bash", "-o", "pipefail", "-c", script], stdin=stdin or subprocess.DEVNULL, stdout=out_stream,
                            stderr=subprocess.STDOUT, timeout=timeout)
         return p.returncode
     except (OSError, subprocess.TimeoutExpired):
@@ -1869,8 +1870,12 @@ def gbrain_into_gateway(m):
     envf = RT.runtime_path(".env")
     try:
         old = open(envf, encoding="utf-8").read().splitlines()
-    except OSError:
+    except FileNotFoundError:
         old = []
+    except (OSError, UnicodeDecodeError):   # never written over: it holds the runtime's other keys
+        o.warn(f"could not read {RT.runtime_home(tilde=True)}/.env, so your memory is not connected: check who owns that file, "
+               "then run this command again")
+        return
     if not any(l.startswith("GBRAIN_MCP_BEARER=gbrain_") for l in old):
         _, out, _ = run([gb, "auth", "create", "openclaw-gateway", "--scopes", "read,write"], timeout=60)
         tok = next((l.strip() for l in out.splitlines() if re.fullmatch(r"\s*gbrain_[A-Za-z0-9_-]+\s*", l)), "")
@@ -1894,7 +1899,8 @@ def gbrain_into_gateway(m):
 
 
 def all_jobs():
-    """Every OpenClaw automation, disabled ones too (every page of the list is read), or None when it cannot be read."""
+    """Every OpenClaw automation, disabled ones too (every page of the list is read), or None when any page of it cannot
+    be read: a part of the list is never taken for the whole."""
     def call(argv):
         rc, out, _ = oc(argv)
         try:
@@ -1902,13 +1908,16 @@ def all_jobs():
         except ValueError:
             return None
     page, jobs = call(["automations", "list", "--all", "--json"]), []
-    while page:
-        jobs += page.get("jobs") or []
+    while isinstance(page, dict):
+        found = page.get("jobs") or []
+        jobs += found
         if not page.get("hasMore"):
-            break
+            return jobs
+        if not found:
+            break   # a page that says there is more and gives nothing: never asked for again and again
         page = call(["gateway", "call", "cron.list", "--params",
                      json.dumps({"includeDisabled": True, "offset": page.get("nextOffset", len(jobs)), "limit": 200})])
-    return jobs if jobs or page is not None else None
+    return None
 
 
 def rhythm_job():

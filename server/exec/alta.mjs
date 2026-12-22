@@ -215,7 +215,7 @@ export const NEEDS = {
     hint: t("A group with topics turned on, where the bot is an admin. Typing skip goes on without Telegram.", "Un groupe avec les sujets activés, où le bot est admin. Avec skip, l'installation continue sans Telegram."),
     get: { url: "https://web.telegram.org/a/", how: t(
       "In Telegram, create a group, turn on Topics in its settings and add the bot as an admin. Then open the group in Telegram Web: the end of the address, after #, is its id (it starts with -100).",
-      "Dans Telegram, crée un groupe, active les Sujets dans ses réglages et ajoute le bot comme admin. Ouvre ensuite le groupe dans Telegram Web : la fin de l'adresse, après #, est son identifiant (il commence par -100).") } } },
+      "Dans Telegram : créer un groupe, activer les Sujets dans ses réglages et ajouter le bot comme admin. Ouvrir ensuite le groupe dans Telegram Web : la fin de l'adresse, après #, est son identifiant (il commence par -100).") } } },
   claude_signin: { then: { do: "llm.signin", args: { mind: "claude" } }, text: t("Needs a Claude sign-in first.", "Demande d'abord une connexion à Claude.") },
   // Signed in, and the account is refused: no other step helps, the person settles it with Claude.
   claude_refused: { human: "external", signin: "claude", text: t(
