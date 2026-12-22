@@ -258,7 +258,7 @@ export const RULES: RuleInfo[] = [
     ["chart.alive-part", "An alive proof's `part` names no part of the chart (an alive proof with repairs, no `part`, that is not a need's proof: a warning, a failure has no step to offer).", "Name the part the proof watches: `\"part\": \"<part id>\"`."],
     ["chart.alive-cost", "An alive check of a type that is not cheap.", "Use a check that costs nothing: no model call, no network beyond 127.0.0.1."],
     ["chart.resources-unreachable", "No reference machine the chart supports can meet its resources.", "Lower `resources`, or support another system."],
-    ["repair.kind", "Unknown repair kind, or a malformed repair.", "Use a kind of the closed list: service.restart, model.pull, runtime.recover, instructions.restore, runtime.link, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair."],
+    ["repair.kind", "Unknown repair kind, or a malformed repair.", "Use a kind of the closed list: service.restart, model.pull, runtime.recover, instructions.restore, runtime.link, runtime.rollback, signin.refresh, channel.reconnect, automation.rerun, part.reapply, signin.again, channel.pair."],
     ["repair.target", "The repair's target is not declared by this chart.", "Name a service, model, automation, tool, channel, sign-in or part this chart declares."],
     ["repair.owner", "A restart of a service the chart only uses.", "Only the owner chart restarts a service."],
     ["repair.args", "A repair holds a value reference, a secret, or an argument its kind does not take.", "Write literals only, the arguments of the kind."],
