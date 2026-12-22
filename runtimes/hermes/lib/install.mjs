@@ -80,17 +80,35 @@ export async function detect(manifest) {
 
 export const ready = d => !!(d?.present && d.inRange && d.healthy);
 
+/**
+ * A file from the network. GitHub answers 429 for a minute now and then, and a network blinks: those are asked again, for
+ * about two minutes; any other refusal (404) is said at once.
+ * @param {string} url @param {{ waits?: number[], log?: (line: string) => void }} [opts]
+ */
+export async function download(url, { waits = [5000, 15000, 30000, 60000], log } = {}) {
+  for (let i = 0; ; i++) {
+    let said;
+    try {
+      const r = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(60000) });
+      if (r.ok) return Buffer.from(await r.arrayBuffer());
+      said = r.status === 429 ? "GitHub limits downloads for now (429), try again in a few minutes" : `the answer was ${r.status}`;
+      if (r.status !== 429 && r.status < 500) i = waits.length;   // not a matter of time
+    } catch { said = "no answer from the network"; }
+    if (i >= waits.length) throw new Error(`the installer did not download: ${said}`);
+    log?.(`the installer did not download yet: ${said}; asked again in ${waits[i] / 1000} s`);
+    await new Promise(r => setTimeout(r, waits[i]));
+  }
+}
+
 /** The installer to run: the fake one in the test sandbox (ALTA_HERMES_INSTALLER), else the pinned script, checked. */
-async function installer() {
+async function installer(log) {
   if (SANDBOX) {
     const f = process.env.ALTA_HERMES_INSTALLER;
     if (!f) throw new Error("sandbox: no ALTA_HERMES_INSTALLER");
     assertSandbox({ home: HOME, programs: [f] });
     return { file: f, argv: INSTALLER.argv };
   }
-  const r = await fetch(INSTALLER.url, { redirect: "error" });
-  if (!r.ok) throw new Error(`the installer did not download (${r.status})`);
-  const body = Buffer.from(await r.arrayBuffer());
+  const body = await download(INSTALLER.url, { log });
   if (createHash("sha256").update(body).digest("hex") !== INSTALLER.sha256) throw new Error("the installer is not the one this adapter was checked with");
   const dir = await mkdtemp(join(tmpdir(), "alta-hermes-"));
   const file = join(dir, "install.sh");
@@ -162,12 +180,11 @@ export const make = (manifest, update) => {
         return { ok: false, error: (await detect(manifest)).detail };
       };
       if (before.present && before.inRange) return gateway();
-      let it;
-      try { it = await installer(); } catch (e) { return { ok: false, error: String(e?.message ?? e) }; }
       // Minutes of work: a job, so the run answers now and the page follows the job.
       const job = start();
       progress?.("program");
       (async () => {
+        const it = await installer(log);
         const t = await appleTools.install({ log });
         if (!t.ok) return job.end(false, t.error);
         const r = await run(it.file, it.argv, { log });

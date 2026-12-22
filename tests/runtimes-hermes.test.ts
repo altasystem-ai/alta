@@ -118,6 +118,24 @@ describe("runtime.install", () => {
       expect(hermesCalls().some(c => c.bin === "hermes-install")).toBe(true);
     } finally { delete process.env.ALTA_XCODE_SELECT; delete process.env.FAKE_APPLE_TOOLS; }
   });
+  it("the installer's download: a 429 is asked again, in the end said with what to do; a 404 is said at once", async () => {
+    const { download } = await import("../runtimes/hermes/lib/install.mjs" as any);
+    const answers: number[] = [];
+    let asked = 0;
+    const server = createServer((_req, res) => { asked++; res.statusCode = answers.shift() ?? 200; res.end("script"); });
+    await new Promise<void>(r => server.listen(0, "127.0.0.1", () => r()));
+    const url = `http://127.0.0.1:${(server.address() as any).port}/install.sh`, waits = [5, 5];
+    try {
+      answers.push(429, 503);
+      expect(String(await download(url, { waits }))).toBe("script");
+      expect(asked).toBe(3);
+      answers.push(429, 429, 429);
+      await expect(download(url, { waits })).rejects.toThrow(/limits downloads for now \(429\), try again in a few minutes/);
+      asked = 0; answers.push(404);
+      await expect(download(url, { waits })).rejects.toThrow(/the answer was 404/);
+      expect(asked).toBe(1);
+    } finally { server.close(); }
+  });
   it("present and in range without its gateway: only the gateway, in the turn (no job)", async () => {
     installed(false);
     expect((await call("runtime.install", {}, "plan")).command).toBe("hermes gateway install --start-now");
