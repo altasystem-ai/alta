@@ -5626,7 +5626,7 @@ def run_part(opts):
         return ok or not apply
 
     if part == "machine":
-        ok = machine_steps(opts, PARTS["machine"][:6])
+        ok = machine_steps(opts, [i for i in PARTS["machine"] if i[0] in "HR"])   # then the engine's own S steps
         if not go(ok):
             return False
         return system_phase(opts, ctx, ["S4", "S1", "S2"]) and ok
