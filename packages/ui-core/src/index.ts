@@ -26,7 +26,7 @@ export type { SigninBlock, SigninE, SigninFlow, SigninInput, SigninS, SigninStat
 export { CHAIN_STATES, STEP_KINDS, STEP_STATES, applies, chainMachine, chainSteps, changeable, currentOf, kindOf, releaseAnswerOf, releaseOf, stepState } from "./flows/chain";
 export type { ChainE, ChainQuest, ChainS, ChainState, ChainStep, QuestStepLike, ReleaseAnswer, StepKind, StepState } from "./flows/chain";
 export {
-  JOURNEY_STATES, JOURNEY_STEP_STATES, createJourneyStore, evaluateGame, guideInstalls, journey, journeyChainSteps, journeyClient, journeyMachine, proveFromGame, saveAnswers,
+  JOURNEY_STATES, JOURNEY_STEP_STATES, accountsKept, createJourneyStore, evaluateGame, guideInstalls, journey, journeyChainSteps, journeyClient, journeyMachine, proveFromGame, saveAnswers,
 } from "./flows/journey";
 export type { GameAnswer, JourneyE, JourneyOptions, JourneyS, JourneyState, JourneyStep, JourneyStepState, JourneyStoreOptions, JourneyView, JourneyX, SaveAnswer } from "./flows/journey";
 export { ROW_STATES, SETUP_PHASES, answersOf, cardOf, fieldOf, givenAnswer, nextOf, proposed, questionsOf, runMinutesLeft, readyOf, refOfStep, rowsOf, screensOf, weightOf } from "./flows/screens";

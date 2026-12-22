@@ -8,8 +8,8 @@
 // which plays this same drawer for that space (`ChartAdd` with `into`). The
 // removal and a value's change of an instance of a space carry it: `…/remove?space=<space>`, `…/change/<v>?space=<space>`.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { addable, answeredRequires, setupUses, chartDetailOf, chartGuideOf, instanceKey, questSpace, requiresInSpace, spaceClient, textOf, valueEditOf, valuesWith, type AltaClient, type ValueEdit, type ListedChart, type SpaceChart, type SystemDocument, type SystemSource, type ChartDetail } from "@altasystem/ui-core";
-import { missingRequires, requiresFirst, type Session } from "../journey/session";
+import { accountsKept, addable, answeredRequires, setupUses, chartDetailOf, chartGuideOf, instanceKey, questSpace, requiresInSpace, spaceClient, textOf, valueEditOf, valuesWith, type AltaClient, type ValueEdit, type ListedChart, type SpaceChart, type SystemDocument, type SystemSource, type ChartDetail } from "@altasystem/ui-core";
+import { installGuide, installKey, missingRequires, requiresFirst, type Session } from "../journey/session";
 import { chartsHash, spacesHash, type ChartsRoute } from "../chrome/pages";
 import { currentOf, keptSpace, PICK_SPACE, useCurrentSpace, type SpaceItem } from "../chrome/workspace";
 import { tr, type Lang } from "../i18n/strings";
@@ -302,7 +302,7 @@ function ChartDetailPage({ session, lang, source, agent, example, chart }: P & {
   );
 }
 
-type JourneyEl = HTMLElement & { onboarding?: unknown; view?: { complete?: boolean; missing?: string[] } };
+type JourneyEl = HTMLElement & { onboarding?: unknown; kept?: readonly string[]; view?: { complete?: boolean; missing?: string[] } };
 
 /** Removes a chart: asked once, then its remove quest undoes what it made, each step with its plan; then it is forgotten. */
 /** The title of a space as the machine's document names it (`spaces[].title`); its id until it is read, or when absent. */
@@ -437,11 +437,13 @@ function ChartValue({ session, lang, source, chart, value, space }: P & { chart:
     setProblem(undefined);
     setPhase("run");
     try {
+      const kept = await accountsKept(client, installGuide(chart, [], space), [installKey(chart, space)]).catch((): string[] => []);
       const r = await client.chartInstall?.({ id: chart, values: valuesWith(edit, picked) });
       if (!r) throw new Error("no install");
       const j = document.createElement("alta-journey") as JourneyEl;
       j.setAttribute("play", ""); j.setAttribute("hide-skipped", "");
       j.addEventListener("alta-journey-change", () => { if (j.view?.complete) goTo(after); });
+      j.kept = kept;
       // The answer may ask for another chart (the iPad's connector in place of the reMarkable's): it is installed first.
       const first = await requiresFirst(client, chart).catch((): string[] => []);
       j.onboarding = { schema: "alta.onboarding/0.3", beats: [...first.map(id => ({ id, kind: "quest", quest: `core.${id}.install` })), { id: chart, kind: "quest", quest: r.quest }] };
