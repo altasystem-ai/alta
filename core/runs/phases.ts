@@ -50,8 +50,7 @@ export const ALTA_PART_PHASES: Readonly<Record<string, readonly TablePhase[]>> =
   machine: [
     phase("settings", "Name and power settings", "Nom et alimentation", 0.5),
     phase("folders", "Folders and paths", "Dossiers et chemins", 0.5),
-    ofRuntime("runtime", n => t(`${n.en}, the app and its command line`, `${n.fr}, l'app et sa ligne de commande`),
-      "The agents' program, its app and command line", "Le programme des agents, son app et sa ligne de commande", 2),
+    ofRuntime("runtime", n => n, "The agents' program", "Le programme des agents", 2),
     phase("commands", "Alta's commands and skills", "Commandes et compétences d'Alta", 0.5),
   ],
   mind: [
@@ -68,6 +67,7 @@ export const ALTA_PART_PHASES: Readonly<Record<string, readonly TablePhase[]>> =
   tools: [
     phase("packages", "Command line tools", "Outils en ligne de commande", 4),
     phase("apps", "Google Chrome, Obsidian or Tailscale, as chosen", "Google Chrome, Obsidian ou Tailscale, selon le choix", 3),
+    phase("app", "The agents' desktop app, when there is one", "L'app de bureau des agents, quand il y en a une", 2),
   ],
   memory: [
     phase("gbrain", "The brain's program", "Le programme du cerveau", 1),
@@ -119,7 +119,7 @@ export const MODEL_PULL_PHASES: readonly TablePhase[] = [
 
 /**
  * The runtime through its adapter (alta-runtime §3): its program installed or brought into range, then its service
- * started (the default runtime: the engine's R5, R6, then R9; Hermes: its own installer, then its gateway).
+ * started (the default runtime: the engine's R6, then R9; Hermes: its own installer, then its gateway).
  */
 export const RUNTIME_PHASES: readonly TablePhase[] = [
   phase("program", "The program", "Le programme", 4),

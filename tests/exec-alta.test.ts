@@ -57,13 +57,13 @@ describe("the whole install, part by part, from a virgin machine", () => {
     const p = await engine.plan("setup.alta-apply", { part: "machine" });
     // The bound runtime's name in the phase about it (the sandbox world's runtime: the default one).
     expect(p.card.phases).toEqual(executorPhases("setup.alta-apply", { part: "machine" }, undefined, "openclaw"));
-    expect(p.card.phases.find((x: any) => x.id === "runtime").title).toEqual({ en: "OpenClaw, the app and its command line", fr: "OpenClaw, l'app et sa ligne de commande" });
+    expect(p.card.phases.find((x: any) => x.id === "runtime").title).toEqual({ en: "OpenClaw", fr: "OpenClaw" });
     expect(p.card.title).toEqual({ en: "Prepare the machine", fr: "Préparer la machine" });
     expect(p.card.status).toBe("diff");
     expect(p.card.counts.todo).toBeGreaterThan(5);
-    expect(p.card.steps.find((s: any) => s.where.startsWith("R5"))).toMatchObject({ kind: "DIFF" });
-    // The packages and the apps wait for the first agent: they are the part tools.
-    expect(p.card.steps.some((s: any) => /^H[34]/.test(s.where))).toBe(false);
+    expect(p.card.steps.find((s: any) => s.where.startsWith("R6"))).toMatchObject({ kind: "DIFF" });
+    // The packages, the apps and the OpenClaw app wait for the first agent: they are the part tools.
+    expect(p.card.steps.some((s: any) => /^(H[34]|R5)/.test(s.where))).toBe(false);
     expect(p.card.body.fr).toMatch(/chose\(s\) à faire/);
     // the executor itself, to see its progress
     const r = await setupAlta.byId["setup.alta-apply"].run({ part: "machine" }, { log: (l: string) => lines.push(l), progress: (phase: string, within = 0) => seen.push([phase, within]) });
@@ -82,8 +82,8 @@ describe("the whole install, part by part, from a virgin machine", () => {
       const { run } = await play("setup.alta-apply", { part: "machine" });
       expect(run.state).toBe("failed");
       expect(run.result.fails).toHaveLength(2);
-      expect(run.result.fails[0]).toMatchObject({ kind: "FAIL", where: "R5 OpenClaw app", text: expect.stringMatching(/failed \(FAKE_ALTA_STEP_FAIL\)/) });
-      expect(run.log.some((l: any) => /^FAIL\s+R5/.test(l.msg))).toBe(true);
+      expect(run.result.fails[0]).toMatchObject({ kind: "FAIL", where: "R6 openclaw", text: expect.stringMatching(/failed \(FAKE_ALTA_STEP_FAIL\)/) });
+      expect(run.log.some((l: any) => /^FAIL\s+R6/.test(l.msg))).toBe(true);
     } finally { delete process.env.FAKE_ALTA_STEP_FAIL; }
   });
 
@@ -113,7 +113,7 @@ describe("the whole install, part by part, from a virgin machine", () => {
     expect(p.card.duration).toEqual({ en: "1 to 5 min", fr: "1 à 5 min" });
     expect(p.card.size.fr).toMatch(/Mo/);
     const tools = await engine.plan("setup.alta-apply", { part: "tools" });
-    expect(tools.card.items.map((i: any) => i.name.en ?? i.name)).toEqual(["Command line tools", "Google Chrome, Obsidian, Tailscale"]);
+    expect(tools.card.items.map((i: any) => i.name.en ?? i.name)).toEqual(["Command line tools", "Google Chrome, Obsidian, Tailscale", "The OpenClaw app"]);
   });
 
   it("mind without a model: the need becomes a choice field; with claude not signed in: the sign-in step", async () => {
