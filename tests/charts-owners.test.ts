@@ -3,13 +3,15 @@
 // (`alta install`, the template and install routes), naming the owner and what to rename; a removal never undoes what
 // another installed chart declares too. And the scaffold names the agent after the chart, so two charts made with
 // `alta chart new --kind agent` do not collide.
-import { mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync, existsSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { conflictDetail, ownedBy, ownerConflicts, sharedWith } from "../core/charts/owners";
 import { installPlan } from "../core/charts/plan";
 import { chartScaffold } from "../packages/sdk/src/chart-scaffold";
+import { validate } from "../packages/sdk/src/kinds";
 import { calls, launchServer, sandboxEnv, type Running } from "./helpers/server";
 import { main } from "../tools/cli/src/main";
 
@@ -37,6 +39,20 @@ describe("the scaffold", () => {
     expect(chartScaffold("evening-note", "agent").map(f => f.path)).toEqual(expect.arrayContaining(["agents/evening-note/SOUL.md", "agents/evening-note/AGENTS.md"]));
     expect(scaffold("main").agents[0].id).toBe("main-agent");   // main is the runtime's own agent
     expect(ownerConflicts(scaffold("evening-note"), [scaffold("morning-brief")])).toEqual([]);
+  });
+});
+
+describe("the engine's scaffold of an owner's own agent (engine/lib/alta_agent_repo.py)", () => {
+  it("passes alta lint: only its source, not pushed yet, is a warning", () => {
+    const repo = join(mkdtempSync(join(tmpdir(), "alta-own-agent-")), "acme-health");
+    mkdirSync(repo);
+    const made = spawnSync("python3", ["-I", join(ROOT, "engine/lib/alta_agent_repo.py"), "scaffold", repo, "medicine", "Medicine"], { encoding: "utf8" });
+    expect(made.status, made.stderr).toBe(0);
+    const files = Object.fromEntries((readdirSync(repo, { recursive: true, withFileTypes: true })).filter(e => e.isFile())
+      .map(e => { const p = join(e.parentPath, e.name); return [relative(repo, p), { size: statSync(p).size, text: readFileSync(p, "utf8") }]; }));
+    const r = validate(JSON.parse(readFileSync(join(repo, "chart.json"), "utf8")), { chartFiles: files, chartFolder: "acme-health" });
+    expect(r.problems.map(p => p.message)).toEqual([]);
+    expect(r.warnings.map(p => p.rule)).toEqual(["chart.source-placeholder"]);
   });
 });
 
