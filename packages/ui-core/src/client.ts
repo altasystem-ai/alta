@@ -51,12 +51,15 @@ export class AltaError extends Error {
   readonly problems?: string[];
   /** The server's `reason` word, when it gives one (a 404 of GET /api/system: `NoTarget`, `NoDocument`). */
   readonly reason?: string;
-  constructor(status: number, code: string, problems?: string[], reason?: string) {
+  /** The run going that holds what this one needs (a 409 of an agreement). */
+  readonly run?: string;
+  constructor(status: number, code: string, problems?: string[], reason?: string, run?: string) {
     super(`${status ? status + " " : ""}${code}`);
     this.name = "AltaError";
     this.status = status; this.code = code;
     if (problems) this.problems = problems;
     if (reason) this.reason = reason;
+    if (run) this.run = run;
   }
 }
 
@@ -167,8 +170,8 @@ export function fetchTransport(o: Pick<ClientOptions, "baseUrl" | "fetch"> = {})
     if (!doFetch) throw new AltaError(0, "network");
     let r: Response;
     // The request that asks an agreed install to go on outlives the page that sent it (the window closes or reloads).
-    // Only that one: the browser caps every request in flight with `keepalive` at 64 KB together.
-    const keepalive = init.method === "POST" && path === "/api/charts/drive";
+    // So does the one that stops a sign-in nobody can finish any more. Only these: the browser caps every request in flight with `keepalive` at 64 KB together.
+    const keepalive = init.method === "POST" && (path === "/api/charts/drive" || path === "/api/runs/cancel");
     try { r = await doFetch(base + path, { method: init.method, body: init.body, headers: init.headers, credentials: "same-origin", ...(keepalive ? { keepalive } : {}) }); }
     catch { throw new AltaError(0, "network"); }
     return { status: r.status, json: await r.json().catch(() => ({})) };
@@ -185,12 +188,13 @@ export function callerOver(transport: Transport, o: { token?: () => string } = {
   };
   return async function call<T>(method: Method, path: string, body?: unknown): Promise<T> {
     const r = await transport(path, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: headers() });
-    const j = (r.json ?? {}) as { error?: unknown; problems?: unknown; reason?: unknown };
+    const j = (r.json ?? {}) as { error?: unknown; problems?: unknown; reason?: unknown; run?: unknown };
     if (r.status < 200 || r.status >= 300) {
       const code = typeof j.error === "string" ? j.error.slice(0, 120) : "error";
       const problems = Array.isArray(j.problems) ? j.problems.filter((p): p is string => typeof p === "string").slice(0, 20) : undefined;
       const reason = typeof j.reason === "string" && /^[A-Za-z]{1,40}$/.test(j.reason) ? j.reason : undefined;
-      throw new AltaError(r.status, code, problems, reason);
+      const run = typeof j.run === "string" && /^[\w-]{1,64}$/.test(j.run) ? j.run : undefined;
+      throw new AltaError(r.status, code, problems, reason, run);
     }
     return r.json as T;
   };
