@@ -116,6 +116,28 @@ for (const [target, choice, none] of [["remarkable", /reMarkable/, "ipad"], ["ip
     await expect(page.locator(`[data-part="row"][data-id="chart/${target}"]`)).toHaveAttribute("data-status", "connected", { timeout: 30_000 });
   });
 
+test("an add left on the way: Resume on its page brings the reMarkable before the part that needs it", async ({ page }) => {
+  test.setTimeout(90_000);
+  parts();
+  writeFileSync(join(home, "system-map.json"), JSON.stringify({ installs: [] }));
+  writeFileSync(join(home, ".fake-alta-step.json"), JSON.stringify({ map: join(home, "system-map.json") }));
+  await chooseTablet(page);
+  await expect(title(page)).toHaveText("reMarkable is already connected", { timeout: 30_000 });
+  // Left there, as a window is closed.
+  const row = page.locator('.system-todo-row[data-chart="briefing"][data-step="part-install"]');
+  await expect(async () => { await page.goto("about:blank"); await page.goto(`${base}/?t=${token}#charts/briefing`); await expect(row).toBeVisible({ timeout: 3000 }); }).toPass({ timeout: 45_000 });
+  await row.getByRole("link").click();
+  const list = page.locator('alta-journey > [data-part="list"]'), step = (id: string) => list.locator(`[data-step="${id}"]`);
+  await expect(step("part-install").last()).toBeVisible({ timeout: 30_000 });
+  await expect(step("signin-remarkable")).toBeVisible();
+  // Every step in its turn, to the last one: the agreement, the account kept, the plan of each part.
+  const go = page.locator("alta-journey").getByRole("button", { name: /^(I agree|Keep this account|Install)$/ }).filter({ visible: true });
+  await expect(async () => {
+    if (await go.count()) await go.first().click({ timeout: 1000 }).catch(() => {});
+    expect(await step("part-install").last().getAttribute("data-state")).toBe("done");
+  }).toPass({ timeout: 60_000, intervals: [500] });
+});
+
 test("a setting changed: the chart says its state at once, with no guard round", async ({ page }) => {
   test.setTimeout(90_000);
   parts();
