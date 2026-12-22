@@ -293,3 +293,10 @@ test("charts: three tabs with their own addresses, a Uses line on each card, the
   await expect(page).toHaveURL(/#charts$/);
   expect(errors).toEqual([]);
 });
+
+test("a connector others use is not removed: they are named, even before the document lists them", async ({ page }) => {
+  await page.route("**/api/charts/remove", r => r.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "in use", reason: "InUse", usedBy: ["machine/briefing"] }) }));
+  await open(page, "#charts/local-voice/remove");
+  await page.locator(".charts-remove-acts button").click();
+  await expect(page.locator(".charts-in-use")).toHaveText("Local voice is used by Briefs: remove them first, or change what they use.");
+});

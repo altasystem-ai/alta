@@ -53,13 +53,16 @@ export class AltaError extends Error {
   readonly reason?: string;
   /** The run going that holds what this one needs (a 409 of an agreement). */
   readonly run?: string;
-  constructor(status: number, code: string, problems?: string[], reason?: string, run?: string) {
+  /** The instances that still use what was asked to be removed (`reason: "InUse"`): `<space or machine>/<chart>[@<project>]`. */
+  readonly usedBy?: string[];
+  constructor(status: number, code: string, problems?: string[], reason?: string, run?: string, usedBy?: string[]) {
     super(`${status ? status + " " : ""}${code}`);
     this.name = "AltaError";
     this.status = status; this.code = code;
     if (problems) this.problems = problems;
     if (reason) this.reason = reason;
     if (run) this.run = run;
+    if (usedBy) this.usedBy = usedBy;
   }
 }
 
@@ -188,13 +191,14 @@ export function callerOver(transport: Transport, o: { token?: () => string } = {
   };
   return async function call<T>(method: Method, path: string, body?: unknown): Promise<T> {
     const r = await transport(path, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: headers() });
-    const j = (r.json ?? {}) as { error?: unknown; problems?: unknown; reason?: unknown; run?: unknown };
+    const j = (r.json ?? {}) as { error?: unknown; problems?: unknown; reason?: unknown; run?: unknown; usedBy?: unknown };
     if (r.status < 200 || r.status >= 300) {
       const code = typeof j.error === "string" ? j.error.slice(0, 120) : "error";
       const problems = Array.isArray(j.problems) ? j.problems.filter((p): p is string => typeof p === "string").slice(0, 20) : undefined;
       const reason = typeof j.reason === "string" && /^[A-Za-z]{1,40}$/.test(j.reason) ? j.reason : undefined;
       const run = typeof j.run === "string" && /^[\w-]{1,64}$/.test(j.run) ? j.run : undefined;
-      throw new AltaError(r.status, code, problems, reason, run);
+      const usedBy = Array.isArray(j.usedBy) ? j.usedBy.filter((x): x is string => typeof x === "string").slice(0, 50) : undefined;
+      throw new AltaError(r.status, code, problems, reason, run, usedBy);
     }
     return r.json as T;
   };

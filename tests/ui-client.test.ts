@@ -52,6 +52,11 @@ describe("AltaClient: routes", () => {
     await createAltaClient({ fetch: f, pageUrl: PAGE }).game();
     expect(calls[0].headers["X-Alta-Token"]).toBeUndefined();
   });
+  it("a removal refused because others use it names them", async () => {
+    const { f } = fakeFetch(() => ({ status: 409, json: { error: "in use", reason: "InUse", usedBy: ["machine/briefing", 3] } }));
+    const e = await createAltaClient({ fetch: f, pageUrl: PAGE }).chartRemove!("local-voice").catch(x => x);
+    expect([e.reason, e.usedBy]).toEqual(["InUse", ["machine/briefing"]]);
+  });
   it("an error is the status and the server's word, never the request", async () => {
     const { f } = fakeFetch(() => ({ status: 400, json: { error: "bad values", problems: ["name is required", 3] } }));
     const c = createAltaClient({ fetch: f, pageUrl: PAGE });

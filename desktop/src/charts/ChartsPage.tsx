@@ -330,7 +330,7 @@ function ChartRemove({ session, lang, source, chart, space }: P & { chart: strin
   const [asked, setAsked] = useState(false);
   // Refused (any reason but InUse): the server's own words, so the page never says a reason it did not give.
   const [failed, setFailed] = useState<string>();
-  // Refused because other agents use this connector (409 InUse): who, as the document says it (its connection's `usedBy`).
+  // Refused because other agents use this connector (409 InUse): who, as the refusal names them (the document may not list them yet).
   const [inUse, setInUse] = useState<{ chart: string; list: string }>();
   useEffect(() => {
     if (!asked) return;
@@ -353,13 +353,12 @@ function ChartRemove({ session, lang, source, chart, space }: P & { chart: strin
       });
       j.onboarding = { schema: "alta.onboarding/0.3", beats: [{ id: chart, kind: "quest", quest: r.quest }] };
       box.current?.append(j);
-    })().catch(async (e: { reason?: string; code?: string; message?: string }) => {
+    })().catch(async (e: { reason?: string; code?: string; message?: string; usedBy?: string[] }) => {
       if (gone) return;
       if (e?.reason !== "InUse") { setFailed(e?.code || e?.message || "error"); setAsked(false); return; }
       const [doc, catalog] = await Promise.all([source.system().catch(() => null), source.charts().catch(() => [])]);
-      const row = doc?.connections.find(c => c.chart === chart);
       const title = catalog.find(c => c.id === chart)?.title;
-      if (!gone) setInUse({ chart: title ? textOf(title as never, lang) : chart, list: listIn(lang, (row?.usedBy ?? []).map(ref => nameOf(ref, doc, catalog, lang))) });
+      if (!gone) setInUse({ chart: title ? textOf(title as never, lang) : chart, list: listIn(lang, (e.usedBy ?? []).map(ref => nameOf(ref, doc, catalog, lang))) });
       setAsked(false);
     });
     return () => { gone = true; j?.remove(); };
