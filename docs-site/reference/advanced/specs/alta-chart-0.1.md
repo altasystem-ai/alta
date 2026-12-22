@@ -1549,6 +1549,8 @@ package:
   `scripts/check.sh`). It is only accepted when `origin` is `alta` and the chart lives in the Alta OS checkout the
   engine was pinned to (`chart.scripts-alta`). The scripts keep the engine's contract: install is idempotent and
   archives instead of deleting; check is read only and offline.
+  An install script may download for as long as it takes: it is stopped, with every program it started, only after 30
+  minutes without a line. A long download prints `downloading <what>: N%` as it moves, which is the progress the run shows.
 - A community chart never ships a script that is run. It composes executors over its data (agent files, skills,
   automations). This is stricter than the store format it replaces, on purpose.
 - `skill` is pinned (`ref`, `version`, `sha256`); the bound runtime installs it (capability `skills`).
