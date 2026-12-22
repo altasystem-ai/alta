@@ -7,7 +7,7 @@
 // tool). A tool its `deny` names is not reached. Fails when the agent cannot reach any: the proof that an agent of one
 // instance does not reach another instance's server (RFC 0020 §6).
 
-import { run } from "../../../server/checks/run.mjs";
+import { ask } from "../lib/oc.mjs";
 
 const AGENT = /^[a-z][a-z0-9-]{0,63}$/;
 const SERVER = /^[a-z][a-z0-9-]{0,29}$/;
@@ -25,14 +25,15 @@ export default async function agent(k, env, via = "") {
   if (!AGENT.test(id)) return { status: "unverifiable", detail: "agent: not an agent id" };
   if (k.server !== undefined && !SERVER.test(String(k.server))) return { status: "unverifiable", detail: "agent: not an MCP server name" };
   if (!env.openclaw) return { status: "unverifiable", detail: `OpenClaw is not here${via}` };
-  const r = await run(env.openclaw, ["agents", "list", "--json"], 20000);
+  const r = await ask(env.openclaw, ["agents", "list", "--json"], 20000);
   let list = null;
   try { const j = JSON.parse(r.out); list = Array.isArray(j) ? j : Array.isArray(j?.agents) ? j.agents : null; } catch { /* not JSON: the list stays unknown */ }
   if (!r.ok || !list) return { status: "unverifiable", detail: `openclaw agents list did not answer${via}` };
   if (!list.some(a => a?.id === id)) return { status: "fail", detail: `no agent ${id} in OpenClaw${via}` };
   if (k.server === undefined) return { status: "pass", detail: `agent ${id} is in OpenClaw${via}` };
   const server = String(k.server);
-  const t = await run(env.openclaw, ["config", "get", `agents.entries.${id}.tools`, "--json"], 20000);
+  const t = await ask(env.openclaw, ["config", "get", `agents.entries.${id}.tools`, "--json"], 20000);
+  if (t.busy) return { status: "unverifiable", detail: `openclaw config get did not answer${via}` };
   let tools = null;
   try { tools = JSON.parse(t.out); } catch { /* not JSON: no tools read */ }
   const unset = !t.ok || tools === null || (typeof tools === "object" && tools?.ok === false);

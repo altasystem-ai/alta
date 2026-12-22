@@ -6,7 +6,7 @@
 // online provider is configured or selected (OpenClaw would pick that one first, and the recording would leave the
 // machine). Only provider ids and entry kinds are read; no key, account or model leaves this file.
 
-import { run } from "../../../server/checks/run.mjs";
+import { ask } from "../lib/oc.mjs";
 import { argv, cloudProviders, explicitAudio } from "../lib/transcribe.mjs";
 
 /** The verdict: { local: boolean, cloud: string[] } or null when the providers are not a list. */
@@ -20,10 +20,11 @@ export function verdictOf(list, explicit = null) {
 
 export default async function transcription(k, env, via = "") {
   if (k.local !== true) return { status: "unverifiable", detail: `transcription: only local: true is checked${via}` };
-  const m = await run(env.openclaw, argv.models, 30000);
+  const m = await ask(env.openclaw, argv.models, 30000);
   let explicit = null;
   try { explicit = m.ok ? explicitAudio(JSON.parse(m.out.slice(m.out.indexOf("[")))) : null; } catch { /* not JSON: no explicit audio model */ }
-  const r = await run(env.openclaw, argv.providers, 30000);
+  const r = await ask(env.openclaw, argv.providers, 30000);
+  if (m.busy || r.busy) return { status: "unverifiable", detail: `OpenClaw did not say how it transcribes${via}` };
   let list = null;
   try { list = JSON.parse(r.out.slice(r.out.indexOf("["))); } catch { /* not JSON: no providers read */ }
   const v = r.ok ? verdictOf(list, explicit) : null;

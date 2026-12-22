@@ -3,7 +3,7 @@
 // included; else the main agent's. An agent is always named: with several agents (the team), OpenClaw refuses the
 // list without an owner.
 
-import { run } from "../../../server/checks/run.mjs";
+import { ask } from "../lib/oc.mjs";
 
 const AGENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 
@@ -23,7 +23,7 @@ export function skillLister(openclaw) {
     const id = AGENT.test(String(agent)) ? String(agent) : "main";
     const hit = cache.get(id);
     if (hit && Date.now() - hit.at < 60000) return hit.names;
-    const r = await run(typeof openclaw === "function" ? openclaw() : openclaw, ["skills", "list", "--agent", id, "--json"], 15000);
+    const r = await ask(typeof openclaw === "function" ? openclaw() : openclaw, ["skills", "list", "--agent", id, "--json"], 15000);
     if (!r.ok) return null;
     try {
       const j = JSON.parse(r.out);

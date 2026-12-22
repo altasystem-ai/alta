@@ -40,6 +40,8 @@ interface Trouble {
 
 /** Minutes between two tries of a step that failed, in milliseconds; after the last one it waits for the person. */
 const RETRY_MS = [8_000, 30_000, 120_000];
+/** How many more times a step just done here is read before it is done again. */
+const REREADS = 2;
 const DRAWER = { key: "alta.setup.drawer", min: 460, max: 900, normal: 620, step: 24 } as const;
 /**
  * The installs agreed to and not over, by the charts they ship: the screen opened again goes on with its own, the app
@@ -114,6 +116,8 @@ export class AltaSetup extends AltaElement {
   private signin?: SigninStores;
   private offStep?: () => void;
   private tries = new Map<string, number>();
+  /** The steps done here that the last reading does not prove yet: how many times it was read since. */
+  private unproven = new Map<string, number>();
   private trouble?: Trouble;
   private timer?: ReturnType<typeof setTimeout>;
   private clock?: ReturnType<typeof setInterval>;
@@ -229,7 +233,7 @@ export class AltaSetup extends AltaElement {
     this.offJourney?.(); this.offJourney = undefined;
     this._journey?.stop(); this._journey = undefined;
     this.stopStep(); clearTimeout(this.timer); clearInterval(this.clock); this.clock = undefined;
-    this.phase = "loading"; this.lastPhase = undefined; this.trouble = undefined; this.asking = undefined; this.tries.clear(); this.top = 0; this.reading = false;
+    this.phase = "loading"; this.lastPhase = undefined; this.trouble = undefined; this.asking = undefined; this.tries.clear(); this.unproven.clear(); this.top = 0; this.reading = false;
     this.settling = false; this.connecting = undefined; this.held = undefined; this.holding = undefined; this.passed.clear();
   }
   private attach() {
@@ -460,6 +464,14 @@ export class AltaSetup extends AltaElement {
     }
     // A proof, or a step whose turn has not come on the server: read again, a little later each time.
     if (step.state === "locked" || !step.def.run) { this.fail(ref, undefined, true, true); return; }
+    // Just done here, its own proof passed: a machine still busy with it may not say so at once. Read again before it is
+    // done a second time.
+    const read = this.unproven.get(ref);
+    if (read !== undefined && read < REREADS) {
+      this.unproven.set(ref, read + 1); clearTimeout(this.timer);
+      this.timer = setTimeout(() => this.reread(), 2_000 * (read + 1)); return;
+    }
+    this.unproven.delete(ref);
     if (step.kind === "signin") this.startSignin(step);
     else if (heldAccount(step.def) && step.def.inputs?.length) { this.need("signin", step); this.startPlay(step); }
     else this.startRun(step);
@@ -474,6 +486,7 @@ export class AltaSetup extends AltaElement {
     if (front) { if (this.keeps(front)) this.tryHeld(front, true); else this.pass(front); return; }
     // Connected here: it is not asked about again.
     this.keep(ref);
+    this.unproven.set(ref, 0);
     // Done here and not proven when read again: the same step comes back, counted as a try.
     if (this.tries.has(ref)) this.tries.set(ref, (this.tries.get(ref) ?? 0) + 1); else this.tries.set(ref, 1);
     if ((this.tries.get(ref) ?? 0) > 2) { this.fail(ref); return; }
