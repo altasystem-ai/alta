@@ -996,7 +996,7 @@ M.prefetch_join(m, "app")
 M.prefetch_join(m)
 print("BOTH=%s LEFT=%s" % (sorted(done), m.prefetch))
 """
-out = c.run(SIDE)
+out = c.run(SIDE, env={"ALTA_NO_PREFETCH": "0"})   # off in every other case
 t("part machine, apply: the OpenClaw app and its command line download at the same time, each with its own log",
   "BOTH=['app', 'cli'] LEFT={}" in out and "app here" in read(os.path.join(c.home, "Library", "Logs", "alta-openclaw-app.log")), c.show())
 out = c.run(SIDE, env={"ALTA_NO_PREFETCH": "1"})
