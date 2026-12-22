@@ -189,7 +189,7 @@ async function delivery(m) {
   const folder = vm(m, "alta-hook param briefing journal_folder").replace(/^\/+/, "");
   if (to === "ipad") {
     const root = "$HOME/Library/Mobile Documents/com~apple~CloudDocs";
-    if (vm(m, `test -d "${root}" && echo yes || echo no`) === "no") throw new Skip("iCloud Drive is off in this VM (it needs an Apple account)", CONNECT("remarkable"));
+    if (vm(m, `test -d "${root}" && echo yes || echo no`) === "no") throw new Skip("iCloud Drive is off in this VM (it needs an Apple account)", kept("remarkable") ? "a new VM, where Briefs is added with the reMarkable" : CONNECT("remarkable"));
     if (vm(m, `cmp -s "${file}" "${root}/${folder}/${name}" && echo same || echo no`) !== "same") throw new Error(`${name} is not in iCloud Drive/${folder}`);
     return `${name} is in iCloud Drive/${folder}`;
   }
