@@ -300,3 +300,15 @@ test("a connector others use is not removed: they are named, even before the doc
   await page.locator(".charts-remove-acts button").click();
   await expect(page.locator(".charts-in-use")).toHaveText("Local voice is used by Briefs: remove them first, or change what they use.");
 });
+
+test("the page of a chart says what is left to do on it, and resumes it", async ({ page }) => {
+  await open(page, "#charts/briefing");
+  const row = page.locator('#charts .system-todo-row[data-step="ready-1"]');
+  await expect(row).toContainText("Link the tablet");
+  await row.getByRole("link", { name: "Resume: Link the tablet" }).click();
+  await expect(page).toHaveURL(/#setup\/briefing\/ready-1$/);
+  // Another chart, with nothing left to do: no list.
+  await open(page, "#charts/google");
+  await expect(page.locator("#charts .charts-detail alta-chart-detail")).toBeVisible();
+  await expect(page.locator("#charts .system-todo")).toHaveCount(0);
+});

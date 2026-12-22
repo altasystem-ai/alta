@@ -4,9 +4,9 @@
 // repair policy and its alert channel; the Mac app's version and its update state as GET /api/update says them. The
 // counts of "What runs" are the document's rows counted, never a state worked out here.
 import type { CatalogChart, ConnectionKind, SystemConnection, SystemDocument } from "@altasystem/ui-core";
-import { SHOWN_DIRECTIONS, statusWord, systemReasonWords } from "@altasystem/ui-core";
+import { SHOWN_DIRECTIONS, statusWord } from "@altasystem/ui-core";
 import { connectionViewOf, systemHash, type ConnectionView } from "../chrome/pages";
-import { resumeHash } from "./resume";
+import { TodoRows } from "./TodoRows";
 import { tr, textIn, type Key, type Lang } from "../i18n/strings";
 import type { Update } from "../chrome/update";
 
@@ -52,21 +52,7 @@ export function OverviewPage({ lang, doc, catalog, update }: { lang: Lang; doc: 
       <section className="system-section" aria-labelledby="system-todo">
         <h2 className="system-sec" id="system-todo">{tr(lang, "system.todo.heading", { n: doc.todo.length })}</h2>
         {doc.todo.length ? (
-          <ul className="system-todo">
-            {doc.todo.map(t => {
-              const why = systemReasonWords(t.why, lang);
-              const words = textIn(t.title, lang);
-              return (
-                <li key={`${t.space}/${t.chart}/${t.step}`} className="system-todo-row" data-chart={t.chart} data-step={t.step}>
-                  <div className="system-todo-words">
-                    <b>{words}</b>
-                    <small>{[title(t.chart), why].filter(Boolean).join(" · ")}</small>
-                  </div>
-                  <a className="system-button" href={resumeHash(t, doc.connections)} aria-label={tr(lang, "system.todo.resumeLabel", { title: words })}>{tr(lang, "system.todo.resume")}</a>
-                </li>
-              );
-            })}
-          </ul>
+          <TodoRows todo={doc.todo} connections={doc.connections} lang={lang} title={title} />
         ) : <p className="system-quiet">{tr(lang, "system.todo.none")}</p>}
       </section>
 

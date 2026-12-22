@@ -503,6 +503,7 @@ h1 { margin: 0; font-family: var(--aui-font-display); font-weight: var(--aui-tit
 /* The Charts page: the catalog and the page of a chart are the library's; here, only the page around them. */
 .charts .page-wide { max-width: 1120px; }
 .charts-catalog, .charts-detail { margin-top: 40px; }
+#charts .system-todo { margin-top: 24px; }
 .catalog-update { margin-top: 24px; padding: 16px 20px; border: 1px solid var(--aui-color-line, rgba(0,0,0,.12)); font-size: 14px; }
 .catalog-update-row { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; }
 .catalog-update-row p, .catalog-update-note { margin: 0; }
