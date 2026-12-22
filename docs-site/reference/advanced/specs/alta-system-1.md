@@ -75,6 +75,7 @@ While an install goes on, the release record's conditions ([alta-chart-0.1](alta
 has a `proof` list is listed as a `part/<id>` proof with its `check` as last read (by the guard, or its `Ready`
 condition when newer: the run engine writes it when the part's proof passed): every check passes, `synced` and
 `healthy`; one fails, `out-of-sync` and `degraded` (`PartDrift`); not checked yet, `unknown` (`NotObserved`). A part with no `proof` has nothing to read and is not listed once done.
+A reading older than an install that replaced nothing (the chart was removed, then added again) is not used.
 With `--demo`, the route serves the demo document [`content/demo/system.demo.json`](https://github.com/altasystem-ai/alta/blob/main/content/demo/system.demo.json) (the demo machine's charts), its
 `at` set to the moment it is served, and reads nothing of the machine; the static public demo serves the same file.
 

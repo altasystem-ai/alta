@@ -271,8 +271,10 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
 
     // A part's `check` as last read: the guard's reading, or the release record's `Ready` condition when it is newer
     // (the run engine writes it when the part's step proof passed, so every check passed then).
+    // A reading made before this install (the chart was removed, then added again) says nothing of it.
+    const installed = !record.replaced && typeof record.installedAt === "string" ? Date.parse(record.installedAt) : NaN;
     const partRead = (pid, p) => {
-      const r = partReading(readings, key(pid));
+      const last = partReading(readings, key(pid)), r = last && last.lastAt < installed ? null : last;
       const c = record.conditions?.[`part-${pid}`];
       const since = c?.state === "Ready" && typeof c.since === "string" ? Date.parse(c.since) : NaN;
       if (Number.isFinite(since) && (!r || since > r.lastAt)) return { status: "ok", lastAt: since, checks: (p.proof ?? []).map(() => "pass") };
