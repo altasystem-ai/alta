@@ -39,6 +39,25 @@ async function chooseClaude(page: Page) {
   await part(page, "next").click();
 }
 
+/** From the key of the memory to the last screen before the install. */
+async function toInstall(page: Page) {
+  await expect(title(page)).toHaveText("Connect OpenAI", { timeout: 30_000 });
+  await setup(page).locator("alta-secret-field").evaluate(e => (e as HTMLElement).focus());
+  await page.keyboard.type("sk-fake-good-0123456789abcdef");
+  await setup(page).getByRole("button", { name: "Validate" }).click();
+  await expect(title(page)).toHaveText("Time for introductions", { timeout: 30_000 });
+  await part(page, "field-input").nth(1).fill("Camille");
+  await part(page, "next").click();
+  await expect(part(page, "install")).toHaveText("Install", { timeout: 30_000 });
+}
+/** A sign-in going on the server that no page shows. */
+async function login() {
+  const post = (path: string, body: object) => fetch(`${base}${path}`, { method: "POST", headers: { "Content-Type": "application/json", "X-Alta-Token": token, Origin: base }, body: JSON.stringify(body) }).then(r => r.json());
+  const before = logins(), { planId } = await post("/api/runs/plan", { executor: "signin.cli", args: { tool: "claude", flow: "link-code", hosts: "claude.ai,claude.com" } });
+  void post("/api/runs/run", { planId, executor: "signin.cli", agree: true });
+  await expect.poll(logins, { timeout: 30_000 }).toBe(before + 1);
+}
+
 test("an account that answers: shown, then kept; opened again, it is not asked twice", async ({ page }) => {
   await chooseClaude(page);
   await expect(title(page)).toHaveText("Claude is already connected", { timeout: 30_000 });
@@ -49,6 +68,36 @@ test("an account that answers: shown, then kept; opened again, it is not asked t
   expect(logins()).toBe(0);
   await page.reload();
   await expect(title(page)).toHaveText("Choose its memory", { timeout: 30_000 });
+});
+
+test("an account there before its program: read once the program is installed, not asked again", async ({ page }) => {
+  rmSync(file("bin/claude"));
+  await chooseClaude(page);
+  await expect(title(page)).toHaveText("Claude is already connected", { timeout: 60_000 });
+  await expect(part(page, "after")).toContainText("It answers.");
+  await part(page, "keep").click();
+  await expect(title(page)).toHaveText("Choose its memory", { timeout: 30_000 });
+  expect(logins()).toBe(0);
+});
+
+test("a sign-in left open by a page loaded again does not stop the install", async ({ page }) => {
+  test.setTimeout(120_000);
+  await chooseClaude(page);
+  await expect(title(page)).toHaveText("Claude is already connected", { timeout: 30_000 });
+  // Another account asked for, then the page loaded again: the server still waits for that sign-in.
+  await part(page, "other").click();
+  await expect.poll(logins, { timeout: 30_000 }).toBe(1);
+  await page.reload();
+  await expect(title(page)).toHaveText("Choose its memory", { timeout: 30_000 });
+  await part(page, "next").click();
+  await expect(title(page)).toHaveText("Claude is already connected", { timeout: 30_000 });
+  await part(page, "keep").click();
+  await toInstall(page);
+  // Left open once more, from the last screen before the install.
+  await login();
+  await part(page, "install").click();
+  await expect(setup(page).locator('[data-row="openclaw"] [data-part="row-state"]')).toHaveText("Installed", { timeout: 60_000 });
+  await expect(part(page, "trouble")).toHaveCount(0);
 });
 
 test("an account that is refused: the reason is said, another one is connected, then tried too", async ({ page }) => {
@@ -76,13 +125,7 @@ test("refused during the install: the reason, no try by itself, and another acco
   await chooseClaude(page);
   await part(page, "keep").click();
   await part(page, "next").click();
-  await expect(title(page)).toHaveText("Connect OpenAI", { timeout: 30_000 });
-  await setup(page).locator("alta-secret-field").evaluate(e => (e as HTMLElement).focus());
-  await page.keyboard.type("sk-fake-good-0123456789abcdef");
-  await setup(page).getByRole("button", { name: "Validate" }).click();
-  await expect(title(page)).toHaveText("Time for introductions", { timeout: 30_000 });
-  await part(page, "field-input").nth(1).fill("Camille");
-  await part(page, "next").click();
+  await toInstall(page);
   writeFileSync(file(".fake-claude-refused"), "");
   await expect(part(page, "install")).toHaveText("Install", { timeout: 30_000 });
   await part(page, "install").click();

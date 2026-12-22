@@ -18,6 +18,12 @@ const at = (state: RunPhase, more: Partial<RunS> = {}): RunS => ({ ...S0, state,
 const v = (state: RunView["state"], more: Partial<RunView> = {}): RunView => ({ id: "r1", executor: "setup.base", state, ...more });
 const step = (s: RunS, e: RunE) => runMachine.reduce(s, e);
 
+it("busy names the run going, and planning again forgets it", () => {
+  const busy = step(at("agreeing"), { type: "agree-failed", status: 409, code: "a run is already going", run: "r9" }).s;
+  expect(busy).toMatchObject({ state: "refused", refusal: "busy", holder: "r9" });
+  expect(step(busy, { type: "plan" }).s.holder).toBeUndefined();
+});
+
 describe("a plan that could not be prepared: its problems, readable", () => {
   it("the first line of each, trimmed, without repeats or empties; nothing outside plan-error", () => {
     const problems = ["name is required", "  spawn ENOENT: python3\n    at Process.spawn (node:internal)\n    at x.js:1:1", "", "name is required"];

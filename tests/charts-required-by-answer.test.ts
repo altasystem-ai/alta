@@ -26,7 +26,7 @@ describe("requires.charts[].when", () => {
   });
 
   it("the plan asks for that chart right after the answer, before any part", () => {
-    const steps = (v: string, installed = {}) => installPlan(brief, { values: { "delivery-target": v }, installed: { "alta-os": "0.9.4", "local-voice": "0.1.4", ...installed } }).install.steps.map(s => s.id);
+    const steps = (v: string, installed = {}) => installPlan(brief, { values: { "delivery-target": v }, installed: { "alta-os": "0.9.4", "local-voice": "0.1.5", ...installed } }).install.steps.map(s => s.id);
     const a = steps("ipad");
     expect(a.filter(x => x.startsWith("requires-"))).toEqual(["requires-ipad"]);
     expect(a.indexOf("requires-ipad")).toBe(a.indexOf("value-delivery-target") + 1);

@@ -328,3 +328,14 @@ describe("the rules for humans", () => {
     expect(RULES.filter(r => r.standard === "spaces").map(r => r.id)).toEqual(["spaces.format", "spaces.id", "spaces.projects", "spaces.channels"]);
   });
 });
+
+describe("the main agent's name", () => {
+  it("its chart's words, the value it names as chosen, else a fixed word", async () => {
+    const { mainName } = await import("../core/spaces/spaces");
+    expect(mainName({ name: { en: "Ada", fr: "Ada" } })).toEqual({ en: "Ada", fr: "Ada" });
+    expect(mainName({ name: "$name" }, { name: "Nova" })).toEqual({ en: "Nova", fr: "Nova" });
+    expect(mainName({ name: "$name" }, { name: "  " })).toEqual({ en: "Main agent", fr: "Agent principal" });
+    expect(mainName({ name: "$name" })).toEqual({ en: "Main agent", fr: "Agent principal" });
+    expect(mainName(undefined)).toEqual({ en: "Main agent", fr: "Agent principal" });
+  });
+});

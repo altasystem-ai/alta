@@ -331,7 +331,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     // release's: its skills are read among the main agent's.
     const onMain = Array.isArray(record.main) ? record.main : [];
     for (const a of chart?.agents ?? []) if (V.holds(a.when, chosen) && !onMain.includes(a.id)) runtimeObject({ kind: "agent", local: String(a.id) }, a.name, a.summary);
-    if (chart?.kind === "system" && chart.main) runtimeObject({ kind: "agent", local: "main" }, isText(chart.main.name) ? chart.main.name : { en: "Main agent", fr: "Agent principal" });
+    if (chart?.kind === "system" && chart.main) runtimeObject({ kind: "agent", local: "main" }, SP.mainName(chart.main, chosen));
     // A skill's words: its `title`, else the name in its SKILL.md, else its id (RFC 0004 §7).
     // A skill an agent's entry lists is read among that agent's own skills (RFC 0027), by its runtime name.
     const givenTo = sid => (chart?.agents ?? []).filter(a => V.holds(a.when, chosen) && Array.isArray(a.skills) && a.skills.includes(sid)).map(a => (onMain.includes(a.id) ? SP.MAIN_AGENT : SP.runtimeName(scope, String(a.id))));

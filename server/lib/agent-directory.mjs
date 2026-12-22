@@ -1,7 +1,7 @@
 // Whose agent a runtime name is: the agents the machine's runtime may hold, by runtime name, from the instances of
 // every space (RFC 0020 §5). The sessions and the automations of the runtime are placed in a space through it.
 //
-//   agentDirectory(spaces, rt)   spaces: { list(), instancesOf(space), systemChart() }; rt: the runtime's id
+//   agentDirectory(spaces, rt)   spaces: { list(), instancesOf(space), systemChart(), mainName?() }; rt: the runtime's id
 //     all()                      [{ name, space, ref }]
 //     of(name)                   { space, ref } of a runtime name; an agent no chart made is the owner's own, in
 //                                `default`, under the runtime's chart; null for one of a space that is gone
@@ -11,7 +11,6 @@ import { core } from "./core.mjs";
 
 const SP = await core("spaces/spaces.ts");
 
-const MAIN_TITLE = Object.freeze({ en: "Main agent", fr: "Agent principal" });
 const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
 const textOf = t => (typeof t === "string" && t ? t : isObj(t) && typeof t.en === "string" && typeof t.fr === "string" ? { en: t.en, fr: t.fr } : null);
 
@@ -25,7 +24,7 @@ export function agentDirectory(spaces, rt) {
     }
   }
   // The machine's main agent, when no instance holds it: the system chart's, in the space `default`.
-  if (!byName.has(SP.MAIN_AGENT)) byName.set(SP.MAIN_AGENT, { space: SP.DEFAULT_SPACE, ref: { chart: spaces.systemChart() ?? `runtime-${rt}`, agent: SP.MAIN_AGENT, title: { ...MAIN_TITLE } } });
+  if (!byName.has(SP.MAIN_AGENT)) byName.set(SP.MAIN_AGENT, { space: SP.DEFAULT_SPACE, ref: { chart: spaces.systemChart() ?? `runtime-${rt}`, agent: SP.MAIN_AGENT, title: spaces.mainName?.() ?? { ...SP.MAIN_TITLE } } });
   return {
     all: () => [...byName].map(([name, v]) => ({ name, ...v })),
     /** An agent no chart made is the owner's own, in `default`, under the runtime's chart; one of a space that is gone has no row. */

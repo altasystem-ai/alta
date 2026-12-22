@@ -74,6 +74,8 @@ export interface RunS {
   wait?: Wait;
   job?: boolean;
   refusal?: Refusal;
+  /** Refused because a run is going: that run's id, when the server names it. */
+  holder?: string;
   /** The server's error word of a plan that failed, and the problems it listed (never a value). */
   error?: string;
   problems?: string[];
@@ -98,7 +100,7 @@ export type RunE =
   | { type: "decline" }
   | { type: "agree"; way?: string; secretsFrom?: Record<string, object> }
   | { type: "agreed"; run: RunView }
-  | { type: "agree-failed"; status: number; code: string }
+  | { type: "agree-failed"; status: number; code: string; run?: string }
   | { type: "view"; run: RunView }
   | { type: "job-lost" }
   | { type: "dialog"; on: boolean }
@@ -134,7 +136,7 @@ function byCard(card: PlanCard | undefined): RunPhase {
   return "planned";
 }
 
-const fresh = (s: RunS): RunS => ({ ...s, run: undefined, undoRun: undefined, wait: undefined, job: undefined, refusal: undefined, error: undefined, problems: undefined, percent: undefined, proof: s.proofMode === "word" ? "word" : "unread", proofTries: 0 });
+const fresh = (s: RunS): RunS => ({ ...s, run: undefined, undoRun: undefined, wait: undefined, job: undefined, refusal: undefined, holder: undefined, error: undefined, problems: undefined, percent: undefined, proof: s.proofMode === "word" ? "word" : "unread", proofTries: 0 });
 
 /** The run's target for a plan: the step's own, or the missing program's. */
 function planTarget(s: RunS): Target {
@@ -213,7 +215,7 @@ export const runMachine: Machine<RunS, RunE, RunX, RunInput> = {
       case "agree": {
         if (!AGREEABLE.includes(s.state) || !s.plan) return { s };
         const secretsFrom = s.secretsComing || e.way ? undefined : e.secretsFrom;
-        return { s: patch(s, { state: "agreeing", note: undefined, refusal: undefined }), fx: [{ type: "agree", planId: s.plan.planId, executor: s.plan.executor, way: e.way, ...(secretsFrom ? { secretsFrom } : {}) }] };
+        return { s: patch(s, { state: "agreeing", note: undefined, refusal: undefined, holder: undefined }), fx: [{ type: "agree", planId: s.plan.planId, executor: s.plan.executor, way: e.way, ...(secretsFrom ? { secretsFrom } : {}) }] };
       }
       case "agreed":
         if (s.state !== "agreeing") return { s };
@@ -226,7 +228,7 @@ export const runMachine: Machine<RunS, RunE, RunX, RunInput> = {
           return { s: patch(fresh(s), { state: "planning", note: "agree.refused.expired" }), fx: [{ type: "plan", target: planTarget(s) }] };
         }
         const refusal: Refusal = e.status === 409 ? "busy" : e.status === 403 && e.code === TURNED_OFF ? "capability" : "other";
-        return { s: patch(s, { state: "refused", refusal, error: e.code }) };
+        return { s: patch(s, { state: "refused", refusal, error: e.code, ...(refusal === "busy" && e.run ? { holder: e.run } : {}) }) };
       }
       case "view":
         // The window of a run being proven: watched until its program stops.
@@ -431,7 +433,7 @@ export function runEffects(o: RunStoreOptions): Perform<RunE, RunX> {
         return;
       case "agree":
         o.client.agree(fx.planId, { executor: fx.executor, way: fx.way, secretsFrom: fx.secretsFrom })
-          .then(run => ctx.send({ type: "agreed", run }), e => { const x = err(e); ctx.send({ type: "agree-failed", status: x.status, code: x.code }); });
+          .then(run => ctx.send({ type: "agreed", run }), e => { const x = err(e); ctx.send({ type: "agree-failed", status: x.status, code: x.code, run: x.run }); });
         return;
       case "poll":
         later(fx.afterMs, () => {
