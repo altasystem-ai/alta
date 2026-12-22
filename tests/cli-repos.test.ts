@@ -10,6 +10,7 @@ import { main, EXIT, VERBS } from "../tools/cli/src/world/cli";
 import { buildIndex } from "../tools/cli/src/index-build";
 import { remoteGet } from "../tools/cli/src/net";
 import { checkIndex, type Index } from "../core/charts/index-format";
+import { pack, unpack } from "../packages/sdk/src/index";
 
 const ROOT = join(__dirname, "..");
 const FIXTURE = join(ROOT, "examples", "charts-repo");
@@ -160,6 +161,25 @@ describe("a repository served on 127.0.0.1", () => {
       expect(r.err).toMatch(/the tree digest of the archive is [0-9a-f]{64}, the index says 0{63}1/);
       expect(existsSync(join(home, ".local/share/alta/charts/demo/night-reading"))).toBe(false);
     } finally { serveIndex(index); await alta(["repo", "update", "demo"]); }
+  });
+
+  it("pull: an archive this disk cannot hold is refused in words and leaves nothing", async () => {
+    const name = "/archives/night-reading-1.0.0.alta.tar";
+    const good = files.get(name)!;
+    // `x` is a file and a folder at once.
+    const odd = pack([...unpack(good), { path: "x", bytes: new Uint8Array([1]) }, { path: "x/y", bytes: new Uint8Array([2]) }]);
+    const i = structuredClone(index);
+    const v = i.charts["night-reading"].versions[0];
+    v.digest = odd.tree; v.archive!.sha256 = odd.sha256;
+    files.set(name, odd.archive);
+    serveIndex(i);
+    try {
+      expect((await alta(["repo", "update", "demo"])).code).toBe(EXIT.ok);
+      const r = await alta(["pull", "night-reading"]);
+      expect(r.code).toBe(EXIT.problems);
+      expect(r.err).toMatch(/the archive cannot be written on this disk[\s\S]*nothing was kept/);
+      expect(readdirSync(join(home, ".local/share/alta/charts")).filter(n => n.startsWith("."))).toEqual([]);
+    } finally { files.set(name, good); serveIndex(index); await alta(["repo", "update", "demo"]); }
   });
 
   it("pull: digest checked, linted, kept for alta install; alta lint accepts the folder", async () => {

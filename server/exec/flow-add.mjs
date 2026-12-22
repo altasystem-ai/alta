@@ -82,9 +82,11 @@ export default {
     return card;
   },
   /** @param {any} a @param {import("./proc.mjs").RunCtx} [ctx] */
-  async run(a, { log } = {}) {
+  async run(a, { log, card } = {}) {
     const s = shipped(a);
     if (s.error) return { ok: false, error: s.error.en };
+    // The yes covers the files the card listed: one that changed since asks again, with a card of its own.
+    if (card && card.body?.en !== this.plan(a, await this.probe(a)).body.en) return { ok: false, error: `the files of the flow ${a.flow} changed since they were shown: ask again` };
     try {
       const added = addFlow(s.dir, { space: a.space });
       approve(added.dir);
