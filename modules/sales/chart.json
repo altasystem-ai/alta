@@ -2,7 +2,7 @@
   "$comment": "The sales member of a space: one agent, Milo, that finds companies that fit the offer in OpenStreetMap, reads their public site for signals and the person to write to, checks each address, writes a short first email and its follow-ups, sends the ones the owner keeps from the owner's own mailbox within a daily limit, and sorts the replies. Who was written to, who answered and who asked to stop are read from the runs of its flows on the machine, never from an agent's word.",
   "schema": "alta.chart/0.1",
   "id": "sales",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "agent",
   "title": {
     "en": "Sales",

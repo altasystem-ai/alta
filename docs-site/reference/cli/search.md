@@ -156,14 +156,14 @@ alta search --kind agent --json
     {
       "repo": "modules",
       "chart": "sales",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "kind": "agent",
       "summary": "A sales member of a workspace: finds companies that fit the offer, reads their public site for a reason to write and the right person, writes short personal emails and their follow-ups, sends them from the company's own mailbox, and sorts the replies into what needs the owner.",
       "title": "Sales",
       "locality": "local-first",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.1.0"
+      "installableVersion": "0.1.1"
     },
     {
       "repo": "modules",

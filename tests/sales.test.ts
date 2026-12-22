@@ -221,7 +221,7 @@ describe("check: the addresses that may be written to, and the follow-ups due", 
 });
 
 /** A fake mail server on this machine: it accepts AUTH PLAIN with the right pair and keeps each message. */
-async function fakeSmtp(pass: string) {
+async function fakeSmtp(pass: string, o: { silentAfter?: string } = {}) {
   const got: { from: string; to: string; data: string; auth: string }[] = [];
   const server = createServer(sock => {
     let buf = "", inData = false, cur: any = {}, auth = "";
@@ -233,7 +233,7 @@ async function fakeSmtp(pass: string) {
         const line = buf.slice(0, i);
         buf = buf.slice(i + 2);
         if (inData) {
-          if (line === ".") { inData = false; got.push({ ...cur, auth }); sock.write("250 2.0.0 queued as Q1\r\n"); cur = {}; } else cur.data += `${line}\n`;
+          if (line === ".") { inData = false; got.push({ ...cur, auth }); if (cur.to === o.silentAfter) { sock.destroy(); return; } sock.write("250 2.0.0 queued as Q1\r\n"); cur = {}; } else cur.data += `${line}\n`;
           continue;
         }
         const [cmd] = line.split(" ");
@@ -295,6 +295,45 @@ describe("send: only the emails kept, to the addresses checked, with the footer,
     expect(first).toMatch(/^\.\.une ligne qui commence par un point$/m);
     expect(first).toMatch(/--\nLéa Roux, Maison Lune\n3 rue des Lilas, 69001 Lyon\n\nPas le bon moment \? Une réponse avec « stop »/);
     expect(smtp.got[1].data).toMatch(/^In-Reply-To: <m1@me\.fr>$/m);
+  });
+  it("what came since the check counts: a stop, an answer, an email of another run", async () => {
+    const smtp = await fakeSmtp("p");
+    const space = "since-space";
+    pastRun("outreach", daysAgo(1), { sent: { "sent.json": { sent: [{ to: "twice@b.fr", step: 1, at: daysAgo(1), subject: "x" }, { to: "back@c.fr", step: 1, at: daysAgo(6), subject: "x" }] } } }, space);
+    pastRun("replies", daysAgo(0), { inbox: { "replies.json": { replies: [{ id: "1", from: "stop@a.fr", stop: true }, { id: "2", from: "back@c.fr", stop: false }] } } }, space);
+    const email = (id: string, to: string, step = 1) => ({ id, to, step, subject: "s", body: "b" });
+    const i = input("outreach", { reads: {
+      drafts: folderWith({ "drafts.json": { sender: { ...sender, perDay: 20 }, emails: [email("e1", "stop@a.fr"), email("e2", "twice@b.fr"), email("e3", "back@c.fr", 2), email("e4", "new@d.fr")] } }),
+      todo: folderWith({ "todo.json": { fresh: [{ to: "stop@a.fr" }, { to: "twice@b.fr" }, { to: "new@d.fr" }], followUps: [{ to: "back@c.fr", step: 2, subject: "x" }] } }),
+      kept: folderWith({ "picked.json": { picked: ["e1", "e2", "e3", "e4"].map(id => ({ id })) } }),
+    }, writes: ["sent"] });
+    i.json.space = space;
+    const r = await runAsync(SEND, i.json, { SMTP_PASSWORD: "p", ALTA_SANDBOX: "1", ALTA_SALES_SMTP_FAKE: `127.0.0.1:${smtp.port}` });
+    smtp.close();
+    expect(r.code, r.last).toBe(0);
+    expect(smtp.got.map(m => m.to)).toEqual(["new@d.fr"]);
+    const out = json(join(i.writes.sent, "sent.json"));
+    expect(Object.fromEntries(out.refused.map((x: any) => [x.id, x.why]))).toEqual({ e1: "asked to stop or bounced", e2: "already written to", e3: "answered since the check" });
+  });
+  it("the step run again sends the rest only, and an email the server never answered for is not sent twice", async () => {
+    const smtp = await fakeSmtp("p", { silentAfter: "b@b.fr" });
+    const to = ["a@a.fr", "b@b.fr", "c@c.fr"];
+    const i = input("outreach", { reads: {
+      drafts: folderWith({ "drafts.json": { sender: { ...sender, perDay: 20 }, emails: to.map((t, k) => ({ id: `e${k}`, to: t, subject: "s", body: "b" })) } }),
+      todo: folderWith({ "todo.json": { fresh: to.map(t => ({ to: t })), followUps: [] } }),
+      kept: folderWith({ "picked.json": { picked: to.map((_, k) => ({ id: `e${k}` })) } }),
+    }, writes: ["sent"] });
+    i.json.space = "again-space";
+    mkdirSync(i.writes.sent, { recursive: true });
+    writeFileSync(join(i.writes.sent, "sent.json"), JSON.stringify({ sent: [{ id: "e0", to: "a@a.fr", step: 1, at: new Date().toISOString() }] }));
+    const env = { SMTP_PASSWORD: "p", ALTA_SANDBOX: "1", ALTA_SALES_SMTP_FAKE: `127.0.0.1:${smtp.port}` };
+    const first = await runAsync(SEND, i.json, env);
+    const second = await runAsync(SEND, i.json, env);
+    smtp.close();
+    expect([first.code, second.code], first.last + second.last).toEqual([0, 0]);
+    expect(smtp.got.map(m => m.to)).toEqual(["b@b.fr", "c@c.fr"]);
+    const out = json(join(i.writes.sent, "sent.json"));
+    expect(out.sent.map((s: any) => [s.id, !!s.unsure])).toEqual([["e0", false], ["e1", true], ["e2", false]]);
   });
   it("a mail server outside the list, or no postal address, sends nothing", async () => {
     for (const [s, why] of [[{ ...sender, host: "smtp.evil.example" }, /not one this flow may use/], [{ ...sender, postal: "" }, /postal address/]] as const) {
