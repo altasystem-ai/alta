@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { chartProblems, partOrder, widenings, type Chart } from "../core/charts/chart";
 import { compare, highest, isRange, parseVersion, satisfies } from "../core/charts/semver";
-import { holds, resolveRefs, valueProblems, withDefaults } from "../core/charts/values";
+import { holds, resolveRefs, revisedValues, valueProblems, withDefaults } from "../core/charts/values";
 import { installability } from "../core/charts/plan";
 import { chartToQuests } from "../core/quests/from-chart";
 import { REF_HOSTS } from "../core/platform/platform";
@@ -47,6 +47,9 @@ describe("values", () => {
     const values: any = { mind: { kind: "choice", label: { en: "m", fr: "m" }, choices: [{ id: "claude", label: { en: "c", fr: "c" } }, { id: "local", label: { en: "l", fr: "l" } }], default: "claude" } };
     const chosen = withDefaults(values, {});
     expect(chosen).toEqual({ mind: "claude" });
+    // A new revision of a chart already added: an optional value never answered is kept empty, a needed one stays open.
+    const more: any = { ...values, phone: { kind: "text", label: { en: "p", fr: "p" }, required: false }, name: { kind: "text", label: { en: "n", fr: "n" } } };
+    expect(revisedValues(more, { mind: "local" })).toEqual({ mind: "local", phone: "" });
     expect(resolveRefs({ model: "$mind", fixed: "x" }, chosen)).toEqual({ model: "claude", fixed: "x" });
     expect(holds({ value: "mind", is: ["local"] }, chosen)).toBe(false);
   });

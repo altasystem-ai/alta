@@ -51,6 +51,8 @@ export class AltaJourney extends AltaElement {
   /** The charts the interface itself ships: their consent step is not shown, each step keeps its own card. Set before `onboarding`, in code. */
   get shipped(): readonly string[] | undefined { return this._shipped; }
   set shipped(ids: readonly string[] | undefined) { this._shipped = ids; this.drop(); if (this.connected) this.attach(); }
+  /** The steps whose account the person already kept (`accountsKept`): not asked about again. Set before `onboarding`, in code. */
+  kept?: readonly string[];
   /** The journey's store (a page may give its own, or read it). */
   get journey(): Store<JourneyS, JourneyE> | undefined { return this._journey; }
   set journey(s: Store<JourneyS, JourneyE> | undefined) { this.drop(); this._journey = s; this.own = false; if (this.connected) this.attach(); }
@@ -70,7 +72,7 @@ export class AltaJourney extends AltaElement {
   private attach() {
     if (!this._journey && this._onboarding !== undefined) {
       const client = this.clientOf;
-      if (client) { this._journey = createJourneyStore({ client, onboarding: this._onboarding, shipped: this._shipped, confirm: true }); this.own = true; }
+      if (client) { this._journey = createJourneyStore({ client, onboarding: this._onboarding, shipped: this._shipped, confirm: true, kept: this.kept }); this.own = true; }
     }
     this.offJourney?.();
     this.offJourney = this._journey?.subscribe(() => this.requestRender());

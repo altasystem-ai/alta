@@ -3,7 +3,7 @@
 // ways to add a chart: the drawer of the catalog, and the chart's own install. Its own server and home.
 import { expect, test, type Page } from "@playwright/test";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { sandbox, setupServerEnv } from "../../playwright.config";
@@ -170,6 +170,34 @@ test("a setting changed: the chart says its state at once, with no guard round",
   await expect(state).toHaveText("Unknown", { timeout: 15_000 });
   await expect(state).not.toHaveText("Unknown", { timeout: 15_000 });
   await expect.poll(brief, { timeout: 10_000 }).toBe("2 healthy");
+});
+
+test("a setting changed: nothing else is asked, neither a value left out nor the account kept", async ({ page }) => {
+  test.setTimeout(90_000);
+  parts();
+  writeFileSync(join(home, "system-map.json"), JSON.stringify({ installs: [] }));
+  writeFileSync(join(home, ".fake-alta-step.json"), JSON.stringify({ map: join(home, "system-map.json") }));
+  await chooseTablet(page);
+  await part(page, "keep").click({ timeout: 30_000 });
+  await part(page, "install").click({ timeout: 30_000 });
+  await expect(page.locator("#charts")).toHaveAttribute("data-phase", "done", { timeout: 60_000 });
+  // An add ended by Resume never asked its optional value: the release holds no answer to it (a virtual Mac, 2026-12-22).
+  const dir = join(home, ".local/state/alta/charts/briefing");
+  for (const f of readdirSync(dir, { recursive: true }) as string[]) if (/release.*\.json$|\d+\.json$/.test(f)) {
+    const r = JSON.parse(readFileSync(join(dir, f), "utf8"));
+    if (r.values) { delete r.values["sunrise-node"]; writeFileSync(join(dir, f), JSON.stringify(r)); }
+  }
+  await page.goto(`${base}/?t=${token}#charts/briefing/change/journal-folder`);
+  await page.locator(".charts-value-field").fill("/Alta-test");
+  await page.getByRole("button", { name: "Save" }).click();
+  // Only the plan of what the change touches, when there is one; then its page.
+  const journey = page.locator("alta-journey"), asked: string[] = [];
+  await expect(async () => {
+    for (const p of ["held-title", "values"]) if (await journey.locator(`[data-part="${p}"]`).filter({ visible: true }).count()) asked.push(p);
+    const go = journey.getByRole("button", { name: /^(I agree|Install)$/ }).filter({ visible: true });
+    if (await go.count()) await go.first().click({ timeout: 1000 }).catch(() => {});
+    expect([asked, new URL(page.url()).hash]).toEqual([[], "#charts/briefing"]);
+  }).toPass({ timeout: 40_000, intervals: [300] });
 });
 
 test("the drawer: none paired, it is connected as before", async ({ page }) => {

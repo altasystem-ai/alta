@@ -473,6 +473,8 @@ Rules:
   confirmed, never asked again. A value with a `default` and nothing to read is answered the same way with its default
   (an optional value's `""` included): its step shows the default and offers "change". Only a value with neither is
   asked. A chart keeps the questions an owner must answer to the values with no default.
+- A new revision of a chart already added (a setting changed, an update) asks nothing the add went without: an optional
+  value (`required: false`) never answered is written `""` (`revisedValues()`), as when its step is left empty.
 
 ### References
 
