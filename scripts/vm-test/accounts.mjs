@@ -167,7 +167,7 @@ export const ACCOUNTS = {
     // brings gog with its Google chart: before that there is nothing to sign in.
     toVm: vm => {
       const { client, token } = JSON.parse(kept("google"));
-      const r = spawnSync(SSH, [vm, `PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"; command -v gog >/dev/null || exit 9; security unlock-keychain -p admin; IFS= read -r c; IFS= read -r t; printf '%s' "$c" | gog --no-input auth credentials set - && printf '%s' "$t" | gog --no-input auth tokens import -`],
+      const r = spawnSync(SSH, [vm, `PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"; command -v gog >/dev/null || exit 9; security unlock-keychain -p admin; IFS= read -r c; IFS= read -r t; printf '%s' "$c" | gog --no-input auth credentials set - && printf '%s' "$t" | gog --no-input auth tokens import -`],
         { input: `${JSON.stringify(client)}\n${JSON.stringify(token)}\n`, stdio: ["pipe", "ignore", "ignore"] });
       if (r.status === 9) return "gog is not installed there yet";
       if (r.status !== 0) throw new Error(`Google: ${vm} did not take the account`);
