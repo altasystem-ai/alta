@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "ipad",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "kind": "module",
   "connects": { "kind": "source", "directions": ["send"] },
   "title": {
@@ -138,6 +138,20 @@
       {
         "type": "module",
         "id": "ipad"
+      }
+    ],
+    "alive": [
+      {
+        "id": "icloud-drive",
+        "title": {
+          "en": "iCloud Drive is on for this Mac (System Settings, Apple Account, iCloud)",
+          "fr": "iCloud Drive est activé sur ce Mac (Réglages Système, compte Apple, iCloud)"
+        },
+        "check": {
+          "type": "file",
+          "path": "~/Library/Mobile Documents/com~apple~CloudDocs"
+        },
+        "every": "1h"
       }
     ]
   }
