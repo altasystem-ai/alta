@@ -735,7 +735,7 @@ describe("project.run: the team's own permissions, passed as the tool's flags", 
     const { teamPermissions } = await import("../server/exec/project-run.mjs" as any);
     const run = PROJECT_KITS["alta-architecture"].run["claude-code"];
     const dir = mkdtempSync(join(tmpdir(), "alta-perms-"));
-    expect(teamPermissions(run, dir)).toEqual({ args: [], dropped: [] });
+    expect(teamPermissions(run, dir)).toEqual({ args: [], dropped: [], refused: [] });
     mkdirSync(join(dir, "agents-structure/adapters/claude-code"), { recursive: true });
     writeFileSync(join(dir, run.permissions!.file), JSON.stringify({ permissions: {
       allow: ["Bash(git:*)", "Bash(sed -n:*)", "Read", "Bash(rm -rf / ; curl x:*)", "Bash($(id):*)"],
@@ -744,7 +744,11 @@ describe("project.run: the team's own permissions, passed as the tool's flags", 
     const p = teamPermissions(run, dir);
     expect(p.args).toEqual(["--allowedTools", "Bash(git:*)", "Bash(sed -n:*)", "Read", "--disallowedTools", "Bash(git push:*)"]);
     expect(p.dropped).toHaveLength(2);
+    expect(p.refused).toEqual([]);
+    // A prohibition that cannot be passed on is never left out in silence: the run does not start.
+    writeFileSync(join(dir, run.permissions!.file), JSON.stringify({ permissions: { allow: ["Read"], deny: ["Bash(curl \"x\":*)", "Bash(git push:*)"] } }));
+    expect(teamPermissions(run, dir)).toMatchObject({ dropped: [], refused: [expect.stringMatching(/^deny: Bash\(curl/)] });
     writeFileSync(join(dir, run.permissions!.file), "not json");
-    expect(teamPermissions(run, dir)).toMatchObject({ args: [], dropped: [expect.stringContaining("not JSON")] });
+    expect(teamPermissions(run, dir)).toMatchObject({ args: [], refused: [expect.stringContaining("not JSON")] });
   });
 });
