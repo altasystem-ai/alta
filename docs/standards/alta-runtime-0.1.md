@@ -325,7 +325,8 @@ with `url`, saved at that address; read from the config only (the server is neve
 `url` with `openclaw mcp show <name> --json` (headers and env values hidden by OpenClaw). OpenClaw: `openclaw mcp set <name> <json>` (a name of 30
 characters at most: OpenClaw cuts a server's part of a tool's name to 30 and the whole name to 64; `codex.agents` from
 `agents`) with `${ALTA_MCP_…}` references, the secrets in `~/.openclaw/.env` (0600; the Gateway restarts once to read them), `openclaw mcp unset`,
-`openclaw mcp status --json`; its record is `~/.openclaw/alta-mcp.json`.
+`openclaw mcp status --json`; its record is `~/.openclaw/alta-mcp.json`, with the entry saved: the undo of a change of the chart's own server
+puts that entry back.
 
 **Alta's own server of an instance** (alta-spaces-0.1 §8) reaches the adapter as any server: `alta.connect` sends
 `mcp.set` the step `mcp.add { chart, server: "alta" }` with `name: "alta-<10 hex>"`, `http: { url:
