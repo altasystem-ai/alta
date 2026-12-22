@@ -17,7 +17,7 @@ owner's agreement.
 
 ```
 install.sh <part> plan|apply|check --target macos|docker --json
-parts: machine, mind, tools, memory, agents, map, modules
+parts: machine, mind, tools, memory, agents, map, modules, upkeep
 env:   ALTA_HOME (default ~/.alta), ALTA_NONINTERACTIVE=1 (never prompts)
 exit:  0 ok, 1 failed, 2 bad arguments, 3 unsupported target, 4 would prompt
 ```

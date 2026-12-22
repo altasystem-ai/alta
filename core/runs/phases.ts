@@ -42,7 +42,7 @@ export const BASE_PHASES: readonly TablePhase[] = [
 ];
 
 /**
- * The seven parts of the Alta install (`alta-step <part> apply`, engine/STEPS.md §2), by the engine's sub-steps: the
+ * The eight parts of the Alta install (`alta-step <part> apply`, engine/STEPS.md §2), by the engine's sub-steps: the
  * engine prints `== step <id>` when a sub-step starts and its report lines name it; server/exec/alta.mjs
  * (`PART_PHASES`) says which sub-steps make each phase (tests/run-phases.test.ts keeps the two equal).
  */
@@ -88,6 +88,11 @@ export const ALTA_PART_PHASES: Readonly<Record<string, readonly TablePhase[]>> =
     phase("modules", "The modules", "Les modules", 3),
     phase("boards", "Task boards", "Tableaux de tâches", 0.5),
     phase("automations", "The automations", "Les automatisations", 1),
+  ],
+  upkeep: [
+    // S6 downloads the model: the engine's percentage moves it. With a cloud embeddings provider there is none.
+    phase("model", "Downloading the memory's model (5.2 GB)", "Téléchargement du modèle de la mémoire (5,2 Go)", 20),
+    phase("autopilot", "The memory's maintenance", "L'entretien de la mémoire", 0.5),
   ],
 };
 

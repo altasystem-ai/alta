@@ -14,7 +14,7 @@ export const JOURNEY: unknown = file;
  * The charts Alta OS ships and its Setup installs: installing the app is the agreement to them, so the Setup does not
  * open on the list of what each asks for. A chart installed from System keeps that list (chartGuide, installGuide).
  */
-export const SHIPPED: readonly string[] = ["alta-os", "flows-inngest", "core-agents", "local-transcription"];
+export const SHIPPED: readonly string[] = ["alta-os", "flows-inngest", "core-agents", "local-transcription", "memory-upkeep"];
 
 /**
  * The guide of one chart's install (System's "See the plan"): one beat over its generated install quest, which the

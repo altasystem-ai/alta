@@ -11,12 +11,13 @@ Parts (engine/STEPS.md; --steps narrows a part to some of its ids, a group id su
             then S4 Engine links, S1 workshop skills, S2 LaunchAgents lint
   mind      R2 model, R3 Claude Code, R4 its sign-in, R7 provider, R8 main agent, R9 Gateway, R10 inference (apply
             only), R11 Telegram, R13 1Password (on a saved yes)
-  memory    R1 Bun and gbrain, S3 Postgres / brain / gbrain serve / embeddings / autopilot, X data add-ons asked with
+  memory    R1 Bun and gbrain, S3 Postgres / brain / gbrain serve / embeddings, X data add-ons asked with
             --with supabase (next to the brain), G1 gbrain in the Gateway
   agents    owner phase O1-O8 and M1, then agent steps 1-8 for each core agent (--agent, --step narrow it; no --steps)
   map       S5 galaxy (alta-map collect, the system map the game reads) and S5 pulse
   modules   W packages and workflows chosen with --with (modules/<id>/chart.json), M2 boards,
             M3 module automations, Y1 "Daemon · rhythm" on once, Y2 every automation on once + the install marker
+  upkeep    S6 the memory's chat model (local embeddings: qwen3:8b, the largest download, so it comes last), S7 gbrain autopilot
   The order above is the install order; a part never runs another one (alta-step refuses an apply whose required
   parts were not applied).
 
@@ -39,7 +40,8 @@ Modes
             files only, one local commit; no network, no config (replaces the retired alta-owner-init)
 
 Options
-  --part P           the part to run (required for plan, apply and check): machine, mind, memory, agents, map, modules
+  --part P           the part to run (required for plan, apply and check): machine, mind, tools, memory, agents, map, modules,
+                     upkeep
   --steps IDS        only these ids of the part (comma-separated; see Parts); not for agents
   --agent ID         per-agent steps for this core agent only (operator, reviewer, guardian, architect)
   --step N           per-agent step N only (1-8); owner phase steps O1-O8 always run first in plan and apply
@@ -112,7 +114,7 @@ it; the brain via gbrain init with GBRAIN_DATABASE_URL by environment (never arg
 --json` effective_engine postgres AND a redacted database_url on that Postgres, database gbrain (never ~/.gbrain/config.json)
 AND vector present AND `gbrain doctor --alert` green, anything else is a NEED; then one shared
 `gbrain serve --http` per system: installs and loads ai.altasystem.gbrain-mcp when the Gateway has no stdio gbrain
-entry, never edits that entry and never mints or reads a token (G1, G9); then, after the gate, `gbrain autopilot --install
+entry, never edits that entry and never mints or reads a token (G1, G9). S7 (part upkeep), after the same gate and the chat model of S6: `gbrain autopilot --install
 --target macos --no-inject --yes` when com.gbrain.autopilot is missing (E11, module gbrain-local: gbrain writes and loads
 its own plist, no Alta copy; the daemon takes its database URL from ~/.gbrain/config.json, which bootstrap never reads;
 no brain repo = NEED gbrain_repo). A rerun keeps a running Postgres and an existing
@@ -194,6 +196,7 @@ doubled; lib/alta_ollama.py), ALTA_BOOTSTRAP_WB_WAIT (seconds, default 60: Workb
 ALTA_BOOTSTRAP_DOCKER_POLL (seconds, default 600 / 5), ALTA_BOOTSTRAP_SUPABASE_REPO (git URL of the Supabase release,
 default https://github.com/supabase/supabase).
 """
+import contextlib
 import datetime
 import glob
 import hashlib
@@ -223,14 +226,15 @@ AGENTS_ROOT = alta_owner.agents_root(ENGINE)     # Alta OS: <root>/agents next t
 MODULES_ROOT = alta_owner.modules_root(ENGINE)   # Alta OS: <root>/modules (<id>/chart.json, one per module or package)
 import alta_platforms  # noqa: E402  the platforms table of every module and core agent (from its chart's support)
 import alta_chart  # noqa: E402  Agent Charts: the one format of what the engine installs (modules, packages, core agents)
-# The parts (engine/STEPS.md): their step ids, in run order. "S3" covers S3 postgres ... autopilot.
+# The parts (engine/STEPS.md): their step ids, in run order. "S3" covers S3 postgres ... embeddings.
 PARTS = {"machine": ["H1", "H2", "H5", "H6", "R5", "R6", "S4", "S1", "S2"],
          "mind": ["R2", "R3", "R4", "R7", "R8", "R9", "R10", "R11", "R13"],
          "tools": ["H3", "H4"],
          "memory": ["R1", "S3", "X", "G1"],
          "agents": [],
          "map": ["S5"],
-         "modules": ["W", "M2", "M3", "Y1", "Y2"]}
+         "modules": ["W", "M2", "M3", "Y1", "Y2"],
+         "upkeep": ["S6", "S7"]}
 HOME = os.path.expanduser("~")
 CORE_AGENTS = ["operator", "reviewer", "guardian", "architect"]   # R-050: the five core agents, each with an Engine template
 RESERVED_SLUGS = {"alta", "altasystem"}
@@ -4257,6 +4261,18 @@ def ollama_models(ob):
     return {ln.split()[0] for ln in lines[1:] if ln.strip()}
 
 
+def ollama_pull(ob, model, w):
+    """`ollama pull MODEL`, its percentage said as it moves; waits for the server and retries a lost one. False after a
+    FAIL line."""
+    rc, err = OL.pull(ob, model, os.path.join(P.logs_dir(), "alta-ollama-pull.log"),
+                      say=lambda text: print(f"  {text}", flush=True), env=ollama_env())
+    if rc == 0 and model in (ollama_models(ob) or set()):
+        return True
+    R.line("FAIL", w, f"ollama pull {model} failed (exit {rc}{': ' + redact(err[:160]) if err else ''}); "
+           f"if it stalls: gbrain-local-pull.sh {model}, then re-run")
+    return False
+
+
 def gbrain_get(prog, key):
     rc, out, _ = run([prog, "config", "get", key], env=gbrain_env(prog), cwd=HOME, timeout=60)
     vals = [ln.strip() for ln in (out or "").splitlines() if ln.strip()]
@@ -4275,7 +4291,7 @@ def key_ready(prog, provider):
 
 
 def chat_routes_to_set(prog):
-    """Chat routes S3 embeddings may point at the local model: unset ones and ones naming a provider with no ready key.
+    """Chat routes S6 may point at the local model: unset ones and ones naming a provider with no ready key.
     A working route (its provider ready) is never changed: {{OWNER_NAME}}'s decision covers the embedding provider only
     (Telegram {{OWNER_MSG_REF}}, recorded on c64f6970)."""
     ready = providers_ready(prog)
@@ -4403,9 +4419,8 @@ def s3_cloud_embeddings(opts, prog, cur, choice, how):
 def s3_embeddings(opts, ctx):
     """S3 embeddings ({{OWNER_NAME}} 2026-11-28, card c64f6970; the need embeddings of the chart alta-os): the brain's
     embedding provider. ollama: the gbrain-local module on loopback: LaunchAgent ai.altasystem.ollama from the Engine
-    template (written only when missing, then loaded), qwen3-embedding:0.6b and qwen3:8b pulled, gbrain's unset or
-    keyless chat routes set to ollama:qwen3:8b (a working cloud chat route is kept), the brain migrated to
-    ollama:qwen3-embedding:0.6b (autopilot paused around it, --max-cost-usd 0), the shared serve restarted (it reads
+    template (written only when missing, then loaded), qwen3-embedding:0.6b pulled (the chat model is much larger and only
+    serves the maintenance: part upkeep, S6), the brain migrated to ollama:qwen3-embedding:0.6b (autopilot paused around it, --max-cost-usd 0), the shared serve restarted (it reads
     the config once). openai, voyage: s3_cloud_embeddings. Runs only after the brain gate."""
     w = "S3 embeddings"
     apply = opts["mode"] == "apply"
@@ -4441,12 +4456,11 @@ def s3_embeddings(opts, ctx):
     loaded = ollama_loaded()
     foreign = OL.foreign_jobs()   # macOS: Homebrew's own Ollama job, a second owner of the port (retired below)
     models = ollama_models(ob)
-    miss = [m for m in (OLLAMA_EMBED, OLLAMA_CHAT) if models is None or m not in models]
-    chat_off = chat_routes_to_set(prog)
+    miss = models is None or OLLAMA_EMBED not in models
     embed_off = cur != f"ollama:{OLLAMA_EMBED}"
-    if present and loaded and not foreign and models is not None and not miss and not chat_off and not embed_off:
-        R.line("OK", w, f"local Ollama: {job} loaded, {OLLAMA_EMBED} + {OLLAMA_CHAT} present, gbrain embeds with "
-               f"ollama:{OLLAMA_EMBED}, chat routes on ollama:{OLLAMA_CHAT} ({how})")
+    if present and loaded and not foreign and models is not None and not miss and not embed_off:
+        R.line("OK", w, f"local Ollama: {job} loaded, {OLLAMA_EMBED} present, gbrain embeds with "
+               f"ollama:{OLLAMA_EMBED} ({how})")
         return "ok"
     for j in foreign:
         R.line("DIFF", w, f"stop Homebrew's Ollama service {j} and archive its plist (one Ollama per Mac: {OLLAMA_JOB})")
@@ -4455,10 +4469,7 @@ def s3_embeddings(opts, ctx):
     elif not loaded:
         R.line("DIFF", w, f"start {job}" if sysd else f"load {OLLAMA_JOB} ({short(dst)} kept as it is)")
     if miss:
-        R.line("DIFF", w, f"pull {', '.join(miss)} (ollama pull; a few GB the first time)")
-    if chat_off:
-        R.line("DIFF", w, f"set {len(chat_off)} unset or keyless gbrain chat routes to ollama:{OLLAMA_CHAT} (working "
-               "routes kept)")
+        R.line("DIFF", w, f"pull {OLLAMA_EMBED} (ollama pull, about 640 MB)")
     if embed_off:
         if gbrain_get(prog, "embedding_disabled") == "true":
             R.line("DIFF", w, f"turn embeddings on with ollama:{OLLAMA_EMBED} (the brain was set up keyless, "
@@ -4506,24 +4517,11 @@ def s3_embeddings(opts, ctx):
         R.line("FAIL", w, "Ollama answers on 127.0.0.1:11434 but `ollama list` does not: "
                f"{short(os.path.join(P.logs_dir(), 'ollama'))}/")
         return "fail"
-    pull_log = os.path.join(P.logs_dir(), "alta-ollama-pull.log")
-    for m in (OLLAMA_EMBED, OLLAMA_CHAT):
-        if m in models:
-            continue
-        rc, err = OL.pull(ob, m, pull_log, say=say, env=ollama_env())   # waits for the server, retries a lost one
-        if rc != 0 or m not in (ollama_models(ob) or set()):
-            R.line("FAIL", w, f"ollama pull {m} failed (exit {rc}{': ' + redact(err[:160]) if err else ''}); "
-                   f"if it stalls: gbrain-local-pull.sh {m}, then re-run")
-            return "fail"
-    for k in chat_off:
-        run([prog, "config", "set", k, f"ollama:{OLLAMA_CHAT}"], env=gbrain_env(prog), cwd=HOME, timeout=60)
-    left = [k for k in chat_off if gbrain_get(prog, k) != f"ollama:{OLLAMA_CHAT}"]
-    if left:
-        R.line("FAIL", w, f"gbrain config set did not hold for {', '.join(left)}")
+    if OLLAMA_EMBED not in models and not ollama_pull(ob, OLLAMA_EMBED, w):
         return "fail"
     if not switch_embeddings(prog, w, f"ollama:{OLLAMA_EMBED}", 1024, "0", "local Ollama"):
         return "fail"
-    R.line("OK", w, f"local Ollama: {OLLAMA_EMBED} + {OLLAMA_CHAT}, gbrain embeds with ollama:{OLLAMA_EMBED} ({how})")
+    R.line("OK", w, f"local Ollama: {OLLAMA_EMBED}, gbrain embeds with ollama:{OLLAMA_EMBED} ({how})")
     return "ok"
 
 
@@ -4544,23 +4542,99 @@ def autopilot_start():
     return P.service_bootstrap(autopilot_file())
 
 
-def s3_gbrain_autopilot(opts, ctx):
+def upkeep_gate(w, opts):
+    """The part upkeep works on the brain the part memory set up, never on another one: (gbrain, None) when it is there,
+    else (None, status). Reads only."""
+    apply = opts["mode"] == "apply"
+    prog = gbrain_prog()
+    if not prog:
+        return None, "ok"   # S2 reports the missing or broken template
+    if not os.access(prog, os.X_OK):
+        R.line("WARN", w, "gbrain not installed: the memory's upkeep waits for it")   # as S3 says it, never a stop
+        return None, "ok"
+    if not brain_configured(prog):
+        R.line("FAIL" if apply else "DIFF", w, "no brain yet: it comes with the part memory")
+        return None, "fail" if apply else "diff"
+    addr = db_address()
+    if addr:
+        pg_use(addr)
+    ok, text = brain_gate(gbrain_status(prog))
+    if not ok:
+        need("gbrain_postgres", text, answer=f"re-run once gbrain engine status reports postgres on "
+             f"{PG_HOST}:{PG_PORT}/{PG_DB}")
+        return None, "fail" if apply else "diff"
+    return prog, None
+
+
+def s6_memory_model(opts, ctx):
+    """S6 (part upkeep): the chat model of a brain with local embeddings. gbrain uses it for its own maintenance only
+    (facts taken out of the pages, the night's synthesis): searching, reading and remembering do without. It takes no
+    sign-in to Claude or ChatGPT, only an API key, so the owner's mind cannot stand in for it. qwen3:8b is pulled
+    (5.2 GB), then gbrain's unset or keyless chat routes point at it (a working cloud chat route is kept) and the shared
+    serve is restarted (it reads the config once). Embeddings in the cloud: nothing to download, the routes are the owner's."""
+    w = "S6 memory model"
+    apply = opts["mode"] == "apply"
+    prog, status = upkeep_gate(w, opts)
+    if not prog:
+        return status
+    cur = gbrain_get(prog, "embedding_model")
+    if not cur.startswith("ollama:"):
+        R.line("OK", w, f"no local model: gbrain works with {cur or 'no embeddings model'}")
+        return "ok"
+    ob = ollama_bin()
+    if not ob or not os.access(ob, os.X_OK):
+        need("ollama", f"ollama is not installed (install.sh installs it: {P.pkg_hint('ollama')}), then re-run",
+             answer=f"{P.pkg_hint('ollama')}, then re-run")
+        return "fail" if apply else "diff"
+    models = ollama_models(ob)
+    routes = chat_routes_to_set(prog)
+    if models is not None and OLLAMA_CHAT in models and not routes:
+        R.line("OK", w, f"{OLLAMA_CHAT} present, chat routes on ollama:{OLLAMA_CHAT}")
+        return "ok"
+    if models is None or OLLAMA_CHAT not in models:
+        R.line("DIFF", w, f"pull {OLLAMA_CHAT} (ollama pull, 5.2 GB)")
+    if routes:
+        R.line("DIFF", w, f"set {len(routes)} unset or keyless gbrain chat routes to ollama:{OLLAMA_CHAT} (working "
+               "routes kept)")
+    if not apply:
+        return "diff"
+    if models is None:
+        ok, detail = OL.ensure_serve(wait=True, say=lambda text: print(f"  {text}", flush=True))
+        models = ollama_models(ob) if ok else None
+        if models is None:
+            R.line("FAIL", w, detail if not ok else "Ollama answers on 127.0.0.1:11434 but `ollama list` does not")
+            return "fail"
+    if OLLAMA_CHAT not in models:
+        # The download can take an hour and changes nothing another part reads: another apply may run meanwhile.
+        with lock_released("apply"):
+            pulled = ollama_pull(ob, OLLAMA_CHAT, w)
+        if not pulled:
+            return "fail"
+    for k in routes:
+        run([prog, "config", "set", k, f"ollama:{OLLAMA_CHAT}"], env=gbrain_env(prog), cwd=HOME, timeout=60)
+    left = [k for k in routes if gbrain_get(prog, k) != f"ollama:{OLLAMA_CHAT}"]
+    if left:
+        R.line("FAIL", w, f"gbrain config set did not hold for {', '.join(left)}")
+        return "fail"
+    mcp = f"gui/{os.getuid()}/{GBRAIN_MCP}"
+    if routes and svc_loaded(mcp):
+        svc_restart(mcp)
+    R.line("OK", w, f"{OLLAMA_CHAT} present, {len(routes)} chat routes set to ollama:{OLLAMA_CHAT}")
+    return "ok"
+
+
+def s7_gbrain_autopilot(opts, ctx):
     """E11 (module gbrain-local): the brain maintenance daemon com.gbrain.autopilot, installed by gbrain itself
     (`gbrain autopilot --install`, which writes its wrapper and plist and loads it; no Alta copy of the plist), only when
-    the plist is missing and only after the brain gate passed. A present plist is never rewritten; when it is not loaded,
+    the plist is missing, only on a brain that passes the gate, and after S6 (its jobs use the chat routes). A present plist is never rewritten; when it is not loaded,
     apply loads it. The daemon takes its database URL from ~/.gbrain/config.json (written by gbrain init, the file
     the gate already uses through `gbrain engine status`); bootstrap never reads, copies or prints that file, and drops
     the caller's GBRAIN_DATABASE_URL / DATABASE_URL (gbrain_env). gbrain's output is never shown raw (redacted tail)."""
-    w = "S3 gbrain autopilot"
+    w = "S7 gbrain autopilot"
     apply = opts["mode"] == "apply"
-    if S3.get("brain") == "blocked":
-        return "fail" if apply else "diff"   # the brain NEED line is already printed
-    prog = gbrain_prog()
+    prog, status = upkeep_gate(w, opts)
     if not prog:
-        return "ok"   # S2 / the serve step report the missing template
-    if S3.get("brain") == "nogbrain":
-        R.line("WARN", w, "gbrain not installed: the autopilot daemon waits for it")
-        return "ok"
+        return status
     if getattr(P, "CONTAINER", False):
         R.line("OK", w, "container image: no systemd, the world's supervisor runs the brain's maintenance at run time")
         return "ok"
@@ -4579,9 +4653,6 @@ def s3_gbrain_autopilot(opts, ctx):
                f"(writes and loads {label})")
     if not apply:
         return "diff"
-    if S3.get("brain") != "ok":
-        R.line("FAIL", w, "no gated brain: the autopilot daemon is not installed")
-        return "fail"
     if not present:
         # --yes: the persistent_install consent ({{OWNER_NAME}}'s flip go, plan section 7, E11); --no-inject: never edit agent files
         rc, out, err = run([prog, "autopilot", "--install", "--target", "linux-systemd" if P.NAME == "linux" else "macos",
@@ -4804,7 +4875,8 @@ def s5_galaxy(opts, ctx):
 
 
 SYSTEM_STEPS = {"S4": (s4_engine_links,), "S1": (s1_workshop_skills,), "S2": (s2_launchagents,),
-                "S3": (s3_postgres, s3_brain, s3_gbrain_serve, s3_embeddings, s3_gbrain_autopilot)}
+                "S3": (s3_postgres, s3_brain, s3_gbrain_serve, s3_embeddings),
+                "S6": (s6_memory_model,), "S7": (s7_gbrain_autopilot,)}
 
 
 def begin(sid):
@@ -4813,7 +4885,7 @@ def begin(sid):
 
 
 def system_phase(opts, ctx, ids):
-    """The system steps of one part, in the order given (machine: S4, S1, S2; memory: S3)."""
+    """The system steps of one part, in the order given (machine: S4, S1, S2; memory: S3; upkeep: S6, S7)."""
     ids = [i for i in ids if not opts.get("steps") or i in opts["steps"]]
     if not ids:
         return True
@@ -4861,6 +4933,23 @@ def take_lock(mode):
     os.write(fd, f"pid {os.getpid()} {mode} since {datetime.datetime.now().isoformat(timespec='seconds')}\n".encode())
     _LOCK["fd"] = fd
     return None
+
+
+@contextlib.contextmanager
+def lock_released(mode):
+    """The lock let go for a long download, then waited for and held again (written again: another apply may have held it)."""
+    import fcntl
+    fd = _LOCK.get("fd")
+    if fd is None:
+        yield
+        return
+    fcntl.flock(fd, fcntl.LOCK_UN)
+    try:
+        yield
+    finally:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        os.ftruncate(fd, 0)
+        os.pwrite(fd, f"pid {os.getpid()} {mode} since {datetime.datetime.now().isoformat(timespec='seconds')}\n".encode(), 0)
 
 
 def has_terminal():
@@ -5535,6 +5624,8 @@ def run_part(opts):
                     base.setdefault(k, v)
             ctx["cfg"] = base
         return agents_phase(opts, ctx) and ok
+    if part == "upkeep":
+        return system_phase(opts, ctx, PARTS["upkeep"])
     if part == "map":   # S5: needs the alta-map link (machine, S4) and the owner OS repo (agents, O3/O4)
         print("== system (S5)")
         begin("S5")
@@ -6226,7 +6317,7 @@ def ollama_stub():
 
 
 # the parts a legacy full run of the selftest goes through, with the steps its fakes cover (no lib/alta_machine.py step)
-SELFTEST_PARTS = (("machine", ["--steps", "S4,S1,S2"]), ("memory", ["--steps", "S3,X"]), ("agents", []), ("map", []),
+SELFTEST_PARTS = (("machine", ["--steps", "S4,S1,S2"]), ("memory", ["--steps", "S3,X"]), ("upkeep", []), ("agents", []), ("map", []),
                   ("modules", ["--steps", "W,M2,M3"]))
 
 
@@ -6638,7 +6729,7 @@ def selftest(section=None):
         _la = os.path.join(h, "Library", "LaunchAgents", OLLAMA_JOB + ".plist")
         t("embeddings: non-interactive apply with no key: Ollama installed and loaded, both models pulled, chat routes set, "
           "brain migrated at 0 USD",
-          re.search(r"^  OK    S3 embeddings +local Ollama: qwen3-embedding:0\.6b \+ qwen3:8b, gbrain embeds with "
+          re.search(r"^  OK    S3 embeddings +local Ollama: qwen3-embedding:0\.6b, gbrain embeds with "
                     r"ollama:qwen3-embedding:0\.6b \(default\)", out, re.M)
           and loads(OLLAMA_JOB, s) and sorted(oll(s)["models"]) == sorted([OLLAMA_EMBED, OLLAMA_CHAT])
           and all(gcfg(h).get(k) == "ollama:qwen3:8b" for k in OLLAMA_CHAT_KEYS)
@@ -6648,6 +6739,11 @@ def selftest(section=None):
         t("embeddings: the shared serve is restarted after the switch (it reads gbrain's config once)",
           any(c[:2] == ["kickstart", "-k"] and c[-1].endswith("/" + GBRAIN_MCP) for c in launchd(s)["calls"]),
           str(launchd(s)["calls"])[-300:])
+        _o = open(s + ".ollama").read()
+        t("upkeep: the chat model comes after the embeddings one, in its own part; its routes, then the serve started again",
+          [c[1] for c in json.loads(_o)["calls"] if c[:1] == ["pull"]] == [OLLAMA_EMBED, OLLAMA_CHAT]
+          and out.index("OK    S3 embeddings") < out.index("== step S6") < out.index("== step S7")
+          and re.search(r"^  OK    S6 memory model +qwen3:8b present, \d+ chat routes set", out, re.M), out[-900:])
         n_gb, n_ol = len(gb_calls(h)), len(oll(s)["calls"])
         rc, out = s3_run("check", h, s)
         t("embeddings: a re-run keeps it (OK, kept): no pull, no config set, no second migration",
@@ -6724,7 +6820,8 @@ def selftest(section=None):
           "untouched, the key never printed",
           _mig == [["migrate", "embeddings", "--to", "openai:text-embedding-3-small", "--dim", "1536", "--max-cost-usd",
                     "2.50", "--yes"]]
-          and gcfg(h).get("embedding_model") == "openai:text-embedding-3-small" and not oll(s)["calls"]
+          and gcfg(h).get("embedding_model") == "openai:text-embedding-3-small"
+          and not any(c[:1] == ["pull"] for c in oll(s)["calls"])
           and "kkkkkkkk" not in out
           and re.search(r"^  OK    S3 embeddings +cloud embeddings: gbrain embeds with openai:text-embedding-3-small, the "
                         r"openai key is set \(given\)", out, re.M), out[-600:] + str(_mig))
@@ -6929,7 +7026,7 @@ def selftest(section=None):
         for mode in ("plan", "check"):
             rc, out = s3_run(mode, h, s)
             t(f"E11 {mode}: autopilot proposed, nothing written, nothing loaded, gbrain autopilot not run",
-              re.search(r"^  DIFF  S3 gbrain autopilot install the brain maintenance daemon .*gbrain autopilot --install", out, re.M)
+              re.search(r"^  DIFF  S7 gbrain autopilot install the brain maintenance daemon .*gbrain autopilot --install", out, re.M)
               and not os.path.exists(la_path(h, GBRAIN_AUTOPILOT)) and not loads(GBRAIN_AUTOPILOT, s) and not autopilot_installs(h)
               and (mode == "plan" or rc == 1), out[-900:])
         rc, out = s3_run("apply", h, s, {"GBRAIN_DATABASE_URL": "postgresql://u:CALLER-URL-SECRET@db.invalid/x",
@@ -6938,14 +7035,14 @@ def selftest(section=None):
         t("E11 apply: gbrain autopilot --install --target macos --no-inject --yes after the brain gate, without the caller's DB URL",
           len(ai) == 1 and ai[0]["argv"] == ["autopilot", "--install", "--target", "macos", "--no-inject", "--yes"]
           and not ai[0]["url_env"] and os.path.exists(la_path(h, GBRAIN_AUTOPILOT)) and len(loads(GBRAIN_AUTOPILOT, s)) == 1
-          and "  OK    S3 brain " in out and f"  OK    S3 gbrain autopilot {GBRAIN_AUTOPILOT} installed and loaded" in out
-          and out.index("  OK    S3 brain ") < out.index(f"  OK    S3 gbrain autopilot {GBRAIN_AUTOPILOT} installed and loaded"),
+          and "  OK    S3 brain " in out and f"  OK    S7 gbrain autopilot {GBRAIN_AUTOPILOT} installed and loaded" in out
+          and out.index("  OK    S3 brain ") < out.index(f"  OK    S7 gbrain autopilot {GBRAIN_AUTOPILOT} installed and loaded"),
           str(ai) + out[-900:])
         t("E11 apply: nothing of gbrain's install output (it may hold a URL) is printed",
           "LEAKME" not in out and "CALLER-URL-SECRET" not in out, out[-600:])
         rc, out = s3_run("apply", h, s)
         t("E11 rerun: present and loaded -> skipped (no rewrite, no second load, no second gbrain autopilot --install)",
-          re.search(rf"^  OK    S3 gbrain autopilot {GBRAIN_AUTOPILOT} present and loaded", out, re.M)
+          re.search(rf"^  OK    S7 gbrain autopilot {GBRAIN_AUTOPILOT} present and loaded", out, re.M)
           and len(loads(GBRAIN_AUTOPILOT, s)) == 1 and len(autopilot_installs(h)) == 1, out[-900:])
         h, s = s3_home("ap-present")
         os.makedirs(os.path.join(h, "Library", "LaunchAgents"), exist_ok=True)
@@ -6954,13 +7051,13 @@ def selftest(section=None):
         ap_before = open(la_path(h, GBRAIN_AUTOPILOT), "rb").read()
         rc, out = s3_run("plan", h, s)
         t("E11 present but not loaded: plan proposes only loading it",
-          re.search(rf"^  DIFF  S3 gbrain autopilot load {GBRAIN_AUTOPILOT}", out, re.M) and not loads(GBRAIN_AUTOPILOT, s),
+          re.search(rf"^  DIFF  S7 gbrain autopilot load {GBRAIN_AUTOPILOT}", out, re.M) and not loads(GBRAIN_AUTOPILOT, s),
           out[-900:])
         rc, out = s3_run("apply", h, s)
         t("E11 present: apply never rewrites the plist nor runs gbrain autopilot --install; the unloaded autopilot is loaded",
           open(la_path(h, GBRAIN_AUTOPILOT), "rb").read() == ap_before and len(loads(GBRAIN_AUTOPILOT, s)) == 1
           and not autopilot_installs(h)
-          and re.search(rf"^  OK    S3 gbrain autopilot {GBRAIN_AUTOPILOT} installed and loaded", out, re.M), out[-900:])
+          and re.search(rf"^  OK    S7 gbrain autopilot {GBRAIN_AUTOPILOT} installed and loaded", out, re.M), out[-900:])
         h, s = s3_home("ap-norepo")
         open(os.path.join(h, ".gbrain-fake-autopilot-norepo"), "w").write("")
         rc, out = s3_run("apply", h, s)
@@ -8219,7 +8316,8 @@ def selftest(section=None):
       rc == 69 and "add-on inngest: not built yet" in out and "== system" not in out, out[-300:])
     wf_fix = os.path.join(tmp, "wf-fixture")   # a modules checkout with one module chart, sunrise (ALTA_WORKFLOWS: unpinned)
     os.makedirs(os.path.join(wf_fix, "sunrise"))
-    json.dump({"schema": "alta.chart/0.1", "id": "sunrise", "kind": "module", "version": "0.1.0", "summary": {"en": "Sun times"}},
+    json.dump({"schema": "alta.chart/0.1", "id": "sunrise", "kind": "module", "version": "0.1.0", "summary": {"en": "Sun times"},
+               "package": {"scripts": {"macos": {"install": "install.sh", "check": "check.sh"}}}},
               open(os.path.join(wf_fix, "sunrise", "chart.json"), "w"))
     rc, out = bs("plan", "--part", "modules", "--with", "redis", extra={"HOME": home, "BOOTSTRAP_FAKE_STATE": state, "ALTA_WORKFLOWS": wf_fix},
                  drop=nodrop)
@@ -8242,7 +8340,8 @@ def selftest(section=None):
     # INTERFACE.md section 3.5: the selection record in the owner core (in process, a temp core repo)
     sel_core, sel_wf = os.path.join(tmp, "sel-core"), os.path.join(tmp, "sel-wf")
     os.makedirs(os.path.join(sel_wf, "sunrise", "scripts"))
-    json.dump({"schema": "alta.chart/0.1", "id": "sunrise", "kind": "module", "version": "0.1.0", "summary": {"en": "Sun times"}},
+    json.dump({"schema": "alta.chart/0.1", "id": "sunrise", "kind": "module", "version": "0.1.0", "summary": {"en": "Sun times"},
+               "package": {"scripts": {"macos": {"install": "install.sh", "check": "check.sh"}}}},
               open(os.path.join(sel_wf, "sunrise", "chart.json"), "w"))
     os.makedirs(sel_core)
     open(os.path.join(sel_core, "MANIFEST.yaml"), "w").write("version: 1\nowner: x\n\nmodules: {}\n")

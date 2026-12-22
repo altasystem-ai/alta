@@ -397,7 +397,8 @@
       "memory",
       "agents",
       "map",
-      "modules"
+      "modules",
+      "upkeep"
      ]
     },
     {

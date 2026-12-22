@@ -27,7 +27,7 @@ const PKGS = ["claude", "codex", "antigravity", "ollama", "whisper-cpp", "gogcli
 const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription", "flows-inngest", "library"];
 /** The name of the runtime's main agent (core/runs/executors.ts MAIN_NAME_PATTERN). */
 const MAIN_NAME_PATTERN = "^[\\p{L}\\p{N}][\\p{L}\\p{N} .'_-]{0,39}$";
-const ALTA_PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "modules"];
+const ALTA_PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "modules", "upkeep"];
 const CONFIG_PATHS = [...new Set(MANIFESTS.flatMap(m => m.settings ?? []))].sort();
 const PANES = ["microphone", "speech", "accessibility", "screen", "notifications", "full-disk"];
 const CHANNELS = ["telegram", "whatsapp", "slack", "discord"];

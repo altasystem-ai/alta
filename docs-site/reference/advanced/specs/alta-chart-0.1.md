@@ -186,7 +186,7 @@ value or need is refused (`chart.when`). A chart without previews is shown with 
 | `module` | a capability around the agents: skills, commands, automations | `parts`, `proofs.ready` | |
 | `package` | a standalone tool a module uses (a command, or an MCP server: `mcp`, section 10a) | `package`, `proofs.installed` | `agents`, `automations` |
 | `skill` | one skill or a few | `skills` | `agents`, `services` |
-| `system` | a layer of Alta OS itself (the chart `alta-os`: the part `base`, then the seven parts of the engine) | origin `alta` | |
+| `system` | a layer of Alta OS itself (the chart `alta-os`: the part `base`, then the first seven parts of the engine) | origin `alta` | |
 | `runtime` | the runtime agents run on, and its adapter (`runtime-<id>`) | origin `alta`, `runtime`, a part `runtime.install`, proofs `{ type: runtime }` | `agents`, `automations`, `skills` |
 | `content` | data for one app or several, and nothing else | one extension at least (section 3a) | anything that acts on the machine (below) |
 | `bundle` | several published charts, each as its own instance, after one consent (RFC 0037) | `requires.charts` with 2 to 12 entries | anything of its own (below) |
@@ -1669,7 +1669,7 @@ naming `mcp.alta-<…>.<tool>`),
 
 ## 11. Parts
 
-A part is one unit of work. Every part has the same three modes; this is the contract the engine's seven parts already
+A part is one unit of work. Every part has the same three modes; this is the contract the engine's eight parts already
 have (`engine/STEPS.md`), now for every chart.
 
 | Mode | Does | Writes |

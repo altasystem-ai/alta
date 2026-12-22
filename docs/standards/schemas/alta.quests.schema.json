@@ -601,7 +601,8 @@
                           "memory",
                           "agents",
                           "map",
-                          "modules"
+                          "modules",
+                          "upkeep"
                         ],
                         "description": "The chat channel, e.g. `telegram` or `whatsapp`."
                       },

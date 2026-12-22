@@ -166,8 +166,8 @@ export const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-inge
 /** The name of the runtime's main agent: letters, digits, spaces and . ' _ - only, 40 characters at most, never starting
  *  with "-" (an argument of the runtime's command, never read as an option). */
 export const MAIN_NAME_PATTERN = "^[\\p{L}\\p{N}][\\p{L}\\p{N} .'_-]{0,39}$";
-/** The seven parts of the Alta install (engine/STEPS.md). */
-export const ALTA_PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "modules"] as const;
+/** The eight parts of the Alta install (engine/STEPS.md). */
+export const ALTA_PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "modules", "upkeep"] as const;
 /** Runtime settings a step may change (`runtime.config-set`): the `settings` of the runtimes' manifests; never a path that holds a credential. */
 export const CONFIG_PATHS: readonly string[] = runtimeSettings();
 /** System Settings panes `mac.open-pane` opens. */

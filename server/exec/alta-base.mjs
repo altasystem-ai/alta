@@ -1,5 +1,5 @@
 // The base of the machine (engine/install-alta-os.sh), shared by the executors setup.brew, setup.alta-os and
-// setup.machine (setup.base, the Mac app's way with macOS's own password dialog, is server/exec/setup-base.mjs). The script installs only what the seven parts need to run, in this order, and is re-runnable:
+// setup.machine (setup.base, the Mac app's way with macOS's own password dialog, is server/exec/setup-base.mjs). The script installs only what the eight parts need to run, in this order, and is re-runnable:
 //
 //   0 preflight   Apple silicon, an admin user, not root, 20 GB free, sudo once
 //   1 packages    Apple's Command Line Tools, Homebrew, git, python@3.13, node; the PATH block in ~/.zprofile

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// A fake `alta-step` (engine/scripts/install/alta-step, contract engine/STEPS.md) for the tests: the seven parts of the
+// A fake `alta-step` (engine/scripts/install/alta-step, contract engine/STEPS.md) for the tests: the eight parts of the
 // Alta install played in the test home, from a virgin machine to every part applied. It writes only in $ALTA_USER_HOME:
 // the engine's own markers (~/.local/state/alta/steps/<part>.json, what `blocked` and `list` read) and its own state
 // (~/.fake-alta.json: the model, the owner, the modules). Same JSON answer (alta.step/1), same exit codes, the human
@@ -37,7 +37,7 @@ const STATE = join(HOME, ".local", "state", "alta", "steps");
 const FAKE = join(HOME, ".fake-alta.json");
 const EXIT = { ok: 0, diff: 0, drift: 1, fail: 1, engine: 2, need: 3, blocked: 4, unsupported: 5, usage: 64, busy: 75 };
 const PARTS = {
-  machine: [], mind: ["machine"], tools: ["machine"], memory: ["machine", "mind", "tools"], agents: ["mind", "memory"], map: ["agents"], modules: ["agents"],
+  machine: [], mind: ["machine"], tools: ["machine"], memory: ["machine", "mind", "tools"], agents: ["mind", "memory"], map: ["agents"], modules: ["agents"], upkeep: ["memory"],
 };
 const ANSWER_KEYS = ["slug", "group", "company", "hosting", "display_name", "language", "timezone", "default_model", "telegram", "channel", "embeddings", "database"];
 
@@ -132,8 +132,7 @@ function lines(part, o, ans, st) {
     case "memory": return [
       ["R1 gbrain", "install Bun and gbrain", "gbrain installed"], ["S3 postgres", o.database === "existing" ? "use the Postgres already on this machine" : "install postgresql@18 + pgvector, Alta's own", "Postgres running"],
       ["S3 brain", "create the brain", "brain created"], ["S3 serve", "one shared gbrain serve (LaunchAgent)", "serve loaded"],
-      ["S3 embeddings", `embeddings: ${o.embeddings ?? "ollama"}`, "embeddings ready"], ["S3 autopilot", "install the autopilot", "autopilot on"],
-      ["X supabase", "add-on not asked", null], ["G1 gateway", "gbrain in the Gateway (one scoped token in ~/.openclaw/.env)", "mcp.servers.gbrain set"],
+      ["S3 embeddings", `embeddings: ${o.embeddings ?? "ollama"}`, "embeddings ready"], ["X supabase", "add-on not asked", null], ["G1 gateway", "gbrain in the Gateway (one scoped token in ~/.openclaw/.env)", "mcp.servers.gbrain set"],
     ];
     case "agents": return [
       ["O1 owner", `owner ${ans.slug ?? st.slug ?? "(asked)"}`, "owner recorded"], ["O2 group", "hosting later: the system stays on this machine", null],
@@ -144,6 +143,9 @@ function lines(part, o, ans, st) {
       ...["operator", "reviewer", "guardian", "architect"].flatMap((a, i) => [[`${i * 2 + 1} ${a}`, `workspace, links and Gateway entry of ${a}`, `${a} ready`], [`${i * 2 + 2} ${a}`, `automations of ${a} (created turned off)`, `${a} automations created`]]),
     ];
     case "map": return [["S5 map", "alta-map collect and its 15-min job; the pulse job", "system map written"]];
+    case "upkeep": return [
+      ["S6 memory model", "pull qwen3:8b (ollama pull, 5.2 GB)", "qwen3:8b present"], ["S7 autopilot", "install the autopilot", "autopilot on"],
+    ];
     case "modules": return [
       ...(o.with ? o.with.split(",") : []).map(w => [`W ${w}`, `install the module ${w}`, `${w} installed`]),
       ["M2 boards", "task boards", "boards ready"], ["M3 automations", "module automations", "automations created"],
@@ -270,6 +272,11 @@ async function part(pid, rest) {
         process.stderr.write(`  ${l}\n`);
         if (lineMs) await sleep(lineMs);
       }
+    }
+    // The memory's model, the largest download: its percentage, as engine/lib/alta_ollama.py says it.
+    if (pid === "upkeep" && where === "S6 memory model") for (const p of [12, 47, 88]) {
+      process.stderr.write(`  downloading the local model qwen3:8b: ${p}%\n`);
+      if (lineMs) await sleep(lineMs);
     }
     await say(did ? "OK" : "SKIP", where, did ?? what, out);
   }
