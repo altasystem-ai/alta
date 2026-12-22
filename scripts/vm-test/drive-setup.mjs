@@ -195,7 +195,7 @@ async function lastLine() {
 }
 
 // The install: it goes on by itself. Percentages and countdowns are not changes.
-let opened = null;
+let opened = null, shown = "";
 let before = new Set(), key = "", moved = Date.now(), held = 0, looked = 0, heard = 0, alive = 0, told = null;
 for (;;) {
   await page.waitForTimeout(2000);
@@ -203,6 +203,9 @@ for (;;) {
   if (!opened && await page.locator(".ready-rest").count()) opened = firstAgent().catch(e => { early ??= `asked then, ${e.message}`; log(`the agent opened early: ${e.message}`); });
   const text = await words();
   const lines = text.split("\n").map(l => l.trim()).filter(l => l && !/^\d+ ?%$|minutes? left$| in \d+ s\./.test(l));
+  // What the page shows of the progress (percentage, minutes left, the part it is about), each time it changes: progress.log.
+  const progress = text.split("\n").map(l => l.trim()).filter(l => /\d ?%|minutes? left|In progress$/.test(l)).join(" | ").slice(0, 400);
+  if (progress && progress !== shown) { shown = progress; appendFileSync(join(OUT, "progress.log"), `${new Date().toISOString().slice(11, 19)} +${Math.round((Date.now() - pressed) / 1000)}s ${progress}\n`); }
   if (lines.join("\n") !== key) {
     const fresh = lines.filter(l => !before.has(l));
     if (fresh.length) log(`${/\d+ ?%/.exec(text)?.[0] ?? ""} ${fresh.join(" / ").slice(0, 900)}`);
