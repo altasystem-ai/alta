@@ -52,7 +52,10 @@ const load = name => {
 const enabled = name => readJ(cfgFile(name), {}).plugins?.enabled ?? [];
 const names = () => ["default", ...(existsSync(join(HH, "profiles")) ? readdirSync(join(HH, "profiles")) : [])].filter(n => existsSync(cfgFile(n)));
 const startGateway = () => { writeState(); for (const n of names()) if (enabled(n).includes("alta-link")) load(n); };
-const writeState = () => writeFileSync(join(HH, "gateway_state.json"), JSON.stringify({ pid: process.ppid, kind: "hermes-gateway", gateway_state: "running", code_version: "1.0.8", served_profiles: ["default"] }));
+const writeState = () => writeFileSync(join(HH, "gateway_state.json"), JSON.stringify({ pid: process.ppid, kind: "hermes-gateway", gateway_state: "running", code_version: "1.0.8", served_profiles: ["default"], platforms: platforms() }));
+// The real one writes `telegram` for the default profile, `<profile>:telegram` for the others.
+const platforms = () => Object.fromEntries(names().filter(n => { try { return /^TELEGRAM_BOT_TOKEN=./m.test(readFileSync(join(home(n), ".env"), "utf8")); } catch { return false; } })
+  .map(n => [n === "default" ? "telegram" : `${n}:telegram`, { state: "connected" }]));
 const setPath = (o, path, v) => { const ks = path.split("."); let x = o; for (const k of ks.slice(0, -1)) x = x[k] = typeof x[k] === "object" && x[k] ? x[k] : {}; x[ks.at(-1)] = v; };
 const getPath = (o, path) => path.split(".").reduce((x, k) => (x && typeof x === "object" ? x[k] : undefined), o);
 
@@ -82,7 +85,8 @@ if (cmd === "profile") {
     if (existsSync(cfgFile(name))) fail(`Error: A profile named '${name}' already exists.`);
     if (existsSync(home(name))) fail(`Error: Cannot create profile '${name}': ${home(name)} exists but carries no profile identity file, so it is not listed as a profile. Move or remove that directory first.`);
     for (const d of ["workspace", "cron", "memories", "skills", "sessions"]) mkdirSync(join(home(name), d), { recursive: true });
-    writeFileSync(cfgFile(name), JSON.stringify({ model: { default: "anthropic/claude-opus-4.6", provider: "auto" } }));
+    // As v1.0.8: a new profile starts with the default profile's model.
+    writeFileSync(cfgFile(name), JSON.stringify({ model: readJ(cfgFile("default"), {}).model ?? { default: "anthropic/claude-opus-4.6", provider: "auto" } }));
     writeFileSync(join(home(name), "SOUL.md"), "You are Hermes Agent, built by Nous Research.");
     const d = argv.indexOf("--description");
     writeFileSync(join(home(name), "profile.yaml"), d > 0 ? `description: ${argv[d + 1]}\n` : "");

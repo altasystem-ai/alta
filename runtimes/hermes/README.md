@@ -191,6 +191,21 @@ server serves the window it was started with: `args.context` says it. Bound to a
 Seen with Hermes 1.0.8 and Ollama 0.40.25 on Linux, two models of a few kilobytes made for the test: a turn of Hermes
 loaded the variant with 65,536; the model of 40,960 was refused.
 
+## The name of a model, the word of a channel
+
+Hermes' default model is `anthropic/claude-opus-4.6`, the name an aggregator uses. With the provider `anthropic` or
+`openai-codex`, Hermes corrects such a name at each turn and prints `⚠️  Normalized model …` at the head of the answer. So
+`bind mind claude` and `codex` also write `model.default`, the model Alta names for that mind without its maker
+(`claude-opus-5-5`); a model the owner chose for that provider stays. An agent's own model is written the same way, and an
+agent made before its mind was bound gets the model its chart gives (kept in `alta-files.json`), not the default one.
+
+`gateway_state.json` says of each channel whether Hermes reached it (`platforms.telegram`, `<profile>:telegram` for an
+agent's profile): `connected`, `retrying` (its Telegram parts are installed at the first use, about 20 s), `fatal`. The
+check `channel` reads that, never the token's presence alone. A refused token gives `fatal`, `telegram_auth_error`, within
+seconds, and the whole gateway says `degraded`: it still serves its agents and its other channels, so it counts as running
+(`degraded` with an `exit_reason` is Hermes' watchdog stopping it). The `error_message` holds the refused token in clear: it
+is never read. A line written by a gateway that ended stays there with its own `writer_pid`: it is left out.
+
 ## Proven on Hermes Agent v1.0.8 (Linux)
 
 The installer run by `runtime.install`, then a gateway in the foreground (this machine has no systemd) and a stand-in model
@@ -219,8 +234,11 @@ ended the job in words, and with the tools put back while it waited the install 
 tools (2026-12-22), Install clicked and the licence accepted: the tools came in under 2 minutes, the job went on alone
 2 s later and ended well (10 min 37 s in all, on a slower network), `installed`, `alive` and `linked` passing. The
 window's process (`Install Command Line Developer Tools`) stayed until after the tools were there; the window opened
-behind another app's. Not proven there: the daily cap reached,
-Telegram, a Claude account, a turn on a variant of 65,536.
+behind another app's. With a Claude account
+(2026-12-23): Hermes found Claude Code's own sign-in by itself, a turn in 16 s, `caller` wrote to `runner` and reported
+its answer in 17 s, a cap of 1 refused the second message. Telegram: the token from `ctx.secrets`, then
+`✓ telegram connected`. Not proven there: a person's message on
+Telegram and its answer, a turn on a variant of 65,536.
 
 ## Proven on v0.23.6, in the VM
 
