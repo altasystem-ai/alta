@@ -131,9 +131,10 @@ describe("the owner's gestures", () => {
 
   it("write, decline (of a dispute), clear; a malformed gesture or an unknown block is refused", async () => {
     const st = S.profileView(bakery()).blocks.voice;
-    expect(S.ownerGesture(bakery(), "voice", { do: "write", rev: st.rev, text: "Warm, short, no jargon." })).toMatchObject({ ok: true, block: { state: "confirmed" } });
+    expect(S.ownerGesture(bakery(), "voice", { do: "write", rev: st.rev, text: "Warm, short, no jargon." }, { now: "2026-12-22T13:00:00.000Z" })).toMatchObject({ ok: true, block: { state: "confirmed" } });
     expect(S.ownerGesture(bakery(), "voice", { do: "confirm", rev: 0, extra: 1 })).toMatchObject({ status: 400 });
     expect(S.ownerGesture(bakery(), "nothing", { do: "clear", rev: 0 })).toMatchObject({ status: 404, code: "NoBlock" });
+    // (Each gesture has its date: with the real clock, a dispute dated here would come before the text it disputes.)
     // An agent disputes the confirmed voice: the document is disputed until the owner's gesture on the block.
     const d = await call("knowledge_write", ctx("bakery", "director", "director", "2026-12-23T08:00:00.000Z"), { kind: "weekly-report", title: "Customers find the tone cold", body: "Three said so.", disputes: "voice" });
     const status = () => S.searchDocuments(bakery(), { q: "tone" }, { now: "2026-12-23T09:00:00.000Z" }).rows[0].status;
@@ -145,7 +146,7 @@ describe("the owner's gestures", () => {
     expect(events().filter(e => e.name === "knowledge.block.declined").at(-1)?.data).toMatchObject({ block: "voice", chart: "director" });
     expect(status()).toBe("current");
     expect((d.value as any).id).toBeTruthy();
-    const c = S.ownerGesture(bakery(), "voice", { do: "clear", rev: decl.block.rev });
+    const c = S.ownerGesture(bakery(), "voice", { do: "clear", rev: decl.block.rev }, { now: "2026-12-23T08:45:00.000Z" });
     expect(c).toMatchObject({ ok: true, block: { state: "empty" } });
   });
 
