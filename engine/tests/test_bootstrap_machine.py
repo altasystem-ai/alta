@@ -1001,6 +1001,28 @@ pct = [int(x) for x in re.findall(r"downloading OpenClaw: (\d+)%", out)]
 t("part machine: while the command line downloads, how far it is is said, and only goes up",
   len(pct) >= 3 and all(a < b for a, b in zip(pct, pct[1:])) and pct[-1] <= 95 and "stopped with code 7" in out, c.show())
 t("part tools: no OpenClaw app where OpenClaw is not installed", "OpenClaw app" not in out, c.show())
+c = Case("downloads-casks")
+# Homebrew writes to `<cache>.incomplete` and prints nothing: 1000 bytes in four times, then the app is there.
+c.fake("brew", """
+f="$HOME/cache.$3"
+case "$1 $2" in
+  "list --cask") [ -f "$HOME/cask.$3" ]; exit ;;
+  "--cache --cask") echo "$f"; exit 0 ;;
+  "info --json=v2") echo '{"casks":[{"url":"https://example.com/x.dmg"}]}'; exit 0 ;;
+  "install --cask") f="$HOME/cache.$4"; for i in 1 2 3 4; do head -c 250 /dev/zero >> "$f.incomplete"; sleep 0.3; done
+    mv "$f.incomplete" "$f"; touch "$HOME/cask.$4"; exit 0 ;;
+esac
+exit 1
+""")
+c.fake("curl", 'printf "HTTP/2 302\\r\\ncontent-length: 0\\r\\n\\r\\nHTTP/2 200\\r\\nContent-Length: 1000\\r\\n"\n')
+out = c.run("""
+m = M.Machine("apply", M.Out("install"), non_interactive=True)
+M.chosen_apps = lambda: ["google-chrome", "obsidian"]
+M.h4_apps(m)
+""", env={"ALTA_PULL_POLL": "0.05"})
+one, two = ([int(x) for x in re.findall(rf"downloading {k}: (\d+)%", out)] for k in ("google-chrome", "obsidian"))
+t("part tools: while Homebrew downloads the apps, how far the step is is said, and only goes up from one app to the next",
+  len(one) >= 3 and len(two) >= 3 and all(a < b for a, b in zip(one + two, (one + two)[1:])) and one[-1] < 50 < two[-1] <= 97, c.show())
 c = Case("part-modules")
 c.fake("openclaw", 'echo "openclaw $*" >> "$HOME/oc.log"\ncase "$1 $2" in "automations list") echo \'{"jobs":[{"id":"a1","name":"Other","enabled":false}],"hasMore":false}\' ;; esac\nexit 0\n')
 out = c.run(MP, env={"IDS": "Y1,Y2"})

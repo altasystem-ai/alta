@@ -1,6 +1,7 @@
 // setup.base: the base of the Mac (engine/install-alta-os.sh) from the app's copy of Alta OS, with the Mac password
 // typed in macOS's own dialog (sudo's askpass). Runs the fake installer of tests/fakes/bin only.
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { chmodSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -11,6 +12,8 @@ const home = mkdtempSync(join(tmpdir(), "world-base-"));
 Object.assign(process.env, sandboxEnv(home), { ALTA_SETUP_SETTLE_MS: "3000" });
 const { createEngine } = await import("../server/runs/engine.mjs" as any);
 const { ASKPASS, installer, onTerminal } = await import("../server/exec/setup-base.mjs" as any);
+const { milestones, orDownload } = await import("../server/runs/milestones.mjs" as any);
+const { basePhaseOf } = await import("../server/exec/alta-base.mjs" as any);
 const sysdialog = await import("../server/lib/sysdialog.mjs" as any);
 
 const mac = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "sudo", "terminal"] };
@@ -95,6 +98,41 @@ describe("setup.base", () => {
     const t = onTerminal({ file: "/bin/bash", argv: ["/x/install-alta-os.sh"] });
     if (process.platform === "darwin") expect(t).toEqual({ file: "/usr/bin/script", argv: ["-q", "/dev/null", "/bin/bash", "/x/install-alta-os.sh"] });
     else expect(t).toEqual({ file: "/bin/bash", argv: ["/x/install-alta-os.sh"] });
+  });
+
+  it("Apple's tools: softwareupdate says nothing while it downloads, the script says how far it is, and the page follows", () => {
+    // install_clt of the real script, with a softwareupdate that fills its folder: 40, 80 then 100 KiB of the 100 announced.
+    const script = readFileSync(join(process.cwd(), "engine/install-alta-os.sh"), "utf8");
+    const part = script.slice(script.indexOf("CLT_INSTALL='"), script.indexOf('\nstep "Packages"'));
+    const dir = mkdtempSync(join(tmpdir(), "alta-clt-")), cache = join(dir, "zz", "id", "C", "swu"), swu = join(dir, "softwareupdate");
+    writeFileSync(swu, `#!/bin/bash
+if [ "$1" = -l ]; then
+  printf 'Software Update Tool\\n\\n* Label: Other-1\\n\\tTitle: Other, Version: 1, Size: 7KiB, Recommended: YES,\\n'
+  printf '* Label: Command Line Tools for Xcode 27.3-27.3\\n\\tTitle: Command Line Tools for Xcode 27.3, Version: 27.3, Size: 100KiB, Recommended: YES,\\n'; exit 0
+fi
+[ "$1" = -i ] && [ "$2" = "Command Line Tools for Xcode 27.3-27.3" ] || exit 9
+mkdir -p "${cache}"; echo "Downloading Command Line Tools for Xcode 27.3"
+for n in 10 20 25; do head -c $((n * 4096)) /dev/zero > "${cache}/x.tmp"; sleep 0.4; done
+exit "\${FAKE_SWU_CODE:-0}"
+`);
+    writeFileSync(join(dir, "sudo"), `#!/bin/bash\nshift; case "$1" in */touch|*/rm|*/xcode-select) exit 0 ;; esac; exec "$@"\n`);
+    for (const f of [swu, join(dir, "sudo")]) chmodSync(f, 0o755);
+    const play = (code = "0") => spawnSync("/bin/bash", ["-c", `set -u; set -o pipefail; die() { echo "FAIL $*"; exit 1; }; warn() { echo "warn $*"; }; ok() { echo "ok $*"; }\n${part}\ninstall_clt`],
+      { encoding: "utf8", env: { PATH: `${dir}:/usr/bin:/bin`, ALTA_SOFTWAREUPDATE: swu, ALTA_SOFTWAREUPDATE_CACHE: join(dir, "zz", "*", "C", "swu"), ALTA_PULL_POLL: "0.1", FAKE_SWU_CODE: code } });
+    const r = play();
+    const said = [...r.stdout.matchAll(/downloading the Command Line Tools: (\d+)%/g)].map(m => Number(m[1]));
+    expect(said.length, r.stdout + r.stderr).toBeGreaterThanOrEqual(3);
+    expect(said).toEqual([...new Set(said)].sort((a, b) => a - b));
+    expect(said.at(-1)).toBe(95);
+    expect(r.stdout.trim().split("\n").at(-1)).toBe("ok Command Line Tools: Command Line Tools for Xcode 27.3-27.3");
+    // The end of softwareupdate is the script's.
+    expect(play("3").stdout).toContain("FAIL Command Line Tools install failed");
+    // The page: the share said, never back, and the end of the tools.
+    const at = orDownload(milestones([[/Installing/, 5], [/ok\s+Command Line Tools/, 100]]));
+    let w = 0;
+    const seen = ["Installing", "  downloading the Command Line Tools: 42%", "Downloading Command Line Tools for Xcode 27.3", "  downloading the Command Line Tools: 12%", "ok Command Line Tools"].map(l => (w = at(l, w) ?? w));
+    expect(seen).toEqual([5, 42, 42, 42, 100]);
+    expect(basePhaseOf("  downloading the Command Line Tools: 50%", { phase: "packages", within: 30 })).toEqual({ phase: "packages", within: 45 });
   });
 
   it("a cancelled password dialog stops it, and the failure says the installer's own words", async () => {

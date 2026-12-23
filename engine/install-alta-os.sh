@@ -318,19 +318,38 @@ linux_packages() {
 }
 # macOS: Apple's Command Line Tools without the GUI prompt of `xcode-select --install`, the way Homebrew's own
 # NONINTERACTIVE path does it: the on-demand placeholder makes softwareupdate list the tools, then the newest label is
-# installed (sudo: -A from the game, else the Terminal's timestamp). ALTA_SOFTWAREUPDATE: tests only.
+# installed (sudo: -A from the game, else the Terminal's timestamp). ALTA_SOFTWAREUPDATE, ALTA_SOFTWAREUPDATE_CACHE:
+# tests only.
+# softwareupdate says nothing while it downloads (about 500 MB): the folder it fills, which only root reads, is measured
+# against the size it announced, in the same sudo, so nothing outlives it. $1 softwareupdate, $2 the label, $3 the size
+# in KiB (0: unknown, nothing said), $4 the folder (a pattern: only root
+# can expand it). Never above 95, never back.
+CLT_INSTALL='
+  last=0
+  "$1" -i "$2" </dev/null & job=$!
+  while kill -0 "$job" 2>/dev/null; do
+    sleep "${5:-5}"
+    [ "$3" -gt 0 ] || continue
+    now=$(du -skc $4 2>/dev/null | tail -n 1 | cut -f1); pct=$(( ${now:-0} * 100 / $3 ))
+    [ "$pct" -le 95 ] || pct=95
+    if [ "$pct" -gt "$last" ]; then last=$pct; echo "  downloading the Command Line Tools: $pct%"; fi
+  done
+  wait "$job"'
 install_clt() {
-  local swu="${ALTA_SOFTWAREUPDATE:-/usr/sbin/softwareupdate}" ph=/tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress label
+  local swu="${ALTA_SOFTWAREUPDATE:-/usr/sbin/softwareupdate}" ph=/tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress label list size cache
   local s="sudo -n"; [ -n "${SUDO_ASKPASS:-}" ] && s="sudo -A"
   echo "  Installing Apple's Command Line Tools (softwareupdate, no window; a few minutes)."
   $s /usr/bin/touch "$ph" || die "Cannot prepare the Command Line Tools install (sudo)."
-  label="$("$swu" -l 2>/dev/null | grep -B 1 -E 'Command Line Tools' | awk -F'*' '/^ *\*/ {print $2}' \
+  list="$("$swu" -l 2>/dev/null)" || true
+  label="$(printf '%s\n' "$list" | grep -B 1 -E 'Command Line Tools' | awk -F'*' '/^ *\*/ {print $2}' \
             | sed -e 's/^ *Label: //' -e 's/^ *//' | sort -V | tail -n 1)"
   if [ -z "$label" ]; then
     $s /bin/rm -f "$ph"
     die "softwareupdate lists no Command Line Tools. Run xcode-select --install once, then run this command again."
   fi
-  $s "$swu" -i "$label" </dev/null || { $s /bin/rm -f "$ph"; die "Command Line Tools install failed ($label)."; }
+  size="$(printf '%s\n' "$list" | grep -F -A 1 "$label" | sed -n 's/.*Size: *\([0-9]*\)KiB.*/\1/p' | head -n 1)"
+  cache="${ALTA_SOFTWAREUPDATE_CACHE:-/private/var/folders/zz/*/C/com.apple.SoftwareUpdate}"
+  $s /bin/bash -c "$CLT_INSTALL" clt "$swu" "$label" "${size:-0}" "$cache" "${ALTA_PULL_POLL:-5}" || { $s /bin/rm -f "$ph"; die "Command Line Tools install failed ($label)."; }
   $s /usr/bin/xcode-select --switch /Library/Developer/CommandLineTools || warn "xcode-select --switch failed"
   $s /bin/rm -f "$ph"
   ok "Command Line Tools: $label"
