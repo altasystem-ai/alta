@@ -151,6 +151,54 @@ export function runMinutesLeft(from: Pace | undefined, now: Pace): number | unde
   return ((100 - now.percent) * ms) / gone / 60_000;
 }
 
+/** A line of the install for its clock: its estimates, how much of it is done (0 to 1), the share of it the run going does. */
+export interface TimedRow { minutes: number; mb: number; gone: number; now?: number }
+export interface TimedNow { at: number; /** It waits for the person: that time says nothing of the network. */ waits: boolean; run?: { id: string; phase?: string; percent: number; startedAt?: string } }
+
+/** The network a guide's estimates suppose, in MB a minute: the rest of a line's minutes is its own work. */
+const PLANNED_SPEED = 600;
+/** What the estimates weigh at first against what is seen, in MB; how fast the figure shown follows a new one, in minutes. */
+const TRUST_MB = 300, FOLLOW = 2;
+
+/**
+ * The clock of an install: given its lines each time the page draws, the minutes left. The network's speed is learned from
+ * the lines already gone, so a large download still to come counts at the speed seen, not at the one planned; the run
+ * going counts at its own pace once it has one. The figure follows slowly, so one odd reading does not make it jump.
+ */
+export function installClock(): (rows: readonly TimedRow[], now: TimedNow) => number {
+  let first: { mb: number; work: number } | undefined, last: number | undefined, active = 0, shown: number | undefined, pace: Pace | undefined;
+  const workOf = (r: TimedRow) => Math.max(0, r.minutes - r.mb / PLANNED_SPEED);
+  return (rows, now) => {
+    const mb = rows.reduce((n, r) => n + r.gone * r.mb, 0), work = rows.reduce((n, r) => n + r.gone * workOf(r), 0);
+    first ??= { mb, work };
+    // A Mac that slept, a page the browser stopped: not a slow network.
+    const dt = last === undefined || now.waits ? 0 : Math.min(1, Math.max(0, now.at - last) / 60_000);
+    last = now.at; active += dt;
+    if (now.waits && shown !== undefined) return Math.max(1, Math.round(shown));
+    const seenMb = Math.max(0, mb - first.mb), onNetwork = Math.max(seenMb / PLANNED_SPEED, active - Math.max(0, work - first.work));
+    const speed = (seenMb + TRUST_MB) / (onNetwork + TRUST_MB / PLANNED_SPEED);
+    const whole = (r: TimedRow) => workOf(r) + r.mb / speed;
+    const { run } = now, part = Math.max(0, Math.min(1, (run?.percent ?? 0) / 100));
+    let measured: number | undefined;
+    if (run && run.percent) {
+      const p: Pace = { run: run.id, phase: run.phase, at: now.at, percent: run.percent };
+      if (pace?.run !== p.run || pace?.phase !== p.phase) {
+        // A page opened while it goes: its pace since it started.
+        const since = pace ? NaN : Date.parse(run.startedAt ?? "");
+        pace = since < now.at ? { ...p, at: since, percent: 0 } : p;
+      }
+      measured = runMinutesLeft(pace, p);
+    }
+    const left = rows.reduce((n, r) => {
+      const all = whole(r) * (1 - r.gone);
+      if (!r.now || measured === undefined) return n + all;
+      return n + Math.max(0, all - whole(r) * r.now * (1 - part)) + measured;
+    }, 0);
+    shown = shown === undefined ? left : left + (Math.max(0, shown - dt) - left) * Math.exp(-dt / FOLLOW);
+    return Math.max(1, Math.round(shown));
+  };
+}
+
 export interface MadeCard { icon?: string; name?: string | Text; kind?: Text; facts: { label: Text; values: (string | Text)[]; icon?: string }[] }
 /** What is being made, as the screens before `until` answered it. */
 export function cardOf(g: GuideScreens, v: JourneyView, answers: Readonly<Record<string, string>>, until = Infinity): MadeCard {
