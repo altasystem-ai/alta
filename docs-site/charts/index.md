@@ -27,10 +27,13 @@ The first command writes the folder, the second checks it with the rules of the 
 | See how charts, agents, skills, automations and flows fit | [How it fits together](/charts/concepts/overview) |
 | Read `chart.json` section by section | [Anatomy of a chart](/charts/concepts/anatomy) |
 | Package one agent, with a sign-in and a schedule | [Package an agent](/charts/guides/agent) |
+| Give an agent a skill of its own | [Package a skill](/charts/guides/skill) |
+| Make an agent act at a set time | [Schedule an agent](/charts/guides/automations) |
 | Build a team with MCP tools, events and flows | [Deploy a team chart](/charts/tour) |
 | Come from Helm | [Migrate from Helm](/charts/guides/from-helm) |
 | Find a chart someone published | [Find and install a chart](/marketplace/find-and-install) |
 | Publish a chart | [Publish a chart](/marketplace/publish) |
+| Find out why an installed chart does not work | [Find out why a chart does not work](/charts/guides/diagnose) |
 | Look up a field, a command or a lint rule | [Chart reference](/charts/reference) |
 | Look up a word | [Glossary](/reference/glossary) |
 

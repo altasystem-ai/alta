@@ -1,0 +1,29 @@
+Ce que ça demande
+
+Demandé par « Support client » : 2 agents : Tri, Rédacteur ; 3 connexions ; 1 serveur MCP. Chaque changement montre sa propre carte avant de tourner.
+
+- Réflexion avec l'abonnement Claude, un modèle fort · changer
+- Messages envoyés sur Telegram · changer
+
+Risque : élevé. Il peut changer cette machine ou agir seul. Les raisons sont ci-dessous.
+- Des automatismes appellent un modèle en ligne tout seuls (triage-hourly), et plus que des requêtes sort de cette machine (messages, identifiers).
+- Il installe des programmes sur cette machine.
+- Il demande une connexion (Claude, Telegram).
+- Un agent écrit sur une messagerie (Telegram).
+- Un agent peut aller sur le réseau où il veut (channel.send).
+- Ses agents envoient des appels d'outils à des serveurs MCP en ligne (linear: mcp.linear.app).
+- Il parle à des services en ligne quand il tourne (linear, Claude, Telegram).
+
+Outils branchés aux agents :
+- Serveur MCP linear : se branche sur https://mcp.linear.app/mcp. Demande : Une clé d'API Linear (gardé dans le coffre à secrets du runtime).
+
+A besoin de services en ligne pour marcher.
+- Linear : Lit les nouveaux tickets par son serveur MCP. Il faut un compte payant. Ce qui sort de cette machine : des messages, qui est le propriétaire (un compte, une adresse).
+- Claude : Il pense avec l'abonnement Claude : ce qu'on lui demande part chez Claude. Il faut un compte payant. Ce qui sort de cette machine : ce qu'on lui demande.
+- Telegram : Il envoie ses messages sur Telegram. Il faut un compte. Ce qui sort de cette machine : des messages.
+
+Toujours demandé :
+- Refaire tourner triage-hourly : ça peut coûter de l'argent.
+- Se reconnecter à Claude : quelqu'un doit agir.
+- Reconnecter Telegram : quelqu'un doit agir.
+- Appairer Telegram de nouveau : quelqu'un doit agir.

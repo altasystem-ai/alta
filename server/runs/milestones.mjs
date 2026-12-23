@@ -6,6 +6,15 @@
 //   run.percent = at(line, run.percent);
 
 /**
+ * The share of a download the program says ("downloading …: 42%"), else what `at` reads in the line; never back.
+ * @param {(line: string, percent?: number) => number | undefined} at
+ */
+export const orDownload = at => (line, percent = 0) => {
+  const m = /^\s*downloading\b.*?(\d{1,3})\s?%/i.exec(line);
+  return m ? Math.max(percent, Math.min(99, Number(m[1]))) : at(line, percent);
+};
+
+/**
  * @param {Array<[RegExp, number]>} table
  * @param {{ match: RegExp, from: number, to: number, step: number }} [creep]
  * @returns {(line: string, percent?: number) => number | undefined} the new percent, or undefined when the line moves nothing

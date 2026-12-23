@@ -76,6 +76,12 @@ const CARDS: Record<string, PlanCard> = {
     phases: [phase("postgres", "Installing Postgres and pgvector", "Installation de Postgres et pgvector"), phase("gbrain", "Installing gbrain", "Installation de gbrain"), phase("embeddings", "Pulling the embedding model", "Téléchargement du modèle d'embeddings")],
     duration: L("5 to 15 min", "5 à 15 min"), size: L("about 2 GB", "environ 2 Go"), ways: ["page"],
   },
+  "part-upkeep": {
+    title: L("Keep the memory in order", "Entretenir la mémoire"),
+    items: [{ name: "qwen3:8b", what: L("sorts and links the notes, on this Mac", "trie et relie les notes, sur ce Mac") }],
+    phases: [phase("model", "Downloading the memory's model (5.2 GB)", "Téléchargement du modèle de la mémoire (5,2 Go)"), phase("autopilot", "The memory's maintenance", "L'entretien de la mémoire")],
+    duration: L("5 min to 1 hour, in the background", "5 min à 1 heure, en arrière-plan"), size: L("5.2 GB", "5,2 Go"), ways: ["page"],
+  },
   "part-agents": {
     title: L("The four agents", "Les quatre agents"),
     items: [{ name: L("Architect, Operator, Reviewer, Guardian", "Architecte, Opérateur, Relecteur, Gardien"), what: L("each with its workspace", "chacun avec son espace") }],

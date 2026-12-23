@@ -1,4 +1,4 @@
-// What the executors of the Alta install share: where `alta-step` is, the seven parts in the player's words, and how an
+// What the executors of the Alta install share: where `alta-step` is, the eight parts in the player's words, and how an
 // engine `need` becomes a field of the card (or another step Alta can do), engine/STEPS.md being the contract.
 //
 //   alta-step <part> plan|apply|check --json [--answers FILE] [--with IDS] [--steps IDS] [--model M] [--channel C]
@@ -20,17 +20,18 @@ import { assertSandbox } from "../lib/sandbox.mjs";
 import { engineRoot, engineRoots, insideApp } from "../lib/alta-os.mjs";
 
 const t = (en, fr) => ({ en, fr });
-export const PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "modules"];
-export const REQUIRES = { machine: [], mind: ["machine"], tools: ["machine"], memory: ["machine", "mind", "tools"], agents: ["mind", "memory"], map: ["agents"], modules: ["agents"] };
+export const PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "modules", "upkeep"];
+export const REQUIRES = { machine: [], mind: ["machine"], tools: ["machine"], memory: ["machine", "mind", "tools"], agents: ["mind", "memory"], map: ["agents"], modules: ["agents"], upkeep: ["memory"] };
 /** Sub-step ids of each part, in their order (engine/STEPS.md §2): progress counts them as the engine reports them. */
 export const SUBSTEPS = {
-  machine: ["H1", "H2", "H5", "H6", "R5", "R6", "S4", "S1", "S2"],
+  machine: ["H1", "H2", "H5", "H6", "R6", "S4", "S1", "S2"],
   mind: ["R2", "R3", "R4", "R7", "R8", "R9", "R10", "R11", "R13"],
-  tools: ["H3", "H4"],
+  tools: ["H3", "H4", "R5"],
   memory: ["R1", "S3", "X", "G1"],
   agents: ["O1", "O2", "O3", "O4", "O6", "M1", "O7", "O8", "1", "2", "3", "4", "5", "6", "7", "8"],
   map: ["S5"],
   modules: ["W", "M2", "M3", "Y1", "Y2"],
+  upkeep: ["S6", "S7"],
 };
 
 /**
@@ -39,13 +40,14 @@ export const SUBSTEPS = {
  * moves the run to its phase. Every sub-step of SUBSTEPS is in exactly one phase.
  */
 export const PART_PHASES = {
-  machine: { settings: ["H1", "H2"], folders: ["H5", "H6"], runtime: ["R5", "R6"], commands: ["S4", "S1", "S2"] },
+  machine: { settings: ["H1", "H2"], folders: ["H5", "H6"], runtime: ["R6"], commands: ["S4", "S1", "S2"] },
   mind: { model: ["R2"], claude: ["R3", "R4"], provider: ["R7"], agent: ["R8", "R9"], test: ["R10"], telegram: ["R11"], onepassword: ["R13"] },
-  tools: { packages: ["H3"], apps: ["H4"] },
+  tools: { packages: ["H3"], apps: ["H4"], app: ["R5"] },
   memory: { gbrain: ["R1"], postgres: ["S3"], addon: ["X"], gateway: ["G1"] },
   agents: { owner: ["O1", "O2", "O3", "O4", "O6"], workspace: ["M1"], topics: ["O7", "O8"], agents: ["1", "2", "3", "4", "5", "6", "7", "8"] },
   map: { map: ["S5"] },
   modules: { modules: ["W"], boards: ["M2"], automations: ["M3", "Y1", "Y2"] },
+  upkeep: { model: ["S6"], autopilot: ["S7"] },
 };
 
 /** The phase of a part a sub-step belongs to, or null. */
@@ -111,6 +113,13 @@ export const PART_WORDS = {
       fr: "les modules choisis, les tableaux de tâches, les automatisations des modules, et chaque automatisation allumée une fois",
     },
   },
+  upkeep: {
+    title: { en: "Keep the memory in order", fr: "Entretenir la mémoire" },
+    what: {
+      en: "the model the memory sorts and links its notes with on this machine (none when the memory works online), and the background service that does it",
+      fr: "le modèle avec lequel la mémoire trie et relie ses notes sur cette machine (aucun quand la mémoire travaille en ligne), et le service en arrière-plan qui le fait",
+    },
+  },
 };
 
 /**
@@ -122,7 +131,7 @@ export const PART_ITEMS = {
   machine: {
     duration: t("1 to 5 min", "1 à 5 min"), size: t("about 500 MB", "environ 500 Mo"),
     items: [
-      { ids: ["R5", "R6"], name: "OpenClaw", what: t("the app and its command line", "l'app et sa ligne de commande") },
+      { ids: ["R6"], name: "OpenClaw", what: t("the program of the agents", "le programme des agents") },
       { ids: ["H2"], name: t("Power settings", "Alimentation"), what: t("never sleeps on power", "jamais en veille sur secteur") },
       { ids: ["H1", "H5", "H6", "S4", "S1", "S2"], name: t("Alta's folders and commands", "Dossiers et commandes d'Alta"), what: t("in the home folder", "dans le dossier personnel") },
     ],
@@ -142,6 +151,7 @@ export const PART_ITEMS = {
     items: [
       { ids: ["H3"], name: t("Command line tools", "Outils en ligne de commande"), what: t("gh, uv, jq, ripgrep, Ollama, ffmpeg, whisper.cpp, restic", "gh, uv, jq, ripgrep, Ollama, ffmpeg, whisper.cpp, restic") },
       { ids: ["H4"], name: "Google Chrome, Obsidian, Tailscale", what: t("the web, notes, remote access", "le web, les notes, l'accès à distance") },
+      { ids: ["R5"], name: t("The OpenClaw app", "L'app OpenClaw"), what: t("a window on the same agent", "une fenêtre sur le même agent") },
     ],
   },
   memory: {
@@ -174,6 +184,13 @@ export const PART_ITEMS = {
       { ids: ["W"], name: t("Skills for the agents", "Compétences des agents"), what: t("the modules of this setup", "les modules de cette installation") },
       { ids: ["M2"], name: t("Task boards", "Tableaux de tâches"), what: t("one per team", "un par équipe") },
       { ids: ["M3", "Y1", "Y2"], name: t("The automations", "Les automatisations"), what: t("each turned on once", "chacune allumée une fois") },
+    ],
+  },
+  upkeep: {
+    duration: t("5 min to 1 hour, in the background", "5 min à 1 heure, en arrière-plan"), size: t("5.2 GB", "5,2 Go"),
+    items: [
+      { ids: ["S6"], name: t("The memory's model", "Le modèle de la mémoire"), what: t("sorts and links the notes, on this machine", "trie et relie les notes, sur cette machine") },
+      { ids: ["S7"], name: t("The maintenance service", "Le service d'entretien"), what: t("works in the background", "travaille en arrière-plan") },
     ],
   },
 };

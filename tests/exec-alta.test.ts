@@ -24,7 +24,7 @@ const { runCheck } = await import("../server/checks/index.mjs" as any);
 const account = await import("../server/checks/account.mjs" as any);
 const backupCheck = await import("../server/checks/backup.mjs" as any);
 const setupAlta = (await import("../server/exec/setup-alta.mjs" as any)).default;
-const { HELLO_NOTICE } = await import("../server/exec/setup-alta.mjs" as any);
+const { HELLO_NOTICE, view: viewOf } = await import("../server/exec/setup-alta.mjs" as any);
 const { mapNeed, NEEDS } = await import("../server/exec/alta.mjs" as any);
 const tablet = (await import("../server/exec/tablet-pair.mjs" as any)).default;
 const { cleanLine } = await import("../server/exec/proc.mjs" as any);
@@ -57,13 +57,13 @@ describe("the whole install, part by part, from a virgin machine", () => {
     const p = await engine.plan("setup.alta-apply", { part: "machine" });
     // The bound runtime's name in the phase about it (the sandbox world's runtime: the default one).
     expect(p.card.phases).toEqual(executorPhases("setup.alta-apply", { part: "machine" }, undefined, "openclaw"));
-    expect(p.card.phases.find((x: any) => x.id === "runtime").title).toEqual({ en: "OpenClaw, the app and its command line", fr: "OpenClaw, l'app et sa ligne de commande" });
+    expect(p.card.phases.find((x: any) => x.id === "runtime").title).toEqual({ en: "OpenClaw", fr: "OpenClaw" });
     expect(p.card.title).toEqual({ en: "Prepare the machine", fr: "Préparer la machine" });
     expect(p.card.status).toBe("diff");
     expect(p.card.counts.todo).toBeGreaterThan(5);
-    expect(p.card.steps.find((s: any) => s.where.startsWith("R5"))).toMatchObject({ kind: "DIFF" });
-    // The packages and the apps wait for the first agent: they are the part tools.
-    expect(p.card.steps.some((s: any) => /^H[34]/.test(s.where))).toBe(false);
+    expect(p.card.steps.find((s: any) => s.where.startsWith("R6"))).toMatchObject({ kind: "DIFF" });
+    // The packages, the apps and the OpenClaw app wait for the first agent: they are the part tools.
+    expect(p.card.steps.some((s: any) => /^(H[34]|R5)/.test(s.where))).toBe(false);
     expect(p.card.body.fr).toMatch(/chose\(s\) à faire/);
     // the executor itself, to see its progress
     const r = await setupAlta.byId["setup.alta-apply"].run({ part: "machine" }, { log: (l: string) => lines.push(l), progress: (phase: string, within = 0) => seen.push([phase, within]) });
@@ -82,9 +82,16 @@ describe("the whole install, part by part, from a virgin machine", () => {
       const { run } = await play("setup.alta-apply", { part: "machine" });
       expect(run.state).toBe("failed");
       expect(run.result.fails).toHaveLength(2);
-      expect(run.result.fails[0]).toMatchObject({ kind: "FAIL", where: "R5 OpenClaw app", text: expect.stringMatching(/failed \(FAKE_ALTA_STEP_FAIL\)/) });
-      expect(run.log.some((l: any) => /^FAIL\s+R5/.test(l.msg))).toBe(true);
+      expect(run.result.fails[0]).toMatchObject({ kind: "FAIL", where: "R6 openclaw", text: expect.stringMatching(/failed \(FAKE_ALTA_STEP_FAIL\)/) });
+      expect(run.log.some((l: any) => /^FAIL\s+R6/.test(l.msg))).toBe(true);
     } finally { delete process.env.FAKE_ALTA_STEP_FAIL; }
+  });
+
+  it("an engine that could not work: the card and the result say why, never only that it did not answer", () => {
+    const why = "alta-bootstrap exited 2 without its JSON report: FAIL alta-bootstrap needs Python 3.11+ (tomllib)";
+    const v = viewOf({ schema: "alta.step/1", status: "engine", exit: 2, steps: [{ kind: "FAIL", where: "mind", text: why }] }, { part: "mind" });
+    expect(v.error).toBe(why);
+    expect(viewOf({ schema: "alta.step/1", status: "diff", exit: 0, steps: [{ kind: "FAIL", where: "R5", text: "x" }] }, { part: "machine" }).error).toBeUndefined();
   });
 
   it("a plan that already holds FAIL lines: the card says how many would fail and which, in both languages", async () => {
@@ -106,7 +113,7 @@ describe("the whole install, part by part, from a virgin machine", () => {
     expect(p.card.duration).toEqual({ en: "1 to 5 min", fr: "1 à 5 min" });
     expect(p.card.size.fr).toMatch(/Mo/);
     const tools = await engine.plan("setup.alta-apply", { part: "tools" });
-    expect(tools.card.items.map((i: any) => i.name.en ?? i.name)).toEqual(["Command line tools", "Google Chrome, Obsidian, Tailscale"]);
+    expect(tools.card.items.map((i: any) => i.name.en ?? i.name)).toEqual(["Command line tools", "Google Chrome, Obsidian, Tailscale", "The OpenClaw app"]);
   });
 
   it("mind without a model: the need becomes a choice field; with claude not signed in: the sign-in step", async () => {
@@ -222,12 +229,32 @@ describe("the whole install, part by part, from a virgin machine", () => {
     expect(await setupAlta.byId["setup.alta-apply"].validate({ part: "agents", embeddings: "openai" })).toEqual(["embeddings belongs to the memory part"]);
   });
 
+  it("upkeep: the memory's model downloads as a job, its percentage moving, and the machine is free meanwhile", async () => {
+    const sw = join(home, ".fake-alta-step.json");
+    writeFileSync(sw, JSON.stringify({ lineMs: 1200 }));
+    try {
+      const { run } = await play("setup.alta-apply", { part: "upkeep" });
+      expect(run).toMatchObject({ state: "ok", result: { ok: true, running: true } });
+      rmSync(sw);   // only the download is slow (its program has read the switch already)
+      expect((await check({ type: "part", id: "upkeep" })).status).toBe("fail");
+      // Another action of the machine is agreed to while the download goes: it is not refused as busy.
+      expect((await play("setup.alta-check", { part: "memory" })).run.state).toBe("ok");
+      const seen = new Set<number>();
+      let v: any;
+      for (let i = 0; i < 200; i++) { v = await engine.get(run.id); seen.add(v.progress?.percent); if (!v.result.running) break; await new Promise(r => setTimeout(r, 50)); }
+      expect(v.result).toMatchObject({ running: false });
+      expect([...seen].filter(n => n > 0 && n < 100).length).toBeGreaterThan(1);
+      expect((await check({ type: "part", id: "upkeep" })).status).toBe("pass");
+    } finally { rmSync(sw, { force: true }); }
+  });
+
   it("map, then modules: every module of the index, and the list says every part is applied", async () => {
     expect((await play("setup.alta-apply", { part: "map" })).run.state).toBe("ok");
     const all = "ipad,remarkable,briefing,external-drive-ingest,people-digest,google,rhythms,local-voice";
     const { run } = await play("setup.alta-apply", { part: "modules", with: all });
     expect(run.state).toBe("ok");
-    for (const id of ["machine", "mind", "tools", "memory", "agents", "map", "modules"]) expect((await check({ type: "part", id })).status, id).toBe("pass");
+    expect((await play("setup.alta-apply", { part: "upkeep" })).run.state).toBe("ok");
+    for (const id of ["machine", "mind", "tools", "memory", "agents", "map", "modules", "upkeep"]) expect((await check({ type: "part", id })).status, id).toBe("pass");
     const chk = await play("setup.alta-check", { part: "modules" });
     expect(chk.run.result).toMatchObject({ ok: true, status: "ok" });
     expect(chk.card.writes).toEqual([]);
@@ -246,7 +273,7 @@ describe("the whole install, part by part, from a virgin machine", () => {
 describe("arguments the server refuses", () => {
   const bad = async (id: string, a: any) => { try { await engine.plan(id, a); return null; } catch (e: any) { return e.body?.problems ?? e.message; } };
   it("parts, sub-steps, modules, answers, anything that looks like a secret", async () => {
-    expect(await bad("setup.alta-apply", { part: "kernel" })).toEqual(["part must be one of machine, mind, tools, memory, agents, map, modules"]);
+    expect(await bad("setup.alta-apply", { part: "kernel" })).toEqual(["part must be one of machine, mind, tools, memory, agents, map, modules, upkeep"]);
     expect(await bad("setup.alta-apply", { part: "mind", with: "google" })).toEqual(["with belongs to the modules part (module ids) or the memory part (supabase)"]);
     expect(await bad("setup.alta-apply", { part: "modules", with: "google,bitcoin" })).toEqual(["with: bitcoin is not a module of the index"]);
     expect(await bad("setup.alta-apply", { part: "agents", steps: "O1" })).toEqual(["steps: the agents part runs as a whole"]);
@@ -517,7 +544,7 @@ describe("the standard: the part check", () => {
     const ok = quest([{ id: "s", kind: "action", title: { en: "S", fr: "S" }, run: { do: "setup.alta-apply", args: { part: "memory", embeddings: "ollama" } }, check: { type: "part", id: "memory" } }]);
     expect(checkGame(ok)).toEqual([]);
     const bad = quest([{ id: "s", kind: "check", title: { en: "S", fr: "S" }, check: { type: "part", id: "kernel" } }]);
-    expect(checkGame(bad)).toEqual(["pack.q/s: part check needs id machine, mind, tools, memory, agents, map, modules"]);
+    expect(checkGame(bad)).toEqual(["pack.q/s: part check needs id machine, mind, tools, memory, agents, map, modules, upkeep"]);
     expect(explain("game", checkGame(bad), bad).map((x: any) => x.rule)).toEqual(["check.part"]);
     expect(ruleInfo("check.part")).toBeTruthy();
   });

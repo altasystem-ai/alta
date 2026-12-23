@@ -285,6 +285,15 @@ export function journey(onboarding: Onboarding | unknown, game: GameAnswer, save
 }
 
 /**
+ * The accounts a guide's quests already use (`beat/step`): those connected now, in the steps the answers ask for. Read
+ * before a setting of a chart already added changes, so that only an account the change brings is asked about.
+ */
+export async function accountsKept(client: Pick<AltaClient, "game" | "save">, onboarding: unknown, install: string[]): Promise<string[]> {
+  const [game, save] = await Promise.all([client.game(false, install), client.save()]);
+  return journey(onboarding as Onboarding, game as GameAnswer, save as SaveAnswer).steps.filter(s => s.state === "done" && heldAccount(s.def)).map(s => `${s.beat}/${s.step}`);
+}
+
+/**
  * The steps of one beat as <alta-step-chain> draws them (`show(quest, steps)`): the skipped ones left out, the answer
  * given as the folded step's value (a choice's label in `lang`).
  */
@@ -294,13 +303,13 @@ export function journeyChainSteps(view: JourneyView, beat: string, lang = "en"):
     const choice = s.answer ? (d.choices as { id: string; label: Text }[] | undefined)?.find(c => c.id === s.answer) : undefined;
     const value = choice ? textOf(choice.label, lang) : s.answer;
     // A chart's step (RFC 0003 §7): its answer goes to the release, proven by its check; done, it may change.
-    const release = releaseOf(d);
+    const release = releaseOf(d), account = heldAccount(d);
     return {
       id: s.step, title: s.title, kind: s.kind, proof: !release && (s.kind === "value" || d.check?.type === "seen") ? "word" : "machine",
       done: s.state === "done", ...(s.optional ? { optional: true } : {}), ...(s.hint ? { hint: s.hint } : {}),
       ...(value ? { value } : {}), ...(d.run ? { run: d.run } : {}), ...(d.choices ? { choices: d.choices } : {}),
       ...(d.inputs ? { inputs: d.inputs } : {}), ...(d.saves ? { saves: d.saves } : {}),
-      ...(d.cta ? { cta: d.cta } : {}), ...(d.lead ? { lead: d.lead } : {}), ...(s.held ? { held: s.held } : {}),
+      ...(d.cta ? { cta: d.cta } : {}), ...(d.lead ? { lead: d.lead } : {}), ...(s.held ? { held: s.held } : {}), ...(account ? { account } : {}),
       ...(release ? { release, ...(changeable(release, d.choices) ? { change: true } : {}), ...(s.answer ? { answer: s.answer } : {}) } : {}),
     };
   });
@@ -478,9 +487,9 @@ const settle = (s: JourneyS): JourneyS => {
   return patch(s, { view, already, confirm, state: view.complete ? "complete" : "ready", error: undefined });
 };
 
-export const journeyMachine: Machine<JourneyS, JourneyE, JourneyX, { onboarding: Onboarding; shipped?: readonly string[]; confirm?: boolean }> = {
+export const journeyMachine: Machine<JourneyS, JourneyE, JourneyX, { onboarding: Onboarding; shipped?: readonly string[]; confirm?: boolean; kept?: readonly string[] }> = {
   states: JOURNEY_STATES,
-  initial: i => ({ state: "loading", onboarding: i.onboarding, ...(i.shipped ? { shipped: i.shipped } : {}), ...(i.confirm ? { confirm: { said: [], over: [] } } : {}) }),
+  initial: i => ({ state: "loading", onboarding: i.onboarding, ...(i.shipped ? { shipped: i.shipped } : {}), ...(i.confirm ? { confirm: { said: [...(i.kept ?? [])], over: [] } } : {}) }),
   reduce(s, e) {
     switch (e.type) {
       case "refresh": return { s, fx: [{ type: "load", fresh: !!e.fresh }] };
@@ -518,6 +527,8 @@ export interface JourneyStoreOptions {
   shipped?: readonly string[];
   /** An account found connected is shown and waits for the person's word, never taken silently (JourneyOptions `confirm`). */
   confirm?: boolean;
+  /** The steps (`beat/step`) whose account the person already gave their word on, before this journey (`accountsKept`). */
+  kept?: readonly string[];
 }
 
 /**
@@ -530,7 +541,7 @@ export function createJourneyStore(o: JourneyStoreOptions): Store<JourneyS, Jour
   const sent = new Set<string>();
   // The reads again while the server checks behind: a few, spaced out, one at a time.
   let again = 0, waiting: ReturnType<typeof setTimeout> | undefined;
-  const store = start(journeyMachine, { onboarding: o.onboarding as Onboarding, ...(o.shipped ? { shipped: o.shipped } : {}), ...(o.confirm ? { confirm: true } : {}) }, (fx, ctx) => {
+  const store = start(journeyMachine, { onboarding: o.onboarding as Onboarding, ...(o.shipped ? { shipped: o.shipped } : {}), ...(o.confirm ? { confirm: true } : {}), ...(o.kept ? { kept: o.kept } : {}) }, (fx, ctx) => {
     const fail = (e: unknown) => ctx.send({ type: "failed", code: (e as { code?: string })?.code ?? "network" });
     if (fx.type === "load") {
       Promise.all([o.client.game(fx.fresh, guideInstalls(o.onboarding)) as Promise<GameAnswer>, o.client.save() as Promise<SaveAnswer>])

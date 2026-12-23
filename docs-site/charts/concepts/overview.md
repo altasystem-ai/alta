@@ -82,7 +82,7 @@ There are three layers: the protocol (Agent Charts), the engine (Alta OS) and th
 
 | Piece | What it is | Where it lives | What it makes possible |
 |---|---|---|---|
-| Chart | A versioned folder an owner installs, with a closed `kind`: `agent`, `team`, `module`, `package`, `skill`, `system`, `runtime`, `content` | `chart.json` | Install, prove, repair and remove as one unit |
+| Chart | A versioned folder an owner installs, with a closed `kind`: `agent`, `team`, `module`, `package`, `skill`, `system`, `runtime`, `content`, `bundle` | `chart.json` | Install, prove, repair and remove as one unit |
 | Agent | An entry of `agents` and its text files. It names a need (`need:mind`), never a provider, and lists the tools it may use | `agents/<id>/` | An assistant that answers and acts within its permissions |
 | Skill | A `SKILL.md` shipped with the chart, or a pinned reference (version, sha256). The runtime installs it and gives it to an agent | `skills/<slug>/SKILL.md` | Reuse know-how without copying instructions |
 | Automation | A schedule, an agent, a message. Created off; a part `automation.enable` turns it on | `automations` in `chart.json`, its message in `automations/<key>.message.md` | "Every evening at six, do this" |

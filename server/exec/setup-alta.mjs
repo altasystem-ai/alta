@@ -17,6 +17,9 @@
 // - apply streams: alta-step passes each report line on as alta-bootstrap prints it, so the progress moves during the
 //   part, not at its end.
 //
+// - The part upkeep downloads the memory's model (an hour on a slow network): its apply goes on as a job (../lib/jobs.mjs),
+//   so the machine is free for every other action meanwhile. The engine lets its own lock go during the download too.
+//
 // Secrets (apply only, way `page`): the agents part needs the Telegram bot token to create the agents' topics (engine
 // need `telegram_bot_token`). The need becomes a `secret` field of the card; the value comes with the agreement as the
 // run's one-time Buffer (`ctx.secret("telegram_token")`) and goes to `alta-step --secrets-stdin` as one JSON line on its
@@ -31,6 +34,7 @@ import { ANSWER_ARGS, PARTS, PART_ITEMS, PART_PHASES, PART_WORDS, STATUS_WORDS, 
 import { argsProblems } from "./args.mjs";
 import { execFileSync } from "node:child_process";
 import { lastJson, runProgram } from "./proc.mjs";
+import { startJob } from "../lib/jobs.mjs";
 import { ownerSetup } from "../lib/charts.mjs";
 import { core } from "../lib/core.mjs";
 import { engineEnv } from "../lib/alta-os.mjs";
@@ -51,6 +55,9 @@ export const MODES = { "setup.alta-plan": "plan", "setup.alta-apply": "apply", "
 const WORKFLOWS = ["ipad", "remarkable", "briefing", "external-drive-ingest", "people-digest", "google", "rhythms", "local-voice", "local-transcription", "flows-inngest", "library"];
 const PLAN_TIMEOUT_MS = 5 * 60 * 1000;
 const APPLY_TIMEOUT_MS = 3 * 60 * 60 * 1000;   // the mind part may pull a local model of several GB
+/** The parts whose apply goes on as a job, and how long a short one is waited for before it does. */
+export const JOB_PARTS = ["upkeep"];
+const JOB_AFTER_MS = 1500;
 
 /**
  * The channel the agents part sets up: the step's own, else the channel the machine is bound to (alta-chart §4a): the
@@ -200,6 +207,9 @@ const clean = l => ({ kind: String(l?.kind ?? "NOTE").slice(0, 8), where: String
 export function view(j, a) {
   const steps = (Array.isArray(j.steps) ? j.steps : []).slice(0, 120).map(clean);
   const count = k => steps.filter(s => s.kind === k).length;
+  // An engine that could not do its work says why on its last FAIL line: the card and the page show it.
+  const why = ["engine", "usage"].includes(j.status) && Array.isArray(j.steps) ? j.steps.filter(s => s?.kind === "FAIL").at(-1) : null;
+  const error = j.error ? String(j.error).slice(0, 300) : why ? clean(why).text : "";
   return {
     part: a.part, status: j.status, exit: j.exit,
     words: STATUS_WORDS[j.status] ?? STATUS_WORDS.engine,
@@ -210,7 +220,7 @@ export function view(j, a) {
     needs: (Array.isArray(j.needs) && j.needs.length ? j.needs : j.need ? [j.need] : []).slice(0, 12).map(n => mapNeed(n, { model: a.model })),
     ask: (Array.isArray(j.ask) ? j.ask : []).slice(0, 12).map(x => ({ key: String(x?.key ?? ""), question: String(x?.question ?? "").slice(0, 200), default: x?.default == null ? null : String(x.default).slice(0, 120) })),
     missing: Array.isArray(j.missing) ? j.missing.filter(p => PARTS.includes(p)) : [],
-    ...(j.error ? { error: String(j.error).slice(0, 300) } : {}),
+    ...(error ? { error } : {}),
   };
 }
 
@@ -294,7 +304,13 @@ const make = id => {
       const sec = mode === "apply" ? secretLines(a, ctx) : { taken: [], stdin: null };
       try {
         if (sec.error) return { ok: false, part: a.part, error: sec.error };
-        return await ex.apply(a, { signal, log, progress, stdin: sec.stdin });
+        if (mode !== "apply" || !JOB_PARTS.includes(a.part)) return await ex.apply(a, { signal, log, progress, stdin: sec.stdin });
+        const job = startJob();
+        const ended = ex.apply(a, { signal, log, progress, stdin: null }).catch(e => ({ ok: false, part: a.part, fails: [], error: String(e?.message ?? e).slice(0, 300) }))
+          .then(r => { job.end(r.ok, r.ok ? undefined : r.fails?.[0]?.text ?? r.error); return r; });
+        // A short one answers with its end; a long one answers now and goes on.
+        const first = await Promise.race([ended, new Promise(r => setTimeout(() => r(null), JOB_AFTER_MS))]);
+        return first ?? { ok: true, part: a.part, job: job.id, running: true };
       } finally {
         sec.stdin?.fill(0);
         for (const b of sec.taken) b.fill(0);

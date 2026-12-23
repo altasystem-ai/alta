@@ -5,6 +5,7 @@
 // cannot leak it.
 
 import { execFile } from "node:child_process";
+import { lane, run } from "../../../server/checks/run.mjs";
 import { bin, childEnv } from "../../../server/lib/bins.mjs";
 import { HOME } from "../../../server/lib/paths.mjs";
 import { assertSandbox } from "../../../server/lib/sandbox.mjs";
@@ -21,10 +22,26 @@ export { childEnv };
 /** The words of a command as the player reads them. */
 export const shown = args => ["openclaw", ...args].join(" ");
 
-/** OpenClaw's state is locked by its own maintenance (a SQLite pass): the command can be run again once it ends. */
-export const BUSY = /offline maintenance|retry when it finishes/i;
+/**
+ * OpenClaw's words when its state is locked: by its own maintenance (a migration, Doctor), or for a moment by another
+ * `openclaw` command that is starting. The command can be run again once the lock opens.
+ */
+export const BUSY = /schema lock held|offline maintenance|retry when it finishes|state database is busy|gateway state ownership/i;
 /** How many times a command met by that maintenance is run again, and how long it waits before each. */
 export const BUSY_TRIES = 5, BUSY_WAIT_MS = 2000;
+
+/**
+ * The commands of OpenClaw lock its state against each other while they start: several at once, and one in four is
+ * refused (2026.12.18). Two at a time, a refused one run again, read a round as fast as all at once and lose none.
+ */
+export const LOCKS = { lane: lane(2), busy: BUSY, tries: 8, waitMs: 700 };
+/**
+ * A read of a check: `openclaw <args>`, `{ ok, out, busy? }` (server/checks/run.mjs). `busy`: its state stayed locked,
+ * which says nothing of what was asked: the check is unverifiable, never failed nor passed.
+ * @param {string} openclaw @param {string[]} args @param {number} [timeout]
+ * @returns {Promise<{ ok: boolean, out: string, busy?: boolean }>}
+ */
+export const ask = (openclaw, args, timeout) => run(openclaw, args, timeout, LOCKS);
 
 /**
  * Runs `openclaw <args>`. `stdin`: a Buffer or string written then closed (none: closed at once, so nothing waits on a

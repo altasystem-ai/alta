@@ -222,10 +222,10 @@ const MAIN_NAME_PATTERN = "^[\\p{L}\\p{N}][\\p{L}\\p{N} .'_-]{0,39}$"
 
 ### `ALTA_PARTS` <Badge type="info" text="const" />
 
-The seven parts of the Alta install (engine/STEPS.md).
+The eight parts of the Alta install (engine/STEPS.md).
 
 ```ts
-const ALTA_PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "modules"] as const
+const ALTA_PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "modules", "upkeep"] as const
 ```
 
 ### `CONFIG_PATHS` <Badge type="info" text="const" />

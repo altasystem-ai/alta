@@ -164,10 +164,10 @@ alta template morning-brief --values values.json --bind mind=local
 With Alta OS running on the machine:
 
 ```sh [Terminal]
-alta install morning-brief --values values.json
+alta install ./morning-brief --values values.json
 ```
 
-`alta install` prints the plan; with `--yes`, each part runs in order and its proofs are shown. `alta status morning-brief` then reads the state of the release.
+The `./` matters: a bare `morning-brief` is read as the id of a chart of the catalog, not as this folder. `alta install` prints the plan; with `--yes`, each part runs in order and its proofs are shown. `alta status morning-brief` then reads the state of the release.
 
 </Step>
 

@@ -6,7 +6,7 @@ import { EXECUTORS } from "../core/runs/executors";
 
 describe("Alta OS install script (contract)", () => {
   it("one command per part, the same argv on the Mac and in Docker", () => {
-    expect(PARTS).toEqual(["machine", "mind", "tools", "memory", "agents", "map", "modules"]);
+    expect(PARTS).toEqual(["machine", "mind", "tools", "memory", "agents", "map", "modules", "upkeep"]);
     expect(installArgs("machine", "plan", "docker")).toEqual(["machine", "plan", "--target", "docker", "--json"]);
     expect(() => installArgs("all" as any, "apply", "macos")).toThrow();
     // The game reaches it through the setup executors, macOS and Linux.

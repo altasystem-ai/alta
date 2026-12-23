@@ -42,7 +42,7 @@ export const BASE_PHASES: readonly TablePhase[] = [
 ];
 
 /**
- * The seven parts of the Alta install (`alta-step <part> apply`, engine/STEPS.md §2), by the engine's sub-steps: the
+ * The eight parts of the Alta install (`alta-step <part> apply`, engine/STEPS.md §2), by the engine's sub-steps: the
  * engine prints `== step <id>` when a sub-step starts and its report lines name it; server/exec/alta.mjs
  * (`PART_PHASES`) says which sub-steps make each phase (tests/run-phases.test.ts keeps the two equal).
  */
@@ -50,8 +50,7 @@ export const ALTA_PART_PHASES: Readonly<Record<string, readonly TablePhase[]>> =
   machine: [
     phase("settings", "Name and power settings", "Nom et alimentation", 0.5),
     phase("folders", "Folders and paths", "Dossiers et chemins", 0.5),
-    ofRuntime("runtime", n => t(`${n.en}, the app and its command line`, `${n.fr}, l'app et sa ligne de commande`),
-      "The agents' program, its app and command line", "Le programme des agents, son app et sa ligne de commande", 2),
+    ofRuntime("runtime", n => n, "The agents' program", "Le programme des agents", 2),
     phase("commands", "Alta's commands and skills", "Commandes et compétences d'Alta", 0.5),
   ],
   mind: [
@@ -68,6 +67,7 @@ export const ALTA_PART_PHASES: Readonly<Record<string, readonly TablePhase[]>> =
   tools: [
     phase("packages", "Command line tools", "Outils en ligne de commande", 4),
     phase("apps", "Google Chrome, Obsidian or Tailscale, as chosen", "Google Chrome, Obsidian ou Tailscale, selon le choix", 3),
+    phase("app", "The agents' desktop app, when there is one", "L'app de bureau des agents, quand il y en a une", 2),
   ],
   memory: [
     phase("gbrain", "The brain's program", "Le programme du cerveau", 1),
@@ -88,6 +88,11 @@ export const ALTA_PART_PHASES: Readonly<Record<string, readonly TablePhase[]>> =
     phase("modules", "The modules", "Les modules", 3),
     phase("boards", "Task boards", "Tableaux de tâches", 0.5),
     phase("automations", "The automations", "Les automatisations", 1),
+  ],
+  upkeep: [
+    // S6 downloads the model: the engine's percentage moves it. With a cloud embeddings provider there is none.
+    phase("model", "Downloading the memory's model (5.2 GB)", "Téléchargement du modèle de la mémoire (5,2 Go)", 20),
+    phase("autopilot", "The memory's maintenance", "L'entretien de la mémoire", 0.5),
   ],
 };
 
@@ -114,7 +119,7 @@ export const MODEL_PULL_PHASES: readonly TablePhase[] = [
 
 /**
  * The runtime through its adapter (alta-runtime §3): its program installed or brought into range, then its service
- * started (the default runtime: the engine's R5, R6, then R9; Hermes: its own installer, then its gateway).
+ * started (the default runtime: the engine's R6, then R9; Hermes: its own installer, then its gateway).
  */
 export const RUNTIME_PHASES: readonly TablePhase[] = [
   phase("program", "The program", "Le programme", 4),

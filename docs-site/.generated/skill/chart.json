@@ -1,0 +1,128 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "note-writer",
+  "version": "0.1.0",
+  "kind": "agent",
+  "title": {
+    "en": "Note Writer",
+    "fr": "Note Writer"
+  },
+  "summary": {
+    "en": "A new agent chart: its author has not described it yet.",
+    "fr": "Un nouveau chart : son auteur ne l'a pas encore décrit."
+  },
+  "author": "you",
+  "license": "MIT",
+  "price": "free",
+  "origin": "community",
+  "privacy": "personal",
+  "source": {
+    "git": "https://example.invalid/you/note-writer",
+    "commit": "0000000000000000000000000000000000000000",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "support": {
+    "platforms": [
+      {
+        "os": "macos"
+      },
+      {
+        "os": "linux"
+      }
+    ],
+    "hosted": "ok"
+  },
+  "requires": {
+    "charts": [
+      {
+        "id": "alta-os",
+        "version": ">=0.1.0 <1.0.0"
+      }
+    ]
+  },
+  "capabilities": [
+    "install"
+  ],
+  "locality": "local-first",
+  "needs": {
+    "mind": {}
+  },
+  "agents": [
+    {
+      "id": "note-writer",
+      "name": {
+        "en": "Note Writer",
+        "fr": "Note Writer"
+      },
+      "files": [
+        "SOUL.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "channel.send"
+          ],
+          "deny": [
+            "fs.write",
+            "fs.edit",
+            "shell.run",
+            "web.browse"
+          ]
+        }
+      },
+      "skills": [
+        "meeting-notes"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "agent",
+      "do": "agent.create",
+      "args": {
+        "agent": "note-writer"
+      },
+      "requires": [
+        "need:mind"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "note-writer"
+        }
+      ]
+    }
+  ],
+  "proofs": {
+    "ready": [
+      {
+        "type": "agent",
+        "id": "note-writer"
+      }
+    ],
+    "alive": [
+      {
+        "id": "agent-there",
+        "check": {
+          "type": "agent",
+          "id": "note-writer"
+        },
+        "every": "1h"
+      }
+    ]
+  },
+  "skills": [
+    {
+      "slug": "meeting-notes",
+      "path": "skills/meeting-notes",
+      "title": {
+        "en": "Meeting notes",
+        "fr": "Comptes rendus de réunion"
+      }
+    }
+  ]
+}

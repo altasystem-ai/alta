@@ -10,14 +10,14 @@ import { valueStep } from "../core/charts/plan";
 import { afterAnswer, answerProblems, prefilled, suggested, valueProblems, type Value } from "../core/charts/values";
 import { choicesFor } from "../core/steps/step";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
-import { answersOf, cardOf, journey, journeyClient, nextOf, proposed, questionsOf, rowsOf, screensOf, readyOf, weightOf, type AltaClient, type GameAnswer } from "../packages/ui-core/src/index";
+import { answersOf, cardOf, journey, journeyClient, nextOf, proposed, questionsOf, rowsOf, screensOf, readyOf, installClock, runMinutesLeft, weightOf, type AltaClient, type GameAnswer } from "../packages/ui-core/src/index";
 import { servedGame, type FakeRelease } from "../packages/ui/harness/wake";
 
 const ROOT = join(import.meta.dirname, "..");
 const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
 const GUIDE = json("desktop/setup/journey.json");
 const G = screensOf(GUIDE)!;
-const SHIPPED = ["alta-os", "flows-inngest", "core-agents", "local-transcription"];
+const SHIPPED = ["alta-os", "flows-inngest", "core-agents", "local-transcription", "memory-upkeep"];
 const GiB = 2 ** 30;
 const mac = (memory: number, more: object = {}): Host => ({ ...REF_HOSTS.local, machine: { cores: 10, memory: memory * GiB, disk: 500 * GiB } as never, ...more });
 const view = (host: Host, release: FakeRelease = {}) =>
@@ -50,7 +50,7 @@ describe("the questions of the setup Alta OS ships", () => {
 
 describe("the setup leaves no part out", () => {
   const PLACES = JSON.parse(readFileSync(join(ROOT, "content/branches.json"), "utf8")).branches.flatMap((b: any) => b.quests);
-  const charts: Record<string, any> = Object.fromEntries(["engine", "modules/flows-inngest", "modules/local-transcription"].map(f => [json(`${f}/chart.json`).id, json(`${f}/chart.json`)]));
+  const charts: Record<string, any> = Object.fromEntries(["engine", "modules/flows-inngest", "modules/local-transcription", "modules/memory-upkeep"].map(f => [json(`${f}/chart.json`).id, json(`${f}/chart.json`)]));
   it("every part of a chart it installs, the MCP servers' included, is played by a beat and has its line", () => {
     const rows = new Set(G.install.flatMap((r: any) => r.steps));
     for (const [id, chart] of Object.entries(charts)) {
@@ -73,9 +73,52 @@ describe("the lines of the install and the card", () => {
     return rowsOf(G, v, answers(host, v, picks), on);
   };
   it("follow the answers", () => {
-    expect(lines({}).map(r => r.row.id)).toEqual(["tools", "openclaw", "claude", "packages", "memory", "team", "flows", "voice", "apps", "remote"]);
+    expect(lines({}).map(r => r.row.id)).toEqual(["tools", "openclaw", "claude", "packages", "memory", "team", "flows", "voice", "apps", "remote", "upkeep"]);
     const other = lines({ "assistant/need-mind": "codex", "team/need-embeddings": "openai" }).map(r => r.row.id);
-    expect(other).toEqual(["tools", "openclaw", "codex", "packages", "openai-key", "memory-online", "team", "flows", "voice", "apps", "remote"]);
+    expect(other).toEqual(["tools", "openclaw", "codex", "packages", "openai-key", "memory-online", "team", "flows", "voice", "apps", "remote", "upkeep-online"]);
+  });
+  it("the minutes left follow the pace seen, never a guess from too little", () => {
+    const from = { run: "r", phase: "model", at: 0, percent: 10 };
+    expect(runMinutesLeft(undefined, from)).toBeUndefined();
+    expect(runMinutesLeft(from, { ...from, at: 10_000, percent: 20 })).toBeUndefined();
+    expect(runMinutesLeft(from, { ...from, at: 60_000, percent: 11 })).toBeUndefined();
+    expect(runMinutesLeft(from, { ...from, phase: "autopilot", at: 60_000, percent: 20 })).toBeUndefined();
+    expect(runMinutesLeft(from, { ...from, at: 600_000, percent: 20 })).toBeCloseTo(80);
+  });
+  /** An install played minute by minute, ten seconds a reading: [minutes it takes for real, minutes planned, MB, percent goes evenly]. */
+  const play = (lines: [number, number, number][], from = 0) => {
+    const clock = installClock(), said: { at: number; line: number; left: number; real: number }[] = [], total = lines.reduce((n, l) => n + l[0], 0);
+    for (let at = from; at < total; at += 1 / 6) {
+      let start = 0, line = 0; while (at >= start + lines[line][0]) start += lines[line++][0];
+      const part = (at - start) / lines[line][0];
+      const rows = lines.map(([, minutes, mb], i) => ({ minutes, mb, gone: i < line ? 1 : i === line ? part : 0, ...(i === line ? { now: 1 } : {}) }));
+      said.push({ at, line, real: total - at, left: clock(rows, { at: at * 60_000, waits: false, run: { id: `r${line}`, percent: Math.floor(part * 100), startedAt: new Date(start * 60_000).toISOString() } }) });
+    }
+    return said;
+  };
+  // The last trial on a blank Mac, at about 1 MB/s: the tools, OpenClaw, the tools of the memory, the memory, the team, the voice, the model.
+  const SLOW: [number, number, number][] = [[3, 4, 900], [7, 6, 400], [17, 4, 1000], [11, 5, 800], [4, 8, 150], [8, 4, 550], [80, 10, 5200]];
+  it("on a slow network, the minutes left count the model still to come at the speed seen, and never jump", () => {
+    const said = play(SLOW);
+    for (const [i, x] of said.entries()) if (i) expect(Math.abs(x.left - said[i - 1].left), `at ${x.at.toFixed(1)} min`).toBeLessThanOrEqual(6);
+    const model = said.filter(x => x.line === 6);
+    expect(model[0].left).toBeGreaterThan(30);   // ten planned
+    for (const x of model.filter(x => x.at > 60)) expect(Math.abs(x.left - x.real), `at ${x.at.toFixed(1)} min`).toBeLessThan(0.25 * x.real + 3);
+  });
+  it("a page opened in the middle of the model says its minutes at once", () => {
+    const [x] = play(SLOW, 90);
+    expect(Math.abs(x.left - x.real)).toBeLessThan(5);
+  });
+  it("on the network planned, the minutes left are the ones planned; a wait for the person changes nothing", () => {
+    const said = play(SLOW.map(([, m, mb]) => [m, m, mb]));
+    for (const x of said) expect(Math.abs(x.left - x.real), `at ${x.at.toFixed(1)} min`).toBeLessThan(4);
+    const clock = installClock(), rows = [{ minutes: 10, mb: 5200, gone: 0, now: 1 }];
+    expect([0, 1, 50].map(m => clock(rows, { at: m * 60_000, waits: true }))).toEqual([10, 10, 10]);
+  });
+  it("the memory's model is the last line, on its own: no other line waits for it", () => {
+    const rows = lines({}), last = rows.at(-1)!;
+    expect(last.row).toMatchObject({ id: "upkeep", size: 5200, steps: ["upkeep/part-upkeep"] });
+    expect(rows.find(r => r.row.id === "memory")!.row.size).toBeLessThan(1000);
   });
   it("a line left out weighs nothing", () => {
     const all = weightOf(lines({})), less = weightOf(lines({}, { voice: false }));

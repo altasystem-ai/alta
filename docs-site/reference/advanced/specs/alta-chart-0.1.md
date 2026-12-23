@@ -186,7 +186,7 @@ value or need is refused (`chart.when`). A chart without previews is shown with 
 | `module` | a capability around the agents: skills, commands, automations | `parts`, `proofs.ready` | |
 | `package` | a standalone tool a module uses (a command, or an MCP server: `mcp`, section 10a) | `package`, `proofs.installed` | `agents`, `automations` |
 | `skill` | one skill or a few | `skills` | `agents`, `services` |
-| `system` | a layer of Alta OS itself (the chart `alta-os`: the part `base`, then the seven parts of the engine) | origin `alta` | |
+| `system` | a layer of Alta OS itself (the chart `alta-os`: the part `base`, then the first seven parts of the engine) | origin `alta` | |
 | `runtime` | the runtime agents run on, and its adapter (`runtime-<id>`) | origin `alta`, `runtime`, a part `runtime.install`, proofs `{ type: runtime }` | `agents`, `automations`, `skills` |
 | `content` | data for one app or several, and nothing else | one extension at least (section 3a) | anything that acts on the machine (below) |
 | `bundle` | several published charts, each as its own instance, after one consent (RFC 0037) | `requires.charts` with 2 to 12 entries | anything of its own (below) |
@@ -473,6 +473,8 @@ Rules:
   confirmed, never asked again. A value with a `default` and nothing to read is answered the same way with its default
   (an optional value's `""` included): its step shows the default and offers "change". Only a value with neither is
   asked. A chart keeps the questions an owner must answer to the values with no default.
+- A new revision of a chart already added (a setting changed, an update) asks nothing the add went without: an optional
+  value (`required: false`) never answered is written `""` (`revisedValues()`), as when its step is left empty.
 
 ### References
 
@@ -1549,6 +1551,8 @@ package:
   `scripts/check.sh`). It is only accepted when `origin` is `alta` and the chart lives in the Alta OS checkout the
   engine was pinned to (`chart.scripts-alta`). The scripts keep the engine's contract: install is idempotent and
   archives instead of deleting; check is read only and offline.
+  An install script may download for as long as it takes: it is stopped, with every program it started, only after 30
+  minutes without a line. A long download prints `downloading <what>: N%` as it moves, which is the progress the run shows.
 - A community chart never ships a script that is run. It composes executors over its data (agent files, skills,
   automations). This is stricter than the store format it replaces, on purpose.
 - `skill` is pinned (`ref`, `version`, `sha256`); the bound runtime installs it (capability `skills`).
@@ -1669,7 +1673,7 @@ naming `mcp.alta-<…>.<tool>`),
 
 ## 11. Parts
 
-A part is one unit of work. Every part has the same three modes; this is the contract the engine's seven parts already
+A part is one unit of work. Every part has the same three modes; this is the contract the engine's eight parts already
 have (`engine/STEPS.md`), now for every chart.
 
 | Mode | Does | Writes |

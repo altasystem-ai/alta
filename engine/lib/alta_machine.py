@@ -4,13 +4,13 @@ These are the install steps that used to live in install.sh, then in `alta-boots
 removed in Alta OS: every part is its own command now, `alta-step <part> plan|apply|check`).
 
   part machine:  H1 machine name (ALTA_COMPUTER_NAME)  H2 power: never sleep on AC  H5 PATH directories searchable
-                 H6 folders (~/alta_system, ~/.local/bin)  R5 OpenClaw app (signed DMG)  R6 OpenClaw CLI: only what
-                 the first agent needs, so that it answers as early as possible
+                 H6 folders (~/alta_system, ~/.local/bin)  R6 OpenClaw CLI: only what the first
+                 agent needs, so that it answers as early as possible
   part mind:     R2 your Daemon's model (local/claude/codex)  R3 Claude Code  R4 its sign-in  R7 OpenClaw model provider
                  R8 main agent id  R9 Gateway service  R10 inference check (one live turn, apply only)  R11 Telegram
                  R13 1Password (on a saved yes)  (local transcription is the module chart local-transcription)
-  part tools:    H3 CLI packages (Homebrew)  H4 apps (Tailscale, Chrome, Obsidian; SKIP_GUI_APPS=1 skips): after the
-                 first agent answers, before the parts that use them
+  part tools:    H3 CLI packages (Homebrew)  H4 apps (Tailscale, Chrome, Obsidian; SKIP_GUI_APPS=1 skips)
+                 R5 OpenClaw app (signed DMG): after the first agent answers, before the parts that use them
   part memory:   R1 Bun (user) and gbrain  (S3 is alta-bootstrap's)  G1 gbrain in the Gateway
   part modules:  Y1 "Daemon · rhythm" on once  Y2 every automation on once, then the install marker
 
@@ -403,7 +403,6 @@ class Machine:
         self.claude_refusal = ""   # why Claude, signed in, refuses to answer (its own words), else empty
         self.oc_live = False
         self.openclaw_ok = False
-        self.prefetch = {}   # "app", "cli": the threads of prefetch_openclaw
         self.tg = {"token": "", "group": "", "owner_id": "", "bot": "", "bot_id": "", "skip": False, "pending": False}
         self.handoff = ""
         self.setup_here = False
@@ -482,12 +481,14 @@ def h2_power(m):
 def h3_packages(m):
     o = m.out
     o.step("H3")
-    for f in FORMULAE + P.EXTRA_FORMULAE:
+    tools = FORMULAE + P.EXTRA_FORMULAE
+    for i, f in enumerate(tools):
         if P.pkg_installed(f):
             o.ok(f)
         elif not m.writes:
             o.diff(P.pkg_hint(f))
         else:
+            o.say(f"downloading the command line tools: {100 * i // len(tools)}%")
             done, rc = P.pkg_install(f)
             if done:
                 o.ok(f"{f} (installed)")
@@ -508,8 +509,8 @@ def h4_apps(m):
     apps = chosen_apps()
     if not apps:
         m.out.ok("no app chosen")
-    for c in apps:
-        install_cask(m, c)
+    for i, c in enumerate(apps):
+        install_cask(m, c, (i, len(apps)))
 
 
 def h5_path_dirs(m):
@@ -914,9 +915,36 @@ def r4_claude_signin(m):
             break
 
 
-# ------------------------------------------------------------------ R5 / R6 OpenClaw app and CLI (side by side)
-# The app's DMG and the CLI's npm install wait mostly for the network: the part machine starts both at once, and each
-# one's own step waits for its own, then only reports (or redoes it in the foreground, where its failure is said).
+# ------------------------------------------------------------------ R5 / R6 OpenClaw app and CLI
+# R6, the CLI and its Gateway, is what the first agent needs: the part machine installs it. R5, the app, is a window on
+# the same agent (about 300 MB): the part tools installs it, once the agent answers.
+def with_percent(o, what, percent, job, share=(0, 1)):
+    """Runs job() and says how far it is as percent() (0 to 100) goes up, so a page shows it on a slow network. Never above
+    95: only the end of the step says it is there. `share`: this download is the i-th (from 0) of n in its step, and the
+    percentage said is the step's. Returns what job() returns, raises what it raises."""
+    every, last, got = float(env("ALTA_PULL_POLL", "3") or 3), 0, {}
+
+    def work():
+        try:
+            got["value"] = job()
+        except BaseException as e:   # raised again below, in the step
+            got["error"] = e
+
+    th = threading.Thread(target=work, daemon=True)
+    th.start()
+    while True:
+        th.join(every)
+        if not th.is_alive():
+            break
+        pct = int((100 * share[0] + min(95, percent())) / share[1])
+        if pct > last:
+            o.say(f"downloading {what}: {pct}%")
+            last = pct
+    if "error" in got:
+        raise got["error"]
+    return got["value"]
+
+
 OC_RELEASES = "https://api.github.com/repos/openclaw/openclaw/releases?per_page=30"
 OC_RELEASES_PAGE = "https://github.com/openclaw/openclaw/releases"
 # The app's own update feed: each release with the oldest macOS it opens on (26.2 since 2026.10.10, 15.0 before).
@@ -924,7 +952,7 @@ OC_APPCAST = "https://raw.githubusercontent.com/openclaw/openclaw/main/appcast.x
 
 
 def oc_app_asset():
-    """(name, url, sha256) of the newest stable release's arm64 DMG, or None."""
+    """(name, url, sha256, bytes) of the newest stable release's arm64 DMG, or None."""
     rc, out, _ = run(["curl", "-fsSL", "--retry", "3", OC_RELEASES], timeout=120)
     try:
         rels = json.loads(out) if rc == 0 else []
@@ -935,7 +963,7 @@ def oc_app_asset():
             continue
         for a in rel.get("assets") or []:
             if re.fullmatch(r"OpenClaw-[0-9.]+-arm64\.dmg", a.get("name", "")):
-                return a["name"], a.get("browser_download_url", ""), (a.get("digest") or "").replace("sha256:", "", 1)
+                return a["name"], a.get("browser_download_url", ""), (a.get("digest") or "").replace("sha256:", "", 1), a.get("size") or 0
     return None
 
 
@@ -982,16 +1010,17 @@ def oc_app_install(o):
     if not asset or not asset[1]:
         o.warn(f"No arm64 DMG found (GitHub API unreachable or rate-limited?): download it from {OC_RELEASES_PAGE}")
         return
-    name, url, digest = asset
+    name, url, digest, size = asset
     tmp = tempfile.mkdtemp()
     dmg = os.path.join(tmp, name)
     try:
         o.say(f"downloading {name}")
         # each stage reports its own failure (the old single "download or mount failed" hid which one)
         try:
-            dl_rc = subprocess.run(["curl", "-fL", "--retry", "3", "--retry-delay", "3", "--retry-all-errors",
-                                    "--progress-bar", "-o", dmg, url], stdin=subprocess.DEVNULL, stdout=o.stream,
-                                   stderr=o.stream).returncode
+            dl_rc = with_percent(o, "the OpenClaw app", lambda: 100 * os.path.getsize(dmg) / size if size and os.path.exists(dmg) else 0,
+                                 lambda: subprocess.run(["curl", "-fsSL", "--retry", "3", "--retry-delay", "3", "--retry-all-errors",
+                                                         "-o", dmg, url], stdin=subprocess.DEVNULL, stdout=o.stream,
+                                                        stderr=o.stream).returncode)
         except OSError:
             dl_rc = 127
         if dl_rc != 0:
@@ -1031,45 +1060,28 @@ def oc_version():
     return (run(["openclaw", "--version"], timeout=30)[1].strip().splitlines() or ["openclaw"])[0]
 
 
-def prefetch_openclaw(m):
-    """Starts what is missing of the OpenClaw app ("app") and CLI ("cli") in the background, each with its own log."""
-    if not m.writes or flag("ALTA_NO_PREFETCH"):
-        return
-    jobs = {}
-    if P.DESKTOP_APPS and not flag("SKIP_OPENCLAW_APP") and not P.app_installed("OpenClaw"):
-        jobs["app"] = lambda f: oc_app_install(Out("install", stream=f))
-    if not flag("SKIP_OPENCLAW_SETUP") and not oc_find():
-        jobs["cli"] = lambda f: shell(OC_CLI_INSTALL, f)
-    if len(jobs) < 2:   # one alone gains nothing: its own step does it, its lines in the report
-        return
-    os.makedirs(P.logs_dir(), exist_ok=True)
+# What the CLI's packages put in npm's cache on an empty machine (openclaw 2026.12): npm says no percentage by itself, so
+# the one shown is what has arrived against what is expected.
+OC_CLI_BYTES = 360 * 1024 * 1024
 
-    def work(name, job):
-        with open(os.path.join(P.logs_dir(), f"alta-openclaw-{name}.log"), "w", encoding="utf-8") as f:
+
+def npm_cache_bytes():
+    """How much npm's cache holds now, its files still arriving included."""
+    top, total = os.path.join(env("npm_config_cache") or os.path.expanduser("~/.npm"), "_cacache"), 0
+    for d, _, files in os.walk(top):
+        for f in files:
             try:
-                job(f)
-            except Exception as e:  # a background download never stops the install; its own step redoes it
-                f.write(f"{name}: {e}\n")
-
-    for name, job in jobs.items():
-        m.prefetch[name] = threading.Thread(target=work, args=(name, job), daemon=True)
-        m.prefetch[name].start()
-    m.out.say("the OpenClaw app and its command line download at the same time")
-
-
-def prefetch_join(m, *names):
-    for name in names or tuple(m.prefetch):
-        th = m.prefetch.pop(name, None)
-        if th:
-            th.join()
+                total += os.lstat(os.path.join(d, f)).st_size
+            except OSError:   # npm moves a file once it is whole
+                pass
+    return total
 
 
 def r5_openclaw_app(m):
-    if flag("SKIP_OPENCLAW_APP"):
+    if flag("SKIP_OPENCLAW_APP") or not oc_find():   # another runtime: nothing of OpenClaw here
         return
     o = m.out
     o.step("R5")
-    prefetch_join(m, "app")
     if not P.DESKTOP_APPS:
         o.ok("no OpenClaw app on Linux: the CLI and its Gateway service (systemd --user) do the work")
     elif P.app_installed("OpenClaw"):
@@ -1085,14 +1097,15 @@ def r6_openclaw_cli(m):
         return
     o = m.out
     o.step("R6")
-    prefetch_join(m, "cli")
     if oc_find():
         o.ok(oc_version())
         return
     if not m.writes:
         o.diff("install the OpenClaw CLI (openclaw.ai/install.sh --no-onboard)")
         return
-    code = shell(OC_CLI_INSTALL, o.stream)
+    before = npm_cache_bytes()
+    code = with_percent(o, "OpenClaw", lambda: 100 * (npm_cache_bytes() - before) / OC_CLI_BYTES,
+                        lambda: shell(OC_CLI_INSTALL, o.stream))
     if oc_find():
         o.ok("installed: " + oc_version())
     else:
@@ -1748,7 +1761,7 @@ def r11_telegram(m):
 
 
 # ------------------------------------------------------------------ R13 1Password (optional)
-def install_cask(m, cask):
+def install_cask(m, cask, share=(0, 1)):
     o = m.out
     if P.pkg_installed(cask, cask=True):
         o.ok(cask)
@@ -1757,7 +1770,7 @@ def install_cask(m, cask):
         o.diff(P.pkg_hint(cask, cask=True))
         return
     secs = int(env("CASK_TIMEOUT", "900"))
-    ok, rc = P.pkg_install(cask, cask=True, timeout=secs)
+    ok, rc = with_percent(o, cask, P.cask_download(cask), lambda: P.pkg_install(cask, cask=True, timeout=secs), share)
     if ok:
         o.ok(f"{cask} (installed)")
     elif rc == 2:
@@ -1837,8 +1850,6 @@ def machine_phase(opts, report, need_fn, ids):
         for rid in ids:
             if only and rid not in only:
                 continue
-            if rid == "R5" and "R6" in ids and (not only or "R6" in only):
-                prefetch_openclaw(m)
             if rid in ("R3", "R4", "R7") and "R2" in m.needed:
                 continue
             if STEP_FNS[rid](m) == "fail" and m.writes:
@@ -1846,8 +1857,6 @@ def machine_phase(opts, report, need_fn, ids):
     except Stop as e:
         report.line("FAIL", m.out.where or "machine", str(e))
         return False
-    finally:
-        prefetch_join(m)
     return True
 
 

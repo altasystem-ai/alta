@@ -135,7 +135,7 @@ class Case:
              "PYTHONDONTWRITEBYTECODE": "1", "ALTA_MACHINE_FAKE_TTY": tty_file, "ALTA_MACHINE_FAKE_TTY_OUT": self.tty_out,
              "ALTA_PLATFORM_SECURITY": os.path.join(self.bin, "security"), "ALTA_OPEN_CMD": "/usr/bin/false",
              "ALTA_PLATFORM_APPS": os.path.join(self.dir, "Apps"), "ALTA_TG_RELOAD_SLEEP": "0",
-             "ALTA_GATEWAY_POLL": "0", "ALTA_OC_RETRY_SLEEP": "0", "ALTA_NO_PREFETCH": "1",
+             "ALTA_GATEWAY_POLL": "0", "ALTA_OC_RETRY_SLEEP": "0",
              "ALTA_WHISPER_URL": "file:///nonexistent/alta-whisper-model"}   # never the real 550 MB download
         # never this Mac's launchd or Ollama: a fake launchctl, and an Ollama URL nothing answers on (bounded waits)
         e.update({"ALTA_BOOTSTRAP_LAUNCHCTL": os.path.join(self.bin, "launchctl"), "ALTA_OLLAMA_URL": "http://127.0.0.1:9",
@@ -954,20 +954,21 @@ ok = M.machine_phase(dict(mode=os.environ.get("MODE", "plan"), non_interactive=T
                      R(), lambda k, q, **h: needs.append(k), os.environ["IDS"].split(","))
 print("OK=%s NEEDS=%s" % (ok, needs))
 """
-MACHINE_IDS = "H1,H2,H5,H6,R5,R6"
+MACHINE_IDS = "H1,H2,H5,H6,R6"
 MIND_IDS = "R2,R3,R4,R7,R8,R9,R10,R11,R13"
 before = sorted(os.listdir(c.home))
 out = c.run(MP, env={"IDS": MACHINE_IDS})
 out_mind = c.run(MP, env={"IDS": MIND_IDS})
 out_mem = c.run(MP, env={"IDS": "R1,G1"})
-out_tools = c.run(MP, env={"IDS": "H3,H4"})
-t("plan, part machine: report lines for H1, H2, H5, H6, R5, R6 only; nothing written",
+out_tools = c.run(MP, env={"IDS": "H3,H4,R5"})
+t("plan, part machine: report lines for H1, H2, H5, H6, R6 only; nothing written",
   out.startswith("== machine steps H1") and "OK=True" in out and "LINE OK    H1 machine-nam" in out
-  and " H3 " not in out and " H4 " not in out and "LINE DIFF  H6 folders" in out
+  and " H3 " not in out and " H4 " not in out and " R5 " not in out and "LINE DIFF  H6 folders" in out
   and re.search(r"LINE OK +R6 openclaw-cl +OpenClaw 2026.11.10", out) and not re.search(r"LINE \w+ +R[12] ", out)
   and sorted(os.listdir(c.home)) == before, c.show())
-t("plan, part tools: the packages (H3) and the apps (H4), nothing else, nothing written",
-  "LINE OK    H3 cli-package   jq" in out_tools and not re.search(r"LINE \w+ +(H[1256]|R\d+) ", out_tools)
+t("plan, part tools: the packages (H3), the apps (H4) and the OpenClaw app (R5), nothing else, nothing written",
+  "LINE OK    H3 cli-package   jq" in out_tools and re.search(r"LINE DIFF +R5 ", out_tools)
+  and not re.search(r"LINE \w+ +(H[1256]|R[^5]\d*) ", out_tools)
   and sorted(os.listdir(c.home)) == before, out_tools)
 t("plan, part mind: R2..R11 and no V1 (local transcription is a module), no paid call (no agent exec, no claude -p), nothing written",
   "OK=True" in out_mind and "LINE DIFF  R2 your-daemon" in out_mind and "LINE OK    R10 openclaw-in" in out_mind
@@ -981,26 +982,47 @@ t("plan, part memory: R1 then G1 (gbrain not in the Gateway yet: DIFF), nothing 
 out = c.run(MP, env={"MODE": "apply", "IDS": MIND_IDS, "ONLY": "R2"})
 t("apply, part mind, --steps R2 with no model and no terminal: a need, a FAIL, the part stops",
   "LINE FAIL  R2 your-daemon" in out and "OK=False NEEDS=['model']" in out and not re.search(r"LINE \w+ +R3 ", out), c.show())
-c = Case("side-by-side")
-SIDE = """
-import threading
-both = threading.Barrier(2, timeout=10)   # passes only when the two downloads run at the same time
-def app(out): both.wait(); out.ok("app here"); done.append("app")
-def cli(cmd, f): both.wait(); done.append("cli")
-done = []
-M.oc_app_install, M.shell, M.oc_find = app, cli, lambda: None
-M.P.app_installed = lambda name: False
+c = Case("downloads")
+MOVES = """
+import os, time
+def cli(cmd, f):
+    d = os.path.join(os.path.expanduser("~"), ".npm", "_cacache", "tmp"); os.makedirs(d)
+    for i in range(1, 5):
+        with open(os.path.join(d, str(i)), "wb") as x: x.truncate(M.OC_CLI_BYTES // 4)
+        time.sleep(0.3)
+    return 7
+M.shell, M.oc_find = cli, lambda: None
 m = M.Machine("apply", M.Out("install"), non_interactive=True)
-M.prefetch_openclaw(m)
-M.prefetch_join(m, "app")
-M.prefetch_join(m)
-print("BOTH=%s LEFT=%s" % (sorted(done), m.prefetch))
+M.r6_openclaw_cli(m)
+M.r5_openclaw_app(m)
 """
-out = c.run(SIDE)
-t("part machine, apply: the OpenClaw app and its command line download at the same time, each with its own log",
-  "BOTH=['app', 'cli'] LEFT={}" in out and "app here" in read(os.path.join(c.home, "Library", "Logs", "alta-openclaw-app.log")), c.show())
-out = c.run(SIDE, env={"ALTA_NO_PREFETCH": "1"})
-t("part machine: ALTA_NO_PREFETCH=1 starts nothing beside", "BOTH=[] LEFT={}" in out, c.show())
+out = c.run(MOVES, env={"ALTA_PULL_POLL": "0.05"})
+pct = [int(x) for x in re.findall(r"downloading OpenClaw: (\d+)%", out)]
+t("part machine: while the command line downloads, how far it is is said, and only goes up",
+  len(pct) >= 3 and all(a < b for a, b in zip(pct, pct[1:])) and pct[-1] <= 95 and "stopped with code 7" in out, c.show())
+t("part tools: no OpenClaw app where OpenClaw is not installed", "OpenClaw app" not in out, c.show())
+c = Case("downloads-casks")
+# Homebrew writes to `<cache>.incomplete` and prints nothing: 1000 bytes in four times, then the app is there.
+c.fake("brew", """
+f="$HOME/cache.$3"
+case "$1 $2" in
+  "list --cask") [ -f "$HOME/cask.$3" ]; exit ;;
+  "--cache --cask") echo "$f"; exit 0 ;;
+  "info --json=v2") echo '{"casks":[{"url":"https://example.com/x.dmg"}]}'; exit 0 ;;
+  "install --cask") f="$HOME/cache.$4"; for i in 1 2 3 4; do head -c 250 /dev/zero >> "$f.incomplete"; sleep 0.3; done
+    mv "$f.incomplete" "$f"; touch "$HOME/cask.$4"; exit 0 ;;
+esac
+exit 1
+""")
+c.fake("curl", 'printf "HTTP/2 302\\r\\ncontent-length: 0\\r\\n\\r\\nHTTP/2 200\\r\\nContent-Length: 1000\\r\\n"\n')
+out = c.run("""
+m = M.Machine("apply", M.Out("install"), non_interactive=True)
+M.chosen_apps = lambda: ["google-chrome", "obsidian"]
+M.h4_apps(m)
+""", env={"ALTA_PULL_POLL": "0.05"})
+one, two = ([int(x) for x in re.findall(rf"downloading {k}: (\d+)%", out)] for k in ("google-chrome", "obsidian"))
+t("part tools: while Homebrew downloads the apps, how far the step is is said, and only goes up from one app to the next",
+  len(one) >= 3 and len(two) >= 3 and all(a < b for a, b in zip(one + two, (one + two)[1:])) and one[-1] < 50 < two[-1] <= 97, c.show())
 c = Case("part-modules")
 c.fake("openclaw", 'echo "openclaw $*" >> "$HOME/oc.log"\ncase "$1 $2" in "automations list") echo \'{"jobs":[{"id":"a1","name":"Other","enabled":false}],"hasMore":false}\' ;; esac\nexit 0\n')
 out = c.run(MP, env={"IDS": "Y1,Y2"})
@@ -1132,6 +1154,7 @@ t("Linux H1-H6 apply: renamed with sudo -n hostnamectl, sleep targets masked, jq
 t("Linux H1-H6: no brew, scutil, pmset or Keychain call",
   not os.path.exists(os.path.join(c.home, "brew.calls")) and not os.path.exists(os.path.join(c.home, "scutil.ComputerName"))
   and "pmset" not in sc and "scutil" not in sc, sc)
+c.fake("openclaw", "exit 0\n")
 c.run('m = M.Machine("apply", M.Out("install")); M.r5_openclaw_app(m); print("WARNS=%d" % len(m.out.warnings))', env=LX)
 t("Linux R5: no OpenClaw app, the CLI and its systemd --user Gateway do the work; nothing downloaded",
   "no OpenClaw app on Linux" in c.out and "WARNS=0" in c.out, c.show())

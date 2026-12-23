@@ -57,7 +57,7 @@ a run's milestones from the card alone. The executor only names, while it runs, 
 | `setup.fresh-start` | `prepare`, `services`, `database`, `folders`, `finish` | the engine's stages F1 to F5, and `n/m` while it moves |
 | `pkg.install` | `download`, `install` | Homebrew's `==> Fetching`, then `==> Pouring`; a maker's installer downloaded, then run |
 | `model.pull` | `download`, `verify` | `ollama pull`'s percentages, then "verifying sha256 digest" |
-| `runtime.install`, `runtime.update` | `program`, `service` | the adapter: OpenClaw's R5, R6, then R9; Hermes' installer, then its gateway |
+| `runtime.install`, `runtime.update` | `program`, `service` | the adapter: OpenClaw's R6, then R9; Hermes' installer, then its gateway |
 | `backup.run` | `dump`, `snapshot` | `alta-backup dump`, then `backup` |
 | `voice.make` | `archive`, `make` | the current voice set aside, then `local-voice` |
 
@@ -498,6 +498,11 @@ only when none of its targets clashes with a target of a run going; otherwise `r
 already going` `{ run, target }`**: the run going and the target of the refused run it holds. Nothing is queued: the
 plan stays unused until it expires, and the page or the caller plans again (the chart driver waits, then plans again).
 The check and the taking of the targets happen with no wait in between, so two agreements never both pass.
+
+A run that asks the person something (`asks`, a sign-in) gives way when nobody reads it any more: its page was closed or
+left, so nobody can finish it. A page that shows a run reads it every second (`GET /api/runs/:id`). When such a run holds
+a target another one needs, the engine waits up to 5 seconds for a read: one read keeps it, and the other run is refused
+as above; none, and it is stopped (`cancelled`), then the other run starts.
 
 What a lock never changes: every run has its own plan card and its own explicit agreement, its own secrets (held and
 zeroed per run), its own cancel, journal lines and result. A lock decides when a run may start, never whether it needs

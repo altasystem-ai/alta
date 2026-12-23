@@ -38,7 +38,7 @@ Ce que le serveur du propriétaire doit permettre pour un chart : `install`, `se
 
 ### Canal (channel) {#channel}
 
-La sorte de besoin pour l'endroit où un agent écrit à son propriétaire. Le propriétaire le lie à un fournisseur : Telegram ou la boîte de réception locale aujourd'hui. Voir [Besoins](/fr/charts/concepts/needs).
+La sorte de besoin pour l'endroit où un agent écrit à son propriétaire. Le propriétaire le lie à un fournisseur : Telegram, WhatsApp, Slack, Discord ou la boîte de réception locale. Voir [Besoins](/fr/charts/concepts/needs).
 
 ### chart.json {#chart-json}
 

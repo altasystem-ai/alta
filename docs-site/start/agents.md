@@ -93,7 +93,7 @@ alta template morning-brief
 | Ask it to run `alta lint` until it passes | Trusting a chart that was never checked |
 | Let it read the examples through `docs` | Fields invented from memory |
 
-The author tools never touch the machine outside their root folder. An agent working on an owner's machine can only propose actions; the owner agrees to each plan. See [Tokens, capabilities and consent](/reference/mcp/consent).
+The author tools never touch the machine outside their root folder: they install nothing. To put the chart on a machine, run `alta install ./<folder>` ([Install a chart on a Mac](/start/first-install)).
 
 <NextSteps :items="[
   { title: 'Quickstart', text: 'A first chart in 5 minutes, on any machine.', link: '/start/quickstart', kind: 'tutorial' },

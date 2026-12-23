@@ -41,7 +41,7 @@ import { HOME } from "../lib/paths.mjs";
 import { SANDBOX, assertSandbox } from "../lib/sandbox.mjs";
 import { watchAskpass } from "../lib/sysdialog.mjs";
 import { startJob } from "../lib/jobs.mjs";
-import { milestones } from "../runs/milestones.mjs";
+import { milestones, orDownload } from "../runs/milestones.mjs";
 
 export const ASKPASS = join(dirname(fileURLToPath(import.meta.url)), "askpass.sh");
 const PROGRAMS = ["brew", "git", "python3.13", "node"];
@@ -99,7 +99,7 @@ const failure = lines => {
  */
 const WITHIN = {
   preflight: milestones([[/Disk: .* free/, 60]]),
-  clt: milestones([[/Installing Apple's Command Line Tools/, 5], [/ok\s+Command Line Tools/, 100]]),
+  clt: orDownload(milestones([[/Installing Apple's Command Line Tools/, 5], [/ok\s+Command Line Tools/, 100]])),
   brew: milestones([
     [/Downloading and installing Homebrew|Installing Homebrew/i, 2], [/Homebrew already installed|Installation successful/, 30],
     [/PATH block written/, 35], [/\bok\s+git\b/, 50], [/\bok\s+python@3\.13\b/, 70], [/\bok\s+node\b/, 95],

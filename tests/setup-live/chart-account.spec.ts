@@ -3,7 +3,7 @@
 // ways to add a chart: the drawer of the catalog, and the chart's own install. Its own server and home.
 import { expect, test, type Page } from "@playwright/test";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { sandbox, setupServerEnv } from "../../playwright.config";
@@ -116,6 +116,28 @@ for (const [target, choice, none] of [["remarkable", /reMarkable/, "ipad"], ["ip
     await expect(page.locator(`[data-part="row"][data-id="chart/${target}"]`)).toHaveAttribute("data-status", "connected", { timeout: 30_000 });
   });
 
+test("an add left on the way: Resume on its page brings the reMarkable before the part that needs it", async ({ page }) => {
+  test.setTimeout(90_000);
+  parts();
+  writeFileSync(join(home, "system-map.json"), JSON.stringify({ installs: [] }));
+  writeFileSync(join(home, ".fake-alta-step.json"), JSON.stringify({ map: join(home, "system-map.json") }));
+  await chooseTablet(page);
+  await expect(title(page)).toHaveText("reMarkable is already connected", { timeout: 30_000 });
+  // Left there, as a window is closed.
+  const row = page.locator('.system-todo-row[data-chart="briefing"][data-step="part-install"]');
+  await expect(async () => { await page.goto("about:blank"); await page.goto(`${base}/?t=${token}#charts/briefing`); await expect(row).toBeVisible({ timeout: 3000 }); }).toPass({ timeout: 45_000 });
+  await row.getByRole("link").click();
+  const list = page.locator('alta-journey > [data-part="list"]'), step = (id: string) => list.locator(`[data-step="${id}"]`);
+  await expect(step("part-install").last()).toBeVisible({ timeout: 30_000 });
+  await expect(step("signin-remarkable")).toBeVisible();
+  // Every step in its turn, to the last one: the agreement, the account kept, the plan of each part.
+  const go = page.locator("alta-journey").getByRole("button", { name: /^(I agree|Keep this account|Install)$/ }).filter({ visible: true });
+  await expect(async () => {
+    if (await go.count()) await go.first().click({ timeout: 1000 }).catch(() => {});
+    expect(await step("part-install").last().getAttribute("data-state")).toBe("done");
+  }).toPass({ timeout: 60_000, intervals: [500] });
+});
+
 test("a setting changed: the chart says its state at once, with no guard round", async ({ page }) => {
   test.setTimeout(90_000);
   parts();
@@ -148,6 +170,34 @@ test("a setting changed: the chart says its state at once, with no guard round",
   await expect(state).toHaveText("Unknown", { timeout: 15_000 });
   await expect(state).not.toHaveText("Unknown", { timeout: 15_000 });
   await expect.poll(brief, { timeout: 10_000 }).toBe("2 healthy");
+});
+
+test("a setting changed: nothing else is asked, neither a value left out nor the account kept", async ({ page }) => {
+  test.setTimeout(90_000);
+  parts();
+  writeFileSync(join(home, "system-map.json"), JSON.stringify({ installs: [] }));
+  writeFileSync(join(home, ".fake-alta-step.json"), JSON.stringify({ map: join(home, "system-map.json") }));
+  await chooseTablet(page);
+  await part(page, "keep").click({ timeout: 30_000 });
+  await part(page, "install").click({ timeout: 30_000 });
+  await expect(page.locator("#charts")).toHaveAttribute("data-phase", "done", { timeout: 60_000 });
+  // An add ended by Resume never asked its optional value: the release holds no answer to it (a virtual Mac, 2026-12-22).
+  const dir = join(home, ".local/state/alta/charts/briefing");
+  for (const f of readdirSync(dir, { recursive: true }) as string[]) if (/release.*\.json$|\d+\.json$/.test(f)) {
+    const r = JSON.parse(readFileSync(join(dir, f), "utf8"));
+    if (r.values) { delete r.values["sunrise-node"]; writeFileSync(join(dir, f), JSON.stringify(r)); }
+  }
+  await page.goto(`${base}/?t=${token}#charts/briefing/change/journal-folder`);
+  await page.locator(".charts-value-field").fill("/Alta-test");
+  await page.getByRole("button", { name: "Save" }).click();
+  // Only the plan of what the change touches, when there is one; then its page.
+  const journey = page.locator("alta-journey"), asked: string[] = [];
+  await expect(async () => {
+    for (const p of ["held-title", "values"]) if (await journey.locator(`[data-part="${p}"]`).filter({ visible: true }).count()) asked.push(p);
+    const go = journey.getByRole("button", { name: /^(I agree|Install)$/ }).filter({ visible: true });
+    if (await go.count()) await go.first().click({ timeout: 1000 }).catch(() => {});
+    expect([asked, new URL(page.url()).hash]).toEqual([[], "#charts/briefing"]);
+  }).toPass({ timeout: 40_000, intervals: [300] });
 });
 
 test("the drawer: none paired, it is connected as before", async ({ page }) => {
@@ -196,4 +246,30 @@ test("the list of steps: the account is shown there too, kept, or changed", asyn
   await pairAnother(page, "alta-journey");
   await expect(step).toHaveAttribute("data-state", "done", { timeout: 30_000 });
   expect(readFileSync(conf(), "utf8")).toContain("abcdefgh@example.invalid");
+});
+
+test("the list of steps: a tablet paired before its program is there is shown once the program is installed", async ({ page }) => {
+  test.setTimeout(60_000);
+  const post = (path: string, body: unknown) => fetch(`${base}${path}`, { method: "POST", headers: { "X-Alta-Token": token, Origin: base, "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(r => r.status);
+  parts();
+  const program = join(home, "bin", "rmapi"), kept = readlinkSync(program);
+  rmSync(program);
+  // The maker's download, answered here: its program is there when the run ends.
+  await page.route("**/api/runs/plan", r => (r.request().postDataJSON().executor === "pkg.install"
+    ? r.fulfill({ json: { planId: "install-rmapi", executor: "pkg.install", card: { summary: "Install rmapi" } } }) : r.continue()));
+  await page.route("**/api/runs/run", r => {
+    if (r.request().postDataJSON().planId !== "install-rmapi") return r.continue();
+    symlinkSync(kept, program);
+    return r.fulfill({ json: { id: "install-rmapi", executor: "pkg.install", state: "ok", result: { ok: true } } });
+  });
+  expect(await post("/api/charts/consent", { id: "remarkable" })).toBe(200);
+  await page.goto(`${base}/?t=${token}#setup/remarkable`);
+  const list = page.locator("alta-journey"), held = list.locator('[data-part="held"]');
+  await list.locator('[data-part="install-first"]').click({ timeout: 30_000 });
+  await list.getByRole("button", { name: "Install", exact: true }).click();
+  await expect(held.locator('[data-part="held-title"]')).toHaveText("reMarkable is already connected", { timeout: 30_000 });
+  await expect(held.locator('[data-part="held-account"]')).toHaveText("Account: old@example.invalid");
+  await expect(list.locator("alta-signin")).toHaveCount(0);
+  await held.locator('[data-part="held-keep"]').click();
+  await expect(list.locator('[data-part="list"] > [data-step="signin-remarkable"]')).toHaveAttribute("data-state", "done", { timeout: 15_000 });
 });

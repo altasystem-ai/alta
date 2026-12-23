@@ -82,16 +82,18 @@ Declare it in `chart.json`, with the tools it may use, and create it with a part
 
 An agent's id is its name on the whole machine, next to the agents of the other charts: pick ids of your own (`translator-a`, not `reviewer`).
 
-`need:mind` is the AI the owner chose in the Setup (Claude with its sign-in, ChatGPT, or a local model). The agents of a chart run on the machine's runtime; the tools of a subagent (`Read`, `Write`, `Bash`) become Alta's (`fs.read`, `fs.write`, `shell.run`): the list is in the [chart reference](/charts/reference). An agent on `need:mind` thinks with that AI: a flow written for Claude gives the same work when the owner chose Claude in the Setup, and a small local model may not follow a long brief.
+`need:mind` is the AI the owner chose in the Setup (Claude, ChatGPT or a local model), or since then in **System > Accounts** (Gemini and Antigravity too). The agents of a chart run on the machine's runtime; the tools of a subagent (`Read`, `Write`, `Bash`) become Alta's (`fs.read`, `fs.write`, `shell.run`): the list is in the [chart reference](/charts/reference). An agent on `need:mind` thinks with that AI: a flow written for Claude gives the same work when the owner chose Claude in the Setup, and a small local model may not follow a long brief.
 
-To put agents on different models, give each one a need of its own pinned to a model, and name it on the agent:
+To put agents on different models, give each one a need of its own with a `tier` (`light`, `mid`, `strong` or `strongest`), and name it on the agent:
 
 ```json [chart.json]
-"needs": { "mind-fast": { "model": "anthropic/claude-haiku-4-5" }, "mind-deep": { "model": "anthropic/claude-sonnet-4-6" } },
+"needs": { "mind-fast": { "tier": "light" }, "mind-deep": { "tier": "strong" } },
 "agents": [ { "id": "translator-a", "model": "need:mind-deep", … }, { "id": "translator-c", "model": "need:mind-fast", … } ]
 ```
 
-A model no runtime offers (DeepL, Gemini, Mistral) is called from a step done by a script, its key the secret of a service (step 4): three translations by three providers are three script steps, then an agent step that picks.
+Each agent then gets the model of that strength from the AI the owner chose: the chart runs with Claude, ChatGPT or Gemini, unchanged. See [Needs](/charts/concepts/needs).
+
+A service that is not a mind of the machine (DeepL, Mistral) is called from a step done by a script, its key the secret of a service (step 4): three translations by three providers are three script steps, then an agent step that picks.
 
 ## 3. Turn the script into steps
 

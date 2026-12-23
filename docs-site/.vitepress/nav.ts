@@ -72,6 +72,7 @@ const CHARTS: Item[] = [
     text: t("Package", "Empaqueter"), items: [
       { text: t("Package an agent", "Empaqueter un agent"), link: "/charts/guides/agent" },
       { text: t("Package a module", "Empaqueter un module"), link: "/charts/guides/module" },
+      { text: t("Package a skill", "Empaqueter une compétence"), link: "/charts/guides/skill" },
       { text: t("Build a business agent", "Construire un agent métier"), link: "/charts/guides/business-agent" },
       { text: t("Bundle a whole service", "Réunir un service entier en un bundle"), link: "/charts/guides/bundle" },
       { text: t("Share an agent", "Partager un agent"), link: "/charts/guides/share" },
@@ -89,6 +90,7 @@ const CHARTS: Item[] = [
   },
   {
     text: t("Automate", "Automatiser"), items: [
+      { text: t("Schedule an agent", "Planifier un agent"), link: "/charts/guides/automations" },
       { text: t("Ship flows and triggers", "Livrer des flows et des déclencheurs"), link: "/charts/guides/ship-flows" },
       { text: t("Emit events", "Émettre des événements"), link: "/charts/guides/emit-events" },
       { text: t("Port a flow built with Claude agents", "Porter un flow fait avec des agents Claude"), link: "/charts/guides/flow-from-claude-agents" },
@@ -107,6 +109,7 @@ const CHARTS: Item[] = [
   {
     text: t("Keep it working", "Garder en marche"), items: [
       { text: t("Declare repairs", "Déclarer les réparations"), link: "/charts/guides/repairs" },
+      { text: t("Find out why a chart does not work", "Trouver pourquoi un chart ne marche pas"), link: "/charts/guides/diagnose" },
     ],
   },
   {
@@ -240,8 +243,6 @@ const REFERENCE: Item[] = [
       { text: t("Overview", "Vue d'ensemble"), link: "/reference/mcp/" },
       { text: t("Setup", "Installation"), link: "/reference/mcp/setup" },
       { text: t("Tools", "Outils"), link: "/reference/mcp/tools" },
-      { text: t("Consent", "Accord"), link: "/reference/mcp/consent" },
-      { text: t("Views", "Vues"), link: "/reference/mcp/views" },
     ],
   },
   {

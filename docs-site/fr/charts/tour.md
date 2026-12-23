@@ -29,15 +29,9 @@ cp -r alta/examples/chart-team/support-desk .
 alta lint support-desk
 ```
 
+<!-- example: docs-site/.generated/tour/lint.txt -->
 ```text [Sortie]
-ok   support-desk (chart)
-     runs on: openclaw
-     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
-       fix: Replace them with the commit git prints and the digest alta package prints.
-       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
-ok   support-desk/flows/answer-ticket/flow.json (flow)
-ok   support-desk/flows/weekly-digest/flow.json (flow)
-3 checked, 0 errors, 1 warning
+(drawn from the CLI)
 ```
 
 `alta lint` lit le chart et ses deux flows. L'avertissement est attendu : la `source` de l'exemple contient des zéros tant que le chart n'est pas publié depuis git ([Publier un chart](/fr/marketplace/publish)).
@@ -231,36 +225,16 @@ Relancer le tri peut coûter un appel au modèle : cette réparation est donc to
 alta lint support-desk
 ```
 
+<!-- example: docs-site/.generated/tour/lint-tool.txt -->
 ```text [Sortie]
-FAIL support-desk (chart)
-     runs on: openclaw (without agents[0].permissions.tools.allow[1])
-     error: agents[0].permissions.tools.allow[1]: permissions.tools names a tool that is not an Alta tool (a runtime's own name, such as read or exec), or names a knowledge tool or thread.open or thread.read by its MCP name (mcp.alta.knowledge_read, mcp.alta.thread_open). [chart.tool]
-       detail: agents[0].permissions.tools.allow[1]: linear__get_issue is not an Alta tool: write mcp.linear.get_issue (chart.tool)
-       fix: Write the Alta tool: fs.read, fs.write, shell.run, web.browse, channel.send, agent.send, knowledge.read, thread.open, mcp.<server>.<tool>… (alta-runtime §6); never mcp.alta.knowledge_read or mcp.alta.thread_open, which are the Alta tools knowledge.read and thread.open. The message names the one to write.
-       docs: https://docs.altasystem.ai/reference/errors#chart-tool
-     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
-       fix: Replace them with the commit git prints and the digest alta package prints.
-       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
-ok   support-desk/flows/answer-ticket/flow.json (flow)
-ok   support-desk/flows/weekly-digest/flow.json (flow)
-3 checked, 1 error, 1 warning
+(drawn from the CLI)
 ```
 
 La ligne `detail` nomme l'outil à écrire. Remettre `mcp.linear.get_issue`, puis faire dire à la dernière étape de `flows/answer-ticket/flow.json` un événement que le chart ne déclare pas : `chart.support-desk.reply.sent`.
 
+<!-- example: docs-site/.generated/tour/lint-event.txt -->
 ```text [Sortie]
-FAIL support-desk (chart)
-     runs on: openclaw
-     error: flows[0]: A flow the chart ships is malformed: its folder is not flows/<flow id>, its flow.json is missing or not valid, it names another chart, no part flow.add adds it, it names an event of the chart that events does not declare, or an agent step needs a tool its agent's permissions.tools refuses. [chart.flows]
-       detail: flows[0]: the flow names the event chart.support-desk.reply.sent, which this chart does not declare in events (chart.flows)
-       fix: List the folder in flows, keep a valid flow.json in it, add a part { "do": "flow.add", "args": { "flow": "<flow id>" } }, and give each agent the tools its steps need.
-       docs: https://docs.altasystem.ai/reference/errors#chart-flows
-     warning: source: The source still holds placeholders (zeros). [chart.source-placeholder]
-       fix: Replace them with the commit git prints and the digest alta package prints.
-       docs: https://docs.altasystem.ai/reference/errors#chart-source-placeholder
-ok   support-desk/flows/answer-ticket/flow.json (flow)
-ok   support-desk/flows/weekly-digest/flow.json (flow)
-3 checked, 1 error, 1 warning
+(drawn from the CLI)
 ```
 
 Remettre `chart.support-desk.reply.approved` : `alta lint support-desk` finit de nouveau par `0 errors`.
@@ -276,51 +250,25 @@ alta template support-desk --consent
 
 `--consent` affiche l'étape d'accord, celle qu'une app montre en premier. Le niveau de risque est calculé à partir de ce que le chart demande, jamais déclaré. Le terminal l'affiche en anglais ; voici le même texte en français, celui qu'une app montre (`consent.title.fr` et `consent.text.fr` dans la sortie de `--json`) :
 
+<!-- example: docs-site/.generated/tour/consent.fr.txt -->
 ```text [L'étape d'accord]
-Ce que ça demande
-
-Demandé par « Support client » : 2 agents : Tri, Rédacteur ; 3 connexions ; 1 serveur MCP. Chaque changement montre sa propre carte avant de tourner.
-
-- Réflexion avec l'abonnement Claude, un modèle fort · changer
-- Messages envoyés sur Telegram
-
-Risque : élevé. Il peut changer cette machine ou agir seul. Les raisons sont ci-dessous.
-- Des automatismes appellent un modèle en ligne tout seuls (triage-hourly), et plus que des requêtes sort de cette machine (messages, identifiers).
-- Il installe des programmes sur cette machine.
-- Il demande une connexion (Claude, Telegram).
-- Un agent écrit sur une messagerie (Telegram).
-- Un agent peut aller sur le réseau où il veut (channel.send).
-- Ses agents envoient des appels d'outils à des serveurs MCP en ligne (linear: mcp.linear.app).
-- Il parle à des services en ligne quand il tourne (linear, Claude, Telegram).
-
-Outils branchés aux agents :
-- Serveur MCP linear : se branche sur https://mcp.linear.app/mcp. Demande : Une clé d'API Linear (gardé dans le coffre à secrets du runtime).
-
-A besoin de services en ligne pour marcher.
-- Linear : Lit les nouveaux tickets par son serveur MCP. Il faut un compte payant. Ce qui sort de cette machine : des messages, qui est le propriétaire (un compte, une adresse).
-- Claude : Il pense avec l'abonnement Claude : ce qu'on lui demande part chez Claude. Il faut un compte payant. Ce qui sort de cette machine : ce qu'on lui demande.
-- Telegram : Il envoie ses messages sur Telegram. Il faut un compte. Ce qui sort de cette machine : des messages.
-
-Toujours demandé :
-- Refaire tourner triage-hourly : ça peut coûter de l'argent.
-- Se reconnecter à Claude : quelqu'un doit agir.
-- Reconnecter Telegram : quelqu'un doit agir.
-- Appairer Telegram de nouveau : quelqu'un doit agir.
+(drawn from the CLI)
 ```
 
-Le risque est élevé parce que l'agent de tri tourne seul toutes les heures avec un modèle en ligne, et que plus que des requêtes sort de la machine. Sans machine à lire, `alta template` montre chaque besoin avec le premier fournisseur qui convient : Claude pour l'esprit, et Telegram, le seul canal qui peut écrire en premier.
+Le risque est élevé parce que l'agent de tri tourne seul toutes les heures avec un modèle en ligne, et que plus que des requêtes sort de la machine. Sans machine à lire, `alta template` montre chaque besoin avec le premier fournisseur qui convient : Claude pour l'esprit, et Telegram pour le canal.
 
-Pour voir sur quel runtime il tourne, `alta chart plan` en essaie un autre. Ses trois premières lignes le disent :
+Pour voir sur quel runtime il tourne, `alta chart plan` en essaie un autre. Ses cinq premières lignes le disent :
 
 ```sh [Terminal]
-alta chart plan support-desk --runtime hermes | head -3
+alta chart plan support-desk --runtime hermes | head -5
 ```
 
+<!-- example: docs-site/.generated/tour/plan-hermes.txt -->
 ```text [Sortie]
-support-desk 0.1.0 (team) on local: installable
-runtime: none — Needs agents that talk to each other; Hermes Agent cannot connect them. (RuntimeLacks)
-  requires: agent.persistent, agent.files, schedule, channel, mcp, multi-agent, permissions.tools
+(drawn from the CLI)
 ```
+
+`degraded` veut dire que le chart s'installe, sans les parties nommées. Sur Hermes Agent, l'agent de tri perd `channel.send`, que ce runtime n'a pas, et le rédacteur perd `fs.read` et `fs.write`, qu'il ne donne qu'avec `fs.edit` et `fs.patch`. Une permission est laissée de côté, jamais élargie. Sur OpenClaw, la même commande finit par `result: ok`. Voir [Dégradation](/fr/runtimes/#degradation).
 
 ## 11. L'empaqueter
 
@@ -328,16 +276,9 @@ runtime: none — Needs agents that talk to each other; Hermes Agent cannot conn
 alta package support-desk
 ```
 
+<!-- example: docs-site/.generated/tour/package.txt -->
 ```text [Sortie]
-packaged 12 files into ./support-desk.alta.tar (24064 bytes)
-  archive sha256: 20a4b102659419893e70acfb6d540c05fa8d228dd4393e4ee47989943563a8fa
-  tree digest (the source.sha256 of a chart): 01a693d6df9d0187796b5a53981bf592166731cd638821ba9488d4c45c6af980
-  source block (the commit and the address come from `alta publish`):
-    {
-      "git": "https://<your repository>",
-      "commit": "<full commit of the push>",
-      "sha256": "01a693d6df9d0187796b5a53981bf592166731cd638821ba9488d4c45c6af980"
-    }
+(drawn from the CLI)
 ```
 
 L'empreinte de l'arbre (`tree digest`) est ce qu'un chart publié épingle dans `source.sha256`, avec un commit complet. Elle ne dépend que des fichiers du dossier : une copie inchangée de l'exemple donne la même. La commande affiche le chemin complet de l'archive ; il est raccourci en `./` ici.
@@ -397,7 +338,7 @@ Pour retirer le chart : `alta uninstall support-desk` annule chaque partie dans 
 |---|---|---|
 | `[chart.tool]` | un outil est écrit avec le nom propre au runtime | écrire `mcp.<serveur>.<outil>` (<ErrorRef id="chart.tool" />) |
 | `[chart.flows]` | un flow nomme un événement que le chart ne déclare pas, ou n'a pas sa partie `flow.add` | lire la ligne `detail` (<ErrorRef id="chart.flows" />) |
-| `runtime: none` … `(RuntimeLacks)` | le runtime ne peut pas relier deux agents | l'installer sur une machine dont le runtime est OpenClaw |
+| `result: degraded` dans le plan | le runtime ne donne pas à un agent tous les outils que le chart autorise | lire les outils nommés ; l'installer sur une machine dont le runtime est OpenClaw pour les garder tous |
 | `alta install` s'arrête à un chart requis | `flows-inngest` n'est pas sur la machine | installer d'abord le module, puis relancer la commande |
 | l'événement est dit et aucun run ne démarre | aucun moteur n'écoute : le moteur local ne démarre un flow qu'à la main | `flows-inngest status` |
 
@@ -406,7 +347,7 @@ Pour retirer le chart : `alta uninstall support-desk` annule chaque partie dans 
 - **Un serveur MCP qui se connecte par OAuth** n'est pas couvert : le chart donne une clé (un en-tête ou une variable). Un serveur dont la seule connexion se fait dans un navigateur s'enregistre encore à la main.
 - **`alta lint` ne connaît les outils d'un serveur MCP que si le chart les liste.** Avec `tools` dans l'entrée du serveur, un nom mal écrit (`mcp.linear.list_issue`) est une erreur (<ErrorRef id="chart.mcp-tool" />) ; sans, tout `mcp.<serveur>.<outil>` bien formé passe et l'erreur se voit quand l'agent tourne.
 - **Un flow ne démarre tout seul qu'avec Inngest.** Le moteur local fait tourner les mêmes étapes, mais seulement quand une personne lance le run. Le module `flows-inngest` ne tourne que sur macOS pour l'instant.
-- **Une équipe demande un runtime qui relie ses agents.** Aujourd'hui, c'est OpenClaw : `alta lint` dit `runs on: openclaw` pour ce chart.
+- **Hermes Agent fait tourner cette équipe avec moins d'outils.** `alta lint` les nomme après `runs on:`. OpenClaw les donne tous.
 
 <NextSteps :items="[
   { title: 'Émettre des événements', text: 'Déclarer un événement, le dire depuis un agent, un flow ou du code, et régler le rythme des démarrages.', link: '/fr/charts/guides/emit-events', kind: 'guide' },

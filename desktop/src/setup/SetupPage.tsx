@@ -10,7 +10,7 @@ import { systemHash, type Page } from "../chrome/pages";
 type Go = (page: Page, chart?: string, step?: string) => void;
 type Made = { name?: string; icon?: string; facts: { label: string; value: string }[] };
 /** What is left to install once the agent answers (the element's `rest`). */
-type Rest = { done: number; total: number; now?: string; waits: boolean };
+type Rest = { done: number; total: number; now?: string; doing?: string; percent?: number; minutes?: number; waits: boolean };
 type SetupEl = HTMLElement & { rest?: Rest; onboarding?: unknown; shipped?: readonly string[]; made: Made; begin(): void; journey?: { get(): { game?: { caps?: Record<string, boolean> } } } };
 
 
@@ -148,7 +148,8 @@ function Ready({ session, lang, made, go, rest, open }: { session: Session; lang
       </div>
       {rest && (
         <div className="ready-rest" role="status">
-          <p><strong>{rest.waits ? tr(lang, "ready.restWaits") : tr(lang, "ready.rest", { done: String(rest.done), total: String(rest.total) })}</strong>{!rest.waits && rest.now && <span>{tr(lang, "ready.restNow", { what: rest.now })}</span>}</p>
+          <p><strong>{rest.waits ? tr(lang, "ready.restWaits") : tr(lang, "ready.rest", { done: String(rest.done), total: String(rest.total) })}</strong>{!rest.waits && rest.now && <span>{tr(lang, "ready.restNow", { what: rest.doing ?? rest.now })}{rest.percent ? tr(lang, "ready.restPercent", { n: String(rest.percent) }) : ""}</span>}
+            {!rest.waits && !!rest.minutes && <span>{tr(lang, rest.minutes > 1 ? "ready.restLeft" : "ready.restLeftOne", { n: String(rest.minutes) })}</span>}</p>
           <button type="button" onClick={open}>{tr(lang, "ready.restOpen")}</button>
         </div>
       )}

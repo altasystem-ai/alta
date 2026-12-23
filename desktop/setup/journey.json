@@ -170,7 +170,7 @@
             "openclaw"
           ]
         },
-        "size": 500,
+        "size": 400,
         "minutes": 4
       },
       {
@@ -264,7 +264,7 @@
         "steps": [
           "team/part-tools"
         ],
-        "size": 700,
+        "size": 1000,
         "minutes": 4
       },
       {
@@ -340,8 +340,8 @@
             "ollama"
           ]
         },
-        "size": 6000,
-        "minutes": 12
+        "size": 800,
+        "minutes": 5
       },
       {
         "id": "memory-online",
@@ -469,6 +469,52 @@
           "answer": "team/value-remote"
         },
         "size": 100,
+        "minutes": 1
+      },
+      {
+        "id": "upkeep",
+        "icon": "ollama",
+        "title": {
+          "en": "qwen3:8b, with Ollama",
+          "fr": "qwen3:8b, avec Ollama"
+        },
+        "why": {
+          "en": "Sorts and links the memory, on this Mac. Downloaded last, in the background",
+          "fr": "Trie et relie la mémoire, sur ce Mac. Téléchargé en dernier, en arrière-plan"
+        },
+        "steps": [
+          "upkeep/part-upkeep"
+        ],
+        "when": {
+          "step": "team/need-embeddings",
+          "is": [
+            "ollama"
+          ]
+        },
+        "size": 5200,
+        "minutes": 10
+      },
+      {
+        "id": "upkeep-online",
+        "icon": "memory",
+        "title": {
+          "en": "The memory's upkeep",
+          "fr": "L'entretien de la mémoire"
+        },
+        "why": {
+          "en": "Sorts and links the notes in the background",
+          "fr": "Trie et relie les notes en arrière-plan"
+        },
+        "steps": [
+          "upkeep/part-upkeep"
+        ],
+        "when": {
+          "step": "team/need-embeddings",
+          "is": [
+            "openai",
+            "voyage"
+          ]
+        },
         "minutes": 1
       }
     ],
@@ -941,8 +987,8 @@
         "part:connect"
       ],
       "say": {
-        "en": "Last, voice: recordings are transcribed on this Mac.",
-        "fr": "Enfin, la voix : les enregistrements sont transcrits sur ce Mac."
+        "en": "Then voice: recordings are transcribed on this Mac.",
+        "fr": "Ensuite, la voix : les enregistrements sont transcrits sur ce Mac."
       },
       "steps": {
         "part-model": {
@@ -966,6 +1012,31 @@
           }
         }
       }
+    },
+    {
+      "id": "upkeep",
+      "kind": "quest",
+      "quest": "core.upkeep",
+      "only": [
+        "part:upkeep"
+      ],
+      "say": {
+        "en": "Last, the model that keeps the memory in order, in the background.",
+        "fr": "Enfin, le modèle qui entretient la mémoire, en arrière-plan."
+      },
+      "steps": {
+        "part-upkeep": {
+          "title": {
+            "en": "Keep the memory in order",
+            "fr": "Entretenir la mémoire"
+          },
+          "hint": {
+            "en": "The agent already remembers. This model sorts and links the notes.",
+            "fr": "L'agent se souvient déjà. Ce modèle trie et relie les notes."
+          }
+        }
+      },
+      "host": "local"
     }
   ]
 }

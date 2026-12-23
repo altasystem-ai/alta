@@ -23,7 +23,7 @@ import { signinTool, splitHosts } from "../../../../core/runs/signin";
 import type { Choice } from "../../../../core/quests/standard";
 import {
   answersOf, cardOf, readyOf, createJourneyStore, createRunStore, createSigninStore, failLines, runPrinted, stopReason, fieldOf, fieldProblem, givenAnswer, heldAccount, journeyChainSteps, journeyClient, nextOf, proposed,
-  providerTitle, questionsOf, refOfStep, releaseOf, rowsOf, runNow, screensOf, textOf, weightOf, type SetupUse,
+  providerTitle, questionsOf, refOfStep, releaseOf, rowsOf, runNow, screensOf, textOf, weightOf, installClock, type SetupUse,
   type AltaClient, type Asked, type AskedScreen, type GuideScreens, type JourneyE, type JourneyS, type JourneyStep, type RowView, type RunE, type RunS, type RunView, type SigninTried,
   type SetupPhase, type SigninFlow, type SigninS, type SigninStores, type Store, type StringKey, type Text,
 } from "../../../ui-core/src/index";
@@ -40,6 +40,8 @@ interface Trouble {
 
 /** Minutes between two tries of a step that failed, in milliseconds; after the last one it waits for the person. */
 const RETRY_MS = [8_000, 30_000, 120_000];
+/** How many more times a step just done here is read before it is done again. */
+const REREADS = 2;
 const DRAWER = { key: "alta.setup.drawer", min: 460, max: 900, normal: 620, step: 24 } as const;
 /**
  * The installs agreed to and not over, by the charts they ship: the screen opened again goes on with its own, the app
@@ -114,6 +116,8 @@ export class AltaSetup extends AltaElement {
   private signin?: SigninStores;
   private offStep?: () => void;
   private tries = new Map<string, number>();
+  /** The steps done here that the last reading does not prove yet: how many times it was read since. */
+  private unproven = new Map<string, number>();
   private trouble?: Trouble;
   private timer?: ReturnType<typeof setTimeout>;
   private clock?: ReturnType<typeof setInterval>;
@@ -146,13 +150,38 @@ export class AltaSetup extends AltaElement {
   /** From the page's welcome to the first question. */
   begin() { if (this.phase === "start") this.go("questions"); }
 
-  /** Once the agent answers, what is left to install behind it: the lines done and in all, the one going, and whether it waits for the person. */
-  get rest(): { done: number; total: number; now?: string; waits: boolean } | undefined {
+  /**
+   * Once the agent answers, what is left to install behind it: the lines done and in all, the one going (what it does,
+   * how far it is), the minutes left in all, and whether it waits for the person.
+   */
+  get rest(): { done: number; total: number; now?: string; doing?: string; percent?: number; minutes?: number; waits: boolean } | undefined {
     const g = this.guide, v = this.view;
     if (this.phase !== "install" || !g || !v || !readyOf(g, v)) return undefined;
-    const rows = this.rows.filter(r => r.on), row = this.step && this.rowOf(refOfStep(this.step)), sg = this.signin?.signin.get(), run = this.run?.get();
-    const waits = !!this.asking || !!this.held?.tried || !!this.play || (!!this.trouble && !this.trouble.at) || sg?.state === "waiting" || (sg?.state === "ready" && sg.flow === "secret") || (run?.state === "waiting" && !!run.wait);
-    return { done: rows.filter(r => r.state === "done").length, total: rows.length, ...(row ? { now: textOf(row.row.title, this.langOf) } : {}), waits };
+    const rows = this.rows.filter(r => r.on), row = this.step && this.rowOf(refOfStep(this.step));
+    const waits = this.asks || (!!this.trouble && !this.trouble.at);
+    return { done: rows.filter(r => r.state === "done").length, total: rows.length, ...(row ? { now: textOf(row.row.title, this.langOf) } : {}),
+      ...(row && !waits && !this.trouble ? { ...this.goingNow(), minutes: this.meter(rows).left } : {}), waits };
+  }
+  /** What the run going does, in words, and its percentage once it has one. */
+  private goingNow(): { doing?: string; percent?: number } {
+    const n = runNow(this.run?.get(), this.langOf);
+    return { ...(n.title ? { doing: n.title } : {}), ...(n.percent ? { percent: Math.floor(n.percent) } : {}) };
+  }
+  private time = installClock();
+  /** Something is asked of the person. */
+  private get asks(): boolean {
+    const sg = this.signin?.signin.get(), run = this.run?.get();
+    return !!this.asking || !!this.held?.tried || !!this.play || sg?.state === "waiting" || (sg?.state === "ready" && sg.flow === "secret") || (run?.state === "waiting" && !!run.wait);
+  }
+  /** The share of the install already done (0 to 1), by the lines' estimates, and the minutes left. */
+  private meter(rows: RowView[]): { gone: number; left: number } {
+    const s = this.run?.get(), now = this.step ? this.rowOf(refOfStep(this.step)) : undefined, { percent, phase } = runNow(s, this.langOf);
+    const part = Math.max(0, Math.min(1, (percent ?? 0) / 100));
+    const share = (r: RowView) => (r.state === "done" ? 1 : !r.steps.length ? 0 : (r.steps.filter(x => x.state === "done").length + (r.row.id === now?.row.id ? part : 0)) / r.steps.length);
+    const timed = rows.filter(r => r.on).map(r => ({ minutes: r.row.minutes ?? 1, mb: r.row.size ?? 0, gone: Math.min(1, share(r)), ...(r.row.id === now?.row.id && r.state !== "done" ? { now: 1 / (r.steps.length || 1) } : {}) }));
+    const total = timed.reduce((n, r) => n + r.minutes, 0), run = s?.run;
+    return { gone: timed.reduce((n, r) => n + r.gone * r.minutes, 0) / (total || 1),
+      left: this.time(timed, { at: Date.now(), waits: this.asks || !!this.trouble, ...(run?.id ? { run: { id: run.id, phase, percent: percent ?? 0, startedAt: run.startedAt } } : {}) }) };
   }
   /** Which install this is: the charts it ships. */
   private get ships(): string { return [...(this._shipped ?? [])].sort().join(" "); }
@@ -204,7 +233,7 @@ export class AltaSetup extends AltaElement {
     this.offJourney?.(); this.offJourney = undefined;
     this._journey?.stop(); this._journey = undefined;
     this.stopStep(); clearTimeout(this.timer); clearInterval(this.clock); this.clock = undefined;
-    this.phase = "loading"; this.lastPhase = undefined; this.trouble = undefined; this.asking = undefined; this.tries.clear(); this.top = 0; this.reading = false;
+    this.phase = "loading"; this.lastPhase = undefined; this.trouble = undefined; this.asking = undefined; this.tries.clear(); this.unproven.clear(); this.top = 0; this.time = installClock(); this.reading = false;
     this.settling = false; this.connecting = undefined; this.held = undefined; this.holding = undefined; this.passed.clear();
   }
   private attach() {
@@ -435,6 +464,14 @@ export class AltaSetup extends AltaElement {
     }
     // A proof, or a step whose turn has not come on the server: read again, a little later each time.
     if (step.state === "locked" || !step.def.run) { this.fail(ref, undefined, true, true); return; }
+    // Just done here, its own proof passed: a machine still busy with it may not say so at once. Read again before it is
+    // done a second time.
+    const read = this.unproven.get(ref);
+    if (read !== undefined && read < REREADS) {
+      this.unproven.set(ref, read + 1); clearTimeout(this.timer);
+      this.timer = setTimeout(() => this.reread(), 2_000 * (read + 1)); return;
+    }
+    this.unproven.delete(ref);
     if (step.kind === "signin") this.startSignin(step);
     else if (heldAccount(step.def) && step.def.inputs?.length) { this.need("signin", step); this.startPlay(step); }
     else this.startRun(step);
@@ -449,6 +486,7 @@ export class AltaSetup extends AltaElement {
     if (front) { if (this.keeps(front)) this.tryHeld(front, true); else this.pass(front); return; }
     // Connected here: it is not asked about again.
     this.keep(ref);
+    this.unproven.set(ref, 0);
     // Done here and not proven when read again: the same step comes back, counted as a try.
     if (this.tries.has(ref)) this.tries.set(ref, (this.tries.get(ref) ?? 0) + 1); else this.tries.set(ref, 1);
     if ((this.tries.get(ref) ?? 0) > 2) { this.fail(ref); return; }
@@ -459,7 +497,7 @@ export class AltaSetup extends AltaElement {
     const ref = refOfStep(step);
     const store = createRunStore({ client: this.api!, target: { quest: step.quest, step: step.step }, auto: true });
     this.run = store;
-    let agreed = 0, freed = false;
+    let agreed = 0;
     const on = (s: RunS) => {
       if (this.run !== store) return;
       switch (s.state) {
@@ -474,9 +512,9 @@ export class AltaSetup extends AltaElement {
         case "unavailable": this.fail(ref, this.t("setup.trouble.version"), false); return;
         case "failed": case "cancelled": { const { why, person, signin } = stopReason(s.run, this.langOf); this.fail(ref, why, !person, false, person, signin); return; }
         case "refused":
-          // A sign-in left open by a page since closed or loaded again: this page shows none now, and nobody can finish it.
-          if (s.holder && !freed) { freed = true; void this.leftSignin(s.holder).then(ok => { if (this.run !== store) return; if (ok) store.send({ type: "plan" }); else this.fail(ref, s.problems?.[0]); }); break; }
-          this.fail(ref, s.problems?.[0]); return;
+          // Another run holds the machine, often this same step carried on by the server while the page was closed: no
+          // stop, the step is read again a little later and followed.
+          this.fail(ref, s.problems?.[0], true, s.refusal === "busy"); return;
         case "plan-error": this.fail(ref, s.problems?.[0]); return;
         case "done": this.ended(ref); return;
         case "waiting": if (s.wait) this.need(s.wait, step); break;
@@ -488,20 +526,6 @@ export class AltaSetup extends AltaElement {
     on(store.get());
   }
 
-  /** Stops a sign-in still going that holds the machine; false when what holds it is another action, or it does not stop. */
-  private async leftSignin(id: string): Promise<boolean> {
-    const api = this.api!;
-    try {
-      const signin = (r: RunView) => r.executor === "signin.cli" || r.executor === "llm.signin";
-      let r = await api.run(id);
-      if (r.state !== "running") return true;
-      if (!signin(r)) return false;
-      await api.cancel(id);
-      for (let i = 0; i < 20 && r.state === "running"; i++) { await new Promise(done => setTimeout(done, 250)); r = await api.run(id); }
-      return r.state !== "running";
-    } catch { return false; }
-  }
-
   private startSignin(step: JourneyStep) {
     const ref = refOfStep(step), a = step.def.run?.args ?? {};
     const stores = createSigninStore({
@@ -509,13 +533,16 @@ export class AltaSetup extends AltaElement {
       target: { quest: step.quest, step: step.step }, host: this.hostNow, auto: true,
     });
     this.signin = stores; this.focusTitle = true;
-    let last = "", installed = false, freed = false;
+    let last = "", installed = false;
     // Its program was missing, so nobody could know yet whether an account is there: read once it is installed.
-    const look = () => {
+    const look = (tries = 3) => {
       const held = heldAccount(step.def), agree = () => stores.run.send({ type: "agree" });
       if (!held || !this.api?.trySignin) { agree(); return; }
-      this.api.trySignin(held.proof).catch((): SigninTried => ({ signedIn: false })).then(tried => {
+      this.api.trySignin(held.proof).catch(() => undefined).then(tried => {
         if (this.signin !== stores) return;
+        // Not read: that says nothing of the account. Read again before one is asked for.
+        if (!tried && tries > 1) { setTimeout(() => { if (this.signin === stores) look(tries - 1); }, 2000); return; }
+        if (!tried) { agree(); return; }
         if (!tried.signedIn) { agree(); return; }
         // Shown and confirmed before it is used, as one found before.
         this.stopStep(); this.held = { fresh: false, tried }; this.focusTitle = true;
@@ -528,7 +555,6 @@ export class AltaSetup extends AltaElement {
       if (s.state === "done") { this.ended(ref); return; }
       // Its program is missing: it is installed first, then the sign-in opens by itself.
       if (s.run.state === "missing") { installed = true; queueMicrotask(() => stores.run.send({ type: "install-first" })); return; }
-      if (s.run.state === "refused" && s.run.holder && !freed) { freed = true; void this.leftSignin(s.run.holder).then(ok => { if (ok && this.signin === stores) stores.run.send({ type: "plan" }); }); return; }
       // Cannot be made now (its program comes with the install): the install asks it when it gets there.
       if (this.connecting && (s.state === "blocked" || s.state === "unavailable")) { this.stopStep(); this.pass(step); return; }
       // The page is prepared without a click; a key has its own field and its own button.
@@ -914,11 +940,8 @@ export class AltaSetup extends AltaElement {
     if (this.signin && this.step && sg && (sg.run.active === "install" || !["idle", "planning"].includes(sg.state))) return this.drawSignin(this.step);
     const rows = this.rows.filter(r => r.on);
     const s = this.run?.get(), now = this.step ? this.rowOf(refOfStep(this.step)) : undefined;
-    const part = Math.max(0, Math.min(1, (runNow(s, lang).percent ?? 0) / 100));
-    const share = (r: RowView) => (r.state === "done" ? 1 : !r.steps.length ? 0 : (r.steps.filter(x => x.state === "done").length + (r.row.id === now?.row.id ? part : 0)) / r.steps.length);
-    const w = weightOf(rows), gone = rows.reduce((n, r) => n + share(r) * (r.row.minutes ?? 1), 0);
-    this.top = Math.max(this.top, Math.min(99, Math.round((gone / (w.total || 1)) * 100)));
-    const left = Math.max(1, Math.round(w.total - gone));
+    const { gone, left } = this.meter(rows);
+    this.top = Math.max(this.top, Math.min(99, Math.round(gone * 100)));
     const head = this.node("meter", "div", "meter"), pct = this.node("percent", "span", "percent"), rest = this.node("left", "span", "left");
     this.text(pct, this.t("run.percent", { n: this.top })); this.text(rest, this.trouble ? "" : this.t(left > 1 ? "setup.left" : "setup.leftOne", { n: left }));
     this.kids(head, [pct, rest]);

@@ -91,6 +91,8 @@ async function boundRuntimeId() {
 const EXEC_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "exec");
 export const PLAN_TTL_MS = 5 * 60 * 1000;
 const KEEP_RUNS = 50;
+/** How long a sign-in in the way may go unread before it is stopped, and how long its program has to stop. */
+const UNREAD_MS = 5000, STOP_MS = 10_000;
 /** Executors whose caller shows the player exactly what goes out and takes their click as the agreement. */
 const SHOWN_BY_CALLER = new Set(["agent.message"]);
 
@@ -174,7 +176,7 @@ function missingOf(info, args) {
  * (`args`, never a secret, when it ended well),
  * whatever its end. `tag` is what the caller attached to a plan (`plan(…, { tag })`, `planStep(…, { tag })`): opaque
  * here, handed back as its run starts (`onStart`, only for a tagged plan) and ends; `job` is the id of the job a run
- * that ended well left going.
+ * that ended well left going. A `tag` that is a function is asked for when the plan is agreed to.
  */
 /**
  * A run in memory. `args`, `kept` and `secrets` never reach the view or the journal.
@@ -182,7 +184,7 @@ function missingOf(info, args) {
  *   id: string, executor: string, state: string, startedAt: string, endedAt?: string, log: any[], ac: AbortController,
  *   args: any, targets: string[], undoOf?: string, undo?: { how: string, can: boolean, by?: string },
  *   result?: any, once?: any, progress?: { phase: string, percent: number, at: string }, live?: any, kept?: any,
- *   onInput?: ((buf: Buffer) => any) | null, secrets?: SecretHolder,
+ *   onInput?: ((buf: Buffer) => any) | null, secrets?: SecretHolder, reads?: number,
  * }} Run
  */
 
@@ -203,6 +205,22 @@ export function createEngine(env) {
     return null;
   }
   const busy = h => err(409, "a run is already going", { run: h.r.id, target: h.target });
+  /**
+   * A run that asks the person something (`asks`: a sign-in) and that no page reads any more: nobody can answer it, so it
+   * is stopped and its targets are free. A page that shows it reads it every second (`get`); one read while this waits
+   * keeps its place. False: what holds the target is another action, or a sign-in somebody has in front of them.
+   */
+  async function gaveWay({ r }) {
+    if (!executorInfo(r.executor)?.asks) return false;
+    const reads = r.reads ?? 0;
+    for (const until = Date.now() + (env.unreadMs ?? UNREAD_MS); active.has(r) && Date.now() < until;) {
+      if ((r.reads ?? 0) !== reads) return false;
+      await new Promise(ok => setTimeout(ok, 100));
+    }
+    if (active.has(r)) { r.log.push({ at: iso(), msg: "stopped: no page shows this sign-in any more" }); r.ac.abort(); }
+    for (const until = Date.now() + STOP_MS; active.has(r) && Date.now() < until;) await new Promise(ok => setTimeout(ok, 50));
+    return !active.has(r);
+  }
   const cache = new Map();
 
   async function load(info) {
@@ -400,7 +418,8 @@ export function createEngine(env) {
     // Where it acted (ids only) and what it holds while it goes: checked and taken with no wait in between.
     const where = whereOf(ex, args);
     const targets = targetsOf(info, where);
-    const h = holder(targets);
+    let h;
+    while ((h = holder(targets)) && await gaveWay(h));
     if (h) { secrets.zero(); throw busy(h); }
     const ac = new AbortController();
     // `args` and `kept` stay in memory for the undo: never in the view or the journal.
@@ -492,8 +511,11 @@ export function createEngine(env) {
     // `way`: one of the ways the card offered (`ways`), when the player picked another than the first.
     if (way !== undefined && way !== null && !(typeof way === "string" && (p.ways ?? []).includes(way))) throw err(400, "bad way", { problems: ["way must be one the card offers"] });
     const info = executorInfo(p.id), ex = await load(info);
-    const h = holder(targetsOf(info, whereOf(ex, p.args)));
+    const targets = targetsOf(info, whereOf(ex, p.args));
+    let h;
+    while ((h = holder(targets)) && await gaveWay(h));
     if (h) throw busy(h);
+    if (p.used) throw err(409, "plan already used");
     if (!p.capture && typeof ex.needsCapture === "function" && ex.needsCapture(p.args)) throw err(409, "nothing recorded", { problems: ["record first, then agree"] });
     // The secrets last: checked, then held as Buffers from here to the end of the run (zeroed by start()).
     if (secrets !== undefined && secrets !== null && env.host.mode === "hosted" && env.https !== true) {
@@ -504,7 +526,7 @@ export function createEngine(env) {
     const capture = p.capture ?? null;
     p.capture = null;
     // The recording lives as long as its run: deleted when it ends, whatever the end.
-    const { r } = await start(info, ex, p.args, async ctx => { try { return await ex.run(p.args, { ...ctx, capture }); } finally { await discard(capture); } }, { wait, secrets: held, way: way ?? undefined, card: p.card, tag: p.tag });
+    const { r } = await start(info, ex, p.args, async ctx => { try { return await ex.run(p.args, { ...ctx, capture }); } finally { await discard(capture); } }, { wait, secrets: held, way: way ?? undefined, card: p.card, tag: typeof p.tag === "function" ? p.tag() : p.tag });
     return view(r);
   }
 
@@ -552,7 +574,8 @@ export function createEngine(env) {
     return view(u);
   }
 
-  const get = id => view(runs.get(String(id)) ?? null);
+  /** The view of a run. Counted: a sign-in somebody reads keeps its place (`gaveWay`). */
+  const get = id => { const r = runs.get(String(id)) ?? null; if (r) r.reads = (r.reads ?? 0) + 1; return view(r); };
   function cancel(id) {
     const r = runs.get(String(id));
     if (!r) throw err(404, "unknown run");

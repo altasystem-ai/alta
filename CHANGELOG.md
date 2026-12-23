@@ -4,17 +4,8 @@ What changed for authors in the standards, the SDK, the CLI, the MCP and the doc
 **Added**, **Changed** or **Breaking**; a breaking entry says what to change in your files. The changes of an app
 built on the engine are under the app's name in each version: the docs show them in that app's space.
 
-## 0.4.0 (next)
-
-On npm: `npm install --global @altasystem/cli` installs `alta`, and `npm install @altasystem/sdk` adds the SDK to a
-project ([Install the CLI](https://docs.altasystem.ai/start/install)). Each version is published from the
-repository's CI, with a provenance statement.
-
-### Docs
-
-- **Added** [Install Alta OS](https://docs.altasystem.ai/start/alta-os), the desktop app `alta` installs charts through, and
-  the [Quickstart](https://docs.altasystem.ai/start/quickstart), the developer path end to end: it installs the chart folder
-  (`alta install ./morning-brief`) on a Mac running Alta OS, then upgrades and removes it.
+From 0.4.0 on, what changed is in the changelogs of the packages ([CLI](tools/cli/CHANGELOG.md),
+[SDK](packages/sdk/CHANGELOG.md)), written from the changesets at each release. The docs show them all on one page.
 
 ## 0.3.0
 
@@ -72,7 +63,7 @@ find it and roll it back.
   `@altasystem/ui-core`, the element `<alta-journey>` in `@altasystem/ui`. An interface that is not the game plays a
   guide's steps (plan, sign-in, choice, values, proof) over the same quests, with no film and no map.
 
-## 0.2.0 (not yet released)
+## 0.2.0
 
 Agent Charts: one package format for everything Alta OS installs. See
 [Agent Charts](https://docs.altasystem.ai/charts/).
@@ -121,10 +112,9 @@ Agent Charts: one package format for everything Alta OS installs. See
   game`).
 - **Added** the quest panel of the game, built with `@altasystem/ui`, and its page in the docs.
 
-## 0.1.0 (not yet released)
+## 0.1.0
 
-The first version of the tools. Nothing is on npm yet: install `alta` from the repository
-([Install the CLI](https://docs.altasystem.ai/start/install)).
+The first version of the tools, used from the repository. The first version on npm is 0.3.0.
 
 ### Standards
 

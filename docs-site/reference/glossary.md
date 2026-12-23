@@ -38,7 +38,7 @@ What the owner's server must allow for a chart: `install`, `setup`, `ask`. The l
 
 ### Channel {#channel}
 
-The kind of need for where an agent writes to its owner. The owner binds it to a provider: Telegram or the local inbox today. See [Needs](/charts/concepts/needs).
+The kind of need for where an agent writes to its owner. The owner binds it to a provider: Telegram, WhatsApp, Slack, Discord or the local inbox. See [Needs](/charts/concepts/needs).
 
 ### chart.json {#chart-json}
 

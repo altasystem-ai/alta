@@ -44,7 +44,7 @@ const BASE_PHASES: readonly TablePhase[]
 
 ### `ALTA_PART_PHASES` <Badge type="info" text="const" />
 
-The seven parts of the Alta install (`alta-step <part> apply`, engine/STEPS.md §2), by the engine's sub-steps: the
+The eight parts of the Alta install (`alta-step <part> apply`, engine/STEPS.md §2), by the engine's sub-steps: the
 engine prints `== step <id>` when a sub-step starts and its report lines name it; server/exec/alta.mjs
 (`PART_PHASES`) says which sub-steps make each phase (tests/run-phases.test.ts keeps the two equal).
 
@@ -79,7 +79,7 @@ const MODEL_PULL_PHASES: readonly TablePhase[]
 ### `RUNTIME_PHASES` <Badge type="info" text="const" />
 
 The runtime through its adapter (alta-runtime §3): its program installed or brought into range, then its service
-started (the default runtime: the engine's R5, R6, then R9; Hermes: its own installer, then its gateway).
+started (the default runtime: the engine's R6, then R9; Hermes: its own installer, then its gateway).
 
 ```ts
 const RUNTIME_PHASES: readonly TablePhase[]

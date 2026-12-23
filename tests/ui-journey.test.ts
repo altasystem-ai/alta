@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  clientOver, createJourneyStore, heldAccount, journey, journeyChainSteps, journeyClient, proveFromGame, saveAnswers,
+  clientOver, accountsKept, createJourneyStore, heldAccount, journey, journeyChainSteps, journeyClient, proveFromGame, saveAnswers,
   type GameAnswer, type JourneyS, type SaveAnswer, type Transport,
 } from "../packages/ui-core/src/index";
 import { checkKey } from "../core/quests/standard";
@@ -355,6 +355,15 @@ describe("an account found connected is confirmed, for every chart (JourneyOptio
     expect(journeyChainSteps(s.get().view!, "brief", "en")[0].held).toBeTruthy();
     s.send({ type: "confirm", step: "brief/signin-remarkable" });
     expect(of(s)[0]).toEqual(["signin-remarkable", "done", false]);
+    s.stop();
+  });
+  it("a setting changed in a chart already added: the account it already uses is not asked about again", async () => {
+    const client = { game: async () => served(PAIRED), save: async () => ({ answers: {} }), storeSave: async () => ({ ok: true }) } as never;
+    expect(await accountsKept({ game: async () => served({}), save: async () => ({}) } as never, QUEST.onboarding, [])).toEqual([]);
+    const kept = await accountsKept(client, QUEST.onboarding, []);
+    expect(kept).toEqual(["brief/signin-remarkable"]);
+    const s = await loaded(createJourneyStore({ client, onboarding: QUEST.onboarding, confirm: true, kept }));
+    expect(of(s)).toEqual([["signin-remarkable", "done", false], ["part-install", "current", false]]);
     s.stop();
   });
   it("asks nothing in an install already finished, nor when the account is not there", async () => {

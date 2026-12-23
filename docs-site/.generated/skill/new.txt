@@ -1,0 +1,2 @@
+created note-writer/chart.json, note-writer/README.md, note-writer/agents/note-writer/SOUL.md, note-writer/agents/note-writer/AGENTS.md (chart, id note-writer)
+next: edit the texts, then `alta lint ./note-writer`, then `alta install ./note-writer`

@@ -44,14 +44,16 @@ fi
 
 # 2 · models (the engine's own Python downloads them, at the pinned commit)
 WANT=(base custom); (( DESIGN )) && WANT+=(design)
+mb=0; for n in $WANT; do gb=${"$(lv_field "$(lv_model $n)" 4)"%% *}; (( mb += ${gb/./} * 100 )); done   # "2.0 GB": all of them, one percentage
 for n in $WANT; do
   e=$(lv_model $n); repo=$(lv_field $e 2); rev=$(lv_field $e 3); dir=$(lv_model_dir $n)
   if lv_model_ok $n; then print "KEEP model $n ($repo @ ${rev[1,8]})"; continue; fi
   print "DOWNLOAD model $n: $repo @ ${rev[1,8]} ($(lv_field $e 4), once)"
   (( DRY )) && continue
   mkdir -p $dir
-  if HF_HUB_DISABLE_TELEMETRY=1 "$(lv_python)" -I -c 'import sys; from huggingface_hub import snapshot_download as s; s(sys.argv[1], revision=sys.argv[2], local_dir=sys.argv[3])' \
-       $repo $rev $dir >/dev/null 2>&1 && [[ -f $dir/config.json ]]; then
+  HF_HUB_DISABLE_TELEMETRY=1 "$(lv_python)" -I -c 'import sys; from huggingface_hub import snapshot_download as s; s(sys.argv[1], revision=sys.argv[2], local_dir=sys.argv[3])' \
+       $repo $rev $dir >/dev/null 2>&1 & pid=$!
+  if lv_watch $pid $LV_MODELS $mb "the voice models" && [[ -f $dir/config.json ]]; then
     print -r -- $rev > $dir/.revision
   else
     print "FAIL model $n did not download completely: run this again (it resumes)"; rc=1

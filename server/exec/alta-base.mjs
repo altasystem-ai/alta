@@ -1,5 +1,5 @@
 // The base of the machine (engine/install-alta-os.sh), shared by the executors setup.brew, setup.alta-os and
-// setup.machine (setup.base, the Mac app's way with macOS's own password dialog, is server/exec/setup-base.mjs). The script installs only what the seven parts need to run, in this order, and is re-runnable:
+// setup.machine (setup.base, the Mac app's way with macOS's own password dialog, is server/exec/setup-base.mjs). The script installs only what the eight parts need to run, in this order, and is re-runnable:
 //
 //   0 preflight   Apple silicon, an admin user, not root, 20 GB free, sudo once
 //   1 packages    Apple's Command Line Tools, Homebrew, git, python@3.13, node; the PATH block in ~/.zprofile
@@ -81,8 +81,11 @@ const ORDER = ["preflight", "packages", "engine"];
 /** The phase and its share a line moves the run to, never back: { phase, within }. */
 export function basePhaseOf(line, at = { phase: null, within: 0 }) {
   let out = at;
-  for (const [re, phase, within] of STEPS) {
+  // The download of the Command Line Tools fills the share between them and Homebrew.
+  const pct = Number(/downloading the Command Line Tools: (\d{1,3})%/.exec(line)?.[1] ?? 0);
+  for (const [re, phase, from] of STEPS) {
     if (!re.test(line)) continue;
+    const within = from === 30 ? from + Math.floor(pct * 0.3) : from;
     const later = ORDER.indexOf(phase) > ORDER.indexOf(out.phase ?? "");
     if (later || (phase === out.phase && within > out.within)) out = { phase, within };
   }
