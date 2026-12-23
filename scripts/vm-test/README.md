@@ -2,8 +2,8 @@
 
 What a new owner does, played by a script, on a blank Mac: the signed DMG downloaded, the app installed from it, its
 setup played (Claude signed in, OpenClaw installed and connected, the agent made), a question to the agent, which has to
-answer, then the app used: a session, a voice note, a chart added and removed, a brief, an automation. Everything is real: the installers, the network, Claude. Nothing runs on your own Mac's setup:
-the app lives in a throwaway macOS VM (Tart), and Playwright on your Mac drives the app's own page through an SSH tunnel.
+answer, then the app used: a session, a voice note, a chart added and removed, a brief, an automation. Everything is
+real: the installers, the network, Claude. Nothing runs on your own Mac's setup: the app lives in a throwaway macOS VM (Tart), and Playwright on your Mac drives the app's own page through an SSH tunnel.
 
 Run it before a release, and after any change to the install path, the onboarding or the runs engine. The unit and
 Playwright tests use fakes; this one is the only test that meets the real programs.
@@ -54,7 +54,8 @@ six things, each also a script of its own:
 | Play | `drive-setup.mjs --vm <vm> --mind <mind>` | Opens the app's page from your Mac, answers the setup's questions, presses Install, waits for the agent and asks it a question. Stops at the first failure |
 | Use | `play-app.mjs --vm <vm>` | Uses the app, one line per step ([below](#the-app-used-step-by-step)). `--until agent` leaves it out |
 
-A run takes 30 to 60 minutes, most of it the downloads (Xcode command line tools, Homebrew, Node, OpenClaw, the model).
+Most of a run is downloads (Apple's command line tools, Homebrew, Node, OpenClaw, the models). On a network of about
+1 MB/s: the first agent in 10 to 30 minutes, everything installed in a little over 2 hours, then 1 h 30 for the app used.
 The log is `~/.alta-vm-test/runs/<vm>/drive-setup.log` (outside `test-results/`, which Playwright empties), with every
 change of the install and its time, and a screenshot of each question and of each stop. It ends on a `RESULT:` line:
 
