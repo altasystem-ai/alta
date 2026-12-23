@@ -196,11 +196,15 @@ loaded the variant with 65,536; the model of 40,960 was refused.
 Hermes' default model is `anthropic/claude-opus-4.6`, the name an aggregator uses. With the provider `anthropic` or
 `openai-codex`, Hermes corrects such a name at each turn and prints `⚠️  Normalized model …` at the head of the answer. So
 `bind mind claude` and `codex` also write `model.default`, the model Alta names for that mind without its maker
-(`claude-opus-5-5`); a model the owner chose for that provider stays. An agent's own model is written the same way.
+(`claude-opus-5-5`); a model the owner chose for that provider stays. An agent's own model is written the same way, and an
+agent made before its mind was bound gets the model its chart gives (kept in `alta-files.json`), not the default one.
 
 `gateway_state.json` says of each channel whether Hermes reached it (`platforms.telegram`, `<profile>:telegram` for an
 agent's profile): `connected`, `retrying` (its Telegram parts are installed at the first use, about 20 s), `fatal`. The
-check `channel` reads that, never the token's presence alone.
+check `channel` reads that, never the token's presence alone. A refused token gives `fatal`, `telegram_auth_error`, within
+seconds, and the whole gateway says `degraded`: it still serves its agents and its other channels, so it counts as running
+(`degraded` with an `exit_reason` is Hermes' watchdog stopping it). The `error_message` holds the refused token in clear: it
+is never read. A line written by a gateway that ended stays there with its own `writer_pid`: it is left out.
 
 ## Proven on Hermes Agent v1.0.8 (Linux)
 

@@ -410,6 +410,20 @@ describe("bind", () => {
     expect(cfg().model.default).toBe("claude-sonnet-5-5");
     expect(await call("agent.render", i, "check")).toEqual({ ok: true });
   });
+  it("an agent made before Claude is bound keeps its chart's model; another maker's mind gets the model Alta names", async () => {
+    installed();
+    const i = input({ model: "anthropic/claude-haiku-5-5" });
+    expect(await call("agent.render", i, "apply")).toEqual({ ok: true });
+    expect(cfg().model.default).toBe("anthropic/claude-haiku-5-5");
+    const bind = async (provider: string) => { const b = { kind: "mind", provider, agent: "brief" }; expect(await call("bind", b, "apply")).toEqual({ ok: true }); expect(await call("bind", b, "check")).toEqual({ ok: true }); };
+    await bind("claude");
+    expect(cfg().model).toMatchObject({ provider: "anthropic", default: "claude-haiku-5-5" });
+    expect(await call("agent.render", i, "check")).toEqual({ ok: true });
+    await bind("codex");
+    expect(cfg().model.default).toBe("gpt-6.1-sol");
+    await bind("claude");
+    expect(cfg().model.default).toBe("claude-haiku-5-5");
+  });
   it("mind claude with a key: the key goes to the profile's .env (mode 600), never argv, never the journal", async () => {
     installed();
     const key = "sk-ant-test-0123456789";
@@ -454,6 +468,21 @@ describe("bind", () => {
     const bad = await said({ "brief:telegram": { state: "fatal", error_code: "invalid_token", error_message: `refused ${token}` } });
     expect(bad).toMatchObject({ status: "fail", detail: expect.stringContaining("(invalid_token)") });
     expect(JSON.stringify(bad)).not.toContain(token);
+    // As the real one on a refused token: the whole gateway says `degraded`, and still serves its agents and other channels.
+    const degraded = async (platforms: any, more: any = {}) => {
+      writeFileSync(join(HH, "gateway_state.json"), JSON.stringify({ pid: process.pid, gateway_state: "degraded", exit_reason: null, platforms, ...more }));
+      return call("check", { type: "channel", provider: "telegram", agent: "brief" }, "check");
+    };
+    const fatal = { state: "fatal", error_code: "telegram_auth_error", error_message: `refused ${token}`, needs_attention: false, writer_pid: process.pid };
+    expect(await degraded({ "brief:telegram": fatal })).toMatchObject({ status: "fail", detail: expect.stringContaining("(telegram_auth_error)") });
+    expect(await call("check", { type: "runtime", state: "alive" }, "check")).toMatchObject({ status: "pass" });
+    expect(await degraded({ telegram: fatal, "brief:telegram": { state: "connected", writer_pid: process.pid } })).toMatchObject({ status: "pass" });
+    // A line left by a gateway that ended says nothing of this one; a gateway its watchdog stops, or that starts, is not up.
+    expect(await degraded({ "brief:telegram": { ...fatal, writer_pid: 2 ** 22 + 7 } })).toMatchObject({ status: "unverifiable", detail: expect.stringContaining("is connecting") });
+    for (const st of [{ exit_reason: "loop_wedged" }, { gateway_state: "starting" }]) {
+      expect(await degraded({}, st)).toMatchObject({ status: "unverifiable", detail: expect.stringContaining("starting or stopping") });
+      expect(await call("check", { type: "runtime", state: "alive" }, "check")).toMatchObject({ status: "fail", detail: expect.stringContaining("starting or stopping") });
+    }
     // a second token replaces the line, never a second line
     await call("bind", b, "apply", { secrets: { token: "999:other" } });
     expect(readFileSync(join(P, ".env"), "utf8").match(/TELEGRAM_BOT_TOKEN=/g)).toHaveLength(1);

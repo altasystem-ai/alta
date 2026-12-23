@@ -8,7 +8,8 @@
 //   its files      two folders (§3 `locate`): SOUL.md goes to the profile's home (Hermes' persona file); every other file
 //                  to its working folder, <profile>/workspace/, which `terminal.cwd` and each cron job's --workdir point
 //                  at, so Hermes reads AGENTS.md there as a context file. IDENTITY.md and other names are only files.
-//                  The list of what was written is kept in <profile>/alta-files.json, for `locate`.
+//                  The list of what was written is kept in <profile>/alta-files.json, for `locate`, with the
+//                  model the chart gives, for a mind bound after the agent was made (bind).
 //   its model      `model` → `hermes -p <agent> config set model.default <id>`; absent, the profile keeps the default
 //                  profile's (bind mind).
 //   its tools      Alta tools → Hermes toolsets (runtime.json `tools.map`) with translateTools (runtimes/lib/tools.mjs):
@@ -151,6 +152,11 @@ const MAKER = { anthropic: "anthropic/", "openai-codex": "openai/" };
  * head of the agent's answer; an aggregator (`auto`, `openrouter`) wants it with the maker.
  */
 export const modelFor = (provider, model) => (MAKER[provider] && model.startsWith(MAKER[provider]) ? model.slice(MAKER[provider].length) : model);
+/** The model the chart gives this agent, when it is one of that provider's; null when it gives none, or another maker's. */
+export const chartModel = (agent, provider) => {
+  const m = readJ(join(agentHome(agent), "alta-files.json"), {})?.model;
+  return typeof m === "string" && MAKER[provider] && m.startsWith(MAKER[provider]) ? m : null;
+};
 /** The model an input asks for, as the agent's profile names it (a profile not made yet starts as a copy of main's). */
 const wantedModel = i => i.model && modelFor(cfgOf(existsSync(join(agentHome(i.agent), "config.yaml")) ? i.agent : "main")?.model?.provider, i.model);
 
@@ -317,7 +323,7 @@ export async function render(i, manifest, { signal, log, keep } = {}) {
     await writeFile(to, f.text, { mode: 0o600 });
   }
   if (kept.length) keep?.({ archived: kept });
-  await writeFile(join(home, "alta-files.json"), JSON.stringify({ chart: i.chart ?? null, files: i.files.map(f => f.path) }, null, 2), { mode: 0o600 });
+  await writeFile(join(home, "alta-files.json"), JSON.stringify({ chart: i.chart ?? null, files: i.files.map(f => f.path), ...(i.model ? { model: i.model } : {}) }, null, 2), { mode: 0o600 });
   const argvs = [];
   if (before.cwdChange) argvs.push(set(i.agent, "terminal.cwd", work));
   if (before.toolsChange) argvs.push(set(i.agent, "agent.disabled_toolsets", t.disabled));

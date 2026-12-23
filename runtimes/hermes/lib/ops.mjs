@@ -29,7 +29,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { core } from "../../../server/lib/core.mjs";
 import { gatewayState } from "./install.mjs";
-import { AGENT, jobOf, jobsOf, modelFor } from "./agent.mjs";
+import { AGENT, chartModel, jobOf, jobsOf, modelFor } from "./agent.mjs";
 import { agentHome, envHas, hm, pflag, say, setEnv, shown, why } from "./hm.mjs";
 import { isVariantOf, served } from "./local-model.mjs";
 import { labelsDiffer, ownerOf, ownerProblem, writeLabels } from "./observe.mjs";
@@ -91,8 +91,9 @@ function bindWrites(i) {
   if (i.kind === "mind") {
     const m = MINDS[i.provider];
     const cfg = [["model.provider", m.provider]];
-    // Hermes' own default model is another provider's name: bound, the profile thinks with the model Alta names.
-    if (i.provider !== "local") cfg.push(["model.default", modelFor(m.provider, N.tierModel(i.provider))]);
+    // Hermes' own default model is another provider's name: bound, the profile thinks with the model
+    // its chart gives, else the one Alta names.
+    if (i.provider !== "local") cfg.push(["model.default", modelFor(m.provider, chartModel(agent, m.provider) ?? N.tierModel(i.provider))]);
     if (i.provider === "local") {
       cfg.push(["model.base_url", a.baseUrl]);
       if (a.model) cfg.push(["model.default", a.model], ["model.context_length", a.context ? String(a.context) : null]);
@@ -214,6 +215,7 @@ export async function channelCheck(k, via = "") {
   // The gateway serves the channel: while it does not run, whether Telegram works cannot be told (alta-chart §13: the
   // runtime's own `runtime-alive` proof is the one that fails for that cause).
   const g = await gatewayState();
+  if (g.alive && !g.running) return { status: "unverifiable", detail: `Telegram is set for ${agent}; Hermes' gateway is starting or stopping${via}` };
   if (!g.running) return { status: "unverifiable", detail: `Telegram is set for ${agent}; Hermes' gateway does not run, so the channel cannot be read${via}` };
   const p = g.platforms[agent === "main" ? "telegram" : `${agent}:telegram`];
   if (p?.state === "connected") return { status: "pass", detail: `Telegram is connected for ${agent}${via}` };

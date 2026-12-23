@@ -5,8 +5,9 @@
 //   - The gateway dead (its state file names a process that is gone): runtime-alive fails, recover-runtime runs alone
 //     and once, the next round passes and nothing more runs. The channel proof answers unverifiable; the agent and
 //     model proofs are read from Hermes' files and its CLI, which work without the gateway; nothing else launches.
-//   - The gateway alive but not `running` (degraded: started with no platform connected): runtime-alive fails, and the
-//     adapter refuses, changing nothing. What the guard makes of that refusal is written below as it is today.
+//   - The gateway `degraded` (a channel refused, a network cut): it serves its agents, runtime-alive passes, nothing runs.
+//   - The gateway alive but not serving (its watchdog is stopping it): runtime-alive fails, and the adapter refuses,
+//     changing nothing. What the guard makes of that refusal is written below as it is today.
 // runtime-hermes does not wire recover-runtime to runtime-alive yet: the test installs a copy of its chart that does.
 import { createServer, type Server } from "node:http";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -115,8 +116,15 @@ describe("the guard on Hermes: a dead gateway is restarted once; a live one is r
     expect(rs[0].filter((r: any) => r.status === "fail").map((r: any) => r.proof).sort()).toEqual(["daily-review-ran", "night-plan-ran", "runtime-alive"]);
   });
 
-  it("the gateway alive but degraded: runtime-alive fails, the adapter refuses and runs nothing; today the guard journals each refusal as `failed`, then gives up", async () => {
-    gateway({ pid: process.pid, gateway_state: "degraded", active_agents: 1 });
+  it("the gateway degraded, one of its channels refused: it serves its agents, runtime-alive passes and nothing is repaired", async () => {
+    gateway({ pid: process.pid, gateway_state: "degraded", exit_reason: null, active_agents: 1 });
+    for (const r of await rounds(2)) expect(row(r, "runtime-alive").status).toBe("pass");
+    expect(hermesCalls().filter(c => c.startsWith("gateway"))).toEqual([]);
+    expect(journal().filter((l: any) => l.chart === "runtime-hermes")).toEqual([]);
+  });
+
+  it("the gateway alive but not serving: runtime-alive fails, the adapter refuses and runs nothing; today the guard journals each refusal as `failed`, then gives up", async () => {
+    gateway({ pid: process.pid, gateway_state: "degraded", exit_reason: "event_loop_wedged", active_agents: 1 });
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const rs = await rounds(8);
     for (const r of rs) expect(row(r, "runtime-alive").status).toBe("fail");

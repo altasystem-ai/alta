@@ -56,14 +56,17 @@ export async function installedVersion() {
 
 /**
  * The host gateway, from its state file: `known` the file is there, `alive` its pid is a live process (whatever state it
- * says: starting, degraded, draining…), `running` alive and in the state `running`. Reads two files; runs nothing.
+ * says: starting, degraded, draining…), `running` alive and serving its agents. Reads two files; runs nothing.
  */
 export async function gatewayState() {
   const st = await readJson(join(hermesHome(), "gateway_state.json"));
   const alive = alivePid(st?.pid);
-  const running = st?.gateway_state === "running" && alive;
-  // What Hermes says of each channel it serves, by `<platform>`, or `<profile>:<platform>` for a profile of an agent.
-  const platforms = st?.platforms && typeof st.platforms === "object" ? st.platforms : {};
+  // `degraded` serves its agents, one of its channels aside; with an `exit_reason`, it is Hermes' watchdog stopping it.
+  const running = alive && (st?.gateway_state === "running" || (st?.gateway_state === "degraded" && !st.exit_reason));
+  // What Hermes says of each channel it serves, by `<platform>`, or `<profile>:<platform>` for a profile of an agent. A
+  // line of a gateway that ended stays in the file with its `writer_pid`: it says nothing of this one.
+  const platforms = Object.fromEntries(Object.entries(st?.platforms && typeof st.platforms === "object" ? st.platforms : {})
+    .filter(([, p]) => p && typeof p === "object" && (p.writer_pid === undefined || p.writer_pid === st.pid)));
   return { known: !!st, alive, running, platforms, profiles: Array.isArray(st?.served_profiles) ? st.served_profiles.map(String) : [] };
 }
 
@@ -209,5 +212,6 @@ export async function runtimeCheck(k, manifest, via = "") {
   if (!d.present) return { status: "fail", detail: `Hermes Agent is not installed${via}` };
   if (!d.inRange) return { status: "fail", detail: `Hermes Agent ${d.version} is outside ${manifest.runtime}${via}` };
   if (state === "installed") return { status: "pass", detail: `Hermes Agent ${d.version} is installed${via}` };
+  if (!d.healthy && (await gatewayState()).alive) return { status: "fail", detail: `Hermes' gateway is starting or stopping${via}` };
   return d.healthy ? { status: "pass", detail: `Hermes' gateway runs${via}` } : { status: "fail", detail: `Hermes' gateway does not run${via}` };
 }
