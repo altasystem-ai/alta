@@ -144,6 +144,16 @@ async function archive(path, what) {
 const sameText = (file, t) => { try { return readFileSync(file, "utf8") === t; } catch { return false; } };
 const where = (agent, path) => (path === "SOUL.md" ? join(agentHome(agent), "SOUL.md") : inside(workOf(agent), path));
 
+/** The names of a chart's models (`anthropic/claude-…`) that Hermes' own providers write without the maker. */
+const MAKER = { anthropic: "anthropic/", "openai-codex": "openai/" };
+/**
+ * A model as Hermes' provider writes it. With the maker in front, Hermes corrects the name at each turn and says so at the
+ * head of the agent's answer; an aggregator (`auto`, `openrouter`) wants it with the maker.
+ */
+export const modelFor = (provider, model) => (MAKER[provider] && model.startsWith(MAKER[provider]) ? model.slice(MAKER[provider].length) : model);
+/** The model an input asks for, as the agent's profile names it (a profile not made yet starts as a copy of main's). */
+const wantedModel = i => i.model && modelFor(cfgOf(existsSync(join(agentHome(i.agent), "config.yaml")) ? i.agent : "main")?.model?.provider, i.model);
+
 /** The live state the card is drawn from: what is there and what would change. Read only. */
 export function probe(i, manifest) {
   const home = agentHome(i.agent);
@@ -152,7 +162,7 @@ export function probe(i, manifest) {
   const t = i.tools ? toolsFor(i.tools, manifest, i.alta) : null;
   const cfg = present ? cfgOf(i.agent) : {};
   const toolsChange = !!t && JSON.stringify([...(cfg?.agent?.disabled_toolsets ?? [])].sort()) !== JSON.stringify([...t.disabled].sort());
-  const modelChange = !!i.model && cfg?.model?.default !== i.model;
+  const modelChange = !!i.model && cfg?.model?.default !== wantedModel(i);
   const cwdChange = !!i.files && cfg?.terminal?.cwd !== workOf(i.agent);
   const jobs = schedulable(i).map(a => {
     const s = scheduleOf(a.when), j = jobOf(i.agent, i.chart, a.key);
@@ -311,7 +321,7 @@ export async function render(i, manifest, { signal, log, keep } = {}) {
   const argvs = [];
   if (before.cwdChange) argvs.push(set(i.agent, "terminal.cwd", work));
   if (before.toolsChange) argvs.push(set(i.agent, "agent.disabled_toolsets", t.disabled));
-  if (before.modelChange) argvs.push(set(i.agent, "model.default", i.model));
+  if (before.modelChange) argvs.push(set(i.agent, "model.default", wantedModel(i)));
   const servers = cfgOf(i.agent)?.mcp_servers ?? {};
   for (const [s, tools] of Object.entries(t.mcpOff)) if (servers[s]) argvs.push(set(i.agent, `mcp_servers.${s}.tools.exclude`, tools));
   for (const argv of argvs) {

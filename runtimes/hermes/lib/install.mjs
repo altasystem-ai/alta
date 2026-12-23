@@ -62,7 +62,9 @@ export async function gatewayState() {
   const st = await readJson(join(hermesHome(), "gateway_state.json"));
   const alive = alivePid(st?.pid);
   const running = st?.gateway_state === "running" && alive;
-  return { known: !!st, alive, running, profiles: Array.isArray(st?.served_profiles) ? st.served_profiles.map(String) : [] };
+  // What Hermes says of each channel it serves, by `<platform>`, or `<profile>:<platform>` for a profile of an agent.
+  const platforms = st?.platforms && typeof st.platforms === "object" ? st.platforms : {};
+  return { known: !!st, alive, running, platforms, profiles: Array.isArray(st?.served_profiles) ? st.served_profiles.map(String) : [] };
 }
 
 /** What is on this machine: { present, version?, inRange?, healthy?, detail }. Never throws, never runs a program. */

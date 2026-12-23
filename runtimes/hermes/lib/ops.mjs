@@ -27,14 +27,16 @@
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { core } from "../../../server/lib/core.mjs";
 import { gatewayState } from "./install.mjs";
-import { AGENT, jobOf, jobsOf } from "./agent.mjs";
+import { AGENT, jobOf, jobsOf, modelFor } from "./agent.mjs";
 import { agentHome, envHas, hm, pflag, say, setEnv, shown, why } from "./hm.mjs";
 import { isVariantOf, served } from "./local-model.mjs";
 import { labelsDiffer, ownerOf, ownerProblem, writeLabels } from "./observe.mjs";
 
 const URL_OK = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) && !x.username && !x.password && !x.search && !x.hash; } catch { return false; } };
 const MODEL = /^[\w.:/@+-]{1,200}$/;
+const N = await core("charts/needs.ts");
 const text = x => typeof x === "string";
 const set = (agent, path, value) => [...pflag(agent), "config", "set", path, value];
 
@@ -80,12 +82,17 @@ async function cfgGet(agent, k) {
   try { return String(JSON.parse(r.out) ?? ""); } catch { return ""; }
 }
 
+/** Is it a model as Claude's or ChatGPT's provider writes it on Hermes: a name, with no maker in front. */
+const ownName = model => !!model && !model.includes("/");
+
 /** What a bind writes: config keys (argv, never a secret; null: known once the model's server answered) and .env keys (names of the secrets it takes from ctx). */
 function bindWrites(i) {
   const agent = i.agent ?? "main", a = i.args ?? {};
   if (i.kind === "mind") {
     const m = MINDS[i.provider];
     const cfg = [["model.provider", m.provider]];
+    // Hermes' own default model is another provider's name: bound, the profile thinks with the model Alta names.
+    if (i.provider !== "local") cfg.push(["model.default", modelFor(m.provider, N.tierModel(i.provider))]);
     if (i.provider === "local") {
       cfg.push(["model.base_url", a.baseUrl]);
       if (a.model) cfg.push(["model.default", a.model], ["model.context_length", a.context ? String(a.context) : null]);
@@ -104,8 +111,8 @@ export function bindPlan(i) {
   return {
     summary: `Hermes: ${what.en}`,
     title: say(`Let ${who.en} ${what.en}`, `Faire ${what.fr} à ${who.fr}`),
-    body: say(`Writes ${w.cfg.map(([k]) => k).concat(w.env.map(([k]) => `${k} (in its .env, mode 600)`)).join(", ")} in the profile${w.restart ? ", then restarts Hermes' gateway" : ""}.${variant ? " On Ollama, a variant of the model with the long memory of a conversation Hermes needs is added beside it: the same weights, no download." : ""}`,
-      `Écrit ${w.cfg.map(([k]) => k).concat(w.env.map(([k]) => `${k} (dans son .env, mode 600)`)).join(", ")} dans le profil${w.restart ? ", puis redémarre la gateway de Hermes" : ""}.${variant ? " Avec Ollama, une variante du modèle, avec la longue mémoire de conversation que Hermes demande, est ajoutée à côté : les mêmes poids, aucun téléchargement." : ""}`),
+    body: say(`Writes ${w.cfg.map(([k]) => k).concat(w.env.map(([k]) => `${k} (in its .env, mode 600${i.kind === "mind" ? ", only when a key is given" : ""})`)).join(", ")} in the profile${w.restart ? ", then restarts Hermes' gateway" : ""}.${variant ? " On Ollama, a variant of the model with the long memory of a conversation Hermes needs is added beside it: the same weights, no download." : ""}`,
+      `Écrit ${w.cfg.map(([k]) => k).concat(w.env.map(([k]) => `${k} (dans son .env, mode 600${i.kind === "mind" ? ", seulement si une clé est donnée" : ""})`)).join(", ")} dans le profil${w.restart ? ", puis redémarre la gateway de Hermes" : ""}.${variant ? " Avec Ollama, une variante du modèle, avec la longue mémoire de conversation que Hermes demande, est ajoutée à côté : les mêmes poids, aucun téléchargement." : ""}`),
     command: [...w.cfg.map(([k]) => shown([...pflag(w.agent), "config", "set", k, "…"])), ...(w.restart ? ["hermes gateway restart --yes"] : [])].join("; "),
     writes: [`${w.agent === "main" ? "~/.hermes" : `~/.hermes/profiles/${w.agent}`}/${w.env.length ? ".env, " : ""}config.yaml`],
     reversible: true,
@@ -123,7 +130,12 @@ export async function bindApply(i, { secrets = {}, signal, log } = {}) {
     if (!s.ok) return s;
     w.cfg = w.cfg.map(([k, v]) => (k === "model.default" ? [k, s.model] : k === "model.context_length" ? [k, s.context ? String(s.context) : null] : [k, v]));
     if (!s.context) gone = ["model.context_length"];
-  } else if (i.kind === "mind" && i.provider !== "local" && (await cfgGet(w.agent, "model.provider")) === MINDS.local.provider) gone = LOCAL_KEYS;
+  } else if (i.kind === "mind" && i.provider !== "local") {
+    const now = await cfgGet(w.agent, "model.provider");
+    if (now === MINDS.local.provider) gone = LOCAL_KEYS;
+    // Bound to this mind already: the model the owner chose for it stays.
+    if (now === MINDS[i.provider].provider && ownName(await cfgGet(w.agent, "model.default"))) w.cfg = w.cfg.filter(([k]) => k !== "model.default");
+  }
   const env = {};
   const held = [];
   for (const [k, from] of w.env) {
@@ -165,7 +177,7 @@ export async function bindCheck(i) {
   for (const [k, v] of w.cfg) {
     const got = await cfgGet(w.agent, k);
     // The variant of an Ollama model says its window in its name; the window beside it is then the one served.
-    if (k === "model.default" && isVariantOf(got, v)) continue;
+    if (k === "model.default" && (isVariantOf(got, v) || (i.provider !== "local" && ownName(got)))) continue;
     if (v !== null && got !== v) return { ok: false };
   }
   const need = w.env.filter(([, from]) => from === null || from === "token").map(([k]) => k);
@@ -188,7 +200,11 @@ export async function modelCheck(k, via = "") {
   return String(got) === want ? { status: "pass", detail: `Hermes thinks with ${k.mind}${via}` } : { status: "fail", detail: `Hermes does not think with ${k.mind} yet${via}` };
 }
 
-/** check `channel { provider? }`: the profile's .env names the bot's token (never read out) and the gateway runs. */
+/**
+ * check `channel { provider? }`: the profile's .env names the bot's token (never read out), the gateway runs, and Hermes
+ * says that it reached Telegram (`platforms` of its state file). Not there yet (its Telegram parts installed at the first
+ * use, a network that blinks): unverifiable. Refused, or a trouble Hermes says needs a person: fail, with Hermes' code.
+ */
 export async function channelCheck(k, via = "") {
   const agent = String(k.agent ?? "main");
   if (!AGENT.test(agent)) return { status: "unverifiable", detail: "channel: an agent id" };
@@ -197,7 +213,13 @@ export async function channelCheck(k, via = "") {
   if (!has) return { status: "fail", detail: `Telegram is not connected for ${agent}${via}` };
   // The gateway serves the channel: while it does not run, whether Telegram works cannot be told (alta-chart §13: the
   // runtime's own `runtime-alive` proof is the one that fails for that cause).
-  return (await gatewayState()).running ? { status: "pass", detail: `Telegram is connected for ${agent} and Hermes' gateway runs${via}` } : { status: "unverifiable", detail: `Telegram is connected for ${agent}; Hermes' gateway does not run, so the channel cannot be read${via}` };
+  const g = await gatewayState();
+  if (!g.running) return { status: "unverifiable", detail: `Telegram is set for ${agent}; Hermes' gateway does not run, so the channel cannot be read${via}` };
+  const p = g.platforms[agent === "main" ? "telegram" : `${agent}:telegram`];
+  if (p?.state === "connected") return { status: "pass", detail: `Telegram is connected for ${agent}${via}` };
+  const code = /^[a-z0-9_-]{1,60}$/i.test(String(p?.error_code ?? "")) ? ` (${p.error_code})` : "";
+  if (p?.state === "fatal" || p?.state === "disabled" || p?.needs_attention === true) return { status: "fail", detail: `Hermes could not connect Telegram for ${agent}${code}${via}` };
+  return { status: "unverifiable", detail: `Hermes is connecting Telegram for ${agent}${code}${via}` };
 }
 
 // ---------------------------------------------------------------- automation.set
