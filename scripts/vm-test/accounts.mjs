@@ -68,7 +68,7 @@ function withRmapi(conf, args, input) {
 const NETWORK = /timed? ?out|no such host|network|connection (refused|reset)|unreachable|50[0-9]/i;
 const NO_RMAPI = "rmapi is not on this Mac (Alta OS installs it with the reMarkable; or github.com/ddvk/rmapi, release v0.0.35, in ~/.local/bin)";
 
-const gog = () => ["/opt/homebrew/bin/gog", "/usr/local/bin/gog"].find(existsSync) ?? (spawnSync("which", ["gog"], { encoding: "utf8" }).stdout.trim() || null);
+const gog = () => spawnSync("which", ["gog"], { encoding: "utf8" }).stdout.trim() || (["/opt/homebrew/bin/gog", "/usr/local/bin/gog"].find(existsSync) ?? null);
 const NO_GOG = "gog is not on this Mac (brew install gogcli)";
 /** Work with a gog of its own: its settings, its client and its tokens in a folder deleted afterwards, never the keychain. */
 function withGog(work) {
@@ -167,7 +167,7 @@ export const ACCOUNTS = {
     // brings gog with its Google chart: before that there is nothing to sign in.
     toVm: vm => {
       const { client, token } = JSON.parse(kept("google"));
-      const r = spawnSync(SSH, [vm, `PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"; command -v gog >/dev/null || exit 9; security unlock-keychain -p admin; IFS= read -r c; IFS= read -r t; printf '%s' "$c" | gog --no-input auth credentials set - && printf '%s' "$t" | gog --no-input auth tokens import -`],
+      const r = spawnSync(SSH, [vm, `PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"; command -v gog >/dev/null || exit 9; security unlock-keychain -p admin; IFS= read -r c; IFS= read -r t; printf '%s' "$c" | gog --no-input auth credentials set - && printf '%s' "$t" | gog --no-input auth tokens import -`],
         { input: `${JSON.stringify(client)}\n${JSON.stringify(token)}\n`, stdio: ["pipe", "ignore", "ignore"] });
       if (r.status === 9) return "gog is not installed there yet";
       if (r.status !== 0) throw new Error(`Google: ${vm} did not take the account`);
