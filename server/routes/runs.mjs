@@ -52,7 +52,9 @@ async function target(b) {
   if (b?.quest !== undefined || b?.step !== undefined) {
     const { quest, step } = await findStep(b.quest, b.step);
     // A part step of a chart's install: its run writes the part's condition (server/charts/conditions.mjs).
-    return { step, tag: partTag(quest, step), values: b.values ?? {}, answers: (await readSave()).answers ?? {} };
+    // Planned before the chart is accepted (a page prepares the card while the consent is being saved), it is no part
+    // of an installed chart yet: asked again once the plan is agreed to.
+    return { step, tag: partTag(quest, step) ?? (() => partTag(quest, step)), values: b.values ?? {}, answers: (await readSave()).answers ?? {} };
   }
   return { executor: String(b?.executor ?? ""), args: b?.args ?? {} };
 }
