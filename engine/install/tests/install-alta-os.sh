@@ -193,7 +193,9 @@ pw="$("$SUDO_ASKPASS")" || { echo "sudo -A $* askpass-failed" >> "$HOME/sudo.cal
 [ "$pw" = "$FAKE_SUDO_PASSWORD" ] || { echo "sudo -A $* wrong" >> "$HOME/sudo.calls"; exit 1; }
 echo "sudo -A $*" >> "$HOME/sudo.calls"
 [ "$1" = -v ] && exit 0
-case "$1" in "$FAKE_ROOT"/*) "$@" ;; esac   # only a fake runs; /usr/bin/touch, rm, xcode-select are logged
+# Only a fake runs, by itself or in the installer's own "bash -c … clt <softwareupdate>"; /usr/bin/touch, rm,
+# xcode-select are logged.
+case "$1 ${5:-}" in "$FAKE_ROOT"/*|"/bin/bash $FAKE_ROOT"/*) "$@" ;; esac
 EOF
 cat > "$G/bin/xcode-select" <<'EOF'
 #!/bin/bash
