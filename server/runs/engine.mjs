@@ -176,7 +176,7 @@ function missingOf(info, args) {
  * (`args`, never a secret, when it ended well),
  * whatever its end. `tag` is what the caller attached to a plan (`plan(…, { tag })`, `planStep(…, { tag })`): opaque
  * here, handed back as its run starts (`onStart`, only for a tagged plan) and ends; `job` is the id of the job a run
- * that ended well left going.
+ * that ended well left going. A `tag` that is a function is asked for when the plan is agreed to.
  */
 /**
  * A run in memory. `args`, `kept` and `secrets` never reach the view or the journal.
@@ -526,7 +526,7 @@ export function createEngine(env) {
     const capture = p.capture ?? null;
     p.capture = null;
     // The recording lives as long as its run: deleted when it ends, whatever the end.
-    const { r } = await start(info, ex, p.args, async ctx => { try { return await ex.run(p.args, { ...ctx, capture }); } finally { await discard(capture); } }, { wait, secrets: held, way: way ?? undefined, card: p.card, tag: p.tag });
+    const { r } = await start(info, ex, p.args, async ctx => { try { return await ex.run(p.args, { ...ctx, capture }); } finally { await discard(capture); } }, { wait, secrets: held, way: way ?? undefined, card: p.card, tag: typeof p.tag === "function" ? p.tag() : p.tag });
     return view(r);
   }
 
