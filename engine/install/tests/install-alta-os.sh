@@ -247,7 +247,7 @@ sc="$(cat "$G/home/sudo.calls" 2>/dev/null)"
   || { bad "askpass run (rc $rc)"; echo "$out" | tail -20; echo "$sc"; }
 grep -q 'softwareupdate -i Command Line Tools for Xcode-26.1$' "$G/home/clt.calls" \
   && grep -q '^sudo -A /usr/bin/touch /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress$' <<<"$sc" \
-  && grep -q "^sudo -A $G/bin/softwareupdate -i Command Line Tools for Xcode-26.1$" <<<"$sc" \
+  && grep -q '^sudo -A /bin/bash -c ' <<<"$sc" && grep -q " clt $G/bin/softwareupdate Command Line Tools for Xcode-26.1 " <<<"$sc" \
   && grep -q '^sudo -A /usr/bin/xcode-select --switch /Library/Developer/CommandLineTools$' <<<"$sc" \
   && ok "Command Line Tools: the newest label by softwareupdate -i under sudo -A, no GUI prompt" \
   || { bad "CLT"; cat "$G/home/clt.calls"; echo "$sc"; }
