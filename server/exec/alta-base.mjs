@@ -81,8 +81,11 @@ const ORDER = ["preflight", "packages", "engine"];
 /** The phase and its share a line moves the run to, never back: { phase, within }. */
 export function basePhaseOf(line, at = { phase: null, within: 0 }) {
   let out = at;
-  for (const [re, phase, within] of STEPS) {
+  // The download of the Command Line Tools fills the share between them and Homebrew.
+  const pct = Number(/downloading the Command Line Tools: (\d{1,3})%/.exec(line)?.[1] ?? 0);
+  for (const [re, phase, from] of STEPS) {
     if (!re.test(line)) continue;
+    const within = from === 30 ? from + Math.floor(pct * 0.3) : from;
     const later = ORDER.indexOf(phase) > ORDER.indexOf(out.phase ?? "");
     if (later || (phase === out.phase && within > out.within)) out = { phase, within };
   }

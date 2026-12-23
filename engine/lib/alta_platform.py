@@ -15,6 +15,7 @@ documented next to each function.
 Python 3.9 compatible (the engine self-test imports it with /usr/bin/python3).
 """
 import hashlib
+import json
 import os
 import platform
 import re
@@ -272,6 +273,33 @@ def pkg_install(name, cask=False, timeout=None, quiet=True):
         p.wait()
         return False, 124
     return rc == 0, rc
+
+
+def cask_download(name):
+    """How far the download of a cask is, 0 to 100, as a function to call while pkg_install runs: Homebrew says nothing
+    when it does not write to a terminal. The file it writes (`brew --cache`, `.incomplete` until it is whole) against
+    the size its site announces; 0 while either is unknown."""
+    rc, out, _ = run([brew_bin(), "--cache", "--cask", name], timeout=60)
+    path = out.strip().splitlines()[-1] if rc == 0 and out.strip() else ""
+    rc, out, _ = run([brew_bin(), "info", "--json=v2", "--cask", name], timeout=60)
+    try:
+        url = json.loads(out)["casks"][0]["url"] if rc == 0 else ""
+    except (ValueError, KeyError, IndexError, TypeError):
+        url = ""
+    size = 0
+    if path and url.startswith("https://"):
+        rc, out, _ = run(["curl", "-fsSLI", "--max-time", "20", url], timeout=30)
+        sizes = re.findall(r"(?im)^content-length:\s*(\d+)", out) if rc == 0 else []
+        size = int(sizes[-1]) if sizes else 0
+
+    def percent():
+        for p in (path + ".incomplete", path):
+            try:
+                return 100 * os.path.getsize(p) / size if size else 0
+            except OSError:
+                continue
+        return 0
+    return percent
 
 
 def pkg_hint(name, cask=False):
@@ -643,6 +671,9 @@ if NAME == "linux":
         os.chmod(dst + ".new", 0o755)
         os.replace(dst + ".new", dst)
         return True, 0
+
+    def cask_download(name):
+        return lambda: 0   # no cask on Linux
 
     def pkg_hint(name, cask=False):
         pm = pkg_manager()

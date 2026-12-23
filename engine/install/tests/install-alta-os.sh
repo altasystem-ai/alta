@@ -193,7 +193,9 @@ pw="$("$SUDO_ASKPASS")" || { echo "sudo -A $* askpass-failed" >> "$HOME/sudo.cal
 [ "$pw" = "$FAKE_SUDO_PASSWORD" ] || { echo "sudo -A $* wrong" >> "$HOME/sudo.calls"; exit 1; }
 echo "sudo -A $*" >> "$HOME/sudo.calls"
 [ "$1" = -v ] && exit 0
-case "$1" in "$FAKE_ROOT"/*) "$@" ;; esac   # only a fake runs; /usr/bin/touch, rm, xcode-select are logged
+# Only a fake runs, by itself or in the installer's own "bash -c … clt <softwareupdate>"; /usr/bin/touch, rm,
+# xcode-select are logged.
+case "$1 ${5:-}" in "$FAKE_ROOT"/*|"/bin/bash $FAKE_ROOT"/*) "$@" ;; esac
 EOF
 cat > "$G/bin/xcode-select" <<'EOF'
 #!/bin/bash
@@ -247,7 +249,7 @@ sc="$(cat "$G/home/sudo.calls" 2>/dev/null)"
   || { bad "askpass run (rc $rc)"; echo "$out" | tail -20; echo "$sc"; }
 grep -q 'softwareupdate -i Command Line Tools for Xcode-26.1$' "$G/home/clt.calls" \
   && grep -q '^sudo -A /usr/bin/touch /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress$' <<<"$sc" \
-  && grep -q "^sudo -A $G/bin/softwareupdate -i Command Line Tools for Xcode-26.1$" <<<"$sc" \
+  && grep -q '^sudo -A /bin/bash -c ' <<<"$sc" && grep -q " clt $G/bin/softwareupdate Command Line Tools for Xcode-26.1 " <<<"$sc" \
   && grep -q '^sudo -A /usr/bin/xcode-select --switch /Library/Developer/CommandLineTools$' <<<"$sc" \
   && ok "Command Line Tools: the newest label by softwareupdate -i under sudo -A, no GUI prompt" \
   || { bad "CLT"; cat "$G/home/clt.calls"; echo "$sc"; }
