@@ -320,10 +320,10 @@ linux_packages() {
 # NONINTERACTIVE path does it: the on-demand placeholder makes softwareupdate list the tools, then the newest label is
 # installed (sudo: -A from the game, else the Terminal's timestamp). ALTA_SOFTWAREUPDATE, ALTA_SOFTWAREUPDATE_CACHE:
 # tests only.
-# softwareupdate says nothing while it downloads (about 500 MB): the folder it fills, which only root reads, is measured
-# against the size it announced, in the same sudo, so nothing outlives it. $1 softwareupdate, $2 the label, $3 the size
-# in KiB (0: unknown, nothing said), $4 the folder (a pattern: only root
-# can expand it). Never above 95, never back.
+# softwareupdate says nothing while it downloads (about 500 MB): the folders it fills are measured against the size it
+# announced, in the same sudo, so nothing outlives it. They are its cache, which only root reads, then /Library/Updates,
+# where each package moves once it is whole. $1 softwareupdate, $2 the label, $3 the size in KiB (0: unknown, nothing
+# said), $4 the folders (patterns: only root can expand them). Never above 95, never back.
 CLT_INSTALL='
   last=0
   "$1" -i "$2" </dev/null & job=$!
@@ -348,7 +348,7 @@ install_clt() {
     die "softwareupdate lists no Command Line Tools. Run xcode-select --install once, then run this command again."
   fi
   size="$(printf '%s\n' "$list" | grep -F -A 1 "$label" | sed -n 's/.*Size: *\([0-9]*\)KiB.*/\1/p' | head -n 1)"
-  cache="${ALTA_SOFTWAREUPDATE_CACHE:-/private/var/folders/zz/*/C/com.apple.SoftwareUpdate}"
+  cache="${ALTA_SOFTWAREUPDATE_CACHE:-/private/var/folders/zz/*/C/com.apple.SoftwareUpdate /Library/Updates}"
   $s /bin/bash -c "$CLT_INSTALL" clt "$swu" "$label" "${size:-0}" "$cache" "${ALTA_PULL_POLL:-5}" || { $s /bin/rm -f "$ph"; die "Command Line Tools install failed ($label)."; }
   $s /usr/bin/xcode-select --switch /Library/Developer/CommandLineTools || warn "xcode-select --switch failed"
   $s /bin/rm -f "$ph"

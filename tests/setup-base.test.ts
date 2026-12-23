@@ -101,24 +101,26 @@ describe("setup.base", () => {
   });
 
   it("Apple's tools: softwareupdate says nothing while it downloads, the script says how far it is, and the page follows", () => {
-    // install_clt of the real script, with a softwareupdate that fills its folder: 40, 80 then 100 KiB of the 100 announced.
+    // install_clt of the real script, with a softwareupdate that fills its cache, then moves what is whole to its
+    // other folder and goes on: 40, 80 then 100 KiB of the 100 announced.
     const script = readFileSync(join(process.cwd(), "engine/install-alta-os.sh"), "utf8");
     const part = script.slice(script.indexOf("CLT_INSTALL='"), script.indexOf('\nstep "Packages"'));
-    const dir = mkdtempSync(join(tmpdir(), "alta-clt-")), cache = join(dir, "zz", "id", "C", "swu"), swu = join(dir, "softwareupdate");
+    const dir = mkdtempSync(join(tmpdir(), "alta-clt-")), cache = join(dir, "zz", "id", "C", "swu"), whole = join(dir, "Updates"), swu = join(dir, "softwareupdate");
     writeFileSync(swu, `#!/bin/bash
 if [ "$1" = -l ]; then
   printf 'Software Update Tool\\n\\n* Label: Other-1\\n\\tTitle: Other, Version: 1, Size: 7KiB, Recommended: YES,\\n'
   printf '* Label: Command Line Tools for Xcode 27.3-27.3\\n\\tTitle: Command Line Tools for Xcode 27.3, Version: 27.3, Size: 100KiB, Recommended: YES,\\n'; exit 0
 fi
 [ "$1" = -i ] && [ "$2" = "Command Line Tools for Xcode 27.3-27.3" ] || exit 9
-mkdir -p "${cache}"; echo "Downloading Command Line Tools for Xcode 27.3"
-for n in 10 20 25; do head -c $((n * 4096)) /dev/zero > "${cache}/x.tmp"; sleep 0.4; done
+mkdir -p "${cache}" "${whole}"; echo "Downloading Command Line Tools for Xcode 27.3"
+head -c 40960 /dev/zero > "${cache}/a.tmp"; sleep 0.4; mv "${cache}/a.tmp" "${whole}/a.pkg"
+for n in 10 15; do head -c $((n * 4096)) /dev/zero > "${cache}/b.tmp"; sleep 0.4; done; mv "${cache}/b.tmp" "${whole}/b.pkg"; sleep 0.3
 exit "\${FAKE_SWU_CODE:-0}"
 `);
     writeFileSync(join(dir, "sudo"), `#!/bin/bash\nshift; case "$1" in */touch|*/rm|*/xcode-select) exit 0 ;; esac; exec "$@"\n`);
     for (const f of [swu, join(dir, "sudo")]) chmodSync(f, 0o755);
     const play = (code = "0") => spawnSync("/bin/bash", ["-c", `set -u; set -o pipefail; die() { echo "FAIL $*"; exit 1; }; warn() { echo "warn $*"; }; ok() { echo "ok $*"; }\n${part}\ninstall_clt`],
-      { encoding: "utf8", env: { PATH: `${dir}:/usr/bin:/bin`, ALTA_SOFTWAREUPDATE: swu, ALTA_SOFTWAREUPDATE_CACHE: join(dir, "zz", "*", "C", "swu"), ALTA_PULL_POLL: "0.1", FAKE_SWU_CODE: code } });
+      { encoding: "utf8", env: { PATH: `${dir}:/usr/bin:/bin`, ALTA_SOFTWAREUPDATE: swu, ALTA_SOFTWAREUPDATE_CACHE: `${join(dir, "zz", "*", "C", "swu")} ${whole}`, ALTA_PULL_POLL: "0.1", FAKE_SWU_CODE: code } });
     const r = play();
     const said = [...r.stdout.matchAll(/downloading the Command Line Tools: (\d+)%/g)].map(m => Number(m[1]));
     expect(said.length, r.stdout + r.stderr).toBeGreaterThanOrEqual(3);
