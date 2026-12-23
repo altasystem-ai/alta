@@ -1,5 +1,31 @@
 # @altasystem/cli
 
+## 0.12.0
+
+### Minor Changes
+
+- 02972ea: The engine's rules in the main agent's instructions are checked and put back by themselves (RFC 0046): a check type `instructions` and a repair kind `instructions.restore` (class `safe`, the system chart only). Alta OS declares the proof `agent-instructions`, read every 15 minutes: a block of its rules missing or damaged in the main agent's AGENTS.md is written again by the guard, the previous text copied first.
+- ec724f1: A guide says from which step the agent answers (`screens.ready`, RFC 0051): `<alta-setup>` then tells how far the rest of the install is (`rest`, the event `alta-setup-rest`), so a page opens the agent at once and lets the install go on behind. An install agreed to goes on by itself when the screen is opened again within a day. `readyOf()` reads it. An executor that writes nothing may hold no target (`lock: "none"`): `app.open` starts during an install.
+- d1caac2: `alta help <command>`, `alta <command> --help` and `-h` print the help of one command: its usage, arguments, options and examples. Before, `--help` after a command was refused as an unknown option.
+- 4cb0aaa: The setup says how far the line going is and the minutes left at the pace measured (`<alta-setup>.rest`: `doing`, `percent`, `minutes`; `runMinutesLeft` in ui-core), so a large download on a slow network no longer looks stopped.
+  
+  The install of Alta OS has an eighth part, `upkeep`, played last: the model the memory sorts its notes with (5.2 GB) and its maintenance service. `setup.alta-apply` and the check `part` take it; its apply goes on as a job, so other actions stay possible.
+- 63bf488: Alta listens to the runtime: the check `runtime` takes the state `linked`, and the repair kind `runtime.link` (executor of the same name) puts Alta's own plugin in it. A turn that fails, an automation that ends, a command that waits for an approval and a message between two agents become events of the machine (`agent.turn.failed`, `automation.done`, `automation.failed`, `approval.asked`, `approval.closed`, `agent.messaged`), and the daily cap of messages holds inside the runtime too.
+- 924aaea: The install of Alta OS has a part of its own for the tools (`tools`): the command line packages and the apps come after the first agent answers, no longer before it. `setup.alta-apply` and the check `part` take it; `apps` and `remote` are its arguments.
+
+### Patch Changes
+
+- df5a641: `alta install <bundle>` lists each member and its state, and the one consent of the bundle; a bundle whose member is missing here is greyed (`RequiresMissing`), and the command fails when a member could not be recorded.
+- 3aaa570: `--name=value` keeps the whole value when it holds an `=` (`--bind=mind=claude`, `--values=a=b.json`).
+- cd4f488: `alta lint` refuses a flow whose service names one of the engine's own variables (`ALTA_*`, `INNGEST_*`) as its
+  secret, and the engine never gives one to a step.
+- cb1eced: An automation a chart gives the machine's main agent (`agent: "main"`, what `alta chart new --kind module` writes) is made by the step that turns it on, and taken away with the chart: it had nothing to turn on, so the install failed. `alta lint` refuses such an automation when no part turns it on.
+- e537848: A runtime that stops answering after a new version goes back to the last one that worked: the repair `runtime.rollback` (RFC 0050). While OpenClaw works, its data is copied once a day; when a new version no longer starts after three restarts, the guard puts the earlier version back, with data it can read, and keeps the current data aside.
+- 917ac23: The READMEs of the two packages are rewritten: an example that runs as written, with the output it prints; the commands by what each one needs (Node only, the network, Alta OS running); what each import of the SDK holds; links to the reference and to the errors page.
+- cb6bd56: `alta publish` gives the digest the import computes when the folder tracks a file a pack leaves out (`.DS_Store`, an earlier archive) or a link to a folder. `alta pull` leaves nothing behind when an archive cannot be written on the disk.
+- 5f17062: The `account` check takes the scopes `search_console` and `analytics`; `connector.connect` takes `services` (`search-console`, `search-console-analytics`), with the address then optional; a sign-in whose executor runs on some of the chart's systems only is a warning (`chart.part-os`), left out on the others.
+- 17c4d39: `alta lint` warns (`chart.render-skill`) when a skill file of a chart holds a render mark such as `{{owner_display}}`: a skill is copied as it is, so the mark would reach the agent as written. `alta install <chart> --values <file>` no longer stops on "a value is needed" when the chart asks values (alta-os): its first read of what is installed takes the values as partial.
+
 ## 0.11.0
 
 ### Minor Changes
