@@ -59,11 +59,12 @@ class Page(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(self.lib, "books/tests")))
 
     def test_a_contents_page_leads_to_its_parts(self):
-        part = lambda n: f"<article><h1>Part {n}</h1><p>{WORDS}</p></article>"
+        part = lambda n: f"<article><h1>Guide</h1><h1>Part {n}</h1><p>{WORDS}</p></article>"
         index = '<h1>Guide</h1><a href="one.html#a">1</a><a href="one.html">1</a><a href="two.html">2</a><a href="/other">x</a><a href="https://else.org/guide/z">z</a>'
         code, out = self.keep(lambda url: index if url.endswith("/tests") else part(url[-8:-5]))
         self.assertEqual(code, 0, out)
-        self.assertIn("Part one", self.text("01.txt")); self.assertIn("Part two", self.text("01.txt"))
+        self.assertIn("| 2 | Part one | Part one | 02.txt |", self.text("INDEX.md")); self.assertIn("| 3 | Part two |", self.text("INDEX.md"))
+        self.assertTrue(self.text("03.txt").startswith("Guide\n\nPart two"))
         with open(os.path.join(self.lib, "_sources/tests/source.json"), encoding="utf-8") as f:
             self.assertEqual(json.load(f)["parts"], ["https://example.org/guide/one.html", "https://example.org/guide/two.html"])
 

@@ -148,15 +148,17 @@ def main(argv):
         print(f"OK dry run: would keep {url} in books/{slug}/"); print("END"); return 0
     try:
         final, body = opened(url)
-        sections, more = article(body), []
-        if sum(len(t.split()) for _, t in sections) < int(opts.get("min-words") or 200):
+        first, more = article(body), []
+        parts, site = grouped(first), {h for h, _ in first}
+        if sum(len(t.split()) for _, t in parts) < int(opts.get("min-words") or 200):
             for to in parts_under(final, body):
                 try:
-                    sections += article(opened(to)[1])
+                    own = article(opened(to)[1])
+                    # One part per page, named by the page's own title, not by the site's that heads them all.
+                    parts.append((next((h for h, _ in own if h and h not in site), "") or to[len(final[: final.rindex("/") + 1]):], "\n\n".join(t for _, t in own)))
                     more.append(to)
                 except Unread as e:
                     print(f"WARN {to}: {e}")
-        parts = grouped(sections)
         total = sum(len(t.split()) for _, t in parts)
         if total < int(opts.get("min-words") or 200):
             raise Unread(f"almost no text on the page ({total} words)")
