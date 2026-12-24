@@ -17,6 +17,8 @@ export const NEEDS: readonly Need[] = ["gui", "audio", "gpu", "keychain", "sudo"
 /** What a machine may be found to hold (closed). `postgres`: a Postgres that is not Alta's own answers on the loopback (RFC 0015). */
 export type Found = "postgres";
 export const FOUND: readonly Found[] = ["postgres"];
+/** What the machine is asked for by name (closed): commands, then models of Ollama. */
+export const HOLDS: readonly string[] = ["brew", "node", "python3.13", "ollama", "ffmpeg", "whisper-cli", "restic", "claude", "codex", "qwen3-embedding:0.6b", "qwen3:4b", "qwen3:8b", "qwen3:14b"];
 /** What is known of something found, for the words that name it (never a path, a user or a password). `by`: what installed it. */
 export interface FoundFacts { port?: number; version?: string; by?: string }
 /** Needs a hosted machine can never offer: a thing that has one of them cannot be "ok" when hosted. */
@@ -38,6 +40,8 @@ export interface Host {
   found?: Found[];
   /** What is known of each thing found: its port, its version, what installed it. Each one absent when it is not known. */
   facts?: Partial<Record<Found, FoundFacts>>;
+  /** The programs and local AI models an install line may name that are there already (`HOLDS`): not downloaded again. Absent: unknown. */
+  holds?: string[];
   /** Hosted only: the trial ("free") or a kept machine ("paid"). Absent: unknown. */
   tier?: "free" | "paid";
   /** The marketing axis this machine was opened from (a closed list, checked by core/axes once it exists). */

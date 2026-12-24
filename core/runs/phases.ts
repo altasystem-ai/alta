@@ -67,7 +67,7 @@ export const ALTA_PART_PHASES: Readonly<Record<string, readonly TablePhase[]>> =
   tools: [
     phase("packages", "Command line tools", "Outils en ligne de commande", 4),
     phase("apps", "Google Chrome, Obsidian or Tailscale, as chosen", "Google Chrome, Obsidian ou Tailscale, selon le choix", 3),
-    phase("app", "The agents' desktop app, when there is one", "L'app de bureau des agents, quand il y en a une", 2),
+    ofRuntime("app", n => t(`The ${n.en} app`, `L'app ${n.fr}`), "The agents' desktop app", "L'app de bureau des agents", 2),
   ],
   memory: [
     phase("gbrain", "The brain's program", "Le programme du cerveau", 1),
