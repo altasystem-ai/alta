@@ -1,7 +1,9 @@
 {
   "id": "alta-link",
   "name": "Alta link",
-  "description": "Tells Alta OS what happens in OpenClaw (facts, never the words of a conversation) and holds Alta's daily cap between agents.",
+  "description": "Tells Alta OS what happens in OpenClaw (facts, never the words of a conversation) holds Alta's daily cap between agents, and keeps the notes of the agents that may remember.",
+  "contracts": { "tools": ["alta_memory"] },
+  "toolMetadata": { "alta_memory": { "optional": true } },
   "activation": { "onStartup": true },
   "configSchema": { "type": "object", "additionalProperties": false }
 }

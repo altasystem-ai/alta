@@ -824,6 +824,10 @@ Gateway's events of runs and automations (`onAgentEvent`, `cron_changed`) and of
 by which an agent gives work: `sessions_send`, `sessions_spawn`, `sessions_create`. It asks for no access to
 conversations and opens no connection. Its folder is `<OpenClaw's home>/alta/` (files of mode 600): `events.jsonl` (1 MB,
 one older file kept), `limits.json`, and `link.json`, which says the version loaded and the process that loaded it.
+It also serves the tool `alta_memory`, the unit of `memory.use` on OpenClaw, whose own agents keep a note only by writing
+files: it reads, keeps and forgets short notes in `MEMORY.md` of the agent's own workspace and nothing else, so an agent
+remembers without `fs.write`. OpenClaw puts that file before the agent at the start of a conversation. The tool is optional in
+OpenClaw (only an agent whose list names it has it) and always visible to that agent, never behind OpenClaw's tool search.
 
 Played on a real OpenClaw 2026.12.17 on Linux: the repair run by the guard, an account at its limit, an automation that
 failed, a message held back, a command that waited for a yes. Not played: OpenClaw on a Mac, a sign-in that ended.
@@ -1056,7 +1060,7 @@ runtime's own.
 | `media.see` | look at an image or a video | | | | | | |
 | `media.make` | make an image or a video | | ✓ | | | | |
 | `speech.say` | turn text into speech | | | | | | |
-| `memory.use` | keep and search its own memory | | | | ✓ | | |
+| `memory.use` | keep and search its own memory | | | | ✓ | | `alta_memory` |
 | `todo.use` | keep its own to-do list | | | | ✓ | | |
 | `owner.ask` | ask the owner a question in the turn | | | | ✓ | | |
 | `skills.read` | list and read its skills | | | | ✓ | | |

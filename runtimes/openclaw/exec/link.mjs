@@ -23,8 +23,8 @@ export default {
       summary: "Link Alta to OpenClaw",
       title: say("Link Alta to OpenClaw", "Relier Alta à OpenClaw"),
       body: say(
-        "A small plugin of Alta goes in OpenClaw. It tells Alta when a turn fails, when a command waits for an approval, when an automation ends and when an agent gives another one work; it holds the daily cap of messages between agents. It never sees the words of a conversation and sends nothing out of this machine.",
-        "Un petit plugin d'Alta s'installe dans OpenClaw. Il dit à Alta quand un tour échoue, quand une commande attend une autorisation, quand une automatisation se termine et quand un agent confie un travail à un autre ; il applique le plafond quotidien de messages entre agents. Il ne voit jamais les mots d'une conversation et n'envoie rien hors de cette machine."),
+        "A small plugin of Alta goes in OpenClaw. It tells Alta when a turn fails, when a command waits for an approval, when an automation ends and when an agent gives another one work; it holds the daily cap of messages between agents, and keeps the notes of the agents that may remember, each in its own folder. It never sees the words of a conversation and sends nothing out of this machine.",
+        "Un petit plugin d'Alta s'installe dans OpenClaw. Il dit à Alta quand un tour échoue, quand une commande attend une autorisation, quand une automatisation se termine et quand un agent confie un travail à un autre ; il applique le plafond quotidien de messages entre agents et garde les notes des agents qui ont le droit de retenir, chacun dans son dossier. Il ne voit jamais les mots d'une conversation et n'envoie rien hors de cette machine."),
       command: `openclaw plugins install <Alta OS>/runtimes/openclaw/plugin --force --accept-capabilities`,
       writes: already ? [] : [say(`OpenClaw's plugin ${PLUGIN}`, `le plugin ${PLUGIN} d'OpenClaw`)],
       ...(already ? { already: true } : {}),

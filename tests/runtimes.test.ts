@@ -369,7 +369,7 @@ describe("the Alta tools (§6)", () => {
     for (const no of ["read", "exec", "fs.delete", "mcp.gbrain", "mcp.Gbrain.recall", "mcp.a.b.c", "", 3]) expect(T.isAltaTool(no), String(no)).toBe(false);
   });
   it("the OpenClaw manifest maps every Alta tool of its column, one unit each, runtime.admin to two", () => {
-    expect(Object.keys(MANIFEST.tools.map).length).toBe(41);
+    expect(Object.keys(MANIFEST.tools.map).length).toBe(42);
     // The tools Alta's own server serves are units of the server `alta`, written per instance at agent.render.
     for (const [t, n] of Object.entries(T.ALTA_SERVED)) expect(MANIFEST.tools.map[t], t).toBe(`alta__${n}`);
     expect(MANIFEST.tools.map["runtime.admin"]).toEqual(["gateway", RT]);
@@ -377,9 +377,11 @@ describe("the Alta tools (§6)", () => {
     expect(MANIFEST.tools.map["devices.use"]).toEqual(["nodes", "mobile_ui"]);
     expect(T.toolsFloor()).toEqual(expect.arrayContaining(["devices.use", "phone.see", "phone.act"]));
     expect(MANIFEST.tools.map["board.claim"]).toBe("workboard_claim");
+    // OpenClaw's own memory tools only read: writing a note is the tool of Alta's link.
+    expect(MANIFEST.tools.map["memory.use"]).toBe("alta_memory");
     expect(MANIFEST.tools.mcp).toBe("{server}__{tool}");
     expect(T.unitsOf("mcp.gbrain.recall", MANIFEST)).toEqual(["gbrain__recall"]);
-    for (const t of ["code.run", "media.see", "media.make", "speech.say", "memory.use", "todo.use", "owner.ask", "skills.read"]) expect(MANIFEST.tools.map[t], t).toBeUndefined();
+    for (const t of ["code.run", "media.see", "media.make", "speech.say", "todo.use", "owner.ask", "skills.read"]) expect(MANIFEST.tools.map[t], t).toBeUndefined();
   });
   it("rule 1: allow is the whole list; a tool in both is denied", () => {
     expect(T.translateTools({ allow: ["fs.read", "shell.run"], deny: ["shell.run"] }, MANIFEST).on).toEqual(["read"]);
@@ -390,7 +392,7 @@ describe("the Alta tools (§6)", () => {
     expect(t.on).toEqual(["terminal"]);
     expect(t.off).toEqual(["file", "browser", "web", "memory"]);
     expect(T.translateTools({ allow: ["fs.read", "fs.write"], deny: [] }, GROUPED).on).toEqual(["file"]);
-    expect(T.translateTools({ allow: ["fs.read"], deny: [] }, MANIFEST).off.length).toBe(42);
+    expect(T.translateTools({ allow: ["fs.read"], deny: [] }, MANIFEST).off.length).toBe(43);
   });
   it("rule 3: an allowed tool with a unit off, or that the runtime does not map, is narrowed; never widened", () => {
     expect(T.translateTools({ allow: ["fs.read", "code.run"], deny: [] }, GROUPED)).toMatchObject({ on: [], narrowed: ["fs.read", "code.run"] });

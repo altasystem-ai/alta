@@ -36,6 +36,7 @@ function gateway() {
   plugin.register({
     registrationMode: "full",
     runtime: { state: { resolveStateDir: () => state }, events: { onAgentEvent: (f: any) => { onRun = f; return () => {}; } } },
+    registerTool: () => {},
     on: (name: string, f: any, o?: any) => { hooks[name] = f; matchers[name] = o?.matcher; },
   });
   return { hooks, matchers, run: (data: object, o: object = {}) => onRun({ runId: "r1", stream: "lifecycle", sessionKey: "agent:main:alta-1", agentId: "main", data, ...o }),
