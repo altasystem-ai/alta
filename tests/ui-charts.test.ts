@@ -94,6 +94,12 @@ describe("chartGuideOf", () => {
     expect(g.screens.install[0]).toMatchObject({ id: "briefing" });
     expect(g.screens.install[0].steps).toContain("briefing/part-install");
   });
+  it("the sign-ins of an answer not given yet have their line, shown only once it is picked", () => {
+    const g = chartGuideOf(served(["briefing"]), ["briefing"], [{ ...row, installed: undefined }]) as { screens: { install: { id: string; title: unknown; when?: unknown }[] } };
+    const line = (id: string) => g.screens.install.find(r => r.id === `briefing-signin-${id}`);
+    expect(line("telegram")).toMatchObject({ title: { en: "Connect Telegram" }, when: { step: "briefing/value-audio-channel", is: ["telegram"] } });
+    for (const id of ["telegram-pair", "whatsapp", "slack", "slack-pair", "discord", "discord-pair", "openai"]) expect(line(id)?.when, id).toBeTruthy();
+  });
   it("answers a need this machine already binds, and is undefined while a quest is not served", () => {
     const lead = DEMO_CATALOG.find(c => c.id === "team-lead")!;
     const g = chartGuideOf(served(["team-lead"]), ["team-lead"], [lead]) as { screens: { questions: { asks: { step: string }[] }[]; answers?: { step: string }[] } };

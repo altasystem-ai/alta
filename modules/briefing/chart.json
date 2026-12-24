@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "briefing",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "kind": "module",
   "title": {
     "en": "Briefs",
@@ -715,8 +715,8 @@
     "morning-time": {
       "kind": "text",
       "label": {
-        "en": "The time of the morning brief",
-        "fr": "L'heure du point du matin"
+        "en": "The time of the morning brief (HH:MM)",
+        "fr": "L'heure du point du matin (HH:MM)"
       },
       "hint": {
         "en": "Hours and minutes, such as 07:00.",

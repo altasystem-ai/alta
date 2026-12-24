@@ -130,6 +130,14 @@ describe("one brief from its text to the owner (brief.py)", () => {
   });
 });
 
+it("choices that cannot be read stop the brief: nothing is made of the defaults", () => {
+  const h = mkdtempSync(join(tmpdir(), "alta-brief-"));
+  const hook = program(join(h, "hook"), "#!/bin/sh\necho 'FAIL no owner OS repo' >&2\nexit 1\n");
+  const r = spawnSync("python3", ["-I", join(MODULE, "brief.py"), "start", "morning"], { encoding: "utf8", env: { PATH: process.env.PATH!, HOME: h, ALTA_HOOK: hook } });
+  expect(r.status).toBe(1);
+  expect(r.stdout).toMatch(/^FAIL the choice \w+ could not be read \(FAIL no owner OS repo\)/);
+});
+
 describe("the chart asks for the written brief, the audio brief and the times", () => {
   const c = JSON.parse(readFileSync(join(MODULE, "chart.json"), "utf8"));
   const ids = (v: string) => c.values[v].choices.map((x: { id: string }) => x.id);

@@ -10,6 +10,7 @@ import { CHART_STATUSES, previewKind, type ChartStatus } from "./chart";
 import { bind, provider, siteService, type NeedKind, type Setup } from "./needs";
 import { connectsOf, type Connects } from "./connects";
 import type { When } from "./values";
+import { signinTitle } from "./plan";
 
 export interface ListedPreview { file: string; kind: "image" | "audio"; caption: Text; when?: When }
 export interface ChartListing {
@@ -37,7 +38,7 @@ export interface ChartListing {
   /** What it connects, by sign-in: its executor and, for a sign-in tool, the tool. */
   /** Each sign-in, with the name of the service it opens (`service`) when the chart lists it. */
   /** `when`: the answer that brings it, as the chart writes it (a value of the chart). */
-  signins: { id: string; use: string; tool?: string; flow?: string; service?: string; when?: { value: string; is: string[] } }[];
+  signins: { id: string; use: string; title?: Text; tool?: string; flow?: string; service?: string; when?: { value: string; is: string[] } }[];
   /** The online services it talks to, and what leaves the machine. */
   services: { id: string; name: string; account?: string; data?: string[]; required?: boolean }[];
   /** Why this machine cannot take it, in a sentence (its resources, else a need no provider here fits). */
@@ -133,7 +134,7 @@ export function listingOf(c: unknown, host?: Host, setup: Setup = {}, more: { ch
     const hosts = typeof a.hosts === "string" ? a.hosts.split(",").map(h => h.trim()) : Array.isArray(a.hosts) ? a.hosts.map(String) : [];
     const named = serviceOf(id, a.tool, hosts);
     const w = isObj(x.when) && typeof x.when.value === "string" && Array.isArray(x.when.is) ? { value: x.when.value, is: x.when.is.map(String) } : undefined;
-    return { id, use: String(x.use ?? ""), ...(typeof a.tool === "string" ? { tool: a.tool } : {}), ...(typeof a.flow === "string" ? { flow: a.flow } : {}),
+    return { id, use: String(x.use ?? ""), title: signinTitle(String(x.use ?? ""), a, id), ...(typeof a.tool === "string" ? { tool: a.tool } : {}), ...(typeof a.flow === "string" ? { flow: a.flow } : {}),
       ...(named && typeof named.name === "string" ? { service: named.name } : {}), ...(w ? { when: w } : {}) };
   });
   const services = svc.filter(isObj).map(s => ({

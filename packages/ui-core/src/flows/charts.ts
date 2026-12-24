@@ -252,6 +252,12 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
         signins.push(shown);
       } else if (s.kind === "action" || s.run) parts.push(ref);
     }
+    // A sign-in another answer to a question brings (a channel picked for the audio): its step is served once that
+    // answer is given, its line comes from the guide alone until then, as a provider's.
+    for (const x of c?.signins ?? []) {
+      const by = x.when && `${id}/value-${x.when.value}`;
+      if (x.title && by && !steps.some(s => s.id === `signin-${x.id}`) && questions.some(q => q.asks.some(a => a.step === by))) signins.push(signinRow(`signin-${x.id}`, x.title));
+    }
     const disk = c?.resources?.disk !== undefined ? parseBytes(c.resources.disk) : null;
     if (parts.length) install.push({ id, title: ct(c?.title ?? id), ...(c?.summary ? { why: ct(c.summary) } : {}), steps: parts, ...(disk ? { size: Math.round(disk / 1e6) } : {}) });
     // One an answer brings (its `when`) comes right after that question, when it is asked.

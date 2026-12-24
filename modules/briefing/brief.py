@@ -72,8 +72,11 @@ HOOK = os.environ.get("ALTA_HOOK") or program("alta-hook")
 
 
 def param(name, default=""):
-    code, out, _ = run([HOOK, "param", "briefing", name], timeout=20)
-    return out.strip() if code == 0 and out.strip() else default
+    code, out, err = run([HOOK, "param", "briefing", name], timeout=20)
+    if code != 0:      # never a brief made of default choices the owner did not make
+        print(f"FAIL the choice {name} could not be read ({((err + out).strip().splitlines() or ['alta-hook does not answer'])[-1][:200]})")
+        sys.exit(1)
+    return out.strip() or default
 
 
 def today():
@@ -234,7 +237,11 @@ def audio(b):
     code, out, err = run([program("openclaw"), "message", "send", "--channel", b.channel, "--target", who, "--media", copy, "--message", text, "--json"], timeout=180)
     copy.unlink(missing_ok=True)
     if code != 0:
-        return False, f"{b.channel} did not take it ({((err + chr(10) + out).strip().replace(who, '...').splitlines() or ['no reason given'])[-1][:200]})"
+        try:
+            why = str(json.loads(out)["error"]["message"])
+        except (ValueError, KeyError, TypeError):
+            why = (err.strip().splitlines() or ["no reason given"])[-1]
+        return False, f"{b.channel} did not take it ({why.replace(who, '...')[:300]})"
     b.mark("audio", b.channel)
     return True, f"sent on {b.channel}"
 
