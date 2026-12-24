@@ -1,14 +1,18 @@
 // The list an agent wrote from the web, checked before anyone is asked and before anything is fetched: the ids, the
 // titles, the kinds this run may use, and public https addresses only. What does not hold is left out and said.
 import { join } from "node:path";
-import { done, fail, folder, publicUrl, readJson, slugOf, step, writeJson } from "./lib.mjs";
+import { done, fail, folder, mark, publicUrl, readJson, slugOf, step, writeJson } from "./lib.mjs";
 
 const input = step();
 const out = folder(input.writes.offered);
 const known = readJson(join(input.reads.known, "known.json"));
 const given = input.reads.stocked ? readJson(join(input.reads.stocked, "stocked.json")).files.map(f => f.name) : [];
 // A file the owner has, when the list names one that is there: in the folder they named, else in the library's inbox.
-const copyOf = name => known.folder.includes(name) ? { from: "folder", name } : [...given, ...known.inbox].includes(name) ? { from: "inbox", name } : null;
+const copyOf = asked => {
+  const has = names => names.find(n => n.normalize("NFC") === asked.normalize("NFC"));
+  const own = has(known.folder), sent = own ? null : has([...given, ...known.inbox]);
+  return own ? { from: "folder", name: own } : sent ? { from: "inbox", name: sent } : null;
+};
 let found;
 try { found = readJson(join(input.reads.found, "sources.json")).items; } catch { fail("the list of sources is missing or is not JSON (sources.json)"); }
 if (!Array.isArray(found)) fail('sources.json is { "items": [ … ] }');
@@ -37,12 +41,17 @@ for (const x of found.slice(0, 100)) {
     by: x.by === "others" ? "others" : "person", kind: line(x.kind, 20), part: line(x.part, 60), why: line(x.why, 300) });
 }
 // Every file sent with the run is read, even when the list forgot one. With titles named, a file is the copy of one of
-// them, and the search looks in the inbox first.
+// them, and the search looks in the inbox first. One that is not read is named, with the reason.
 for (const name of named ? [] : given) if (!sources.some(s => s.copy?.name === name) && !left.some(l => l.why === "already noted" && l.copy === name)) {
-  const id = slugOf(name.replace(/\.[^.]+$/, ""));
-  if (seen.has(id) || known.books.some(b => b.id === id) || sources.length === 50) continue;
+  const words = name.replace(/\.[^.]+$/, ""), title = line(words, 120);
+  let id = slugOf(words);
+  const no = why => left.push({ id, title, why, copy: name });
+  if (known.books.some(b => b.id === id)) { no("already noted"); continue; }
+  if (sources.some(s => s.copy?.from === "inbox" && s.copy.name.replace(/\.[^.]+$/, "") === words)) { no("the same book in another format"); continue; }
+  if (sources.length === 50) { no("more than 50 sources"); continue; }
+  if (seen.has(id)) id = `${id.slice(0, 25).replace(/-+$/, "")}-${mark(name)}`;
   seen.add(id);
-  sources.push({ id, title: line(name.replace(/\.[^.]+$/, ""), 120), author: "", form: "book", copy: { from: "inbox", name }, by: "person", kind: "", part: "", why: "sent with this run" });
+  sources.push({ id, title, author: "", form: "book", copy: { from: "inbox", name }, by: "person", kind: "", part: "", why: "sent with this run" });
 }
 if (!sources.length) fail(`no source to read${left.length ? `: ${left.slice(0, 5).map(l => `${l.id || l.title} (${l.why})`).join(", ")}` : ""}`);
 // A book of the folder in a format that is not read is named, with the reason.
