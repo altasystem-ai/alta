@@ -343,6 +343,11 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // never waits for it. Run again, it makes only the topics missing (an agent added later). A topic made stays.
   { id: "channel.topics", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", net: "run", hosts: CHANNEL_NET_HOSTS, undo: "auto",
     args: { channel: ["telegram"] } },
+  // One channel per agent on the owner's own server (Discord), made by the bot already connected, seen by the person
+  // paired only. The plan is `blocked` until the bot is on a server and says where that is done (`waits`), or which
+  // servers there are (`choices`); nothing waits for a person in a run. The channels stay after an undo.
+  { id: "channel.rooms", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "run", hosts: CHANNEL_NET_HOSTS, undo: "auto", lock: "runtime",
+    args: { channel: ["discord"], server: { kind: "text", max: 22, pattern: "^[0-9]{15,22}$", required: false }, lang: { kind: "choice", values: ["en", "fr"], required: false } } },
   // The owner's alert channel (alta-chart §13, "Telling"): ~/.config/alta/alert.json written from the provider a need
   // is bound to (the chart alta-os, its need `alert`), the destination the engine recorded, the token a reference to
   // where Alta keeps it. Nothing sent, nothing typed; the undo puts back the file before. `provider` is any provider id

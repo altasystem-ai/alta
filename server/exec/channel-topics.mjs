@@ -13,6 +13,7 @@ import { boundRuntime, call } from "../runtimes/index.mjs";
 import { agentDirectory } from "../lib/agent-directory.mjs";
 import { groupOn, keepGroup, whoOn } from "../lib/paired.mjs";
 import { renderValues } from "../lib/render-values.mjs";
+import { roomsAfter } from "./channel-rooms.mjs";
 
 /** The names of the agents Alta knows, by runtime name, in the owner's language. */
 let names = {};
@@ -53,6 +54,7 @@ const CHANNELS = ["telegram"];
  * @param {import("./proc.mjs").RunCtx} [ctx]
  */
 export async function topicsAfter({ log, signal } = {}) {
+  await roomsAfter({ log, signal });
   for (const channel of CHANNELS) {
     if (!groupOn(channel)) continue;
     try {

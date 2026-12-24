@@ -50,6 +50,7 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 | [`channel.pair-approve`](#channel-pair-approve) | Approves the pairing code a chat channel sent, through the runtime. | carte de plan | macos, linux | oui |
 | [`channel.group`](#channel-group) | Routes a space's chat group to one agent, on the bot already connected: the whole group, one forum topic, or a topic the bot makes for the agent (`topic: "new"`, named `name`). The owner creates the group and adds the bot (a bot cannot create one); the run waits for it, no id to copy, and lets the person paired on the bot write there. Undone by putting the routes and senders before back. | carte de plan | macos, linux | oui |
 | [`channel.topics`](#channel-topics) | Gives each agent its own topic in the owner's group, on the bot already connected: a message in an agent's topic goes to that agent, General to the main agent. The card's `todo` says what the owner does in the service first (create the group, add the bot, turn Topics on, let it manage them), each seen done by itself. Run again, it makes the topics missing. Undone by putting the group's routes before back; the topics stay. | carte de plan | macos, linux | oui |
+| [`channel.rooms`](#channel-rooms) | Makes a channel for each agent on the owner's own server (Discord), by the bot already connected: private to the person paired, each agent answering in its own. The card gives the page where the bot is added to a server until it is on one. A second run makes only what is missing. Undone by putting the routes back; the channels made stay. | carte de plan | macos, linux | oui |
 | [`alert.connect`](#alert-connect) | Sets the owner's alert channel (`~/.config/alta/alert.json`, mode 600) from the provider a need is bound to (`provider`, any provider id, such as `need:alert`): the guard then tells the owner there by itself, even when the runtime is down. For Telegram: the owner's group the install recorded, and a reference to where Alta keeps the bot token, never the token. A provider with no alert form: the card says so and the step is Unsupported, not a failure. Undone by putting the file before back. | carte de plan | macos, linux | oui |
 | [`transcription.connect`](#transcription-connect) | Lets the runtime transcribe voice notes on this machine, with whisper-cli and the voice model the module `local-transcription` installs. Keeps an audio model or a Talk voice already set; undone by putting the settings before back. | carte de plan | macos, linux | non |
 | [`browser.signin`](#browser-signin) | Opens a window of the agent's own browser on a site of a browser need: the owner signs in there and quits the window; the password goes to the site only. The session the browser keeps is read afterwards (RFC 0038). | carte de plan | macos | non |
@@ -663,6 +664,22 @@ Gives each agent its own topic in the owner's group, on the bot already connecte
 
 ```json
 "run":  { "do": "channel.topics", "args": { "channel": "telegram" }}
+```
+
+## `channel.rooms` {#channel-rooms}
+
+Makes a channel for each agent on the owner's own server (Discord), by the bot already connected: private to the person paired, each agent answering in its own. The card gives the page where the bot is added to a server until it is on one. A second run makes only what is missing. Undone by putting the routes back; the channels made stay.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `channel` | choice | `discord` | oui |
+| `server` | text | at most 22 characters, `^[0-9]{15,22}$` | non |
+| `lang` | choice | `en`, `fr` | non |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** par le moteur · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "channel.rooms", "args": { "channel": "discord" }}
 ```
 
 ## `alert.connect` {#alert-connect}

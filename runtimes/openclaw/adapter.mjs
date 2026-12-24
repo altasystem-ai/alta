@@ -16,6 +16,7 @@
 //   bind              channel.connect | channel.pair-approve     exec/channel-connect.mjs, exec/channel-pair.mjs
 //                     channel.group (args.group: a space's group) exec/channel-group.mjs
 //                     channel.topics (args.topics: the owner's group, a topic per agent) exec/channel-topics.mjs
+//                     channel.rooms (args.rooms: one per agent)  exec/channel-rooms.mjs
 //                     runtime.bind (kind "mind")                 exec/mind-bind.mjs
 //                     runtime.bind (kind "channel", primary)     exec/channel-default.mjs (RFC 0041)
 //                     transcription.connect                      exec/transcription-connect.mjs (kind "transcription")
@@ -70,6 +71,7 @@ import toggle from "./exec/automation-toggle.mjs";
 import channelConnect, { botToken } from "./exec/channel-connect.mjs";
 import channelGroup from "./exec/channel-group.mjs";
 import channelTopics from "./exec/channel-topics.mjs";
+import channelRooms from "./exec/channel-rooms.mjs";
 import channelPair from "./exec/channel-pair.mjs";
 import channelDefault from "./exec/channel-default.mjs";
 import configSet from "./exec/config-set.mjs";
@@ -133,7 +135,7 @@ const EXECUTORS = {
   "agent.create": agentChart.byId["agent.create"], "agent.archive": agentChart.byId["agent.archive"],
   "skill.install": skillInstall, "skill.give": skillGive, "agent.render-main": mainName,
   "automation.enable": toggle.byId["automation.enable"], "automation.disable": toggle.byId["automation.disable"], "automation.run": automationRun,
-  "channel.connect": channelConnect, "channel.pair-approve": channelPair, "channel.group": channelGroup, "channel.topics": channelTopics,
+  "channel.connect": channelConnect, "channel.pair-approve": channelPair, "channel.group": channelGroup, "channel.topics": channelTopics, "channel.rooms": channelRooms,
   // A mind, or (RFC 0041) the channel OpenClaw sends its automatic messages to.
   "runtime.bind": runtimeBind,
   "runtime.recover": recover, "runtime.link": link, "runtime.rollback": rollback, "agent.message": agentMessage,
@@ -312,12 +314,12 @@ const verbs = {
     [{ on: "automation.enable", off: "automation.disable", once: "automation.run" }[i.state], { key: i.key }]),
   // A space's group (`args.group`, its runtime name) routed to one agent (`args.agent`), the whole group or one topic;
   // `args.group` alone (channel.connect, channel.pair-approve of a group) acts on the one bot every group shares.
-  bind: verb(["channel.connect", "channel.pair-approve", "channel.group", "channel.topics", "runtime.bind", "transcription.connect", "browser.signin"], i =>
+  bind: verb(["channel.connect", "channel.pair-approve", "channel.group", "channel.topics", "channel.rooms", "runtime.bind", "transcription.connect", "browser.signin"], i =>
     i.kind === "browser" ? (i.provider === "agent-chrome" && typeof i.args?.site === "string" ? ["browser.signin", { site: i.args.site }] : null)
       : i.kind === "mind" ? ["runtime.bind", { kind: "mind", provider: i.provider, ...(i.primary === true ? { primary: true } : {}) }]
       : i.kind === "transcription" ? (i.provider === "local" ? ["transcription.connect", { provider: "local", ...(i.args ?? {}) }] : null)
       : i.kind === "channel" && i.primary === true ? ["runtime.bind", { kind: "channel", provider: i.provider, primary: true, ...(typeof i.args?.to === "string" ? { to: i.args.to } : {}) }]
-      : i.kind !== "channel" ? null : i.args?.topics === true ? ["channel.topics", { channel: i.provider, ...i.args }] : i.args?.agent !== undefined ? ["channel.group", { channel: i.provider, ...i.args }] : i.args?.code !== undefined ? ["channel.pair-approve", { channel: i.provider, code: i.args.code }] : ["channel.connect", { channel: i.provider }]),
+      : i.kind !== "channel" ? null : i.args?.topics === true ? ["channel.topics", { channel: i.provider, ...i.args }] : i.args?.rooms === true ? ["channel.rooms", (({ rooms: _r, ...rest }) => ({ channel: i.provider, ...rest }))(i.args)] : i.args?.agent !== undefined ? ["channel.group", { channel: i.provider, ...i.args }] : i.args?.code !== undefined ? ["channel.pair-approve", { channel: i.provider, code: i.args.code }] : ["channel.connect", { channel: i.provider }]),
   repair: verb(["runtime.recover", "runtime.link", "runtime.rollback"], i => [i.kind, i.args ?? {}]),
   // `session` (optional): the session key the turn goes to, scoped to the agent (`--session-key`); absent, its main session.
   send: verb(["agent.message"], i => ["agent.message", { agent: i.agent, text: i.text, ...(typeof i.session === "string" && i.session ? { session: i.session } : {}), ...(Number.isFinite(i.timeoutMs) && i.timeoutMs > 0 ? { timeoutMs: i.timeoutMs } : {}) }]),
