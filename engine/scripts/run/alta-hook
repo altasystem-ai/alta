@@ -172,7 +172,7 @@ def fake_registry():
             "hooks": {k: {"command": v} for k, v in cmd.items()}}
 
 
-# The TOML subset parser stays for a module's own private configuration (the briefing's briefs.default.toml).
+# The TOML subset parser stays for a module's own private configuration.
 SUBSET_SAMPLE = """# a module's private configuration
 title = "{owner_display} {kind} {date}"
 pattern = '^/[^\\n]{0,80}$'

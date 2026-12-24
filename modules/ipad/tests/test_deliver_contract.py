@@ -1,13 +1,10 @@
 #!/usr/bin/env -S /usr/bin/python3 -I
 """Contract test of the `deliver` backends, version 1 (DELIVER.md): put and pull of every backend that declares
 `provides.deliver = 1` in its chart (chart.json, package.module), on fixtures. The remarkable backend is the module
-remarkable-tools next to this one, the briefing hook the module briefing next to this one
-(<modules dir>/briefing); a missing one is a SKIP. No network, no device: a temp HOME with a fake
-rmapi and a fake rmc for the reMarkable, a temp iCloud Drive root and a fake brctl for the iPad. Also checks the
-optional BRIEFING_DELIVERY_TARGET hook of briefing-render.sh (briefing workflow) (default path unchanged) when Chrome is
-installed. Needs ~/.local/share/rmc-venv/bin/python (pymupdf) for the fixtures and the page diff; without it those
-cases are skipped with a SKIP line. Run: /usr/bin/python3 -I tests/test_deliver_contract.py [--no-render] (--no-render skips the Chrome cases; the
-MANIFEST check of module ipad uses it). Exit 0 = all passed."""
+remarkable-tools next to this one; a missing one is a SKIP. No network, no device: a temp HOME with a fake
+rmapi and a fake rmc for the reMarkable, a temp iCloud Drive root and a fake brctl for the iPad. Needs
+~/.local/share/rmc-venv/bin/python (pymupdf) for the fixtures and the page diff; without it those cases are skipped with a
+SKIP line. Run: /usr/bin/python3 -I tests/test_deliver_contract.py. Exit 0 = all passed."""
 import json, os, shutil, stat, subprocess, sys, tempfile, zipfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))

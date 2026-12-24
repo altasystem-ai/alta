@@ -11,7 +11,7 @@ start prints `ALREADY ...` and nothing else when today's brief is there: nothing
 the inputs (briefing-collect.sh or bedtime-collect.sh, for the sections the owner keeps) and what the agent remembers: its
 MEMORY.md and its notes of yesterday and today, which a scheduled run is not given by itself.
 
-What to write, and in which file, is said by `alta-output start briefing <edition>`.
+What to write, and in which file, is said by `alta-output start briefing <edition>`, on the line `WRITE`.
 
 finish prints one line per part: `WRITTEN OK|FAIL ...`, `AUDIO OK|FAIL|NONE ...`, `NOTES OK|FAIL ...`. Each part is done
 once a day: run again, what is done stays done and what failed is tried again. A failed audio brief never holds the
@@ -171,6 +171,7 @@ def start(b):
     path = Path(out.strip().splitlines()[-1]) if code == 0 and out.strip() else None
     # What the brief may name: a channel nobody is connected on cannot be answered on.
     print(f"CHANNELS {', '.join(c for c in CHANNELS if recipient(c)) or 'none'} (the only ones the owner can be reached or answer on: the brief names no other)")
+    print(f"WRITE {OUTPUT} start briefing {b.edition}")
     print(f"THEN {Path(sys.argv[0]).absolute()} finish {b.kind}\n")
     print(tail(path, 60000) if path else f"# Inputs\nThe inputs could not be gathered ({(err.strip().splitlines() or ['no reason given'])[-1][:200]}): say so in the brief.")
     notes = [("MEMORY.md", WORKSPACE / "MEMORY.md")] + [(f"Notes of {d}", WORKSPACE / "memory" / f"{d}.md") for d in (b.date - dt.timedelta(days=1), b.date)]

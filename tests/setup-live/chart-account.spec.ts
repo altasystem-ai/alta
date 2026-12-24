@@ -188,7 +188,7 @@ test("a setting changed: the chart says its state at once, with no guard round",
   await part(page, "install").click({ timeout: 30_000 });
   await expect(page.locator("#charts")).toHaveAttribute("data-phase", "done", { timeout: 60_000 });
   await expect.poll(brief, { timeout: 10_000 }).toBe("1 healthy");
-  await page.goto(`${base}/?t=${token}#charts/briefing/change/section-weather`);
+  await page.goto(`${base}/?t=${token}#charts/briefing/change/evening`);
   await page.getByRole("radio", { name: "Off" }).click({ timeout: 30_000 });
   // The page opens before the parts are read: it asks again, and does not stay on "Unknown".
   let early = 0;
