@@ -1,0 +1,3 @@
+NEW _sources/poe-studnia-i-wahad-o/wolne-lektury-studnia-i-wahadlo.epub epub md5 864d4d6f54414c12362d5ff9419250a9
+OK next: extract chapters from /home/dev/connector-dev/library/_sources/poe-studnia-i-wahad-o/wolne-lektury-studnia-i-wahadlo.epub (slug poe-studnia-i-wahad-o)
+END

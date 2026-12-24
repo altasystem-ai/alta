@@ -2,6 +2,8 @@
 
 A **connector** (called a *channel* in the code) is one Python file that teaches `library-fetch` how to find books in one source and fetch one file from it. The core takes care of the rest: config, ranking, caching search results, the licence gate, DRM detection, where files land, `source.json`, the purchase limits and the spend log.
 
+New to this? The tutorial [Write a book connector](https://docs.altasystem.ai/charts/guides/library-connector) goes from an empty file to a first book, and holds a prompt that asks an agent to do it. This page is the reference.
+
 This guide is written for humans and for agents. An agent that follows it end to end should produce a connector that passes `library-fetch contract`.
 
 ## 1. Where connectors live
@@ -178,4 +180,4 @@ A core connector also needs an offline unit test in `library_fetch/selftest.py` 
 - [ ] No secret, account email, device id or personal path in the file. Secrets are referenced by name only.
 - [ ] `available()` makes no network call. `fetch()` writes one file inside `dest` only.
 - [ ] Paid: `purchase()` re-quotes and aborts above `max_price`; one order per call; buy is gated by approval in your runtime.
-- [ ] Core only: added to `ALL` in `channels/__init__.py`, has a selftest, and has a line in README "Core connectors".
+- [ ] Core only: added to `ALL` in `channels/__init__.py`, has a selftest, and its hosts are in `external.services` (`book-sources`) of `modules/library/chart.json`.
