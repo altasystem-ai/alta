@@ -48,6 +48,19 @@ Le chart est plus court, et un propriétaire dont la machine pense avec un modè
 
 Laisser les valeurs par défaut de côté : pas de `"reuse": "owner"`, pas de `"optional": false`. Lint en avertit (<ErrorRef id="chart.need-default" />).
 
+### Demandé avec les mots du chart
+
+Un besoin pose sa question avec les mots du moteur. Quand la question appartient au chart (« Un brief audio aussi ? »), l'écrire comme une valeur à choix et nommer cette valeur dans le besoin :
+
+```json
+"values": { "audio-channel": { "kind": "choice", "label": { "en": "An audio brief too?", "fr": "Un brief audio aussi ?" }, "default": "none",
+  "choices": [ { "id": "none", "label": { "en": "No audio brief", "fr": "Pas de brief audio" } },
+               { "id": "telegram", "label": { "en": "Telegram", "fr": "Telegram" } } ] } },
+"needs": { "channel": { "from": "$audio-channel" } }
+```
+
+Chaque choix est `none` ou un fournisseur de la table ci-dessous. Le fournisseur choisi apporte ses connexions et son service en ligne ; les autres n'apportent rien. La réponse est une valeur : elle se lit `$audio-channel`. Cela vaut pour un canal, une voix, une transcription et des embeddings (<ErrorRef id="chart.need-from" />).
+
 ## Où un besoin est nommé
 
 Toujours la chaîne entière `"need:<id>"` :
@@ -86,6 +99,7 @@ Une valeur ne choisit jamais un fournisseur. Un choix « Claude ou local ? » es
 | `postgres-existing` | base de données | oui : le Postgres déjà présent sur la machine ; une base y est ajoutée, rien d'autre n'y est modifié | son mot de passe, seulement quand ce Postgres refuse l'utilisateur du propriétaire |
 | `qwen3-tts` | voix | oui : le chart `local-voice` l'installe ; il faut 16 Go de mémoire et 4 Go de disque | aucun |
 | `openai-speech` | voix | non : le texte à lire part vers l'API OpenAI | une clé de l'API OpenAI payante |
+| `elevenlabs-speech` | voix | non : le texte à lire part chez ElevenLabs | une clé de l'API ElevenLabs |
 | `whisper` | transcription | oui : le chart `local-transcription` l'installe ; il faut 600 Mo de disque | aucun |
 | `openai-transcription` | transcription | non : l'enregistrement part vers l'API OpenAI | une clé de l'API OpenAI payante |
 

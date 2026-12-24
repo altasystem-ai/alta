@@ -139,7 +139,9 @@ describe("the chart asks for the written brief, the audio brief and the times", 
     // Announced, never picked.
     expect(c.values["delivery-target"].choices.filter((x: any) => x.soon).map((x: any) => x.id)).toEqual(["kindle"]);
     expect(ids("audio-channel")).toEqual(["none", "telegram", "whatsapp", "slack", "discord"]);
-    expect(c.needs).toBeUndefined();
+    // Both are asked in the words of the chart; what a provider brings is never written by hand.
+    expect(Object.values(c.needs).map((n: any) => n.from)).toEqual(["$audio-channel", "$audio"]);
+    expect(Object.keys(c.signins)).toEqual(["remarkable"]);
   });
   it("the voice is asked for an audio brief only, on this Mac or online", () => {
     expect(ids("audio")).toEqual(["local", "openai", "elevenlabs"]);

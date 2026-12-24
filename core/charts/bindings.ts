@@ -8,6 +8,7 @@ import { isProjectChart } from "../projects/chart";
 import type { Check } from "../steps/checks";
 import type { AliveProof, Chart, ChartAgent, ChartPart, Signin } from "./chart";
 import { bindingValues, bindsRuntime, needRefOf, needsOf, provider, resolveCheckNeeds, type Binding, type Provider } from "./needs";
+import { withAsked } from "./asked";
 import type { Repair } from "./repairs";
 import { runtimeById } from "../runtimes/registry";
 import { bindRuntime } from "../runtimes/select";
@@ -145,6 +146,7 @@ export function boundProof(c: Pick<Chart, "id">, bindings: Record<string, Bindin
 export function expandChart(c: Chart, bindings: Record<string, Binding>, o: ExpandOptions = {}): Chart {
   // A bundle (RFC 0037): nothing to bind, its ready proofs generated, one chart check per member.
   if (isBundle(c)) return withBundleProofs(c);
+  c = withAsked(c);
   const carries = o.carries ?? (() => true);
   const needs = needsOf(c);
   const signins: Record<string, Signin> = { ...(c.signins ?? {}) };

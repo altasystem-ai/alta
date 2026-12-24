@@ -5,6 +5,7 @@
 import { CHART_ID, type Catalog, type CatalogEntry } from "./catalog";
 import { CHART_KINDS, isContentChart, RESERVED_PREFIXES, reservedPrefix } from "./chart";
 import { compare, parseVersion } from "./semver";
+import { withAsked } from "./asked";
 import { candidates, NEED_KINDS, needsOf, PROVIDER_IDS, sitesOf, type NeedKind } from "./needs";
 import { supports, type Host, type Support } from "../platform/platform";
 
@@ -315,7 +316,7 @@ type Json = Record<string, any>;
  * field existed has none, and a malformed entry is left out (the chart's own lint reports it).
  */
 export function servicesOf(chart: Json): IndexService[] {
-  const list = chart?.external?.services;
+  const list = withAsked(chart)?.external?.services;
   if (!Array.isArray(list)) return [];
   return list.filter(isObj).filter(s => typeof s.id === "string" && typeof s.name === "string").map((s: Json): IndexService => ({
     id: s.id, name: s.name,

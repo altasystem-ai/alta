@@ -48,6 +48,19 @@ The chart is shorter, and an owner whose machine thinks with a model on the mach
 
 Leave the defaults out: no `"reuse": "owner"`, no `"optional": false`. Lint warns about them (<ErrorRef id="chart.need-default" />).
 
+### Asked in the words of the chart
+
+A need asks its question in the engine's words. When the question belongs to your chart ("An audio brief too?"), write it as a choice value and name that value in the need:
+
+```json
+"values": { "audio-channel": { "kind": "choice", "label": { "en": "An audio brief too?", "fr": "Un brief audio aussi ?" }, "default": "none",
+  "choices": [ { "id": "none", "label": { "en": "No audio brief", "fr": "Pas de brief audio" } },
+               { "id": "telegram", "label": { "en": "Telegram", "fr": "Telegram" } } ] } },
+"needs": { "channel": { "from": "$audio-channel" } }
+```
+
+Each choice is `none` or a provider of the table below. The provider picked brings its sign-ins and its online service; the others bring nothing. The answer is a value: read it as `$audio-channel`. This works for a channel, a voice, a transcription and embeddings (<ErrorRef id="chart.need-from" />).
+
 ## Where a need is named
 
 Always the whole string `"need:<id>"`:
@@ -86,6 +99,7 @@ A value never picks a provider. A choice "Claude or local?" is a need; lint says
 | `postgres-existing` | database | yes: the Postgres already on the machine; a database is added, nothing else of it is changed | its password, only when that Postgres refuses the owner's user |
 | `qwen3-tts` | speech | yes: the chart `local-voice` installs it; needs 16 GB of memory and 4 GB of disk | none |
 | `openai-speech` | speech | no: the text to read goes to the OpenAI API | a paid OpenAI API key |
+| `elevenlabs-speech` | speech | no: the text to read goes to ElevenLabs | an ElevenLabs API key |
 | `whisper` | transcription | yes: the chart `local-transcription` installs it; needs 600 MB of disk | none |
 | `openai-transcription` | transcription | no: the recording goes to the OpenAI API | a paid OpenAI API key |
 

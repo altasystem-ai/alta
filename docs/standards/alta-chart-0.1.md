@@ -475,7 +475,7 @@ Rules:
   changed later on the chart's page. The hour an automation of the main agent runs at (`schedule.daily: "$<id>"`, §9) is
   asked too, its default proposed.
 - A value never picks a provider: that is a need (section 4a). A choice of two providers, or a value read from
-  `answers.default_model` or `answers.channel`, is a warning (`chart.need-instead`).
+  `answers.default_model` or `answers.channel`, is a warning (`chart.need-instead`), unless a need names it (`from`).
 - A `choice` follows the choice rules shared by every format with choices: at most one `recommended` per host, at
   least one choice that can be picked on every reference host and on the smallest machine (`choice.recommended`,
   `choice.none-on-host`).
@@ -538,6 +538,7 @@ Need {
   reuse?: "ask"                     ask each time, even when the owner has a default ("owner" is the default)
   optional?: true                   the chart works without it; it asks for no connection by itself (rule 2 below)
   sites?: string[]                  a browser only: the sites where the agent must be signed in (host names)
+  from?: "$<value>"                 a choice value of the chart asks it (below); then only why and features
 }
 ```
 
@@ -567,6 +568,16 @@ database to keep its data." / « Il a besoin d'une base de données pour garder 
 to read its texts aloud." / « Il a besoin d'une voix pour lire ses textes à voix haute. »; transcription "It needs a
 way to turn voice notes into text." / « Il a besoin d'un moyen de transformer les messages vocaux en texte. » Speech
 and transcription have no feature in this version.
+
+**A need asked by a value** (RFC 0064). `"channel": { "from": "$audio-channel" }`: a choice value of the chart asks the
+question in the chart's own words, at its own place. Each choice is `none`, or a provider of the kind by its id or by
+the engine's word for it (`telegram`; `local` and `openai` for a voice), with every `features` of the need. Each
+provider brings its sign-ins, its online service (`need-<provider>`) and the chart that puts it on the machine from
+its row, held by the answer that names it (`when`); what the chart writes itself under the same id stays. The first
+sign-in says the provider's sentence, then the need's `why`. The answer is a value: read as `$audio-channel`, tested by
+`when: { "value": … }`. Nothing is bound: the owner's default is neither read nor changed, no need step is made, and
+`need:<id>` names no need. A channel, a voice, a transcription or embeddings only; `accept`, `prefer`, `default`,
+`reuse`, `optional`, `model`, `tier` and `sites` are refused with it (`chart.need-from`). Code: `core/charts/asked.ts`.
 
 **A mind's tier** (closed, `MIND_TIERS`, RFC 0028). `tier` says how strong a model the agent needs, never which one:
 `light` (mechanical tasks: formats, names, checklists), `mid` (well-scoped tasks, volume), `strong` (everyday work,
@@ -728,6 +739,7 @@ from a chart.
 | `voyage` | embeddings | no | none | Voyage AI (`api.voyageai.com`), paid, files | `signin.cli` voyage, flow `secret` (a key) | `embeddings { provider: voyage }` | `signin.again` |
 | `qwen3-tts` | speech | yes; needs 16 GB of memory and 4 GB of disk; put there by the chart `local-voice` | none | none | none | `service { url: http://127.0.0.1:8797/ }` (the server of `local-voice`) | none |
 | `openai-speech` | speech | no | none | OpenAI API (`api.openai.com`), paid, prompts | `signin.cli` openai, flow `secret` (a key) | `signin { tool: openai }` | `signin.again` |
+| `elevenlabs-speech` | speech | no | none | ElevenLabs (`api.elevenlabs.io`), paid, prompts | `signin.cli` elevenlabs, flow `secret` (a key) | `signin { tool: elevenlabs }` | `signin.again` |
 | `whisper` | transcription | yes; about 600 MB of disk; put there by the chart `local-transcription` | none | none | none | `transcription { local: true }` | none |
 | `openai-transcription` | transcription | no | none | OpenAI API (`api.openai.com`), paid, audio | `signin.cli` openai, flow `secret` (a key) | `signin { tool: openai }` | `signin.again` |
 

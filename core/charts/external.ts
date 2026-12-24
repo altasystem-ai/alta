@@ -14,6 +14,7 @@ import { repairKind } from "./repairs";
 import { holds, needKey, refOf, whenProblems, withDefaults, type Value, type When } from "./values";
 import { RUNTIMES } from "../runtimes/registry";
 import { netTools } from "../runtimes/tools";
+import { withAsked } from "./asked";
 import { candidates, isNeedRef, needRefOf, needService, needsOf, provider, siteService, sitesOf } from "./needs";
 import { mcpNet } from "./mcp";
 
@@ -334,7 +335,7 @@ function toolNet(tool: unknown, flow: unknown, hostsArg: unknown): { net: Servic
 
 // ---------------------------------------------------------------- levels
 
-const servicesOf = (c: ChartLike): ExternalService[] => (isObj(c.external) && Array.isArray(c.external.services) ? (c.external.services as ExternalService[]).filter(isObj) as ExternalService[] : []);
+const servicesOf = (raw: ChartLike): ExternalService[] => { const c = withAsked(raw); return (isObj(c.external) && Array.isArray(c.external.services) ? (c.external.services as ExternalService[]).filter(isObj) as ExternalService[] : []); };
 /** The services the bound providers of the needs add (generated from the provider table, never declared). */
 export function needServices(c: ChartLike, chosen: Record<string, unknown>): (ExternalService & { need: string })[] {
   const out: (ExternalService & { need: string })[] = [];

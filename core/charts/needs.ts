@@ -25,7 +25,7 @@ export const NEED_FEATURES: Readonly<Record<NeedKind, readonly string[]>> = {
   transcription: [],
 };
 export const NEED_ID = /^[a-z][a-z0-9-]{0,31}$/;
-export const NEED_KEYS = ["$comment", "kind", "why", "accept", "model", "tier", "features", "prefer", "default", "reuse", "optional", "sites"] as const;
+export const NEED_KEYS = ["$comment", "kind", "why", "accept", "model", "tier", "features", "prefer", "default", "reuse", "optional", "sites", "from"] as const;
 /**
  * How strong a model a mind need asks for (RFC 0028, closed): the agent is given the model of that tier of the
  * provider the need is bound to (`Provider.tiers`). A mind need with neither `tier` nor `model` takes `strong`.
@@ -80,6 +80,8 @@ export interface Need {
   optional?: boolean;
   /** A browser only: the sites where the agent must be signed in (host names, one sign-in step each). */
   sites?: string[];
+  /** "$<value>": a choice value of the chart asks it, each answer naming a provider (RFC 0064, asked.ts). */
+  from?: string;
 }
 export type NeedDecl = Need | true;
 /** A need with its kind known and its defaults filled. */
@@ -388,6 +390,15 @@ export const PROVIDERS: readonly Provider[] = [
     repairs: [{ id: "need-openai-speech-again", kind: "signin.again", args: { signin: "need-openai-speech" } }],
     phrase: t("with the OpenAI API", "avec l'API OpenAI"),
   },
+  {
+    id: "elevenlabs-speech", kind: "speech", label: t("ElevenLabs voice", "Voix ElevenLabs"), features: [], local: false, word: "elevenlabs",
+    service: { name: "ElevenLabs", hosts: ["api.elevenlabs.io"], account: "paid", homepage: "https://elevenlabs.io" },
+    signins: [{ id: "need-elevenlabs-speech", use: "signin.cli", args: { tool: "elevenlabs", flow: "secret" }, proof: { type: "signin", tool: "elevenlabs" } as Check,
+      why: t("Connect the ElevenLabs API key.", "Connecter la clé de l'API ElevenLabs.") }],
+    proof: { type: "signin", tool: "elevenlabs" } as Check,
+    repairs: [{ id: "need-elevenlabs-speech-again", kind: "signin.again", args: { signin: "need-elevenlabs-speech" } }],
+    phrase: t("with the ElevenLabs API", "avec l'API ElevenLabs"),
+  },
   // Transcription (RFC 0019): voice notes turned into text. `whisper` is whisper-cli and the model the chart
   // `local-transcription` downloads (about 550 MB), bound into the runtime by `transcription.connect`. Online, the
   // OpenAI API: the recording goes there.
@@ -462,12 +473,19 @@ export function inferredKind(id: string): NeedKind | undefined {
   return id.includes("-") && (NEED_KINDS as readonly string[]).includes(pre) ? (pre as NeedKind) : undefined;
 }
 
-/** The needs of a chart, kinds known and defaults filled (a need of unknown kind is left out: lint reports it). */
+/** The provider of a kind an answer of the chart names: its id, or the engine's word for it (`local`, `openai`). */
+export const choiceProvider = (kind: NeedKind, id: unknown): Provider | undefined =>
+  providersOf(kind).find(p => p.id === id) ?? providersOf(kind).find(p => p.word === id && p.word !== NO_PROVIDER);
+
+/**
+ * The needs of a chart the engine binds, kinds known and defaults filled (a need of unknown kind is left out: lint
+ * reports it; so is one a value of the chart asks, `from`: its answer binds it, asked.ts).
+ */
 export function needsOf(c: { needs?: unknown }): Record<string, NeedOf> {
   const out: Record<string, NeedOf> = {};
   for (const [id, d] of Object.entries(isObj(c?.needs) ? c.needs : {})) {
     const kind = needKindOf(id, d);
-    if (!kind || (d !== true && !isObj(d))) continue;
+    if (!kind || (d !== true && !isObj(d)) || (isObj(d) && d.from !== undefined)) continue;
     const n = (d === true ? {} : d) as Need;
     out[id] = { ...n, id, kind, why: n.why ?? NEED_WHY[kind], reuse: n.reuse === "ask" ? "ask" : "owner", optional: n.optional === true };
   }

@@ -71,7 +71,7 @@ describe("the kinds speech and transcription", () => {
     expect(NEED_DATA.transcription).toBe("audio");
   });
   it("speech: a voice on this machine first, OpenAI online; transcription: whisper first, OpenAI online", () => {
-    expect(providersOf("speech").map(p => p.id)).toEqual(["qwen3-tts", "openai-speech"]);
+    expect(providersOf("speech").map(p => p.id)).toEqual(["qwen3-tts", "openai-speech", "elevenlabs-speech"]);
     expect(providersOf("transcription").map(p => p.id)).toEqual(["whisper", "openai-transcription"]);
     expect(provider("qwen3-tts")).toMatchObject({ local: true, resources: { memory: "16Gi", disk: "4Gi" }, signins: [] });
     expect(provider("whisper")).toMatchObject({ local: true, proof: { type: "transcription", local: true } });
@@ -87,17 +87,17 @@ describe("the kinds speech and transcription", () => {
   });
   it("bind recommends the voice on this machine from 16 GB, and keeps it greyed below", () => {
     const c = { needs: { speech: { prefer: ["qwen3-tts", "openai-speech"] } } };
-    expect(bind(c, {}, host(24)).speech).toMatchObject({ status: "choose", provider: "qwen3-tts", candidates: ["qwen3-tts", "openai-speech"] });
-    expect(bind(c, {}, host(8)).speech).toMatchObject({ provider: "openai-speech", candidates: ["openai-speech"], tooBig: ["qwen3-tts"] });
+    expect(bind(c, {}, host(24)).speech).toMatchObject({ status: "choose", provider: "qwen3-tts", candidates: ["qwen3-tts", "openai-speech", "elevenlabs-speech"] });
+    expect(bind(c, {}, host(8)).speech).toMatchObject({ provider: "openai-speech", candidates: ["openai-speech", "elevenlabs-speech"], tooBig: ["qwen3-tts"] });
     expect(bindingWords(bind(c, {}, host(24)).speech).en).toBe("Read aloud with a voice on this machine");
     expect(bindingWords({ ...bind(c, {}, host(24)).speech, provider: "whisper", kind: "transcription" }).fr).toBe("Messages vocaux transcrits sur cette machine");
   });
   it("an optional voice with no provider connected is asked unticked; ticked, its connection comes with it", () => {
     const c = { needs: { speech: { optional: true, prefer: ["qwen3-tts", "openai-speech"] } } };
     const off = bind(c, {}, host(8)).speech;
-    expect(off).toMatchObject({ status: "skip", rule: 2, candidates: ["openai-speech"] });
+    expect(off).toMatchObject({ status: "skip", rule: 2, candidates: ["openai-speech", "elevenlabs-speech"] });
     const st = needStep("brief", off)!;
-    expect(st.choices!.map(x => x.id)).toEqual(["none", "openai-speech", "qwen3-tts"]);
+    expect(st.choices!.map(x => x.id)).toEqual(["none", "openai-speech", "elevenlabs-speech", "qwen3-tts"]);
     expect(st.choices![0]).toMatchObject({ recommended: true });
     expect(canPick(off, "none") && canPick(off, "openai-speech") && !canPick(off, "qwen3-tts")).toBe(true);
     // Ticked: the owner's pick binds it, to connect (rule 0).
@@ -135,7 +135,7 @@ describe("a voice a chart puts on the machine", () => {
 describe("an optional voice with a key already there", () => {
   it("the OpenAI API key of the memory makes the online voice connected: bound with no question on a small Mac", () => {
     const chart = { needs: { speech: { optional: true, prefer: ["qwen3-tts", "openai-speech"] } } };
-    expect(bind(chart, {}, host(8)).speech).toMatchObject({ status: "skip", candidates: ["openai-speech"], tooBig: ["qwen3-tts"] });
+    expect(bind(chart, {}, host(8)).speech).toMatchObject({ status: "skip", candidates: ["openai-speech", "elevenlabs-speech"], tooBig: ["qwen3-tts"] });
     expect(bind(chart, { connected: ["openai"] }, host(8)).speech).toMatchObject({ status: "bound", provider: "openai-speech", rule: 3 });
     expect(bind(chart, { connected: ["voyage"] }, host(8)).speech.status).toBe("skip");
   });

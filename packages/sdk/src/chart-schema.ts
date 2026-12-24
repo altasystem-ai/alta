@@ -82,6 +82,7 @@ export const CHART_DEFS: Record<string, Schema> = {
     default: d("A candidate bound with no question when the owner has no default of the kind (a provider of its kind, inside `accept`; never with `model`). `prefer` recommends (asked, preselected); `default` decides (bound, shown with \"change\").", { enum: [...PROVIDER_IDS] }),
     reuse: d("`ask`: always ask the owner. Absent: reuse the owner's own choice.", { enum: ["owner", "ask"] }),
     optional: d("True: the chart works without it.", { type: "boolean" }),
+    from: d("A choice value of the chart asks this need, written `$<value>`: each of its answers is a provider of the kind, or `none` (RFC 0064). A channel, a voice, a transcription or embeddings only; no other key but `why` and `features`.", str({ pattern: "^\\$[a-z][a-z0-9-]*$" })),
     sites: d(`A browser only: the sites where the agent must be signed in, host names such as mail.google.com (1 to ${MAX_SITES}, no wildcard). Each one is a sign-in step and an online service.`, arr(str({ pattern: "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$" }), { minItems: 1, maxItems: MAX_SITES, uniqueItems: true })),
   })] }),
   chartSource: d("Where a community chart comes from: a git repository pinned on a full commit, with the digest of the chart tree.", obj({

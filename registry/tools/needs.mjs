@@ -117,7 +117,8 @@ var NEED_KEYS = [
 	"default",
 	"reuse",
 	"optional",
-	"sites"
+	"sites",
+	"from"
 ];
 /**
 * How strong a model a mind need asks for (RFC 0028, closed): the agent is given the model of that tier of the
@@ -926,6 +927,43 @@ var PROVIDERS = [
 		phrase: t("with the OpenAI API", "avec l'API OpenAI")
 	},
 	{
+		id: "elevenlabs-speech",
+		kind: "speech",
+		label: t("ElevenLabs voice", "Voix ElevenLabs"),
+		features: [],
+		local: false,
+		word: "elevenlabs",
+		service: {
+			name: "ElevenLabs",
+			hosts: ["api.elevenlabs.io"],
+			account: "paid",
+			homepage: "https://elevenlabs.io"
+		},
+		signins: [{
+			id: "need-elevenlabs-speech",
+			use: "signin.cli",
+			args: {
+				tool: "elevenlabs",
+				flow: "secret"
+			},
+			proof: {
+				type: "signin",
+				tool: "elevenlabs"
+			},
+			why: t("Connect the ElevenLabs API key.", "Connecter la clé de l'API ElevenLabs.")
+		}],
+		proof: {
+			type: "signin",
+			tool: "elevenlabs"
+		},
+		repairs: [{
+			id: "need-elevenlabs-speech-again",
+			kind: "signin.again",
+			args: { signin: "need-elevenlabs-speech" }
+		}],
+		phrase: t("with the ElevenLabs API", "avec l'API ElevenLabs")
+	},
+	{
 		id: "whisper",
 		kind: "transcription",
 		label: t("Whisper, on this machine", "Whisper, sur cette machine"),
@@ -1033,12 +1071,17 @@ function inferredKind(id) {
 	const pre = id.split("-")[0];
 	return id.includes("-") && NEED_KINDS.includes(pre) ? pre : void 0;
 }
-/** The needs of a chart, kinds known and defaults filled (a need of unknown kind is left out: lint reports it). */
+/** The provider of a kind an answer of the chart names: its id, or the engine's word for it (`local`, `openai`). */
+var choiceProvider = (kind, id) => providersOf(kind).find((p) => p.id === id) ?? providersOf(kind).find((p) => p.word === id && p.word !== "none");
+/**
+* The needs of a chart the engine binds, kinds known and defaults filled (a need of unknown kind is left out: lint
+* reports it; so is one a value of the chart asks, `from`: its answer binds it, asked.ts).
+*/
 function needsOf(c) {
 	const out = {};
 	for (const [id, d] of Object.entries(isObj(c?.needs) ? c.needs : {})) {
 		const kind = needKindOf(id, d);
-		if (!kind || d !== true && !isObj(d)) continue;
+		if (!kind || d !== true && !isObj(d) || isObj(d) && d.from !== void 0) continue;
 		const n = d === true ? {} : d;
 		out[id] = {
 			...n,
@@ -1497,4 +1540,4 @@ function needService(needId, p, optional = false) {
 		need: needId
 	};
 }
-export { ALERT_PROVIDERS, CONNECTION_KINDS, DEFAULT_TIER, DIRECTIONS, KIND_DIRECTIONS, MAX_SITES, MIND_TIERS, NEED_CONNECTION, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, NO_PROVIDER, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_CHANNELS, RUNTIME_BOUND_MINDS, SIGNIN_BROWSER, TIER_WORDS, alertProvider, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, canPick, candidates, checkNeedRefs, factsWords, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providerConnection, providerWord, providersOf, resolveCheckNeeds, siteService, siteSignins, sitesOf, tierModel, tooBig, withCheckArg };
+export { ALERT_PROVIDERS, CONNECTION_KINDS, DEFAULT_TIER, DIRECTIONS, KIND_DIRECTIONS, MAX_SITES, MIND_TIERS, NEED_CONNECTION, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, NO_PROVIDER, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_CHANNELS, RUNTIME_BOUND_MINDS, SIGNIN_BROWSER, TIER_WORDS, alertProvider, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, canPick, candidates, checkNeedRefs, choiceProvider, factsWords, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providerConnection, providerWord, providersOf, resolveCheckNeeds, siteService, siteSignins, sitesOf, tierModel, tooBig, withCheckArg };
