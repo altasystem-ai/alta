@@ -323,7 +323,8 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
     };
   };
 
-  async function turn(h, text, context) {
+  /** One turn. `at`: when the owner's words came in, before the runtime opened their session (default: now). */
+  async function turn(h, text, context, at = iso()) {
     h.live = true;
     setState(h, "running");
     try {
@@ -333,7 +334,7 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
         const quiet = { ...lent(h), update: () => {} };
         try { await verb(h.runtime, "session.load", { session: h.rid, cwd: h.cwd ?? runtime.locate(h.runtime, h.rs.agent)?.work ?? home }, quiet); h.dead = false; } finally { h.replay = null; }
       }
-      apply(h, S.ownerItem(h.shown, text, iso()));
+      apply(h, S.ownerItem(h.shown, text, at));
       const r = await verb(h.runtime, "session.prompt", { session: h.rid, text, ...(context ? { context } : {}) });
       settleAsk(h, CANCELLED);
       apply(h, S.endTurn(h.shown, r.stop !== "cancelled"));
@@ -361,6 +362,7 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
 
   /** @param {{ space?: string, agent?: { chart?: string, agent?: string }, project?: string, text?: string }} [q] */
   async function create({ space, agent, project, text } = {}) {
+    const asked = iso();
     checkText(text);
     if (!SP.isSpaceId(space) || !spaces.list().some(s => s.id === space)) throw refuse(404, `no space ${String(space)}`, { reason: "NoSpace" });
     if (!isObj(agent) || typeof agent.chart !== "string" || typeof agent.agent !== "string") throw refuse(400, "agent: { chart, agent }");
@@ -392,11 +394,12 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
     held.set(h.rid, h);
     try { keep(`${rt}/${h.rid}`, { ...(cwd ? { cwd } : {}), title: h.shown.title, at }); } catch { /* not kept: the row then says what the runtime says */ }
     listed = null;
-    void turn(h, text, context);
+    void turn(h, text, context, asked);
     return { session: (await view(h)).session };
   }
 
   async function send(id, text) {
+    const asked = iso();
     checkText(text);
     const h = await open(id);
     clearTimeout(h.timer);
@@ -405,7 +408,7 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
       h.queue.push(text);
       return {};
     }
-    void turn(h, text);
+    void turn(h, text, undefined, asked);
     return {};
   }
 
