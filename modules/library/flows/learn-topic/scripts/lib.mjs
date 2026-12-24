@@ -1,5 +1,6 @@
 // What the scripts of this flow share: the step's input, the library's folder, the names of things.
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join, sep } from "node:path";
@@ -27,11 +28,20 @@ export function libraryRoot() {
   return r.out.trim().split("\n").pop();
 }
 
-/** A name made of a few words: lower case, a-z 0-9 and dashes, a letter first, 32 characters at most. */
+/** The first characters of a content's fingerprint, to tell apart two things of the same name. */
+export const mark = content => createHash("sha256").update(content).digest("hex").slice(0, 6);
+
+/**
+ * A name made of a few words: lower case, a-z 0-9 and dashes, a letter first, 32 characters at most. When letters or
+ * digits do not fit in it (another alphabet, a number first, a long title), it ends with a mark of the whole words, so
+ * that two different titles never get the same name.
+ */
 export function slugOf(words) {
-  const s = String(words ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-").replace(/^[^a-z]+/, "").slice(0, 32).replace(/-+$/, "");
-  return s || "topic";
+  const plain = String(words ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const all = plain.replace(/[^a-z0-9]+/g, "-").replace(/^[^a-z]+/, "").replace(/-+$/, "");
+  const letters = plain.replace(/[^\p{L}\p{N}]/gu, "");
+  if (all && all.length <= 32 && all.replaceAll("-", "") === letters) return all;
+  return letters ? `${all.slice(0, 25).replace(/-+$/, "") || "topic"}-${mark(String(words).normalize("NFC").toLowerCase())}` : "topic";
 }
 
 /**
