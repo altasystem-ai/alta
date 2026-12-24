@@ -16,7 +16,7 @@ import { sessionsChanged } from "./source";
 import { SessionPanel, panelFolded, foldPanel } from "./SessionPanel";
 import { useSession } from "./live";
 import { Avatar, Icon, Pick } from "./parts";
-import { t, timeWords } from "./strings";
+import { failedWords, t, timeWords } from "./strings";
 import { Working } from "./Working";
 
 type Step = Extract<SessionItem, { kind: "step" }>;
@@ -172,7 +172,7 @@ export function SessionView({ lang, source, id, made: within }: { lang: Lang; so
                 <span>{running ? t(lang, "queued") : t(lang, "sending")}</span>
               </div>
             ))}
-            {live.error && <p className="session-refused" role="alert" data-part="turn-error">{t(lang, "turn.error", { error: live.error })}</p>}
+            {live.failed && <p className="session-refused" role="alert" data-part="turn-error">{failedWords(live.failed, lang)}</p>}
           </div>
         </div>
         <div className="session-foot">

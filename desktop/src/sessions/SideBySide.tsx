@@ -18,7 +18,7 @@ import { Steps } from "./SessionView";
 import { useSession } from "./live";
 import { Avatar, Icon, Pick, StateMark } from "./parts";
 import { useSessionRows } from "./source";
-import { t } from "./strings";
+import { failedWords, t } from "./strings";
 import { Working } from "./Working";
 
 function Tile({ lang, source, id, onRemove }: { lang: Lang; source: SessionsSource; id: string; onRemove?: () => void }) {
@@ -69,7 +69,7 @@ function Tile({ lang, source, id, onRemove }: { lang: Lang; source: SessionsSour
         {running && <Working lang={lang} items={live.items} name={name} />}
         {live.ask && <AskCard lang={lang} ask={live.ask} name={name} busy={busy === "answer"} onAnswer={o => void answer(live.ask!, o)} />}
         {sent.map((words, i) => <p key={i} className="session-bubble session-tile-owner" data-part="sent">{words}</p>)}
-        {live.error && <p className="session-refused" role="alert" data-part="turn-error">{t(lang, "turn.error", { error: live.error })}</p>}
+        {live.failed && <p className="session-refused" role="alert" data-part="turn-error">{failedWords(live.failed, lang)}</p>}
         {lost && <p className="session-lost" role="status" data-part="lost">{t(lang, "stream.lost")}</p>}
         {refused && <p className="session-refused" role="alert" data-part="refused">{refused}</p>}
       </div>

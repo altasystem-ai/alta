@@ -89,7 +89,7 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
   async function verb(id, name, input, ctx) {
     let r;
     try { r = await runtime.call(id, name, input, ctx); } catch (e) { r = { error: S.oneLine(e?.message, 300) || "the runtime did not answer", code: e?.code ?? "RuntimeRefused" }; }
-    if (isObj(r) && typeof r.error === "string") throw Object.assign(new Error(S.oneLine(r.error, 300) || "the runtime did not answer"), { code: typeof r.code === "string" ? r.code : "RuntimeRefused" });
+    if (isObj(r) && typeof r.error === "string") throw Object.assign(new Error(S.oneLine(r.error, 300) || "the runtime did not answer"), { code: typeof r.code === "string" ? r.code : "RuntimeRefused", ...(r.code === "LimitReached" && Number.isFinite(Date.parse(r.until)) ? { until: r.until } : {}) });
     return isObj(r) ? r : {};
   }
   const runtimeFailed = e => refuse(502, S.oneLine(e?.message, 300) || "the runtime did not answer", { reason: "Runtime" });
@@ -321,14 +321,15 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
     if (!r.row.title) { const first = h.shown.items.find(i => i.kind === "owner"); if (first) r.row.title = S.titleOfText(first.text); }
     return {
       session: await withGit(r), items: h.shown.items.map(i => ({ ...i })),
-      ...(h.shown.plan?.length ? { plan: h.shown.plan } : {}), ...(h.ask ? { ask: h.ask.ask } : {}), ...(h.shown.modes ? { modes: h.shown.modes } : {}),
+      ...(h.shown.plan?.length ? { plan: h.shown.plan } : {}), ...(h.ask ? { ask: h.ask.ask } : {}), ...(h.shown.modes ? { modes: h.shown.modes } : {}), ...(h.failed ? { failed: h.failed } : {}),
     };
   };
 
-  /** `quiet`: the text is the engine's, not shown as words of the owner. `done(ok, why)`: whether the agent answered, and what the runtime said when it did not. `at`: when the owner's words came in, before the runtime opened their session (default: now). */
-  /** @param {any} h @param {string} text @param {string} [context] @param {{ quiet?: boolean, done?: (ok: boolean, why?: string) => void, at?: string }} [how] */
+  /** `quiet`: the text is the engine's, not shown as words of the owner. `done(ok, why, until)`: whether the agent answered, what the runtime said when it did not, and until when the account is at its limit. `at`: when the owner's words came in, before the runtime opened their session (default: now). */
+  /** @param {any} h @param {string} text @param {string} [context] @param {{ quiet?: boolean, done?: (ok: boolean, why?: string, until?: string) => void, at?: string }} [how] */
   async function turn(h, text, context, { quiet = false, done, at = iso() } = {}) {
     let ok = false, why;
+    h.failed = undefined;
     const before = h.shown.items.length;
     h.live = true;
     setState(h, "running");
@@ -352,10 +353,11 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
       apply(h, S.endTurn(h.shown, false));
       why = S.oneLine(e?.message, 300) || "the runtime did not answer";
       console.error(`session: a turn failed (${why})`);
-      emit(h, "error", { error: why });
+      h.failed = { error: why, ...(e?.until ? { until: e.until } : {}) };
+      emit(h, "error", h.failed);
     }
     h.live = false;
-    done?.(ok, why);
+    done?.(ok, why, h.failed?.until);
     h.shown.at = iso();
     h.rs = { ...h.rs, at: h.shown.at };
     listed = null;
@@ -422,7 +424,7 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
    * A conversation the engine opens with an agent for a purpose (core/sessions/goal.ts; a chart's personalisation, alta-chart
    * §9a, is one): the agent speaks first, from `context`; `name` is
    * the agent's in the runtime. `again`: a conversation whose first turn failed, asked again there when it still is.
-   * @param {{ name: string, chart: string, scope: string, title: string, context: string, again?: string, done?: (ok: boolean, why?: string) => void }} q
+   * @param {{ name: string, chart: string, scope: string, title: string, context: string, again?: string, done?: (ok: boolean, why?: string, until?: string) => void }} q
    */
   async function begin({ name, chart, scope, title, context, again, done }) {
     const rt = needSupport();

@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Flow } from "../core/flows/flow";
 import { begin, ready, retryAfter, settle, startRun } from "../core/flows/run";
-import { doAgent, limitEnd } from "../server/flows/doers.mjs";
+import { doAgent } from "../server/flows/doers.mjs";
+import { limitEnd } from "../server/lib/limit.mjs";
 
 const NOW = Date.parse("2026-12-24T10:01:04Z");   // 17:01 in Bangkok
 const flow = { schema: "alta.flow/0.1", id: "one", version: "0.1.0", title: { en: "One", fr: "Un" }, inputs: {}, outputs: [],

@@ -46,7 +46,7 @@ export function goalContext(g: Goal): string {
     `What to learn and what to offer:\n\n${g.about.trim()}`,
     [
       "How to go about it:",
-      `- ${g.first} ${g.asks ?? "Then ask two or three short questions at most."} Take what you already know of the owner into account, and do not ask for it again.`,
+      `- ${g.first} ${g.asks ?? "Then ask two or three short questions at most, as a numbered list."} Take what you already know of the owner into account, and do not ask for it again.`,
       `- ${g.unanswered} Never insist.`,
       `- As soon as the owner says what they want, write it with your file tool to ${g.draft}, as said below, the whole file each time. Then end your answer with a few words, such as "One moment". Alta checks the file at once and tells you whether it is kept: before that, never say that it is saved. No password or key in it.`,
       `- ${g.then}`,

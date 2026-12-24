@@ -85,6 +85,7 @@ const EN = {
   "ask.reject-always": "Always reject",
   "stream.lost": "Connection lost. Connecting again…",
   "turn.error": "The agent stopped: {error}",
+  "turn.limit": "The account the agent thinks with has reached its usage limit. It is available again at {when}: the message can be sent again then.",
   "home.title": "Where to start?",
   "home.placeholder": "Ask {name} something, or hand over a task",
   "home.waiting": "Waiting for an answer",
@@ -207,6 +208,7 @@ const FR: Record<keyof typeof EN, string> = {
   "ask.reject-always": "Toujours refuser",
   "stream.lost": "Connexion perdue. Nouvelle connexion…",
   "turn.error": "L'agent s'est arrêté : {error}",
+  "turn.limit": "Le compte avec lequel l'agent réfléchit a atteint sa limite d'usage. Reprise possible à {when} : le message pourra alors être envoyé de nouveau.",
   "home.title": "Par quoi commencer ?",
   "home.placeholder": "Demander quelque chose à {name}, ou lui confier une tâche",
   "home.waiting": "Attend une réponse",
@@ -253,6 +255,14 @@ export type SessionsKey = keyof typeof EN;
 /** A time of day: "9:12 AM", "9 h 12". */
 export function timeWords(d: Date, lang: Lang): string {
   return lang === "fr" ? `${d.getHours()} h ${String(d.getMinutes()).padStart(2, "0")}` : d.toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" });
+}
+
+/** Why the last turn failed; a limit of the account is said with the time it ends (with its day when that is not today). */
+export function failedWords(f: { error: string; until?: string }, lang: Lang, now = new Date()): string {
+  if (!f.until) return t(lang, "turn.error", { error: f.error });
+  const d = new Date(f.until), time = timeWords(d, lang);
+  const when = d.toDateString() === now.toDateString() ? time : `${time} (${d.toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" })})`;
+  return t(lang, "turn.limit", { when });
 }
 
 /** When a session was last active, short: "now", "8 min", "9 h 12", "yesterday, 17 h 40", "14 Dec, 11 h 05". */

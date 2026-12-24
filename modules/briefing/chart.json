@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "briefing",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "kind": "module",
   "title": {
     "en": "Briefs",
@@ -591,8 +591,8 @@
       ],
       "ask": true,
       "lead": {
-        "en": "On the reMarkable, or in iCloud Drive for the iPad. One already there, or a new name: it is then created.",
-        "fr": "Sur la reMarkable, ou dans iCloud Drive pour l'iPad. Un dossier déjà là, ou un nouveau nom : il est alors créé."
+        "en": "A folder already there, or a new name: it is then created.",
+        "fr": "Un dossier déjà là, ou un nouveau nom : il est alors créé."
       }
     },
     {

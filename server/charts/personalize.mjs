@@ -14,7 +14,8 @@
 //   forgetPersonalized(id, scope)   a chart that is forgotten: installed again, it asks again
 //
 // A conversation opens by itself once in the life of an install (~/.local/state/alta/personalize.json). When its first
-// turn fails (the runtime restarts, the model does not answer) it is asked again in the same conversation, a few times.
+// turn fails (the runtime restarts, the model does not answer) it is asked again in the same conversation, a few times;
+// when the account is at its limit, once that ends.
 
 import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -177,16 +178,16 @@ async function start(f, key) {
   if (form.code !== 0) throw new Error(`alta-output: ${form.stderrTail.at(-1) ?? "no answer"}`);
   const context = PZ.openingContext({ title: titleOf(f.c, language), about: file ? readFileSync(file, "utf8") : "", draft: draftOf(f), form: form.stdout, language });
   let ended = false;
-  const done = ok => {
+  const done = (ok, _why, until) => {
     running.delete(key);
     ended = ok;
-    if (find(f.id, f.scope)) mark(key, { ok, at: new Date().toISOString() });
+    if (find(f.id, f.scope)) mark(key, { ok, at: new Date().toISOString(), until });
     if (!ok) console.error(`chart ${f.id}: the agent did not answer in the conversation that personalises it`);
   };
   running.add(key);
   try {
     const { session } = await s.begin({ name: f.name, chart: f.id, scope: f.scope, title: titleOf(f.c, language), context, again: had?.ok === false ? had.session : undefined, done });
-    mark(key, { session: session.id, ok: ended, tries: (had?.ok === false ? had.tries ?? 0 : 0) + 1, at: new Date().toISOString() });
+    mark(key, { session: session.id, ok: ended, tries: (had?.ok === false ? had.tries ?? 0 : 0) + (had?.until ? 0 : 1), at: new Date().toISOString() });
     return { session: { id: session.id, space: session.space } };
   } catch (e) { running.delete(key); throw e; }
 }
@@ -213,7 +214,9 @@ async function look() {
   for (const { id, scope } of instances()) {
     const f = isProjectScope(scope) ? null : find(id, scope), key = keyOf(id, scope), m = marks[key];
     if (!f || running.has(key) || opening.has(key) || m?.ok) continue;
-    if (m && (m.tries >= TRIES || Date.now() - Date.parse(m.at) < WAIT_MS * m.tries)) continue;
+    // The account was at its limit: asked again once that ends, and that try does not count.
+    if (m?.until && Date.now() < Date.parse(m.until)) continue;
+    if (m && !m.until && (m.tries >= TRIES || Date.now() - Date.parse(m.at) < WAIT_MS * m.tries)) continue;
     if (Object.values(f.c.release.conditions ?? {}).some(x => x?.state === "Running")) continue;
     try {
       if ((await store()).support() !== "full") return;   // a runtime with no conversation of its own: the defaults apply

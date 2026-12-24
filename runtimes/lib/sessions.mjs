@@ -1,13 +1,15 @@
 // The session verbs of an adapter whose runtime has an ACP program (alta-runtime §3.5): the sessions held open, one
 // program each, and what an adapter answers when one is not. What a runtime does its own way is given once:
 //
-//   acpSessions({ client, start, fresh, stored, update? }) → { open, create, load, prompt, mode, cancel, close, heldCount, closeAll }
+//   acpSessions({ client, start, fresh, stored, stopped?, update? }) → { open, create, load, prompt, mode, cancel, close, heldCount, closeAll }
 //
 //   client          { name, version }: what `initialize` says of this side
 //   start(agent)    how the program is started for an agent: { program, args, env, cwd }
 //   fresh(agent)    a new session: { params, id }: what `session/new` is sent beside its folder, and the session's id: a
 //                   string known before, or `id(acp)` from the program's own
 //   stored(id)      { agent, acp }: the agent of a session of the runtime and the program's own id of it; null: not one
+//   stopped(u)      the runtime's own words when an update says that the turn failed, and not something of the agent: it is
+//                   never handed on, and the turn then answers this error (pure)
 //   update(u, o)    an update as a page should read it (pure); o: { id, replay } (replay: a history being replayed)
 //
 //   verb             ACP                                  process
@@ -21,6 +23,7 @@
 // The argv is a constant, never a shell; what the owner writes goes on standard input inside `session/prompt`.
 
 import { isAbsolute } from "node:path";
+import { limitEnd } from "../../server/lib/limit.mjs";
 import { ACP_VERSION, connect, initializeParams } from "./acp.mjs";
 
 const AGENT = /^[a-z][a-z0-9-]{0,63}$/;
@@ -37,6 +40,8 @@ const TURN_MS = 48 * 60 * 60 * 1000;
 
 export const fail = (error, code) => ({ error: String(error ?? "").slice(0, 300) || "the runtime did not answer", code });
 export const failed = e => fail(e?.message, e?.code === "AcpClosed" ? "SessionClosed" : e?.code === "AcpTimeout" ? "RuntimeSilent" : "RuntimeRefused");
+/** The runtime gave up a turn: its words, and until when when the account it thinks with is at its limit. */
+const refused = why => { const until = limitEnd(why); return { ...fail(why, until ? "LimitReached" : "RuntimeRefused"), ...(until ? { until } : {}) }; };
 const badId = id => typeof id !== "string" || !id || id.length > MAX_ID;
 const notOpen = () => fail("the session is not open", "SessionClosed");
 
@@ -51,9 +56,9 @@ export function sessionRow({ id, agent, title, updatedAt, cwd }, none) {
 /**
  * @param {{ client: { name: string, version: string }, start: (agent?: string) => { program: string, args: string[], env?: NodeJS.ProcessEnv, cwd?: string },
  *   fresh: (agent: string) => { params?: object, id: string | ((acp: string) => string) }, stored: (id: string) => { agent?: string, acp: string } | null,
- *   update?: (u: any, o: { id?: string, replay: boolean }) => any }} o
+ *   stopped?: (u: any) => string | undefined, update?: (u: any, o: { id?: string, replay: boolean }) => any }} o
  */
-export function acpSessions({ client, start, fresh, stored, update = u => u }) {
+export function acpSessions({ client, start, fresh, stored, stopped = () => undefined, update = u => u }) {
   /** The sessions held open, by id: { conn, acp (the program's own session id), turn (a prompt runs) }. */
   const held = new Map();
 
@@ -75,7 +80,12 @@ export function acpSessions({ client, start, fresh, stored, update = u => u }) {
   function openFor(agent, ctx, ids) {
     return open(agent, {
       // The program names a session by its own id; an update of another session is not this one's.
-      onUpdate: p => { if (ids.acp === undefined || p?.sessionId === ids.acp) try { ctx.update?.(update(p?.update, { id: ids.id, replay: ids.replay === true })); } catch { /* the server's reader failed: the session goes on */ } },
+      onUpdate: p => {
+        if (ids.acp !== undefined && p?.sessionId !== ids.acp) return;
+        const why = stopped(p?.update);
+        if (why !== undefined) { ids.stopped = why; return; }
+        try { ctx.update?.(update(p?.update, { id: ids.id, replay: ids.replay === true })); } catch { /* the server's reader failed: the session goes on */ }
+      },
       onAsk: async p => (typeof ctx.ask === "function" && (ids.acp === undefined || p?.sessionId === ids.acp)
         ? ctx.ask({ toolCall: p?.toolCall, options: p?.options }) : { outcome: "cancelled" }),
       onExit: () => { if (ids.id && held.get(ids.id)?.conn === ids.conn) held.delete(ids.id); },
@@ -105,7 +115,7 @@ export function acpSessions({ client, start, fresh, stored, update = u => u }) {
       if (typeof r?.sessionId !== "string" || !r.sessionId) throw Object.assign(new Error("the runtime gave no session"), { code: "AcpError" });
       ids.acp = r.sessionId;
       ids.id ??= /** @type {(acp: string) => string} */ (f.id)(r.sessionId);
-      held.set(ids.id, { conn: o.conn, acp: r.sessionId, caps: o.caps, turn: false });
+      held.set(ids.id, { conn: o.conn, acp: r.sessionId, caps: o.caps, turn: false, ids });
       return { session: ids.id, ...(r.modes ? { modes: r.modes } : {}) };
     } catch (e) { ids.conn?.close(); return failed(e); }
   }
@@ -124,7 +134,7 @@ export function acpSessions({ client, start, fresh, stored, update = u => u }) {
       // The history comes as updates before the answer: until then an update is a replayed one.
       const r = await o.conn.request("session/load", { sessionId: was.acp, cwd: i.cwd, mcpServers: [] }, { timeoutMs: 120000 });
       ids.replay = false;
-      held.set(i.session, { conn: o.conn, acp: was.acp, caps: o.caps, turn: false });
+      held.set(i.session, { conn: o.conn, acp: was.acp, caps: o.caps, turn: false, ids });
       return { ...(r?.modes ? { modes: r.modes } : {}) };
     } catch (e) { ids.conn?.close(); return failed(e); }
   }
@@ -141,11 +151,13 @@ export function acpSessions({ client, start, fresh, stored, update = u => u }) {
     if (i.context !== undefined && (typeof i.context !== "string" || !i.context.trim() || i.context.length > MAX_CONTEXT)) return fail(`context: 1 to ${MAX_CONTEXT} characters`, "BadInput");
     if (h.turn) return fail("a turn runs in this session", "TurnRuns");
     h.turn = true;
+    h.ids.stopped = undefined;
     try {
       const text = i.context === undefined ? i.text : `${framedContext(i.context)}\n\n${i.text}`;
       const r = await h.conn.request("session/prompt", { sessionId: h.acp, prompt: [{ type: "text", text }] }, { timeoutMs: TURN_MS });
+      if (h.ids.stopped !== undefined) return refused(h.ids.stopped);
       return { stop: typeof r?.stopReason === "string" ? r.stopReason.slice(0, 40) : "end_turn" };
-    } catch (e) { return failed(e); } finally { h.turn = false; }
+    } catch (e) { return ["AcpClosed", "AcpTimeout"].includes(e?.code) ? failed(e) : refused(e?.message); } finally { h.turn = false; }
   }
 
   /** `session.mode { session, mode }`: the session's mode. → {} */

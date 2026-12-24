@@ -204,8 +204,8 @@ describe("a session followed live", () => {
     expect([s.plan, s.ask, s.session.state, s.modes?.current]).toEqual([[{ title: "A", status: "running" }], ask, "waiting", "n"]);
     s = apply(s, { event: "ask", ask: null }, { event: "error", error: "model overloaded" }, { event: "state", state: null, title: "A title" });
     expect("ask" in s).toBe(false);
-    expect([s.error, s.session.state, s.session.title]).toEqual(["model overloaded", undefined, "A title"]);
-    expect(apply(s, { event: "state", state: "running" }).error).toBeUndefined();
+    expect([s.failed?.error, s.session.state, s.session.title]).toEqual(["model overloaded", undefined, "A title"]);
+    expect(apply(s, { event: "state", state: "running" }).failed).toBeUndefined();
   });
   it("what the stream sent while the session was read is applied over the reading, no text twice", () => {
     const read = sessionLive({ session: row("s", "x", { state: "running" }), items: [owner, { kind: "agent", id: "a1", at: "x", text: "Bonjour, " }, { kind: "step", id: "t1", at: "x", title: "Read", status: "running" }] });

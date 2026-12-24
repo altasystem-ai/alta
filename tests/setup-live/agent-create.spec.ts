@@ -46,6 +46,14 @@ test("from the card of the team to an agent that can be tried", async ({ page })
   await expect(panel.locator("button")).toHaveCount(0);
   await shot("2-conversation");
 
+  // The account at its limit: said in the page's words with the time it ends, never in the runtime's.
+  await page.locator("#sessions textarea").fill("usage-limit");
+  await page.keyboard.press("Enter");
+  const failed = page.locator('[data-part="turn-error"]');
+  await expect(failed).toContainText(/a atteint sa limite d'usage\. Reprise possible à \d+ h \d\d/);
+  await expect(page.locator("#sessions")).not.toContainText("interruption");
+  await shot("2b-limite");
+
   const draft = { name: "Guide spirituel", emoji: "🌙", role: "Accompagner une pratique de méditation", from: "spirit-guide", how: "Calme et chaleureux.",
     tasks: [{ title: "Méditation du matin", at: "07:00", do: "Proposer une méditation." }, { title: "Point de la semaine", at: "18:00", days: ["sunday"], do: "Faire le point." }],
     skills: ["spirit-guide/yoga", { from: "sources", subject: "Méditation", person: "Joe Dispenza", purpose: "Guider des méditations" }], deliver: "alta" };
@@ -54,6 +62,7 @@ test("from the card of the team to an agent that can be tried", async ({ page })
   await page.locator("#sessions textarea").fill("Un guide spirituel.");
   await page.keyboard.press("Enter");
   await expect(panel.locator(".agent-id b")).toHaveText("Guide spirituel");
+  await expect(failed).toHaveCount(0);
   await expect(panel).toContainText("Méditation du matin, chaque jour à 7:00");
   await expect(panel).toContainText("Point de la semaine, dimanche à 18:00");
   await expect(panel).toContainText("Méditation, d'après Joe Dispenza");

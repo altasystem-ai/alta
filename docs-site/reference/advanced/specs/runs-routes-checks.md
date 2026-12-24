@@ -790,7 +790,7 @@ Modes       = { current: string, available: { id: string, title: string }[] }
 |---|---|---|
 | `GET /api/sessions?space=<id>[&agent=<chart>/<agent>][&project=<id>][&n=1..200][&cursor=<opaque>]` | | `200 { sessions: SessionRow[], next?, support: "full" \| "none" }`, newest first, 50 by default. `support: "none"`: the machine's runtime has no session verbs; `sessions` is `[]` |
 | `POST /api/sessions { space, agent: { chart, agent }, project?, text }` | ask | `201 { session: SessionRow }`: the session exists and its first turn runs (`state: "running"`). With `project`, the session's folder is the project's and that first turn carries the project's context (`session.prompt`'s `context`, [alta-runtime-0.1](alta-runtime-0.1) §3.5; [alta-spaces-0.1](alta-spaces-0.1) §9), which no item of the session shows |
-| `GET /api/sessions/<id>` | | `200 { session, items: Item[], plan?, ask?, modes? }`; `404` when the runtime no longer has it |
+| `GET /api/sessions/<id>` | | `200 { session, items: Item[], plan?, ask?, modes?, failed? }`, `failed` (`{ error, until? }`) why the last turn failed; `404` when the runtime no longer has it |
 | `POST /api/sessions/<id>/send { text }` | ask | `202 {}`. A text sent while a turn runs is kept and sent when the turn ends (20 texts at most wait: `409 { reason: "QueueFull" }` beyond) |
 | `POST /api/sessions/<id>/answer { ask, option }` | ask | `200 {}`; `409 { reason: "AskGone" }` when that ask is gone; `400` for an option the ask does not have |
 | `POST /api/sessions/<id>/mode { mode }` | ask | `200 { modes }`; `400` for a mode the session does not have |
@@ -827,7 +827,7 @@ then `plan` and `modes` when there are any, `ask`, `state`), so nothing said bet
 | `ask` | `{ ask: Ask \| null }`: `null` when answered or gone |
 | `modes` | `{ modes: Modes }` |
 | `state` | `{ state: "running" \| "waiting" \| null, title? }` |
-| `error` | `{ error }`: the runtime's own words, one line; the turn ended |
+| `error` | `{ error, until? }`: the runtime's own words, one line; the turn ended. `until` (ISO): the account the agent thinks with is at its limit, and when that ends |
 
 The page reads the stream with `fetch`: the token is a header, which the browser's `EventSource` cannot send.
 

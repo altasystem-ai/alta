@@ -23,6 +23,7 @@
 //                                      allow: the call completes; reject: it fails; cancelled: the turn is cancelled
 //                           "slow"     one chunk, then waits (FAKE_OPENCLAW_ACP_SLOW_MS, default 30000) or until
 //                                      session/cancel, which ends the turn with stopReason "cancelled"
+//                           "usage-limit" the account is at its limit: one chunk "[OpenClaw interruption] <why>", end_turn
 //                           "crash"    the bridge ends at once, mid-turn
 //                         then the answer in two agent_message_chunk ("Heard: <first 60 characters>"), stopReason
 //                         end_turn. A second prompt while one runs cancels the first, as the real bridge does.
@@ -79,6 +80,7 @@ export default async ({ env }) => {
     const end = stopReason => { if (s.run === run) s.run = null; finish(); return { stopReason }; };
     try {
       if (/crash/.test(text)) { process.stderr.write("Error: gateway closed (1006): connection lost\n"); process.exit(1); }
+      if (/usage-limit/.test(text)) { chunk(id, "agent_message_chunk", "[OpenClaw interruption] You've hit your 5-hour limit · resets 3:10am (Asia/Bangkok)"); return end("end_turn"); }
       if (/think/.test(text)) chunk(id, "agent_thought_chunk", "The owner asks something; the notes come first.");
       if (/plan/.test(text)) {
         const entries = ["Read the notes", "Draft the answer", "Check it"].map(content => ({ content, priority: "medium", status: "pending" }));
