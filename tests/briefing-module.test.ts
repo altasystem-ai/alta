@@ -74,6 +74,7 @@ describe("one brief from its text to the owner (brief.py)", () => {
     expect(home({ audio: "local", audio_channel: "telegram" }).run("start").stdout).toMatch(/^WRITE .*speech\.txt$/m);
     // A voice with no channel, or a channel with no voice, is no audio brief.
     expect(home({ audio: "local" }).run("start").stdout).not.toContain("speech.txt");
+    expect(home({ audio: "elevenlabs", audio_channel: "telegram" }).run("start").stdout).toMatch(/^WRITE .*speech\.txt$/m);
   });
 
   it("finish delivers the page and notes it; with no audio brief nothing is sent", () => {
@@ -146,8 +147,12 @@ describe("the chart asks for the written brief, the audio brief and the times", 
     expect(ids("audio-channel")).toEqual(["none", "telegram", "whatsapp", "slack", "discord"]);
     expect(c.needs).toBeUndefined();
   });
-  it("the morning time is asked, and both automations belong to the main agent", () => {
-    expect(c.values["morning-time"].default).toBeUndefined();
+  it("the voice is asked for an audio brief only, on this Mac or online", () => {
+    expect(ids("audio")).toEqual(["local", "openai", "elevenlabs"]);
+    expect(c.values.audio.when).toEqual({ value: "audio-channel", is: ids("audio-channel").slice(1) });
+  });
+  it("the times are proposed, and both automations belong to the main agent", () => {
+    expect(c.values["morning-time"].default).toBe("07:00");
     for (const a of c.automations) {
       expect(a.agent).toBe("main");
       expect(c.parts.some((p: any) => p.do === "automation.enable" && p.args.key === a.key)).toBe(true);

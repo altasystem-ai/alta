@@ -22,6 +22,12 @@ import { TodoRows } from "../system/TodoRows";
 type Go = (hash: string) => void;
 const goTo: Go = hash => { location.hash = hash; };
 
+/** The main agent as the server says it (GET /api/game): its name, and the model it thinks with as the last check read it. */
+function mainOf(game: unknown): { name?: string; model?: string } {
+  const g = game as { identity?: { name?: unknown }; mind?: { model?: unknown } };
+  return { ...(typeof g.identity?.name === "string" ? { name: g.identity.name } : {}), ...(typeof g.mind?.model === "string" ? { model: g.mind.model } : {}) };
+}
+
 /** The main agent's name, as the server says it (GET /api/game `identity`); undefined before it has one. */
 function useAgent(session: Session): string | undefined {
   const [name, setName] = useState<string>();
@@ -197,7 +203,7 @@ export function ChartAdd({ session, lang, source, agent, chart, into }: P & { ch
       s.adding = true;
       s.onboarding = guide;
       // What it uses, said before the one agreement: each need with the provider it goes with, connected or not yet.
-      (s as unknown as { uses: unknown }).uses = setupUses(c, catalog, await source.system().catch(() => null));
+      (s as unknown as { uses: unknown }).uses = setupUses(c, catalog, await source.system().catch(() => null), mainOf(game));
       if (gone) return;
       box.current?.append(s);
       el = s;

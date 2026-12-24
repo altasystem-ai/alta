@@ -41,6 +41,7 @@ import { core } from "./core.mjs";
 import { dropChart, grantRepair, readPolicy } from "../charts/grants.mjs";
 import { pulledRoots } from "./market.mjs";
 import { agentTexts as renderAgentTexts } from "./agent-texts.mjs";
+import { pathProblems, resolvePath } from "../exec/args.mjs";
 import { renderValues } from "./render-values.mjs";
 import { boundRuntime, locate, runtimeRecord } from "../runtimes/index.mjs";
 import { blockConflictOf, knowledgePlanOptions } from "../knowledge/install.mjs";
@@ -375,11 +376,18 @@ export function catalog(host, space, demo) {
       values: c.values ?? {}, ...(c.needs ? { needs: N.bind(c, setup, host) } : {}), agents: catalogAgents(c, r?.values),
       // What a catalog shows before it is added (RFC 0019): the card, the previews, what comes with it, why not here.
       ...L.listingOf(c, host, setup, { charts, installed: everywhere }),
+      ...(!demo && downloaded(c) ? { downloaded: true } : {}),
       // The tabs of the page of an instance (`extensions["alta.os"]`, alta-os-extension-0.1), once checked: those of the
       // installed release's kept chart.json when there is one, else the catalog's.
       ...viewsOf(c, r, folder),
     };
   });
+}
+
+/** What its parts download is on this machine already (`parts[].downloads`, RFC 0054): only looked for, never read. */
+function downloaded(c) {
+  const files = (Array.isArray(c?.parts) ? c.parts : []).flatMap(p => (Array.isArray(p?.downloads) ? p.downloads : []));
+  return files.length > 0 && files.every(f => !pathProblems(f).length && existsSync(resolvePath(f)));
 }
 
 /** A role a chart would take that another holder of its space has (RoleTaken, RFC 0032 §2): greyed in the catalog, with why. */
@@ -1159,8 +1167,9 @@ function addingAnswers(c, scope, host) {
 async function isReady(id, scope) {
   const ic = installedChart(id, scope);
   if (!ic) return false;
-  const given = ic.release.values ?? {};
+  const given = ic.release.values ?? {}, all = V.withDefaults(ic.raw.values, given);
   for (const v of Object.keys(ic.raw.values ?? {})) {
+    if (!V.valueUsed(ic.raw.values[v], all)) continue;
     if (!Object.hasOwn(given, v) || given[v] === "" || given[v] === null || V.answerProblems(ic.raw.values, v, given[v]).length) return false;
   }
   const chosen = B.withBindings(V.withDefaults(ic.raw.values, ic.release.values ?? {}), releaseBindings(ic.raw, ic.release));
@@ -1627,7 +1636,7 @@ export function catalogInstall(id, host, space) {
   // Being added: its questions show the answers kept so far.
   const open = addingAnswers(c, scope, host);
   const bindings = open ? releaseBindings(c, { ...scopeFields(scope), bindings: open.bindings }, host) : N.bind(c, ownerSetup({ space: scope }), host);
-  return { chart: c, options: { change: "control", installed: ownRuntime(c, have), setup: ownerSetup({ space: scope }), carries: carriesFor(c), sources: sources(), ...(host ? { host } : {}), repairPolicy: readPolicy().policy, ...(open ? { adding: true, values: open.values, bindings } : {}), ...spacePlanOptions(c, scope, bindings) } };
+  return { chart: c, options: { change: "control", installed: ownRuntime(c, have), setup: ownerSetup({ space: scope }), carries: carriesFor(c), sources: sources(), ...(host ? { host } : {}), repairPolicy: readPolicy().policy, asking: true, ...(open ? { adding: true, values: open.values, bindings } : {}), ...spacePlanOptions(c, scope, bindings) } };
 }
 
 /**

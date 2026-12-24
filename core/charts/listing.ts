@@ -9,7 +9,7 @@ import { missing, shortText, type Resources } from "../platform/resources";
 import { CHART_STATUSES, previewKind, type ChartStatus } from "./chart";
 import { bind, provider, siteService, type NeedKind, type Setup } from "./needs";
 import { connectsOf, type Connects } from "./connects";
-import type { When } from "./values";
+import { groupProblems, type Value, type ValueGroup, type When } from "./values";
 import { signinTitle } from "./plan";
 
 export interface ListedPreview { file: string; kind: "image" | "audio"; caption: Text; when?: When }
@@ -30,6 +30,8 @@ export interface ChartListing {
   icon?: string;
   previews: ListedPreview[];
   resources?: Resources;
+  /** What its parts download is on this machine already (`parts[].downloads`, RFC 0054): the server says it. */
+  downloaded?: true;
   /** The charts installed first (`requires.charts`), in order; `optional`: only when the owner wants it. */
   /** `when`: the answer that asks for it, as the chart writes it (a value of the chart). */
   comesWith: { id: string; optional?: true; when?: { value: string; is: string[] } }[];
@@ -39,6 +41,13 @@ export interface ChartListing {
   /** Each sign-in, with the name of the service it opens (`service`) when the chart lists it. */
   /** `when`: the answer that brings it, as the chart writes it (a value of the chart). */
   signins: { id: string; use: string; title?: Text; tool?: string; flow?: string; service?: string; when?: { value: string; is: string[] } }[];
+  /**
+   * It gives the machine's main agent automations (`agent: "main"`, alta-chart §9): that agent does the work, with its own
+   * model.
+   */
+  main?: true;
+  /** The values shown together (`groups`, RFC 0055). */
+  groups?: ValueGroup[];
   /** The online services it talks to, and what leaves the machine. */
   services: { id: string; name: string; account?: string; data?: string[]; required?: boolean }[];
   /** Why this machine cannot take it, in a sentence (its resources, else a need no provider here fits). */
@@ -152,6 +161,8 @@ export function listingOf(c: unknown, host?: Host, setup: Setup = {}, more: { ch
       if (!services.some(y => y.name === x.name)) services.push({ id: x.id, name: x.name, account: x.account, data: [...x.data], ...(b.optional ? { required: false } : {}) });
     });
   }
+  const byMain = (Array.isArray(o.automations) ? o.automations : []).filter(isObj).filter(a => a.agent === "main");
+  const groups = isObj(o.values) && Array.isArray(o.groups) && !groupProblems(o.groups, o.values as Record<string, Value>).length ? (o.groups as ValueGroup[]) : undefined;
   const resources = isObj(o.resources) ? (o.resources as Resources) : undefined;
   let off: Text | undefined;
   if (host) {
@@ -163,7 +174,7 @@ export function listingOf(c: unknown, host?: Host, setup: Setup = {}, more: { ch
     status, listed: !connects && (categories.length > 0 || status === "soon"), categories, ...(connects ? { connects } : {}),
     uses: usesOf(o, { host, setup, ...more }),
     ...(isText(o.why) ? { why: o.why } : {}), ...(typeof o.icon === "string" ? { icon: o.icon } : {}),
-    previews, ...(resources ? { resources } : {}), comesWith, ...(o.kind === "bundle" ? { pack: comesWith.length } : {}), signins, services, ...(off ? { off } : {}),
+    previews, ...(resources ? { resources } : {}), comesWith, ...(o.kind === "bundle" ? { pack: comesWith.length } : {}), signins, services, ...(byMain.length ? { main: true as const } : {}), ...(groups ? { groups } : {}), ...(off ? { off } : {}),
   };
 }
 

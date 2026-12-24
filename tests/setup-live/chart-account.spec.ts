@@ -47,17 +47,21 @@ async function chooseTablet(page: Page) {
   await expect(title(page)).toHaveText("Where to receive the written brief", { timeout: 30_000 });
   await part(page, "next").click();
 }
-/** The questions after the tablet: the time of the morning, then the audio brief, and to the screen that sums up. */
+/** The questions after the tablet: the times, then the audio brief, and to the screen that sums up. */
 async function answerRest(page: Page, audio?: { channel: string; voice: string }, held = false) {
-  await expect(title(page)).toHaveText("The time of the morning brief (HH:MM)", { timeout: 30_000 });
-  await setup(page).locator("input").filter({ visible: true }).first().fill("06:45");
+  await expect(title(page)).toHaveText("At what time", { timeout: 30_000 });
+  const morning = setup(page).getByLabel("The time of the morning brief");
+  await expect(morning).toHaveAttribute("type", "time");
+  await expect(setup(page).getByLabel("The time of the evening brief")).toHaveValue("21:30");
+  await morning.fill("06:45");
   await part(page, "next").click();
   // An account not confirmed before is shown as soon as a question is answered.
   if (held) {
     await expect(title(page)).toHaveText("reMarkable is already connected", { timeout: 30_000 });
     await part(page, "keep").click();
   }
-  for (const [asked, pick] of [["Where to receive an audio brief too", audio?.channel], ["The voice of the audio brief", audio?.voice]] as const) {
+  // The voice is asked for an audio brief only.
+  for (const [asked, pick] of [["Where to receive an audio brief too", audio?.channel], ...(audio ? [["The voice of the audio brief", audio.voice]] : [])] as [string, string | undefined][]) {
     await expect(title(page)).toHaveText(asked, { timeout: 30_000 });
     await setup(page).getByRole("radio", { name: pick ?? "No audio brief" }).first().click();
     await part(page, "next").click();

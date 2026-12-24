@@ -129,6 +129,8 @@ export const WORLD_FIELD_DESCRIPTIONS: Record<string, string> = {
   "screens.questions.asks": "What the screen asks: at least one step.",
   "screens.questions.asks.step": "A choice or a text of the guide, `<beat>/<step>`.",
   "screens.questions.asks.heading": "A line over this question, when the screen has several.",
+  "screens.questions.asks.when": "Asked, on its screen, only when an earlier answer is one of these.",
+  "screens.questions.asks.downloads": "What a choice downloads, said on that choice: megabytes, or `here` when this machine has it already.",
   "screens.questions.asks.ideas": "Names proposed under a text.",
   "screens.install": "The lines of what is installed, in order, at least one.",
   "screens.install.id": "The line's id, unique in the guide.",

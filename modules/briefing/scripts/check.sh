@@ -20,7 +20,7 @@ for _v in ${ALTA_WORKFLOWS:-} ${ALTA_ENGINE:-} ${ALTA_OS_REPO:-} ${(f)"$(sed -nE
   [[ -n $_v ]] && ALT+=(${${_v/#\~/$HOME}:A})
 done
 ID=briefing
-CMDS=(briefing-collect.sh bedtime-collect.sh briefing-render.sh briefing-annot-watch.sh ai-news.py sunrise.py openai-speech.py brief.py)
+CMDS=(briefing-collect.sh bedtime-collect.sh briefing-render.sh briefing-annot-watch.sh ai-news.py sunrise.py cloud-speech.py brief.py)
 LINKDIR=$HOME/.local/bin
 SELF=1
 while (( $# )); do

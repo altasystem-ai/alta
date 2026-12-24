@@ -70,7 +70,7 @@ const PRIMARY = [
 
 export class AltaStepChain extends AltaElement {
   static component = "step-chain";
-  static get observedAttributes() { return ["lang", "density", "voice", "line"]; }
+  static get observedAttributes() { return ["lang", "density", "voice", "line", "no-title"]; }
   private _quest?: ChainQuestInput;
   private watching?: { id: string; h?: unknown; off: () => void };
   private lastNeed = "";
@@ -638,8 +638,9 @@ export class AltaStepChain extends AltaElement {
     if (step) {
       this.data("step", step.id, box);
       this.data("kind", step.kind, box);
-      const title = this.node("brief-title", "h2", "brief-title");
-      this.text(title, textOf(step.title, lang));
+      // `no-title`: the page says the step's title itself.
+      const title = this.hasAttribute("no-title") ? null : this.node("brief-title", "h2", "brief-title");
+      if (title) this.text(title, textOf(step.title, lang));
       let lead: HTMLElement | null = null;
       // Its one sentence: the guide's line for it, else its own `lead` (before its form, its plan, its run).
       const said = step.why ?? step.lead;

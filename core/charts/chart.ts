@@ -16,13 +16,13 @@ import { AGENT_ROLES, type AgentRole } from "../platform/entities";
 import { checkSupport, hostedLevel, HOST_CONDS, isHostCond, isPerOSTable, onHost, REF_HOST_IDS, REF_HOSTS, supports, type Host, type HostCond, type OS, type PerOS, type Support } from "../platform/platform";
 import { checkResources, missing, SMALLEST_MACHINE, type Resources } from "../platform/resources";
 import { EXECUTORS, paramKind, paramValues, type Capability, type ExecutorInfo } from "../runs/executors";
-import { paramProblems, looksSecret } from "../runs/inputs";
+import { paramProblems, pathProblems, looksSecret, TIME } from "../runs/inputs";
 import { defaultFlow, FLOW_NEEDS, signinArgsProblems, signinTool, SIGNIN_TOOL_IDS, type SigninFlow } from "../runs/signin";
 import { CHART_ID, checkSource, type ChartSource } from "./catalog";
 import { CHART_EVENT_NAME, chartOfEvent, EVENT_KEY, MAX_CHART_EVENTS, MAX_EVENT_KEYS, type ChartEventDecl } from "../events/events";
 import { checkFlow } from "../flows/flow";
 import { isRange, isVersion } from "./semver";
-import { fromsOf, holds, isRef, refOf, valueFits, valueProblems, valueSource, whenProblems, type Value, type When } from "./values";
+import { fromsOf, groupProblems, holds, isRef, refOf, valueFits, valueProblems, valueSource, whenProblems, type Value, type ValueGroup, type When } from "./values";
 import { REPAIR_KIND_IDS, repairKind, type Repair } from "./repairs";
 import { externalProblems, externalWidenings, hostProblems, httpsUrlProblem, type External, type Locality } from "./external";
 import { RUNTIME_IDS, RUNTIMES, runtimeById } from "../runtimes/registry";
@@ -178,6 +178,8 @@ export type Package =
   | { type: "alta-module"; scripts: PerOS<{ install: string; check: string; checkArgs?: string[]; selftest?: string }>; module?: Record<string, unknown> }
   | { type: "skill"; ref: string; version: string; sha256: string }
   | { type: "data" };
+/** At most this many files in a part's `downloads`. */
+export const MAX_DOWNLOADS = 16;
 export interface ChartPart {
   id: string; title?: Text; do: string;
   args?: Record<string, string | number | boolean>;
@@ -186,6 +188,8 @@ export interface ChartPart {
   /** Where this part exists (core/platform/platform.ts `HostCond`): absent, everywhere. Elsewhere it counts as done for `requires`. */
   host?: HostCond;
   resources?: Resources;
+  /** What it downloads: files under `~/`, there once the download is whole. All of them there, the add says nothing is left to download. */
+  downloads?: string[];
   undo?: "auto" | "command" | "archive" | "none";
   /** More careful than the machine's repair policy, never less: what this part installed is asked, unless the owner gave a standing grant. Absent: the machine's policy. */
   repair?: "ask";
@@ -304,6 +308,8 @@ export interface Chart {
   /** What it needs, by kind (a mind, a channel), bound by the owner to a provider (section "Needs"). */
   needs?: Record<string, NeedDecl>;
   values?: Record<string, Value>;
+  /** Values shown together: one screen of the add, one block of the chart's page (RFC 0055). */
+  groups?: ValueGroup[];
   signins?: Record<string, Signin>;
   agents?: ChartAgent[];
   /** `title`: the skill's name in words; without it, the name written in its `SKILL.md` (§9). `when`: a skill of its
@@ -365,8 +371,9 @@ export const formatChartProblem = (p: ChartProblem) => `${p.field || "chart"}: $
 export const chartRuleOf = (line: string) => /\(([a-z][a-z0-9-]*\.[a-z0-9-]+)\)$/.exec(line)?.[1];
 
 const KEYS: Record<string, readonly string[]> = {
-  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "previews", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "events", "flows", "services", "uses", "models", "hooks", "package", "mcp", "parts", "proofs", "repairs", "runtime", "main", "extensions", "review", "space", "knowledge", "connects"],
-  value: ["$comment", "kind", "label", "hint", "required", "default", "from", "suggest", "min", "max", "pattern", "choices"],
+  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "previews", "support", "resources", "requires", "capabilities", "needs", "values", "groups", "signins", "agents", "skills", "automations", "events", "flows", "services", "uses", "models", "hooks", "package", "mcp", "parts", "proofs", "repairs", "runtime", "main", "extensions", "review", "space", "knowledge", "connects"],
+  value: ["$comment", "kind", "label", "hint", "required", "default", "from", "suggest", "min", "max", "pattern", "choices", "when"],
+  group: ["$comment", "id", "title", "lead", "values", "ask", "advanced"],
   signin: ["$comment", "use", "args", "proof", "why", "optional", "when", "requires"],
   preview: PREVIEW_KEYS,
   agent: ["$comment", "id", "name", "summary", "emoji", "role", "domain", "files", "model", "fallbacks", "channel", "permissions", "wake", "skills", "watch", "instance", "when", "engine", "threads"],
@@ -375,7 +382,7 @@ const KEYS: Record<string, readonly string[]> = {
   event: ["$comment", "name", "title", "needs", "may"],
   service: ["$comment", "id", "label", "port", "protocol", "health", "when"],
   hook: ["$comment", "kind", "contract", "doc", "args", "pattern", "default", "target", "field", "maxLines", "timeoutS", "heading", "when"],
-  part: ["$comment", "id", "title", "do", "args", "requires", "when", "host", "resources", "undo", "repair", "proof"],
+  part: ["$comment", "id", "title", "do", "args", "requires", "when", "host", "resources", "downloads", "undo", "repair", "proof"],
   proofs: ["$comment", "installed", "ready", "alive"],
   alive: ["$comment", "id", "title", "check", "every", "grace", "when", "repair", "part"],
   repair: ["$comment", "id", "kind", "args", "title", "suggest"],
@@ -667,6 +674,16 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     for (const x of valueProblems(id, v)) say(x.rule, x.field, x.msg);
     if (v?.kind === "choice" && Array.isArray(v.choices)) choiceRules(`values.${id}`, v, say);
     for (const o of fromsOf(v).map(valueSource)) if (o !== undefined && (o === id || !Object.hasOwn(values, o))) say("chart.value-from", `values.${id}.from`, `values.${o} is not another value of this chart`);
+  }
+  for (const [id, v] of Object.entries(values)) if (v?.when !== undefined) {
+    const at = `values.${id}.when`, on = isObj(v.when) ? (v.when as { value?: unknown }).value : undefined;
+    if (typeof on !== "string") say("chart.when", at, "{ value, is }: another value of this chart and the answers that ask for this one");
+    else if (on === id || (Object.hasOwn(values, on) && values[on]?.when !== undefined)) say("chart.when", at, "a value asked for an answer waits for one that is always asked: not itself, nor one with a when");
+    else for (const x of whenProblems(at, v.when, values)) say("chart.when", at, x.replace(/^[^:]+: /, ""));
+  }
+  if (c.groups !== undefined) {
+    for (const x of groupProblems(c.groups, values)) say("chart.groups", x.field, x.msg);
+    (Array.isArray(c.groups) ? c.groups : []).forEach((g, i) => { if (isObj(g)) unknownKeys(g, "group", `groups[${i}]`); });
   }
   // ---- needs
   const needs: Record<string, NeedOf> = needsOf(c);
@@ -1053,8 +1070,8 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       if (s!.tz !== "owner" && !/^(UTC|[A-Za-z_]+(\/[A-Za-z0-9_+-]+)+)$/.test(String(s!.tz))) say("chart.automation", `${at}.schedule.tz`, "owner, or an IANA time zone such as Europe/Paris");
     } else if (forms[0] === "daily") {
       const r = refOf(s!.daily);
-      if (r) { if (!values[r]) say("chart.ref-unknown", `${at}.schedule.daily`, `$${r} is not a value of this chart`); else if (values[r].kind !== "text") say("chart.ref-kind", `${at}.schedule.daily`, `$${r} must be a text value (HH:MM)`); }
-      else if (!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(String(s!.daily))) say("chart.automation", `${at}.schedule.daily`, "HH:MM, or a value reference");
+      if (r) { if (!values[r]) say("chart.ref-unknown", `${at}.schedule.daily`, `$${r} is not a value of this chart`); else if (values[r].kind !== "time") say("chart.ref-kind", `${at}.schedule.daily`, `$${r} must be a value of the kind time`); }
+      else if (!TIME.test(String(s!.daily))) say("chart.automation", `${at}.schedule.daily`, "HH:MM, or a value reference");
     } else if (forms[0] === "every") { const d = durationS(s!.every); if (d === null || d < 300) say("chart.automation", `${at}.schedule.every`, "a duration of 5m or more, such as \"1h\""); }
     if (a?.message !== `automations/${a?.key}.message.md`) say("chart.automation", `${at}.message`, `automations/${a?.key}.message.md`);
     if (a?.spends !== "none" && a?.spends !== "model") say("chart.automation", `${at}.spends`, "none or model (a run may cost a model call)");
@@ -1204,6 +1221,7 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     if (hostedOk && hostedHere && !ex.hosted) say("chart.part-os", `${at}.do`, `${p.do} cannot run hosted; the chart says it works hosted (give the part "host": "local")`);
     argsOf(at, p.do, p.args, true, "chart.part-secret");
     if (p.resources !== undefined) resBlock(`${at}.resources`, p.resources);
+    if (p.downloads !== undefined && (!Array.isArray(p.downloads) || !p.downloads.length || p.downloads.length > MAX_DOWNLOADS || p.downloads.some(x => typeof x !== "string" || !x.startsWith("~/") || pathProblems(x).length))) say("chart.part-downloads", `${at}.downloads`, `1 to ${MAX_DOWNLOADS} files under ~/`);
     when(at, p.when);
     if (!Array.isArray(p.proof)) say("chart.part-proof", `${at}.proof`, "a list of read-only checks");
     else {

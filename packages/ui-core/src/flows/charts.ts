@@ -9,7 +9,7 @@ import { needTitle } from "../../../../core/charts/plan";
 import { planUid } from "../../../../core/charts/plan-uid";
 import { checkKey, type Check } from "../../../../core/steps/checks";
 import type { ReleaseRecord } from "../../../../core/charts/catalog";
-import type { GuideScreens, InstallRow, QuestionScreen } from "../../../../core/onboarding/onboarding";
+import type { GuideScreens, InstallRow, QuestionScreen, ScreenAsk } from "../../../../core/onboarding/onboarding";
 import type { HealthStatus, SyncStatus, SystemDocument, SystemRelease } from "../../../../core/system/document";
 import type { Text } from "../model";
 import type { Text as CoreText } from "../../../../core/steps/text";
@@ -140,21 +140,30 @@ export function providerSigninSteps(providers: readonly string[]): string[] {
 
 // ------------------------------------------------------------------ the guide that adds a chart
 
+/** A model reference as a person reads it: "anthropic/claude-opus-5-5" is Claude Opus 5.5; any other, its own name. */
+export function modelWords(ref: string): string {
+  const id = ref.slice(ref.indexOf("/") + 1), claude = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/.exec(id);
+  if (claude) return `Claude ${claude[1][0].toUpperCase()}${claude[1].slice(1)} ${claude[2]}${claude[3] ? `.${claude[3]}` : ""}`;
+  return id.replace(/^gpt-/, "GPT-");
+}
+
 /**
  * What a chart uses, as the drawer that adds it says it before its one agreement (RFC 0031 §7): each need under its
  * need step's title, with the provider it goes with here, and each connector it requires; `connected` as the server
  * said it, `ask` the need step a question of the guide asks (the drawer goes back to it to change the provider),
  * `connectedWith` the providers of the need's kind connected on this machine (an answer changed is said connected or not).
+ * What the machine's main agent does itself (`main`), it does with its own model: said first, by its name (`agent`).
  */
-export interface SetupUse { key: string; title: Text; provider?: string; connected: boolean; optional?: true; ask?: string; connectedWith?: string[]; /** Used only with this answer of the guide. */ when?: { step: string; is: string[] } }
-export function setupUses(c: ListedChart, catalog: readonly ListedChart[] = [], doc?: SystemDocument | null): SetupUse[] {
+export interface SetupUse { key: string; title: Text; provider?: string; connected: boolean; optional?: true; ask?: string; connectedWith?: string[]; /** Said in place of the provider: the main agent and its model. */ named?: string; /** Used only with this answer of the guide. */ when?: { step: string; is: string[] } }
+export function setupUses(c: ListedChart, catalog: readonly ListedChart[] = [], doc?: SystemDocument | null, agent: { name?: string; model?: string } = {}): SetupUse[] {
   // A connection whose proof fails (health degraded or missing) is not said connected: its sign-in is asked again.
   const broken = new Set((doc?.connections ?? []).filter(x => x.provider && (x.health === "degraded" || x.health === "missing")).map(x => x.provider!));
   const on = (doc?.connections ?? []).filter(x => x.status === "connected" && x.provider && !broken.has(x.provider)).map(x => x.provider!);
-  return (c.uses ?? []).map((u): SetupUse => "need" in u
+  const main: SetupUse[] = c.main && agent.name ? [{ key: "main", title: { en: "Prepared by", fr: "Préparé par" }, named: [agent.name, ...(agent.model ? [modelWords(agent.model)] : [])].join(" · "), connected: true }] : [];
+  return [...main, ...(c.uses ?? []).map((u): SetupUse => "need" in u
     ? { key: `need:${u.need}`, title: needTitle(Object.fromEntries((c.uses ?? []).flatMap(x => ("need" in x ? [[x.need, { kind: x.kind }]] : []))), u.need) as Text, ...(u.provider ? { provider: u.provider } : {}), connected: u.connected && !(u.provider && broken.has(u.provider)), ...(u.optional ? { optional: true as const } : {}),
         ask: `${c.id}/need-${u.need}`, connectedWith: on.filter(p => PROVIDERS.find(x => x.id === p)?.kind === u.kind) }
-    : { key: `chart:${u.chart}`, title: (catalog.find(x => x.id === u.chart)?.title as Text | undefined) ?? u.chart, connected: u.connected, ...(u.optional ? { optional: true as const } : {}), ...(u.when ? { when: { step: `${c.id}/value-${u.when.value}`, is: u.when.is } } : {}) });
+    : { key: `chart:${u.chart}`, title: (catalog.find(x => x.id === u.chart)?.title as Text | undefined) ?? u.chart, connected: u.connected, ...(u.optional ? { optional: true as const } : {}), ...(u.when ? { when: { step: `${c.id}/value-${u.when.value}`, is: u.when.is } } : {}) })];
 }
 
 type ServedStep = { id: string; kind?: string; title?: Text; hint?: Text; choices?: unknown[]; inputs?: { default?: unknown; required?: boolean }[]; run?: { do?: string }; selector?: string; optional?: boolean; check?: unknown };
@@ -181,6 +190,9 @@ export function answeredRequires(catalog: readonly ListedChart[], chart: string)
     return r.when && !r.optional && v?.kind === "choice" && v.required !== false && !catalog.find(x => x.id === r.id)?.installed ? [{ id: r.id, when: r.when }] : [];
   });
 }
+
+/** What a chart puts on the disk, in megabytes; 0 when it does not say. */
+const megabytes = (c?: ListedChart): number => Math.round((c?.resources?.disk !== undefined ? parseBytes(c.resources.disk) ?? 0 : 0) / 1e6);
 
 /**
  * The guide that adds `ids` (the charts it requires first, the chart last) as screens: one question per choice the
@@ -210,6 +222,20 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
     // A need asked: each provider it offers brings its own sign-ins, said only once that provider is picked (`when`):
     // the sign-in of an answer just given is not served yet, its line comes from the guide alone.
     const asked = new Map<string, string>(), said = new Set<string>();
+    // What an answer of a question downloads, said on that answer: the size of the chart it brings.
+    const downloads = (value: string): ScreenAsk["downloads"] => {
+      const out = (c?.comesWith ?? []).flatMap(r => {
+        const with_ = r.when?.value === value ? catalog.find(x => x.id === r.id) : undefined, mb = megabytes(with_);
+        return mb ? r.when!.is.map(choice => ({ choice, mb, ...(with_!.installed || with_!.downloaded ? { here: true as const } : {}) })) : [];
+      });
+      return out.length ? out : undefined;
+    };
+    // The groups asked (`groups[].ask`): one screen each, in the place of its first value.
+    const groupOf = (value: string) => c?.groups?.find(g => g.ask && g.values.includes(value)), done = new Set<string>();
+    const askOf = (value: string): ScreenAsk => {
+      const v = c?.values?.[value] as { when?: { value: string; is: unknown[] } } | undefined, d = downloads(value);
+      return { step: `${id}/value-${value}`, ...(v?.when ? { when: { step: `${id}/value-${v.when.value}`, is: v.when.is.map(String) } } : {}), ...(d ? { downloads: d } : {}) };
+    };
     const signinRow = (stepId: string, title: Text, need?: string): InstallRow => {
       const p = need !== undefined ? PROVIDERS.find(x => x.signins.some(ps => `signin-${ps.id}` === stepId)) : undefined;
       const on = need !== undefined ? asked.get(need) : undefined;
@@ -232,16 +258,23 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
           }
         } else if (b?.provider) answers.push({ step: ref, is: b.provider });
       } else if (s.id.startsWith("value-")) {
-        const v = c?.values?.[s.id.slice(6)] as { label?: Text; why?: Text; default?: unknown; required?: boolean } | undefined;
+        const v = c?.values?.[s.id.slice(6)] as { label?: Text; why?: Text; default?: unknown; required?: boolean; when?: { value: string; is: unknown[] } } | undefined;
         const input = s.inputs?.[0];
         const given = input?.default ?? v?.default;
         const optional = input?.required === false || v?.required === false;
-        if (s.choices?.length && !optional) questions.push({ id: `${id}-${s.id}`, title: ct(v?.label ?? s.title ?? s.id), ...(v?.why ? { lead: ct(v.why) } : {}), asks: [{ step: ref }] });
+        // Asked for one answer of another question only (`values.<id>.when`).
+        const when = v?.when ? { when: { step: `${id}/value-${v.when.value}`, is: v.when.is.map(String) } } : {};
+        const group = groupOf(s.id.slice(6));
+        if (group) {
+          if (done.has(group.id)) continue;
+          done.add(group.id);
+          questions.push({ id: `${id}-${group.id}`, title: ct(group.title), ...(group.lead ? { lead: ct(group.lead) } : {}), asks: group.values.filter(x => steps.some(y => y.id === `value-${x}`)).map(askOf) });
+        } else if (s.choices?.length && !optional) { const d = downloads(s.id.slice(6)); questions.push({ id: `${id}-${s.id}`, ...when, title: ct(v?.label ?? s.title ?? s.id), ...(v?.why ? { lead: ct(v.why) } : {}), asks: [{ step: ref, ...(d ? { downloads: d } : {}) }] }); }
         // A value with a default, or one the chart does not require (an on/off option too), is answered for the owner
         // (changed on its page).
         else if (optional) answers.push({ step: ref, is: String(given ?? "") });
         else if (given !== undefined && given !== null && given !== "") answers.push({ step: ref, is: String(given) });
-        else questions.push({ id: `${id}-${s.id}`, title: ct(v?.label ?? s.title ?? s.id), asks: [{ step: ref }] });
+        else questions.push({ id: `${id}-${s.id}`, ...when, title: ct(v?.label ?? s.title ?? s.id), asks: [{ step: ref }] });
       } else if (s.id.startsWith("signin-")) {
         if (said.has(s.id) || quiet(s as QuestStepLike)) continue;
         const row = signinRow(s.id, s.title ?? { en: s.id, fr: s.id }, s.selector?.startsWith("need:") ? s.selector.slice(5) : undefined);
@@ -258,8 +291,8 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
       const by = x.when && `${id}/value-${x.when.value}`;
       if (x.title && by && !steps.some(s => s.id === `signin-${x.id}`) && questions.some(q => q.asks.some(a => a.step === by))) signins.push(signinRow(`signin-${x.id}`, x.title));
     }
-    const disk = c?.resources?.disk !== undefined ? parseBytes(c.resources.disk) : null;
-    if (parts.length) install.push({ id, title: ct(c?.title ?? id), ...(c?.summary ? { why: ct(c.summary) } : {}), steps: parts, ...(disk ? { size: Math.round(disk / 1e6) } : {}) });
+    const size = c?.downloaded ? 0 : megabytes(c);
+    if (parts.length) install.push({ id, title: ct(c?.title ?? id), ...(c?.summary ? { why: ct(c.summary) } : {}), steps: parts, ...(size ? { size } : {}) });
     // One an answer brings (its `when`) comes right after that question, when it is asked.
     install.push(...signins.map(r => {
       const by = r.when ? undefined : c?.signins?.find(x => r.id === `${id}-signin-${x.id}`)?.when, on = by && `${id}/value-${by.value}`;
@@ -344,7 +377,7 @@ export function chartDetailOf(c: ListedChart, doc: SystemDocument | null | undef
 
 /** One value of an added chart, as its page changes it: how it is asked and what the release holds now. */
 export interface ValueEdit {
-  id: string; kind: "choice" | "boolean" | "text" | "number"; label: Text; hint?: Text;
+  id: string; kind: "choice" | "boolean" | "text" | "time" | "number"; label: Text; hint?: Text;
   choices?: { id: string; label: Text; hint?: Text; recommended?: boolean }[];
   now: string; required: boolean; pattern?: string;
   /** All the values of the release: the new revision keeps them, with this one changed. */
@@ -357,7 +390,7 @@ export function valueEditOf(c: ListedChart, id: string, history: readonly Releas
   const current = [...history].sort((a, b) => a.revision - b.revision).at(-1);
   const kept = { ...(current?.values ?? {}) };
   const x = kept[id] ?? v.default;
-  const kind = (["choice", "boolean", "number"].includes(v.kind ?? "") ? v.kind : "text") as ValueEdit["kind"];
+  const kind = (["choice", "boolean", "time", "number"].includes(v.kind ?? "") ? v.kind : "text") as ValueEdit["kind"];
   return {
     id, kind, label: v.label, ...(v.hint ? { hint: v.hint } : {}),
     ...(kind === "choice" ? { choices: (v.choices ?? []).map(o => ({ id: o.id, label: o.label ?? o.id, ...(o.hint ? { hint: o.hint } : {}), ...(o.recommended ? { recommended: true } : {}) })) } : {}),

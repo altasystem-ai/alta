@@ -21,7 +21,7 @@ once a day: run again, what is done stays done and what failed is tried again. A
 written one back. Exit 0: every part is done. 1: one failed. 2: usage, or a file to write is missing.
 
 The owner's choices (`alta-hook param briefing <name>`): delivery_target, journal_folder, timezone, audio (none, local,
-openai: the voice), audio_channel (none, telegram, whatsapp, slack, discord), tts_respell.
+openai, elevenlabs: the voice), audio_channel (none, telegram, whatsapp, slack, discord), tts_respell.
 
 The audio goes to the owner alone: the person paired on the channel (~/.local/state/alta/paired.json) or, on WhatsApp,
 the linked number itself. An address is never printed.
@@ -42,6 +42,7 @@ WORKSPACE = HOME / ".openclaw/workspace"
 KINDS = {"morning": ("morning-briefing", "briefing-collect.sh", "Morning brief"),
          "bedtime": ("bedtime-briefing", "bedtime-collect.sh", "Bedtime brief")}
 CHANNELS = ("telegram", "whatsapp", "slack", "discord")
+CLOUD_VOICES = ("openai", "elevenlabs")   # cloud-speech.py
 # What a channel plays: a voice note where it has one (Telegram, WhatsApp, Discord), else an audio file (Slack).
 FILES = {"telegram": ".ogg", "whatsapp": ".ogg", "discord": ".ogg", "slack": ".mp3"}
 MEMORY_MAX = 8000            # characters of each memory file given to the brief
@@ -100,12 +101,13 @@ class Brief:
         self.title = out.strip() if code == 0 and out.strip() else f"{self.name} {self.date.isoformat()}"
         self.folder = param("journal_folder", "/Alta")
         self.target = param("delivery_target", "remarkable")
-        self.voice = param("audio", "none")
         self.channel = param("audio_channel", "none")
+        # The voice is asked with a channel only: without one there is none to read.
+        self.voice = param("audio", "local") if self.channel in CHANNELS else None
 
     @property
     def wants_audio(self):
-        return self.voice in ("local", "openai") and self.channel in CHANNELS
+        return self.voice in ("local", *CLOUD_VOICES) and self.channel in CHANNELS
 
     # What is done today, kept beside the brief.
     def done(self):
@@ -205,8 +207,8 @@ def speak(b, out):
     said = b.dir / "spoken.txt"
     said.write_text(words + "\n", encoding="utf-8")
     local = BIN / "tts-synth.sh"
-    voice = HERE / "openai-speech.py" if b.voice == "openai" else local if os.access(local, os.X_OK) else HERE.parent / "local-tts/tts-synth.sh"
-    code, text, err = run([os.environ.get("BRIEF_VOICE") or voice, said, out, "--silence", "0.5"], timeout=900)
+    voice = [HERE / "cloud-speech.py", b.voice] if b.voice in CLOUD_VOICES else [local] if os.access(local, os.X_OK) else [HERE.parent / "local-tts/tts-synth.sh"]
+    code, text, err = run([*([os.environ["BRIEF_VOICE"]] if os.environ.get("BRIEF_VOICE") else voice), said, out, "--silence", "0.5"], timeout=900)
     if code == 0 and out.exists() and out.stat().st_size:
         return True, ""
     return False, f"the voice did not speak ({((err + chr(10) + text).strip().splitlines() or ['no reason given'])[-1][:200]})"

@@ -199,7 +199,7 @@ export default [
   { method: "POST", path: "/api/charts/answer", cap: "install", handler: (req, res) => reply(res, async () => {
     const b = await readBody(req);
     const r = await answer({ id: idOf(b), space: spaceOf(b), ...(b.value !== undefined ? { value: b.value, answer: b.answer } : {}), ...(b.need !== undefined ? { need: b.need, ...(b.talk !== undefined ? { talk: b.talk } : { provider: b.provider }) } : {}) }, describeHost());
-    if (r.adding) freshen(true, { reads: false });
+    if ("adding" in r && r.adding) freshen(true, { reads: false });
     else if (r.written !== false) revised(idOf(b), spaceOf(b));
     return r;
   }) },

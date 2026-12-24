@@ -1,15 +1,15 @@
 {
   "schema": "alta.chart/0.1",
   "id": "briefing",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "kind": "module",
   "title": {
     "en": "Briefs",
     "fr": "Points du jour"
   },
   "summary": {
-    "en": "A brief in the morning and one in the evening, written by the main agent: a page on the tablet, and the same brief read aloud on a channel when it is wanted.",
-    "fr": "Un point le matin et un le soir, écrits par l'agent principal : une page sur la tablette, et le même point lu à voix haute sur un canal quand c'est demandé."
+    "en": "A brief written by the main agent, morning and evening: a page on the tablet, and the same brief read aloud when it is wanted.",
+    "fr": "Un point écrit par l'agent principal, matin et soir : une page sur la tablette, et le même point lu à voix haute quand c'est demandé."
   },
   "why": {
     "en": "A page in the morning and one in the evening with the day's calendar, mail to answer and notes, read on a tablet or listened to on a phone.",
@@ -306,6 +306,32 @@
             "openai"
           ]
         }
+      },
+      {
+        "id": "elevenlabs",
+        "name": "ElevenLabs",
+        "purpose": {
+          "en": "Reads the text of the audio brief aloud.",
+          "fr": "Lit à voix haute le texte du point audio."
+        },
+        "homepage": "https://elevenlabs.io",
+        "hosts": [
+          "api.elevenlabs.io"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "paid",
+        "data": [
+          "prompts"
+        ],
+        "required": false,
+        "when": {
+          "value": "audio",
+          "is": [
+            "elevenlabs"
+          ]
+        }
       }
     ]
   },
@@ -562,14 +588,35 @@
           "openai"
         ]
       }
+    },
+    "elevenlabs": {
+      "use": "signin.cli",
+      "args": {
+        "tool": "elevenlabs",
+        "flow": "secret"
+      },
+      "proof": {
+        "type": "signin",
+        "tool": "elevenlabs"
+      },
+      "why": {
+        "en": "The audio brief is read by an ElevenLabs voice: a key of its API.",
+        "fr": "Le point audio est lu par une voix ElevenLabs : une clé de son API."
+      },
+      "when": {
+        "value": "audio",
+        "is": [
+          "elevenlabs"
+        ]
+      }
     }
   },
   "values": {
     "delivery-target": {
       "kind": "choice",
       "label": {
-        "en": "Where to receive the written brief",
-        "fr": "Où recevoir le point écrit"
+        "en": "Where should the written brief arrive?",
+        "fr": "Où recevoir le point écrit ?"
       },
       "default": "remarkable",
       "choices": [
@@ -601,12 +648,8 @@
     "audio-channel": {
       "kind": "choice",
       "label": {
-        "en": "Where to receive an audio brief too",
-        "fr": "Où recevoir aussi un point audio"
-      },
-      "hint": {
-        "en": "The same brief, read aloud. The channel is connected in a next step when it is not yet.",
-        "fr": "Le même point, lu à voix haute. Le canal se connecte à une étape suivante s'il ne l'est pas encore."
+        "en": "An audio brief too?",
+        "fr": "Un point audio aussi ?"
       },
       "default": "none",
       "choices": [
@@ -671,23 +714,10 @@
     "audio": {
       "kind": "choice",
       "label": {
-        "en": "The voice of the audio brief",
-        "fr": "La voix du point audio"
+        "en": "Which voice reads it?",
+        "fr": "Quelle voix le lit ?"
       },
-      "default": "none",
       "choices": [
-        {
-          "id": "none",
-          "label": {
-            "en": "No audio brief",
-            "fr": "Pas de point audio"
-          },
-          "hint": {
-            "en": "The written brief only.",
-            "fr": "Le point écrit seulement."
-          },
-          "recommended": true
-        },
         {
           "id": "local",
           "label": {
@@ -695,9 +725,10 @@
             "fr": "Une voix sur ce Mac"
           },
           "hint": {
-            "en": "Free. About 4 GB to download; the text stays on the Mac.",
-            "fr": "Gratuit. Environ 4 Go à télécharger ; le texte reste sur le Mac."
-          }
+            "en": "Free. The text stays on this Mac.",
+            "fr": "Gratuit. Le texte reste sur ce Mac."
+          },
+          "recommended": true
         },
         {
           "id": "openai",
@@ -709,20 +740,36 @@
             "en": "Nothing to download. A paid key, billed by use; the text goes to OpenAI.",
             "fr": "Rien à télécharger. Une clé payante, facturée à l'usage ; le texte part chez OpenAI."
           }
+        },
+        {
+          "id": "elevenlabs",
+          "label": {
+            "en": "ElevenLabs",
+            "fr": "ElevenLabs"
+          },
+          "hint": {
+            "en": "Nothing to download. A key of its API, billed by use; the text goes to ElevenLabs.",
+            "fr": "Rien à télécharger. Une clé de son API, facturée à l'usage ; le texte part chez ElevenLabs."
+          }
         }
-      ]
+      ],
+      "when": {
+        "value": "audio-channel",
+        "is": [
+          "telegram",
+          "whatsapp",
+          "slack",
+          "discord"
+        ]
+      }
     },
     "morning-time": {
-      "kind": "text",
+      "kind": "time",
       "label": {
-        "en": "The time of the morning brief (HH:MM)",
-        "fr": "L'heure du point du matin (HH:MM)"
+        "en": "The morning brief",
+        "fr": "Le point du matin"
       },
-      "hint": {
-        "en": "Hours and minutes, such as 07:00.",
-        "fr": "Heures et minutes, par exemple 07:00."
-      },
-      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+      "default": "07:00"
     },
     "evening": {
       "kind": "boolean",
@@ -734,17 +781,18 @@
       "required": false
     },
     "evening-time": {
-      "kind": "text",
+      "kind": "time",
       "label": {
-        "en": "The time of the evening brief",
-        "fr": "L'heure du point du soir"
-      },
-      "hint": {
-        "en": "Hours and minutes, such as 21:30.",
-        "fr": "Heures et minutes, par exemple 21:30."
+        "en": "The evening brief",
+        "fr": "Le point du soir"
       },
       "default": "21:30",
-      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+      "when": {
+        "value": "evening",
+        "is": [
+          true
+        ]
+      }
     },
     "timezone": {
       "kind": "text",
@@ -840,12 +888,12 @@
     "section-sunrise": {
       "kind": "boolean",
       "label": {
-        "en": "The sunrise line",
-        "fr": "La ligne du lever du soleil"
+        "en": "Sunrise",
+        "fr": "Le lever du soleil"
       },
       "hint": {
-        "en": "Morning: sunrise today. Evening: sunrise tomorrow.",
-        "fr": "Matin : le lever du jour. Soir : celui du lendemain."
+        "en": "Morning: the time today. Evening: the time tomorrow.",
+        "fr": "Matin : l'heure du jour. Soir : celle du lendemain."
       },
       "default": true,
       "required": false
@@ -853,12 +901,12 @@
     "section-weather": {
       "kind": "boolean",
       "label": {
-        "en": "The weather",
+        "en": "Weather",
         "fr": "La météo"
       },
       "hint": {
-        "en": "Morning, at the current place.",
-        "fr": "Le matin, là où se trouve le propriétaire."
+        "en": "Morning: the day where this Mac is.",
+        "fr": "Matin : la journée, là où se trouve ce Mac."
       },
       "default": true,
       "required": false
@@ -870,8 +918,8 @@
         "fr": "L'actualité de l'IA"
       },
       "hint": {
-        "en": "Morning: the last 30 hours.",
-        "fr": "Le matin : les 30 dernières heures."
+        "en": "Morning: three to six headlines of the last 30 hours, and why each matters.",
+        "fr": "Matin : trois à six titres des 30 dernières heures, et pourquoi chacun compte."
       },
       "default": true,
       "required": false
@@ -879,12 +927,12 @@
     "section-mail-calendar": {
       "kind": "boolean",
       "label": {
-        "en": "The calendar and the mail",
+        "en": "Calendar and mail",
         "fr": "L'agenda et les mails"
       },
       "hint": {
-        "en": "Today's events and unread mail, morning and evening.",
-        "fr": "L’agenda du jour et les mails non lus, matin et soir."
+        "en": "Morning and evening: the day's events and the mail to answer.",
+        "fr": "Matin et soir : les événements du jour et les mails à traiter."
       },
       "default": true,
       "required": false
@@ -892,12 +940,12 @@
     "section-git": {
       "kind": "boolean",
       "label": {
-        "en": "Code activity",
-        "fr": "L'activité du code"
+        "en": "Code of the day",
+        "fr": "Le code du jour"
       },
       "hint": {
-        "en": "Evening: the commits of the day in the code folders.",
-        "fr": "Soir : les commits du jour dans les dossiers de code."
+        "en": "Evening: what was committed in the code folders.",
+        "fr": "Soir : ce qui a été enregistré dans les dossiers de code."
       },
       "default": true,
       "required": false
@@ -909,8 +957,8 @@
         "fr": "Les enregistrements Plaud"
       },
       "hint": {
-        "en": "The recordings of the day, when the Plaud tool is there.",
-        "fr": "Les enregistrements du jour, quand l'outil Plaud est là."
+        "en": "Morning and evening: the new recordings, when the Plaud tool is on this Mac.",
+        "fr": "Matin et soir : les nouveaux enregistrements, quand l'outil Plaud est sur ce Mac."
       },
       "default": true,
       "required": false
@@ -922,13 +970,79 @@
         "fr": "La santé de la montre"
       },
       "hint": {
-        "en": "Evening: the activity of the day, when the watch sends it.",
-        "fr": "Soir : l'activité du jour, quand la montre l'envoie."
+        "en": "Evening: the activity of the day, when the watch sends it to this Mac.",
+        "fr": "Soir : l'activité du jour, quand la montre l'envoie à ce Mac."
       },
       "default": true,
       "required": false
     }
   },
+  "groups": [
+    {
+      "id": "when",
+      "title": {
+        "en": "When should the briefs arrive?",
+        "fr": "À quelle heure envoyer les points ?"
+      },
+      "values": [
+        "morning-time",
+        "evening",
+        "evening-time"
+      ],
+      "ask": true
+    },
+    {
+      "id": "content",
+      "title": {
+        "en": "What should the briefs contain?",
+        "fr": "Que mettre dans les points ?"
+      },
+      "lead": {
+        "en": "Each one also holds what is left to do and what the agent remembers of the last days.",
+        "fr": "Chacun contient aussi ce qui reste à faire et ce que l'agent retient des derniers jours."
+      },
+      "values": [
+        "section-sunrise",
+        "section-weather",
+        "section-ai-news",
+        "section-mail-calendar",
+        "section-git",
+        "section-plaud",
+        "section-health"
+      ]
+    },
+    {
+      "id": "delivery",
+      "title": {
+        "en": "Where the briefs arrive",
+        "fr": "Où arrivent les points"
+      },
+      "values": [
+        "delivery-target",
+        "audio-channel",
+        "audio"
+      ]
+    },
+    {
+      "id": "advanced",
+      "title": {
+        "en": "Advanced settings",
+        "fr": "Réglages avancés"
+      },
+      "values": [
+        "language",
+        "timezone",
+        "weather-lang",
+        "journal-folder",
+        "git-repos",
+        "tts-respell",
+        "syncthing-folders",
+        "sunrise-node",
+        "score-log"
+      ],
+      "advanced": true
+    }
+  ],
   "skills": [
     {
       "slug": "morning-briefing",
@@ -1059,7 +1173,7 @@
         "compose": "brief-compose.py",
         "compose_config": "briefs.default.toml",
         "brief": "brief.py",
-        "voice_openai": "openai-speech.py"
+        "voice_cloud": "cloud-speech.py"
       },
       "packages": {},
       "workflows": {},

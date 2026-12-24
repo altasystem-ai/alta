@@ -427,6 +427,7 @@ Value {
          Source = "answers.<key>" | "owner.<key>" | "values.<id>"
   suggest?: Idea | Idea[]                     text: what the field starts with; the question is still asked
          Idea = "computer.first_name" | "computer.full_name" | "answers.<key>" | "owner.<key>"
+  when?: { value, is }                        asked only for these answers of another value (RFC 0052)
   text:    min?, max?, pattern? (anchored, 200 characters at most)
   number:  min?, max?
   choice:  choices: Choice[]
@@ -451,6 +452,12 @@ Rules:
   account's record on Linux), `computer.first_name` its first word; both are read on the machine when the plan is made,
   and sent nowhere. In a list, the first source whose answer fits the value's rules wins; with none, the field starts empty.
   Only a text value without `default` has one, and `computer.<key>` is never a `from` (`chart.value-suggest`).
+- `when` (RFC 0052) asks a value for one answer of another value only: the voice, once an audio is wanted. With another
+  answer the chart runs as if it did not declare the value: no step, no answer kept, not even its `default`, and a `when`
+  that tests it does not hold. It names a value of this chart, a choice or a boolean, that has no `when` itself (`chart.when`).
+- An add screen asks the values with choices and those with no default, and answers the others with their default,
+  changed later on the chart's page. The hour an automation of the main agent runs at (`schedule.daily: "$<id>"`, §9) is
+  asked too, its default proposed.
 - A value never picks a provider: that is a need (section 4a). A choice of two providers, or a value read from
   `answers.default_model` or `answers.channel`, is a warning (`chart.need-instead`).
 - A `choice` follows the choice rules shared by every format with choices: at most one `recommended` per host, at

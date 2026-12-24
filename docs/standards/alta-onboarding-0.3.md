@@ -189,6 +189,7 @@ itself and stops only where the person is needed. `<alta-setup>` of `@altasystem
 ```
 Screens {
   questions: { id, title: Text, lead?: Text,
+               when?: { step: StepRef, is: string[] },  asked only for these answers (RFC 0052)
                asks: { step: StepRef, heading?: Text, ideas?: string[] }[] }[]
   install:   { id, icon?: string, title: Text, why?: Text, steps: StepRef[],
                when?: { step: StepRef, is: string[] },  shown only for these answers
@@ -205,6 +206,8 @@ StepRef = "<beat id>/<step id>"
 
 - A question screen asks one step or a few that go together. A step whose answer leaves nothing to choose (a database
   when none is found on the machine) is not shown.
+- A question with `when` waits for the answer of a question asked before it. With another answer, or when that one is not
+  asked itself, its steps are neither asked nor done, and what its own answer would bring is left out.
 - An install line names the programs it installs. Its steps run in the guide's order; `size` and `minutes` are
   estimates, used for the total and the progress.
 - `optional` draws a switch: `on` is what is proposed, `answer` the boolean step that gets the yes or no. Without

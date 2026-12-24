@@ -1,0 +1,126 @@
+// Every way through the install of Briefs, walked as a person who sees it for the first time (2026-12-24: with Telegram
+// picked for the audio, the next screen still proposed "No audio brief", already chosen). Each path says the screens it
+// expects, in order; on every screen the same rules hold: a title said once, an answer already chosen, no question the
+// answers before have settled. ALTA_SHOTS=<dir> keeps a picture of each screen (docs, a review).
+import { expect, test, type Page } from "@playwright/test";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { sandbox, setupServerEnv } from "../../playwright.config";
+import { SERVERS } from "../e2e/fixtures";
+
+const port = SERVERS.setup.port - 3, base = `http://127.0.0.1:${port}`, token = "e2e-briefs-walk-token";
+const SHOTS = process.env.ALTA_SHOTS;
+let home = "", server: ChildProcess;
+const setup = (page: Page) => page.locator("alta-setup");
+const part = (page: Page, p: string) => setup(page).locator(`[data-part="${p}"]`);
+const title = (page: Page) => setup(page).locator('h2[data-part="title"]');
+
+interface Mac { remarkable?: boolean; telegram?: boolean; voice?: boolean }
+const file = (path: string, text: string) => { const f = join(home, path); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, text); };
+/** A Mac with Alta OS already there, and what the path says is connected on it. */
+async function mac(m: Mac) {
+  home = mkdtempSync(join(tmpdir(), "world-e2e-briefs-walk-"));
+  const env = { ...sandbox(home), ...setupServerEnv(home, []), ALTA_TOKEN: token, ALTA_HOST_MACHINE: "cpu:8,memory:24Gi,disk:200Gi,gpu:1" };
+  if (m.remarkable) file("Library/Application Support/rmapi/rmapi.conf", "devicetoken: fake\nuser: old@example.invalid\n");
+  if (m.telegram) {
+    spawnSync("node", ["tests/fakes/bin/openclaw", "channels", "add", "--channel", "telegram", "--token", "fake"], { env: { ...process.env, ...env } });
+    file(".local/state/alta/paired.json", JSON.stringify({ telegram: { who: "1", at: new Date().toISOString() } }));
+  }
+  if (m.voice) for (const x of ["Base", "CustomVoice"]) file(`.local/share/alta/models/tts/Qwen3-TTS-12Hz-0.6B-${x}-8bit/.revision`, "fake\n");
+  server = spawn("node", ["server/server.mjs", "--port", String(port), "--allow-ask", "--allow-install", "--allow-setup", "--allow-flows", "--ui", join(process.env.ALTA_E2E_SETUP_HOME!, "ui")], { env: { ...process.env, ...env }, stdio: "ignore" });
+  await expect.poll(() => fetch(`${base}/index.html`).then(r => r.ok, () => false), { timeout: 30_000 }).toBe(true);
+  const post = async (path: string, body: unknown) => expect((await fetch(`${base}${path}`, { method: "POST", headers: { "X-Alta-Token": token, Origin: base, "Content-Type": "application/json" }, body: JSON.stringify(body) })).status, JSON.stringify(body)).toBe(200);
+  await post("/api/charts/consent", { id: "alta-os" });
+  for (const [need, provider] of [["mind", "claude"], ["channel", "inbox"], ["embeddings", "ollama"]]) await post("/api/charts/answer", { id: "alta-os", need, provider });
+  for (const [value, answer] of Object.entries({ name: "Nova", slug: "nova", "display-name": "Camille", language: "English", timezone: "Europe/Paris" })) await post("/api/charts/answer", { id: "alta-os", value, answer });
+  for (const p of ["base", "machine", "mind", "memory", "agents", "map", "modules"]) file(`.local/state/alta/steps/${p}.json`, JSON.stringify({ part: p, status: "ok", at: new Date().toISOString(), engine: "fake", summary: {}, inputs: p === "mind" ? { model: "claude" } : {} }));
+  file("system-map.json", JSON.stringify({ installs: [] }));
+  file(".fake-alta-step.json", JSON.stringify({ map: join(home, "system-map.json") }));
+}
+test.afterEach(async () => {
+  const gone = new Promise(r => server.once("exit", r));
+  server.kill(); await gone;
+  rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+});
+
+/** One screen: its title, what is done on it, what must and must not be read on it. */
+interface Screen { title: string | RegExp; do?: (page: Page) => Promise<void>; has?: (string | RegExp)[]; not?: (string | RegExp)[] }
+const pick = (name: string | RegExp) => async (page: Page) => { await setup(page).getByRole("radio", { name }).first().click(); };
+const next = (page: Page) => part(page, "next").click();
+
+async function walk(page: Page, name: string, screens: Screen[]) {
+  for (const [i, s] of screens.entries()) {
+    await expect(title(page)).toHaveText(s.title, { timeout: 30_000 });
+    await expect(part(page, "next").or(part(page, "install")).or(part(page, "drawer")).first()).toBeVisible();
+    const drawer = part(page, "drawer"), said = (await title(page).textContent())!.replace(/\u00a0/g, " ");
+    // The title is said once: no label repeats it.
+    const visible = await drawer.evaluate(d => [...d.querySelectorAll<HTMLElement>("label, h3, legend, p, span")].filter(n => n.offsetWidth > 1 && !n.closest("[data-part=title]")).map(n => n.innerText.trim()));
+    expect(visible, "the title is said twice").not.toContain(said);
+    // A question of choices has its answer already chosen.
+    if (await drawer.getByRole("radio").count()) await expect(drawer.getByRole("radio", { checked: true })).toHaveCount(1);
+    await expect(drawer).not.toContainText(/Right after this choice|HH:MM/);
+    for (const x of s.has ?? []) await expect(drawer).toContainText(x);
+    for (const x of s.not ?? []) await expect(drawer).not.toContainText(x);
+    if (SHOTS) { mkdirSync(join(SHOTS, name), { recursive: true }); await page.waitForTimeout(400); await page.screenshot({ path: join(SHOTS, name, `${String(i + 1).padStart(2, "0")}.png`) }); }
+    await s.do?.(page);
+  }
+}
+const open = (page: Page) => page.goto(`${base}/?t=${token}#charts/briefing/add`);
+
+const WRITTEN = "Where should the written brief arrive?", WHEN = "When should the briefs arrive?", AUDIO = "An audio brief too?", VOICE = "Which voice reads it?", READY = "Ready to install";
+const written = (name: RegExp): Screen => ({ title: WRITTEN, do: async p => { await pick(name)(p); await next(p); } });
+const when: Screen = { title: WHEN, has: ["The morning brief", "A brief in the evening too", "The evening brief"], do: async p => {
+  await expect(setup(p).getByRole("group", { name: "The morning brief" }).getByLabel("Hour")).toHaveValue("07");
+  await expect(setup(p).getByRole("group", { name: "The evening brief" }).getByLabel("Hour")).toHaveValue("21");
+  await next(p);
+} };
+const audio = (name: string): Screen => ({ title: AUDIO, do: async p => { await pick(name)(p); await next(p); } });
+const voice = (name: string, more: Partial<Screen> = {}): Screen => ({ title: VOICE, not: ["No audio brief"], has: ["A voice on this Mac", "OpenAI", "ElevenLabs"], ...more, do: async p => {
+  await expect(setup(p).getByRole("radio", { checked: true })).toHaveAccessibleName(/A voice on this Mac/);
+  await pick(name)(p); await next(p);
+} });
+
+test.describe("Briefs, every way through its install", () => {
+  test.setTimeout(90_000);
+  test.use({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: SHOTS ? 2 : 1 });
+
+  test("reMarkable connected, no audio", async ({ page }) => {
+    await mac({ remarkable: true }); await open(page);
+    await walk(page, "1-remarkable-no-audio", [written(/reMarkable/), when, audio("No audio brief"), { title: READY, has: ["old@example.invalid", "Connected"], not: ["voice"] }]);
+  });
+  test("iPad, no audio, no evening brief", async ({ page }) => {
+    await mac({}); await open(page);
+    await walk(page, "2-ipad-no-evening", [written(/iPad/),
+      { title: WHEN, do: async p => { await setup(p).getByRole("switch", { name: "A brief in the evening too" }).click(); await expect(part(p, "drawer")).not.toContainText("The evening brief"); await setup(p).getByRole("group", { name: "The morning brief" }).getByLabel("Hour").selectOption("06"); } },
+      { title: WHEN, do: next }, audio("No audio brief"), { title: READY, has: ["iPad"], not: ["reMarkable", "voice"] }]);
+  });
+  test("reMarkable not connected", async ({ page }) => {
+    await mac({}); await open(page);
+    await walk(page, "3-remarkable-to-connect", [written(/reMarkable/), { title: /reMarkable/ }]);
+  });
+  test("audio on Telegram connected, a voice of this Mac already downloaded", async ({ page }) => {
+    await mac({ remarkable: true, telegram: true, voice: true }); await open(page);
+    await walk(page, "4-telegram-connected-voice-here", [written(/reMarkable/), when, audio("Telegram"), voice("A voice on this Mac", { has: ["Already on this Mac"], not: ["No audio brief", "GB to download"] }), { title: READY, has: ["Telegram"] }]);
+  });
+  test("audio on Telegram not connected, a voice to download", async ({ page }) => {
+    await mac({ remarkable: true }); await open(page);
+    await walk(page, "5-telegram-to-connect", [written(/reMarkable/), when, audio("Telegram"),
+      { title: "Connect Telegram", has: ["/newbot", /Open t\.me\/BotFather/], do: async p => {
+        file(".fake-openclaw-pairing.json", JSON.stringify({ telegram: [{ id: "4242", code: "ABCD1234" }] }));
+        await part(p, "drawer").locator("input").fill("123456789:AAfakefakefakefakefakefakefakefakefake"); await setup(p).locator('alta-agreement [data-part="action"]').click();
+      } },
+      { title: /phone/, has: ["it answers with this code"], do: async p => { await part(p, "drawer").locator("input").fill("ABCD1234"); await setup(p).locator('alta-agreement [data-part="action"]').click(); } },
+      voice("A voice on this Mac", { has: ["About 4 GB to download"] }), { title: READY, has: ["Telegram"], not: ["Connect Telegram"] }]);
+  });
+  for (const [n, who] of [["6", "OpenAI"], ["7", "ElevenLabs"]] as const) test(`the voice of ${who}`, async ({ page }) => {
+    await mac({ remarkable: true, telegram: true }); await open(page);
+    await walk(page, `${n}-voice-${who.toLowerCase()}`, [written(/reMarkable/), when, audio("Telegram"), voice(who, { has: [/About 4 GB to download/, who] }), { title: new RegExp(`^Sign in to ${who}`) }]);
+  });
+  test("back, then another answer: the voice is no longer asked", async ({ page }) => {
+    await mac({ remarkable: true, telegram: true }); await open(page);
+    await walk(page, "8-back-and-change", [written(/reMarkable/), when, audio("Telegram"), { title: VOICE, do: async p => { await part(p, "back").click(); } }, audio("No audio brief"),
+      { title: READY, not: ["Telegram", "voice"], do: async p => { await part(p, "back").click(); } }, { title: AUDIO }]);
+  });
+});

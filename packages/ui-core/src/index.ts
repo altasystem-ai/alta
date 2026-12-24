@@ -29,7 +29,7 @@ export {
   JOURNEY_STATES, JOURNEY_STEP_STATES, accountsKept, createJourneyStore, evaluateGame, guideInstalls, journey, journeyChainSteps, journeyClient, journeyMachine, notAgreed, proveFromGame, saveAnswers,
 } from "./flows/journey";
 export type { GameAnswer, JourneyE, JourneyOptions, JourneyS, JourneyState, JourneyStep, JourneyStepState, JourneyStoreOptions, JourneyView, JourneyX, SaveAnswer } from "./flows/journey";
-export { ROW_STATES, SETUP_PHASES, answersOf, cardOf, fieldOf, givenAnswer, installClock, leftOut, nextOf, proposed, questionsOf, runMinutesLeft, readyOf, refOfStep, rowsOf, screensOf, weightOf } from "./flows/screens";
+export { ROW_STATES, SETUP_PHASES, answersOf, broughtBy, cardOf, fieldOf, givenAnswer, installClock, leftOut, nextOf, proposed, questionsOf, runMinutesLeft, readyOf, refOfStep, rowsOf, screensOf, weightOf } from "./flows/screens";
 export type { Asked, AskedScreen, GuideScreens, InstallRow, MadeCard, Pace, QuestionScreen, RowView, ScreenAsk, SetupPhase, TimedNow, TimedRow } from "./flows/screens";
 export { RAIL, RAIL_SIZES, SHEET_DETENTS, clampWidth, railMachine, railRead, railSaved, railWidth } from "./flows/rail";
 export type { RailE, RailS, RailSize, SheetDetent } from "./flows/rail";
@@ -54,7 +54,7 @@ export type { BindingChoice, BindingFollow, BindingKept, BindingPlan, BindingRes
 // An account already connected that a chart needs: shown, then kept or changed.
 export { heldAccount, type HeldAccount } from "./flows/held";
 // The Charts view: the catalog (RFC 0019), the guide that adds a chart, the page of a chart added.
-export { CATALOG_TABS, CHART_CATEGORIES, addable, answeredRequires, cardLine, catalogView, setupUses, useChips, chartDetailOf, chartGuideOf, providerSigninSteps, valueEditOf, valuesWith, installQuestOf, sizeWords } from "./flows/charts";
+export { CATALOG_TABS, CHART_CATEGORIES, addable, answeredRequires, cardLine, catalogView, modelWords, setupUses, useChips, chartDetailOf, chartGuideOf, providerSigninSteps, valueEditOf, valuesWith, installQuestOf, sizeWords } from "./flows/charts";
 export type { CardLine, CatalogTab, CatalogView, SetupUse, UseChip, ChartCategory, ChartDetail, DetailLately, DetailSetting, ValueEdit, OnMac } from "./flows/charts";
 export type {
   CatalogChart, ChartListing, ListedChart, Compared, HealthStatus, SystemAlert, ObjectKind, OutsideObject, RepairPolicy, RepairResult, SyncStatus, SystemAction, SystemDocument,

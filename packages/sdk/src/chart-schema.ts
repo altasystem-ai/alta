@@ -2,10 +2,10 @@
 // shape of one file; what needs the folder or the closed lists' details (a value's kind against an executor, a cycle,
 // a capability) is checked by `checkChart` (core/charts/chart.ts), and `alta lint` is the reference.
 
-import { CHART_KINDS, SIGNIN_EXECUTORS, HOOK_KINDS, CHART_CATEGORIES, CHART_FLOW, MAX_CHART_FLOWS, SERVICE_PROTOCOLS } from "../../../core/charts/chart";
+import { CHART_KINDS, SIGNIN_EXECUTORS, HOOK_KINDS, CHART_CATEGORIES, CHART_FLOW, MAX_CHART_FLOWS, MAX_DOWNLOADS, SERVICE_PROTOCOLS } from "../../../core/charts/chart";
 import { CHART_EVENT_NAME, EVENT_KEY, MAX_CHART_EVENTS } from "../../../core/events/events";
 import { EXTERNAL_DATA_KINDS, LOCALITIES, MAX_HOSTS, MAX_SERVICES, SERVICE_ACCOUNTS, SERVICE_PHASES } from "../../../core/charts/external";
-import { VALUE_KINDS } from "../../../core/charts/values";
+import { MAX_GROUPS, VALUE_KINDS } from "../../../core/charts/values";
 import { CONNECTION_KINDS, DIRECTIONS, MAX_SITES, MIND_TIERS, NEED_FEATURES, NEED_KINDS, PROVIDER_IDS } from "../../../core/charts/needs";
 import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
 import { EXECUTOR_IDS } from "../../../core/runs/executors";
@@ -45,7 +45,6 @@ const EXTERNAL_SERVICE: Schema = d("An online service the chart talks to: who, w
     hosts: d(`The host names it reaches, lower case; one leading \"*.\" allowed; no IP, port or path (https is implied). 1 to ${MAX_HOSTS}.`, arr(str({ pattern: "^(\\*\\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$" }), { minItems: 1, maxItems: MAX_HOSTS })),
     phase: d(`When it is reached: ${SERVICE_PHASES.join(", ")} (install: a download once; run: while the chart works).`, arr({ enum: [...SERVICE_PHASES] }, { minItems: 1, uniqueItems: true })),
     required: d("False: an optional extra; the chart works without it. Default true.", { type: "boolean" }),
-    account: d(`Does the owner need an account there: ${SERVICE_ACCOUNTS.join(", ")} (default none).`, { enum: [...SERVICE_ACCOUNTS] }),
     signin: d("The sign-in of this chart that connects this account.", str({ pattern: PART })),
     data: d(`What leaves the machine at run time: ${EXTERNAL_DATA_KINDS.join(", ")}.`, arr({ enum: [...EXTERNAL_DATA_KINDS] }, { uniqueItems: true })),
     when: d("Only when a value is one of a list.", ref("when")),
@@ -99,6 +98,7 @@ export const CHART_DEFS: Record<string, Schema> = {
     min: d("Text: shortest length; number: lowest value.", { type: "number" }),
     max: d("Text: longest length; number: highest value.", { type: "number" }),
     pattern: d("Text: an anchored pattern (`^…$`), 200 characters at most.", str({ pattern: "^\\^.*\\$$", maxLength: 200 })),
+    when: d("Asked only while another value has one of these answers; with another one, the chart runs as if it did not declare this value (RFC 0052).", { type: "object", required: ["value", "is"], properties: { value: str(), is: arr({ type: ["string", "boolean"] }, { minItems: 1 }) }, additionalProperties: false }),
     choices: d("A choice value: its choices, the shape of a choice step's.", arr({ type: "object", properties: { id: d("The choice id.", str()) }, required: ["id", "label"] }, { minItems: 1 })),
   }, ["kind", "label"])),
   signin: d("An account or a device the chart connects, proven by a read-only check.", obj({
@@ -194,6 +194,7 @@ export const CHART_DEFS: Record<string, Schema> = {
     when: d("Only when a value is one of a list.", ref("when")),
     host: d("Where it exists: `local`, `hosted`, `hosted-free` or `hosted-paid`; elsewhere it counts as done for `requires`.", { enum: [...HOST_CONDS] }),
     resources: d("What it needs of the machine.", ref("resources")),
+    downloads: d("What it downloads: files under `~/`, there once the download is whole. All of them there, the add says nothing is left to download.", arr(str({ pattern: "^~/" }), { minItems: 1, maxItems: MAX_DOWNLOADS })),
     undo: d("How it is undone: `auto`, `command`, `archive` or `none`.", { enum: ["auto", "command", "archive", "none"] }),
     repair: d("`ask`: what this part installed is always repaired after a yes, whatever the machine's policy. Absent: the machine's policy.", { enum: ["ask"] }),
     proof: d("The read-only checks that prove it.", arr(ref("check"))),
@@ -261,6 +262,12 @@ export const CHART_ROOT: Schema = {
       reuse: d("`ask`: the owner confirms the runtime of the machine.", { const: "ask" }),
     })) }, additionalProperties: ref("need") }),
     values: d("What the owner chooses at install, by id.", { type: "object", propertyNames: { pattern: PART }, additionalProperties: ref("value") }),
+    groups: d(`Values shown together, 1 to ${MAX_GROUPS} (RFC 0055): one screen when the chart is added (\`ask\`), one block of the chart's page, changed in one go.`, arr(obj({
+      id: d("The group's id, used by no value.", str({ pattern: PART })), title: text("The title of the screen and of the block"), lead: text("A sentence under the title"),
+      values: d("The ids of its values, in the order shown. A value is in one group at most.", arr(str({ pattern: PART }), { minItems: 1 })),
+      ask: d("True: asked on one screen when the chart is added, each value with its default proposed.", { const: true }),
+      advanced: d("True: kept apart on the chart's page, closed.", { const: true }),
+    }, ["id", "title", "values"]), { minItems: 1, maxItems: MAX_GROUPS })),
     signins: d("The accounts and devices the chart connects, by id.", { type: "object", propertyNames: { pattern: PART }, additionalProperties: ref("signin") }),
     agents: d("The agents it creates.", arr(ref("agent"))),
     skills: d("Skills shipped with the chart ({ slug, path }) or pinned ({ ref, version, sha256 }).", arr(d("A skill: { slug, path } or { ref, version, sha256 }, and an optional title.", { type: "object", properties: { title: text("Its name (absent: the name written in its SKILL.md)"), when: d("A skill of its own ({ slug, path }) given to the agents only while a value holds (a mission turned on): otherwise not given and not wanted. Not on a pinned skill: its part skill.install has its own.", ref("when")) } }))),

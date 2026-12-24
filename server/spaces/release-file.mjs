@@ -9,7 +9,11 @@ import { DEFAULT_SPACE, projectState, scopeParts, spaceState } from "./paths.mjs
 
 const SPACE = /^[a-z][a-z0-9-]{1,31}$/;
 
-/** Where the answers of a chart being added are kept (alta-chart §14, "Before the agreement"): next to its release's place. */
+/**
+ * Where the answers of a chart being added are kept (alta-chart §14, "Before the agreement"): next to its release's place.
+ * @param {string} chart
+ * @param {{ home?: string, space?: string, project?: string }} [at]
+ */
 export function addingFile(chart, { home = HOME, space, project } = {}) {
   const machine = join(home, ".local/state/alta/charts", chart, "adding.json");
   if (existsSync(machine)) return machine;

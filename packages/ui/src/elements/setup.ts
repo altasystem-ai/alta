@@ -17,18 +17,20 @@
 // The agreement: every plan is still asked and still says what it does (the details), and it is agreed to by the
 // Install button, only for the charts in `shipped`: a step of another chart waits for its own card. A plan that asks
 // for a secret is never agreed to here. A sign-in asked after its question is agreed to by that question's Continue
-// button: the screen says first what it downloads and opens (the line's `asks`). A step that fails is tried again by itself, later each time.
+// button: the choice says what it downloads (`asks[].downloads`). A step that fails is tried again by itself, later each time.
 import { cardText } from "../../../../core/runs/card";
 import { signinTool, splitHosts } from "../../../../core/runs/signin";
 import type { Choice } from "../../../../core/quests/standard";
+import { checkKey } from "../../../../core/steps/checks";
 import {
-  answersOf, cardOf, readyOf, createJourneyStore, createRunStore, createSigninStore, failLines, runPrinted, stopReason, fieldOf, fieldProblem, givenAnswer, heldAccount, journeyChainSteps, journeyClient, nextOf, proposed,
+  answersOf, broughtBy, cardOf, readyOf, createJourneyStore, createRunStore, createSigninStore, failLines, runPrinted, stopReason, fieldOf, fieldProblem, givenAnswer, heldAccount, journeyChainSteps, journeyClient, nextOf, proposed,
   providerTitle, leftOut, notAgreed, questionsOf, refOfStep, releaseOf, rowsOf, runNow, screensOf, textOf, weightOf, installClock, type SetupUse,
   type AltaClient, type Asked, type AskedScreen, type GuideScreens, type JourneyE, type JourneyS, type JourneyStep, type RowView, type RunE, type RunS, type RunView, type SigninTried,
   type SetupPhase, type SigninFlow, type SigninS, type SigninStores, type Store, type StringKey, type Text,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
 import { iconTile } from "../icons";
+import { timePicker, type TimePicker } from "../time-picker";
 
 interface Trouble {
   ref: string; title: string; why?: string;
@@ -72,6 +74,16 @@ const keptRefs = (): Record<string, number> => {
   } catch { return {}; }
 };
 const writeKept = (refs: Record<string, number>) => { try { localStorage.setItem(KEPT, JSON.stringify(refs)); } catch { /* no storage: asked again when opened again */ } };
+
+/** The questions already passed of an add that is not over: opened again, it goes on at the first one never seen. */
+const SEEN = "alta.setup.seen";
+const seenRefs = (): Record<string, number> => {
+  try { return Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(SEEN) ?? "{}") as Record<string, number>).filter(([, at]) => typeof at === "number" && Date.now() - at < DAY_MS)); } catch { return {}; }
+};
+const writeSeen = (refs: Record<string, number>) => { try { localStorage.setItem(SEEN, JSON.stringify(refs)); } catch { /* no storage: asked from the first one again */ } };
+
+/** A step that asks yes or no (a boolean value of a chart): the two choices `true` and `false`. */
+const yesNo = (s: JourneyStep) => { const c = (s.def.choices ?? []) as Choice[]; return c.length === 2 && c.every(x => x.id === "true" || x.id === "false"); };
 
 export class AltaSetup extends AltaElement {
   static component = "setup";
@@ -282,11 +294,13 @@ export class AltaSetup extends AltaElement {
     const agreed = !this.unagreed().length;
     if (agreed && !nextOf(g, v, this.rows, this.answers)) { this.go("done"); return; }
     const first = screens[0];
-    if (first && !first.asks.every(a => a.step.state === "done")) { this.at = 0; this.go("start"); return; }
+    if (first && (this._adding && !agreed ? first.asks.some(a => a.shown && !(refOfStep(a.step) in seenRefs())) : !first.asks.every(a => a.step.state === "done"))) { this.at = 0; this.go("start"); return; }
     // Opened again: the accounts confirmed here for this install, or used by one that goes on, are not asked about twice.
     const goes = agreed && this.ships in goings(), kept = keptRefs();
     for (const r of this.rows) if (r.on) for (const x of r.steps) if (x.state === "done" && (goes || refOfStep(x) in kept)) this.passed.add(refOfStep(x));
-    const open = screens.findIndex(x => x.asks.some(a => a.shown && a.step.state !== "done" && a.step.answer === undefined));
+    // Being added, an answer may be a default nobody has seen: what counts is the questions passed.
+    const seen = seenRefs(), unseen = (a: Asked) => (this._adding ? !(refOfStep(a.step) in seen) : a.step.state !== "done" && a.step.answer === undefined);
+    const open = screens.findIndex(x => x.asks.some(a => a.shown && unseen(a)));
     if (open >= 0) { this.at = open; this.go("questions"); return; }
     if (goes) { this.go("install"); this.drive(); return; }
     // Back in the middle: a sign-in still to make comes before the list.
@@ -296,7 +310,8 @@ export class AltaSetup extends AltaElement {
   /** This account is the one to use, for this install. */
   private keep(ref: string) { this.passed.add(ref); writeKept({ ...keptRefs(), [ref]: Date.now() }); }
   private go(p: SetupPhase) {
-    if (p === "done") { setGoing(this.ships, false); const left = keptRefs(); for (const r of this.rows) for (const x of r.steps) delete left[refOfStep(x)]; writeKept(left); }
+    if (p === "done") { setGoing(this.ships, false); const left = keptRefs(); for (const r of this.rows) for (const x of r.steps) delete left[refOfStep(x)]; writeKept(left);
+      const seen = seenRefs(); for (const s of this.screens) for (const a of s.asks) delete seen[refOfStep(a.step)]; writeSeen(seen); }
     this.phase = p; this.problem = undefined; this.focusTitle = p !== "start" && p !== "done" && this.lastPhase !== undefined;
     // The seconds before the next try are said as they pass.
     if (p === "install" && !this.clock) this.clock = setInterval(() => { if (this.trouble?.at) this.requestRender(); }, 1000);
@@ -330,12 +345,12 @@ export class AltaSetup extends AltaElement {
     if (!s || this.settling) return;
     if (!this.settle(s.asks)) return;
     // Nothing to sign in to after these answers: the next screen comes at once, the answers leave behind it.
-    if (!this.pending() && !this.guide!.install.some(r => r.when && s.asks.some(a => refOfStep(a.step) === r.when!.step) && r.when.is.includes(this.answers[r.when.step] ?? "") && r.steps.some(x => /\/signin-/.test(x)))) { this.forward(); return; }
+    if (!this.pending() && !this.guide!.install.some(r => r.when && s.asks.some(a => refOfStep(a.step) === r.when!.step) && broughtBy(this.guide!, r.when, this.answers) && r.steps.some(x => /\/signin-/.test(x)))) { this.forward(); return; }
     this.settling = true; this.requestRender();
     void this.queue.then(() => this.reread());
   };
   private forward() {
-    this.settling = false; this.connecting = undefined; this.held = undefined;
+    this.settling = false; this.connecting = undefined; this.held = undefined; this.changing = false;
     if (this.at + 1 < this.screens.length) { this.at++; this.go("questions"); } else this.go("review");
   }
   /** An account of a person found signed in on the machine: shown, tried and confirmed before it is used. */
@@ -347,16 +362,60 @@ export class AltaSetup extends AltaElement {
     const on = this.rows.filter(r => r.on && (!early || asked.some(s => s.asks.some(a => refOfStep(a.step) === r.row.when?.step))));
     return this.view?.steps.find(x => {
       const ref = refOfStep(x);
-      return (x.state === "done" ? this.keeps(x) : x.kind === "signin") && x.state !== "skipped" && !x.off && !!x.def.run && !this.passed.has(ref) && on.some(r => r.row.steps.includes(ref));
+      // While a chart is added, a channel is connected here too (its bot, then the phone): the machine has what it takes.
+      const connects = x.kind === "signin" || this._adding && x.state !== "locked" && /^signin-/.test(x.step);
+      return (x.state === "done" ? this.keeps(x) : connects) && x.state !== "skipped" && !x.off && !!x.def.run && !this.passed.has(ref) && on.some(r => r.row.steps.includes(ref));
     });
   }
   /** Asks the next of these sign-ins, or goes on to the next screen. */
   private connect() {
     const step = this.sendFailed ? undefined : this.pending();
     if (!step) { this.forward(); return; }
+    if (this._adding && step.state === "done") { this.settling = true; this.tryQuiet(step); this.requestRender(); return; }
     this.settling = false; this.held = undefined; this.connecting = step; this.step = step;
-    if (step.state === "done") this.tryHeld(step, false); else this.startSignin(step);
+    if (step.state === "done") this.tryHeld(step, false); else this.connectStep(step);
     this.requestRender();
+  }
+  /** Whose account each step signs in to, as the machine names it. */
+  private readonly accounts = new Map<string, string>();
+  private trying?: string;
+  /**
+   * A chart being added uses an account already connected: tried in silence, it asks nothing when it answers (the list
+   * before the agreement names it, with a way to use another one). One that is refused is shown.
+   */
+  private tryQuiet(step: JourneyStep) {
+    const ref = refOfStep(step);
+    if (this.trying === ref) return;
+    this.trying = ref;
+    this.api!.trySignin!(heldAccount(step.def)!.proof).catch((): SigninTried => ({ signedIn: true })).then(tried => {
+      if (this.trying !== ref) return;
+      this.trying = undefined;
+      const asking = this.phase === "questions";
+      if (!asking && this.phase !== "install") return;
+      if (tried.signedIn && tried.answers !== false) {
+        this.accounts.set(ref, tried.account ?? ""); this.keep(ref);
+        if (asking) this.connect(); else this.drive();
+        return;
+      }
+      this.settling = false; this.step = step; this.focusTitle = true;
+      if (asking) this.connecting = step; else { this.holding = step; this.need("question", step); }
+      if (tried.signedIn) this.held = { fresh: false, tried }; else this.otherAccount(step);
+      this.requestRender();
+    });
+  }
+  /** The name of the account of a step already signed in to, read once when it is not known yet. */
+  private accountOf(step: JourneyStep): string {
+    const ref = refOfStep(step), held = heldAccount(step.def), known = this.accounts.get(ref);
+    if (known !== undefined || !held || !this.api?.trySignin) return known ?? "";
+    this.accounts.set(ref, "");
+    this.api.trySignin(held.proof).then(t => { if (t.account) { this.accounts.set(ref, t.account); this.requestRender(); } }, () => {});
+    return "";
+  }
+  private changing = false;
+  /** From the list before the agreement: another account for this step, then back to the list. */
+  private changeAccount(step: JourneyStep) {
+    this.changing = true; this.at = Math.max(0, this.screens.length - 1); this.accounts.delete(refOfStep(step));
+    this.go("questions"); this.connecting = step; this.step = step; this.otherAccount(step);
   }
   /** Reads whose account it is and whether it answers; one just signed in to here that answers goes on by itself. */
   private tryHeld(step: JourneyStep, fresh: boolean) {
@@ -365,6 +424,7 @@ export class AltaSetup extends AltaElement {
     this.api!.trySignin!(heldAccount(step.def)!.proof).catch((): SigninTried => ({ signedIn: true })).then(tried => {
       if (this.held !== held) return;
       if (!tried.signedIn) { this.otherAccount(step); return; }
+      this.accounts.set(refOfStep(step), tried.account ?? "");
       if (fresh && tried.answers !== false) { this.pass(step); return; }
       held.tried = tried; this.focusTitle = true; this.requestRender();
     });
@@ -381,11 +441,11 @@ export class AltaSetup extends AltaElement {
   private startPlay(step: JourneyStep) {
     const ref = refOfStep(step), [x] = journeyChainSteps({ ...this.view!, steps: [step] }, step.beat, this.langOf);
     const c = document.createElement("alta-step-chain") as HTMLElement & { client?: unknown; host?: unknown; show(q: { id: string }, steps: unknown[]): void };
-    c.dataset.part = "signin-play"; c.setAttribute("density", "brief"); c.setAttribute("lang", this.langOf);
+    c.dataset.part = "signin-play"; c.setAttribute("density", "brief"); c.setAttribute("no-title", ""); c.setAttribute("lang", this.langOf);
     c.client = this.api; c.host = this.hostNow;
     c.addEventListener("alta-step-done", () => { if (this.play === c) this.ended(ref); });
     this.play = c; this.focusTitle = true;
-    c.show({ id: step.quest }, [{ ...x, done: false }]);
+    c.show({ id: step.quest }, [{ ...x, done: false, ...(step.hint ? { lead: step.hint } : {}) }]);
   }
   /** Keeps and sends the answers of these questions; false when one is not right yet. */
   private settle(asks: Asked[]): boolean {
@@ -400,9 +460,11 @@ export class AltaSetup extends AltaElement {
         return false;
       }
     }
+    if (this._adding) writeSeen({ ...seenRefs(), ...Object.fromEntries(asks.map(a => [refOfStep(a.step), Date.now()])) });
     for (const a of asks) {
       const v = this.pickOf(a)?.trim();
-      if (v === undefined || v === "") continue;
+      // Emptied: an answer kept before is taken away; one never given is not sent.
+      if (v === undefined || (v === "" && !a.step.answer)) continue;
       this.picks[refOfStep(a.step)] = v;
       this.send(a.step, v);
     }
@@ -414,9 +476,10 @@ export class AltaSetup extends AltaElement {
       // Back to the question that brought it: another answer may be given.
       this.signin?.run.send({ type: "stop" });
       this.stopStep(); this.connecting = undefined; this.held = undefined; this.step = undefined;
-      this.go("questions"); return;
+      const list = this.changing; this.changing = false;
+      this.go(list ? "review" : "questions"); return;
     }
-    if (this.phase === "review") { this.at = this.screens.length - 1; this.go("questions"); }
+    if (this.phase === "review" && this.screens.length) { this.at = this.screens.length - 1; this.go("questions"); }
     else if (this.at > 0) { this.at--; this.go("questions"); }
     else this.go("start");
   };
@@ -465,6 +528,8 @@ export class AltaSetup extends AltaElement {
     if (this.phase !== "install" || !g || !v || this.reading || this.run || this.signin || this.play || this.held || this.trouble || this.asking) return;
     // An account found connected that no question brought: shown before anything uses it.
     const found = this.pending();
+    if (this.trying) return;
+    if (found?.state === "done" && this._adding) { this.tryQuiet(found); return; }
     if (found?.state === "done") { this.step = this.holding = found; this.need("question", found); this.tryHeld(found, false); return; }
     const step = nextOf(g, v, this.rows, this.answers);
     this.step = step ?? undefined;
@@ -733,21 +798,12 @@ export class AltaSetup extends AltaElement {
 
   private drawQuestions(s: AskedScreen | undefined): Drawn {
     const lang = this.langOf;
-    if (!s) return { screen: "question", title: "", body: [], foot: [] };
     if (this.connecting && this.held) return this.drawHeld(this.connecting, this.held);
     if (this.connecting) return { ...this.drawConnect(this.connecting), foot: [this.backButton()] };
+    if (!s) return { screen: "question", title: "", body: [], foot: [] };
     const go = this.button("next", "next", () => this.advance()); this.text(go, this.t(this.settling ? "setup.preparing" : "setup.continue")); this.data("variant", "primary", go);
     this.attr(go, "aria-disabled", this.settling ? "true" : null);
-    return { screen: "question", title: textOf(s.screen.title, lang), lead: s.screen.lead ? textOf(s.screen.lead, lang) : undefined, body: [...s.asks.filter(a => a.shown).flatMap((a, i) => this.question(a, i)), this.drawAfter(s)], foot: [go, this.backButton()] };
-  }
-  /** What comes right after the answer in front: a sign-in, what it downloads. Said before Continue, which agrees to it. */
-  private drawAfter(s: AskedScreen): HTMLElement | null {
-    const said = this.guide!.install.filter(r => r.asks && r.when && r.steps.some(x => /\/signin-/.test(x)) && s.asks.some(a => refOfStep(a.step) === r.when!.step && r.when!.is.includes(this.pickOf(a) ?? ""))
-      && !this.rows.some(x => x.row.id === r.id && x.steps.some(y => y.state === "done" && /^signin-/.test(y.step))));
-    if (!said.length) return null;
-    const box = this.node("next-up", "div", "asked"), h = this.node("next-up-title", "h3", "asked-title"); this.text(h, this.t("setup.next"));
-    this.kids(box, [h, ...said.map(r => { const p = this.node(`u:${r.id}`, "p", "asked-line"); this.text(p, textOf(r.asks!, this.langOf)); return p; })]);
-    return box;
+    return { screen: "question", title: textOf(s.screen.title, lang), lead: s.screen.lead ? textOf(s.screen.lead, lang) : undefined, body: s.asks.filter(a => a.shown).flatMap((a, i) => this.question(a, i, textOf(s.screen.title, lang))), foot: [go, this.backButton()] };
   }
   // Each button has its own key: a button keeps the action it was made with.
   /** The account found on this machine: who it is, whether it answers, then kept or changed. */
@@ -817,10 +873,39 @@ export class AltaSetup extends AltaElement {
   }
   private backButton() { const b = this.button("back", "back", this.back); this.text(b, this.t("setup.back")); this.data("variant", "link", b); return b; }
 
-  private question(a: Asked, i: number): HTMLElement[] {
+  /** What a choice downloads, under its own words: how much, or that it is on this machine already. */
+  private withDownloads(a: Asked, choices: Choice[]): Choice[] {
+    if (!a.ask.downloads?.length) return choices;
+    return choices.map(c => {
+      const d = a.ask.downloads!.find(x => x.choice === c.id);
+      if (!d) return c;
+      const said = d.here ? this.t(this.hostNow?.os === "macos" ? "setup.download.here.mac" : "setup.download.here")
+        : d.mb >= 950 ? this.t("setup.download.gb", { n: Math.round(d.mb / 1000) }) : this.t("setup.download.mb", { n: Math.max(1, Math.round(d.mb / 50)) * 50 });
+      const hint = [c.hint ? textOf(c.hint as Text, this.langOf) : "", said].filter(Boolean).join(" ");
+      return { ...c, hint: { en: hint, fr: hint } };
+    });
+  }
+  /** The help under a question. Once answered, a step says its answer there ("Name: Nova"): the field shows it already. */
+  private helpOf(step: JourneyStep): string | undefined {
+    const hint = step.hint ? textOf(step.hint, this.langOf) : "", title = textOf(step.title, this.langOf);
+    return !hint || hint.startsWith(title) && /^\s?:/.test(hint.slice(title.length)) ? undefined : hint;
+  }
+  private readonly times = new Map<string, TimePicker>();
+  private question(a: Asked, i: number, title = ""): HTMLElement[] {
     const ref = refOfStep(a.step), lang = this.langOf, out: HTMLElement[] = [];
     if (a.ask.heading) { const h = this.node(`h:${ref}`, "h3", "subhead"); this.text(h, textOf(a.ask.heading, lang)); out.push(h); }
     const f = fieldOf(a.step);
+    // A yes or no: its words and a switch, on one line.
+    if (yesNo(a.step)) {
+      const on = this.pickOf(a) === "true", line = this.node(`w:${ref}`, "div", "field-switch");
+      const sw = this.button(`f:${ref}`, "switch", () => { this.picks[ref] = String(this.answers[ref] !== undefined ? this.answers[ref] !== "true" : !on); this.requestRender(); });
+      this.attr(sw, "role", "switch"); this.attr(sw, "aria-checked", String(on)); this.attr(sw, "aria-label", textOf(a.step.title, lang));
+      const label = this.node(`l:${ref}`, "span", "field-label"); this.text(label, textOf(a.step.title, lang));
+      const words = this.node(`t:${ref}`, "div", "field-words"), help = this.helpOf(a.step), hint = help ? this.node(`n:${ref}`, "p", "field-hint") : null;
+      if (hint) this.text(hint, help!);
+      this.kids(words, [label, hint]); this.kids(line, [words, sw]);
+      return [...out, line];
+    }
     if (!f) {
       const key = `c:${ref}`, fresh = !this.nodes.has(key);
       const c = this.custom<HTMLElement & { choices?: Choice[]; host?: unknown; current?: string }>(key, "alta-choice-group", "choices");
@@ -834,12 +919,25 @@ export class AltaSetup extends AltaElement {
       // Once answered, the server puts the answer first and recommends nothing: the cards stay where they were.
       const now = a.step.def.choices as Choice[], same = (x?: Choice[]) => x?.length === now.length && now.every(y => x.some(z => z.id === y.id));
       if (now.some(x => x.recommended) || !same(this.offered.get(ref))) this.offered.set(ref, now);
-      c.choices = this.offered.get(ref); c.host = this.hostNow;
+      const drawn = this.withDownloads(a, this.offered.get(ref)!);
+      if (JSON.stringify(c.choices) !== JSON.stringify(drawn)) c.choices = drawn;
+      c.host = this.hostNow;
       out.push(c);
       return out;
     }
     const box = this.node(`q:${ref}`, "div", "field"), id = `${this.uid}-f${i}`;
     const label = this.node(`l:${ref}`, "label", "field-label", { for: id }); this.text(label, textOf(a.step.title, lang));
+    // Alone under a title that says the same words: read by a screen reader, not drawn twice.
+    this.data("said", textOf(a.step.title, lang) === title, label);
+    if (f.kind === "time") {
+      let p = this.times.get(ref);
+      if (!p) { p = timePicker(document, { hour: this.t("values.time.hour"), minutes: this.t("values.time.minutes") }, v => { this.picks[ref] = v; if (this.problem?.ref === ref) this.problem = undefined; this.requestRender(); }); this.times.set(ref, p); }
+      this.attr(p.el, "aria-label", textOf(a.step.title, lang)); p.set(this.pickOf(a));
+      const wrong = this.problem?.ref === ref ? this.node(`e:${ref}`, "p", "field-hint", { role: "alert" }) : null;
+      if (wrong) { this.text(wrong, this.problem!.text); this.data("bad", true, wrong); }
+      this.kids(box, [label, p.el, wrong]);
+      return [...out, box];
+    }
     const fresh = !this.nodes.has(`f:${ref}`);
     const input = this.node(`f:${ref}`, "input", "field-input", { type: "text", autocomplete: "off", spellcheck: "false", maxlength: String((f as { max?: number }).max ?? 80) });
     const value = this.pickOf(a) ?? "";
@@ -850,12 +948,15 @@ export class AltaSetup extends AltaElement {
     input.id = id;
     if (input.value !== value) input.value = value;
     const bad = this.problem?.ref === ref ? this.problem.text : undefined;
-    const hint = this.node(`n:${ref}`, "p", "field-hint", { id: `${id}-h` });
-    this.text(hint, bad ?? (a.step.hint ? textOf(a.step.hint, lang) : "")); this.data("bad", !!bad, hint); this.attr(hint, "role", bad ? "alert" : null);
-    this.attr(input, "aria-describedby", hint.id); this.attr(input, "aria-invalid", bad ? "true" : null);
+    // What is wrong comes under the hint: how to answer stays in sight.
+    const help = this.helpOf(a.step), hint = help ? this.node(`n:${ref}`, "p", "field-hint", { id: `${id}-h` }) : null;
+    if (hint) this.text(hint, help!);
+    const wrong = bad ? this.node(`w:${ref}`, "p", "field-hint", { id: `${id}-w`, role: "alert" }) : null;
+    if (wrong) { this.text(wrong, bad!); this.data("bad", true, wrong); }
+    this.attr(input, "aria-describedby", [hint?.id, wrong?.id].filter(Boolean).join(" ") || null); this.attr(input, "aria-invalid", bad ? "true" : null);
     const ideas = a.ask.ideas?.length ? this.node(`i:${ref}`, "div", "ideas") : null;
     if (ideas) this.kids(ideas, a.ask.ideas!.map(x => { const b = this.button(`i:${ref}:${x}`, "idea", () => { this.picks[ref] = x; this.problem = undefined; this.requestRender(); }); this.text(b, x); this.attr(b, "aria-pressed", String(value === x)); return b; }));
-    this.kids(box, [label, input, hint, ideas]);
+    this.kids(box, [label, input, hint, wrong, ideas]);
     return [...out, box];
   }
 
@@ -875,13 +976,38 @@ export class AltaSetup extends AltaElement {
   /** An account already signed in to: only its wiring is left, nothing is asked for it any more. */
   private signed(r: RowView): boolean { const x = r.steps.filter(y => y.kind === "signin" || !!heldAccount(y.def)); return r.account && x.length > 0 && x.every(y => y.state === "done"); }
   /** An account found connected that no screen has shown yet: it will be, at the start of the install. */
-  private toConfirm(r: RowView): boolean { return r.steps.some(x => x.state === "done" && !x.off && this.keeps(x) && !this.passed.has(refOfStep(x))); }
+  private toConfirm(r: RowView): boolean { return !this._adding && r.steps.some(x => x.state === "done" && !x.off && this.keeps(x) && !this.passed.has(refOfStep(x))); }
+  /** The steps that sign in to the account of a connector the charts use. */
+  private accountSteps(u: SetupUse): JourneyStep[] {
+    const id = u.key.startsWith("chart:") ? u.key.slice(6) : undefined;
+    return id === undefined ? [] : (this.view?.steps ?? []).filter(x => (x.beat === id || x.step === `signin-${id}`) && !x.def.optional && (x.kind === "signin" || !!heldAccount(x.def)));
+  }
+  /** A connector not installed yet whose account is already signed in to: connected, its line below only installs it. */
+  private accountThere(u: SetupUse): boolean { const x = this.accountSteps(u); return x.length > 0 && x.every(y => y.state === "done"); }
+  /** What the charts use with these answers. */
+  private get usesNow(): SetupUse[] { return (this._uses ?? []).filter(u => broughtBy(this.guide!, u.when, this.answers)); }
+  /** A size in words, from megabytes; empty when there is none. */
+  private sizeOf(mb: number): string { return mb >= 950 ? this.t("setup.size.gb", { n: Math.round(mb / 1000) }) : mb ? this.t("setup.size.mb", { n: Math.round(mb / 50) * 50 }) : ""; }
+  /** An account said connected, with the way to use another one. */
+  private withChange(k: string, state: HTMLElement, steps: JourneyStep[]): HTMLElement {
+    const step = this._adding ? steps.find(x => x.state === "done" && this.keeps(x)) : undefined;
+    if (!step) return state;
+    const side = this.node(`${k}z`, "span", "use-side"), b = this.button(`${k}o`, "change", () => this.changeAccount(step));
+    this.text(b, this.t("setup.account.change")); this.data("variant", "link", b); this.attr(b, "aria-label", `${this.t("setup.account.change")} · ${textOf(heldAccount(step.def)!.what, this.langOf)}`);
+    this.kids(side, [state, b]);
+    return side;
+  }
   private drawReview(_g: GuideScreens): Drawn {
     const lang = this.langOf, rows = this.rows;
     const why = (r: RowView) => { if (!r.row.why) return null; const w = this.node(`r:${r.row.id}y`, "span", "row-why"); this.text(w, textOf(r.row.why, lang)); return w; };
-    const there = (r: RowView) => { const ok = this.signed(r); if (r.state !== "done" && !ok) return null; const s = this.node(`r:${r.row.id}s`, "span", "row-state"); this.text(s, this.t(ok ? "setup.row.connected" : "setup.row.done")); return s; };
+    const there = (r: RowView) => { const ok = this.signed(r); if (r.state !== "done" && !ok) return null; const s = this.node(`r:${r.row.id}s`, "span", "row-state"); this.text(s, this.t(ok ? "setup.row.connected" : "setup.row.done")); return ok ? this.withChange(`r:${r.row.id}`, s, r.steps) : s; };
+    // An account said connected above, with what the charts use, is not said a second time among what is installed.
+    const said = new Set(this.usesNow.filter(u => u.connected || this.accountThere(u)).flatMap(u => this.accountSteps(u)).flatMap(x => (x.def.check ? [checkKey(x.def.check as never)] : [])));
+    const above = (r: RowView) => this.signed(r) && r.steps.every(x => !!x.def.check && said.has(checkKey(x.def.check as never)));
     const list = this.node("list", "ul", "rows");
-    this.kids(list, rows.filter(r => !r.optional && (!r.account || this.signed(r))).map(r => this.line(r, "r", there(r), [why(r)])));
+    // Being added: an account connected is one of the things used, never one that is installed.
+    const accounts = this._adding ? rows.filter(r => !r.optional && this.signed(r) && !above(r)) : [];
+    this.kids(list, rows.filter(r => !r.optional && (!r.account || this.signed(r)) && !above(r) && !accounts.includes(r)).map(r => this.line(r, "r", there(r), [why(r)])));
     const options = rows.filter(r => r.optional);
     const oh = options.length ? this.node("optional", "h3", "subhead") : null; if (oh) this.text(oh, this.t("setup.optional"));
     const ol = options.length ? this.node("options", "ul", "rows") : null;
@@ -902,46 +1028,60 @@ export class AltaSetup extends AltaElement {
     this.text(go, this.t(this.sendFailed ? "setup.again" : this.sending ? "setup.preparing" : some ? "setup.resume" : "setup.install"));
     this.data("variant", "primary", go); this.attr(go, "aria-disabled", this.sending ? "true" : null);
     const note = this.node("weight", "p", "weight"), w = weightOf(rows), time = this.guide?.time;
-    const size = w.mb >= 950 ? this.t("setup.size.gb", { n: Math.round(w.mb / 1000) }) : w.mb ? this.t("setup.size.mb", { n: Math.round(w.mb / 50) * 50 }) : "";
+    const size = this.sizeOf(w.mb);
     this.text(note, [size, time ? textOf(time, lang) : ""].filter(Boolean).join(", "));
-    const uses = this.usesBox();
-    return { screen: "review", title: this.t("setup.review.title"), lead: this.t(uses ? "setup.uses.lead" : "setup.review.lead"), body: [uses, list, oh, ol, box, bad], foot: [go, note, this.backButton()] };
+    const uses = this.usesBox(accounts), ih = uses ? this.node("installs", "h3", "subhead") : null; if (ih) this.text(ih, this.t("setup.installs"));
+    return { screen: "review", title: this.t("setup.review.title"), lead: this.t(uses ? "setup.uses.lead" : "setup.review.lead"), body: [uses, ih, list, oh, ol, box, bad], foot: [go, note, this.backButton()] };
   }
 
   /** What the charts use, before the agreement: each with its provider (the answer given, for a need asked), connected or connected while adding; a need asked can be changed. */
-  private usesBox(): HTMLElement | null {
-    const uses = (this._uses ?? []).filter(u => !u.when || u.when.is.includes(this.answers[u.when.step] ?? ""));
-    if (!uses.length) return null;
+  private usesBox(accounts: RowView[] = []): HTMLElement | null {
+    // A chart that comes with this one and connects nothing is said once, among what is installed.
+    const uses = this.usesNow.filter(u => !(this._adding && u.key.startsWith("chart:") && !this.accountSteps(u).length && this.rows.some(r => r.row.id === u.key.slice(6))));
+    if (!uses.length && !accounts.length) return null;
     const lang = this.langOf, screens = this.screens;
     const box = this.node("uses", "div", "uses");
     const h = this.node("uses-title", "h3", "subhead"); this.text(h, this.t("setup.uses"));
     const list = this.node("uses-list", "ul", "rows");
-    this.forget("u:", new Set(uses.flatMap(u => ["", "t", "w", "p", "s", "c", "x"].map(x => `u:${u.key}${x}`))));
-    this.kids(list, uses.map(u => {
+    this.forget("u:", new Set([...uses, ...accounts.map(r => ({ key: r.row.id }))].flatMap(u => ["", "t", "w", "p", "s", "c", "o", "x", "z"].map(x => `u:${u.key}${x}`))));
+    this.kids(list, [...uses.map(u => {
       const k = `u:${u.key}`;
       const at = u.ask ? screens.findIndex(x => x.asks.some(a => a.shown && refOfStep(a.step) === u.ask)) : -1;
       const asked = at >= 0 ? screens[at].asks.find(a => refOfStep(a.step) === u.ask) : undefined;
       const pick = asked ? this.pickOf(asked) : undefined;
       const provider = pick ?? u.provider;
-      const connected = pick && pick !== u.provider ? (u.connectedWith ?? []).includes(pick) : u.connected;
+      const connected = pick && pick !== u.provider ? (u.connectedWith ?? []).includes(pick) : u.connected || this.accountThere(u);
       const li = this.node(k, "li", "row");
       li.dataset.use = u.key;
       this.data("connected", connected, li);
       const words = this.node(`${k}w`, "span", "row-words"), title = this.node(`${k}t`, "span", "row-title");
       this.text(title, textOf(u.title, lang));
-      const named = provider ? textOf(providerTitle(provider) ?? provider, lang) : "";
+      const account = this.accountThere(u) ? this.accountSteps(u) : [];
+      const named = u.named ?? (provider ? textOf(providerTitle(provider) ?? provider, lang) : account.map(x => this.accountOf(x)).find(Boolean) ?? "");
       const sub = named || u.optional ? this.node(`${k}p`, "span", "row-why") : null;
       if (sub) this.text(sub, [named, u.optional ? this.t("setup.uses.optional") : ""].filter(Boolean).join(" · "));
       this.kids(words, [title, sub]);
       const right = this.node(`${k}s`, "span", "row-state");
-      this.text(right, this.t(connected ? "setup.row.connected" : "setup.uses.toConnect"));
+      // Nothing to connect for what the main agent does itself.
+      this.text(right, u.named ? "" : this.t(connected ? "setup.row.connected" : "setup.uses.toConnect"));
       const change = asked ? this.button(`${k}c`, "change", () => { this.at = at; this.go("questions"); }) : null;
       if (change) { this.text(change, this.t("setup.uses.change")); this.data("variant", "link", change); this.attr(change, "aria-label", `${this.t("setup.uses.change")} · ${textOf(u.title, lang)}`); }
       const side = this.node(`${k}x`, "span", "use-side");
-      this.kids(side, [right, change]);
+      const other = !change && account.length ? account.find(x => x.state === "done" && this.keeps(x)) : undefined;
+      const swap = other && this._adding ? this.button(`${k}o`, "change", () => { const x = this.accountSteps(u).find(y => y.state === "done" && this.keeps(y)); if (x) this.changeAccount(x); }) : null;
+      if (swap) { this.text(swap, this.t("setup.account.change")); this.data("variant", "link", swap); this.attr(swap, "aria-label", `${this.t("setup.account.change")} · ${textOf(u.title, lang)}`); }
+      this.kids(side, [right, change, swap]);
       this.kids(li, [words, side]);
       return li;
-    }));
+    }), ...accounts.map(r => {
+      const k = `u:${r.row.id}`, li = this.node(k, "li", "row"), words = this.node(`${k}w`, "span", "row-words"), title = this.node(`${k}t`, "span", "row-title"), state = this.node(`${k}s`, "span", "row-state");
+      li.dataset.use = r.row.id; this.data("connected", true, li);
+      const held = r.steps.map(x => heldAccount(x.def)).find(Boolean), named = r.steps.map(x => this.accountOf(x)).find(Boolean);
+      this.text(title, textOf(held?.what ?? r.row.title, lang)); this.text(state, this.t("setup.row.connected"));
+      const sub = named ? this.node(`${k}p`, "span", "row-why") : null; if (sub) this.text(sub, named!);
+      this.kids(words, [title, sub]); this.kids(li, [words, this.withChange(k, state, r.steps)]);
+      return li;
+    })]);
     this.kids(box, [h, list]);
     return box;
   }
@@ -951,7 +1091,7 @@ export class AltaSetup extends AltaElement {
     if (this.asking) {
       const go = this.button("next", "next", () => this.advance()); this.text(go, this.t("setup.continue")); this.data("variant", "primary", go);
       const s = this.asking.step;
-      return { screen: "question", title: textOf(s.title, lang), lead: s.hint && !fieldOf(s) ? textOf(s.hint, lang) : undefined, body: this.question(this.asking, 0), foot: [go] };
+      return { screen: "question", title: textOf(s.title, lang), lead: s.hint && !fieldOf(s) ? textOf(s.hint, lang) : undefined, body: this.question(this.asking, 0, textOf(s.title, lang)), foot: [go] };
     }
     if (this.holding && this.held) return this.drawHeld(this.holding, this.held);
     if (this.play && this.step) return this.drawConnect(this.step);

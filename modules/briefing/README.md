@@ -26,7 +26,7 @@ the audio brief, and writes the summary in the agent's notes of the day. A faile
 one back, and what is done once in a day is not done twice.
 
 The audio brief is asked for by two values: `audio-channel` (Telegram, WhatsApp, Slack or Discord) and `audio`, its voice.
-`openai` speaks with the OpenAI API (`openai-speech.py`, the key of the sign-in `openai`), `local` through `tts-synth.sh`
+`openai` speaks with the OpenAI API (`cloud-speech.py`, the key of the sign-in `openai`), `local` through `tts-synth.sh`
 (local-tts, pointed at local-voice). It goes to the owner's own address on the channel, and to nobody else.
 
     scripts/install.sh [--dry-run] [--no-skills]   # link commands + owner fillers, copy skills
