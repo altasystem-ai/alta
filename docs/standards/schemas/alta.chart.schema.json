@@ -952,7 +952,6 @@
           "items": {
             "enum": [
               "read",
-              "talk",
               "send"
             ]
           },
@@ -2713,6 +2712,7 @@
             "channel.connect",
             "channel.pair-approve",
             "channel.group",
+            "channel.topics",
             "alert.connect",
             "transcription.connect",
             "browser.signin",

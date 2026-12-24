@@ -2,6 +2,7 @@
 // 0039: every agent answers on it, a reply goes back where the message was written, and whether it is the machine's
 // default channel (the document's `defaults`, kind `channel`), with a way to make it so. A connection that answers is
 // never played again by "Manage". It reads the document; it computes nothing of the machine's state.
+import type { ReactNode } from "react";
 import { systemHash } from "../../chrome/pages";
 import type { ConnectionPageProps } from "../connection-pages";
 import { channelName, t } from "./strings";
@@ -31,14 +32,17 @@ export function DefaultLine({ lang, doc, provider, name, onDefault }: { lang: La
   );
 }
 
-export function ConnectedChannel({ lang, doc, provider, name, onAdd, onDefault }: {
+export function ConnectedChannel({ lang, doc, provider, name, onAdd, onDefault, children }: {
   lang: Lang; doc: ConnectionPageProps["doc"]; provider: string; name: string; onAdd(): void; onDefault(): void;
+  /** What the channel offers next (./own-steps OWN_AFTER). */
+  children?: ReactNode;
 }) {
   return (
     <div data-channel={provider}>
       <p className="eyebrow"><a className="link" href={systemHash({ view: "channels" })}>{t(lang, "ch.eyebrow")}</a></p>
       <h1>{name}</h1>
       <p className="lead">{t(lang, "ch.on.lead", { name })}</p>
+      {children}
       <section className="channels-panel" data-part="connected">
         <DefaultLine lang={lang} doc={doc} provider={provider} name={name} onDefault={onDefault} />
       </section>

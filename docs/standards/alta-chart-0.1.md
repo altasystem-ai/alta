@@ -364,13 +364,13 @@ a **connector** in one optional top-level field:
 ```
 connects?: {
   kind: "channel" | "source" | "account" | "machine"
-  directions?: ("read" | "talk" | "send")[]     what the connection is used for
+  directions?: ("read" | "send")[]              what a source is used for
 }
 ```
 
 | Kind | Means | `directions` |
 |---|---|---|
-| `channel` | where the agents talk with the owner, or messages they read | `read`, `talk`: 1 or 2, each once (required) |
+| `channel` | where the owner writes to the agents: they read the messages sent to them there and answer | none: left out |
 | `source` | what the agents read of the owner's (mail, a calendar, a tablet, a drive), where they send files | `read`, `send`: 1 or 2, each once (required) |
 | `account` | an online service the owner signs in to (a mind, a voice, a transcription, embeddings) | none: left out |
 | `machine` | a part of the machine, what runs on it (a local voice, a local transcription, a local database) | none: left out |
@@ -723,14 +723,11 @@ from a chart.
 
 **A provider is a connection** (RFC 0031). Each provider is in one section of the machine's connections, from its
 need kind (`NEED_CONNECTION`): `channel` for a channel, `account` for every other kind (a mind, a voice, a
-transcription, embeddings, a browser, a database). A channel provider says what a connection of it can be used for
-(`directions`, within `talk` and `read`; `talk` alone when it says none): `telegram`, `whatsapp`, `slack` and
-`discord` `talk` and `read`, `inbox` `talk`. `whatsapp`, `slack` and `discord` are carried by the bound runtime (its
+transcription, embeddings, a browser, a database). On a channel the
+agents read the messages sent to them and answer them, always: there is nothing to choose. Reading the owner's other
+conversations is another access, which the chart that needs it asks for. `whatsapp`, `slack` and `discord` are carried by the bound runtime (its
 own channels; the engine's word for them is `none`, so they are never the answers file's `channel`): one account of
-each per machine, the first connection adding the runtime's plugin for it. A channel provider whose agents can be laid out more than one way lists its `layouts` (`CHANNEL_LAYOUTS`, the
-first the default): `telegram` `per-person` (one group per person, a topic per agent) and `per-agent` (a private chat
-per agent, one bot each). What a space uses a channel for, and its layout, is kept in the spaces file
-([alta-spaces-0.1](alta-spaces-0.1.md) §3, `channels`).
+each per machine, the first connection adding the runtime's plugin for it.
 
 A provider's id is unique across kinds: `openai` is the embeddings API with a key, `openai-speech` and
 `openai-transcription` the same API for a voice and for voice notes, `codex` the mind through a ChatGPT sign-in.
@@ -2074,10 +2071,11 @@ part is `Unsupported` (section 14), not a failure. For Telegram, mode 600:
   "telegram-bot": { "chat_id": "<the owner's Telegram group>", "token_source": "keychain:ai.altasystem.telegram-bot/default" } }
 ```
 
-The destination is the group the engine recorded when it found the owner's hello (`telegram_group` in `system.toml`).
+The destination is the General topic of the group the runtime keeps for the channel (`channel.topics`), else the group
+of the answers (`telegram_group` in `system.toml`), else the owner's own conversation with the bot, once paired.
 The bot token is never in the file: `token_source` names the item where Alta keeps it (the login keychain on macOS, the
-Secret Service on Linux; written when the owner gave the token), resolved by `pulse.py` at send time only. Without the
-group or the item, the part's card is blocked and says which. Its proof is `{ "type": "alert" }` (the file is there,
+Secret Service on Linux; written when the owner gave the token), resolved by `pulse.py` at send time only. With none
+of them, or without the item, the part's card is blocked and says which. Its proof is `{ "type": "alert" }` (the file is there,
 mode 600, usable by the sender, holds no token; with `provider`, a check also names the provider); the provider's own alive proof
 (`need-telegram`) is already carried once per machine. A file the owner wrote by hand (ntfy) is replaced only after the
 part's card says so, and its undo puts it back. Each message that left is one line `{ marker: "TOLD", result: "told", where,
@@ -2160,8 +2158,8 @@ the archive.
 
 **`conditions`: one per part.** The release record's `conditions` holds the condition of each part of the current
 revision, keyed by the id of the part's step in the chart's install plan (section 15): `part-<part id>`,
-`part-bind-need-<need>` and `part-main` included. The value is a `Condition` without `detail`: `{ state, reason?,
-since }`, `state` from the ten above, `since` the last change of state or reason. A new revision starts with `{}`.
+`part-bind-need-<need>` and `part-main` included. The value is a `Condition`: `{ state, reason?, since,
+detail? }`, `detail` only when its run failed (why, as the run said it: one line, scrubbed of its secrets), `state` from the ten above, `since` the last change of state or reason. A new revision starts with `{}`.
 
 The run engine writes it as the part's step runs (the step's plan, then the owner's yes), through the
 release-record writer (atomic, mode 600), for the revision the run was planned for; the guard writes it too for a part
@@ -2645,7 +2643,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 | executors | `alta.connect { chart, space? }`, `alta.disconnect { chart, space? }`: an instance's own Alta server (section 10a, RFC 0020 §6) |
 | checks | `alta-mcp { chart? }`: the runtime holds the instance's Alta server, and the owner's server a token for it (section 10a) |
 | fields | `connects { kind, directions? }` (section 3c), and a catalog row's `connects` and `uses`, RFC 0031 |
-| needs | `CONNECTION_KINDS` (`channel`, `source`, `account`), `DIRECTIONS` (`read`, `talk`, `send`), `KIND_DIRECTIONS`, `NEED_CONNECTION`, `CHANNEL_LAYOUTS` (`per-person`, `per-agent`); provider fields `directions?`, `layouts?` (section 4a) |
+| needs | `CONNECTION_KINDS` (`channel`, `source`, `account`), `DIRECTIONS` (`read`, `send`), `KIND_DIRECTIONS`, `NEED_CONNECTION` (section 4a) |
 
 ## 20. Command line
 

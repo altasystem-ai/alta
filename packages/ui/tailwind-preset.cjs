@@ -51,6 +51,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-pristine", ['&[data-state="pristine"]', '[data-state="pristine"] &']);
   addVariant("aui-proving", ['&[data-state="proving"]', '[data-state="proving"] &']);
   addVariant("aui-questions", ['&[data-state="questions"]', '[data-state="questions"] &']);
+  addVariant("aui-queued", ['&[data-state="queued"]', '[data-state="queued"] &']);
   addVariant("aui-readonly", ['&[data-state="readonly"]', '[data-state="readonly"] &']);
   addVariant("aui-ready", ['&[data-state="ready"]', '[data-state="ready"] &']);
   addVariant("aui-refused", ['&[data-state="refused"]', '[data-state="refused"] &']);
@@ -541,6 +542,15 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-tile", '& [data-part="tile"]');
   addVariant("aui-part-timer", '& [data-part="timer"]');
   addVariant("aui-part-title", '& [data-part="title"]');
+  addVariant("aui-part-todo", '& [data-part="todo"]');
+  addVariant("aui-part-todo-acts", '& [data-part="todo-acts"]');
+  addVariant("aui-part-todo-back", '& [data-part="todo-back"]');
+  addVariant("aui-part-todo-item", '& [data-part="todo-item"]');
+  addVariant("aui-part-todo-link", '& [data-part="todo-link"]');
+  addVariant("aui-part-todo-look", '& [data-part="todo-look"]');
+  addVariant("aui-part-todo-next", '& [data-part="todo-next"]');
+  addVariant("aui-part-todo-text", '& [data-part="todo-text"]');
+  addVariant("aui-part-todo-title", '& [data-part="todo-title"]');
   addVariant("aui-part-tool", '& [data-part="tool"]');
   addVariant("aui-part-top", '& [data-part="top"]');
   addVariant("aui-part-track", '& [data-part="track"]');

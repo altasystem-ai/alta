@@ -9,7 +9,8 @@
 # foreground and runs `alta runtime test openclaw --live` against it: each conformance chart's agents rendered,
 # checked, located, their automations turned on and off, observed, then removed (hello, clock, drill: two agents
 # that talk to each other), and the two instances of one space kept apart (threads). Then the channel connections of
-# the app's cards are played on that same OpenClaw and compared with the fake of the tests (scripts/ci/live-channels.mjs).
+# the app's cards are played on that same OpenClaw and compared with the fake of the tests (scripts/ci/live-channels.mjs),
+# and the Telegram group with one topic per agent is played to its end (scripts/ci/live-telegram-group.mjs).
 # A release of the Mac app waits for this script to pass on the machine that builds it (docs/oss/RELEASE-PROCESS.md).
 #
 # Nothing of the account's own OpenClaw is read or changed:
@@ -124,6 +125,11 @@ say "== the app's channel connections on the same OpenClaw"
 node scripts/ci/live-channels.mjs
 channels=$?
 [ "$channels" -eq 0 ] || result=1
+
+say "== the Telegram group with one topic per agent on the same OpenClaw"
+node scripts/ci/live-telegram-group.mjs
+group=$?
+[ "$group" -eq 0 ] || result=1
 set -e
 
 # No service of the profile was left behind (the Gateway ran in the foreground only).
@@ -137,7 +143,7 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     say ""
     say "OpenClaw \`$("$OC" --version 2>/dev/null | head -n 1)\`, profile \`$PROFILE\`, a throwaway home, Gateway on port $PORT."
     say ""
-    if [ "$result" -eq 0 ]; then say "Result: conformant, channels connected."; else say "Result: **failed** (exit $result; channels: exit $channels), see the job's log."; fi
+    if [ "$result" -eq 0 ]; then say "Result: conformant, channels connected."; else say "Result: **failed** (exit $result; channels: exit $channels; Telegram group: exit $group), see the job's log."; fi
     if [ -n "$ALTA_LIVE_TELEGRAM_TOKEN" ]; then say "Telegram: played with the test bot."; else say "Telegram: a made-up token; the bot's answer was not tried."; fi
   } >>"$GITHUB_STEP_SUMMARY"
 fi

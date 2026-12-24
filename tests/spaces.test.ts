@@ -325,7 +325,7 @@ describe("the rules for humans", () => {
       expect(r, id).toBeTruthy();
       expect(r!.fix, id).toMatch(/\.$/);
     }
-    expect(RULES.filter(r => r.standard === "spaces").map(r => r.id)).toEqual(["spaces.format", "spaces.id", "spaces.projects", "spaces.channels"]);
+    expect(RULES.filter(r => r.standard === "spaces").map(r => r.id)).toEqual(["spaces.format", "spaces.id", "spaces.projects"]);
   });
 });
 

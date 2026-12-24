@@ -14,20 +14,17 @@ const list = (page: Page) => page.locator("alta-connection-list");
 const row = (page: Page, id: string) => page.locator(`alta-connection-list [data-part="row"][data-id="${id}"]`);
 const said = (page: Page) => page.locator('[data-test="said"]');
 
-test("the channels: the legend, connected then available, the directions, the state, the origin, the users", async ({ page }) => {
+test("the channels: connected then available, no direction to choose, the state, the origin, the users", async ({ page }) => {
   await open(page, "&theme=alta&scheme=dark");
   await expect(list(page)).toHaveAttribute("data-state", "ready");
   await expect(list(page)).toHaveAttribute("data-kind", "channel");
-  await expect(page.locator('[data-part="legend-dir"]')).toHaveText(["Talk", "Read"]);
+  await expect(page.locator('[data-part="legend"]')).toHaveCount(0);
   await expect(page.locator('[data-part="group-title"]')).toHaveText(["Connected · 1", "Available · 4"]);
 
   const tg = row(page, "provider/telegram");
   await expect(tg).toHaveAttribute("data-group", "connected");
   await expect(tg.locator('[data-part="row-name"]')).toHaveText("Telegram");
-  await expect(tg.locator('[data-part="dir"]')).toHaveText(["Talk", "Read"]);
-  await expect(tg.locator('[data-part="dir"][data-dir="talk"]')).toHaveAttribute("data-used", "");
-  await expect(tg.locator('[data-part="dir"][data-dir="read"]')).not.toHaveAttribute("data-used", "");
-  await expect(tg.locator('[data-part="dir"][data-dir="read"]')).toHaveAttribute("title", "Read: possible, not used on this machine");
+  await expect(tg.locator('[data-part="dir"]')).toHaveCount(0);
   await expect(tg.locator('[data-part="state-word"]')).toHaveText("Works");
   // Who uses it is folded into a count; the button unfolds who set it up and the list.
   const who = tg.getByRole("button", { name: "Used by 3" });
@@ -45,7 +42,7 @@ test("the channels: the legend, connected then available, the directions, the st
   await expect(row(page, "provider/inbox").locator('[data-part="state-word"]')).toHaveText("Not connected");
   const slack = row(page, "provider/slack");
   await expect(slack).toHaveAttribute("data-status", "available");
-  await expect(slack.locator('[data-part="dir"]')).toHaveText(["Talk", "Read"]);
+  await expect(slack.locator('[data-part="dir"]')).toHaveCount(0);
   await expect(slack.locator('[data-part="row-action"]')).toHaveCount(0);
 });
 

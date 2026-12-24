@@ -6,7 +6,7 @@ import type { PlanCard, SigninLive } from "../../../../core/runs/card";
 import { SIGNIN_TOOLS } from "../../../../core/runs/signin";
 import { BASE_MAC_PHASES, PKG_PHASES } from "../../../../core/runs/phases";
 import { checkFix } from "../../../../core/steps/checks";
-import { clientOver, SECRETS_COMING, TURNED_OFF, type AltaClient, type Plan, type RunView, type Target } from "../client";
+import { clientOver, RUN_GOING, SECRETS_COMING, TURNED_OFF, type AltaClient, type Plan, type RunView, type Target } from "../client";
 import type { ProofResult } from "../flows/run";
 
 type Reply = { status: number; json: unknown };
@@ -168,7 +168,8 @@ export const SCENARIOS: Record<string, Scenario> = {
   /** Its owner started the server without the action's capability. */
   "turned-off": { plan: { status: 403, json: { error: TURNED_OFF, cap: "setup", flag: "--allow-setup" } } },
   "secrets-old": { agree: { status: 400, json: { error: SECRETS_COMING } } },
-  busy: { agree: { status: 409, json: { error: "an action is already going" } } },
+  /** Another action goes first: refused twice, then its turn comes. */
+  busy: { agree: n => (n < 3 ? { status: 409, json: { error: RUN_GOING, run: "run-0", target: "programs", executor: "pkg.install", title: L("Install the voice", "Installer la voix") } } : { status: 200, json: view("run-3", "ok", { result: { ok: true } }) }), proofs: ["pass"] },
   expired: { agree: n => (n === 1 ? { status: 410, json: { error: "plan expired" } } : { status: 200, json: going("run-2", 0, "Starting") }), views: (n, id) => (n < 1 ? going(id, 50, "Working") : view(id, "ok", { result: { ok: true } })), proofs: ["pass"] },
   "proof-late": { views: (_n, id) => view(id, "ok", { result: { ok: true } }), proofs: ["fail"] },
   /** A check step that does not pass, and says what to do (core/steps/checks.ts checkFix). */
@@ -238,7 +239,7 @@ export function createFakeClient(scenario: string | Scenario = "ok", o: { page?:
     if (id && reads[id] >= 1e6) { requests.push({ method: init.method, path }); return { status: 200, json: view(id, "cancelled") }; }
     return transport(path, init);
   };
-  const client = clientOver(wrapped as never, { token: () => "fake-token", page: () => o.page ?? (typeof location !== "undefined" ? location.href : "http://127.0.0.1/") });
+  const client = clientOver(wrapped as never, { pause: () => Promise.resolve(), token: () => "fake-token", page: () => o.page ?? (typeof location !== "undefined" ? location.href : "http://127.0.0.1/") });
   let proofs = 0;
   return Object.assign(client, {
     requests,
