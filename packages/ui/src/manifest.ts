@@ -41,10 +41,10 @@ export const MANIFEST: ComponentEntry[] = [
   {
     name: "plan-card", tag: "alta-plan-card", mvp: true,
     states: ["idle", "planning", "planned", "stale", "blocked", "already", "missing", "unavailable", "off", "error"],
-    data: { going: [""], density: ["brief"], "row:done": [""], "chip:chip": ["size", "duration", "resource"] },
+    data: { going: [""], density: ["brief"], "row:done": [""], "todo-item:state": ["done", "now", "later"], "chip:chip": ["size", "duration", "resource"] },
     events: ["alta-plan", "alta-plan-error", "alta-details-toggle", "alta-install-first"],
     parts: ["title", "note", "skeleton", "rows", "row", "row-mark", "row-name", "row-what", "kept", "kept-title", "foot", "cost", "chip", "blocked", "stale", "already", "missing", "unavailable", "off", "error", "problems", "problem", "install-first", "retry", "details-toggle", "details", "body", "writes", "command", "copy", "undo",
-      "lead", "facts", "notice", "other-way", "terminal"],
+      "lead", "facts", "notice", "other-way", "terminal", "todo", "todo-item", "todo-title", "todo-text", "todo-acts", "todo-link", "todo-next", "todo-back", "todo-look"],
     slots: ["before-rows", "after-cost", "actions"],
     nests: ["agreement", "terminal"],
     strings: ["plan.", "ui.details", "ui.copy", "ui.copied"],

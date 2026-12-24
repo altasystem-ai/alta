@@ -17,3 +17,10 @@
 .channels-panel [data-part="default"] { display: flex; flex-direction: column; gap: 12px; }
 /* What a channel connected opens on: apart from its lead, as wide as the steps. */
 .channels-panel[data-part="connected"] { margin-top: 24px; max-width: 760px; }
+/* Telegram's group (TelegramGroup.tsx): under what is connected, as wide as the steps. */
+.channels-group { margin-top: 24px; max-width: 760px; }
+.channels-group-title { margin: 0; font-size: 18px; font-weight: 500; }
+.channels-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.channels-acts .channels-back { align-self: center; }
+.channels-topics { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--aui-color-line); }
+.channels-topics li { padding: 10px 0; border-bottom: 1px solid var(--aui-color-line); }

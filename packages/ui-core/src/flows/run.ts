@@ -10,6 +10,8 @@
 //                                          | running [poll] when the card follows a run of the executor still going
 //   planning      + plan-failed          → off (403 `turned off`: the owner did not turn its capability on)
 //                                          | unavailable (404, not in this version) | plan-error (problems, other)
+//   blocked, the card's todo not done  → [look]: planned again every 3 s, the card drawn meanwhile
+//   blocked       + looked (card)        → blocked [look] | planned | already | missing   (by the card)
 //   planned | already | blocked + values → stale (an executor's own target takes them as arguments)
 //   stale         + plan                 → planning [plan]
 //   missing       + install-first        → planning (the missing program's own card) [plan]
@@ -110,6 +112,7 @@ export type RunE =
   | { type: "values"; values: Record<string, unknown> }
   | { type: "planned"; plan: Plan }
   | { type: "plan-failed"; status: number; code: string; problems?: string[] }
+  | { type: "looked"; target: Target; plan?: Plan }
   | { type: "install-first" }
   | { type: "decline" }
   | { type: "agree"; way?: string; secretsFrom?: Record<string, object> }
@@ -127,6 +130,7 @@ export type RunE =
 
 export type RunX =
   | { type: "plan"; target: Target }
+  | { type: "look"; target: Target; afterMs: number }
   | { type: "agree"; planId: string; executor: string; way?: string; secretsFrom?: Record<string, object> }
   | { type: "poll"; id: string; afterMs: number; dialogs: boolean }
   | { type: "leave-queue" }
@@ -137,7 +141,12 @@ export type RunX =
 export interface RunInput { target: Target; proof?: "machine" | "word"; /** Plan at once (the current step). */ auto?: boolean }
 
 /** How often a run, a job and a proof are read again. */
-export const POLL = { run: 1000, job: 3000, proof: 3000, proofTries: 40, unverifiableTries: 3 } as const;
+export const POLL = { look: 3000, run: 1000, job: 3000, proof: 3000, proofTries: 40, unverifiableTries: 3 } as const;
+
+/** What a person still has to do in the service itself, as the card in front says it. */
+export const todoLeft = (card: PlanCard | undefined) => (card?.todo ?? []).filter(t => !t.done);
+/** A card that waits for a person outside this page is read again by itself, so that what they did shows. */
+const lookAgain = (s: RunS): RunX[] => (s.state === "blocked" && todoLeft(s.plan?.card).length ? [{ type: "look", target: planTarget(s), afterMs: POLL.look }] : []);
 
 const AGREEABLE: readonly RunPhase[] = ["planned", "already"];
 const GOING: readonly RunPhase[] = ["running", "waiting", "stopping"];
@@ -219,8 +228,15 @@ export const runMachine: Machine<RunS, RunE, RunX, RunInput> = {
         }
         {
           const next = patch(s, { state: byCard(e.plan.card), plan: e.plan, error: undefined, problems: undefined, resume: undefined });
-          return s.resume && AGREEABLE.includes(next.state) && s.resume.card === saysOf(e.plan.card) ? runMachine.reduce(next, { type: "agree" }) : { s: next };
+          return s.resume && AGREEABLE.includes(next.state) && s.resume.card === saysOf(e.plan.card) ? runMachine.reduce(next, { type: "agree" }) : { s: next, fx: lookAgain(next) };
         }
+      case "looked": {
+        // The card that asked is no longer in front (other values, another plan going): this answer is not for it.
+        if (s.state !== "blocked" || JSON.stringify(e.target) !== JSON.stringify(planTarget(s))) return { s };
+        // Not read this time: the card stays, and is read again.
+        const next = e.plan ? patch(s, { state: byCard(e.plan.card), plan: e.plan }) : s;
+        return { s: next, fx: lookAgain(next) };
+      }
       case "plan-failed": {
         if (s.state !== "planning") return { s };
         // Turned off by the owner of this server is not "this version cannot": each has its own state and words.
@@ -464,6 +480,9 @@ export function runEffects(o: RunStoreOptions): Perform<RunE, RunX> {
     switch (fx.type) {
       case "plan":
         o.client.plan(fx.target).then(plan => ctx.send({ type: "planned", plan }), e => { const x = err(e); ctx.send({ type: "plan-failed", status: x.status, code: x.code, problems: x.problems }); });
+        return;
+      case "look":
+        later(fx.afterMs, () => { o.client.plan(fx.target).then(plan => ctx.send({ type: "looked", target: fx.target, plan }), () => ctx.send({ type: "looked", target: fx.target })); }, ctx);
         return;
       case "agree": {
         const mine = turn = new AbortController();
