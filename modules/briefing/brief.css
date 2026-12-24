@@ -22,7 +22,8 @@ h1 { font-size: 20pt; font-weight: normal; }
 [data-section="scores"] ~ [data-section="question"], [data-section="scores"] ~ [data-section="journal"],
 [data-section="journal"] ~ [data-section="question"], [data-section="journal"] ~ [data-section="scores"] { break-before: auto; }
 
-[data-section="journal"] { break-after: page; }
+/* What follows it starts a page. */
+[data-section="journal"] + section { break-before: page; }
 
 /* Yes or no. */
 [data-section="night"] .asked { display: flex; gap: 4mm; align-items: baseline; margin-bottom: 2mm; }
@@ -47,4 +48,4 @@ html[lang^="fr"] [data-section="night"] .asked::after { content: "☐ oui   ☐ 
 }
 [data-section="scores"] ~ [data-section="journal"] .rule { height: 117mm; }
 [data-section="question"] ~ [data-section="scores"] ~ [data-section="journal"] .rule { height: 99mm; }
-[data-section="averages"] ~ [data-section="journal"] .rule { height: 81mm; }
+[data-section="question"] ~ [data-section="scores"] ~ [data-section="averages"] ~ [data-section="journal"] .rule { height: 72mm; }
