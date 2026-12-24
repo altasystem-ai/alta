@@ -228,6 +228,8 @@ StepRef = "<beat id>/<step id>"
   installs), so it goes on by itself when the app is opened again. Once only the lines in the background are left it says
   so (`behind`): the machine's document says it too (`setup.behind`, [alta-system-1](https://docs.altasystem.ai/reference/advanced/specs/alta-system-1) §3c), and the
   interface carries on with them and shows how far they are. An install left for seven days before that is agreed to again.
+  What it saw of the network is kept beside it (`answers.network.<chart>`: MB downloaded, minutes it took), so the time
+  left starts from the speed seen when the app is opened again.
 - `screens.beats` (optional), `{ id, when: { step, is } }`: a beat one answer brings (a chart required for that answer
   only). With another answer, none of its questions, lines or steps is asked, listed or done.
 - `screens` names steps the guide plays; it runs nothing and grants nothing. The single agreement holds for the charts

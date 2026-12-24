@@ -23,7 +23,7 @@ import { signinTool, splitHosts } from "../../../../core/runs/signin";
 import type { Choice } from "../../../../core/quests/standard";
 import {
   answersOf, cardOf, planOf, readyOf, createJourneyStore, createRunStore, createSigninStore, failLines, runPrinted, stopReason, fieldOf, fieldProblem, givenAnswer, heldAccount, journeyChainSteps, journeyClient, nextOf, proposed,
-  providerTitle, questionsOf, refOfStep, releaseOf, rowsOf, runNow, screensOf, textOf, weightOf, installClock, type SetupUse,
+  providerTitle, questionsOf, refOfStep, releaseOf, rowsOf, runNow, screensOf, textOf, weightOf, installClock, networkSeen, networkText, type SetupUse,
   type AltaClient, type Asked, type AskedScreen, type GuideScreens, type JourneyE, type JourneyS, type JourneyStep, type RowView, type RunE, type RunS, type RunView, type SigninTried,
   type SetupPhase, type SigninFlow, type SigninS, type SigninStores, type Store, type StringKey, type Text,
 } from "../../../ui-core/src/index";
@@ -196,6 +196,12 @@ export class AltaSetup extends AltaElement {
     if (how === "over" ? !was : how === "behind" && / behind /.test(was)) return;
     this._journey?.send({ type: "answer", key: this.goingKey, value: how === "over" ? "" : [new Date().toISOString(), ...(how === "behind" ? ["behind", ...this.behindCharts()] : this._shipped ?? [])].join(" ") });
   }
+  /** The network's speed seen so far, kept with the install: opened again, its minutes left start from it. */
+  private get networkKey(): string { return `answers.network.${this._shipped?.at(-1) ?? "guide"}`; }
+  private keepNetwork(value = networkText(this.time.seen())) {
+    if (value === "0 0" || value === (this._journey?.get().save?.answers?.[this.networkKey] ?? "")) return;
+    this._journey?.send({ type: "answer", key: this.networkKey, value });
+  }
   private lastRest = "";
   /** Said when it changes, after the drawing that showed it. */
   private sayRest() {
@@ -287,7 +293,7 @@ export class AltaSetup extends AltaElement {
     for (const r of this.rows) if (r.on) for (const x of r.steps) if (x.state === "done" && (goesOn || refOfStep(x) in kept)) this.passed.add(refOfStep(x));
     const open = screens.findIndex(x => x.asks.some(a => a.shown && a.step.state !== "done" && a.step.answer === undefined));
     if (open >= 0) { this.at = open; this.go("questions"); return; }
-    if (goesOn) { this.go("install"); this.drive(); return; }
+    if (goesOn) { this.time = installClock(networkSeen(save[this.networkKey])); this.go("install"); this.drive(); return; }
     // Back in the middle: a sign-in still to make comes before the list.
     if (screens.length && this.pending()) { this.at = screens.length - 1; this.go("questions"); this.connect(); return; }
     this.go("review");
@@ -295,7 +301,7 @@ export class AltaSetup extends AltaElement {
   /** This account is the one to use, for this install. */
   private keep(ref: string) { this.passed.add(ref); writeKept({ ...keptRefs(), [ref]: Date.now() }); }
   private go(p: SetupPhase) {
-    if (p === "done") { this.setGoing("over"); const left = keptRefs(); for (const r of this.rows) for (const x of r.steps) delete left[refOfStep(x)]; writeKept(left); }
+    if (p === "done") { this.setGoing("over"); this.keepNetwork(""); const left = keptRefs(); for (const r of this.rows) for (const x of r.steps) delete left[refOfStep(x)]; writeKept(left); }
     this.phase = p; this.problem = undefined; this.focusTitle = p !== "start" && p !== "done" && this.lastPhase !== undefined;
     // The seconds before the next try are said as they pass.
     if (p === "install" && !this.clock) this.clock = setInterval(() => { if (this.trouble?.at) this.requestRender(); }, 1000);
@@ -458,7 +464,8 @@ export class AltaSetup extends AltaElement {
     // An account found connected that no question brought: shown before anything uses it.
     const found = this.pending();
     if (found?.state === "done") { this.step = this.holding = found; this.need("question", found); this.tryHeld(found, false); return; }
-    if (!this.open && readyOf(g, v, this.rows, this.answers)) { this.open = true; this.top = 0; this.time = installClock(); this.setGoing("behind"); }
+    if (!this.open && readyOf(g, v, this.rows, this.answers)) { this.open = true; this.top = 0; this.time = installClock(this.time.seen()); this.setGoing("behind"); }
+    this.keepNetwork();
     const step = nextOf(g, v, this.rows, this.answers);
     this.step = step ?? undefined;
     if (!step) { this.go("done"); return; }

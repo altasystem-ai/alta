@@ -100,6 +100,12 @@ test("a blank Mac: the questions with their sign-ins, opened again, then an inst
   await open(page);
   await page.reload();
   await expect(title(page)).toHaveText("Installing", { timeout: 30_000 });
+  // What it saw of the network is kept with it: the minutes left start from there.
+  const network = async () => {
+    const save = await (await page.request.get(`${SERVERS.setup.base}/api/save`, { headers: { "X-Alta-Token": SERVERS.setup.token } })).text();
+    return /"answers\.network\.[a-z0-9-]+":\s*"([^"]*)"/.exec(save)?.[1];
+  };
+  await expect.poll(network).toMatch(/^\d+ \d+/);
   // The last download, slow from here: the app opens, and says everywhere how far it is.
   await expect(setup(page).locator('[data-row="voice"]')).toHaveAttribute("data-state", "now", { timeout: 120_000 });
   const slow = join(process.env.ALTA_E2E_SETUP_HOME!, ".fake-alta-step.json");
@@ -120,6 +126,7 @@ test("a blank Mac: the questions with their sign-ins, opened again, then an inst
   await expect(page.getByText("Nova is ready")).toBeVisible({ timeout: 60_000 });
   await expect(setup(page)).toHaveAttribute("data-state", "done", { timeout: 60_000 });
   await expect(behind).toHaveCount(0);
+  await expect.poll(network).toBe("");
   await expect(page.locator(".ready-rest")).toHaveCount(0);
   await expect(page.locator('.nav-item[href="#automations"]')).toBeVisible();
   expect(asked).toEqual([]);
