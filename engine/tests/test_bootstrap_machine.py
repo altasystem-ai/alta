@@ -629,6 +629,7 @@ echo "openclaw $*" >> "$HOME/oc.calls"
 case "$1 $2" in
   "config get") [ -f "$HOME/mdns" ] && { cat "$HOME/mdns"; exit 0; }; echo "Config path not found: $3" >&2; exit 1 ;;
   "config set") [ "$3" = discovery.mdns.mode ] && printf '%s\n' "$4" > "$HOME/mdns" ;;
+  "agent exec") [ -f "$HOME/answers" ] && printf '{"final":"smoke-ok","ok":true}\n' ;;
 esac
 exit 0
 """)
@@ -649,6 +650,15 @@ write(os.path.join(c.home, "mdns"), '"minimal"\n')
 c.run(R7)
 t("R7: an owner's own discovery.mdns.mode is kept (never set again)",
   "config set discovery.mdns.mode" not in read(os.path.join(c.home, "oc.calls")), c.show())
+for f in ("mdns", "oc.calls"):
+    os.unlink(os.path.join(c.home, f))
+write(os.path.join(c.home, "answers"), "")
+c.run(R7)
+lines = read(os.path.join(c.home, "oc.calls")).splitlines()
+t("R7: the model connected before this step, so no onboarding: discovery.mdns.mode is set to off all the same",
+  'openclaw config set discovery.mdns.mode "off" --strict-json' in lines
+  and not any(l.startswith("openclaw onboard ") for l in lines), c.show() + "\n".join(lines))
+os.unlink(os.path.join(c.home, "oc.calls"))
 c.run(R7.replace('"apply"', '"plan"'))
 t("R7 plan: nothing written", "config set" not in read(os.path.join(c.home, "oc.calls")), c.show())
 
