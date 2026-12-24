@@ -32,7 +32,7 @@ addresses only) → `choose` (the owner keeps the sources to read; skipped with 
 the skill back to `build`) → `shelve`.
 
 The steps per book run on the list `select` writes (alta-flow-0.1 §4, RFC 0024). A source
-whose step fails for good is left out: the others go on, and the run says which one and why (`partial`, RFC 0052).
+whose step fails for good is left out: the others go on, and the run says which one and why (`partial`, RFC 0058).
 
 ## Rules
 

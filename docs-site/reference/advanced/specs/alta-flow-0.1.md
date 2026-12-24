@@ -271,7 +271,7 @@ reads names and writes names; the engine never looks inside what they write.
   everything else goes on: the other items, the other branches, and the people asked still answer. The run's `error`
   names the first failure at once; the run becomes `failed` when nothing else runs, can start or waits for a person.
   With `each: "languages"`, one language that fails never stops the others.
-- **A join that goes on without what failed (`partial`, RFC 0052).** A step after every item waits for all of them, so
+- **A join that goes on without what failed (`partial`, RFC 0058).** A step after every item waits for all of them, so
   one item that fails for good holds it back. With `"partial": true` the join starts once every item is done or lost
   (one of its steps failed for good, so nothing more of it can be done), as long as one is done; with none left, the
   run fails as before. The items lost are not in what the join reads, and it is told which and why (§5.1, §5.2: `left`).

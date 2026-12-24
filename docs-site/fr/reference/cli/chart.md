@@ -10,7 +10,7 @@ description: "alta chart: creates a chart from a skeleton (kinds: agent, team, m
 
 # `alta chart`
 
-Creates a chart from a skeleton (kinds: agent, team, module, skill, content), reads one without installing it, plans its install on a runtime, or pins a release at its version.
+Creates a chart from a skeleton (kinds: agent, team, module, skill, content), reads one without installing it, plans its install on a runtime, pins a release at its version, or puts away the copy of a folder installed.
 
 <p class="alta-lang-note">Les descriptions et les sorties sont en anglais, comme la CLI.</p>
 
@@ -22,7 +22,7 @@ Creates a chart from a skeleton (kinds: agent, team, module, skill, content), re
 <div class="alta-usage">
 
 ```text
-alta chart new <dir> [--kind <kind>] [--id <id>] [--force] | inspect <id|dir> [--files] [--file <path>] [--versions] [--json] | plan <dir> [--runtime <id>] [the options of alta template] | pin <chart> --reason <text> | unpin <chart>
+alta chart new <dir> [--kind <kind>] [--id <id>] [--force] | inspect <id|dir> [--files] [--file <path>] [--versions] [--json] | plan <dir> [--runtime <id>] [the options of alta template] | pin <chart> --reason <text> | unpin <chart> | drop <id>
 ```
 
 </div>
@@ -33,8 +33,8 @@ alta chart new <dir> [--kind <kind>] [--id <id>] [--force] | inspect <id|dir> [-
 
 | Nom | | Description |
 |---|---|---|
-| `new|inspect|plan|pin|unpin` | **requis** | new: create a chart. inspect: read a chart without installing it: what it asks for, its risk level, its files, its versions (read only, no network). plan: the same plan as alta template, with the runtime it runs on, what it asks of that runtime and what is left out (read only). pin: keep an installed release at its version, with a reason: upgrades and rollbacks are skipped (through the machine's server). unpin: take the pin back. |
-| `dir|id|chart` | **requis** | new: the folder to write the chart into (created if missing); its name is the chart's id. inspect: a chart folder, or the id of a chart of this machine's folders, of a pulled chart or of a cached index. plan: a chart folder. pin, unpin: an installed chart. |
+| `new|inspect|plan|pin|unpin|drop` | **requis** | new: create a chart. inspect: read a chart without installing it: what it asks for, its risk level, its files, its versions (read only, no network). plan: the same plan as alta template, with the runtime it runs on, what it asks of that runtime and what is left out (read only). pin: keep an installed release at its version, with a reason: upgrades and rollbacks are skipped (through the machine's server). unpin: take the pin back. drop: put away the copy `alta install <folder>` made: the chart of Alta or of its repository is read again (nothing installed changes). |
+| `dir|id|chart` | **requis** | new: the folder to write the chart into (created if missing); its name is the chart's id. inspect: a chart folder, or the id of a chart of this machine's folders, of a pulled chart or of a cached index. plan: a chart folder. pin, unpin: an installed chart. drop: the id of a chart installed from a folder. |
 
 </div>
 
@@ -201,6 +201,16 @@ proofs:
 repairs (policy auto, the default):
   Always asked:
   - Sign in to Claude again: a person must act.
+```
+
+<p class="alta-api-caption">Go back to Alta's chart after working on it from a folder</p>
+
+```sh [Terminal]
+alta chart drop morning-brief
+```
+
+```text [Sortie · exit 1]
+no copy of morning-brief made by alta install <folder> here
 ```
 
 <p class="alta-api-caption">Keep a release at its version</p>

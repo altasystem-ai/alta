@@ -46,8 +46,8 @@ describe("the connections of the demo machine", () => {
     expect(codex.action).toMatchObject({ do: "signin", use: "signin.cli", args: { tool: "codex" } });
     expect(codex.signins).toBeUndefined();
   });
-  it("the directions its kind shows, in their order, used or only possible; an account has none", () => {
-    expect(connectionById(data, "provider/telegram")!.directions).toEqual([{ dir: "talk", used: true }, { dir: "read", used: false }]);
+  it("the directions its kind shows, in their order, used or only possible; a channel and an account have none", () => {
+    expect(connectionById(data, "provider/telegram")!.directions).toEqual([]);
     expect(connectionById(data, "chart/ipad")!.directions).toEqual([{ dir: "send", used: false }]);
     expect(connectionById(data, "provider/claude")!.directions).toEqual([]);
   });
@@ -99,7 +99,7 @@ describe("words", () => {
   it("every group, direction, origin and action has words in both languages", () => {
     const keys = [
       ...CONNECTION_KINDS.map(k => `connection.label.${k}`), "connection.group.connected", "connection.group.available",
-      "connection.dir.talk", "connection.dir.read", "connection.dir.send", "connection.from.owner", "connection.from.setup", "connection.from.chart",
+      "connection.dir.read", "connection.dir.send", "connection.from.owner", "connection.from.setup", "connection.from.chart",
       "connection.action.step", "connection.action.open", "connection.action.add", "connection.soon", "connection.notConnected",
     ];
     for (const k of keys) { expect(en, k).toHaveProperty([k]); expect(fr, k).toHaveProperty([k]); }

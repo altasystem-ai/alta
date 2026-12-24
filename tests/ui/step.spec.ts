@@ -91,7 +91,8 @@ test.describe("agreement", () => {
     await expect(a("invalid").locator('[data-part="action"]')).toHaveAttribute("aria-disabled", "true");
     await expect(a("agreeing").locator('[data-part="action"]')).toHaveAttribute("aria-busy", "true");
     await expect(a("agreeing").locator('[data-part="action"]')).toHaveText("Starting…");
-    await expect(a("refused").getByRole("alert")).toHaveText("Another action is running. Wait until it ends, then try again.");
+    await expect(a("refused").getByRole("alert")).toHaveText("This action was refused. Try again in a moment.");
+    await expect(a("queued").locator('[data-part="note"]')).toHaveText("Waiting for “Install the voice” to end. This one then starts by itself.");
     await expect(a("declined").locator('[data-part="note"]')).toHaveText("Not now. It waits here for you.");
   });
   test("consent: nothing ticked, the list is read before the action", async ({ page }) => {
@@ -177,7 +178,7 @@ test.describe("one store, four components", () => {
     await expect(card).toHaveAttribute("data-going", "");
     await expect(card.getByRole("button", { name: "Install" })).toHaveCount(0);
   });
-  test("→ failed with its FAIL lines, then try again plans again", async ({ page }) => {
+  test("→ failed with its FAIL lines, then try again starts it again by itself", async ({ page }) => {
     await open(page, "c=step&scenario=fail");
     const card = page.locator("alta-plan-card"), run = page.locator("alta-run-progress");
     await card.getByRole("button", { name: "Install" }).click();
@@ -188,14 +189,13 @@ test.describe("one store, four components", () => {
     ]);
     await expect(page.locator("alta-proof-badge")).toHaveAttribute("data-state", "unread");
     await run.getByRole("button", { name: "Try again" }).click();
-    await expect(card).toHaveAttribute("data-state", "planned");
-    await expect(run).toHaveAttribute("data-state", "idle");
+    await expect(run).toHaveAttribute("data-state", "running");
+    await expect(card).toHaveAttribute("data-going", "");
   });
-  test("busy: the server said no, the note says why", async ({ page }) => {
+  test("busy: the action waits its turn, then starts by itself", async ({ page }) => {
     await open(page, "c=step&scenario=busy");
     await page.locator("alta-plan-card").getByRole("button", { name: "Install" }).click();
-    await expect(page.locator("alta-agreement")).toHaveAttribute("data-state", "refused");
-    await expect(page.getByRole("alert")).toHaveText("Another action is running. Wait until it ends, then try again.");
+    await expect(page.locator("alta-proof-badge")).toHaveAttribute("data-state", "pass", { timeout: 15_000 });
   });
 });
 

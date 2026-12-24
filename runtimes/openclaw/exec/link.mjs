@@ -11,6 +11,8 @@ import { oc, say, why } from "../lib/oc.mjs";
 import { linkState, PLUGIN, pluginDir } from "../lib/link.mjs";
 
 const COMMAND = ["plugins", "install", pluginDir, "--force", "--accept-capabilities"];
+/** The same as a card shows it: the folder is where Alta OS is. */
+export const LOCK = ["plugins", "install", "<Alta OS>/runtimes/openclaw/plugin", "--force", "--accept-capabilities"];
 const LOAD_MS = 20000;
 
 export default {
@@ -23,9 +25,9 @@ export default {
       summary: "Link Alta to OpenClaw",
       title: say("Link Alta to OpenClaw", "Relier Alta à OpenClaw"),
       body: say(
-        "A small plugin of Alta goes in OpenClaw. It tells Alta when a turn fails, when a command waits for an approval, when an automation ends and when an agent gives another one work; it holds the daily cap of messages between agents. It never sees the words of a conversation and sends nothing out of this machine.",
-        "Un petit plugin d'Alta s'installe dans OpenClaw. Il dit à Alta quand un tour échoue, quand une commande attend une autorisation, quand une automatisation se termine et quand un agent confie un travail à un autre ; il applique le plafond quotidien de messages entre agents. Il ne voit jamais les mots d'une conversation et n'envoie rien hors de cette machine."),
-      command: `openclaw plugins install <Alta OS>/runtimes/openclaw/plugin --force --accept-capabilities`,
+        "A small plugin of Alta goes in OpenClaw. It tells Alta when a turn fails, when a command waits for an approval, when an automation ends and when an agent gives another one work; it holds the daily cap of messages between agents, and WhatsApp messages to anyone but the owner. It keeps no word of a conversation and sends nothing out of this machine.",
+        "Un petit plugin d'Alta s'installe dans OpenClaw. Il dit à Alta quand un tour échoue, quand une commande attend une autorisation, quand une automatisation se termine et quand un agent confie un travail à un autre ; il applique le plafond quotidien de messages entre agents, et retient les messages WhatsApp vers toute autre personne que le propriétaire. Il ne garde aucun mot d'une conversation et n'envoie rien hors de cette machine."),
+      command: `openclaw ${LOCK.join(" ")}`,
       writes: already ? [] : [say(`OpenClaw's plugin ${PLUGIN}`, `le plugin ${PLUGIN} d'OpenClaw`)],
       ...(already ? { already: true } : {}),
       undo: { how: "command", command: `openclaw plugins uninstall ${PLUGIN} --force`, text: say("OpenClaw takes the plugin away.", "OpenClaw retire le plugin.") },

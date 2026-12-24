@@ -18,10 +18,35 @@ const at = (state: RunPhase, more: Partial<RunS> = {}): RunS => ({ ...S0, state,
 const v = (state: RunView["state"], more: Partial<RunView> = {}): RunView => ({ id: "r1", executor: "setup.base", state, ...more });
 const step = (s: RunS, e: RunE) => runMachine.reduce(s, e);
 
-it("busy names the run going, and planning again forgets it", () => {
-  const busy = step(at("agreeing"), { type: "agree-failed", status: 409, code: "a run is already going", run: "r9" }).s;
-  expect(busy).toMatchObject({ state: "refused", refusal: "busy", holder: "r9" });
-  expect(step(busy, { type: "plan" }).s.holder).toBeUndefined();
+it("try again starts the action again by itself; not when the card changed, a secret was typed, or it was undone", () => {
+  const agreedTo = JSON.stringify(target);
+  const again = (s: RunS, card = BASE_CARD) => step(step(s, { type: "retry" }).s, { type: "planned", plan: plan(card) });
+  for (const st of ["refused", "failed", "cancelled"] as const) expect(again(at(st, { run: v("failed"), agreedTo }))).toMatchObject({ s: { state: "agreeing" }, fx: [{ type: "agree" }] });
+  // Agreed to in the tool's own window: started again there, never in the page.
+  expect(again(at("failed", { run: v("failed"), agreedTo, way: "terminal" })).fx).toMatchObject([{ type: "agree", way: "terminal" }]);
+  expect(again(at("failed", { run: v("failed"), agreedTo }), { ...BASE_CARD, command: "another" }).s.state).toBe("planned");
+  expect(again(at("failed", { run: v("failed"), agreedTo: "another" })).s.state).toBe("planned");
+  expect(again(at("failed", { run: v("failed"), agreedTo, typed: true })).s.state).toBe("planned");
+  expect(again(at("undone", { run: v("ok"), agreedTo })).s.state).toBe("planned");
+});
+
+it("queued names the action it waits for; leaving the queue shows the card again; its turn come, it runs", () => {
+  const holder = { run: "r9", title: { en: "Install the voice", fr: "Installer la voix" } };
+  const queued = step(at("agreeing"), { type: "busy", holder }).s;
+  expect(queued).toMatchObject({ state: "queued", holder });
+  expect(step(queued, { type: "stop" })).toMatchObject({ s: { state: "planned", holder: undefined }, fx: [{ type: "leave-queue" }] });
+  expect(step(queued, { type: "agreed", run: v("running") }).s).toMatchObject({ state: "running", holder: undefined });
+});
+
+it("what is left to do in the service: the card is read again by itself until it is done, then the action is offered", () => {
+  const todo = (done: boolean) => plan({ ...BASE_CARD, ...(done ? {} : { blocked: "left to do" }), todo: [{ id: "group", done, title: "Create a group" }] });
+  const left = step(at("planning"), { type: "planned", plan: todo(false) });
+  expect(left).toMatchObject({ s: { state: "blocked" }, fx: [{ type: "look", target, afterMs: POLL.look }] });
+  expect(step(left.s, { type: "looked", target, plan: todo(false) })).toMatchObject({ s: { state: "blocked" }, fx: [{ type: "look" }] });
+  // Not read this time: the card stays and is read again. An answer for other values changes nothing.
+  expect(step(left.s, { type: "looked", target })).toMatchObject({ s: { state: "blocked" }, fx: [{ type: "look" }] });
+  expect(step(left.s, { type: "looked", target: { ...target, values: { a: 1 } } as never, plan: todo(true) })).toEqual({ s: left.s });
+  expect(step(left.s, { type: "looked", target, plan: todo(true) })).toMatchObject({ s: { state: "planned" }, fx: [] });
 });
 
 describe("a plan that could not be prepared: its problems, readable", () => {
@@ -68,7 +93,11 @@ describe("run flow: the transition table", () => {
     ["the plan expired", at("agreeing"), { type: "agree-failed", status: 410, code: "plan expired" }, "planning", ["plan"]],
     ["the plan was forgotten (the card stayed open past its time)", at("agreeing"), { type: "agree-failed", status: 404, code: "unknown plan" }, "planning", ["plan"]],
     ["the plan was used", at("agreeing"), { type: "agree-failed", status: 409, code: "plan already used" }, "planning", ["plan"]],
-    ["busy", at("agreeing"), { type: "agree-failed", status: 409, code: "an action is already going" }, "refused", []],
+    ["another action goes first", at("agreeing"), { type: "busy", holder: {} }, "queued", []],
+    ["still waiting for its turn", at("queued"), { type: "busy", holder: {} }, "queued", []],
+    ["its turn", at("queued"), { type: "agreed", run: v("running") }, "running", ["poll"]],
+    ["not waited for any more", at("queued"), { type: "stop" }, "planned", ["leave-queue"]],
+    ["another refusal", at("agreeing"), { type: "agree-failed", status: 409, code: "unsupported" }, "refused", []],
     ["capability refused", at("agreeing"), { type: "agree-failed", status: 403, code: "turned off" }, "refused", []],
     ["blocked, planned again (the machine changed)", at("blocked"), { type: "plan" }, "planning", ["plan"]],
     ["unavailable, asked again", at("unavailable"), { type: "plan" }, "planning", ["plan"]],
@@ -249,7 +278,11 @@ describe("run flow: the fake client's scenarios end to end", () => {
   it("older server for secrets, busy, an expired plan, a late proof, the owner's word", async () => {
     const old = await play("secrets-old", s => (s.state === "planned" && !s.secretsComing ? { type: "agree" } : null), { ms: 5000 });
     expect([old.s.state, old.s.secretsComing]).toEqual(["planned", true]);
-    expect((await play("busy", s => (s.state === "planned" ? { type: "agree" } : null), { ms: 5000 })).s.refusal).toBe("busy");
+    const busy = await play("busy", agreeWhenReady);
+    expect(busy.seen).toEqual(["planning", "planned", "agreeing", "queued", "proving", "done"]);
+    // One plan, one yes: the same agreement is sent again until its turn comes.
+    expect(busy.client.requests.filter(q => q.path === "/api/runs/plan").length).toBe(1);
+    expect(new Set(busy.client.requests.filter(q => q.path === "/api/runs/run").map(q => q.body.planId)).size).toBe(1);
     const exp = await play("expired", agreeWhenReady);
     expect(exp.seen).toEqual(["planning", "planned", "agreeing", "planning", "planned", "agreeing", "running", "proving", "done"]);
     const late = await play("proof-late", agreeWhenReady, { ms: 200000 });

@@ -116,8 +116,9 @@ describe("the parts' conditions, written by the run engine", () => {
   it("the apply fails: Failed / ApplyFailed; a run again: Running then Ready", async () => {
     const tag = C.partTag(QUEST, step("part-schedule"));
     C.partStarted(tag);
-    await C.partEnded(tag, { state: "failed" });
-    expect(rel().conditions["part-schedule"]).toMatchObject({ state: "Failed", reason: "ApplyFailed" });
+    // Why it stopped is kept with the part, until it runs again.
+    await C.partEnded(tag, { state: "failed", error: "O8: no answer from the runtime" });
+    expect(rel().conditions["part-schedule"]).toMatchObject({ state: "Failed", reason: "ApplyFailed", detail: "O8: no answer from the runtime" });
     await C.partEnded(tag, { state: "cancelled" });
     expect(rel().conditions["part-schedule"]).toMatchObject({ state: "Failed", reason: "ApplyFailed" });
     C.partStarted(tag);
@@ -159,7 +160,7 @@ describe("the parts' conditions, written by the run engine", () => {
     j.end(false, "the download stopped");
     await done;
     expect(rel().conditions["part-schedule"]).toMatchObject({ state: "Failed", reason: "JobFailed" });
-    expect(JSON.stringify(rel())).not.toContain("the download stopped");
+    expect(rel().conditions["part-schedule"].detail).toContain("the download stopped");
     const k = J.startJob();
     const ok = C.partEnded(tag, { state: "ok", job: k.id }, { check: pass });
     k.end(true);
@@ -193,10 +194,10 @@ describe("the parts' conditions, written by the run engine", () => {
     expect(r.health).toBe("progressing");
     expect(by["proof/part/agent"]).toMatchObject({ health: "progressing" });
     expect(by["agent/keeper"]).toMatchObject({ health: "progressing" });
-    await C.partEnded(tag, { state: "failed" });
+    await C.partEnded(tag, { state: "failed", error: "O8: no answer from the runtime" });
     ({ r, by } = doc());
     expect(r.health).toBe("degraded");
-    expect(by["proof/part/agent"]).toMatchObject({ health: "degraded", reason: "ApplyFailed" });
+    expect(by["proof/part/agent"]).toMatchObject({ health: "degraded", reason: "ApplyFailed", message: "O8: no answer from the runtime" });
     expect(by["agent/keeper"]).toMatchObject({ health: "degraded", reason: "ApplyFailed" });
     C.partStarted(tag);
     await C.partEnded(tag, { state: "ok" }, { check: pass });

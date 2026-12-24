@@ -14,6 +14,8 @@
 //   interface);
 // - sandbox, context isolation, no Node in the page;
 // - quitting stops the server and everything it started (its process group): no process is left behind;
+// - while the first setup goes on, closing the window or quitting asks first: the install stops with the app, and goes
+//   on by itself when it is opened again;
 // - while macOS's password dialog of an install is open, the window steps aside so the dialog is in front;
 // - an update of the app is the server's (server/lib/update.mjs): once the person asked for it and the new version is
 //   downloaded and checked, the server asks the app to quit ({ type: "update-quit" }); a program of its own then puts
@@ -28,7 +30,7 @@
 // ALTA_SHELL_HIDDEN=1 keeps the window hidden (automated runs), ALTA_SHELL_QUIT_AFTER_MS quits by itself,
 // ALTA_SHELL_CAPTURE=<absolute .png> writes a picture of the window once the page has settled (checks by eye).
 
-const { app, BrowserWindow, Menu, dialog, nativeTheme, screen, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, nativeTheme, powerMonitor, screen, session, shell } = require('electron');
 const { fork } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -47,6 +49,7 @@ const HOME = process.env.ALTA_USER_HOME || os.homedir();
 const LOG_DIR = path.join(HOME, 'Library', 'Logs', NAME);
 
 let win = null, server = null, origin = null, quitting = false, logFile = null, serverWords = null;
+let setupGoing = false, leave = false; // the server says when the first setup goes on; `leave`: quitting was confirmed
 
 function openLog() {
   try {
@@ -86,7 +89,8 @@ function startServer() {
       else if (m && m.type === 'system-dialog') systemDialog(!!m.waiting);
       else if (m && m.type === 'system-dialog-show') showSystemDialog();
       else if (m && m.type === 'server-error' && m.text && typeof m.text.en === 'string' && typeof m.text.fr === 'string') serverWords = `${m.text.en}\n\n${m.text.fr}`.slice(0, 2000);
-      else if (m && m.type === 'update-quit') { writeLog(`${new Date().toISOString()} quits for the update\n`); app.quit(); }
+      else if (m && m.type === 'setup-going') setupGoing = !!m.on;
+      else if (m && m.type === 'update-quit') { leave = true; writeLog(`${new Date().toISOString()} quits for the update\n`); app.quit(); }
     });
     server.once('exit', code => {
       clearTimeout(t);
@@ -209,7 +213,8 @@ function open(url) {
       backgroundThrottling: process.env.ALTA_SHELL_HIDDEN !== '1' },
   });
   win.webContents.setWindowOpenHandler(({ url: u }) => {
-    let ok = /^https:\/\/[^\s]+$/.test(u);
+    // Telegram's own "new group" screen has no https address (channel.topics' first thing to do): this one, nothing else of its scheme.
+    let ok = /^https:\/\/[^\s]+$/.test(u) || u === 'tg://new/group';
     try { ok = ok || onThisMac(new URL(u)); } catch {}
     if (ok) shell.openExternal(u);
     return { action: 'deny' };
@@ -239,9 +244,22 @@ function open(url) {
   });
   win.webContents.on('unresponsive', () => writeLog(`${new Date().toISOString()} the page does not answer\n`));
   win.webContents.on('responsive', () => writeLog(`${new Date().toISOString()} the page answers again\n`));
+  win.on('close', event => { if (!mayLeave()) event.preventDefault(); });
   win.on('closed', () => { win = null; });
   win.loadURL(url.href);
 }
+
+/** Whether the app may go: asked while the first setup goes on, once (closing the window, then quitting). */
+function mayLeave() {
+  if (leave || !setupGoing || !server || !win) return true;
+  const w = app.getLocale().startsWith('fr') ? LEAVE.fr : LEAVE.en;
+  leave = dialog.showMessageBoxSync(win, { type: 'question', message: w.message, detail: w.detail, buttons: [w.stay, w.quit], defaultId: 0, cancelId: 0 }) === 1;
+  return leave;
+}
+const LEAVE = {
+  en: { message: 'The setup is not finished', detail: 'Quitting pauses it. It goes on by itself the next time Alta OS is opened.', stay: 'Keep installing', quit: 'Quit' },
+  fr: { message: "L'installation n'est pas terminée", detail: "Quitter la met en pause. Elle reprend toute seule à la prochaine ouverture d'Alta OS.", stay: "Continuer l'installation", quit: 'Quitter' },
+};
 
 function menu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
@@ -260,13 +278,16 @@ app.whenReady().then(async () => {
   const url = await startServer();
   open(url);
   const after = Number(process.env.ALTA_SHELL_QUIT_AFTER_MS || 0);
-  if (after > 0) setTimeout(() => app.quit(), after);
+  if (after > 0) setTimeout(() => { leave = true; app.quit(); }, after);
 }).catch(e => failed(e.message));
 
+// The Mac shuts down, restarts or logs out: never held back by a question.
+app.whenReady().then(() => powerMonitor.on('shutdown', () => { leave = true; }));
 app.on('window-all-closed', () => app.quit());
 // Quit: stop the server (and whatever it runs) before the app goes; the app waits for it.
 app.on('before-quit', event => {
   if (quitting) return;
+  if (!mayLeave()) { event.preventDefault(); return; }
   quitting = true;
   if (!server) return;
   event.preventDefault();

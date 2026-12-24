@@ -1,0 +1,67 @@
+// Executor channel.topics { channel }: the owner's group on the bot already connected, one topic per agent, through the
+// bound runtime's verb `bind { kind: "channel", args: { topics: true, names, owner?, kept? } }` (alta-runtime §4). Alta
+// knows the names of the agents (lib/agent-directory.mjs) and who is paired on the bot (lib/paired.mjs); the runtime's
+// adapter finds the group, says what is left to do in the service (the card's `todo`) and makes the topics. The main agent
+// has none: the group's general place is its own. The group's id is kept with the pairing (the owner's alerts go there,
+// exec/alert-connect.mjs) and left out of the run's result.
+//
+// An agent added later gets its topic by itself: `topicsAfter`, once its own run went well (exec/agent-chart.mjs,
+// exec/setup-alta.mjs). Proof: the executor's own check.
+
+import { routed } from "../runtimes/route.mjs";
+import { boundRuntime, call } from "../runtimes/index.mjs";
+import { agentDirectory } from "../lib/agent-directory.mjs";
+import { groupOn, keepGroup, whoOn } from "../lib/paired.mjs";
+import { renderValues } from "../lib/render-values.mjs";
+import { roomsAfter } from "./channel-rooms.mjs";
+
+/** The names of the agents Alta knows, by runtime name, in the owner's language. */
+let names = {};
+async function readNames() {
+  const { sessionSpaces } = await import("../sessions/index.mjs");
+  const lang = /^fr/i.test(String(renderValues().language ?? "")) ? "fr" : "en";
+  names = Object.fromEntries(agentDirectory(sessionSpaces, boundRuntime()).all().map(x => [x.name, typeof x.ref.title === "string" ? x.ref.title : x.ref.title[lang]]));
+}
+const fields = a => ({ kind: "channel", provider: a.channel, args: { topics: true, names, ...(whoOn(a.channel) ? { owner: whoOn(a.channel) } : {}) } });
+const r = routed("channel.topics", "bind", fields);
+
+export default {
+  ...r,
+  async probe(a, env) { await readNames(); return r.probe(a, env); },
+  async run(a, ctx) {
+    await readNames();
+    const { chat, ...res } = await r.run(a, ctx);
+    if (!res.ok) return res;
+    // The chat id stays out of what the page reads; the undo needs it.
+    ctx?.keep?.({ chat, before: res.before });
+    delete res.before;
+    if (chat) keepGroup(a.channel, chat);
+    return res;
+  },
+  async undo(a, ctx = {}) {
+    const res = await r.undo(a, { ...ctx, result: { ok: true, ...(ctx.state ?? {}) } });
+    if (res?.ok) keepGroup(a.channel, null);
+    return res;
+  },
+};
+
+/** The channels whose groups have a place per agent. */
+const CHANNELS = ["telegram"];
+
+/**
+ * The places missing for agents just added, in the groups already set up. It never fails what added them: a problem is
+ * one line of the run's log, and the channel's page shows the topic left to make.
+ * @param {import("./proc.mjs").RunCtx} [ctx]
+ */
+export async function topicsAfter({ log, signal } = {}) {
+  await roomsAfter({ log, signal });
+  for (const channel of CHANNELS) {
+    if (!groupOn(channel)) continue;
+    try {
+      await readNames();
+      const input = fields({ channel });
+      const res = await call(boundRuntime(), "bind", { ...input, args: { ...input.args, kept: true } }, "apply", { log, signal });
+      if (!res?.ok) log?.(`${channel}: the topic of the new agent is not made (${res?.error ?? "no answer"})`);
+    } catch (e) { log?.(`${channel}: the topic of the new agent is not made (${String(e?.message ?? e).slice(0, 200)})`); }
+  }
+}

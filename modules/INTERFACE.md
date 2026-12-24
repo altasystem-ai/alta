@@ -8,8 +8,10 @@ nowhere else.
 
 ## 1. Where the modules come from
 
-This repository is the only source of `engine/`, `modules/` and `agents/`: the modules are installed from this
-checkout, never cloned. `$ALTA_WORKFLOWS` (development and tests only, reported as unpinned) names another modules
+The engine installs a module from the `modules/` folder next to it, never from a clone. In a checkout, that is this
+repository. In the Mac app, it is the app's copy of Alta OS, where the server first puts the files of the version
+installed when it is not the one the app carries: a folder being worked on (`alta install ./<id>`), or a newer version
+of the registry ([alta-chart-0.1](../docs/standards/alta-chart-0.1.md) §16). `$ALTA_WORKFLOWS` (development and tests only, reported as unpinned) names another modules
 folder.
 
 ## 2. A module's chart

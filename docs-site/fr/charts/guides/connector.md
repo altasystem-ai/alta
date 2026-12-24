@@ -32,7 +32,7 @@ Ajouter `connects` au premier niveau de `tracker-link/chart.json`. Seul un chart
 
 | `kind` | Ce que c'est | `directions` |
 |---|---|---|
-| `channel` | là où les agents parlent avec le propriétaire, ou les messages qu'ils lisent | `talk`, `read` : l'un ou les deux |
+| `channel` | là où le propriétaire écrit aux agents : ils lisent les messages qui leur sont envoyés et y répondent | à ne pas mettre |
 | `source` | ce que les agents lisent du propriétaire, là où ils envoient des fichiers | `read`, `send` : l'un ou les deux |
 | `account` | ce avec quoi les agents travaillent, comme une voix ou une transcription | aucune : ne pas l'écrire |
 

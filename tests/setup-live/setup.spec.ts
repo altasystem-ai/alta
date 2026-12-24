@@ -3,7 +3,7 @@
 // memory; the app closed and opened again before the install, with every answer kept; then one install that asks for
 // nothing more, until the last page.
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SERVERS } from "../e2e/fixtures";
 
@@ -15,7 +15,7 @@ const title = (page: Page) => setup(page).locator('h2[data-part="title"]');
 const calls = () => readFileSync(join(process.env.ALTA_E2E_SETUP_HOME!, "calls.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l) as { bin: string; argv: string[] });
 
 test("a blank Mac: the questions with their sign-ins, opened again, then an install that asks nothing", async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   await open(page);
   await page.getByRole("button", { name: "Start", exact: true }).click();
   await expect(title(page)).toHaveText("Which agent should run on this Mac?");
@@ -89,26 +89,39 @@ test("a blank Mac: the questions with their sign-ins, opened again, then an inst
   const binds: string[] = [];
   page.on("request", r => { if (r.url().endsWith("/api/runs/run") && r.postDataJSON()?.executor === "runtime.bind") binds.push(r.url()); });
   await part(page, "install").click();
-  // The agent opens as soon as it answers, the rest still going on behind (RFC 0051): its conversation too.
-  await expect(page.getByText("Nova is ready")).toBeVisible({ timeout: 90_000 });
-  await expect(setup(page)).toHaveAttribute("data-state", "install");
-  await expect(page.locator(".ready-rest")).toContainText(/The rest is being installed: \d+ of \d+/);
-  await page.getByRole("button", { name: "Say hello to Nova" }).click();
-  await expect(page.getByRole("button", { name: "Say hello to Nova" })).toBeEnabled({ timeout: 30_000 });
-  await expect(page.getByText("The conversation did not open")).toHaveCount(0);
-  // The install can be looked at, and left again.
-  await page.getByRole("button", { name: "See the install" }).click();
-  await expect(setup(page).locator('[data-row="memory-online"]')).toBeVisible();
-  await page.getByRole("button", { name: "Back to Nova" }).click();
-  // Another page, then the app closed and opened again: the install goes on without being agreed to twice.
+  // The app stays on the install until everything it needs is there (RFC 0051): Setup alone in the menu, whatever the address.
+  await expect(setup(page).locator('[data-row="team"]')).toHaveAttribute("data-state", "now", { timeout: 90_000 });
+  await expect(page.getByText("Nova is ready")).toHaveCount(0);
   await page.goto(page.url().replace(/#.*/, "#charts"));
-  await expect(setup(page)).toBeHidden();
-  await expect(setup(page)).toHaveAttribute("data-state", "install");
-  await page.goto(page.url().replace(/#.*/, "#setup"));
+  await expect(title(page)).toHaveText("Installing");
+  await expect(page.locator(".nav-item")).toHaveCount(1);
+  // Opened again as after a quit, nothing kept by the page: it goes on without being agreed to twice.
+  await page.evaluate(() => localStorage.clear());
+  await open(page);
   await page.reload();
+  await expect(title(page)).toHaveText("Installing", { timeout: 30_000 });
+  // The last download, slow from here: the app opens, and says everywhere how far it is.
+  await expect(setup(page).locator('[data-row="voice"]')).toHaveAttribute("data-state", "now", { timeout: 120_000 });
+  const slow = join(process.env.ALTA_E2E_SETUP_HOME!, ".fake-alta-step.json");
+  writeFileSync(slow, JSON.stringify({ lineMs: 8000, slow: "upkeep" }));
   await expect(page.getByText("Nova is ready")).toBeVisible({ timeout: 60_000 });
-  await expect(setup(page)).toHaveAttribute("data-state", "done", { timeout: 150_000 });
+  await expect(page.locator(".ready-rest")).toContainText("A last download goes on in the background");
+  const behind = page.locator('[data-part="nav-behind"]');
+  await expect(behind).toContainText("Downloading");
+  await expect(behind.locator(".nav-count")).toHaveText(/^\d+%$/, { timeout: 40_000 });
+  await page.goto(page.url().replace(/#.*/, "#system"));
+  await expect(page.locator('section[aria-labelledby="system-behind"]')).toContainText(/Downloading the memory's model.*\d+%/);
+  // The app opened again meanwhile: still said, and its page is one click away.
+  await page.reload();
+  await expect(page.locator('section[aria-labelledby="system-behind"]')).toBeVisible({ timeout: 30_000 });
+  await behind.getByRole("link").click();
+  await expect(setup(page).locator('[data-row="upkeep-online"]')).toHaveAttribute("data-state", "now");
+  rmSync(slow);
+  await expect(page.getByText("Nova is ready")).toBeVisible({ timeout: 60_000 });
+  await expect(setup(page)).toHaveAttribute("data-state", "done", { timeout: 60_000 });
+  await expect(behind).toHaveCount(0);
   await expect(page.locator(".ready-rest")).toHaveCount(0);
+  await expect(page.locator('.nav-item[href="#automations"]')).toBeVisible();
   expect(asked).toEqual([]);
   expect(stops).toEqual([]);
 
@@ -126,11 +139,6 @@ test("a blank Mac: the questions with their sign-ins, opened again, then an inst
   await expect(page).toHaveURL(/#system\/channels$/);
   expect(changes).toBe(0);
   await page.unroute("**/api/charts/change/plan");
-  for (const [id, hash] of [["mac", "system"], ["apps", "charts"]] as const) {
-    await page.goto(page.url().replace(/#.*/, "#setup"));
-    await card(id).click();
-    await expect(page).toHaveURL(new RegExp(`#${hash}$`));
-  }
 
   const ran = calls();
   expect(silent).toBe(0);

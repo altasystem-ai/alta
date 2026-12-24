@@ -21,7 +21,7 @@ description: "Installer Alta OS, lire le plan du chart du démarrage rapide, l'i
 
 Télécharger l'app depuis la [version Alta OS 0.2.24](https://github.com/altasystem-ai/alta/releases/tag/v0.2.24), la faire glisser dans Applications et l'ouvrir.
 
-L'app s'ouvre sur sa page **Installation**. **Commencer** la lance : répondre à ses questions et laisser l'installation se terminer. L'app donne sa propre estimation pour toute l'installation : 20 minutes à 1 heure. L'agent s'ouvre avant la fin, dès qu'il répond, et le reste continue derrière.
+L'app s'ouvre sur sa page **Installation**. **Commencer** la lance : répondre à ses questions et laisser l'installation se terminer. L'app donne sa propre estimation pour toute l'installation : 20 minutes à 1 heure. L'app s'ouvre quand tout ce qu'il lui faut est là ; un dernier téléchargement, un modèle qui trie la mémoire, continue en arrière-plan. L'app peut être quittée entre-temps : l'installation reprend toute seule quand elle est rouverte.
 
 Garder l'app ouverte : `alta` installe les charts par elle. Pour vérifier que `alta` la trouve :
 
@@ -140,7 +140,7 @@ La dernière ligne est `release morning-brief: uninstalled, its record archived`
 | `no server of this machine is running` | Ouvrir l'app Alta OS, puis relancer la commande. |
 | `a folder morning-brief/ with a chart.json is here` | Ajouter `./` devant le dossier : `alta install ./morning-brief`. |
 | `morning-brief requires alta-os, not installed here` | Terminer l'installation dans l'app Alta OS. |
-| `the id morning-brief is taken by a chart of Alta OS itself` | Changer `"id"` dans `chart.json`, puis relancer la commande. Rien n'a été copié. |
+| `alta-os is Alta OS itself: … a folder does not replace it` | Alta OS ne change qu'avec ses propres mises à jour. Tout autre chart qu'il apporte peut être remplacé par un dossier. Rien n'a été copié. |
 | `not installed: fix the problems first` | Le dossier ne passe pas `alta lint` : corriger ce qu'il signale. Rien n'a été copié. |
 | `morning-brief 0.1.0 is installed here (revision 1)` | Le chart est déjà installé. `alta upgrade ./morning-brief` fait une nouvelle révision. |
 | `is recorded here (revision 1) but does not work yet` | Une partie ne s'est pas bien terminée. `alta status --todo` dit ce qui reste ; ensuite `alta upgrade morning-brief --yes` relance les parties. |

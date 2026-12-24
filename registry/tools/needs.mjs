@@ -150,8 +150,8 @@ var TIER_WORDS = {
 	}
 };
 /**
-* The connections of a machine (RFC 0031): each one is a channel (where the agents talk with the owner, or messages
-* they read), a source (where they read the owner's files, mail, calendar, notes; where they send files), an account
+* The connections of a machine (RFC 0031): each one is a channel (where the owner writes to the agents
+* and they answer), a source (where they read the owner's files, mail, calendar, notes; where they send files), an account
 * (an online service the owner signs in to: what they think, speak, transcribe or index with) or a part of the machine
 * (what runs on it: a local model, a database, a local browser or service). Closed lists.
 */
@@ -161,15 +161,11 @@ var CONNECTION_KINDS = [
 	"account",
 	"machine"
 ];
-/** What a connection is used for: `read` (the agents read from it), `talk` (they talk with the owner there), `send` (they put files there). */
-var DIRECTIONS = [
-	"read",
-	"talk",
-	"send"
-];
-/** The directions a connection of each kind may have: a channel reads or talks, a source reads or receives, an account or a part of the machine none. */
+/** What a source is used for: `read` (the agents read from it), `send` (they put files there). */
+var DIRECTIONS = ["read", "send"];
+/** The directions a connection of each kind may have: a source reads or receives. A channel, an account and a part of the machine have none: on a channel the agents read the messages sent to them and answer them, always. */
 var KIND_DIRECTIONS = {
-	channel: ["read", "talk"],
+	channel: [],
 	source: ["read", "send"],
 	account: [],
 	machine: []
@@ -188,8 +184,6 @@ var NEED_CONNECTION = {
 	speech: "account",
 	transcription: "account"
 };
-/** How a channel provider's agents are laid out (RFC 0031 §3): one group per person, a topic per agent; or a private chat per agent, one bot each. */
-var CHANNEL_LAYOUTS = ["per-person", "per-agent"];
 /** A browser need lists at most this many sites (one sign-in step each). */
 var MAX_SITES = 8;
 /** The sentence the consent screen shows when a need has no `why`. */
@@ -519,9 +513,7 @@ var PROVIDERS = [
 			args: { channel: "telegram" }
 		}],
 		phrase: t("on Telegram", "sur Telegram"),
-		alert: "telegram-bot",
-		directions: ["talk", "read"],
-		layouts: ["per-person", "per-agent"]
+		alert: "telegram-bot"
 	},
 	{
 		id: "whatsapp",
@@ -561,7 +553,7 @@ var PROVIDERS = [
 			args: { channel: "whatsapp" }
 		}],
 		phrase: t("on WhatsApp", "sur WhatsApp"),
-		directions: ["talk", "read"]
+		ownNumber: true
 	},
 	{
 		id: "slack",
@@ -612,8 +604,7 @@ var PROVIDERS = [
 			kind: "channel.pair",
 			args: { channel: "slack" }
 		}],
-		phrase: t("on Slack", "sur Slack"),
-		directions: ["talk", "read"]
+		phrase: t("on Slack", "sur Slack")
 	},
 	{
 		id: "discord",
@@ -668,8 +659,7 @@ var PROVIDERS = [
 			kind: "channel.pair",
 			args: { channel: "discord" }
 		}],
-		phrase: t("on Discord", "sur Discord"),
-		directions: ["talk", "read"]
+		phrase: t("on Discord", "sur Discord")
 	},
 	{
 		id: "inbox",
@@ -1006,17 +996,17 @@ var PROVIDERS = [
 	}
 ];
 var PROVIDER_IDS = PROVIDERS.map((p) => p.id);
-/** A channel whose person is paired by a code (`channel.pair-approve`): the runtime knows who to write to first. */
-var pairs = (p) => p.signins.some((s) => s.use === "channel.pair-approve");
+/** A channel whose owner is known: paired by a code (`channel.pair-approve`), or the linked number itself (`ownNumber`). */
+var reaches = (p) => p.ownNumber === true || p.signins.some((s) => s.use === "channel.pair-approve");
 /**
 * Is this provider bound into the runtime by the runtime's verb `bind` (alta-runtime §3)? Every mind: the runtime must
 * think with the provider the need is bound to, whatever it is (Claude or ChatGPT after their sign-ins, a model on this
 * machine with no sign-in), so changing the provider binds the new one the same way. A channel has its own steps; with
-* `primary` (a system chart's channel need, RFC 0041), a channel whose person is paired is bound too: the runtime then
-* sends the messages no conversation asked for (automations, alerts) to that person there.
+* `primary` (a system chart's channel need, RFC 0041), a channel whose owner is known is bound too: the runtime then
+* sends the messages no conversation asked for (automations, alerts) to them there.
 */
-var bindsRuntime = (p, primary = false) => !!p && (p.kind === "mind" || primary && p.kind === "channel" && pairs(p));
-/** The providers of the executor `runtime.bind`: every mind, and with `primary` every channel whose person is paired. */
+var bindsRuntime = (p, primary = false) => !!p && (p.kind === "mind" || primary && p.kind === "channel" && reaches(p));
+/** The providers of the executor `runtime.bind`: every mind, and with `primary` every channel whose owner is known. */
 var RUNTIME_BOUND_MINDS = PROVIDERS.filter((p) => bindsRuntime(p)).map((p) => p.id);
 var RUNTIME_BOUND_CHANNELS = PROVIDERS.filter((p) => p.kind === "channel" && bindsRuntime(p, true)).map((p) => p.id);
 var provider = (id) => PROVIDERS.find((p) => p.id === id);
@@ -1033,11 +1023,6 @@ var providersOf = (kind) => PROVIDERS.filter((p) => p.kind === kind);
 var providerConnection = (id) => {
 	const p = provider(id);
 	return !p ? void 0 : p.kind === "channel" ? "channel" : p.local ? "machine" : "account";
-};
-/** What a connection of this provider can be used for (RFC 0031 §3): a channel's `directions` (`talk` when it says none); none for an account. */
-var providerDirections = (id) => {
-	const p = provider(id);
-	return !p || p.kind !== "channel" ? [] : p.directions ?? ["talk"];
 };
 /**
 * The model an agent whose need is bound to `providerId` is given (RFC 0028 §5): the need's pinned `model`, else the
@@ -1527,4 +1512,4 @@ function needService(needId, p, optional = false) {
 		need: needId
 	};
 }
-export { ALERT_PROVIDERS, CHANNEL_LAYOUTS, CONNECTION_KINDS, DEFAULT_TIER, DIRECTIONS, KIND_DIRECTIONS, MAX_SITES, MIND_TIERS, NEED_CONNECTION, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, NO_PROVIDER, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_CHANNELS, RUNTIME_BOUND_MINDS, SIGNIN_BROWSER, TIER_WORDS, alertProvider, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, canPick, candidates, checkNeedRefs, factsWords, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providerConnection, providerDirections, providerWord, providersOf, resolveCheckNeeds, siteService, siteSignins, sitesOf, tierModel, tooBig, withCheckArg };
+export { ALERT_PROVIDERS, CONNECTION_KINDS, DEFAULT_TIER, DIRECTIONS, KIND_DIRECTIONS, MAX_SITES, MIND_TIERS, NEED_CONNECTION, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, NO_PROVIDER, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_CHANNELS, RUNTIME_BOUND_MINDS, SIGNIN_BROWSER, TIER_WORDS, alertProvider, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, canPick, candidates, checkNeedRefs, factsWords, fitting, hostCarries, inferredKind, isNeedRef, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providerConnection, providerWord, providersOf, resolveCheckNeeds, siteService, siteSignins, sitesOf, tierModel, tooBig, withCheckArg };

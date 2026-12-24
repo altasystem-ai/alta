@@ -6,6 +6,10 @@
 // with the size and the duration beside it, the card's `notice` under it; everything else (the list, the other way,
 // what it changes, undo, the command and its output as a terminal) folded under "Details".
 //
+// A card with a `todo` (what a person does in the service itself, core/runs/card.ts) draws it in place of the sentence
+// that blocks: a numbered list, the first thing not done open with its link, the ones done ticked. The store reads the
+// card again by itself, so a thing done shows without a press.
+//
 // Its store: the page's (`store`), else one it makes itself from `quest` + `step` (or `executor` + `args`) and the
 // client of the page, planning at once.
 import { cardItems, cardKept, cardText, type PlanCard } from "../../../../core/runs/card";
@@ -35,6 +39,8 @@ export class AltaPlanCard extends AltaElement {
   lead?: Text;
   heading?: Text;
   private open = false;
+  /** The todo's things the person says are done and that the service only shows with the next one (`unseen`). */
+  private passed = new Set<string>();
   private own = false;
 
   protected onConnect() {
@@ -116,7 +122,8 @@ export class AltaPlanCard extends AltaElement {
     };
     let extra: HTMLElement | null = null, cause: HTMLElement | null = null;
     // Blocked now, maybe not in a minute (a program installed since, another run ended): never a dead end.
-    if (state === "blocked" && card) { say("blocked", L(card.blocked), true); extra = this.retry("plan.recheck"); }
+    const todo = state === "blocked" && card ? this.todoBlock(card, L) : null;
+    if (state === "blocked" && card && !todo) { say("blocked", L(card.blocked), true); extra = this.retry("plan.recheck"); }
     else if (state === "already") say("already", card && typeof card.already !== "boolean" && card.already ? L(card.already) : this.t("plan.already"));
     else if (state === "stale" && !this.form) {
       say("stale", this.t("plan.stale"), true);
@@ -200,7 +207,7 @@ export class AltaPlanCard extends AltaElement {
     this.root([
       ...(this.slotted("before-rows") ?? []),
       titled ? title : null, lead, skeleton, items.length ? rows : null, kept, ...(this.slotted("after-cost") ?? []),
-      note, cause, extra, showFoot ? foot : null, toggle, details,
+      todo, note, cause, extra, showFoot ? foot : null, toggle, details,
     ]);
   }
 
@@ -224,6 +231,51 @@ export class AltaPlanCard extends AltaElement {
     this.forget("kp", keep);
     this.kids(box, [h, ul]);
     return box;
+  }
+
+  /** What a person does in the service first (`todo`): null when the card has none left, so its own sentence is said. */
+  private todoBlock(card: PlanCard, L: (x: Parameters<typeof cardText>[0]) => string): HTMLElement | null {
+    const todo = card.todo ?? [];
+    const now = todo.findIndex(t => !t.done && !(t.unseen && this.passed.has(t.id)));
+    if (now < 0) return null;
+    const list = this.node("todo", "ol", "todo", { "aria-label": this.t("plan.todo") });
+    const keep = new Set<string>();
+    const n = <K extends keyof HTMLElementTagNameMap>(key: string, tag: K, part: string, attrs: Record<string, string> = {}) => { keep.add(key); return this.node(key, tag, part, attrs); };
+    this.kids(list, todo.map((t, i) => {
+      const k = `td${i}`, state = t.done || i < now ? "done" : i === now ? "now" : "later";
+      const li = n(k, "li", "todo-item", { "data-id": t.id });
+      this.data("state", state, li);
+      this.attr(li, "aria-current", state === "now" ? "step" : null);
+      const title = n(`${k}t`, "span", "todo-title");
+      this.text(title, L(t.title));
+      if (state !== "now") { this.kids(li, [title]); return li; }
+      const text = t.text ? n(`${k}x`, "p", "todo-text") : null;
+      if (text) this.text(text, L(t.text));
+      const acts = n(`${k}a`, "div", "todo-acts");
+      let link: HTMLElement | null = null;
+      if (t.link && /^(https:\/\/|tg:\/\/)/.test(t.link.url)) {
+        link = n(`${k}l`, "a", "todo-link", { target: "_blank", rel: "noreferrer", "data-variant": "primary" });
+        this.attr(link, "href", t.link.url);
+        this.text(link, L(t.link.label));
+      }
+      const go = (part: "todo-next" | "todo-back", press: () => void) => {
+        keep.add(`${k}${part}`);
+        const b = this.button(`${k}${part}`, part, () => { press(); this.requestRender(); });
+        this.data("variant", "quiet", b);
+        this.text(b, this.t(part === "todo-next" ? "plan.todo.next" : "plan.todo.back"));
+        return b;
+      };
+      const before = todo[i - 1];
+      this.kids(acts, [link,
+        t.unseen ? go("todo-next", () => this.passed.add(t.id)) : null,
+        before?.unseen && !before.done ? go("todo-back", () => this.passed.delete(before.id)) : null]);
+      const look = t.unseen ? null : n(`${k}k`, "p", "todo-look", { role: "status" });
+      if (look) this.text(look, this.t("plan.todo.looking"));
+      this.kids(li, [title, text, acts, look]);
+      return li;
+    }));
+    this.forget("td", keep);
+    return list;
   }
 
   /** The brief card: a sentence, one action with its facts, the notice; the rest under "Details". */
@@ -268,7 +320,8 @@ export class AltaPlanCard extends AltaElement {
     // The states that are not "planned": their sentence, as in the full card.
     let note: HTMLElement | null = null, extra: HTMLElement | null = null, cause: HTMLElement | null = null;
     const say = (part: string, text: string, alert = false) => { note = this.node(`note-${part}`, "p", part, alert ? { role: "alert" } : {}); this.text(note, text); };
-    if (state === "blocked" && card) say("blocked", L(card.blocked), true);
+    const todo = state === "blocked" && card ? this.todoBlock(card, L) : null;
+    if (state === "blocked" && card && !todo) say("blocked", L(card.blocked), true);
     else if (state === "already") say("already", card && typeof card.already !== "boolean" && card.already ? L(card.already) : this.t("plan.already"));
     else if (state === "stale" && !this.form) { say("stale", this.t("plan.stale"), true); extra = this.retry(); }
     else if (state === "missing" && card?.missing) {
@@ -353,7 +406,7 @@ export class AltaPlanCard extends AltaElement {
       if (card.command || card.terminalCommand) parts.push(this.custom("terminal", "alta-terminal", "terminal"));
       this.kids(details, parts);
     }
-    this.root([title, lead, skeleton, note, cause, extra, showFoot ? foot : null, notice, toggle, details]);
+    this.root([title, lead, skeleton, todo, note, cause, extra, showFoot ? foot : null, notice, toggle, details]);
   }
 
   /** Why the plan could not be prepared: the first line of each problem the server listed, or null when it listed none. */

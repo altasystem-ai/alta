@@ -13,7 +13,7 @@
 // Nothing is stored for a need, a value or a sign-in step, nor for the release itself: those are derived from the
 // release and the checks. Each write goes through the release-record writer (server/lib/releases.mjs), for the
 // revision the run was planned for; then the machine's document is computed again (server/system/refresh.mjs).
-// Never a value, an argument or a program's line.
+// Never a value or an argument. A run that failed leaves why, as its result says it (scrubbed, one line): `detail`.
 
 import { scopeOfRecord } from "../spaces/paths.mjs";
 import { readFileSync } from "node:fs";
@@ -56,9 +56,9 @@ export function partTag(quest, step) {
   return { chart, ...(space ? { space } : {}), step: sid, revision: ic.release.revision ?? 1, ...(step.check ? { check: step.check } : {}) };
 }
 
-/** @param {any} tag @param {string} state @param {string} [reason] */
-const write = (tag, state, reason) => {
-  setPartCondition(tag.chart, tag.step, { state, reason }, { revision: tag.revision, ...(tag.space ? { space: tag.space } : {}) });
+/** @param {any} tag @param {string} state @param {string} [reason] @param {string} [detail] */
+const write = (tag, state, reason, detail) => {
+  setPartCondition(tag.chart, tag.step, { state, reason, detail }, { revision: tag.revision, ...(tag.space ? { space: tag.space } : {}) });
   refreshSoon();
 };
 
@@ -102,17 +102,17 @@ export function partStarted(tag) {
  * written (after the job's end and the proof). `check(k)`: reads a proof (tests give a fake); the server's checks by
  * default.
  * @param {any} tag
- * @param {{ state?: string, job?: any }} [end]
+ * @param {{ state?: string, job?: any, error?: string | null }} [end]
  * @param {{ check?: (k: any) => any }} [opts]
  */
-export async function partEnded(tag, { state, job } = {}, { check } = {}) {
+export async function partEnded(tag, { state, job, error } = {}, { check } = {}) {
   if (!tag?.chart) return null;
-  if (state !== "ok") return write(tag, "Failed", "ApplyFailed");
+  if (state !== "ok") return write(tag, "Failed", "ApplyFailed", error ?? undefined);
   if (job) {
     write(tag, "Running");
     const end = await whenJobEnds(job);
     if (end?.lost) return write(tag, "Unknown", "JobLost");
-    if (end && end.ok === false) return write(tag, "Failed", "JobFailed");
+    if (end && end.ok === false) return write(tag, "Failed", "JobFailed", end.error);
   }
   if (!tag.check) return write(tag, "Unknown");
   let res;

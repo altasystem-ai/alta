@@ -364,13 +364,13 @@ a **connector** in one optional top-level field:
 ```
 connects?: {
   kind: "channel" | "source" | "account" | "machine"
-  directions?: ("read" | "talk" | "send")[]     what the connection is used for
+  directions?: ("read" | "send")[]              what a source is used for
 }
 ```
 
 | Kind | Means | `directions` |
 |---|---|---|
-| `channel` | where the agents talk with the owner, or messages they read | `read`, `talk`: 1 or 2, each once (required) |
+| `channel` | where the owner writes to the agents: they read the messages sent to them there and answer | none: left out |
 | `source` | what the agents read of the owner's (mail, a calendar, a tablet, a drive), where they send files | `read`, `send`: 1 or 2, each once (required) |
 | `account` | an online service the owner signs in to (a mind, a voice, a transcription, embeddings) | none: left out |
 | `machine` | a part of the machine, what runs on it (a local voice, a local transcription, a local database) | none: left out |
@@ -693,7 +693,7 @@ from a chart.
 | `telegram` | channel | no | push, reply, files, voice, buttons | Telegram (`api.telegram.org`), free, messages | `channel.connect`, then `channel.pair-approve` | `channel { id: telegram, state: paired }` | `channel.reconnect`, `channel.pair` |
 | `whatsapp` | channel | no | push, reply, files, voice | WhatsApp (`web.whatsapp.com`, `*.whatsapp.net`), free, messages | `channel.connect` (a QR code shown in the page and scanned with the phone: a linked device of the owner's number) | `channel { id: whatsapp }` | `channel.reconnect` |
 | `slack` | channel | no | push, reply, files, buttons | Slack (`slack.com`, `*.slack.com`, Socket Mode), free, messages | `channel.connect` (the app's bot token and app-level token typed in the card), then `channel.pair-approve` | `channel { id: slack, state: paired }` | `channel.pair` |
-| `discord` | channel | no | push, reply, files, buttons | Discord (`discord.com`, `gateway.discord.gg`, `cdn.discordapp.com`), free, messages | `channel.connect` (the bot's token typed in the card), then `channel.pair-approve` | `channel { id: discord, state: paired }` | `channel.pair` |
+| `discord` | channel | no | push, reply, files, buttons | Discord (`discord.com`, `gateway.discord.gg`, `cdn.discordapp.com`), free, messages | `channel.connect` (the bot's token typed in the card; the owner of the application is the person paired), then `channel.pair-approve` when a team owns it | `channel { id: discord, state: paired }` | `channel.pair` |
 | `inbox` | channel | yes | reply, files, buttons | none: the local inbox, the messages a renderer on the machine shows; none of it leaves the machine | none | none (always met) | none |
 | `agent-chrome` | browser | yes (macOS, a screen; not hosted) | downloads, uploads, headful | none: its sites are (above) | one step per site | the owner's word (above) | none |
 | `vm-chromium` | browser | yes (hosted only: the server's own Chromium) | downloads, uploads | none: its sites are | one step per site, in a live view of that browser | the owner's word | none |
@@ -723,14 +723,11 @@ from a chart.
 
 **A provider is a connection** (RFC 0031). Each provider is in one section of the machine's connections, from its
 need kind (`NEED_CONNECTION`): `channel` for a channel, `account` for every other kind (a mind, a voice, a
-transcription, embeddings, a browser, a database). A channel provider says what a connection of it can be used for
-(`directions`, within `talk` and `read`; `talk` alone when it says none): `telegram`, `whatsapp`, `slack` and
-`discord` `talk` and `read`, `inbox` `talk`. `whatsapp`, `slack` and `discord` are carried by the bound runtime (its
+transcription, embeddings, a browser, a database). On a channel the
+agents read the messages sent to them and answer them, always: there is nothing to choose. Reading the owner's other
+conversations is another access, which the chart that needs it asks for. `whatsapp`, `slack` and `discord` are carried by the bound runtime (its
 own channels; the engine's word for them is `none`, so they are never the answers file's `channel`): one account of
-each per machine, the first connection adding the runtime's plugin for it. A channel provider whose agents can be laid out more than one way lists its `layouts` (`CHANNEL_LAYOUTS`, the
-first the default): `telegram` `per-person` (one group per person, a topic per agent) and `per-agent` (a private chat
-per agent, one bot each). What a space uses a channel for, and its layout, is kept in the spaces file
-([alta-spaces-0.1](alta-spaces-0.1.md) §3, `channels`).
+each per machine, the first connection adding the runtime's plugin for it.
 
 A provider's id is unique across kinds: `openai` is the embeddings API with a key, `openai-speech` and
 `openai-transcription` the same API for a voice and for voice notes, `codex` the mind through a ChatGPT sign-in.
@@ -2074,10 +2071,11 @@ part is `Unsupported` (section 14), not a failure. For Telegram, mode 600:
   "telegram-bot": { "chat_id": "<the owner's Telegram group>", "token_source": "keychain:ai.altasystem.telegram-bot/default" } }
 ```
 
-The destination is the group the engine recorded when it found the owner's hello (`telegram_group` in `system.toml`).
+The destination is the General topic of the group the runtime keeps for the channel (`channel.topics`), else the group
+of the answers (`telegram_group` in `system.toml`), else the owner's own conversation with the bot, once paired.
 The bot token is never in the file: `token_source` names the item where Alta keeps it (the login keychain on macOS, the
-Secret Service on Linux; written when the owner gave the token), resolved by `pulse.py` at send time only. Without the
-group or the item, the part's card is blocked and says which. Its proof is `{ "type": "alert" }` (the file is there,
+Secret Service on Linux; written when the owner gave the token), resolved by `pulse.py` at send time only. With none
+of them, or without the item, the part's card is blocked and says which. Its proof is `{ "type": "alert" }` (the file is there,
 mode 600, usable by the sender, holds no token; with `provider`, a check also names the provider); the provider's own alive proof
 (`need-telegram`) is already carried once per machine. A file the owner wrote by hand (ntfy) is replaced only after the
 part's card says so, and its undo puts it back. Each message that left is one line `{ marker: "TOLD", result: "told", where,
@@ -2160,8 +2158,8 @@ the archive.
 
 **`conditions`: one per part.** The release record's `conditions` holds the condition of each part of the current
 revision, keyed by the id of the part's step in the chart's install plan (section 15): `part-<part id>`,
-`part-bind-need-<need>` and `part-main` included. The value is a `Condition` without `detail`: `{ state, reason?,
-since }`, `state` from the ten above, `since` the last change of state or reason. A new revision starts with `{}`.
+`part-bind-need-<need>` and `part-main` included. The value is a `Condition`: `{ state, reason?, since,
+detail? }`, `detail` only when its run failed (why, as the run said it: one line, scrubbed of its secrets), `state` from the ten above, `since` the last change of state or reason. A new revision starts with `{}`.
 
 The run engine writes it as the part's step runs (the step's plan, then the owner's yes), through the
 release-record writer (atomic, mode 600), for the revision the run was planned for; the guard writes it too for a part
@@ -2293,7 +2291,7 @@ an app's page, a dashboard, a phone):
 | each sign-in whose `when` holds | runs `use`, with its `why`; its secret or one-time code is asked at that step, never as a value; proven by `proof` |
 | each provider bound and not connected yet | its sign-ins, generated from its row (`signin-need-claude`, `signin-need-telegram`, `signin-need-telegram-pair`), as above |
 | each mind need bound to a provider signed in to (`claude`, `codex`, `gemini`, `antigravity`) | one generated part `bind-need-<id>` (step `part-bind-need-<id>`): `runtime.bind` "Connect OpenClaw to the Claude subscription", after the sign-ins, proven by `model { mind }` (with `primary: true` on a system chart) |
-| the channel need of a system chart, bound to a channel whose person is paired (`telegram`, `slack`, `discord`) | one generated part `bind-need-<id>`: `runtime.bind { kind: "channel", primary: true }` "Send automatic messages on Telegram", after the pairing, proven by `channel { id, state: "default" }` (RFC 0041). A part that requires the need still waits for the last sign-in only |
+| the channel need of a system chart, bound to a channel whose owner is known (paired: `telegram`, `slack`, `discord`; the linked number itself: `whatsapp`) | one generated part `bind-need-<id>`: `runtime.bind { kind: "channel", primary: true }` "Send automatic messages on Telegram", after the last sign-in, proven by `channel { id, state: "default" }` (RFC 0041). A part that requires the need still waits for the last sign-in only |
 | `main` of a system chart, with a name | one generated part `main` (step `part-main`): `agent.render-main { name }` "Name the main agent", requiring what `main.requires` names, proven by `identity` (section 9, "The main agent") |
 | each MCP server of `mcp` whose `when` holds | one generated part `mcp-<server>` (step `part-mcp-<server>`), before the chart's own parts: `mcp.add` "Connect the MCP server github", one secret input per secret it asks, proven by `mcp { server }` (section 10a) |
 | each part | its plan card, then "Yes" runs `apply`; the part's `proof` says it is done; `requires` gives the order and `Blocked` |
@@ -2399,13 +2397,27 @@ default?, origin?, source? } ], signature? }`. `path` is the chart folder; `sha2
 `modules/` of Alta OS is read as a local catalog. The kept copies of installed versions (§14, under
 `~/.local/share/alta/charts/.versions/`) are not a catalog: only a rollback reads them.
 
-The machine's server offers the charts of these folders, in this order, the first chart found for an id winning:
-`modules/`, `agents/` and `engine/` of Alta OS, the folders of `ALTA_CHARTS`, `~/.local/share/alta/charts/local/<id>/`
-(the copies `alta install <folder>` makes after `alta lint` passes: the files `alta package` takes, replaced at each
-install or upgrade from the folder), then the charts `alta pull` kept (`~/.local/share/alta/charts/<repo>/<id>/`).
+The machine's server reads each chart id from one folder (`pickPlace`, `core/charts/catalog.ts`):
+
+1. the folder of who works on it: `~/.local/share/alta/charts/local/<id>/` (the copy `alta install <folder>` and
+   `alta upgrade <folder>` make after `alta lint` passes: the files `alta package` takes, replaced each time), then the
+   folders of `ALTA_CHARTS`. A chart Alta OS carries is worked on this way, with no new version of the app;
+   `alta chart drop <id>` puts the copy in the archive;
+2. else Alta's own chart: the higher version of the one Alta OS carries (`modules/`, `agents/`, `engine/`,
+   `announced/`) and the one pulled from a repository whose index is signed with Alta's key
+   ([alta-index-0.1](alta-index-0.1.md) §7a). At the same version, the carried one; a chart only announced gives way;
+3. else the chart another repository listed (`~/.local/share/alta/charts/<repo>/<id>/`, what `alta pull` kept). An id
+   that is Alta's (carried, or listed as Alta's own in its signed index) is never read from there.
+
+Two kinds of chart come with Alta OS and nothing replaces them: Alta OS itself (`engine/`, `agents/`); and, where the
+server runs a checkout, the modules the engine installs (a package, a part `workflow.install`), which are changed in that
+checkout. In the Mac app, the engine runs a module from its copy of Alta OS: before it installs one, the files of the
+version installed are put there, and an update of the app leaves them in place. A new revision of a module whose files
+changed runs its install step again: its check `module` fails until then.
+
 `POST /api/charts/template` says in `from` which folder it reads the chart from, by the name `alta repo list` gives it
-(`modules`, `agents`, `engine`, `ALTA_CHARTS`, `local`, or a repository's name); `alta install <folder>` refuses a
-chart whose id the server already reads from another folder than `local`.
+(`modules`, `agents`, `engine`, `ALTA_CHARTS`, `local`, or a repository's name), and in `replaceable` whether a copy
+under `local` would be read instead; `alta install <folder>` stops before copying when it would not.
 
 `alta chart inspect <id | folder>` reads a chart without installing it, from a folder, the folders this machine
 installs from, the charts `alta pull` kept, or a cached index (`alta.index/0.1`): its fields, its computed risk level
@@ -2631,7 +2643,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 | executors | `alta.connect { chart, space? }`, `alta.disconnect { chart, space? }`: an instance's own Alta server (section 10a, RFC 0020 §6) |
 | checks | `alta-mcp { chart? }`: the runtime holds the instance's Alta server, and the owner's server a token for it (section 10a) |
 | fields | `connects { kind, directions? }` (section 3c), and a catalog row's `connects` and `uses`, RFC 0031 |
-| needs | `CONNECTION_KINDS` (`channel`, `source`, `account`), `DIRECTIONS` (`read`, `talk`, `send`), `KIND_DIRECTIONS`, `NEED_CONNECTION`, `CHANNEL_LAYOUTS` (`per-person`, `per-agent`); provider fields `directions?`, `layouts?` (section 4a) |
+| needs | `CONNECTION_KINDS` (`channel`, `source`, `account`), `DIRECTIONS` (`read`, `send`), `KIND_DIRECTIONS`, `NEED_CONNECTION` (section 4a) |
 
 ## 20. Command line
 

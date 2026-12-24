@@ -1767,12 +1767,6 @@ A project of a space is malformed: its id (the grammar of a space id, reserved, 
 
 **Réparer :** Let the server write the file: `alta project add`, `alta project rename` and `alta project remove` change it, and the page of a project changes its context.
 
-### `spaces.channels` {#spaces-channels}
-
-A space's `channels` is malformed: more than 8, a provider that is not a channel of the table or listed twice, `uses` empty or with a use the provider does not have (or twice), a `layout` for a provider with one layout, or not one of its layouts.
-
-**Réparer :** Let the server write the file: `alta space channel <space> <provider> --uses talk,read [--layout per-person|per-agent]` changes it.
-
 ## Flows {#standard-flow}
 
 Standard : [Flows](/reference/advanced/specs/alta-flow-0.1)

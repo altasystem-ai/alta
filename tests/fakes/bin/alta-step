@@ -24,7 +24,7 @@
 //   FAKE_ALTA_STEP_FAIL=<part>   apply of that part fails (FAIL line, exit 1)
 //   FAKE_ALTA_STEP_BUSY=1        another apply holds the lock (busy, 75)
 // The same switches from a file a running test server can be given: $ALTA_USER_HOME/.fake-alta-step.json
-// { "fail": "<part>", "lineMs": <n>, "map": "<the system map the modules part adds to>" }.
+// { "fail": "<part>", "lineMs": <n>, "slow": "<the only part lineMs slows>", "map": "<the system map the modules part adds to>" }.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -52,7 +52,7 @@ const workflows = () => {   // the module charts of the repository (modules/<id>
   return readdirSync(dir).sort().filter(d => read(join(dir, d, "chart.json"), null)?.kind === "module");
 };
 const SWITCH = (() => { try { return JSON.parse(readFileSync(join(HOME, ".fake-alta-step.json"), "utf8")); } catch { return {}; } })();
-const lineMs = Number(SWITCH.lineMs ?? process.env.FAKE_ALTA_STEP_LINE_MS ?? 0);
+const lineMs = SWITCH.slow && SWITCH.slow !== argv[0] ? 0 : Number(SWITCH.lineMs ?? process.env.FAKE_ALTA_STEP_LINE_MS ?? 0);
 const failPart = SWITCH.fail ?? process.env.FAKE_ALTA_STEP_FAIL;
 const host = { os: "macos", arch: "arm64" };
 const engine = { root: "/fake/alta-os", version: "v0.0.0-fake" };
@@ -219,7 +219,7 @@ async function part(pid, rest) {
   out.needs = needs(pid, mode, o, ans, st);
   if (pid === "agents" && mode === "plan") {
     if (!(ans.slug ?? st.slug)) out.ask.push({ key: "slug", question: "Owner slug", default: null });
-    // --channel telegram with no group: the real engine finds the group from the owner's hello at apply (O7), asks nothing.
+    // --channel telegram with no group: the real engine leaves the group to the channel's page (O7 SKIP), asks nothing.
     if (!ans.telegram && o.channel !== "none" && o.channel !== "telegram") out.ask.push({ key: "telegram", question: "Telegram group chat id (-100...), or skip (--channel none)", default: "skip" });
   }
   if (mode === "check") {
@@ -233,7 +233,7 @@ async function part(pid, rest) {
     for (const [where, what, did] of ls) {
       begin(where);
       if (newGroup && where === "O8 topics") { await say("DIFF", where, what, out); continue; }
-      if (pid === "agents" && where === "O7 telegram" && o.channel === "telegram" && !ans.telegram && !/^-100/.test(st.telegram ?? "")) { await say("DIFF", where, "find your group from your hello in it (at apply), and you in it", out); continue; }
+      if (pid === "agents" && where === "O7 telegram" && o.channel === "telegram" && !ans.telegram && !/^-100/.test(st.telegram ?? "")) { await say("SKIP", where, "no group yet: the agents answer in the bot's own conversation", out); continue; }
       await say(done ? (did ? "OK" : "SKIP") : did ? "DIFF" : "SKIP", where, done ? (did ?? what) : what, out);
     }
     for (const n of out.needs) await say("NEED", n.key, n.question, out);

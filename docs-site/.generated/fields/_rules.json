@@ -2471,13 +2471,6 @@
   "anchor": "chart-connects"
  },
  {
-  "id": "spaces.channels",
-  "standard": "spaces",
-  "space": "protocol",
-  "summary": "A space's `channels` is malformed: more than 8, a provider that is not a channel of the table or listed twice, `uses` empty or with a use the provider does not have (or twice), a `layout` for a provider with one layout, or not one of its layouts.",
-  "anchor": "spaces-channels"
- },
- {
   "id": "system.connection",
   "standard": "system",
   "space": "protocol",

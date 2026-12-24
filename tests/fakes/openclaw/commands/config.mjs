@@ -61,6 +61,8 @@ export default async ({ argv, env }) => {
     try { ops = JSON.parse(opt(argv, "--batch-json")); } catch { return { code: 1, stderr: "fake openclaw: --batch-json: not JSON\n" }; }
     if (!Array.isArray(ops) || !ops.length || ops.some(o => !o || !PATH_RE.test(o.path ?? "") || (("ref" in o) === ("value" in o)))) return { code: 1, stderr: "fake openclaw: bad batch\n" };
     if (argv.includes("--dry-run")) return { stdout: `Dry run successful: ${ops.length} update(s) validated\n` };
+    // FAKE_OPENCLAW_CONFIG_LOST=1: the command says it wrote, and the config does not hold the values.
+    if (env.FAKE_OPENCLAW_CONFIG_LOST === "1") return { stdout: `Updated ${ops.length} config paths\n` };
     const s = stored(env);
     for (const o of ops) s[o.path] = "ref" in o ? o.ref : o.value;
     save(env, s);

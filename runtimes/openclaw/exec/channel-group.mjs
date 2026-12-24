@@ -7,11 +7,11 @@
 //   id). OpenClaw has no named group: the runtime name of the group (`<space>--<talk id>`, `group`) is the adapter's
 //   own, kept in its map <home>/alta-groups.json (0600):
 //     { <group>: { chat, title?, senders: [<user id>], agent?: <whole-group agent>, topics?: { <agent>: <topic id> } } }
-// - A bot cannot create a group (the Bot API has no such method): the owner creates it, adds the bot, and sends /start
-//   in it. With no chat id given or kept, the run finds the group from that /start (lib/telegram.mjs findGroup, the
-//   engine's way): OpenClaw's Telegram channel is paused meanwhile, at most `wait`, and turned back on. No number to copy.
-// - The person who sent /start may write in the group: the group's own `allowFrom` (a group's sender auth never comes
-//   from DM pairing, docs/channels/telegram/access-control.md). Others in the group are not answered.
+// - A bot cannot create a group (the Bot API has no such method): the owner creates it and adds the bot. With no chat id
+//   given or kept, the run finds the group in OpenClaw's own log (lib/telegram.mjs ownerGroup): the newest one with the
+//   bot and its paired owner in it. It waits for it, at most `wait`, holding nothing. No number to copy, nothing to send.
+// - The owner paired on the bot (`owner`, given by the server) may write in the group: the group's own `allowFrom` (a
+//   group's sender auth never comes from DM pairing, docs/channels/telegram/access-control.md). Others are not answered.
 // - A bot that is not an admin of a group, with Telegram's privacy mode on, receives only its commands; making topics
 //   needs Topics on and the right "Manage topics". The run reads both (getChat, getChatMember) and says the fix.
 // - `topic: "new"`: the bot makes a forum topic named `name` (createForumTopic), once: the map keeps its id, so a second
@@ -21,8 +21,8 @@
 //   array read and written back with this entry in place (`openclaw agents bind` cannot say a peer).
 //
 //   probe   the map; whether Alta keeps the bot token; config get of the group, bindings, the topic's agent
-//   run     (no chat yet) config set channels.telegram.enabled false; getUpdates until /start; enabled true again
-//           getMe, getChat, getChatMember (the fix when the bot cannot use the group)
+//   run     (no chat yet) openclaw logs --json, until the group is there
+//           getMe, getChat, getChatMember (what is left to do when the bot cannot use the group)
 //           openclaw config set channels.telegram.groups.<chat> {"requireMention":false} --strict-json (only when absent)
 //           openclaw config set channels.telegram.groups.<chat>.allowFrom [<senders>] --strict-json
 //           createForumTopic (topic "new", once), then
@@ -38,16 +38,19 @@ import { join } from "node:path";
 import { runtimeHome } from "../../lib/home.mjs";
 import { manifest } from "../lib/manifest.mjs";
 import { oc, ocJson, say, shown, why } from "../lib/oc.mjs";
-import { botTokenKept, findGroup, groupFix, pausePolling, resumePolling, tg } from "../lib/telegram.mjs";
+import { botTokenKept, groupTodo, missing, ownerGroup, tg } from "../lib/telegram.mjs";
 import { AGENT } from "./agent-chart.mjs";
 
 export const GROUPS = "alta-groups.json";
 const CHAT = /^-[1-9][0-9]{4,20}$/;
 const TOPIC = /^[1-9][0-9]{0,9}$/;
 const NAME = /^[^\x00-\x1f\x7f]{1,64}$/;
-const KEYS = ["channel", "group", "agent", "chat", "topic", "name"];
-/** How long a run waits for the /start of a new group. */
+const KEYS = ["channel", "group", "agent", "chat", "topic", "name", "owner"];
+/** A Telegram user's id: the owner paired on the bot. */
+export const USER = /^[1-9][0-9]{3,19}$/;
+/** How long a run waits for the group, and how often it looks. */
 export const FIND_WAIT_MS = () => Number(process.env.ALTA_TG_FIND_WAIT_MS ?? 180000);
+const LOOK_MS = () => Number(process.env.ALTA_TG_LOOK_MS ?? 3000);
 const home = () => runtimeHome(manifest);
 const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
 
@@ -55,7 +58,7 @@ const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
 export function groupMap() {
   try { const x = JSON.parse(readFileSync(join(home().home, GROUPS), "utf8")); return isObj(x) ? x : {}; } catch { return {}; }
 }
-function keepMap(all) {
+export function keepMap(all) {
   const h = home().home;
   mkdirSync(h, { recursive: true });
   const p = join(h, GROUPS), tmp = `${p}.alta-tmp`;
@@ -90,8 +93,8 @@ const topicOf = a => (TOPIC.test(String(a.topic ?? "")) ? a.topic : a.topic === 
 async function tokenKept() { const t = await botTokenKept(); const has = !!t; t?.fill(0); return has; }
 
 const STEPS = say(
-  "In Telegram: create a group, add the bot to it, turn Topics on in the group's settings, make the bot an admin with “Manage topics”, then send /start in the group. Alta finds the group from that /start: no number to copy.",
-  "Dans Telegram : créer un groupe, y ajouter le bot, activer les sujets dans les réglages du groupe, rendre le bot admin avec « Gérer les sujets », puis envoyer /start dans le groupe. Alta trouve le groupe grâce à ce /start : aucun numéro à recopier.");
+  "In Telegram: create a group, add the bot to it, turn Topics on in the group's settings, and make the bot an admin with “Manage topics”. The group is found by itself: no number to copy.",
+  "Dans Telegram : créer un groupe, y ajouter le bot, activer les sujets dans les réglages du groupe, et rendre le bot admin avec « Gérer les sujets ». Le groupe est trouvé tout seul : aucun numéro à recopier.");
 
 export default {
   id: "channel.group",
@@ -104,6 +107,7 @@ export default {
     if (a?.chat !== undefined && (typeof a.chat !== "string" || !CHAT.test(a.chat))) p.push("chat: a group's chat id (a negative number, such as -1001234567890)");
     if (a?.topic !== undefined && a.topic !== "new" && (typeof a.topic !== "string" || !TOPIC.test(a.topic))) p.push("topic: a forum topic's id (a positive number), or new");
     if (a?.name !== undefined && (typeof a.name !== "string" || !NAME.test(a.name))) p.push("name: the topic's name, 1 to 64 characters on one line");
+    if (a?.owner !== undefined && (typeof a.owner !== "string" || !USER.test(a.owner))) p.push("owner: a Telegram user's id");
     if (a?.topic === "new" && a?.name === undefined) p.push("name: a new topic needs its name");
     return p;
   },
@@ -125,6 +129,9 @@ export default {
     const title = say("Connect the group", "Brancher le groupe");
     const made = a.topic === "new" && !probe?.topic;
     const needsToken = !probe?.chat || made;
+    const noOwner = !probe?.chat && !a.owner
+      ? say("Nobody is paired on the bot yet: write to the bot in Telegram, then enter the code it answers.", "Personne n'est encore appairé sur le bot : lui écrire dans Telegram, puis saisir le code qu'il répond.")
+      : null;
     const noToken = needsToken && !probe?.token
       ? say("Alta does not keep the bot's token: connect the bot with its token typed in the card first (not in a Terminal window).",
         "Alta ne garde pas le jeton du bot : brancher d'abord le bot avec son jeton saisi dans la carte (pas dans une fenêtre Terminal).")
@@ -135,14 +142,14 @@ export default {
     if (!probe?.chat) {
       const min = Math.round(FIND_WAIT_MS() / 60000) || 1;
       return {
-        summary: `Find the group ${a.group} from its /start, route it to ${a.agent}`, title,
-        body: say(`${STEPS.en} Once this step runs, it waits up to ${min} min for the /start; meanwhile OpenClaw's Telegram channel is paused, and a message sent to the bot in that time does not reach the agents. Then ${to ? to.en : "the group"} goes to the agent ${a.agent}, and the person who sent /start may write there.`,
-          `${STEPS.fr} Une fois lancée, cette étape attend le /start jusqu'à ${min} min ; pendant ce temps le canal Telegram d'OpenClaw est en pause, et un message envoyé au bot à ce moment-là n'arrive pas aux agents. Ensuite ${to ? to.fr : "le groupe"} va à l'agent ${a.agent}, et la personne qui a envoyé /start peut y écrire.`),
-        command: ["openclaw config set channels.telegram.enabled false --strict-json", "(Telegram Bot API) getUpdates until /start, getChat, getChatMember", "openclaw config set channels.telegram.enabled true --strict-json",
+        summary: `Find the group ${a.group}, route it to ${a.agent}`, title,
+        body: say(`${STEPS.en} Once this step runs, it waits up to ${min} min for the group; the bot goes on answering meanwhile. Then ${to ? to.en : "the group"} goes to the agent ${a.agent}, and the person paired on the bot may write there.`,
+          `${STEPS.fr} Une fois lancée, cette étape attend le groupe jusqu'à ${min} min ; le bot continue de répondre pendant ce temps. Ensuite ${to ? to.fr : "le groupe"} va à l'agent ${a.agent}, et la personne appairée sur le bot peut y écrire.`),
+        command: [shown(["logs", "--json"]), "(Telegram Bot API) getChat, getChatMember",
           shown(setArgs(groupKey("<chat>"), { requireMention: false })), shown(["config", "set", allowKey("<chat>"), "[<sender>]", "--strict-json"]),
           ...(made ? ["(Telegram Bot API) createForumTopic", shown(setArgs(topicKey("<chat>", "<topic>"), a.agent))] : [shown(["config", "set", "bindings", "<the routes, this one in place>", "--strict-json"])])].join("\n"),
         writes: ["OpenClaw's config: channels.telegram.groups.<the group>", made ? "OpenClaw's config: the topic's agent" : "OpenClaw's config: bindings", ...(made ? ["Telegram: a topic in the group"] : []), `${home().shown}/${GROUPS}`],
-        reversible: true, undo, ...(noToken ? { blocked: noToken } : {}),
+        reversible: true, undo, ...(noToken || noOwner ? { blocked: noToken ?? noOwner } : {}),
       };
     }
     const topic = probe.topic ?? (TOPIC.test(String(a.topic ?? "")) ? a.topic : null);
@@ -173,7 +180,7 @@ export default {
    * @param {any} a
    * @param {import("../../lib/home.mjs").RunCtx} [ctx]
    */
-  async run(a, { signal, log } = {}) {
+  async run(a, { signal, log, person } = {}) {
     let chat = chatOf(a);
     const before = { map: groupMap()[a.group] ?? null };
     const entry = { senders: [], ...(isObj(before.map) ? structuredClone(before.map) : {}) };
@@ -184,26 +191,38 @@ export default {
       if (!token && (!chat || made)) return { ok: false, error: "Alta does not keep the bot's token: connect the bot with its token typed in the card first" };
       const me = token ? await tg(token, "getMe", {}, { signal }) : null;
       if (token && !me.ok) return { ok: false, error: `Telegram refused the bot's token (${me.error}): connect the bot again with a new token from BotFather` };
+      const topics = a.topic === "new" || TOPIC.test(String(a.topic ?? ""));
+      if (a.owner && !entry.senders.includes(a.owner)) entry.senders.push(a.owner);
       if (!chat) {
+        if (!a.owner) return { ok: false, error: "nobody is paired on the bot yet: write to it in Telegram, then enter the code it answers" };
         // Chats another group of the map holds are not this group's.
         const skip = new Set(Object.entries(groupMap()).filter(([g, e]) => g !== a.group && isObj(e)).map(([, e]) => String(e.chat)));
-        log?.("waiting for /start in the new group");
-        const paused = await pausePolling({ signal });
-        let found;
-        try { found = await findGroup(token, me.result, { wait: FIND_WAIT_MS(), skip, signal }); } finally { if (paused) await resumePolling(); }
-        if (!found.ok) return { ok: false, error: `${found.error}: ${STEPS.en}`, fix: STEPS };
-        chat = found.chat;
+        log?.("waiting for the new group");
+        const until = Date.now() + FIND_WAIT_MS();
+        const look = async () => {
+          for (;;) {
+            const r = await ownerGroup({ token, me: me.result, owner: a.owner, skip, signal });
+            const left = missing(groupTodo(r.group, me.result, { topics }));
+            if (!left || signal?.aborted || Date.now() >= until) return { group: r.group, left };
+            await new Promise(x => setTimeout(x, LOOK_MS()));
+          }
+        };
+        const found = await (person ? person(look) : look());
+        if (signal?.aborted) return { ok: false, error: "cancelled" };
+        if (found.left) return { ok: false, error: found.left.en, fix: found.left };
+        chat = found.group.chat;
         entry.chat = chat;
-        if (found.title) entry.title = found.title;
-        if (!entry.senders.includes(found.sender)) entry.senders.push(found.sender);
+        if (found.group.title) entry.title = found.group.title;
         delete entry.topics; delete entry.agent;
-        keepGroup(a.group, entry); // kept at once: after fixing the group, a second run needs no new /start
+        keepGroup(a.group, entry);
         log?.("group found", { group: a.group });
-      } else entry.chat = chat;
-      if (token) {
-        const [c, m] = [await tg(token, "getChat", { chat_id: chat }, { signal }), await tg(token, "getChatMember", { chat_id: chat, user_id: String(me.result.id) }, { signal })];
-        const fix = groupFix(c.ok ? c.result : null, m.ok ? m.result : null, me.result, { topics: made });
-        if (fix) return { ok: false, error: fix.en, fix };
+      } else {
+        entry.chat = chat;
+        if (token && a.owner) {
+          const r = await ownerGroup({ token, me: me.result, owner: a.owner, known: [chat], signal });
+          const left = missing(groupTodo(r.group?.chat === chat ? r.group : null, me.result, { topics }));
+          if (left) return { ok: false, error: left.en, fix: left };
+        }
       }
       const all = groupMap();
       const mine = all[a.group];

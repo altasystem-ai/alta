@@ -68,6 +68,16 @@ const FRESH_START_PHASES: readonly TablePhase[]
 const PKG_PHASES: readonly TablePhase[]
 ```
 
+### `WHATSAPP_PHASES` <Badge type="info" text="const" />
+
+`channel.connect` for WhatsApp: the runtime's plugin added when it is missing (about a minute, once), the account closed
+to everyone but its owner, the QR code asked, then the scan, which waits for a person. The other channels connect in a
+few seconds and have no phase.
+
+```ts
+const WHATSAPP_PHASES: readonly TablePhase[]
+```
+
 ### `MODEL_PULL_PHASES` <Badge type="info" text="const" />
 
 `ollama pull`: the layers with their percentage, then "verifying sha256 digest" and "writing manifest".

@@ -45,6 +45,7 @@ import { packDir } from "../../../packages/sdk/src/node";
 import { REF_HOST_IDS } from "../../../core/platform/platform";
 import { check, formatCheck } from "./check";
 import { publish, formatPublish } from "./publish";
+import { dropLocal } from "./local";
 import { install, pinRelease, repo, rollback, status, template, uninstall } from "./release";
 import { inspect } from "./inspect";
 import { pull } from "./pull";
@@ -120,11 +121,11 @@ const PROJECT_OPT = { name: "project", type: "string" as const, description: "Th
 const SPACE_OPT = { name: "space", type: "string" as const, description: "The space the chart is installed in (its id; alta space list). A chart installed once per machine ignores it. With two spaces or more, a chart installed per space needs it: the server refuses the install otherwise (SpaceMissing)." };
 
 export const COMMANDS: readonly CommandSpec[] = [
-  { verb: "chart", usage: "alta chart new <dir> [--kind <kind>] [--id <id>] [--force] | inspect <id|dir> [--files] [--file <path>] [--versions] [--json] | plan <dir> [--runtime <id>] [the options of alta template] | pin <chart> --reason <text> | unpin <chart>",
-    summary: `creates a chart from a skeleton (kinds: ${CHART_SCAFFOLD_KINDS.join(", ")}), reads one without installing it, plans its install on a runtime, or pins a release at its version`,
+  { verb: "chart", usage: "alta chart new <dir> [--kind <kind>] [--id <id>] [--force] | inspect <id|dir> [--files] [--file <path>] [--versions] [--json] | plan <dir> [--runtime <id>] [the options of alta template] | pin <chart> --reason <text> | unpin <chart> | drop <id>",
+    summary: `creates a chart from a skeleton (kinds: ${CHART_SCAFFOLD_KINDS.join(", ")}), reads one without installing it, plans its install on a runtime, pins a release at its version, or puts away the copy of a folder installed`,
     args: [
-      { name: "new|inspect|plan|pin|unpin", required: true, description: "new: create a chart. inspect: read a chart without installing it: what it asks for, its risk level, its files, its versions (read only, no network). plan: the same plan as alta template, with the runtime it runs on, what it asks of that runtime and what is left out (read only). pin: keep an installed release at its version, with a reason: upgrades and rollbacks are skipped (through the machine's server). unpin: take the pin back." },
-      { name: "dir|id|chart", required: true, description: "new: the folder to write the chart into (created if missing); its name is the chart's id. inspect: a chart folder, or the id of a chart of this machine's folders, of a pulled chart or of a cached index. plan: a chart folder. pin, unpin: an installed chart." },
+      { name: "new|inspect|plan|pin|unpin|drop", required: true, description: "new: create a chart. inspect: read a chart without installing it: what it asks for, its risk level, its files, its versions (read only, no network). plan: the same plan as alta template, with the runtime it runs on, what it asks of that runtime and what is left out (read only). pin: keep an installed release at its version, with a reason: upgrades and rollbacks are skipped (through the machine's server). unpin: take the pin back. drop: put away the copy `alta install <folder>` made: the chart of Alta or of its repository is read again (nothing installed changes)." },
+      { name: "dir|id|chart", required: true, description: "new: the folder to write the chart into (created if missing); its name is the chart's id. inspect: a chart folder, or the id of a chart of this machine's folders, of a pulled chart or of a cached index. plan: a chart folder. pin, unpin: an installed chart. drop: the id of a chart installed from a folder." },
     ],
     options: [
       { name: "kind", type: "string", default: "agent", description: `new: the chart's kind, one of ${CHART_SCAFFOLD_KINDS.join(", ")}.` },
@@ -148,6 +149,7 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "Read a chart before installing it", command: "alta chart inspect my-agent" },
       { title: "Its files and their digests", command: "alta chart inspect my-agent --files" },
       { title: "Plan its install on a runtime", command: `alta chart plan my-agent --runtime ${RUNTIME_IDS[0]}` },
+      { title: "Go back to Alta's chart after working on it from a folder", command: "alta chart drop morning-brief" },
       { title: "Keep a release at its version", command: "alta chart pin morning-brief --reason \"waiting for my review of 1.2\"", server: true },
     ],
     docs: `${DOCS_URL}/reference/cli/chart` },
@@ -187,7 +189,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     docs: `${DOCS_URL}/reference/cli/template` },
   { verb: "install", usage: "alta install <chart|folder> [--space <id>] [--project <id>] [--values <file>] [--bind <need=provider,…>] [--local-only] [--yes] [--server <url>] [--timeout <s>]",
     summary: "installs a chart through the machine's server: prints the plan; with --yes, runs each change in order and shows its proofs. A chart folder is linted, then copied to ~/.local/share/alta/charts/local/<id>/ where the server reads it",
-    args: [{ name: "chart|folder", required: true, description: "The id of a chart of the machine's repos (`alta repo search`), or a chart folder (a path: ./my-agent, ~/charts/my-agent): it is linted like alta lint (an error stops, a warning does not), then its files (the ones alta package takes) are copied to ~/.local/share/alta/charts/local/<id>/, replacing an earlier copy. Refused when the server reads that id from another folder (a chart of Alta OS, ALTA_CHARTS or a repository): change \"id\" in chart.json." }],
+    args: [{ name: "chart|folder", required: true, description: "The id of a chart of the machine's repos (`alta repo search`), or a chart folder (a path: ./my-agent, ~/charts/my-agent): it is linted like alta lint (an error stops, a warning does not), then its files (the ones alta package takes) are copied to ~/.local/share/alta/charts/local/<id>/, replacing an earlier copy. The copy is read in place of any other chart of that id, one Alta OS carries included, until `alta chart drop <id>`. Refused for Alta OS itself, and for a module when the server runs from a checkout." }],
     options: [
       { name: "values", type: "string", description: "A JSON file with the values the owner chooses." },
       { name: "bind", type: "string", description: "The provider of each need, need=provider, comma separated (such as mind=local,channel=inbox): the owner's \"change\". Absent: the owner's own choice." },
@@ -390,19 +392,17 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "A flow of a space: by its key, or by its id and its space", command: "alta flow start atelier--weekly-report --title \"Week 51\"", server: true },
     ],
     docs: `${DOCS_URL}/reference/cli/flow` },
-  { verb: "space", usage: "alta space list [--json] | add <id> --title \"<title>\" | rename <id> \"<title>\" | talk <id> <group> --title \"<title>\" --provider <id> --for lead|members|all | channel <id> <provider> --uses talk,read [--layout per-person|per-agent] | remove <id> [--yes] [--server <url>]",
+  { verb: "space", usage: "alta space list [--json] | add <id> --title \"<title>\" | rename <id> \"<title>\" | talk <id> <group> --title \"<title>\" --provider <id> --for lead|members|all | remove <id> [--yes] [--server <url>]",
     summary: "the spaces of this machine, through its server: each keeps its charts, its knowledge, its connections and its place to talk apart from the others; list them, add one, rename one, remove one once its charts are removed (its folders go to the archive, nothing is deleted)",
     args: [
-      { name: "list|add|rename|talk|channel|remove", required: true, description: "list: each space with its title, its number of charts, its state, its lead and the roles it misses, from the machine's document. add: a new space (the server refuses an id that exists, a 17th space, a reserved id). rename: its title only; an id never changes. talk: a channel group of the space, for its lead, its members or all (the server refuses an id the space has, a 5th group, and a second group of a provider the machine's runtime keeps one group of); an instance installed from then on goes to it. channel: what the space uses a channel provider for (talk, read, or both) and, for a provider that offers several, how its agents are laid out; an empty --uses takes it out. remove: the plan (its charts to remove first, members then the lead, then its folders to the archive); with --yes, the space's own steps, refused while one of its charts is installed (InstancesLeft) and for default (DefaultSpace). Its standing agreements end and its open decisions close." },
+      { name: "list|add|rename|talk|remove", required: true, description: "list: each space with its title, its number of charts, its state, its lead and the roles it misses, from the machine's document. add: a new space (the server refuses an id that exists, a 17th space, a reserved id). rename: its title only; an id never changes. talk: a channel group of the space, for its lead, its members or all (the server refuses an id the space has, a 5th group, and a second group of a provider the machine's runtime keeps one group of); an instance installed from then on goes to it. remove: the plan (its charts to remove first, members then the lead, then its folders to the archive); with --yes, the space's own steps, refused while one of its charts is installed (InstancesLeft) and for default (DefaultSpace). Its standing agreements end and its open decisions close." },
       { name: "id", required: false, description: "add, rename, talk, remove: the space's id, 2 to 32 lower-case letters, digits and dashes, starting with a letter, with no -- (default, machine, all, any, member, spaces and charts are reserved)." },
-      { name: "title|group|provider", required: false, description: "rename: the new title, one line, 1 to 60 characters. talk: the group's id, 1 to 32 lower-case letters, digits and dashes, starting with a letter. channel: the channel provider (telegram, inbox, …)." },
+      { name: "title|group", required: false, description: "rename: the new title, one line, 1 to 60 characters. talk: the group's id, 1 to 32 lower-case letters, digits and dashes, starting with a letter." },
     ],
     options: [
       { name: "title", type: "string", description: "add: the space's title; talk: the group's title. One line, 1 to 60 characters, shown as written." },
       { name: "provider", type: "string", description: "talk: the group's channel provider (telegram, inbox, …)." },
       { name: "for", type: "string", description: "talk: who the group is for: lead, members or all." },
-      { name: "uses", type: "string", description: "channel: what the provider is used for, comma-separated: talk (the agents talk with the owner there), read (they read its messages), or both; empty to take it out." },
-      { name: "layout", type: "string", description: "channel: how the agents are laid out, for a provider that offers several: per-person (one group per person, a topic per agent) or per-agent (a private chat per agent, one bot each)." },
       { name: "yes", type: "flag", description: "remove: the owner's yes. Without it, nothing changes." },
       JSON_OPT("the server's answer"), SERVER_OPTS[0],
     ],
@@ -411,7 +411,6 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "Add a space", command: "alta space add atelier-nord --title \"Atelier Nord\"", server: true },
       { title: "Rename it", command: "alta space rename atelier-nord \"Atelier du Nord\"", server: true },
       { title: "Give it a group for everyone", command: "alta space talk atelier-nord main --title \"Atelier Nord\" --provider telegram --for all", server: true },
-      { title: "Talk with the agents on Telegram, one group per person", command: "alta space channel default telegram --uses talk --layout per-person", server: true },
       { title: "What removing it does, nothing changed", command: "alta space remove atelier-nord", server: true },
       { title: "Remove it", command: "alta space remove atelier-nord --yes", server: true },
     ],
@@ -420,7 +419,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     summary: "the machine's settings, through its server: which provider each kind of account goes to by default (what the agents think, speak, listen and search with); the plan of a change first, then, with --yes, the change for every agent that follows the default",
     args: [
       { name: "bind", required: true, description: "bind: the machine's default provider of a kind. The plan says the agents that follow the default and change with it (each a new revision, its steps listed), those that keep their own and why, what leaves the machine through the new provider, and its sign-in when it is not connected yet. With --yes, the default is written and each of those agents changed; a failure on one is said and leaves the others changed. The server must be started with --allow-install." },
-      { name: "kind", required: true, description: "The kind of account: mind, browser, embeddings, database, speech or transcription (a channel is set on the channel's own page, alta space channel)." },
+      { name: "kind", required: true, description: "The kind of account: mind, browser, embeddings, database, speech or transcription (a channel is set on the channel's own page)." },
       { name: "provider", required: true, description: "A provider of that kind (claude, codex, gemini, antigravity, local; ollama, openai, voyage; qwen3-tts, openai-speech; whisper, openai-transcription; …)." },
     ],
     options: [
@@ -679,6 +678,7 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
     }
     if (sub === "inspect") { if (!only(["files", "file", "versions", "json"])) return EXIT.usage; return inspect(dir, { files: !!opt.files, file: str(opt.file), versions: !!opt.versions, json: !!opt.json }, io); }
     if (sub === "plan") { if (!only(["runtime", "values", "bind", "local-only", "host", "json"])) return EXIT.usage; return template(dir, { host: str(opt.host), values: str(opt.values), json: !!opt.json, bind: str(opt.bind), localOnly: !!opt["local-only"], runtime: str(opt.runtime) }, io); }
+    if (sub === "drop") { if (!only([])) return EXIT.usage; return dropLocal(dir, io); }
     if (sub === "pin" || sub === "unpin") { if (!only(sub === "pin" ? ["reason", "server", "json"] : ["server", "json"])) return EXIT.usage; return pinRelease(dir, { pin: sub === "pin", reason: str(opt.reason), server: str(opt.server), json: !!opt.json }, io); }
     return usage();
   }
@@ -799,7 +799,7 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
   }
 
   if (verb === "space") {
-    return spaceCommand(pos, { json: !!opt.json, server: str(opt.server), title: str(opt.title), yes: !!opt.yes, provider: str(opt.provider), for: str(opt.for), uses: str(opt.uses), layout: str(opt.layout) }, io);
+    return spaceCommand(pos, { json: !!opt.json, server: str(opt.server), title: str(opt.title), yes: !!opt.yes, provider: str(opt.provider), for: str(opt.for) }, io);
   }
 
   if (verb === "system") {

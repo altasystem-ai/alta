@@ -77,8 +77,8 @@ const TIER_WORDS: Readonly<Record<MindTier, Text>>
 
 ### `CONNECTION_KINDS` <Badge type="info" text="const" />
 
-The connections of a machine (RFC 0031): each one is a channel (where the agents talk with the owner, or messages
-they read), a source (where they read the owner's files, mail, calendar, notes; where they send files), an account
+The connections of a machine (RFC 0031): each one is a channel (where the owner writes to the agents
+and they answer), a source (where they read the owner's files, mail, calendar, notes; where they send files), an account
 (an online service the owner signs in to: what they think, speak, transcribe or index with) or a part of the machine
 (what runs on it: a local model, a database, a local browser or service). Closed lists.
 
@@ -94,10 +94,10 @@ type ConnectionKind = (typeof CONNECTION_KINDS)[number];
 
 ### `DIRECTIONS` <Badge type="info" text="const" />
 
-What a connection is used for: `read` (the agents read from it), `talk` (they talk with the owner there), `send` (they put files there).
+What a source is used for: `read` (the agents read from it), `send` (they put files there).
 
 ```ts
-const DIRECTIONS = ["read", "talk", "send"] as const
+const DIRECTIONS = ["read", "send"] as const
 ```
 
 ### `Direction` <Badge type="info" text="type" />
@@ -108,7 +108,7 @@ type Direction = (typeof DIRECTIONS)[number];
 
 ### `KIND_DIRECTIONS` <Badge type="info" text="const" />
 
-The directions a connection of each kind may have: a channel reads or talks, a source reads or receives, an account or a part of the machine none.
+The directions a connection of each kind may have: a source reads or receives. A channel, an account and a part of the machine have none: on a channel the agents read the messages sent to them and answer them, always.
 
 ```ts
 const KIND_DIRECTIONS: Readonly<Record<ConnectionKind, readonly Direction[]>>
@@ -122,20 +122,6 @@ one provider's connection is listed is `providerConnection`.
 
 ```ts
 const NEED_CONNECTION: Readonly<Record<NeedKind, ConnectionKind>>
-```
-
-### `CHANNEL_LAYOUTS` <Badge type="info" text="const" />
-
-How a channel provider's agents are laid out (RFC 0031 §3): one group per person, a topic per agent; or a private chat per agent, one bot each.
-
-```ts
-const CHANNEL_LAYOUTS = ["per-person", "per-agent"] as const
-```
-
-### `ChannelLayout` <Badge type="info" text="type" />
-
-```ts
-type ChannelLayout = (typeof CHANNEL_LAYOUTS)[number];
 ```
 
 ### `MAX_SITES` <Badge type="info" text="const" />
@@ -268,13 +254,8 @@ interface Provider {
    * alert file (`~/.config/alta/alert.json`, read by the engine's sender `pulse.py tell`). Absent: not an alert channel.
    */
   alert?: string;
-  /**
-   * A channel: what a connection of it can be used for (RFC 0031 §3), within `KIND_DIRECTIONS.channel`. Absent: `talk`
-   * only. Any other kind has none (an account).
-   */
-  directions?: readonly Direction[];
-  /** A channel whose agents can be laid out more than one way (RFC 0031 §3): the layouts it offers, the first the default. */
-  layouts?: readonly ChannelLayout[];
+  /** A channel linked to the owner's own number (RFC 0041): the runtime knows the address, nobody is paired. */
+  ownNumber?: true;
 }
 ```
 
@@ -304,8 +285,8 @@ const PROVIDER_IDS: readonly string[]
 Is this provider bound into the runtime by the runtime's verb `bind` (alta-runtime §3)? Every mind: the runtime must
 think with the provider the need is bound to, whatever it is (Claude or ChatGPT after their sign-ins, a model on this
 machine with no sign-in), so changing the provider binds the new one the same way. A channel has its own steps; with
-`primary` (a system chart's channel need, RFC 0041), a channel whose person is paired is bound too: the runtime then
-sends the messages no conversation asked for (automations, alerts) to that person there.
+`primary` (a system chart's channel need, RFC 0041), a channel whose owner is known is bound too: the runtime then
+sends the messages no conversation asked for (automations, alerts) to them there.
 
 ```ts
 const bindsRuntime = (p: Provider | undefined, primary = false): boolean => …
@@ -313,7 +294,7 @@ const bindsRuntime = (p: Provider | undefined, primary = false): boolean => …
 
 ### `RUNTIME_BOUND_MINDS` <Badge type="info" text="const" />
 
-The providers of the executor `runtime.bind`: every mind, and with `primary` every channel whose person is paired.
+The providers of the executor `runtime.bind`: every mind, and with `primary` every channel whose owner is known.
 
 ```ts
 const RUNTIME_BOUND_MINDS: readonly string[]
@@ -361,14 +342,6 @@ even one that asks a password) a part of the machine; any other an account.
 
 ```ts
 const providerConnection = (id: unknown): ConnectionKind | undefined => …
-```
-
-### `providerDirections` <Badge type="info" text="const" />
-
-What a connection of this provider can be used for (RFC 0031 §3): a channel's `directions` (`talk` when it says none); none for an account.
-
-```ts
-const providerDirections = (id: unknown): readonly Direction[] => …
 ```
 
 ### `tierModel` <Badge type="info" text="function" />

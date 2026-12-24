@@ -107,10 +107,10 @@ describe("the channel is a quest of its own", () => {
   it("Telegram is the messenger quest, after the team: the token once (a password field), the group never typed", () => {
     const q0 = game.branches.flatMap(b => b.quests).find(q => q.id === "telegram")!;
     expect((q0.steps[0] as any).inputs.find((i: any) => i.id === "token").kind).toBe("secret");
-    const tg = runs.find(r => r.uid === "core.telegram")!;
-    // The owner's short name is the release's (value-slug of core.settle): the engine already has it.
-    expect((tg.s as any).run.args).toEqual({ part: "agents", channel: "telegram" });
-    expect((tg.s as any).inputs ?? []).toEqual([]);
+    // The group: one topic per agent, found by itself (channel.topics); nothing of it is typed.
+    const tg = q0.steps.find(s => (s as any).run?.do === "channel.topics") as any;
+    expect(tg.run.args).toEqual({ channel: "telegram" });
+    expect(tg.inputs ?? []).toEqual([]);
     const q = game.branches.flatMap(b => b.quests).find(q => q.id === "telegram")!;
     expect(JSON.stringify(q)).toContain("core.settle");
   });
