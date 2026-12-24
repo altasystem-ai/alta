@@ -9,7 +9,8 @@
 # foreground and runs `alta runtime test openclaw --live` against it: each conformance chart's agents rendered,
 # checked, located, their automations turned on and off, observed, then removed (hello, clock, drill: two agents
 # that talk to each other), and the two instances of one space kept apart (threads). Then the channel connections of
-# the app's cards are played on that same OpenClaw and compared with the fake of the tests (scripts/ci/live-channels.mjs).
+# the app's cards are played on that same OpenClaw and compared with the fake of the tests (scripts/ci/live-channels.mjs),
+# and the Telegram group with one topic per agent is played to its end (scripts/ci/live-telegram-group.mjs).
 # WhatsApp follows on a Gateway of its own (scripts/ci/live-whatsapp.mjs): the phone linked by the QR code, then a contact
 # and a group that write and get nothing, and the owner who writes and gets the agent's answer.
 # A release of the Mac app waits for this script to pass on the machine that builds it (docs/oss/RELEASE-PROCESS.md).
@@ -127,6 +128,11 @@ node scripts/ci/live-channels.mjs
 channels=$?
 [ "$channels" -eq 0 ] || result=1
 
+say "== the Telegram group with one topic per agent on the same OpenClaw"
+node scripts/ci/live-telegram-group.mjs
+group=$?
+[ "$group" -eq 0 ] || result=1
+
 say "== WhatsApp linked, a stranger writes, the owner writes"
 kill "$GW_PID" 2>/dev/null || true
 for _ in $(seq 1 30); do kill -0 "$GW_PID" 2>/dev/null || break; sleep 1; done
@@ -146,7 +152,7 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     say ""
     say "OpenClaw \`$("$OC" --version 2>/dev/null | head -n 1)\`, profile \`$PROFILE\`, a throwaway home, Gateway on port $PORT."
     say ""
-    if [ "$result" -eq 0 ]; then say "Result: conformant, channels connected."; else say "Result: **failed** (exit $result; channels: exit $channels; WhatsApp: exit $whatsapp), see the job's log."; fi
+    if [ "$result" -eq 0 ]; then say "Result: conformant, channels connected."; else say "Result: **failed** (exit $result; channels: exit $channels; Telegram group: exit $group; WhatsApp: exit $whatsapp), see the job's log."; fi
     if [ -n "$ALTA_LIVE_TELEGRAM_TOKEN" ]; then say "Telegram: played with the test bot."; else say "Telegram: a made-up token; the bot's answer was not tried."; fi
   } >>"$GITHUB_STEP_SUMMARY"
 fi

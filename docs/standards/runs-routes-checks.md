@@ -19,7 +19,7 @@ the same list, tested equal field by field. Each executor: `id`, `cap` (ask, ins
 | `capture` | `audio` | the card records sound (needs `audio`, never hosted) |
 | `installs` | `{ pkg }`, `{ pkgArg }`, `{ workflow }` | what installs the missing program: a package of `pkg.install`, the package named by an argument, or a workflow of `workflow.install`. Two cards, two agreements: nothing chains by itself |
 | `progress` | boolean | the executor reports where its run is: one of its `phases` while it runs |
-| `lock` | `machine` (default), `project`, `none` | what its run holds while it goes ([Locks](#locks)): `machine`, the machine and the space or project its `where` names; `project`, only the project its `where` names (`project.run`). `project` needs a `project` argument and is never a repair; `none`, nothing: an action that writes nothing (`app.open`), run whatever else goes on (`executorTableProblems`) |
+| `lock` | `machine` (default), `runtime`, `programs`, `{ only }`, `project`, `all`, `none` | what its run holds while it goes ([Locks](#locks)): only what it changes. `project` needs a `project` argument and is never a repair; `none` is for an action that writes nothing (`executorTableProblems`) |
 | `spends` | `model` | each run spends calls of the model the owner's subscription or key pays for (`project.run`); the card says so, and such an executor is never a repair (`executorTableProblems`) |
 | `phases` | `CardPhase[]`, or `{ by: <argument>, lists: { <value>: CardPhase[] } }` | the milestones of its run, in order (`core/runs/phases.ts`): one list, or one per value of a closed argument (`setup.alta-apply`: one per `part`). The server puts them on the plan card (`card.phases`). A phase about the runtime composes its title with the bound runtime's name (its manifest's `title`), else says a neutral title: the table names no runtime. A phase that names one choice among others (a mind, a channel) says when it applies, `when: { arg, is: [values] }`: for another value of that argument the card leaves it out and the percent counts without its weight; the argument absent, the engine's default decides and the phase stays |
 
@@ -80,10 +80,11 @@ Declared, file to come (an absent file is "not in this version"):
 | `mac.open-pane` | – | macOS | no | no | none | – | `pane`: microphone, speech, accessibility, screen, notifications, full-disk |
 | `app.open` | – | macOS | no | no | none | – | `app`: runtime (the bound runtime's app), chat (the runtime's own page to talk to the agent, in the browser), alta |
 | `channel.connect` | setup | macOS, Linux | yes | yes | plan | command | `channel`: telegram, whatsapp, slack, discord; `token` (secret; not WhatsApp); `app_token` (secret, Slack only); `space`, `talk`: a channel group of a space (alta-spaces-0.1 §3), given to the adapter as `bind { args: { group } }` |
-| `alert.connect` | setup | macOS, Linux | yes | yes | plan | auto | `provider`: any provider id (text; `need:alert` in a chart). The executor's own table holds the alert forms (the providers of `ALERT_PROVIDERS`); for any other, the card says so in `unsupported` and the engine refuses the run (409 `unsupported`, reason `provider`): the step is `Unsupported`, not a failure. For Telegram it writes the owner's alert channel `~/.config/alta/alert.json` (mode 600) from the provider a need is bound to ([alta-chart-0.1](alta-chart-0.1.md) §13, "Telling"): `{ "channel": "telegram-bot", "telegram-bot": { "chat_id": <system.toml telegram_group>, "token_source": "keychain:ai.altasystem.telegram-bot/default" } }`. Never a token: the probe asks only whether the keychain item exists (attributes; on Linux `secret-tool lookup` with its output thrown away). No group or no item: blocked, the card says which. Nothing sent. Undo: the file before, or none |
+| `alert.connect` | setup | macOS, Linux | yes | yes | plan | auto | `provider`: any provider id (text; `need:alert` in a chart). The executor's own table holds the alert forms (the providers of `ALERT_PROVIDERS`); for any other, the card says so in `unsupported` and the engine refuses the run (409 `unsupported`, reason `provider`): the step is `Unsupported`, not a failure. For Telegram it writes the owner's alert channel `~/.config/alta/alert.json` (mode 600) from the provider a need is bound to ([alta-chart-0.1](alta-chart-0.1.md) §13, "Telling"): `{ "channel": "telegram-bot", "telegram-bot": { "chat_id": <the group kept for the channel, else system.toml telegram_group, else the paired owner>, "token_source": "keychain:ai.altasystem.telegram-bot/default" } }`. Never a token: the probe asks only whether the keychain item exists (attributes; on Linux `secret-tool lookup` with its output thrown away). Nobody to write to, or no item: blocked, the card says which. Nothing sent. Undo: the file before, or none |
 | `transcription.connect` | setup | macOS, Linux | no | yes | plan | auto | `provider`: local. The bound runtime transcribes voice notes with whisper-cli and the model of the module `local-transcription` (verb `bind { kind: "transcription" }`); missing program or model: blocked, the card offers the module first (`installs`) |
 | `channel.pair-approve` | setup | macOS, Linux | yes | yes | plan | none (OpenClaw has no command to take an approval back) | `channel`, `code` (text, 16, never starting with `-`); `space`, `talk` as `channel.connect` |
-| `channel.group` | setup | macOS, Linux | yes | yes | plan | auto | `channel`: telegram; `group`, `agent` (runtime names, 64); `chat` (a group's chat id, optional: the adapter's map keeps it once given); `topic` (a forum topic's id, optional). A space's group (alta-spaces-0.1 §3 `talk`) routed to one agent on the bot already connected; the card waits for the group until its chat id is known (the owner creates it and adds the bot: a bot cannot) |
+| `channel.group` | setup | macOS, Linux | yes | yes | plan | auto | `channel`: telegram; `group`, `agent` (runtime names, 64); `chat` (a group's chat id, optional: the adapter's map keeps it once given); `topic` (a forum topic's id, optional). A space's group (alta-spaces-0.1 §3 `talk`) routed to one agent on the bot already connected; the card lists what is left to do in Telegram (`todo`) until the group is seen (the owner creates it and adds the bot: a bot cannot) |
+| `channel.topics` | setup | macOS, Linux | yes | yes | plan | auto | `channel`: telegram. The owner's own group with one topic per agent, General for the main agent: the card's `todo` is the group, the bot in it, Topics on, the right to manage topics; the run makes the topics missing and routes each to its agent. An agent created later gets its topic by itself. Played again, it makes nothing twice |
 | `connector.connect` | setup | macOS | no | yes | plan | command | `id`: google; `email` (email) |
 | `automation.run` | ask | macOS, Linux | yes | yes | plan | none | `key` (text) |
 | `prefs.set` | setup | macOS, Linux | yes | yes | plan | auto | `tool`: briefing, profile; `key`, `value` (text) |
@@ -370,7 +371,7 @@ Each runs `openclaw` (found by `server/lib/bins.mjs`) with `execFile` and a cons
 | Executor | Probe (read only) | Run | Undo | Proof |
 |---|---|---|---|---|
 | `openclaw.config-set { path, value }` | `config get <path> --json`; `config set <path> <json> --strict-json --dry-run` | `config set <path> <json> --strict-json` | auto: `config set` of the value before, or `config unset <path>` | `config { path, equals }` |
-| `agent.render-main { name }` | `agents list --json` (the name before), whether `~/.openclaw/workspace/IDENTITY.md` exists | `agents set-identity --agent main --name <name> --json` (OpenClaw's config), then the same name in `IDENTITY.md`'s `**Name:**` field only (the rest of the file kept; a copy goes to `~/.local/share/archive/<date>/openclaw/` first; no file or no field: nothing written there) | auto: the name before in the config, and the Name field as it was when it still holds the line written | `identity` (the check reads both) |
+| `agent.render-main { name }` | `agents list --json` (the name before), whether `~/.openclaw/workspace/IDENTITY.md` exists | `agents set-identity --agent main --name <name> --json` (OpenClaw's config), then the same name in `IDENTITY.md`'s `**Name:**` field only (the rest of the file kept; a copy goes to `~/.local/share/archive/<date>/openclaw/` first; no file yet, as on a fresh install: made with the name, before OpenClaw seeds its template at the agent's first turn; no field: nothing written there) | auto: the name before in the config, and the Name field as it was when it still holds the line written (a file made by the run goes to the archive when nothing changed in it) | `identity` |
 | `runtime.bind { kind: mind, provider: claude }` | whether `openclaw` is installed | on a Mac, the server itself under a pseudo-terminal: `gateway stop --force`, `models auth login --provider anthropic --method cli --set-default`, `gateway start` (or `gateway restart`); when that fails, or on Linux, a Terminal window runs `gateway stop`, the login, `gateway start` | command | `model { mind: "claude" }` (`models status --json`, tried again twice 2 s apart when it fails just after the restart) |
 | `runtime.bind { kind: mind, provider: codex }` | same | a Terminal window runs `gateway stop`, `models auth login --provider openai --set-default`, `gateway start` | command | `model { mind: "codex" }` |
 | `runtime.bind { kind: mind, provider: local }` | same | `ollama pull <model>` (when Ollama answers and lacks it), then `openclaw models set ollama/<model>` | command | `model { mind: "local" }` |
@@ -471,31 +472,42 @@ before the probe. From an app's step, the server finds the step in the app's own
 page) and turns the typed values and the saved answers into arguments with `resolveArgs` of `core/runs/inputs.ts`,
 on this host's system. The engine reads those core files itself, with Node's type stripping (Node 22.18 or later).
 
+### What a person does first {#todo}
+
+Some actions need something only a person can do in the service itself: a Telegram group to create, a right to give to a
+bot. Such an executor never starts a run that waits for it. Its `plan` looks at the service and answers `todo`, the steps
+in order with what is already done, and `blocked` while one is left. The page shows the first step not done, with its
+words and its link, and plans again every 3 seconds to see it done; once every step is done the action goes on. A step
+with `unseen` is one the service does not tell: the person says it is done, and the next ones prove it.
+
 ### Locks {#locks}
 
-A run holds **targets** while it goes (RFC 0033): `machine`, `space:<space>` or `project:<space>/<project>`. They come
-from the table's `lock` and from the executor's `where(args)`, the ids of the space and the project it acts in (the
+A run holds **targets** while it goes (RFC 0033, RFC 0052): only what it changes, so several actions go on at once. They
+come from the table's `lock` and from the executor's `where(args)`, the ids of the space and the project it acts in (the
 same ids the run journal keeps):
 
-| `lock` | `where` names | Targets held |
-|---|---|---|
-| absent (`machine`) | nothing | `machine` |
-| absent (`machine`) | a space | `machine`, `space:<space>` |
-| absent (`machine`) | a space and a project | `machine`, `project:<space>/<project>` |
-| `project` | a space and a project | `project:<space>/<project>` |
-| `project` | no project | `machine` |
-| `none` | any | none: it starts whatever else goes on |
+| `lock` | Targets held |
+|---|---|
+| `runtime` | `runtime`: the setup of the runtime (a channel, an agent, a skill, an automation) |
+| `programs` | `programs`: the programs of the machine (Homebrew) |
+| `{ only: "<name>" }` | one thing of its own: `<name>:<value>` when `<name>` is an argument (`tool:claude`), else `<name>` (`voice`) |
+| absent (`machine`) | `machine`: the runtime and the programs |
+| `project` | the project `where` names, alone (`project:<space>/<project>`); `machine` when it names none |
+| `all` | everything: the machine is moved aside or put back |
+| `none` | nothing: it starts whatever else goes on |
 
-Two targets clash when they are the same, or when one is a space and the other a project of that space. A run starts
-only when none of its targets clashes with a target of a run going; otherwise `run` and `undo` answer **409 `a run is
-already going` `{ run, target }`**: the run going and the target of the refused run it holds. Nothing is queued: the
-plan stays unused until it expires, and the page or the caller plans again (the chart driver waits, then plans again).
-The check and the taking of the targets happen with no wait in between, so two agreements never both pass.
+Every lock but `project`, `all` and `none` also holds the space or the project `where` names. Two targets clash when they
+are the same, when one holds the other (`all` holds everything, `machine` holds `runtime` and `programs`), or when one is
+a space and the other a project of that space. A run starts only when none of its targets clashes with a target of a run
+going; otherwise `run` and `undo` answer **409 `a run is already going` `{ run, target }`** with the title of the run
+going. The refused plan stays valid: the page names the action it waits for and agrees again with the same plan when the
+turn comes. The check and the taking of the targets happen with no wait in between, so two agreements never both pass.
 
-A run that asks the person something (`asks`, a sign-in) gives way when nobody reads it any more: its page was closed or
-left, so nobody can finish it. A page that shows a run reads it every second (`GET /api/runs/:id`). When such a run holds
-a target another one needs, the engine waits up to 5 seconds for a read: one read keeps it, and the other run is refused
-as above; none, and it is stopped (`cancelled`), then the other run starts.
+**A wait for a person holds nothing.** An executor that waits for someone (a QR code to scan, a group to find) waits
+inside `ctx.person(fn)`: its targets are given back for the time of `fn` and taken again after it, in turn. A run that
+waits for a person (`ctx.person`, or `asks`, a sign-in) and that no page reads any more cannot be finished: it gives way
+to the same action started again, and stops by itself (`cancelled`) after a few minutes. A page that shows a run reads it
+every second (`GET /api/runs/:id`).
 
 What a lock never changes: every run has its own plan card and its own explicit agreement, its own secrets (held and
 zeroed per run), its own cancel, journal lines and result. A lock decides when a run may start, never whether it needs
@@ -530,6 +542,7 @@ the chips first; everything else folds under "Details".
 | `phases` | `{ id, title: Text, weight? }[]` | the run's milestones in order, set by the server from the executor table (an executor's own `phases` is dropped); `weight` its share of the run, relative (default 1). Present exactly when the executor reports progress |
 | `cta` | Text | the verb on the button that agrees ("Start clean"), when the executor's kind says it badly; a step's own `cta` comes first |
 | `lead` | Text | the one sentence a brief card says under the step's title; a step's own `lead` comes first |
+| `todo` | `{ id, done, title: Text, text?: Text, unseen?, link?: { label: Text, url } }[]` | what a person does in the service first, in order ([What a person does first](#todo)) |
 | `notice` | Text | one short line the person must read before agreeing ("macOS asks for your password in its own window"), shown under the action, never folded |
 | `blocked`, `already` | Text | why it cannot run now; that it is already done |
 | `following` | string | set by the engine, never by an executor: the id of the run of this same executor that is still going (its run, or the job it left going). The page follows that run (its bar, its current line, Stop) instead of showing the card: an owner who comes back to a step never waits on a card that says nothing |
@@ -583,7 +596,7 @@ memory (`ctx.keep`), never shown and lost when the server restarts. The one clic
 `card: "none"`, which writes nothing; `/api/ask` goes through `engine.direct("agent.message")`, its shown text and
 "Send" being the agreement.
 
-A `planId` is single-use and bound to its arguments. One run at a time (an undo is a run). The journal
+A `planId` is single-use and bound to its arguments. An undo is a run. The journal
 (`<save dir>/logs/runs.jsonl`) holds only `at`, `run`, `executor`, `event` (`start`, `end`, `undo-start`,
 `undo-end`), `state` and, for a failed run, `error` (its result's error, scrubbed, one cleaned line of 300 characters at
 most: why it stopped), and, for an executor that says where it acts (`where(args)`: `project.run`), the ids `space` and
@@ -1000,7 +1013,7 @@ chart's part: its first proof and each proof that names a need.
 | `channel { id, live: true }` | the same, and it answers now: a bot's token accepted (`probe.ok`), a WhatsApp session connected (`connected: true`); anything else that is set is unverifiable | as above |
 | `alert { provider? }` | `~/.config/alta/alert.json` (read by the server, no program): there, mode 600, with `provider` its `channel` the provider's alert word (`telegram` → `telegram-bot`), the fields the engine's sender needs, no inline token. Never the destination nor where the token is kept | "no alert channel yet", "the alert channel cannot be used: …", or "the alert channel is ntfy, not telegram-bot" |
 | `transcription { local: true }` | `openclaw infer audio providers --json`: a provider `local/…` with the audio capability is `configured`, and no provider outside `local/…` is configured or selected (OpenClaw would pick that one first). Answered by the bound runtime; a runtime without transcription answers unverifiable | "voice notes would go to an online service first", or "no transcription on this machine yet" |
-| `identity` | `~/.openclaw/workspace/IDENTITY.md` has a `**Name:**` field with a name (same line or the indented line under it; OpenClaw's template hint `_(pick something you like)_` is no name), or `openclaw agents list --json` gives the agent `main` an `identityName` with `identitySource: "config"` (what `agents set-identity` writes) | "no name in IDENTITY.md nor in OpenClaw's config"; the name read from the config is never returned |
+| `identity` | `~/.openclaw/workspace/IDENTITY.md` has a `**Name:**` field with a name (same line or the indented line under it; OpenClaw's template hint `_(pick something you like)_` is no name): what the agent reads about itself. A name in OpenClaw's config alone does not pass | "no name in ~/.openclaw/workspace/IDENTITY.md" |
 
 A result carries no token, e-mail, account or model name: only pass or fail and why, in words, and for a missing
 program `reason: "not-installed"` (`CheckResult.reason`), which the page says in the owner's language. `model` runs

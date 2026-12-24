@@ -10,6 +10,8 @@
 //                                          | running [poll] when the card follows a run of the executor still going
 //   planning      + plan-failed          → off (403 `turned off`: the owner did not turn its capability on)
 //                                          | unavailable (404, not in this version) | plan-error (problems, other)
+//   blocked, the card's todo not done  → [look]: planned again every 3 s, the card drawn meanwhile
+//   blocked       + looked (card)        → blocked [look] | planned | already | missing   (by the card)
 //   planned | already | blocked + values → stale (an executor's own target takes them as arguments)
 //   stale         + plan                 → planning [plan]
 //   missing       + install-first        → planning (the missing program's own card) [plan]
@@ -85,9 +87,11 @@ export interface RunS {
    * "Try again" was pressed: the action agreed to starts again by itself once its card is planned, when that card says
    * the same (its command and what it writes) and no secret has to be typed again.
    */
-  resume?: { card: string };
+  resume?: { card: string; way?: string };
   /** The target agreed to last: another one (a sign-in of another kind) is a new agreement. */
   agreedTo?: string;
+  /** The way agreed to last (`terminal`): trying again takes the same one. */
+  way?: string;
   /** The agreement carried secrets typed in the page: they are gone from the fields, so trying again asks for them. */
   typed?: boolean;
   /** The server's error word of a plan that failed, and the problems it listed (never a value). */
@@ -110,6 +114,7 @@ export type RunE =
   | { type: "values"; values: Record<string, unknown> }
   | { type: "planned"; plan: Plan }
   | { type: "plan-failed"; status: number; code: string; problems?: string[] }
+  | { type: "looked"; target: Target; plan?: Plan }
   | { type: "install-first" }
   | { type: "decline" }
   | { type: "agree"; way?: string; secretsFrom?: Record<string, object> }
@@ -127,6 +132,7 @@ export type RunE =
 
 export type RunX =
   | { type: "plan"; target: Target }
+  | { type: "look"; target: Target; afterMs: number }
   | { type: "agree"; planId: string; executor: string; way?: string; secretsFrom?: Record<string, object> }
   | { type: "poll"; id: string; afterMs: number; dialogs: boolean }
   | { type: "leave-queue" }
@@ -137,7 +143,12 @@ export type RunX =
 export interface RunInput { target: Target; proof?: "machine" | "word"; /** Plan at once (the current step). */ auto?: boolean }
 
 /** How often a run, a job and a proof are read again. */
-export const POLL = { run: 1000, job: 3000, proof: 3000, proofTries: 40, unverifiableTries: 3 } as const;
+export const POLL = { look: 3000, run: 1000, job: 3000, proof: 3000, proofTries: 40, unverifiableTries: 3 } as const;
+
+/** What a person still has to do in the service itself, as the card in front says it. */
+export const todoLeft = (card: PlanCard | undefined) => (card?.todo ?? []).filter(t => !t.done);
+/** A card that waits for a person outside this page is read again by itself, so that what they did shows. */
+const lookAgain = (s: RunS): RunX[] => (s.state === "blocked" && todoLeft(s.plan?.card).length ? [{ type: "look", target: planTarget(s), afterMs: POLL.look }] : []);
 
 const AGREEABLE: readonly RunPhase[] = ["planned", "already"];
 const GOING: readonly RunPhase[] = ["running", "waiting", "stopping"];
@@ -157,7 +168,7 @@ const fresh = (s: RunS): RunS => ({ ...s, resume: undefined, run: undefined, und
 /** What a card says it does: the same words mean the same agreement. */
 const saysOf = (card: PlanCard | undefined) => JSON.stringify([card?.command ?? "", card?.writes ?? []]);
 /** Planned again to start again by itself, or, when a secret was typed, to be agreed to again. */
-const resumed = (s: RunS): RunS => ({ ...fresh(s), ...(s.typed || s.agreedTo !== JSON.stringify(s.target) ? {} : { resume: { card: saysOf(s.plan?.card) } }) });
+const resumed = (s: RunS): RunS => ({ ...fresh(s), ...(s.typed || s.agreedTo !== JSON.stringify(s.target) ? {} : { resume: { card: saysOf(s.plan?.card), ...(s.way ? { way: s.way } : {}) } }) });
 
 /** The run's target for a plan: the step's own, or the missing program's. */
 function planTarget(s: RunS): Target {
@@ -219,8 +230,15 @@ export const runMachine: Machine<RunS, RunE, RunX, RunInput> = {
         }
         {
           const next = patch(s, { state: byCard(e.plan.card), plan: e.plan, error: undefined, problems: undefined, resume: undefined });
-          return s.resume && AGREEABLE.includes(next.state) && s.resume.card === saysOf(e.plan.card) ? runMachine.reduce(next, { type: "agree" }) : { s: next };
+          return s.resume && AGREEABLE.includes(next.state) && s.resume.card === saysOf(e.plan.card) ? runMachine.reduce(next, { type: "agree", ...(s.resume.way ? { way: s.resume.way } : {}) }) : { s: next, fx: lookAgain(next) };
         }
+      case "looked": {
+        // The card that asked is no longer in front (other values, another plan going): this answer is not for it.
+        if (s.state !== "blocked" || JSON.stringify(e.target) !== JSON.stringify(planTarget(s))) return { s };
+        // Not read this time: the card stays, and is read again.
+        const next = e.plan ? patch(s, { state: byCard(e.plan.card), plan: e.plan }) : s;
+        return { s: next, fx: lookAgain(next) };
+      }
       case "plan-failed": {
         if (s.state !== "planning") return { s };
         // Turned off by the owner of this server is not "this version cannot": each has its own state and words.
@@ -239,7 +257,7 @@ export const runMachine: Machine<RunS, RunE, RunX, RunInput> = {
       case "agree": {
         if (!AGREEABLE.includes(s.state) || !s.plan) return { s };
         const secretsFrom = s.secretsComing || e.way ? undefined : e.secretsFrom;
-        return { s: patch(s, { state: "agreeing", note: undefined, refusal: undefined, holder: undefined, agreedTo: JSON.stringify(s.target), typed: !!secretsFrom && Object.keys(secretsFrom).length > 0 }), fx: [{ type: "agree", planId: s.plan.planId, executor: s.plan.executor, way: e.way, ...(secretsFrom ? { secretsFrom } : {}) }] };
+        return { s: patch(s, { state: "agreeing", note: undefined, refusal: undefined, holder: undefined, agreedTo: JSON.stringify(s.target), way: e.way, typed: !!secretsFrom && Object.keys(secretsFrom).length > 0 }), fx: [{ type: "agree", planId: s.plan.planId, executor: s.plan.executor, way: e.way, ...(secretsFrom ? { secretsFrom } : {}) }] };
       }
       case "busy":
         if (s.state !== "agreeing" && s.state !== "queued") return { s };
@@ -417,7 +435,7 @@ export const failLines = (r: RunView | undefined) => failReasons(r as never).rea
  */
 export function stopReason(r: RunView | undefined, lang: string): { why?: string; person: boolean; signin?: string } {
   const needs = r?.result?.needs ?? [], n = needs.find(x => x.human) ?? needs[0];
-  const why = failLines(r)[0] ?? (n?.text ? cardText(n.text as never, lang as never) : n?.question);
+  const why = failLines(r)[0] ?? (n?.text ? cardText(n.text as never, lang as never) : n?.question ?? (typeof r?.result?.error === "string" ? reportLine(r.result.error).text || undefined : undefined));
   return { ...(why ? { why } : {}), person: !failLines(r).length && !!n?.human, ...(n?.signin ? { signin: n.signin } : {}) };
 }
 /**
@@ -464,6 +482,9 @@ export function runEffects(o: RunStoreOptions): Perform<RunE, RunX> {
     switch (fx.type) {
       case "plan":
         o.client.plan(fx.target).then(plan => ctx.send({ type: "planned", plan }), e => { const x = err(e); ctx.send({ type: "plan-failed", status: x.status, code: x.code, problems: x.problems }); });
+        return;
+      case "look":
+        later(fx.afterMs, () => { o.client.plan(fx.target).then(plan => ctx.send({ type: "looked", target: fx.target, plan }), () => ctx.send({ type: "looked", target: fx.target })); }, ctx);
         return;
       case "agree": {
         const mine = turn = new AbortController();

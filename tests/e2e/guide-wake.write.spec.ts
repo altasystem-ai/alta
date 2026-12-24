@@ -21,7 +21,7 @@ const PHONE = { width: 390, height: 844 }, DESK = { width: 1400, height: 840 };
 function blankMachine() {
   rmSync(join(HOME, ".local/state/alta/steps"), { recursive: true, force: true });
   forgetRelease();
-  for (const f of [".fake-alta.json", ".fake-openclaw-agents.json", ".fake-claude-login", ".fake-claude-login-skip", ".fake-openclaw-models.json",
+  for (const f of [".fake-alta.json", ".fake-openclaw-agents.json", ".openclaw/workspace/IDENTITY.md", ".fake-claude-login", ".fake-claude-login-skip", ".fake-openclaw-models.json",
     ".fake-openclaw-config.json", ".fake-alta-step.json"]) rmSync(join(HOME, f), { force: true });
 }
 const engineSwitch = (o: { lineMs?: number } | null) => {
@@ -204,9 +204,8 @@ test("Wake your Daemon: the mind right after the machine, the choice folded and 
   await shot(page, "wake-4-window-stopped-phone");
   await page.setViewportSize(DESK);
 
-  // "Open it again": the window opens again after the agreement, and stops again here.
+  // "Open it again": the same action, agreed to already, starts again by itself, and stops again here.
   await box.locator('[data-part="again"]').click();
-  await agree(page, "signin-need-claude").click();
   await expect.poll(terminals, { timeout: 15_000 }).toBe(before + 2);
   await expect(box).toHaveAttribute("data-state", "failed", { timeout: 20_000 });
 

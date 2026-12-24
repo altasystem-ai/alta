@@ -18,6 +18,8 @@ export interface ConnectInput { id: "token" | "app_token" | "code"; label: Text;
 /** The executor that connects a channel to the runtime, and the one that approves a pairing code (core/runs/executors.ts). */
 const CONNECT = "channel.connect";
 export const PAIR = "channel.pair-approve";
+/** The executor that gives each agent its topic in the owner's group. */
+export const TOPICS = "channel.topics";
 
 type El = HTMLElement & Record<string, unknown>;
 
@@ -37,7 +39,7 @@ export const readyOf = (s: RunS, again = false): boolean => s.state === "done" |
 
 export function ConnectCard({ client, lang, args, inputs, onReady, executor = CONNECT, again = false, start = false, onState }: {
   client: AltaClient; lang: string; args: Record<string, unknown>; inputs: readonly ConnectInput[];
-  onReady: (ready: boolean) => void; executor?: typeof CONNECT | typeof PAIR; again?: boolean;
+  onReady: (ready: boolean) => void; executor?: typeof CONNECT | typeof PAIR | typeof TOPICS; again?: boolean;
   /** The person already asked for it with a button of the page: it starts by itself once planned, with no second press. */
   start?: boolean;
   /** The run as it goes, for steps that show a part of it themselves (WhatsApp: its QR code). */
@@ -58,7 +60,7 @@ export function ConnectCard({ client, lang, args, inputs, onReady, executor = CO
     const typed = inputs.some(x => x.kind === "text");
     const store = createRunStore({
       client, target, auto: !typed,
-      // A pairing is proven by its run: the executor's own verify (no request left waiting) passed on the server.
+      // A pairing, the topics of a group are proven by their run: the executor's own verify (no request left waiting) passed on the server.
       prove: executor === CONNECT ? async () => ((await connectedNow(client, target.args)) ? "pass" as const : "fail" as const) : async () => "pass" as const,
     });
     const make = (tag: string, part: string) => { const e = document.createElement(tag) as El; e.dataset.part = part; e.setAttribute("lang", lang); return e; };

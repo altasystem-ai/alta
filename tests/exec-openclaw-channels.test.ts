@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { calls, sandboxEnv } from "./helpers/server";
 import { CHANNEL_HOSTS, NET_BY_ARG } from "../core/charts/external";
-import { bind, ownerAnswer, provider, providerDirections, providersOf } from "../core/charts/needs";
+import { bind, ownerAnswer, provider, providersOf } from "../core/charts/needs";
 import { CHANNELS, EXECUTORS } from "../core/runs/executors";
 
 const home = mkdtempSync(join(tmpdir(), "alta-exec-channels-"));
@@ -44,11 +44,10 @@ beforeEach(() => { for (const f of STATE) rmSync(join(home, f), { force: true })
 afterEach(() => { for (const k of ["FAKE_OPENCLAW_PLUGINS", "FAKE_OPENCLAW_PLUGIN_FAIL"]) delete process.env[k]; });
 
 describe("the providers WhatsApp, Slack and Discord", () => {
-  it("are channels of the closed table that talk and read, each with its sign-ins and its hosts", () => {
+  it("are channels of the closed table, each with its sign-ins and its hosts", () => {
     expect(providersOf("channel").map(p => p.id)).toEqual(["telegram", "whatsapp", "slack", "discord", "inbox"]);
     for (const id of ["whatsapp", "slack", "discord"]) {
       const p = provider(id)!;
-      expect(providerDirections(id)).toEqual(["talk", "read"]);
       expect(p.signins[0]).toMatchObject({ use: "channel.connect", args: { channel: id } });
       expect(CHANNELS).toContain(id);
       expect(CHANNEL_HOSTS[id].length).toBeGreaterThan(0);

@@ -123,6 +123,7 @@ export function keepInKeychain(token) {
     const p = spawn(bin, ["-i"], { stdio: ["pipe", "ignore", "ignore"] });
     p.on("error", () => res(false));
     p.on("close", code => res(code === 0));
+    p.stdin.on("error", () => {}); // a program that ended before reading it: `close` says how
     p.stdin.end(cmd, () => cmd.fill(0));
   });
 }

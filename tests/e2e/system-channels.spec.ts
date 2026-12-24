@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { SERVERS } from "./fixtures";
+import { createTelegram } from "../fakes/telegram/bot-api.mjs";
 
 const ROOT = process.cwd();
 const FAKES = join(ROOT, "tests", "fakes");
@@ -41,7 +42,6 @@ test.describe("on the demo machine", () => {
     await expect(page.locator("#system h1")).toHaveText("Connect Telegram");
     await expect(page.locator(".channels-steps > li[data-step='how'][data-state='now']")).toBeVisible();
     await expect(page.locator("label[data-chart]")).toHaveCount(0);
-    await expect(page.locator('[data-part="adds-up"]')).toContainText("takes no agent off another channel");
     expect(errors).toEqual([]);
   });
   test("the bot is said connected from the machine itself, not from the document: until then its token card stays", async ({ page }) => {
@@ -127,8 +127,12 @@ test.describe("on a server of its own", () => {
   let home = "";
   const read = (f: string) => JSON.parse(readFileSync(join(home, f), "utf8"));
 
+  const BOT = "123456789:S3CR3T-e2e-never-kept_0123456789abcdef";
+  let telegram: Awaited<ReturnType<typeof createTelegram>>;
+
   test.beforeAll(async () => {
     home = mkdtempSync(join(tmpdir(), "world-e2e-channels-"));
+    telegram = await createTelegram({ token: BOT });
     server = spawn(process.execPath, [join(ROOT, "server/server.mjs"), "--port", String(PORT), "--allow-install", "--allow-setup"], {
       env: {
         ...process.env, ALTA_USER_HOME: home, ALTA_SANDBOX: "1", XDG_CONFIG_HOME: join(home, ".config"), ALTA_TOKEN: TOKEN, ALTA_APP_DIRS: join(home, "Applications"),
@@ -137,7 +141,9 @@ test.describe("on a server of its own", () => {
         // WhatsApp's QR login: each wait takes 2 s, the phone scans on the third (two QR codes shown, the second renewed).
         FAKE_OPENCLAW_WA_WAIT_MS: "2000", FAKE_OPENCLAW_WA_SCAN: "3",
         // The pairing code the Telegram bot answered the owner with.
-        FAKE_OPENCLAW_PAIRING: "telegram:ABCD2345",
+        FAKE_OPENCLAW_PAIRING: "telegram:ABCD2345:8734062810",
+        // Telegram itself (its Bot API, and what a person does in the app), and the keychain that keeps the bot's token.
+        ALTA_TELEGRAM_API: telegram.url, ALTA_PLATFORM_SECURITY: join(FAKES, "platform", "security"),
       },
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -155,6 +161,7 @@ test.describe("on a server of its own", () => {
     expect((await post("/api/charts/answer", { id: "team-lead", space: "atelier", need: "channel", provider: "inbox" })).status).toBe(200);
   });
   test.afterAll(async () => {
+    telegram?.close();
     if (server && server.exitCode === null) { const gone = new Promise(ok => server!.once("exit", ok)); server.kill(); await gone; }
     rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   });
@@ -174,7 +181,7 @@ test.describe("on a server of its own", () => {
     // The token goes in the card's secret field (a password input in a closed root), sent with the agreement only.
     await expect(card.locator("alta-plan-card")).toContainText("Connect the Telegram bot");
     await card.locator("alta-secret-field").click();
-    await page.keyboard.type("123456789:S3CR3T-e2e-never-kept_0123456789abcdef");
+    await page.keyboard.type(BOT);
     await card.locator('alta-agreement [data-part="action"]').first().click();
     // Connected: the page goes on by itself to the pairing, the only thing then shown.
     await expect(page.locator(".channels-steps > li[data-step='pair'][data-state='now']")).toBeVisible({ timeout: 30_000 });
@@ -187,6 +194,9 @@ test.describe("on a server of its own", () => {
     await expect(pair.locator("alta-plan-card")).toContainText("Let the Telegram messages in", { timeout: 20_000 });
     await pair.locator('alta-agreement [data-part="action"]').first().click();
     await expect(page.locator('[data-part="done"]')).toContainText("Telegram is connected: every agent answers there.", { timeout: 30_000 });
+    // The group is the next step, offered right there, with staying in direct messages as a choice of the same rank.
+    await expect(page.locator('[data-part="group"] [data-act="make-group"]')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('[data-part="group"] [data-act="stay-direct"]')).toBeVisible();
     // The machine's document says so within seconds (its own sign-ins read at once after the run), not after every
     // other proof is read again: the page of channels lists Telegram as connected.
     const status = async () => { const r = await fetch(`${BASE}/api/system`, { headers: H }); const d = await r.json() as { connections?: { id: string; status: string }[] }; return d.connections?.find(c => c.id === "provider/telegram")?.status; };
@@ -213,6 +223,65 @@ test.describe("on a server of its own", () => {
     const space = read(".config/alta/spaces.json").spaces.find((s: { id: string }) => s.id === "atelier");
     expect(space.talk).toBeUndefined();
     expect(space.channels).toBeUndefined();
+    expect(errors).toEqual([]);
+  });
+
+  // Asked for again each time it went missing: this test is part of every release (RELEASE-PROCESS.md). It plays the group
+  // as its owner does, on a bot connected before, and fails when one of the steps is gone.
+  test("a bot connected before: the group, one step at a time, then one topic per agent and General to the main agent", async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = errorsOf(page);
+    const shot = async (name: string) => { if (process.env.ALTA_E2E_SHOTS) await page.locator("#system").screenshot({ path: join(process.env.ALTA_E2E_SHOTS, `${name}.png`) }); };
+    const at = `${BASE}/?t=${TOKEN}#system/channels/provider/telegram`;
+    await page.goto(at);
+    const group = page.locator('[data-part="group"]');
+    await expect(group).toContainText("Each agent gets its own topic", { timeout: 15_000 });
+    await expect(group).toContainText("only sees the groups it is added to");
+    await expect(page.locator("#system")).not.toContainText(/mention/i);
+    await shot("telegram-1-offer");
+    // Staying in direct messages is kept, and the group stays one press away.
+    await group.locator('[data-act="stay-direct"]').click();
+    await expect(group).toContainText("The agents answer in the direct conversation with the bot.");
+    await shot("telegram-1b-direct");
+    await group.locator('[data-act="make-group"]').click();
+    const now = group.locator('[data-part="todo-item"][data-state="now"]');
+    // 1. The group, 2. the bot in it: the links open Telegram where the thing is done.
+    await expect(now).toHaveAttribute("data-id", "group", { timeout: 15_000 });
+    await expect(group.locator('[data-part="todo-item"]')).toHaveCount(4);
+    await expect(now.getByRole("link")).toHaveAttribute("href", "tg://new/group");
+    await shot("telegram-2-group");
+    await now.locator('[data-part="todo-next"]').click();
+    await expect(now).toHaveAttribute("data-id", "bot");
+    await expect(now.getByRole("link")).toHaveAttribute("href", "https://t.me/alta_test_bot?startgroup=alta&admin=manage_topics");
+    await shot("telegram-3-bot");
+    // Nothing waits on the server meanwhile: another action goes at once.
+    const other = await post("/api/runs/plan", { executor: "channel.connect", args: { channel: "telegram" } });
+    expect(other.status).toBe(200);
+    expect((await (await fetch(`${BASE}/api/runs`, { headers: H })).json() as { active?: unknown[] }).active ?? []).toEqual([]);
+    // Each thing done in Telegram ticks its step by itself.
+    let chat = telegram.person.newGroup("Maison");
+    await expect(now).toHaveAttribute("data-id", "topics", { timeout: 20_000 });
+    await shot("telegram-4-topics");
+    chat = telegram.person.topics(chat);
+    await expect(now).toHaveAttribute("data-id", "admin", { timeout: 20_000 });
+    await shot("telegram-5-admin");
+    telegram.person.admin(chat, { can_manage_topics: false });
+    await expect(now).toContainText("without the right “Manage topics”", { timeout: 20_000 });
+    await shot("telegram-5b-right-missing");
+    // 5. The last one done: the topics are made with no other press.
+    telegram.person.admin(chat);
+    await expect(group).toHaveAttribute("data-view", "ready", { timeout: 40_000 });
+    await expect(group.locator('[data-part="topics"] > li').first()).toHaveText("General");
+    await expect(group.locator('[data-part="topics"] > li')).toHaveCount(1 + Object.keys(telegram.state.chats[chat].topics).length);
+    await shot("telegram-6-ready");
+    const cfg = read(".fake-openclaw-config.json");
+    expect(cfg[`channels.telegram.groups.${chat}.topics.1.agentId`]).toBe("main");
+    for (const t of Object.keys(telegram.state.chats[chat].topics)) expect(cfg[`channels.telegram.groups.${chat}.topics.${t}.agentId`]).toMatch(/^[a-z]/);
+    expect(cfg["channels.telegram.enabled"]).not.toBe(false);
+    // Opened again: the group is there, nothing is asked again.
+    await page.goto(`${BASE}/?t=${TOKEN}#system/channels`);
+    await page.goto(at);
+    await expect(page.locator('[data-part="group"][data-view="ready"]')).toBeVisible({ timeout: 15_000 });
     expect(errors).toEqual([]);
   });
 

@@ -11,7 +11,7 @@
 // `channels list` runs once for every channel check of a round (cached 5 s). The result never carries an account id, a
 // sender or a code. With `group` (a space's channel group, its runtime name `<space>--<talk id>`, RFC 0020 §8), the
 // bot's account must be there and the adapter's own map (exec/channel-group.mjs, alta-groups.json) must hold the group
-// with its chat id: the group the owner created and sent /start in; with `agent`, that agent's route (its topic, or the
+// with its chat id: the group the owner created and added the bot to; with `agent`, that agent's route (its topic, or the
 // whole group). The chat id never goes in the result. Note: OpenClaw says `pairing list` may prune expired requests while it lists (docs/cli/pairing.md).
 
 import { ask } from "../lib/oc.mjs";
@@ -85,7 +85,7 @@ export default async function channel(k, env, via = "") {
   if (k.group !== undefined) {
     if (typeof k.group !== "string" || !/^[a-z][a-z0-9-]{0,63}$/.test(k.group)) return { status: "unverifiable", detail: "channel: group is a runtime name" };
     const g = groupMap()[k.group];
-    if (!g || typeof g.chat !== "string") return { status: "fail", detail: `${id}: the group ${k.group} is not found yet (no /start in it)${via}` };
+    if (!g || typeof g.chat !== "string") return { status: "fail", detail: `${id}: the group ${k.group} is not found yet (the bot is in no new group)${via}` };
     if (k.agent !== undefined) {
       if (typeof k.agent !== "string" || !/^[a-z][a-z0-9-]{0,63}$/.test(k.agent)) return { status: "unverifiable", detail: "channel: agent is a runtime name" };
       if (!routedInMap(g, k.agent)) return { status: "fail", detail: `${id}: the group ${k.group} does not go to ${k.agent} yet${via}` };

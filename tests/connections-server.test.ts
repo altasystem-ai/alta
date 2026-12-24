@@ -1,6 +1,4 @@
-// The connections of this machine as its server serves them (RFC 0031): how a space uses a channel, written through
-// `POST /api/spaces/<space>/channels/<provider>` (capability install; a demo server refuses it), the document's
-// `connections` and `setup`, a catalog row's `connects` and `uses`. A temporary home, the fakes, a sandboxed server.
+// The connections of this machine as its server serves them (RFC 0031): the document's `connections` and `setup`, a catalog row's `connects` and `uses`. A temporary home, the fakes, a sandboxed server.
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -28,32 +26,8 @@ describe("the connections of a machine, through its server", () => {
   }, 60000);
   afterAll(() => { srv?.stop(); demo?.stop(); });
 
-  it("a space uses Telegram to talk, one group per person: written, then a connection set up by the owner", async () => {
-    const r = await post(srv, "/api/spaces/default/channels/telegram", { uses: ["talk"], layout: "per-person" });
-    expect(r.status).toBe(200);
-    expect(r.body.space).toEqual({ id: "default", channels: [{ provider: "telegram", uses: ["talk"], layout: "per-person" }] });
-    const file = JSON.parse(readFileSync(join(home, ".config/alta/spaces.json"), "utf8"));
-    expect(file.spaces[0].channels).toEqual([{ provider: "telegram", uses: ["talk"], layout: "per-person" }]);
-    const d = await docWhen(x => x?.spaces?.[0]?.channels);
-    expect(d.spaces[0].channels).toEqual([{ provider: "telegram", uses: ["talk"], layout: "per-person" }]);
-    const tg = (await docWhen(x => x?.connections?.find((c: any) => c.id === "provider/telegram")?.status === "connected")).connections.find((c: any) => c.id === "provider/telegram");
-    expect(tg).toMatchObject({ kind: "channel", status: "connected", from: "owner", usedBy: [], directions: { can: ["talk", "read"], uses: ["talk"] } });
-  });
-
-  it("refuses what the provider does not have, a provider that is not a channel, a space not here; takes an entry out", async () => {
-    expect((await post(srv, "/api/spaces/default/channels/inbox", { uses: ["talk"], layout: "per-agent" })).status).toBe(400);
-    expect((await post(srv, "/api/spaces/default/channels/inbox", { uses: ["read"] })).status).toBe(400);
-    const bad = await post(srv, "/api/spaces/default/channels/claude", { uses: ["talk"] });
-    expect(bad.status).toBe(400);
-    expect(JSON.stringify(bad.body.problems)).toContain("spaces.channels");
-    expect((await post(srv, "/api/spaces/default/channels/telegram", { uses: "talk" })).status).toBe(400);
-    expect((await post(srv, "/api/spaces/nowhere/channels/telegram", { uses: ["talk"] })).status).toBe(404);
-    expect((await post(srv, "/api/spaces/default/channels/telegram", { uses: [] })).body.space).toEqual({ id: "default", channels: [] });
-    expect(JSON.parse(readFileSync(join(home, ".config/alta/spaces.json"), "utf8")).spaces[0].channels).toBeUndefined();
-  });
-
   it("once nothing is set: the document lists every connection this machine can take, and the first setup not done", async () => {
-    const d = await docWhen(x => Array.isArray(x?.connections) && !x.spaces[0].channels);
+    const d = await docWhen(x => Array.isArray(x?.connections));
     expect(checkSystem(d)).toEqual([]);
     const ids = d.connections.map((c: any) => c.id);
     for (const id of ["provider/telegram", "provider/inbox", "provider/claude", "chart/google", "chart/remarkable", "chart/notion", "provider/whatsapp", "provider/slack", "provider/discord"]) expect(ids).toContain(id);
@@ -65,10 +39,6 @@ describe("the connections of a machine, through its server", () => {
     expect(d.setup).toMatchObject({ done: false });
     expect(d.setup.steps).toBeGreaterThan(0);
     expect(d.setup.left).toBe(d.setup.steps);
-  });
-
-  it("a demo server refuses it", async () => {
-    expect((await post(demo, "/api/spaces/default/channels/telegram", { uses: ["talk"] })).status).toBe(403);
   });
 
   it("a catalog row says what a connector connects, never lists it, and says what every chart uses", async () => {

@@ -200,11 +200,12 @@ Screens {
                when?: { step: StepRef, is: string[] },  shown only for these answers
                asks?: Text,                             what it asks of the person, said beforehand
                optional?: { on: boolean, answer?: StepRef },
-               size?: number (MB), minutes?: number }[]
+               size?: number (MB), minutes?: number,
+               saves?: { has: string, size: number }[],  what of `size` a machine that has it does not download
+               background?: boolean }[]                   nothing waits for it (RFC 0051)
   card?:     { icon?: StepRef, name: StepRef, kind?: StepRef, facts: { label: Text, steps: StepRef[] }[] }
   answers?:  { step: StepRef, is?: string, as?: StepRef }[]
   time?:     Text
-  ready?:    StepRef                                      from this step on, the agent answers (RFC 0051)
 }
 StepRef = "<beat id>/<step id>"
 ```
@@ -218,9 +219,15 @@ StepRef = "<beat id>/<step id>"
 - `card` is what is being made, drawn beside the questions and filled in by the answers.
 - `answers` gives an answer with no question: a fixed one (`is`), or the one given to another question (`as`). A
   question that no screen shows and that has no such answer is asked when the install reaches it.
-- `ready` (optional, RFC 0051) names the step of an install line after which the agent answers. An interface may open
-  the agent as soon as that step is done: the rest of the lines goes on behind, under the same agreement, and the
-  person is told when it needs them. Without it, the agent is opened when every line is done.
+- `saves` (optional) names the programs and local AI models of a line that the machine may have already (`HOLDS` of
+  [`core/platform`](https://github.com/altasystem-ai/alta/tree/main/core/platform), read as `host.holds`): their share of `size` is left out of the total and of the time left.
+- `background` (optional, RFC 0051) marks a line nothing waits for, such as a large model that only sorts the memory. An
+  interface stays on the install until every other line is done, then opens the app; the lines in the background go on
+  behind, under the same agreement, and the person is told when one needs them. They are the last lines of the guide.
+- An install agreed to is kept in the server's save until it ends (`answers.going.<chart>`: when, then the charts it
+  installs), so it goes on by itself when the app is opened again. Once only the lines in the background are left it says
+  so (`behind`): the machine's document says it too (`setup.behind`, [alta-system-1](https://docs.altasystem.ai/reference/advanced/specs/alta-system-1) §3c), and the
+  interface carries on with them and shows how far they are. An install left for seven days before that is agreed to again.
 - `screens.beats` (optional), `{ id, when: { step, is } }`: a beat one answer brings (a chart required for that answer
   only). With another answer, none of its questions, lines or steps is asked, listed or done.
 - `screens` names steps the guide plays; it runs nothing and grants nothing. The single agreement holds for the charts
@@ -255,5 +262,5 @@ StepRef = "<beat id>/<step id>"
 9. on a beat whose `only` names a selector or a generated step, a `hint` in `steps.consent`: the chart's consent keeps
    its own, the list of what the chart asks for (`beat.consent-hint`);
 10. `screens` in a file that declares 0.1 or 0.2, with no install line, an id missing or repeated, a question asked
-   twice, a `ready` in no install line, or naming something that is not a step of a quest beat of the guide
+   twice, a line in the background before one that is not, or naming something that is not a step of a quest beat of the guide
    (`onboarding.screens`).

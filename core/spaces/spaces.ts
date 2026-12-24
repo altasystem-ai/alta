@@ -5,7 +5,7 @@
 // take in the runtime (`runtimeName`, `altaServerName`). No disk, no clock, no network.
 
 import { hostProblems } from "../charts/external";
-import { CHANNEL_LAYOUTS, KIND_DIRECTIONS, NEED_KINDS, provider, providerDirections, type ChannelLayout, type Direction, type NeedKind } from "../charts/needs";
+import { NEED_KINDS, provider, type NeedKind } from "../charts/needs";
 import { sha256 } from "../platform/sha256";
 import { DEFAULT_SPACE, isSpaceId, RESERVED_SPACE_IDS, SPACE_ID } from "./space-id";
 import { projectsProblems, type Project } from "../projects/project";
@@ -32,14 +32,6 @@ export const TALK_FOR = ["lead", "members", "all"] as const;
 export type TalkFor = (typeof TALK_FOR)[number];
 
 export interface Talk { id: string; title: string; provider: string; for: TalkFor }
-/**
- * How the space uses a channel provider (RFC 0031 §3): what for (`talk`: the agents talk with the owner there; `read`:
- * they read its messages), and, for a provider that offers several, how its agents are laid out. Written by the server
- * only (`POST /api/spaces/<space>/channels/<provider>`).
- */
-export interface SpaceChannel { provider: string; uses: Direction[]; layout?: ChannelLayout }
-/** The most channel providers one space says how it uses: one entry per channel provider of the table at most. */
-export const MAX_CHANNELS = 8;
 /** A site signed in to in the agent's browser (RFC 0038 §2): when, and until when the browser keeps the session (its check's reading). */
 export interface SpaceSite { host: string; at: string; expires?: string }
 export interface Space {
@@ -50,8 +42,6 @@ export interface Space {
   /** The space's default provider per need kind: read by `bind` before the owner's (alta-chart §4a, rule 4). */
   bindings?: Partial<Record<NeedKind, string>>;
   talk?: Talk[];
-  /** How the space uses each channel provider (RFC 0031 §3). */
-  channels?: SpaceChannel[];
   sites?: SpaceSite[];
   /** The folders of the owner's, under git, the space works on (RFC 0029 §2): written by the server only. */
   projects?: Project[];
@@ -95,15 +85,14 @@ export const defaultSpaces = (createdAt: string, title: string = DEFAULT_SPACE_T
 
 /** One problem of a spaces file; `rule` is `spaces.format` or `spaces.id`. */
 export interface SpacesProblem { rule: SpacesRule; field: string; msg: string }
-export const SPACES_RULES = ["spaces.format", "spaces.id", "spaces.projects", "spaces.channels"] as const;
+export const SPACES_RULES = ["spaces.format", "spaces.id", "spaces.projects"] as const;
 export type SpacesRule = (typeof SPACES_RULES)[number];
 export const formatSpacesProblem = (p: SpacesProblem) => `${p.field || "document"}: ${p.msg} (${p.rule})`;
 
 const KEYS = {
   file: ["format", "spaces"],
-  space: ["id", "title", "createdAt", "bindings", "talk", "channels", "sites", "projects"],
+  space: ["id", "title", "createdAt", "bindings", "talk", "sites", "projects"],
   talk: ["id", "title", "provider", "for"],
-  channel: ["provider", "uses", "layout"],
   site: ["host", "at", "expires"],
 } as const;
 
@@ -142,7 +131,7 @@ export function spacesProblems(doc: unknown, { home }: { home?: string } = {}): 
   const ids = new Set<string>();
   doc.spaces.forEach((s, i) => {
     const at = `spaces[${i}]`;
-    if (!isObj(s)) { say("spaces.format", at, "a space { id, title, createdAt, bindings?, talk?, channels?, sites?, projects? }"); return; }
+    if (!isObj(s)) { say("spaces.format", at, "a space { id, title, createdAt, bindings?, talk?, sites?, projects? }"); return; }
     keys(s, KEYS.space, at);
     const bad = spaceIdProblem(s.id);
     if (bad) say("spaces.id", `${at}.id`, bad);
@@ -177,7 +166,6 @@ export function spacesProblems(doc: unknown, { home }: { home?: string } = {}): 
         });
       }
     }
-    if (s.channels !== undefined) for (const p of channelsProblems(s.channels, `${at}.channels`)) say("spaces.channels", p.field, p.msg);
     if (s.sites !== undefined) {
       if (!Array.isArray(s.sites) || s.sites.length > MAX_SPACE_SITES) say("spaces.format", `${at}.sites`, `a list of ${MAX_SPACE_SITES} sites at most`);
       else {
@@ -201,40 +189,6 @@ export function spacesProblems(doc: unknown, { home }: { home?: string } = {}): 
   for (const p of projectsProblems(doc.spaces, { home })) say("spaces.projects", p.field, p.msg);
   return out;
 }
-
-/**
- * The problems of a space's `channels` (RFC 0031 §3, rule `spaces.channels`): 1 to 8 entries, each a channel provider of
- * the table once, `uses` 1 or 2 of what that provider can be used for (its `directions`), each once, and `layout` only
- * for a provider that offers layouts, one of them.
- */
-export function channelsProblems(list: unknown, at = "channels"): { field: string; msg: string }[] {
-  const out: { field: string; msg: string }[] = [];
-  const say = (field: string, msg: string) => out.push({ field, msg });
-  if (!Array.isArray(list) || !list.length || list.length > MAX_CHANNELS) { say(at, `1 to ${MAX_CHANNELS} channels { provider, uses, layout? }, or left out`); return out; }
-  const seen = new Set<string>();
-  list.forEach((c, i) => {
-    const cat = `${at}[${i}]`;
-    if (!isObj(c)) { say(cat, "a channel { provider, uses, layout? }"); return; }
-    for (const k of Object.keys(c)) if (!(KEYS.channel as readonly string[]).includes(k)) say(`${cat}.${k}`, `unknown key; this object accepts ${KEYS.channel.join(", ")}`);
-    const p = provider(c.provider);
-    if (!p || p.kind !== "channel") { say(`${cat}.provider`, `${String(c.provider)} is not a channel provider`); return; }
-    if (seen.has(p.id)) say(`${cat}.provider`, `${p.id} is listed twice`);
-    seen.add(p.id);
-    const can = providerDirections(p.id);
-    if (!Array.isArray(c.uses) || !c.uses.length || c.uses.length > KIND_DIRECTIONS.channel.length) say(`${cat}.uses`, `what ${p.id} is used for: 1 or 2 of ${can.join(", ")}`);
-    else {
-      c.uses.forEach((d, j) => { if (!(can as readonly unknown[]).includes(d)) say(`${cat}.uses[${j}]`, `${String(d)}: ${p.id} is used to ${can.join(" or ")}`); });
-      if (new Set(c.uses).size !== c.uses.length) say(`${cat}.uses`, "a use is listed twice");
-    }
-    if (c.layout !== undefined) {
-      if (!p.layouts?.length) say(`${cat}.layout`, `${p.id} has one layout: leave layout out`);
-      else if (!(p.layouts as readonly unknown[]).includes(c.layout)) say(`${cat}.layout`, `${String(c.layout)} is not a layout of ${p.id} (${p.layouts.join(", ")})`);
-    }
-  });
-  return out;
-}
-/** The layouts every channel provider of the table may be given (the closed list): `per-person`, `per-agent`. */
-export { CHANNEL_LAYOUTS };
 
 /** Problems of a spaces file, one line each (empty = valid): `<field>: <message> (<rule>)`. */
 export function checkSpaces(doc: unknown, o: { home?: string } = {}): string[] {

@@ -11,9 +11,10 @@ import { Sidebar } from "../src/chrome/Sidebar";
 import { DEMO_SYSTEM } from "@altasystem/ui-core/testing";
 import type { SystemDoc } from "../src/system/source";
 import type { SessionRow, SystemDocument } from "@altasystem/ui-core";
+import type { Rest } from "../src/setup/rest";
 import type { Page, SessionsRoute, SpacesRoute, SystemRoute } from "../src/chrome/pages";
 
-const bar = (system: SystemDoc, o: { page?: Page; systemRoute?: SystemRoute; spacesRoute?: SpacesRoute; sessionsRoute?: SessionsRoute; sessions?: SessionRow[]; demo?: boolean; lang?: "en" | "fr"; automationsLook?: number } = {}) => renderToStaticMarkup(createElement(Sidebar, {
+const bar = (system: SystemDoc, o: { page?: Page; systemRoute?: SystemRoute; spacesRoute?: SpacesRoute; sessionsRoute?: SessionsRoute; sessions?: SessionRow[]; demo?: boolean; lang?: "en" | "fr"; automationsLook?: number; rest?: Rest } = {}) => renderToStaticMarkup(createElement(Sidebar, {setUp: false, rest: o.rest, 
   lang: o.lang ?? "en", setLang: () => {}, demo: o.demo ?? false, page: o.page ?? "spaces", apps: [], system, systemRoute: o.systemRoute, spacesRoute: o.spacesRoute, sessionsRoute: o.sessionsRoute, sessions: o.sessions, automationsLook: o.automationsLook,
   spaceWaiting: (space: string) => (space === "default" ? 2 : 0),
 }));
@@ -27,12 +28,20 @@ const ready = (setup: SystemDocument["setup"], todo = DEMO_SYSTEM.todo): SystemD
   ({ state: "ready", demo: false, doc: { ...DEMO_SYSTEM, setup, todo } });
 
 describe("the left bar", () => {
-  it("while the first install is not finished: Setup alone, with how far it is", () => {
-    const html = bar(ready({ done: false, steps: 7, left: 4 }), { page: "setup" });
-    expect(hrefs(html)).toEqual(["#setup"]);
-    expect(html).toContain(">3 / 7<");
-    expect(html).toContain('aria-label="3 of 7 steps done"');
-    expect(bar(ready({ done: false, steps: 7, left: 4 }), { page: "setup", lang: "fr" })).toContain('aria-label="3 étapes faites sur 7"');
+  it("while the first install is not finished: Setup alone, its page says how far it is", () => {
+    expect(hrefs(bar(ready({ done: false, steps: 7, left: 4 }), { page: "setup" }))).toEqual(["#setup"]);
+  });
+  it("a download left in the background: first in the menu, with its percentage, or that it stopped", () => {
+    const at = (rest: Rest, lang?: "fr") => bar(ready({ done: true, at: "2026-12-24T06:00:00Z", steps: 7, left: 0, behind: true }), { rest, lang });
+    const going = at({ now: "qwen3:8b", doing: "The model", percent: 42, minutes: 12, waits: false });
+    expect(hrefs(going)[0]).toBe("#setup");
+    expect(going).toContain(">42%<");
+    expect(going).toContain('title="The model · 42% · About 12 minutes left"');
+    expect(at({ now: "qwen3:8b", percent: 42, minutes: 1, waits: false }, "fr")).toContain('title="qwen3:8b · 42 % · Encore une minute environ"');
+    const stopped = at({ now: "qwen3:8b", stopped: "no network", waits: false });
+    expect(stopped).toContain(">Stopped<");
+    expect(stopped).toContain('title="qwen3:8b · Stopped: no network"');
+    expect(hrefs(bar(ready({ done: true, at: "2026-12-24T06:00:00Z", steps: 7, left: 0 })))).not.toContain("#setup");
   });
   it("a machine not read yet: Setup alone; nothing while the document is read; every page when the server does not answer", () => {
     expect(hrefs(bar({ state: "unread" }))).toEqual(["#setup"]);

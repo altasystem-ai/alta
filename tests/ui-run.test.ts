@@ -22,6 +22,8 @@ it("try again starts the action again by itself; not when the card changed, a se
   const agreedTo = JSON.stringify(target);
   const again = (s: RunS, card = BASE_CARD) => step(step(s, { type: "retry" }).s, { type: "planned", plan: plan(card) });
   for (const st of ["refused", "failed", "cancelled"] as const) expect(again(at(st, { run: v("failed"), agreedTo }))).toMatchObject({ s: { state: "agreeing" }, fx: [{ type: "agree" }] });
+  // Agreed to in the tool's own window: started again there, never in the page.
+  expect(again(at("failed", { run: v("failed"), agreedTo, way: "terminal" })).fx).toMatchObject([{ type: "agree", way: "terminal" }]);
   expect(again(at("failed", { run: v("failed"), agreedTo }), { ...BASE_CARD, command: "another" }).s.state).toBe("planned");
   expect(again(at("failed", { run: v("failed"), agreedTo: "another" })).s.state).toBe("planned");
   expect(again(at("failed", { run: v("failed"), agreedTo, typed: true })).s.state).toBe("planned");
@@ -34,6 +36,17 @@ it("queued names the action it waits for; leaving the queue shows the card again
   expect(queued).toMatchObject({ state: "queued", holder });
   expect(step(queued, { type: "stop" })).toMatchObject({ s: { state: "planned", holder: undefined }, fx: [{ type: "leave-queue" }] });
   expect(step(queued, { type: "agreed", run: v("running") }).s).toMatchObject({ state: "running", holder: undefined });
+});
+
+it("what is left to do in the service: the card is read again by itself until it is done, then the action is offered", () => {
+  const todo = (done: boolean) => plan({ ...BASE_CARD, ...(done ? {} : { blocked: "left to do" }), todo: [{ id: "group", done, title: "Create a group" }] });
+  const left = step(at("planning"), { type: "planned", plan: todo(false) });
+  expect(left).toMatchObject({ s: { state: "blocked" }, fx: [{ type: "look", target, afterMs: POLL.look }] });
+  expect(step(left.s, { type: "looked", target, plan: todo(false) })).toMatchObject({ s: { state: "blocked" }, fx: [{ type: "look" }] });
+  // Not read this time: the card stays and is read again. An answer for other values changes nothing.
+  expect(step(left.s, { type: "looked", target })).toMatchObject({ s: { state: "blocked" }, fx: [{ type: "look" }] });
+  expect(step(left.s, { type: "looked", target: { ...target, values: { a: 1 } } as never, plan: todo(true) })).toEqual({ s: left.s });
+  expect(step(left.s, { type: "looked", target, plan: todo(true) })).toMatchObject({ s: { state: "planned" }, fx: [] });
 });
 
 describe("a plan that could not be prepared: its problems, readable", () => {

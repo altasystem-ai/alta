@@ -31,9 +31,7 @@ describe("the words of System › Channels", () => {
     expect(t("en", "tg.how.s3.more")).toContain("never in a chat");
     expect(t("fr", "tg.how.s3.more")).toContain("jamais dans une discussion");
   });
-  it("say that the channels add up, and never that an agent leaves one", () => {
-    expect(t("en", "ch.addsUp", { name: "Slack" })).toContain("takes no agent off another channel");
-    expect(t("fr", "ch.addsUp", { name: "Slack" })).toContain("ne retire aucun agent");
+  it("never say that an agent leaves a channel for another", () => {
     const all = [...Object.values(t.tables.en as Record<string, string>), ...Object.values(t.tables.fr as Record<string, string>)].join("\n");
     expect(all).not.toMatch(/talks on one channel|leaves the channel|parle sur un seul canal|quitte le canal/);
   });

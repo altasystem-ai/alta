@@ -5,9 +5,9 @@
 // A page reads these rows; it never computes what is connected.
 
 import { CHART_ID } from "../charts/catalog";
-import { KIND_DIRECTIONS, PROVIDERS, providerConnection, provider, providerDirections, CONNECTION_KINDS, DIRECTIONS, type ConnectionKind, type Direction, type NeedKind, type Provider } from "../charts/needs";
+import { KIND_DIRECTIONS, PROVIDERS, providerConnection, provider, CONNECTION_KINDS, DIRECTIONS, type ConnectionKind, type Direction, type NeedKind, type Provider } from "../charts/needs";
 import type { Connects } from "../charts/connects";
-import { isSpaceId, MACHINE_SCOPE, type SpaceChannel } from "../spaces/spaces";
+import { isSpaceId, MACHINE_SCOPE } from "../spaces/spaces";
 import { DEFAULT_SPACE } from "../spaces/space-id";
 import { signinsProblems, type ConnectionSignin } from "./signins";
 import { accountsProblems, type Account } from "./accounts";
@@ -58,7 +58,7 @@ export interface SystemConnection {
 }
 
 /** The first setup of the machine (the first install of its system chart). */
-export interface SystemSetup { done: boolean; at?: string; steps: number; left: number }
+export interface SystemSetup { done: boolean; at?: string; steps: number; left: number; /** Its lines in the background still go on. */ behind?: true }
 
 const t = (en: string, fr: string): Text => ({ en, fr });
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
@@ -104,8 +104,8 @@ export interface ConnInput {
   releases: readonly ConnRelease[];
   /** The catalog's connector charts (installed or not). */
   catalog: readonly { id: string; title: Text; summary?: Text; connects: Connects; soon?: boolean }[];
-  /** The spaces file's spaces: their default providers, how they use each channel, how many sites their browser keeps. */
-  spaces: readonly { id: string; bindings?: Partial<Record<NeedKind, string>>; channels?: readonly SpaceChannel[]; sites?: number }[];
+  /** The spaces file's spaces: their default providers, how many sites their browser keeps. */
+  spaces: readonly { id: string; bindings?: Partial<Record<NeedKind, string>>; sites?: number }[];
   /** Can this machine take this provider (`hostCarries`, not opt-in unless turned on)? Absent: every provider. */
   carries?: (p: Provider) => boolean;
   /** Is this account's sign-in in place on the machine, or this channel's account held by it (its proof as last read, RFC 0038 §5)? Absent: none is. */
@@ -126,12 +126,12 @@ const STATUS_ORDER: Record<ConnectionStatus, number> = { connected: 0, available
  * The document's `connections` (RFC 0031 §4), one row per known connection, channels then sources then accounts then
  * the parts of the machine, the
  * connected first, then the available, then those to come; providers in the table's order, charts by id:
- * - a provider of the table bound by a release, or that a space says it uses (`channels`): `connected`, used by the
+ * - a provider of the table bound by a release: `connected`, used by the
  *   instances bound to it, set up by `setup` when the system chart binds it, else by the `owner` when a space's
- *   `bindings` or `channels` names it, else by the first chart bound to it; its health the worst of the connection
- *   objects bound to it; a channel's `uses` those its spaces say, `talk` when none says;
+ *   `bindings` name it, else by the first chart bound to it; its health the worst of the connection
+ *   objects bound to it;
  * - an account bound by none whose sign-in is in place (`signedIn`), or a channel bound by none whose account the
- *   machine holds: `connected`, set up by the `owner`, used by none (a channel's `uses` empty);
+ *   machine holds: `connected`, set up by the `owner`, used by none;
  * - a provider of the table bound by none: `available`, when this machine can take it (`carries`): an account to
  *   connect, a part of the machine to use (System › Machine);
  * - a provider a connector chart puts on the machine (its row's `chart`) is that chart's row, never one of its own;
@@ -153,7 +153,7 @@ export function connectionRows(input: ConnInput): SystemConnection[] {
   // One account per sign-in (RFC 0038 §5): the OpenAI key serves its embeddings, voice and transcription; a provider
   // bound by none whose sign-in another row already shows is not listed again.
   const toolOf = (p: Provider) => (p.signins[0] ? `${p.signins[0].use}:${String(p.signins[0].args.tool ?? p.id)}` : undefined);
-  const isBound = (p: Provider) => rels.some(r => Object.values(r.bindings ?? {}).includes(p.id)) || input.spaces.some(s => (s.channels ?? []).some(c => c.provider === p.id));
+  const isBound = (p: Provider) => rels.some(r => Object.values(r.bindings ?? {}).includes(p.id));
   const shown = new Set(PROVIDERS.filter(p => providerConnection(p.id) === "account" && isBound(p)).map(toolOf).filter(Boolean));
   for (const p of PROVIDERS) {
     if (viaChart(p)) continue;
@@ -162,28 +162,25 @@ export function connectionRows(input: ConnInput): SystemConnection[] {
     if (tool) shown.add(tool);
     const kind = providerConnection(p.id)!;
     const bound = rels.filter(r => Object.values(r.bindings ?? {}).includes(p.id));
-    const said = input.spaces.flatMap(s => (s.channels ?? []).filter(c => c.provider === p.id));
-    const byOwner = input.spaces.some(s => s.bindings?.[p.kind] === p.id) || said.length > 0;
-    const can = [...providerDirections(p.id)];
+    const byOwner = input.spaces.some(s => s.bindings?.[p.kind] === p.id);
     const detail = providerDetail(p);
     const base = { id: providerConnectionId(p.id), kind, provider: p.id, title: { en: (p.label as Text).en, fr: (p.label as Text).fr }, ...(detail ? { detail } : {}) };
     // An account's logins, once it is connected (RFC 0039 §1).
     const logins = kind === "account" ? input.accounts?.(p.id) : undefined;
     const acc = logins?.length ? { accounts: logins } : {};
-    if (bound.length || said.length) {
-      const uses = kind === "channel" ? DIRECTIONS.filter(d => said.some(c => c.uses.includes(d))) : [];
+    if (bound.length) {
       const objs = bound.flatMap(r => Object.entries(r.bindings ?? {}).filter(([, v]) => v === p.id).map(([n]) => r.needs?.[n]).filter((x): x is { health: Health; reason?: string } => !!x));
       const w = worst(objs);
       const from = bound.some(r => r.system) ? "setup" : byOwner ? "owner" : [...bound].sort((a, b) => (a.chart < b.chart ? -1 : 1))[0].chart;
-      out.push({ ...base, directions: { can, uses: kind === "channel" && !uses.length ? ["talk"] : uses }, status: "connected",
+      out.push({ ...base, directions: { can: [], uses: [] }, status: "connected",
         ...(w ? { health: w.health, ...(w.reason ? { reason: w.reason } : {}) } : {}), from, usedBy: [...new Set(bound.map(ref))].sort(), ...acc });
     } else if ((kind === "account" || kind === "channel") && (input.signedIn?.(p.id) || !!logins?.length)) {
       // Signed in from System, used by no chart yet (RFC 0038 §5); an account the runtime holds logins of (RFC 0039
       // §1), whatever a proof of Alta says; a channel the machine holds that no agent talks on.
-      out.push({ ...base, directions: { can, uses: [] }, status: "connected", from: "owner", usedBy: [], ...acc });
+      out.push({ ...base, directions: { can: [], uses: [] }, status: "connected", from: "owner", usedBy: [], ...acc });
     } else if (!input.carries || input.carries(p)) {
       // Not used yet: an account to connect, a part of the machine to choose (System › Machine).
-      out.push({ ...base, directions: { can, uses: [] }, status: "available", usedBy: [] });
+      out.push({ ...base, directions: { can: [], uses: [] }, status: "available", usedBy: [] });
     }
   }
   // ---- connector charts: installed, then the catalog's others. A chart that puts a provider of the table on the
@@ -239,13 +236,13 @@ export function todoConnection(todo: { chart: string; space: string; step: strin
 /**
  * The first setup (RFC 0031 §5): `steps` the parts of the system chart's install (its own `parts` whose `when` holds),
  * `left` those whose condition in its release record is not `Ready` (all of them with no release). `done` once every
- * part was `Ready` at once, kept from then on (`doneAt`: when the server first saw it, kept in its state); `at` that
- * moment.
+ * part was `Ready` at once and the setup screen waits for no other line of its install (`going`: the automations, the
+ * voice), kept from then on (`doneAt`: when the server first saw it, kept in its state); `at` that moment.
  */
-export function setupState({ parts, doneAt, now }: { parts: readonly { ready: boolean }[]; doneAt?: string; now: string }): SystemSetup {
+export function setupState({ parts, doneAt, going = false, now }: { parts: readonly { ready: boolean }[]; doneAt?: string; going?: boolean; now: string }): SystemSetup {
   const steps = parts.length, left = parts.filter(p => !p.ready).length;
   if (doneAt) return { done: true, at: doneAt, steps, left };
-  if (steps > 0 && left === 0) return { done: true, at: now, steps, left };
+  if (steps > 0 && left === 0 && !going) return { done: true, at: now, steps, left };
   return { done: false, steps, left };
 }
 
@@ -253,7 +250,7 @@ export function setupState({ parts, doneAt, now }: { parts: readonly { ready: bo
 
 export interface ConnProblem { rule: "system.connection" | "system.setup" | "system.key" | "system.status"; field: string; msg: string }
 const CONN_KEYS = ["id", "kind", "provider", "chart", "title", "directions", "status", "health", "reason", "from", "usedBy", "space", "detail", "signins", "accounts"] as const;
-const SETUP_KEYS = ["done", "at", "steps", "left"] as const;
+const SETUP_KEYS = ["done", "at", "steps", "left", "behind"] as const;
 const isDate = (x: unknown) => typeof x === "string" && /^\d{4}-\d{2}-\d{2}T/.test(x) && !Number.isNaN(Date.parse(x));
 /** A detail that would carry what the document never holds: an address, an e-mail, a link, a token-like word. */
 const LEAKY = /@|:\/\/|\b(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{20,}\b|\b\d{6,}\b/;
@@ -310,8 +307,7 @@ export function connectionsProblems(list: unknown, ctx: { spaces: ReadonlySet<st
       (d.uses as unknown[]).forEach((x, j) => { if (!(d.can as unknown[]).includes(x)) say("system.connection", `${at}.directions.uses[${j}]`, `${String(x)} is not something it can be used for`); });
       if (c.status !== "connected" && (d.uses as unknown[]).length) say("system.connection", `${at}.directions.uses`, "only a connected connection is used for something");
       if (id.startsWith("provider/") && provider(id.slice(9))) {
-        const can = providerDirections(id.slice(9));
-        if ((d.can as unknown[]).length !== can.length || !can.every(x => (d.can as unknown[]).includes(x))) say("system.connection", `${at}.directions.can`, `what ${id.slice(9)} can be used for: [${can.join(", ")}]`);
+        if ((d.can as unknown[]).length) say("system.connection", `${at}.directions.can`, `${id.slice(9)} has no direction: []`);
       }
     }
     if (!(CONNECTION_STATUSES as readonly unknown[]).includes(c.status)) say("system.status", `${at}.status`, CONNECTION_STATUSES.join(", "));
@@ -366,6 +362,7 @@ export function setupProblems(s: unknown): ConnProblem[] {
   for (const k of ["steps", "left"] as const) if (!Number.isInteger(s[k]) || (s[k] as number) < 0) say(`setup.${k}`, "a whole number, 0 or more");
   if (Number.isInteger(s.steps) && Number.isInteger(s.left) && (s.left as number) > (s.steps as number)) say("setup.left", "counted among steps");
   if (s.done === true && !isDate(s.at)) say("setup.at", "when the setup was first done, an ISO date");
+  if (s.behind !== undefined && s.behind !== true) say("setup.behind", "true, or left out");
   if (s.done === false && s.at !== undefined) say("setup.at", "left out while the setup is not done");
   return out;
 }

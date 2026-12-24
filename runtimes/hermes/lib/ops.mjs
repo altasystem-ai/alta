@@ -66,6 +66,7 @@ export function bindValidate(i, manifest) {
   // A space's group routed to one agent (channel.group): not written by this adapter yet; refused, never taken as a
   // connection of the bot.
   if (i.kind === "channel" && a.group !== undefined) p.push("args.group: this adapter does not route a space's group yet");
+  if (i.kind === "channel" && a.topics !== undefined) p.push("args.topics: this adapter does not give each agent a topic yet");
   // RFC 0041: where the runtime sends the messages no conversation asked for. Not written by this adapter yet: refused,
   // never taken as a connection of the bot.
   if (i.kind === "channel" && i.primary === true) p.push("primary: this adapter does not set where automatic messages go yet");

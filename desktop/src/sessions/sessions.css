@@ -176,6 +176,16 @@ a.session-pick:hover { border-color: var(--aui-color-line-strong); }
 .session-step-status[data-status="running"] { color: var(--aui-color-ink); }
 .session-step-status[data-status="failed"] { color: var(--aui-color-bad); }
 
+/* The turn that runs. */
+.session-working { align-self: flex-start; margin-left: 38px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--aui-color-ink-soft); }
+.session-working p { margin: 0; display: flex; align-items: center; gap: 10px; }
+.session-working-mark { flex: none; width: 9px; height: 9px; background: var(--aui-color-ink); animation: session-working 1.2s ease-in-out infinite alternate; }
+.session-working-time { color: var(--aui-color-muted); font-variant-numeric: tabular-nums; }
+.session-working .session-working-why { padding-left: 19px; color: var(--aui-color-muted); }
+.session-tile .session-working { margin-left: 0; }
+@keyframes session-working { from { opacity: 1; } to { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .session-working-mark { animation: none; } }
+
 /* What the agent asks. */
 .session-ask { align-self: flex-start; max-width: min(92%, 640px); margin-left: 38px; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--aui-color-ink); background: var(--aui-color-surface); }
 .session-ask-title { margin: 0; overflow-wrap: anywhere; }

@@ -29,7 +29,7 @@ import { isGeneratedStepId } from "../charts/plan-ids";
 import { installQuestChart } from "../quests/from-chart";
 import type { Value } from "../charts/values";
 import type { Chart } from "../charts/chart";
-import { HOST_CONDS, REF_HOSTS, REF_HOST_IDS, isHostCond, onHost, type Host, type HostCond } from "../platform/platform";
+import { HOST_CONDS, REF_HOSTS, REF_HOST_IDS, isHostCond, onHost, type Host, type HostCond, HOLDS } from "../platform/platform";
 import { allQuests, unavailableOn, type Game, type QuestFrom, type Step, type Text } from "../quests/standard";
 import { consentCarriers, renderable } from "../quests/from";
 
@@ -97,6 +97,10 @@ export interface InstallRow {
   optional?: { on: boolean; answer?: StepRef };
   /** Its download in megabytes and its time in minutes, both estimates. */
   size?: number; minutes?: number;
+  /** What of `size` is not downloaded when the machine has it already: `has`, a name of `HOLDS` (core/platform), and its megabytes. */
+  saves?: { has: string; size: number }[];
+  /** RFC 0051: nothing waits for it. An interface opens the app once every other line is done, this one going on behind. */
+  background?: boolean;
 }
 /**
  * How an interface draws the guide as a few screens (RFC 0018): the questions first, then one list of everything that is
@@ -116,8 +120,6 @@ export interface GuideScreens {
   beats?: { id: string; when: { step: StepRef; is: string[] } }[];
   /** How long the install takes, in words. */
   time?: Text;
-  /** RFC 0051: the step once done from which the agent answers: an interface may open it then, the rest going on behind. */
-  ready?: StepRef;
 }
 
 export const AUTO_PROOFS = new Set(["app-open", "hosted"]);
@@ -342,12 +344,19 @@ export function screensProblems(o: Onboarding): string[] {
     if (r?.when !== undefined) { ref(`${at}: when`, r.when?.step); if (!Array.isArray(r.when?.is) || !r.when.is.length) p.push(`${at}: when lists at least one answer`); }
     if (r?.optional !== undefined) { if (typeof r.optional?.on !== "boolean") p.push(`${at}: optional says on, true or false`); if (r.optional?.answer !== undefined) ref(`${at}: optional`, r.optional.answer); }
     for (const k of ["size", "minutes"] as const) if (r?.[k] !== undefined && !(typeof r[k] === "number" && r[k]! >= 0)) p.push(`${at}: ${k} must be a number`);
+    if (r?.saves !== undefined) {
+      if (!Array.isArray(r.saves) || !r.saves.length) p.push(`${at}: saves lists at least one program`);
+      else {
+        for (const x of r.saves) { if (!HOLDS.includes(x?.has)) p.push(`${at}: saves: ${String(x?.has)} is not one of ${HOLDS.join(", ")}`); if (!(typeof x?.size === "number" && x.size > 0)) p.push(`${at}: saves: size must be a number`); }
+        if (r.saves.reduce((n, x) => n + (Number(x?.size) || 0), 0) > (r.size ?? 0)) p.push(`${at}: saves more than its size`);
+      }
+    }
+    if (r?.background !== undefined && typeof r.background !== "boolean") p.push(`${at}: background is true or false`);
   });
   if (s.card !== undefined) { ref("screens.card", s.card?.name); for (const f of s.card?.facts ?? []) { text("screens.card: label", f?.label, true); for (const x of f?.steps ?? []) ref("screens.card", x); } for (const k of ["icon", "kind"] as const) if (s.card?.[k] !== undefined) ref("screens.card", s.card[k]); }
-  if (s.ready !== undefined) {
-    ref("screens.ready", s.ready);
-    if (!s.install.some(r => r?.steps?.includes(s.ready!))) p.push(`screens.ready: ${s.ready} is in no install line`);
-  }
+  const behind = s.install.findIndex(r => r?.background === true);
+  if (behind === 0) p.push("screens.install: every line is in the background: the first ones are what the app opens on");
+  if (behind > 0) for (const r of s.install.slice(behind)) if (r?.background !== true) p.push(`screens.install.${r?.id}: comes after a line in the background: those are the last ones`);
   for (const a of s.answers ?? []) {
     ref("screens.answers", a?.step);
     if ((typeof a?.is === "string") === (a?.as !== undefined)) p.push(`screens.answers: ${a?.step} takes is (an answer) or as (another question)`);

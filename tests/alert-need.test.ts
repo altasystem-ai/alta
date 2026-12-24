@@ -160,9 +160,9 @@ describe("the executor alert.connect", () => {
     expect(secretKept(TELEGRAM_TOKEN, "linux")).toBe(true);
     expect(secretKept(TELEGRAM_TOKEN, "win32")).toBe(false);
   });
-  it("is blocked without the owner's group, then without the kept token, and says which", async () => {
+  it("is blocked while nobody is paired, then without the kept token, and says which", async () => {
     let p = await engine().plan("alert.connect", { provider: "telegram" });
-    expect(p.card.blocked.en).toMatch(/Telegram group is not known yet/);
+    expect(p.card.blocked.en).toMatch(/Nobody is paired on the Telegram bot yet/);
     withGroup();
     p = await engine().plan("alert.connect", { provider: "telegram" });
     expect(p.card.blocked.en).toMatch(/does not keep the bot's token/);

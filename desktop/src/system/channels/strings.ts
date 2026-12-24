@@ -6,7 +6,6 @@ import type { Lang } from "../../i18n/strings";
 
 const EN = {
   "ch.eyebrow": "System · Channels",
-  "ch.addsUp": "The channels add up: connecting {name} takes no agent off another channel. Every agent answers on each channel connected, and a reply goes back to the channel the message was written on.",
   "ch.off": "The server of Alta OS was started without the right to install: nothing is connected from here.",
   "ch.step": "Step {n} of {of}",
   "ch.already": "{name} is already connected on this machine.",
@@ -75,14 +74,12 @@ const EN = {
   "discord.how.s5.more": "It answers with a pairing code, typed in the card below. Only that person then talks with the agents.",
   "wa.title": "Connect WhatsApp",
   "wa.lead": "The phone scans a QR code; the main agent then answers in the number's chat with itself.",
-  "wa.addsUp": "Connecting WhatsApp changes nothing on the other channels.",
   "wa.run.done": "WhatsApp is connected. The main agent answers in the number's chat with itself, and nobody else can write to it.",
   "wa.on.lead": "WhatsApp is connected. The main agent answers in the number's chat with itself, and nobody else can write to it.",
 };
 
 const FR: Record<keyof typeof EN, string> = {
   "ch.eyebrow": "Système · Canaux",
-  "ch.addsUp": "Les canaux s'additionnent : connecter {name} ne retire aucun agent d'un autre canal. Chaque agent répond sur chaque canal connecté, et une réponse repart sur le canal où le message a été écrit.",
   "ch.off": "Le serveur d'Alta OS a été démarré sans le droit d'installer : rien ne se connecte d'ici.",
   "ch.step": "Étape {n} sur {of}",
   "ch.already": "{name} est déjà connecté sur cette machine.",
@@ -151,7 +148,6 @@ const FR: Record<keyof typeof EN, string> = {
   "discord.how.s5.more": "Il répond par un code d'appairage, à saisir dans la carte ci-dessous. Seule cette personne parle ensuite avec les agents.",
   "wa.title": "Connecter WhatsApp",
   "wa.lead": "Le téléphone scanne un QR code ; l'agent principal répond ensuite dans la discussion du numéro avec lui-même.",
-  "wa.addsUp": "Connecter WhatsApp ne change rien aux autres canaux.",
   "wa.run.done": "WhatsApp est connecté. L'agent principal répond dans la discussion du numéro avec lui-même, et personne d'autre ne peut lui écrire.",
   "wa.on.lead": "WhatsApp est connecté. L'agent principal répond dans la discussion du numéro avec lui-même, et personne d'autre ne peut lui écrire.",
 };
@@ -160,7 +156,7 @@ export type Key = keyof typeof EN;
 export const t = wordsOf<Key>(EN, FR);
 
 /** A common sentence of the page (`ch.<key>`), or the channel's own (`<words>.<key>`) when it says something else there. */
-export const common = (lang: Lang, words: string, key: "addsUp" | "run.done" | "on.lead", v: Record<string, string>): string =>
+export const common = (lang: Lang, words: string, key: "run.done" | "on.lead", v: Record<string, string>): string =>
   t(lang, (Object.hasOwn(EN, `${words}.${key}`) ? `${words}.${key}` : `ch.${key}`) as Key, v);
 
 const CHANNEL_NAMES: Record<string, string> = { telegram: "Telegram", whatsapp: "WhatsApp", slack: "Slack", discord: "Discord" };
