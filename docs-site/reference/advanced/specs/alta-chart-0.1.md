@@ -164,7 +164,7 @@ installing. All are optional; a chart without them stays valid.
 previews: Preview[]                 1 to 6
 Preview {
   file: path | { en: path, fr: path }  a file of the chart: .png or .webp (512 KB at most), .opus or .mp3 (1 MB, about
-                                    30 s); one per language when it shows words (RFC 0054)
+                                    30 s); one per language when it shows words (RFC 0060)
   caption: Text                     what it shows, in a sentence that addresses nobody
   when?: When                       shown only while a value is one of a list, or a need is bound to one of its providers
 }
@@ -436,7 +436,7 @@ Value {
   suggest?: Idea | Idea[]                     text: what the field starts with; the question is still asked
          Idea = "computer.first_name" | "computer.full_name" | "answers.<key>" | "owner.<key>"
   when?: { value, is }                        asked only for these answers of another value (RFC 0058)
-  ideas?: { folders: Tablet | "$<id>" }       text: names of this machine proposed under the field (RFC 0054)
+  ideas?: { folders: Tablet | "$<id>" }       text: names of this machine proposed under the field (RFC 0060)
          Tablet = "remarkable" | "ipad"
   text:    min?, max?, pattern? (anchored, 200 characters at most)
   number:  min?, max?
@@ -469,7 +469,7 @@ Rules:
   that tests it does not hold. It names a value of this chart, a choice or a boolean, that has no `when` itself (`chart.when`).
 - A `time` (RFC 0059) is an hour of the day, `HH:MM` on 24 hours, asked with an hour picker and read in the owner's time
   zone. The hour of an automation (`schedule.daily: "$<id>"`, §9) names a value of this kind (`chart.ref-kind`).
-- `ideas` (RFC 0054) proposes, under a text field, names read on this machine when the question comes: the folders of the
+- `ideas` (RFC 0060) proposes, under a text field, names read on this machine when the question comes: the folders of the
   tablet, named or the answer of a choice (`"$delivery-target"`). One pressed fills the field; any other name can be
   typed. Nothing is written, and with no answer in time the field stays alone (`chart.value-ideas`).
 - `groups` (RFC 0055) puts values that go together under one title. With `ask`, an add screen asks them on one screen, in
@@ -2250,7 +2250,8 @@ is open; when that page goes away before the end of the install, it asks the ser
 /api/charts/drive { id, space? }`, capability `install`, answered 202 at once, 404 `NotInstalled` when the instance
 has no release). The server then runs the steps left the same way as for an automatic update: each step that has a
 `run`, needs no input and whose proof fails, one after the other, after the run going ends, until one does not
-succeed; that step, and every step that asks for an input, waits for the owner as a card.
+succeed; that step, and every step that asks for an input, waits for the owner as a card. A step still going when
+the page left (its run, or the job the run left going, such as a download) is followed, never started a second time.
 
 **Written at the consent.** A chart installed through a renderer of its plan (its generated steps, or an app's steps that render them) gets its release
 record when the owner agrees at the `consent` step (`POST /api/charts/consent`), before any part runs: revision 1,

@@ -30,7 +30,7 @@ export interface Value {
   from?: string | string[];
   /** What the field starts with, the first that has an answer: `computer.<key>`, `answers.<key>` or `owner.<key>`. Still asked. */
   suggest?: string | string[];
-  /** Names of this machine proposed under the field (RFC 0054): the folders of a tablet, named or the answer of a choice ("$target"). */
+  /** Names of this machine proposed under the field (RFC 0060): the folders of a tablet, named or the answer of a choice ("$target"). */
   ideas?: { folders: string };
   min?: number; max?: number; pattern?: string;
   choices?: Choice[];

@@ -30,7 +30,7 @@ export interface ChartListing {
   icon?: string;
   previews: ListedPreview[];
   resources?: Resources;
-  /** What its parts download is on this machine already (`parts[].downloads`, RFC 0054): the server says it. */
+  /** What its parts download is on this machine already (`parts[].downloads`, RFC 0060): the server says it. */
   downloaded?: true;
   /** The charts installed first (`requires.charts`), in order; `optional`: only when the owner wants it. */
   /** `when`: the answer that asks for it, as the chart writes it (a value of the chart). */

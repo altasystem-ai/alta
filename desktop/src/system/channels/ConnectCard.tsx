@@ -20,6 +20,8 @@ const CONNECT = "channel.connect";
 export const PAIR = "channel.pair-approve";
 /** The executor that gives each agent its topic in the owner's group. */
 export const TOPICS = "channel.topics";
+/** The executor that gives the main agent access to the owner's own messages, or takes it back. */
+export const READ = "channel.read";
 /** The executor that gives each agent its private channel in the owner's workspace. */
 export const ROOMS = "channel.rooms";
 
@@ -41,7 +43,7 @@ export const readyOf = (s: RunS, again = false): boolean => s.state === "done" |
 
 export function ConnectCard({ client, lang, args, inputs, onReady, executor = CONNECT, again = false, start = false, wait = false, values, onState }: {
   client: AltaClient; lang: string; args: Record<string, unknown>; inputs: readonly ConnectInput[];
-  onReady: (ready: boolean) => void; executor?: typeof CONNECT | typeof PAIR | typeof TOPICS | typeof ROOMS; again?: boolean;
+  onReady: (ready: boolean) => void; executor?: typeof CONNECT | typeof PAIR | typeof TOPICS | typeof ROOMS | typeof READ; again?: boolean;
   /** The person already asked for it with a button of the page: it starts by itself once planned, with no second press. */
   start?: boolean;
   /** The run as it goes, for steps that show a part of it themselves (WhatsApp: its QR code). */

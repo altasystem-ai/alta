@@ -324,7 +324,7 @@ export function catalog(host, space, demo) {
   });
 }
 
-/** What its parts download is on this machine already (`parts[].downloads`, RFC 0054): only looked for, never read. */
+/** What its parts download is on this machine already (`parts[].downloads`, RFC 0060): only looked for, never read. */
 function downloaded(c) {
   const files = (Array.isArray(c?.parts) ? c.parts : []).flatMap(p => (Array.isArray(p?.downloads) ? p.downloads : []));
   return files.length > 0 && files.every(f => !pathProblems(f).length && existsSync(resolvePath(f)));

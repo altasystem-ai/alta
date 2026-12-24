@@ -1844,7 +1844,7 @@
             "folders"
           ],
           "additionalProperties": false,
-          "description": "Text: names of this machine proposed under the field; another one can still be typed (RFC 0054). `folders`: the folders of a tablet, `remarkable` or `ipad`, or of the one a choice value names (`$<id>`)."
+          "description": "Text: names of this machine proposed under the field; another one can still be typed (RFC 0060). `folders`: the folders of a tablet, `remarkable` or `ipad`, or of the one a choice value names (`$<id>`)."
         },
         "min": {
           "type": "number",
@@ -2837,6 +2837,7 @@
             "channel.group",
             "channel.topics",
             "channel.rooms",
+            "channel.read",
             "alert.connect",
             "transcription.connect",
             "browser.signin",

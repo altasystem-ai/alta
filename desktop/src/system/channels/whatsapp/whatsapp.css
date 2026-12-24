@@ -9,3 +9,10 @@
 .wa-qr { margin: 0; display: flex; flex-direction: column; gap: 12px; }
 .wa-qr img { width: 300px; max-width: 100%; height: auto; background: #fff; image-rendering: pixelated; }
 .channels-panel[data-part="wa-next"] { margin: 12px 0; max-width: 760px; }
+/* A line to tick: the box, its words, and what goes with them at the end of the line. */
+.wa-check { display: flex; align-items: baseline; gap: 12px; cursor: pointer; }
+.wa-check input { flex: none; accent-color: var(--aui-color-ink); }
+.wa-check > .spaces-hint:last-child, .wa-row > .spaces-hint:last-child { margin-left: auto; }
+.wa-read > span { display: flex; flex-direction: column; gap: 4px; }
+.wa-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.wa-aside { max-height: 360px; overflow-y: auto; }
