@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { calls, launchServer, sandboxEnv, type Running } from "./helpers/server";
 import { chartFiles, chartIdOf, draftProblems, scheduleOf, skillsWith, slugOf, sourcesProblems, type AgentDraft } from "../core/agents/draft";
-import { agentsText, openingContext } from "../core/agents/conversation";
+import { openingContext } from "../core/agents/conversation";
 import { checkChart } from "../core/charts/chart";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -76,22 +76,28 @@ describe("the chart it makes", () => {
   });
 });
 
-it("the agent is told the commands, to ask one thing at a time, and never to propose an hour", () => {
-  const c = openingContext({ id: "abcd1234", language: "French", file: "/h/abcd1234.json", agents: agentsText([{ id: "spirit-guide", title: "Guide", summary: "Une pratique." }]) });
-  for (const s of ["- spirit-guide: Guide. Une pratique.", "Write the draft in /h/abcd1234.json", "alta-agent skills abcd1234", "alta-agent look abcd1234", "alta-agent save abcd1234", "one short question at a time", "Never propose an hour", "in French"]) expect(c).toContain(s);
+it("the agent is told what exists, to ask one thing at a time, and never to propose an hour", () => {
+  const c = openingContext({ language: "French", file: "/h/abcd1234.json", agents: [{ id: "spirit-guide", title: "Guide", summary: "Une pratique." }], skills: [{ id: "spirit-guide/yoga", summary: "Yoga." }] });
+  for (const s of ["- spirit-guide: Guide. Une pratique.", "- spirit-guide/yoga: Yoga.", "to /h/abcd1234.json", "one short question at a time", "Never propose an hour", "in French"]) expect(c).toContain(s);
 });
 
 describe("on the fake runtime", () => {
-  let hub: Server, srv: Running, home: string, env: Record<string, string>, id: string;
+  let hub: Server, srv: Running, home: string, env: Record<string, string>, id: string, session: string;
   const skill = (name: string) => `---\nname: ${name}\ndescription: What ${name} is.\n---\n\n# ${name}\n`;
   const call = async (method: string, path: string, body?: unknown) => {
     const r = await fetch(srv.base + path, { method, headers: { "X-Alta-Token": "test-token", ...(body ? { Origin: srv.base, "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
     return { status: r.status, body: await r.json() as any };
   };
-  const agent = (...args: string[]) => new Promise<{ code: number; out: string }>(done => {
-    execFile("python3", ["-I", join(ROOT, "engine/scripts/run/alta-agent"), ...args], { env: { ...process.env, HOME: home } }, (e, out, err) => done({ code: e ? Number(e.code) : 0, out: out + err }));
-  });
-  const write = (d: unknown) => { mkdirSync(join(home, ".local/share/alta/agent-drafts"), { recursive: true }); writeFileSync(join(home, ".local/share/alta/agent-drafts", `${id}.json`), JSON.stringify(d)); };
+  /** The agent writes its draft; what it is told once Alta has checked it (`checked`, on the same home as the server). */
+  const wrote = (d: unknown) => {
+    const dir = join(home, ".local/share/alta/agent-drafts");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, `${id}.json`), typeof d === "string" ? d : JSON.stringify(d));
+    return new Promise<string>((done, fail) => {
+      const code = `const { checked } = await import(${JSON.stringify(join(ROOT, "server/agents/drafts.mjs"))}); console.log(await checked(${JSON.stringify(session)}) ?? "nothing"); process.exit(0)`;
+      execFile(process.execPath, ["--input-type=module", "-e", code], { env: { ...process.env, ...env } }, (e, out, err) => (e ? fail(new Error(err)) : done(out)));
+    });
+  };
 
   beforeAll(async () => {
     hub = createServer((q, r) => {
@@ -101,7 +107,7 @@ describe("on the fake runtime", () => {
     });
     await new Promise<void>(ok => hub.listen(0, "127.0.0.1", ok));
     const files = (slug: string, more: any[] = []) => [{ path: "SKILL.md", sha256: createHash("sha256").update(skill(slug)).digest("hex") }, ...more];
-    env = sandboxEnv(undefined, { ALTA_SANDBOX_HANDSHAKE: "1", ALTA_CLAWHUB: `http://127.0.0.1:${(hub.address() as any).port}`, FAKE_OPENCLAW_HUB: JSON.stringify({
+    env = sandboxEnv(undefined, { ALTA_CLAWHUB: `http://127.0.0.1:${(hub.address() as any).port}`, FAKE_OPENCLAW_HUB: JSON.stringify({
       breath: { files: files("breath"), decision: "pass", status: "clean" }, scripted: { files: files("scripted", [{ path: "run.sh", sha256: "0" }]), decision: "pass", status: "clean" },
       doubtful: { files: files("doubtful"), decision: "fail", status: "suspicious" }, swapped: { files: files("swapped"), decision: "pass", status: "clean" } }) });
     home = realpathSync(env.ALTA_USER_HOME);
@@ -110,7 +116,7 @@ describe("on the fake runtime", () => {
     srv = await launchServer(["--allow-ask", "--allow-install", "--allow-setup"], { env, home });
     const r = await call("POST", "/api/agents/drafts", { space: "default" });
     expect(r.status).toBe(201);
-    id = r.body.id;
+    ({ id, session } = r.body);
   }, 60000);
   afterAll(async () => { await srv?.stop(); hub?.close(); });
 
@@ -122,33 +128,29 @@ describe("on the fake runtime", () => {
     expect(s.body.items.map((i: any) => i.kind)).not.toContain("owner");
   });
 
-  it("lists the real agents and skills, and refuses a name it did not list", async () => {
+  it("refuses a name that does not exist, and shows where a file stops being JSON", async () => {
     expect((await call("GET", `/api/agents/drafts/${id}`)).body.looked).toMatchObject([{ what: "agents" }]);
-    expect((await agent("skills", id)).out).toContain("- spirit-guide/yoga:");
-    write({ ...DRAFT(), from: "zen-master" });
-    const no = await agent("save", id);
-    expect(no.code).toBe(1);
-    expect(no.out).toMatch(/^NOT SAVED\nfrom: "zen-master"/);
+    expect(await wrote({ ...DRAFT(), from: "zen-master" })).toMatch(/^Your draft is NOT kept[^]*from: "zen-master" is not an agent of the list/);
+    expect(await wrote('{\n "name": "Guide"\n "role": "x"\n}')).toMatch(/NOT kept[^]*not JSON[^]*It stops here:\n "name": "Guide"\n/);
+    expect(await wrote({ ...DRAFT(), skills: ["@ann/breath"] })).toContain("is not a skill Alta listed");
     expect((await call("GET", `/api/agents/drafts/${id}`)).body.draft).toBeNull();
-    expect((await agent("save", "zzzzzzzz")).out).toContain("no such draft");
   });
 
-  it("a public skill is looked at before it is kept: text only, clean, and the very file that was checked", async () => {
-    const f = await agent("skills", id, "breath");
-    expect(f.out).toContain("- @ann/breath");
-    expect((await agent("skills", id, "nothing-here")).out).toMatch(/^Nothing on ClawHub/);
-    expect((await agent("look", id, "@ann/unseen")).out).toContain("was not found here");
-    expect((await agent("look", id, "@ann/breath")).out).toContain("It can be added");
-    expect((await agent("look", id, "@ann/scripted")).out).toContain("Set aside: it holds files that are not text");
-    expect((await agent("look", id, "@ann/doubtful")).out).toContain("Set aside: the check of its registry");
-    expect((await agent("look", id, "@ann/swapped")).out).toContain("is not the file ClawHub checked");
-    write({ ...DRAFT(), skills: ["@ann/scripted"] });
-    expect((await agent("save", id)).out).toMatch(/NOT SAVED\nskills: @ann\/scripted is set aside/);
+  it("words to search: only the public skills that are text, found clean, and the very file that was checked", async () => {
+    const f = await wrote({ ...DRAFT(), search: "breath" });
+    expect(f).toMatch(/^Your draft is kept[^]*1 can be added[^]*- @ann\/breath, version/);
+    const none = await wrote({ ...DRAFT(), search: "scripted" });
+    expect(none).toContain("nothing that can be added. 1 more set aside");
+    for (const s of ["doubtful", "swapped", "nothing-here"]) expect(await wrote({ ...DRAFT(), search: s })).toContain("nothing that can be added");
+    expect(await wrote({ ...DRAFT(), skills: ["@ann/scripted"] })).toContain("is not a skill Alta listed");
+    expect((await call("GET", `/api/agents/drafts/${id}`)).body.draft).not.toHaveProperty("search");
   });
 
-  it("kept, the page reads it in words; the books of a skill to make are said beside it", async () => {
-    write({ ...DRAFT(), from: "spirit-guide", skills: ["spirit-guide/yoga", "@ann/breath", { from: "sources", subject: "Méditation", person: "Joe Dispenza", purpose: "guider des méditations" }] });
-    expect(await agent("save", id)).toEqual({ code: 0, out: "SAVED\n" });
+  it("kept after the agent's answer, the page reads it in words; the books of a skill to make are said beside it", async () => {
+    const file = join(home, ".local/share/alta/agent-drafts", `${id}.json`);
+    writeFileSync(file, JSON.stringify({ ...DRAFT(), from: "spirit-guide", skills: ["spirit-guide/yoga", "@ann/breath", { from: "sources", subject: "Méditation", person: "Joe Dispenza", purpose: "guider des méditations" }] }));
+    expect((await call("POST", `/api/sessions/${encodeURIComponent(session)}/send`, { text: "Oui." })).status).toBe(202);
+    for (const end = Date.now() + 15000; existsSync(file) && Date.now() < end;) await new Promise(x => setTimeout(x, 100));
     const d = (await call("GET", `/api/agents/drafts/${id}`)).body;
     expect(d).toMatchObject({ state: "ready", draft: { name: "Guide spirituel", from: { id: "spirit-guide" } } });
     expect(d.skills.slice(-3).map((s: any) => s.origin)).toEqual(["alta", "public", "sources"]);
@@ -170,7 +172,7 @@ describe("on the fake runtime", () => {
     expect(readFileSync(join(own, "agents/guide-spirituel/BASE-SOUL.md"), "utf8")).toContain("spirit guide");
     expect(d).toMatchObject({ chart: "guide-spirituel", state: "created" });
     expect(calls(home).some(c => c.bin === "openclaw" && c.argv.join(" ").includes("guide-spirituel"))).toBe(true);
-    expect((await agent("save", id)).out).toContain("this agent is created");
+    expect(await wrote(DRAFT())).toBe("nothing\n");
   }, 60000);
 
   it("without the right to talk or to install, nothing starts", async () => {

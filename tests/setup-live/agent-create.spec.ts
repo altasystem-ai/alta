@@ -1,8 +1,8 @@
 // Making an agent by talking, in Alta OS's own page: the card of the tab Team opens a conversation; the draft fills in
-// beside it as the agent keeps it (`alta-agent save`, played here by its own hand); the books of a skill to make are
+// beside it as the agent keeps it (the file it writes, written here in its place); the books of a skill to make are
 // given in three ways; the button creates the agent and offers to try it. Its own server and home, on the fakes.
 import { expect, test } from "@playwright/test";
-import { execFileSync, spawn, type ChildProcess } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -20,7 +20,7 @@ test.beforeAll(async () => {
   writeFileSync(join(home, ".config/alta/system.toml"), 'target = "m-test01"\nlanguage = "French"\n');
   mkdirSync(join(home, "Livres"));
   server = spawn("node", ["server/server.mjs", "--port", String(port), "--allow-ask", "--allow-install", "--allow-setup", "--allow-flows", "--ui", join(process.env.ALTA_E2E_SETUP_HOME!, "ui")],
-    { env: { ...process.env, ...sandbox(home), ALTA_TOKEN: token, ALTA_SANDBOX_HANDSHAKE: "1" }, stdio: "ignore" });
+    { env: { ...process.env, ...sandbox(home), ALTA_TOKEN: token }, stdio: "ignore" });
   await expect.poll(() => fetch(`${base}/index.html`).then(r => r.ok, () => false), { timeout: 30_000 }).toBe(true);
 });
 test.afterAll(async () => {
@@ -28,12 +28,6 @@ test.afterAll(async () => {
   server.kill(); await gone;
   rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 });
-
-/** What the agent does in its conversation: writes the draft, then has Alta check and keep it. */
-function save(id: string, draft: unknown) {
-  writeFileSync(join(home, ".local/share/alta/agent-drafts", `${id}.json`), JSON.stringify(draft));
-  return execFileSync("python3", ["-I", "engine/scripts/run/alta-agent", "save", id], { env: { ...process.env, HOME: home }, encoding: "utf8" });
-}
 
 test("from the card of the team to an agent that can be tried", async ({ page }) => {
   test.setTimeout(120_000);
@@ -55,7 +49,10 @@ test("from the card of the team to an agent that can be tried", async ({ page })
   const draft = { name: "Guide spirituel", emoji: "🌙", role: "Accompagner une pratique de méditation", from: "spirit-guide", how: "Calme et chaleureux.",
     tasks: [{ title: "Méditation du matin", at: "07:00", do: "Proposer une méditation." }, { title: "Point de la semaine", at: "18:00", days: ["sun"], do: "Faire le point." }],
     skills: ["spirit-guide/yoga", { from: "sources", subject: "Méditation", person: "Joe Dispenza", purpose: "Guider des méditations" }], deliver: "alta" };
-  expect(save(id, draft)).toBe("SAVED\n");
+  // The agent's own hand: its draft in the file it was given, checked by Alta after its answer to these words.
+  writeFileSync(join(home, ".local/share/alta/agent-drafts", `${id}.json`), JSON.stringify(draft));
+  await page.locator("#sessions textarea").fill("Un guide spirituel.");
+  await page.keyboard.press("Enter");
   await expect(panel.locator(".agent-id b")).toHaveText("Guide spirituel");
   await expect(panel).toContainText("Méditation du matin, chaque jour à 7:00");
   await expect(panel).toContainText("Point de la semaine, dimanche à 18:00");

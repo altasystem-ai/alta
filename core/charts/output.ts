@@ -151,20 +151,26 @@ export function outputProblems(c: { kind?: unknown; output?: unknown; automation
   return out;
 }
 
-/** What keeps an agent of the chart from running `alta-output`, or null (the main agent, or tools that allow it). */
-export function cannotRun(agents: unknown, id: unknown): string | null {
+/**
+ * What keeps an agent of the chart from writing a file, and from running `alta-output` when it has to (`command`), or null:
+ * the main agent, or tools that allow it.
+ */
+export function cannotRun(agents: unknown, id: unknown, command = true): string | null {
   const a = (Array.isArray(agents) ? agents : []).find(x => isObj(x) && x.id === id);
   const p = isObj(a) && isObj(a.permissions) ? a.permissions : {};
-  if (isObj(p.exec)) return `${id} runs \`alta-output\`: it has no \`permissions.exec\``;
+  if (command && isObj(p.exec)) return `${id} runs \`alta-output\`: it has no \`permissions.exec\``;
   const allow = isObj(p.tools) && Array.isArray(p.tools.allow) ? p.tools.allow as unknown[] : null;
-  const missing = allow ? ["fs.read", "fs.write", "shell.run"].filter(t => !allow.includes(t)) : [];
-  return missing.length ? `${id} writes a file and runs \`alta-output\`: its tools allow ${missing.join(", ")}` : null;
+  const missing = allow ? ["fs.read", "fs.write", ...(command ? ["shell.run"] : [])].filter(t => !allow.includes(t)) : [];
+  return missing.length ? `${id} writes a file${command ? " and runs `alta-output`" : ""}: its tools allow ${missing.join(", ")}` : null;
 }
 
 /** The command of the engine that makes an edition of an installed chart. `space`: absent for the machine and `default`. */
 export const outputCommand = (verb: "show" | "save" | "start" | "make", chart: string, a: { edition?: string; space?: string } = {}): string =>
   ["alta-output", verb, chart, a.edition, a.space && `--space ${a.space}`].filter(Boolean).join(" ");
 
-/** The sentences put before the message of an automation that makes an edition. */
+/**
+ * The sentences put before the message of an automation that makes an edition. How to run a command is said: a runtime may
+ * keep the tool that does it out of the list the model reads.
+ */
 export const editionLine = (chart: string, edition: string, space?: string): string =>
-  `Before anything else, run \`${outputCommand("start", chart, { edition, space })}\` and follow what it prints: it says what the owner asked for, what to write and in which file. Once it is written, run \`${outputCommand("make", chart, { edition, space })}\`: it makes the result and prints where it is. Never lay it out by hand.`;
+  `Two commands of this machine do the layout. They are programs, not tools: run them with your tool that runs shell commands (\`exec\`, \`shell\` or \`terminal\`; when it is not in your list, call it by that name or search your tools for it). Before anything else, run \`${outputCommand("start", chart, { edition, space })}\` and follow what it prints: it says what the owner asked for, what to write and in which file. Once it is written, run \`${outputCommand("make", chart, { edition, space })}\`: it makes the result and prints where it is. Never lay it out by hand.`;

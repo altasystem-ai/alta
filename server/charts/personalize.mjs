@@ -1,7 +1,7 @@
 // What the owner wants from an installed chart (`personalize`, docs/standards/alta-chart-0.1.md §9a, RFC 0056): once the
 // chart is Ready, a conversation opens with the agent the chart names (the machine's main agent when it names none).
-// The agent asks, writes a draft, and `alta-output save` checks it before it keeps it in one file of the owner's, the
-// chart's preferences, which the chart's automations follow. Without an answer the chart works with its defaults.
+// The agent asks and writes a draft; after each of its answers the draft is checked here (`alta-output save`) before it is
+// kept in one file of the owner's, the chart's preferences, which the chart's automations follow. Without an answer the chart works with its defaults.
 //
 //   personalized(id, space)         { chart, space, text, path, saved, editions?, notes? } of an installed chart that
 //                                   declares it, or null: the owner's words, and what each edition of its output (§9b)
@@ -9,6 +9,7 @@
 //   writePreferences(id, space, t)  the owner's own edit of the words; null: the defaults again, all of it
 //   reminder(session)               what is kept now, given to the agent with each later text of its conversation
 //   conversation(id, space)         { session } the chart's conversation, opened when there is none
+//   checked(session)                the draft its agent just wrote, checked and kept or not: what the agent is told of it
 //   openWaiting()                   opens the conversation of each chart that became Ready and never had one
 //   forgetPersonalized(id, scope)   a chart that is forgotten: installed again, it asks again
 //
@@ -70,11 +71,17 @@ function parts(raw) {
   return m ? { head: m[0].trim(), text: raw.slice(m[0].length).trim() } : { head: "", text: raw.trim() };
 }
 
+/** The engine's command, for an installed chart. */
+async function altaOutput(f, verb, ...more) {
+  const space = namedSpace(f.c.release);
+  return runProgram(join(engineRoot(), "engine/scripts/run/alta-output"), [verb, f.id, ...(space ? ["--space", space] : []), ...more], { timeoutMs: 90_000, env: { ...await engineEnv(), HOME } });
+}
+const draftOf = f => join(HOME, PZ.draftPath(f.id, namedSpace(f.c.release)));
+
 /** What each edition of the chart's output holds now, or {} when the chart has none or the engine does not say. */
 async function editionsOf(f) {
   if (!OUT.outputOf(f.c.raw)) return {};
-  const space = namedSpace(f.c.release);
-  const r = await runProgram(join(engineRoot(), "engine/scripts/run/alta-output"), ["show", f.id, ...(space ? ["--space", space] : []), "--json"], { timeoutMs: 20_000, env: { ...await engineEnv(), HOME } });
+  const r = await altaOutput(f, "show", "--json");
   try { const d = JSON.parse(r.stdout); return { editions: d.editions, ...(d.notes.length ? { notes: d.notes } : {}) }; } catch { return {}; }
 }
 
@@ -96,17 +103,37 @@ export async function writePreferences(id, space, text) {
   return personalized(id, space);
 }
 
-/** The reminder of a conversation that settles a chart, or undefined for any other session. */
-export async function reminder(session) {
+/** The chart a conversation settles, or undefined for any other session. */
+function settledBy(session) {
   const key = Object.entries(readMarks()).find(([, m]) => m?.session === session)?.[0];
   if (!key) return undefined;
-  const at = key.lastIndexOf("/"), f = find(key.slice(at + 1), key.slice(0, at));
+  const at = key.lastIndexOf("/");
+  return find(key.slice(at + 1), key.slice(0, at)) ?? undefined;
+}
+
+export async function reminder(session) {
+  const f = settledBy(session);
   if (!f) return undefined;
-  const o = { space: namedSpace(f.c.release) };
+  given.delete(session);
   let when = null;
   try { when = statSync(f.path).mtime; } catch { /* nothing kept */ }
-  return G.goalReminder({ show: OUT.outputCommand("show", f.id, o), save: OUT.outputCommand("save", f.id, o),
-    now: when ? `What is kept for ${titleOf(f.c)} was last saved at ${when.toISOString()}; it is now ${new Date().toISOString()}.` : `Nothing is kept yet for ${titleOf(f.c)}: its defaults apply.` });
+  return G.goalReminder({ draft: draftOf(f), now: when ? `What is kept for ${titleOf(f.c)} was last saved at ${when.toISOString()}; it is now ${new Date().toISOString()}.` : `Nothing is kept yet for ${titleOf(f.c)}: its defaults apply.` });
+}
+
+/** How many drafts in a row are checked before the owner's next words: an agent that keeps writing ends there. */
+const CHECKS_MAX = 4;
+const given = new Map();
+export async function checked(session) {
+  const f = settledBy(session), draft = f && draftOf(f);
+  if (!f || !existsSync(draft)) return undefined;
+  const r = await altaOutput(f, "save"), ok = r.code === 0;
+  const n = (given.get(session) ?? 0) + 1;
+  given.set(session, n);
+  if (!ok && n >= CHECKS_MAX) {
+    for (const x of [draft, draft.replace(/\.md$/, ".blocks")]) rmSync(x, { recursive: true, force: true });
+    console.error(`chart ${f.id}: its agent wrote ${n} drafts in a row and the last does not hold; what was kept stays`);
+  }
+  return n > CHECKS_MAX ? undefined : G.goalChecked({ ok, answer: r.stdout || r.stderrTail.join("\n"), draft, then: PZ.THEN, last: n === CHECKS_MAX });
 }
 
 const store = async () => (await import("../sessions/index.mjs")).sessions;
@@ -124,7 +151,9 @@ async function start(f, key) {
   const s = await store();
   const file = inside(f.c.folder, f.p.about);
   const language = renderValues(f.scope).language;
-  const context = PZ.openingContext({ chart: f.id, space: namedSpace(f.c.release), title: titleOf(f.c, language), about: file ? readFileSync(file, "utf8") : "", language, preferences: readPreferences(f.path) });
+  const form = await altaOutput(f, "show", "--draft");
+  if (form.code !== 0) throw new Error(`alta-output: ${form.stderrTail.at(-1) ?? "no answer"}`);
+  const context = PZ.openingContext({ title: titleOf(f.c, language), about: file ? readFileSync(file, "utf8") : "", draft: draftOf(f), form: form.stdout, language });
   let ended = false;
   const done = ok => {
     running.delete(key);

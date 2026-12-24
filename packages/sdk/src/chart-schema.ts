@@ -271,7 +271,7 @@ export const CHART_ROOT: Schema = {
     events: d("The events it says, 1 to 32: names and facts, never content. A flow may start on one (`on`).", arr(ref("chartEvent"), { minItems: 1, maxItems: MAX_CHART_EVENTS })),
     personalize: d("What an agent settles with the owner in a conversation once the chart is installed. What they want is checked and kept in one file, the chart's preferences, which its automations follow each time they run.", obj({
       about: d("A `.md` file of the chart, 4,000 characters at most, in English: what the chart does by default, what the agent should learn (no fixed question), and what it may offer to try.", str({ pattern: "^[^/].*\\.md$" })),
-      agent: d("The agent of the chart that holds the conversation; its tools allow `fs.read`, `fs.write` and `shell.run`. Absent: the machine's main agent.", str({ minLength: 1 })),
+      agent: d("The agent of the chart that holds the conversation; its tools allow `fs.read` and `fs.write`. Absent: the machine's main agent.", str({ minLength: 1 })),
     }, ["about"])),
     output: d("What it makes (a brief, a digest, a report): named sections, each of a block type of Alta's. A model fills them with data; Alta checks, lays out, counts the pages and cuts. A chart that sends a plain message does not need it.", obj({
       renderings: d("What it can be made as: a printed `page` (PDF), a `message`, a `speech` (the text to say aloud).", arr({ enum: [...RENDERINGS] }, { minItems: 1, uniqueItems: true })),

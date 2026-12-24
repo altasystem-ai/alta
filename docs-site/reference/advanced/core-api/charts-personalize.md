@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/personalize.ts"><code>core/charts/personalize.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The personalisation of a chart (`personalize`, docs/standards/alta-chart-0.1.md §9a, RFC 0056). An install asks what must be fixed before anything runs (needs, values). What the owner wants from the chart is settled after it, in a conversation: an agent asks, writes a draft, and Alta checks it before it keeps it (`alta-output save`) in one file, the chart's preferences, which the chart's automations read each time they run. Pure: the rules, where the file is, and the words given to the agent.
+The personalisation of a chart (`personalize`, docs/standards/alta-chart-0.1.md §9a, RFC 0056). An install asks what must be fixed before anything runs (needs, values). What the owner wants from the chart is settled after it, in a conversation: an agent asks and writes a draft, which Alta checks (`alta-output save`) before it keeps it in one file, the chart's preferences, which the chart's automations read each time they run. Pure: the rules, where the file is, and the words given to the agent.
 
 **Standards that cite this file**: No standard page cites this file yet.
 
@@ -72,6 +72,14 @@ Where the preferences of an instance are, from the owner's home folder. `space`:
 const preferencesPath = (chart: string, space?: string): string => …
 ```
 
+### `draftPath` <Badge type="info" text="const" />
+
+Where the agent writes the draft of it, with the programs of its sections beside it in `<chart>.blocks/`.
+
+```ts
+const draftPath = (chart: string, space?: string): string => …
+```
+
 ### `firstLines` <Badge type="info" text="function" />
 
 The sentences put before the message of an automation: how to make its edition of the chart's `output` (§9b, which gives
@@ -81,12 +89,20 @@ the owner's words too), else, for a chart that is personalised, to read its pref
 function firstLines(c: { id?: unknown; personalize?: unknown }, au: { edition?: unknown }, path: string, space?: string): string
 ```
 
-### `openingContext` <Badge type="info" text="function" />
+### `THEN` <Badge type="info" text="const" />
 
-The purpose given to the agent, and what is kept now.
+What follows once what the owner wants is kept.
 
 ```ts
-function openingContext(a: { chart: string; space?: string; title: string; about: string; language?: string; preferences?: string }): string
+const THEN = "Say in one sentence what changes. When you were given something to offer to try, offer it."
+```
+
+### `openingContext` <Badge type="info" text="function" />
+
+The purpose given to the agent. `form`: what `alta-output show --draft` prints; `draft`: the file it names.
+
+```ts
+function openingContext(a: { title: string; about: string; draft: string; form: string; language?: string }): string
 ```
 
 ### `personalizeLines` <Badge type="info" text="const" />

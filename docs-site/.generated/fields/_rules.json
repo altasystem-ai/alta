@@ -759,7 +759,7 @@
   "id": "chart.personalize",
   "standard": "chart",
   "space": "protocol",
-  "summary": "`personalize` names no .md file of the chart, a file that is empty or longer than 4,000 characters, or an agent that is not the chart's or cannot write a file and run a command; or it is on a bundle or on a chart installed in a project.",
+  "summary": "`personalize` names no .md file of the chart, a file that is empty or longer than 4,000 characters, or an agent that is not the chart's or cannot read and write a file; or it is on a bundle or on a chart installed in a project.",
   "anchor": "chart-personalize"
  },
  {

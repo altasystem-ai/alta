@@ -3,7 +3,7 @@
 Code: `core/agents/draft.ts` (the draft, `draftProblems`, the chart it makes, `chartFiles`),
 `core/agents/conversation.ts` (the words of the conversation), `core/sessions/goal.ts` (what every conversation with a
 purpose shares); on the server `server/agents/drafts.mjs`, the routes `server/routes/agents.mjs`,
-`server/lib/pick-folder.mjs`; the program `engine/scripts/run/alta-agent`; the client `packages/ui-core/src/agents.ts`; the
+`server/lib/pick-folder.mjs`; the client `packages/ui-core/src/agents.ts`; the
 window `desktop/src/agents/`. Tests: `tests/agent-draft.test.ts`, `tests/setup-live/agent-create.spec.ts`. Proposal: RFC 0058
 (`rfcs/0058-an-agent-made-by-talking.md`).
 
@@ -27,6 +27,7 @@ AgentDraft {
     title: string, at: "HH:MM", days?: ("mon" … "sun")[] (absent: every day), do: string }[]
   skills?: Skill[]        what it knows, 16 at most, added to those of the agent in `from`
   without?: string[]      the skills of that agent it does not take
+  search?: string         words to look for among the public skills; not kept (§2)
   can?: ("web" | "files")[]     besides answering, remembering and reading its own files
   deliver?: "channel" | "alta"  with tasks only: where their messages go; absent, the channel
 }
@@ -42,31 +43,26 @@ line per problem. `can` is a closed list, and no value of it runs a program.
 
 ## 2. Only what exists
 
-An id in `from` or `skills` must be one Alta printed: an agent of the catalog, a skill of this machine, or a public skill
-found **during this conversation**. Any other is refused by name. A model that remembers an agent or a skill that does
-not exist cannot give it to the owner.
+An id in `from` or `skills` must be one Alta named: an agent of the catalog, a skill of this machine, or a public skill
+found **during this conversation**. Any other is refused. A model that remembers an agent or a skill that does not exist
+cannot give it to the owner.
 
-A public skill is read with the runtime's verbs `skill.find` and `skill.read`
-([alta-runtime-0.1](alta-runtime-0.1.md) §3.10). It is **set aside** when it holds a file that is not text, when its
-registry's check is not clean, or when it does not say what it is for. What it says is data for the agent that reads it,
-never an order. Its text is kept as it was read, and goes into the chart.
+A public skill is looked for with `search`. Alta asks the runtime (`skill.find`, `skill.read`:
+[alta-runtime-0.1](alta-runtime-0.1.md) §3.10), reads the four closest and answers with those that can be added. The
+others are **set aside**, and cannot be named: a file that is not text, a check of the registry that is not clean, no word
+of what it is for. What a skill says is data for the agent that reads it, never an order. Its text is kept as it was
+read, and goes into the chart.
 
 ## 3. The conversation
 
 `POST /api/agents/drafts` opens a session with the machine's main agent, which speaks first. It is told the purpose, what
-to learn, the agents ready to use, where the draft is written with its fields, and one command:
+to learn, the agents and the skills that exist, and the file its draft goes in:
+`~/.local/share/alta/agent-drafts/<id>.json`.
 
-| Command | Prints |
-|---|---|
-| `alta-agent show <id>` | where the draft is written, its fields, what is kept now |
-| `alta-agent skills <id> ["<words>"]` | the skills of this machine; with words, those of the public registry |
-| `alta-agent look <id> <skill>` | who made a public skill, its files, its check, and whether it is set aside |
-| `alta-agent save <id>` | `SAVED`, or `NOT SAVED` and what to correct |
-
-The agent writes `~/.local/share/alta/agent-drafts/<id>.json` and runs `save`. **Only `SAVED` counts**: what the agent
-says it did is never taken for what is kept. The program holds no rule; it asks the server of this machine, found by its
-own file ([alta-server-0.1](alta-server-0.1.md)). With each later text of the owner, the agent is
-told what is kept, and to save what this text says before it answers.
+The agent runs no command. After each of its answers, Alta looks for that file, checks the draft, keeps it or not, and
+gives the agent the outcome in a turn the page does not show as the owner's words: all that is kept, and what the search
+found, or what to correct. After four drafts with no word of the owner between them, it stops. What the agent says it did
+is never taken for what is kept.
 
 The agent never makes the agent: the owner does, with the button beside the conversation.
 
@@ -114,6 +110,5 @@ Behind the server's token and exact Host and Origin checks.
 | `POST /api/agents/folder` | | a folder picked in the window of the app; 409 `NoWindow` elsewhere |
 | `POST /api/agents/drafts/<id>/create` | `install` | the chart is made and installed |
 | `POST /api/agents/drafts/<id>/drop` | | the draft goes to the archive |
-| `POST /api/agents/drafts/<id>/tool` | | what `alta-agent` asks |
 
 `state`: `talking` (nothing kept), `ready` (it can be made), `creating`, `created`, `stopped` (a step of the install waits).

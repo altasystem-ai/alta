@@ -37,12 +37,14 @@ export interface AgentDraft {
   skills?: DraftSkill[];
   /** Those of the agent it starts from that it does not take. */
   without?: string[];
+  /** Words to look for among the public skills: Alta answers with what it finds, and does not keep the field. */
+  search?: string;
   can?: Can[];
   deliver?: (typeof DELIVER)[number];
 }
 
 export const LIMITS = { name: 40, role: 240, how: 8000, tasks: 12, title: 80, do: 1500, skills: 16, about: 300, text: 40_000, subject: 120, purpose: 300 } as const;
-const KEYS = ["name", "emoji", "role", "from", "how", "tasks", "skills", "without", "can", "deliver"];
+const KEYS = ["name", "emoji", "role", "from", "how", "tasks", "skills", "without", "search", "can", "deliver"];
 const AT = /^([01]\d|2[0-3]):[0-5]\d$/;
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
 
@@ -76,6 +78,7 @@ export function draftProblems(d: unknown, known: Known): string[] {
   text(d.how, "how", LIMITS.how, true);
   if (d.emoji !== undefined && (typeof d.emoji !== "string" || !/^\p{Extended_Pictographic}[\p{Extended_Pictographic}\u200d\ufe0f\p{Emoji_Modifier}]*$/u.test(d.emoji) || d.emoji.length > 16)) out.push("emoji: one emoji");
   if (d.from !== undefined && !known.agents.has(String(d.from))) out.push(`from: ${JSON.stringify(d.from)} is not an agent of the list; leave it out to make a new one`);
+  if (d.search !== undefined) text(d.search, "search", LIMITS.title);
   if (d.deliver !== undefined && !(DELIVER as readonly unknown[]).includes(d.deliver)) out.push(`deliver: ${DELIVER.join(" or ")}`);
   else if (d.deliver !== undefined && !(Array.isArray(d.tasks) && d.tasks.length)) out.push("deliver: only with tasks; leave it out");
   for (const c of list(d.can, "can", 8)) if (typeof c !== "string" || !Object.hasOwn(CAN, c)) out.push(`can: ${JSON.stringify(c)} is not one of ${Object.keys(CAN).join(", ")}`);

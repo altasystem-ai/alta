@@ -290,7 +290,9 @@ def run_block(folder, section):
     try:
         d = json.loads(raw.decode("utf-8"))
     except ValueError:
-        return None, f"it did not print JSON; it prints {SHAPES[section['type']]}"
+        printed = " ".join(raw.decode("utf-8", "replace").split())[:200]
+        return None, (f"its program {section['script']}.py did not print JSON. It printed: {printed or 'nothing'}. "
+                      f"Print it with print(json.dumps(...)), after import json, in this shape: {SHAPES[section['type']]}")
     bad = block_problem(section["type"], d)
     if not bad and section["type"] in ITEM and not d["items"]:
         bad = "it printed no item"
@@ -374,15 +376,15 @@ def page_html(output, edition, kept, date, theme, cut):
 
 
 def message_text(edition, kept, date):
-    lines = [f"*{edition['title']}*, {date}"]
+    lines, colon = [f"*{edition['title']}*, {date}"], " :" if edition["language"] == "fr" else ":"
     for s, d in kept:
         lines += ["", f"*{s['title']}*"]
         if s["type"] not in ITEM:
             lines.append(d["text"].strip()); continue
         for i in d["items"]:
-            more = f" ({i['note']})" if i.get("note") else ""
+            more = f" ({i['note'].strip().rstrip('.')})" if i.get("note") else ""
             lines.append({"checklist": lambda: f"☐ {i['text']}{more}", "timeline": lambda: f"{i['time']}  {i['text']}{more}",
-                          "facts": lambda: f"{i['label']}: {i['value']}{more}"}.get(s["type"], lambda: f"- {'❗ ' if i.get('flag') else ''}{i['text']}{more}")())
+                          "facts": lambda: f"{i['label']}{colon} {i['value']}{more}"}.get(s["type"], lambda: f"- {'❗ ' if i.get('flag') else ''}{i['text']}{more}")())
     return "\n".join(lines) + "\n"
 
 

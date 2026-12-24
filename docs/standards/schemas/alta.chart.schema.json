@@ -545,7 +545,7 @@
         "agent": {
           "type": "string",
           "minLength": 1,
-          "description": "The agent of the chart that holds the conversation; its tools allow `fs.read`, `fs.write` and `shell.run`. Absent: the machine's main agent."
+          "description": "The agent of the chart that holds the conversation; its tools allow `fs.read` and `fs.write`. Absent: the machine's main agent."
         }
       },
       "required": [

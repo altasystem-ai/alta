@@ -28,9 +28,14 @@ can judge.
 
 ## Names that exist
 
-In a first trial with a small model, the agent asked for its opinion proposed agents and skills that sounded right. So it
-proposes none from memory: a command prints those that exist, and the draft is refused when it names another one. When
+In a first trial with a small model, the agent, asked for its opinion, proposed agents and skills that sounded right. So it
+is told those that exist, and the draft is refused when it names another one. When
 nothing fits, it says so and goes on.
+
+## Who saves
+
+In a second trial, the agent forgot to run the command that saved its draft, or said it had. So it runs none: it writes a
+file, and Alta checks it after each answer and says what it kept.
 
 ## Skills
 

@@ -136,10 +136,11 @@ function outputProblems(c: { kind?: unknown; output?: unknown; automations?: unk
 
 ### `cannotRun` <Badge type="info" text="function" />
 
-What keeps an agent of the chart from running `alta-output`, or null (the main agent, or tools that allow it).
+What keeps an agent of the chart from writing a file, and from running `alta-output` when it has to (`command`), or null:
+the main agent, or tools that allow it.
 
 ```ts
-function cannotRun(agents: unknown, id: unknown): string | null
+function cannotRun(agents: unknown, id: unknown, command = true): string | null
 ```
 
 ### `outputCommand` <Badge type="info" text="const" />
@@ -152,7 +153,8 @@ const outputCommand = (verb: "show" | "save" | "start" | "make", chart: string, 
 
 ### `editionLine` <Badge type="info" text="const" />
 
-The sentences put before the message of an automation that makes an edition.
+The sentences put before the message of an automation that makes an edition. How to run a command is said: a runtime may
+keep the tool that does it out of the list the model reads.
 
 ```ts
 const editionLine = (chart: string, edition: string, space?: string): string => …

@@ -94,8 +94,10 @@ button.project-picker-entry:focus-visible { outline: 2px solid var(--aui-color-f
 .project-context + .instance-grid { margin-top: 44px; padding-top: 32px; border-top: 1px solid var(--aui-color-line); }
 
 /* What an installed chart makes for the owner (charts/Preferences.tsx). */
-.chart-editions { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0 0 12px; }
+.chart-preferences { display: flex; flex-direction: column; gap: 12px; margin: 40px 0 0; }
+.chart-preferences p { margin: 0; }
+.chart-editions { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .chart-edition { padding: 14px 18px; border: 1px solid var(--aui-color-ink); background: var(--aui-color-surface); }
 .chart-edition h3 { margin: 0 0 8px; font-size: 14.5px; }
-.chart-edition ol { margin: 0 0 8px; padding-left: 20px; font-size: 14.5px; line-height: 1.55; }
+.chart-edition ol { margin: 0 0 8px; padding: 0; font-size: 14.5px; line-height: 1.55; }
 .chart-edition-added { margin-left: 8px; font-size: 12.5px; color: var(--aui-color-muted, inherit); }
