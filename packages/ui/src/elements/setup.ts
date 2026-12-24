@@ -343,7 +343,7 @@ export class AltaSetup extends AltaElement {
   /** This account is the one to use, for this install. */
   private keep(ref: string) { this.passed.add(ref); writeKept({ ...keptRefs(), [ref]: Date.now() }); }
   private go(p: SetupPhase) {
-    if (p === "done") { this.setGoing("over"); const left = keptRefs(); for (const r of this.rows) for (const x of r.steps) delete left[refOfStep(x)]; writeKept(left);
+    if (p === "done") { this.setGoing("over"); this.keepNetwork(""); const left = keptRefs(); for (const r of this.rows) for (const x of r.steps) delete left[refOfStep(x)]; writeKept(left);
       const seen = seenRefs(); for (const s of this.screens) for (const a of s.asks) delete seen[refOfStep(a.step)]; writeSeen(seen); }
     this.phase = p; this.problem = undefined; if (p === "questions") this.machineIdeas = undefined; this.focusTitle = p !== "start" && p !== "done" && this.lastPhase !== undefined;
     // The seconds before the next try are said as they pass.
@@ -602,10 +602,10 @@ export class AltaSetup extends AltaElement {
     if (found?.state === "done" && this._adding) { this.tryQuiet(found); return; }
     if (found?.state === "done") { this.step = this.holding = found; this.need("question", found); this.tryHeld(found, false); return; }
     if (!this.open && readyOf(g, v, this.rows, this.answers)) { this.open = true; this.top = 0; this.time = installClock(this.time.seen()); this.setGoing("behind"); }
-    this.keepNetwork();
     const step = nextOf(g, v, this.rows, this.answers);
     this.step = step ?? undefined;
     if (!step) { this.go("done"); return; }
+    this.keepNetwork();
     const ref = refOfStep(step);
     if (step.off) { this.fail(ref, this.t("setup.trouble.off"), false); return; }
     if (step.kind === "value") {
