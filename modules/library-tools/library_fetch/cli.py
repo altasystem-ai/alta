@@ -39,9 +39,9 @@ Paths (environment, defaults in brackets):
   ALTA_LIBRARY_SEARCH        file of the last search, for a caller that must not share it [$ALTA_LIBRARY_STATE/last-search.json]
 Config (optional YAML):
     enabled: [inbox, kindle, gutenberg, wikisource, internet_archive, google_books, open_access]   # order = search order
-    wikisource: {langs: [en, zh]}
+    wikisource: {langs: [en, fr, zh]}
     google_books: {api_key_keychain: "<keychain service>"}   # or api_key_env: "<ENV VAR>"; never a plaintext key
-    gutenberg: {timeout: 90, fallback: true}
+    gutenberg: {timeout: 30, fallback: true}
     open_access: {sources: [doab, who_iris, pmc_books]}
     purchase: {monthly_cap: {amount: 50, currency: EUR}}     # required for buy
     <private channel name>: {...}                             # passed to that Channel as cfg
@@ -49,6 +49,7 @@ Private channels: $ALTA_LIBRARY_CHANNELS_DIR/<name>.py, class Channel subclassin
 library_fetch.channels.base.BaseChannel. Loaded only when owned by the user and not group/world-writable;
 used only when listed in `enabled`.
 Markers: CAND | NEW | SKIP | OK | WARN | FAIL | END. --help has no side effects."""
+from concurrent.futures import ThreadPoolExecutor
 import datetime, glob, hashlib, importlib, importlib.util, json, os, re, sys, tempfile, uuid, zipfile
 
 sys.dont_write_bytecode = True
@@ -175,12 +176,18 @@ def fmt_price(c):
 def cmd_search(query, only=None, as_json=False):
     cfg, _ = load_config()
     allc = []
+    ready = []
     for ch in enabled(cfg, only):
         ok, why = ch.available()
         if not ok:
             print(f"SKIP {ch.name}: {why}"); continue
+        ready.append(ch)
+    # Every channel is asked at the same time: a slow site costs its own time, not everyone's.
+    with ThreadPoolExecutor(max_workers=max(1, len(ready))) as pool:
+        asked = [(ch, pool.submit(ch.search, query)) for ch in ready]
+    for ch, answer in asked:
         try:
-            res = ch.search(query)
+            res = answer.result()
         except Exception as e:
             print(f"WARN {ch.name}: search failed ({getattr(e, 'code', '')} {str(e)[:100]})"); continue
         for err in getattr(ch, "errors", None) or []:

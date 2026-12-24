@@ -76,6 +76,14 @@ def main_title(s):
     return re.split(r"\s*[:;(\[\uff1a]\s*|\s+[-\u2013\u2014]\s+", (s or "").strip(), maxsplit=1)[0] or (s or "")
 
 
+def mended(text, known):
+    """The text with the letters its record lost ("Pata?jali") given back, when a word asked for fits."""
+    def mend(m):
+        shape = re.compile("".join("." if ch in "?\ufffd" else re.escape(ch) for ch in m.group(0).lower()))
+        return next((w for w in known if shape.fullmatch(w)), m.group(0))
+    return re.sub(r"\w+(?:[?\ufffd]+\w+)+", mend, text or "")
+
+
 def same_book(c, title, author=""):
     """Whether the candidate is the book asked for, and not only a text that shares words with it.
     The author must be the same, and the titles must say the same thing, with or without their subtitles. A candidate that
@@ -83,6 +91,7 @@ def same_book(c, title, author=""):
     want, short, by = words(title), words(main_title(title)), {w for w in words(author) if len(w) > 2 or not w.isascii()}
     if not want:
         return False
+    c = {**c, **{k: mended(c.get(k), sorted(want | by)) for k in ("title", "author")}}
     local = os.path.splitext(os.path.basename(c.get("url") or ""))[0] if os.path.isabs(c.get("url") or "") else ""
     names = [n for n in (re.sub(r"\.(epub|pdf|docx|txt)$", "", c.get("title") or "", flags=re.I), local) if n]
     who = words(c.get("author"))

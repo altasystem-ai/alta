@@ -38,7 +38,15 @@ HEADING = re.compile(
     r"seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\b.*)"
     r"|(?:\d{1,2}|[IVXLC]{1,6})\.?\s+[A-Z][^\n]{2,80}"
     r"|[A-Z][A-Z0-9 ,'’:\-]{4,70})\s*$")
-STRONG_HEADING = re.compile(r"^\s*(chapter|chapitre|part|partie|book)\s+\S+", re.I)
+_ORDINAL = "first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|nineteenth|twentieth|last"
+_CARDINAL = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty"
+# A heading names a part of the book and its number ("Chapter 3", "BOOK IV", "The First Book"), on a line that starts
+# with a capital: a sentence that starts with "part and share" is not one.
+STRONG_HEADING = re.compile(
+    rf"^\s*(?=[A-Z])(?i:(?:chapter|chapitre|part|partie|book|livre)\s+(?:the\s+)?(?:\d+|[ivxlcdm]+|{_CARDINAL}|{_ORDINAL}|un|deux|trois|premier|premi\u00e8re)\b"
+    rf"|the\s+(?:{_ORDINAL})\s+(?:book|part|chapter)\s*[.:]?\s*$)")
+# What stands before or after the numbered chapters and is read too.
+UNNUMBERED = re.compile(r"^\s*(introduction|preface|pr\u00e9face|foreword|avant-propos|prologue|epilogue|\u00e9pilogue|conclusion|afterword|appendix)\s*[.:]?\s*$", re.I)
 
 
 CJK = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
@@ -218,6 +226,8 @@ def split_by_headings(text):
     idx = [i for i, l in enumerate(lines) if l.strip() and len(l.strip()) <= 90
            and (HEADING.match(l) or STRONG_HEADING.match(l))]
     strong = [i for i in idx if STRONG_HEADING.match(lines[i])]
+    if len(strong) >= 3:
+        strong = sorted({*strong, *(i for i, l in enumerate(lines) if UNNUMBERED.match(l))})
     cuts = strong if len(strong) >= 3 else idx
     # keep cuts that leave reasonable gaps (avoid splitting on every ALL-CAPS line)
     kept, last = [], -10**9

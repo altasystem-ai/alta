@@ -107,6 +107,8 @@ class Library(unittest.TestCase):
             self.assertTrue(same_book(c(title, author), title, author), title)
             self.assertTrue(same_book(c(title.split(":")[0], author.split(" ")[-1]), title, author), title)
         self.assertTrue(same_book(c("The Yoga Sūtras of Patañjali: The Book of the Spiritual Man", "Patañjali"), "The Yoga Sutras", "Patanjali"))
+        self.assertTrue(same_book(c("The Yoga Sutras of Patanjali: the Book of the Spiritual Man", "Pata?jali"), "The Yoga Sutras of Patanjali", "Patanjali"))
+        self.assertFalse(same_book(c("Who? Me?", "A. Nobody"), "The Yoga Sutras of Patanjali", "Patanjali"))
         self.assertTrue(same_book(c("黃帝內經"), "黃帝內經"))
         self.assertFalse(same_book(c("黃帝八十一難經"), "黃帝內經"))
         self.assertTrue(same_book(c("Microsoft Word - final", "Administrator", "/books/Neil Rackham - SPIN Selling (1988).pdf"), "SPIN Selling", "Neil Rackham"))
@@ -209,6 +211,18 @@ class Formats(unittest.TestCase):
         got = without_running_heads(pages)
         self.assertEqual(got[0], "THE METHOD\nline one of the text\nmore one\nend one")
         self.assertEqual(got[2], "line three of the text\nmore three\nend three")
+
+    def test_a_sentence_that_starts_with_part_is_not_a_chapter(self):
+        from alta_library.extract import split_by_headings
+        prose = ["part and share! Again: all is well", "book of the wise, he said", "Part of it is lost"]
+        for names in (["THE FIRST BOOK", "THE SECOND BOOK", "THE THIRD BOOK"], ["Chapter 1. Air", "Chapter 2. Water", "Chapter 3. Fire"], ["BOOK I", "BOOK II", "BOOK III"], ["Part One", "Part Two", "Part Three"]):
+            text = "\n".join(["INTRODUCTION", "why", *(l for n in names for l in (n, *prose))])
+            self.assertEqual([c["title"] for c in split_by_headings(text)], ["INTRODUCTION", *names])
+
+    def test_a_modern_book_marked_free_by_its_uploader_is_not_fetched(self):
+        from library_fetch.channels.internet_archive import licence_of
+        self.assertEqual(licence_of({"year": 1966, "licenseurl": "http://creativecommons.org/publicdomain/zero/1.0/"}), "")
+        self.assertIn("public domain", licence_of({"year": 1912}))
 
     def test_a_protected_epub_is_said_and_not_read(self):
         f = os.path.join(self.t, "a.epub")
