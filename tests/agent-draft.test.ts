@@ -132,15 +132,17 @@ describe("on the fake runtime", () => {
     const r = await fetch(srv.base + path, { method, headers: { "X-Alta-Token": "test-token", ...(body ? { Origin: srv.base, "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
     return { status: r.status, body: await r.json() as any };
   };
+  /** What an expression says in a process of its own, on the same home as the server; `D`: the drafts. */
+  const beside = (expression: string) => new Promise<string>((done, fail) => {
+    const code = `const D = await import(${JSON.stringify(join(ROOT, "server/agents/drafts.mjs"))}); console.log(${expression}); process.exit(0)`;
+    execFile(process.execPath, ["--input-type=module", "-e", code], { env: { ...process.env, ...env } }, (e, out, err) => (e ? fail(new Error(err)) : done(out)));
+  });
   /** The agent writes its draft; what it is told once Alta has checked it (`checked`, on the same home as the server). */
   const wrote = (d: unknown) => {
     const dir = join(home, ".local/share/alta/agent-drafts");
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, `${id}.json`), typeof d === "string" ? d : JSON.stringify(d));
-    return new Promise<string>((done, fail) => {
-      const code = `const { checked } = await import(${JSON.stringify(join(ROOT, "server/agents/drafts.mjs"))}); console.log(await checked(${JSON.stringify(session)}) ?? "nothing"); process.exit(0)`;
-      execFile(process.execPath, ["--input-type=module", "-e", code], { env: { ...process.env, ...env } }, (e, out, err) => (e ? fail(new Error(err)) : done(out)));
-    });
+    return beside(`await D.checked(${JSON.stringify(session)}) ?? "nothing"`);
   };
 
   beforeAll(async () => {
@@ -218,6 +220,15 @@ describe("on the fake runtime", () => {
     expect((await call("POST", at, { subject: "Méditation", folder: "~/Livres" })).body.skills.at(-1).sources).toMatchObject({ folder: books });
     expect((await call("POST", at, { subject: "Méditation", folder: "~/Absent" })).body.reason).toBe("NoFolder");
     expect((await call("POST", at, { subject: "Someone", folder: "~/Livres" })).status).toBe(400);
+  });
+
+  it("an install refused leaves nothing of the chart: the next one holds what the draft says then", async () => {
+    const own = join(home, ".local/share/alta/charts/local/guide-spirituel");
+    expect(await beside(`await D.create(${JSON.stringify(id)}, { space: "no-such-space" }).then(() => "made", e => "refused")`)).toBe("refused\n");
+    expect(existsSync(own)).toBe(false);
+    const d = (await call("GET", `/api/agents/drafts/${id}`)).body;
+    expect(d).toMatchObject({ state: "ready", error: expect.any(String) });
+    expect(d).not.toHaveProperty("chart");
   });
 
   it("the button makes a chart of the owner's own and installs it", async () => {
