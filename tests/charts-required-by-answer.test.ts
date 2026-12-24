@@ -99,11 +99,7 @@ describe("the drawer that adds the chart", () => {
 // A chart an answer brings may require another one: it comes with that answer too, never with the others.
 describe("the drawer, for an answer whose chart requires another (the briefs by email, through Google)", () => {
   const email = chart("email"), google = chart("google");
-  const target = brief.values!["delivery-target"];
-  const mailed = { ...brief,
-    values: { ...brief.values, "delivery-target": { ...target, choices: [...target.choices!, { id: "email", label: { en: "Email", fr: "Email" } }] } },
-    requires: { ...brief.requires, charts: [...brief.requires!.charts!, { id: "email", version: ">=0.1.0", when: { value: "delivery-target", is: ["email"] } }] } } as Chart;
-  const all: Record<string, Chart> = { remarkable: tablet, ipad, google, email, briefing: mailed };
+  const all: Record<string, Chart> = { remarkable: tablet, ipad, google, email, briefing: brief };
   const catalog = Object.values(all).map(c => ({ id: c.id, title: c.title, ...listingOf(c, undefined, {}, { charts: all }), values: c.values, signins: Object.entries(c.signins ?? {}).map(([id, s]) => ({ id, use: s.use, ...(s.when ? { when: s.when } : {}) })) })) as never[];
   const asked = answeredRequires(catalog, "briefing"), ids = [...asked.map(r => r.id).filter(id => all[id]), "briefing"];
   const quests = ids.map(id => ({ uid: `core.${id}.install`, steps: installPlan(all[id], { installed: { "alta-os": "0.9.4" } }).install.steps }));
@@ -115,8 +111,9 @@ describe("the drawer, for an answer whose chart requires another (the briefs by 
 
   it("Google comes with the email, before it", () => expect(asked.filter(r => ["google", "email"].includes(r.id))).toEqual([
     { id: "google", when: { value: "delivery-target", is: ["email"] } }, { id: "email", when: { value: "delivery-target", is: ["email"] } }]));
-  it("by email: Google, the permission to send, the module, and the address asked", () => {
-    expect(rows("email")).toEqual(expect.arrayContaining(["google/part-install", "google/signin-google", "email/part-install", "email/signin-send", "briefing/part-install"]));
+  it("by email: Google connected once, with the permission to send, the module, and the address asked", () => {
+    expect(rows("email")).toEqual(expect.arrayContaining(["google/part-install", "email/part-install", "email/signin-send", "briefing/part-install"]));
+    expect(rows("email")).not.toContain("google/signin-google");
     expect(asks("email")).toContain("email/value-address");
   });
   it("on a tablet: neither Google nor an address", () => {
