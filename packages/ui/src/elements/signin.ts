@@ -190,9 +190,11 @@ export class AltaSignin extends AltaElement {
         const gone = state === "failed" && !!s?.run.run?.result?.window;
         const word = state === "expired" ? "signin.expired" : state === "cancelled" ? "signin.cancelled" : gone ? "signin.windowGone" : "signin.failed";
         const again = this.button("again", "again", () => this.send({ type: "again" }));
-        this.text(again, this.t(gone ? "signin.openAgain" : "signin.again"));
+        // A key typed here that did not do: the service refuses it, or it is not whole. Said so, and another one is typed.
+        const key = state === "failed" && s?.run.run?.result?.ok === false && s.flow === "secret" && !!signinTool(s.tool)?.page;
+        this.text(again, this.t(gone ? "signin.openAgain" : key ? "signin.key.again" : "signin.again"));
         this.data("variant", "quiet", again);
-        return [this.note(this.t(word), state !== "cancelled"), again];
+        return [this.note(key ? this.t("signin.key.refused", { who: toolName }) : this.t(word), state !== "cancelled"), again];
       }
     }
     return [];
@@ -248,8 +250,8 @@ export class AltaSignin extends AltaElement {
       f.dataset.phrase = this.t(`signin.${what}.phrase`);
       const file = signinTool(s.tool ?? this.getAttribute("tool"))?.keeps;
       if (file) f.setAttribute("hint", this.t("secret.hint.file", { file })); else f.removeAttribute("hint");
-      // Named as the plan names its secret input (the step's own id, "token"...), "key" when the plan says nothing.
-      ag.secrets = { [s.run.plan?.secretIds?.[0] ?? "key"]: f };
+      // Named as the plan names its secret input (the step's own id, "token"...), "token" (the executor's own argument) for a sign-in no step holds.
+      ag.secrets = { [s.run.plan?.secretIds?.[0] ?? "token"]: f };
       out.push(f);
     } else ag.secrets = undefined;
     out.push(ag);

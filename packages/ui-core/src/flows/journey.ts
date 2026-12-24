@@ -389,12 +389,15 @@ export function journeyClient(base: AltaClient, o: Pick<JourneyOptions, "shipped
   const key = (t: Target) => ("quest" in t ? `${t.quest}/${t.step}` : "");
   const seen = (id: string, r: RunView) => { const k = runTarget.get(id); if (k) lastRun.set(k, r); return r; };
   const said = new Set<string>();
+  const onceOf = (chart: string) => (o.adding?.() ? `adding ${chart}` : chart);
+  /** Whether a shipped chart has no release yet. */
+  const due = (chart: string | undefined): chart is string => !!chart && !said.has(chart) && !said.has(onceOf(chart)) && !!o.shipped?.includes(chart);
   /** The release of a shipped chart, written once (the server leaves one that exists as it is). */
   const release = async (chart: string | undefined) => {
-    const adding = !!o.adding?.(), once = adding ? `adding ${chart}` : chart;
-    if (!chart || said.has(chart) || said.has(once!) || !o.shipped?.includes(chart)) return;
+    if (!due(chart)) return;
+    const once = onceOf(chart), adding = !!o.adding?.();
     await base.chartConsent(chart, adding ? { adding } : undefined);
-    said.add(once!);
+    said.add(once);
   };
   /** The chart a quest installs: the one its `from` names, or the one whose install quest it is. */
   const chartOf = async (uid: string) => {
@@ -413,7 +416,7 @@ export function journeyClient(base: AltaClient, o: Pick<JourneyOptions, "shipped
       const chart = o.shipped?.length && "quest" in t ? await chartOf(t.quest) : undefined;
       // A plan made from the chart's release (the MCP servers it gives) is blocked until there is one: installing the
       // interface is the agreement to a chart it ships, so the release is written and the plan asked again.
-      if (p.card?.blocked && chart && !said.has(chart) && o.shipped!.includes(chart)) { await release(chart); p = await base.plan(t); }
+      if (p.card?.blocked && due(chart)) { await release(chart); p = await base.plan(t); }
       if (p.saves) saves.set(p.planId, p.saves);
       planTarget.set(p.planId, t);
       if (chart) planChart.set(p.planId, chart);
@@ -424,7 +427,7 @@ export function journeyClient(base: AltaClient, o: Pick<JourneyOptions, "shipped
       // Only when there is a release to write: a key typed in the page is taken from its field in this same tick, and
       // the field is gone once the page draws the run.
       const chart = planChart.get(planId);
-      if (chart && !said.has(chart) && o.shipped?.includes(chart)) await release(chart);
+      if (due(chart)) await release(chart);
       const r = await base.agree(planId, how);
       if (t && "quest" in t) { runTarget.set(r.id, key(t)); lastRun.set(key(t), r); }
       const kept = Object.entries(saves.get(planId) ?? {});

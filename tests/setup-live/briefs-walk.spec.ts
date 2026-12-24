@@ -94,8 +94,6 @@ const secret = async (p: Page, value: string) => {
   await type(p, value);
   await setup(p).locator('alta-agreement [data-part="action"]').click();
 };
-/** The answers read again before the install. */
-const answers = (p: Page) => part(p, "answers-list");
 
 test.describe("Briefs, every way through its install", () => {
   test.setTimeout(90_000);
@@ -137,8 +135,9 @@ test.describe("Briefs, every way through its install", () => {
     await mac({ remarkable: true, telegram: true }); await open(page);
     file(".fake-key-refused", "");
     await walk(page, `${n}-voice-${who.toLowerCase()}`, [written(/reMarkable/), folder, when, audio("Telegram"), voice(who, { has: [/About 4 GB to download/, who] }),
-      { title: new RegExp(`^Sign in to ${who}`), do: async p => { await expect(setup(p).locator("alta-secret-field")).toHaveAttribute("hint", new RegExp(at.replace(/\./g, "\\."))); await secret(p, "fake-key-of-the-tests-0001"); await expect(part(p, "drawer")).toContainText(/refuses? this key|refused/); } },
-      { title: new RegExp(`^Sign in to ${who}`), do: async p => { rmSync(join(home, ".fake-key-refused")); await secret(p, "fake-key-of-the-tests-0002"); } },
+      { title: new RegExp(`^Sign in to ${who}`), do: async p => { await expect(setup(p).locator("alta-secret-field")).toHaveAttribute("hint", new RegExp(at.replace(/\./g, "\\."))); await secret(p, "fake-key-of-the-tests-0001"); } },
+      { title: `${who} refuses this key`, do: async p => { rmSync(join(home, ".fake-key-refused")); await setup(p).getByRole("button", { name: "Paste another key" }).click(); } },
+      { title: new RegExp(`^Sign in to ${who}`), do: async p => { await secret(p, "fake-key-of-the-tests-0002"); } },
       { title: READY, has: ["Telegram", who] }]);
   });
   test("by email", async ({ page }) => {
@@ -148,9 +147,9 @@ test.describe("Briefs, every way through its install", () => {
   test("an answer changed from the list before the install", async ({ page }) => {
     await mac({ remarkable: true, telegram: true, voice: true }); await open(page);
     await walk(page, "10-change-from-the-list", [written(/reMarkable/), folder, when, audio("No audio brief"),
-      { title: READY, has: ["/Journal"], do: async p => { await answers(p).getByRole("button", { name: `Change · ${WHEN}` }).click(); } },
+      { title: READY, has: ["/Journal"], do: async p => { await setup(p).getByRole("button", { name: `Change · ${WHEN}` }).click(); } },
       { title: WHEN, choose: async p => { await setup(p).getByRole("group", { name: "The morning brief" }).getByLabel("Hour").selectOption("08"); }, do: next },
-      { title: READY, has: ["The morning brief: 08:00"], do: async p => { await answers(p).getByRole("button", { name: `Change · ${AUDIO}` }).click(); } },
+      { title: READY, has: ["The morning brief: 08:00"], do: async p => { await setup(p).getByRole("button", { name: `Change · ${AUDIO}` }).click(); } },
       // The new answer brings a question: it is asked, then the list again.
       audio("Telegram"), voice("A voice on this Mac"), { title: READY, has: ["Telegram", "A voice on this Mac", "The morning brief: 08:00"] }]);
   });

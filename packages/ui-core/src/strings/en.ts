@@ -182,6 +182,9 @@ export const en = {
 
   // sign-in
   "signin.key.lead": "Create a key on this page and copy it: it is shown only once.",
+  "signin.key.refused": "This does not look like a key of {who}. Copy it again, all of it.",
+  "signin.key.fix": "Copy it again, all of it, or create another one.",
+  "signin.key.again": "Paste another key",
   "signin.key.paste": "Then paste it here.",
   "signin.start": "Sign in to {tool}",
   "signin.starting": "Opening the sign-in…",
@@ -345,6 +348,7 @@ export const en = {
   "setup.held.ok": "It answers. This account can be kept, or another one connected.",
   "setup.held.unknown": "It could not be tested from here. This account can be kept, or another one connected.",
   "setup.held.keep": "Keep this account",
+  "setup.held.badKey": "{what} refuses this key",
   "setup.held.bad": "{what} does not answer",
   "setup.held.refused": "This account is refused",
   "setup.held.fix": "Another account can be connected. This one can also be settled with {what}, then tried again.",

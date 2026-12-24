@@ -864,9 +864,11 @@ export class AltaSetup extends AltaElement {
   /** The account found on this machine: who it is, whether it answers, then kept or changed. */
   private drawHeld(step: JourneyStep, held: { fresh: boolean; tried?: SigninTried }): Drawn {
     const what = textOf(heldAccount(step.def)!.what, this.langOf), back = this.connecting ? this.backButton() : null, { tried } = held, bad = tried?.answers === false;
-    const title = this.t(bad ? "setup.held.bad" : "setup.held.title", { what });
+    // A key kept for a service (its page makes them) is said as a key, never as an account.
+    const key = bad && step.def.run?.do === "signin.cli" && !!signinTool(step.def.run.args?.tool)?.page;
+    const title = this.t(key ? "setup.held.badKey" : bad ? "setup.held.bad" : "setup.held.title", { what });
     const lead = tried?.account ? this.t("setup.held.account", { account: tried.account }) : undefined;
-    const other = this.button("held-other", "other", () => { const x = this.connecting ?? this.holding; if (x) this.otherAccount(x); }); this.text(other, this.t("setup.other")); this.data("variant", bad ? "primary" : "quiet", other);
+    const other = this.button("held-other", "other", () => { const x = this.connecting ?? this.holding; if (x) this.otherAccount(x); }); this.text(other, this.t(key ? "signin.key.again" : "setup.other")); this.data("variant", bad ? "primary" : "quiet", other);
     if (!tried) {
       const p = this.node("getting", "p", "getting", { role: "status" }), bar = this.node("getting-bar", "div", "getting-bar", { "aria-hidden": "true" });
       this.text(p, this.t("setup.held.checking", { what })); this.kids(bar, [this.node("getting-fill", "span", "getting-fill")]);
@@ -878,6 +880,7 @@ export class AltaSetup extends AltaElement {
       this.attr(keep, "aria-disabled", this.settling ? "true" : null);
       return { screen: "signin", title, lead, body: [p], foot: this.settling ? [keep, back] : [keep, other, back] };
     }
+    if (key) { const p = this.node("held", "p", "after"); this.text(p, this.t("signin.key.fix")); return { screen: "signin", title, body: [p], foot: [other, back] }; }
     const box = this.node("trouble", "div", "trouble", { role: "alert" }), h = this.node("trouble-title", "h3", "trouble-title"), why = this.node("trouble-why", "p", "trouble-why"), fix = this.node("trouble-text", "p", "trouble-text");
     this.text(h, this.t("setup.held.refused")); this.text(why, tried.why ?? ""); this.text(fix, this.t("setup.held.fix", { what }));
     this.kids(box, [h, tried.why ? why : null, fix]);
@@ -1097,8 +1100,8 @@ export class AltaSetup extends AltaElement {
     const note = this.node("weight", "p", "weight"), w = weightOf(rows), time = this.guide?.time;
     const size = this.sizeOf(w.mb);
     this.text(note, [size, time ? textOf(time, lang) : ""].filter(Boolean).join(", "));
-    const uses = this.usesBox(accounts), ih = uses ? this.node("installs", "h3", "subhead") : null; if (ih) this.text(ih, this.t("setup.installs"));
-    return { screen: "review", title: this.t("setup.review.title"), lead: this.t(uses ? asks.length || !this._adding ? "setup.uses.lead" : "setup.uses.all" : "setup.review.lead"), body: [this.answersBox(), uses, ih, list, oh, ol, box, bad], foot: [go, note, this.backButton()] };
+    const uses = this.usesBox(accounts), chosen = this.answersBox(), ih = uses || chosen ? this.node("installs", "h3", "subhead") : null; if (ih) this.text(ih, this.t("setup.installs"));
+    return { screen: "review", title: this.t("setup.review.title"), lead: this.t(uses ? asks.length || !this._adding ? "setup.uses.lead" : "setup.uses.all" : "setup.review.lead"), body: [chosen, uses, ih, list, oh, ol, box, bad], foot: [go, note, this.backButton()] };
   }
 
   /** The answers given, before the agreement: one line per question, each with the way back to it. */

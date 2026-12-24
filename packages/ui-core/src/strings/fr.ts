@@ -172,6 +172,9 @@ export const fr: Record<StringKey, string> = {
   "gate.key.arch": "Type de processeur",
 
   "signin.key.lead": "Créer une clé sur cette page et la copier : elle ne s'affiche qu'une fois.",
+  "signin.key.refused": "Cela ne ressemble pas à une clé {who}. La copier à nouveau, en entier.",
+  "signin.key.fix": "La copier à nouveau en entier, ou en créer une autre.",
+  "signin.key.again": "Coller une autre clé",
   "signin.key.paste": "Puis la coller ici.",
   "signin.start": "Se connecter à {tool}",
   "signin.starting": "J'ouvre la connexion…",
@@ -333,6 +336,7 @@ export const fr: Record<StringKey, string> = {
   "setup.held.ok": "Il répond. Ce compte peut être gardé, ou un autre connecté.",
   "setup.held.unknown": "Il n'a pas pu être testé d'ici. Ce compte peut être gardé, ou un autre connecté.",
   "setup.held.keep": "Garder ce compte",
+  "setup.held.badKey": "{what} refuse cette clé",
   "setup.held.bad": "{what} ne répond pas",
   "setup.held.refused": "Ce compte est refusé",
   "setup.held.fix": "Un autre compte peut être connecté. Celui-ci peut aussi être réglé auprès de {what}, puis essayé de nouveau.",
