@@ -1720,6 +1720,7 @@ alta-output make <chart> <edition> [--as-is]    PAGE, MESSAGE and SPEECH with th
 ```
 
 - The model writes `{ "sections": { "<id>": <data> } }`. A section with nothing true to say is left out.
+- What is started on a day is of that day: `make` within six hours of its `start` keeps its date, even after midnight.
 - `make` refuses data that is not of its type, a required section that is missing and a page that cannot be cut enough, and
   names each one: the model corrects its file and runs it again. `--as-is` makes it with what is right in it, so that the
   work of the day is never lost.

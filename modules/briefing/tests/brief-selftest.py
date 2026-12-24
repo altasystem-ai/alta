@@ -163,7 +163,27 @@ def audio(folder):
     check("the agent's notes hold one line about it", notes.count("Morning brief") == 1 and "What the day holds." in notes, notes)
 
 
-for scene in (page, sections, refused, tablet, audio):
+def midnight(folder):
+    """Started yesterday, finished today: it is yesterday's brief, and today's is still to be made."""
+    m = Machine(folder)
+    m.brief("start")
+    m.write(focus=FOCUS)
+    before = (dt.date.today() - dt.timedelta(days=1)).isoformat()
+    made = m.home / ".local/share/alta/output/briefing"
+    for day in (m.dir, made / DAY):
+        day.rename(day.with_name(before))
+    marks = [m.dir.parent / "started", made / ".morning.started"]
+    for mark in marks:
+        mark.write_text(before + "\n")
+    code, out = m.brief("finish")
+    check("finished after midnight, it is kept on the day it was started", code == 0 and "WRITTEN OK" in out and (m.dir.with_name(before) / "done.json").exists() and not m.dir.exists(), out)
+    for mark in marks:
+        os.utime(mark, (0, 0))
+    code, out = m.brief("start")
+    check("the brief of the day after is made", "ALREADY" not in out and m.dir.exists(), out)
+
+
+for scene in (page, sections, refused, tablet, audio, midnight):
     with tempfile.TemporaryDirectory(prefix="brief-selftest-") as home:
         scene(home)
 sys.exit(1 if FAILED else 0)
