@@ -123,6 +123,7 @@
 @custom-variant aui-pristine (&[data-state="pristine"], [data-state="pristine"] &);
 @custom-variant aui-proving (&[data-state="proving"], [data-state="proving"] &);
 @custom-variant aui-questions (&[data-state="questions"], [data-state="questions"] &);
+@custom-variant aui-queued (&[data-state="queued"], [data-state="queued"] &);
 @custom-variant aui-readonly (&[data-state="readonly"], [data-state="readonly"] &);
 @custom-variant aui-ready (&[data-state="ready"], [data-state="ready"] &);
 @custom-variant aui-refused (&[data-state="refused"], [data-state="refused"] &);

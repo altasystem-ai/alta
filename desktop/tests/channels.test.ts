@@ -3,7 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { addressWords } from "@alta/core/charts/chart";
 import { t } from "../src/system/channels/strings";
-import { ChannelPage, CHANNEL_PAGES, channelHash, channelOf } from "../src/system/channels/ChannelPage";
+import { ChannelPage, channelHash, channelOf } from "../src/system/channels/ChannelPage";
+import { CHANNEL_PAGES } from "../src/system/channels/channels";
 import { defaultChannelIn, holdsIn } from "../src/system/channels/ConnectedChannel";
 import { connectionPageOf } from "../src/system/connection-pages";
 import { systemRouteOf } from "../src/chrome/pages";
