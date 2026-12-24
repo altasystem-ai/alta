@@ -1,7 +1,8 @@
-# marketing-machine: the marketing member of a space
+# marketing-machine: the marketing of a space
 
-An agent chart (`kind: "agent"`, installed once per space, `space.requires: ["lead"]`): one agent, `marketer`, that
-works for the space's lead (the chart `team-lead`, or any chart that holds the role `lead`). One recipe per mission:
+A team chart (`kind: "team"`, installed once per space, `space.requires: ["lead"]`): `marketer` works for the space's
+lead (the chart `team-lead`, or any chart that holds the role `lead`), and `ads-analyst` (value `ads-review`) reads the
+Meta ads and answers no other agent. One recipe per mission:
 a skill, a flow, a source, an event and a switch (a boolean value). A mission turned off installs nothing that runs.
 
 ```sh
@@ -13,8 +14,9 @@ alta install modules/marketing-machine --space <space>   # the plan first; --yes
 
 | | |
 |---|---|
-| `agents/marketer/` | the marketer (`SOUL.md`, `IDENTITY.md`, `AGENTS.md`): knowledge, thread and event tools, files of its workspace, the read tools of Meta's ads MCP server (value `ads-review`); no web, no command, no `channel.send` |
-| `mcp.meta-ads` | value `ads-review`: Meta's ads MCP server (`https://mcp.facebook.com/ads`, a user access token as a bearer, kept in the runtime's secret store); the marketer may call its read tools only |
+| `agents/marketer/` | the marketer (`SOUL.md`, `IDENTITY.md`, `AGENTS.md`): knowledge, thread and event tools, files of its workspace; no web, no online MCP server, no command, no `channel.send` |
+| `agents/ads-analyst/` | value `ads-review`: reads the campaigns with the read tools of Meta's ads MCP server and writes the weekly review; no thread, no channel, no web, no command |
+| `mcp.meta-ads` | value `ads-review`: Meta's ads MCP server (`https://mcp.facebook.com/ads`, a user access token as a bearer, kept in the runtime's secret store); the ads analyst alone may call it, its read tools only |
 | `skills/<mission>/` | how the agent does each mission's agent steps |
 | `flows/seo-audit/` | value `seo-audit` (on): once a month, the site's source and its Search Console figures read (through the machine's Google connection, read only: the chart's sign-in `search-console` allows Search Console on it once, chart `google-tools`; nothing is exported by hand), the audit written, fixes proposed; the owner keeps some (`ask: "pick"`), and only those are written on a new branch of the site's git folder (pushed to the synced branch of a Lovable site, never by force) |
 | `flows/blog-daily/` | value `blog-daily` (on): a draft with a search aim each working day, in every language the block site names; the same morning the owner keeps some drafts (`ask: "pick"`) and only those are written in the site's git folder, on a branch (pushed to the synced branch of a Lovable site) |
@@ -45,9 +47,9 @@ The ids `team-lead` publishes, which `tests/marketing-machine.test.ts` keeps:
 
 ## Every write and every spend is a step
 
-The agent has no tool that writes to the site or spends; of Meta's ads MCP server it holds read tools only, so the
-lead's words can make it read campaigns, never change one (the risk says so: `risk.threads-outward`,
-`risk.mcp-online`). What reaches outside is a script step of a flow, after a step the owner answers: the fixes and the
+No agent has a tool that writes to the site or spends. The one that answers the lead reaches no online service; the one
+that reads Meta's ads MCP server, with read tools only (`risk.mcp-online`), answers no thread: another chart's words
+never reach a tool that acts outside. What reaches outside is a script step of a flow, after a step the owner answers: the fixes and the
 articles the owner keeps are written on a branch of the site's git folder (a worktree of its own, the owner's checkout
 untouched); an ad is created paused and put online only when the owner keeps it, and only when what is left under the
 ad account's spending limit holds the most it may spend. The keys (Meta, Lovable, the AI assistants' APIs) are secrets
@@ -84,11 +86,12 @@ business hub are not read: the owner gives an export (document kind `ai-measurem
 
 ## Limits of this version
 
-- The marketer's name is the chart's (Iris): no field gives an agent of an agent chart a name chosen at install.
+- The marketer's name is the chart's (Iris): no field gives an agent of a chart a name chosen at install.
+- A question of the lead about a campaign is answered from the last weekly review, not live.
 - The site to write to is a git folder, pushed to the synced branch of a Lovable project when the block names one
   (WordPress is not done).
 - Meta's writes (create paused, put online) go through its Graph API from script steps, with a token kept with the
-  flows' secrets; its ads MCP server gives the marketer read tools only, with a user access token pasted once (the
+  flows' secrets; its ads MCP server gives the ads analyst read tools only, with a user access token pasted once (the
   format has no OAuth sign-in for an MCP server).
 - Lovable publishes only through its API, which needs a Business plan; on another plan, the owner publishes from the
   Lovable editor.

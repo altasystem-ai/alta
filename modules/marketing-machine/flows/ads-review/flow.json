@@ -1,5 +1,5 @@
 {
-  "$comment": "Once a week, on Monday before the lead's report: the campaigns of the Meta ad account are read (read only) and the agent writes an opinion on each. Nothing in the account changes.",
+  "$comment": "Once a week, on Monday before the lead's report: the campaigns of the Meta ad account are read (read only) and the ads analyst writes an opinion on each. Nothing in the account changes.",
   "schema": "alta.flow/0.1",
   "id": "ads-review",
   "version": "0.1.0",
@@ -16,11 +16,11 @@
     { "id": "meta-ads", "title": { "en": "Meta ad account (read)", "fr": "Compte publicitaire Meta (lecture)" }, "hosts": ["graph.facebook.com"], "data": [], "secret": "META_ADS_TOKEN", "spends": "none" }
   ],
   "steps": [
-    { "id": "account", "title": { "en": "Find the ad account", "fr": "Trouver le compte publicitaire" }, "by": "agent", "agent": "marketer", "brief": "briefs/account.md",
+    { "id": "account", "title": { "en": "Find the ad account", "fr": "Trouver le compte publicitaire" }, "by": "agent", "agent": "ads-analyst", "brief": "briefs/account.md",
       "writes": ["account"], "tools": ["fs.write", "knowledge.read"], "spends": "model", "timeout": "10m" },
     { "id": "fetch", "title": { "en": "Read the campaigns", "fr": "Lire les campagnes" }, "by": "script", "run": "scripts/fetch.mjs", "service": "meta-ads",
       "after": ["account"], "reads": ["account"], "writes": ["insights"], "spends": "none", "timeout": "5m", "retry": { "times": 2, "wait": "5m" } },
-    { "id": "review", "title": { "en": "Give an opinion on each campaign", "fr": "Donner un avis sur chaque campagne" }, "by": "agent", "agent": "marketer", "brief": "briefs/review.md",
+    { "id": "review", "title": { "en": "Give an opinion on each campaign", "fr": "Donner un avis sur chaque campagne" }, "by": "agent", "agent": "ads-analyst", "brief": "briefs/review.md",
       "after": ["fetch"], "reads": ["account", "insights"], "writes": ["report"],
       "tools": ["fs.read", "fs.write", "knowledge.read", "knowledge.search", "knowledge.write",
         "mcp.meta-ads.ads_get_ad_entities", "mcp.meta-ads.ads_insights_performance_trend", "mcp.meta-ads.ads_insights_anomaly_signal",

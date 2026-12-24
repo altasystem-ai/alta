@@ -1087,7 +1087,7 @@ A part runs an executor that is not in the closed list.
 
 ### `chart.part-os` {#chart-part-os}
 
-The executor runs on none of the listed systems (on some only: a warning, the part is left out on the others), or not hosted where the chart says ok.
+The executor runs on none of the listed systems (on some only: a warning, the part is left out on the others; none for an optional sign-in), or not hosted where the chart says ok.
 
 **Fix:** Restrict `support`, give the part `"host": "local"`, or use an executor that runs there.
 
@@ -1695,7 +1695,7 @@ An agent allows `thread.open` without `threads.open`, declares `threads.open` wi
 
 (warning) An agent that answers threads also allows a tool of the column Net (`web.*`, `channel.send`, `media.make`) or an MCP tool: another chart's words reach a tool that acts outside.
 
-**Fix:** Give the outward tools to an agent that answers no thread, or answer only the lead.
+**Fix:** Give the outward tools to an agent of the chart that answers no thread.
 
 ## The state of a machine {#standard-system}
 

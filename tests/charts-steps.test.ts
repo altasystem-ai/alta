@@ -268,6 +268,16 @@ describe("a part's host", () => {
     (c as any).support = { platforms: [{ os: "linux" }] };
     expect(chartProblems(c).filter(x => x.rule === "chart.part-os" && !x.level).map(x => x.msg)).toContain("setup.base does not run on linux");
   });
+  it("lint: a sign-in that runs on some of the chart's systems is a warning, none when it is optional; on none, an error either way", () => {
+    const c = base() as any;
+    c.support = { platforms: [{ os: "macos" }, { os: "linux" }] };
+    const signin = { use: "connector.connect", args: { id: "google" }, proof: { type: "account", service: "google" }, why: { en: "Reads the calendar.", fr: "Lit l'agenda." } };
+    const of = (optional: boolean) => { c.signins = { google: { ...signin, ...(optional ? { optional } : {}) } }; return chartProblems(c).filter(x => x.rule === "chart.part-os" && x.field === "signins.google.use").map(x => x.level ?? "error"); };
+    expect(of(false)).toEqual(["warning"]);
+    expect(of(true)).toEqual([]);
+    c.support = { platforms: [{ os: "linux" }] };
+    expect(of(true)).toEqual(["error"]);
+  });
 });
 
 describe("the check chart { id, value | need }", () => {

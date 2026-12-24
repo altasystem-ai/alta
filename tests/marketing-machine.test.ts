@@ -25,7 +25,7 @@ const MISSIONS = ["seo-audit", "blog-daily", "ai-visibility", "ads-review", "ads
 const FLOWS = [...MISSIONS, "week"];
 // Not a mission of its own: the switch `lovable` says the site is a Lovable project, and adds the flow that publishes it.
 const ALL_FLOWS = [...FLOWS, "site-publish"];
-// The read tools of Meta's ads MCP server the marketer may call (never a tool that creates, changes or activates).
+// The read tools of Meta's ads MCP server the ads analyst may call (never a tool that creates, changes or activates).
 const META_READ = ["ads_get_ad_accounts", "ads_get_ad_entities", "ads_insights_performance_trend", "ads_insights_anomaly_signal", "ads_insights_advertiser_context", "ads_insights_industry_benchmark", "ads_get_opportunity_score"];
 
 // The contract between the lead chart team-lead and this chart (the brief both were written from). Both charts are
@@ -49,11 +49,9 @@ const CONTRACT = {
 };
 
 describe("the chart passes alta lint --strict", () => {
-  it("no error, and only the warning it means: the marketer answers the lead and reads Meta through its MCP server", () => {
+  it("no error, no warning", () => {
     const problems = chartProblems(chart(), { files: readChartFolder(MODULE), folder: "marketing-machine" } as never);
-    // The sign-in that allows Search Console runs on macOS only (the Google tools keep their token in its Keychain):
-    // left out on Linux, a warning.
-    expect(problems.map(p => `${p.level ?? "error"} ${p.rule} ${p.field}`)).toEqual(["warning chart.part-os signins.search-console.use", "warning chart.threads-outward agents[0].threads.answer"]);
+    expect(problems.map(p => `${p.level ?? "error"} ${p.rule} ${p.field}`)).toEqual([]);
   });
   it("every flow passes, with its files and the chart's agent", () => {
     for (const id of ALL_FLOWS) {
@@ -62,7 +60,7 @@ describe("the chart passes alta lint --strict", () => {
       const flow = flowOf(id);
       expect(flow.id, id).toBe(id);
       expect(flow.chart, id).toBe("marketing-machine");
-      expect(checkFlow(flow, { files, agents: ["marketer"] }), id).toEqual([]);
+      expect(checkFlow(flow, { files, agents: ["marketer", "ads-analyst"] }), id).toEqual([]);
     }
   });
 });
@@ -72,10 +70,10 @@ describe("the contract with the lead", () => {
   const m = CONTRACT.member;
   it("this chart holds its side: kind, scope, role, agent, blocks, kinds, threads, events, the week flow", () => {
     expect(c.id).toBe(m.id);
-    expect(c.kind).toBe("agent");
+    expect(c.kind).toBe("team");
     expect(c.categories).toContain("work");
     expect(c.space).toEqual({ scope: "space", requires: m.requires });
-    expect(c.agents.map((a: any) => a.id)).toEqual([m.agent]);
+    expect(c.agents.map((a: any) => a.id)).toEqual([m.agent, "ads-analyst"]);
     expect(c.knowledge.reads).toEqual(m.reads);
     expect(c.knowledge.reads).toEqual(CONTRACT.lead.blocks);
     for (const b of m.chartBlocks) expect(c.knowledge.blocks.find((x: any) => x.id === b)?.scope, b).toBe("chart");
@@ -139,9 +137,17 @@ describe("the install plan follows the missions", () => {
     expect(needs({ ...off, "ads-create": true })).toMatch(/Meta: Creates each prepared ad paused/);
     for (const p of installPlan(chart(), { values: off } as never).install.steps) expect((p as any).run?.do ?? "", p.id).not.toBe("automation.enable");
   });
+  it("the ads analyst comes with the ads review, and only with it; its flow waits for it", () => {
+    const steps = (values: Record<string, boolean>) => installPlan(chart(), { values, space: "maison-lune" } as never).install.steps.map((s: any) => s.id);
+    expect(steps({})).not.toContain("part-agent-ads");
+    const ids = steps({ ...off, "ads-review": true });
+    expect(ids).toContain("part-agent-ads");
+    expect(ids.indexOf("part-agent-ads")).toBeLessThan(ids.indexOf("part-flow-ads-review"));
+    expect(flowOf("ads-review").steps.filter(s => s.by === "agent").map(s => s.agent)).toEqual(["ads-analyst", "ads-analyst"]);
+  });
   it("the agent and the instance's Alta server come before the flows; each flow part requires the agent", () => {
     const c = chart();
-    for (const p of c.parts.filter((x: any) => x.do === "flow.add")) expect(p.requires).toEqual(["agent"]);
+    for (const p of c.parts.filter((x: any) => x.do === "flow.add")) expect(p.requires, p.id).toEqual([p.id === "flow-ads-review" ? "agent-ads" : "agent"]);
     const steps = installPlan(c, { values: on, space: "maison-lune" } as never).install.steps.map((s: any) => s.id);
     expect(steps.indexOf("part-alta")).toBeLessThan(steps.indexOf("part-agent"));
     for (const f of FLOWS) expect(steps.indexOf("part-agent")).toBeLessThan(steps.indexOf(`part-flow-${f}`));
@@ -159,18 +165,23 @@ describe("consent, risk and the guard rails held outside the agent's words", () 
     expect(consent.hint.fr).toMatch(/Lit le profil de l'espace/);
     expect(consent.hint.fr).toMatch(/Préparer une pub, en pause/);
   });
-  it("the risk is medium; Meta's online MCP server, and the lead's words reaching it, are said", () => {
+  it("the risk is medium; Meta's online MCP server is said, and no agent that answers the lead reaches outside", () => {
     const risk = riskOf(c);
     expect(risk.level).toBe("medium");
-    expect(risk.reasons.map(r => r.rule)).toEqual(expect.arrayContaining(["risk.threads-outward", "risk.mcp-online"]));
+    expect(risk.reasons.map(r => r.rule)).toContain("risk.mcp-online");
+    expect(risk.reasons.map(r => r.rule)).not.toContain("risk.threads-outward");
   });
-  it("the agent has no tool that reaches the network or runs a command; of Meta's MCP server, the read tools only", () => {
-    const allow: string[] = agent.permissions.tools.allow;
-    for (const t of allow) {
-      expect(NET, t).not.toContain(t);
-      if (/^mcp\.(?!alta\.)/.test(t)) expect(META_READ.map(x => `mcp.meta-ads.${x}`), t).toContain(t);
+  it("no agent has a tool that reaches the network or runs a command; Meta's MCP server goes to the analyst alone, its read tools only", () => {
+    for (const a of c.agents) {
+      for (const t of a.permissions.tools.allow as string[]) expect(NET, `${a.id} ${t}`).not.toContain(t);
+      expect(a.permissions.tools.deny, a.id).toEqual(expect.arrayContaining(["shell.run", "web.fetch", "web.search", "web.browse", "channel.send"]));
     }
-    expect(agent.permissions.tools.deny).toEqual(expect.arrayContaining(["shell.run", "web.fetch", "web.search", "web.browse", "channel.send"]));
+    const outside = (a: any) => a.permissions.tools.allow.filter((t: string) => /^mcp\.(?!alta\.)/.test(t));
+    const analyst = c.agents.find((a: any) => a.id === "ads-analyst") as any;
+    expect(outside(agent)).toEqual([]);
+    expect(outside(analyst)).toEqual(META_READ.map(x => `mcp.meta-ads.${x}`));
+    expect(analyst.threads).toBeUndefined();
+    expect(analyst.channel).toBeUndefined();
     expect(Object.keys(c.mcp)).toEqual(["meta-ads"]);
     expect(c.mcp["meta-ads"]).toMatchObject({ from: { url: "https://mcp.facebook.com/ads" }, headers: { Authorization: "Bearer secret:token" }, when: { value: "ads-review", is: [true] } });
     expect(c.mcp["meta-ads"].tools).toEqual(META_READ);
