@@ -182,7 +182,7 @@ describe("proving from GET /api/game?fresh=1", () => {
   it("pass, fail, unverifiable, as the quest standard evaluates the step", async () => {
     const s = fakeServer(answer(pass({ type: "bin", name: "python3.13" })));
     expect(await proveFromGame(s.client, { quest: "core.wake", step: "part-base" })).toBe("pass");
-    expect(s.calls[0].path).toBe("/api/game?fresh=1");
+    expect(s.calls[0].path).toBe("/api/game?fresh=1&quest=core.wake");
     expect(await proveFromGame(s.client, { quest: "core.wake", step: "part-machine" })).toBe("fail");
     expect(await proveFromGame(s.client, { executor: "setup.base" })).toBe("unverifiable");
   });

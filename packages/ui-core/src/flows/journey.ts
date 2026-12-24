@@ -341,7 +341,7 @@ export function journeyChainSteps(view: JourneyView, beat: string, lang = "en"):
 async function stepViewOf(client: AltaClient, target: Target) {
   if (!("quest" in target)) return undefined;
   const chart = installQuestChart(target.quest);
-  const [game, save] = await Promise.all([client.game(true, chart ? [chart] : []) as Promise<GameAnswer>, client.save() as Promise<SaveAnswer>]);
+  const [game, save] = await Promise.all([client.game(true, chart ? [chart] : [], [target.quest]) as Promise<GameAnswer>, client.save() as Promise<SaveAnswer>]);
   return evaluateGame(game, save).views.find(v => v.quest.uid === target.quest)?.steps.find(s => s.step.id === target.step);
 }
 /** The step's check as the server read it, with what to do when it does not pass (core/steps/checks.ts checkFix). */
@@ -401,7 +401,7 @@ export function journeyClient(base: AltaClient, o: Pick<JourneyOptions, "shipped
   };
   /** The chart a quest installs: the one its `from` names, or the one whose install quest it is. */
   const chartOf = async (uid: string) => {
-    const own = installQuestChart(uid), g = (await base.game(false, own ? [own] : [])) as GameAnswer & { charts?: Record<string, unknown> };
+    const own = installQuestChart(uid), g = (await base.game(false, own ? [own] : [], [uid])) as GameAnswer & { charts?: Record<string, unknown> };
     const chart = own ?? upgradeGame(g.game).branches.flatMap(b => b.quests).find(q => q.uid === uid)?.from?.chart;
     if (chart && g.charts?.[chart]) said.add(chart);
     return chart;
@@ -442,7 +442,7 @@ export function journeyClient(base: AltaClient, o: Pick<JourneyOptions, "shipped
       const r = lastRun.get(key(t));
       if (r?.state === "ok" && r.result?.ok !== false && r.result?.pass !== false) {
         const chart = installQuestChart(t.quest);
-        const game = (await base.game(false, chart ? [chart] : [])) as GameAnswer;
+        const game = (await base.game(false, chart ? [chart] : [], [t.quest])) as GameAnswer;
         const step = upgradeGame(game.game).branches.flatMap(b => b.quests).find(q => q.uid === t.quest)?.steps.find(s => s.id === t.step);
         const k = step?.check?.type === "seen" ? String(step.check.key) : "";
         if (k && !isSceneKey(k)) await saveAnswers(base, {}, [k]).catch(() => undefined);
@@ -461,6 +461,12 @@ export function journeyClient(base: AltaClient, o: Pick<JourneyOptions, "shipped
 export function guideInstalls(onboarding: unknown): string[] {
   const beats = (onboarding as { beats?: { quest?: unknown }[] } | null)?.beats ?? [];
   return [...new Set(beats.map(b => installQuestChart(b.quest)).filter((x): x is string => !!x))];
+}
+
+/** The quests the beats of the guide play: the server waits for their checks alone and reads the others behind. */
+export function guideQuests(onboarding: unknown): string[] {
+  const beats = (onboarding as { beats?: { quest?: unknown }[] } | null)?.beats ?? [];
+  return [...new Set(beats.map(b => b.quest).filter((x): x is string => typeof x === "string"))];
 }
 
 export const JOURNEY_STATES = ["loading", "ready", "complete", "error"] as const;
@@ -570,7 +576,7 @@ export function createJourneyStore(o: JourneyStoreOptions): Store<JourneyS, Jour
   const store = start(journeyMachine, { onboarding: o.onboarding as Onboarding, ...(o.shipped ? { shipped: o.shipped } : {}), ...(o.confirm ? { confirm: true } : {}), ...(o.kept ? { kept: o.kept } : {}) }, (fx, ctx) => {
     const fail = (e: unknown) => ctx.send({ type: "failed", code: (e as { code?: string })?.code ?? "network" });
     if (fx.type === "load") {
-      Promise.all([o.client.game(fx.fresh, guideInstalls(o.onboarding)) as Promise<GameAnswer>, o.client.save() as Promise<SaveAnswer>])
+      Promise.all([o.client.game(fx.fresh, guideInstalls(o.onboarding), guideQuests(o.onboarding)) as Promise<GameAnswer>, o.client.save() as Promise<SaveAnswer>])
         .then(([game, save]) => ctx.send({ type: "loaded", game, save: save ?? {} }), fail);
     } else if (fx.type === "later") {
       if (waiting !== undefined || again >= 20) return;

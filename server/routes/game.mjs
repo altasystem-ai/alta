@@ -10,6 +10,8 @@ export default [
     // `install=<chart>,…`: the install quests of those charts of the catalog, served before their release (at most 8);
     // `<space>/<chart>` for its instance in a space other than `default` (RFC 0020 §3).
     const install = String(url?.searchParams?.get("install") ?? "").split(",").filter(id => /^(?:[a-z][a-z0-9-]{1,31}\/)?[a-z0-9][a-z0-9-]{0,63}$/.test(id)).slice(0, 8);
-    return send(res, 200, await game({ install }));
+    // `quest=<uid>,…`: the quests the page plays: their checks are waited for, the others served as last read (at most 32).
+    const only = String(url?.searchParams?.get("quest") ?? "").split(",").filter(id => /^[A-Za-z0-9][A-Za-z0-9._@/-]{0,160}$/.test(id)).slice(0, 32);
+    return send(res, 200, await game({ install, only }));
   } },
 ];
