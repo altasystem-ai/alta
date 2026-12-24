@@ -85,9 +85,11 @@ export interface RunS {
    * "Try again" was pressed: the action agreed to starts again by itself once its card is planned, when that card says
    * the same (its command and what it writes) and no secret has to be typed again.
    */
-  resume?: { card: string };
+  resume?: { card: string; way?: string };
   /** The target agreed to last: another one (a sign-in of another kind) is a new agreement. */
   agreedTo?: string;
+  /** The way agreed to last (a Terminal window): the same one when it starts again. */
+  agreedWay?: string;
   /** The agreement carried secrets typed in the page: they are gone from the fields, so trying again asks for them. */
   typed?: boolean;
   /** The server's error word of a plan that failed, and the problems it listed (never a value). */
@@ -157,7 +159,7 @@ const fresh = (s: RunS): RunS => ({ ...s, resume: undefined, run: undefined, und
 /** What a card says it does: the same words mean the same agreement. */
 const saysOf = (card: PlanCard | undefined) => JSON.stringify([card?.command ?? "", card?.writes ?? []]);
 /** Planned again to start again by itself, or, when a secret was typed, to be agreed to again. */
-const resumed = (s: RunS): RunS => ({ ...fresh(s), ...(s.typed || s.agreedTo !== JSON.stringify(s.target) ? {} : { resume: { card: saysOf(s.plan?.card) } }) });
+const resumed = (s: RunS): RunS => ({ ...fresh(s), ...(s.typed || s.agreedTo !== JSON.stringify(s.target) ? {} : { resume: { card: saysOf(s.plan?.card), ...(s.agreedWay ? { way: s.agreedWay } : {}) } }) });
 
 /** The run's target for a plan: the step's own, or the missing program's. */
 function planTarget(s: RunS): Target {
@@ -219,7 +221,7 @@ export const runMachine: Machine<RunS, RunE, RunX, RunInput> = {
         }
         {
           const next = patch(s, { state: byCard(e.plan.card), plan: e.plan, error: undefined, problems: undefined, resume: undefined });
-          return s.resume && AGREEABLE.includes(next.state) && s.resume.card === saysOf(e.plan.card) ? runMachine.reduce(next, { type: "agree" }) : { s: next };
+          return s.resume && AGREEABLE.includes(next.state) && s.resume.card === saysOf(e.plan.card) ? runMachine.reduce(next, { type: "agree", ...(s.resume.way ? { way: s.resume.way } : {}) }) : { s: next };
         }
       case "plan-failed": {
         if (s.state !== "planning") return { s };
@@ -239,7 +241,7 @@ export const runMachine: Machine<RunS, RunE, RunX, RunInput> = {
       case "agree": {
         if (!AGREEABLE.includes(s.state) || !s.plan) return { s };
         const secretsFrom = s.secretsComing || e.way ? undefined : e.secretsFrom;
-        return { s: patch(s, { state: "agreeing", note: undefined, refusal: undefined, holder: undefined, agreedTo: JSON.stringify(s.target), typed: !!secretsFrom && Object.keys(secretsFrom).length > 0 }), fx: [{ type: "agree", planId: s.plan.planId, executor: s.plan.executor, way: e.way, ...(secretsFrom ? { secretsFrom } : {}) }] };
+        return { s: patch(s, { state: "agreeing", note: undefined, refusal: undefined, holder: undefined, agreedTo: JSON.stringify(s.target), agreedWay: e.way, typed: !!secretsFrom && Object.keys(secretsFrom).length > 0 }), fx: [{ type: "agree", planId: s.plan.planId, executor: s.plan.executor, way: e.way, ...(secretsFrom ? { secretsFrom } : {}) }] };
       }
       case "busy":
         if (s.state !== "agreeing" && s.state !== "queued") return { s };

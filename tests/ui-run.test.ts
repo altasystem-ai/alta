@@ -25,6 +25,8 @@ it("try again starts the action again by itself; not when the card changed, a se
   expect(again(at("failed", { run: v("failed"), agreedTo }), { ...BASE_CARD, command: "another" }).s.state).toBe("planned");
   expect(again(at("failed", { run: v("failed"), agreedTo: "another" })).s.state).toBe("planned");
   expect(again(at("failed", { run: v("failed"), agreedTo, typed: true })).s.state).toBe("planned");
+  // The same way as before: a Terminal window opens again, never the page in its place.
+  expect(again(at("failed", { run: v("failed"), agreedTo, agreedWay: "terminal" }))).toMatchObject({ fx: [{ type: "agree", way: "terminal" }] });
   expect(again(at("undone", { run: v("ok"), agreedTo })).s.state).toBe("planned");
 });
 
@@ -177,6 +179,9 @@ describe("run flow: the transition table", () => {
     expect(agreementState(at("planning"), true)).toBe("invalid");
     expect(agreementState(at("stale"))).toBe("disabled");
     expect(agreementState(at("planning"))).toBe("disabled");
+    // Blocked for an argument this machine needs typed (`fill`): the button says it; blocked for anything else, it waits.
+    const blocked = (fill?: string[]) => at("blocked", { plan: plan({ ...BASE_CARD, blocked: "x", ...(fill ? { fill } : {}) }) });
+    expect([agreementState(blocked(["email"]), true), agreementState(blocked([]), true), agreementState(blocked(), true)]).toEqual(["invalid", "disabled", "disabled"]);
   });
   it("each component reads its own word from the same state", () => {
     const words = (s: RunS) => [planCardState(s), agreementState(s), progressState(s), s.proof];

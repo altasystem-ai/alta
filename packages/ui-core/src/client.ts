@@ -72,6 +72,7 @@ export class AltaError extends Error {
     if (reason) this.reason = reason;
     if (run) this.run = run;
     if (usedBy) this.usedBy = usedBy;
+    if (holder) this.holder = holder;
   }
 }
 

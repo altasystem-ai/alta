@@ -30,13 +30,13 @@ test("the channels: the legend, connected then available, the directions, the st
   await expect(tg.locator('[data-part="dir"][data-dir="read"]')).toHaveAttribute("title", "Read: possible, not used on this machine");
   await expect(tg.locator('[data-part="state-word"]')).toHaveText("Works");
   // Who uses it is folded into a count; the button unfolds who set it up and the list.
-  const who = tg.getByRole("button", { name: "Used by 3" });
+  const who = tg.getByRole("button", { name: "Used by 2" });
   await expect(who).toHaveAttribute("aria-expanded", "false");
   await expect(tg.locator('[data-part="more"]')).toHaveCount(0);
   await who.click();
   await expect(who).toHaveAttribute("aria-expanded", "true");
   await expect(tg.locator('[data-part="from"]')).toHaveText("Set at setup");
-  await expect(tg.locator('[data-part="user"]')).toHaveText(["The core agents", "Alta OS", "Briefs"]);
+  await expect(tg.locator('[data-part="user"]')).toHaveText(["The core agents", "Alta OS"]);
   await who.click();
   await expect(tg.locator('[data-part="more"]')).toHaveCount(0);
   // A provider of the table has no action yet: nothing dead is drawn.

@@ -91,9 +91,8 @@ test("sign in to Claude in the player's own browser, then connect OpenClaw: link
   await shot(page, "signin-4-refused-phone");
   await page.setViewportSize(DESK);
   await signin.locator('[data-part="again"]').click();
-  const agree = signin.locator('alta-agreement [data-part="action"]');
-  await expect(open.or(agree)).toBeVisible({ timeout: 15_000 });
-  if (await agree.isVisible().catch(() => false)) await agree.click();
+  // Asked for by its button: the sign-in starts again by itself, with a new link.
+  await expect(open).toBeVisible({ timeout: 15_000 });
 
   // The right code: signed in, the step proves itself.
   await expect(field).toBeVisible({ timeout: 15_000 });

@@ -41,32 +41,26 @@ function parts() {
   mkdirSync(dir, { recursive: true });
   for (const part of ["base", "machine", "mind", "memory", "agents", "map", "modules"]) writeFileSync(join(dir, `${part}.json`), JSON.stringify({ part, status: "ok", at: new Date().toISOString(), engine: "fake", summary: {}, inputs: part === "mind" ? { model: "claude" } : {} }));
 }
-/** To the screen that follows "Where to receive the written brief". */
+const FOLDER = "In which folder of the tablet?", READY = "Ready to install";
+/** To the screen that follows "Where should the written brief arrive?". */
 async function chooseTablet(page: Page) {
   await page.goto(`${base}/?t=${token}#charts/briefing/add`);
-  await expect(title(page)).toHaveText("Where to receive the written brief", { timeout: 30_000 });
+  await expect(title(page)).toHaveText("Where should the written brief arrive?", { timeout: 30_000 });
   await part(page, "next").click();
 }
-/** The questions after the tablet: the times, then the audio brief, and to the screen that sums up. */
-async function answerRest(page: Page, audio?: { channel: string; voice: string }, held = false) {
-  await expect(title(page)).toHaveText("At what time", { timeout: 30_000 });
-  const morning = setup(page).getByLabel("The time of the morning brief");
-  await expect(morning).toHaveAttribute("type", "time");
-  await expect(setup(page).getByLabel("The time of the evening brief")).toHaveValue("21:30");
-  await morning.fill("06:45");
+/** The questions after the tablet: its folder, the hours, then the audio brief, and to the screen that sums up. */
+async function answerRest(page: Page, audio?: { channel: string }) {
+  await expect(title(page)).toHaveText(FOLDER, { timeout: 30_000 });
   await part(page, "next").click();
-  // An account not confirmed before is shown as soon as a question is answered.
-  if (held) {
-    await expect(title(page)).toHaveText("reMarkable is already connected", { timeout: 30_000 });
-    await part(page, "keep").click();
-  }
-  // The voice is asked for an audio brief only.
-  for (const [asked, pick] of [["Where to receive an audio brief too", audio?.channel], ...(audio ? [["The voice of the audio brief", audio.voice]] : [])] as [string, string | undefined][]) {
-    await expect(title(page)).toHaveText(asked, { timeout: 30_000 });
-    await setup(page).getByRole("radio", { name: pick ?? "No audio brief" }).first().click();
-    await part(page, "next").click();
-  }
-  await expect(title(page)).toHaveText("Ready to install", { timeout: 30_000 });
+  await expect(title(page)).toHaveText("When should the briefs arrive?", { timeout: 30_000 });
+  const morning = setup(page).getByRole("group", { name: "The morning brief" });
+  await expect(setup(page).getByRole("group", { name: "The evening brief" }).getByLabel("Hour")).toHaveValue("21");
+  await morning.getByLabel("Hour").selectOption("06"); await morning.getByLabel("Minutes").selectOption("45");
+  await part(page, "next").click();
+  await expect(title(page)).toHaveText("An audio brief too?", { timeout: 30_000 });
+  await setup(page).getByRole("radio", { name: audio?.channel ?? "No audio brief" }).first().click();
+  await part(page, "next").click();
+  if (!audio) await expect(title(page)).toHaveText(READY, { timeout: 30_000 });
 }
 /** The one-time code of another account, typed in the sign-in. */
 async function pairAnother(page: Page, root: string) {
@@ -76,37 +70,28 @@ async function pairAnother(page: Page, root: string) {
   await page.locator(root).getByRole("button", { name: "Validate" }).click();
 }
 
-test("the drawer: the reMarkable already paired is shown right after its question, then kept", async ({ page }) => {
+test("the drawer: the reMarkable already paired is said on the screen that sums up, before anything is installed", async ({ page }) => {
   await chooseTablet(page);
-  await expect(title(page)).toHaveText("reMarkable is already connected", { timeout: 30_000 });
-  await expect(part(page, "lead")).toHaveText("Account: old@example.invalid");
-  await expect(part(page, "after")).toContainText("It answers.");
-  // A slow machine: the account kept stays in front until the next screen, never the screen that connects one.
-  await page.route("**/api/game*", async r => { await new Promise(x => setTimeout(x, 1500)); await r.continue(); });
-  await part(page, "keep").click();
-  await expect(part(page, "keep")).toHaveAttribute("aria-disabled", "true");
-  await expect(title(page)).toHaveText("reMarkable is already connected");
   await answerRest(page);
+  for (const x of ["reMarkable", "old@example.invalid", "Connected"]) await expect(setup(page)).toContainText(x);
   expect(readFileSync(conf(), "utf8")).toContain("old@example.invalid");
 });
 
-test("the drawer opened again: a kept account is not asked twice, one only answered around is", async ({ page }) => {
+test("the drawer opened again: back on the screen that sums up, the account still said", async ({ page }) => {
   await chooseTablet(page);
-  await expect(title(page)).toHaveText("reMarkable is already connected", { timeout: 30_000 });
-  // Left before a word on the account: the question is answered, the account is not confirmed. The same state as a
-  // chart removed then added again, whose answers are kept (seen on a real Mac, 2026-12-21).
+  await answerRest(page);
   await page.reload();
-  await answerRest(page, undefined, true);
-  await page.reload();
-  await expect(title(page)).toHaveText("Ready to install", { timeout: 30_000 });
+  await expect(title(page)).toHaveText(READY, { timeout: 30_000 });
+  await expect(setup(page)).toContainText("old@example.invalid");
 });
 
 test("the drawer: another reMarkable takes its place", async ({ page }) => {
   await chooseTablet(page);
-  await expect(title(page)).toHaveText("reMarkable is already connected", { timeout: 30_000 });
-  await part(page, "other").click();
-  await pairAnother(page, "alta-setup");
   await answerRest(page);
+  await setup(page).getByRole("button", { name: /Use another account/ }).click();
+  await pairAnother(page, "alta-setup");
+  await expect(title(page)).toHaveText(READY, { timeout: 30_000 });
+  await expect(setup(page)).toContainText("abcdefgh@example.invalid");
   expect(readFileSync(conf(), "utf8")).toContain("abcdefgh@example.invalid");
 });
 
@@ -122,10 +107,9 @@ for (const [target, choice, none] of [["remarkable", /reMarkable/, "ipad"], ["ip
     writeFileSync(join(home, "system-map.json"), JSON.stringify({ installs: [{ module: none, state: "running" }] }));
     writeFileSync(join(home, ".fake-alta-step.json"), JSON.stringify({ map: join(home, "system-map.json") }));
     await page.goto(`${base}/?t=${token}#charts/briefing/add`);
-    await expect(title(page)).toHaveText("Where to receive the written brief", { timeout: 30_000 });
+    await expect(title(page)).toHaveText("Where should the written brief arrive?", { timeout: 30_000 });
     await setup(page).getByRole("radio", { name: choice }).first().click();
     await part(page, "next").click();
-    if (target === "remarkable") await part(page, "keep").click({ timeout: 30_000 });
     await answerRest(page);
     await part(page, "install").click();
     await expect(page.locator("#charts")).toHaveAttribute("data-phase", "done", { timeout: 60_000 });
@@ -134,14 +118,6 @@ for (const [target, choice, none] of [["remarkable", /reMarkable/, "ipad"], ["ip
     await page.goto(`${base}/?t=${token}#system/sources`);
     await expect(page.locator(`[data-part="row"][data-id="chart/${target}"]`)).toHaveAttribute("data-status", "connected", { timeout: 30_000 });
   });
-
-test("an audio brief on Telegram: the screen that sums up says the bot and the phone will be asked", async ({ page }) => {
-  await chooseTablet(page);
-  await part(page, "keep").click({ timeout: 30_000 });
-  await answerRest(page, { channel: "Telegram", voice: "A voice on this Mac" });
-  for (const x of ["Local voice", "Connect Telegram", "Link the phone to the Telegram bot"]) await expect(setup(page)).toContainText(x);
-  await expect(setup(page)).not.toContainText("Connect WhatsApp");
-});
 
 /** What the server's own page of the chart would post: outside the drawer, the consent is the agreement. */
 const post = async (path: string, body: unknown) => expect((await fetch(`${base}${path}`, { method: "POST", headers: { "X-Alta-Token": token, Origin: base, "Content-Type": "application/json" }, body: JSON.stringify(body) })).status, JSON.stringify(body)).toBe(200);
@@ -157,7 +133,6 @@ test("an add left before its confirmation: nothing is added, and the answers are
     return [...(doc.releases as { chart: string }[]).map(r => r.chart), ...list.filter(c => c.installed).map(c => c.id)].filter(x => x === "briefing" || x === "remarkable");
   };
   await chooseTablet(page);
-  await part(page, "keep").click({ timeout: 30_000 });
   await answerRest(page);
   expect(await added()).toEqual([]);
   // Closed on the last screen, then opened again: back there, with the answers given.
@@ -207,9 +182,8 @@ test("a setting changed: the chart says its state at once, with no guard round",
     return `${r?.revision} ${r?.objects.find(o => o.id.endsWith("/proof/part/install"))?.health}`;
   };
   await page.goto(`${base}/?t=${token}#charts/briefing/add`);
-  await expect(title(page)).toHaveText("Where to receive the written brief", { timeout: 30_000 });
+  await expect(title(page)).toHaveText("Where should the written brief arrive?", { timeout: 30_000 });
   await part(page, "next").click();
-  await part(page, "keep").click({ timeout: 30_000 });
   await answerRest(page);
   await part(page, "install").click({ timeout: 30_000 });
   await expect(page.locator("#charts")).toHaveAttribute("data-phase", "done", { timeout: 60_000 });
@@ -237,7 +211,6 @@ test("a setting changed: nothing else is asked, neither a value left out nor the
   writeFileSync(join(home, "system-map.json"), JSON.stringify({ installs: [] }));
   writeFileSync(join(home, ".fake-alta-step.json"), JSON.stringify({ map: join(home, "system-map.json") }));
   await chooseTablet(page);
-  await part(page, "keep").click({ timeout: 30_000 });
   await answerRest(page);
   await part(page, "install").click({ timeout: 30_000 });
   await expect(page.locator("#charts")).toHaveAttribute("data-phase", "done", { timeout: 60_000 });
@@ -267,20 +240,20 @@ test("the drawer: none paired, it is connected as before", async ({ page }) => {
   await answerRest(page);
 });
 
-test("the drawer: Google already connected, with no question before it, is shown first, then another one is connected", async ({ page }) => {
+test("the drawer: Google already connected, with no question before it, is said before the install, and another one can take its place", async ({ page }) => {
   spawnSync("node", ["tests/fakes/bin/alta-google", "connect", "--email", "old@example.invalid"], { env: { ...process.env, ALTA_USER_HOME: home } });
   parts();
   await page.goto(`${base}/?t=${token}#charts/google/add`);
   await expect(title(page)).toHaveText("Ready to install", { timeout: 30_000 });
-  await expect(part(page, "asked")).toContainText("Google");
-  await part(page, "install").click();
-  await expect(title(page)).toHaveText("Google is already connected", { timeout: 30_000 });
-  await expect(part(page, "lead")).toHaveText("Account: old@example.invalid");
-  await part(page, "other").click();
+  for (const x of ["old@example.invalid", "Connected"]) await expect(setup(page)).toContainText(x);
+  await setup(page).getByRole("button", { name: /Use another account/ }).click();
   await expect(title(page)).toHaveText("Connect the Google account");
   await setup(page).getByRole("textbox").fill("new@example.com");
   await part(page, "signin-play").locator('[data-part="action"]').click();
   await expect.poll(() => readFileSync(join(home, ".fake-google.json"), "utf8"), { timeout: 30_000 }).toContain("new@example.com");
+  await expect(title(page)).toHaveText("Ready to install", { timeout: 30_000 });
+  await expect(setup(page)).toContainText("new@example.com");
+  await part(page, "install").click();
   await expect(title(page)).toHaveText(/Installing/, { timeout: 30_000 });
   await expect(part(page, "keep")).toHaveCount(0);
 });

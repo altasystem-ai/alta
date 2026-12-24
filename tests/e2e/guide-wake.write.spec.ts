@@ -204,9 +204,8 @@ test("Wake your Daemon: the mind right after the machine, the choice folded and 
   await shot(page, "wake-4-window-stopped-phone");
   await page.setViewportSize(DESK);
 
-  // "Open it again": the window opens again after the agreement, and stops again here.
+  // "Open it again": the window opens again by itself, with no second press, and stops again here.
   await box.locator('[data-part="again"]').click();
-  await agree(page, "signin-need-claude").click();
   await expect.poll(terminals, { timeout: 15_000 }).toBe(before + 2);
   await expect(box).toHaveAttribute("data-state", "failed", { timeout: 20_000 });
 

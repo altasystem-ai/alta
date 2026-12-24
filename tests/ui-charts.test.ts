@@ -262,6 +262,12 @@ describe("chartGuideOf: an account already connected here", () => {
     const held = chartGuideOf(quest("pass"), ["mm"], [listed]) as { screens: { install: { id: string; optional?: unknown }[] } };
     expect(held.screens.install.find(r => r.id === "mm-signin-search-console")).toMatchObject({ optional: { on: true } });
   });
+  it("one account asked twice, once with a right more (sending from it): one line, the one with the right", () => {
+    const signin = (id: string, scope?: string) => ({ id, kind: "action", title: { en: id, fr: id }, run: { do: "connector.connect" }, check: { type: "account", service: "google", ...(scope ? { scope } : {}) } });
+    const rows = (steps: object[]) => (chartGuideOf({ game: { branches: [{ quests: [{ uid: "core.mm.install", steps }] }] } }, ["mm"], [{ id: "mm", version: "1", kind: "module" } as unknown as ListedChart]) as { screens: { install: { id: string }[] } }).screens.install.map(r => r.id);
+    expect(rows([signin("signin-google"), signin("signin-send", "gmail_send")])).toEqual(["mm-signin-send"]);
+    expect(rows([signin("signin-google")])).toEqual(["mm-signin-google"]);
+  });
   it("a sign-in an answer brings comes right after its question: the reMarkable, once the briefs go there", () => {
     const row = { ...DEMO_CATALOG.find(c => c.id === "briefing")!, signins: listingOf(chart("briefing")).signins } as ListedChart;
     const g = chartGuideOf(served(["briefing"]), ["briefing"], [row]) as { screens: { install: { id: string; when?: unknown }[] } };

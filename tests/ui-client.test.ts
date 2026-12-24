@@ -52,6 +52,12 @@ describe("AltaClient: routes", () => {
     await createAltaClient({ fetch: f, pageUrl: PAGE }).game();
     expect(calls[0].headers["X-Alta-Token"]).toBeUndefined();
   });
+  it("a run already going: the refusal names the action in the way", async () => {
+    const title = { en: "Install the voice", fr: "Installer la voix" };
+    const { f } = fakeFetch(() => ({ status: 409, json: { error: "a run is already going", run: "r9", executor: "pkg.install", title } }));
+    const e = await createAltaClient({ fetch: f, pageUrl: PAGE }).agree("p1", { executor: "setup.base" }).catch(x => x);
+    expect(e.holder).toEqual({ run: "r9", executor: "pkg.install", title });
+  });
   it("a removal refused because others use it names them", async () => {
     const { f } = fakeFetch(() => ({ status: 409, json: { error: "in use", reason: "InUse", usedBy: ["machine/briefing", 3] } }));
     const e = await createAltaClient({ fetch: f, pageUrl: PAGE }).chartRemove!("local-voice").catch(x => x);
