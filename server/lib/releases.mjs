@@ -976,7 +976,7 @@ export const NOT_SERVED = (id, scope) => `this server does not serve the plan of
  * and history records and keeps a copy of the chart folder; each change is then planned and agreed as a quest step.
  * @param {{ id: string, values?: Record<string, any>, grants?: any[], replaceEdited?: boolean, bindings?: any, localOnly?: boolean, space?: string, without?: string[] }} req
  * @param {any} host
- * @param {{ drivable?: (id: string, scope: string) => boolean | Promise<boolean>, auto?: boolean }} [opts]
+ * @param {{ drivable?: (id: string, scope: string) => boolean | Promise<boolean>, auto?: boolean, driven?: boolean }} [opts]
  */
 export async function admit({ id, values = {}, grants = [], replaceEdited = false, bindings: picked, localOnly, space, without }, host, { drivable, auto = false, driven = auto } = {}) {
   const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly, space }, host);
