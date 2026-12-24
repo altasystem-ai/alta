@@ -72,7 +72,8 @@ function ConnectionOne({ session, lang, route, doc, catalog, source, reload }: {
   if (!doc) return <>{back}<p className="notice" role="note">{tr(lang, "system.unread")}</p></>;
   if (!row) return <>{back}<p className="notice" role="note">{tr(lang, "system.connection.missing")}</p></>;
   const own = connectionPageOf(route.connection);
-  if (own) return <own.Page session={session} lang={lang} route={route} doc={doc} source={source} catalog={catalog} reload={reload} />;
+  // One page per connection: from one's address to another's, what the first had decided (it holds) is not kept.
+  if (own) return <own.Page key={route.connection} session={session} lang={lang} route={route} doc={doc} source={source} catalog={catalog} reload={reload} />;
   return (
     <>
       {back}
