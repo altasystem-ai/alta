@@ -8,6 +8,7 @@
 import type { ComponentType } from "react";
 import type { AltaClient } from "@altasystem/ui-core";
 import type { Lang } from "../../i18n/strings";
+import { DiscordAfter, DiscordSteps } from "./discord/DiscordSteps";
 import { TelegramGroup } from "./TelegramGroup";
 import { WhatsAppNext, WhatsAppSteps } from "./whatsapp/WhatsAppSteps";
 
@@ -35,5 +36,12 @@ export interface OwnAfterProps {
   onChange(): void;
 }
 
-export const OWN_STEPS: Readonly<Record<string, ComponentType<OwnStepsProps>>> = { whatsapp: WhatsAppSteps };
-export const OWN_AFTER: Readonly<Record<string, ComponentType<OwnAfterProps>>> = { telegram: TelegramGroup, whatsapp: WhatsAppNext };
+export const OWN_STEPS: Readonly<Record<string, ComponentType<OwnStepsProps>>> = {
+  discord: DiscordSteps,
+  whatsapp: WhatsAppSteps,
+};
+export const OWN_AFTER: Readonly<Record<string, ComponentType<OwnAfterProps>>> = {
+  discord: DiscordAfter,
+  telegram: TelegramGroup,
+  whatsapp: WhatsAppNext,
+};

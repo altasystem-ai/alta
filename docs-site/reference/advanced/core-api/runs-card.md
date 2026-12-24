@@ -132,6 +132,17 @@ interface PlanCard {
   /** It cannot run now, and why. */
   blocked?: CardText;
   /**
+   * With `blocked`: a person does it somewhere else first (adding a bot to a server), on this page of the service. The
+   * caller plans again to see it done: no run waits for a person.
+   */
+  waits?: { url: string; label: CardText };
+  /** With `blocked`: an argument to pick first, and the values found (the servers the bot is on). */
+  choices?: { arg: string; options: { value: string; label: string }[] };
+  /** The place it acts on (the server of a chat service), and its page. */
+  on?: { name: string; url?: string };
+  /** With `blocked`: a pairing code comes first (`channel.pair-approve`): nobody is paired on the channel. */
+  pairs?: true;
+  /**
    * It can never run as asked, and why (an alert channel for a provider that has no alert form): the step is
    * `Unsupported` (alta-chart §14), not a failure; the engine refuses its run (409 `unsupported`).
    */

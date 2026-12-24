@@ -2713,6 +2713,7 @@
             "channel.pair-approve",
             "channel.group",
             "channel.topics",
+            "channel.rooms",
             "alert.connect",
             "transcription.connect",
             "browser.signin",
