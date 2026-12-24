@@ -41,7 +41,7 @@ function parts() {
   mkdirSync(dir, { recursive: true });
   for (const part of ["base", "machine", "mind", "memory", "agents", "map", "modules"]) writeFileSync(join(dir, `${part}.json`), JSON.stringify({ part, status: "ok", at: new Date().toISOString(), engine: "fake", summary: {}, inputs: part === "mind" ? { model: "claude" } : {} }));
 }
-const FOLDER = "In which folder of the tablet?", READY = "Ready to install";
+const FOLDER = "In which folder should the briefs go?", READY = "Ready to install";
 /** To the screen that follows "Where should the written brief arrive?". */
 async function chooseTablet(page: Page) {
   await page.goto(`${base}/?t=${token}#charts/briefing/add`);
