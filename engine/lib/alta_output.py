@@ -375,6 +375,28 @@ def page_html(output, edition, kept, date, theme, cut):
             f'<h1>{esc(edition["title"])}</h1><div class="date">{esc(date)}</div>' + "".join(block_html(s, d) for s, d in kept) + foot + "</body></html>")
 
 
+def missing_end(text):
+    """The brackets that would make this JSON whole when nothing else is wrong with it, or "": models forget the last ones."""
+    left, quoted, skip = [], False, False
+    for ch in text:
+        if skip:
+            skip = False
+        elif quoted:
+            skip, quoted = ch == "\\", ch != '"'
+        elif ch == '"':
+            quoted = True
+        elif ch in "{[":
+            left.append("}" if ch == "{" else "]")
+        elif ch in "}]" and left:
+            left.pop()
+    end = "".join(reversed(left))
+    try:
+        json.loads(text + end)
+    except ValueError:
+        return ""
+    return end
+
+
 def message_text(edition, kept, date):
     lines, colon = [f"*{edition['title']}*, {date}"], " :" if edition["language"] == "fr" else ":"
     for s, d in kept:

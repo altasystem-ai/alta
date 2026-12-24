@@ -198,7 +198,7 @@ class Command(unittest.TestCase):
         self.assertIn("color: red", page); self.assertLess(page.index("Meet"), page.index("Call")); self.assertIn("default-src 'none'", page)
 
     def test_a_faulty_document_is_refused_then_made_as_it_is(self):
-        for doc, why in [("{", "not JSON"), ({"todo": {"items": ["Call"]}}, "todo: item 1"), ({"news": {"items": [{"text": "a"}]}}, "todo: nothing was written")]:
+        for doc, why in [("{\"a", "not JSON"), ('{"sections": {"todo": {"items": [{"text": "a } b"}]}', "} is missing at the very end"), ({"todo": {"items": ["Call"]}}, "todo: item 1"), ({"news": {"items": [{"text": "a"}]}}, "todo: nothing was written")]:
             self.write("morning", doc)
             code, out = self.run_("make", "brief", "morning")
             self.assertEqual(code, 1); self.assertIn("NOT MADE", out); self.assertIn(why, out)
