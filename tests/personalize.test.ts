@@ -10,7 +10,7 @@ import { calls, launchServer, sandboxEnv } from "./helpers/server";
 import { checkChart, chartProblems, type Chart } from "../core/charts/chart";
 import { listingOf } from "../core/charts/listing";
 import { installPlan, planConsent } from "../core/charts/plan";
-import { MAX_ABOUT, openingContext, preferencesPath } from "../core/charts/personalize";
+import { firstLines, MAX_ABOUT, openingContext, preferencesPath } from "../core/charts/personalize";
 import { OPENING_TEXT } from "../core/sessions/goal";
 import { readChartFolder } from "../packages/sdk/src/node";
 
@@ -33,7 +33,7 @@ describe("the format", () => {
     expect(listingOf(edit(d => { delete d.personalize; }))).not.toHaveProperty("personalized");
   });
 
-  it("names a .md file of the chart, neither empty nor too long, and an agent that can keep a file", () => {
+  it("names a .md file of the chart, neither empty nor too long, and an agent that can write a file and run a command", () => {
     const files = (text: string) => ({ ...readChartFolder(EXAMPLE), "personalize/about.md": { size: text.length, text } });
     expect(fields(CHART(), files("Ask."))).toEqual([]);
     expect(fields(CHART(), files(" \n"))).toEqual(["personalize.about"]);
@@ -42,8 +42,8 @@ describe("the format", () => {
     expect(fields(edit(d => { d.personalize = "about.md"; }))).toEqual(["personalize"]);
     expect(fields(edit(d => { d.personalize.agent = "nobody"; }))).toEqual(["personalize.agent"]);
     const own = (allow: string[]) => edit(d => { d.personalize.agent = "reader"; d.agents = [{ id: "reader", permissions: { tools: { allow } } }]; });
-    expect(fields(own(["fs.read", "fs.write"]))).toEqual([]);
-    expect(fields(own(["fs.read"]))).toEqual(["personalize.agent"]);
+    expect(fields(own(["fs.read", "fs.write", "shell.run"]))).toEqual([]);
+    expect(fields(own(["fs.read", "fs.write"]))).toEqual(["personalize.agent"]);
     const rules = (c: any, e = {}) => chartProblems(c, e).map(p => `${p.rule} ${p.field}`);
     expect(rules(edit(d => { d.personalize.questions = []; }))).toContain("chart.unknown-key personalize.questions");
     expect(rules(edit(d => { d.personalize.about = "gone.md"; }), { files: readChartFolder(EXAMPLE) })).toContain("chart.path personalize.about");
@@ -60,10 +60,18 @@ describe("the format", () => {
     expect(steps(CHART())).toEqual(steps(without));
   });
 
-  it("the agent is told what the author wrote, where the file is, the language, and what is asked already", () => {
-    const a = { title: "Reading digest", about: "Ask what they read.", path: "/h/p.md", language: "French" };
-    expect(openingContext(a)).toMatch(/Ask what they read\.[^]*write it to \/h\/p\.md[^]*in French[^]*does not exist yet/);
-    expect(openingContext({ ...a, preferences: "No sport." })).toContain("The file now holds:\n\nNo sport.");
+  it("the agent is told what the author wrote, the two commands, the language, and what is kept already", () => {
+    const a = { chart: "reading-digest", title: "Reading digest", about: "Ask what they read.", language: "French" };
+    expect(openingContext(a)).toMatch(/Ask what they read\.[^]*`alta-output show reading-digest`[^]*`alta-output save reading-digest`[^]*in French[^]*Nothing is kept yet/);
+    expect(openingContext({ ...a, space: "work", preferences: "No sport." })).toMatch(/save reading-digest --space work`[^]*What is kept now:\n\nNo sport\./);
+  });
+
+  it("before the message of an automation: how to make its edition, else to read the preferences, else nothing", () => {
+    const c = CHART(), au = c.automations[0];
+    expect(firstLines(c, au, FILE)).toMatch(/`alta-output start reading-digest daily`[^]*`alta-output make reading-digest daily`/);
+    expect(firstLines(c, au, FILE, "work")).toContain("make reading-digest daily --space work`");
+    expect(firstLines(c, {}, FILE)).toContain(`read ${FILE}`);
+    expect(firstLines({ id: "x" }, {}, FILE)).toBe("");
   });
 });
 
@@ -88,12 +96,12 @@ describe("one installed on the fake runtime", () => {
     await R.answer({ id: "reading-digest", value: "at", answer: "18:00" }, mac).catch(() => {});
   }, 60000);
 
-  it("its automation starts by reading the file", async () => {
+  it("its automation starts by asking Alta what to make", async () => {
     const d = P.madeAutomation({ chart: "reading-digest", key: "reading-digest" });
     expect(d.error).toBeUndefined();
     expect(d).toMatchObject({ agent: "main" });
-    expect(d.text.startsWith(`Before anything else, read ${FILE}`)).toBe(true);
-    expect(d.text).toContain("Write the reading digest of the day");
+    expect(d.text.startsWith("Before anything else, run `alta-output start reading-digest daily`")).toBe(true);
+    expect(d.text).toContain("Make the reading digest of the day");
   });
 
   it("opens nothing while the chart is not Ready", async () => {
@@ -124,6 +132,16 @@ describe("one installed on the fake runtime", () => {
     const again = await S.sessions.get(row.id);
     expect(JSON.stringify(again)).not.toContain(OPENING_TEXT);
     expect(JSON.stringify(again.items)).not.toContain("is installed on this machine");
+    // With a later text of the owner, the agent is told what is kept, read on the disk; no other session is.
+    expect(await PZ.reminder(row.id)).toMatch(/^Nothing is kept yet for Reading digest[^]*alta-output save reading-digest/);
+    await PZ.writePreferences("reading-digest", undefined, "No sport.");
+    expect(await PZ.reminder(row.id)).toMatch(/last saved at 20/);
+    await PZ.writePreferences("reading-digest", undefined, null);
+    expect(await PZ.reminder("other")).toBeUndefined();
+    await S.sessions.send(row.id, "More science.");
+    let told = await S.sessions.get(row.id);
+    for (const end = Date.now() + 10000; told.session.state && Date.now() < end; told = await S.sessions.get(row.id)) await new Promise(r => setTimeout(r, 20));
+    expect(told.items.filter((i: any) => i.kind === "owner").map((i: any) => i.text)).toEqual(["More science."]);
     // Nothing of it in an argv.
     expect(JSON.stringify(calls(HOME))).not.toContain("is installed on this machine");
   });
@@ -153,7 +171,7 @@ describe("one installed on the fake runtime", () => {
     await until(() => mark().ok === true);
   });
 
-  it("the server gives the file and writes it; a chart that is not personalised has none", async () => {
+  it("the server gives what is kept and writes the words, never the choices; a chart that is not personalised has none", async () => {
     await S.sessions.closeAll();
     const srv = await launchServer(["--allow-install"], { env, home: HOME });
     const call = async (method: string, path: string, body?: unknown) => {
@@ -162,11 +180,19 @@ describe("one installed on the fake runtime", () => {
     };
     try {
       const at = "/api/charts/preferences";
-      expect((await call("GET", `${at}?id=reading-digest`)).body.text).toBe("");
-      expect((await call("POST", at, { id: "reading-digest", text: "No sport.\n" })).body).toMatchObject({ text: "No sport.\n", path: "~/.local/share/alta/preferences/reading-digest.md" });
+      const first = (await call("GET", `${at}?id=reading-digest`)).body;
+      expect(first).toMatchObject({ text: "", saved: false, editions: [{ id: "daily", title: "Reading digest", yours: false, renderings: ["message"] }] });
+      expect(first.editions[0].sections.map((x: any) => x.id)).toEqual(["reads", "idea"]);
+      expect((await call("POST", at, { id: "reading-digest", text: "No sport.\n" })).body).toMatchObject({ text: "No sport.", path: "~/.local/share/alta/preferences/reading-digest.md" });
       expect(readFileSync(FILE, "utf8")).toBe("No sport.\n");
       expect((await call("POST", at, { id: "reading-digest", text: "x".repeat(9000) })).status).toBe(400);
-      expect((await call("POST", at, { id: "reading-digest", text: "" })).body.text).toBe("");
+      const head = '---\n{"editions": {"daily": {"sections": ["idea", {"id": "reads", "max": 2}]}}}\n---';
+      writeFileSync(FILE, `${head}\nNo sport.\n`);
+      const kept = (await call("POST", at, { id: "reading-digest", text: "More science." })).body;
+      expect(kept).toMatchObject({ text: "More science.", saved: true, editions: [{ yours: true }] });
+      expect(kept.editions[0].sections.map((x: any) => x.id)).toEqual(["idea", "reads"]);
+      expect(readFileSync(FILE, "utf8")).toBe(`${head}\nMore science.\n`);
+      expect((await call("POST", at, { id: "reading-digest", text: null })).body).toMatchObject({ text: "", saved: false });
       expect(existsSync(FILE)).toBe(false);
       expect((await call("GET", `${at}?id=connector`)).status).toBe(404);
       // Without --allow-ask nothing is said to an agent.
@@ -175,7 +201,7 @@ describe("one installed on the fake runtime", () => {
   });
 
   it("forgotten, its file goes to the archive, and a new install asks again", async () => {
-    PZ.writePreferences("reading-digest", undefined, "No sport.");
+    await PZ.writePreferences("reading-digest", undefined, "No sport.");
     const f = releaseFile();
     writeFileSync(f, JSON.stringify({ ...JSON.parse(readFileSync(f, "utf8")), removing: "2026-12-24T08:00:00Z" }));
     R.forget("reading-digest");

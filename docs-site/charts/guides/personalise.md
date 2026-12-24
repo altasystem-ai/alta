@@ -39,7 +39,7 @@ It is no list of questions to read out: the agent asks two or three of them in i
 (drawn from the example)
 ```
 
-The machine's main agent holds the conversation. To give it to an agent of the chart, add `"agent": "<its id>"`; its tools must allow `fs.read` and `fs.write`.
+The machine's main agent holds the conversation. To give it to an agent of the chart, add `"agent": "<its id>"`; its tools must allow `fs.read`, `fs.write` and `shell.run`.
 
 ```sh [Terminal]
 alta lint reading-digest
@@ -49,9 +49,9 @@ alta lint reading-digest
 
 <Step title="Leave out the values the conversation replaces" id="one-source">
 
-What the owner says is kept in one text file, the chart's **preferences**: `~/.local/share/alta/preferences/reading-digest.md`. Each automation of the chart is told to read it first, so its message needs no change. Remove any value that asks the same thing: two sources end up saying two things.
+What the owner says is kept in one file, the chart's **preferences**: `~/.local/share/alta/preferences/reading-digest.md`. The agent writes a draft, and Alta checks it before it keeps it: the agent only knows it is kept when Alta answers `SAVED`. Each automation of the chart is told to follow that file first, so its message needs no change. Remove any value that asks the same thing: two sources end up saying two things.
 
-If a script of the chart prepares what the model reads, let it copy that file in too. Nothing then depends on the model opening it.
+A chart that makes a page, a message or a speech declares its sections too, so that the owner can add, remove and move them: [What a chart makes](/charts/guides/output).
 
 </Step>
 
@@ -60,7 +60,7 @@ If a script of the chart prepares what the model reads, let it copy that file in
 ## What the owner sees
 
 - The conversation opens as soon as the chart is installed, once. Without an answer, the chart works with its defaults.
-- The chart's page shows what is asked of it, to change by hand or by talking about it again.
+- The chart's page shows what it makes and what is asked of it, to change by hand or by talking about it again, and a way back to the defaults.
 - On a runtime without conversations, none opens. The defaults, the file and the page work the same.
 
 Every rule: [Personalisation](/reference/advanced/specs/alta-chart-0.1#9a-personalisation) in the standard.

@@ -1,1 +1,1 @@
-Write the reading digest of the day: three things worth reading, one sentence each. Send it to the owner.
+Make the reading digest of the day. Look for what is worth reading on the web first, and write only about pages that were really opened. Once it is made, send it to the owner: the text of the message, and the PDF when there is one.

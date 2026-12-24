@@ -39,7 +39,7 @@ Ce n'est pas une liste de questions à lire : l'agent en pose deux ou trois avec
 (drawn from the example)
 ```
 
-L'agent principal de la machine mène la conversation. Pour la confier à un agent du chart, ajouter `"agent": "<son id>"` ; ses outils doivent autoriser `fs.read` et `fs.write`.
+L'agent principal de la machine mène la conversation. Pour la confier à un agent du chart, ajouter `"agent": "<son id>"` ; ses outils doivent autoriser `fs.read`, `fs.write` et `shell.run`.
 
 ```sh [Terminal]
 alta lint reading-digest
@@ -49,9 +49,9 @@ alta lint reading-digest
 
 <Step title="Retirer les valeurs que la conversation remplace" id="one-source">
 
-Ce que dit le propriétaire est gardé dans un seul fichier texte, les **préférences** du chart : `~/.local/share/alta/preferences/reading-digest.md`. Chaque automatisation du chart reçoit la consigne de le lire d'abord : son message n'a pas à changer. Retirer toute valeur qui demande la même chose : deux sources finissent par dire deux choses.
+Ce que dit le propriétaire est gardé dans un seul fichier, les **préférences** du chart : `~/.local/share/alta/preferences/reading-digest.md`. L'agent écrit un brouillon, et Alta le vérifie avant de le garder : l'agent ne sait qu'il est gardé que lorsque Alta répond `SAVED`. Chaque automatisation du chart reçoit la consigne de suivre ce fichier d'abord : son message n'a pas à changer. Retirer toute valeur qui demande la même chose : deux sources finissent par dire deux choses.
 
-Si un script du chart prépare ce que lit le modèle, lui faire recopier ce fichier aussi. Rien ne dépend alors de son ouverture par le modèle.
+Un chart qui fait une page, un message ou un texte à dire déclare aussi ses rubriques, pour que le propriétaire puisse en ajouter, en retirer et les déplacer : [Ce que fait un chart](/fr/charts/guides/output).
 
 </Step>
 
@@ -60,7 +60,7 @@ Si un script du chart prépare ce que lit le modèle, lui faire recopier ce fich
 ## Ce que voit le propriétaire
 
 - La conversation s'ouvre dès que le chart est installé, une seule fois. Sans réponse, le chart marche avec ses réglages par défaut.
-- La page du chart montre ce qui lui est demandé, à changer à la main ou en en reparlant.
+- La page du chart montre ce qu'il fait et ce qui lui est demandé, à changer à la main ou en en reparlant, et de quoi revenir aux réglages par défaut.
 - Sur un runtime sans conversations, aucune ne s'ouvre. Les réglages par défaut, le fichier et la page marchent pareil.
 
 Toutes les règles : [Personalisation](/reference/advanced/specs/alta-chart-0.1#9a-personalisation) dans le standard.

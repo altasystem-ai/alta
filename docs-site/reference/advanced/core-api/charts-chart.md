@@ -247,6 +247,8 @@ interface Automation {
   /** Required unless an `x-<runtime>` block starts it (alta-runtime §7). */
   schedule?: { cron: string; tz: string } | { daily: string } | { every: Duration };
   message: string;
+  /** The edition of the chart's `output` it makes (§9b). */
+  edition?: string;
   spends: "none" | "model";
   /** Installed without it on a runtime that cannot schedule (alta-runtime §5.3). */
   optional?: true;
@@ -509,6 +511,8 @@ interface Chart {
   knowledge?: Knowledge;
   /** What an agent settles with the owner in a conversation once the chart is installed (RFC 0056). */
   personalize?: Personalize;
+  /** What it makes, in blocks Alta lays out: a page, a message, a speech (RFC 0057). */
+  output?: Output;
   services?: Service[];
   uses?: string[];
   /** Local models the chart pulls (the targets of its `model.pull` repairs). */

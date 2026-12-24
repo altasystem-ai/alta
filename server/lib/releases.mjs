@@ -1524,7 +1524,9 @@ export function forget(id, space) {
   archiveFile(releasePath(id, scope), archSub(id, scope));
   archivePath(historyDir(id, scope), archSub(id, scope));   // its history too: a new install starts at revision 1
   dropChart(id, scope);   // a removed instance loses its grants
-  archivePath(join(HOME, preferencesPathOf({ ...r, space: scope })), archSub(id, scope));   // and what was asked of it: installed again, it asks again
+  // And what was asked of it, with the programs of its sections: installed again, it asks again.
+  const wishes = join(HOME, preferencesPathOf({ ...r, space: scope }));
+  for (const f of [wishes, wishes.replace(/\.md$/, ".blocks")]) archivePath(f, archSub(id, scope));
   forgetPersonalized(id, scope);
   return { ok: true, chart: id, space: scope };
 }

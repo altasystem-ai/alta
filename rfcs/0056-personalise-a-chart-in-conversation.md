@@ -27,9 +27,10 @@ Two moments, each with its place in the chart.
    machine's main agent.
 
 When the chart is Ready for the first time, the engine opens a conversation with that agent and gives it that text. The
-agent asks, in its own words, and writes what it learns in one text file: the chart's **preferences**. The engine adds to
-the message of each automation of the chart the instruction to read that file first. The owner reads and changes the
-same file on the chart's page, or by saying it to the agent at any time.
+agent asks, in its own words, and writes what it learns in a draft. The engine checks the draft and keeps it in one file:
+the chart's **preferences** (`alta-output save`). The engine adds to the message of each automation of the chart the
+instruction to follow that file. The owner reads and changes it on the chart's page, or by saying it to the agent at any
+time.
 
 It opens by itself once. Without an answer the chart works with its defaults: nothing waits for the conversation, and no
 condition of the release depends on it.
@@ -40,8 +41,18 @@ The questions are not listed in the chart: an agent that reads a list asks the w
 The answers are not values: a value is typed, chosen in advance, and changes through a new revision of the release. A
 text an agent wrote is read by another run of an agent, so text is what both understand.
 
+What must be exact (which sections, in what order, how many pages) is not left to a sentence: the head of the same file
+holds it, within what the chart declares ([RFC 0057](0057-what-a-chart-makes.md)).
+
 One file, because two sources end up saying two things. A chart that is personalised has no `value` for what the
 conversation settles.
+
+## Why the engine saves it
+
+In a first trial with a real runtime and a small model, the agent said that it had saved the preferences and had written
+nothing; asked again, it wrote an invented digest in their place. So the agent never writes the file itself. It writes a
+draft and runs a command, which checks it and answers `SAVED` or says what to correct. With each later text of the owner,
+the engine tells the agent what is kept at that moment, read on the disk.
 
 ## On a runtime without conversations
 

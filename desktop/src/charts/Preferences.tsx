@@ -1,9 +1,10 @@
-// What the owner wants from an installed chart that is personalised (alta-chart §9a): the text its agent wrote after the
-// conversation that opened at the end of the install, to read, to change by hand, and a way back to that conversation.
+// What the owner wants from an installed chart that is personalised (alta-chart §9a), as Alta keeps it: what each edition
+// it makes holds (§9b), the words its agent wrote in the conversation that opened at the end of the install, to change by
+// hand, a way back to that conversation, and back to the defaults.
 // On the page of a chart (ChartsPage.tsx) and of an instance of a space (spaces/InstancePage.tsx). It shows nothing for a
 // chart that is not personalised (GET /api/charts/preferences answers 404).
 import { useEffect, useState } from "react";
-import type { AltaClient } from "@altasystem/ui-core";
+import type { AltaClient, ChartEdition, ChartPreferences } from "@altasystem/ui-core";
 import { sessionsHash } from "../chrome/pages";
 import { tr, type Lang } from "../i18n/strings";
 import "../spaces/threads.css";
@@ -19,23 +20,37 @@ export async function talkAbout(client: AltaClient, chart: string): Promise<stri
   return r && sessionsHash({ view: "session", id: r.session.id, space: r.session.space });
 }
 
+/** One edition: its title, its sections in order (those added for the owner marked), and what it is made as. */
+function Edition({ edition: e, lang }: { edition: ChartEdition; lang: Lang }) {
+  const made = e.renderings.map(r => (r === "page" && e.maxPages ? tr(lang, e.maxPages > 1 ? "prefs.pages" : "prefs.page", { n: e.maxPages }) : tr(lang, `prefs.as.${r}`)));
+  return (
+    <div className="chart-edition" data-part="edition">
+      <h3>{e.title}</h3>
+      <ol>{e.sections.map(s => <li key={s.id}>{s.title}{s.custom && <span className="chart-edition-added">{tr(lang, s.script ? "prefs.addedScript" : "prefs.added")}</span>}</li>)}</ol>
+      <p className="instance-small">{made.join(" · ")}</p>
+    </div>
+  );
+}
+
 export function Preferences({ client, chart, lang, agent }: { client: AltaClient; chart: string; lang: Lang; agent?: string }) {
-  const [text, setText] = useState<string>();
+  const [now, setNow] = useState<ChartPreferences>();
   const [draft, setDraft] = useState<string>();
-  const [busy, setBusy] = useState<"save" | "talk">();
+  const [busy, setBusy] = useState<"save" | "talk" | "reset">();
   const [problem, setProblem] = useState<string>();
   useEffect(() => {
     let gone = false;
-    const read = () => { client.chartPreferences?.(chart).then(r => { if (!gone) setText(r.text.trim()); }, () => { /* not personalised, or not read: nothing to show */ }); };
+    const read = () => { client.chartPreferences?.(chart).then(r => { if (!gone) setNow(r); }, () => { /* not personalised, or not read: nothing to show */ }); };
     read();
     // The agent may have written it since: read again when the window comes back.
     addEventListener("focus", read);
     return () => { gone = true; removeEventListener("focus", read); };
   }, [client, chart]);
-  if (text === undefined) return null;
-  const save = async () => {
-    setBusy("save"); setProblem(undefined);
-    try { const r = await client.chartPreferencesSave!({ id: chart, text: draft ?? "" }); setText(r.text.trim()); setDraft(undefined); } catch (e) { setProblem(tr(lang, "prefs.failed", { error: why(e) })); }
+  if (!now) return null;
+  const text = now.text.trim();
+  /** The words; null: every default again. */
+  const save = async (words: string | null) => {
+    setBusy(words === null ? "reset" : "save"); setProblem(undefined);
+    try { setNow(await client.chartPreferencesSave!({ id: chart, text: words })); setDraft(undefined); } catch (e) { setProblem(tr(lang, "prefs.failed", { error: why(e) })); }
     setBusy(undefined);
   };
   const talk = async () => {
@@ -53,7 +68,7 @@ export function Preferences({ client, chart, lang, agent }: { client: AltaClient
       </div>
       <p className="instance-small">{agent ? tr(lang, "prefs.lead", { agent }) : tr(lang, "prefs.leadPlain")}</p>
       {draft !== undefined ? (
-        <form className="project-instructions-form" onSubmit={e => { e.preventDefault(); void save(); }}>
+        <form className="project-instructions-form" onSubmit={e => { e.preventDefault(); void save(draft); }}>
           <textarea className="project-instructions-field" name="preferences" rows={8} autoFocus value={draft} maxLength={MAX} aria-label={tr(lang, "prefs.field")} onChange={e => setDraft(e.target.value)} />
           <div className="spaces-form-acts">
             <button type="submit" className="spaces-button spaces-primary" disabled={!!busy}>{tr(lang, busy === "save" ? "prefs.saving" : "prefs.save")}</button>
@@ -62,8 +77,13 @@ export function Preferences({ client, chart, lang, agent }: { client: AltaClient
         </form>
       ) : (
         <>
-          {text ? <p className="project-instructions" data-part="preferences-text">{text}</p> : <p className="spaces-muted" data-part="preferences-none">{tr(lang, "prefs.none")}</p>}
-          <div className="spaces-form-acts"><button type="button" className="spaces-button" data-part="talk" disabled={!!busy} onClick={() => void talk()}>{tr(lang, busy === "talk" ? "prefs.opening" : "prefs.talk")}</button></div>
+          {!!now.editions?.length && <div className="chart-editions">{now.editions.map(e => <Edition key={e.id} edition={e} lang={lang} />)}</div>}
+          {!!now.notes?.length && <p className="spaces-muted" data-part="set-aside">{tr(lang, "prefs.setAside")}</p>}
+          {text ? <p className="project-instructions" data-part="preferences-text">{text}</p> : !now.saved && <p className="spaces-muted" data-part="preferences-none">{tr(lang, "prefs.none")}</p>}
+          <div className="spaces-form-acts">
+            <button type="button" className="spaces-button" data-part="talk" disabled={!!busy} onClick={() => void talk()}>{tr(lang, busy === "talk" ? "prefs.opening" : "prefs.talk")}</button>
+            {now.saved && <button type="button" className="spaces-link" data-part="reset" disabled={!!busy} onClick={() => void save(null)}>{tr(lang, "prefs.reset")}</button>}
+          </div>
         </>
       )}
       {problem && <p className="spaces-refused" role="alert">{problem}</p>}

@@ -27,6 +27,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/listing.ts`](./charts-listing) | 6 | What a catalog shows of a chart before it is added (RFC 0019): |
 | [`core/charts/mcp.ts`](./charts-mcp) | 41 | The MCP servers of a chart (docs/standards/alta-chart-0.1.md §10a): |
 | [`core/charts/needs.ts`](./charts-needs) | 69 | Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): |
+| [`core/charts/output.ts`](./charts-output) | 17 | What a chart makes (`output`, docs/standards/alta-chart-0.1.md §9b, RFC 0057): |
 | [`core/charts/owner-channel.ts`](./charts-owner-channel) | 1 | Who may write to the owner (RFC 0022 §5, `chart.owner-channel`): |
 | [`core/charts/owners.ts`](./charts-owners) | 15 | What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "One owner per object"): |
 | [`core/charts/personalize.ts`](./charts-personalize) | 10 | The personalisation of a chart (`personalize`, docs/standards/alta-chart-0.1.md §9a, RFC 0056). |
@@ -79,7 +80,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/runtimes/runtime.ts`](./runtimes-runtime) | 16 | The runtime and its adapter (alta.runtime/0.1, docs/standards/alta-runtime-0.1.md): |
 | [`core/runtimes/select.ts`](./runtimes-select) | 7 | Which runtime a chart is installed on (alta-runtime §5.1): |
 | [`core/runtimes/tools.ts`](./runtimes-tools) | 21 | The Alta tools (alta-runtime §6): |
-| [`core/sessions/goal.ts`](./sessions-goal) | 3 | A conversation the engine opens with an agent, for a purpose: |
+| [`core/sessions/goal.ts`](./sessions-goal) | 4 | A conversation the engine opens with an agent, for a purpose: |
 | [`core/sessions/session.ts`](./sessions-session) | 50 | Sessions (RFC "Sessions": |
 | [`core/skills/store.ts`](./skills-store) | 20 | The skills made on this machine (docs/standards/alta-skill-0.1.md, RFC 0025): |
 | [`core/skills/view.ts`](./skills-view) | 4 | The skills made on this machine as one space sees them (docs/standards/alta-skill-0.1.md §5): |

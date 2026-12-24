@@ -109,6 +109,7 @@ run "machine steps (test_bootstrap_machine.py)"    $PY -I $E/tests/test_bootstra
 run "test_python_floor.py (system python 3.9)"     /usr/bin/python3 -I $E/tests/test_python_floor.py $E
 run "test_alta_rhythm.py"                          $PY -I -m unittest discover -s $E/tests -p test_alta_rhythm.py
 run "test_alta_event.py"                           $WITH_OWNER $PY -I -m unittest discover -s $E/tests -p test_alta_event.py
+run "test_alta_output.py"                          $WITH_OWNER $PY -I -m unittest discover -s $E/tests -p test_alta_output.py
 run "test_alta_manifest.py"                        $PY -I -m unittest discover -s $E/tests -p test_alta_manifest.py
 run "test_decision_cache.py"                       $WITH_OWNER $PY -I -m unittest discover -s $E/tests -p test_decision_cache.py
 run "test_precommit_index.py"                      $PY -I -m unittest discover -s $E/tests -p test_precommit_index.py

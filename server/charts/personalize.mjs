@@ -1,10 +1,13 @@
 // What the owner wants from an installed chart (`personalize`, docs/standards/alta-chart-0.1.md §9a, RFC 0056): once the
 // chart is Ready, a conversation opens with the agent the chart names (the machine's main agent when it names none).
-// The agent asks, and keeps the answers in one text file of the owner's, the chart's preferences, which the chart's
-// automations read each time they run. Without an answer the chart works with its defaults.
+// The agent asks, writes a draft, and `alta-output save` checks it before it keeps it in one file of the owner's, the
+// chart's preferences, which the chart's automations follow. Without an answer the chart works with its defaults.
 //
-//   personalized(id, space)         { chart, space, text, path, agent } of an installed chart that declares it, or null
-//   writePreferences(id, space, t)  the owner's own edit of the file ("" : the defaults again)
+//   personalized(id, space)         { chart, space, text, path, saved, editions?, notes? } of an installed chart that
+//                                   declares it, or null: the owner's words, and what each edition of its output (§9b)
+//                                   holds now, as `alta-output show` says it
+//   writePreferences(id, space, t)  the owner's own edit of the words; null: the defaults again, all of it
+//   reminder(session)               what is kept now, given to the agent with each later text of its conversation
 //   conversation(id, space)         { session } the chart's conversation, opened when there is none
 //   openWaiting()                   opens the conversation of each chart that became Ready and never had one
 //   forgetPersonalized(id, scope)   a chart that is forgotten: installed again, it asks again
@@ -12,16 +15,20 @@
 // A conversation opens by itself once in the life of an install (~/.local/state/alta/personalize.json). When its first
 // turn fails (the runtime restarts, the model does not answer) it is asked again in the same conversation, a few times.
 
-import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
 import { agentRuntimeName, inside, installedChart, instances, releaseScope } from "../lib/charts.mjs";
 import { core } from "../lib/core.mjs";
 import { renderValues } from "../lib/render-values.mjs";
-import { preferencesPathOf } from "../runtimes/render-input.mjs";
+import { engineEnv, engineRoot } from "../lib/alta-os.mjs";
+import { runProgram } from "../exec/proc.mjs";
+import { namedSpace, preferencesPathOf } from "../runtimes/render-input.mjs";
 import { isProjectScope } from "../spaces/paths.mjs";
 
 const PZ = await core("charts/personalize.ts");
+const OUT = await core("charts/output.ts");
+const G = await core("sessions/goal.ts");
 const SP = await core("spaces/spaces.ts");
 
 const STATE = join(HOME, ".local/state/alta/personalize.json");
@@ -57,18 +64,49 @@ function find(id, space) {
 }
 const readPreferences = path => { try { return readFileSync(path, "utf8").slice(0, PZ.MAX_PREFERENCES); } catch { return ""; } };
 
-export function personalized(id, space) {
-  const f = find(id, space);
-  return f && { chart: id, space: f.scope, text: readPreferences(f.path), path: f.path.replace(HOME, "~") };
+/** The head of the file, with its two `---` lines, and the owner's words below it. */
+function parts(raw) {
+  const m = /^\s*---[ \t]*\r?\n[^]*?\r?\n---[ \t]*(?:\r?\n|$)/.exec(raw);
+  return m ? { head: m[0].trim(), text: raw.slice(m[0].length).trim() } : { head: "", text: raw.trim() };
 }
 
-export function writePreferences(id, space, text) {
+/** What each edition of the chart's output holds now, or {} when the chart has none or the engine does not say. */
+async function editionsOf(f) {
+  if (!OUT.outputOf(f.c.raw)) return {};
+  const space = namedSpace(f.c.release);
+  const r = await runProgram(join(engineRoot(), "engine/scripts/run/alta-output"), ["show", f.id, ...(space ? ["--space", space] : []), "--json"], { timeoutMs: 20_000, env: { ...await engineEnv(), HOME } });
+  try { const d = JSON.parse(r.stdout); return { editions: d.editions, ...(d.notes.length ? { notes: d.notes } : {}) }; } catch { return {}; }
+}
+
+export async function personalized(id, space) {
+  const f = find(id, space);
+  return f && { chart: id, space: f.scope, text: parts(readPreferences(f.path)).text, path: f.path.replace(HOME, "~"), saved: existsSync(f.path), ...await editionsOf(f) };
+}
+
+export async function writePreferences(id, space, text) {
   const f = find(id, space);
   if (!f) throw refuse(404, `${id} is not installed here, or is not personalised`, "NotInstalled");
-  if (typeof text !== "string" || text.length > PZ.MAX_PREFERENCES) throw refuse(400, `text: at most ${PZ.MAX_PREFERENCES} characters`);
-  if (text.trim()) writeText(f.path, `${text.trim()}\n`);
-  else try { unlinkSync(f.path); } catch { /* none: the defaults already apply */ }
+  if (text === null) for (const x of [f.path, f.path.replace(/\.md$/, ".blocks")]) rmSync(x, { recursive: true, force: true });
+  else {
+    if (typeof text !== "string") throw refuse(400, "text: the words, or null for the defaults");
+    const { head } = parts(readPreferences(f.path)), whole = [head, parts(text).text].filter(Boolean).join("\n");
+    if (whole.length > PZ.MAX_PREFERENCES) throw refuse(400, `text: at most ${PZ.MAX_PREFERENCES} characters`);
+    if (whole) writeText(f.path, `${whole}\n`); else rmSync(f.path, { force: true });
+  }
   return personalized(id, space);
+}
+
+/** The reminder of a conversation that settles a chart, or undefined for any other session. */
+export async function reminder(session) {
+  const key = Object.entries(readMarks()).find(([, m]) => m?.session === session)?.[0];
+  if (!key) return undefined;
+  const at = key.lastIndexOf("/"), f = find(key.slice(at + 1), key.slice(0, at));
+  if (!f) return undefined;
+  const o = { space: namedSpace(f.c.release) };
+  let when = null;
+  try { when = statSync(f.path).mtime; } catch { /* nothing kept */ }
+  return G.goalReminder({ show: OUT.outputCommand("show", f.id, o), save: OUT.outputCommand("save", f.id, o),
+    now: when ? `What is kept for ${titleOf(f.c)} was last saved at ${when.toISOString()}; it is now ${new Date().toISOString()}.` : `Nothing is kept yet for ${titleOf(f.c)}: its defaults apply.` });
 }
 
 const store = async () => (await import("../sessions/index.mjs")).sessions;
@@ -86,7 +124,7 @@ async function start(f, key) {
   const s = await store();
   const file = inside(f.c.folder, f.p.about);
   const language = renderValues(f.scope).language;
-  const context = PZ.openingContext({ title: titleOf(f.c, language), about: file ? readFileSync(file, "utf8") : "", path: f.path, language, preferences: readPreferences(f.path) });
+  const context = PZ.openingContext({ chart: f.id, space: namedSpace(f.c.release), title: titleOf(f.c, language), about: file ? readFileSync(file, "utf8") : "", language, preferences: readPreferences(f.path) });
   let ended = false;
   const done = ok => {
     running.delete(key);

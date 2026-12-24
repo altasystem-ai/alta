@@ -35,6 +35,33 @@
     "at": { "kind": "text", "label": { "en": "At what time", "fr": "À quelle heure" }, "default": "18:00", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" }
   },
   "personalize": { "about": "personalize/about.md" },
+  "output": {
+    "renderings": ["message", "page"],
+    "page": { "size": "A5", "maxPages": 2, "theme": "digest.css" },
+    "sections": {
+      "reads": {
+        "type": "list",
+        "title": { "en": "Worth reading", "fr": "À lire" },
+        "ask": "Things worth reading today. text: the title of the piece; note: in one sentence, why, and where it is.",
+        "max": 6
+      },
+      "idea": {
+        "type": "callout",
+        "title": { "en": "The idea of the day", "fr": "L'idée du jour" },
+        "ask": "The one idea to keep from what was read.",
+        "maxChars": 300
+      }
+    },
+    "editions": {
+      "daily": {
+        "title": { "en": "Reading digest", "fr": "Sélection de lecture" },
+        "sections": ["reads", "idea"],
+        "required": ["reads"],
+        "renderings": ["message"]
+      }
+    },
+    "cut": ["reads"]
+  },
   "automations": [
     {
       "key": "reading-digest",
@@ -42,6 +69,7 @@
       "agent": "main",
       "schedule": { "daily": "$at" },
       "message": "automations/reading-digest.message.md",
+      "edition": "daily",
       "spends": "model"
     }
   ],

@@ -91,3 +91,4 @@ an RFC is mostly about; its header lists every format it touches. No file carrie
 | [0050](0050-back-to-a-runtime-that-worked.md) | A runtime that a new version broke goes back to the one that worked (`runtime.keep`, `runtime.rollback`) | `alta.runtime/0.1`, the repair kinds of `alta.chart/0.1`, the table of executors | accepted |
 | [0051](0051-agent-ready-first.md) | The agent opens as soon as it answers, the rest of the install goes on behind (`screens.ready`, `lock: "none"`) | `alta.onboarding/0.3`, the table of executors | accepted |
 | [0056](0056-personalise-a-chart-in-conversation.md) | A chart is personalised in a conversation once it is installed (`personalize`) | `alta.chart/0.1` | accepted |
+| [0057](0057-what-a-chart-makes.md) | What a chart makes, in blocks the engine lays out (`output`), and what its owner adds to it | `alta.chart/0.1` | accepted |

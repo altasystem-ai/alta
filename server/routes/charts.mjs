@@ -58,9 +58,11 @@
 //   POST /api/charts/unpin            { id } → { ok, chart, version, pinned }              capability install
 //   POST /api/charts/remove           { id, space? } → { ok, chart, space, quest }; its waiting threads stop and its
 //                                     standing agreements end                              capability install
-//   GET  /api/charts/preferences?id=<id>&space=<id>  { chart, space, text, path } what the owner wants from a chart
-//                                     that declares `personalize` (§9a); 404 NotPersonalized for another
-//   POST /api/charts/preferences      { id, space?, text } → the same, written; "" : its defaults    capability install
+//   GET  /api/charts/preferences?id=<id>&space=<id>  { chart, space, text, path, saved, editions?, notes? } what the
+//                                     owner wants from a chart that declares `personalize` (§9a), and what each edition
+//                                     of its `output` holds now (§9b); 404 NotPersonalized for another
+//   POST /api/charts/preferences      { id, space?, text } → the same, the words written; text null: its
+//                                     defaults again                                       capability install
 //   POST /api/charts/personalize      { id, space? } → { session: { id, space } } its conversation with the agent, opened
 //                                     when there is none (409 NoSessions: the runtime has none)    capability ask
 //   POST /api/charts/forget           { id } → { ok, chart }  after the remove quest        capability install
@@ -221,7 +223,7 @@ export default [
   { method: "POST", path: "/api/charts/unpin", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = unpin(idOf(b), spaceOf(b)); changed(); return r; }) },
   { method: "POST", path: "/api/charts/remove", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req), id = idOf(b); await drivable(id, spaceOf(b)); const r = markRemoving(id, spaceOf(b)); if (!isProjectScope(r.space)) { await threads.stopInstance(r.space ?? "default", id); endInstance(r.space, id); } changed(); return r; }) },
   { method: "GET", path: "/api/charts/preferences", handler: (req, res) => reply(res, async () => {
-    const r = DEMO ? null : (await personal()).personalized(new URL(req.url, "http://x").searchParams.get("id") ?? "", querySpace(req));
+    const r = DEMO ? null : await (await personal()).personalized(new URL(req.url, "http://x").searchParams.get("id") ?? "", querySpace(req));
     if (!r) throw Object.assign(new Error("not personalised"), { status: 404, body: { error: "not personalised", reason: "NotPersonalized" } });
     return r;
   }) },

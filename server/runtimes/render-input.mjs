@@ -106,17 +106,20 @@ function whenOf(au, release) {
 }
 
 /**
- * The message of an automation, rendered, or null when its file is not there. A chart that is personalised (alta-chart
- * §9a): the message says first to read what the owner asked, since a session of its own knows nothing of a conversation.
+ * The message of an automation, rendered, or null when its file is not there. Before it, what the engine adds: how to make
+ * its edition of the chart's output (alta-chart §9b), or to read what the owner asked of a chart that is personalised
+ * (§9a), since a session of its own knows nothing of a conversation.
  */
 function textOf(c, au, render) {
   const file = inside(c.folder, au.message);
   if (!file || !existsSync(file)) return null;
-  const first = PZ.personalizeOf(c.raw ?? c.chart) ? `${PZ.preferencesLine(join(HOME, preferencesPathOf(c.release)))}\n\n` : "";
+  const lines = PZ.firstLines(c.raw ?? c.chart, au, join(HOME, preferencesPathOf(c.release)), namedSpace(c.release)), first = lines && `${lines}\n\n`;
   return first + readFileSync(file, "utf8").replace(RENDER, (m, n) => (typeof render[n] === "string" ? render[n] : m)).trim().slice(0, 4000 - first.length);
 }
+/** The space of a release when it has to be named: undefined for the machine and for `default`. */
+export const namedSpace = release => ([undefined, MACHINE, SP.DEFAULT_SPACE].includes(release.space) ? undefined : release.space);
 /** Where the preferences of an installed chart are, from the home folder. */
-export const preferencesPathOf = release => PZ.preferencesPath(release.chart, [undefined, MACHINE, SP.DEFAULT_SPACE].includes(release.space) ? undefined : release.space);
+export const preferencesPathOf = release => PZ.preferencesPath(release.chart, namedSpace(release));
 
 function execOf(exec) {
   if (!exec || typeof exec !== "object") return null;

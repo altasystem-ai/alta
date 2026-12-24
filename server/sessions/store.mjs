@@ -69,11 +69,11 @@ const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
  *   spaces: { list: () => { id: string }[], instancesOf: (space: string) => any[], systemChart: () => string | null, mainName?: () => { en: string, fr: string } | null,
  *     projectsOf: (space: string) => { id: string, title: string, path: string, context?: object }[] },
  *   git: { summary: (dir: string) => Promise<any>, changes: (dir: string, file?: string) => Promise<any>, forget?: (dir: string) => void },
- *   waiting?: (session: string) => boolean,
+ *   waiting?: (session: string) => boolean, reminder?: (id: string) => Promise<string | undefined>,
  *   graceMs?: number, now?: () => Date, stateFile?: string,
  * }} deps
  */
-export function createSessions({ home, runtime, spaces, git, waiting = () => false, graceMs = 20000, now = () => new Date(), stateFile = join(home, ".local/state/alta/sessions.json") }) {
+export function createSessions({ home, runtime, spaces, git, waiting = () => false, reminder = async () => undefined, graceMs = 20000, now = () => new Date(), stateFile = join(home, ".local/state/alta/sessions.json") }) {
   /** @type {Map<string, any>} the held sessions, by the runtime's session id */
   const held = new Map();
   let listed = null;   // { at, runtime, rows: RuntimeSession[] }
@@ -340,6 +340,8 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
         try { await verb(h.runtime, "session.load", { session: h.rid, cwd: h.cwd ?? runtime.locate(h.runtime, h.rs.agent)?.work ?? home }, quiet); h.dead = false; } finally { h.replay = null; }
       }
       if (!quiet) apply(h, S.ownerItem(h.shown, text, iso()));
+      // A conversation the engine opened for a purpose: each later text goes with what is kept now (core/sessions/goal.ts).
+      context ??= await reminder(S.sessionId(h.rid)).catch(() => undefined);
       const r = await verb(h.runtime, "session.prompt", { session: h.rid, text, ...(context ? { context } : {}) });
       settleAsk(h, CANCELLED);
       apply(h, S.endTurn(h.shown, r.stop !== "cancelled"));
