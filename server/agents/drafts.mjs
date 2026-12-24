@@ -16,7 +16,7 @@
 import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { archiveSlot, CHART_ID, installedChart, instances } from "../lib/charts.mjs";
+import { archiveSlot, CHART_ID, installedChart, instances, releaseScope } from "../lib/charts.mjs";
 import { catalogFolders, LOCAL_COPIES } from "../lib/catalog.mjs";
 import { core } from "../lib/core.mjs";
 import { pulledRoot } from "../lib/market.mjs";
@@ -56,6 +56,8 @@ function record(id) {
   return r;
 }
 const keep = r => { write(join(STATE, `${r.id}.json`), JSON.stringify(r) + "\n"); return r; };
+/** Is the agent made, or being made? Then it is a chart like any other: its own page changes it or finishes its install, not this conversation. */
+const isMade = r => ["creating", "created", "stopped"].includes(r.state);
 /** Changes the record as it is on the disk now: a conversation, a page and an install may write in it meanwhile. */
 const change = (id, f) => keep({ ...record(id), ...f(record(id)) });
 
@@ -134,7 +136,8 @@ export function reminder(session, said = "") {
   const r = madeBy(session);
   if (!r) return undefined;
   given.set(session, 0);
-  if (r.state === "created" || r.state === "creating") return `The agent of this conversation is created: ${r.draft.name}. It is changed on its own page or by talking to it, no longer here.`;
+  if (r.state === "stopped") return `The agent of this conversation, ${r.draft.name}, is made and its install waits for a step: the owner finishes it on its own page, which the panel beside opens. Nothing changes here any more.`;
+  if (isMade(r)) return `The agent of this conversation is created: ${r.draft.name}. It is changed on its own page or by talking to it, no longer here.`;
   return W.draftReminder({ file: fileOf(r.id), whole: wholeOf(r.id), draft: r.draft, said, agents: toldAgents(language(r.space)), skills: toldSkills() });
 }
 
@@ -144,7 +147,7 @@ const given = new Map();
 /** The draft its agent just wrote, checked and kept or not: what the agent is told of it. Undefined: it wrote none. */
 export async function checked(session, answer = "") {
   const r = madeBy(session), file = r && fileOf(r.id);
-  if (!r || r.state === "created" || r.state === "creating") return undefined;
+  if (!r || isMade(r)) return undefined;
   if (!existsSync(file)) {
     // Once, and only after words of the owner: the opening question comes before any draft.
     if (given.get(session) !== 0) return undefined;
@@ -181,7 +184,7 @@ const skillsOf = (d, base) => D.skillsWith(d, base ? (chartOf(base.dir).skills ?
 
 // ---------------------------------------------------------------- what the agent wrote, checked
 
-const open = id => { const r = record(id); if (r.state === "created" || r.state === "creating") throw refuse(409, "this agent is created: nothing changes here any more", "Created"); return r; };
+const open = id => { const r = record(id); if (isMade(r)) throw refuse(409, "this agent is created: nothing changes here any more", "Created"); return r; };
 
 /** What a public skill holds, read once per draft: its texts are kept for the chart, and why it is set aside, if it is. */
 async function readPublic(id, ref) {
@@ -277,20 +280,21 @@ export async function create(id, on = {}) {
   const { host, space } = on;
   const r = open(id);
   if (!r.draft) throw refuse(409, "the draft is not written yet", "NotReady");
-  let chart = r.chart;
-  if (!chart) {
-    const m = made(id, r.draft);
-    if (m.problems.length) throw refuse(422, m.problems.map(p => p.msg ?? p).join("; "));
-    chart = m.chart;
-    const to = join(pulledRoot(), LOCAL_COPIES, chart), tmp = join(pulledRoot(), `.agent-${id}`);
-    rmSync(tmp, { recursive: true, force: true });
-    for (const f of m.files) { mkdirSync(dirname(join(tmp, f.path)), { recursive: true, mode: 0o700 }); writeFileSync(join(tmp, f.path), f.content); chmodSync(join(tmp, f.path), 0o644); }
-    mkdirSync(dirname(to), { recursive: true, mode: 0o700 });
-    renameSync(tmp, to);
-  }
+  const m = made(id, r.draft), { chart } = m;
+  if (m.problems.length) throw refuse(422, m.problems.map(p => p.msg ?? p).join("; "));
+  const to = join(pulledRoot(), LOCAL_COPIES, chart), tmp = join(pulledRoot(), `.agent-${id}`);
+  rmSync(tmp, { recursive: true, force: true });
+  for (const f of m.files) { mkdirSync(dirname(join(tmp, f.path)), { recursive: true, mode: 0o700 }); writeFileSync(join(tmp, f.path), f.content); chmodSync(join(tmp, f.path), 0o644); }
+  mkdirSync(dirname(to), { recursive: true, mode: 0o700 });
+  renameSync(tmp, to);
   change(id, () => ({ chart, state: "creating", error: undefined }));
   const { consent } = await import("../lib/releases.mjs");
-  try { await consent({ id: chart, space: space ?? r.space }, host); } catch (e) { change(id, () => ({ state: "ready", error: String(e.body?.error ?? e.message).slice(0, 300) })); throw e; }
+  try { await consent({ id: chart, space: space ?? r.space }, host); } catch (e) {
+    // Nothing is installed: the chart written a moment ago goes, so the next one holds what the draft says then.
+    rmSync(to, { recursive: true, force: true });
+    change(id, () => ({ chart: undefined, state: "ready", error: String(e.body?.error ?? e.message).slice(0, 300) }));
+    throw e;
+  }
   void install(id, chart, space ?? r.space);
   return view(id);
 }
@@ -303,6 +307,10 @@ async function install(id, chart, space) {
     if (stopped) error = `${stopped.step}: ${stopped.state}`;
     else if (!await isReady(chart, installedChart(chart, space)?.release?.space ?? space)) error = "a step waits for an answer";
   } catch (e) { error = String(e.message).slice(0, 300); }
+  // Read now, with what the runtime holds: the page the owner opens next shows the agent as it is, not as it was seen
+  // during the install, until the guard's next round. A runtime slow to answer is not waited for.
+  const { refreshRelease, refreshSystem } = await import("../system/refresh.mjs");
+  await Promise.race([refreshRelease(chart, releaseScope(chart, space)).then(() => refreshSystem()), new Promise(ok => setTimeout(ok, 15000).unref())]);
   // An install that stopped goes on from its own page: the chart is there, and says what is left.
   change(id, () => (error ? { state: "stopped", error } : { state: "created", createdAt: new Date().toISOString() }));
 }

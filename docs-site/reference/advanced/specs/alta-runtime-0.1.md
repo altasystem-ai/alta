@@ -238,9 +238,10 @@ RenderInput {
                                                 <profile>/skills/<id>/)
   automations?: { key, title: Text, when: { cron, tz? } | { every }, text, optional }[]
                                                 its automations, created off; `text` the message, render marks replaced,
-                                                trimmed, 4000 characters at most; a daily HH:MM is a cron in the owner's
-                                                zone. One the engine does not create (no schedule: a runtime's own block,
-                                                §7) is not in the list
+                                                trimmed, 16000 characters at most after what the engine puts
+                                                before it; a daily HH:MM is a cron in the owner's zone. One the
+                                                engine does not create (no schedule: a runtime's own block, §7)
+                                                is not in the list
   alta?: string                                 the runtime name of the instance's own Alta server (`alta-<10 hex>`,
                                                 alta-spaces-0.1 §8), when an agent of the chart allows one of its tools:
                                                 the adapter writes it for every unit of the server `alta` (below)
@@ -274,12 +275,13 @@ Only the bind part of a chart of kind `system` passes it, for its channel need, 
 adapter refuses (nobody paired yet), except on WhatsApp: nobody is paired there, the owner is the number linked, so the
 adapter reads that number from the runtime and sends to its chat with itself. Proof: `channel { id, state: "default" }`. For OpenClaw: `cron.delivery`
 `{ channel, to }` (its route fields only) (Telegram the user id, Slack and Discord `user:<id>`, WhatsApp `self.e164` of
-`openclaw channels status --channel whatsapp --json`); an adapter that cannot set
-it refuses the input.
+`openclaw channels status --channel whatsapp --json`); for Hermes: `TELEGRAM_HOME_CHANNEL` in its `.env`, the Telegram user id;
+an adapter that cannot set it refuses the input.
 
 **The pairing answers who** (RFC 0041). `bind { kind: "channel", provider, args: { code } }` in `apply` answers
 `Result` with `who`: the address of the sender whose request carried the code, as the channel names it (OpenClaw: the
-request's `id` in `openclaw pairing list <channel> --json`, the value it adds to the channel's `allowFrom`). The
+request's `id` in `openclaw pairing list <channel> --json`, the value it adds to the channel's `allowFrom`; Hermes: the user its
+store `telegram-approved.json` gained). The
 server keeps it and leaves it out of the run's result. An adapter that cannot tell answers without `who`.
 
 **`RenderInput.model`** is resolved by the server for every form of a chart's `agents[].model` (RFC 0028 §5):
@@ -335,7 +337,10 @@ with `url`, saved at that address; read from the config only (the server is neve
 characters at most: OpenClaw cuts a server's part of a tool's name to 30 and the whole name to 64; `codex.agents` from
 `agents`) with `${ALTA_MCP_…}` references, the secrets in `~/.openclaw/.env` (0600; the Gateway restarts once to read them), `openclaw mcp unset`,
 `openclaw mcp status --json`; its record is `~/.openclaw/alta-mcp.json`, with the entry saved: the undo of a change of the chart's own server
-puts that entry back.
+puts that entry back. Hermes: `hermes [-p <agent>] config set mcp_servers.<name> <json>` in the profile of each agent of
+`agents` (absent: every agent), with the tools its chart allows (`tools.include`), the secrets in the `.env` of those profiles (the running
+gateway reads both within a minute), `config unset`; its record is `~/.hermes/alta-mcp.json`; a server it did not register is
+refused, never replaced.
 
 **Alta's own server of an instance** (alta-spaces-0.1 §8) reaches the adapter as any server: `alta.connect` sends
 `mcp.set` the step `mcp.add { chart, server: "alta" }` with `name: "alta-<10 hex>"`, `http: { url:
@@ -354,7 +359,7 @@ main agent its name and changes nothing else: the agent already exists, the verb
 executor `agent.render-main { name }` routes to it: the part `main` a system chart's field `main` generates
 ([alta-chart-0.1](alta-chart-0.1) §9, "The main agent"), its `name` resolved from the release's values like any
 part's arguments. The adapter's `plan` says what it writes, its `apply` reads the name before and its `undo` puts it back; the proof is
-`identity`. A runtime with no name for its main agent refuses it in `validate` (Hermes).
+`identity`. A runtime with no name for its main agent refuses it in `validate`. Hermes: the sentence of `~/.hermes/SOUL.md` that says who the agent is.
 
 A verb that only writes skills (`skill.install`) sends `{ chart?, agent, skills, owner?: Owner }` with `files` and
 `tools` absent: the adapter changes nothing else. When a chart's part installs the skill, the step names the chart and
@@ -692,6 +697,16 @@ ended when the session is closed, the list answered or the server stops. Read in
   a session cancels the turn that runs, which is why the server sends one at a time.
 
 Not tried on a real OpenClaw yet: the tests run on the fake bridge of [`tests/fakes`](https://github.com/altasystem-ai/alta/tree/main/tests/fakes) ([test-fakes](test-fakes)).
+
+Hermes (`runtimes/hermes/lib/sessions.mjs`): its own ACP program, `hermes [-p <agent>] acp`, a constant argv; one process per
+held session, and one per agent for the list, which stays a minute after its last answer. Seen on Hermes Agent 1.0.8
+(`runtimes/hermes/README.md`, "Conversations"):
+
+- A program serves one agent, and a session's id does not say whose it is: a session's `id` here is
+  `hermes:<agent>:<Hermes' id>`. `session.list` gives those of the main agent and of every agent Alta made, in one page.
+- The list holds the sessions opened through ACP: not a channel's, nor a turn of `send`.
+- Hermes names a session by the first line it is sent: a title that is the frame of a context is no title.
+- Its modes are what the agent may edit without asking.
 
 ### 3.6 Automations: the four automation verbs
 
@@ -1127,7 +1142,7 @@ with an MCP pattern maps each to that tool of the server `alta` (OpenClaw `alta_
 `mcp__alta__knowledge_read`). At `agent.render` the adapter writes every unit of the server `alta` with the
 instance's own server, `RenderInput.alta` (`altaUnits(units, manifest, alta)`, the same in `runtimes/lib/tools.mjs`):
 `alta__knowledge_read` becomes `alta-3f9a0c71e2__knowledge_read`, so an agent's switches name only its own instance's
-server. A runtime that does not map them narrows them (rule 3): Hermes, whose adapter registers no MCP server.
+server. A runtime that does not map them narrows them (rule 3): Hermes, for `project.*` and `phone.*`.
 
 **Phones** (RFC 0036). An agent never drives a phone through the runtime's own units: OpenClaw's `nodes` and `mobile_ui`
 (its tool group `group:nodes`) give a node's raw commands, with OpenClaw's own confirmation only, and are the units of

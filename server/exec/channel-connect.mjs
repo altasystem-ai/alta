@@ -14,8 +14,6 @@ const SP = await core("spaces/spaces.ts");
 export const groupArgs = a => (a.space && a.talk ? { group: SP.runtimeName(a.space, a.talk) } : undefined);
 
 export const CHANNELS = ["telegram", "whatsapp", "slack", "discord"];
-/** The token without surrounding spaces, as a view of the same Buffer, or null when it is not a Telegram bot token. */
-export const botToken = buf => helpers().botToken(buf);
 
 /** A token typed in the page, checked with its service before the agreement (engine `checkSecrets`); null: not known here. */
 export const checkSecret = async (a, name, buf, ctx) => (await helpers(boundRuntime()).checkToken?.(a.channel, name, buf, ctx)) ?? null;

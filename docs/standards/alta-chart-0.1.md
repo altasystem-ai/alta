@@ -1387,6 +1387,8 @@ Rules:
   files** (and an automation's message), never in `chart.json`, never with logic (`chart.render-name`). What each
   becomes is below ("Render marks"). A chart's skills (`skills/`) are copied as they are, never rendered: a mark
   written there would reach the agent as written (`chart.render-skill`).
+- The message of an automation holds 16000 characters at most (`chart.automation`); a longer work is a skill of the
+  agent, which the message names.
 - An automation is always created **off**. Only a part that runs `automation.enable` turns it on, with a plan card
   (`chart.automation-enabled`). In a project chart nothing makes it before that part (section 3b).
 - **An automation of the main agent** (`agent: "main"`) is made by the part that turns it on: no part of the chart
@@ -1542,8 +1544,8 @@ Rules:
   right after the last of those parts; without `requires` it comes after the chart's parts. It is undone by giving the name before back (`undo: "auto"`), and its
   `name` is resolved from the chosen values like any part's arguments. `expandChart` (`core/charts/bindings.ts`,
   `mainPart`) adds it; a chart never writes it. The adapter writes the name where its runtime keeps it (OpenClaw:
-  `agents set-identity` and the Name field of `IDENTITY.md`). A runtime with no name for its main agent refuses it
-  in `validate` (Hermes).
+  `agents set-identity` and the Name field of `IDENTITY.md`; Hermes: the sentence of `SOUL.md` that says who it is). A
+  runtime with no name for its main agent refuses it in `validate`.
 - `requires` has the shape and the rules of a part's `requires` (section 11): ids of this chart's parts, `signin:<id>`,
   `need:<id>`; an unknown one is `chart.part-requires`, a cycle is `chart.part-cycle` (the generated part `main` is a
   node of the graph, and a part may require `main`). The chart says which of its parts sets the main agent up (`mind`
@@ -1711,6 +1713,7 @@ alta-output make <chart> <edition> [--as-is]    PAGE, MESSAGE and SPEECH with th
 ```
 
 - The model writes `{ "sections": { "<id>": <data> } }`. A section with nothing true to say is left out.
+- What is started on a day is of that day: `make` within six hours of its `start` keeps its date, even after midnight.
 - `make` refuses data that is not of its type, a required section that is missing and a page that cannot be cut enough, and
   names each one: the model corrects its file and runs it again. `--as-is` makes it with what is right in it, so that the
   work of the day is never lost.
@@ -2781,7 +2784,7 @@ object accepts.
 | `chart.project-mark` | `{{project_path}}` in a text the chart ships (an agent's file, a README); `{{project}}` or `{{project_title}}` in a chart that is not of scope project |
 | `chart.flows` | a flow that is not a folder `flows/<flow id>` with a valid `flow.json`, that names another chart, that no `flow.add` part adds, that names an event of the chart `events` does not declare, or whose agent step needs a tool its agent's `permissions.tools` refuses |
 | `chart.owner-channel` | a warning: in a chart of space scope that gives roles (`space.roles`), an agent that does not hold `lead` may write to the owner on a channel (`channel.send`, a `channel`, `permissions.channels`), outside the budget of messages about decisions ([alta-decisions-0.1](alta-decisions-0.1.md) §4) |
-| `chart.automation` | bad key, schedule, or an agent that is not in the chart |
+| `chart.automation` | bad key or schedule, a message of more than 16000 characters, or an agent that is not in the chart |
 | `chart.automation-enabled` | an automation that asks to be created on |
 | `chart.trigger-alta` | an `x-openclaw.trigger` file outside origin `alta` |
 | `service.owner` | a service, label or port owned twice; `uses` of a service nothing owns |
@@ -2794,7 +2797,7 @@ object accepts.
 | `chart.extension-unknown` | (warning) no app this reader knows reads the extension: it is left out, and the chart installs without it |
 | `chart.part-id` | missing or used twice |
 | `chart.part-executor` | `do` is not in the closed list |
-| `chart.part-os` | the executor runs on none of the listed systems (on some only: a warning, the part is left out on the others), or is not hosted where the chart says `ok` and the part is not `"host": "local"` |
+| `chart.part-os` | the executor runs on none of the listed systems (on some only: a warning, the part is left out on the others; none for an optional sign-in), or is not hosted where the chart says `ok` and the part is not `"host": "local"` |
 | `chart.part-host` | a part's `host` that is not a host condition, or that excludes every host the chart supports |
 | `chart.part-args` | arguments the executor refuses |
 | `chart.part-secret` | a secret argument written in a part |

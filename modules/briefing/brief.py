@@ -51,6 +51,7 @@ CLOUD_VOICES = ("openai", "elevenlabs")   # cloud-speech.py
 FILES = {"telegram": ".ogg", "whatsapp": ".ogg", "discord": ".ogg", "slack": ".mp3"}
 MEMORY_MAX = 8000            # characters of each memory file given to the brief
 SUMMARY_MAX = 800            # characters kept in the daily notes
+RUN_SECONDS = 6 * 3600       # started longer ago, it is another brief
 REFUSALS = 2                 # how many times what Alta refuses is sent back to be corrected
 SPEECH_MAX = 6000            # characters spoken: about six minutes
 
@@ -112,8 +113,10 @@ class Brief:
     def __init__(self, kind):
         self.kind = kind
         folder, self.collect, self.name, self.edition = KINDS[kind]
-        self.date = today()
-        self.dir = HOME / ".local/share" / folder / self.date.isoformat()
+        place = HOME / ".local/share" / folder
+        self.begun = place / "started"
+        self.date = self.day()
+        self.dir = place / self.date.isoformat()
         code, out, _ = run([HOOK, "run", "briefing", "title", kind, self.date.isoformat()], timeout=30)
         self.title = out.strip() if code == 0 and out.strip() else f"{self.name} {self.date.isoformat()}"
         self.folder = param("journal_folder", "/Briefs")
@@ -121,6 +124,15 @@ class Brief:
         self.channel = param("audio_channel", "none")
         # The voice is asked with a channel only: without one there is none to read.
         self.voice = param("audio", "local") if self.channel in CHANNELS else None
+
+    def day(self):
+        """The day of the brief: the one it was started on, even when it is finished after midnight."""
+        try:
+            if time.time() - self.begun.stat().st_mtime < RUN_SECONDS:
+                return dt.date.fromisoformat(self.begun.read_text(encoding="utf-8").strip())
+        except (OSError, ValueError):
+            pass
+        return today()
 
     @property
     def wants_audio(self):
@@ -162,6 +174,7 @@ def start(b):
         return 0
     os.umask(0o077)
     b.dir.mkdir(parents=True, exist_ok=True)
+    b.begun.write_text(b.date.isoformat() + "\n", encoding="utf-8")
     # Only what the brief will hold is gathered: a section the owner left out is not read either.
     kept = next((e for e in output("show", "briefing").get("editions", []) if e.get("id") == b.edition), {})
     sections = kept.get("sections", [])
@@ -248,6 +261,11 @@ def recipient(channel):
     return who if isinstance(who, str) and re.fullmatch(r"[A-Za-z0-9+:@._][A-Za-z0-9+:@._-]{0,127}", who) else None
 
 
+def target(channel, who):
+    """The address as `openclaw message send` takes it: on Slack and Discord a bare id is a channel's, a person is `user:<id>`."""
+    return f"user:{re.sub('^user:', '', who)}" if channel in ("slack", "discord") else who
+
+
 def respelled(text):
     for pair in param("tts_respell").split():
         a, _, said = pair.partition("=")
@@ -309,7 +327,7 @@ def send_audio(b):
     shutil.copyfile(clip, copy)
     # A voice note where the channel has one; Discord's carries no text.
     text = b.title if b.channel == "slack" else "[[audio_as_voice]]" if b.channel == "discord" else f"[[audio_as_voice]] {b.title}"
-    code, out, err = run([program("openclaw"), "message", "send", "--channel", b.channel, "--target", who, "--media", copy, "--message", text, "--json"], timeout=180)
+    code, out, err = run([program("openclaw"), "message", "send", "--channel", b.channel, "--target", target(b.channel, who), "--media", copy, "--message", text, "--json"], timeout=180)
     copy.unlink(missing_ok=True)
     if code != 0:
         try:

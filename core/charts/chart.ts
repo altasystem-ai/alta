@@ -24,6 +24,7 @@ import { checkFlow } from "../flows/flow";
 import { isRange, isVersion } from "./semver";
 import { fromsOf, groupProblems, ideasProblems, holds, isRef, refOf, valueFits, valueProblems, valueSource, whenProblems, type Value, type ValueGroup, type When } from "./values";
 import { REPAIR_KIND_IDS, repairKind, type Repair } from "./repairs";
+import { MAX_AUTOMATION_TEXT } from "../automations/automation";
 import { externalProblems, externalWidenings, hostProblems, httpsUrlProblem, type External, type Locality } from "./external";
 import { RUNTIME_IDS, RUNTIMES, runtimeById } from "../runtimes/registry";
 import { altaToolFor, isAltaTool, toolsFloor } from "../runtimes/tools";
@@ -904,10 +905,11 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     else proofCheck(`${at}.proof`, s.proof, say, needs);
     when(at, s.when);
     for (const r of s.requires ?? []) if (!/^signin:/.test(r) || !signins[r.slice(7)] || r.slice(7) === id) say("chart.part-requires", `${at}.requires`, `${r}: another sign-in of this chart, as "signin:<id>"`);
-    // As a part: on none of the chart's systems, an error; on some only, a warning, and the sign-in is left out on the others.
+    // As a part: on none of the chart's systems, an error; on some only, a warning, and the sign-in is left out on the
+    // others. An optional sign-in is no warning there: the chart already says it works without it.
     const offOs = platforms.filter(p => !exInfo(s.use)!.os.includes(p));
     if (offOs.length && offOs.length === platforms.length) for (const p of offOs) say("chart.part-os", `${at}.use`, `${s.use} does not run on ${p}`);
-    else for (const p of offOs) warn("chart.part-os", `${at}.use`, `${s.use} does not run on ${p}: the sign-in is left out there`);
+    else if (s.optional !== true) for (const p of offOs) warn("chart.part-os", `${at}.use`, `${s.use} does not run on ${p}: the sign-in is left out there`);
     if (s.use === "signin.cli") {
       const lit = Object.fromEntries(Object.entries(s.args ?? {}).filter(([, v]) => !isRef(v)));
       if (typeof lit.tool === "string" && SIGNIN_TOOL_IDS.includes(lit.tool)) {
@@ -1092,6 +1094,8 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       else if (!TIME.test(String(s!.daily))) say("chart.automation", `${at}.schedule.daily`, "HH:MM, or a value reference");
     } else if (forms[0] === "every") { const d = durationS(s!.every); if (d === null || d < 300) say("chart.automation", `${at}.schedule.every`, "a duration of 5m or more, such as \"1h\""); }
     if (a?.message !== `automations/${a?.key}.message.md`) say("chart.automation", `${at}.message`, `automations/${a?.key}.message.md`);
+    const said = env.files?.[String(a?.message)]?.text;
+    if (said !== undefined && said.trim().length > MAX_AUTOMATION_TEXT) say("chart.automation", `${at}.message`, `${said.trim().length} characters: at most ${MAX_AUTOMATION_TEXT}, the agent is given no more`);
     if (a?.spends !== "none" && a?.spends !== "model") say("chart.automation", `${at}.spends`, "none or model (a run may cost a model call)");
     when(at, a?.when);
   });

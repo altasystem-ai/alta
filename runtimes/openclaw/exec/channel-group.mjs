@@ -38,7 +38,8 @@ import { join } from "node:path";
 import { runtimeHome } from "../../lib/home.mjs";
 import { manifest } from "../lib/manifest.mjs";
 import { oc, ocJson, say, shown, why } from "../lib/oc.mjs";
-import { botTokenKept, groupTodo, missing, ownerGroup, tg } from "../lib/telegram.mjs";
+import { tg } from "../../lib/telegram.mjs";
+import { botTokenKept, groupTodo, missing, ownerGroup } from "../lib/telegram.mjs";
 import { AGENT } from "./agent-chart.mjs";
 
 export const GROUPS = "alta-groups.json";

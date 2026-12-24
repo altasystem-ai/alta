@@ -2226,7 +2226,7 @@
     },
     "bakery--ads-review": {
       "flow": {
-        "$comment": "Once a week, on Monday before the lead's report: the campaigns of the Meta ad account are read (read only) and the agent writes an opinion on each. Nothing in the account changes.",
+        "$comment": "Once a week, on Monday before the lead's report: the campaigns of the Meta ad account are read (read only) and the ads analyst writes an opinion on each. Nothing in the account changes.",
         "schema": "alta.flow/0.1",
         "id": "ads-review",
         "version": "0.1.0",
@@ -2274,7 +2274,7 @@
               "fr": "Trouver le compte publicitaire"
             },
             "by": "agent",
-            "agent": "marketer",
+            "agent": "ads-analyst",
             "brief": "briefs/account.md",
             "writes": [
               "account"
@@ -2318,7 +2318,7 @@
               "fr": "Donner un avis sur chaque campagne"
             },
             "by": "agent",
-            "agent": "marketer",
+            "agent": "ads-analyst",
             "brief": "briefs/review.md",
             "after": [
               "fetch"
@@ -3009,8 +3009,8 @@
     },
     "bakery--ads-review:flow.json": {
       "path": "flow.json",
-      "size": 2411,
-      "text": "{\n  \"$comment\": \"Once a week, on Monday before the lead's report: the campaigns of the Meta ad account are read (read only) and the agent writes an opinion on each. Nothing in the account changes.\",\n  \"schema\": \"alta.flow/0.1\",\n  \"id\": \"ads-review\",\n  \"version\": \"0.1.0\",\n  \"title\": { \"en\": \"Review the Meta ads of the week\", \"fr\": \"Revoir les pubs Meta de la semaine\" },\n  \"summary\": {\n    \"en\": \"Reads the spend and the results of each campaign of the Meta ad account over seven days, and writes an opinion on each.\",\n    \"fr\": \"Lit la dépense et les résultats de chaque campagne du compte publicitaire Meta sur sept jours, et donne un avis sur chacune.\"\n  },\n  \"chart\": \"marketing-machine\",\n  \"requires\": { \"blocks\": { \"goals\": \"proposed\", \"marketing-machine/budget\": \"proposed\" } },\n  \"inputs\": {},\n  \"on\": [{ \"schedule\": \"0 7 * * 1\" }],\n  \"services\": [\n    { \"id\": \"meta-ads\", \"title\": { \"en\": \"Meta ad account (read)\", \"fr\": \"Compte publicitaire Meta (lecture)\" }, \"hosts\": [\"graph.facebook.com\"], \"data\": [], \"secret\": \"META_ADS_TOKEN\", \"spends\": \"none\" }\n  ],\n  \"steps\": [\n    { \"id\": \"account\", \"title\": { \"en\": \"Find the ad account\", \"fr\": \"Trouver le compte publicitaire\" }, \"by\": \"agent\", \"agent\": \"marketer\", \"brief\": \"briefs/account.md\",\n      \"writes\": [\"account\"], \"tools\": [\"fs.write\", \"knowledge.read\"], \"spends\": \"model\", \"timeout\": \"10m\" },\n    { \"id\": \"fetch\", \"title\": { \"en\": \"Read the campaigns\", \"fr\": \"Lire les campagnes\" }, \"by\": \"script\", \"run\": \"scripts/fetch.mjs\", \"service\": \"meta-ads\",\n      \"after\": [\"account\"], \"reads\": [\"account\"], \"writes\": [\"insights\"], \"spends\": \"none\", \"timeout\": \"5m\", \"retry\": { \"times\": 2, \"wait\": \"5m\" } },\n    { \"id\": \"review\", \"title\": { \"en\": \"Give an opinion on each campaign\", \"fr\": \"Donner un avis sur chaque campagne\" }, \"by\": \"agent\", \"agent\": \"marketer\", \"brief\": \"briefs/review.md\",\n      \"after\": [\"fetch\"], \"reads\": [\"account\", \"insights\"], \"writes\": [\"report\"],\n      \"tools\": [\"fs.read\", \"fs.write\", \"knowledge.read\", \"knowledge.search\", \"knowledge.write\",\n        \"mcp.meta-ads.ads_get_ad_entities\", \"mcp.meta-ads.ads_insights_performance_trend\", \"mcp.meta-ads.ads_insights_anomaly_signal\",\n        \"mcp.meta-ads.ads_insights_industry_benchmark\", \"mcp.meta-ads.ads_get_opportunity_score\"], \"spends\": \"model\", \"timeout\": \"30m\",\n      \"emits\": [{ \"event\": \"chart.marketing-machine.ads.review-ready\" }] }\n  ],\n  \"outputs\": [\"report\"]\n}\n"
+      "size": 2423,
+      "text": "{\n  \"$comment\": \"Once a week, on Monday before the lead's report: the campaigns of the Meta ad account are read (read only) and the ads analyst writes an opinion on each. Nothing in the account changes.\",\n  \"schema\": \"alta.flow/0.1\",\n  \"id\": \"ads-review\",\n  \"version\": \"0.1.0\",\n  \"title\": { \"en\": \"Review the Meta ads of the week\", \"fr\": \"Revoir les pubs Meta de la semaine\" },\n  \"summary\": {\n    \"en\": \"Reads the spend and the results of each campaign of the Meta ad account over seven days, and writes an opinion on each.\",\n    \"fr\": \"Lit la dépense et les résultats de chaque campagne du compte publicitaire Meta sur sept jours, et donne un avis sur chacune.\"\n  },\n  \"chart\": \"marketing-machine\",\n  \"requires\": { \"blocks\": { \"goals\": \"proposed\", \"marketing-machine/budget\": \"proposed\" } },\n  \"inputs\": {},\n  \"on\": [{ \"schedule\": \"0 7 * * 1\" }],\n  \"services\": [\n    { \"id\": \"meta-ads\", \"title\": { \"en\": \"Meta ad account (read)\", \"fr\": \"Compte publicitaire Meta (lecture)\" }, \"hosts\": [\"graph.facebook.com\"], \"data\": [], \"secret\": \"META_ADS_TOKEN\", \"spends\": \"none\" }\n  ],\n  \"steps\": [\n    { \"id\": \"account\", \"title\": { \"en\": \"Find the ad account\", \"fr\": \"Trouver le compte publicitaire\" }, \"by\": \"agent\", \"agent\": \"ads-analyst\", \"brief\": \"briefs/account.md\",\n      \"writes\": [\"account\"], \"tools\": [\"fs.write\", \"knowledge.read\"], \"spends\": \"model\", \"timeout\": \"10m\" },\n    { \"id\": \"fetch\", \"title\": { \"en\": \"Read the campaigns\", \"fr\": \"Lire les campagnes\" }, \"by\": \"script\", \"run\": \"scripts/fetch.mjs\", \"service\": \"meta-ads\",\n      \"after\": [\"account\"], \"reads\": [\"account\"], \"writes\": [\"insights\"], \"spends\": \"none\", \"timeout\": \"5m\", \"retry\": { \"times\": 2, \"wait\": \"5m\" } },\n    { \"id\": \"review\", \"title\": { \"en\": \"Give an opinion on each campaign\", \"fr\": \"Donner un avis sur chaque campagne\" }, \"by\": \"agent\", \"agent\": \"ads-analyst\", \"brief\": \"briefs/review.md\",\n      \"after\": [\"fetch\"], \"reads\": [\"account\", \"insights\"], \"writes\": [\"report\"],\n      \"tools\": [\"fs.read\", \"fs.write\", \"knowledge.read\", \"knowledge.search\", \"knowledge.write\",\n        \"mcp.meta-ads.ads_get_ad_entities\", \"mcp.meta-ads.ads_insights_performance_trend\", \"mcp.meta-ads.ads_insights_anomaly_signal\",\n        \"mcp.meta-ads.ads_insights_industry_benchmark\", \"mcp.meta-ads.ads_get_opportunity_score\"], \"spends\": \"model\", \"timeout\": \"30m\",\n      \"emits\": [{ \"event\": \"chart.marketing-machine.ads.review-ready\" }] }\n  ],\n  \"outputs\": [\"report\"]\n}\n"
     },
     "bakery--ads-review:scripts/fetch.mjs": {
       "path": "scripts/fetch.mjs",
@@ -8845,7 +8845,7 @@
     "bakery--ads-review": {
       "briefs/account.md": "d2c455c3276acaea0c1a14c0f9975207241138024ae49101577124cf902ec512",
       "briefs/review.md": "e4bb5e5f58504ac8506915c719cf478be621eb7409a1399f66460d81cf043b9a",
-      "flow.json": "96ba43c657e9c3745d1d920720473d5dfafbee9a787bf29204b469906ce18609",
+      "flow.json": "bff5580f5afc84a16a2c3e554e7283109f96249f247335a1ca92ec44f16d598e",
       "scripts/fetch.mjs": "ba9aa7231d8dc5b18d148db1610270de3cd7e69c483e6ad4d8be1985ef060ac8",
       "scripts/lib.mjs": "89374e7577e31d6aec46dd86b31991ac1bf3e7b4d1089bb67c3c964248f9d77d",
       "scripts/meta.mjs": "a7f64d8323787136aceede3ea95611c93ed7f45d054813d097f925279c7f0590"

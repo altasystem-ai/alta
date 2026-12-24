@@ -75,6 +75,11 @@ describe("the chart it makes", () => {
     const skills = ["spirit-guide/yoga", { name: "Respiration", about: "Quand: \"stress\"", text: "Lentement." }, { from: "sources" as const, subject: "Méditation", person: "Joe Dispenza", purpose: "guider" }];
     for (const d of [DRAFT(), { ...DRAFT(), tasks }, { ...DRAFT(), tasks, deliver: "alta" }, { ...DRAFT(), skills }, { ...DRAFT(), tasks, skills, can: ["web", "files"], deliver: "channel" }] as AgentDraft[]) expect(make(d).problems).toEqual([]);
   });
+  it("answers in the language it is written to in, whatever the machine's", () => {
+    const soul = make(DRAFT()).files.find(f => f.path.endsWith("/SOUL.md"))!.content;
+    expect(soul).toContain("Answer in the language you are written to in.");
+    expect(soul).not.toContain("{{language}}");
+  });
   it("no task, no channel; a skill still to be made is left out; nothing it was not given is allowed", () => {
     const { chart } = make({ ...DRAFT(), skills: [{ from: "sources", subject: "Méditation", person: "Joe Dispenza", purpose: "guider" }] });
     expect(chart).not.toHaveProperty("automations");
@@ -132,15 +137,17 @@ describe("on the fake runtime", () => {
     const r = await fetch(srv.base + path, { method, headers: { "X-Alta-Token": "test-token", ...(body ? { Origin: srv.base, "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
     return { status: r.status, body: await r.json() as any };
   };
+  /** What an expression says in a process of its own, on the same home as the server; `D`: the drafts. */
+  const beside = (expression: string) => new Promise<string>((done, fail) => {
+    const code = `const D = await import(${JSON.stringify(join(ROOT, "server/agents/drafts.mjs"))}); console.log(${expression}); process.exit(0)`;
+    execFile(process.execPath, ["--input-type=module", "-e", code], { env: { ...process.env, ...env } }, (e, out, err) => (e ? fail(new Error(err)) : done(out)));
+  });
   /** The agent writes its draft; what it is told once Alta has checked it (`checked`, on the same home as the server). */
   const wrote = (d: unknown) => {
     const dir = join(home, ".local/share/alta/agent-drafts");
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, `${id}.json`), typeof d === "string" ? d : JSON.stringify(d));
-    return new Promise<string>((done, fail) => {
-      const code = `const { checked } = await import(${JSON.stringify(join(ROOT, "server/agents/drafts.mjs"))}); console.log(await checked(${JSON.stringify(session)}) ?? "nothing"); process.exit(0)`;
-      execFile(process.execPath, ["--input-type=module", "-e", code], { env: { ...process.env, ...env } }, (e, out, err) => (e ? fail(new Error(err)) : done(out)));
-    });
+    return beside(`await D.checked(${JSON.stringify(session)}) ?? "nothing"`);
   };
 
   beforeAll(async () => {
@@ -220,6 +227,15 @@ describe("on the fake runtime", () => {
     expect((await call("POST", at, { subject: "Someone", folder: "~/Livres" })).status).toBe(400);
   });
 
+  it("an install refused leaves nothing of the chart: the next one holds what the draft says then", async () => {
+    const own = join(home, ".local/share/alta/charts/local/guide-spirituel");
+    expect(await beside(`await D.create(${JSON.stringify(id)}, { space: "no-such-space" }).then(() => "made", e => "refused")`)).toBe("refused\n");
+    expect(existsSync(own)).toBe(false);
+    const d = (await call("GET", `/api/agents/drafts/${id}`)).body;
+    expect(d).toMatchObject({ state: "ready", error: expect.any(String) });
+    expect(d).not.toHaveProperty("chart");
+  });
+
   it("the button makes a chart of the owner's own and installs it", async () => {
     const r = await call("POST", `/api/agents/drafts/${id}/create`, {});
     expect(r.body).toMatchObject({ chart: "guide-spirituel", state: "creating" });
@@ -229,6 +245,10 @@ describe("on the fake runtime", () => {
     expect(existsSync(join(own, "skills/breath/SKILL.md"))).toBe(true);
     expect(readFileSync(join(own, "agents/guide-spirituel/BASE-SOUL.md"), "utf8")).toContain("spirit guide");
     expect(d).toMatchObject({ chart: "guide-spirituel", state: "created" });
+    // The pages the owner opens next say that it is there.
+    const seen = JSON.stringify((await call("GET", "/api/system")).body, null, 1);
+    expect(seen).toContain("guide-spirituel");
+    expect(seen).not.toMatch(/ObjectMissing[^}]*guide-spirituel|guide-spirituel[^}]*ObjectMissing/);
     expect(calls(home).some(c => c.bin === "openclaw" && c.argv.join(" ").includes("guide-spirituel"))).toBe(true);
     expect(await wrote(DRAFT())).toBe("nothing\n");
   }, 60000);

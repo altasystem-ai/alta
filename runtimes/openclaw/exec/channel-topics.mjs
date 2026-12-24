@@ -21,7 +21,8 @@
 //   undo    the group's key as it was; the topics made stay in Telegram, and in the map (used again by the next run)
 
 import { ocJson, oc, say, shown, why } from "../lib/oc.mjs";
-import { botTokenKept, groupTodo, missing, ownerGroup, tg } from "../lib/telegram.mjs";
+import { tg } from "../../lib/telegram.mjs";
+import { botTokenKept, groupTodo, missing, ownerGroup, tgWaiting } from "../lib/telegram.mjs";
 import { AGENT } from "./agent-chart.mjs";
 import { GROUPS, USER, groupMap, keepMap } from "./channel-group.mjs";
 import { runtimeHome } from "../../lib/home.mjs";
@@ -145,7 +146,7 @@ export default {
       let made = 0;
       for (const x of s.agents) {
         if (topics[x.agent]) continue;
-        const t = await tg(token, "createForumTopic", { chat_id: chat, name: x.name }, { signal });
+        const t = await tgWaiting(token, "createForumTopic", { chat_id: chat, name: x.name }, { signal });
         const id = String(t.result?.message_thread_id ?? "");
         if (!t.ok || !TOPIC.test(id)) return { ok: false, error: `Telegram did not make the topic “${x.name}” (${t.error ?? "no topic id"})`, fix: say(`Telegram did not make the topic “${x.name}”: ${t.error ?? "no topic id"}.`, `Telegram n'a pas créé le sujet « ${x.name} » : ${t.error ?? "aucun numéro de sujet"}.`) };
         topics[x.agent] = id;

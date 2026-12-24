@@ -41,7 +41,7 @@
 //   automations      the chart's automations this agent runs that the game creates: { key, title, when, text,
 //                    optional }; `when` is { cron, tz? } (cron as written, `tz: owner` the owner's zone; daily HH:MM
 //                    becomes a cron in the owner's zone) or { every }; `text` the message file, rendered, trimmed, at
-//                    most 4000 characters. One with no schedule (started by a runtime's own block, §7), a daily time
+//                    most 16000 characters after what the engine puts before it. One with no schedule (started by a runtime's own block, §7), a daily time
 //                    that is not HH:MM, or no message file is left out.
 //
 // Read only. Never a secret: the release keeps none.
@@ -65,6 +65,7 @@ const B = await core("charts/bindings.ts");
 
 const N = await core("charts/needs.ts");
 const PZ = await core("charts/personalize.ts");
+const { MAX_AUTOMATION_TEXT } = await core("automations/automation.ts");
 
 /**
  * The model an agent entry asks for (RFC 0028 §5), from the release's values and bindings and the chart's needs; null
@@ -114,7 +115,7 @@ function textOf(c, au, render) {
   const file = inside(c.folder, au.message);
   if (!file || !existsSync(file)) return null;
   const lines = PZ.firstLines(c.raw ?? c.chart, au, join(HOME, preferencesPathOf(c.release)), namedSpace(c.release)), first = lines && `${lines}\n\n`;
-  return first + readFileSync(file, "utf8").replace(RENDER, (m, n) => (typeof render[n] === "string" ? render[n] : m)).trim().slice(0, 4000 - first.length);
+  return first + readFileSync(file, "utf8").replace(RENDER, (m, n) => (typeof render[n] === "string" ? render[n] : m)).trim().slice(0, MAX_AUTOMATION_TEXT);
 }
 /** The space of a release when it has to be named: undefined for the machine and for `default`. */
 export const namedSpace = release => ([undefined, MACHINE, SP.DEFAULT_SPACE].includes(release.space) ? undefined : release.space);

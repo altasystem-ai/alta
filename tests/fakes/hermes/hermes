@@ -15,6 +15,9 @@
 //   plugins        `plugins enable|disable <name>`: the profile's config; a gateway that runs loads what was turned on, once
 //                  (enabling a plugin that is on loads nothing), and a gateway that starts loads them all. Of Alta's
 //                  plugin the fake does only what its loading does: it writes $HERMES_HOME/alta/link/<agent>.json
+//   acp            ./acp.mjs: the conversations of the profile, over standard input and output
+//   pairing        `approve telegram <code>`: the code of $HERMES_HOME/platforms/pairing/fake-codes.json ({ <code>: <user id> })
+//                  lets that user in (telegram-approved.json); as the real one, exit 0 with a word when no request has it
 //   chat           `--continue <title> --create-if-missing` names the conversation; `-p <name> chat -Q --query-file -`: reads stdin; no provider (the VM had none), unless FAKE_HERMES_REPLY
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -166,6 +169,15 @@ if (cmd === "skills" && sub === "install") {
   mkdirSync(join(home(profile), "skills", "hub", name), { recursive: true });
   writeFileSync(join(home(profile), "skills", "hub", name, "SKILL.md"), `---\nname: ${name}\n---\n`);
   out(`✓ Installed ${name}`);
+  process.exit(0);
+}
+if (cmd === "acp") { await (await import("./acp.mjs")).default(home(profile)); process.exit(0); }
+if (cmd === "pairing" && sub === "approve") {
+  const [, , platform, code] = argv, dir = join(home(profile), "platforms", "pairing"), waiting = readJ(join(dir, "fake-codes.json"), {});
+  if (!waiting[code]) { out(`\n  Pairing request or code '${code}' not found or expired for platform '${platform}'.\n  Run 'hermes pairing list' to see pending requests.\n`); process.exit(0); }
+  const f = join(dir, `${platform}-approved.json`);
+  writeFileSync(f, JSON.stringify({ ...readJ(f, {}), [waiting[code]]: { user_name: "Ada", approved_at: Date.now() / 1000 } }));
+  out(`\n  Approved! User Ada (${waiting[code]}) on ${platform} can now use the bot~\n  They'll be recognized automatically on their next message.\n`);
   process.exit(0);
 }
 if (cmd === "chat") {

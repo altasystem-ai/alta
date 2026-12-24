@@ -5,7 +5,8 @@
 //
 // - Only a person may add a bot to a server. Until it is on one, the plan is `blocked` and carries the page of Discord
 //   where that is done (`waits`): the caller plans again to see it done. No run waits for a person.
-// - The channels go in one category, "Alta", which only the person paired and the bot see. Each agent answers every
+// - The channels go in a category, "Alta" (Discord puts 50 channels at most in one: then "Alta 2"), which only the person
+//   paired and the bot see. A channel this bot does not see (made by a bot connected before it) is made again. Each agent answers every
 //   message written in its own channel, no @mention needed. Elsewhere on the server the main agent answers that person
 //   when it is mentioned.
 // - The adapter's map <home>/alta-discord.json (0600): { server, name, category, rooms: { <agent>: <channel id> } }. A
@@ -29,6 +30,9 @@ import { botTokenKept } from "../lib/telegram.mjs";
 export const ROOMS = "alta-discord.json";
 const GUILDS = "channels.discord.guilds";
 const home = () => runtimeHome(manifest);
+/** How many channels Discord puts in one category. */
+const FULL = 50;
+const VIEW = 1n << 10n;
 const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
 
 /** The adapter's map, or {}. */
@@ -67,23 +71,32 @@ export function guildEntry(before, who, rooms) {
 export const route = (agent, room) => ({ agentId: agent, match: { channel: "discord", accountId: "default", peer: { kind: "channel", id: room } } });
 const roomOf = b => (b?.match?.channel === "discord" && b.match.peer?.kind === "channel" ? String(b.match.peer.id) : null);
 
+/** Does the bot see this channel: open to all, or opened to it or to a role of the server. */
+export function sees(c, server, bot) {
+  const o = Array.isArray(c?.permission_overwrites) ? c.permission_overwrites : [];
+  const bit = v => { try { return (BigInt(v ?? 0) & VIEW) !== 0n; } catch { return false; } };
+  return !o.some(x => String(x.id) === server && bit(x.deny)) || o.some(x => String(x.id) !== server && (x.type === 0 || String(x.id) === bot) && bit(x.allow));
+}
+
 /**
- * Where things are: { app, servers, server?, rooms (those Discord still has), category?, missing (agents without a
+ * Where things are: { app, servers, server?, bot, rooms (those Discord still has and the bot sees), category?,
+ * inside (how many channels that category holds), missing (agents without a
  * channel), agents }. null when Discord or OpenClaw did not answer.
  */
 async function look(token, asked, signal) {
-  const [app, on, all] = await Promise.all([dc(token, "GET", "/applications/@me", undefined, { signal }), servers(token, { signal }), agents(signal)]);
-  if (!app.ok || !on || !all) return null;
+  const [app, me, on, all] = await Promise.all([dc(token, "GET", "/applications/@me", undefined, { signal }), dc(token, "GET", "/users/@me", undefined, { signal }), servers(token, { signal }), agents(signal)]);
+  if (!app.ok || !me.ok || !on || !all) return null;
   const map = roomMap();
   const id = asked ?? (on.some(s => s.id === map.server) ? map.server : on.length === 1 ? on[0].id : undefined);
   const server = on.find(s => s.id === id);
-  const out = { app: String(app.json.id), servers: on, agents: all, server, category: undefined, rooms: {}, missing: all };
+  const bot = String(me.json.id);
+  const out = { app: String(app.json.id), bot, inside: 0, servers: on, agents: all, server, category: undefined, rooms: {}, missing: all };
   if (!server) return out;
   const r = await dc(token, "GET", `/guilds/${server.id}/channels`, undefined, { signal });
   if (!r.ok || !Array.isArray(r.json)) return null;
-  const there = new Set(r.json.map(c => String(c.id)));
+  const there = new Set(r.json.filter(c => sees(c, server.id, bot)).map(c => String(c.id)));
   if (map.server === server.id) {
-    if (there.has(map.category)) out.category = map.category;
+    if (there.has(map.category)) { out.category = map.category; out.inside = r.json.filter(c => String(c.parent_id) === map.category).length; }
     out.rooms = Object.fromEntries(Object.entries(map.rooms ?? {}).filter(([a, c]) => there.has(c) && all.some(x => x.id === a)));
     out.missing = all.filter(a => !out.rooms[a.id]);
   }
@@ -172,9 +185,7 @@ export default {
       if (!at.category) delete map.category;
       const [guilds, bindings] = [await get(GUILDS, signal), await get("bindings", signal)];
       if (!guilds || !bindings) return { ok: false, error: "openclaw config get did not answer: nothing was changed" };
-      const me = await dc(token, "GET", "/users/@me", undefined, { signal });
-      if (!me.ok) return { ok: false, error: "Discord did not answer: nothing was changed" };
-      const overwrites = only(sid, a.who, String(me.json.id));
+      const overwrites = only(sid, a.who, at.bot);
       const make = async body => {
         const r = await dc(token, "POST", `/guilds/${sid}/channels`, { ...body, permission_overwrites: overwrites }, { signal });
         return r.ok && SNOWFLAKE.test(String(r.json?.id)) ? { id: String(r.json.id) } : { error: r.status === 403
@@ -182,15 +193,17 @@ export default {
           : r.status === 0 ? "Discord could not be reached" : `Discord did not make the channel (HTTP ${r.status})` };
       };
       // Each one is kept as soon as it is made: a run cut short never makes it twice.
-      if (!map.category) {
-        const c = await make({ name: "Alta", type: 4 });
-        if (c.error) return { ok: false, error: c.error };
-        map.category = c.id; keep(map);
-      }
+      let { inside } = at;
       for (const x of at.missing) {
+        if (!map.category || inside >= FULL) {
+          const n = Math.floor(Object.keys(map.rooms).length / FULL) + 1;
+          const c = await make({ name: n > 1 ? `Alta ${n}` : "Alta", type: 4 });
+          if (c.error) return { ok: false, error: c.error };
+          map.category = c.id; inside = 0; keep(map);
+        }
         const c = await make({ name: roomName(x.name), type: 0, parent_id: map.category });
         if (c.error) return { ok: false, error: c.error };
-        map.rooms[x.id] = c.id; keep(map);
+        map.rooms[x.id] = c.id; inside++; keep(map);
         log?.("channel made", { agent: x.id });
       }
       // The channels of a run before that are gone from Discord leave the config with their routes.

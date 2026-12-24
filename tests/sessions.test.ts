@@ -106,9 +106,8 @@ describe("what ACP says, as a page reads it (core/sessions/session.ts)", () => {
 });
 
 describe("the adapter openclaw speaks ACP with `openclaw acp` (runtimes/openclaw/lib/sessions.mjs)", () => {
-  it("answers the seven session verbs; an adapter without them answers none", () => {
-    for (const v of S.SESSION_VERBS) expect(rt.answers("openclaw", v, "apply")).toBe(true);
-    for (const v of S.SESSION_VERBS) expect(rt.answers("hermes", v, "apply")).toBe(false);
+  it("answers the seven session verbs, as the adapter hermes does", () => {
+    for (const id of ["openclaw", "hermes"]) for (const v of S.SESSION_VERBS) expect(rt.answers(id, v, "apply")).toBe(true);
   });
 
   it("reads a row of session/list: the key is the id, its second part the agent", () => {

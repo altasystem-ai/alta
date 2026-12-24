@@ -9,7 +9,7 @@ Write in `drafts/`:
 - `drafts.json`:
   ```json
   { "sender": { "name": "…", "company": "…", "address": "…", "host": "smtp.gmail.com", "postal": "…", "perDay": 20, "language": "fr" },
-    "emails": [ { "id": "e1", "to": "claire@atelier-martin.fr", "step": 1, "subject": "…", "body": "…" } ] }
+    "emails": [ { "id": "e1", "to": "claire@atelier-martin.example", "step": 1, "subject": "…", "body": "…" } ] }
   ```
   `sender` exactly as the block `sales/sender` says (the mail server's host name, the number of first emails a day).
   One email per entry of `fresh` and of `followUps`, to that exact address, `step` 1 for a new one, else the

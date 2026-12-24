@@ -230,7 +230,7 @@ export const RULES: RuleInfo[] = [
     ["chart.knowledge-kind", "A chart of a kind that has no agents (content, runtime), or one installed once per machine rather than per space, declares `knowledge`.", "Take `knowledge` away, or make the chart one installed per space (an agent or a team chart)."],
     ["chart.knowledge-tool", "An agent allows a knowledge tool and the chart declares no `knowledge`, `knowledge.propose` and the chart declares no block, or `knowledge.write` and it declares no kind.", "Declare the blocks or kinds, or take the tool away; name `knowledge.read`, never the server."],
     ["chart.knowledge-unused", "(warning) `knowledge` is declared and no agent allows a knowledge tool.", "Allow `knowledge.read` to the agents that use it."],
-    ["chart.automation", "An automation has a bad key, schedule or message, or names an agent the chart does not have.", "Write `{ key, title, agent, schedule, message: \"automations/<key>.message.md\", spends }`."],
+    ["chart.automation", "An automation has a bad key, schedule or message, or names an agent the chart does not have.", "Write `{ key, title, agent, schedule, message: \"automations/<key>.message.md\", spends }`, the message 16000 characters at most."],
     ["chart.automation-enabled", "An automation asks to be created on.", "Remove `enabled`; a part that runs `automation.enable` turns it on, with a plan card."],
     ["chart.trigger-alta", "A runtime's trigger file (`x-<runtime>.trigger`) outside Alta's own charts.", "Use a `cron`, `daily` or `every` schedule."],
     ["service.owner", "A service, label or port is owned twice, or `uses` names a service nothing owns.", "One chart owns a service; another writes `\"uses\": [\"service:<id>\"]`."],
@@ -243,7 +243,7 @@ export const RULES: RuleInfo[] = [
     ["chart.extension-unknown", "No app this reader knows reads one of the chart's extensions (a warning): it is left out, and the chart installs without it.", "Nothing to do if the extension is for an app this machine does not run; else check the app id's spelling."],
     ["chart.part-id", "A part id is missing or used twice.", "Give each part a unique lower-case id."],
     ["chart.part-executor", "A part runs an executor that is not in the closed list.", "Use an executor of the closed list in `do`."],
-    ["chart.part-os", "The executor runs on none of the listed systems (on some only: a warning, the part is left out on the others), or not hosted where the chart says ok.", "Restrict `support`, give the part `\"host\": \"local\"`, or use an executor that runs there."],
+    ["chart.part-os", "The executor runs on none of the listed systems (on some only: a warning, the part is left out on the others; none for an optional sign-in), or not hosted where the chart says ok.", "Restrict `support`, give the part `\"host\": \"local\"`, or use an executor that runs there."],
     ["chart.part-host", "A part's `host` is not a host condition, or excludes every host the chart supports.", "Write `\"host\": \"local\"` (or hosted, hosted-free, hosted-paid on a chart that runs hosted), or leave it out."],
     ["chart.part-args", "Arguments the executor refuses.", "Give the arguments the executor takes, of the right kind."],
     ["chart.part-secret", "A part writes a secret argument.", "Remove it: the generated step asks it in a password field."],
@@ -488,7 +488,7 @@ export const RULES: RuleInfo[] = [
   ...rows("chart", [
     ["chart.threads", "`threads` is malformed: a peer with none or two of its forms, `agent` without `chart`, a peer naming the chart itself, an empty list or more than 8 peers, a peer twice, a limit out of range, a task name malformed or used twice in the chart, `result` not `note` or `files`, `tasks` without `answer`, `limits` without `open`, or `threads` on a chart that is not installed in a space.", "Write `\"threads\": { \"answer\": [{ \"role\": \"lead\" }], \"tasks\": [{ \"name\": \"post.draft\", \"title\": { \"en\": …, \"fr\": … }, \"result\": \"files\" }] }` on an agent of an agent or team chart."],
     ["chart.threads-tool", "An agent allows `thread.open` without `threads.open`, declares `threads.open` without allowing `thread.open`, or allows `thread.read` with neither `open` nor `answer`.", "Allow `thread.open` and `thread.read` to the agent that declares `threads.open`, and only to it."],
-    ["chart.threads-outward", "(warning) An agent that answers threads also allows a tool of the column Net (`web.*`, `channel.send`, `media.make`) or an MCP tool: another chart's words reach a tool that acts outside.", "Give the outward tools to an agent that answers no thread, or answer only the lead."],
+    ["chart.threads-outward", "(warning) An agent that answers threads also allows a tool of the column Net (`web.*`, `channel.send`, `media.make`) or an MCP tool: another chart's words reach a tool that acts outside.", "Give the outward tools to an agent of the chart that answers no thread."],
   ]),
   // The manifest of a dashboard an agent made (RFC 0043, core/dashboards/dashboard.ts `checkDashboard`).
   ...rows("dashboard", [

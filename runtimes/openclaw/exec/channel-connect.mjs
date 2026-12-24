@@ -37,7 +37,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { openInTerminal } from "../../../server/exec/terminal.mjs";
 import { oc, ocJson, say, shown } from "../lib/oc.mjs";
 import { STATUS, linkedOf, whyNot } from "../lib/linked.mjs";
-import { tokenAccepted } from "../lib/token-check.mjs";
+import { botToken } from "../../lib/telegram.mjs";
+import { tokenAccepted } from "../../lib/token-check.mjs";
 import { DISCORD_KEYCHAIN, prepareApp } from "../lib/discord.mjs";
 import { LOCK } from "./link.mjs";
 import { QR, closedWrites, link, openNow } from "../lib/whatsapp.mjs";
@@ -147,23 +148,6 @@ function takeSecret(ctx, name = "token") {
 const isSpace = b => b === 0x20 || b === 0x09 || b === 0x0a || b === 0x0d;
 const isDigit = b => b >= 0x30 && b <= 0x39;
 const isTail = b => isDigit(b) || (b >= 0x41 && b <= 0x5a) || (b >= 0x61 && b <= 0x7a) || b === 0x5f || b === 0x2d;
-/**
- * The token without surrounding spaces, as a view of the same Buffer (no copy, no string), or null when it is not
- * the shape of a Telegram bot token (digits, ":", 30 to 64 of A-Z a-z 0-9 _ -). The value is never put in a message.
- */
-export function botToken(buf) {
-  let s = 0, e = buf.length;
-  while (s < e && isSpace(buf[s])) s++;
-  while (e > s && isSpace(buf[e - 1])) e--;
-  const t = buf.subarray(s, e);
-  const colon = t.indexOf(0x3a);
-  if (colon < 5 || colon > 12) return null;
-  for (let i = 0; i < colon; i++) if (!isDigit(t[i])) return null;
-  const tail = t.length - colon - 1;
-  if (tail < 30 || tail > 64) return null;
-  for (let i = colon + 1; i < t.length; i++) if (!isTail(t[i])) return null;
-  return t;
-}
 
 /** The value without surrounding spaces, as a view of the same Buffer. */
 function trimmed(buf) {

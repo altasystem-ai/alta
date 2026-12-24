@@ -71,7 +71,7 @@ import agentChart, { agentFolder, cronArgs, locate, workspace } from "./exec/age
 import agentMessage from "./exec/agent-message.mjs";
 import automationRun from "./exec/automation-run.mjs";
 import toggle from "./exec/automation-toggle.mjs";
-import channelConnect, { botToken, checkToken } from "./exec/channel-connect.mjs";
+import channelConnect, { checkToken } from "./exec/channel-connect.mjs";
 import channelGroup from "./exec/channel-group.mjs";
 import channelTopics from "./exec/channel-topics.mjs";
 import discordRooms from "./exec/channel-rooms.mjs";
@@ -393,7 +393,7 @@ const helpers = {
   chat: { name: "OpenClaw", argv: ["dashboard"] },
   /** The main agent's name shown in the game, read from the runtime's files. */
   identityName, identityMd,
-  lastModel, verdict, LOCAL_PROVIDERS, skillLister, botToken, checkToken, macNode, KEYS,
+  lastModel, verdict, LOCAL_PROVIDERS, skillLister, checkToken, macNode, KEYS,
   forget: { channel: forgetChannels, model: forgetModels, permission: forgetNodes },
   program,
   /** Transcription of a recording by the runtime (voice.hear): argv, command, providers(), transcribe(), leaves(). */

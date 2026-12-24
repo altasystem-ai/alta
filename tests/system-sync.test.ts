@@ -373,6 +373,23 @@ describe("the server's document against the fake runtimes", () => {
     writeFileSync(f, kept);
   });
 
+  it("another process observed while this one was still reading: the newest observation is written, not the one before an agent was there", async () => {
+    await D.writeSystem({ guard: { proofs: {} }, now: now + 9500 });
+    const f = D.observedPath(), kept = JSON.parse(readFileSync(f, "utf8"));
+    // The guard observed before the agent was made; the app, after, while the guard still read the sign-ins (a minute).
+    const w = await D.writeSystem({ guard: { proofs: {} }, now: now + 9600, observe: async () => {
+      setImmediate(() => writeFileSync(f, JSON.stringify({ ...kept, openclaw: { ...kept.openclaw, at: new Date(Date.now() + 1000).toISOString() } })));
+      return { agents: [], automations: [], skills: [] };
+    } });
+    expect(w.written).toBe(true);
+    expect(obj("clock", "agent/clock")).toMatchObject({ sync: "synced" });
+    // Nobody observed since: its own reading stands, and an agent that is gone is missing.
+    writeFileSync(f, JSON.stringify(kept));
+    await D.writeSystem({ guard: { proofs: {} }, now: now + 9700, observe: async () => ({ agents: [], automations: [], skills: [] }) });
+    expect(obj("clock", "agent/clock")).toMatchObject({ reason: "ObjectMissing" });
+    writeFileSync(f, JSON.stringify(kept));
+  });
+
   it("on Hermes: the same comparison, files only; an unlabelled profile is outside", async () => {
     const HH = join(home, ".hermes");
     mkdirSync(join(HH, "hermes-agent"), { recursive: true });
