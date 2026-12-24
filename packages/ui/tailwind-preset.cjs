@@ -248,6 +248,8 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-field-hint", '& [data-part="field-hint"]');
   addVariant("aui-part-field-input", '& [data-part="field-input"]');
   addVariant("aui-part-field-label", '& [data-part="field-label"]');
+  addVariant("aui-part-field-switch", '& [data-part="field-switch"]');
+  addVariant("aui-part-field-words", '& [data-part="field-words"]');
   addVariant("aui-part-file", '& [data-part="file"]');
   addVariant("aui-part-file-chosen", '& [data-part="file-chosen"]');
   addVariant("aui-part-file-input", '& [data-part="file-input"]');
@@ -540,6 +542,8 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-text", '& [data-part="text"]');
   addVariant("aui-part-tick", '& [data-part="tick"]');
   addVariant("aui-part-tile", '& [data-part="tile"]');
+  addVariant("aui-part-time-hour", '& [data-part="time-hour"]');
+  addVariant("aui-part-time-minutes", '& [data-part="time-minutes"]');
   addVariant("aui-part-timer", '& [data-part="timer"]');
   addVariant("aui-part-title", '& [data-part="title"]');
   addVariant("aui-part-todo", '& [data-part="todo"]');

@@ -182,7 +182,8 @@ a.session-pick:hover { border-color: var(--aui-color-line-strong); }
 .session-working-mark { flex: none; width: 9px; height: 9px; background: var(--aui-color-ink); animation: session-working 1.2s ease-in-out infinite alternate; }
 .session-working-time { color: var(--aui-color-muted); font-variant-numeric: tabular-nums; }
 .session-working .session-working-why { padding-left: 19px; color: var(--aui-color-muted); }
-.session-tile .session-working { margin-left: 0; }
+.session-tile .session-working, .session-starting .session-working { margin-left: 0; }
+.session-starting { width: 100%; max-width: 820px; }
 @keyframes session-working { from { opacity: 1; } to { opacity: 0.25; } }
 @media (prefers-reduced-motion: reduce) { .session-working-mark { animation: none; } }
 

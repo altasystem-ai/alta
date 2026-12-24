@@ -132,6 +132,8 @@ export interface Provider {
   proof?: Check;
   /** The repairs of that proof, from the closed list of repair kinds. */
   repairs: readonly { id: string; kind: string; args: Record<string, string> }[];
+  /** A channel whose person is chosen when it is connected, with no pairing code. */
+  names?: true;
   resources?: Resources;
   /** Can it be bound on a hosted machine? Default yes. */
   hosted?: boolean;
@@ -272,12 +274,9 @@ export const PROVIDERS: readonly Provider[] = [
     service: { name: "Slack", hosts: ["slack.com", "*.slack.com"], account: "free", homepage: "https://slack.com" },
     signins: [
       { id: "need-slack", use: "channel.connect", args: { channel: "slack" }, proof: { type: "channel", id: "slack" } as Check,
-        why: t("Connect the Slack app: its bot token and its app-level token.", "Connecter l'app Slack : son jeton de bot et son jeton d'app.") },
-      { id: "need-slack-pair", use: "channel.pair-approve", args: { channel: "slack" }, proof: { type: "channel", id: "slack", state: "paired" } as Check,
-        why: t("Enter the code the app sent in Slack.", "Saisir le code envoyé par l'app dans Slack."), requires: ["signin:need-slack"] },
+        why: t("Connect the Slack app: its two tokens, and who talks with the agents.", "Connecter l'app Slack : ses deux jetons, et qui parle avec les agents.") },
     ],
-    proof: { type: "channel", id: "slack", state: "paired" } as Check,
-    repairs: [{ id: "need-slack-pair", kind: "channel.pair", args: { channel: "slack" } }],
+    proof: { type: "channel", id: "slack" } as Check, repairs: [], names: true,
     phrase: t("on Slack", "sur Slack"),
   },
   {
@@ -408,8 +407,8 @@ export const PROVIDERS: readonly Provider[] = [
   },
 ];
 export const PROVIDER_IDS: readonly string[] = PROVIDERS.map(p => p.id);
-/** A channel whose owner is known: paired by a code (`channel.pair-approve`), or the linked number itself (`ownNumber`). */
-const reaches = (p: Provider): boolean => p.ownNumber === true || p.signins.some(s => s.use === "channel.pair-approve");
+/** A channel whose owner is known: paired by a code (`channel.pair-approve`), the linked number itself (`ownNumber`), or chosen when it is connected (`names`). */
+const reaches = (p: Provider): boolean => p.ownNumber === true || p.names === true || p.signins.some(s => s.use === "channel.pair-approve");
 /**
  * Is this provider bound into the runtime by the runtime's verb `bind` (alta-runtime §3)? Every mind: the runtime must
  * think with the provider the need is bound to, whatever it is (Claude or ChatGPT after their sign-ins, a model on this

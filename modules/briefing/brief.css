@@ -4,5 +4,8 @@ body{font-family:-apple-system,Helvetica,Arial,sans-serif;font-size:11pt;line-he
 h1{font-size:18pt;margin:0 0 2pt}.sub{color:#595D55;font-size:9.5pt;margin-bottom:8pt}
 h2{font-size:12.5pt;border-bottom:1.5px solid #3454F5;padding-bottom:2pt;margin:12pt 0 5pt;page-break-after:avoid}
 ul{padding-left:13pt;margin:3pt 0}li{margin:3pt 0}.why{color:#595D55;font-style:italic}
-.ck li{list-style:none;margin-left:-13pt}.box{border:1px solid #171916;padding:6pt 8pt;margin-top:8pt}
+.ck li{list-style:none;margin-left:-13pt;padding-left:15pt;position:relative}
+.ck li::before{content:"";position:absolute;left:0;top:.28em;width:8pt;height:8pt;border:1px solid #171916}
+.compact{font-size:10pt;line-height:1.3}.compact h2{margin:9pt 0 4pt}.compact li{margin:2pt 0}.box{border:1px solid #171916;padding:6pt 8pt;margin-top:8pt}
 .flag{font-weight:700;color:#F65C35}.foot{margin-top:12pt;font-size:8pt;color:#595D55}
+.bx{display:inline-block;width:8pt;height:8pt;border:1px solid #171916;margin:0 1pt -.5pt 4pt}

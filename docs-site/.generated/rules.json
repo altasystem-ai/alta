@@ -610,6 +610,11 @@
   "summary": "`suggest` names an unknown source, or is on a value that is not a text or has a default."
  },
  {
+  "id": "chart.value-ideas",
+  "space": "protocol",
+  "summary": "`ideas` names something this machine cannot list, or is on a value that is not a text."
+ },
+ {
   "id": "chart.need-kind",
   "space": "protocol",
   "summary": "A need has no kind the engine knows, a kind that contradicts its id, or a reference names a need of another kind (in a proof: `\"need:<id>\"` as a check argument that does not take every provider of that need, such as `model { mind: \"need:channel\" }`); a warning when `kind` repeats what the id already says."
@@ -677,7 +682,7 @@
  {
   "id": "chart.when",
   "space": "protocol",
-  "summary": "`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind, or sits on a pinned skill (its part `skill.install` carries the `when`)."
+  "summary": "`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind, or a value asked for the answer of one that has a `when` itself, or sits on a pinned skill (its part `skill.install` carries the `when`)."
  },
  {
   "id": "chart.range",
@@ -923,6 +928,16 @@
   "id": "chart.part-undo",
   "space": "protocol",
   "summary": "`undo` promises more than the executor can undo."
+ },
+ {
+  "id": "chart.groups",
+  "space": "protocol",
+  "summary": "The `groups` of a chart are malformed: an id used twice or by a value, no title, a value that is not one of the chart or is in two groups, `ask` with `advanced`."
+ },
+ {
+  "id": "chart.part-downloads",
+  "space": "protocol",
+  "summary": "A part's `downloads` that is not a list of files under `~/`."
  },
  {
   "id": "chart.part-repair",

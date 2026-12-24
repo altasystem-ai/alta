@@ -3,12 +3,12 @@
 // global. The library adds no route: anything it shows is something the server already answers.
 //
 // Secrets: `agree()` and `sendInput()` take secret *fields* (handles), never strings. The value is taken from the
-// field and the field cleared in the same tick, put in the JSON body of that one request, and nowhere else. A secret
+// field and the field cleared in the same tick (`checkSecrets()`, asked before an agreement, leaves it typed), put in the JSON body of that one request, and nowhere else. A secret
 // is never sent to another origin, nor over plain HTTP off loopback (error `secret-origin`, nothing sent). Errors are
 // built from the status and the server's `error` word only, never from the request.
 import type { ReleaseRecord } from "../../../core/charts/catalog";
 import type { PlanCard, RunProgress, SigninLive } from "../../../core/runs/card";
-import { isSecretHandle, safeSecretTarget, takeSecret } from "./secret";
+import { copySecret, isSecretHandle, safeSecretTarget, takeSecret } from "./secret";
 import type { Text } from "./model";
 
 /** What is in the way of an action agreed to: the run going, and the title of its card when it has one. */
@@ -24,6 +24,18 @@ export type Transport = (path: string, init: { method: Method; body?: string; he
 
 /** A plan as POST /api/runs/plan answers it. */
 export interface Plan { planId: string; executor: string; card: PlanCard; secretIds?: string[]; saves?: Record<string, string> }
+
+/**
+ * What POST /api/runs/secrets/check says of one secret: accepted by its service, refused (`why`: `shape`, not the form
+ * of what is asked, `looks` naming what it is instead; `scope`, a right is missing), the service not reached, or not
+ * checked. An accepted one may say where it belongs (a Slack app, its workspace, its bot): never the value.
+ */
+export interface SecretChecked {
+  answer: "accepted" | "refused" | "unreachable" | "unchecked";
+  why?: string; looks?: string; app?: string; team?: { id: string; name: string }; bot?: string;
+  /** The persons to choose from, for a service that does not say who owns the app (Slack); `more`: not all of them. */
+  people?: { id: string; name: string }[]; more?: boolean;
+}
 
 export type RunState = "running" | "ok" | "failed" | "cancelled";
 /** A run as GET /api/runs/:id answers it (server/runs/engine.mjs). */
@@ -72,6 +84,7 @@ export class AltaError extends Error {
     if (reason) this.reason = reason;
     if (run) this.run = run;
     if (usedBy) this.usedBy = usedBy;
+    if (holder) this.holder = holder;
   }
 }
 
@@ -99,6 +112,8 @@ export interface AltaClient {
    * typed wait in memory in this one call, never in a state.
    */
   agree(planId: string, o: { executor: string; way?: string; secretsFrom?: Record<string, object>; onBusy?: (h: Holder) => void; signal?: AbortSignal }): Promise<RunView>;
+  /** Asks whether secrets still typed in their fields are good, before the agreement (read only; the fields keep them). */
+  checkSecrets(t: { executor: string; args?: Record<string, unknown> }, secretsFrom: Record<string, object>): Promise<Record<string, SecretChecked>>;
   direct(t: Target): Promise<RunView>;
   run(id: string): Promise<RunView>;
   sendInput(id: string, o: { codeFrom: object }): Promise<{ accepted?: boolean }>;
@@ -121,8 +136,11 @@ export interface AltaClient {
    * for a screen that says more than "not yet". Undefined when the step has no check the server read.
    */
   proofOf?(t: Target): Promise<{ status: "pass" | "fail" | "unverifiable"; fix?: { en: string; fr: string } } | undefined>;
-  /** The owner's consent to a chart (RFC 0003 §2): writes its release (capability install). */
-  chartConsent(id: string): Promise<ChartAnswered>;
+  /**
+   * The owner's consent to a chart (RFC 0003 §2): writes its release (capability install). `adding`: its questions are
+   * asked and the owner has not confirmed yet; the answers are kept, nothing is installed (alta-chart §14).
+   */
+  chartConsent(id: string, o?: { adding?: boolean }): Promise<ChartAnswered>;
   /**
    * The page that drives an install the owner agreed to goes away before its end: the server runs its steps left that
    * ask nothing (POST /api/charts/drive, capability install), so the install does not stop halfway.
@@ -138,6 +156,8 @@ export interface AltaClient {
   chartChangePlan(a: { id: string; need: string; provider: string }): Promise<ChartChangePlan>;
   /** The owner agrees to that plan (capability install): the new revision is written; `revision` is the plan's `from.revision`. */
   chartChange(a: { id: string; need: string; provider: string; revision: number }): Promise<ChartAnswered>;
+  /** Read only: the names of this machine a value's `ideas` propose (GET /api/charts/ideas). */
+  chartIdeas?(a: { id: string; value: string }): Promise<{ ideas: string[] }>;
   /** Read only: a chart's revisions (GET /api/charts/history), oldest first. */
   chartHistory?(id: string): Promise<{ chart: string; current: number | null; releases: ReleaseRecord[] }>;
   /** The owner asks to remove a chart (capability install): its remove quest (`quest`) undoes what it made, step by step. */
@@ -289,6 +309,13 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
         }
       }
     },
+    async checkSecrets(t, from) {
+      guard("/api/runs/secrets/check");
+      const secrets: Record<string, string> = {};
+      for (const [name, h] of Object.entries(from)) { const v = isSecretHandle(h) ? copySecret(h) : undefined; if (v !== undefined) secrets[name] = v; }
+      if (!Object.keys(secrets).length) throw new AltaError(0, "secret-missing");
+      return (await call<{ answers: Record<string, SecretChecked> }>("POST", "/api/runs/secrets/check", { executor: t.executor, args: t.args ?? {}, secrets })).answers;
+    },
     direct: t => call<RunView>("POST", "/api/runs/direct", t),
     run: id => call<RunView>("GET", `/api/runs/${enc(id)}`),
     async sendInput(id, a) {
@@ -308,11 +335,12 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
     save: () => call("GET", "/api/save"),
     storeSave: save => call("POST", "/api/save", save),
     world: () => call("GET", "/api/world"),
-    chartConsent: id => call<ChartAnswered>("POST", "/api/charts/consent", { id }),
+    chartConsent: (id, o) => call<ChartAnswered>("POST", "/api/charts/consent", { id, ...(o?.adding ? { adding: true } : {}) }),
     chartDrive: id => call("POST", "/api/charts/drive", { id }),
     chartAnswer: a => call<ChartAnswered>("POST", "/api/charts/answer", a),
     chartChangePlan: a => call<ChartChangePlan>("POST", "/api/charts/change/plan", a),
     chartChange: a => call<ChartAnswered>("POST", "/api/charts/change", a),
+    chartIdeas: a => call("GET", `/api/charts/ideas?id=${enc(a.id)}&value=${enc(a.value)}`),
     chartHistory: id => call("GET", `/api/charts/history?id=${enc(id)}`),
     chartRemove: id => call("POST", "/api/charts/remove", { id }),
     chartForget: id => call("POST", "/api/charts/forget", { id }),

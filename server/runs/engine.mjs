@@ -172,7 +172,7 @@ function missingOf(info, args) {
   const i = info.installs;
   if (!i) return { text: { en: "A program this needs is not installed on this machine.", fr: "Un programme dont ça a besoin n'est pas installé sur cette machine." } };
   if (i.workflow) return { workflow: i.workflow, executor: "workflow.install", args: { id: i.workflow },
-    text: { en: `The ${i.workflow} workflow is not installed yet: it needs installing first.`, fr: `Le module ${i.workflow} n'est pas encore installé : il faut d'abord l'installer.` } };
+    text: { en: `The module ${i.workflow} is not installed yet: it needs installing first.`, fr: `Le module ${i.workflow} n'est pas encore installé : il faut d'abord l'installer.` } };
   const pkg = i.pkg ?? args?.[i.pkgArg];
   // An argument value that no package of pkg.install installs (a sign-in tool such as gh): said in words only.
   const known = executorInfo("pkg.install")?.args?.pkg ?? [];
@@ -570,6 +570,29 @@ export function createEngine(env) {
   }
 
   /**
+   * Secrets typed in the page, checked before the agreement by the executor's own `checkSecret` (channel.connect: a
+   * bot's token asked to its service). Read only: nothing is planned, run, stored or journaled. The same rules as an
+   * agreement's secrets (takeSecrets, HTTPS on a hosted machine); each Buffer is zeroed at the end. The answer says
+   * by name what the check found, scrubbed of the values.
+   * @param {string} id
+   * @param {any} args
+   * @param {any} secrets
+   */
+  async function checkSecrets(id, args = {}, secrets = undefined) {
+    const { info, ex } = await admit(id, args);
+    checkArgs(info, ex, args);
+    if (typeof ex.checkSecret !== "function") throw err(409, "this action checks no secret", { executor: id });
+    if (env.host.mode === "hosted" && env.https !== true) throw err(400, "bad secrets", { problems: ["a secret is only taken over HTTPS"] });
+    const held = takeSecrets(info, secrets);
+    try {
+      const names = held.names();
+      if (!names.length) throw err(400, "bad secrets", { problems: ["no secret to check"] });
+      const said = await Promise.all(names.map(async k => [k, (await ex.checkSecret(args, k, held.get(k), {})) ?? { answer: "unchecked" }]));
+      return { answers: held.scrub(Object.fromEntries(said)) };
+    } finally { held.zero(); }
+  }
+
+  /**
    * What the player types while a run goes (an executor whose row says `asks: "code"`): the code a sign-in page
    * showed. A secret (AGENTS.md §2): one line of text, 4096 bytes at most, over HTTPS on a hosted machine; held as a
    * Buffer, scrubbed from everything the run shows, handed once to the run, zeroed when the run ends. Never in the
@@ -641,5 +664,5 @@ export function createEngine(env) {
     return run(planId, { agree: true, wait: true });
   }
 
-  return { plan, planStep, attach, run, input, undo, get, cancel, list, direct };
+  return { plan, planStep, attach, checkSecrets, run, input, undo, get, cancel, list, direct };
 }

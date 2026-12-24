@@ -376,6 +376,8 @@ export type AgreementState = (typeof AGREEMENT_STATES)[number];
 export function agreementState(s: RunS, invalid = false): AgreementState {
   switch (s.state) {
     case "planned": case "already": return invalid ? "invalid" : "ready";
+    // Blocked for a field the plan asks for (`fill`): the button says it.
+    case "blocked": return invalid && s.plan?.card.fill?.length ? "invalid" : "disabled";
     case "stale": case "planning": return invalid ? "invalid" : "disabled";
     case "agreeing": case "queued": return s.state;
     case "declined": return "declined";

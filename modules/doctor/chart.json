@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "doctor",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "agent",
   "title": {
     "en": "Doctor",
@@ -81,13 +81,12 @@
       "default": false
     },
     "hour": {
-      "kind": "text",
+      "kind": "time",
       "label": {
         "en": "At what time?",
         "fr": "À quelle heure ?"
       },
-      "default": "07:00",
-      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+      "default": "07:00"
     }
   },
   "skills": [

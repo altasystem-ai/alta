@@ -338,6 +338,7 @@
                               "openai",
                               "voyage",
                               "gemini",
+                              "elevenlabs",
                               "antigravity",
                               "postgres",
                               "wacli",
@@ -518,7 +519,8 @@
                           "gmail",
                           "calendar",
                           "search_console",
-                          "analytics"
+                          "analytics",
+                          "gmail_send"
                         ],
                         "description": "What the account must allow, e.g. `gmail` or `calendar`."
                       }
@@ -672,6 +674,10 @@
                         "type": "string",
                         "pattern": "^undo-[a-z0-9][a-z0-9-]{0,63}$",
                         "description": "A step of the chart's removal (`chart`, `undo-…`): passes when the release being removed notes that the step ran and ended well."
+                      },
+                      "adding": {
+                        "const": true,
+                        "description": "`true`: the answers kept while the chart is being added count too (`chart`). Set by the engine on the steps of an install not agreed to yet, never by an author."
                       }
                     },
                     "not": {
@@ -1213,6 +1219,8 @@
                         "channel.pair-approve",
                         "channel.group",
                         "channel.topics",
+                        "channel.rooms",
+                        "channel.read",
                         "alert.connect",
                         "transcription.connect",
                         "browser.signin",
@@ -1313,6 +1321,8 @@
                                 "channel.pair-approve",
                                 "channel.group",
                                 "channel.topics",
+                                "channel.rooms",
+                                "channel.read",
                                 "alert.connect",
                                 "transcription.connect",
                                 "browser.signin",
@@ -1411,6 +1421,8 @@
                                 "channel.pair-approve",
                                 "channel.group",
                                 "channel.topics",
+                                "channel.rooms",
+                                "channel.read",
                                 "alert.connect",
                                 "transcription.connect",
                                 "browser.signin",
@@ -1509,6 +1521,8 @@
                                 "channel.pair-approve",
                                 "channel.group",
                                 "channel.topics",
+                                "channel.rooms",
+                                "channel.read",
                                 "alert.connect",
                                 "transcription.connect",
                                 "browser.signin",
@@ -1839,6 +1853,7 @@
             "choice",
             "email",
             "path",
+            "time",
             "number",
             "boolean",
             "secret"

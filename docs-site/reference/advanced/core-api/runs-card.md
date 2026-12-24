@@ -28,6 +28,8 @@ One thing the run installs or changes, in the owner's words: "Postgres" / "where
 
 ```ts
 interface CardItem {
+  /** What the run knows it by, when a page lets the owner choose among the items (`channel.topics`: an agent). */
+  id?: string;
   /** What it is: a program, a setting, a folder (one to four words). */
   name: CardText;
   /** Why, in two to five words. */
@@ -132,6 +134,17 @@ interface PlanCard {
   /** It cannot run now, and why. */
   blocked?: CardText;
   /**
+   * With `blocked`: a person does it somewhere else first (adding a bot to a server), on this page of the service. The
+   * caller plans again to see it done: no run waits for a person.
+   */
+  waits?: { url: string; label: CardText };
+  /** With `blocked`: an argument to pick first, and the values found (the servers the bot is on). */
+  choices?: { arg: string; options: { value: string; label: string }[] };
+  /** The place it acts on (the server of a chat service), and its page. */
+  on?: { name: string; url?: string };
+  /** With `blocked`: a pairing code comes first (`channel.pair-approve`): nobody is paired on the channel. */
+  pairs?: true;
+  /**
    * It can never run as asked, and why (an alert channel for a provider that has no alert form): the step is
    * `Unsupported` (alta-chart §14), not a failure; the engine refuses its run (409 `unsupported`).
    */
@@ -144,6 +157,8 @@ interface PlanCard {
   /** It is already done: the run only checks. */
   already?: CardText | boolean;
   undo?: { how: "auto" | "command" | "archive" | "none"; command?: string; text?: CardText };
+  /** The optional arguments this machine needs typed (a first account's address): a page shows those fields only. */
+  fill?: string[];
   missing?: { pkg?: string; workflow?: string; executor?: string; args?: Record<string, string>; text?: CardText };
   capture?: { kind: "audio"; required?: boolean; maxSeconds?: number };
   read?: string | null;

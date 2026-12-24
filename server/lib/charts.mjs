@@ -84,6 +84,18 @@ export function release(id, space, home = HOME) {
   return scope ? readRecord(id, scope, home) : null;
 }
 
+/**
+ * Where the answers of a chart being added are kept until the owner confirms the add (alta-chart §14, "Before the
+ * agreement"): `adding.json`, next to where its release will be. It is no release: the chart is not installed.
+ */
+export const addingPath = (id, scope, home = HOME) => join(chartsDir(scope, home), id, "adding.json");
+/** What a chart being added is answered so far, `{ chart, version, folder, values, bindings?, talk?, at }`, or null. */
+export function adding(id, scope, home = HOME) {
+  if (!CHART_ID.test(String(id ?? "")) || !isScopeWord(scope)) return null;
+  const r = readJson(addingPath(id, scope, home));
+  return r && typeof r === "object" && r.chart === id ? r : null;
+}
+
 /** Every installed instance: [{ scope, id }], the machine scope first, then each space. */
 export function instances(home = HOME) {
   const out = [];

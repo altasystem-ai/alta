@@ -22,7 +22,7 @@ CHECKOUT=${ROOT:h}   # the modules dir (~/alta_system/alta-os/modules)
 ENGINE=${ALTA_ENGINE:-$(sed -nE 's/^engine[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' ${ALTA_SYSTEM_TOML:-$HOME/.config/alta/system.toml} 2>/dev/null | head -1)}; ENGINE=${~ENGINE}
 [[ -z $ENGINE && -L $HOME/.local/bin/alta-hook ]] && ENGINE=${${:-$HOME/.local/bin/alta-hook}:A:h:h:h}   # <engine>/scripts/run/alta-hook
 ID=briefing
-CMDS=(briefing-collect.sh bedtime-collect.sh briefing-render.sh briefing-annot-watch.sh ai-news.py podcast-episode.py sunrise.py openai-speech.py)
+CMDS=(briefing-collect.sh bedtime-collect.sh briefing-render.sh briefing-annot-watch.sh ai-news.py sunrise.py cloud-speech.py brief.py)
 SKILLS=(morning-briefing bedtime-briefing)
 LINKDIR=$HOME/.local/bin
 SKILLDIR=${ALTA_WORKSHOP_SKILLS:-$HOME/.openclaw/agents/main/agent/workshop-skills}

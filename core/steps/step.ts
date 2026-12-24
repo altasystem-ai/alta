@@ -309,7 +309,7 @@ function inputFits(i: Input, spec: ParamSpec): boolean {
   const pk = paramKind(spec), vs = paramValues(spec);
   if (pk === "secret" || i.kind === "secret") return pk === "secret" && i.kind === "secret";
   if (vs) return i.kind === "choice" && !!i.choices?.length && i.choices.every(c => vs.includes(c.id));
-  return pk === i.kind || (pk === "text" && (i.kind === "choice" || i.kind === "email" || i.kind === "path"));
+  return pk === i.kind || (pk === "text" && (i.kind === "choice" || i.kind === "email" || i.kind === "path" || i.kind === "time"));
 }
 
 function defaultFits(i: Input): boolean {

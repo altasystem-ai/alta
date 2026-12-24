@@ -325,9 +325,9 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
     };
   };
 
-  /** `quiet`: the text is the engine's, not shown as words of the owner. `done(ok)`: whether the agent answered. */
-  /** @param {any} h @param {string} text @param {string} [context] @param {{ quiet?: boolean, done?: (ok: boolean) => void }} [how] */
-  async function turn(h, text, context, { quiet = false, done } = {}) {
+  /** `quiet`: the text is the engine's, not shown as words of the owner. `done(ok)`: whether the agent answered. `at`: when the owner's words came in, before the runtime opened their session (default: now). */
+  /** @param {any} h @param {string} text @param {string} [context] @param {{ quiet?: boolean, done?: (ok: boolean) => void, at?: string }} [how] */
+  async function turn(h, text, context, { quiet = false, done, at = iso() } = {}) {
     let ok = false;
     const before = h.shown.items.length;
     h.live = true;
@@ -339,7 +339,7 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
         const quiet = { ...lent(h), update: () => {} };
         try { await verb(h.runtime, "session.load", { session: h.rid, cwd: h.cwd ?? runtime.locate(h.runtime, h.rs.agent)?.work ?? home }, quiet); h.dead = false; } finally { h.replay = null; }
       }
-      if (!quiet) apply(h, S.ownerItem(h.shown, text, iso()));
+      if (!quiet) apply(h, S.ownerItem(h.shown, text, at));
       // A conversation the engine opened for a purpose: each later text goes with what is kept now (core/sessions/goal.ts).
       context ??= await reminder(S.sessionId(h.rid)).catch(() => undefined);
       const r = await verb(h.runtime, "session.prompt", { session: h.rid, text, ...(context ? { context } : {}) });
@@ -374,6 +374,7 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
 
   /** @param {{ space?: string, agent?: { chart?: string, agent?: string }, project?: string, text?: string }} [q] */
   async function create({ space, agent, project, text } = {}) {
+    const asked = iso();
     checkText(text);
     if (!SP.isSpaceId(space) || !spaces.list().some(s => s.id === space)) throw refuse(404, `no space ${String(space)}`, { reason: "NoSpace" });
     if (!isObj(agent) || typeof agent.chart !== "string" || typeof agent.agent !== "string") throw refuse(400, "agent: { chart, agent }");
@@ -389,7 +390,7 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
       cwd = p.path;
       context = projectContextText(p);
     }
-    return launch(rt, who.name, { cwd, text, context, title: S.titleOfText(text) });
+    return launch(rt, who.name, { cwd, text, context, title: S.titleOfText(text), at: asked });
   }
 
   /** A new session of the runtime's agent `name`, its first turn started. */
@@ -442,6 +443,7 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
   }
 
   async function send(id, text) {
+    const asked = iso();
     checkText(text);
     const h = await open(id);
     clearTimeout(h.timer);
@@ -450,7 +452,7 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
       h.queue.push(text);
       return {};
     }
-    void turn(h, text);
+    void turn(h, text, undefined, { at: asked });
     return {};
   }
 

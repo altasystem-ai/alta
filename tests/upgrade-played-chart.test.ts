@@ -143,7 +143,7 @@ describe("a server that would not serve the plan records nothing", () => {
 
   it("POST /api/charts/install answers 409 PlanNotServed, and no release is written", async () => {
     const H = { "X-Alta-Token": "test-token", Origin: srv!.base, "Content-Type": "application/json" };
-    const r = await fetch(srv!.base + "/api/charts/install", { method: "POST", headers: H, body: JSON.stringify({ id: "briefing" }) });
+    const r = await fetch(srv!.base + "/api/charts/install", { method: "POST", headers: H, body: JSON.stringify({ id: "briefing", values: { "morning-time": "07:00" } }) });
     const b = await r.json() as Json;
     expect(r.status, JSON.stringify(b)).toBe(409);
     expect(b).toMatchObject({ reason: "PlanNotServed" });

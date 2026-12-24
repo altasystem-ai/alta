@@ -189,13 +189,17 @@ test.describe("one store, four components", () => {
     ]);
     await expect(page.locator("alta-proof-badge")).toHaveAttribute("data-state", "unread");
     await run.getByRole("button", { name: "Try again" }).click();
+    // The card says the same: no second press.
     await expect(run).toHaveAttribute("data-state", "running");
     await expect(card).toHaveAttribute("data-going", "");
   });
-  test("busy: the action waits its turn, then starts by itself", async ({ page }) => {
+  test("busy: the action waits its turn, names the one it waits for, then starts by itself", async ({ page }) => {
     await open(page, "c=step&scenario=busy");
     await page.locator("alta-plan-card").getByRole("button", { name: "Install" }).click();
-    await expect(page.locator("alta-proof-badge")).toHaveAttribute("data-state", "pass", { timeout: 15_000 });
+    await expect(page.locator('alta-agreement [data-part="note"]')).toHaveText("Waiting for “Install the voice” to end. This one then starts by itself.");
+    await expect(page.locator("alta-agreement")).toHaveAttribute("data-state", "queued");
+    // Its turn come, nothing is pressed again.
+    await expect(page.locator("alta-run-progress")).toHaveAttribute("data-state", "done", { timeout: 15_000 });
   });
 });
 

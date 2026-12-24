@@ -1,7 +1,8 @@
 // The turn that runs, said at the end of the conversation from the moment the owner's words went: the agent prepares its
 // answer, or works once something of it came, with the time spent. A runtime may stay silent for long before its first
 // word (it loads the agent's files, tools and memory): a first turn that lasts says so. Shown while the server says the
-// session runs; what waits for an answer has its own card.
+// session runs; what waits for an answer has its own card. A new session says it too while the runtime opens it, before
+// there is a page to show (Starting): the same words, and the time goes on from there to the session's page.
 import { useEffect, useState } from "react";
 import { turnWait, type SessionItem } from "@altasystem/ui-core";
 import type { Lang } from "../i18n/strings";
@@ -29,4 +30,9 @@ export function Working({ lang, items, name }: { lang: Lang; items: readonly Ses
       {w.first && w.silent && spent !== undefined && spent >= FIRST_LONG_S && <p className="session-working-why">{t(lang, "work.first")}</p>}
     </div>
   );
+}
+
+/** The first turn of a session being opened: `at`, when the owner's words went. */
+export function Starting({ lang, name, at }: { lang: Lang; name: string; at: string }) {
+  return <div className="session-starting" role="status"><Working lang={lang} name={name} items={[{ kind: "owner", id: "new", at, text: "" }]} /></div>;
 }

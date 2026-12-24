@@ -38,7 +38,7 @@ import { knowledgeLines, type Knowledge } from "./knowledge";
 import { personalizeLines } from "./personalize";
 import { threadsConsentLines, type ThreadsConsentOptions } from "./threads";
 import { ownedByPart, ownedKey } from "./owners";
-import { holds, prefilled, fromsOf, refOf, resolveRefs, suggested, valueInput, valueSource, withDefaults, type ValueSources } from "./values";
+import { holds, valueUsed, prefilled, fromsOf, refOf, resolveRefs, suggested, valueInput, valueSource, withDefaults, type ValueSources } from "./values";
 import { onMainCheck, runtimeCheck, runtimeName } from "../spaces/spaces";
 import { kitById } from "../projects/kits";
 import { bundleChosen, bundleReady, isBundle } from "./bundle";
@@ -142,10 +142,11 @@ export function signinTitle(use: string, args: Record<string, unknown>, id: stri
     case "connector.connect":
       if (args.services === "search-console") return t("Allow Search Console on the Google account", "Autoriser la Search Console sur le compte Google");
       if (args.services === "search-console-analytics") return t("Allow Search Console and Analytics on the Google account", "Autoriser la Search Console et Analytics sur le compte Google");
+      if (args.services === "send") return t("Connect the Google account that sends the mail", "Brancher le compte Google qui envoie les mails");
       return t(`Connect the ${name(args.id)} account`, `Brancher le compte ${name(args.id)}`);
     case "tablet.pair": return args.device === "ipad" ? t("Set up the iPad", "Préparer l'iPad") : t(`Pair the ${name(args.device)}`, `Appairer la ${name(args.device)}`);
     case "channel.connect": return t(`Connect ${name(args.channel)}`, `Brancher ${name(args.channel)}`);
-    case "channel.pair-approve": return t(`Approve the pairing on ${name(args.channel)}`, `Valider l'appairage sur ${name(args.channel)}`);
+    case "channel.pair-approve": return t(`Link the phone to the ${name(args.channel)} bot`, `Relier le téléphone au bot ${name(args.channel)}`);
     case "signin.cli": {
       // The tool's own words ("reMarkable" for rmapi), the program's name otherwise.
       const label = signinToolLabel(args.tool);
@@ -191,7 +192,7 @@ export function partRefs(c: Chart, p: ChartPart): { needs: string[]; values: str
 /** The label of a secret a step asks: a channel's tokens by their name in the service, else "Paste it here". */
 function secretLabel(exId: string, k: string, given: Record<string, unknown>): T2 {
   if (exId === "channel.connect" && given.channel === "slack") return k === "app_token" ? t("The app-level token (xapp-…)", "Le jeton d'app (xapp-…)") : t("The bot token (xoxb-…)", "Le jeton du bot (xoxb-…)");
-  if (exId === "channel.connect" && given.channel === "discord") return t("The bot token", "Le jeton du bot");
+  if (exId === "channel.connect" && (given.channel === "discord" || given.channel === "telegram")) return t("The bot token", "Le jeton du bot");
   return t("Paste it here", "À coller ici");
 }
 
@@ -205,6 +206,21 @@ function secretHint(exId: string, k: string, given: Record<string, unknown>): T2
       "Où\u00a0: api.slack.com/apps, l'app, OAuth & Permissions (ou Install App), Bot User OAuth Token, une fois l'app installée par Install to Workspace.");
 }
 
+/** Where a channel's bot token is made, opened from its field: the screen alone says where to go and what to bring back. */
+const TOKEN_SOURCE: Record<string, NonNullable<Input["get"]>> = {
+  telegram: { url: "https://t.me/BotFather", how: t(
+    "In Telegram, BotFather makes the bot: send it /newbot, then a name, then a username ending in bot. Its answer holds the token, a line like 123456789:AA…",
+    "Dans Telegram, BotFather crée le bot : lui envoyer /newbot, puis un nom, puis un identifiant qui finit par bot. Sa réponse contient le jeton, une ligne comme 123456789:AA…") },
+  slack: { url: "https://api.slack.com/apps", how: t(
+    "Slack gives two tokens, in the settings of the app that talks for the agents.",
+    "Slack donne deux jetons, dans les réglages de l'app qui parle pour les agents.") },
+  discord: { url: "https://discord.com/developers/applications", how: t(
+    "In the Developer Portal: New Application, then Bot, with Message Content Intent on. Reset Token shows the token once.",
+    "Dans le Developer Portal : New Application, puis Bot, avec Message Content Intent activé. Reset Token affiche le jeton une seule fois.") },
+};
+/** How the pairing code is got, under its field. */
+const pairHint = (channel: unknown): T2 => { const n = (provider(String(channel))?.label as T2 | undefined)?.en ?? String(channel); return t(`Send any message to the bot in ${n}: it answers with this code.`, `Envoyer un message au bot dans ${n} : il répond avec ce code.`); };
+
 function askedInputs(exId: string, given: Record<string, unknown>): { inputs: Input[]; args: Record<string, unknown> } {
   const spec = EXECUTORS.find(e => e.id === exId)?.args ?? {};
   const inputs: Input[] = [], args: Record<string, unknown> = {};
@@ -214,11 +230,11 @@ function askedInputs(exId: string, given: Record<string, unknown>): { inputs: In
     // A channel: WhatsApp is linked by a QR code (no token), only Slack has an app-level token beside its bot token.
     if (exId === "channel.connect" && ((k === "token" && given.channel === "whatsapp") || (k === "app_token" && given.channel !== "slack"))) continue;
     const kind = paramKind(s);
-    // connector.connect: the address is asked for a new connection; a service added to it (Search Console) uses the
-    // account already connected, so its address may be left empty.
+    // connector.connect: the address is asked for a new connection; a service added to it (Search Console, sending) uses
+    // the account already connected: its field shows only when the plan says none is (the card's `fill`).
     const addsService = exId === "connector.connect" && k === "email" && given.services !== undefined;
     const optional = (s as { required?: boolean }).required === false && !(exId === "connector.connect" && k === "email");
-    if (kind === "secret") { const hint = secretHint(exId, k, given); inputs.push({ id: k, kind: "secret", ...(optional ? { required: false } : {}), label: secretLabel(exId, k, given), ...(hint ? { hint } : {}) } as Input); }
+    if (kind === "secret") { const hint = secretHint(exId, k, given), get = exId === "channel.connect" && k === "token" ? TOKEN_SOURCE[String(given.channel)] : undefined; inputs.push({ id: k, kind: "secret", ...(optional ? { required: false } : {}), label: secretLabel(exId, k, given), ...(hint ? { hint } : {}), ...(get ? { get } : {}) } as Input); }
     else if (optional) continue;
     // The account's address (connector.connect): typed at the sign-in itself, so an account already connected asks
     // nothing. Never a value of the chart.
@@ -228,11 +244,11 @@ function askedInputs(exId: string, given: Record<string, unknown>): { inputs: In
       hint: t("The sign-in page then opens on this account, and only this account is accepted: another one the page would return is refused.",
         "La page de connexion s'ouvre alors sur ce compte, et seul ce compte est accepté : un autre que la page renverrait est refusé.") } as Input);
     else if (kind === "email") inputs.push({ id: k, kind: "email", required: false, label: t("The account's address", "L'adresse du compte"),
-      hint: t("Left empty, the Google account already connected on this machine is used.",
-        "Laissée vide, le compte Google déjà branché sur cette machine est utilisé.") } as Input);
+      hint: t("The sign-in page then opens on this account, and only this account is accepted: another one the page would return is refused.",
+        "La page de connexion s'ouvre alors sur ce compte, et seul ce compte est accepté : un autre que la page renverrait est refusé.") } as Input);
     else if (/^(code|token|key|password)$/.test(k)) {
       const o = s as { max?: number; pattern?: string };
-      inputs.push({ id: k, kind: "text", ...(o.max ? { max: o.max } : {}), ...(o.pattern ? { pattern: o.pattern } : {}), label: t("The code received", "Le code reçu") } as Input);
+      inputs.push({ id: k, kind: "text", ...(o.max ? { max: o.max } : {}), ...(o.pattern ? { pattern: o.pattern } : {}), label: t("The code received", "Le code reçu"), ...(exId === "channel.pair-approve" ? { hint: pairHint(given.channel) } : {}) } as Input);
     } else continue;
     args[k] = { input: k };
   }
@@ -305,6 +321,12 @@ export interface PlanOptions {
   onMain?: string[];
   /** The owner's values (the release's); defaults fill the rest. */
   values?: Record<string, unknown>;
+  /** The chart is being added: its questions are asked, the owner has not agreed yet (alta-chart §14, "Before the
+   *  agreement"). The proofs of its consent, its answers and the charts it requires take the answers kept so far. */
+  adding?: boolean;
+  /** The questions are still to be answered: a value asked for one answer only (`values.<id>.when`) keeps its step, for a
+   *  page that asks them in a row; else it has one once that answer is given. */
+  asking?: boolean;
   /** The charts installed on this machine, id → version. */
   installed?: Installed;
   /** The release went back to this version of the chart (`alta rollback`) from the version `from`: the plan has its
@@ -826,6 +848,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
   const placeValue = (id: string, seen: string[] = []) => {
     const v = values[id];
     if (!v || placed.has(`value-${id}`) || seen.includes(id)) return;
+    if (v.when) { placeValue(v.when.value, [...seen, id]); if (!o.asking && !valueUsed(v, chosen)) return; }
     // The value it can be made from is asked first: once that one is answered, this one has its answer (RFC 0018).
     for (const f of fromsOf(v)) { const x = valueSource(f); if (x !== undefined) placeValue(x, [...seen, id]); }
     owner = `value:${id}`;
@@ -884,7 +907,9 @@ function installSteps(chart: Chart, o: PlanOptions) {
 
 /** The install plan of a chart (alta-chart §15): install, remove and, after `alta rollback`, rollback. */
 export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
-  const { c, chosen, title, steps } = installSteps(chart, o);
+  const { c, chosen, title, steps: planned } = installSteps(chart, o);
+  const ofRelease = (s: Step) => s.check?.type === "chart" && (s.id === "consent" || /^(value|need|requires|member)-/.test(s.id));
+  const steps = o.adding ? planned.map(s => (ofRelease(s) ? { ...s, check: { ...s.check, adding: true } as Check } : s)) : planned;
 
   // The removal: each part's inverse, in reverse order. A step is proven by its own run: the release being removed
   // notes each step that ran and ended well (`chart { id, undone }`, alta-chart §15).

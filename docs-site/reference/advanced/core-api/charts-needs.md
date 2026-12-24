@@ -226,6 +226,8 @@ interface Provider {
   proof?: Check;
   /** The repairs of that proof, from the closed list of repair kinds. */
   repairs: readonly { id: string; kind: string; args: Record<string, string> }[];
+  /** A channel whose person is chosen when it is connected, with no pairing code. */
+  names?: true;
   resources?: Resources;
   /** Can it be bound on a hosted machine? Default yes. */
   hosted?: boolean;

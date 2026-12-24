@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { addressWords } from "@alta/core/charts/chart";
 import { t } from "../src/system/channels/strings";
+import { t as discord } from "../src/system/channels/discord/words";
 import { wa } from "../src/system/channels/whatsapp/strings";
 import { OWN_AFTER, OWN_STEPS } from "../src/system/channels/own-steps";
 import { ChannelPage, channelHash, channelOf } from "../src/system/channels/ChannelPage";
@@ -16,7 +17,7 @@ const FR_MORE = new RegExp(`-toi${W("")}|(?<![\\p{L}])[Jj]'(?=\\p{L})|${W("[Jj]e
 
 describe("the words of System › Channels", () => {
   it("the same keys in both languages, none empty, nobody addressed", () => {
-    for (const words of [t, wa]) {
+    for (const words of [t, wa, discord]) {
       const en = words.tables.en as Record<string, string>, fr = words.tables.fr as Record<string, string>;
       expect(Object.keys(fr).sort()).toEqual(Object.keys(en).sort());
     for (const k of Object.keys(en)) {
@@ -46,14 +47,13 @@ describe("the page of each channel", () => {
       expect(systemRouteOf(channelHash(id))).toEqual({ view: "channels", connection: `provider/${id}` });
       // Every how-to step has its words and their more, in both languages.
       const ch = CHANNEL_PAGES[id];
-      for (const s of ch.steps) for (const k of [`${ch.words}.how.${s}`, `${ch.words}.how.${s}.more`]) expect(t.tables.en as Record<string, string>).toHaveProperty(k);
+      for (const s of OWN_STEPS[id] ? [] : ch.steps) for (const k of [`${ch.words}.how.${s}`, `${ch.words}.how.${s}.more`]) expect(t.tables.en as Record<string, string>).toHaveProperty(k);
+      // A channel with its own steps keeps their words in its own file: the page needs its title and its lead.
       for (const k of OWN_STEPS[id] ? ["title", "lead"] : ["title", "lead", "how.title", "have", "card.title"]) expect(t.tables.fr as Record<string, string>).toHaveProperty(`${ch.words}.${k}`);
     }
     expect(channelOf("provider/inbox")).toBeUndefined();
     expect(channelOf("provider/toString")).toBeUndefined();
     expect(connectionPageOf("provider/inbox")).toBeUndefined();
-    // Slack's manifest: Socket Mode, the direct messages, nothing inbound.
-    expect(JSON.parse(CHANNEL_PAGES.slack.copy!)).toMatchObject({ settings: { socket_mode_enabled: true }, oauth_config: { scopes: { bot: expect.arrayContaining(["im:history", "chat:write"]) } } });
   });
   it("pairs after the card on the channels that pair, and WhatsApp links by its QR code alone, with steps of its own", () => {
     expect(OWN_STEPS.whatsapp).toBeDefined();
@@ -61,7 +61,7 @@ describe("the page of each channel", () => {
     // Said before the QR code, and again once linked: nobody else reaches the agents.
     expect(wa("en", "private")).toContain("The contacts and the groups get no answer and no code");
     expect(wa("en", "next.2.more")).toContain("Nobody else can write to it");
-    expect(Object.entries(CHANNEL_PAGES).filter(([, c]) => c.pairs).map(([id]) => id).sort()).toEqual(["discord", "slack", "telegram"]);
+    expect(Object.entries(CHANNEL_PAGES).filter(([, c]) => c.pairs).map(([id]) => id).sort()).toEqual(["telegram"]);
     for (const [, c] of Object.entries(CHANNEL_PAGES)) if (c.pairs) expect(c.steps.length).toBeGreaterThan(c.before);
   });
 });

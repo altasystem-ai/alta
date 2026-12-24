@@ -8,6 +8,7 @@ import {
   type FieldSpec, type Value, type ValueSpec, type Values,
 } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
+import { timePicker, type TimePicker } from "../time-picker";
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLElement;
 
@@ -21,6 +22,7 @@ export class AltaValuesForm extends AltaElement {
   private vals?: Values;
   private prefilled = new Set<string>();
   private left = new Set<string>();
+  private readonly times = new Map<string, TimePicker>();
   private tried = false;
   private submitted = false;
   private lastValid?: boolean;
@@ -179,6 +181,13 @@ export class AltaValuesForm extends AltaElement {
       if (fresh) box.addEventListener("change", () => { this.left.add(f.id); this.set(f.id, box.checked); });
       box.checked = value === true;
       return box;
+    }
+    if (f.kind === "time") {
+      let p = this.times.get(f.id);
+      if (!p) { p = timePicker(document, { hour: this.t("values.time.hour"), minutes: this.t("values.time.minutes") }, x => { this.left.add(f.id); this.set(f.id, x); }); this.times.set(f.id, p); }
+      p.el.id = id; this.attr(p.el, "aria-label", textOf(f.label, this.langOf));
+      p.set(typeof value === "string" ? value : undefined);
+      return p.el;
     }
     const fresh = !this.nodes.has(key);
     const input = this.node(key, "input", "control", { id });

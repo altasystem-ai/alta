@@ -6,10 +6,12 @@
 // It is driven by files in $ALTA_LIVE_WA_DIR:
 //   scan            written by the test: the phone scans the QR code shown
 //   in-<n>.json     written by the test: a message that arrives, { from, text, group?, fromMe?, lid? } (numbers, no "+")
+//   history.json    written by the test: the recent past, given once, { people: [{ number, name }], messages: [{ with, text, ago, fromMe? }] }
 //   sent.jsonl      written here: every message OpenClaw sends to WhatsApp, { to, text }
 //   seen.jsonl      written here: every message given to OpenClaw, { n }
+//   groups.json     written here: the groups the number is in, by address; the test deletes one by taking it off
 import { EventEmitter } from "node:events";
-import { appendFileSync, existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const DIR = process.env.ALTA_LIVE_WA_DIR;
@@ -19,6 +21,10 @@ const jid = n => `${n}@s.whatsapp.net`;
 /** The owner's number as WhatsApp hides it (a LID): a chat with oneself can come under it. */
 const LID = "99900011122233";
 let ids = 0;
+/** The groups of the owner's number: groups.json, the family one first. */
+const FAMILY = { "120363000000000103@g.us": { subject: "Family" } };
+const groups = () => { try { return JSON.parse(readFileSync(join(DIR, "groups.json"), "utf8")); } catch { return FAMILY; } };
+const add = g => { const all = groups(), id = `12036${Date.now()}${++ids}@g.us`; writeFileSync(join(DIR, "groups.json"), JSON.stringify({ ...all, [id]: g })); return id; };
 
 export default function makeWASocket(config) {
   const ev = new EventEmitter(), ws = new EventEmitter();
@@ -59,6 +65,14 @@ export default function makeWASocket(config) {
     });
   } else {
     setTimeout(() => { if (!closed) ev.emit("connection.update", { connection: "open" }); }, 300);
+    // What the phone sends once, a moment after it is linked: the recent past.
+    setTimeout(() => {
+      if (closed || !ev.listenerCount("messages.upsert") || !existsSync(join(DIR, "history.json"))) return;
+      const past = JSON.parse(readFileSync(join(DIR, "history.json"), "utf8"));
+      rmSync(join(DIR, "history.json"));
+      ev.emit("messaging-history.set", { syncType: 3, contacts: past.people.map(p => ({ id: jid(p.number), name: p.name })), chats: [],
+        messages: past.messages.map((m, i) => ({ key: { remoteJid: jid(m.with), id: `PAST${i}`, fromMe: m.fromMe === true }, message: { conversation: m.text }, messageTimestamp: Math.floor(Date.now() / 1000) - m.ago })) });
+    }, 3000);
     every(300, () => {
       // Only the socket that listens for messages takes them (the login's own socket does not).
       if (!ev.listenerCount("messages.upsert")) return;
@@ -78,7 +92,12 @@ export default function makeWASocket(config) {
   const own = {
     ev, ws, authState: { creds, keys: config.auth.keys }, user: creds.me, logger: config.logger, type: "md",
     end, sendMessage: send, logout: async () => end(),
-    groupMetadata: async id => ({ id, subject: "Family", participants: [{ id: jid(ME), admin: null }] }),
+    groupMetadata: async id => { const g = groups()[id]; if (!g) throw Object.assign(new Error("item-not-found"), { output: { statusCode: 404 } }); return { id, participants: [{ id: jid(ME), admin: null }], ...g }; },
+    // A community, as WhatsApp makes it: with its announcements and its general group.
+    communityFetchAllParticipating: async () => Object.fromEntries(Object.entries(groups()).filter(([, g]) => g.isCommunity)),
+    communityCreate: async subject => { const id = add({ subject, isCommunity: true }); add({ subject, linkedParent: id, isCommunityAnnounce: true }); add({ subject: "General", linkedParent: id }); return { id, subject }; },
+    communityCreateGroup: async (subject, participants, linkedParent) => { const id = add({ subject, linkedParent, invited: participants }); return { id, subject }; },
+    communityFetchLinkedGroups: async id => ({ communityJid: id, isCommunity: true, linkedGroups: Object.entries(groups()).filter(([, g]) => g.linkedParent === id).map(([k, g]) => ({ id: k, subject: g.subject })) }),
     groupFetchAllParticipating: async () => ({ "120363000000000103@g.us": { id: "120363000000000103@g.us", subject: "Family", participants: [{ id: jid(ME), admin: null }] } }),
     signalRepository: { lidMapping: { getPNForLID: async l => (String(l).startsWith(LID) ? `${ME}@s.whatsapp.net` : null), getLIDForPN: async () => null, storeLIDPNMappings: async () => {} } },
   };

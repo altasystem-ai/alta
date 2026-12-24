@@ -20,7 +20,7 @@ Cette valeur a un `default` : l'installation y répond donc sans poser de questi
 | Champ | Règle |
 |---|---|
 | son id (la clé) | une minuscule, puis des minuscules, des chiffres ou `-` : 32 caractères au plus |
-| `kind` | `text`, `choice`, `email`, `path`, `number` ou `boolean` |
+| `kind` | `text`, `choice`, `time`, `email`, `path`, `number` ou `boolean`. Un `time` est une heure choisie, jamais tapée : `"07:30"` |
 | `label`, `hint` | ce que le propriétaire lit, en anglais et en français |
 | `required` | `true`, sauf si le chart dit `false` |
 | `default` | la réponse quand le propriétaire ne change rien |
@@ -38,12 +38,26 @@ Un chart fait référence à une valeur par son nom : la chaîne entière est `"
 
 `when` montre ou utilise quelque chose seulement pour certaines réponses : `"when": { "value": "voice", "is": [true] }`, ou pour un besoin, `"when": { "need": "mind", "is": ["local"] }`. Il prend une valeur et une liste : ni `and`, ni `or`, ni `not`.
 
+Sur une valeur, `when` ne pose la question qu'après cette réponse à une autre : l'heure d'un message du soir, une fois ce message voulu. Avec une autre réponse, le chart tourne comme s'il ne déclarait pas la valeur.
+
+## Des questions sur un même écran
+
+`groups` réunit sur un écran, sous un seul titre, des valeurs demandées ensemble. Une app montre le groupe à la place de sa première valeur ; `ask` demande ses valeurs même quand elles ont un défaut.
+
+```json
+"groups": [
+  { "id": "when", "ask": true, "title": { "en": "At what time?", "fr": "À quelle heure ?" }, "values": ["morning-time", "evening", "evening-time"] }
+]
+```
+
 ## Remplir une réponse depuis l'ordinateur
 
-Deux champs évitent de la saisie au propriétaire :
+Trois champs évitent de la saisie au propriétaire :
 
 - `suggest` remplit le champ, et la question est toujours posée : le propriétaire garde la suggestion ou écrit autre chose. Seule une valeur `text` sans `default` peut en avoir un.
 - `from` répond sans poser la question, avec ce que la machine sait déjà. La réponse est montrée avec « changer ».
+
+- `ideas` propose des noms de la machine sous un `text` : `{ "folders": "remarkable" }` donne les dossiers de la tablette. Un autre nom peut toujours être tapé.
 
 Cette valeur du chart d'Alta OS lui-même utilise les deux :
 

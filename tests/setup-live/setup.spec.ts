@@ -21,9 +21,9 @@ test("a blank Mac: the questions with their sign-ins, opened again, then an inst
   await expect(title(page)).toHaveText("Which agent should run on this Mac?");
   await part(page, "next").click();
 
-  // Claude: what comes next is said before Continue, which agrees to it.
+  // Claude: what comes next (its program, its size, the sign-in) is said on the choice, before Continue, which agrees to it.
   await expect(title(page)).toHaveText("Which AI should it think with?");
-  await expect(part(page, "asked")).toContainText("Claude Code");
+  for (const x of ["through Claude Code", "About 400 MB to download", "The sign-in comes next"]) await expect(part(page, "drawer")).toContainText(x);
   await part(page, "next").click();
   await expect(title(page)).toHaveText("Sign in to Claude");
   await expect(setup(page).locator("alta-signin")).toHaveAttribute("data-state", "waiting", { timeout: 30_000 });
@@ -143,6 +143,8 @@ test("a blank Mac: the questions with their sign-ins, opened again, then an inst
   const ran = calls();
   expect(silent).toBe(0);
   expect(binds).toHaveLength(1);
+  // Opened again during it, the page followed the last download: started once.
+  expect(ran.filter(c => c.bin === "alta-step" && c.argv[0] === "upkeep" && c.argv[1] === "apply")).toHaveLength(1);
   // Downloaded once, from its maker; signed in to once the code was right; the key only ever on standard input.
   expect(ran.filter(c => c.bin === "curl").map(c => c.argv.at(-1))).toEqual(["https://claude.ai/install.sh"]);
   expect(ran.filter(c => c.bin === "alta-memory-key" && c.argv[0] === "set").map(c => c.argv)).toEqual([["set", "openai"]]);

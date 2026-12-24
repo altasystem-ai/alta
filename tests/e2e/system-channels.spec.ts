@@ -4,12 +4,13 @@
 // WhatsApp moves no agent (the channels add up, the workspace's lead keeps its binding), and the default channel
 // changes through the plan of the machine's defaults.
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { SERVERS } from "./fixtures";
 import { createTelegram } from "../fakes/telegram/bot-api.mjs";
+import { IDS, startSlack, TOKENS } from "../fakes/slack/slack.mjs";
 
 const ROOT = process.cwd();
 const FAKES = join(ROOT, "tests", "fakes");
@@ -125,6 +126,7 @@ test.describe("on a server of its own", () => {
   const post = async (path: string, body: unknown) => { const r = await fetch(BASE + path, { method: "POST", headers: H, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() as Record<string, unknown> }; };
   let server: ChildProcess | undefined;
   let home = "";
+  let slack: Awaited<ReturnType<typeof startSlack>> | undefined;
   const read = (f: string) => JSON.parse(readFileSync(join(home, f), "utf8"));
 
   const BOT = "123456789:S3CR3T-e2e-never-kept_0123456789abcdef";
@@ -133,17 +135,20 @@ test.describe("on a server of its own", () => {
   test.beforeAll(async () => {
     home = mkdtempSync(join(tmpdir(), "world-e2e-channels-"));
     telegram = await createTelegram({ token: BOT });
+    slack = await startSlack({ colleague: true });
     server = spawn(process.execPath, [join(ROOT, "server/server.mjs"), "--port", String(PORT), "--allow-install", "--allow-setup"], {
       env: {
         ...process.env, ALTA_USER_HOME: home, ALTA_SANDBOX: "1", XDG_CONFIG_HOME: join(home, ".config"), ALTA_TOKEN: TOKEN, ALTA_APP_DIRS: join(home, "Applications"),
         ALTA_BIN_PATH: join(FAKES, "bin"), ALTA_OPENCLAW: join(FAKES, "openclaw", "openclaw"), FAKE_LOG: join(home, "calls.jsonl"),
         ALTA_HOST_OS: "macos", ALTA_HOST_ARCH: "arm64", ALTA_HOST_MACHINE: "cpu:8,memory:24Gi,disk:200Gi,gpu:1",
         // WhatsApp's QR login: each wait takes 2 s, the phone scans on the third (two QR codes shown, the second renewed).
-        FAKE_OPENCLAW_WA_WAIT_MS: "2000", FAKE_OPENCLAW_WA_SCAN: "3",
+        ALTA_WA_GROUP_PAUSE_MS: "0", FAKE_OPENCLAW_WA_WAIT_MS: "2000", FAKE_OPENCLAW_WA_SCAN: "3",
         // The pairing code the Telegram bot answered the owner with.
         FAKE_OPENCLAW_PAIRING: "telegram:ABCD2345:8734062810",
         // Telegram itself (its Bot API, and what a person does in the app), and the keychain that keeps the bot's token.
         ALTA_TELEGRAM_API: telegram.url, ALTA_PLATFORM_SECURITY: join(FAKES, "platform", "security"),
+        // The simulated Slack.
+        ALTA_SLACK_API: slack.base,
       },
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -163,6 +168,7 @@ test.describe("on a server of its own", () => {
   test.afterAll(async () => {
     telegram?.close();
     if (server && server.exitCode === null) { const gone = new Promise(ok => server!.once("exit", ok)); server.kill(); await gone; }
+    await slack?.stop();
     rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   });
 
@@ -285,31 +291,53 @@ test.describe("on a server of its own", () => {
     expect(errors).toEqual([]);
   });
 
-  test("connects Slack beside Telegram: the app's guide, the card that takes its two tokens; nothing taken off Telegram", async ({ page }) => {
+  test("connects Slack beside Telegram: its app made from a link, its two tokens checked as they are pasted, the person chosen, a private channel per agent; nothing taken off Telegram", async ({ page }) => {
     test.setTimeout(120_000);
     const errors = errorsOf(page);
     await page.goto(`${BASE}/?t=${TOKEN}#system/channels/provider/slack`);
     await expect(page.locator("#system h1")).toHaveText("Connect Slack");
     await expect(page.locator("label[data-chart]")).toHaveCount(0);
-    await expect(page.locator(".channels-howto > li")).toHaveCount(4);
-    await expect(page.getByRole("link", { name: "Open api.slack.com/apps" })).toHaveAttribute("href", "https://api.slack.com/apps/new");
-    await page.locator(".channels-copy summary").click();
-    await expect(page.locator(".channels-copy pre")).toContainText('"socket_mode_enabled": true');
-    await page.getByRole("button", { name: "The two tokens are copied" }).click();
-    const card = page.locator(".channels-connect");
-    const fields = card.locator("alta-secret-field");
+    // One screen, one action. The app: Slack's own form, already filled.
+    const at = (step: string) => page.locator(`[data-slack-step="${step}"]`);
+    const create = new URL((await page.getByRole("link", { name: "Create my Slack app" }).getAttribute("href"))!);
+    expect(JSON.parse(create.searchParams.get("manifest_json")!)).toMatchObject({ display_information: { name: "Alta" }, settings: { socket_mode_enabled: true } });
+    await page.getByRole("button", { name: "The app is created" }).click();
+    // The app-level token alone; the bot's pasted there is said, and nothing moves.
+    const fields = at("app").locator("alta-secret-field");
+    await expect(at("app").locator("alta-secret-field:visible")).toHaveCount(1);
+    const paste = async (n: number, value: string) => {
+      await page.locator(".slack-card alta-secret-field").nth(n).click();
+      await page.keyboard.press("ControlOrMeta+A");
+      await page.keyboard.insertText(value);
+    };
     await expect(fields).toHaveCount(2);
-    // Each field says where its token is found; the App Credentials are said not to be used.
-    await expect(page.locator('[data-part="card-lead"]')).toContainText("App Credentials");
-    await expect(fields.nth(0)).toHaveAttribute("hint", /OAuth & Permissions.*Bot User OAuth Token.*Install to Workspace/);
-    await expect(fields.nth(1)).toHaveAttribute("hint", /App-Level Tokens.*connections:write.*Socket Mode/);
-    await fields.nth(0).click();
-    await page.keyboard.type(["xoxb", "fake", "x".repeat(24)].join("-"));
-    await fields.nth(1).click();
-    await page.keyboard.type(["xapp", "fake", "y".repeat(40)].join("-"));
-    await card.locator('alta-agreement [data-part="action"]').first().click();
-    await expect(page.getByText("Slack is connected on this machine")).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator(".channels-steps > li[data-step='pair'][data-state='now']")).toBeVisible();
+    await paste(0, TOKENS.bot);
+    await expect(page.locator('.slack-said[data-tone="bad"]')).toContainText("This is the bot token");
+    // The right one, accepted by Slack: the next screen by itself, its link on this very app.
+    await paste(0, TOKENS.app);
+    await expect(at("bot")).toBeVisible();
+    await expect(page.locator('.slack-said[data-token="app_token"]')).toContainText("App-level token accepted.");
+    await expect(page.getByRole("link", { name: "Install the app in Slack" })).toHaveAttribute("href", `https://api.slack.com/apps/${IDS.app}/install-on-team`);
+    await expect(page.locator(".slack-card alta-plan-card")).toBeHidden();
+    await paste(1, TOKENS.bot);
+    await expect(page.locator('.slack-said[data-token="token"]')).toContainText("workspace Atelier");
+    // The plan refused as too old: the tokens left their fields with the agreement, so both are asked again.
+    await page.route("**/api/runs/run", r => r.fulfill({ status: 410, contentType: "application/json", body: JSON.stringify({ error: "expired" }) }), { times: 1 });
+    // Slack does not say who made the app: a name is pressed, and the connection starts with it.
+    const persons = page.locator('[data-part="who"] [data-person]');
+    await expect(persons).toHaveText(["Maya", "Sam"]);
+    await persons.first().click();
+    await expect(page.locator(".slack-card alta-secret-field:visible")).toHaveCount(2, { timeout: 15_000 });
+    await paste(0, TOKENS.app);
+    await paste(1, TOKENS.bot);
+    // Accepted again, the person known already: it starts by itself, then makes the channels.
+    const done = page.locator('[data-part="slack-talk"][data-view="ready"]');
+    await expect(done).toBeVisible({ timeout: 60_000 });
+    await expect(done.locator('[data-part="rooms"] li').first()).toHaveText("#alta-main");
+    await expect(page.getByRole("link", { name: "Open Alta in Slack" })).toHaveAttribute("href", `https://slack.com/app_redirect?app=${IDS.app}&team=${IDS.team}`);
+    expect(slack!.rooms.length).toBe(await done.locator('[data-part="rooms"] li').count());
+    for (const x of slack!.rooms) expect(x.members).toEqual([IDS.botUser, IDS.user]);
+    expect(slack!.posted).toEqual([]);
     // Telegram stays connected: OpenClaw's config was never told to take it out.
     const argv = readFileSync(join(home, "calls.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l)).filter(c => c.bin === "openclaw").map(c => c.argv);
     expect(argv.some((a: string[]) => a[0] === "config" && a[1] === "unset" && a[2] === "channels.telegram")).toBe(false);
@@ -335,6 +363,10 @@ test.describe("on a server of its own", () => {
     const errors = errorsOf(page);
     await page.goto(`${BASE}/?t=${TOKEN}#system/channels/provider/whatsapp`);
     await expect(page.locator("#system h1")).toHaveText("Connect WhatsApp");
+    // Access to the messages is a choice of its own, off until it is ticked, with the same QR code.
+    const access = page.getByRole("checkbox", { name: "Give access to the messages" });
+    await expect(access).not.toBeChecked();
+    await access.check();
     await page.getByRole("button", { name: "Show the QR code" }).click();
     const card = page.locator(".channels-connect");
     await expect(card.locator("alta-secret-field")).toHaveCount(0);
@@ -355,6 +387,31 @@ test.describe("on a server of its own", () => {
     expect(closed).toBeGreaterThan(-1);
     expect(closed).toBeLessThan(argv.findIndex((a: string[]) => a[2] === "web.login.start"));
     expect(argv.filter((a: string[]) => a[2] === "web.login.wait").length).toBeGreaterThanOrEqual(2);
+
+    // One group per agent: the agents to choose, one button, and the groups are there.
+    const groups = page.locator('[data-part="wa-groups"]');
+    await expect(groups).toContainText("Nothing to do on the phone", { timeout: 20_000 });
+    await expect(groups.getByRole("checkbox").first()).toBeDisabled();   // the main agent's
+    const others = groups.locator("input:not(:disabled)");
+    for (let n = await others.count() - 1; n > 0; n--) await others.nth(n).uncheck();
+    await groups.getByRole("button", { name: "Create the groups" }).click();
+    await expect(groups).toHaveAttribute("data-view", "ready", { timeout: 30_000 });
+    await expect(groups.locator(".wa-row")).toHaveCount(2);
+    const conf = read(".fake-openclaw-config.json");
+    expect(conf["channels.whatsapp.groupPolicy"]).toBe("allowlist");
+    expect(Object.keys(conf["channels.whatsapp.groups"])).toHaveLength(2);
+    await expect(groups.getByRole("button", { name: "Add a group" })).toBeVisible();
+
+    // The access given with the scan, and its way out: what was copied is deleted.
+    const messages = page.locator('[data-part="wa-messages"]');
+    await expect(messages).toHaveAttribute("data-on", "true");
+    await expect(messages).toContainText("WhatsApp has no read-only link");
+    expect(read(".openclaw/alta/whatsapp-read.json").on).toBe(true);
+    await messages.getByRole("button", { name: "Stop access and delete the copied messages" }).click();
+    await messages.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(messages.getByRole("button", { name: "Give access" })).toBeVisible({ timeout: 20_000 });
+    expect(read(".openclaw/alta/whatsapp-read.json").on).toBe(false);
+    expect(existsSync(join(home, ".openclaw/alta/whatsapp"))).toBe(false);
     expect(errors).toEqual([]);
   });
 });

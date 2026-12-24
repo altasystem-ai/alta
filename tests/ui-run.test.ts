@@ -190,6 +190,9 @@ describe("run flow: the transition table", () => {
     expect(agreementState(at("planning"), true)).toBe("invalid");
     expect(agreementState(at("stale"))).toBe("disabled");
     expect(agreementState(at("planning"))).toBe("disabled");
+    // Blocked for an argument this machine needs typed (`fill`): the button says it; blocked for anything else, it waits.
+    const blocked = (fill?: string[]) => at("blocked", { plan: plan({ ...BASE_CARD, blocked: "x", ...(fill ? { fill } : {}) }) });
+    expect([agreementState(blocked(["email"]), true), agreementState(blocked([]), true), agreementState(blocked(), true)]).toEqual(["invalid", "disabled", "disabled"]);
   });
   it("each component reads its own word from the same state", () => {
     const words = (s: RunS) => [planCardState(s), agreementState(s), progressState(s), s.proof];

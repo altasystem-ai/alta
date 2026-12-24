@@ -1,14 +1,18 @@
-// Alta link: the plugin the adapter `openclaw` puts in OpenClaw (alta-runtime-0.1 §3.7, RFC 0048). It does three things:
+// Alta link: the plugin the adapter `openclaw` puts in OpenClaw (alta-runtime-0.1 §3.7, RFC 0048). It does five things:
 //   - it writes down facts of what happens in the Gateway (a turn that failed, a run that waits for a yes, an automation
 //     that ended, a skill an agent learned, a message an agent gave another), which the adapter's verb `events` gives to Alta;
 //   - it holds a message between agents back once the owner's cap of the day is reached;
-//   - it holds back a WhatsApp message to anyone but the owner's own chat and the groups the agents are in (outbound.mjs).
-// It asks for no access to conversations. Of a message about to leave, it reads the channel and the address; it keeps none
-// of its words. It opens no network connection.
+//   - it holds back a WhatsApp message to anyone but the owner's own chat and the groups the agents are in (outbound.mjs);
+//   - it makes those groups when the owner asks Alta for them (community.mjs);
+//   - it keeps the owner's WhatsApp messages on this machine for their main agent, once they gave access (messages.mjs).
+// It asks for no access to the agents' conversations. Of a message about to leave, it reads the channel and the address; it
+// keeps none of its words. It opens no network connection.
 
 import { readFileSync } from "node:fs";
 import { heldBack, MESSAGE_TOOLS, recipient } from "./cap.mjs";
+import { community } from "./community.mjs";
 import { approvalFact, automationFact, skillFact, turnFact } from "./facts.mjs";
+import { answer, GUIDANCE, messages as inbox, TOOL } from "./messages.mjs";
 import { commandHeld, mayLeave, toolHeld } from "./outbound.mjs";
 import { spool } from "./spool.mjs";
 
@@ -57,7 +61,32 @@ export default {
       try { ok = mayLeave(api.runtime.config.current(), e.to, ctx?.accountId); } catch { /* held */ }
       if (!ok) return { cancel: true, cancelReason: HELD };
     }, { priority: 1000 });
+    // The owner's groups, made on the link the Gateway holds (community.mjs). Alta's adapter alone calls it.
+    const method = (name, f) => api.registerGatewayMethod(name, async ({ params, respond }) => {
+      try { respond(true, await f(params ?? {}), undefined); } catch (e) { respond(false, undefined, { code: "UNAVAILABLE", message: String(e?.message ?? e).slice(0, 200) }); }
+    }, { scope: "operator.admin" });
+    /** The connection OpenClaw's WhatsApp plugin keeps open now, or null. */
+    const whatsapp = () => api.runtime.channel?.runtimeContexts?.get({ channelId: "whatsapp", accountId: api.runtime.config.current()?.channels?.whatsapp?.defaultAccount ?? "default", capability: "connection-controller" })?.getCurrentSock?.() ?? null;
+    method("alta-link.whatsapp.groups", p => { const sock = whatsapp(); if (!sock) throw new Error("WhatsApp is not connected"); return community(sock, p); });
+
+    // The owner's messages (messages.mjs), for their main agent alone. Each new connection is listened to as soon as it is
+    // open: baileys holds what came meanwhile until it has read all of it.
+    const store = inbox({ state: api.runtime.state.resolveStateDir(process.env), config: () => api.runtime.config.current() });
+    method("alta-link.whatsapp.messages", ({ op }) => {
+      if (op === "status") return { ...store.status(), connected: !!whatsapp() };
+      if (op === "chats") return { chats: store.chats({ all: true, limit: 500 }).map(({ id, chat, group }) => ({ id, chat, group })), aside: store.aside() };
+      if (op === "forget") { store.forget(); return store.status(); }
+      if (op === "erase") return { erased: store.erase() };
+      throw new Error("unknown operation");
+    });
+    let heard = null, turn = 0;
+    const look = () => { try { if (++turn % 20 === 0) store.obey(); const sock = whatsapp(); if (sock && sock !== heard) { heard = sock; store.listen(sock, m => api.logger?.warn?.(m)); } } catch { /* looked at again */ } };
+    const watch = setInterval(look, 50);
+    watch.unref?.();
+    api.registerTool(ctx => (ctx?.agentId === "main" && store.setting()
+      ? { ...TOOL, resultContentSource: "network", execute: async (_id, p) => ({ content: [{ type: "text", text: answer(store, p) }], details: {} }) } : null),
+    { name: TOOL.name, promptGuidance: GUIDANCE, workspaceAccess: false });
     const stop = api.runtime.events.onAgentEvent(e => { const f = turnFact(e) ?? approvalFact(e); if (f) out.add(f); });
-    api.lifecycle?.onDispose?.(stop);
+    api.lifecycle?.onDispose?.(() => { stop(); clearInterval(watch); store.close(); });
   },
 };

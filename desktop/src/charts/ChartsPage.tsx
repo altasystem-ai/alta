@@ -18,10 +18,18 @@ import { CatalogUpdate } from "./CatalogUpdate";
 import { Preferences, talkAbout } from "./Preferences";
 import { listIn, nameOf } from "../system/accounts-words";
 import { t as tAccounts } from "../system/strings-accounts";
+import type { ChannelSteps } from "@altasystem/ui";
+import { mountChannelSteps } from "../system/channels/mount-steps";
 import { TodoRows } from "../system/TodoRows";
 
 type Go = (hash: string) => void;
 const goTo: Go = hash => { location.hash = hash; };
+
+/** The main agent as the server says it (GET /api/game): its name, and the model it thinks with as the last check read it. */
+function mainOf(game: unknown): { name?: string; model?: string } {
+  const g = game as { identity?: { name?: unknown }; mind?: { model?: unknown } };
+  return { ...(typeof g.identity?.name === "string" ? { name: g.identity.name } : {}), ...(typeof g.mind?.model === "string" ? { model: g.mind.model } : {}) };
+}
 
 /** The main agent's name, as the server says it (GET /api/game `identity`); undefined before it has one. */
 function useAgent(session: Session): string | undefined {
@@ -120,7 +128,7 @@ function Catalog({ session, lang, source, agent, example, tab }: P & { tab?: Cha
   );
 }
 
-type SetupEl = HTMLElement & { onboarding?: unknown; shipped?: readonly string[]; begin(): void; journey?: { get(): { game?: { caps?: Record<string, boolean> } } } };
+type SetupEl = HTMLElement & { onboarding?: unknown; shipped?: readonly string[]; adding?: boolean; channelSteps?: ChannelSteps; begin(): void; journey?: { get(): { game?: { caps?: Record<string, boolean> } } } };
 type PreviewEl = HTMLElement & { chart?: ListedChart; source?: SystemSource; catalog?: readonly ListedChart[] };
 
 /** Adds a chart: its questions, one agreement (the Add button), then its install, the charts it requires first. */
@@ -204,9 +212,12 @@ export function ChartAdd({ session, lang, source, agent, chart, into }: P & { ch
       // Adding a chart from the catalog is the agreement to it and to the charts it requires: one Add button.
       (s as unknown as { strings: unknown }).strings = addWords(into?.title ?? agent);
       s.shipped = ids;
+      s.adding = true;
+      // A channel is connected with the steps of its own page.
+      s.channelSteps = mountChannelSteps;
       s.onboarding = guide;
       // What it uses, said before the one agreement: each need with the provider it goes with, connected or not yet.
-      (s as unknown as { uses: unknown }).uses = setupUses(c, catalog, await source.system().catch(() => null));
+      (s as unknown as { uses: unknown }).uses = setupUses(c, catalog, await source.system().catch(() => null), mainOf(game));
       if (gone) return;
       box.current?.append(s);
       el = s;
@@ -412,6 +423,7 @@ function ChartValue({ session, lang, source, chart, value, space }: P & { chart:
   const [picked, setPicked] = useState("");
   const [phase, setPhase] = useState<"ask" | "run">("ask");
   const [problem, setProblem] = useState<string>();
+  const [ideas, setIdeas] = useState<string[]>([]);
   const pick = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -439,6 +451,27 @@ function ChartValue({ session, lang, source, chart, value, space }: P & { chart:
     g.addEventListener("alta-choice-mark", e => setPicked((e as CustomEvent<{ id: string }>).detail.id));
     pick.current?.append(g);
     return () => g.remove();
+  }, [edit, phase, lang]);
+  // The names of this machine proposed under a text: read when the page opens, the field alone without them.
+  useEffect(() => {
+    if (!edit?.machineIdeas) return;
+    let gone = false;
+    client.chartIdeas?.({ id: chart, value }).then(x => { if (!gone) setIdeas(x.ideas); }, () => {});
+    return () => { gone = true; };
+  }, [edit, chart, value]);
+  // An hour is picked, never typed.
+  useEffect(() => {
+    if (edit?.kind !== "time" || phase !== "ask") return;
+    let gone = false, el: HTMLElement | undefined;
+    void import("@altasystem/ui").then(({ timePicker }) => {
+      if (gone) return;
+      const p = timePicker(document, { hour: textOf({ en: "Hour", fr: "Heure" }, lang), minutes: "Minutes" }, setPicked);
+      el = p.el;
+      el.classList.add("charts-value-time"); el.setAttribute("aria-label", textOf(edit.label as never, lang));
+      p.set(edit.now);
+      pick.current?.append(el);
+    });
+    return () => { gone = true; el?.remove(); };
   }, [edit, phase, lang]);
   const save = async () => {
     if (!edit) return;
@@ -481,6 +514,11 @@ function ChartValue({ session, lang, source, chart, value, space }: P & { chart:
                   <input className="charts-value-field" type={edit.kind === "number" ? "number" : "text"} autoComplete="off" spellCheck={false}
                     aria-label={textOf(edit.label as never, lang)} value={picked} onChange={e => setPicked(e.target.value)}
                     onKeyDown={e => { if (e.key === "Enter") void save(); }} />
+                )}
+                {ideas.length > 0 && (
+                  <p className="charts-value-ideas">
+                    {ideas.map(x => <button key={x} type="button" aria-pressed={picked === x} onClick={() => setPicked(x)}>{x}</button>)}
+                  </p>
                 )}
                 {problem && <p className="notice" role="alert">{problem}</p>}
                 <p className="charts-remove-acts">

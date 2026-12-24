@@ -182,8 +182,8 @@ export interface FakeClient extends AltaClient {
   prove(t: Target): Promise<ProofResult>;
 }
 
-/** A client that plays a scenario (by name or given). `page` is the page's address for the secret rule. */
-export function createFakeClient(scenario: string | Scenario = "ok", o: { page?: string; card?: PlanCard; executor?: string } = {}): FakeClient {
+/** A client that plays a scenario (by name or given). `page` is the page's address for the secret rule; `pauseMs`, the wait before a busy place is asked again. */
+export function createFakeClient(scenario: string | Scenario = "ok", o: { page?: string; card?: PlanCard; executor?: string; pauseMs?: number } = {}): FakeClient {
   const sc: Scenario = typeof scenario === "string" ? SCENARIOS[scenario] ?? SCENARIOS.ok : scenario;
   const requests: FakeClient["requests"] = [];
   const count: Record<string, number> = {};
@@ -239,7 +239,7 @@ export function createFakeClient(scenario: string | Scenario = "ok", o: { page?:
     if (id && reads[id] >= 1e6) { requests.push({ method: init.method, path }); return { status: 200, json: view(id, "cancelled") }; }
     return transport(path, init);
   };
-  const client = clientOver(wrapped as never, { pause: () => Promise.resolve(), token: () => "fake-token", page: () => o.page ?? (typeof location !== "undefined" ? location.href : "http://127.0.0.1/") });
+  const client = clientOver(wrapped as never, { pause: () => (o.pauseMs ? new Promise(r => setTimeout(r, o.pauseMs)) : Promise.resolve()), token: () => "fake-token", page: () => o.page ?? (typeof location !== "undefined" ? location.href : "http://127.0.0.1/") });
   let proofs = 0;
   return Object.assign(client, {
     requests,
