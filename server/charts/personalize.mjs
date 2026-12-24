@@ -16,7 +16,7 @@
 // A conversation opens by itself once in the life of an install (~/.local/state/alta/personalize.json). When its first
 // turn fails (the runtime restarts, the model does not answer) it is asked again in the same conversation, a few times.
 
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { HOME } from "../lib/paths.mjs";
 import { agentRuntimeName, inside, installedChart, instances, releaseScope } from "../lib/charts.mjs";
@@ -85,21 +85,43 @@ async function editionsOf(f) {
   try { const d = JSON.parse(r.stdout); return { editions: d.editions, ...(d.notes.length ? { notes: d.notes } : {}) }; } catch { return {}; }
 }
 
+/** A file of preferences and the folder of its programs. */
+const pieces = path => [path, path.replace(/\.md$/, ".blocks")];
+/** What is kept now, set beside before it changes, as `alta-output save` does; `alta-output back` brings it back. */
+function keepBefore(f, whole) {
+  const now = readPreferences(f.path);
+  if (now === whole) return;
+  const [file, blocks] = pieces(PZ.beforePath(f.path)), programs = pieces(f.path)[1];
+  rmSync(blocks, { recursive: true, force: true });
+  writeText(file, now);
+  if (existsSync(programs)) cpSync(programs, blocks, { recursive: true });
+}
+
 export async function personalized(id, space) {
   const f = find(id, space);
-  return f && { chart: id, space: f.scope, text: parts(readPreferences(f.path)).text, path: f.path.replace(HOME, "~"), saved: existsSync(f.path), ...await editionsOf(f) };
+  return f && { chart: id, space: f.scope, text: parts(readPreferences(f.path)).text, path: f.path.replace(HOME, "~"), saved: existsSync(f.path), before: existsSync(PZ.beforePath(f.path)), ...await editionsOf(f) };
 }
 
 export async function writePreferences(id, space, text) {
   const f = find(id, space);
   if (!f) throw refuse(404, `${id} is not installed here, or is not personalised`, "NotInstalled");
-  if (text === null) for (const x of [f.path, f.path.replace(/\.md$/, ".blocks")]) rmSync(x, { recursive: true, force: true });
+  if (text === null) { keepBefore(f, ""); for (const x of pieces(f.path)) rmSync(x, { recursive: true, force: true }); }
   else {
     if (typeof text !== "string") throw refuse(400, "text: the words, or null for the defaults");
     const { head } = parts(readPreferences(f.path)), whole = [head, parts(text).text].filter(Boolean).join("\n");
     if (whole.length > PZ.MAX_PREFERENCES) throw refuse(400, `text: at most ${PZ.MAX_PREFERENCES} characters`);
+    keepBefore(f, whole && `${whole}\n`);
     if (whole) writeText(f.path, `${whole}\n`); else rmSync(f.path, { force: true });
   }
+  return personalized(id, space);
+}
+
+/** What was kept before the last change again; done twice, nothing has changed. */
+export async function preferencesBefore(id, space) {
+  const f = find(id, space);
+  if (!f) throw refuse(404, `${id} is not installed here, or is not personalised`, "NotInstalled");
+  const r = await altaOutput(f, "back");
+  if (r.code !== 0) throw refuse(409, "nothing was kept before", "NothingBefore");
   return personalized(id, space);
 }
 

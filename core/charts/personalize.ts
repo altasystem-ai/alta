@@ -56,6 +56,8 @@ export const preferencesPath = (chart: string, space?: string): string =>
 /** Where the agent writes the draft of it, with the programs of its sections beside it in `<chart>.blocks/`. */
 export const draftPath = (chart: string, space?: string): string =>
   `.local/share/alta/preferences/${space ? `${space}/` : ""}.drafts/${chart}.md`;
+/** Where what was kept before the last change is, from the path of the preferences; its programs beside it. */
+export const beforePath = (path: string): string => path.replace(/([^/]+)$/, ".before/$1");
 
 /**
  * The sentences put before the message of an automation: how to make its edition of the chart's `output` (§9b, which gives

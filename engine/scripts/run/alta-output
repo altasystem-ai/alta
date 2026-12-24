@@ -6,6 +6,7 @@ For the agent that settles with the owner what they want:
   alta-output save <chart> [<draft>]       checks the draft, tries each new program, then keeps it: prints SAVED, or
                                            NOT SAVED and why (exit 1, nothing changed). Without <draft>, the file that
                                            `show` names; `-` reads it from the standard input
+  alta-output back <chart>                 what was kept before the last change again; run twice, nothing has changed
 
 For the agent that does the work:
   alta-output start <chart> <edition>      what to write, section by section, and the file to write it in
@@ -95,6 +96,7 @@ class Chart:
         self.path = os.path.join(share, "preferences", *sub, cid + ".md")
         self.blocks = os.path.join(share, "preferences", *sub, cid + ".blocks")
         self.draft = os.path.join(share, "preferences", *sub, ".drafts", cid + ".md")
+        self.before = os.path.join(share, "preferences", *sub, ".before", cid + ".md")
         self.made = os.path.join(share, "output", *sub, cid)
         self.args = cid + (f" --space {self.named}" if self.named else "")
         self.head, self.text, self.bad = O.split(read(self.path))
@@ -189,6 +191,45 @@ def show(c, as_json, by_alta):
     return 0
 
 
+def pieces(path):
+    """A preferences file and the folder of its programs."""
+    return path, path[:-3] + ".blocks"
+
+
+def keep_before(c, text, programs):
+    """What is kept now, set beside before it changes (server/charts/personalize.mjs does the same for the page). An empty
+    file: nothing was kept, the defaults applied."""
+    if text == read(c.path) and not programs:
+        return
+    before, blocks = pieces(c.before)
+    shutil.rmtree(blocks, ignore_errors=True)
+    if os.path.isdir(c.blocks):
+        os.makedirs(os.path.dirname(blocks), mode=0o700, exist_ok=True)
+        shutil.copytree(c.blocks, blocks)
+    write(before, read(c.path))
+
+
+def back(c):
+    if not os.path.isfile(c.before):
+        print("NOTHING CHANGED: there is nothing from before.")
+        return 1
+    aside = c.before + ".swap"
+    write(aside, read(c.path))
+    os.replace(c.before, c.path)
+    os.replace(aside, c.before)
+    now, was = c.blocks, pieces(c.before)[1]
+    if os.path.isdir(now):
+        os.rename(now, was + ".swap")
+    if os.path.isdir(was):
+        os.rename(was, now)
+    if os.path.isdir(was + ".swap"):
+        os.rename(was + ".swap", was)
+    if not read(c.path).strip():
+        os.unlink(c.path)
+    print("BACK: what was kept before the last change applies again. Run it again to undo this.")
+    return 0
+
+
 def save(c, draft):
     where = c.draft if draft is None else os.path.abspath(os.path.expanduser(draft))
     raw = sys.stdin.read() if draft == "-" else read(where)
@@ -223,6 +264,7 @@ def save(c, draft):
                     wanted[s["script"]] = (folder, json.dumps(d, ensure_ascii=False)[:300])
     if failed:
         return refuse(failed)
+    keep_before(c, O.join(head, text), any(folder == drafts for folder, _ in wanted.values()))
     for name, (folder, _) in wanted.items():
         if folder == drafts:
             write(os.path.join(c.blocks, name + ".py"), read(os.path.join(drafts, name + ".py")))
@@ -347,14 +389,16 @@ def main(argv):
         else:
             args.append(a)
     verb, rest = args[0] if args else "", args[1:]
-    if (verb, len(rest)) not in (("show", 1), ("save", 1), ("save", 2), ("start", 2), ("make", 2)):
-        fail("alta-output show|save <chart>, alta-output start|make <chart> <edition>. alta-output --help")
+    if (verb, len(rest)) not in (("show", 1), ("save", 1), ("save", 2), ("back", 1), ("start", 2), ("make", 2)):
+        fail("alta-output show|save|back <chart>, alta-output start|make <chart> <edition>. alta-output --help")
     os.umask(0o077)
     c = Chart(rest[0], space, folder)
     if verb == "show":
         return show(c, "--json" in flags, "--draft" in flags)
     if verb == "save":
         return save(c, rest[1] if len(rest) == 2 else None)
+    if verb == "back":
+        return back(c)
     if verb == "start":
         return start(c, rest[1])
     return make(c, rest[1], "--as-is" in flags, "--json" in flags)

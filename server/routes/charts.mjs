@@ -61,11 +61,12 @@
 //   POST /api/charts/unpin            { id } → { ok, chart, version, pinned }              capability install
 //   POST /api/charts/remove           { id, space? } → { ok, chart, space, quest }; its waiting threads stop and its
 //                                     standing agreements end                              capability install
-//   GET  /api/charts/preferences?id=<id>&space=<id>  { chart, space, text, path, saved, editions?, notes? } what the
+//   GET  /api/charts/preferences?id=<id>&space=<id>  { chart, space, text, path, saved, before, editions?, notes? } what the
 //                                     owner wants from a chart that declares `personalize` (§9a), and what each edition
 //                                     of its `output` holds now (§9b); 404 NotPersonalized for another
 //   POST /api/charts/preferences      { id, space?, text } → the same, the words written; text null: its
-//                                     defaults again                                       capability install
+//                                     defaults again. { id, space?, before: true }: what was kept before the last
+//                                     change (409 NothingBefore)                           capability install
 //   POST /api/charts/personalize      { id, space? } → { session: { id, space } } its conversation with the agent, opened
 //                                     when there is none (409 NoSessions: the runtime has none)    capability ask
 //   POST /api/charts/forget           { id } → { ok, chart }  after the remove quest        capability install
@@ -236,7 +237,7 @@ export default [
     if (!r) throw Object.assign(new Error("not personalised"), { status: 404, body: { error: "not personalised", reason: "NotPersonalized" } });
     return r;
   }) },
-  { method: "POST", path: "/api/charts/preferences", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return (await personal()).writePreferences(idOf(b), spaceOf(b), b.text); }) },
+  { method: "POST", path: "/api/charts/preferences", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const p = await personal(); return b.before === true ? p.preferencesBefore(idOf(b), spaceOf(b)) : p.writePreferences(idOf(b), spaceOf(b), b.text); }) },
   { method: "POST", path: "/api/charts/personalize", cap: "ask", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return (await personal()).conversation(idOf(b), spaceOf(b)); }) },
   { method: "POST", path: "/api/charts/forget", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = forget(idOf(b), spaceOf(b)); changed(); return r; }) },
 ];

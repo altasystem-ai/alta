@@ -47,7 +47,7 @@ import { blockConflictOf, knowledgePlanOptions } from "../knowledge/install.mjs"
 import { consentPeers } from "../threads/index.mjs";
 import { releaseChart, releaseFolder } from "./release-folder.mjs";
 import { forgetPersonalized } from "../charts/personalize.mjs";
-import { preferencesPathOf } from "../runtimes/render-input.mjs";
+import { beforePathOf, preferencesPathOf } from "../runtimes/render-input.mjs";
 
 const C = await core("charts/chart.ts");
 const P = await core("charts/plan.ts");
@@ -1534,7 +1534,7 @@ export function forget(id, space) {
   dropChart(id, scope);   // a removed instance loses its grants
   // And what was asked of it, with the programs of its sections: installed again, it asks again.
   const wishes = join(HOME, preferencesPathOf({ ...r, space: scope }));
-  for (const f of [wishes, wishes.replace(/\.md$/, ".blocks")]) archivePath(f, archSub(id, scope));
+  for (const [f, sub] of [[wishes, ""], [beforePathOf(wishes), "/before"]]) for (const x of [f, f.replace(/\.md$/, ".blocks")]) archivePath(x, archSub(id, scope) + sub);
   forgetPersonalized(id, scope);
   return { ok: true, chart: id, space: scope };
 }

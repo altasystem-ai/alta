@@ -223,6 +223,11 @@ describe("one installed on the fake runtime", () => {
       expect(readFileSync(FILE, "utf8")).toBe(`${head}\nMore science.\n`);
       expect((await call("POST", at, { id: "reading-digest", text: null })).body).toMatchObject({ text: "", saved: false });
       expect(existsSync(FILE)).toBe(false);
+      // The last change is undone, whatever it was, and undone again.
+      const undone = (await call("POST", at, { id: "reading-digest", before: true })).body;
+      expect(undone).toMatchObject({ text: "More science.", saved: true, before: true });
+      expect(readFileSync(FILE, "utf8")).toBe(`${head}\nMore science.\n`);
+      expect((await call("POST", at, { id: "reading-digest", before: true })).body).toMatchObject({ text: "", saved: false, before: true });
       expect((await call("GET", `${at}?id=connector`)).status).toBe(404);
       // Without --allow-ask nothing is said to an agent.
       expect((await call("POST", "/api/charts/personalize", { id: "reading-digest" })).status).toBe(403);
@@ -237,6 +242,7 @@ describe("one installed on the fake runtime", () => {
     expect(existsSync(FILE)).toBe(false);
     expect(marks()).toEqual({});
     const kept = readdirSync(join(HOME, ".local/share/archive"), { recursive: true }).map(String).filter(x => /reading-digest\.md\./.test(x));
-    expect(kept).toHaveLength(1);
+    expect(kept.filter(x => !x.includes("before/"))).toHaveLength(1);
+    expect(existsSync(join(FILE, "../.before/reading-digest.md"))).toBe(false);
   });
 });

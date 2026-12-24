@@ -1593,6 +1593,7 @@ Anywhere else (another conversation, a channel), an agent does the same with two
 ```
 alta-output show <chart> [--space <id>]            what is kept, what may be changed, where the draft goes and how it is written
 alta-output save <chart> [<draft>] [--space <id>]  exit 0 SAVED, exit 1 NOT SAVED and why
+alta-output back <chart> [--space <id>]            what was kept before the last change again; run twice, nothing changed
 ```
 
 **The engine**:
@@ -1608,7 +1609,9 @@ alta-output save <chart> [<draft>] [--space <id>]  exit 0 SAVED, exit 1 NOT SAVE
   `alta-output start` (section 9b), which prints them; any other is told to read the file;
 - says at the consent that the conversation will open, with the agents' model;
 - shows the owner what is kept, wherever the chart is shown: what each edition holds, and the words, which they may change
-  by hand; from there they go back to the conversation, or to the defaults;
+  by hand; from there they go back to the conversation, or to the defaults. The words changed by hand never touch the head;
+- keeps, beside the preferences in `.before/`, what they were before the last change, with their programs, whoever made that
+  change (the agent, the owner, the way back to the defaults), and brings it back when the owner asks;
 - moves the file and its programs to the archive when the chart is removed. An upgrade or a rollback leaves them as they are.
 
 A runtime whose adapter does not answer the session verbs opens no conversation; everything else holds.

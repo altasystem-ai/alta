@@ -188,6 +188,26 @@ class Command(unittest.TestCase):
         self.run_("save", "brief")
         self.assertIsNone(self.get(self.kept[:-3] + ".blocks/coin.py"))
 
+    def test_the_last_change_is_undone(self):
+        self.assertEqual(self.run_("back", "brief")[0], 1)
+        self.coin(GOOD); self.run_("save", "brief")
+        first, program = self.get(self.kept), self.kept[:-3] + ".blocks/coin.py"
+        self.put(self.draft, "Words."); self.run_("save", "brief")
+        code, out = self.run_("back", "brief")
+        self.assertEqual(code, 0, out); self.assertEqual(self.get(self.kept), first); self.assertEqual(self.get(program), GOOD)
+        self.run_("back", "brief")
+        self.assertEqual(self.get(self.kept), "Words.\n"); self.assertIsNone(self.get(program))
+        self.run_("back", "brief")
+        # A program alone that changes is a change.
+        better = GOOD + "\n# better\n"
+        self.coin(better); self.run_("save", "brief"); self.assertEqual(self.get(program), better)
+        self.run_("back", "brief"); self.assertEqual(self.get(program), GOOD)
+
+    def test_back_to_nothing_kept(self):
+        self.put(self.draft, "Words."); self.run_("save", "brief")
+        self.assertEqual(self.run_("back", "brief")[0], 0); self.assertIsNone(self.get(self.kept))
+        self.assertEqual(self.run_("back", "brief")[0], 0); self.assertEqual(self.get(self.kept), "Words.\n")
+
     def test_make(self):
         out = self.write("morning", {"todo": {"items": [{"text": "Call"}]}, "agenda": {"items": [{"time": "09:00", "text": "Meet"}]}})
         self.assertIn('"news" (News (fr)): What is new. 8 items at most', out)

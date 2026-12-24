@@ -239,6 +239,38 @@ test("a setting changed: nothing else is asked, neither a value left out nor the
   }).toPass({ timeout: 40_000, intervals: [300] });
 });
 
+test("what is asked of it, changed by hand: the sections chosen stay, and the last change is undone", async ({ page }) => {
+  test.setTimeout(120_000);
+  parts();
+  writeFileSync(join(home, "system-map.json"), JSON.stringify({ installs: [] }));
+  writeFileSync(join(home, ".fake-alta-step.json"), JSON.stringify({ map: join(home, "system-map.json") }));
+  await chooseTablet(page);
+  await answerRest(page);
+  await part(page, "install").click({ timeout: 30_000 });
+  await installed(page);
+  const kept = join(home, ".local/share/alta/preferences/briefing.md");
+  const head = '---\n{"editions": {"evening": {"title": "Night page", "sections": ["recap", "journal"]}}}\n---';
+  mkdirSync(join(kept, ".."), { recursive: true });
+  writeFileSync(kept, `${head}\nNo sport.\n`);
+  await page.goto("about:blank");
+  await page.goto(`${base}/?t=${token}#charts/briefing`);
+  const asked = page.locator('[data-part="preferences"]'), undo = asked.locator('[data-part="before"]');
+  await expect(asked).toContainText("Night page", { timeout: 30_000 });
+  await expect(asked).toContainText("No sport.");
+  await expect(undo).toHaveCount(0);
+  await asked.locator('[data-part="edit"]').click();
+  await asked.getByRole("textbox").fill("Short.");
+  await asked.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(asked.locator('[data-part="preferences-text"]')).toHaveText("Short.");
+  await expect(asked).toContainText("Night page");
+  if (process.env.SHOT) await asked.screenshot({ path: process.env.SHOT });
+  await asked.locator('[data-part="reset"]').click();
+  await expect(asked).not.toContainText("Night page");
+  await undo.click();
+  await expect(asked).toContainText("Night page");
+  expect(readFileSync(kept, "utf8")).toBe(`${head}\nShort.\n`);
+});
+
 test("the drawer: none paired, it is connected as before", async ({ page }) => {
   rmSync(conf());
   await chooseTablet(page);
