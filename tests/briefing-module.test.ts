@@ -92,7 +92,7 @@ describe("one brief from its text to the owner (brief.py)", () => {
       m.run("finish");
       expect(m.sent()).toHaveLength(1);
       const [argv] = m.sent();
-      expect([after(argv, "--channel"), after(argv, "--target")]).toEqual([channel, who]);
+      expect([after(argv, "--channel"), after(argv, "--target")]).toEqual([channel, ["slack", "discord"].includes(channel) ? `user:${who}` : who]);
       expect(after(argv, "--media").endsWith(ext)).toBe(true);
       expect(existsSync(after(argv, "--media"))).toBe(false);
       expect(readFileSync(join(m.dir, "spoken.txt"), "utf8")).toContain("Halta is here");

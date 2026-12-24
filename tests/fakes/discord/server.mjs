@@ -62,6 +62,7 @@ export async function fakeDiscord({ token, team = false, dmClosed = false, stuck
       if (!(has & MANAGE)) return [403, { code: 50013, message: "Missing Permissions" }];
       // "Only permissions your bot has in the guild can be allowed or denied."
       if ((body.permission_overwrites ?? []).some(o => (BigInt(o.allow ?? 0) | BigInt(o.deny ?? 0)) & ~has)) return [403, { code: 50013, message: "Missing Permissions" }];
+      if (body.parent_id && state.channels.filter(k => k.parent_id === body.parent_id).length >= 50) return [400, { code: 50035, message: "Maximum number of channels in category reached (50)" }];
       const c = { id: id(), guild_id: g.id, position: state.channels.length, nsfw: false, ...body, name: body.type === 4 ? body.name : String(body.name).toLowerCase() };
       state.channels.push(c);
       dispatch("CHANNEL_CREATE", c);

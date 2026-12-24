@@ -248,6 +248,11 @@ def recipient(channel):
     return who if isinstance(who, str) and re.fullmatch(r"[A-Za-z0-9+:@._][A-Za-z0-9+:@._-]{0,127}", who) else None
 
 
+def target(channel, who):
+    """The address as `openclaw message send` takes it: on Slack and Discord a bare id is a channel's, a person is `user:<id>`."""
+    return f"user:{re.sub('^user:', '', who)}" if channel in ("slack", "discord") else who
+
+
 def respelled(text):
     for pair in param("tts_respell").split():
         a, _, said = pair.partition("=")
@@ -309,7 +314,7 @@ def send_audio(b):
     shutil.copyfile(clip, copy)
     # A voice note where the channel has one; Discord's carries no text.
     text = b.title if b.channel == "slack" else "[[audio_as_voice]]" if b.channel == "discord" else f"[[audio_as_voice]] {b.title}"
-    code, out, err = run([program("openclaw"), "message", "send", "--channel", b.channel, "--target", who, "--media", copy, "--message", text, "--json"], timeout=180)
+    code, out, err = run([program("openclaw"), "message", "send", "--channel", b.channel, "--target", target(b.channel, who), "--media", copy, "--message", text, "--json"], timeout=180)
     copy.unlink(missing_ok=True)
     if code != 0:
         try:

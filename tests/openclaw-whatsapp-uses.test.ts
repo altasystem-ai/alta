@@ -197,6 +197,36 @@ describe("the owner's messages, for their main agent", () => {
     expect(card.kept.map((k: any) => k.name)).toEqual(["Maxime"]);
     expect((await plan({ ...on, except: "none" })).already).toBeUndefined();
   });
+  it("a person known by a hidden id, then by their number, is one discussion: left aside, it stays out", async () => {
+    const LID = "888@lid", PN = "15550100004@s.whatsapp.net";
+    await come(m(LID, "l1", "first words", { name: "Zoé" }));
+    const id = (await plan()).items.find((i: any) => i.name === "Zoé").id;
+    expect((await reading.run({ ...on, except: id }, {})).ok).toBe(true);
+    const n = store.status().messages;
+    await come({ ...m(LID, "l2", "more"), key: { remoteJid: LID, remoteJidAlt: PN, id: "l2" } }, m(PN, "l3", "by the number"), m(LID, "l4", "by the hidden id again"));
+    expect(store.status().messages).toBe(n);
+    expect((await plan()).kept.map((k: any) => [k.id, k.name])).toEqual([[id, "Zoé"]]);
+    expect((await reading.run({ ...on, except: "none" }, {})).ok).toBe(true);
+    await come(m(LID, "l5", "Rendez-vous à l'École"), m(PN, "l6", "d'accord", { mine: true }));
+    // Looked for without its accents, and by its number or its name.
+    expect(JSON.parse(answer(store, { action: "read", chat: "zoe" }).split("\n").slice(1).join("\n"))).toHaveLength(2);
+    expect(answer(store, { action: "read", query: "ECOLE" })).toContain("Rendez-vous");
+  });
+  it("a whole discussion deleted in WhatsApp is so here", async () => {
+    sock.ev.emit("chats.delete", ["888@lid"]);
+    await settle();
+    expect(answer(store, { action: "read", chat: "zoe" })).toContain("[]");
+  });
+  it("a phone with years of discussions: taken in, listed and searched quickly", async () => {
+    const list = Array.from({ length: 30000 }, (_, i) => m(`1555020${String(i % 300).padStart(4, "0")}@s.whatsapp.net`, `n${i}`, `message ${i}`, { ago: i }));
+    const n = store.status().messages, start = Date.now();
+    sock.ev.emit("messaging-history.set", { messages: list });
+    while (store.status().messages < n + 30000) { await settle(); if (Date.now() - start > 15000) throw new Error("not taken in"); }
+    const then = Date.now();
+    expect(store.chats({ all: true, limit: 500 }).length).toBeGreaterThanOrEqual(300);
+    expect(store.read({ query: "MESSAGE 29999", days: 60 })).toHaveLength(1);
+    expect(Date.now() - then).toBeLessThan(5000);
+  }, 20000);
   it("access stopped: every copy leaves the disk, and nothing comes back", async () => {
     expect((await reading.run(off, {})).ok).toBe(true);
     expect(existsSync(folder)).toBe(false);

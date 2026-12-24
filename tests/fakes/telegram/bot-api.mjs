@@ -22,7 +22,7 @@ export async function createTelegram({ token, username = "alta_test_bot", port =
   const me = { id: Number(token.split(":")[0]), is_bot: true, first_name: "Alta", username, can_join_groups: true, can_read_all_group_messages: false, supports_inline_queries: false, has_topics_enabled: false };
   const state = {
     /** @type {any[]} */ updates: [], /** @type {Record<string, any>} */ chats: {}, /** @type {any[]} */ sent: [],
-    /** @type {{ method: string, params: any }[]} */ calls: [], conflicts: 0,
+    /** @type {{ method: string, params: any }[]} */ calls: [], conflicts: 0, /** topics made before Telegram says to wait (0: never) */ limit: 0, made: 0,
   };
   let seq = 100, msg = 1, topic = 10, group = 4100005000;
   /** @type {{ end(j: any): void } | null} */
@@ -100,6 +100,8 @@ export async function createTelegram({ token, username = "alta_test_bot", port =
         if (!c) return no(400, "Bad Request: chat not found");
         if (!c.is_forum) return no(400, "Bad Request: the chat is not a forum");
         if (!c.bot?.can_manage_topics) return no(400, "Bad Request: not enough rights to create a topic");
+        // Telegram's limit in one group, when a test sets it: so many topics, then a wait.
+        if (state.limit && ++state.made > state.limit) { state.made = 0; return no(429, "Too Many Requests: retry after 1", { retry_after: 1 }); }
         c.topics = { ...(c.topics ?? {}), [++topic]: p.name };
         return yes({ message_thread_id: topic, name: p.name, icon_color: 7322096 });
       case "sendMessage": {

@@ -13,6 +13,7 @@
 // goes on answering meanwhile (seen on a real OpenClaw 2026.12.19).
 
 import { spawn } from "node:child_process";
+import { setTimeout as sleep } from "node:timers/promises";
 import { KEYCHAIN } from "../exec/channel-connect.mjs";
 import { oc, say } from "./oc.mjs";
 
@@ -42,13 +43,28 @@ export function botTokenKept(item = KEYCHAIN) {
   });
 }
 
+/** How many times a call that makes something waits for Telegram's limit (about 20 a minute in one group), and how long at most. */
+const WAITS = 12, WAIT_MAX_S = 120;
+
+/**
+ * The same call, for a run that makes many things: a limit reached is waited for as Telegram asks (`retry_after`).
+ * @param {Buffer} token @param {string} method @param {Record<string, any>} params @param {{ signal?: AbortSignal }} [opts]
+ */
+export async function tgWaiting(token, method, params, { signal } = {}) {
+  for (let i = 0; ; i++) {
+    const r = await tg(token, method, params, { signal });
+    if (r.ok || r.code !== 429 || !(r.wait <= WAIT_MAX_S) || i >= WAITS || signal?.aborted) return r;
+    await sleep(r.wait * 1000, undefined, { signal }).catch(() => {});
+  }
+}
+
 /**
  * One Bot API call: { ok: true, result } or { ok: false, error, code }. The token never appears in what comes back.
  * @param {Buffer} token
  * @param {string} method
  * @param {Record<string, any>} [params]
  * @param {{ signal?: AbortSignal, timeout?: number }} [opts]
- * @returns {Promise<{ ok: boolean, result?: any, code?: number, error?: string, migrate?: any }>}
+ * @returns {Promise<{ ok: boolean, result?: any, code?: number, error?: string, migrate?: any, wait?: number }>}
  */
 export async function tg(token, method, params = {}, { signal, timeout = 20000 } = {}) {
   const t = token.toString("utf8");
@@ -62,7 +78,7 @@ export async function tg(token, method, params = {}, { signal, timeout = 20000 }
     const r = await fetch(`${base()}/bot${t}/${method}`, { method: "POST", body, signal: ctl.signal });
     const j = /** @type {any} */ (await r.json().catch(() => ({})));
     if (j?.ok) return { ok: true, result: j.result };
-    return { ok: false, code: j?.error_code ?? r.status, error: scrub(j?.description ?? `HTTP ${r.status}`), migrate: j?.parameters?.migrate_to_chat_id };
+    return { ok: false, code: j?.error_code ?? r.status, error: scrub(j?.description ?? `HTTP ${r.status}`), migrate: j?.parameters?.migrate_to_chat_id, wait: Number(j?.parameters?.retry_after) || 1 };
   } catch (e) {
     return { ok: false, code: 0, error: signal?.aborted ? "cancelled" : scrub(`${e?.name ?? "Error"}: ${e?.cause?.code ?? e?.message ?? e}`) };
   } finally {

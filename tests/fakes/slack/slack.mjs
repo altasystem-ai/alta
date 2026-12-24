@@ -86,6 +86,7 @@ export async function startSlack({ bot = TOKENS.bot, app = TOKENS.app, noScope =
     "chat.update": a => { const m = posted.find(x => x.ts === a.ts); if (m) { m.text = String(a.text ?? m.text); if (a.blocks) m.blocks = a.blocks; } return { ok: true, channel: a.channel, ts: a.ts, text: a.text }; },
     "chat.delete": a => { const i = posted.findIndex(x => x.ts === a.ts); if (i >= 0) posted.splice(i, 1); return { ok: true, channel: a.channel, ts: a.ts }; },
   };
+  const limits = { create: 0, made: 0 };
   const server = createServer(async (req, res) => {
     const method = /^\/api\/([A-Za-z.]+)/.exec(req.url ?? "")?.[1];
     let body = "";
@@ -100,6 +101,13 @@ export async function startSlack({ bot = TOKENS.bot, app = TOKENS.app, noScope =
       if (token !== "bot" && token !== "other-bot") return { ok: false, error: "invalid_auth" };
       return METHODS[method]?.(args, token === "other-bot") ?? { ok: true };
     };
+    // Slack's limit, when a test sets it (`limits.create`): so many new channels, then a wait.
+    if (method === "conversations.create" && limits.create && ++limits.made > limits.create) {
+      limits.made = 0;
+      res.writeHead(429, { "retry-after": "1", "content-type": "application/json" });
+      res.end(JSON.stringify({ ok: false, error: "ratelimited" }));
+      return;
+    }
     res.writeHead(200, { "content-type": "application/json" });
     res.end(JSON.stringify(answer()));
   });
@@ -127,7 +135,7 @@ export async function startSlack({ bot = TOKENS.bot, app = TOKENS.app, noScope =
     while (!test()) { if (Date.now() > end) throw new Error(`fake slack: ${what} not seen in ${ms} ms`); await new Promise(r => setTimeout(r, 50)); }
   };
   return {
-    base, calls, posted, rooms, connected: () => sockets.size, until,
+    base, calls, posted, rooms, limits, connected: () => sockets.size, until,
     /** A person's message (`who`: "user" or "colleague"), direct to the app or in a channel (`channel`); resolves once the app acknowledged it. */
     async say(text, { who = "user", channel, ms = 30000 } = {}) {
       await until(() => sockets.size > 0, ms, "a Socket Mode connection");

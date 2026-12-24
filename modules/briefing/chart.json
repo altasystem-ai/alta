@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "briefing",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "kind": "module",
   "title": {
     "en": "Briefs",

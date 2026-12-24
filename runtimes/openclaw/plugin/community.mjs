@@ -9,7 +9,7 @@
 // Every group is made with nobody but the owner. `sock` is baileys' socket (OpenClaw's plugin @openclaw/whatsapp).
 
 const GROUP = /^\d+(-\d+)?@g\.us$/;
-const NAME_MAX = 100;
+const NAME_MAX = 100, MANY = 500;
 const named = v => { const s = typeof v === "string" ? v.trim() : ""; if (!s || /[\x00-\x1f\x7f]/.test(s)) throw new Error("a name is missing"); return [...s].slice(0, NAME_MAX).join(""); };
 const address = v => { if (!GROUP.test(String(v))) throw new Error("not a group"); return String(v); };
 /** WhatsApp says a group is gone, or not this number's any more. */
@@ -38,12 +38,18 @@ export async function community(sock, { op, name, about, parent, ids }) {
     return { id, ...(general ? { general } : {}) };
   }
   if (op === "group") {
-    const subject = named(name), to = address(parent), before = new Set((await rooms(sock, to)).map(g => g.id));
-    return { id: address((await sock.communityCreateGroup(subject, [], to))?.id ?? (await rooms(sock, to)).find(g => !before.has(g.id) && g.subject === subject)?.id) };
+    // Their list alone: asking about each group, for each group made, is what WhatsApp limits.
+    const linked = async () => ((await sock.communityFetchLinkedGroups(to))?.linkedGroups ?? []).filter(g => GROUP.test(String(g?.id)));
+    const subject = named(name), to = address(parent), before = new Set((await linked()).map(g => g.id));
+    return { id: address((await sock.communityCreateGroup(subject, [], to))?.id ?? (await linked()).find(g => !before.has(g.id) && g.subject === subject)?.id) };
   }
   if (op === "here") {
     const left = [];
-    for (const id of (Array.isArray(ids) ? ids : []).slice(0, 100).map(address)) {
+    if (Array.isArray(ids) && ids.length > MANY) throw new Error(`at most ${MANY} groups at once`);
+    // One question for all of them; a group it does not list is asked about by itself, so none is called gone on a doubt.
+    const mine = await Promise.resolve(sock.groupFetchAllParticipating?.()).then(all => new Set(Object.keys(all ?? {})), () => new Set());
+    for (const id of (Array.isArray(ids) ? ids : []).map(address)) {
+      if (mine.has(id)) { left.push(id); continue; }
       try { await sock.groupMetadata(id); left.push(id); } catch (e) { if (!gone(e)) throw e; }
     }
     return { ids: left };
