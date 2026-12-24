@@ -11,6 +11,7 @@
 import { cardItems, cardKept, cardText, type PlanCard } from "../../../../core/runs/card";
 import { createRunStore, planCardState, planProblems, textOf, type RunS, type Target, type Text } from "../../../ui-core/src/index";
 import { AltaElement } from "../base";
+import { verbOf } from "./agreement";
 
 /** Names as a sentence's list, in the reader's language ("A, B and C"). */
 function listOf(names: string[], lang: string): string {
@@ -32,6 +33,8 @@ export class AltaPlanCard extends AltaElement {
   form?: HTMLElement & { readonly problems: number; check(): boolean; submit(): void };
   /** The step's own words (a quest step's `cta`, `lead`), before the card's; and the title above it (a brief view). */
   cta?: Text;
+  /** The executor of the step, for the button's verb before any plan. */
+  executor?: string;
   lead?: Text;
   heading?: Text;
   private open = false;
@@ -268,18 +271,19 @@ export class AltaPlanCard extends AltaElement {
     // The states that are not "planned": their sentence, as in the full card.
     let note: HTMLElement | null = null, extra: HTMLElement | null = null, cause: HTMLElement | null = null;
     const say = (part: string, text: string, alert = false) => { note = this.node(`note-${part}`, "p", part, alert ? { role: "alert" } : {}); this.text(note, text); };
-    if (state === "blocked" && card) say("blocked", L(card.blocked), true);
+    if (state === "blocked" && card && !this.formWaits(state)) say("blocked", L(card.blocked), true);
     else if (state === "already") say("already", card && typeof card.already !== "boolean" && card.already ? L(card.already) : this.t("plan.already"));
     else if (state === "stale" && !this.form) { say("stale", this.t("plan.stale"), true); extra = this.retry(); }
     else if (state === "missing" && card?.missing) {
-      const m = card.missing;
-      say("missing", m.text ? L(m.text) : m.pkg ? this.t("plan.missing", { name: m.pkg }) : this.t("plan.missingSome"));
+      const m = card.missing, alone = this.getAttribute("details") === "none";
+      // Alone on a screen, one press does both: the program is installed, then the step goes on (the chain agrees to it).
+      say("missing", alone ? this.t("plan.missingAlone") : m.text ? L(m.text) : m.pkg ? this.t("plan.missing", { name: m.pkg }) : this.t("plan.missingSome"));
       extra = this.button("install-first", "install-first", () => {
         const mm = this.run?.plan?.card.missing;
         if (this.emit("alta-install-first", { executor: mm?.executor, args: mm?.args }, true)) this.storeOf?.send({ type: "install-first" });
       });
       this.data("variant", "primary", extra);
-      this.text(extra, this.t("plan.installFirst"));
+      this.text(extra, alone ? (this.cta ? textOf(this.cta, lang) : this.t(verbOf(this.executor))) : this.t("plan.installFirst"));
     } else if (state === "unavailable") say("unavailable", this.t("plan.unavailable"));
     else if (state === "off") say("off", this.t("plan.off"));
     else if (state === "error") { say("error", this.t("plan.error"), true); cause = s ? this.problems(s) : null; extra = this.retry(); }
@@ -369,7 +373,7 @@ export class AltaPlanCard extends AltaElement {
   }
 
   /** A step's form not planned yet, or whose plan follows its fields: its one button is drawn all the same. */
-  private formWaits(state: string): boolean { return !!this.form && (state === "idle" || state === "planning" || state === "stale"); }
+  private formWaits(state: string): boolean { return !!this.form && (state === "idle" || state === "planning" || state === "stale" || (state === "blocked" && !!this.run?.plan?.card.fill?.length)); }
 
   private retry(label: "plan.retry" | "plan.recheck" = "plan.retry"): HTMLButtonElement {
     const b = this.button("retry", "retry", () => this.storeOf?.send({ type: "plan" }));
@@ -388,6 +392,7 @@ export class AltaPlanCard extends AltaElement {
     if (cta) a.setAttribute("cta", cta); else a.removeAttribute("cta");
     if (this.secrets && Object.keys(this.secrets).length) a.secrets = this.secrets;
     (a as HTMLElement & { form?: unknown }).form = this.form;
+    (a as HTMLElement & { executor?: string }).executor = this.executor;
     return a;
   }
 

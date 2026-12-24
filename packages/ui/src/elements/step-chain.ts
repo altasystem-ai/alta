@@ -343,14 +343,18 @@ export class AltaStepChain extends AltaElement {
         // when pressed). The plan follows the fields: made at once when the first values are right (defaults, answers), and
         // made again a moment after each change while they are right (Enter makes it at once). A plan never acts:
         // the player still agrees on the card.
-        const asks = !!step.inputs?.length;
+        // Fields that may all be left empty wait for the plan, which says those this machine needs (`fill`): an account
+        // already connected is not asked for again.
+        const inputs = (step.inputs ?? []) as { id: string; required?: boolean }[];
+        const later = inputs.length > 0 && inputs.every(i => i.required === false);
+        const asks = inputs.length > 0 && !later;
         const store = createRunStore({ client, target: { quest, step: step.id }, auto: !asks, proof: step.proof });
         const nodes: HTMLElement[] = [];
         let form: (HTMLElement & { schema?: unknown; answers?: unknown; host?: unknown; secrets?: Record<string, object> }) | null = null;
         let timer: ReturnType<typeof setTimeout> | undefined;
-        if (asks) {
+        if (inputs.length) {
           form = el("alta-values-form", "values", { submit: "none" });
-          form.schema = step.inputs; form.answers = this.answers; form.host = this.hostOf;
+          form.hidden = later; form.schema = later ? [] : inputs; form.answers = this.answers; form.host = this.hostOf;
           let valid = false;
           const values = (e: Event) => store.send({ type: "values", values: (e as CustomEvent).detail.values });
           const plan = (wait: number) => {
@@ -369,17 +373,32 @@ export class AltaStepChain extends AltaElement {
           });
           nodes.push(form);
         }
-        const card = el<HTMLElement & { store?: unknown; secrets?: Record<string, object>; cta?: Text; lead?: Text; heading?: Text; form?: unknown }>("alta-plan-card", "plan", { "no-title": "", ...(this.hasAttribute("no-title") ? { details: "none" } : {}) });
+        const card = el<HTMLElement & { store?: unknown; secrets?: Record<string, object>; cta?: Text; lead?: Text; heading?: Text; form?: unknown; executor?: string }>("alta-plan-card", "plan", { "no-title": "", ...(this.hasAttribute("no-title") ? { details: "none" } : {}) });
         // The step's own words: the verb of its button and its one sentence (before the executor's card's).
-        card.cta = step.cta; card.lead = step.lead; card.heading = step.title;
+        card.cta = step.cta; card.lead = step.lead; card.heading = step.title; card.executor = step.run?.do;
         // Read when the agreement is drawn: the form's secret fields exist once it rendered.
-        if (form) { const f = form; Object.defineProperty(card, "secrets", { get: () => f.secrets, configurable: true }); card.form = f; }
+        if (form) { const f = form; Object.defineProperty(card, "secrets", { get: () => f.secrets, configurable: true }); if (!later) card.form = f; }
+        // One press on a screen of its own: the missing program is installed, then the step goes on.
+        let through = false;
+        card.addEventListener("alta-install-first", () => { through = this.hasAttribute("no-title"); });
         const progress = el<HTMLElement & { store?: unknown }>("alta-run-progress", "progress");
         const proof = el<HTMLElement & { store?: unknown }>("alta-proof-badge", "proof", { recheck: "" });
         card.store = store; progress.store = store; proof.store = store;
         const extra = this.planExtra?.(step, store, card) ?? null;
         nodes.push(card, ...(extra?.nodes ?? []), progress, proof);
+        let known = !later;
         const off = store.subscribe((s: RunS) => {
+          if (!known && form && s.active === "main" && s.plan && s.state !== "missing" && s.state !== "planning") {
+            known = true;
+            const fill = s.plan.card.fill, shown = fill ? inputs.filter(i => fill.includes(i.id)).map(i => ({ ...i, required: true })) : inputs;
+            if (shown.length) { form.schema = shown; (form as unknown as { values: object }).values = {}; form.hidden = false; card.form = form; (card as unknown as { requestRender(): void }).requestRender(); }
+          }
+          if (through && s.active === "install" && (s.state === "planned" || s.state === "already")) queueMicrotask(() => store.send({ type: "agree" }));
+          else if (through && s.active === "main" && s.state !== "missing" && s.state !== "planning") {
+            through = false;
+            // One account there already is shown before it is used, never replaced by itself.
+            if (s.state === "planned") queueMicrotask(() => store.send({ type: "agree" }));
+          }
           if (s.state !== "done") return;
           const saves = (step.inputs as { saves?: string; id: string }[] | undefined)?.find(i => i.saves);
           const v = saves && "quest" in s.target ? s.target.values?.[saves.id] : undefined;

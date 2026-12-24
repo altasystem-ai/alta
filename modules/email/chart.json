@@ -100,8 +100,8 @@
         "scope": "gmail_send"
       },
       "why": {
-        "en": "Reading mail does not allow sending any: Google asks for this permission apart, in the browser.",
-        "fr": "Lire les mails ne permet pas d'en envoyer : Google demande cette autorisation à part, dans le navigateur."
+        "en": "The documents leave from the owner's Google account: Google asks in the browser to read mail and calendar and to send mail.",
+        "fr": "Les documents partent du compte Google du propriétaire : Google demande dans le navigateur de lire le courrier et l'agenda, et d'envoyer des mails."
       }
     }
   },

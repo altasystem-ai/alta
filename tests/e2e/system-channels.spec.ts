@@ -270,7 +270,7 @@ test.describe("on a server of its own", () => {
     const card = page.locator(".channels-connect");
     await expect(card.locator("alta-plan-card")).toContainText("Link WhatsApp");
     await expect(card.locator("alta-secret-field")).toHaveCount(0);
-    await card.locator('alta-agreement [data-part="action"]').first().click();
+    // The button of the page asked for it: the card starts by itself, with no second press.
     const img = card.locator('alta-run-progress [data-part="scan-img"]');
     await expect(img).toBeVisible({ timeout: 20_000 });
     await expect(img).toHaveAttribute("src", /^data:image\/png;base64,/);

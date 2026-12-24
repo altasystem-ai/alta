@@ -17,7 +17,7 @@ const setup = (page: Page) => page.locator("alta-setup");
 const part = (page: Page, p: string) => setup(page).locator(`[data-part="${p}"]`);
 const title = (page: Page) => setup(page).locator('h2[data-part="title"]');
 
-interface Mac { remarkable?: boolean; telegram?: boolean; voice?: boolean }
+interface Mac { remarkable?: boolean; telegram?: boolean; voice?: boolean; /** Its account connected, or its module not installed. */ google?: "connected" | "missing" }
 const file = (path: string, text: string) => { const f = join(home, path); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, text); };
 /** A Mac with Alta OS already there, and what the path says is connected on it. */
 async function mac(m: Mac) {
@@ -28,6 +28,8 @@ async function mac(m: Mac) {
     spawnSync("node", ["tests/fakes/bin/openclaw", "channels", "add", "--channel", "telegram", "--token", "fake"], { env: { ...process.env, ...env } });
     file(".local/state/alta/paired.json", JSON.stringify({ telegram: { who: "1", at: new Date().toISOString() } }));
   }
+  if (m.google === "missing") rmSync(join(home, "bin", "alta-google"));
+  if (m.google === "connected") file(".fake-google.json", JSON.stringify({ email: "camille@example.com", services: { gmail: true, calendar: true } }));
   if (m.voice) for (const x of ["Base", "CustomVoice"]) file(`.local/share/alta/models/tts/Qwen3-TTS-12Hz-0.6B-${x}-8bit/.revision`, "fake\n");
   server = spawn("node", ["server/server.mjs", "--port", String(port), "--allow-ask", "--allow-install", "--allow-setup", "--allow-flows", "--ui", join(process.env.ALTA_E2E_SETUP_HOME!, "ui")], { env: { ...process.env, ...env }, stdio: "ignore" });
   await expect.poll(() => fetch(`${base}/index.html`).then(r => r.ok, () => false), { timeout: 30_000 }).toBe(true);
@@ -140,13 +142,26 @@ test.describe("Briefs, every way through its install", () => {
       { title: new RegExp(`^Sign in to ${who}`), do: async p => { await secret(p, "fake-key-of-the-tests-0002"); } },
       { title: READY, has: ["Telegram", who] }]);
   });
-  test("by email", async ({ page }) => {
-    await mac({}); await open(page);
-    await walk(page, "9-email", [{ ...written(/Email/), has: ["Kindle", "Soon"] }, 
-      { title: "Connect the Google account", do: async p => { await part(p, "drawer").locator("input").fill("camille@example.com"); await setup(p).getByRole("button", { name: "Connect", exact: true }).click(); } },
-      { title: "Allow sending mail from the Google account", do: async p => { await setup(p).getByRole("button", { name: "Connect", exact: true }).click(); } },
+  const google = "Connect the Google account that sends the mail";
+  // Asked once, reading and sending together, whether its module is there or not.
+  for (const [n, missing] of [["9-email", false], ["11-email-no-module", true]] as const) test(`by email${missing ? ", the Google module not installed yet" : ""}`, async ({ page }) => {
+    await mac(missing ? { google: "missing" } : {}); await open(page);
+    await walk(page, n, [{ ...written(/Email/), has: ["Kindle", "Soon"] },
+      { title: google, not: ["optional", "workflow"], do: async p => {
+        await expect(part(p, "drawer").getByRole("button", { name: "Connect", exact: true })).toBeVisible();
+        if (!missing) { await part(p, "drawer").locator("input").fill("camille@example.com"); await setup(p).getByRole("button", { name: "Connect", exact: true }).click(); return; }
+        await expect(part(p, "drawer")).toContainText("Its program is installed first");
+        await setup(p).getByRole("button", { name: "Connect", exact: true }).click();
+        await part(p, "drawer").locator("input").fill("camille@example.com", { timeout: 20_000 }); await setup(p).getByRole("button", { name: "Connect", exact: true }).click();
+      } },
       { title: "Which address should receive the documents?", choose: async p => { await part(p, "drawer").locator("input").fill("camille@example.com"); }, do: next },
       when, audio("No audio brief"), { title: READY, has: ["Email", "camille@example.com"], not: ["reMarkable", "folder"] }]);
+  });
+  test("by email, the Google account connected already", async ({ page }) => {
+    await mac({ google: "connected" }); await open(page);
+    await walk(page, "12-email-account-there", [written(/Email/),
+      { title: google, do: async p => { await expect(part(p, "drawer").locator("input")).toHaveCount(0); await setup(p).getByRole("button", { name: "Connect", exact: true }).click(); } },
+      { title: "Which address should receive the documents?" }]);
   });
   test("an answer changed from the list before the install", async ({ page }) => {
     await mac({ remarkable: true, telegram: true, voice: true }); await open(page);

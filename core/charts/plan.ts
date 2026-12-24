@@ -141,7 +141,7 @@ export function signinTitle(use: string, args: Record<string, unknown>, id: stri
     case "connector.connect":
       if (args.services === "search-console") return t("Allow Search Console on the Google account", "Autoriser la Search Console sur le compte Google");
       if (args.services === "search-console-analytics") return t("Allow Search Console and Analytics on the Google account", "Autoriser la Search Console et Analytics sur le compte Google");
-      if (args.services === "send") return t("Allow sending mail from the Google account", "Autoriser l'envoi de mails depuis le compte Google");
+      if (args.services === "send") return t("Connect the Google account that sends the mail", "Brancher le compte Google qui envoie les mails");
       return t(`Connect the ${name(args.id)} account`, `Brancher le compte ${name(args.id)}`);
     case "tablet.pair": return args.device === "ipad" ? t("Set up the iPad", "Préparer l'iPad") : t(`Pair the ${name(args.device)}`, `Appairer la ${name(args.device)}`);
     case "channel.connect": return t(`Connect ${name(args.channel)}`, `Brancher ${name(args.channel)}`);
@@ -229,8 +229,8 @@ function askedInputs(exId: string, given: Record<string, unknown>): { inputs: In
     // A channel: WhatsApp is linked by a QR code (no token), only Slack has an app-level token beside its bot token.
     if (exId === "channel.connect" && ((k === "token" && given.channel === "whatsapp") || (k === "app_token" && given.channel !== "slack"))) continue;
     const kind = paramKind(s);
-    // connector.connect: the address is asked for a new connection; a service added to it (Search Console) uses the
-    // account already connected, so its address may be left empty.
+    // connector.connect: the address is asked for a new connection; a service added to it (Search Console, sending) uses
+    // the account already connected: its field shows only when the plan says none is (the card's `fill`).
     const addsService = exId === "connector.connect" && k === "email" && given.services !== undefined;
     const optional = (s as { required?: boolean }).required === false && !(exId === "connector.connect" && k === "email");
     if (kind === "secret") { const hint = secretHint(exId, k, given), get = exId === "channel.connect" && k === "token" ? TOKEN_SOURCE[String(given.channel)] : undefined; inputs.push({ id: k, kind: "secret", ...(optional ? { required: false } : {}), label: secretLabel(exId, k, given), ...(hint ? { hint } : {}), ...(get ? { get } : {}) } as Input); }
@@ -243,8 +243,8 @@ function askedInputs(exId: string, given: Record<string, unknown>): { inputs: In
       hint: t("The sign-in page then opens on this account, and only this account is accepted: another one the page would return is refused.",
         "La page de connexion s'ouvre alors sur ce compte, et seul ce compte est accepté : un autre que la page renverrait est refusé.") } as Input);
     else if (kind === "email") inputs.push({ id: k, kind: "email", required: false, label: t("The account's address", "L'adresse du compte"),
-      hint: t("Left empty, the Google account already connected on this machine is used.",
-        "Laissée vide, le compte Google déjà branché sur cette machine est utilisé.") } as Input);
+      hint: t("The sign-in page then opens on this account, and only this account is accepted: another one the page would return is refused.",
+        "La page de connexion s'ouvre alors sur ce compte, et seul ce compte est accepté : un autre que la page renverrait est refusé.") } as Input);
     else if (/^(code|token|key|password)$/.test(k)) {
       const o = s as { max?: number; pattern?: string };
       inputs.push({ id: k, kind: "text", ...(o.max ? { max: o.max } : {}), ...(o.pattern ? { pattern: o.pattern } : {}), label: t("The code received", "Le code reçu"), ...(exId === "channel.pair-approve" ? { hint: pairHint(given.channel) } : {}) } as Input);

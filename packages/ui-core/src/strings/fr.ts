@@ -21,6 +21,7 @@ export const fr: Record<StringKey, string> = {
   "plan.stale": "Quelque chose a changé depuis. Relis avant d'accepter.",
   "plan.missing": "Il faut d'abord installer {name}.",
   "plan.missingSome": "Il faut d'abord installer un programme.",
+  "plan.missingAlone": "Son programme est installé d'abord, puis la suite se fait toute seule.",
   "plan.installFirst": "L'installer d'abord",
   "plan.missingDone": "Installé. Voici la suite :",
   "plan.unavailable": "Cette version de l'app ne sait pas encore faire cette étape.",

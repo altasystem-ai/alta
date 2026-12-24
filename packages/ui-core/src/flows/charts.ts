@@ -241,7 +241,7 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
   const last = ids[ids.length - 1], answered = new Map(answeredRequires(catalog, last).map(r => [r.id, { step: `${last}/value-${r.when.value}`, is: r.when.is }]));
   const at = (id: string) => (typeof space === "function" ? space(id) : space);
   const beats = ids.map(id => ({ id, kind: "quest", quest: planUid(id, at(id)) }));
-  const mine: QuestionScreen[] = [], brought: QuestionScreen[] = [], install: InstallRow[] = [], accounts = new Map<InstallRow, string>(), answers: NonNullable<GuideScreens["answers"]> = [];
+  const mine: QuestionScreen[] = [], brought: QuestionScreen[] = [], install: InstallRow[] = [], accounts = new Map<InstallRow, string>(), proofs = new Map<InstallRow, { type: string; service: unknown; scope?: unknown }>(), answers: NonNullable<GuideScreens["answers"]> = [];
   // An account already connected on this machine is listed too: its step shows it, to be kept or changed (./held.ts).
   // Only a proven sign-in that is nobody's account (the machine's own Postgres) asks nothing.
   const results = ((game as { checks?: Record<string, { status?: string }> })?.checks) ?? {};
@@ -315,6 +315,7 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
         // Ticked when the account is already there: the chart would use it, so it is confirmed.
         const shown = s.optional ? { ...row, optional: { on: holds(s) } } : row;
         if (s.check && s.run?.do && !s.optional) accounts.set(shown, `${s.run.do} ${checkKey(s.check as Check)}`);
+        if ((s.check as Check | undefined)?.type === "account" && !s.optional) proofs.set(shown, { type: "account", service: (s.check as { service?: unknown }).service, scope: (s.check as { scope?: unknown }).scope });
         signins.push(shown);
       } else if (s.kind === "action" || s.run) parts.push(ref);
     }
@@ -331,14 +332,23 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
       const by = r.when ? undefined : c?.signins?.find(x => r.id === `${id}-signin-${x.id}`)?.when, on = by && `${id}/value-${by.value}`;
       const w = on && questions.some(q => q.asks.some(a => a.step === on)) ? { step: on, is: by.is } : r.when ? undefined : answered.get(id);
       if (!w) return r;
-      const out = { ...r, when: w }, account = accounts.get(r);
+      const out = { ...r, when: w }, account = accounts.get(r), proof = proofs.get(r);
       if (account) accounts.set(out, account);
+      if (proof) proofs.set(out, proof);
       return out;
     }));
   }
   // The same account asked by the chart and by one it requires for the same answer: the chart's own line asks it.
   const own = install.filter(r => r.steps[0].startsWith(`${last}/`));
-  const twice = (r: InstallRow) => !!accounts.get(r) && answered.has(r.steps[0].split("/")[0])
+  // Connecting an account with one more right (sending from it) connects it: the line that asks for the account alone goes.
+  const within = (r: InstallRow) => {
+    const a = proofs.get(r);
+    return !!a && a.scope === undefined && install.some(o => {
+      const b = proofs.get(o);
+      return o !== r && !!b && b.scope !== undefined && b.type === a.type && b.service === a.service && JSON.stringify(o.when) === JSON.stringify(r.when);
+    });
+  };
+  const twice = (r: InstallRow) => within(r) || !!accounts.get(r) && answered.has(r.steps[0].split("/")[0])
     && own.some(o => accounts.get(o) === accounts.get(r) && JSON.stringify(o.when) === JSON.stringify(r.when));
   // What a chart brought by an answer asks comes right after the question of that answer.
   const questions = mine.flatMap(q => [q, ...brought.filter(b => q.asks.some(a => a.step === answered.get(b.asks[0].step.split("/")[0])?.step))]);

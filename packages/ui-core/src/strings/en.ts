@@ -24,6 +24,7 @@ export const en = {
   "plan.stale": "Something changed since this was prepared. Look at it again before you agree.",
   "plan.missing": "{name} must be installed first.",
   "plan.missingSome": "A program must be installed first.",
+  "plan.missingAlone": "Its program is installed first, then it goes on by itself.",
   "plan.installFirst": "Install it first",
   "plan.missingDone": "Installed. Here is the rest:",
   "plan.unavailable": "This version of the app cannot do this step yet.",

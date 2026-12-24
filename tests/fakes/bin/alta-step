@@ -26,7 +26,7 @@
 // The same switches from a file a running test server can be given: $ALTA_USER_HOME/.fake-alta-step.json
 // { "fail": "<part>", "lineMs": <n>, "map": "<the system map the modules part adds to>" }.
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { logCall, readStdin, sleep } from "../lib/fake.mjs";
@@ -311,6 +311,11 @@ async function part(pid, rest) {
   if (pid === "modules" && o.with?.split(",").includes("local-transcription")) {
     const m = join(HOME, ".local/share/alta/models/whisper/ggml-large-v3-turbo-q5_0.bin");
     mkdirSync(dirname(m), { recursive: true }); if (!existsSync(m)) writeFileSync(m, "fake whisper model\n");
+  }
+  // The module google brings the program alta-google (its package google-tools).
+  if (pid === "modules" && o.with?.split(",").includes("google")) {
+    const at = join(HOME, ".local/bin/alta-google");
+    mkdirSync(dirname(at), { recursive: true }); if (!existsSync(at)) symlinkSync(join(dirname(fileURLToPath(import.meta.url)), "alta-google"), at);
   }
   saveFake(s);
   mkdirSync(STATE, { recursive: true });

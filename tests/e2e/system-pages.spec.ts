@@ -118,7 +118,7 @@ test("channels, sources and accounts: the document's connections; a connector's 
   await open(page, "#system/accounts");
   await expect(page.locator("#system h1")).toHaveText("Accounts");
   await expect(page.locator('.acc-list a[aria-current="page"]')).toHaveAttribute("data-id", "provider/claude");
-  await expect(page.locator(".acc-head")).toContainText(/Used by \d+ agents/);
+  await expect(page.locator(".acc-head")).toContainText(/Used by \d+ agents?/);
 
   // French: the same pages, words that address nobody.
   await page.getByRole("button", { name: "FR", exact: true }).click();
@@ -177,12 +177,12 @@ test("accounts: no defaults beside the list, add an account opens the change dra
   await expect(add.locator('li[data-id="chart/local-voice"]')).toHaveCount(0);
   await add.locator('li[data-id="provider/codex"]').getByRole("button", { name: "Use ChatGPT for thinking" }).click();
   const d = page.getByRole("dialog", { name: "Change what the agents think with" });
-  await expect(d.locator(".sys-drawer-lead")).toHaveText("Today: Claude, a strong model, for Alta OS and Briefs.");
+  await expect(d.locator(".sys-drawer-lead")).toHaveText("Today: Claude, a strong model, for Alta OS.");
   await expect(d.locator('.sys-choice[data-provider="claude"] .sys-tag')).toHaveText("Current");
   await expect(d.locator('.sys-choice[data-provider="codex"] input')).toBeChecked();
   await expect(d.locator('[data-line="signin"] b')).toHaveText("ChatGPT is connected next");
   await d.locator('.sys-choice[data-provider="gemini"]').click();
-  await expect(d.locator('[data-line="follow"] b')).toHaveText("2 agents think with Gemini");
+  await expect(d.locator('[data-line="follow"] b')).toHaveText("Alta OS thinks with Gemini");
   await expect(d.locator('[data-line="follow"] small')).toContainText("Kept as they are:");
   await expect(d.locator('[data-line="data"] b')).toHaveText("What they are asked goes to Gemini API");
   await d.getByRole("button", { name: "Change to Gemini" }).click();

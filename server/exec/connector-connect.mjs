@@ -70,10 +70,13 @@ const SERVICE_FLAGS = { "": [], "search-console": ["--search-console"], "search-
 
 /** The card of sending mail, added to the connection. */
 function sendCard(probe) {
+  const first = !probe?.status?.connected;
   const card = {
     summary: "Allow sending mail from the Google connection",
     title: t("Allow sending mail", "Autoriser l'envoi de mails"),
-    body: t("Google's page opens in the browser and asks to send mail from the account. Alta uses it to send documents to the address chosen for them, and nowhere else. The agents' mail tools still only read. Mail and calendar stay as they are. The access stays on this Mac, in its Keychain.",
+    body: first ? t("Google's page opens in the browser: the sign-in happens there, with the permission to read mail and calendar and to send mail from the account. Alta sends documents to the address chosen for them, and nowhere else. The agents' mail tools only read. The access stays on this Mac, in its Keychain.",
+      "La page de Google s'ouvre dans le navigateur : la connexion se fait là, avec l'accord pour lire le courrier et l'agenda et pour envoyer des mails depuis le compte. Alta envoie des documents à l'adresse choisie pour eux, et nulle part ailleurs. Les outils de courrier des agents ne font que lire. L'accès reste sur ce Mac, dans son Trousseau.")
+      : t("Google's page opens in the browser and asks to send mail from the account. Alta uses it to send documents to the address chosen for them, and nowhere else. The agents' mail tools still only read. Mail and calendar stay as they are. The access stays on this Mac, in its Keychain.",
       "La page de Google s'ouvre dans le navigateur et demande d'envoyer des mails depuis le compte. Alta s'en sert pour envoyer des documents à l'adresse choisie pour eux, et nulle part ailleurs. Les outils de courrier des agents restent en lecture seule. Le courrier et l'agenda restent comme avant. L'accès reste sur ce Mac, dans son Trousseau."),
     command: "alta-google connect --send --json",
     writes: ["the Google access of this Mac, kept in the Keychain by gog"],
@@ -91,8 +94,13 @@ function held(card, a, probe) {
   if (!probe?.installed) {
     card.missing = { workflow: "google", text: t("The Google module is not installed yet.", "Le module Google n'est pas encore installé.") };
     card.blocked = t("Needs the Google module installed first.", "Demande d'abord le module Google installé.");
-  } else if (!a.email && !probe?.status?.connected) card.blocked = t("No Google account is connected on this machine yet: its address is needed.", "Aucun compte Google n'est encore branché sur cette machine : son adresse est nécessaire.");
-  else if (probe.client === false) card.blocked = NO_CLIENT;
+  } else if (!a.email && !probe?.status?.connected) {
+    card.fill = ["email"];
+    card.blocked = t("No Google account is connected on this machine yet: its address is needed.", "Aucun compte Google n'est encore branché sur cette machine : son adresse est nécessaire.");
+  }
+  if (probe?.installed && probe.client === false) { card.blocked = NO_CLIENT; delete card.fill; }
+  // The address of an account already connected is never asked: the page shows the field only when `fill` names it.
+  card.fill ??= [];
   return card;
 }
 
