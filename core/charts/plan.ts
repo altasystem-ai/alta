@@ -30,6 +30,7 @@ import { DATA_WORDS, externalWidenings, LOCALITIES, LOCALITY_WORDS, localityOf, 
 import { canonicalJson } from "./catalog";
 import { riskLines, riskOf, type Risk } from "./risk";
 import { repairLines, repairPlan, type RepairPolicy } from "./repairs";
+import { withAsked } from "./asked";
 import { bind, bindingLines, bindingWords, checkNeedRefs, factsWords, needRefOf, needsOf, NO_PROVIDER, provider, SIGNIN_BROWSER, siteSignins, type Binding, type NeedKind, type Provider, type Setup } from "./needs";
 import { allOf, bindingIds, bindPartId, boundProof, connects, expandChart, MAIN_PART_ID, withBindings, withMainPart } from "./bindings";
 import { satisfies } from "./semver";
@@ -640,6 +641,7 @@ function consentThreads(c: Chart, o: PlanOptions) {
 /** The consent of a chart's install, as data (PlanConsent): the same options as installPlan. */
 export function planConsent(chart: Chart, o: PlanOptions = {}): PlanConsent {
   if (isBundle(chart)) return bundleConsent(chart, o);
+  chart = withAsked(chart);
   const bindings = o.bindings ?? bind(chart, o.setup ?? {}, o.host);
   const c = expandChart(chart, bindings, { carries: o.carries, runtime: o.runtime });
   const given = { ...prefilled(chart.values as never, o.sources, o.values), ...(o.values ?? {}) };
@@ -675,6 +677,7 @@ function spacedKey(o: Pick<PlanOptions, "space" | "project">, c: Pick<Chart, "id
 
 function installSteps(chart: Chart, o: PlanOptions) {
   if (isBundle(chart)) return bundleSteps(chart, o);
+  chart = withAsked(chart);
   const bindings = o.bindings ?? bind(chart, o.setup ?? {}, o.host);
   const c = expandChart(chart, bindings, { carries: o.carries, runtime: o.runtime });
   // What `from` fills is answered at the consent; the release's own values come over it.

@@ -40,7 +40,8 @@ import { outputProblems, type Output } from "./output";
 import { PERSONALIZE_KEYS, personalizeProblems, type Personalize } from "./personalize";
 import { THREAD_MCP_NAMES, threadsProblems, threadsWidenings } from "./threads";
 import type { AgentThreads } from "../threads/thread";
-import { candidates, checkNeedRefs, fitting, inferredKind, isNeedRef, MAX_SITES, MIND_TIERS, mindOfModel, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, needKindOf, needRefOf, needsOf, provider, PROVIDERS, providersOf, resolveCheckNeeds, withCheckArg, sitesOf, type NeedDecl, type NeedKind, type NeedOf } from "./needs";
+import { ASKED_KINDS, askedNeeds, withAsked } from "./asked";
+import { candidates, checkNeedRefs, choiceProvider, fitting, inferredKind, isNeedRef, NO_PROVIDER, MAX_SITES, MIND_TIERS, mindOfModel, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, needKindOf, needRefOf, needsOf, provider, PROVIDERS, providersOf, resolveCheckNeeds, withCheckArg, sitesOf, type NeedDecl, type NeedKind, type NeedOf } from "./needs";
 
 export const CHART_SCHEMA = "alta.chart/0.1";
 
@@ -717,6 +718,18 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     if (o.kind !== undefined && said && said !== o.kind) say("chart.need-kind", `${at}.kind`, `${id} says ${said} by its name but kind is ${String(o.kind)}`);
     else if (o.kind !== undefined && said === o.kind) warn("chart.need-kind", `${at}.kind`, `${id} already says ${said}: leave kind out`);
     if (o.why !== undefined && !bothLangs(o.why)) say("chart.texts", `${at}.why`, "why in English and French (leave it out to use the default sentence of its kind)");
+    // Asked by a value of the chart (RFC 0064): its answers are the providers, so nothing else picks one.
+    if (o.from !== undefined) {
+      const by = typeof o.from === "string" && o.from.startsWith("$") ? o.from.slice(1) : "", v = Object.hasOwn(values, by) ? values[by] : undefined;
+      if (!ASKED_KINDS.includes(kind)) say("chart.need-from", `${at}.from`, `a value may ask for ${ASKED_KINDS.join(", ")}, not for a ${kind}`);
+      if (v?.kind !== "choice" || !Array.isArray(v.choices)) say("chart.need-from", `${at}.from`, `${String(o.from)}: a choice value of this chart, written "$<value>"`);
+      else for (const x of v.choices) if (x?.id !== NO_PROVIDER && !x?.soon) {
+        const p = choiceProvider(kind, x?.id);
+        if (!p) say("chart.need-from", `values.${by}`, `${String(x?.id)} is not a provider of a ${kind} (${[NO_PROVIDER, ...providersOf(kind).map(y => y.id)].join(", ")})`);
+        else for (const f of Array.isArray(o.features) ? o.features : []) if (!p.features.includes(f as string)) say("chart.need-from", `values.${by}`, `${String(x.id)} has no ${String(f)}`);
+      }
+      for (const k of Object.keys(o)) if (!["$comment", "kind", "why", "features", "from"].includes(k)) say("chart.need-from", `${at}.${k}`, `the value asks this need: leave ${k} out`);
+    }
     const ofKind = providersOf(kind as NeedKind).map(p => p.id);
     const listed = (k: "accept" | "prefer") => {
       const xs = o[k];
@@ -789,7 +802,9 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   /** The runtimes this chart may run on (needs.runtime.accept, else every runtime of the registry). */
   const acceptedRuntimes: string[] = (() => { const a = isObj(c.needs) && isObj(c.needs.runtime) ? (c.needs.runtime as Record<string, unknown>).accept : undefined; return Array.isArray(a) ? a.map(String) : [...RUNTIME_IDS]; })();
   // A choice value that picks a provider is a need written by hand.
+  const asking = new Set(askedNeeds(c).map(n => n.value));
   for (const [id, v] of Object.entries(values)) {
+    if (asking.has(id)) continue;
     const ids = v?.kind === "choice" && Array.isArray(v.choices) ? v.choices.map(x => x?.id) : [];
     for (const k of NEED_KINDS) {
       const words = providersOf(k).flatMap(p => [p.id, p.word]);
@@ -1301,7 +1316,8 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
   mcpParts(c).forEach(p => addCap(p.do));
   // The generated part `alta` (RFC 0020 §6) runs alta.connect.
   addCap(altaPart(c)?.do);
-  Object.values(signins).forEach(s => addCap(s?.use));
+  // A sign-in of the chart, or one an asked need brings (RFC 0064).
+  Object.values(isObj(c.signins) || c.signins === undefined ? withAsked(c).signins ?? {} : {}).forEach(s => addCap(s?.use));
   const repairs = Array.isArray(c.repairs) ? c.repairs : [];
   repairs.forEach(r => { const k = repairKind(r?.kind); if (k && k.executor !== "part" && k.executor !== "signin") addCap(k.executor); });
   // A need whose provider is connected by a sign-in may say setup: the generated sign-in step runs with it.
@@ -1562,6 +1578,7 @@ export function chartWarnings(c: unknown, env: ChartEnv = {}): string[] {
  * a repair (its id, kind and target), an online service, a host, a kind of data that leaves the machine, or a less local `locality`. A widening always needs the consent screen again and is never applied in the background.
  */
 export function widenings(old: Chart, next: Chart): string[] {
+  old = withAsked(old); next = withAsked(next);
   const out: string[] = [];
   const add = (what: string, a: Iterable<string>, b: Iterable<string>) => { const s = new Set(a); for (const x of b) if (!s.has(x)) out.push(`${what} ${x}`); };
   add("capability", old.capabilities ?? [], next.capabilities ?? []);
@@ -1572,7 +1589,8 @@ export function widenings(old: Chart, next: Chart): string[] {
   for (const x of od) if (!nd.has(x) && (next.agents ?? []).some(a => a.id === x.split(":")[0])) out.push(`tool no longer denied ${x}`);
   add("exec", (old.agents ?? []).flatMap(a => (a.permissions?.exec?.allow ?? []).map(b => `${a.id}:${b.bin}`)), (next.agents ?? []).flatMap(a => (a.permissions?.exec?.allow ?? []).map(b => `${a.id}:${b.bin}`)));
   add("channel", (old.agents ?? []).flatMap(a => (a.permissions?.channels ?? []).map(ch => `${a.id}:${ch}`)), (next.agents ?? []).flatMap(a => (a.permissions?.channels ?? []).map(ch => `${a.id}:${ch}`)));
-  const signinKey = ([id, s]: [string, Signin]) => `${id}:${s.use}:${String(s.args?.tool ?? s.args?.channel ?? s.args?.id ?? s.args?.device ?? s.args?.provider ?? "")}`;
+  // A sign-in is what it connects, whatever its id: the same account under another name asks for nothing more.
+  const signinKey = ([, s]: [string, Signin]) => `${s.use}:${String(s.args?.tool ?? s.args?.channel ?? s.args?.id ?? s.args?.device ?? s.args?.provider ?? "")}`;
   add("sign-in", Object.entries(old.signins ?? {}).map(signinKey), Object.entries(next.signins ?? {}).map(signinKey));
   // A repair is compared by its id, its kind and its target (its literal args), never by its kind alone: a second
   // service.restart on another service is a new thing the guardian may do by itself, so the consent again.

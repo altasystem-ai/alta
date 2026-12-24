@@ -8,6 +8,7 @@ import type { Chart } from "./chart";
 import { isContentChart, SIGNIN_EXECUTORS } from "./chart";
 import { localityOf, localityRange } from "./external";
 import { netTools as runtimeNetTools, toolsFloor } from "../runtimes/tools";
+import { withAsked } from "./asked";
 import { candidates, needService, needsOf, provider, siteService, sitesOf, type Provider } from "./needs";
 import { grantable, repairKind, repairWords, type Repair } from "./repairs";
 import { EXECUTORS } from "../runs/executors";
@@ -63,7 +64,7 @@ type Loose = Partial<Chart> & { external?: { services?: { phase?: unknown; data?
  * providers already connected on the machine (their sign-in holds), whose sign-in the install does not ask again.
  */
 export function riskOf(chart: Chart | Loose, tables: RiskTables = {}, bindings?: Record<string, string | undefined>, connected: readonly string[] = []): Risk {
-  const c = chart as Loose;
+  const c = withAsked(chart) as Loose;
   // A content chart is data for an app: it does nothing on the machine. Its extensions never count (§3a).
   if (isContentChart(c)) return { level: "low", reasons: [] };
   const floor = tables.toolsFloor ?? toolsFloor();

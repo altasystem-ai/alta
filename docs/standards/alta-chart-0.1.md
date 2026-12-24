@@ -475,7 +475,7 @@ Rules:
   changed later on the chart's page. The hour an automation of the main agent runs at (`schedule.daily: "$<id>"`, §9) is
   asked too, its default proposed.
 - A value never picks a provider: that is a need (section 4a). A choice of two providers, or a value read from
-  `answers.default_model` or `answers.channel`, is a warning (`chart.need-instead`).
+  `answers.default_model` or `answers.channel`, is a warning (`chart.need-instead`), unless a need names it (`from`).
 - A `choice` follows the choice rules shared by every format with choices: at most one `recommended` per host, at
   least one choice that can be picked on every reference host and on the smallest machine (`choice.recommended`,
   `choice.none-on-host`).
@@ -538,6 +538,7 @@ Need {
   reuse?: "ask"                     ask each time, even when the owner has a default ("owner" is the default)
   optional?: true                   the chart works without it; it asks for no connection by itself (rule 2 below)
   sites?: string[]                  a browser only: the sites where the agent must be signed in (host names)
+  from?: "$<value>"                 a choice value of the chart asks it (below); then only why and features
 }
 ```
 
@@ -567,6 +568,16 @@ database to keep its data." / « Il a besoin d'une base de données pour garder 
 to read its texts aloud." / « Il a besoin d'une voix pour lire ses textes à voix haute. »; transcription "It needs a
 way to turn voice notes into text." / « Il a besoin d'un moyen de transformer les messages vocaux en texte. » Speech
 and transcription have no feature in this version.
+
+**A need asked by a value** (RFC 0064). `"channel": { "from": "$audio-channel" }`: a choice value of the chart asks the
+question in the chart's own words, at its own place. Each choice is `none`, or a provider of the kind by its id or by
+the engine's word for it (`telegram`; `local` and `openai` for a voice), with every `features` of the need. Each
+provider brings its sign-ins, its online service (`need-<provider>`) and the chart that puts it on the machine from
+its row, held by the answer that names it (`when`); what the chart writes itself under the same id stays. The first
+sign-in says the provider's sentence, then the need's `why`. The answer is a value: read as `$audio-channel`, tested by
+`when: { "value": … }`. Nothing is bound: the owner's default is neither read nor changed, no need step is made, and
+`need:<id>` names no need. A channel, a voice, a transcription or embeddings only; `accept`, `prefer`, `default`,
+`reuse`, `optional`, `model`, `tier` and `sites` are refused with it (`chart.need-from`). Code: `core/charts/asked.ts`.
 
 **A mind's tier** (closed, `MIND_TIERS`, RFC 0028). `tier` says how strong a model the agent needs, never which one:
 `light` (mechanical tasks: formats, names, checklists), `mid` (well-scoped tasks, volume), `strong` (everyday work,
@@ -728,6 +739,7 @@ from a chart.
 | `voyage` | embeddings | no | none | Voyage AI (`api.voyageai.com`), paid, files | `signin.cli` voyage, flow `secret` (a key) | `embeddings { provider: voyage }` | `signin.again` |
 | `qwen3-tts` | speech | yes; needs 16 GB of memory and 4 GB of disk; put there by the chart `local-voice` | none | none | none | `service { url: http://127.0.0.1:8797/ }` (the server of `local-voice`) | none |
 | `openai-speech` | speech | no | none | OpenAI API (`api.openai.com`), paid, prompts | `signin.cli` openai, flow `secret` (a key) | `signin { tool: openai }` | `signin.again` |
+| `elevenlabs-speech` | speech | no | none | ElevenLabs (`api.elevenlabs.io`), paid, prompts | `signin.cli` elevenlabs, flow `secret` (a key) | `signin { tool: elevenlabs }` | `signin.again` |
 | `whisper` | transcription | yes; about 600 MB of disk; put there by the chart `local-transcription` | none | none | none | `transcription { local: true }` | none |
 | `openai-transcription` | transcription | no | none | OpenAI API (`api.openai.com`), paid, audio | `signin.cli` openai, flow `secret` (a key) | `signin { tool: openai }` | `signin.again` |
 
@@ -1087,7 +1099,8 @@ permissions: {
   `computer.use`), never a manifest's: never in `allow` of a community chart (`chart.tools-floor`).
 - A new version that adds a capability, a tool, an exec entry, a channel, a sign-in or a repair is a **widening**
   (so is a new online service, below, a new MCP server or another source for one (section 10a), a new block, read or kind of `knowledge` (`knowledge block <key>`, `knowledge read <id>`, `knowledge kind <kind>`; a wider `max` is not one), and a new need, an `accept` that grows or a model pinned to another provider:
-  `need <id>`, `need <id>:<provider>`). A repair (§13) is compared by its id, its kind and its target (its `args`),
+  `need <id>`, `need <id>:<provider>`). A sign-in is compared by what it connects (its executor and its tool, channel or
+  connector), never by its id. A repair (§13) is compared by its id, its kind and its target (its `args`),
   never by its kind alone: a second `service.restart` on another service, or a repair that now points at another
   service, model or key, is a widening (`repair <id>:<kind> <arg>=<value>`), even when the chart already declared
   that kind. Its `title` and `suggest` are words, not a widening; a repair removed narrows.
@@ -1257,7 +1270,7 @@ runs `automation.run` (a rerun) with that mind: the executor's own network use i
 
 A new service, a new host on a service, a new kind of data on a service, a service that goes from optional to
 required, and a `locality` that moves towards `cloud` are widenings: the consent screen again, never applied by a
-repair or a background update.
+repair or a background update. A service under another id whose hosts were all those of one service is that service.
 
 #### Versioning
 

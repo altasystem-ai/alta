@@ -8,6 +8,7 @@
 
 import type { Chart } from "../charts/chart";
 import { altaPart, mcpParts } from "../charts/mcp";
+import { withAsked } from "../charts/asked";
 import { needsOf, PROVIDERS, candidates } from "../charts/needs";
 import { installPlan, type PlanOptions, type PlanSelector } from "../charts/plan";
 import { isGeneratedStepId } from "../charts/plan-ids";
@@ -97,7 +98,7 @@ function declared(chart: Chart): Record<"parts" | "signins" | "needs" | "values"
   return {
     // The MCP servers it gives are parts too (alta-chart §10a): a quest that leaves one out leaves the agents without it.
     parts: new Set([...(chart.parts ?? []), ...mcpParts(chart), ...[altaPart(chart)].filter(p => !!p)].map(p => p!.id)),
-    signins: new Set(Object.keys(chart.signins ?? {})),
+    signins: new Set(Object.keys(withAsked(chart).signins ?? {})),
     needs: new Set(Object.keys(needsOf(chart))),
     values: new Set(Object.keys(chart.values ?? {})),
   };

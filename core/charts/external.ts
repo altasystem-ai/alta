@@ -14,6 +14,7 @@ import { repairKind } from "./repairs";
 import { holds, needKey, refOf, whenProblems, withDefaults, type Value, type When } from "./values";
 import { RUNTIMES } from "../runtimes/registry";
 import { netTools } from "../runtimes/tools";
+import { withAsked } from "./asked";
 import { candidates, isNeedRef, needRefOf, needService, needsOf, provider, siteService, sitesOf } from "./needs";
 import { mcpNet } from "./mcp";
 
@@ -334,7 +335,7 @@ function toolNet(tool: unknown, flow: unknown, hostsArg: unknown): { net: Servic
 
 // ---------------------------------------------------------------- levels
 
-const servicesOf = (c: ChartLike): ExternalService[] => (isObj(c.external) && Array.isArray(c.external.services) ? (c.external.services as ExternalService[]).filter(isObj) as ExternalService[] : []);
+const servicesOf = (raw: ChartLike): ExternalService[] => { const c = withAsked(raw); return (isObj(c.external) && Array.isArray(c.external.services) ? (c.external.services as ExternalService[]).filter(isObj) as ExternalService[] : []); };
 /** The services the bound providers of the needs add (generated from the provider table, never declared). */
 export function needServices(c: ChartLike, chosen: Record<string, unknown>): (ExternalService & { need: string })[] {
   const out: (ExternalService & { need: string })[] = [];
@@ -534,7 +535,8 @@ export function externalWidenings(old: ChartLike, next: ChartLike): string[] {
   const out: string[] = [];
   const a = new Map(servicesOf(old).map(s => [s.id, s])), b = servicesOf(next);
   for (const s of b) {
-    const o = a.get(s.id);
+    // The same hosts under another id are the same service.
+    const o = a.get(s.id) ?? [...a.values()].find(x => (s.hosts ?? []).length > 0 && (s.hosts ?? []).every(h => (x.hosts ?? []).includes(h)));
     if (!o) { out.push(`service ${s.id}`); continue; }
     for (const h of s.hosts ?? []) if (!(o.hosts ?? []).includes(h)) out.push(`host ${s.id}:${h}`);
     for (const d of s.data ?? []) if (d !== "none" && !(o.data ?? []).includes(d)) out.push(`data ${s.id}:${d}`);
