@@ -5,7 +5,7 @@ alta-library get "<title> <author>"|<isbn>|<candidate-id>|oa:<url> --topic T [--
 --title/--author override what the source records in books/<slug>/book.yaml (some sources omit the author).
 1. Search every enabled connector of alta-library-fetch (or use the given candidate id).
 2. Keep the candidates that are the book asked for (--title and --author say it best): a text that only shares words
-   with it is never saved in its place. Rank the free, downloadable ones: confidence, then whole works before sub-pages, then EPUB > TXT > PDF.
+   with it is never saved in its place. Rank the free, downloadable ones: a proofread text before a raw scan, then confidence, then whole works before sub-pages, then EPUB > TXT > PDF.
 3. Fetch the best one into _sources/<slug>/ (library-fetch get), split it into chapters (alta-library extract).
    A slug that already holds another source is refused by library-fetch (pass --force, or --slug, to change that).
    A result under --min-total words (default 3000) is a link or stub page: the next candidate is tried (3 at most).
@@ -62,7 +62,8 @@ def is_asked(c, query, title, author):
 def rank(cands):
     # DRM-protected files (store formats) are fetched by library-fetch for a reader device, never for notes
     free = [c for c in cands if is_free(c) and not is_drm(c)]
-    return sorted(free, key=lambda c: (-float(c.get("confidence") or 0), "/" in (c.get("id") or "").split(":", 2)[-1],
+    # The Internet Archive gives scans whose text no one has proofread: they come after every other source.
+    return sorted(free, key=lambda c: (c.get("channel") == "internet_archive", -float(c.get("confidence") or 0), "/" in (c.get("id") or "").split(":", 2)[-1],
                                        FMT_RANK.get(c.get("format"), 3)))
 
 

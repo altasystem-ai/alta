@@ -219,6 +219,32 @@ class Formats(unittest.TestCase):
             text = "\n".join(["INTRODUCTION", "why", *(l for n in names for l in (n, *prose))])
             self.assertEqual([c["title"] for c in split_by_headings(text)], ["INTRODUCTION", *names])
 
+    def test_an_introduction_to_a_part_is_kept(self):
+        from alta_library.extract import split_by_headings
+        text = "INTRODUCTION TO BOOK I\nwhy\nBOOK I\na\nBOOK II\nb\nBOOK III\nc"
+        self.assertEqual([c["title"] for c in split_by_headings(text)], ["INTRODUCTION TO BOOK I", "BOOK I", "BOOK II", "BOOK III"])
+
+    def test_a_proofread_text_comes_before_a_raw_scan(self):
+        from alta_library.get import rank
+        c = lambda ch, conf: {"id": f"{ch}:1", "channel": ch, "downloadable": True, "format": "epub", "confidence": conf}
+        self.assertEqual([x["channel"] for x in rank([c("internet_archive", 1.0), c("wikisource", 0.6), c("gutenberg", 1.0)])], ["gutenberg", "wikisource", "internet_archive"])
+
+    def test_a_site_that_says_too_many_requests_is_asked_once_more(self):
+        import http.server, threading
+        from library_fetch.channels.base import http_get
+        asked = []
+        class Busy(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                asked.append(1); self.send_response(200 if len(asked) == 2 else 429); self.send_header("Retry-After", "0"); self.end_headers(); self.wfile.write(b"ok")
+            def log_message(self, *a): pass
+        s = http.server.HTTPServer(("127.0.0.1", 0), Busy); threading.Thread(target=s.serve_forever, daemon=True).start()
+        try:
+            with http_get(f"http://127.0.0.1:{s.server_port}/") as r:
+                self.assertEqual(r.read(), b"ok")
+        finally:
+            s.shutdown(); s.server_close()
+        self.assertEqual(len(asked), 2)
+
     def test_a_modern_book_marked_free_by_its_uploader_is_not_fetched(self):
         from library_fetch.channels.internet_archive import licence_of
         self.assertEqual(licence_of({"year": 1966, "licenseurl": "http://creativecommons.org/publicdomain/zero/1.0/"}), "")

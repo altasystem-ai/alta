@@ -15,7 +15,7 @@ A candidate with a `price` is a paid candidate: `get` refuses it; only `library-
 price cap, monthly cap, spend log) may call purchase(). The core forces requires_purchase=True when price is set.
 Downloaded files are untrusted data: never executed, never unpacked here.
 """
-import json, os, re, shutil, ssl, unicodedata, urllib.parse, urllib.request
+import json, os, re, shutil, ssl, time, unicodedata, urllib.error, urllib.parse, urllib.request
 
 UA = "alta-library-fetch/1.0"  # generic client name: never personal data
 MAX_BYTES = 300 * 1024 * 1024
@@ -111,7 +111,15 @@ def http_get(url, timeout=30, params=None, headers=None):
     if params:
         url += ("&" if "?" in url else "?") + urllib.parse.urlencode(params)
     req = urllib.request.Request(url, headers={"User-Agent": UA, **(headers or {})})
-    return urllib.request.urlopen(req, timeout=timeout, context=ssl.create_default_context())
+    ask = lambda: urllib.request.urlopen(req, timeout=timeout, context=ssl.create_default_context())
+    try:
+        return ask()
+    except urllib.error.HTTPError as e:
+        if e.code != 429:
+            raise
+        wait = e.headers.get("Retry-After") or ""
+        time.sleep(min(int(wait), 10) if wait.isdigit() else 3)   # too many requests: asked once more, a little later
+        return ask()
 
 
 def get_json(url, timeout=30, params=None):
