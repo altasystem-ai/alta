@@ -304,6 +304,20 @@ export function stepsStatus(steps: readonly { status: SessionStepStatus }[]): Se
   return "done";
 }
 
+/** What the page says of the turn that runs, from the items: when the owner's words went, and what came since. */
+export interface TurnWait {
+  /** ISO time of the owner's last words; undefined when no item holds them. */
+  since?: string;
+  /** Nothing of the agent came since: no word, no step. */
+  silent: boolean;
+  /** The session's first turn. */
+  first: boolean;
+}
+export function turnWait(items: readonly SessionItem[]): TurnWait {
+  const i = items.map(x => x.kind).lastIndexOf("owner");
+  return { ...(i >= 0 ? { since: items[i].at } : {}), silent: !items.slice(i + 1).some(x => x.kind === "step" || (x.kind === "agent" && !!x.text)), first: !items.slice(0, Math.max(i, 0)).length };
+}
+
 // ---------------------------------------------------------------- the list
 
 const newest = (a: SessionRow, b: SessionRow) => (a.at < b.at ? 1 : a.at > b.at ? -1 : a.id < b.id ? -1 : 1);

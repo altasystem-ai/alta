@@ -1,8 +1,8 @@
 // Shared by the e2e tests: the two test servers, opening the game, a clean save, calls to the API, the journal of
 // the fake programs. A spec imports `test` and `expect` from here to get the fixtures.
 import { test as base, expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
-import { existsSync, readFileSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 // ALTA_E2E_PORTS=<demo>,<write>[,<flows>[,<setup>]] moves the servers (default 8799,8798; the flows server takes the
 // third value, else the port just below the two: 8797; the setup server the fourth, else two below the flows': 8795),
@@ -23,6 +23,14 @@ export const SERVERS = {
 export type ServerName = keyof typeof SERVERS;
 
 export const headers = (s: ServerName) => ({ "X-Alta-Token": SERVERS[s].token, Origin: SERVERS[s].base, "Content-Type": "application/json" });
+
+/** The main agent named as `agent.render-main` leaves it: OpenClaw's config (the fake's) and the IDENTITY.md the agent reads. */
+export function nameMain(home: string, name: string) {
+  writeFileSync(join(home, ".fake-openclaw-agents.json"), JSON.stringify({ main: name }));
+  const file = join(home, ".openclaw/workspace/IDENTITY.md");
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, `# IDENTITY.md - Who Am I?\n\n- **Name:** ${name}\n`);
+}
 
 /** Opens the game with the token; collects page errors and console errors. */
 export async function openGame(page: Page, s: ServerName = "demo", query = "nointro") {

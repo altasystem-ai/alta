@@ -146,6 +146,11 @@
           "fr": "Tout de suite : le mot de passe du Mac, dans une fenêtre macOS."
         },
         "size": 900,
+        "saves": [
+          {"has": "brew", "size": 550},
+          {"has": "node", "size": 100},
+          {"has": "python3.13", "size": 80}
+        ],
         "minutes": 4
       },
       {
@@ -248,6 +253,9 @@
           ]
         },
         "size": 5200,
+        "saves": [
+          {"has": "qwen3:8b", "size": 5200}
+        ],
         "minutes": 10
       },
       {
@@ -265,6 +273,12 @@
           "team/part-tools"
         ],
         "size": 1000,
+        "saves": [
+          {"has": "ollama", "size": 150},
+          {"has": "ffmpeg", "size": 250},
+          {"has": "whisper-cli", "size": 20},
+          {"has": "restic", "size": 30}
+        ],
         "minutes": 4
       },
       {
@@ -341,6 +355,9 @@
           ]
         },
         "size": 800,
+        "saves": [
+          {"has": "qwen3-embedding:0.6b", "size": 640}
+        ],
         "minutes": 5
       },
       {
@@ -412,8 +429,8 @@
         "id": "voice",
         "icon": "mic",
         "title": {
-          "en": "Voice messages, with whisper.cpp",
-          "fr": "Messages vocaux, avec whisper.cpp"
+          "en": "Transcription of voice messages, with whisper.cpp",
+          "fr": "Transcription des messages vocaux, avec whisper.cpp"
         },
         "why": {
           "en": "Turns speech into text on this Mac, 550 MB",
@@ -473,6 +490,7 @@
       },
       {
         "id": "upkeep",
+        "background": true,
         "icon": "ollama",
         "title": {
           "en": "qwen3:8b, with Ollama",
@@ -492,10 +510,14 @@
           ]
         },
         "size": 5200,
+        "saves": [
+          {"has": "qwen3:8b", "size": 5200}
+        ],
         "minutes": 10
       },
       {
         "id": "upkeep-online",
+        "background": true,
         "icon": "memory",
         "title": {
           "en": "The memory's upkeep",
@@ -522,7 +544,6 @@
       "en": "20 minutes to 1 hour",
       "fr": "20 minutes à 1 heure"
     },
-    "ready": "assistant/part-main",
     "answers": [
       {
         "step": "agents/need-mind",

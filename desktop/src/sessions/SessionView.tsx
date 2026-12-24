@@ -17,6 +17,7 @@ import { SessionPanel, panelFolded, foldPanel } from "./SessionPanel";
 import { useSession } from "./live";
 import { Avatar, Icon, Pick } from "./parts";
 import { t, timeWords } from "./strings";
+import { Working } from "./Working";
 
 type Step = Extract<SessionItem, { kind: "step" }>;
 
@@ -162,6 +163,7 @@ export function SessionView({ lang, source, id }: { lang: Lang; source: Sessions
                 </div>
               </div>
             ))}
+            {running && <Working lang={lang} items={live.items} name={name} />}
             {live.ask && <AskCard lang={lang} ask={live.ask} name={name} busy={busy === "answer"} onAnswer={o => void answer(live.ask!, o)} />}
             {sent.map((words, i) => (
               <div key={i} className="session-owner" data-part="sent">

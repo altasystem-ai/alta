@@ -438,15 +438,16 @@ a closed list is `system.status`, an unknown key `system.key`.
 ## 3c. Setup
 
 ```
-setup: { done: boolean, at?: ISO date, steps: number, left: number }
+setup: { done: boolean, at?: ISO date, steps: number, left: number, behind?: true }
 ```
 
 | Field | Rule |
 |---|---|
 | `steps` | the parts of the system chart's install: its own `parts` whose `when` holds against its release's values (before it is installed, against the defaults of the catalog's system chart) |
 | `left` | those whose condition in the release record ([alta-chart-0.1](alta-chart-0.1.md) §14, `part-<id>`) is not `Ready`; all of them with no release; never more than `steps` |
-| `done` | true once every part was `Ready` at once, and true from then on, whatever drifts later |
+| `done` | true once every part was `Ready` at once and the setup screen waits for no other line of its install (the automations, the voice; [alta-onboarding-0.3](alta-onboarding-0.3.md), `background`), and true from then on, whatever drifts later |
 | `at` | when it was first done; required when `done`, absent otherwise |
+| `behind` | true while an install line nothing waits for still goes on ([alta-onboarding-0.3](alta-onboarding-0.3.md), `background`): the menu says how far it is |
 
 The server keeps the moment in its own state, `~/.local/state/alta/setup.json` (`{ doneAt }`, mode 600), written once,
 the first time it writes a document whose setup is done, and never rewritten (`setupState`, `readSetupDone`). A menu
