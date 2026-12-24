@@ -19,7 +19,9 @@ Command line (the mind step's background download): python3 alta_ollama.py pull 
 Python 3.9 compatible.
 """
 import datetime
+import json
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -263,6 +265,26 @@ def pull(ob, model, log, say=None, env=None):
         time.sleep(pause)
         pause *= 2
     return rc, err
+
+
+def speed(model, tokens=1200, timeout=240):
+    """(tokens read a second, tokens written a second) of `model` on this machine, or None when it did not say. One
+    request of about `tokens` tokens nobody asked before (Ollama keeps what it has read), with the context OpenClaw asks
+    for, so the model stays loaded as the agent uses it. Not over after `timeout` seconds: the most it can be."""
+    words = " ".join(str(random.randrange(10000, 99999)) for _ in range(max(1, tokens // 6)))   # a digit is a token, and the space
+    body = json.dumps({"model": model, "stream": False, "think": False, "options": {"num_ctx": 32768, "num_predict": 24},
+                       "messages": [{"role": "user", "content": f"{words}\nCount from 1 to 10."}]}).encode()
+    req = urllib.request.Request(url() + "/api/chat", data=body, headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            j = json.loads(r.read(1 << 20).decode("utf-8", "replace"))
+        read = j["prompt_eval_count"] / (j["prompt_eval_duration"] / 1e9)
+        return read, j["eval_count"] / (j["eval_duration"] / 1e9)
+    except (TimeoutError, urllib.error.URLError) as e:
+        late = isinstance(e, TimeoutError) or isinstance(getattr(e, "reason", None), TimeoutError)
+        return (tokens / timeout, tokens / timeout) if late else None
+    except (OSError, ValueError, KeyError, TypeError, ZeroDivisionError):
+        return None
 
 
 def ollama_bin():

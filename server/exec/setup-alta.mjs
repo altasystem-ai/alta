@@ -87,6 +87,7 @@ export function stepArgs(mode, a, answersFile = null, secrets = false) {
   if (channel) v.push("--channel", channel);
   if (a.embeddings) v.push("--embeddings", a.embeddings);
   if (a.rerank) v.push("--rerank", a.rerank);
+  if (a.slow) v.push("--slow", a.slow);
   if (a.database) v.push("--database", a.database);
   if (a.part === "tools" && (a.apps !== undefined || a.remote !== undefined)) v.push("--apps", appsOf(a).join(",") || "none");
   if (answersFile) v.push("--answers", answersFile);
@@ -153,6 +154,7 @@ function validate(id, a) {
   const p = argsProblems(id, a);
   if (p.length) return p;
   if (a.embeddings && a.part !== "memory") p.push("embeddings belongs to the memory part");
+  if (a.slow && (a.part !== "mind" || a.model !== "local")) p.push("slow belongs to the mind part, with the model local");
   if (a.rerank && a.part !== "memory") p.push("rerank belongs to the memory part");
   if ((a.apps !== undefined || a.remote !== undefined) && a.part !== "tools") p.push("apps and remote belong to the tools part");
   if (a.database && a.part !== "memory") p.push("database belongs to the memory part");

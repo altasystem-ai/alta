@@ -728,6 +728,77 @@ oc = local_r7(mode="plan")
 t("R7 local plan: nothing written", "config set" not in oc and "onboard" not in oc and not os.path.exists(
   os.path.join(c.home, "provider")), c.show() + oc)
 
+# ====================================================================== R10: a local model's settings, and its speed
+# VM of 16 GB, 2026-12-24: the model read 7 to 19 tokens a second and unloaded after 2 minutes, so the agent never
+# answered while the install said it was ready. The settings are written once, and a slow computer is a need.
+import http.server
+import threading
+
+
+class Ollama(http.server.BaseHTTPRequestHandler):
+    rate, asked = 200.0, []
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        Ollama.asked.append(body)
+        n = 1200
+        out = json.dumps({"prompt_eval_count": n, "prompt_eval_duration": int(n / Ollama.rate * 1e9), "eval_count": 20,
+                          "eval_duration": int(20 / (Ollama.rate / 5) * 1e9)}).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(out)))
+        self.end_headers()
+        self.wfile.write(out)
+
+    def log_message(self, *a):
+        pass
+
+
+srv = http.server.HTTPServer(("127.0.0.1", 0), Ollama)
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+c = Case("local-speed")
+c.fake("openclaw", r"""
+echo "openclaw $*" >> "$HOME/oc.calls"
+case "$1 $2" in
+  "config get") [ "$3" = agents.defaults.model.primary ] && { echo "${FAKE_PRIMARY:-ollama/qwen3:8b}"; exit 0; }
+    grep -qF "config set $3 " "$HOME/oc.kept" 2>/dev/null && { echo kept; exit 0; }; exit 1 ;;
+  "config set") echo "$*" >> "$HOME/oc.kept"; exit 0 ;;
+  "agent exec") printf '{"final":"smoke-ok","ok":true}\n'; exit 0 ;;
+esac
+exit 0
+""")
+R10 = """
+m = M.Machine("{mode}", M.Out("install"), non_interactive=True)
+m.model = "{model}"
+M.r10_inference(m)
+print("NEEDS=" + json.dumps(m.out.needs))
+"""
+def r10(rate=200.0, model="local", mode="apply", **env):
+    Ollama.rate = rate
+    Ollama.asked.clear()
+    p = os.path.join(c.home, "oc.calls")
+    if os.path.exists(p):
+        os.unlink(p)
+    c.run("import json" + R10.format(mode=mode, model=model), env=dict({"ALTA_OLLAMA_URL": f"http://127.0.0.1:{srv.server_port}"}, **env))
+    return read(p)
+oc = r10()
+t("R10 local: fewer tools and a model that stays loaded are set for this provider only; a fast computer goes on",
+  "config set tools.byProvider.ollama {\"deny\":[" in oc and 'config set agents.defaults.models["ollama/qwen3:8b"].params.keep_alive "1h"' in oc
+  and "200 tokens read a second: about" in c.out and "NEEDS=[]" in c.out and "WARN" not in c.out, c.show() + oc)
+t("R10 local: the speed is asked with the context of the agent, a text never asked before",
+  len(Ollama.asked) == 1 and Ollama.asked[0]["options"]["num_ctx"] == 32768 and Ollama.asked[0]["model"] == "qwen3:8b", Ollama.asked)
+oc = r10()
+t("R10 local again: what is set is kept", "config set" not in oc, oc)
+r10(rate=10.0)
+t("R10 local, 10 tokens a second: the need local_slow, with the minutes of a first answer",
+  '"key": "local_slow"' in c.out and '"minutes": 21' in c.out, c.show())
+r10(rate=10.0, ALTA_LOCAL_SLOW="keep")
+t("R10 local, slow and kept by choice: said, no need", "NEEDS=[]" in c.out and "kept, as chosen" in c.out, c.show())
+oc = r10(rate=10.0, model="claude", FAKE_PRIMARY="anthropic/claude-opus-5")
+t("R10 Claude: no setting of a local model, no speed asked", "byProvider" not in oc and not Ollama.asked and "NEEDS=[]" in c.out, c.show() + oc)
+oc = r10(mode="plan")
+t("R10 plan: nothing written, nothing asked", "config set" not in oc and not Ollama.asked, oc)
+srv.shutdown()
+
 # ====================================================================== R7: the mind asked for is followed (the game's "Change")
 # A provider that still answers was kept whatever --model said: from Claude to the local mind, OpenClaw went on
 # thinking with Claude. An explicit choice now moves OpenClaw's default model; nothing asked, the working one stays.

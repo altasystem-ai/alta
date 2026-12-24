@@ -54,13 +54,15 @@ export interface RunView {
     changed?: boolean;
     fails?: { kind?: string; where?: string; text?: string }[];
     steps?: { kind?: string; where?: string; text?: string }[];
-    needs?: { key?: string; question?: string; text?: unknown; human?: string; signin?: string }[];
+    needs?: { key?: string; question?: string; text?: unknown; human?: string; signin?: string; settle?: Settle[] }[];
   };
   undo?: { how: string; available: boolean; by?: string };
 }
 export interface ExecutorRow { id: string; on?: boolean; [k: string]: unknown }
 
 /** What a plan is asked for: a quest step (the server resolves its arguments) or an executor with its arguments. */
+/** One way a person settles what stopped a run: a need of the chart answered otherwise, or the same run with more arguments. */
+export interface Settle { label: { en: string; fr: string }; need?: string; args?: Record<string, unknown> }
 export type Target = { quest: string; step: string; values?: Record<string, unknown> } | { executor: string; args?: Record<string, unknown> };
 
 export class AltaError extends Error {

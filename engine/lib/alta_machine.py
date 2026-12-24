@@ -1184,6 +1184,66 @@ def oc_quick_onboard(m):
     return False
 
 
+# What a model of this computer does without: tools with another way in (`exec` runs programs, `edit` and `write` files,
+# a question is asked in the answer) or that start more turns of the one model there is. Their texts are read before
+# every first answer: 58,000 characters without this, 47,000 with it (OpenClaw 2026.12.20, 2026-12-24).
+LOCAL_DENY = ["apply_patch", "ask_user", "github_read", "github_search", "openclaw", "progress_card", "session_project",
+              "sessions_spawn", "sessions_yield", "subagents", "agents_wait"]
+# How long the model stays in memory after an answer. Ollama keeps what the model has read as long as it is loaded; the
+# service's own 2 minutes (engine/scripts/brain) made it read everything again at almost every question.
+LOCAL_KEEP = "1h"
+
+
+def oc_local_profile(m):
+    """OpenClaw's settings for a model of this computer, each only when unset: the tools it does without
+    (`tools.byProvider.ollama`, which touches no other provider) and how long it stays loaded (the `keep_alive` of its
+    requests). Docs: gateway/config-tools/tool-policy, providers/ollama/recipes."""
+    ref = oc_default_model()
+    if not m.writes or not ref.startswith("ollama/"):
+        return
+    done = []
+    for path, value in (("tools.byProvider.ollama", {"deny": LOCAL_DENY}), (f'agents.defaults.models["{ref}"].params.keep_alive', LOCAL_KEEP)):
+        rc, out, _ = run(["openclaw", "config", "get", path], timeout=60)
+        if rc == 0 and out.strip():
+            continue
+        done.append(append_log_run(["openclaw", "config", "set", path, json.dumps(value, separators=(",", ":")), "--strict-json"],
+                                   m.log, timeout=60) == 0)
+    if done and all(done):
+        m.out.ok("OpenClaw set for a model of this computer: fewer tools to read, and it stays loaded between questions")
+    elif done:
+        m.out.warn("OpenClaw did not accept the settings of a model of this computer: its first answers take longer")
+
+
+# What the main agent reads before its first answer, in tokens: OpenClaw's own words, the engine's blocks, the tools left
+# by LOCAL_DENY (47,000 characters). And the longest a first answer may take before the person is told.
+LOCAL_READS, LOCAL_WRITES, LOCAL_SLOW_S = 12000, 80, 180
+
+
+def local_speed(m):
+    """A model of this computer answers the test question, which is short, long before it can answer as the agent: its
+    speed is measured, and a computer too slow for it is said, for the person to choose (VM of 16 GB, 2026-12-24: 7 to
+    19 tokens a second, no answer in 5 minutes, and the install said it was ready). ALTA_LOCAL_SLOW=keep: chosen."""
+    ref = oc_default_model()
+    if not ref.startswith("ollama/"):
+        return
+    m.out.say("measuring how fast this computer reads with this model")
+    got = OL.speed(ref.split("/", 1)[1])
+    if not got:
+        m.out.warn("the speed of the model could not be measured")
+        return
+    first = LOCAL_READS / got[0] + LOCAL_WRITES / got[1]
+    minutes = max(1, round(first / 60))
+    said = f"{got[0]:.0f} tokens read a second: about {f'{minutes} min' if first >= 60 else f'{first:.0f} s'} before a first answer"
+    if first <= float(env("ALTA_LOCAL_SLOW_S") or LOCAL_SLOW_S):
+        m.out.ok(said)
+    elif env("ALTA_LOCAL_SLOW") == "keep":
+        m.out.warn(f"{said} (kept, as chosen)")
+    else:
+        m.out.need("local_slow", f"this computer is slow for this model: {said}", minutes=minutes,
+                   answer="alta-step mind apply --model claude|codex, or --model local --slow keep")
+        m.out.warn(f"this computer is slow for this model: {said}")
+
+
 def verify_tools(model):
     """The commands the final check looks for. Linux: the distribution's python3 (3.9+), and Homebrew only where it
     is the package manager (the Ubuntu VM run, 2026-12-03, reported 'missing: brew python3.13')."""
@@ -1410,6 +1470,8 @@ def r10_inference(m):
     if m.model == "claude" and m.claude_refusal and not m.oc_live:
         o.warn("inference check not run: Claude refuses to answer (said above)")
         return
+    if m.model == "local":
+        oc_local_profile(m)
     for attempt in (1, 2):
         if oc_answers(m):
             o.ok("the model answers")
@@ -1424,6 +1486,8 @@ def r10_inference(m):
         if attempt == 1 and m.tty.ok:
             o.say("The model did not answer. The OpenClaw setup opens again: choose or re-sign the provider.")
             tty_run(OC_WIZARD, m.tty)
+    if m.openclaw_ok and m.model == "local":
+        local_speed(m)
     if not m.openclaw_ok:
         o.warn("inference check failed: run 'openclaw agent exec \"Reply with exactly: smoke-ok\"' to see why, then re-run this script")
 

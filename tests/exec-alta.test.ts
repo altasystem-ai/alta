@@ -126,6 +126,22 @@ describe("the whole install, part by part, from a virgin machine", () => {
     expect(run.result.words.en).toMatch(/answers are missing/);
   });
 
+  it("mind with a model of this machine too slow: how long a first answer takes, and what a person can choose", async () => {
+    const { stopReason } = await import("../packages/ui-core/src/index");
+    const slow = join(home, ".fake-local-slow");
+    writeFileSync(slow, "12");
+    try {
+      const { run } = await play("setup.alta-apply", { part: "mind", model: "local" });
+      expect(run.state).toBe("failed");
+      expect(run.result.needs.map((n: any) => n.key)).toEqual(["local_slow"]);
+      expect(stopReason(run, "en")).toEqual({ why: expect.stringContaining("about 12 minutes before a first answer"), person: true, settle: [
+        { need: "mind", label: { en: "Choose another AI", fr: "Choisir une autre IA" } }, { args: { slow: "keep" }, label: { en: "Keep this AI", fr: "Garder cette IA" } }] });
+      expect(stopReason(run, "fr").why).toMatch(/environ 12 minutes avant une première réponse/);
+      expect((await play("setup.alta-apply", { part: "mind", model: "local", slow: "keep" })).run.state).toBe("ok");
+      await expect(engine.plan("setup.alta-apply", { part: "mind", model: "claude", slow: "keep" })).rejects.toMatchObject({ status: 400 });
+    } finally { rmSync(slow); }
+  });
+
   it("mind with Claude signed in and its account refused: the reason is said, for a person to settle, no sign-in again", async () => {
     const { stopReason } = await import("../packages/ui-core/src/index");
     const files = [".fake-claude-login", ".fake-claude-refused"].map(f => join(home, f)), had = files.map(f => existsSync(f));
@@ -291,7 +307,7 @@ describe("needs in the game's terms", () => {
     for (const [k, v] of Object.entries(NEEDS) as any) {
       expect(!!(v.input || v.then || v.human || v.retry), k).toBe(true);
       if (v.input) expect(v.input.label.fr, k).toBeTruthy();
-      if (v.text) expect(v.text.fr, k).toBeTruthy();
+      if (v.text) expect((mapNeed({ key: k, question: "q" }) as any).text.fr, k).toBeTruthy();
     }
     expect(mapNeed({ key: "openclaw_onboard", question: "q" }, { model: "codex" }).then).toEqual({ do: "runtime.bind", args: { kind: "mind", provider: "codex" } });
     expect(mapNeed({ key: "openclaw_onboard", question: "q" }, { model: "claude" }).then).toEqual({ do: "runtime.bind", args: { kind: "mind", provider: "claude" } });
