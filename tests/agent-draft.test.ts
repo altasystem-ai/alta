@@ -245,6 +245,10 @@ describe("on the fake runtime", () => {
     expect(existsSync(join(own, "skills/breath/SKILL.md"))).toBe(true);
     expect(readFileSync(join(own, "agents/guide-spirituel/BASE-SOUL.md"), "utf8")).toContain("spirit guide");
     expect(d).toMatchObject({ chart: "guide-spirituel", state: "created" });
+    // The pages the owner opens next say that it is there.
+    const seen = JSON.stringify((await call("GET", "/api/system")).body, null, 1);
+    expect(seen).toContain("guide-spirituel");
+    expect(seen).not.toMatch(/ObjectMissing[^}]*guide-spirituel|guide-spirituel[^}]*ObjectMissing/);
     expect(calls(home).some(c => c.bin === "openclaw" && c.argv.join(" ").includes("guide-spirituel"))).toBe(true);
     expect(await wrote(DRAFT())).toBe("nothing\n");
   }, 60000);
