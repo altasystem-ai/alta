@@ -1,9 +1,9 @@
 {
-  "$comment": "The marketing member of a space: one agent, one recipe per mission (a skill, a flow, a source, an event, a switch). Every write to the site and every spend is a script step after a step the owner answers; the agent itself has no tool that reaches the network.",
+  "$comment": "The marketing of a space: one member who works with the lead, one recipe per mission (a skill, a flow, a source, an event, a switch), and an analyst who reads the Meta ads and answers no other agent. Every write to the site and every spend is a script step after a step the owner answers; the member who answers the lead has no tool that reaches the network.",
   "schema": "alta.chart/0.1",
   "id": "marketing-machine",
-  "version": "0.2.3",
-  "kind": "agent",
+  "version": "0.3.0",
+  "kind": "team",
   "title": {
     "en": "Marketing",
     "fr": "Marketing"
@@ -406,8 +406,8 @@
             "fr": "Un jeton d'accès utilisateur Meta pour le compte publicitaire"
           },
           "hint": {
-            "en": "From Meta's Graph API Explorer, with the permissions ads_mcp_management and ads_read. The marketer gets the read tools only.",
-            "fr": "Depuis l'explorateur de l'API Graph de Meta, avec les autorisations ads_mcp_management et ads_read. Le membre marketing n'a que les outils de lecture."
+            "en": "From Meta's Graph API Explorer, with the permissions ads_mcp_management and ads_read. The ads analyst gets the read tools only.",
+            "fr": "Depuis l'explorateur de l'API Graph de Meta, avec les autorisations ads_mcp_management et ads_read. L'analyste des pubs n'a que les outils de lecture."
           }
         }
       },
@@ -457,14 +457,7 @@
             "knowledge.propose",
             "thread.open",
             "thread.read",
-            "mcp.alta.event_emit",
-            "mcp.meta-ads.ads_get_ad_accounts",
-            "mcp.meta-ads.ads_get_ad_entities",
-            "mcp.meta-ads.ads_insights_performance_trend",
-            "mcp.meta-ads.ads_insights_anomaly_signal",
-            "mcp.meta-ads.ads_insights_advertiser_context",
-            "mcp.meta-ads.ads_insights_industry_benchmark",
-            "mcp.meta-ads.ads_get_opportunity_score"
+            "mcp.alta.event_emit"
           ],
           "deny": [
             "shell.run",
@@ -482,7 +475,6 @@
         "seo-audit",
         "blog-daily",
         "ai-visibility",
-        "ads-review",
         "ads-create"
       ],
       "threads": {
@@ -542,6 +534,61 @@
           "perDay": 10,
           "timeout": "1h"
         }
+      }
+    },
+    {
+      "id": "ads-analyst",
+      "name": {
+        "en": "Ads analyst",
+        "fr": "Analyste des pubs"
+      },
+      "summary": {
+        "en": "Reads the campaigns of the Meta ad account once a week and writes an opinion on each; changes nothing in the account, and takes no request from another agent.",
+        "fr": "Lit les campagnes du compte publicitaire Meta une fois par semaine et donne un avis sur chacune ; ne change rien dans le compte, et ne prend aucune demande d'un autre agent."
+      },
+      "files": [
+        "SOUL.md",
+        "IDENTITY.md",
+        "AGENTS.md"
+      ],
+      "model": "need:mind",
+      "permissions": {
+        "tools": {
+          "allow": [
+            "fs.read",
+            "fs.write",
+            "knowledge.read",
+            "knowledge.search",
+            "knowledge.write",
+            "mcp.alta.event_emit",
+            "mcp.meta-ads.ads_get_ad_accounts",
+            "mcp.meta-ads.ads_get_ad_entities",
+            "mcp.meta-ads.ads_insights_performance_trend",
+            "mcp.meta-ads.ads_insights_anomaly_signal",
+            "mcp.meta-ads.ads_insights_advertiser_context",
+            "mcp.meta-ads.ads_insights_industry_benchmark",
+            "mcp.meta-ads.ads_get_opportunity_score"
+          ],
+          "deny": [
+            "shell.run",
+            "fs.edit",
+            "web.browse",
+            "web.fetch",
+            "web.search",
+            "channel.send",
+            "agent.send",
+            "media.make"
+          ]
+        }
+      },
+      "skills": [
+        "ads-review"
+      ],
+      "when": {
+        "value": "ads-review",
+        "is": [
+          true
+        ]
       }
     }
   ],
@@ -828,6 +875,29 @@
       ]
     },
     {
+      "id": "agent-ads",
+      "do": "agent.create",
+      "args": {
+        "agent": "ads-analyst"
+      },
+      "requires": [
+        "need:mind"
+      ],
+      "undo": "archive",
+      "proof": [
+        {
+          "type": "agent",
+          "id": "ads-analyst"
+        }
+      ],
+      "when": {
+        "value": "ads-review",
+        "is": [
+          true
+        ]
+      }
+    },
+    {
       "id": "flow-seo-audit",
       "do": "flow.add",
       "args": {
@@ -926,7 +996,7 @@
         "flow": "ads-review"
       },
       "requires": [
-        "agent"
+        "agent-ads"
       ],
       "undo": "auto",
       "proof": [

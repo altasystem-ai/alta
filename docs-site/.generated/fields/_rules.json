@@ -1228,7 +1228,7 @@
   "id": "chart.part-os",
   "standard": "chart",
   "space": "protocol",
-  "summary": "The executor runs on none of the listed systems (on some only: a warning, the part is left out on the others), or not hosted where the chart says ok.",
+  "summary": "The executor runs on none of the listed systems (on some only: a warning, the part is left out on the others; none for an optional sign-in), or not hosted where the chart says ok.",
   "anchor": "chart-part-os"
  },
  {
