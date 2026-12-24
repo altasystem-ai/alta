@@ -2649,7 +2649,9 @@ The machine's server reads each chart id from one folder (`pickPlace`, [`core/ch
 Two kinds of chart come with Alta OS and nothing replaces them: Alta OS itself (`engine/`, `agents/`); and, where the
 server runs a checkout, the modules the engine installs (a package, a part `workflow.install`), which are changed in that
 checkout. In the Mac app, the engine runs a module from its copy of Alta OS: before it installs one, the files of the
-version installed are put there, and an update of the app leaves them in place. A new revision of a module whose files
+version installed are put there, and an update of the app leaves them in place. Once the module is removed, the files of
+the version Alta OS carries are put back (with none carried, the module's files go to the archive), unless an installed
+chart still requires it. A new revision of a module whose files
 changed runs its install step again: its check `module` fails until then.
 
 `POST /api/charts/template` says in `from` which folder it reads the chart from, by the name `alta repo list` gives it
