@@ -56,12 +56,12 @@ class Rules(unittest.TestCase):
         self.assertEqual(editions["evening"]["renderings"], ["message"])
 
     def test_choices(self):
-        editions, problems = O.resolve(OUTPUT, head(language="de", maxPages=1, density="dense", renderings=["page"], sections=[
+        editions, problems = O.resolve(OUTPUT, head(title=" Mine ", language="de", maxPages=1, density="dense", renderings=["page"], sections=[
             {"id": "coin", "title": "Coin", "max": 2, "custom": {"type": "facts", "script": "coin"}}, {"id": "todo", "title": "Heute", "max": 3}]))
         self.assertEqual(problems, [])
         e = editions["morning"]
         self.assertEqual([(s["id"], s["title"], s["max"]) for s in e["sections"]], [("coin", "Coin", 2), ("todo", "Heute", 3)])
-        self.assertEqual((e["language"], e["maxPages"], e["density"]), ("de", 1, "dense"))
+        self.assertEqual((e["title"], e["language"], e["maxPages"], e["density"]), ("Mine", "de", 1, "dense"))
 
     def test_refused(self):
         for h, words in [
@@ -69,6 +69,7 @@ class Rules(unittest.TestCase):
             ({"editions": {"noon": {}}}, "there is no edition `noon`"),
             (head(html="<b>"), "`html` is not known"),
             (head(maxPages=3), "maxPages: 3 is not between 1 and 2"),
+            (head(title="x" * 61), "title: 1 to 60 characters"), (head(title="a\nb"), "title: 1 to 60 characters"),
             (head(maxPages=True), "maxPages: True"),
             (head(density="tiny"), "density"),
             (head(renderings=["fax"]), "renderings: fax"),

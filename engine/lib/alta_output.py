@@ -39,7 +39,7 @@ MAX_PREFERENCES = 8000
 MAX_ITEMS, MAX_CHARS = 8, 1200              # of a section that gives none
 CUSTOM = {"max": 3, "maxItems": 8}          # of a chart that says nothing of the owner's own sections
 BLOCK_SECONDS, BLOCK_BYTES = 10, 32 * 1024  # of the program of a section
-TITLE_MAX, ASK_MIN, ASK_MAX = 40, 10, 400
+TITLE_MAX, NAME_MAX, ASK_MIN, ASK_MAX = 40, 60, 10, 400
 MAX_LAYOUTS = 60                            # pages laid out at most while it is cut to fit
 
 # The block types (closed: core/charts/output.ts BLOCK_TYPES says the same, tests/output.test.ts compares them). A field: (kind, required).
@@ -129,11 +129,14 @@ def resolve(output, head, language="en"):
         if not isinstance(mine, dict):
             say("an edition is an object"); mine = {}
         for k in mine:
-            if k not in ("language", "maxPages", "density", "renderings", "sections"):
-                say(f"`{k}` is not known: an edition holds language, maxPages, density, renderings, sections", None, k)
+            if k not in ("title", "language", "maxPages", "density", "renderings", "sections"):
+                say(f"`{k}` is not known: an edition holds title, language, maxPages, density, renderings, sections", None, k)
         lang = mine.get("language", language)
         if not isinstance(lang, str) or not LANGUAGE.match(lang):
             say(f"language: {lang!r} is not a language code such as en or fr", None, "language"); lang = language
+        name_ = mine.get("title")
+        if name_ is not None and not (isinstance(name_, str) and 1 <= len(name_.strip()) <= NAME_MAX and "\n" not in name_):
+            say(f"title: 1 to {NAME_MAX} characters, on one line", None, "title"); name_ = None
         most = page.get("maxPages", 1)
         pages = mine.get("maxPages", most)
         if not whole(pages, 1, most):
@@ -199,7 +202,7 @@ def resolve(output, head, language="en"):
         missing = [r for r in base.get("required", []) if r not in seen]
         for r in missing:
             say(f"{r} cannot be left out of this edition", None, "sections")
-        out[name] = {"title": words(base["title"], lang), "language": lang, "maxPages": pages, "density": density,
+        out[name] = {"title": name_.strip() if name_ else words(base["title"], lang), "language": lang, "maxPages": pages, "density": density,
                      "renderings": list(renderings), "sections": sections, "required": list(base.get("required", [])),
                      "yours": bool(mine)}
     return out, problems

@@ -1649,7 +1649,7 @@ it aloud. Each type has one renderer per rendering, in the engine.
 
 ```json
 { "editions": { "evening": {
-    "language": "fr", "maxPages": 1, "density": "dense", "renderings": ["page", "speech"],
+    "title": "Journal du soir", "language": "fr", "maxPages": 1, "density": "dense", "renderings": ["page", "speech"],
     "sections": [
       { "id": "bitcoin", "title": "Bitcoin", "max": 2, "custom": { "type": "facts", "script": "bitcoin" } },
       "day",
@@ -1658,7 +1658,8 @@ it aloud. Each type has one renderer per rendering, in the engine.
     ] } } }
 ```
 
-Every key is optional; `sections` is the whole list, in order. A section the chart does not have is added with `custom`:
+Every key is optional; `title` names the edition (60 characters at most, one line), on what is made and in the answer of
+`make --json`; `sections` is the whole list, in order. A section the chart does not have is added with `custom`:
 its `type`, and either `ask` (what it says, in 10 to 400 characters, written by the model like the others) or `script`.
 
 **A program for a section** (`script`) is a Python file the owner's agent writes, kept beside the preferences in
@@ -1668,6 +1669,9 @@ files and the network as the agent that wrote it. It is run once for real before
 is saved. When it fails later, its section is left out of that run, the rest is made as usual, and the answer of `make`
 says `REPAIR` with the reason, for the agent to repair it. It belongs to the owner: a new version of the chart does not
 touch it.
+
+**A theme** may rely on this: each section is a `section` with the class `b-<type>` and its id in `data-section`; in a
+`lines` block, each question is `.asked` and the line under it `.rule`.
 
 **Making an edition.** The engine puts these two commands before the message of an automation that names an `edition`.
 

@@ -63,4 +63,4 @@ A chart that makes a page, a message or a speech declares its sections too, so t
 - The chart's page shows what it makes and what is asked of it, to change by hand or by talking about it again, and a way back to the defaults.
 - On a runtime without conversations, none opens. The defaults, the file and the page work the same.
 
-Every rule: [Personalisation](/reference/advanced/specs/alta-chart-0.1#9a-personalisation) in the standard.
+Every rule: [Personalisation](/reference/advanced/specs/alta-chart-0.1#_9a-personalisation) in the standard.
