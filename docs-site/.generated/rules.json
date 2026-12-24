@@ -1460,6 +1460,11 @@
   "summary": "`each` names neither a choices input nor a list written once, by an agent or a script step that comes before; or two steps read each other per different items; or a step of a list sends work back to the step that writes the list."
  },
  {
+  "id": "flow.partial",
+  "space": "protocol",
+  "summary": "`partial` is not `true`, or is on a step that runs per item, or on one that comes right after no step that does."
+ },
+ {
   "id": "flow.when",
   "space": "protocol",
   "summary": "`when` is malformed, or names a required input (always given)."

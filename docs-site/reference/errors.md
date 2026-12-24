@@ -1955,6 +1955,12 @@ The steps' `after` make a cycle.
 
 **Fix:** Run a step per item of a `choices` input or of a name an earlier step writes (its folder holds `items.json`), read per item only from steps of the same `each`, and send work back only to a step of the same list.
 
+### `flow.partial` {#flow-partial}
+
+`partial` is not `true`, or is on a step that runs per item, or on one that comes right after no step that does.
+
+**Fix:** Write `"partial": true` on the step that joins the items (no `each`), with a step that has an `each` in its `after`, or remove it.
+
 ### `flow.when` {#flow-when}
 
 `when` is malformed, or names a required input (always given).

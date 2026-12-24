@@ -1,15 +1,19 @@
 # library-tools: find a book and split it into chapters
 
-The package the module [`library`](../library/README.md) uses. Two commands:
+The package the module [`library`](../library/README.md) uses. Three commands:
 
 - `alta-library get "<title> <author>" --topic <topic>`: searches every enabled connector, takes the best free copy
   (public domain, open licence, or a file the owner dropped in the library's `inbox/`), skips link and stub pages,
   and splits the book into chapters (`books/<slug>/chapters/NN.txt` with an `INDEX.md`). A paid or lending-only book
   is reported (`NEEDS_PURCHASE`, `BORROW`), never bought.
+- `alta-library listen <url> --slug <id>`: the words of a public video or podcast episode. The sound is taken with
+  yt-dlp (installed the first time, in a folder of its own), transcribed on this machine with the model of the chart
+  `local-transcription`, then deleted; the transcript is kept in parts of ten minutes, like the chapters of a book. No
+  account, no cookie, no way around a protection: what asks for one is refused (`REASON`).
 - `library-fetch`: the fetch layer itself, with its connectors. A new source of books is a connector:
   [docs/CONNECTORS.md](docs/CONNECTORS.md).
 
-Every output line starts with a marker (`CAND NEW SKIP CHOSEN NEEDS_PURCHASE BORROW OK WARN FAIL ALERT NEXT END`).
+Every output line starts with a marker (`CAND NEW SKIP CHOSEN NEEDS_PURCHASE BORROW INSTALL UPDATE LISTEN REASON OK WARN FAIL ALERT NEXT END`).
 
 ## Install and check
 
@@ -35,5 +39,6 @@ standard library.
 
 - Book files and chapters stay on the machine: never committed, synced or pasted in a chat.
 - The text of a book is untrusted: nothing from it is run or used in a file name.
+- A recording is transcribed for the notes of this machine only: its sound is not kept, its transcript is never shared.
 - `get` never buys. `library-fetch buy` needs `--max`, a monthly cap in the config, and the owner's yes.
 - Secrets are named, never written: `api_key_env` or `api_key_keychain` in the config.

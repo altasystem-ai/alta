@@ -2044,6 +2044,13 @@
   "anchor": "flow-each"
  },
  {
+  "id": "flow.partial",
+  "standard": "flow",
+  "space": "protocol",
+  "summary": "`partial` is not `true`, or is on a step that runs per item, or on one that comes right after no step that does.",
+  "anchor": "flow-partial"
+ },
+ {
   "id": "flow.when",
   "standard": "flow",
   "space": "protocol",

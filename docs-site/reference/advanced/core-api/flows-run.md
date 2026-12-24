@@ -235,6 +235,23 @@ The instances an instance waits for: per item when both steps run per the same i
 function depsOf(flow: Flow, run: Run, key: string): string[]
 ```
 
+### `isLost` <Badge type="info" text="function" />
+
+An instance that will never be done unless the run is taken up again: it failed, or it waits for one that did.
+
+```ts
+function isLost(flow: Flow, run: Run, key: string): boolean
+```
+
+### `leftOut` <Badge type="info" text="function" />
+
+The items an instance goes without: those of its `partial` join, or of one before it, whose steps failed. Item → why
+(the error of the step that failed). Empty for a run where nothing failed.
+
+```ts
+function leftOut(flow: Flow, run: Run, key: string): Record<string, string>
+```
+
 ### `ready` <Badge type="info" text="function" />
 
 The instances that may start now, in the flow's order.

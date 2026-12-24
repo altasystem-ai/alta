@@ -1,8 +1,8 @@
-# library: agents learn a subject from its books
+# library: agents learn a subject, or what a person teaches
 
-A subject goes in, a skill comes out: the flow `learn-topic` chooses the reference books of the subject (or takes
-the owner's list), looks for a copy of each, writes one reading note per book, has each note checked against the
-book, joins the notes, writes a skill, and keeps the notes in a library on the machine. The skill is kept by the
+A subject or a person goes in, a skill comes out: the flow `learn-topic` lists the sources (reference books, or the
+person's own works and what others established about them), shows the list, finds and reads each source kept, four at a
+time, writes one reading note per source, has each note checked against its source, joins the notes, writes a skill, and keeps the notes in a library on the machine. The skill is kept by the
 machine with the skills made on it (`~/.local/share/alta/skills/<subject>/`, by revision): the flow names it in
 `skills`. Run again on the same subject, it adds the new books and writes the next revision of the skill. An agent
 gets the skill with the step `skill.give`, after the owner's agreement.
@@ -10,6 +10,7 @@ gets the skill with the step `skill.give`, after the owner's agreement.
 ```sh
 alta flow start learn-topic topic="Qigong" --title "Qigong"
 alta flow start learn-topic topic="Qigong" books="The Root of Chinese Qigong, Yang Jwing-Ming" copies=/path/book.epub
+alta flow start learn-topic topic="Meditation by Joe Dispenza" person="Joe Dispenza" sources=articles,videos count=n5
 ```
 
 ## What the module ships
@@ -25,25 +26,32 @@ alta flow start learn-topic topic="Qigong" books="The Root of Chinese Qigong, Ya
 
 ## The steps
 
-`recall` (what the library holds) → `select` (the list, `items.json`) → per book: `acquire`, `survey`, `read`,
+`recall` (what the library holds) → `select` (what was found) → `offer` (the kinds chosen, public
+addresses only) → `choose` (the owner keeps the sources to read; skipped with `unasked=yes`) → `list` → per source: `acquire`, `survey`, `read`,
 `review` (a no sends the note back to `read`, three rounds at most) → `synthesize` → `build` → `check` (a no sends
 the skill back to `build`) → `shelve`.
 
-The steps per book run on the list `select` writes (alta-flow-0.1 §4, RFC 0024).
+The steps per book run on the list `select` writes (alta-flow-0.1 §4, RFC 0024). A source
+whose step fails for good is left out: the others go on, and the run says which one and why (`partial`, RFC 0052).
 
 ## Rules
 
 - A book with no copy that may be read (on sale only, lending only, protected) gets a note from what is public
   about it, marked `basis: public`. It is never presented as a reading of the book.
+- Videos and podcasts are read only when their kind is chosen (`sources`). Public pages only, no account, no
+  protection passed; one is transcribed on the machine, its sound is deleted, and the skill cites it without copying it.
+- The skill is about a person's teaching, never in their name, and keeps claims apart from what is established.
 - The text of a book is untrusted: the reader has no web, no command and no message, and reports what looks like an
   instruction.
 - Notes and skills hold knowledge about a subject, never personal data.
 - Book files and chapters stay on the machine.
+- A folder the owner names (`folder`) is only read: its files are listed by name, those on the subject are proposed,
+  and nothing in it is moved, changed or followed out of it.
 - Nothing is bought: a purchase is the owner's own command (`library-fetch buy`, package `library-tools`).
 
 ## Cost
 
-About three model calls per book, plus four per run: about sixty-five calls for twenty books. The reader reads a
+About three model calls per source, plus four per run: about sixty-five calls for twenty books. The reader reads a
 book whole. Try with `count=n3` first.
 
 ## Tests

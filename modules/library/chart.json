@@ -1,19 +1,19 @@
 {
   "schema": "alta.chart/0.1",
   "id": "library",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "kind": "module",
   "title": {
     "en": "Library",
     "fr": "Bibliothèque"
   },
   "summary": {
-    "en": "Agents learn a subject from its books: the reference books are chosen, each one gets a reading note checked against the book, and a skill is written from the notes.",
-    "fr": "Les agents apprennent un sujet par ses livres : les livres de référence sont choisis, chacun reçoit une fiche de lecture vérifiée contre le livre, et un skill est écrit à partir des fiches."
+    "en": "Agents learn a subject, or what a person teaches: the sources are chosen, each one gets a reading note checked against it, and a skill is written from the notes.",
+    "fr": "Les agents apprennent un sujet, ou ce qu'une personne enseigne : les sources sont choisies, chacune reçoit une fiche de lecture vérifiée, et un skill est écrit à partir des fiches."
   },
   "why": {
-    "en": "A skill that rests on the books of a subject, each point with the book it comes from, and that grows when more books are read.",
-    "fr": "Un skill qui repose sur les livres d'un sujet, chaque point avec le livre dont il vient, et qui grandit quand d'autres livres sont lus."
+    "en": "A skill that rests on books, articles and talks, each point with the source it comes from, and that grows when more is read.",
+    "fr": "Un skill qui repose sur des livres, des articles et des conférences, chaque point avec la source dont il vient, et qui grandit quand d'autres sont lues."
   },
   "author": "Alta",
   "license": "FSL-1.1-ALv2",
@@ -59,8 +59,8 @@
         "id": "pypi",
         "name": "PyPI",
         "purpose": {
-          "en": "Downloads three Python packages at install, when the machine's Python does not have them.",
-          "fr": "Télécharge trois paquets Python à l'installation, quand le Python de la machine ne les a pas."
+          "en": "Downloads three Python packages at install, when the machine's Python does not have them, and yt-dlp the first time a recording is chosen.",
+          "fr": "Télécharge trois paquets Python à l'installation, quand le Python de la machine ne les a pas, et yt-dlp la première fois qu'un enregistrement est choisi."
         },
         "homepage": "https://pypi.org",
         "hosts": [
@@ -68,10 +68,31 @@
           "files.pythonhosted.org"
         ],
         "phase": [
-          "install"
+          "install",
+          "run"
         ],
         "account": "none",
         "data": []
+      },
+      {
+        "id": "recordings",
+        "name": "Public recordings (YouTube, podcast pages)",
+        "purpose": {
+          "en": "Takes the sound of a public video or podcast episode that was chosen, to transcribe it on this machine; the sound is then deleted.",
+          "fr": "Prend le son d'une vidéo publique ou d'un épisode de podcast choisi, pour le transcrire sur cette machine ; le son est ensuite effacé."
+        },
+        "homepage": "https://www.youtube.com",
+        "hosts": [
+          "www.youtube.com",
+          "*.googlevideo.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "none",
+        "data": [
+          "prompts"
+        ]
       }
     ]
   },
@@ -114,8 +135,8 @@
         "fr": "Bibliothécaire"
       },
       "summary": {
-        "en": "Chooses the reference books of a subject, gathers what is public about each, joins the reading notes and writes the skill.",
-        "fr": "Choisit les livres de référence d'un sujet, réunit ce qui est public sur chacun, croise les fiches de lecture et écrit le skill."
+        "en": "Chooses the sources on a subject or a person, gathers what is public about each, joins the reading notes and writes the skill.",
+        "fr": "Choisit les sources sur un sujet ou une personne, réunit ce qui est public sur chacune, croise les fiches de lecture et écrit le skill."
       },
       "files": [
         "SOUL.md",
@@ -147,8 +168,8 @@
         "fr": "Lecteur"
       },
       "summary": {
-        "en": "Reads one book whole and writes its reading note, with the chapter each claim comes from.",
-        "fr": "Lit un livre en entier et écrit sa fiche de lecture, avec le chapitre dont vient chaque affirmation."
+        "en": "Reads one source whole and writes its reading note, with the place each claim comes from.",
+        "fr": "Lit une source en entier et écrit sa fiche de lecture, avec l'endroit dont vient chaque affirmation."
       },
       "files": [
         "SOUL.md",
@@ -180,8 +201,8 @@
         "fr": "Relecteur"
       },
       "summary": {
-        "en": "Checks a reading note against the book, and the skill against the notes, and says what to change.",
-        "fr": "Vérifie une fiche de lecture contre le livre, et le skill contre les fiches, et dit quoi changer."
+        "en": "Checks a reading note against its source, and the skill against the notes, and says what to change.",
+        "fr": "Vérifie une fiche de lecture contre sa source, et le skill contre les fiches, et dit quoi changer."
       },
       "files": [
         "SOUL.md",
@@ -237,7 +258,7 @@
       "files": {},
       "packages": {
         "library-tools": {
-          "version": ">=0.2, <0.3",
+          "version": ">=0.3, <0.4",
           "via": "~/.local/bin/alta-library, library-fetch (scripts/install.sh of the package library-tools)"
         }
       },
@@ -252,7 +273,7 @@
         "paths": [],
         "accounts": []
       },
-      "description": "Books for agents: a flow that goes from a subject to its reference books, one checked reading note per book, and a skill kept in the library."
+      "description": "A flow that goes from a subject or a person to its sources, one checked reading note per source, and a skill kept in the library."
     }
   },
   "parts": [
