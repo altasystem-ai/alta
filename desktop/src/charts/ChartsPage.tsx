@@ -15,6 +15,7 @@ import { currentOf, keptSpace, PICK_SPACE, useCurrentSpace, type SpaceItem } fro
 import { tr, type Lang } from "../i18n/strings";
 import { chartsSource } from "./source";
 import { CatalogUpdate } from "./CatalogUpdate";
+import { Preferences, talkAbout } from "./Preferences";
 import { listIn, nameOf } from "../system/accounts-words";
 import { t as tAccounts } from "../system/strings-accounts";
 import type { ChannelSteps } from "@altasystem/ui";
@@ -195,6 +196,15 @@ export function ChartAdd({ session, lang, source, agent, chart, into }: P & { ch
       s.addEventListener("alta-setup-change", e => {
         const ph = (e as CustomEvent<{ phase: string }>).detail.phase;
         if (ph === "start") { s.begin(); return; }
+        // Once installed, a chart that is personalised goes on in a conversation with its agent (alta-chart §9a): the
+        // page follows it there. No conversation (the runtime has none, it is turned off): the end of any install.
+        if (ph === "done" && c.personalized && !session.demo) {
+          void talkAbout(into?.client ?? session.client, chart).catch(() => undefined).then(to => {
+            if (gone) return;
+            if (to) goTo(to); else if (into) into.done(); else setPhase(ph);
+          });
+          return;
+        }
         if (ph === "done" && into) { into.done(); return; }
         setPhase(ph);
         setWritesOff(!session.demo && s.journey?.get().game?.caps?.setup === false);
@@ -308,6 +318,7 @@ function ChartDetailPage({ session, lang, source, agent, example, chart }: P & {
         {/* What is left to do on it (an install left halfway, a proof that fails): the document's todos, each resumed from here. */}
         {!!todo.length && <TodoRows todo={todo} connections={doc!.connections} lang={lang} />}
         <div className="charts-detail" ref={box} />
+        {!example && !missing && doc && <Preferences client={session.client} chart={chart} lang={lang} agent={agent} />}
       </div>
     </main>
   );

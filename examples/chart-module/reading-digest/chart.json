@@ -1,0 +1,91 @@
+{
+  "schema": "alta.chart/0.1",
+  "id": "reading-digest",
+  "version": "0.1.0",
+  "kind": "module",
+  "title": { "en": "Reading digest", "fr": "Sélection de lecture" },
+  "summary": { "en": "Three things worth reading, every evening.", "fr": "Trois choses à lire, chaque soir." },
+  "author": "Example",
+  "license": "MIT",
+  "price": "free",
+  "origin": "community",
+  "source": {
+    "git": "https://git.example.org/someone/reading-digest",
+    "commit": "3123456789abcdef0123456789abcdef01234567",
+    "sha256": "3123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  "locality": "cloud",
+  "external": {
+    "services": [
+      {
+        "id": "news-sites",
+        "name": "News sites",
+        "phase": ["run"],
+        "hosts": ["example.com"],
+        "account": "none",
+        "data": ["none"],
+        "purpose": { "en": "What the digest is made of is read there.", "fr": "C'est là que la sélection est lue." }
+      }
+    ]
+  },
+  "support": { "platforms": [{ "os": "macos" }, { "os": "linux" }], "hosted": "ok" },
+  "capabilities": ["install"],
+  "needs": { "mind": {} },
+  "values": {
+    "at": { "kind": "text", "label": { "en": "At what time", "fr": "À quelle heure" }, "default": "18:00", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" }
+  },
+  "personalize": { "about": "personalize/about.md" },
+  "output": {
+    "renderings": ["message", "page"],
+    "page": { "size": "A5", "maxPages": 2, "theme": "digest.css" },
+    "sections": {
+      "reads": {
+        "type": "list",
+        "title": { "en": "Worth reading", "fr": "À lire" },
+        "ask": "Things worth reading today. text: the title of the piece; note: in one sentence, why, and where it is.",
+        "max": 6
+      },
+      "idea": {
+        "type": "callout",
+        "title": { "en": "The idea of the day", "fr": "L'idée du jour" },
+        "ask": "The one idea to keep from what was read.",
+        "maxChars": 300
+      }
+    },
+    "editions": {
+      "daily": {
+        "title": { "en": "Reading digest", "fr": "Sélection de lecture" },
+        "sections": ["reads", "idea"],
+        "required": ["reads"],
+        "renderings": ["message"]
+      }
+    },
+    "cut": ["reads"]
+  },
+  "automations": [
+    {
+      "key": "reading-digest",
+      "title": { "en": "Reading digest", "fr": "Sélection de lecture" },
+      "agent": "main",
+      "schedule": { "daily": "$at" },
+      "message": "automations/reading-digest.message.md",
+      "edition": "daily",
+      "spends": "model"
+    }
+  ],
+  "parts": [
+    {
+      "id": "digest",
+      "title": { "en": "The digest of every evening", "fr": "La sélection de chaque soir" },
+      "do": "automation.enable",
+      "args": { "key": "reading-digest" },
+      "requires": ["need:mind"],
+      "undo": "auto",
+      "proof": [{ "type": "automation", "key": "reading-digest", "enabled": true }]
+    }
+  ],
+  "proofs": {
+    "installed": [{ "type": "automation", "key": "reading-digest", "enabled": true }],
+    "ready": [{ "type": "automation", "key": "reading-digest", "enabled": true }]
+  }
+}

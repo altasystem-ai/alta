@@ -756,6 +756,20 @@
   "anchor": "chart-previews"
  },
  {
+  "id": "chart.personalize",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "`personalize` names no .md file of the chart, a file that is empty or longer than 4,000 characters, or an agent that is not the chart's or cannot read and write a file; or it is on a bundle or on a chart installed in a project.",
+  "anchor": "chart-personalize"
+ },
+ {
+  "id": "chart.output",
+  "standard": "chart",
+  "space": "protocol",
+  "summary": "`output` has an unknown key or a missing part, a section of an unknown block type, a list that names a section or a rendering it does not have, a limit out of bounds, a theme that loads something from outside; or an automation's `edition` is not one of its editions, or runs with an agent that cannot write a file and run a command.",
+  "anchor": "chart-output"
+ },
+ {
   "id": "chart.changes",
   "standard": "chart",
   "space": "protocol",

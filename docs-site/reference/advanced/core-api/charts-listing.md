@@ -39,6 +39,8 @@ interface ChartListing {
   /** The icon's file in the chart folder (served by GET /api/charts/file). */
   icon?: string;
   previews: ListedPreview[];
+  /** Once installed, an agent settles in a conversation what the owner wants from it (RFC 0056). */
+  personalized?: true;
   resources?: Resources;
   /** What its parts download is on this machine already (`parts[].downloads`, RFC 0054): the server says it. */
   downloaded?: true;

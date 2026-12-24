@@ -82,11 +82,18 @@ export const CONTEXT_CLOSE = "</session-context>";
  * frame's own closing word is taken out of the context, so that the frame ends where the server ended it.
  */
 export const framedContext = (context: string): string => `${CONTEXT_OPEN}\n${context.split(CONTEXT_CLOSE).join("")}\n${CONTEXT_CLOSE}`;
-/** An owner's text as the runtime replays it, without the framed context that came before it. */
+/**
+ * An owner's text as the runtime replays it, without the framed contexts. One can also stand inside it: a runtime gives
+ * two texts with no answer between them (a turn that failed, then the next) as one.
+ */
 export function withoutContext(text: string): string {
-  if (!text.startsWith(CONTEXT_OPEN)) return text;
-  const end = text.indexOf(CONTEXT_CLOSE);
-  return end < 0 ? text : text.slice(end + CONTEXT_CLOSE.length).replace(/^\s+/, "");
+  let out = text;
+  for (let from = out.indexOf(CONTEXT_OPEN); from >= 0; from = out.indexOf(CONTEXT_OPEN)) {
+    const end = out.indexOf(CONTEXT_CLOSE, from);
+    if (end < 0) break;
+    out = out.slice(0, from) + out.slice(end + CONTEXT_CLOSE.length).replace(/^\s+/, "");
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- the id of a session in a route

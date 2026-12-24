@@ -159,6 +159,29 @@ export interface AltaClient {
   /** The account already connected on the machine a proof names, and whether it answers (read only). */
   trySignin?(proof: { type: string; [k: string]: unknown }): Promise<SigninTried>;
   chartUpdates?(a: { id: string; on: boolean; reason: string }): Promise<{ ok: true; chart: string; version: string; pinned: boolean }>;
+  /** What the owner wants from an installed chart that is personalised (alta-chart §9a), and what it makes with it (§9b). */
+  chartPreferences?(id: string): Promise<ChartPreferences>;
+  /** The owner writes the words themselves (capability install); null: the chart's defaults again, all of it. */
+  chartPreferencesSave?(a: { id: string; text: string | null }): Promise<ChartPreferences>;
+  /** The chart's conversation with its agent, opened when there is none (capability ask). */
+  chartPersonalize?(id: string): Promise<{ session: { id: string; space: string } }>;
+}
+/** What GET and POST /api/charts/preferences answer. */
+export interface ChartPreferences {
+  chart: string; space: string; path: string;
+  /** The owner's words. */
+  text: string;
+  /** Something is kept: else every default applies. */
+  saved: boolean;
+  /** What each edition of its output (§9b) holds now, in its order; absent for a chart that declares none. */
+  editions?: ChartEdition[];
+  /** What no longer holds in a new version of the chart, and was set aside. */
+  notes?: string[];
+}
+export interface ChartEdition {
+  id: string; title: string; yours: boolean; maxPages: number | null; renderings: ("page" | "message" | "speech")[]; language: string;
+  /** `custom`: added for the owner; `script`: its program. */
+  sections: { id: string; title: string; custom: boolean; script: string | null }[];
 }
 /** What POST /api/charts/consent, /api/charts/answer and /api/charts/change answer. */
 export interface ChartAnswered { ok?: boolean; chart?: string; revision?: number; written?: boolean; [k: string]: unknown }
@@ -303,5 +326,8 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
     chartInstall: a => call("POST", "/api/charts/install", a),
     trySignin: proof => call("POST", "/api/system/signins/try", { proof }),
     chartUpdates: ({ id, on, reason }) => call("POST", on ? "/api/charts/unpin" : "/api/charts/pin", on ? { id } : { id, reason }),
+    chartPreferences: id => call("GET", `/api/charts/preferences?id=${enc(id)}`),
+    chartPreferencesSave: a => call("POST", "/api/charts/preferences", a),
+    chartPersonalize: id => call("POST", "/api/charts/personalize", { id }),
   };
 }

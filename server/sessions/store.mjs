@@ -31,6 +31,7 @@ import { agentDirectory } from "../lib/agent-directory.mjs";
 const S = await core("sessions/session.ts");
 const SP = await core("spaces/spaces.ts");
 const PJ = await core("projects/project.ts");
+const G = await core("sessions/goal.ts");
 
 export const SESSIONS_FORMAT = "alta.sessions/0.1";
 const MAX_HELD = 16;
@@ -68,11 +69,11 @@ const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
  *   spaces: { list: () => { id: string }[], instancesOf: (space: string) => any[], systemChart: () => string | null, mainName?: () => { en: string, fr: string } | null,
  *     projectsOf: (space: string) => { id: string, title: string, path: string, context?: object }[] },
  *   git: { summary: (dir: string) => Promise<any>, changes: (dir: string, file?: string) => Promise<any>, forget?: (dir: string) => void },
- *   waiting?: (session: string) => boolean,
+ *   waiting?: (session: string) => boolean, reminder?: (id: string) => Promise<string | undefined>, checked?: (id: string) => Promise<string | undefined>,
  *   graceMs?: number, now?: () => Date, stateFile?: string,
  * }} deps
  */
-export function createSessions({ home, runtime, spaces, git, waiting = () => false, graceMs = 20000, now = () => new Date(), stateFile = join(home, ".local/state/alta/sessions.json") }) {
+export function createSessions({ home, runtime, spaces, git, waiting = () => false, reminder = async () => undefined, checked = async () => undefined, graceMs = 20000, now = () => new Date(), stateFile = join(home, ".local/state/alta/sessions.json") }) {
   /** @type {Map<string, any>} the held sessions, by the runtime's session id */
   const held = new Map();
   let listed = null;   // { at, runtime, rows: RuntimeSession[] }
@@ -296,8 +297,9 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
       try {
         const r = await verb(rt, "session.load", { session: rid, cwd: cwd ?? runtime.locate(rt, rs.agent)?.work ?? home }, lent(h));
         S.closeOpen(h.shown);
-        // The context a first turn was given is the server's, not the owner's words: it is not shown again.
-        for (const i of h.shown.items) if (i.kind === "owner") i.text = S.withoutContext(i.text);
+        // The context a turn was given and the opening text are the server's, not the owner's words: not shown.
+        for (const i of h.shown.items) if (i.kind === "owner") i.text = G.withoutEngineTexts(S.withoutContext(i.text));
+        h.shown.items = h.shown.items.filter(i => i.kind !== "owner" || i.text);
         h.shown.modes = S.modesOf(r.modes);
       } catch (e) {
         h.gone = true;
@@ -323,7 +325,11 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
     };
   };
 
-  async function turn(h, text, context) {
+  /** `quiet`: the text is the engine's, not shown as words of the owner. `done(ok)`: whether the agent answered. */
+  /** @param {any} h @param {string} text @param {string} [context] @param {{ quiet?: boolean, done?: (ok: boolean) => void }} [how] */
+  async function turn(h, text, context, { quiet = false, done } = {}) {
+    let ok = false;
+    const before = h.shown.items.length;
     h.live = true;
     setState(h, "running");
     try {
@@ -333,10 +339,13 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
         const quiet = { ...lent(h), update: () => {} };
         try { await verb(h.runtime, "session.load", { session: h.rid, cwd: h.cwd ?? runtime.locate(h.runtime, h.rs.agent)?.work ?? home }, quiet); h.dead = false; } finally { h.replay = null; }
       }
-      apply(h, S.ownerItem(h.shown, text, iso()));
+      if (!quiet) apply(h, S.ownerItem(h.shown, text, iso()));
+      // A conversation the engine opened for a purpose: each later text goes with what is kept now (core/sessions/goal.ts).
+      context ??= await reminder(S.sessionId(h.rid)).catch(() => undefined);
       const r = await verb(h.runtime, "session.prompt", { session: h.rid, text, ...(context ? { context } : {}) });
       settleAsk(h, CANCELLED);
       apply(h, S.endTurn(h.shown, r.stop !== "cancelled"));
+      ok = h.shown.items.slice(before).some(i => i.kind === "agent" && i.text.trim());
     } catch (e) {
       if (e?.code === "SessionClosed") h.dead = true;
       settleAsk(h, CANCELLED);
@@ -344,10 +353,14 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
       emit(h, "error", { error: S.oneLine(e?.message, 300) || "the runtime did not answer" });
     }
     h.live = false;
+    done?.(ok);
     h.shown.at = iso();
     h.rs = { ...h.rs, at: h.shown.at };
     listed = null;
     if (h.cwd) git.forget?.(h.cwd);
+    // What the agent wrote for the engine is checked here, and the outcome given to it before the owner's next text.
+    const outcome = ok && !h.gone ? await checked(S.sessionId(h.rid)).catch(e => { console.error(`session: a draft was not checked (${e?.message})`); }) : undefined;
+    if (outcome) { void turn(h, G.CHECKED_TEXT, outcome, { quiet: true }); return; }
     const next = h.gone ? undefined : h.queue.shift();
     if (next !== undefined) { void turn(h, next); return; }
     setState(h, null);
@@ -376,24 +389,56 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
       cwd = p.path;
       context = projectContextText(p);
     }
+    return launch(rt, who.name, { cwd, text, context, title: S.titleOfText(text) });
+  }
+
+  /** A new session of the runtime's agent `name`, its first turn started. */
+  async function launch(rt, name, { cwd = null, text, context, title, named = false, ...how }) {
     room();
-    const rs0 = { id: "", agent: who.name };
+    const rs0 = { id: "", agent: name };
     const h = hold(rt, rs0, cwd);
     let r;
-    try { r = await verb(rt, "session.new", { agent: who.name, cwd: cwd ?? runtime.locate(rt, who.name)?.work ?? home }, lent(h)); } catch (e) { throw runtimeFailed(e); }
+    try { r = await verb(rt, "session.new", { agent: name, cwd: cwd ?? runtime.locate(rt, name)?.work ?? home }, lent(h)); } catch (e) { throw runtimeFailed(e); }
     if (typeof r.session !== "string" || !r.session || r.session.length > S.MAX_RUNTIME_SESSION_ID) throw refuse(502, "the runtime gave no session", { reason: "Runtime" });
     const at = iso();
     h.rid = r.session;
-    h.rs = { id: r.session, agent: who.name, at, ...(cwd ? { cwd } : {}) };
+    h.rs = { id: r.session, agent: name, at, ...(cwd ? { cwd } : {}) };
     h.shown.modes = S.modesOf(r.modes);
-    h.shown.title = S.titleOfText(text);
+    h.shown.title = title;
     h.shown.at = at;
     h.opening = Promise.resolve();
     held.set(h.rid, h);
-    try { keep(`${rt}/${h.rid}`, { ...(cwd ? { cwd } : {}), title: h.shown.title, at }); } catch { /* not kept: the row then says what the runtime says */ }
+    try { keep(`${rt}/${h.rid}`, { ...(cwd ? { cwd } : {}), title: h.shown.title, ...(named ? { named } : {}), at }); } catch { /* not kept: the row then says what the runtime says */ }
     listed = null;
-    void turn(h, text, context);
+    void turn(h, text, context, how);
     return { session: (await view(h)).session };
+  }
+
+  /**
+   * A conversation the engine opens with an agent for a purpose (core/sessions/goal.ts; a chart's personalisation, alta-chart
+   * §9a, is one): the agent speaks first, from `context`; `name` is
+   * the agent's in the runtime. `again`: a conversation whose first turn failed, asked again there when it still is.
+   * @param {{ name: string, chart: string, scope: string, title: string, context: string, again?: string, done?: (ok: boolean) => void }} q
+   */
+  async function begin({ name, chart, scope, title, context, again, done }) {
+    const rt = needSupport();
+    if (!directory(rt).of(name)) throw refuse(404, `no agent ${name}`, { reason: "NoAgent" });
+    if (name !== SP.MAIN_AGENT && (runtime.bound(chart, scope) ?? rt) !== rt) throw refuse(409, "unsupported", { reason: "NoSessions" });
+    const h = again && await kept(again) ? await open(again) : null;
+    if (h && !h.state) {
+      clearTimeout(h.timer);
+      void turn(h, G.OPENING_TEXT, context, { quiet: true, done });
+      return { session: (await view(h)).session };
+    }
+    return launch(rt, name, { text: G.OPENING_TEXT, context, title: S.oneLine(title), named: true, quiet: true, done });
+  }
+  /** The row of a session the runtime still has and the owner did not close, or null. */
+  async function kept(id) {
+    const rid = S.runtimeSessionOf(id), rt = support() === "full" ? runtime.machine() : null;
+    if (!rid || !rt) return null;
+    let rs;
+    try { rs = await find(rt, rid); } catch (e) { throw runtimeFailed(e); }
+    return rs && !closedFor(rt, rs) ? rowOf(rt, rs, directory(rt))?.row ?? null : null;
   }
 
   async function send(id, text) {
@@ -516,7 +561,7 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
 
   return {
     agents,
-    support, list, create, send, answer, mode, stop, subscribe, changes, rename, close: shut,
+    support, list, create, begin, held: kept, send, answer, mode, stop, subscribe, changes, rename, close: shut,
     get: async id => { const h = await open(id); const v = await view(h); release(h); return v; },
     closeAll: () => Promise.all([...held.values()].map(close)),
     /** How many sessions are held (tests). */

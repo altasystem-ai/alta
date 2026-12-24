@@ -1,0 +1,362 @@
+#!/usr/bin/env -S /usr/bin/python3 -I
+"""alta-output : what a chart makes, as its author allows and its owner asked (alta-chart-0.1 sections 9a and 9b).
+
+For the agent that settles with the owner what they want:
+  alta-output show <chart>                 what the chart makes now, what may be changed, and the file to write
+  alta-output save <chart> [<draft>]       checks the draft, tries each new program, then keeps it: prints SAVED, or
+                                           NOT SAVED and why (exit 1, nothing changed). Without <draft>, the file that
+                                           `show` names; `-` reads it from the standard input
+
+For the agent that does the work:
+  alta-output start <chart> <edition>      what to write, section by section, and the file to write it in
+  alta-output make <chart> <edition>       checks that file, lays it out, counts the pages, cuts: prints one line per
+                                           rendering (PAGE, MESSAGE, SPEECH and its file), or NOT MADE and why (exit 1)
+      --as-is                              makes it with what is right in it, when it could not be corrected
+
+  --space <id>       the instance of that space      --json   the answer as one JSON object (show, make)
+  --draft            with show, in a conversation where Alta itself saves the draft: without the command to save it
+  --from <folder>    a chart that is not installed, from its folder: to try it while writing it
+
+What the owner wants is kept in ~/.local/share/alta/preferences/[<space>/]<chart>.md, its programs beside it in
+<chart>.blocks/. What is made goes to ~/.local/share/alta/output/[<space>/]<chart>/<date>/. Nothing is sent anywhere.
+Exit 0 done, 1 refused, 2 usage or no such chart. System /usr/bin/python3 (3.9), stdlib only."""
+import datetime
+import json
+import os
+import shutil
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), "lib"))
+import alta_output as O  # noqa: E402
+
+HOME = os.path.expanduser("~")
+LANGUAGES = {"french": "fr", "english": "en"}
+
+
+def fail(text, code=2):
+    print(text, file=sys.stderr)
+    sys.exit(code)
+
+
+def read(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except (OSError, UnicodeDecodeError):
+        return ""
+
+
+def write(path, text):
+    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    tmp = f"{path}.{os.getpid()}.tmp"
+    with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
+def short(path):
+    return "~" + path[len(HOME):] if path.startswith(HOME + os.sep) else path
+
+
+class Chart:
+    def __init__(self, cid, space, folder):
+        if not O.ID.match(cid.split("/")[-1]) or (space and not O.ID.match(space)):
+            fail(f"{cid}: not a chart's id")
+        self.id, self.named = cid, space if space and space != "default" else None
+        record = {}
+        if folder:
+            folder = os.path.abspath(folder)
+        else:
+            state = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.join(HOME, ".local", "state"), "alta")
+            places = [os.path.join(state, "spaces", self.named, "charts", cid)] if self.named else \
+                     [os.path.join(state, "charts", cid), os.path.join(state, "spaces", "default", "charts", cid)]
+            for p in places:
+                try:
+                    record = json.loads(read(os.path.join(p, "release.json")) or "null") or {}
+                except ValueError:
+                    record = {}
+                folder = next((f for f in (record.get("kept"), record.get("folder")) if isinstance(f, str) and os.path.isfile(os.path.join(f, "chart.json"))), None)
+                if folder:
+                    break
+        try:
+            self.chart = json.loads(read(os.path.join(folder, "chart.json"))) if folder else None
+        except ValueError:
+            self.chart = None
+        if not self.chart or self.chart.get("id") != cid:
+            fail(f"{cid} is not installed" + (f" in {self.named}" if self.named else ""))
+        self.folder = folder
+        self.output = self.chart.get("output")
+        render = record.get("render") or {}
+        self.language = LANGUAGES.get(str(render.get("language", "")).lower(), "en")
+        self.zone = render.get("timezone")
+        share = os.path.join(HOME, ".local", "share", "alta")
+        sub = [self.named] if self.named else []
+        self.path = os.path.join(share, "preferences", *sub, cid + ".md")
+        self.blocks = os.path.join(share, "preferences", *sub, cid + ".blocks")
+        self.draft = os.path.join(share, "preferences", *sub, ".drafts", cid + ".md")
+        self.made = os.path.join(share, "output", *sub, cid)
+        self.args = cid + (f" --space {self.named}" if self.named else "")
+        self.head, self.text, self.bad = O.split(read(self.path))
+
+    def settled(self):
+        editions, notes = O.settle(self.output, self.head, self.language)
+        return editions, ([f"set aside: {self.bad}"] if self.bad else []) + notes
+
+    def edition(self, name):
+        if not self.output:
+            fail(f"{self.id} declares no output")
+        editions, notes = self.settled()
+        if name not in editions:
+            fail(f"{name}: there is no such edition; there is: {', '.join(editions)}")
+        return editions[name], notes
+
+    def today(self):
+        now = None
+        if self.zone:
+            try:
+                from zoneinfo import ZoneInfo
+                now = datetime.datetime.now(ZoneInfo(self.zone))
+            except Exception:
+                now = None
+        return (now or datetime.datetime.now()).date()
+
+    def file(self, name, ext):
+        return os.path.join(self.made, self.today().isoformat(), name + ext)
+
+    def theme(self):
+        rel = (self.output.get("page") or {}).get("theme")
+        path = os.path.realpath(os.path.join(self.folder, rel)) if rel else None
+        return read(path).replace("</", "") if path and path.startswith(os.path.realpath(self.folder) + os.sep) else ""
+
+
+def day_words(d, language):
+    if language.startswith("fr"):
+        months = "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split()
+        days = "lundi mardi mercredi jeudi vendredi samedi dimanche".split()
+        return f"{days[d.weekday()]} {d.day}{'er' if d.day == 1 else ''} {months[d.month - 1]} {d.year}"
+    if language.startswith("en"):
+        return f"{d:%A} {d.day} {d:%B %Y}"
+    return d.isoformat()
+
+
+def listed(e):
+    return ", ".join(s["title"] + (" (added)" if s["custom"] else "") for s in e["sections"])
+
+
+def show(c, as_json, by_alta):
+    editions, notes = c.settled() if c.output else ({}, [])
+    if as_json:
+        print(json.dumps({"chart": c.id, "text": c.text, "saved": os.path.isfile(c.path), "notes": notes, "editions": [
+            {"id": k, "title": e["title"], "yours": e["yours"], "maxPages": e["maxPages"] if "page" in e["renderings"] else None, "renderings": e["renderings"],
+             "language": e["language"], "sections": [{"id": s["id"], "title": s["title"], "custom": s["custom"], "script": s["script"]} for s in e["sections"]]} for k, e in editions.items()]}, ensure_ascii=False))
+        return 0
+    print(f"What {O.words(c.chart.get('title'), 'en')} makes for the owner now" + ("." if os.path.isfile(c.path) else ", all of it the chart's defaults: nothing is kept yet."))
+    for n in notes:
+        print(f"  ! {n}")
+    if c.output:
+        o, page = c.output, c.output.get("page") or {}
+        rule = {**O.CUSTOM, "types": list(O.BLOCKS), **(o.get("custom") or {})}
+        for k, e in editions.items():
+            print(f"\nEdition {k} ({e['title']}): {listed(e)}. Language {e['language']}, as {' + '.join(e['renderings'])}"
+                  + (f", {e['maxPages']} page(s) at most" if "page" in e["renderings"] else "") + (f". Cannot be left out: {', '.join(e['required'])}" if e["required"] else ""))
+        print("\nSections the chart offers (id: title, the most items it holds):")
+        for sid, d in o["sections"].items():
+            print(f"  {sid}: {O.words(d.get('title'), c.language)}" + (f", {d.get('max', O.MAX_ITEMS)}" if d["type"] in O.ITEM else ""))
+        first = next(iter(o["editions"]))
+        offered, needed = o["editions"][first]["sections"], o["editions"][first].get("required", [])
+        some = [s for i, s in enumerate(offered) if i < 2 or s in needed]
+        example = {"editions": {first: {"sections": some + ([{"id": "quote", "title": "Quote", "custom": {"type": "text", "ask": "One short quote about patience, with its author."}}] if rule["max"] and "text" in rule["types"] else [])}}}
+        print(f"\nTo change it, write the whole draft to {c.draft}. It has two parts, each optional:"
+              "\n1. between two lines `---`, a JSON object: what is chosen. Only the editions and the keys that change:"
+              f"\n     language (en, fr, ...), renderings ({', '.join(o['renderings'])})"
+              + (f", maxPages (1 to {page.get('maxPages', 1)}), density ({', '.join(page.get('density') or O.DENSITIES[:1])})" if "page" in o["renderings"] else "") + ","
+              "\n     sections: the whole list, in order: the id of a section, or {\"id\", \"title\"?, \"max\"?} to rename or shorten it"
+              "\n2. below it, plain words: the tone, the subjects, what to leave out. Whoever writes it reads them each time.")
+        if rule["max"]:
+            print(f"A section the chart does not have ({rule['max']} at most): {{\"id\", \"title\", \"custom\": {{\"type\", \"ask\"}}}}, type one of {', '.join(rule['types'])}, ask = what it says, in words."
+                  "\nWhen it needs exact data (a price, a count), give \"script\": \"<name>\" instead of ask, and write the Python program "
+                  f"{os.path.join(os.path.dirname(c.draft), c.id + '.blocks')}/<name>.py (standard library only, {O.BLOCK_SECONDS} seconds, no password in it). It prints the JSON of its type:")
+            for t in rule["types"]:
+                print(f"     {t}: {O.SHAPES[t]}")
+        print("Example of a draft:\n" + O.join(example, "Short sentences. No sport."))
+    else:
+        print(f"\nTo change it, write to {c.draft}, in plain words, the whole of what the owner wants. Whoever does the work reads it each time.")
+    now = read(c.path).strip()
+    print(f"Kept now:\n{now}\n" if now else "Kept now: nothing.\n")
+    if not by_alta:
+        print(f"Then run: alta-output save {c.args}\nOnly the answer SAVED means that it is kept.")
+    return 0
+
+
+def save(c, draft):
+    where = c.draft if draft is None else os.path.abspath(os.path.expanduser(draft))
+    raw = sys.stdin.read() if draft == "-" else read(where)
+
+    def refuse(lines):
+        print("NOT SAVED: nothing changed. Correct the draft and save again:")
+        for x in lines:
+            print(f"  - {x}")
+        return 1
+    if not raw.strip():
+        return refuse([f"there is no draft in {where}: write it there first" if draft != "-" else "nothing was given"])
+    if len(raw) > O.MAX_PREFERENCES:
+        return refuse([f"{len(raw)} characters, {O.MAX_PREFERENCES} at most"])
+    head, text, bad = O.split(raw)
+    if bad:
+        return refuse([bad])
+    if head and not c.output:
+        return refuse(["this chart takes plain words only: no head between `---` lines"])
+    editions, problems = O.resolve(c.output, head, c.language) if c.output else ({}, [])
+    if problems:
+        return refuse([O.told(p) for p in problems])
+    # Each program is run once, for real: the draft's, else the one already kept.
+    drafts, wanted, failed = os.path.join(os.path.dirname(c.draft), c.id + ".blocks"), {}, []
+    for k, e in editions.items():
+        for s in e["sections"]:
+            if s["script"]:
+                folder = drafts if os.path.isfile(os.path.join(drafts, s["script"] + ".py")) else c.blocks
+                d, why = O.run_block(folder, s)
+                if why:
+                    failed.append(f"{k}: {s['id']}: {why}" + ("" if os.path.isdir(folder) else f". Write it in {drafts}/"))
+                else:
+                    wanted[s["script"]] = (folder, json.dumps(d, ensure_ascii=False)[:300])
+    if failed:
+        return refuse(failed)
+    for name, (folder, _) in wanted.items():
+        if folder == drafts:
+            write(os.path.join(c.blocks, name + ".py"), read(os.path.join(drafts, name + ".py")))
+    if os.path.isdir(c.blocks):
+        for f in os.listdir(c.blocks):
+            if f[:-3] not in wanted:
+                os.unlink(os.path.join(c.blocks, f))
+        if not os.listdir(c.blocks):
+            os.rmdir(c.blocks)
+    write(c.path, O.join(head, text))
+    if draft is None:
+        os.unlink(where)
+        shutil.rmtree(drafts, ignore_errors=True)
+    print("SAVED. From the next time on:")
+    for k, e in editions.items():
+        print(f"  {k}: {listed(e)}" + ("" if e["yours"] else " (the chart's defaults)"))
+    for name, (_, printed) in wanted.items():
+        print(f"  tried {name}: {printed}")
+    print(f"  words kept: {text}" if text else "  no words kept")
+    return 0
+
+
+def start(c, name):
+    e, notes = c.edition(name)
+    path = c.file(name, ".json")
+    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    print(f"{e['title']}, {day_words(c.today(), e['language'])}. Write it in the language `{e['language']}`.")
+    if c.text:
+        print(f"\nWhat the owner asked for, which comes before anything said elsewhere:\n{c.text}")
+    print("\nWrite the content only, no layout. The sections, each with what it holds:")
+    for s in e["sections"]:
+        if s["script"]:
+            continue
+        limit = f"{s['max']} items at most" if s["max"] else f"{s['maxChars']} characters at most"
+        print(f"  \"{s['id']}\" ({s['title']}): {(s['ask'].rstrip('.') + '. ') if s['ask'] else ''}{limit}. {O.SHAPES[s['type']]}")
+    ready = [s["title"] for s in e["sections"] if s["script"]]
+    if ready:
+        print(f"Not to be written, a program gives them: {', '.join(ready)}")
+    if "speech" in e["renderings"]:
+        print("It is read aloud too: each section may also hold \"say\", the same thing as one would say it.")
+    print(f"Never invent: a section with nothing true to say is left out.\n\nWrite one JSON object, {{\"sections\": {{\"<section>\": ...}}}}, to {path}\nThen run: alta-output make {c.id} {name}" + (f" --space {c.named}" if c.named else ""))
+    for n in notes:
+        print(f"Note: {n}")
+    return 0
+
+
+def make(c, name, as_is, as_json):
+    e, notes = c.edition(name)
+    path, base = c.file(name, ".json"), c.file(name, "")
+    again = f"alta-output make {c.id} {name}" + (f" --space {c.named}" if c.named else "")
+
+    def refuse(lines):
+        if as_json:
+            print(json.dumps({"ok": False, "problems": lines, "notes": notes}, ensure_ascii=False))
+        else:
+            print(f"NOT MADE. Correct {path}, then run again: {again}")
+            for x in lines:
+                print(f"  - {x}")
+            print("When it cannot be corrected, add --as-is: it is made with what is right in it.")
+        return 1
+    if not os.path.isfile(path):
+        return refuse(["the file is not there: `alta-output start` says what to write"])
+    try:
+        doc = json.loads(read(path))
+    except ValueError as x:
+        return refuse([f"it is not JSON: {x}"])
+    kept, problems, said = O.fill(e, doc, c.blocks, as_is)
+    notes = notes + said
+    if problems:
+        return refuse(problems)
+    date, made = day_words(c.today(), e["language"]), {}
+    for ext in (".pdf", ".html", ".message.md", ".speech.txt"):
+        if os.path.exists(base + ext):
+            os.unlink(base + ext)
+    # The message and the speech say everything; only the page is cut to fit.
+    if "message" in e["renderings"]:
+        made["message"] = base + ".message.md"
+        write(made["message"], O.message_text(e, kept, date))
+    if "speech" in e["renderings"]:
+        made["speech"] = base + ".speech.txt"
+        write(made["speech"], O.speech_text(e, kept))
+    if "page" in e["renderings"]:
+        try:
+            made["page"], more = O.lay_out(c.output, e, kept, date, c.theme(), base, as_is)
+        except O.OutputError as x:
+            return refuse([str(x)])
+        notes = notes + more
+    if as_json:
+        print(json.dumps({"ok": True, "title": e["title"], "date": date, "made": made, "notes": notes}, ensure_ascii=False))
+        return 0
+    for k in O.RENDERINGS:
+        if k in made:
+            print(f"{k.upper()} {made[k]}")
+    for n in notes:
+        print(f"  {n}")
+    if any(n.startswith("REPAIR") for n in notes):
+        print(f"The rest is made as usual. Once it is delivered, repair the program ({c.blocks}/): `alta-output show {c.args}` says how.")
+    return 0
+
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0 if argv else 2
+    args, space, folder, flags = [], None, None, set()
+    it = iter(argv)
+    for a in it:
+        if a in ("--space", "--from"):
+            v = next(it, None)
+            if v is None:
+                fail(f"{a} takes a value")
+            if a == "--space":
+                space = v
+            else:
+                folder = v
+        elif a in ("--json", "--as-is", "--draft"):
+            flags.add(a)
+        elif a.startswith("--"):
+            fail(f"{a}: not known. alta-output --help")
+        else:
+            args.append(a)
+    verb, rest = args[0] if args else "", args[1:]
+    if (verb, len(rest)) not in (("show", 1), ("save", 1), ("save", 2), ("start", 2), ("make", 2)):
+        fail("alta-output show|save <chart>, alta-output start|make <chart> <edition>. alta-output --help")
+    os.umask(0o077)
+    c = Chart(rest[0], space, folder)
+    if verb == "show":
+        return show(c, "--json" in flags, "--draft" in flags)
+    if verb == "save":
+        return save(c, rest[1] if len(rest) == 2 else None)
+    if verb == "start":
+        return start(c, rest[1])
+    return make(c, rest[1], "--as-is" in flags, "--json" in flags)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -120,6 +120,8 @@ Chart {
 | `runtime` | runtime id | kind `runtime`: yes; else never | the adapter this chart installs (section 4b, `chart.runtime`) |
 | `main` | `{ name?, requires?, roles? }` | kind `system` only | the runtime's own main agent: described, never created nor removed; the role it holds in the space `default` (section 9, [The main agent](#the-main-agent), `chart.main-kind`, `chart.main-name`, `chart.main-role`) |
 | `knowledge` | `{ blocks?, reads?, writes? }` | no | the knowledge of its space: the blocks of the profile its agents may propose, the blocks they read, the kinds of documents they write; a chart installed per space only (section 9, [alta-knowledge-0.1](alta-knowledge-0.1) §3, `chart.knowledge*`) |
+| `personalize` | `{ about, agent? }` | no | what an agent settles with the owner in a conversation once the chart is installed (section 9a, `chart.personalize`, RFC 0056) |
+| `output` | `{ renderings, page?, sections, editions, cut?, custom?, renamed? }` | no | what it makes, in blocks Alta lays out (section 9b, `chart.output`, RFC 0057) |
 | `mcp` | `{ <server>: McpServer }` | no | the MCP servers it gives its agents, each installed, proven and removed by a generated part (section 10a, `chart.mcp*`) |
 | `extensions` | `{ <app id>: object }` | kind `content`: yes; else no | data for apps, by app id: checked by its app, never run, never widening the chart (section 3a, `chart.extension`) |
 | `connects` | `{ kind, directions? }` | no | the chart connects the machine to something of the owner's: a channel, a source or an account; a module only, never of scope `project`; never listed as a card (section 3c, `chart.connects`, RFC 0031) |
@@ -1331,6 +1333,7 @@ automations: [ {
                                         "role:<role>" in a project chart only (section 3b)
   schedule?: { cron: string, tz: "owner" | IANA } | { daily: "HH:MM" | "$<value>" } | { every: Duration }
   message: "automations/<key>.message.md"
+  edition?: <edition id>                the edition of the chart's `output` it makes (section 9b)
   spends: "none" | "model"              "model": a run may cost a model call
   optional?: true                       installed without it on a runtime that cannot schedule (alta-runtime §5.3)
   when?: When
@@ -1556,6 +1559,166 @@ Rules:
   node of the graph, and a part may require `main`). The chart says which of its parts sets the main agent up (`mind`
   in `alta-os`: the runtime's main agent exists once a mind is set); the engine knows no part id of a chart.
 - The proof is the check `identity` (the runtime's main agent has a name), answered by the bound runtime.
+
+## 9a. Personalisation
+
+A chart is set up at two moments (RFC 0056). **Before the install**, the owner answers what must be fixed for anything to
+run: what to connect (`needs`, section 4a), the fixed choices (`values`, section 4). **After it**, an agent settles with
+them, in a conversation, what they want from it: what a brief talks about, what it leaves out, its tone.
+
+```
+personalize?: {
+  about:  path        a .md file of the chart, 4,000 characters at most, in English
+  agent?: string      an agent of this chart (agents[].id); absent: the machine's main agent
+}
+```
+
+```json
+"personalize": { "about": "personalize/about.md" }
+```
+
+**`about`** is written for the agent, and says three things in plain words: what the chart does by default, what the agent
+should learn from the owner, and what it may offer to try (make a first brief). It lists no fixed question: the agent
+asks in its own words and skips what it already knows. No render mark is replaced in it. A named `agent` allows
+`fs.read` and `fs.write` in its tools: it writes a draft.
+
+**The preferences.** What the owner wants is one file of theirs, `~/.local/share/alta/preferences/<chart id>.md`, or
+`~/.local/share/alta/preferences/<space>/<chart id>.md` for an instance of a space other than `default`. Absent or empty,
+the defaults apply. It is the only source: a chart declares no value for what the conversation settles. It has two parts,
+each optional:
+
+- a **head** between two `---` lines, a JSON object (which is YAML too): the choices within the chart's `output` (section
+  9b). Checked by the engine, read by the engine only;
+- **plain words** below it: the tone, the subjects, what to leave out. Given to the model that does the work.
+
+**The engine keeps it, not the agent.** The agent writes a draft in the file it is given. After each of its answers in that
+conversation, the engine looks for a draft, checks it, tries each new program once, and keeps it or not. It gives the agent the
+outcome in a turn of its own, which is not shown as words of the owner: what changes, or each thing to correct, and then
+nothing has changed. What an agent says it did is no proof, and it needs no other tool than its files.
+
+Anywhere else (another conversation, a channel), an agent does the same with two commands:
+
+```
+alta-output show <chart> [--space <id>]            what is kept, what may be changed, where the draft goes and how it is written
+alta-output save <chart> [<draft>] [--space <id>]  exit 0 SAVED, exit 1 NOT SAVED and why
+```
+
+**The engine**:
+
+- opens the conversation when the release is Ready for the first time, by itself and once, through the session verbs
+  of the runtime ([alta-runtime-0.1](alta-runtime-0.1) §3.5). It gives the agent the `about` text, the draft's
+  file, what it may hold, what is kept and the owner's language; the agent writes first. When that first turn fails, it is tried again in the
+  same conversation, a few times;
+- gives the agent, with each later text of the owner in that conversation, what is kept at that moment, read on the disk;
+- never waits for it: no step of the install plan, no proof and no condition depends on the conversation or on an answer;
+- puts before the message of **each automation of the chart** the instruction to follow the preferences. An automation
+  runs in a session of its own, which knows nothing of the conversation. One that makes an `edition` is told to run
+  `alta-output start` (section 9b), which prints them; any other is told to read the file;
+- says at the consent that the conversation will open, with the agents' model;
+- shows the owner what is kept, wherever the chart is shown: what each edition holds, and the words, which they may change
+  by hand; from there they go back to the conversation, or to the defaults;
+- moves the file and its programs to the archive when the chart is removed. An upgrade or a rollback leaves them as they are.
+
+A runtime whose adapter does not answer the session verbs opens no conversation; everything else holds.
+
+## 9b. Output
+
+What a chart makes for a person (a brief, a digest, a report) is declared in blocks (RFC 0057). The author names the
+sections and sets the limits. The owner's agent chooses within them. Each time, a model fills the blocks with data, and a
+program of the engine does the rest: it checks, lays out, counts the pages and cuts. A chart that sends a plain message
+does not need any of it.
+
+```
+output?: {
+  renderings: ("page" | "message" | "speech")[]      what it can be made as: a PDF, a message, the text to say aloud
+  page?: {                                           given when `page` is one of them, and only then
+    size:     "A4" | "A5" | "Letter"
+    maxPages: 1..10                                  the owner may ask for fewer
+    theme?:   path                                   a .css file of the chart, after Alta's own style; it loads nothing
+    density?: ("comfortable" | "dense")[]            offered, the default first; absent: comfortable
+  }
+  sections: { <id>: {                                1 to 24
+    type:      a block type (below)
+    title:     Text                                  60 characters at most
+    ask?:      string                                what to write there, for the model, in English
+    max?:      1..30                                 the most items (default 8)
+    maxChars?: 20..6000                              the most characters (default 1200), for text and callout
+  } }
+  editions: { <id>: {                                1 to 8: morning, evening
+    title:       Text
+    sections:    <section id>[]                      its sections by default, in order
+    required?:   <section id>[]                      those the owner cannot leave out
+    renderings?: a list among `renderings`           by default all of them
+  } }
+  cut?:     <section id>[]                           the sections that lose items when the page is too long, the first one first
+  custom?:  { max?: 0..8, types?, maxItems? }        the owner's own sections: 3 of any type by default; max 0: none
+  renamed?: { <old id>: <section id> }               a section that changed its id: the owner's choices follow
+}
+```
+
+An automation that makes one of them names it: `"edition": "morning"`. Its message then says what the work is and what to
+do with the result, and nothing of the layout.
+
+**Block types** (closed). The data of a section is one of these; each may also hold `say`, the same thing as one would say
+it aloud. Each type has one renderer per rendering, in the engine.
+
+| `type` | What it holds |
+|---|---|
+| `text` | `{ text }`, paragraphs separated by an empty line |
+| `callout` | `{ text }`, one or two sentences in a frame |
+| `list` | `{ items: [{ text, note?, flag? }] }`, `flag` true when it is urgent |
+| `checklist` | `{ items: [{ text, note? }] }`, a box to tick before each |
+| `timeline` | `{ items: [{ time: "HH:MM", text, note? }] }` |
+| `facts` | `{ items: [{ label, value, note? }] }` |
+| `lines` | `{ items: [{ text }] }`, a question and a line to write the answer on |
+
+**What the owner may change**, in the head of the preferences: everything the author does not forbid.
+
+```json
+{ "editions": { "evening": {
+    "language": "fr", "maxPages": 1, "density": "dense", "renderings": ["page", "speech"],
+    "sections": [
+      { "id": "bitcoin", "title": "Bitcoin", "max": 2, "custom": { "type": "facts", "script": "bitcoin" } },
+      "day",
+      { "id": "questions", "title": "Avant de dormir", "max": 2 },
+      { "id": "quote", "title": "Citation", "custom": { "type": "text", "ask": "One short quote about patience, with its author." } }
+    ] } } }
+```
+
+Every key is optional; `sections` is the whole list, in order. A section the chart does not have is added with `custom`:
+its `type`, and either `ask` (what it says, in 10 to 400 characters, written by the model like the others) or `script`.
+
+**A program for a section** (`script`) is a Python file the owner's agent writes, kept beside the preferences in
+`<chart id>.blocks/<name>.py`. It prints the data of its type, never a layout. It is a hook of the owner's: run by the
+engine's hook runner without a shell, with none of the agent's secrets in its environment, for 10 seconds at most, with the same access to the
+files and the network as the agent that wrote it. It is run once for real before it is saved; when it fails there, nothing
+is saved. When it fails later, its section is left out of that run, the rest is made as usual, and the answer of `make`
+says `REPAIR` with the reason, for the agent to repair it. It belongs to the owner: a new version of the chart does not
+touch it.
+
+**Making an edition.** The engine puts these two commands before the message of an automation that names an `edition`.
+
+```
+alta-output start <chart> <edition>             prints the date, the language, the owner's words, each section with its
+                                                limits and the shape of its data, and the file to write
+alta-output make <chart> <edition> [--as-is]    PAGE, MESSAGE and SPEECH with the file of each; exit 1 NOT MADE and why
+```
+
+- The model writes `{ "sections": { "<id>": <data> } }`. A section with nothing true to say is left out.
+- `make` refuses data that is not of its type, a required section that is missing and a page that cannot be cut enough, and
+  names each one: the model corrects its file and runs it again. `--as-is` makes it with what is right in it, so that the
+  work of the day is never lost.
+- Items past a section's `max` are dropped, a text past its `maxChars` is cut at a word. When the page is longer than its
+  `maxPages`, the last item of the first section of `cut` goes, then the next, down to one item each; then the owner's own
+  sections. The foot of the page says what was cut. The message and the speech keep everything.
+- The page is printed by the browser of the Chrome family the machine has, offline. Without one, the page is HTML and
+  the answer says so.
+- Nothing is sent. What to do with the files is the message's, or the program's that calls `make --json`.
+
+**A new version of the chart** never stops the work. The choices are read against the chart as it is now: a renamed
+section is followed, what no longer holds is set aside and said, on the chart's page and to the agent.
+
+`alta-output show|start|make <chart> --from <folder>` tries a chart from its folder, before it is installed.
 
 ## 10. Package
 
@@ -2496,6 +2659,7 @@ object accepts.
 | `chart.status` | not `ready`, `draft` or `soon` |
 | `chart.soon` | a chart that is `soon` has no `icon` |
 | `chart.previews` | `previews` is empty or holds more than 6, or a file is not a picture or a sound of the chart folder, or too large |
+| `chart.personalize` | `personalize` names no `.md` file of the chart, an empty or too long one, an agent that is not the chart's or cannot read and write files; or it is on a bundle or a chart of scope `project` (section 9a) |
 | `chart.texts` | `title` or `summary` without English and French (the chart's, an agent's `name` and `summary`, a skill's or a proof's `title`) |
 | `chart.connects` | `connects` malformed: an unknown key, a kind outside `channel`, `source`, `account`, no `directions` for a channel or a source, a direction twice or one its kind does not have, any `directions` on an account or a part of the machine, or `connects` on a chart that is not a module or that is of scope `project` (section 3c) |
 | `chart.skill-unlisted` | in a chart with `agents`, a skill of its own (`{ slug, path }`) that no agent lists in its `skills` and no part `workflow.install` installs (section 9) |
