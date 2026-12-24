@@ -89,8 +89,8 @@ work by mistake.
 
 The proof's title: "What happens in the agents' runtime" / « Ce qui se passe dans le runtime des agents ». The repair:
 "Link Alta to OpenClaw" / « Relier Alta à OpenClaw », listed under "Fixed without asking, and reported" in the consent
-step and in `alta template`. The plan card says what the plugin tells, what it holds, and that it never sees the words
-of a conversation.
+step and in `alta template`. The plan card says what the plugin tells, what it holds, and that it keeps no word of a
+conversation.
 
 ## Alternatives
 

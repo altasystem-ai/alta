@@ -3,7 +3,8 @@
 //                         owner's Mac; the command reads the local inventory, without contacting the Gateway)
 //                         and it answers, `openclaw channels status --channel <id> --probe --json` (lib/linked.mjs):
 //                         WhatsApp linked, a bot's token accepted by its service; an account left without a
-//                         WhatsApp Web session, or a token well formed and false, does not count
+//                         WhatsApp Web session, or a token well formed and false, does not count; WhatsApp open to
+//                         others than its owner (`config get channels.whatsapp`, lib/whatsapp.mjs openTo) fails
 //   live: true            and it answers now: a bot's token accepted, a WhatsApp session connected; one that cannot be
 //                         told, or a session that is not connected right now, is unverifiable
 //   paired                configured, and `openclaw pairing list <id> --json` → `requests` is empty (no sender waits)
@@ -15,7 +16,9 @@
 
 import { ask } from "../lib/oc.mjs";
 import { groupMap, routedInMap } from "../exec/channel-group.mjs";
-import { STATUS, linkedOf, liveOf, whyNot } from "../lib/linked.mjs";
+import { STATUS, linkedOf, liveOf, selfOf, whyNot } from "../lib/linked.mjs";
+import { linkState } from "../lib/link.mjs";
+import { openTo } from "../lib/whatsapp.mjs";
 
 const ID = /^[a-z][a-z0-9-]{0,31}$/;
 let memo = { at: 0, p: null };
@@ -42,6 +45,14 @@ export default async function channel(k, env, via = "") {
     if ((!r.ok && !r.out?.trim()) || d?.ok === false) return { status: "fail", detail: `OpenClaw has no default destination yet: automatic messages do not go to ${id}${via}` };
     if (!d || typeof d !== "object") return { status: "unverifiable", detail: `openclaw config get cron.delivery did not answer${via}` };
     if (d.channel !== id || typeof d.to !== "string" || !d.to) return { status: "fail", detail: `OpenClaw sends its automatic messages ${typeof d.channel === "string" ? `to ${d.channel}` : "nowhere set"}, not to ${id}${via}` };
+    // WhatsApp's own destination is the number linked now, never another one (exec/channel-default.mjs).
+    if (id === "whatsapp") {
+      const st = await ask(env.openclaw, ["channels", "status", "--channel", id, "--json"], 30000);
+      let own = null;
+      try { own = selfOf(JSON.parse(st.out)); } catch { /* not JSON: not read */ }
+      if (!own) return { status: "unverifiable", detail: `openclaw channels status did not say which number WhatsApp is linked to${via}` };
+      if (own !== d.to) return { status: "fail", detail: `OpenClaw sends its automatic messages to another number than the one linked${via}` };
+    }
     return { status: "pass", detail: `OpenClaw sends its automatic messages to ${id}${via}` };
   }
   const j = await inventory(env.openclaw);
@@ -56,6 +67,15 @@ export default async function channel(k, env, via = "") {
   if (id === "whatsapp") {
     if (answers === null) return { status: "unverifiable", detail: `openclaw channels status did not say whether WhatsApp is linked${via}` };
     if (!answers) return { status: "fail", detail: `whatsapp is not linked yet (no QR code scanned)${via}` };
+    // Linked to the owner's own number: open to others, their contacts get pairing codes or answers (lib/whatsapp.mjs).
+    const c = await ask(env.openclaw, ["config", "get", "channels.whatsapp", "--json"], 20000);
+    let open;
+    try { const j = JSON.parse(c.out); open = openTo(j?.ok === false ? null : j); } catch { return { status: "unverifiable", detail: `openclaw config get channels.whatsapp did not answer${via}` }; }
+    if (open) return { status: "fail", detail: `whatsapp is open to ${open === "groups" ? "the groups of the number" : "whoever writes to the number"}, not to its owner alone${via}` };
+    // What an agent starts by itself is held by Alta's plugin (plugin/outbound.mjs), in the version that does it.
+    const lock = linkState();
+    if (lock === "stopped") return { status: "unverifiable", detail: `whatsapp: Alta's plugin, which keeps the agents from writing to other people, is not running${via}` };
+    if (lock !== "linked") return { status: "fail", detail: `whatsapp: Alta's plugin, which keeps the agents from writing to other people, is ${lock === "old" ? "an older version" : "not in OpenClaw"}${via}` };
   } else {
     if (answers === null && id === "telegram") return { status: "unverifiable", detail: `openclaw channels status did not say whether ${id} accepts the token${via}` };
     if (answers === 0 && why === "unreachable") return { status: "unverifiable", detail: `${id} could not be reached from this machine: its token is not checked${via}` };

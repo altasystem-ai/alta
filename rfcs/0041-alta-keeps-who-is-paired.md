@@ -33,7 +33,7 @@ directly, "not the other way round".
    (`{ <channel>: { who, at } }`, mode 600) and leaves it out of the run's result. It is not a secret, but it is the
    owner's own identity: never in the machine's document, a log, the run journal or an answer to the page.
 3. **The system chart tells the runtime.** A chart of kind `system` whose channel need is bound to a channel whose
-   person is paired (`telegram`, `slack`, `discord`) generates one part `bind-need-<id>`:
+   owner is known (paired on `telegram`, `slack`, `discord`; the number linked on `whatsapp`) generates one part `bind-need-<id>`:
    `runtime.bind { kind: "channel", provider: "need:<id>", primary: true }`, "Send automatic messages on Telegram",
    after the pairing, proven by the new check state `channel { id, state: "default" }`. The system chart follows the
    machine's default channel (RFC 0040), so changing the default gives it a new revision, and this step runs again
@@ -53,7 +53,11 @@ directly, "not the other way round".
    on that channel; a channel group of a space keeps the runtime's answer alone. The pairing step and its card then
    stay offered until someone is paired through Alta.
 
-7. **The address never reaches a page.** The plan card shows "the person paired" in place of the address, and the
+7. **WhatsApp: the number linked.** It has no pairing code: the owner writes to their own number. The adapter reads that
+   number from the runtime (OpenClaw: `self.e164` of `openclaw channels status --channel whatsapp --json`) each time, so
+   nothing is kept and `to` is not given; automatic messages go to the number's chat with itself. With another number
+   linked, the check `state: "default"` fails until the step runs again.
+8. **The address never reaches a page.** The plan card shows "the person paired" in place of the address, and the
    probe answers only whether the destination is already that one.
 
 ## What does not change
@@ -65,9 +69,6 @@ directly, "not the other way round".
 
 ## Open questions
 
-- **WhatsApp.** It has no pairing code: the owner writes to their own number. Its address would come from the linked
-  device (`channels status`); until then, a WhatsApp default generates no step and automatic messages keep the
-  runtime's own destination.
 - **Alerts.** The engine's alert file still names Telegram or ntfy; it could read the same paired address.
 - **A hosted machine.** `runtime.bind` needs a terminal and a screen (the mind logins), so a hosted machine cannot run
   the channel step yet; the requirement could move to the mind providers alone.

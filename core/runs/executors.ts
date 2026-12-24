@@ -10,7 +10,7 @@
 
 import type { Need, OS } from "../platform/platform";
 import type { CardPhase } from "./card";
-import { type TablePhase, ALTA_PART_PHASES, BACKUP_PHASES, BIND_PHASES, BASE_MAC_PHASES, BASE_PHASES, FRESH_START_PHASES, MODEL_PULL_PHASES, PKG_PHASES, RUNTIME_PHASES, VOICE_PHASES } from "./phases";
+import { type TablePhase, ALTA_PART_PHASES, BACKUP_PHASES, BIND_PHASES, BASE_MAC_PHASES, BASE_PHASES, FRESH_START_PHASES, MODEL_PULL_PHASES, PKG_PHASES, RUNTIME_PHASES, VOICE_PHASES, WHATSAPP_PHASES } from "./phases";
 import type { InputKind } from "./inputs";
 import { HOSTS_PATTERN, SIGNIN_FLOWS, SIGNIN_TOOL_IDS } from "./signin";
 import type { Resources } from "../platform/resources";
@@ -323,8 +323,8 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   { id: "app.open", cap: null, os: ["macos"], hosted: false, writes: false, lock: "none", needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },
   // Telegram and Discord: the bot token typed in the card (standard input), or for Telegram in a Terminal window; Slack:
   // the bot token and the app-level token (`app_token`, Socket Mode) typed in the card; WhatsApp: the channel's own
-  // login (a QR code in a Terminal window). `--token <value>` is never used (argv).
-  { id: "channel.connect", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", net: "run", hosts: CHANNEL_NET_HOSTS, undo: "command", secret: { via: ["tool", "page", "terminal"] },
+  // login (a QR code shown in the page). `--token <value>` is never used (argv).
+  { id: "channel.connect", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", net: "run", hosts: CHANNEL_NET_HOSTS, undo: "command", progress: true, phases: WHATSAPP_PHASES, secret: { via: ["tool", "page", "terminal"] },
     args: { channel: CHANNELS, token: { kind: "secret", required: false }, app_token: { kind: "secret", required: false }, ...TALK_ARGS } },
   { id: "channel.pair-approve", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", undo: "none",
     args: { channel: CHANNELS, code: { kind: "text", max: 16, pattern: "^[A-Za-z0-9][A-Za-z0-9-]{0,15}$" }, ...TALK_ARGS } },

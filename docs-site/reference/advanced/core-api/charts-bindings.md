@@ -45,8 +45,8 @@ resolved by `expandChart`), so a new provider makes it a step to do again. "Conn
 subscription": the runtime's name from its manifest, the rest from the provider's row. Undefined for any other need.
 `primary` (RFC 0028 §4): only a system chart's bind makes the provider the runtime's default model, in its arguments
 and its proof; another chart's lets the runtime think with the provider, its default unchanged. A system chart's
-channel need bound to a channel whose person is paired (RFC 0041) gives the runtime's default destination: after the
-pairing, "Send automatic messages on Telegram", proven by `channel { id: "need:<id>", state: "default" }`.
+channel need bound to a channel whose owner is known (RFC 0041) gives the runtime's default destination: after its
+last sign-in, "Send automatic messages on Telegram", proven by `channel { id: "need:<id>", state: "default" }`.
 
 ```ts
 function bindPart(b: Binding, runtime?: string, after?: string, waits: string[] = [], primary = false): ChartPart | undefined

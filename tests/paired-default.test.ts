@@ -16,11 +16,11 @@ const partOf = (c: Chart, channel: string) =>
   expandChart(c, bind(c, { owner: { mind: "local" }, picked: { channel } }, mac)).parts!.find(p => p.id === "bind-need-channel");
 
 describe("the default destination of automatic messages (RFC 0041)", () => {
-  it("the channels whose person is paired by a code are the ones bound; WhatsApp and the inbox are not", () => {
-    expect(RUNTIME_BOUND_CHANNELS).toEqual(["telegram", "slack", "discord"]);
+  it("the channels whose owner is known are the ones bound (paired by a code, or the linked number); the inbox is not", () => {
+    expect(RUNTIME_BOUND_CHANNELS).toEqual(["telegram", "whatsapp", "slack", "discord"]);
     expect(bindsRuntime(provider("telegram"))).toBe(false);
     expect(bindsRuntime(provider("telegram"), true)).toBe(true);
-    expect(bindsRuntime(provider("whatsapp"), true)).toBe(false);
+    expect(bindsRuntime(provider("whatsapp"), true)).toBe(true);
   });
 
   it("the system chart bound to Telegram: one step after the pairing, proven by channel { state: default }", () => {
@@ -31,12 +31,13 @@ describe("the default destination of automatic messages (RFC 0041)", () => {
       proof: [{ type: "channel", id: "telegram", state: "default" }],
     });
     expect(p.requires).toContain("signin:need-telegram-pair");
+    // WhatsApp has no pairing: after the QR code.
+    expect(partOf(OS, "whatsapp")).toMatchObject({ proof: [{ type: "channel", id: "whatsapp", state: "default" }], requires: expect.arrayContaining(["signin:need-whatsapp"]) });
     expect(partOf(OS, "slack")?.proof).toEqual([{ type: "channel", id: "slack", state: "default" }]);
   });
 
-  it("no step for the inbox, for WhatsApp, or for a chart that is not the system chart", () => {
+  it("no step for the inbox, or for a chart that is not the system chart", () => {
     expect(partOf(OS, "inbox")).toBeUndefined();
-    expect(partOf(OS, "whatsapp")).toBeUndefined();
     expect(partOf(TEAM, "telegram")).toBeUndefined();
   });
 
