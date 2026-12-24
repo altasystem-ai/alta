@@ -11,7 +11,7 @@ export { LANGS, REGISTERS, VARIANTS, WORD_SETS, baseLang, configureStrings, en, 
 export type { HostT, Register, StringKey, StringTables, Strings, WordSet, WordStyle } from "./strings/index";
 
 export { AltaError, SECRETS_COMING, TURNED_OFF, clientOver, createAltaClient } from "./client";
-export type { AltaClient, ChartAnswered, ChartChangePlan, ChartChangeStep, ClientOptions, ExecutorRow, Method, Plan, RunState, RunView, SigninTried, Target, Transport } from "./client";
+export type { AltaClient, ChartAnswered, ChartChangePlan, ChartChangeStep, ClientOptions, ExecutorRow, Method, Plan, RunState, RunView, SecretChecked, SigninTried, Target, Transport } from "./client";
 export {
   AGREEMENT_STATES, PLAN_CARD_STATES, POLL, PROGRESS_STATES, PROOF_STATES, RUN_STATES, activity, activityPhrase, agreementState, canUndo,
   createRunStore, failLines, runPrinted, stopReason, planCardState, planProblems, progressState, proofState, runEffects, runMachine, runNow, windowGone,
@@ -29,7 +29,7 @@ export {
   JOURNEY_STATES, JOURNEY_STEP_STATES, accountsKept, createJourneyStore, evaluateGame, guideInstalls, journey, journeyChainSteps, journeyClient, journeyMachine, proveFromGame, saveAnswers,
 } from "./flows/journey";
 export type { GameAnswer, JourneyE, JourneyOptions, JourneyS, JourneyState, JourneyStep, JourneyStepState, JourneyStoreOptions, JourneyView, JourneyX, SaveAnswer } from "./flows/journey";
-export { ROW_STATES, SETUP_PHASES, answersOf, cardOf, fieldOf, givenAnswer, installClock, nextOf, proposed, questionsOf, runMinutesLeft, readyOf, refOfStep, rowsOf, screensOf, weightOf } from "./flows/screens";
+export { ROW_STATES, SETUP_PHASES, answersOf, cardOf, fieldOf, givenAnswer, installClock, nextOf, proposed, questionsOf, planOf, runMinutesLeft, readyOf, refOfStep, rowsOf, screensOf, weightOf } from "./flows/screens";
 export type { Asked, AskedScreen, GuideScreens, InstallRow, MadeCard, Pace, QuestionScreen, RowView, ScreenAsk, SetupPhase, TimedNow, TimedRow } from "./flows/screens";
 export { RAIL, RAIL_SIZES, SHEET_DETENTS, clampWidth, railMachine, railRead, railSaved, railWidth } from "./flows/rail";
 export type { RailE, RailS, RailSize, SheetDetent } from "./flows/rail";
@@ -100,12 +100,12 @@ export type { AutomationDraft, AutomationGiven, AutomationOne, AutomationRow, Au
 // The sessions of a space: the owner's sessions with the machine's agents, their live stream, what they ask.
 export {
   SESSION_TEXT_MAX, agentKey, agentsOf, fetchStream, recentSessions, sentLeft, sessionCatchUp, sessionEventDecoder, sessionGroups, sessionLive, sessionParts, sessionReduce,
-  sessionsSource, sessionsSourceOver, spaceAgents, stepsStatus, streamRetryMs, waitingSessions,
+  sessionsSource, sessionsSourceOver, spaceAgents, stepsStatus, streamRetryMs, turnWait, waitingSessions,
   SIDE_MAX, homeSessions, openTiles, parsePatch, sessionTail, tilesOf, tilesWith, tilesWithout, writtenPaths,
 } from "./flows/sessions";
 export type {
   SessionAgent, SessionAsk, SessionAskKind, SessionChanges, SessionEvent, SessionGroups, SessionItem, SessionLive, SessionModes, SessionPart, SessionPlanEntry, SessionRow,
-  SessionState, SessionStepStatus, SessionStreamHandlers, SessionTool, SessionView, SessionsPage, SessionsQuery, SessionsSource, StreamTransport,
+  SessionState, SessionStepStatus, SessionStreamHandlers, SessionTool, SessionView, SessionsPage, SessionsQuery, SessionsSource, StreamTransport, TurnWait,
   HomeSessions, PatchHunk, PatchLine,
 } from "./flows/sessions";
 export { activitySource, activitySourceOver, agentTitle, capShare, dayShift, eventTitle } from "./flows/activity";

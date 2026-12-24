@@ -22,7 +22,7 @@
 // An executor file: export default { id | ids, byId?, validate(args) → problems[], probe?(args, env) → { installed?,
 // … }, plan(args, probe, env) → card, run(args, ctx) → result, undo?(args, ctx) → result, where?(args) → { space?,
 // project? } (ids the journal keeps with the run) }, where ctx is { signal, run (the run's id),
-// log(msg, data?), progress(phase, within?), keep(state), state, env, secret(name), capture, card }. `progress` names
+// log(msg, data?), progress(phase, within?), person(fn), keep(state), state, env, secret(name), capture, card }. `progress` names
 // the phase of the card going now and, optionally, how much of it is done (0 to 100); an unknown phase is ignored.
 // `card` is the plan card the player agreed to, as the server made it (read only). `keep` holds what
 // the undo needs, in memory only (never in the journal, never shown to the page); the undo gets it back as
@@ -35,12 +35,17 @@
 // response. The run's log, result and error are scrubbed (the value becomes •••), and every Buffer is zeroed when the
 // run ends. On a hosted machine, only when the machine's public origin is HTTPS (`env.https`).
 //
-// Locks (RFC 0033): a run holds targets while it goes, "machine", "space:<id>" or "project:<space>/<id>", from the
-// table's `lock` and the executor's `where(args)`. An executor without `lock` holds the machine, and the space or the
-// project its `where` names; one with `lock: "project"` holds only the project its `where` names (the machine when
-// `where` names none). Two targets clash when they are the same, or when one is a space and the other a project of that
-// space; a run whose targets clash with those of a run going is refused (409, the run going named), never queued. The
-// agreement is the same for every run: a lock decides when a run may start, never whether it needs the owner's yes.
+// Locks (RFC 0033): a run holds targets while it goes, only what it changes, so several actions go on at once. They come
+// from the table's `lock` and the executor's `where(args)`: "machine" (absent `lock`: the runtime's setup and the
+// machine's programs), "runtime", "programs", one thing of its own (`{ only: "tool" }`: "tool:claude"), "all", and
+// "space:<id>" or "project:<space>/<id>" when `where` names one ("project" holds that one alone). Two targets clash when
+// they are the same, when one holds the other ("all", or "machine" and one of its two parts), or when one is a space and
+// the other a project of that space. A run whose targets clash with those of a run going is refused (409, the run going
+// and its title named) and its plan stays valid: the page says what it waits for and agrees again with the same plan.
+// A wait for a person holds nothing: the executor waits inside `ctx.person(fn)`, which gives the targets back for the time
+// of `fn` and takes them again after it, in its turn. A run that waits for a person (`ctx.person`, or a sign-in) and that
+// no page reads gives way to the same action started again, and is stopped by itself after ABANDON_MS. A lock decides
+// when a run may start, never whether it needs the owner's yes.
 //
 // Recordings (executors with `capture: "audio"`): attach(planId, capture) joins what the page recorded (a checked WAV
 // file, server/lib/audio.mjs) to a plan before its agreement. The run gets it as `ctx.capture` ({ file, bytes,
@@ -93,6 +98,8 @@ export const PLAN_TTL_MS = 5 * 60 * 1000;
 const KEEP_RUNS = 50;
 /** How long a sign-in in the way may go unread before it is stopped, and how long its program has to stop. */
 const UNREAD_MS = 5000, STOP_MS = 10_000;
+/** How long a run that waits for a person goes on with no page reading it, when nothing else needs its place. */
+const ABANDON_MS = 10 * 60 * 1000;
 /** Executors whose caller shows the player exactly what goes out and takes their click as the agreement. */
 const SHOWN_BY_CALLER = new Set(["agent.message"]);
 
@@ -112,12 +119,15 @@ function whereOf(ex, args) {
   } catch { return {}; }
 }
 
-/** The targets a run holds (RFC 0033): the machine unless the table says `lock: "project"` or `"none"`, and what `where` names. */
-export function targetsOf(info, where) {
-  if (info.lock === "none") return [];
+/** The targets a run holds (RFC 0033), from the table's `lock`, its arguments and what `where` names. */
+export function targetsOf(info, where, args) {
+  const { lock } = info;
+  if (lock === "none" || lock === "all") return lock === "all" ? ["all"] : [];
   const named = where.space && where.project ? `project:${where.space}/${where.project}` : where.space ? `space:${where.space}` : null;
-  if (info.lock === "project" && named?.startsWith("project:")) return [named];
-  return named ? ["machine", named] : ["machine"];
+  if (lock === "project" && named?.startsWith("project:")) return [named];
+  const only = lock?.only, value = only ? args?.[only] : undefined;
+  const held = only ? (value === undefined ? only : `${only}:${value}`) : lock === "runtime" || lock === "programs" ? lock : "machine";
+  return named ? [held, named] : [held];
 }
 
 /**
@@ -130,10 +140,11 @@ export function sameSubject(info, a, b) {
     !(Array.isArray(spec) || spec?.kind === "choice") || (a?.[k] ?? null) === (b?.[k] ?? null));
 }
 
-/** Two targets clash: the same, or a space and a project of that space. */
+/** Two targets clash: the same, one that holds the other, or a space and a project of that space. */
 export function clash(a, b) {
   const inSpace = (s, p) => s.startsWith("space:") && p.startsWith(`project:${s.slice(6)}/`);
-  return a === b || inSpace(a, b) || inSpace(b, a);
+  const partOf = (m, p) => m === "all" || (m === "machine" && (p === "runtime" || p === "programs"));
+  return a === b || partOf(a, b) || partOf(b, a) || inSpace(a, b) || inSpace(b, a);
 }
 
 /** What the card says about undoing, from the table (and the executor's own command when it gives one). */
@@ -181,8 +192,8 @@ function missingOf(info, args) {
 /**
  * A run in memory. `args`, `kept` and `secrets` never reach the view or the journal.
  * @typedef {{
- *   id: string, executor: string, state: string, startedAt: string, endedAt?: string, log: any[], ac: AbortController,
- *   args: any, targets: string[], undoOf?: string, undo?: { how: string, can: boolean, by?: string },
+ *   id: string, executor: string, title?: any, state: string, startedAt: string, endedAt?: string, log: any[], ac: AbortController,
+ *   args: any, targets: string[], person?: boolean, undoOf?: string, undo?: { how: string, can: boolean, by?: string },
  *   result?: any, once?: any, progress?: { phase: string, percent: number, at: string }, live?: any, kept?: any,
  *   onInput?: ((buf: Buffer) => any) | null, secrets?: SecretHolder, reads?: number,
  * }} Run
@@ -197,27 +208,34 @@ export function createEngine(env) {
   /** The runs going, each with the targets it holds (`targets`). */
   const active = new Set();
   /** The run going that holds a target clashing with one of `targets`, and that target of ours; or null. */
-  function holder(targets) {
+  function holder(targets, info, args, self) {
     for (const r of active) {
+      if (r === self) continue;
+      // Waiting for a person: it holds nothing, but the same action a second time would undo what that person is doing.
+      if (r.person) { if (!self && r.executor === info.id && sameSubject(info, r.args, args) && targets.length) return { r, target: targets[0] }; continue; }
       const t = targets.find(x => r.targets.some(y => clash(x, y)));
       if (t) return { r, target: t };
     }
     return null;
   }
-  const busy = h => err(409, "a run is already going", { run: h.r.id, target: h.target });
+  // Which action is in the way, in the words of its own card: the page says it while it waits.
+  const busy = h => err(409, "a run is already going", { run: h.r.id, target: h.target, executor: h.r.executor, ...(h.r.title ? { title: h.r.title } : {}) });
+  /** A run nobody but a person can bring to its end: a sign-in, or a wait inside `ctx.person` (a QR code to scan). */
+  const waitsForPerson = r => !!executorInfo(r.executor)?.asks || !!r.person;
+  const abandon = r => { r.log.push({ at: iso(), msg: "stopped: no page shows this action any more" }); r.ac.abort(); };
   /**
-   * A run that asks the person something (`asks`: a sign-in) and that no page reads any more: nobody can answer it, so it
-   * is stopped and its targets are free. A page that shows it reads it every second (`get`); one read while this waits
-   * keeps its place. False: what holds the target is another action, or a sign-in somebody has in front of them.
+   * A run that waits for a person (`waitsForPerson`) and that no page reads any more: nobody can finish it, so it is
+   * stopped and its targets are free. A page that shows it reads it every second (`get`); one read while this waits
+   * keeps its place. False: what holds the target is another action, or one somebody has in front of them.
    */
   async function gaveWay({ r }) {
-    if (!executorInfo(r.executor)?.asks) return false;
+    if (!waitsForPerson(r)) return false;
     const reads = r.reads ?? 0;
     for (const until = Date.now() + (env.unreadMs ?? UNREAD_MS); active.has(r) && Date.now() < until;) {
       if ((r.reads ?? 0) !== reads) return false;
       await new Promise(ok => setTimeout(ok, 100));
     }
-    if (active.has(r)) { r.log.push({ at: iso(), msg: "stopped: no page shows this sign-in any more" }); r.ac.abort(); }
+    if (active.has(r)) abandon(r);
     for (const until = Date.now() + STOP_MS; active.has(r) && Date.now() < until;) await new Promise(ok => setTimeout(ok, 50));
     return !active.has(r);
   }
@@ -328,7 +346,7 @@ export function createEngine(env) {
     delete card.following;
     // The same executor already going on the same targets (its run, or the job it left going): the page follows it,
     // never a silent card. The team of another project is another run, and so is the sign-in of another tool.
-    const targets = targetsOf(info, whereOf(ex, args)).join(" ");
+    const targets = targetsOf(info, whereOf(ex, args), args).join(" ");
     const same = [...runs.values()].reverse().find(r => r.executor === id && !r.undoOf && r.targets.join(" ") === targets && sameSubject(info, r.args, args) &&
       (r.state === "running" || (r.state === "ok" && r.result?.job && jobState(r.result.job)?.running)));
     if (same) card.following = same.id;
@@ -417,19 +435,28 @@ export function createEngine(env) {
   async function start(info, ex, args, work, { wait, undoOf: of, secrets = new SecretHolder(), way, card, tag = null } = {}) {
     // Where it acted (ids only) and what it holds while it goes: checked and taken with no wait in between.
     const where = whereOf(ex, args);
-    const targets = targetsOf(info, where);
+    const targets = targetsOf(info, where, args);
     let h;
-    while ((h = holder(targets)) && await gaveWay(h));
+    while ((h = holder(targets, info, args)) && await gaveWay(h));
     if (h) { secrets.zero(); throw busy(h); }
     const ac = new AbortController();
     // `args` and `kept` stay in memory for the undo: never in the view or the journal.
     /** @type {Run} */
     const r = { id: randomBytes(12).toString("base64url"), executor: info.id, state: "running", startedAt: iso(), log: [], ac, args, targets,
+      ...(card?.title ? { title: card.title } : {}),
       ...(of ? { undoOf: of } : { undo: { how: info.undo ?? "none", can: typeof ex.undo === "function" } }) };
     runs.set(r.id, r);
     // The holder stays reachable for what the player types while the run goes (input()): scrubbed and zeroed with the rest.
     Object.defineProperty(r, "secrets", { value: secrets, enumerable: false });
     active.add(r);
+    // Left by its page with nothing else asking for its place: stopped all the same, once nobody read it for a while.
+    const abandonMs = env.abandonMs ?? ABANDON_MS;
+    let reads = 0, readAt = Date.now();
+    const watch = setInterval(() => {
+      if ((r.reads ?? 0) !== reads || !waitsForPerson(r)) { reads = r.reads ?? 0; readAt = Date.now(); return; }
+      if (Date.now() - readAt >= abandonMs) { clearInterval(watch); abandon(r); }
+    }, Math.min(30_000, Math.max(10, abandonMs / 4)));
+    watch.unref?.();
     const ctx = {
       signal: ac.signal, env, run: r.id,
       log: (msg, data) => { r.log.push({ at: iso(), msg: secrets.scrub(String(msg)).slice(0, 300), ...(data ? { data: secrets.scrub(data) } : {}) }); },
@@ -447,6 +474,16 @@ export function createEngine(env) {
       secret: name => secrets.get(name),
       // What the page shows while the run goes (a plain object of short texts): replaced whole at each call, scrubbed.
       live: state => { r.live = state && typeof state === "object" ? secrets.scrub(state) : undefined; },
+      // A wait for a person: the run's targets are free for the time of `fn`, and taken again after it, in its turn.
+      person: async fn => {
+        r.person = true;
+        try { return await fn(); } finally {
+          for (let said = false; holder(targets, info, args, r) && !ac.signal.aborted; await new Promise(ok => setTimeout(ok, 100))) {
+            if (!said) { said = true; ctx.log("waiting for another action to end"); }
+          }
+          r.person = false;
+        }
+      },
       // An executor whose row says `asks` takes what the player types while it runs: `fn(buffer)` gets a Buffer it
       // zeroes after use, and answers { ok } or { ok: false, error }. One handler at a time.
       onInput: fn => { r.onInput = typeof fn === "function" ? fn : null; },
@@ -466,6 +503,7 @@ export function createEngine(env) {
         r.state = ac.signal.aborted ? "cancelled" : "failed";
         r.result = { ok: false, error: secrets.scrub(String(e?.message ?? e)).slice(0, 300) };
       } finally {
+        clearInterval(watch);
         secrets.zero();
         r.onInput = null; r.live = undefined;
         r.endedAt = iso();
@@ -481,8 +519,8 @@ export function createEngine(env) {
         await journal({ at: r.endedAt, run: r.id, executor: r.executor, ...where, event: of ? "undo-end" : "end", state: r.state, ...(why ? { error: why } : {}) });
         // What the server does once a run ended (the machine's document computed again): it never fails the run.
         // `tag`: what the caller attached to the plan (a chart's part step), with the run's result (scrubbed) when it
-        // ended well; `job`: the job the run left going, if any.
-        try { env.onEnd?.({ executor: r.executor, state: r.state, writes: !!info.writes, ...(r.state === "ok" && !r.undoOf ? { args: r.args } : {}), ...(tag ? { tag, ...(r.state === "ok" ? { result: r.result } : {}) } : {}), ...(r.state === "ok" && r.result?.job ? { job: r.result.job } : {}) }); } catch { /* the caller's hook never fails a run */ }
+        // ended well; `error`: why it failed; `job`: the job the run left going, if any.
+        try { env.onEnd?.({ executor: r.executor, state: r.state, writes: !!info.writes, ...(why ? { error: why } : {}), ...(r.state === "ok" && !r.undoOf ? { args: r.args } : {}), ...(tag ? { tag, ...(r.state === "ok" ? { result: r.result } : {}) } : {}), ...(r.state === "ok" && r.result?.job ? { job: r.result.job } : {}) }); } catch { /* the caller's hook never fails a run */ }
         // The runs that ended first are forgotten, never one that still runs (its page and its cancel need it) nor this one.
         runs.delete(r.id); runs.set(r.id, r);
         for (const [k, old] of [...runs].slice(0, Math.max(0, runs.size - KEEP_RUNS))) if (!active.has(old)) runs.delete(k);
@@ -511,10 +549,11 @@ export function createEngine(env) {
     // `way`: one of the ways the card offered (`ways`), when the player picked another than the first.
     if (way !== undefined && way !== null && !(typeof way === "string" && (p.ways ?? []).includes(way))) throw err(400, "bad way", { problems: ["way must be one the card offers"] });
     const info = executorInfo(p.id), ex = await load(info);
-    const targets = targetsOf(info, whereOf(ex, p.args));
+    const targets = targetsOf(info, whereOf(ex, p.args), p.args);
     let h;
-    while ((h = holder(targets)) && await gaveWay(h));
-    if (h) throw busy(h);
+    while ((h = holder(targets, info, p.args)) && await gaveWay(h));
+    // Agreed to and waiting for its turn: the plan stays valid while the page asks again with it.
+    if (h) { p.expiresAt = Math.max(p.expiresAt, now() + PLAN_TTL_MS); throw busy(h); }
     if (p.used) throw err(409, "plan already used");
     if (!p.capture && typeof ex.needsCapture === "function" && ex.needsCapture(p.args)) throw err(409, "nothing recorded", { problems: ["record first, then agree"] });
     // The secrets last: checked, then held as Buffers from here to the end of the run (zeroed by start()).
@@ -528,6 +567,29 @@ export function createEngine(env) {
     // The recording lives as long as its run: deleted when it ends, whatever the end.
     const { r } = await start(info, ex, p.args, async ctx => { try { return await ex.run(p.args, { ...ctx, capture }); } finally { await discard(capture); } }, { wait, secrets: held, way: way ?? undefined, card: p.card, tag: typeof p.tag === "function" ? p.tag() : p.tag });
     return view(r);
+  }
+
+  /**
+   * Secrets typed in the page, checked before the agreement by the executor's own `checkSecret` (channel.connect: a
+   * bot's token asked to its service). Read only: nothing is planned, run, stored or journaled. The same rules as an
+   * agreement's secrets (takeSecrets, HTTPS on a hosted machine); each Buffer is zeroed at the end. The answer says
+   * by name what the check found, scrubbed of the values.
+   * @param {string} id
+   * @param {any} args
+   * @param {any} secrets
+   */
+  async function checkSecrets(id, args = {}, secrets = undefined) {
+    const { info, ex } = await admit(id, args);
+    checkArgs(info, ex, args);
+    if (typeof ex.checkSecret !== "function") throw err(409, "this action checks no secret", { executor: id });
+    if (env.host.mode === "hosted" && env.https !== true) throw err(400, "bad secrets", { problems: ["a secret is only taken over HTTPS"] });
+    const held = takeSecrets(info, secrets);
+    try {
+      const names = held.names();
+      if (!names.length) throw err(400, "bad secrets", { problems: ["no secret to check"] });
+      const said = await Promise.all(names.map(async k => [k, (await ex.checkSecret(args, k, held.get(k), {})) ?? { answer: "unchecked" }]));
+      return { answers: held.scrub(Object.fromEntries(said)) };
+    } finally { held.zero(); }
   }
 
   /**
@@ -574,7 +636,7 @@ export function createEngine(env) {
     return view(u);
   }
 
-  /** The view of a run. Counted: a sign-in somebody reads keeps its place (`gaveWay`). */
+  /** The view of a run. Counted: a run that waits for a person keeps its place while somebody reads it (`gaveWay`). */
   const get = id => { const r = runs.get(String(id)) ?? null; if (r) r.reads = (r.reads ?? 0) + 1; return view(r); };
   function cancel(id) {
     const r = runs.get(String(id));
@@ -602,5 +664,5 @@ export function createEngine(env) {
     return run(planId, { agree: true, wait: true });
   }
 
-  return { plan, planStep, attach, run, input, undo, get, cancel, list, direct };
+  return { plan, planStep, attach, checkSecrets, run, input, undo, get, cancel, list, direct };
 }

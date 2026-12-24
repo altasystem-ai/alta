@@ -161,7 +161,11 @@ test.describe("on a machine of its own", () => {
     const said = await tool(tokens.director, "knowledge_write", { kind: "owner.said", title: "The interview of Monday", body: "Sourdough bread and a brunch box on Sunday." });
     await tool(tokens.director, "knowledge_propose", { block: "offer", text: "Sourdough bread and pastries, sold in the shop.", why: "Said in the interview of Monday.", from: [said.id] });
   });
-  test.afterAll(() => { server?.kill(); rmSync(home, { recursive: true, force: true }); });
+  // The server gone first: it still writes in its home as it stops.
+  test.afterAll(async () => {
+    if (server && server.exitCode === null) { const gone = new Promise(ok => server!.once("exit", ok)); server.kill(); await gone; }
+    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  });
 
   test("a block written and confirmed, a proposal confirmed, a change declined, a lost race in the server's words", async ({ page }) => {
     test.setTimeout(60_000);

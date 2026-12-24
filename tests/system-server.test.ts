@@ -208,7 +208,8 @@ describe("the server's alta.system/1 document", () => {
     const { r, by } = withConditions({ "part-agent": { state: "Ready", since: at }, "part-schedule": { state: "Failed", reason: "ApplyFailed", since: at, detail: "a line of the program" } });
     expect(r.health).toBe("degraded");
     expect(by["proof/part/schedule"]).toMatchObject({ health: "degraded", reason: "ApplyFailed" });
-    expect(by["proof/part/schedule"].message).toBeUndefined();
+    // Why its run failed goes with it (alta-chart §14, `detail`), on one line.
+    expect(by["proof/part/schedule"].message).toBe("a line of the program");
     expect(by["automation/nightly"]).toMatchObject({ health: "degraded", reason: "ApplyFailed" });
     // A Ready part is not listed, and what it created keeps the health of its proofs.
     expect(by["proof/part/agent"]).toBeUndefined();

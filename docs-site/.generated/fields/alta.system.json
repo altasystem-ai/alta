@@ -631,49 +631,6 @@
      ]
     },
     {
-     "name": "spaces.channels",
-     "anchor": "system-spaces-channels",
-     "depth": 1,
-     "type": "object[]",
-     "required": false,
-     "description": "How the space uses each channel provider, as its file of spaces says it: what for, and its layout.",
-     "bounds": "1 to 8 items"
-    },
-    {
-     "name": "spaces.channels.provider",
-     "anchor": "system-spaces-channels-provider",
-     "depth": 2,
-     "type": "string",
-     "required": true,
-     "description": "The channel provider, such as `telegram`.",
-     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
-    },
-    {
-     "name": "spaces.channels.uses",
-     "anchor": "system-spaces-channels-uses",
-     "depth": 2,
-     "type": "enum[]",
-     "required": true,
-     "description": "What it is used for: `talk` (the agents talk with the owner there), `read` (they read its messages), or both.",
-     "values": [
-      "read",
-      "talk"
-     ],
-     "bounds": "1 to 2 items"
-    },
-    {
-     "name": "spaces.channels.layout",
-     "anchor": "system-spaces-channels-layout",
-     "depth": 2,
-     "type": "enum",
-     "required": false,
-     "description": "How its agents are laid out, for a provider that offers several: `per-person` (one group per person, a topic per agent) or `per-agent` (a private chat per agent, one bot each).",
-     "values": [
-      "per-person",
-      "per-agent"
-     ]
-    },
-    {
      "name": "spaces.projects",
      "anchor": "system-spaces-projects",
      "depth": 1,
@@ -1500,10 +1457,9 @@
      "depth": 2,
      "type": "enum[]",
      "required": true,
-     "description": "What it can be used for: a channel `read` and `talk`, a source `read` and `send`, an account nothing.",
+     "description": "What it can be used for: a source `read` and `send`; a channel, an account or a part of the machine nothing.",
      "values": [
       "read",
-      "talk",
       "send"
      ]
     },
@@ -1516,7 +1472,6 @@
      "description": "What it is used for on this machine, among `can`: empty unless it is connected.",
      "values": [
       "read",
-      "talk",
       "send"
      ]
     },
@@ -1878,7 +1833,8 @@
      "depth": 1,
      "type": "boolean",
      "required": true,
-     "description": "True once every part of the system chart's install was Ready at once; it stays true from then on."
+     "description": "True once every part of the system chart's install was Ready at once and the setup waits for nothing else; it stays true from then on.",
+     "when": "when `behind` is `true`"
     },
     {
      "name": "setup.at",
@@ -1887,7 +1843,8 @@
      "type": "string",
      "required": false,
      "description": "When the setup was first seen done (ISO 8601). Absent while it is not done.",
-     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`",
+     "when": "when `behind` is `true`"
     },
     {
      "name": "setup.steps",
@@ -1896,7 +1853,8 @@
      "type": "integer",
      "required": true,
      "description": "The parts of the system chart's install (those whose condition holds).",
-     "bounds": "at least 0"
+     "bounds": "at least 0",
+     "when": "when `behind` is `true`"
     },
     {
      "name": "setup.left",
@@ -1905,7 +1863,16 @@
      "type": "integer",
      "required": true,
      "description": "Those whose condition is not Ready, counted among steps.",
-     "bounds": "at least 0"
+     "bounds": "at least 0",
+     "when": "when `behind` is `true`"
+    },
+    {
+     "name": "setup.behind",
+     "anchor": "system-setup-behind",
+     "depth": 1,
+     "type": "true",
+     "required": false,
+     "description": "True while an install line nothing waits for (a large download) still goes on."
     },
     {
      "name": "phones",

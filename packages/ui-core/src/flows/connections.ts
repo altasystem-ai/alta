@@ -16,8 +16,8 @@ import type { Text } from "../model";
 export { CONNECTION_KINDS };
 export type { ConnectionKind, ConnectionSigninState, Direction, SystemConnection };
 
-/** The directions a page shows for each kind, in the order it shows them (an account or a part of the machine has none). */
-export const SHOWN_DIRECTIONS: Readonly<Record<ConnectionKind, readonly Direction[]>> = { channel: ["talk", "read"], source: ["read", "send"], account: [], machine: [] };
+/** The directions a page shows for each kind, in the order it shows them (a source only: on a channel the agents read what is sent to them and answer it). */
+export const SHOWN_DIRECTIONS: Readonly<Record<ConnectionKind, readonly Direction[]>> = { channel: [], source: ["read", "send"], account: [], machine: [] };
 /** The groups of a list, in order. */
 export const CONNECTION_GROUPS = ["connected", "available"] as const;
 export type ConnectionGroup = (typeof CONNECTION_GROUPS)[number];

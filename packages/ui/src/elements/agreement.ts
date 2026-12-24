@@ -80,10 +80,12 @@ export class AltaAgreement extends AltaElement {
     const verbKey = VERBS[this.getAttribute("verb") ?? ""] ?? (this.getAttribute("verb")?.startsWith("agree.") ? this.getAttribute("verb") as StringKey : verbOf(s?.plan?.executor));
     // `cta`: the words of the step or of its card ("Start clean"), in place of the executor's verb.
     const verb = this.getAttribute("cta") || this.t(verbKey);
-    const busy = state === "agreeing";
+    const busy = state === "agreeing" || state === "queued";
     const off = state !== "ready";
     const fill = bad === 1 && !empty ? this.t("agree.fillField") : empty && !bad && !empty.dataset.phrase ? this.t("agree.fillField") : empty?.label && !bad ? this.t("agree.fill", { field: empty.dataset.phrase ?? empty.label }) : this.t("agree.fillSome");
-    this.text(action, busy ? this.t("agree.agreeing") : state === "invalid" ? fill : verb);
+    this.text(action, state === "queued" ? this.t("agree.queued.busy") : busy ? this.t("agree.agreeing") : verb);
+    // What is missing is said to a screen reader; the hand is led to the field when the button is pressed.
+    this.attr(action, "aria-description", state === "invalid" ? fill : null);
     // Never removed while it works: disabled for the hand, still reachable and named.
     this.attr(action, "aria-disabled", off ? "true" : null);
     this.attr(action, "aria-busy", busy || s?.state === "planning" ? "true" : null);
@@ -104,17 +106,27 @@ export class AltaAgreement extends AltaElement {
     }
     let note: HTMLElement | null = null;
     const noteKey: StringKey | null =
-      state === "refused" ? (s?.refusal === "busy" ? "agree.refused.busy" : s?.refusal === "capability" ? "agree.refused.capability" : "agree.refused")
+      state === "refused" ? (s?.refusal === "capability" ? "agree.refused.capability" : "agree.refused")
       : state === "declined" ? "agree.declined"
       : s?.secretsComing ? "secret.unavailable"
       // The plan is still being read (a busy machine can take a while): said, never a silent greyed button.
       : s?.state === "planning" ? "agree.preparing" : null;
-    if (noteKey) { note = this.node("note", "p", "note", state === "refused" ? { role: "alert" } : noteKey === "agree.preparing" ? { role: "status" } : {}); this.text(note, this.t(noteKey)); }
+    // Another action goes first: named, waited for, then this one starts by itself (the run store asks again).
+    if (state === "queued") {
+      const action = s?.holder?.title ? textOf(s.holder.title, this.langOf) : "";
+      note = this.node("note", "p", "note", { role: "status" });
+      this.text(note, action ? this.t("agree.queued", { action }) : this.t("agree.queued.some"));
+    } else if (noteKey) { note = this.node("note", "p", "note", state === "refused" ? { role: "alert" } : noteKey === "agree.preparing" ? { role: "status" } : {}); this.text(note, this.t(noteKey)); }
     let again: HTMLButtonElement | null = null;
     if (state === "refused" || state === "declined") {
-      again = this.button("again", "again", () => this.storeOf?.send({ type: "plan" }));
+      again = this.button("again", "again", () => this.storeOf?.send({ type: state === "refused" ? "retry" : "plan" }));
       this.data("variant", "quiet", again);
       this.text(again, state === "declined" ? verb : this.t("run.retry"));
+    }
+    if (state === "queued") {
+      again = this.button("again", "again", () => this.storeOf?.send({ type: "stop" }));
+      this.data("variant", "quiet", again);
+      this.text(again, this.t("agree.queued.stop"));
     }
     const showAction = state !== "refused" && state !== "declined";
     this.root([...(this.slotted("before-action") ?? []), showAction ? action : null, again, alternative, decline, note, ...(this.slotted("legal") ?? [])]);

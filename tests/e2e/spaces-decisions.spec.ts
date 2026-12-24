@@ -196,7 +196,11 @@ test.describe("on a machine of its own", () => {
     const d = await get("/api/flows/weekly-posts/digests");
     expect((await post("/api/flows/weekly-posts/approve", { files: d.files })).status).toBe(200);
   });
-  test.afterAll(() => { server?.kill(); rmSync(home, { recursive: true, force: true }); });
+  // The server gone first: it still writes in its home as it stops.
+  test.afterAll(async () => {
+    if (server && server.exitCode === null) { const gone = new Promise(ok => server!.once("exit", ok)); server.kill(); await gone; }
+    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  });
 
   test("all decisions read even when the file was written without waiting (an earlier version): the server builds it again", async ({ page }) => {
     const errors = errorsOf(page);

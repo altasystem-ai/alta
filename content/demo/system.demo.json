@@ -13,8 +13,7 @@
     { "kind": "embeddings", "provider": "ollama", "follow": [{ "instance": "machine/alta-os", "need": "embeddings", "provider": "ollama" }], "own": [] }
   ],
   "spaces": [
-    { "id": "default", "title": "This machine", "sync": "synced", "health": "healthy", "roles": { "lead": { "chart": "alta-os", "agent": "main" } },
-      "channels": [{ "provider": "telegram", "uses": ["talk"], "layout": "per-person" }] },
+    { "id": "default", "title": "This machine", "sync": "synced", "health": "healthy", "roles": { "lead": { "chart": "alta-os", "agent": "main" } } },
     {
       "id": "bakery", "title": "Corner Bakery", "sync": "synced", "health": "healthy",
       "roles": { "lead": { "chart": "team-lead", "agent": "director" } },
@@ -792,11 +791,11 @@
     }
   ],
   "connections": [
-    {"id":"provider/telegram","kind":"channel","provider":"telegram","title":{"en":"Telegram","fr":"Telegram"},"directions":{"can":["talk","read"],"uses":["talk"]},"status":"connected","health":"healthy","from":"setup","usedBy":["default/core-agents","machine/alta-os","machine/briefing"]},
-    {"id":"provider/whatsapp","kind":"channel","provider":"whatsapp","title":{"en":"WhatsApp","fr":"WhatsApp"},"directions":{"can":["talk","read"],"uses":[]},"status":"available","usedBy":[]},
-    {"id":"provider/slack","kind":"channel","provider":"slack","title":{"en":"Slack","fr":"Slack"},"directions":{"can":["talk","read"],"uses":[]},"status":"available","usedBy":[]},
-    {"id":"provider/discord","kind":"channel","provider":"discord","title":{"en":"Discord","fr":"Discord"},"directions":{"can":["talk","read"],"uses":[]},"status":"available","usedBy":[]},
-    {"id":"provider/inbox","kind":"channel","provider":"inbox","title":{"en":"The local inbox","fr":"La boîte de réception locale"},"detail":{"en":"On this machine: nothing leaves it.","fr":"Sur cette machine : rien n'en sort."},"directions":{"can":["talk"],"uses":[]},"status":"available","usedBy":[]},
+    {"id":"provider/telegram","kind":"channel","provider":"telegram","title":{"en":"Telegram","fr":"Telegram"},"directions":{"can":[],"uses":[]},"status":"connected","health":"healthy","from":"setup","usedBy":["default/core-agents","machine/alta-os","machine/briefing"]},
+    {"id":"provider/whatsapp","kind":"channel","provider":"whatsapp","title":{"en":"WhatsApp","fr":"WhatsApp"},"directions":{"can":[],"uses":[]},"status":"available","usedBy":[]},
+    {"id":"provider/slack","kind":"channel","provider":"slack","title":{"en":"Slack","fr":"Slack"},"directions":{"can":[],"uses":[]},"status":"available","usedBy":[]},
+    {"id":"provider/discord","kind":"channel","provider":"discord","title":{"en":"Discord","fr":"Discord"},"directions":{"can":[],"uses":[]},"status":"available","usedBy":[]},
+    {"id":"provider/inbox","kind":"channel","provider":"inbox","title":{"en":"The local inbox","fr":"La boîte de réception locale"},"detail":{"en":"On this machine: nothing leaves it.","fr":"Sur cette machine : rien n'en sort."},"directions":{"can":[],"uses":[]},"status":"available","usedBy":[]},
     {"id":"chart/google","kind":"source","chart":"google","title":{"en":"Google mail and calendar","fr":"Mail et agenda Google"},"directions":{"can":["read","send"],"uses":["read","send"]},"status":"connected","health":"healthy","from":"owner","usedBy":[],"detail":{"en":"Gmail and Google Calendar for every agent, whatever the model: read mail, drafts, events (alta-google MCP).","fr":"Gmail et Google Agenda pour chaque agent, quel que soit le modèle : lire les mails, les brouillons, les événements."},"signins":[{"id":"signin-google","title":{"en":"Google mail and calendar","fr":"Mail et agenda Google"},"state":"ok","at":"2026-12-05T10:02:00Z","renew":{"use":"connector.connect","args":{"id":"google"}}},{"id":"signin-search-console","title":{"en":"Google mail and calendar: Search Console and Analytics","fr":"Mail et agenda Google : Search Console et Analytics"},"state":"missing","renew":{"use":"connector.connect","args":{"id":"google","services":"search-console-analytics"}}}]},
     {"id":"sites/bakery","kind":"source","title":{"en":"Sites of the agents' browser","fr":"Sites du navigateur des agents"},"directions":{"can":["read"],"uses":["read"]},"status":"connected","from":"owner","usedBy":["bakery/marketing-machine"],"space":"bakery","detail":{"en":"2 sites.","fr":"2 sites."},"signins":[{"id":"signin-need-browser-site-1","title":{"en":"www.instagram.com","fr":"www.instagram.com"},"state":"expiring","at":"2026-11-18T08:30:00Z","expires":"2026-12-20T08:30:00Z","renew":{"use":"browser.signin","args":{"site":"www.instagram.com","space":"bakery"}}},{"id":"signin-need-browser-site-2","title":{"en":"www.linkedin.com","fr":"www.linkedin.com"},"state":"expired","at":"2026-10-01T12:00:00Z","expires":"2026-12-01T12:00:00Z","renew":{"use":"browser.signin","args":{"site":"www.linkedin.com","space":"bakery"}}}]},
     {"id":"chart/external-drive-ingest","kind":"source","chart":"external-drive-ingest","title":{"en":"External drive import","fr":"Import depuis un disque externe"},"directions":{"can":["read"],"uses":[]},"status":"available","usedBy":[],"detail":{"en":"Import photos, video and audio from mounted external drives into the owner's library.","fr":"Importe photos, vidéos et sons des disques externes branchés dans la bibliothèque du propriétaire."}},

@@ -40,13 +40,13 @@ const SIGNIN_FLOWS = ["link-code", "page-code", "device-code", "email-link", "se
 // The minds a runtime is pointed at by `bind` (bindsRuntime in core/charts/needs.ts): every mind; and with `primary`,
 // every channel whose person is paired (RFC 0041).
 const RUNTIME_BOUND_MINDS = ["claude", "codex", "gemini", "antigravity", "local"];
-const RUNTIME_BOUND_CHANNELS = ["telegram", "slack", "discord"];
+const RUNTIME_BOUND_CHANNELS = ["telegram", "whatsapp", "slack", "discord"];
 
 /**
  * A row of the table.
  * @typedef {{
  *   id: string, file: string, cap: string | null, os: string[], hosted: boolean, writes: boolean, lot: string,
- *   undo?: string, progress?: boolean, args?: Record<string, any>, repair?: string, spends?: string, lock?: string,
+ *   undo?: string, progress?: boolean, args?: Record<string, any>, repair?: string, spends?: string, lock?: string | { only: string },
  *   needs?: string[], secret?: { via: string[] }, resources?: Record<string, string>, asks?: string,
  *   installs?: { pkg?: string, pkgArg?: string, workflow?: string }, card?: string, capture?: string, job?: boolean,
  * }} ExecutorInfo
@@ -54,22 +54,22 @@ const RUNTIME_BOUND_CHANNELS = ["telegram", "slack", "discord"];
 
 /** @type {ExecutorInfo[]} */
 export const EXECUTORS = [
-  { id: "agent.message", file: "agent-message.mjs", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, lot: "P0" },
+  { id: "agent.message", file: "agent-message.mjs", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "agent" }, lot: "P0" },
   { id: "workflow.install", file: "workflow-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "command", progress: true, args: { id: WORKFLOWS } },
   { id: "workflow.remove", file: "workflow-remove.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "command", args: { id: WORKFLOWS } },
   // `chart`, `space`, `project`: the instance an automation of a project (RFC 0047) or of the main agent is made for, or
   // taken away from, filled by the install plan; absent for any other automation.
-  { id: "automation.enable", file: "automation-toggle.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "auto", repair: "auto", args: { key: { kind: "text", pattern: KEY }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
-  { id: "automation.disable", file: "automation-toggle.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "auto", args: { key: { kind: "text", pattern: KEY }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
-  { id: "skill.install", file: "skill-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "none", repair: "auto", args: { ref: { kind: "text", pattern: "^@[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,63}$" }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
-  { id: "skill.give", file: "skill-give.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "S2", undo: "none", args: { skill: { kind: "text", pattern: "^[a-z0-9][a-z0-9-]{0,62}$" }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,63}$" }, revision: { kind: "text", pattern: "^[1-9][0-9]{0,5}$", required: false } } },
+  { id: "automation.enable", file: "automation-toggle.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", lot: "S2", undo: "auto", repair: "auto", args: { key: { kind: "text", pattern: KEY }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
+  { id: "automation.disable", file: "automation-toggle.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", lot: "S2", undo: "auto", args: { key: { kind: "text", pattern: KEY }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
+  { id: "skill.install", file: "skill-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", lot: "S2", undo: "none", repair: "auto", args: { ref: { kind: "text", pattern: "^@[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,63}$" }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
+  { id: "skill.give", file: "skill-give.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", lot: "S2", undo: "none", args: { skill: { kind: "text", pattern: "^[a-z0-9][a-z0-9-]{0,62}$" }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,63}$" }, revision: { kind: "text", pattern: "^[1-9][0-9]{0,5}$", required: false } } },
   // A project's kit (RFC 0029 §4; core/runs/executors.ts).
   { id: "project.kit", file: "project-kit.mjs", cap: "install", os: MAC_LINUX, hosted: false, writes: true, lot: "C", undo: "none", args: { kit: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" }, minds: { kind: "text", pattern: "^(claude|codex|gemini)(,(claude|codex|gemini)){0,3}$", required: false }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   // A project's team started on the owner's request (RFC 0029 §6; core/runs/executors.ts): capability projects.
   // Files put on a phone (RFC 0036 §7): the link of a phone to adb, and one file pushed to its gallery.
-  { id: "phone.link", file: "phone-link.mjs", cap: "phone-files", os: MAC_LINUX, hosted: false, writes: true, lot: "C", undo: "auto",
+  { id: "phone.link", file: "phone-link.mjs", cap: "phone-files", os: MAC_LINUX, hosted: false, writes: true, lock: { only: "phone" }, lot: "C", undo: "auto",
     args: { phone: { kind: "text", pattern: "^[A-Za-z0-9][A-Za-z0-9 ._:-]{0,63}$" }, serial: { kind: "text", pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$" } } },
-  { id: "phone.push", file: "phone-push.mjs", cap: "phone-files", os: MAC_LINUX, hosted: false, writes: true, lot: "C", undo: "auto",
+  { id: "phone.push", file: "phone-push.mjs", cap: "phone-files", os: MAC_LINUX, hosted: false, writes: true, lock: { only: "phone" }, lot: "C", undo: "auto",
     args: { phone: { kind: "text", pattern: "^[A-Za-z0-9][A-Za-z0-9 ._:-]{0,63}$" }, file: { kind: "path" } } },
   { id: "project.run", file: "project-run.mjs", cap: "projects", os: MAC_LINUX, hosted: false, writes: true, lot: "C", spends: "model", undo: "none", lock: "project", args: { space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, request: { kind: "text", max: 4000, prose: true }, tool: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   // The machine's base (engine/install-alta-os.sh). setup.base runs it from the Mac app (server/exec/setup-base.mjs):
@@ -84,7 +84,7 @@ export const EXECUTORS = [
   // A clean start on a Mac that already has an install (engine/scripts/install/alta-fresh-start, engine/STEPS.md §7):
   // its services stopped, its database dumped and renamed aside, its folders moved to ~/Alta Backups/<time>/. Nothing
   // deleted; undone by `alta-fresh-start restore <backup>`.
-  { ...setup("setup.fresh-start", false, ["macos"]), lot: "F", undo: "command", progress: true, args: {} },
+  { ...setup("setup.fresh-start", false, ["macos"]), lock: "all", lot: "F", undo: "command", progress: true, args: {} },
   // A Terminal window on the owner's machine (server/exec/terminal.mjs): needs a terminal and a screen, so a hosted
   // machine (has: []) answers 409 before any probe.
   { ...setup("runtime.bind", true, MAC_LINUX), needs: ["terminal", "gui"], undo: "command", progress: true, secret: { via: ["tool"] },
@@ -124,14 +124,14 @@ export const EXECUTORS = [
   // Sign-in with a tool's own command line (core/runs/signin.ts holds the closed table of tools, the same ids as
   // SIGNIN_TOOLS here): a link shown in the page, a code asked while it runs (`asks`), a token, or a Terminal window.
   // llm.signin is the same run for packs written before signin.cli.
-  { id: "llm.signin", file: "signin-cli.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "D2/H5", args: { mind: ["claude", "codex"] },
+  { id: "llm.signin", file: "signin-cli.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "mind" }, lot: "D2/H5", args: { mind: ["claude", "codex"] },
     undo: "command", secret: { via: ["tool", "page", "terminal"] }, asks: "code", installs: { pkgArg: "mind" } },
-  { id: "signin.cli", file: "signin-cli.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "L", undo: "command", secret: { via: ["tool", "page", "terminal"] }, asks: "code",
+  { id: "signin.cli", file: "signin-cli.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "tool" }, lot: "L", undo: "command", secret: { via: ["tool", "page", "terminal"] }, asks: "code",
     installs: { pkgArg: "tool" },
     args: { tool: SIGNIN_TOOLS, flow: { kind: "choice", values: SIGNIN_FLOWS, required: false }, hosts: { kind: "text", pattern: "^[a-z0-9.-]{3,253}(,[a-z0-9.-]{3,253}){0,7}$", max: 2000, required: false },
       token: { kind: "secret", required: false } } },
-  { id: "pkg.install", file: "pkg-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "B", undo: "command", progress: true, args: { pkg: PKGS } },
-  { id: "runtime.config-set", file: "runtime-config-set.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "auto",
+  { id: "pkg.install", file: "pkg-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "programs", lot: "B", undo: "command", progress: true, args: { pkg: PKGS } },
+  { id: "runtime.config-set", file: "runtime-config-set.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", lot: "A", undo: "auto",
     args: { path: CONFIG_PATHS, value: { kind: "text", max: 500 } } },
   { id: "account.add", file: "account-add.mjs", cap: "setup", os: MAC_LINUX, hosted: false, writes: true, lot: "C", needs: ["terminal", "gui"], undo: "none", secret: { via: ["terminal"] },
     args: { provider: ACCOUNT_PROVIDERS } },
@@ -139,60 +139,65 @@ export const EXECUTORS = [
     args: { provider: ACCOUNT_PROVIDERS, order: { kind: "text", max: 800, pattern: ACCOUNT_ORDER_PATTERN } } },
   { id: "account.remove", file: "account-remove.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none",
     args: { provider: ACCOUNT_PROVIDERS, account: { kind: "text", max: 120, pattern: ACCOUNT_PATTERN } } },
-  { id: "mac.open-pane", file: "mac-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lot: "B", needs: ["gui"], card: "none", args: { pane: PANES } },
+  { id: "mac.open-pane", file: "mac-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lock: "none", lot: "B", needs: ["gui"], card: "none", args: { pane: PANES } },
   { id: "app.open", file: "app-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lock: "none", lot: "B", needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },
-  { id: "channel.connect", file: "channel-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "command", secret: { via: ["tool", "page", "terminal"] },
-    args: { channel: CHANNELS, token: { kind: "secret", required: false }, app_token: { kind: "secret", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, talk: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$", required: false } } },
-  { id: "channel.pair-approve", file: "channel-pair.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "none",
+  { id: "channel.connect", file: "channel-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", lot: "A", undo: "command", progress: true, secret: { via: ["tool", "page", "terminal"] },
+    args: { channel: CHANNELS, token: { kind: "secret", required: false }, app_token: { kind: "secret", required: false }, owner: { kind: "text", max: 24, pattern: "^[UW][A-Z0-9]{5,20}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, talk: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$", required: false } } },
+  { id: "channel.pair-approve", file: "channel-pair.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", lot: "A", undo: "none",
     args: { channel: CHANNELS, code: { kind: "text", max: 16, pattern: "^[A-Za-z0-9][A-Za-z0-9-]{0,15}$" }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, talk: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$", required: false } } },
-  { id: "channel.group", file: "channel-group.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "RT", undo: "auto",
+  { id: "channel.group", file: "channel-group.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", lot: "RT", undo: "auto",
     args: { channel: ["telegram"], group: { kind: "text", max: 64, pattern: "^[a-z][a-z0-9-]{0,63}$" }, agent: { kind: "text", max: 64, pattern: "^[a-z][a-z0-9-]{0,63}$" },
       chat: { kind: "text", max: 24, pattern: "^-[1-9][0-9]{4,20}$", required: false }, topic: { kind: "text", max: 10, pattern: "^(new|[1-9][0-9]{0,9})$", required: false },
       name: { kind: "text", max: 64, required: false } } },
+  { id: "channel.topics", file: "channel-topics.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", lot: "RT", undo: "auto",
+    args: { channel: ["telegram"] } },
+  // One channel per agent on the owner's own server (core/runs/executors.ts).
+  { id: "channel.rooms", file: "channel-rooms.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "RT", undo: "auto", lock: "runtime",
+    args: { channel: ["discord", "slack"], server: { kind: "text", max: 22, pattern: "^[0-9]{15,22}$", required: false }, lang: { kind: "choice", values: ["en", "fr"], required: false } } },
   // The owner's alert channel, from the provider a need is bound to: any provider id; the executor's own table says
   // which have an alert form (the others: its card is unsupported, never a failure).
   { id: "alert.connect", file: "alert-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "RT", undo: "auto", args: { provider: { kind: "text", max: 32, pattern: "^[a-z][a-z0-9-]{0,31}$" } } },
-  { id: "transcription.connect", file: "transcription-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: false, writes: true, lot: "RT", undo: "auto",
+  { id: "transcription.connect", file: "transcription-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: false, writes: true, lock: "runtime", lot: "RT", undo: "auto",
     installs: { workflow: "local-transcription" }, args: { provider: ["local"] } },
   // RFC 0038 §2: a site signed in to in the agent's own browser (core/runs/executors.ts).
   { id: "browser.signin", file: "browser-signin.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lot: "RT", needs: ["gui"], undo: "none", secret: { via: ["tool"] },
     args: { site: { kind: "text", max: 253, pattern: "^(?=.{3,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$" }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
-  { id: "connector.connect", file: "connector-connect.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lot: "E", needs: ["gui", "keychain"], undo: "command",
+  { id: "connector.connect", file: "connector-connect.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "google" }, lot: "E", needs: ["gui", "keychain"], undo: "command",
     secret: { via: ["tool"] }, installs: { workflow: "google" }, args: { id: ["google"], email: { kind: "email", required: false }, services: { kind: "text", values: ["search-console", "search-console-analytics"], required: false } } },
-  { id: "automation.run", file: "automation-run.mjs", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, lot: "A", undo: "none", args: { key: { kind: "text", pattern: KEY } } },
-  { id: "prefs.set", file: "prefs-set.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "E", undo: "auto",
+  { id: "automation.run", file: "automation-run.mjs", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "key" }, lot: "A", undo: "none", args: { key: { kind: "text", pattern: KEY } } },
+  { id: "prefs.set", file: "prefs-set.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "prefs" }, lot: "E", undo: "auto",
     args: { tool: ["briefing", "profile"], key: { kind: "text", pattern: "^[a-z][a-z0-9_-]{0,47}$" }, value: { kind: "text", max: 2000 } } },
-  { id: "backup.init", file: "backup.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lot: "E", needs: ["keychain"], undo: "none", secret: { via: ["page"] }, installs: { pkg: "restic" },
+  { id: "backup.init", file: "backup.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "backup" }, lot: "E", needs: ["keychain"], undo: "none", secret: { via: ["page"] }, installs: { pkg: "restic" },
     args: { connector: ["local-disk", "r2"], target: { kind: "path", required: false },
       endpoint: { kind: "text", pattern: "^https://[a-z0-9.-]{3,200}(:[0-9]{2,5})?/?$", required: false },
       bucket: { kind: "text", pattern: "^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", required: false },
       key_id: { kind: "secret", required: false }, key: { kind: "secret", required: false } } },
-  { id: "backup.run", file: "backup.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lot: "E", needs: ["keychain"], undo: "none", progress: true, installs: { pkg: "restic" }, args: { connector: ["local-disk", "r2"] } },
-  { id: "backup.restore-test", file: "backup.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lot: "E", needs: ["keychain"], undo: "none", installs: { pkg: "restic" }, args: { connector: ["local-disk", "r2"] } },
-  { id: "tablet.pair", file: "tablet-pair.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lot: "E", undo: "command", secret: { via: ["page", "terminal"] },
+  { id: "backup.run", file: "backup.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "backup" }, lot: "E", needs: ["keychain"], undo: "none", progress: true, installs: { pkg: "restic" }, args: { connector: ["local-disk", "r2"] } },
+  { id: "backup.restore-test", file: "backup.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "backup" }, lot: "E", needs: ["keychain"], undo: "none", installs: { pkg: "restic" }, args: { connector: ["local-disk", "r2"] } },
+  { id: "tablet.pair", file: "tablet-pair.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "tablet" }, lot: "E", undo: "command", secret: { via: ["page", "terminal"] },
     installs: { pkg: "rmapi" }, args: { device: ["remarkable", "ipad"], code: { kind: "secret", required: false } } },
-  { id: "voice.hear", file: "voice-hear.mjs", cap: "ask", os: ["macos"], hosted: false, writes: false, lot: "V", needs: ["audio"], capture: "audio", args: {} },
-  { id: "voice.make", file: "voice-make.mjs", cap: "install", os: ["macos"], hosted: false, writes: true, lot: "V", needs: ["audio"], capture: "audio", undo: "auto", progress: true,
+  { id: "voice.hear", file: "voice-hear.mjs", cap: "ask", os: ["macos"], hosted: false, writes: false, lock: { only: "voice" }, lot: "V", needs: ["audio"], capture: "audio", args: {} },
+  { id: "voice.make", file: "voice-make.mjs", cap: "install", os: ["macos"], hosted: false, writes: true, lock: { only: "voice" }, lot: "V", needs: ["audio"], capture: "audio", undo: "auto", progress: true,
     installs: { workflow: "local-voice" },
     args: { mode: ["preset", "design", "clone"], preset: { kind: "text", pattern: KEY, required: false }, description: { kind: "text", max: 300, required: false } } },
-  { id: "voice.say", file: "voice-say.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lot: "V", needs: ["audio"], card: "none", args: { line: ["hello"] } },
-  { id: "memory.import", file: "memory-import.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lot: "E", undo: "none", args: { source: ["obsidian"], path: { kind: "path" } } },
+  { id: "voice.say", file: "voice-say.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lock: "none", lot: "V", needs: ["audio"], card: "none", args: { line: ["hello"] } },
+  { id: "memory.import", file: "memory-import.mjs", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "memory" }, lot: "E", undo: "none", args: { source: ["obsidian"], path: { kind: "path" } } },
   // Agent Charts (docs/standards/alta-chart-0.1.md §19): agents of a chart, and the repairs a grant may run.
-  { id: "agent.create", file: "agent-chart.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "archive",
+  { id: "agent.create", file: "agent-chart.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", lot: "C", undo: "archive",
     args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" }, main: { kind: "boolean", required: false } } },
-  { id: "agent.archive", file: "agent-chart.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none",
+  { id: "agent.archive", file: "agent-chart.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", lot: "C", undo: "none",
     args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" }, main: { kind: "boolean", required: false } } },
   { id: "flow.add", file: "flow-add.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "auto", args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, flow: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" } } },
   { id: "flow.remove", file: "flow-remove.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, flow: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$" } } },
-  { id: "mcp.add", file: "mcp-add.mjs", lot: "C", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", secret: { via: ["page"] },
+  { id: "mcp.add", file: "mcp-add.mjs", lot: "C", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", undo: "auto", secret: { via: ["page"] },
     args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, server: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,27}$" },
       secret1: { kind: "secret", required: false }, secret2: { kind: "secret", required: false }, secret3: { kind: "secret", required: false }, secret4: { kind: "secret", required: false } } },
-  { id: "mcp.remove", file: "mcp-remove.mjs", lot: "C", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
+  { id: "mcp.remove", file: "mcp-remove.mjs", lot: "C", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", undo: "none",
     args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, server: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,27}$" } } },
   // Alta's own MCP server for one instance (RFC 0020 §6): the token, then mcp.set of the bound runtime (server/alta-mcp/).
-  { id: "alta.connect", file: "alta-connect.mjs", lot: "C", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto",
+  { id: "alta.connect", file: "alta-connect.mjs", lot: "C", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", undo: "auto",
     args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
-  { id: "alta.disconnect", file: "alta-disconnect.mjs", lot: "C", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
+  { id: "alta.disconnect", file: "alta-disconnect.mjs", lot: "C", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", undo: "none",
     args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   { id: "service.restart", file: "service-restart.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto",
     args: { id: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" } } },
@@ -201,13 +206,13 @@ export const EXECUTORS = [
       feature: { kind: "choice", values: ["vector"], required: false } } },
   // knowledge.meaning: the owner turns a space's search by meaning on or off (alta-knowledge-0.1 §4):
   // `alta-knowledge-meaning on <space> <provider>` | `off <space>`. A cloud provider receives the texts: its card says so.
-  { id: "knowledge.meaning", file: "knowledge-meaning.mjs", cap: "install", os: MAC_LINUX, hosted: false, writes: true, lot: "C", undo: "none",
+  { id: "knowledge.meaning", file: "knowledge-meaning.mjs", cap: "install", os: MAC_LINUX, hosted: false, writes: true, lock: { only: "knowledge" }, lot: "C", undo: "none",
     args: { space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, state: { kind: "choice", values: ["on", "off"] }, provider: { kind: "choice", values: ["ollama", "openai", "voyage"], required: false } } },
-  { id: "model.pull", file: "model-pull.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", progress: true, job: true, repair: "auto", installs: { pkg: "ollama" },
+  { id: "model.pull", file: "model-pull.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "model" }, lot: "C", undo: "none", progress: true, job: true, repair: "auto", installs: { pkg: "ollama" },
     args: { model: { kind: "text", pattern: "^[a-z0-9][a-z0-9._/-]{0,80}(:[A-Za-z0-9._-]{1,40})?$" } } },
-  { id: "signin.refresh", file: "signin-refresh.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto", args: { tool: SIGNIN_TOOLS } },
+  { id: "signin.refresh", file: "signin-refresh.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "tool" }, lot: "C", undo: "none", repair: "auto", args: { tool: SIGNIN_TOOLS } },
   // No real command verified yet: in the list, its file comes when one is.
-  { id: "channel.reconnect", file: "channel-reconnect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto", args: { channel: CHANNELS } },
+  { id: "channel.reconnect", file: "channel-reconnect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", lot: "C", undo: "none", repair: "auto", args: { channel: CHANNELS } },
   { id: "runtime.recover", file: "runtime-recover.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto", args: {} },
   { id: "instructions.restore", file: "instructions-restore.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto", args: {} },
   { id: "runtime.link", file: "runtime-link.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "C", undo: "none", repair: "auto", args: {} },
@@ -215,7 +220,7 @@ export const EXECUTORS = [
   // The runtime itself (alta-runtime §3, §8): installed or updated by its adapter (`runtime.install`, `runtime.update`).
   ...["runtime.install", "runtime.update"].map(id => ({ id, file: "runtime-install.mjs", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lot: "RT",
     undo: "command", progress: true, job: true, args: { runtime: RUNTIME_IDS } })),
-  { id: "runtime.read", file: "runtime-read.mjs", cap: null, os: MAC_LINUX, hosted: true, writes: false, lot: "A", card: "none", args: { what: ["update", "memory"] } },
+  { id: "runtime.read", file: "runtime-read.mjs", cap: null, os: MAC_LINUX, hosted: true, writes: false, lock: "none", lot: "A", card: "none", args: { what: ["update", "memory"] } },
 ];
 
 /** @param {string} id @returns {ExecutorInfo | null} */

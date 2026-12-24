@@ -67,7 +67,7 @@ export const ALTA_PART_PHASES: Readonly<Record<string, readonly TablePhase[]>> =
   tools: [
     phase("packages", "Command line tools", "Outils en ligne de commande", 4),
     phase("apps", "Google Chrome, Obsidian or Tailscale, as chosen", "Google Chrome, Obsidian ou Tailscale, selon le choix", 3),
-    phase("app", "The agents' desktop app, when there is one", "L'app de bureau des agents, quand il y en a une", 2),
+    ofRuntime("app", n => t(`The ${n.en} app`, `L'app ${n.fr}`), "The agents' desktop app", "L'app de bureau des agents", 2),
   ],
   memory: [
     phase("gbrain", "The brain's program", "Le programme du cerveau", 1),
@@ -110,6 +110,18 @@ export const PKG_PHASES: readonly TablePhase[] = [
   phase("download", "Downloading", "Téléchargement", 2),
   phase("install", "Installing", "Installation", 1),
 ];
+
+/**
+ * `channel.connect` for WhatsApp: the runtime's plugin added when it is missing (about a minute, once), the account closed
+ * to everyone but its owner, the QR code asked, then the scan, which waits for a person. The other channels connect in a
+ * few seconds and have no phase.
+ */
+export const WHATSAPP_PHASES: readonly TablePhase[] = [
+  phase("plugin", "The WhatsApp plugin", "L'extension WhatsApp", 6),
+  phase("close", "Closed to the contacts and the groups", "Fermé aux contacts et aux groupes", 1),
+  phase("code", "The QR code", "Le QR code", 1),
+  phase("scan", "The phone's scan", "Le scan du téléphone", 2),
+].map(p => when(p, "channel", ["whatsapp"]));
 
 /** `ollama pull`: the layers with their percentage, then "verifying sha256 digest" and "writing manifest". */
 export const MODEL_PULL_PHASES: readonly TablePhase[] = [

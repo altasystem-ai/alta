@@ -1,9 +1,10 @@
 // The private hand-over of a secret (docs/ui/DESIGN.md §7, AGENTS.md §2). A secret field registers a reader for its
 // own handle (the element); only the client takes it, once, at the moment it builds the body of the one request that
-// carries it. `takeSecret` is not exported by the package's index: a page, a component or a script cannot read a
+// carries it (a check asked first leaves it in the field). `takeSecret` and `copySecret` are not exported by the package's index: a page, a component or a script cannot read a
 // field through this module. The reader clears the field as it hands the value over.
 
-type Reader = () => string;
+/** Gives the value; the field is cleared as it does, unless `keep` (a check before the agreement, below). */
+type Reader = (keep?: boolean) => string;
 const readers = new WeakMap<object, Reader>();
 
 /** Called by <alta-secret-field> with itself as the handle. Registering only lets a field give, never read. */
@@ -20,6 +21,14 @@ export function takeSecret(handle: object): string | undefined {
   if (!read) return undefined;
   const v = read();
   return v ? v : undefined;
+}
+
+/**
+ * The value for a check before the agreement (`checkSecrets`): the field keeps it, since the agreement takes it next.
+ * Internal to @altasystem/ui-core, as takeSecret.
+ */
+export function copySecret(handle: object): string | undefined {
+  return readers.get(handle)?.(true) || undefined;
 }
 
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);

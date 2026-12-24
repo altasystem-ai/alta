@@ -1644,6 +1644,8 @@
       "channel.connect",
       "channel.pair-approve",
       "channel.group",
+      "channel.topics",
+      "channel.rooms",
       "alert.connect",
       "transcription.connect",
       "browser.signin",
@@ -3077,7 +3079,6 @@
      "description": "What it is used for, each once: a channel `read` and/or `talk`, a source `read` and/or `send`; an account has none (leave it out).",
      "values": [
       "read",
-      "talk",
       "send"
      ],
      "bounds": "1 to 2 items"

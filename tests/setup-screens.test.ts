@@ -10,7 +10,7 @@ import { valueStep } from "../core/charts/plan";
 import { afterAnswer, answerProblems, prefilled, suggested, valueProblems, type Value } from "../core/charts/values";
 import { choicesFor } from "../core/steps/step";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
-import { answersOf, cardOf, journey, journeyClient, nextOf, proposed, questionsOf, rowsOf, screensOf, readyOf, installClock, runMinutesLeft, weightOf, type AltaClient, type GameAnswer } from "../packages/ui-core/src/index";
+import { answersOf, cardOf, journey, journeyClient, nextOf, planOf, proposed, questionsOf, rowsOf, screensOf, readyOf, installClock, runMinutesLeft, weightOf, type AltaClient, type GameAnswer } from "../packages/ui-core/src/index";
 import { servedGame, type FakeRelease } from "../packages/ui/harness/wake";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -156,16 +156,31 @@ describe("screens: the rules", () => {
     expect(problems(s => { s.install = []; })).toContainEqual(expect.stringMatching(/at least one line/));
     expect(problems(s => { s.answers.push({ step: "team/value-apps" }); })).toContainEqual(expect.stringMatching(/takes is .* or as/));
   });
-  it("ready names a step of an install line; the agent answers once it is done (RFC 0051)", () => {
-    expect(problems(s => { s.ready = "assistant/value-agent"; })).toContainEqual(expect.stringMatching(/is in no install line/));
-    expect(problems(s => { s.ready = "nowhere/part-main"; })).toContainEqual(expect.stringMatching(/screens\.ready: nowhere\/part-main is not/));
-    const v = view(mac(64)), at = v.steps.findIndex(x => `${x.beat}/${x.step}` === G.ready);
+  it("lines in the background come last; the app opens once every other line is done (RFC 0051)", () => {
+    expect(problems(s => { s.install[0].background = true; })).toContainEqual(expect.stringMatching(/every line is in the background/));
+    expect(problems(s => { s.install[3].background = true; })).toContainEqual(expect.stringMatching(/comes after a line in the background/));
+    expect(problems(s => { s.install.at(-1).background = "yes"; })).toContainEqual(expect.stringMatching(/background is true or false/));
+    const v = view(mac(64)), at = v.steps.findIndex(x => x.beat === "upkeep");
     const upTo = (n: number) => ({ ...v, steps: v.steps.map((x, i) => ({ ...x, state: i < n ? "done" as const : x.state })) });
-    expect(at).toBeGreaterThan(0);
-    expect(readyOf(G, upTo(at))).toBe(false);
-    expect(readyOf(G, upTo(at + 1))).toBe(true);
-    // What is left then is the tools, the memory, the team, the flows and the voice: nothing the first conversation needs.
-    expect(v.steps.slice(at + 1).some(x => x.beat === "assistant")).toBe(false);
+    const ready = (n: number) => { const w = upTo(n), a = { ...answersOf(w), "team/need-embeddings": "ollama" }; return readyOf(G, w, rowsOf(G, w, a), a); };
+    expect(at).toBe(v.steps.length - 1);
+    expect(ready(at - 1)).toBe(false);
+    expect(ready(at)).toBe(true);
+    expect(ready(at + 1)).toBe(false);
+    // The voice, the automations, the team and the memory are all before.
+    for (const beat of ["hear", "voice", "flows", "agents", "team"]) expect(v.steps.slice(at).some(x => x.beat === beat)).toBe(false);
+  });
+  it("what the machine has already is neither downloaded nor waited for", () => {
+    expect(problems(s => { s.install[0].saves = [{ has: "rm", size: 10 }]; })).toContainEqual(expect.stringMatching(/rm is not one of/));
+    expect(problems(s => { s.install[0].saves = [{ has: "brew", size: 9000 }]; })).toContainEqual(expect.stringMatching(/saves more than its size/));
+    const row = (id: string) => G.install.find(r => r.id === id)!;
+    expect(planOf(row("upkeep"), [])).toEqual({ mb: 5200, minutes: 10 });
+    expect(planOf(row("upkeep"), ["qwen3:8b"]).mb).toBe(0);
+    expect(planOf(row("upkeep"), ["qwen3:8b"]).minutes).toBeLessThan(2);
+    // A Mac with Homebrew, FFmpeg and Ollama, on a slow network from the start: the rest of the time is what is missing.
+    const all = ["brew", "node", "python3.13", "ollama", "ffmpeg", "whisper-cli", "restic", "qwen3-embedding:0.6b"];
+    const mb = (holds: string[]) => ["tools", "packages", "memory"].reduce((n, id) => n + planOf(row(id), holds).mb, 0);
+    expect(mb(all)).toBeLessThan(mb([]) / 2);
   });
   it("screens needs 0.3", () => {
     expect(checkOnboarding({ ...structuredClone(GUIDE), schema: "alta.onboarding/0.2" }, new Set(GUIDE.beats.map((b: any) => b.quest)))).toContain("screens needs 0.3");

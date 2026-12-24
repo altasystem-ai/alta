@@ -123,6 +123,7 @@
 @custom-variant aui-pristine (&[data-state="pristine"], [data-state="pristine"] &);
 @custom-variant aui-proving (&[data-state="proving"], [data-state="proving"] &);
 @custom-variant aui-questions (&[data-state="questions"], [data-state="questions"] &);
+@custom-variant aui-queued (&[data-state="queued"], [data-state="queued"] &);
 @custom-variant aui-readonly (&[data-state="readonly"], [data-state="readonly"] &);
 @custom-variant aui-ready (&[data-state="ready"], [data-state="ready"] &);
 @custom-variant aui-refused (&[data-state="refused"], [data-state="refused"] &);
@@ -614,6 +615,15 @@
 @custom-variant aui-part-tile (& [data-part="tile"]);
 @custom-variant aui-part-timer (& [data-part="timer"]);
 @custom-variant aui-part-title (& [data-part="title"]);
+@custom-variant aui-part-todo (& [data-part="todo"]);
+@custom-variant aui-part-todo-acts (& [data-part="todo-acts"]);
+@custom-variant aui-part-todo-back (& [data-part="todo-back"]);
+@custom-variant aui-part-todo-item (& [data-part="todo-item"]);
+@custom-variant aui-part-todo-link (& [data-part="todo-link"]);
+@custom-variant aui-part-todo-look (& [data-part="todo-look"]);
+@custom-variant aui-part-todo-next (& [data-part="todo-next"]);
+@custom-variant aui-part-todo-text (& [data-part="todo-text"]);
+@custom-variant aui-part-todo-title (& [data-part="todo-title"]);
 @custom-variant aui-part-tool (& [data-part="tool"]);
 @custom-variant aui-part-top (& [data-part="top"]);
 @custom-variant aui-part-track (& [data-part="track"]);

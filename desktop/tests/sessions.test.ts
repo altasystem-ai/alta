@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { addressWords } from "@alta/core/charts/chart";
 import {
   AltaError, agentsOf, recentSessions, sentLeft, sessionCatchUp, sessionEventDecoder, sessionGroups, sessionLive, sessionParts, sessionReduce, sessionsSourceOver,
-  spaceAgents, spacesView, stepsStatus, streamRetryMs, waitingSessions,
+  spaceAgents, spacesView, stepsStatus, streamRetryMs, turnWait, waitingSessions,
   type SessionEvent, type SessionItem, type SessionLive, type SessionRow, type StreamTransport, type Transport,
 } from "@altasystem/ui-core";
 import { DEMO_SYSTEM, sessionsDemo } from "@altasystem/ui-core/testing";
@@ -18,9 +18,36 @@ import { Markdown } from "../src/sessions/Markdown";
 import { inline, markdown, safeHref } from "../src/sessions/markdownParse";
 import { gitWords } from "../src/sessions/SessionsList";
 import { activityWords, t } from "../src/sessions/strings";
+import { Starting, Working } from "../src/sessions/Working";
 
 const W = (words: string) => `(?<![\\p{L}])(${words})(?![\\p{L}])`;
 const FR_MORE = new RegExp(`-toi${W("")}|(?<![\\p{L}])[Jj]'(?=\\p{L})|${W("[Jj]e|Ajoute|Ajoutez|Choisis|Choisissez|Écris|Écrivez|Ouvre|Ouvrez|Pose|Posez|Confie|Confiez|Envoie|Envoyez|Réponds|Répondez|Autorise|Autorisez|Refuse|Refusez")}`, "u");
+
+describe("the turn that runs", () => {
+  const ago = (s: number) => new Date(Date.now() - s * 1000).toISOString();
+  const owner = (id: string, s: number): SessionItem => ({ kind: "owner", id, at: ago(s), text: "ping ?" });
+  const words = (items: SessionItem[], lang: "en" | "fr" = "en") => renderToStaticMarkup(createElement(Working, { lang, items, name: "Ada" })).replace(/<[^>]+>/g, "|").replace(/\|+/g, "|");
+  it("silent until something of the agent came, since the owner's last words", () => {
+    const a = owner("m1", 47), b = owner("m3", 5);
+    expect(turnWait([])).toEqual({ silent: true, first: true });
+    expect(turnWait([a])).toEqual({ since: a.at, silent: true, first: true });
+    expect(turnWait([a, { kind: "agent", id: "m2", at: a.at, text: "" }]).silent).toBe(true);
+    expect(turnWait([a, { kind: "agent", id: "m2", at: a.at, text: "pong" }]).silent).toBe(false);
+    expect(turnWait([a, { kind: "step", id: "s1", at: a.at, title: "Read", status: "running" }]).silent).toBe(false);
+    expect(turnWait([a, { kind: "agent", id: "m2", at: a.at, text: "pong" }, b])).toEqual({ since: b.at, silent: true, first: false });
+  });
+  it("a session being opened says the same, before it has a page", () => {
+    const html = renderToStaticMarkup(createElement(Starting, { lang: "fr", name: "Ada", at: ago(4) }));
+    expect(html).toContain('role="status"');
+    expect(html.replace(/<[^>]+>/g, "|").replace(/\|+/g, "|")).toBe("|Ada prépare sa réponse|4 s|");
+  });
+  it("says who prepares the answer, for how long, and why a first one lasts", () => {
+    expect(words([owner("m1", 2)])).toBe("|Ada is preparing the answer|2 s|");
+    expect(words([owner("m1", 65)], "fr")).toBe(`|Ada prépare sa réponse|1 min 05 s|${t("fr", "work.first").replace(/'/g, "&#x27;")}|`);
+    expect(words([owner("m1", 90), { kind: "agent", id: "m2", at: ago(80), text: "pong" }, owner("m3", 30)])).toBe("|Ada is preparing the answer|30 s|");
+    expect(words([owner("m1", 30), { kind: "agent", id: "m2", at: ago(20), text: "One moment." }])).toBe("|Ada is working|30 s|");
+  });
+});
 
 describe("the words of the pages of sessions", () => {
   it("the same keys in both languages, none empty, nobody addressed", () => {

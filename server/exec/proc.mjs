@@ -37,6 +37,7 @@ import { SECRETISH } from "./args.mjs";
  * @property {{ file: string, bytes: number, seconds: number } | null} [capture]
  * @property {any} [card]
  * @property {(state: any) => void} [live]
+ * @property {<T>(fn: () => Promise<T>) => Promise<T>} [person] waits for a person inside `fn`, holding no target meanwhile
  * @property {(fn: ((input: Buffer) => any) | null) => void} [onInput]
  * @property {string} [way]
  */
