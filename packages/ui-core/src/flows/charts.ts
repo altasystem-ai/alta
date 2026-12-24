@@ -6,6 +6,7 @@ import { CHART_CATEGORIES, type ChartCategory } from "../../../../core/charts/ch
 import { parseBytes } from "../../../../core/platform/resources";
 import { PROVIDERS } from "../../../../core/charts/needs";
 import { needTitle } from "../../../../core/charts/plan";
+import { valueUsed, withDefaults, type Value } from "../../../../core/charts/values";
 import { planUid } from "../../../../core/charts/plan-uid";
 import { checkKey, type Check } from "../../../../core/steps/checks";
 import type { ReleaseRecord } from "../../../../core/charts/catalog";
@@ -352,6 +353,7 @@ export interface DetailSetting {
   id: string; label: Text; value: Text;
   /** A need: its provider can be changed (a plan, then the owner's yes). */ need?: string;
   /** A value of the chart: changed with a new revision of its release (`valueOf`). */ valueId?: string;
+  /** The group of the value (RFC 0055), its title over it; `advanced`: kept apart, closed. */ group?: { id: string; title: Text; advanced?: true };
 }
 export interface DetailLately { at: string; kind: "install" | "upgrade" | "change" | "rollback" | "repair"; version?: string; repair?: string; auto?: boolean }
 export interface ChartDetail {
@@ -369,16 +371,19 @@ export function chartDetailOf(c: ListedChart, doc: SystemDocument | null | undef
   const current = [...history].sort((a, b) => a.revision - b.revision).at(-1);
   const chosen = current?.values ?? {};
   const settings: DetailSetting[] = [];
+  // The release's answers, the defaults filled: a value another answer leaves out (`when`) has no line.
+  const values = c.values as Record<string, Value> | undefined, filled = withDefaults(values, chosen);
   for (const [id, raw] of Object.entries(c.values ?? {})) {
     const v = raw as { kind?: string; label?: Text; default?: unknown; choices?: { id: string; label?: Text }[] };
-    if (!v.label) continue;
+    if (!v.label || !valueUsed(values?.[id], filled)) continue;
     // A value filled from the owner's own settings (`from`) follows them: shown, changed where they are.
     const own = (v as { from?: unknown }).from === undefined;
-    const x = chosen[id] ?? v.default;
+    const x = filled[id];
     const ch = v.choices?.find(o => o.id === String(x));
     const value: Text = x === undefined || x === null || x === "" ? { en: "Not set", fr: "Non défini" }
       : ch?.label ?? (typeof x === "boolean" ? { en: x ? "On" : "Off", fr: x ? "Oui" : "Non" } : String(x));
-    settings.push({ id, label: v.label, value, ...(own ? { valueId: id } : {}) });
+    const g = c.groups?.find(g => g.values.includes(id));
+    settings.push({ id, label: v.label, value, ...(own ? { valueId: id } : {}), ...(g ? { group: { id: g.id, title: g.title, ...(g.advanced ? { advanced: true as const } : {}) } } : {}) });
   }
   for (const [need, b] of Object.entries(c.needs ?? {})) {
     const p = current?.bindings?.[need] ?? b.provider;
@@ -415,21 +420,24 @@ export interface ValueEdit {
   id: string; kind: "choice" | "boolean" | "text" | "time" | "number"; label: Text; hint?: Text;
   choices?: { id: string; label: Text; hint?: Text; recommended?: boolean }[];
   now: string; required: boolean; pattern?: string;
+  /** Names of the machine are proposed under the field (`values.<id>.ideas`, RFC 0054). */ machineIdeas?: true;
   /** All the values of the release: the new revision keeps them, with this one changed. */
   kept: Record<string, unknown>;
 }
 /** The value `id` of a chart as its release holds it (its last revision), or undefined when the chart has no such value. */
 export function valueEditOf(c: ListedChart, id: string, history: readonly ReleaseRecord[] = []): ValueEdit | undefined {
-  const v = (c.values ?? {})[id] as { kind?: string; label?: Text; hint?: Text; default?: unknown; required?: boolean; pattern?: string; from?: unknown; choices?: { id: string; label?: Text; hint?: Text; recommended?: boolean }[] } | undefined;
+  const v = (c.values ?? {})[id] as { kind?: string; label?: Text; hint?: Text; default?: unknown; required?: boolean; pattern?: string; from?: unknown; ideas?: unknown; choices?: { id: string; label?: Text; hint?: Text; recommended?: boolean }[] } | undefined;
   if (!v?.label || v.from !== undefined) return undefined;
   const current = [...history].sort((a, b) => a.revision - b.revision).at(-1);
   const kept = { ...(current?.values ?? {}) };
-  const x = kept[id] ?? v.default;
+  // Not answered yet: what the chart runs with.
+  const { when: _, ...alone } = v as unknown as Value;
+  const x = withDefaults({ [id]: alone as Value }, kept)[id];
   const kind = (["choice", "boolean", "time", "number"].includes(v.kind ?? "") ? v.kind : "text") as ValueEdit["kind"];
   return {
     id, kind, label: v.label, ...(v.hint ? { hint: v.hint } : {}),
     ...(kind === "choice" ? { choices: (v.choices ?? []).map(o => ({ id: o.id, label: o.label ?? o.id, ...(o.hint ? { hint: o.hint } : {}), ...(o.recommended ? { recommended: true } : {}) })) } : {}),
-    now: x === undefined || x === null ? "" : String(x), required: v.required !== false, ...(v.pattern ? { pattern: v.pattern } : {}), kept,
+    now: x === undefined || x === null ? "" : String(x), required: v.required !== false, ...(v.pattern ? { pattern: v.pattern } : {}), ...(v.ideas ? { machineIdeas: true as const } : {}), kept,
   };
 }
 /** The values of the new revision: those kept, with `id` set to what the page holds (a boolean or a number as such). */

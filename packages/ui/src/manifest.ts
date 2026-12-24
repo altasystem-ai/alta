@@ -462,7 +462,7 @@ export const MANIFEST: ComponentEntry[] = [
     },
     events: ["alta-chart-change", "alta-chart-updates", "alta-chart-remove"],
     parts: [
-      "head", "tile", "head-words", "title", "state", "summary", "columns", "column", "section", "section-title", "rows", "row", "row-label", "row-value",
+      "head", "tile", "head-words", "title", "state", "summary", "columns", "column", "section", "section-title", "rows", "group", "group-title", "row", "row-label", "row-value",
       "row-words", "change", "switch", "none", "lately", "late", "late-icon", "late-words", "late-what", "late-at", "remove",
     ],
     strings: ["charts."],

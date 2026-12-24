@@ -78,20 +78,36 @@ export class AltaChartDetail extends AltaElement {
   }
 
   private settings(d: ChartDetail): HTMLElement {
-    const rows = d.settings.map(s => {
+    const row = (s: ChartDetail["settings"][number]) => {
       const change = s.need ? this.button(`change:${s.need}`, "change", () => this.emit("alta-chart-change", { chart: d.id, need: s.need }))
         : s.valueId ? this.button(`change:${s.valueId}`, "change", () => this.emit("alta-chart-change", { chart: d.id, value: s.valueId }))
         : null;
       if (change) this.text(change, this.t("charts.detail.change"));
       return this.row(`set:${s.id}`, this.say(s.label), this.say(s.value), change);
-    });
-    if (!rows.length) {
+    };
+    if (!d.settings.length) {
       const none = this.node("set-none", "p", "none"); this.text(none, this.t("charts.detail.none"));
       const s = this.section("settings", "charts.detail.settings", []);
       s.append(none);
       return s;
     }
-    return this.section("settings", "charts.detail.settings", rows);
+    // The settings of no group first, then each group under its title, the advanced ones last and closed.
+    const s = this.section("settings", "charts.detail.settings", d.settings.filter(x => !x.group).map(row));
+    const groups = [...new Map(d.settings.flatMap(x => (x.group ? [[x.group.id, x.group] as const] : []))).values()]
+      .sort((a, b) => Number(!!a.advanced) - Number(!!b.advanced));
+    const boxes = groups.map(g => {
+      const box = this.node(`group:${g.id}`, g.advanced ? "details" : "div", "group");
+      const title = this.node(`group-t:${g.id}`, g.advanced ? "summary" : "h3", "group-title"); this.text(title, this.say(g.title));
+      const list = this.node(`group-r:${g.id}`, "dl", "rows");
+      const mine = d.settings.filter(x => x.group?.id === g.id);
+      this.kids(list, mine.map(row));
+      // A group of one setting named as it is: said once.
+      this.kids(box, [!g.advanced && mine.length === 1 && this.say(mine[0].label) === this.say(g.title) ? null : title, list]);
+      return box;
+    });
+    const alone = this.node("s-rows:settings", "dl", "rows");
+    this.kids(s, [this.node("s-title:settings", "h2", "section-title"), alone.childElementCount ? alone : null, ...boxes]);
+    return s;
   }
 
   private comesWith(d: ChartDetail): HTMLElement {

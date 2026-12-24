@@ -412,6 +412,7 @@ function ChartValue({ session, lang, source, chart, value, space }: P & { chart:
   const [picked, setPicked] = useState("");
   const [phase, setPhase] = useState<"ask" | "run">("ask");
   const [problem, setProblem] = useState<string>();
+  const [ideas, setIdeas] = useState<string[]>([]);
   const pick = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -440,6 +441,13 @@ function ChartValue({ session, lang, source, chart, value, space }: P & { chart:
     pick.current?.append(g);
     return () => g.remove();
   }, [edit, phase, lang]);
+  // The names of this machine proposed under a text: read when the page opens, the field alone without them.
+  useEffect(() => {
+    if (!edit?.machineIdeas) return;
+    let gone = false;
+    client.chartIdeas?.({ id: chart, value }).then(x => { if (!gone) setIdeas(x.ideas); }, () => {});
+    return () => { gone = true; };
+  }, [edit, chart, value]);
   // An hour is picked, never typed.
   useEffect(() => {
     if (edit?.kind !== "time" || phase !== "ask") return;
@@ -490,6 +498,11 @@ function ChartValue({ session, lang, source, chart, value, space }: P & { chart:
                   <input className="charts-value-field" type={edit.kind === "number" ? "number" : "text"} autoComplete="off" spellCheck={false}
                     aria-label={textOf(edit.label as never, lang)} value={picked} onChange={e => setPicked(e.target.value)}
                     onKeyDown={e => { if (e.key === "Enter") void save(); }} />
+                )}
+                {ideas.length > 0 && (
+                  <p className="charts-value-ideas">
+                    {ideas.map(x => <button key={x} type="button" aria-pressed={picked === x} onClick={() => setPicked(x)}>{x}</button>)}
+                  </p>
                 )}
                 {problem && <p className="notice" role="alert">{problem}</p>}
                 <p className="charts-remove-acts">

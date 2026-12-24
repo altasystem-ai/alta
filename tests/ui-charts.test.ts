@@ -166,6 +166,21 @@ describe("chartDetailOf", () => {
   });
 });
 
+describe("the settings of a chart in their groups (RFC 0055)", () => {
+  const row = DEMO_CATALOG.find(c => c.id === "briefing")!;
+  const of = (values: object) => chartDetailOf(row, DEMO_SYSTEM, [{ chart: "briefing", revision: 1, version: "0.5.0", date: "2026-12-01T00:00:00Z", values }] as never[], DEMO_CATALOG).settings;
+  it("each under the title of its group, the advanced ones said so", () => {
+    const s = of({});
+    expect(s.find(x => x.id === "morning-time")?.group).toMatchObject({ id: "when", title: { en: "When should the briefs arrive?" } });
+    expect(s.find(x => x.id === "language")?.group).toMatchObject({ id: "advanced", advanced: true });
+  });
+  it("one another answer leaves out has no line; one never asked shows what the chart runs with", () => {
+    expect(of({}).some(x => x.id === "audio")).toBe(false);
+    expect(of({ "audio-channel": "telegram" }).find(x => x.id === "audio")?.value).toMatchObject({ en: "A voice on this Mac" });
+    expect(of({ evening: false }).some(x => x.id === "evening-time")).toBe(false);
+  });
+});
+
 describe("valueEditOf and valuesWith", () => {
   const row = DEMO_CATALOG.find(c => c.id === "briefing")!;
   const history = [{ chart: "briefing", revision: 1, version: "0.2.0", date: "2026-12-01T00:00:00Z", values: { "delivery-target": "ipad", "journal-folder": "/Alta" } }] as never[];
@@ -175,6 +190,11 @@ describe("valueEditOf and valuesWith", () => {
     expect(e.now).toBe("ipad");
     expect(e.choices!.map(c => c.id)).toContain("remarkable");
     expect(valuesWith(e, "remarkable")).toEqual({ "delivery-target": "remarkable", "journal-folder": "/Alta" });
+  });
+  it("a value never answered starts at what the chart runs with; a folder proposes the machine's", () => {
+    expect(valueEditOf(row, "audio", history)!.now).toBe("local");
+    expect(valueEditOf(row, "evening-time", history)).toMatchObject({ kind: "time", now: "21:30" });
+    expect(valueEditOf(row, "journal-folder", history)).toMatchObject({ now: "/Alta", machineIdeas: true });
   });
   it("a value filled from the owner's own settings is shown on the page, never changed there", () => {
     expect(valueEditOf(row, "timezone", history)).toBeUndefined();
