@@ -445,7 +445,8 @@ export class AltaPlanCard extends AltaElement {
     if (cta) a.setAttribute("cta", cta); else a.removeAttribute("cta");
     if (this.secrets && Object.keys(this.secrets).length) a.secrets = this.secrets;
     (a as HTMLElement & { form?: unknown }).form = this.form;
-    (a as HTMLElement & { executor?: string }).executor = this.executor;
+    // Of the step while its own card is not read, or alone on a screen; else the card says its own (a missing program: Install).
+    (a as HTMLElement & { executor?: string }).executor = this.getAttribute("details") === "none" || !this.run?.plan ? this.executor : undefined;
     return a;
   }
 

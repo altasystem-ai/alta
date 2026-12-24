@@ -228,12 +228,15 @@ def module(folder):
 
 def required(c, values=None):
     """[ids] of the modules a chart requires for the values chosen (core/charts/requires.ts says the same): an entry with
-    a `when` counts only while that value has one of its answers, the value's default when nothing was chosen. `values`
-    is named by the value ids or by the engine's param names. alta-os and the optional entries are left out."""
+    a `when` counts only while that value has one of its answers, the value's default when nothing was chosen; a value
+    not asked with the other answers (its own `when`) has none. `values` is named by the value ids or by the engine's
+    param names. alta-os and the optional entries are left out."""
     chosen = {str(k).replace("_", "-"): v for k, v in (values or {}).items()}
 
     def answer(vid):
         v = (c.get("values") or {}).get(vid) or {}
+        if not holds(v.get("when")):
+            return None
         if vid in chosen:
             return chosen[vid]
         if "default" in v:
