@@ -1556,8 +1556,8 @@ Rules:
   right after the last of those parts; without `requires` it comes after the chart's parts. It is undone by giving the name before back (`undo: "auto"`), and its
   `name` is resolved from the chosen values like any part's arguments. `expandChart` (`core/charts/bindings.ts`,
   `mainPart`) adds it; a chart never writes it. The adapter writes the name where its runtime keeps it (OpenClaw:
-  `agents set-identity` and the Name field of `IDENTITY.md`). A runtime with no name for its main agent refuses it
-  in `validate` (Hermes).
+  `agents set-identity` and the Name field of `IDENTITY.md`; Hermes: the sentence of `SOUL.md` that says who it is). A
+  runtime with no name for its main agent refuses it in `validate`.
 - `requires` has the shape and the rules of a part's `requires` (section 11): ids of this chart's parts, `signin:<id>`,
   `need:<id>`; an unknown one is `chart.part-requires`, a cycle is `chart.part-cycle` (the generated part `main` is a
   node of the graph, and a part may require `main`). The chart says which of its parts sets the main agent up (`mind`
@@ -2809,7 +2809,7 @@ object accepts.
 | `chart.extension-unknown` | (warning) no app this reader knows reads the extension: it is left out, and the chart installs without it |
 | `chart.part-id` | missing or used twice |
 | `chart.part-executor` | `do` is not in the closed list |
-| `chart.part-os` | the executor runs on none of the listed systems (on some only: a warning, the part is left out on the others), or is not hosted where the chart says `ok` and the part is not `"host": "local"` |
+| `chart.part-os` | the executor runs on none of the listed systems (on some only: a warning, the part is left out on the others; none for an optional sign-in), or is not hosted where the chart says `ok` and the part is not `"host": "local"` |
 | `chart.part-host` | a part's `host` that is not a host condition, or that excludes every host the chart supports |
 | `chart.part-args` | arguments the executor refuses |
 | `chart.part-secret` | a secret argument written in a part |

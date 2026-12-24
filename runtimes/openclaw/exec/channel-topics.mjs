@@ -21,7 +21,8 @@
 //   undo    the group's key as it was; the topics made stay in Telegram, and in the map (used again by the next run)
 
 import { ocJson, oc, say, shown, why } from "../lib/oc.mjs";
-import { botTokenKept, groupTodo, missing, ownerGroup, tg, tgWaiting } from "../lib/telegram.mjs";
+import { tg } from "../../lib/telegram.mjs";
+import { botTokenKept, groupTodo, missing, ownerGroup, tgWaiting } from "../lib/telegram.mjs";
 import { AGENT } from "./agent-chart.mjs";
 import { GROUPS, USER, groupMap, keepMap } from "./channel-group.mjs";
 import { runtimeHome } from "../../lib/home.mjs";

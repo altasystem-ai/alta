@@ -1,11 +1,11 @@
-// A channel's token asked to its own service before OpenClaw stores it (exec/channel-connect.mjs): a token the service
+// A channel's token asked to its own service before the runtime stores it: a token the service
 // refuses never replaces one that works ("Connect again" on a channel already connected keeps the old tokens then).
 //
 //   Slack bot token (xoxb-…)        POST slack.com/api/auth.test              Authorization: Bearer
 //   Slack app-level token (xapp-…)  POST slack.com/api/apps.connections.open  Authorization: Bearer (needs the scope
 //                                   connections:write; it only hands out a Socket Mode address, opens nothing)
 //   Discord bot token               GET  discord.com/api/v10/users/@me        Authorization: Bot
-//   Telegram bot token              getMe of the Bot API (lib/telegram.mjs: the token in its URL path, the API's only place)
+//   Telegram bot token              getMe of the Bot API (telegram.mjs: the token in its URL path, the API's only place)
 //
 // Read in Slack's API docs (api.slack.com/methods/auth.test, apps.connections.open), Discord's (discord.com/developers
 // /docs/resources/user#get-current-user) and Telegram's (core.telegram.org/bots/api#getme). The token goes in a header

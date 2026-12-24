@@ -5,7 +5,7 @@
     "en": "Hermes Agent",
     "fr": "Hermes Agent"
   },
-  "adapter": "0.3.0",
+  "adapter": "0.4.0",
   "runtime": ">=1.0.8 <1.1.0",
   "chart": "runtime-hermes",
   "hosts": {
@@ -103,7 +103,13 @@
       ],
       "todo.use": "todo",
       "owner.ask": "clarify",
-      "skills.read": "skills"
+      "skills.read": "skills",
+      "knowledge.read": "mcp__alta__knowledge_read",
+      "knowledge.search": "mcp__alta__knowledge_search",
+      "knowledge.write": "mcp__alta__knowledge_write",
+      "knowledge.propose": "mcp__alta__knowledge_propose",
+      "thread.open": "mcp__alta__thread_open",
+      "thread.read": "mcp__alta__thread_read"
     },
     "mcp": "mcp__{server}__{tool}"
   },

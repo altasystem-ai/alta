@@ -81,7 +81,7 @@ openclaw  OpenClaw · adapter 0.1.0 · runtime >=2026.11.0 · runs on the machin
   provides  mind: claude, codex, gemini, antigravity, local · channel: telegram, whatsapp, slack, discord, inbox · browser: agent-chrome, vm-chromium, owner-chrome
   repairs   service.restart, runtime.recover, runtime.link, runtime.rollback, channel.reconnect, signin.refresh, automation.rerun
 
-hermes  Hermes Agent · adapter 0.3.0 · runtime >=1.0.8 <1.1.0 · runs on the machine
+hermes  Hermes Agent · adapter 0.4.0 · runtime >=1.0.8 <1.1.0 · runs on the machine
   installed here: no (runtime-hermes has no release on this machine)
   native    agent.persistent, schedule, channel, browser, mcp, mind.choice, mind.local
   assisted  agent.files, skills, multi-agent, permissions.tools
@@ -256,7 +256,7 @@ alta runtime list --json
         "en": "Hermes Agent",
         "fr": "Hermes Agent"
       },
-      "adapter": "0.3.0",
+      "adapter": "0.4.0",
       "runtime": ">=1.0.8 <1.1.0",
       "chart": "runtime-hermes",
       "local": true,

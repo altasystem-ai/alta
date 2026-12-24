@@ -3,7 +3,7 @@
 // getChat, getChatMember, createForumTopic; core.telegram.org/api/links: startgroup) and OpenClaw's docs (2026.12.11, docs/channels/telegram/setup.md "Privacy mode and
 // group visibility", access-control.md "Group policy and allowlists").
 //
-// The token: Alta's own copy in the login keychain (channel.connect keeps it there, exec/channel-connect.mjs KEYCHAIN),
+// The calls themselves: ../../lib/telegram.mjs. The token: Alta's own copy in the login keychain (channel.connect keeps it there, exec/channel-connect.mjs KEYCHAIN),
 // read through `security find-generic-password -w` into a Buffer that is zeroed after use. It is only in the request's
 // URL path to api.telegram.org (the Bot API has no other place for it), over HTTPS, and never in a log, a result or an
 // error: every error is scrubbed of it. ALTA_TELEGRAM_API (a fake Bot API) is read only under ALTA_SANDBOX=1.
@@ -15,10 +15,9 @@
 import { spawn } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { KEYCHAIN } from "../exec/channel-connect.mjs";
+import { tg } from "../../lib/telegram.mjs";
 import { oc, say } from "./oc.mjs";
 
-const API = "https://api.telegram.org";
-const base = () => (process.env.ALTA_SANDBOX === "1" && process.env.ALTA_TELEGRAM_API ? process.env.ALTA_TELEGRAM_API : API).replace(/\/+$/, "");
 const clean = s => String(s ?? "").replace(/[\x00-\x1f\x7f]/g, "").slice(0, 80);
 
 /** The bot token Alta keeps (`item`: its keychain item, Telegram's by default; a Buffer, the caller zeroes it), or null: the keychain has none, or this is not a Mac. */
@@ -55,35 +54,6 @@ export async function tgWaiting(token, method, params, { signal } = {}) {
     const r = await tg(token, method, params, { signal });
     if (r.ok || r.code !== 429 || !(r.wait <= WAIT_MAX_S) || i >= WAITS || signal?.aborted) return r;
     await sleep(r.wait * 1000, undefined, { signal }).catch(() => {});
-  }
-}
-
-/**
- * One Bot API call: { ok: true, result } or { ok: false, error, code }. The token never appears in what comes back.
- * @param {Buffer} token
- * @param {string} method
- * @param {Record<string, any>} [params]
- * @param {{ signal?: AbortSignal, timeout?: number }} [opts]
- * @returns {Promise<{ ok: boolean, result?: any, code?: number, error?: string, migrate?: any, wait?: number }>}
- */
-export async function tg(token, method, params = {}, { signal, timeout = 20000 } = {}) {
-  const t = token.toString("utf8");
-  const scrub = s => String(s ?? "").split(t).join("<token>").slice(0, 200);
-  const ctl = new AbortController();
-  const stop = () => ctl.abort();
-  const timer = setTimeout(stop, timeout);
-  signal?.addEventListener("abort", stop, { once: true });
-  try {
-    const body = new URLSearchParams(Object.entries(params).map(([k, v]) => /** @type {[string, string]} */ ([k, typeof v === "string" ? v : JSON.stringify(v)])));
-    const r = await fetch(`${base()}/bot${t}/${method}`, { method: "POST", body, signal: ctl.signal });
-    const j = /** @type {any} */ (await r.json().catch(() => ({})));
-    if (j?.ok) return { ok: true, result: j.result };
-    return { ok: false, code: j?.error_code ?? r.status, error: scrub(j?.description ?? `HTTP ${r.status}`), migrate: j?.parameters?.migrate_to_chat_id, wait: Number(j?.parameters?.retry_after) || 1 };
-  } catch (e) {
-    return { ok: false, code: 0, error: signal?.aborted ? "cancelled" : scrub(`${e?.name ?? "Error"}: ${e?.cause?.code ?? e?.message ?? e}`) };
-  } finally {
-    clearTimeout(timer);
-    signal?.removeEventListener("abort", stop);
   }
 }
 

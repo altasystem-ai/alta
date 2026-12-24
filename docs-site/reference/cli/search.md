@@ -144,27 +144,15 @@ alta search --kind agent --json
     },
     {
       "repo": "modules",
-      "chart": "marketing-machine",
-      "version": "0.2.3",
-      "kind": "agent",
-      "summary": "A marketing member of a workspace: audits the site, drafts blog articles, follows the brand in AI answers, reviews and prepares Meta ads, and hands its part of the week to the lead.",
-      "title": "Marketing",
-      "locality": "cloud",
-      "tier": "official",
-      "installable": true,
-      "installableVersion": "0.2.3"
-    },
-    {
-      "repo": "modules",
       "chart": "sales",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "kind": "agent",
       "summary": "A sales member of a workspace: finds companies that fit the offer, reads their public site for a reason to write and the right person, writes short personal emails and their follow-ups, sends them from the company's own mailbox, and sorts the replies into what needs the owner.",
       "title": "Sales",
       "locality": "local-first",
       "tier": "official",
       "installable": true,
-      "installableVersion": "0.1.1"
+      "installableVersion": "0.1.2"
     },
     {
       "repo": "modules",

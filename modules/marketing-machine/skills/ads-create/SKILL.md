@@ -14,7 +14,7 @@ description: Meta ads - prepare an ad, created paused; it goes online only when 
   it creates the ad and when it puts it online.
 - An ad never spends more than the monthly budget of the block, after what the last review says was spent.
 - The token of the ad account is kept with the flows' secrets (META_ADS_TOKEN): a system user token that can manage
-  ads. Of Meta's ads MCP server the marketer holds only read tools: an agent that answers the lead never holds a tool
-  that creates, changes or activates an ad. Creating and putting online stay script steps after the owner's pick.
+  ads. The marketer holds no tool of Meta's ads MCP server: an agent that answers the lead never reaches the ad
+  account. Creating and putting online stay script steps after the owner's pick.
 - Putting online also checks that what is left under the account's spending limit holds the most the ad may spend.
 - The lead's task `ad` is answered this way, with a note saying the ad will be created paused.

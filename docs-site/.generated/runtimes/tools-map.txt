@@ -16,8 +16,8 @@
 | `agent.send` | multi | `sessions_send` | `alta` |
 | `agent.spawn` | floor, multi | `sessions_spawn` | `delegation` |
 | `agent.wait` | multi | `agents_wait` | – |
-| `thread.open` |  | `alta__thread_open` | – |
-| `thread.read` |  | `alta__thread_read` | – |
+| `thread.open` |  | `alta__thread_open` | `mcp__alta__thread_open` |
+| `thread.read` |  | `alta__thread_read` | `mcp__alta__thread_read` |
 | `board.list` |  | `workboard_list` | `kanban` |
 | `board.read` |  | `workboard_read` | `kanban` |
 | `board.create` |  | `workboard_create` | `kanban` |
@@ -41,10 +41,10 @@
 | `todo.use` | inner | – | `todo` |
 | `owner.ask` | inner | – | `clarify` |
 | `skills.read` | inner | – | `skills` |
-| `knowledge.read` |  | `alta__knowledge_read` | – |
-| `knowledge.search` |  | `alta__knowledge_search` | – |
-| `knowledge.write` |  | `alta__knowledge_write` | – |
-| `knowledge.propose` |  | `alta__knowledge_propose` | – |
+| `knowledge.read` |  | `alta__knowledge_read` | `mcp__alta__knowledge_read` |
+| `knowledge.search` |  | `alta__knowledge_search` | `mcp__alta__knowledge_search` |
+| `knowledge.write` |  | `alta__knowledge_write` | `mcp__alta__knowledge_write` |
+| `knowledge.propose` |  | `alta__knowledge_propose` | `mcp__alta__knowledge_propose` |
 | `project.list` |  | `alta__project_list` | – |
 | `project.read` |  | `alta__project_read` | – |
 | `phone.see` | floor | `alta__phone_see` | – |
