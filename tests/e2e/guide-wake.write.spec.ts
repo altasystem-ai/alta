@@ -21,7 +21,7 @@ const PHONE = { width: 390, height: 844 }, DESK = { width: 1400, height: 840 };
 function blankMachine() {
   rmSync(join(HOME, ".local/state/alta/steps"), { recursive: true, force: true });
   forgetRelease();
-  for (const f of [".fake-alta.json", ".fake-openclaw-agents.json", ".fake-claude-login", ".fake-claude-login-skip", ".fake-openclaw-models.json",
+  for (const f of [".fake-alta.json", ".fake-openclaw-agents.json", ".openclaw/workspace/IDENTITY.md", ".fake-claude-login", ".fake-claude-login-skip", ".fake-openclaw-models.json",
     ".fake-openclaw-config.json", ".fake-alta-step.json"]) rmSync(join(HOME, f), { force: true });
 }
 const engineSwitch = (o: { lineMs?: number } | null) => {

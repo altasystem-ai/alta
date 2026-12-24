@@ -6,7 +6,7 @@
 //   answersOf(guide, view, picks)       each question's answer now: picked here, else the one the machine keeps
 //   rowsOf(guide, view, answers, on)    the lines of the install, for these answers, with their state
 //   nextOf(guide, view, rows, answers)  the step the install does next, or null when nothing is left
-//   readyOf(guide, view)               whether the agent answers already (`screens.ready`), the rest still to install
+//   readyOf(guide, view, rows, answers) whether only lines in the background are left (`background`): the app can be opened
 //   weightOf(guide, view, rows, answers) the megabytes and the minutes still to go (estimates)
 //   cardOf(guide, view, answers, until) what is being made, as far as the questions already passed say it
 import type { GuideScreens, InstallRow, QuestionScreen, ScreenAsk } from "../../../../core/onboarding/onboarding";
@@ -130,8 +130,11 @@ export function nextOf(g: GuideScreens, v: JourneyView, rows: readonly RowView[]
   return null;
 }
 
-/** The agent answers (`screens.ready`, RFC 0051): that step is done. False when the guide names none. */
-export const readyOf = (g: GuideScreens, v: JourneyView): boolean => !!g.ready && find(v, g.ready)?.state === "done";
+/** Only lines in the background are left (`background`, RFC 0051): the app can be opened. False when nothing is left. */
+export function readyOf(g: GuideScreens, v: JourneyView, rows: readonly RowView[], answers: Readonly<Record<string, string>> = {}): boolean {
+  const next = nextOf(g, v, rows, answers);
+  return !!next && rows.some(r => r.on && r.row.background && r.row.steps.includes(refOfStep(next)));
+}
 
 /** The answer the guide gives by itself to a question it does not ask (`screens.answers`, a single choice), or undefined. */
 export function givenAnswer(g: GuideScreens, step: JourneyStep, answers: Readonly<Record<string, string>>, host?: Host): string | undefined {
@@ -146,13 +149,19 @@ export function givenAnswer(g: GuideScreens, step: JourneyStep, answers: Readonl
   return can.length === 1 ? can[0].choice.id : undefined;
 }
 
+/** A line's estimates on this machine: what it has already (`saves`, `host.holds`) is neither downloaded nor waited for. */
+export function planOf(row: InstallRow, holds: readonly string[] = []): { mb: number; minutes: number } {
+  const mb = row.size ?? 0, saved = Math.min(mb, (row.saves ?? []).filter(x => holds.includes(x.has)).reduce((n, x) => n + x.size, 0));
+  return { mb: mb - saved, minutes: Math.max(0.5, (row.minutes ?? 1) - saved / PLANNED_SPEED) };
+}
 /** What is left to download and to wait, from the lines on and not done (the guide's estimates). */
-export function weightOf(rows: readonly RowView[]): { mb: number; minutes: number; total: number } {
+export function weightOf(rows: readonly RowView[], holds: readonly string[] = []): { mb: number; minutes: number; total: number } {
   let mb = 0, minutes = 0, total = 0;
   for (const r of rows) if (r.on) {
-    total += r.row.minutes ?? 1;
+    const plan = planOf(r.row, holds);
+    total += plan.minutes;
     if (r.state === "done") continue;
-    mb += r.row.size ?? 0; minutes += r.row.minutes ?? 1;
+    mb += plan.mb; minutes += plan.minutes;
   }
   return { mb, minutes, total };
 }
@@ -176,8 +185,8 @@ export interface TimedNow { at: number; /** It waits for the person: that time s
 
 /** The network a guide's estimates suppose, in MB a minute: the rest of a line's minutes is its own work. */
 const PLANNED_SPEED = 600;
-/** What the estimates weigh at first against what is seen, in MB; how fast the figure shown follows a new one, in minutes. */
-const TRUST_MB = 300, FOLLOW = 2;
+/** What the estimates weigh at first against what is seen, in MB; how fast the figure shown follows a new one, in minutes (sooner when less is left: a line was there already). */
+const TRUST_MB = 300, FOLLOW = 2, FOLLOW_DOWN = 0.5;
 
 /**
  * The clock of an install: given its lines each time the page draws, the minutes left. The network's speed is learned from
@@ -213,7 +222,7 @@ export function installClock(): (rows: readonly TimedRow[], now: TimedNow) => nu
       if (!r.now || measured === undefined) return n + all;
       return n + Math.max(0, all - whole(r) * r.now * (1 - part)) + measured;
     }, 0);
-    shown = shown === undefined ? left : left + (Math.max(0, shown - dt) - left) * Math.exp(-dt / FOLLOW);
+    shown = shown === undefined ? left : left + (Math.max(0, shown - dt) - left) * Math.exp(-dt / (left < shown ? FOLLOW_DOWN : FOLLOW));
     return Math.max(1, Math.round(shown));
   };
 }

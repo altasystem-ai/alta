@@ -325,6 +325,7 @@ export const en = {
   "setup.row.connected": "Connected",
   "setup.row.now": "In progress",
   "setup.row.stopped": "Stopped",
+  "setup.row.after": "Afterwards, in the background",
   "setup.wait.dialog": "The system asks for the password of this computer, in its own window.",
   "setup.wait.window": "A Terminal window is open: the next step is there.",
   "setup.signin.after": "The install continues by itself right after.",

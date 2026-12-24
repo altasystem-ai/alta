@@ -2137,6 +2137,55 @@
      "bounds": "at least 0"
     },
     {
+     "name": "install.saves",
+     "anchor": "screens-install-saves",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "What of `size` is not downloaded when the machine has it already.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "install.saves.has",
+     "anchor": "screens-install-saves-has",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "A program or a local AI model, by name (a closed list).",
+     "values": [
+      "brew",
+      "node",
+      "python3.13",
+      "ollama",
+      "ffmpeg",
+      "whisper-cli",
+      "restic",
+      "claude",
+      "codex",
+      "qwen3-embedding:0.6b",
+      "qwen3:4b",
+      "qwen3:8b",
+      "qwen3:14b"
+     ]
+    },
+    {
+     "name": "install.saves.size",
+     "anchor": "screens-install-saves-size",
+     "depth": 2,
+     "type": "number",
+     "required": true,
+     "description": "Its share of `size`, in megabytes (an estimate).",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "install.background",
+     "anchor": "screens-install-background",
+     "depth": 1,
+     "type": "boolean",
+     "required": false,
+     "description": "Nothing waits for this line: an interface opens the app once every other line is done, and this one goes on behind. Such lines come last (RFC 0051)."
+    },
+    {
      "name": "card",
      "anchor": "screens-card",
      "depth": 0,
@@ -2237,15 +2286,6 @@
      "type": "text",
      "required": false,
      "description": "How long the install takes, in words."
-    },
-    {
-     "name": "ready",
-     "anchor": "screens-ready",
-     "depth": 0,
-     "type": "string",
-     "required": false,
-     "description": "The step of an install line after which the agent answers: an interface may open it then, the rest going on behind (RFC 0051).",
-     "bounds": "matches `^[^/]+/[^/]+$`"
     }
    ]
   },

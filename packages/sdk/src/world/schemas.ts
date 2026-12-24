@@ -8,7 +8,7 @@ import { QUEST_TYPES } from "../../../../core/quests/standard";
 import { ENTITY_KINDS, AGENT_ROLES } from "../../../../core/worldmodel/types";
 import { SHOT_FX } from "../../../../core/cinematics/cinematics";
 import { GLYPH_SHAPES, GROUND_STYLES, PARTICLES, LINK_STYLES, FONTS } from "../../../../core/universe/pack";
-import { HOST_CONDS } from "../../../../core/platform/platform";
+import { HOLDS, HOST_CONDS } from "../../../../core/platform/platform";
 import { arr, document, FROM_ID, isType, nullable, num, obj, ref, stepDefs, str, when, type Schema } from "../schemas";
 import { SEEN_KEY, WORLD_CHECK_TYPE_IDS } from "../../../../core/world/checks";
 import { WORLD_STEP_KIND_IDS } from "../../../../core/world/steps";
@@ -107,11 +107,12 @@ const ONB_DEFS: Record<string, Schema> = {
       when: obj({ step: STEP_REF(), is: arr(str(), { minItems: 1 }) }, ["step", "is"]),
       asks: ref("textRequired"), optional: obj({ on: { type: "boolean" }, answer: STEP_REF() }, ["on"]),
       size: { type: "number", minimum: 0 }, minutes: { type: "number", minimum: 0 },
+      saves: arr(obj({ has: { enum: [...HOLDS] }, size: { type: "number", exclusiveMinimum: 0 } }, ["has", "size"]), { minItems: 1 }),
+      background: { type: "boolean" },
     }, ["id", "title", "steps"]), { minItems: 1 }),
     card: obj({ icon: STEP_REF(), name: STEP_REF(), kind: STEP_REF(), facts: arr(obj({ label: ref("textRequired"), steps: arr(STEP_REF(), { minItems: 1 }) }, ["label", "steps"])) }, ["name", "facts"]),
     answers: arr(obj({ step: STEP_REF(), is: str({ minLength: 1 }), as: STEP_REF() }, ["step"])),
     time: ref("textRequired"),
-    ready: STEP_REF(),
   }, ["questions", "install"]),
   onboarding: {
     ...obj({

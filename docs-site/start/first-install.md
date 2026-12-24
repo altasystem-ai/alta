@@ -21,7 +21,7 @@ By the end of this page, the chart of the [Quickstart](/start/quickstart) runs a
 
 Download the app from the [Alta OS 0.2.24 release](https://github.com/altasystem-ai/alta/releases/tag/v0.2.24), drag it to Applications and open it.
 
-The app opens on its **Setup** page. **Start** begins it: answer its questions and let the install finish. The app gives its own estimate for the whole install: 20 minutes to 1 hour. The agent opens before the end, as soon as it answers, and the rest goes on behind.
+The app opens on its **Setup** page. **Start** begins it: answer its questions and let the install finish. The app gives its own estimate for the whole install: 20 minutes to 1 hour. The app opens once everything it needs is there; one last download, a model that sorts the memory, goes on in the background. The app can be quit meanwhile: the install goes on by itself when it is opened again.
 
 Keep the app open: `alta` installs charts through it. To check that `alta` finds it:
 

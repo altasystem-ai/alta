@@ -11,8 +11,8 @@
 //   <div data-slot="made">        the page's own view on the left, in place of what is being made (given `answers`)
 //
 // It draws nothing in the phases `start` and `done`: the page has its own words there. `alta-setup-change` tells the
-// phase, `alta-setup-rest` how far the install is once the agent answers (`screens.ready`: the page may open it then, and
-// leave the element where it is: the rest goes on), `alta-setup-need` that the person is needed now (the page may send a notification).
+// phase, `alta-setup-rest` how far the lines in the background are once every other one is done (`background`: the page opens
+// the app then, and leaves the element where it is: the rest goes on), `alta-setup-need` that the person is needed now (the page may send a notification).
 //
 // The agreement: every plan is still asked and still says what it does (the details), and it is agreed to by the
 // Install button, only for the charts in `shipped`: a step of another chart waits for its own card. A plan that asks
@@ -23,7 +23,7 @@ import { signinTool, splitHosts } from "../../../../core/runs/signin";
 import type { Choice } from "../../../../core/quests/standard";
 import { checkKey } from "../../../../core/steps/checks";
 import {
-  answersOf, broughtBy, cardOf, readyOf, createJourneyStore, createRunStore, createSigninStore, failLines, runPrinted, stopReason, fieldOf, fieldProblem, givenAnswer, heldAccount, journeyChainSteps, journeyClient, nextOf, proposed,
+  answersOf, broughtBy, cardOf, planOf, readyOf, createJourneyStore, createRunStore, createSigninStore, failLines, runPrinted, stopReason, fieldOf, fieldProblem, givenAnswer, heldAccount, journeyChainSteps, journeyClient, nextOf, proposed,
   providerTitle, leftOut, notAgreed, questionsOf, refOfStep, releaseOf, rowsOf, runNow, screensOf, textOf, weightOf, installClock, type SetupUse,
   type AltaClient, type Asked, type AskedScreen, type GuideScreens, type JourneyE, type JourneyS, type JourneyStep, type RowView, type RunE, type RunS, type RunView, type SigninTried,
   type SetupPhase, type SigninFlow, type SigninS, type SigninStores, type Store, type StringKey, type Text,
@@ -46,21 +46,13 @@ const RETRY_MS = [8_000, 30_000, 120_000];
 const REREADS = 2;
 const DRAWER = { key: "alta.setup.drawer", min: 460, max: 900, normal: 620, step: 24 } as const;
 /**
- * The installs agreed to and not over, by the charts they ship: the screen opened again goes on with its own, the app
- * closed in between included. Forgotten when it ends, and after a day.
+ * An install agreed to and not over, kept in the server's save under the chart it is for (its last one), so that it goes
+ * on by itself when the app is opened again, quit in between included: `<when> <charts>`, then `<when> behind <charts>`
+ * once only the lines in the background are left. Empty when it ends; too
+ * old, it is agreed to again (docs/standards/alta-onboarding-0.3.md, "Screens").
  */
-const GOING = "alta.setup.going", DAY_MS = 86_400_000;
-const goings = (): Record<string, number> => {
-  try {
-    const all = JSON.parse(localStorage.getItem(GOING) ?? "{}") as Record<string, number>;
-    return Object.fromEntries(Object.entries(all).filter(([, at]) => typeof at === "number" && Date.now() - at < DAY_MS));
-  } catch { return {}; }
-};
-const setGoing = (what: string, on: boolean) => {
-  const all = goings();
-  if (on) all[what] = Date.now(); else delete all[what];
-  try { localStorage.setItem(GOING, JSON.stringify(all)); } catch { /* no storage: agreed to again when opened again */ }
-};
+const GOING_MS = 7 * 86_400_000, DAY_MS = 86_400_000;
+const goes = (kept: string | undefined): boolean => { if (/ behind /.test(kept ?? "")) return true; const at = Date.parse((kept ?? "").split(" ")[0]); return !Number.isNaN(at) && Date.now() - at < GOING_MS; };
 /**
  * The accounts kept or connected here for an install that is not over, so that the screen opened again does not ask
  * twice. Forgotten when the install ends, and after a day: an answer kept from an earlier install (a chart removed, then
@@ -171,17 +163,21 @@ export class AltaSetup extends AltaElement {
   /** From the page's welcome to the first question. */
   begin() { if (this.phase === "start") this.go("questions"); }
 
+  /** Every line but those in the background was done once: the app is open, and stays so. */
+  private open = false;
+  /** The lines the screen counts: those the app waits for, then those in the background. */
+  private get counted(): RowView[] { return this.rows.filter(r => r.on && !!r.row.background === this.open); }
   /**
-   * Once the agent answers, what is left to install behind it: the lines done and in all, the one going (what it does,
-   * how far it is), the minutes left in all, and whether it waits for the person.
+   * Once only lines in the background are left (`background`): the one going (what it does, how far it is), the minutes
+   * left, and whether it waits for the person.
    */
-  get rest(): { done: number; total: number; now?: string; doing?: string; percent?: number; minutes?: number; waits: boolean } | undefined {
+  get rest(): { now?: string; doing?: string; percent?: number; minutes?: number; waits: boolean; stopped?: string } | undefined {
     const g = this.guide, v = this.view;
-    if (this.phase !== "install" || !g || !v || !readyOf(g, v)) return undefined;
-    const rows = this.rows.filter(r => r.on), row = this.step && this.rowOf(refOfStep(this.step));
+    if (this.phase !== "install" || !g || !v || !this.open) return undefined;
+    const rows = this.counted, row = this.step && this.rowOf(refOfStep(this.step));
     const waits = this.asks || (!!this.trouble && !this.trouble.at);
-    return { done: rows.filter(r => r.state === "done").length, total: rows.length, ...(row ? { now: textOf(row.row.title, this.langOf) } : {}),
-      ...(row && !waits && !this.trouble ? { ...this.goingNow(), minutes: this.meter(rows).left } : {}), waits };
+    return { ...(row ? { now: textOf(row.row.title, this.langOf) } : {}),
+      ...(row && !waits && !this.trouble ? { ...this.goingNow(), minutes: this.meter(rows).left } : {}), ...(this.trouble ? { stopped: this.trouble.why ?? this.trouble.title } : {}), waits };
   }
   /** What the run going does, in words, and its percentage once it has one. */
   private goingNow(): { doing?: string; percent?: number } {
@@ -189,6 +185,9 @@ export class AltaSetup extends AltaElement {
     return { ...(n.title ? { doing: n.title } : {}), ...(n.percent ? { percent: Math.floor(n.percent) } : {}) };
   }
   private time = installClock();
+  /** What the machine had when this screen opened: what the install adds since is not saved from its lines. */
+  private had?: readonly string[];
+  private get holds(): readonly string[] { return (this.had ??= this._journey?.get().game?.host?.holds) ?? []; }
   /** Something is asked of the person. */
   private get asks(): boolean {
     const sg = this.signin?.signin.get(), run = this.run?.get();
@@ -199,13 +198,25 @@ export class AltaSetup extends AltaElement {
     const s = this.run?.get(), now = this.step ? this.rowOf(refOfStep(this.step)) : undefined, { percent, phase } = runNow(s, this.langOf);
     const part = Math.max(0, Math.min(1, (percent ?? 0) / 100));
     const share = (r: RowView) => (r.state === "done" ? 1 : !r.steps.length ? 0 : (r.steps.filter(x => x.state === "done").length + (r.row.id === now?.row.id ? part : 0)) / r.steps.length);
-    const timed = rows.filter(r => r.on).map(r => ({ minutes: r.row.minutes ?? 1, mb: r.row.size ?? 0, gone: Math.min(1, share(r)), ...(r.row.id === now?.row.id && r.state !== "done" ? { now: 1 / (r.steps.length || 1) } : {}) }));
+    const timed = rows.filter(r => r.on).map(r => ({ ...planOf(r.row, this.holds), gone: Math.min(1, share(r)), ...(r.row.id === now?.row.id && r.state !== "done" ? { now: 1 / (r.steps.length || 1) } : {}) }));
     const total = timed.reduce((n, r) => n + r.minutes, 0), run = s?.run;
     return { gone: timed.reduce((n, r) => n + r.gone * r.minutes, 0) / (total || 1),
       left: this.time(timed, { at: Date.now(), waits: this.asks || !!this.trouble, ...(run?.id ? { run: { id: run.id, phase, percent: percent ?? 0, startedAt: run.startedAt } } : {}) }) };
   }
-  /** Which install this is: the charts it ships. */
-  private get ships(): string { return [...(this._shipped ?? [])].sort().join(" "); }
+  /** Where the save keeps that this install goes on, and what it says now. */
+  private get goingKey(): string { return `answers.going.${this._shipped?.at(-1) ?? "guide"}`; }
+  private get going(): string | undefined { return this._journey?.get().save?.answers?.[this.goingKey]; }
+  /** The charts of the lines in the background, as the served quests name them. */
+  private behindCharts(): string[] {
+    const quests = ((this._journey?.get().game as { game?: { branches?: { quests?: { uid?: string; from?: { chart?: string } }[] }[] } } | undefined)?.game?.branches ?? []).flatMap(b => b.quests ?? []);
+    const of = this.counted.flatMap(r => r.steps).map(s => quests.find(q => q.uid === s.quest)?.from?.chart).filter((x): x is string => !!x);
+    return of.length ? [...new Set(of)] : [...(this._shipped ?? [])];
+  }
+  private setGoing(how: "on" | "behind" | "over") {
+    const was = this.going ?? "";
+    if (how === "over" ? !was : how === "behind" && / behind /.test(was)) return;
+    this._journey?.send({ type: "answer", key: this.goingKey, value: how === "over" ? "" : [new Date().toISOString(), ...(how === "behind" ? ["behind", ...this.behindCharts()] : this._shipped ?? [])].join(" ") });
+  }
   private lastRest = "";
   /** Said when it changes, after the drawing that showed it. */
   private sayRest() {
@@ -265,11 +276,11 @@ export class AltaSetup extends AltaElement {
     this.offJourney?.(); this.offJourney = undefined;
     this._journey?.stop(); this._journey = undefined;
     this.stopStep(); clearTimeout(this.timer); clearInterval(this.clock); this.clock = undefined;
-    this.phase = "loading"; this.lastPhase = undefined; this.trouble = undefined; this.asking = undefined; this.tries.clear(); this.unproven.clear(); this.top = 0; this.time = installClock(); this.reading = false;
+    this.phase = "loading"; this.lastPhase = undefined; this.trouble = undefined; this.asking = undefined; this.tries.clear(); this.unproven.clear(); this.top = 0; this.open = false; this.time = installClock(); this.reading = false;
     this.settling = false; this.connecting = undefined; this.held = undefined; this.holding = undefined; this.passed.clear();
   }
   /** Added, and not confirmed yet. */
-  private open = () => this._adding && this.phase !== "install" && this.phase !== "done";
+  private unconfirmed = () => this._adding && this.phase !== "install" && this.phase !== "done";
   /** The charts these answers add whose agreement the machine does not have yet, the ones the last requires first. */
   private unagreed(): string[] {
     const g = this.guide;
@@ -279,8 +290,8 @@ export class AltaSetup extends AltaElement {
     const client = this.clientOf;
     if (this._journey || !client || !this.guide) return;
     this.base = client;
-    this.api = journeyClient(client, { shipped: this._shipped, adding: this.open });
-    this._journey = createJourneyStore({ client, onboarding: this._onboarding, shipped: this._shipped, adding: this.open });
+    this.api = journeyClient(client, { shipped: this._shipped, adding: this.unconfirmed });
+    this._journey = createJourneyStore({ client, onboarding: this._onboarding, shipped: this._shipped, adding: this.unconfirmed });
     this.offJourney = this._journey.subscribe(() => this.read());
     this.requestRender();
   }
@@ -312,13 +323,13 @@ export class AltaSetup extends AltaElement {
     const first = screens[0];
     if (first && (this._adding && !agreed ? first.asks.some(a => a.shown && !(refOfStep(a.step) in seenRefs())) : !first.asks.every(a => a.step.state === "done"))) { this.at = 0; this.go("start"); return; }
     // Opened again: the accounts confirmed here for this install, or used by one that goes on, are not asked about twice.
-    const goes = agreed && this.ships in goings(), kept = keptRefs();
-    for (const r of this.rows) if (r.on) for (const x of r.steps) if (x.state === "done" && (goes || refOfStep(x) in kept)) this.passed.add(refOfStep(x));
+    const goesOn = agreed && goes(this.going), kept = keptRefs();
+    for (const r of this.rows) if (r.on) for (const x of r.steps) if (x.state === "done" && (goesOn || refOfStep(x) in kept)) this.passed.add(refOfStep(x));
     // Being added, an answer may be a default nobody has seen: what counts is the questions passed.
     const seen = seenRefs(), unseen = (a: Asked) => (this._adding ? !(refOfStep(a.step) in seen) : a.step.state !== "done" && a.step.answer === undefined);
     const open = screens.findIndex(x => x.asks.some(a => a.shown && unseen(a)));
     if (open >= 0) { this.at = open; this.go("questions"); return; }
-    if (goes) { this.go("install"); this.drive(); return; }
+    if (goesOn) { this.go("install"); this.drive(); return; }
     // Back in the middle: a sign-in still to make comes before the list.
     if (screens.length && this.pending()) { this.at = screens.length - 1; this.go("questions"); this.connect(); return; }
     this.go("review");
@@ -326,7 +337,7 @@ export class AltaSetup extends AltaElement {
   /** This account is the one to use, for this install. */
   private keep(ref: string) { this.passed.add(ref); writeKept({ ...keptRefs(), [ref]: Date.now() }); }
   private go(p: SetupPhase) {
-    if (p === "done") { setGoing(this.ships, false); const left = keptRefs(); for (const r of this.rows) for (const x of r.steps) delete left[refOfStep(x)]; writeKept(left);
+    if (p === "done") { this.setGoing("over"); const left = keptRefs(); for (const r of this.rows) for (const x of r.steps) delete left[refOfStep(x)]; writeKept(left);
       const seen = seenRefs(); for (const s of this.screens) for (const a of s.asks) delete seen[refOfStep(a.step)]; writeSeen(seen); }
     this.phase = p; this.problem = undefined; if (p === "questions") this.machineIdeas = undefined; this.focusTitle = p !== "start" && p !== "done" && this.lastPhase !== undefined;
     // The seconds before the next try are said as they pass.
@@ -551,11 +562,11 @@ export class AltaSetup extends AltaElement {
       if (s) { this.picks[ref] = String(r.on); this.send(s, String(r.on)); }
       else this._journey?.send({ type: "answer", key: `answers.setup.${r.row.id}`, value: r.on ? "yes" : "no" });
     }
-    setGoing(this.ships, true);
+    this.setGoing("on");
     this.go("install");
     void this.queue.then(() => this.agree()).then(() => this.reread(), () => {
       // Not recorded: nothing is installed. Back on the list, said there, and the answers are sent again.
-      setGoing(this.ships, false); this.sendFailed = true; this.go("review");
+      this.setGoing("over"); this.sendFailed = true; this.go("review");
     });
   };
   /** The agreement: each chart being added is recorded as installed now, with the answers kept. */
@@ -584,6 +595,7 @@ export class AltaSetup extends AltaElement {
     if (this.trying) return;
     if (found?.state === "done" && this._adding) { this.tryQuiet(found); return; }
     if (found?.state === "done") { this.step = this.holding = found; this.need("question", found); this.tryHeld(found, false); return; }
+    if (!this.open && readyOf(g, v, this.rows, this.answers)) { this.open = true; this.top = 0; this.time = installClock(); this.setGoing("behind"); }
     const step = nextOf(g, v, this.rows, this.answers);
     this.step = step ?? undefined;
     if (!step) { this.go("done"); return; }
@@ -1097,7 +1109,7 @@ export class AltaSetup extends AltaElement {
     const go = this.button("install", "install", () => (this.sendFailed ? this.resend() : this.install()));
     this.text(go, this.t(this.sendFailed ? "setup.again" : this.sending ? "setup.preparing" : some ? "setup.resume" : "setup.install"));
     this.data("variant", "primary", go); this.attr(go, "aria-disabled", this.sending ? "true" : null);
-    const note = this.node("weight", "p", "weight"), w = weightOf(rows), time = this.guide?.time;
+    const note = this.node("weight", "p", "weight"), w = weightOf(rows, this.holds), time = this.guide?.time;
     const size = this.sizeOf(w.mb);
     this.text(note, [size, time ? textOf(time, lang) : ""].filter(Boolean).join(", "));
     const uses = this.usesBox(accounts), chosen = this.answersBox(), ih = uses || chosen ? this.node("installs", "h3", "subhead") : null; if (ih) this.text(ih, this.t("setup.installs"));
@@ -1196,7 +1208,7 @@ export class AltaSetup extends AltaElement {
     if (this.signin && this.step && sg && (sg.run.active === "install" || !["idle", "planning"].includes(sg.state))) return this.drawSignin(this.step);
     const rows = this.rows.filter(r => r.on);
     const s = this.run?.get(), now = this.step ? this.rowOf(refOfStep(this.step)) : undefined;
-    const { gone, left } = this.meter(rows);
+    const { gone, left } = this.meter(this.counted);
     this.top = Math.max(this.top, Math.min(99, Math.round(gone * 100)));
     const head = this.node("meter", "div", "meter"), pct = this.node("percent", "span", "percent"), rest = this.node("left", "span", "left");
     this.text(pct, this.t("run.percent", { n: this.top })); this.text(rest, this.trouble ? "" : this.t(left > 1 ? "setup.left" : "setup.leftOne", { n: left }));
@@ -1210,7 +1222,7 @@ export class AltaSetup extends AltaElement {
     this.kids(list, rows.map(r => {
       const current = r.row.id === now?.row.id, bad = current && !!this.trouble, k = `g:${r.row.id}`;
       const state = this.node(`${k}s`, "span", "row-state");
-      this.text(state, r.state === "done" ? this.t(r.account ? "setup.row.connected" : "setup.row.done") : bad ? this.t("setup.row.stopped") : current ? this.t("setup.row.now") : this.signed(r) ? this.t("setup.row.connected") : "");
+      this.text(state, r.state === "done" ? this.t(r.account ? "setup.row.connected" : "setup.row.done") : bad ? this.t("setup.row.stopped") : current ? this.t("setup.row.now") : this.signed(r) ? this.t("setup.row.connected") : r.row.background && !this.open ? this.t("setup.row.after") : "");
       // What it does now, in words; a sign-in still to come says when.
       const doing = current && !bad ? runNow(s, lang).title : undefined;
       const sub = doing ? this.node(`${k}d`, "span", "row-why") : null; if (sub) this.text(sub, doing!);

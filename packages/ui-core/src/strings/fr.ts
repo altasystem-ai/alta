@@ -313,6 +313,7 @@ export const fr: Record<StringKey, string> = {
   "setup.row.connected": "Connecté",
   "setup.row.now": "En cours",
   "setup.row.stopped": "Arrêté",
+  "setup.row.after": "Ensuite, en arrière-plan",
   "setup.wait.dialog": "Le système demande le mot de passe de l'ordinateur, dans sa propre fenêtre.",
   "setup.wait.window": "Une fenêtre du Terminal est ouverte : la suite se passe là.",
   "setup.signin.after": "L'installation continue toute seule juste après.",

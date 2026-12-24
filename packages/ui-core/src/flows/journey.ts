@@ -565,6 +565,8 @@ export function createJourneyStore(o: JourneyStoreOptions): Store<JourneyS, Jour
   const sent = new Set<string>();
   // The reads again while the server checks behind: a few, spaced out, one at a time.
   let again = 0, waiting: ReturnType<typeof setTimeout> | undefined;
+  // One answer written after the other: each write reads the save, then writes it whole.
+  let writing: Promise<unknown> = Promise.resolve();
   const store = start(journeyMachine, { onboarding: o.onboarding as Onboarding, ...(o.shipped ? { shipped: o.shipped } : {}), ...(o.confirm ? { confirm: true } : {}), ...(o.kept ? { kept: o.kept } : {}) }, (fx, ctx) => {
     const fail = (e: unknown) => ctx.send({ type: "failed", code: (e as { code?: string })?.code ?? "network" });
     if (fx.type === "load") {
@@ -588,7 +590,9 @@ export function createJourneyStore(o: JourneyStoreOptions): Store<JourneyS, Jour
       Promise.allSettled(todo.map(b => o.client.chartAnswer({ id: b.chart, need: b.need, provider: b.provider })))
         .then(rs => { if (rs.some(r => r.status === "fulfilled")) ctx.send({ type: "refresh", fresh: true }); });
     } else {
-      saveAnswers(o.client, { [fx.key]: fx.value }).then(() => ctx.send({ type: "refresh" }), fail);
+      const wrote = writing.then(() => saveAnswers(o.client, { [fx.key]: fx.value }));
+      writing = wrote.catch(() => undefined);
+      wrote.then(() => ctx.send({ type: "refresh" }), fail);
     }
   });
   if (o.auto !== false) store.send({ type: "refresh" });
