@@ -7,6 +7,8 @@
 //                      Slack has no way to say who made an app from its tokens, so the owner is one of these.
 //   person(token, id)  users.info: the same, for one
 
+import { setTimeout as sleep } from "node:timers/promises";
+
 const SANDBOX = () => process.env.ALTA_SANDBOX === "1";
 const base = () => (SANDBOX() ? process.env.ALTA_SLACK_API ?? null : "https://slack.com")?.replace(/\/+$/, "") ?? null;
 
@@ -18,23 +20,23 @@ const PAGES = 25;
 
 /**
  * One call: Slack's own answer ({ ok, error?, … }), or { ok: false, error: "unreachable" }. A limit reached is waited
- * for once, as Slack asks (Retry-After).
+ * for as Slack asks (Retry-After): once, or `waits` times for a run that makes many channels (about 20 a minute).
  * @param {string} token @param {string} method @param {Record<string, string | number | boolean>} [args]
- * @param {{ signal?: AbortSignal, timeout?: number }} [opts]
+ * @param {{ signal?: AbortSignal, timeout?: number, waits?: number }} [opts]
  * @returns {Promise<any>}
  */
-export async function slack(token, method, args = {}, { signal, timeout = 20000 } = {}) {
+export async function slack(token, method, args = {}, { signal, timeout = 20000, waits = 1 } = {}) {
   const at = base();
   if (!at) return { ok: false, error: "unreachable" };
   const body = new URLSearchParams(Object.fromEntries(Object.entries(args).map(([k, v]) => [k, String(v)]))).toString();
-  for (let again = true; ; again = false) {
+  for (let left = waits; ; left--) {
     const cut = AbortSignal.timeout(timeout);
     let r;
     try {
       r = await fetch(`${at}/api/${method}`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/x-www-form-urlencoded" }, body, signal: signal ? AbortSignal.any([signal, cut]) : cut });
     } catch { return { ok: false, error: "unreachable" }; }
-    if (r.status === 429 && again) {
-      await new Promise(ok => setTimeout(ok, Math.min(30, Number(r.headers.get("retry-after")) || 1) * 1000));
+    if (r.status === 429 && left > 0) {
+      await sleep(Math.min(waits > 1 ? 120 : 30, Number(r.headers.get("retry-after")) || 1) * 1000, undefined, { signal }).catch(() => {});
       continue;
     }
     const json = /** @type {any} */ (await r.json().catch(() => null));
