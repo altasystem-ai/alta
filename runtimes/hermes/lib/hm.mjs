@@ -41,7 +41,7 @@ export function hm(args, { stdin, signal, timeout = 60000, quiet = false } = {})
     let child;
     try {
       child = execFile(program(), args, {
-        env: childEnv({ NO_COLOR: "1", HERMES_HOME: hermesHome(), HOME }), timeout, maxBuffer: 8 * 1024 * 1024, signal, encoding: "utf8",
+        env: hermesEnv(), timeout, maxBuffer: 8 * 1024 * 1024, signal, encoding: "utf8",
       }, (e, stdout, stderr) => resolve({
         ok: !e, code: e ? (typeof e.code === "number" ? e.code : 1) : 0, aborted: e?.name === "AbortError",
         out: quiet ? "" : String(stdout ?? ""), err: quiet ? "" : String(stderr ?? "").slice(0, 2000),
@@ -66,12 +66,14 @@ export const say = (en, fr) => ({ en, fr });
 
 /**
  * Sets keys in a profile's `.env` (Hermes' own secret store: it loads the profile's .env at start), mode 0600, written
- * to a temporary file then renamed. A value never passes through argv or a log; a line of another key is kept as is.
+ * to a temporary file then renamed. A value never passes through argv or a log; a line of another key is kept as is; a
+ * key given `null` is taken away.
  */
 export async function setEnv(dir, values) {
   const { readFile, writeFile, rename, mkdir, chmod } = await import("node:fs/promises");
   for (const [k, v] of Object.entries(values)) {
     if (!/^[A-Z][A-Z0-9_]*$/.test(k)) throw new Error(`not an environment name: ${k}`);
+    if (v === null) continue;
     if (typeof v !== "string" || /[\r\n]/.test(v)) throw new Error(`${k}: one line of text`);
   }
   await mkdir(dir, { recursive: true, mode: 0o700 });
@@ -79,9 +81,9 @@ export async function setEnv(dir, values) {
   let lines = [];
   try { lines = (await readFile(file, "utf8")).split("\n"); } catch { /* no .env yet: start empty */ }
   const left = new Set(Object.keys(values));
-  lines = lines.map(l => { const k = /^([A-Z][A-Z0-9_]*)=/.exec(l)?.[1]; if (k && left.has(k)) { left.delete(k); return `${k}=${values[k]}`; } return l; });
+  lines = lines.map(l => { const k = /^([A-Z][A-Z0-9_]*)=/.exec(l)?.[1]; if (k && left.has(k)) { left.delete(k); return values[k] === null ? null : `${k}=${values[k]}`; } return l; }).filter(l => l !== null);
   if (lines.length && lines.at(-1) === "") lines.pop();
-  for (const k of left) lines.push(`${k}=${values[k]}`);
+  for (const k of left) if (values[k] !== null) lines.push(`${k}=${values[k]}`);
   const tmp = `${file}.${process.pid}.tmp`;
   await writeFile(tmp, lines.join("\n") + "\n", { mode: 0o600 });
   await chmod(tmp, 0o600);
@@ -97,7 +99,18 @@ export async function envHas(dir, keys) {
   return keys.filter(k => set.has(k));
 }
 
+/** The values of these keys in a profile's `.env`, to give another profile the same: never logged, never answered. */
+export async function envOf(dir, keys) {
+  const { readFile } = await import("node:fs/promises");
+  let text = "";
+  try { text = await readFile(join(dir, ".env"), "utf8"); } catch { /* no .env: nothing set */ }
+  return Object.fromEntries(text.split("\n").map(l => /^([A-Z][A-Z0-9_]*)=(.+)$/.exec(l.trim())).filter(m => m && keys.includes(m[1])).map(m => [m[1], m[2]]));
+}
+
 /** The home of an agent: `main` is Hermes' default profile (~/.hermes), any other agent its own profile. */
 export const agentHome = id => (id === "main" ? hermesHome() : profileHome(id));
 /** `-p <agent>` before a command, none for `main` (the default profile). */
 export const pflag = id => (id === "main" ? [] : ["-p", id]);
+
+/** The environment every run of Hermes gets: the home the server runs in, plain output. */
+export const hermesEnv = () => childEnv({ NO_COLOR: "1", HERMES_HOME: hermesHome(), HOME });

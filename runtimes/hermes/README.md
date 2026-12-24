@@ -3,8 +3,9 @@
 The second runtime of [alta-runtime-0.1](../../docs/standards/alta-runtime-0.1.md): Hermes Agent by Nous Research
 (`hermes-agent.nousresearch.com`, `github.com/NousResearch/hermes-agent`). Manifest `runtime.json`, code
 `adapter.mjs` and `lib/` (`install.mjs` detect and install, `agent.mjs` render, locate and remove, `ops.mjs` bind,
-automation.set and repair, `observe.mjs` the owner label and `observe`, `hm.mjs` the one way Hermes is run), chart `runtime-hermes/`, tests
-`tests/runtimes-hermes.test.ts` and `tests/runtimes-hermes-link.test.ts` on the fake `tests/fakes/hermes/`. `plugin/` is what the
+automation.set and repair, `main.mjs` the main agent's name, `sessions.mjs` the conversations, `mcp.mjs` a chart's MCP
+servers, `config.mjs` a profile's config read, `observe.mjs` the owner label and `observe`, `hm.mjs` the one way Hermes is run), chart `runtime-hermes/`, tests
+`tests/runtimes-hermes.test.ts`, `tests/runtimes-hermes-main.test.ts` and `tests/runtimes-hermes-link.test.ts` on the fake `tests/fakes/hermes/`. `plugin/` is what the
 adapter puts in Hermes, `link.mjs` what reads it.
 
 ## What was seen
@@ -31,6 +32,11 @@ On Hermes Agent v1.0.8, on Linux (the lines of macOS: v0.23.6, in a Tart VM of m
 | a plugin's tools | listed by name under Hermes' `tool_search` (its first 60 characters); called by name all the same |
 | `on_session_end` | every turn's end: `failed`, `failure_class` (`rate_limit`, `billing`, `auth`…), `platform` (`cron` for a job, `ctx.current_cron_execution()` names it) |
 | a profile's folder moved away | the running gateway writes `logs/` there again; `profile create` refuses over such a folder |
+| `hermes -p <id> acp` | the conversations of one profile over ACP (below, "Conversations") |
+| `~/.hermes/SOUL.md` | first in every conversation, read again at each new one; the installer writes "You are Hermes Agent, built by Nous Research. …". `IDENTITY.md` is not read |
+| `terminal.cwd` | where a conversation with no folder of its own works; that folder's `AGENTS.md` is read. `.` after an install |
+| `config set mcp_servers.<name> <json>`, with `${VAR}` | the running gateway connects it at its next look, once a minute; `${VAR}` comes from the profile's `.env`, a line added since included; tools `mcp__<name>__<tool>` |
+| `hermes pairing approve telegram <code>` | `Approved! User … on telegram can now use the bot~`; a wrong code: `… not found or expired …`; exit 0 both times. `~/.hermes/platforms/pairing/telegram-approved.json`: `{ "<user id>": { user_name, approved_at } }` |
 | no agent-callable `send_message` | Hermes answers on its channels itself; no tool sends to a channel on the agent's own initiative |
 
 ## The levels of `runtime.json`
@@ -63,12 +69,13 @@ On Hermes Agent v1.0.8, on Linux (the lines of macOS: v0.23.6, in a Tart VM of m
 always off. `always` is empty: memory, todo, clarify and skills can all be switched off. MCP: `mcp__{server}__{tool}`,
 Hermes' own naming (Hermes turns a `-` of a server name into `_`; an Alta server name with `-` would not match).
 
-Alta's own server (alta-runtime §6) is not mapped: this adapter answers no `mcp.set`, so no instance's Alta server is
-ever registered in a profile. `knowledge.read`, `knowledge.search`, `knowledge.write`, `knowledge.propose`,
-`thread.open` and `thread.read` are therefore narrowed (the agent still answers threads; it opens none). A unit of the
-server `alta` (`mcp.alta.<tool>` through the MCP pattern) is written with the instance's own server
-(`RenderInput.alta`), and Hermes keeps its MCP servers in each profile's own config: an agent never reaches the server
-of another instance. A space's group (`bind` with `args.group`, executor `channel.group`) is refused.
+`mcp.set` (`lib/mcp.mjs`) writes a chart's server in the profiles of the agents that use it, and in no other; an agent made
+later gets it when it is rendered. Of each server Alta registered, an agent has the tools its chart allows and no other
+(`tools.include`; none of them: `enabled: false`). Secrets go to the `.env` of Hermes' home and of those profiles. A server of
+the same name registered by hand is never replaced. Alta's own server (alta-runtime §6) comes the same way: `knowledge.*` and
+`thread.*` are its tools, written with the instance's own server (`RenderInput.alta`), so an agent never reaches the server of
+another instance. `project.*` and `phone.*` are not mapped. A space's group (`bind` with `args.group`, executor
+`channel.group`) is refused.
 
 `provides`: mind `claude` (Hermes reads Claude Code's own sign-in; a key from the run's secrets goes to the profile's
 .env), `codex` (Hermes' sign-in or Codex CLI's), `local`; channel `telegram`; browser `agent-chrome` (headed, its own
@@ -79,15 +86,33 @@ process in any state, they refuse and change nothing; never `--yes`), `automatio
 
 ## Verbs
 
-All twelve of §3, `locate`, `observe` (§3.2, below), `events`, `limits.set` (§3.7) and `skill.learned` (§3.8); `runtime.update`, `config.set` and `read` answer
-`{ ok: false, error: "not yet" }`.
-Checks: `runtime` (installed, alive, linked), `agent`, `skill`, `automation`, `channel` (unverifiable while the gateway does
-not run: the gateway serves the channel); every other type is unverifiable.
+All twelve of §3, `locate`, `mcp.set`, the seven of the sessions (§3.5, below), `observe` (§3.2, below), `events`,
+`limits.set` (§3.7) and `skill.learned` (§3.8); `config.set` and `read` answer `{ ok: false, error: "not yet" }`.
+Checks: `runtime` (installed, alive, linked), `agent`, `identity`, `skill`, `automation`, `mcp`, `channel` (`paired`, `default`;
+unverifiable while the gateway does not run: the gateway serves the channel); every other type is unverifiable.
+
+- **The main agent** is Hermes' default profile. `agent.render { agent: "main", name }` puts its name in the sentence of
+  `SOUL.md` that says who it is, and nothing else; an install gives it `~/.hermes/workspace` as its folder, unless the owner
+  chose one.
+- **`runtime.update`** runs the pinned installer again and restarts the gateway: `hermes update` would take the latest
+  release, whatever it is that day. A newer version of the range stays.
+- **Telegram**: the token (asked to Telegram before the agreement), then the code the bot gives to somebody it does not know
+  (`args.code`, answered with who), then `primary`: `TELEGRAM_HOME_CHANNEL`, where automatic messages go.
 
 ```sh
-npx vitest run tests/runtimes-hermes.test.ts tests/runtimes-hermes-link.test.ts
+npx vitest run tests/runtimes-hermes.test.ts tests/runtimes-hermes-main.test.ts tests/runtimes-hermes-link.test.ts
 node tools/cli/bin/alta.mjs lint runtimes/hermes/runtime-hermes
 ```
+
+## Conversations
+
+`hermes acp` speaks ACP over standard input and output for one profile, as a viewer of the gateway; with no gateway running,
+the first turn starts one that ends by itself. It is ready in 2 to 6 s. `session/new`, `load` (it replays the owner's texts, the
+agent's and the tool calls), `list` (50 a page), `prompt`, `set_mode` (`default`, `accept_edits`, `dont_ask`: what is edited
+without asking), `cancel` and `close` answer; a dangerous command asks with five choices (`allow_once`, `allow_session`,
+`allow_always`, `deny`, `deny_always`). An id is `local-<hash>` and says nothing of its profile, so a session here is
+`hermes:<agent>:<id>`. The list holds the conversations opened through ACP: not Telegram's. A conversation is named by the first
+line it was sent, then by a few words of the model. An unknown id: `not_found`.
 
 ## The owner label and `observe`
 
@@ -164,8 +189,7 @@ that `automation.set once` makes are runs, not automations: not listed. Hermes n
 13. **OpenClaw assumed; secrets in argv.** The default runtime is no longer written in the server. Telegram's token comes
     only from `ctx.secrets.token` (a Buffer, zeroed after use) into the profile's .env (mode 600), never
     `config set TELEGRAM_BOT_TOKEN` (argv). A Claude key likewise (`ctx.secrets.key`). Still postponed on this side:
-    the local `inbox` channel, `agent.render-main` (the main agent is not rendered on Hermes; `main` is Hermes'
-    default profile for skills, send and locate only).
+    the local `inbox` channel.
 14. **Profiles wrote a command per agent.** Always `--no-alias`.
 15. **Install is minutes.** Fixed: `runtime.install` answers `{ ok: true, job }` and the installer goes on in the
     background through the server's jobs (`ctx.host.jobs`); only the gateway missing is done in the turn.
@@ -221,7 +245,12 @@ server. `alta runtime test hermes --live`: **conformant, 0 failed, 68 checked**,
 | a 429 of the model, a job that ended well, a job that met the 429 | `turn.failed` (`limit`), `automation.ended` `done`, `failed` |
 | an agent writes a skill, then changes it | `skill.changed` each time; `skill.learned` gives its folder |
 
-Not proven there: a command that waits for a yes, a sign-in that ended.
+Not proven there: a sign-in that ended.
+
+2026-12-24, the same way: the main agent named, then seen in what Hermes sent the model; a conversation opened, a dangerous
+command refused in it, its mode changed, closed, listed, loaded again with its history; an MCP server given its secret, seen
+with it by the server, taken away; a pairing code of Hermes' own store approved. Not proven there: a person's message on
+Telegram, `runtime.update` from an older version.
 
 ## Proven on Hermes Agent v1.0.8 (macOS 26.6.2, a Tart VM)
 

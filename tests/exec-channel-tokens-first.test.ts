@@ -1,4 +1,4 @@
-// channel.connect asks each token to its service before OpenClaw stores it (runtimes/openclaw/lib/token-check.mjs): a
+// channel.connect asks each token to its service before OpenClaw stores it (runtimes/lib/token-check.mjs): a
 // token the service refuses, or a service not reached, stores nothing, so "Connect again" on a channel already
 // connected keeps the tokens that work. A fake Slack, Discord and Telegram API on 127.0.0.1; the fake openclaw.
 import { mkdtempSync, rmSync } from "node:fs";
@@ -11,7 +11,7 @@ import { calls, sandboxEnv } from "./helpers/server";
 const home = mkdtempSync(join(tmpdir(), "alta-tokens-first-"));
 Object.assign(process.env, sandboxEnv(home));
 const oc = await import("../runtimes/openclaw/exec/channel-connect.mjs" as any);
-const { tokenAccepted } = await import("../runtimes/openclaw/lib/token-check.mjs" as any);
+const { tokenAccepted } = await import("../runtimes/lib/token-check.mjs" as any);
 const connect = oc.default;
 
 const SLACK_BOT = ["xoxb", "fake", "x".repeat(24)].join("-");
