@@ -166,8 +166,8 @@ export function spaceClient(base: AltaClient, space: string, o: { transport?: Tr
   };
   return {
     ...base,
-    async chartConsent(id) {
-      const r = await call<Awaited<ReturnType<AltaClient["chartConsent"]>>>("POST", "/api/charts/consent", { id, space });
+    async chartConsent(id, how) {
+      const r = await call<Awaited<ReturnType<AltaClient["chartConsent"]>>>("POST", "/api/charts/consent", { id, space, ...(how?.adding ? { adding: true } : {}) });
       consented.add(id);
       // A need already bound with no question (the catalog's provider) goes to its group now.
       for (const p of o.talk?.() ?? []) if (p.chart === id && !bound.has(`${id}/${p.need}`)) bound.set(`${id}/${p.need}`, p.provider);

@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "remarkable",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "kind": "module",
   "connects": { "kind": "source", "directions": ["read", "send"] },
   "title": {
@@ -9,8 +9,8 @@
     "fr": "reMarkable"
   },
   "summary": {
-    "en": "reMarkable in Alta: send, pull, create and redraw skills, the watcher and night-writes automations.",
-    "fr": "reMarkable dans Alta : envoyer, récupérer, créer et redessiner, avec l'observateur et les écritures de nuit."
+    "en": "Pages sent to the tablet, and the ones written on it read back.",
+    "fr": "Des pages envoyées sur la tablette, et celles écrites dessus relues."
   },
   "why": {
     "en": "Pages go to the reMarkable and handwritten notes come back, read by the agent.",

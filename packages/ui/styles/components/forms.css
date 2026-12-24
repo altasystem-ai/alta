@@ -2,6 +2,16 @@
    <alta-values-form>. (<alta-secret-field> styles itself inside its closed shadow root, from the same tokens; a page
    reaches it with ::part().) Tokens only, :where() only, in @layer aui.base. */
 @layer aui.base {
+  /* ------------------------------------------------------------------ a time of the day (kind `time`): two lists */
+  :where([data-part="time-picker"]) { display: inline-flex; align-items: center; align-self: flex-start; gap: var(--aui-space-2); font-size: var(--aui-text-lg); }
+  :where([data-part="time-hour"], [data-part="time-minutes"]) {
+    appearance: none; box-sizing: border-box; min-width: 92px; height: 48px; padding: 0 36px 0 18px; font: inherit; font-variant-numeric: tabular-nums; color: inherit; cursor: pointer;
+    border: var(--aui-border) solid var(--aui-color-line-strong); border-radius: var(--aui-field-radius); background: var(--aui-color-canvas) no-repeat;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: right 21px center, right 16px center; background-size: 5px 5px;
+  }
+  :where([data-part="time-hour"], [data-part="time-minutes"]):hover { border-color: var(--aui-color-ink); }
+  :where([data-part="time-hour"], [data-part="time-minutes"]) > option { background: var(--aui-color-surface); color: var(--aui-color-ink); }
   /* ------------------------------------------------------------------ choice group */
   :where([data-aui="choice-group"]) { display: flex; flex-direction: column; gap: var(--aui-space-3); }
   :where([data-aui="choice-group"]) :where([data-part="group"]) { display: grid; gap: var(--aui-space-3); grid-template-columns: 1fr; }

@@ -31,8 +31,8 @@ const change = (page: Page, key: string, patch: Record<string, unknown>, object?
 test("the tabs, the groups, when it was read, a row that opens the drawer, its todo, its links and its action", async ({ page }) => {
   await open(page, "&theme=alta&scheme=light");
   await expect(list(page)).toHaveAttribute("data-state", "ready");
-  await expect(page.getByRole("tab")).toHaveText(["Charts13", "Agents8", "Skills9", "Automations8", "Connections7", "Proofs22"]);
-  await expect(titles(page)).toHaveText(["To do · 1", "Installed · 6", "Available · 6"]);
+  await expect(page.getByRole("tab")).toHaveText(["Charts14", "Agents8", "Skills9", "Automations10", "Connections5", "Proofs25"]);
+  await expect(titles(page)).toHaveText(["To do · 1", "Installed · 7", "Available · 6"]);
   // The demo says it is the demo, with when its document was computed.
   await expect(page.locator('alta-system-list [data-part="read"]')).toHaveAttribute("data-flag", "demo");
   await expect(page.locator('alta-system-list [data-part="read"]')).toHaveText(/^Read .*2026.* · demo$/);

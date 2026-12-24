@@ -227,7 +227,7 @@ function form(p: Params, values?: Record<string, unknown>, answers: Record<strin
 
 /** A whole step played live with the fake client: plan card, progress and proof drawing one store. */
 export function liveStep(p: Params): HTMLElement {
-  const client = createFakeClient(p.q.get("scenario") ?? "ok");
+  const client = createFakeClient(p.q.get("scenario") ?? "ok", { pauseMs: 800 });
   const store = createRunStore({ client, target: { quest: "core.wake", step: "part-base" }, auto: true });
   const wrap = h("div", { class: "hStep", "data-test": "step" });
   const card = h("alta-plan-card", { "no-title": "" }) as HTMLElement & { store?: unknown };

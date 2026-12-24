@@ -8,11 +8,8 @@ data = []
 optional_data = ["sunrise", "location"]
 collector = "collect.py"
 schema = "schema.json"
-timeout_s = 30
+timeout_s = 60
 needs_llm = false
 network = true                     # wttr.in, only when the date is today
 live_sections = ["Sunrise today", "Weather"]
 rules = []
-
-[params]
-location_file = "~/.local/share/bedtime-briefing/location.json"   # {"lat": .., "lon": ..}, written by the location sync

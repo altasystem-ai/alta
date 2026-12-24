@@ -249,7 +249,7 @@ export const MANIFEST: ComponentEntry[] = [
     parts: [
       "note", "retry", "made", "heading", "card", "card-icon", "card-name", "card-kind", "facts", "fact", "fact-label", "fact-value", "fact-words", "fact-icon",
       "machine", "machine-name", "machine-size", "sizer", "drawer", "segments", "segment", "count", "title", "lead", "body", "foot", "next", "back",
-      "subhead", "choices", "field", "field-label", "field-input", "field-hint", "ideas", "idea", "rows", "row", "row-icon", "row-words", "row-title", "row-why",
+      "subhead", "choices", "field", "field-switch", "field-words", "time-hour", "time-minutes", "field-label", "field-input", "field-hint", "ideas", "idea", "rows", "row", "row-icon", "row-words", "row-title", "row-why",
       "row-state", "switch", "asked", "asked-title", "asked-line", "getting", "getting-bar", "getting-fill", "refused", "install", "weight", "meter", "percent", "left", "bar", "fill", "wait",
       "trouble", "trouble-title", "trouble-why", "trouble-text", "try", "details", "log", "signin", "after", "uses", "use-side", "change", "keep", "other", "signin-play",
     ],
@@ -462,7 +462,7 @@ export const MANIFEST: ComponentEntry[] = [
     },
     events: ["alta-chart-change", "alta-chart-updates", "alta-chart-remove"],
     parts: [
-      "head", "tile", "head-words", "title", "state", "summary", "columns", "column", "section", "section-title", "rows", "row", "row-label", "row-value",
+      "head", "tile", "head-words", "title", "state", "summary", "columns", "column", "section", "section-title", "rows", "group", "group-title", "row", "row-label", "row-value",
       "row-words", "change", "switch", "none", "lately", "late", "late-icon", "late-words", "late-what", "late-at", "remove",
     ],
     strings: ["charts."],
