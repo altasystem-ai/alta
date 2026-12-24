@@ -300,6 +300,22 @@ describe("channel.pair-approve and channel { state: paired }", () => {
     const { target } = await import("../runtimes/openclaw/exec/channel-default.mjs" as any);
     expect([target("telegram", "123"), target("slack", "U01"), target("discord", "user:42")]).toEqual(["123", "user:U01", "user:42"]);
   });
+  it("RFC 0041: on WhatsApp the default destination is the linked number, read from OpenClaw, never shown", async () => {
+    process.env.FAKE_OPENCLAW_CHANNELS = "whatsapp";
+    const step = { kind: "channel", provider: "whatsapp", primary: true };
+    process.env.FAKE_OPENCLAW_WA_UNLINKED = "1";
+    expect((await planAndRun("runtime.bind", step)).r).toMatchObject({ state: "failed", result: { error: expect.stringMatching(/scan the QR code first/) } });
+    delete process.env.FAKE_OPENCLAW_WA_UNLINKED;
+    const { p, r, ran } = await planAndRun("runtime.bind", step);
+    expect(p.card.command).toBe(`openclaw config set cron.delivery {"channel":"whatsapp","to":"<the number linked>"} --strict-json`);
+    expect(JSON.stringify([p, r])).not.toMatch(/15550100001/);
+    expect(r.state).toBe("ok");
+    expect(ran).toContainEqual(["config", "set", "cron.delivery", JSON.stringify({ channel: "whatsapp", to: "+15550100001" }), "--strict-json"]);
+    expect(await check({ type: "channel", id: "whatsapp", state: "default" })).toBe("pass");
+    // Another phone linked since: the old number is not the owner's chat any more.
+    process.env.FAKE_OPENCLAW_WA_SELF = "+15550100009";
+    try { expect(await check({ type: "channel", id: "whatsapp", state: "default" })).toBe("fail"); } finally { delete process.env.FAKE_OPENCLAW_WA_SELF; }
+  });
   it("an unmatched code fails with OpenClaw's reason", async () => {
     process.env.FAKE_OPENCLAW_CHANNELS = "telegram";
     const { r } = await planAndRun("channel.pair-approve", { channel: "telegram", code: "ZZZZ9999" });

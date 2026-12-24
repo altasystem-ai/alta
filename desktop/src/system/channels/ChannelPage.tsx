@@ -20,7 +20,7 @@ import { ConnectedChannel, DefaultLine, holdsIn } from "./ConnectedChannel";
 import { CHANNEL_PAGES } from "./channels";
 import { ChannelSteps, HowStep } from "./ChannelSteps";
 import { OWN_AFTER, OWN_STEPS } from "./own-steps";
-import { t, type Key } from "./strings";
+import { common, t, type Key } from "./strings";
 import "./channels.css";
 
 /** The connections this page serves: `provider/<id>`. */
@@ -72,7 +72,7 @@ export function ChannelPage({ session, lang, route, doc, source, catalog, reload
     <ChangeDrawer kind="channel" to={id} where="channels" lang={lang} source={source} doc={doc} catalog={catalog}
       onClose={() => setChanging(false)} onDone={reload} />
   );
-  if (!adding) return <><ConnectedChannel lang={lang} doc={doc} provider={id} name={ch.name} onAdd={() => setAdding(true)} onDefault={() => setChanging(true)}>{after}</ConnectedChannel>{drawer}</>;
+  if (!adding) return <><ConnectedChannel lang={lang} doc={doc} provider={id} name={ch.name} lead={common(lang, ch.words, "on.lead", named)} onAdd={() => setAdding(true)} onDefault={() => setChanging(true)}>{after}</ConnectedChannel>{drawer}</>;
 
   return (
     <div data-channel={id}>
@@ -84,7 +84,7 @@ export function ChannelPage({ session, lang, route, doc, source, catalog, reload
       {done && (
         <>
           <section className="channels-panel" data-part="done">
-            <p className="notice" role="status">{t(lang, "ch.run.done", named)}</p>
+            <p className="notice" role="status">{common(lang, ch.words, "run.done", named)}</p>
             {!ch.pairs && ch.steps.length > ch.before && <ol className="channels-howto">{ch.steps.slice(ch.before).map(s => <HowStep key={s} channel={id} lang={lang} step={s} />)}</ol>}
           </section>
           {after}

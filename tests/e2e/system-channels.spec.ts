@@ -337,19 +337,23 @@ test.describe("on a server of its own", () => {
     await expect(page.locator("#system h1")).toHaveText("Connect WhatsApp");
     await page.getByRole("button", { name: "Show the QR code" }).click();
     const card = page.locator(".channels-connect");
-    await expect(card.locator("alta-plan-card")).toContainText("Link WhatsApp");
     await expect(card.locator("alta-secret-field")).toHaveCount(0);
-    // Asked for by the button before it: it starts by itself, with no second press.
-    const img = card.locator('alta-run-progress [data-part="scan-img"]');
+    // One press is the agreement: nothing else to press before the QR code.
+    const img = page.locator('[data-part="wa-qr"] img');
     await expect(img).toBeVisible({ timeout: 20_000 });
     await expect(img).toHaveAttribute("src", /^data:image\/png;base64,/);
     await expect(img).toHaveAttribute("alt", "QR code to link WhatsApp");
-    await expect(card.locator('[data-part="scan-lead"]')).toHaveText("Scan this code with WhatsApp on the phone.");
+    await expect(page.locator('[data-part="wa-private"]')).toContainText("The contacts and the groups get no answer and no code");
     const first = await img.getAttribute("src");
     await expect.poll(() => img.getAttribute("src"), { timeout: 15_000 }).not.toBe(first);
-    await expect(page.locator('[data-part="done"]')).toContainText("WhatsApp is connected: every agent answers there.", { timeout: 30_000 });
+    await expect(page.locator('[data-part="done"]')).toContainText("nobody else can write to it", { timeout: 30_000 });
+    await expect(page.locator('[data-part="wa-next"]')).toContainText("The main agent answers in that chat");
     const argv = readFileSync(join(home, "calls.jsonl"), "utf8").trim().split("\n").map(l => JSON.parse(l)).filter(c => c.bin === "openclaw").map(c => c.argv);
     expect(argv.some((a: string[]) => a[0] === "channels" && a[1] === "login")).toBe(false);
+    // Closed to the contacts and the groups before the first QR code was asked.
+    const closed = argv.findIndex((a: string[]) => a[0] === "config" && a[1] === "set" && a[3]?.includes("channels.whatsapp.dmPolicy"));
+    expect(closed).toBeGreaterThan(-1);
+    expect(closed).toBeLessThan(argv.findIndex((a: string[]) => a[2] === "web.login.start"));
     expect(argv.filter((a: string[]) => a[2] === "web.login.wait").length).toBeGreaterThanOrEqual(2);
     expect(errors).toEqual([]);
   });

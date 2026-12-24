@@ -37,15 +37,19 @@ export async function connectedNow(client: AltaClient, args: Record<string, unkn
  */
 export const readyOf = (s: RunS, again = false): boolean => s.state === "done" || (!again && s.state === "already");
 
-export function ConnectCard({ client, lang, args, inputs, onReady, executor = CONNECT, again = false, start = false }: {
+export function ConnectCard({ client, lang, args, inputs, onReady, executor = CONNECT, again = false, start = false, onState }: {
   client: AltaClient; lang: string; args: Record<string, unknown>; inputs: readonly ConnectInput[];
   onReady: (ready: boolean) => void; executor?: typeof CONNECT | typeof PAIR | typeof TOPICS; again?: boolean;
   /** The person already asked for it with a button of the page: it starts by itself once planned, with no second press. */
   start?: boolean;
+  /** The run as it goes, for steps that show a part of it themselves (WhatsApp: its QR code). */
+  onState?: (s: RunS) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const ready = useRef(onReady);
   ready.current = onReady;
+  const state = useRef(onState);
+  state.current = onState;
   const key = JSON.stringify(args);
 
   useEffect(() => {
@@ -95,6 +99,7 @@ export function ConnectCard({ client, lang, args, inputs, onReady, executor = CO
     let started = !start;
     const off = store.subscribe((s: RunS) => {
       if (!started && (s.state === "planned" || (again && s.state === "already"))) { started = true; store.send({ type: "agree" }); }
+      state.current?.(s);
       ready.current(readyOf(s, again));
     });
     ready.current(readyOf(store.get(), again));
