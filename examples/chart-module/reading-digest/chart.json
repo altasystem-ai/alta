@@ -32,7 +32,7 @@
   "capabilities": ["install"],
   "needs": { "mind": {} },
   "values": {
-    "at": { "kind": "text", "label": { "en": "At what time", "fr": "À quelle heure" }, "default": "18:00", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" }
+    "at": { "kind": "time", "label": { "en": "At what time", "fr": "À quelle heure" }, "default": "18:00" }
   },
   "personalize": { "about": "personalize/about.md" },
   "output": {

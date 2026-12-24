@@ -90,7 +90,7 @@ describe("chartGuideOf", () => {
     expect(asked).toContain("briefing/value-delivery-target");
     // Where each brief goes, the folder and the hours: nothing else is asked. The voice is asked once an audio brief is wanted.
     expect(asked.filter(s => s.startsWith("briefing/value-")).sort()).toEqual(["audio-channel", "delivery-target", "evening", "evening-time", "journal-folder", "morning-time"].map(v => `briefing/value-${v}`));
-    expect(g.screens.answers).toContainEqual({ step: "briefing/value-pages", is: "2" });
+    expect(g.screens.answers).toContainEqual({ step: "briefing/value-weather-lang", is: "en" });
     expect(g.screens.install[0]).toMatchObject({ id: "briefing" });
     expect(g.screens.install[0].steps).toContain("briefing/part-install");
   });
@@ -168,11 +168,11 @@ describe("chartDetailOf", () => {
 
 describe("the settings of a chart in their groups (RFC 0055)", () => {
   const row = DEMO_CATALOG.find(c => c.id === "briefing")!;
-  const of = (values: object) => chartDetailOf(row, DEMO_SYSTEM, [{ chart: "briefing", revision: 1, version: "0.5.0", date: "2026-12-01T00:00:00Z", values }] as never[], DEMO_CATALOG).settings;
+  const of = (values: object) => chartDetailOf(row, DEMO_SYSTEM, [{ chart: "briefing", revision: 1, version: "0.6.0", date: "2026-12-01T00:00:00Z", values }] as never[], DEMO_CATALOG).settings;
   it("each under the title of its group, the advanced ones said so", () => {
     const s = of({});
     expect(s.find(x => x.id === "morning-time")?.group).toMatchObject({ id: "when", title: { en: "When should the briefs arrive?" } });
-    expect(s.find(x => x.id === "language")?.group).toMatchObject({ id: "advanced", advanced: true });
+    expect(s.find(x => x.id === "timezone")?.group).toMatchObject({ id: "advanced", advanced: true });
   });
   it("one another answer leaves out has no line; one never asked shows what the chart runs with", () => {
     expect(of({}).some(x => x.id === "audio")).toBe(false);
