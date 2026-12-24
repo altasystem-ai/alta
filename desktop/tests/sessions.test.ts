@@ -18,7 +18,7 @@ import { Markdown } from "../src/sessions/Markdown";
 import { inline, markdown, safeHref } from "../src/sessions/markdownParse";
 import { gitWords } from "../src/sessions/SessionsList";
 import { activityWords, t } from "../src/sessions/strings";
-import { Working } from "../src/sessions/Working";
+import { Starting, Working } from "../src/sessions/Working";
 
 const W = (words: string) => `(?<![\\p{L}])(${words})(?![\\p{L}])`;
 const FR_MORE = new RegExp(`-toi${W("")}|(?<![\\p{L}])[Jj]'(?=\\p{L})|${W("[Jj]e|Ajoute|Ajoutez|Choisis|Choisissez|Écris|Écrivez|Ouvre|Ouvrez|Pose|Posez|Confie|Confiez|Envoie|Envoyez|Réponds|Répondez|Autorise|Autorisez|Refuse|Refusez")}`, "u");
@@ -35,6 +35,11 @@ describe("the turn that runs", () => {
     expect(turnWait([a, { kind: "agent", id: "m2", at: a.at, text: "pong" }]).silent).toBe(false);
     expect(turnWait([a, { kind: "step", id: "s1", at: a.at, title: "Read", status: "running" }]).silent).toBe(false);
     expect(turnWait([a, { kind: "agent", id: "m2", at: a.at, text: "pong" }, b])).toEqual({ since: b.at, silent: true, first: false });
+  });
+  it("a session being opened says the same, before it has a page", () => {
+    const html = renderToStaticMarkup(createElement(Starting, { lang: "fr", name: "Ada", at: ago(4) }));
+    expect(html).toContain('role="status"');
+    expect(html.replace(/<[^>]+>/g, "|").replace(/\|+/g, "|")).toBe("|Ada prépare sa réponse|4 s|");
   });
   it("says who prepares the answer, for how long, and why a first one lasts", () => {
     expect(words([owner("m1", 2)])).toBe("|Ada is preparing the answer|2 s|");
