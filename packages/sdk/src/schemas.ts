@@ -483,7 +483,7 @@ const FLOW: Schema = obj({
     pick: obj({ min: { type: "integer", minimum: 0, maximum: FLOW_MAX_PICK }, max: { type: "integer", minimum: 1, maximum: FLOW_MAX_PICK } }, [], { additionalProperties: false }),
     agreeable: { const: true }, to: FLOW_TEXT(), brief: str({ pattern: FLOW_BRIEF.source }), after: arr(FLOW_NAME_S()), each: FLOW_NAME_S(),
     when: obj({ input: FLOW_NAME_S(), is: { enum: ["given", "absent"] } }, ["input", "is"], { additionalProperties: false }),
-    reads: arr(FLOW_NAME_S()), writes: arr(FLOW_NAME_S()),
+    partial: { const: true }, reads: arr(FLOW_NAME_S()), writes: arr(FLOW_NAME_S()),
     verdict: obj({ back: FLOW_NAME_S(), max: { type: "integer", minimum: 1, maximum: FLOW_MAX_ROUNDS } }, ["back"], { additionalProperties: false }),
     needs: arr({ enum: [...RUNTIME_CAPABILITIES] }), tools: arr(str()), spends: { enum: [...STEP_SPENDS] }, timeout: str({ pattern: FLOW_DURATION.source }),
     requires: FLOW_REQUIRES(),
