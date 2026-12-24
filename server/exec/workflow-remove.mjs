@@ -18,7 +18,8 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSy
 import { join, resolve, sep } from "node:path";
 import { platform, userInfo } from "node:os";
 import { argsProblems } from "./args.mjs";
-import { HOME, ROOT } from "../lib/paths.mjs";
+import { HOME } from "../lib/paths.mjs";
+import { moduleChart } from "../lib/module-files.mjs";
 import { helpers } from "../runtimes/index.mjs";
 import { bin, childEnv } from "../lib/bins.mjs";
 import { renderValues } from "../lib/render-values.mjs";
@@ -41,10 +42,8 @@ function serviceHere(s, os = platform()) {
 /** The services of the module's chart whose file is on this machine. */
 const servicesLeft = id => (chartOf(id)?.services ?? []).map(s => serviceHere(s)).filter(s => s && existsSync(s.file));
 
-/** The module's chart, from the modules of this checkout; null when it has none. */
-function chartOf(id) {
-  try { return JSON.parse(readFileSync(join(ROOT, "modules", id, "chart.json"), "utf8")); } catch { return null; }
-}
+/** The module's chart: the version installed, else the one the catalog reads; null when there is none. */
+const chartOf = moduleChart;
 
 const WORKFLOWS_REPO = "alta-system/workflows";
 /** The owner's MANIFEST.yaml, or null (no OS repo on this machine). */

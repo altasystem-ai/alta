@@ -38,6 +38,7 @@ import { startJob } from "../lib/jobs.mjs";
 import { ownerSetup } from "../lib/charts.mjs";
 import { core } from "../lib/core.mjs";
 import { engineEnv } from "../lib/alta-os.mjs";
+import { layModules, modulesInstalled } from "../lib/module-files.mjs";
 
 const N = await core("charts/needs.ts");
 
@@ -334,9 +335,12 @@ const make = id => {
         const pct = phase && /download/i.test(line) ? /(\d{1,3})\s?%/.exec(line) : null;
         if (pct) { within = Math.max(within, Math.min(99, Number(pct[1]))); progress?.(phase, within); }
       };
+      const modules = mode === "apply" && a.part === "modules" && a.with ? a.with.split(",") : [];
+      for (const id of layModules(modules)) log?.(`the files of the module ${id} are those of the version installed`);
       const j = await step(mode, a, { signal, onLine, stdin, timeoutMs: mode === "apply" ? APPLY_TIMEOUT_MS : PLAN_TIMEOUT_MS });
       const v = view(j, a);
       const ok = mode === "plan" ? ["ok", "diff"].includes(v.status) : v.status === "ok";
+      if (ok) modulesInstalled(modules);
       return { ok, ...v, ...(ok ? {} : { error: v.error ?? `${a.part}: ${v.status}` }) };
     },
   };

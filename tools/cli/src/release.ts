@@ -358,13 +358,13 @@ export async function status(arg: string | undefined, o: { json?: boolean; histo
   return 0;
 }
 
-/** The chart folders this machine installs from: this repository's, then ALTA_CHARTS, then `local` (the copies
- *  `alta install <folder>` made), in the order the server's catalog reads them. */
+/** The chart folders this machine installs from, in the order the server's catalog reads them: `local` (the copies
+ *  `alta install <folder>` made), ALTA_CHARTS, then this repository's. */
 export function repoFolders(): { name: string; path: string }[] {
   const root = repoRoot();
-  return [...(root ? LOCAL_REPO_FOLDERS.map(f => ({ name: f, path: join(root, f) })) : []),
+  return [{ name: LOCAL_REPO, path: join(machinePaths().pulled, LOCAL_REPO) },
     ...String(process.env.ALTA_CHARTS ?? "").split(":").filter(Boolean).map(p => ({ name: "ALTA_CHARTS", path: p })),
-    { name: LOCAL_REPO, path: join(machinePaths().pulled, LOCAL_REPO) }].filter(r => existsSync(r.path));
+    ...(root ? LOCAL_REPO_FOLDERS.map(f => ({ name: f, path: join(root, f) })) : [])].filter(r => existsSync(r.path));
 }
 
 export function chartsIn(path: string): { chart: Chart; folder: string }[] {
