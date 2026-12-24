@@ -36,6 +36,7 @@ Paths (environment, defaults in brackets):
   ALTA_LIBRARY_CONFIG        config file [~/.config/alta/library-channels.yaml]
   ALTA_LIBRARY_CHANNELS_DIR  private connectors [~/.config/alta/library-channels.d]
   ALTA_LIBRARY_STATE         state: last-search.json, spend.jsonl [~/.local/share/book-library]
+  ALTA_LIBRARY_SEARCH        file of the last search, for a caller that must not share it [$ALTA_LIBRARY_STATE/last-search.json]
 Config (optional YAML):
     enabled: [inbox, kindle, gutenberg, wikisource, internet_archive, google_books, open_access]   # order = search order
     wikisource: {langs: [en, zh]}
@@ -60,6 +61,7 @@ from library_fetch.channels.base import DRM_EXTS, LIBRARY, NotBought, is_isbn  #
 CONFIG = os.environ.get("ALTA_LIBRARY_CONFIG") or os.path.expanduser("~/.config/alta/library-channels.yaml")
 PRIVATE_DIR = os.environ.get("ALTA_LIBRARY_CHANNELS_DIR") or os.path.expanduser("~/.config/alta/library-channels.d")
 STATE = os.environ.get("ALTA_LIBRARY_STATE") or os.path.expanduser("~/.local/share/book-library")
+LAST_SEARCH = os.environ.get("ALTA_LIBRARY_SEARCH") or os.path.join(STATE, "last-search.json")
 DEFAULT_ENABLED = ["inbox", "kindle", "gutenberg", "wikisource", "internet_archive", "google_books", "open_access"]
 SECRET_KEY = re.compile(r"(api[_-]?key|token|password|secret)$", re.I)
 SLUG = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
@@ -188,8 +190,8 @@ def cmd_search(query, only=None, as_json=False):
                 c["requires_purchase"] = True  # forced by the core, whatever the connector says
         allc += res
     allc.sort(key=lambda c: (not c["downloadable"], is_paid(c), -c["confidence"]))
-    os.makedirs(STATE, exist_ok=True)
-    with open(os.path.join(STATE, "last-search.json"), "w", encoding="utf-8") as f:
+    os.makedirs(os.path.dirname(LAST_SEARCH), exist_ok=True)
+    with open(LAST_SEARCH, "w", encoding="utf-8") as f:
         json.dump({"query": query, "date": datetime.datetime.now().isoformat(timespec="seconds"), "candidates": allc}, f, indent=1)
     if as_json:
         print(json.dumps(allc, ensure_ascii=False, indent=1))
@@ -227,9 +229,8 @@ def resolve(ref, opts, cfg):
                     print(f"WARN {ch.name}: search failed ({str(e)[:80]})")
         best.sort(key=lambda c: -c["confidence"])
         return best[0] if best else None
-    p = os.path.join(STATE, "last-search.json")
-    if os.path.isfile(p):
-        for c in json.load(open(p, encoding="utf-8")).get("candidates", []):
+    if os.path.isfile(LAST_SEARCH):
+        for c in json.load(open(LAST_SEARCH, encoding="utf-8")).get("candidates", []):
             if c["id"] == ref:
                 return c
     return None

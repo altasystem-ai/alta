@@ -95,6 +95,41 @@ class Library(unittest.TestCase):
         code, out = run(self.env, "get", "no such title anywhere", "--topic", "strategy")
         self.assertEqual(code, 2, out)
 
+    def test_get_never_takes_another_text_for_the_book(self):
+        from library_fetch.channels.base import cand, same_book
+        c = lambda title, author="", url="https://example.org/1": cand("x", "1", title, author, url=url)
+        asked = [("SPIN Selling", "Neil Rackham"), ("To Sell Is Human: The Surprising Truth About Moving Others", "Daniel H. Pink"),
+                 ("Positioning: The Battle for Your Mind", "Al Ries, Jack Trout"), ("How Brands Grow", "Byron Sharp"), ("Yoga: The Iyengar Way", "B. K. S. Iyengar")]
+        for title, author in asked:
+            for other in (c("Mental health in schools: a manual", "World Health Organization"), c("From the West to the West"),
+                          c("Selling health: how brands grow in schools", "Sharp, A."), c("Light on Yoga", "B. K. S. Iyengar"), c("Human selling", "Pink")):
+                self.assertFalse(same_book(other, title, author), (title, other["title"]))
+            self.assertTrue(same_book(c(title, author), title, author), title)
+            self.assertTrue(same_book(c(title.split(":")[0], author.split(" ")[-1]), title, author), title)
+        self.assertTrue(same_book(c("The Yoga Sūtras of Patañjali: The Book of the Spiritual Man", "Patañjali"), "The Yoga Sutras", "Patanjali"))
+        self.assertTrue(same_book(c("黃帝內經"), "黃帝內經"))
+        self.assertFalse(same_book(c("黃帝八十一難經"), "黃帝內經"))
+        self.assertTrue(same_book(c("Microsoft Word - final", "Administrator", "/books/Neil Rackham - SPIN Selling (1988).pdf"), "SPIN Selling", "Neil Rackham"))
+        self.assertTrue(same_book(c("spin-selling.pdf", "", "/books/spin-selling.pdf"), "SPIN Selling", "Neil Rackham"))
+        fixture_book(os.path.join(self.lib, "inbox", "spin-of-the-selling-rackham-manual.txt"))
+        code, out = run(self.env, "get", "The Selling Spin Manual Jones", "--title", "The Selling Spin", "--author", "Jones", "--topic", "sales", "--slug", "jones")
+        self.assertEqual(code, 2, out)
+        self.assertIn("SKIP 1 results are other texts, not this book", out)
+        self.assertFalse(os.path.exists(os.path.join(self.lib, "books", "jones")), out)
+
+    def test_books_looked_for_at_the_same_time_keep_their_own_results(self):
+        import subprocess
+        names = ["alpha", "bravo", "cargo", "delta", "eagle", "flint"]
+        for n in names:
+            fixture_book(os.path.join(self.lib, "inbox", f"{n}-story.txt"))
+        cmd = lambda n: [sys.executable, "-I", os.path.join(ROOT, "bin", "_run.py"), "alta-library", "get", f"{n} story", "--title", f"{n} story", "--topic", "tales", "--slug", n]
+        runs = [subprocess.Popen(cmd(n), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env={**os.environ, **self.env}) for n in names]
+        for n, r in zip(names, runs):
+            out = r.communicate()[0]
+            self.assertEqual(r.returncode, 0, out)
+            self.assertIn(f"CHOSEN inbox:{n}-story.txt", out)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "state", "last-search.json")))
+
     def test_get_discards_stub(self):
         with open(os.path.join(self.lib, "inbox", "tiny-book.txt"), "w") as f:
             f.write("CHAPTER 1\n\nshort\n")

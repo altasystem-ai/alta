@@ -15,7 +15,7 @@ A candidate with a `price` is a paid candidate: `get` refuses it; only `library-
 price cap, monthly cap, spend log) may call purchase(). The core forces requires_purchase=True when price is set.
 Downloaded files are untrusted data: never executed, never unpacked here.
 """
-import json, os, re, shutil, ssl, urllib.parse, urllib.request
+import json, os, re, shutil, ssl, unicodedata, urllib.parse, urllib.request
 
 UA = "alta-library-fetch/1.0"  # generic client name: never personal data
 MAX_BYTES = 300 * 1024 * 1024
@@ -58,6 +58,44 @@ def score(query, *fields):
         return 0.0
     hay = set().union(*(tokens(f) for f in fields))
     return len(q & hay) / len(q)
+
+
+SMALL_WORDS = frozenset("a an and by for from in of on or the to with your le la les un une de du des et en".split())
+
+
+def words(s):
+    """The words that identify a title or a name: no accents, no case, any alphabet, one by one in Chinese and Japanese,
+    without the small words (unless there is nothing else)."""
+    s = "".join(c for c in unicodedata.normalize("NFD", s or "") if not unicodedata.combining(c)).lower()
+    found = set(re.findall(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]|[^\W_\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]+", s.replace("'", "").replace("\u2019", "")))
+    return found - SMALL_WORDS or found
+
+
+def main_title(s):
+    """The title without its subtitle: what comes before a colon, a dash between spaces, or a bracket."""
+    return re.split(r"\s*[:;(\[\uff1a]\s*|\s+[-\u2013\u2014]\s+", (s or "").strip(), maxsplit=1)[0] or (s or "")
+
+
+def same_book(c, title, author=""):
+    """Whether the candidate is the book asked for, and not only a text that shares words with it.
+    The author must be the same, and the titles must say the same thing, with or without their subtitles. A candidate that
+    records no author, and a file of the owner, may also be known by its title alone, when it is exactly that title."""
+    want, short, by = words(title), words(main_title(title)), {w for w in words(author) if len(w) > 2 or not w.isascii()}
+    if not want:
+        return False
+    local = os.path.splitext(os.path.basename(c.get("url") or ""))[0] if os.path.isabs(c.get("url") or "") else ""
+    names = [n for n in (re.sub(r"\.(epub|pdf|docx|txt)$", "", c.get("title") or "", flags=re.I), local) if n]
+    who = words(c.get("author"))
+    if local or not who:
+        who = who.union(*(words(n) for n in names))
+    for name in names:
+        full, head = words(name), words(main_title(name))
+        if full in (want, short) or head in (want, short):
+            if not by or by & who or local or not words(c.get("author")):
+                return True
+        if by & who and ((local and len(want) > 1 and want <= full) or (short <= full and head <= want | words(author))):
+            return True
+    return False
 
 
 def http_get(url, timeout=30, params=None, headers=None):

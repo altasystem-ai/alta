@@ -35,8 +35,11 @@ Which books:
     correction, a serious criticism of what they claim. These have `"by": "others"`.
   - Make sure every page is about this person and not a namesake. Nothing about their private life.
 - **Else, choose books**, as many as the choice `count` says (`n3` 3, `n5` 5, `n10` 10, `n20` or nothing 20), not
-  counting the books already noted. When `sources` has other kinds, up to a third of the list may be articles, podcasts
-  or videos in which recognised practitioners teach the subject themselves; with no `books` in it, all of it. Search the web. A reference book is one that the others cite: look at
+  counting the books already noted. Most books are only on sale, and their notes are then written from what others say
+  of them. So when `sources` has other kinds, at least half of the list is made of sources this run can read in full: the
+  books the owner has, works in the public domain or published free by their author, and articles, podcasts or videos in
+  which recognised practitioners teach the subject themselves (the rules above for pages and recordings hold here too, with
+  `"by": "person"`). With no `books` in `sources`, all of it. Search the web. A reference book is one that the others cite: look at
   practitioners' reading lists, university syllabi, the bibliographies of recent books, and "further reading"
   sections, and keep the titles that come back. Then balance the list:
   - the founding texts of the subject and the books practitioners work from, about half and half;
@@ -46,7 +49,7 @@ Which books:
   - a book the library already holds a note for is not chosen again.
 - The choice `lens`, when given, says how the books will be read and for whom: prefer the books that serve it.
 
-Do not judge whether a copy of a book can be found: a later step looks for one.
+Apart from that, do not judge whether a copy of a book can be found: a later step looks for one.
 
 Write two files in the folder `found`:
 
