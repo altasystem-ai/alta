@@ -511,10 +511,11 @@ export class AltaSetup extends AltaElement {
         case "off": this.fail(ref, this.t("setup.trouble.off"), false); return;
         case "unavailable": this.fail(ref, this.t("setup.trouble.version"), false); return;
         case "failed": case "cancelled": { const { why, person, signin } = stopReason(s.run, this.langOf); this.fail(ref, why, !person, false, person, signin); return; }
-        case "refused":
+        case "queued":
           // Another run holds the machine, often this same step carried on by the server while the page was closed: no
           // stop, the step is read again a little later and followed.
-          this.fail(ref, s.problems?.[0], true, s.refusal === "busy"); return;
+          this.fail(ref, undefined, true, true); return;
+        case "refused": this.fail(ref, s.problems?.[0]); return;
         case "plan-error": this.fail(ref, s.problems?.[0]); return;
         case "done": this.ended(ref); return;
         case "waiting": if (s.wait) this.need(s.wait, step); break;

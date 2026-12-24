@@ -72,6 +72,9 @@ export type Installs =
 /** The phases of an executor: one list, or one per value of one of its closed arguments. */
 export type Phases = readonly TablePhase[] | { by: string; lists: Readonly<Record<string, readonly TablePhase[]>> };
 
+/** What a run may hold while it goes (`lock`). */
+export const LOCKS = ["all", "machine", "runtime", "programs", "project", "none"] as const;
+
 export interface ExecutorInfo {
   id: string;
   cap: Capability | null;
@@ -148,12 +151,15 @@ export interface ExecutorInfo {
    */
   spends?: "model";
   /**
-   * What its run holds while it goes (RFC 0033, docs/standards/runs-routes-checks.md "Locks"). Absent ("machine"): the
-   * machine, so it waits for every other run that holds the machine, and, when its `where` names a space or a project,
-   * that target too. "project": only the project its `where` names (a project's team working in its own folder): runs
-   * of other projects and of the machine go on beside it. Needs a `project` argument.
+   * What its run holds while it goes (RFC 0033, docs/standards/runs-routes-checks.md "Locks"): only what it changes, so
+   * the app does several things at once. Absent ("machine"): the runtime's setup and the machine's programs, and, when
+   * its `where` names a space or a project, that target too. "runtime": the runtime's own setup (a channel, an agent, a
+   * skill). "programs": the machine's package manager. `{ only: "tool" }`: one thing of its own, the value of that
+   * argument (the sign-in of one tool), or that name when no argument has it (the voice). "project": only the project its
+   * `where` names (a project's team in its own folder); needs a `project` argument. "all": everything (a clean start).
+   * "none": nothing, for an action that writes nothing. A wait for a person never holds any of these (`ctx.person`).
    */
-  lock?: "machine" | "project" | "none";
+  lock?: (typeof LOCKS)[number] | { only: string };
 }
 
 const MAC_LINUX: OS[] = ["macos", "linux"];
@@ -204,15 +210,15 @@ const TALK_ARGS = {
 } as const;
 
 export const EXECUTORS: readonly ExecutorInfo[] = [
-  { id: "agent.message", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, net: "run" },
+  { id: "agent.message", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "agent" }, net: "run" },
   { id: "workflow.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", undo: "command", progress: true, phases: ALTA_PART_PHASES.modules, args: { id: WORKFLOWS } },
   { id: "workflow.remove", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "command", args: { id: WORKFLOWS } },
   // `chart`, `space`, `project`: the instance an automation of a project (RFC 0047) or of the main agent is made for, or
   // taken away from, filled by the install plan; absent for any other automation.
-  { id: "automation.enable", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", repair: "auto", args: { key: { kind: "text", pattern: KEY }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
-  { id: "automation.disable", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", args: { key: { kind: "text", pattern: KEY }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
-  { id: "skill.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", undo: "none", repair: "auto", args: { ref: { kind: "text", pattern: "^@[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,63}$" }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
-  { id: "skill.give", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none", args: { skill: { kind: "text", pattern: "^[a-z0-9][a-z0-9-]{0,62}$" }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,63}$" }, revision: { kind: "text", pattern: "^[1-9][0-9]{0,5}$", required: false } } },
+  { id: "automation.enable", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", undo: "auto", repair: "auto", args: { key: { kind: "text", pattern: KEY }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
+  { id: "automation.disable", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", undo: "auto", args: { key: { kind: "text", pattern: KEY }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
+  { id: "skill.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", net: "install", undo: "none", repair: "auto", args: { ref: { kind: "text", pattern: "^@[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,63}$" }, chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
+  { id: "skill.give", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", undo: "none", args: { skill: { kind: "text", pattern: "^[a-z0-9][a-z0-9-]{0,62}$" }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,63}$" }, revision: { kind: "text", pattern: "^[1-9][0-9]{0,5}$", required: false } } },
   // A project's kit (RFC 0029 §4): the kit's pinned source fetched once (git, its host only), its installer run in the
   // project's folder, the folder's hooks path set to the kit's, the tools of the bound minds seeded once, then its
   // generate and check. `minds`: the providers of the needs the part names, filled by the install plan; `chart`,
@@ -226,9 +232,9 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // the runtime (~/.local/state/alta/phones/links.json, mode 600); phone.push puts one video or picture of the home in
   // the gallery of a linked phone (`adb -s <serial> push`, then the media scan). A flow's step does the same with
   // `phone.files` (alta-flow §4.1), under the owner's agreement of its run.
-  { id: "phone.link", cap: "phone-files", os: MAC_LINUX, hosted: false, writes: true, undo: "auto",
+  { id: "phone.link", cap: "phone-files", os: MAC_LINUX, hosted: false, writes: true, lock: { only: "phone" }, undo: "auto",
     args: { phone: { kind: "text", pattern: "^[A-Za-z0-9][A-Za-z0-9 ._:-]{0,63}$" }, serial: { kind: "text", pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$" } } },
-  { id: "phone.push", cap: "phone-files", os: MAC_LINUX, hosted: false, writes: true, undo: "auto",
+  { id: "phone.push", cap: "phone-files", os: MAC_LINUX, hosted: false, writes: true, lock: { only: "phone" }, undo: "auto",
     args: { phone: { kind: "text", pattern: "^[A-Za-z0-9][A-Za-z0-9 ._:-]{0,63}$" }, file: { kind: "path" } } },
   { id: "project.run", cap: "projects", os: MAC_LINUX, hosted: false, writes: true, net: "run", spends: "model", undo: "none", lock: "project", args: { space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, project: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, request: { kind: "text", max: 4000, prose: true }, tool: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   // The machine's base (engine/install-alta-os.sh). setup.base runs it from the Mac app (server/exec/setup-base.mjs):
@@ -244,7 +250,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // A clean start on a Mac that already has an install (server/exec/setup-fresh-start.mjs, engine/STEPS.md §7): its
   // services stopped, its database dumped and renamed aside, its folders moved to ~/Alta Backups/<time>/; undone by a
   // command (`alta-fresh-start restore <backup>`). Never deletes. Proof: `fresh`.
-  { ...setup("setup.fresh-start", false, ["macos"]), undo: "command" as const, progress: true, phases: FRESH_START_PHASES, args: {} },
+  { ...setup("setup.fresh-start", false, ["macos"]), lock: "all", undo: "command" as const, progress: true, phases: FRESH_START_PHASES, args: {} },
   // A provider bound into the runtime (alta-runtime §3 `bind`, routed to the bound runtime's adapter): a mind the
   // owner signed in to (Claude, ChatGPT), which the runtime then thinks with; or, with `primary` (RFC 0041), the channel
   // the runtime sends automatic messages to, to the person paired there, whose address Alta kept at the pairing. The runtime's own login may ask in a
@@ -291,18 +297,18 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   })),
   // Kept for packs written before `signin.cli`: the same run as `signin.cli { tool: mind }` with the tool's default
   // flow (a link shown in the page), a Terminal window as the other way on a Mac with a screen.
-  { id: "llm.signin", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "run", args: { mind: ["claude", "codex"] },
+  { id: "llm.signin", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "mind" }, net: "run", args: { mind: ["claude", "codex"] },
     undo: "command", secret: { via: ["tool", "page", "terminal"] }, asks: "code", installs: { pkgArg: "mind" } },
   // Sign in with a tool's own command line (core/runs/signin.ts): a tool of the closed table, one of its flows, the
   // hosts its link may point at. A code asked while it runs, or the token of the `secret` flow, is typed in the page.
-  { id: "signin.cli", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "run", undo: "command", secret: { via: ["tool", "page", "terminal"] }, asks: "code",
+  { id: "signin.cli", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "tool" }, net: "run", undo: "command", secret: { via: ["tool", "page", "terminal"] }, asks: "code",
     installs: { pkgArg: "tool" },
     args: { tool: SIGNIN_TOOL_IDS, flow: { kind: "choice", values: SIGNIN_FLOWS, required: false }, hosts: { kind: "text", pattern: HOSTS_PATTERN, max: 2000, required: false },
       token: { kind: "secret", required: false } } },
   // `brew install <formula>`, the formula from a closed table of the executor's file.
-  { id: "pkg.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", hosts: [...BREW_HOSTS, "claude.ai", ...ANTIGRAVITY_INSTALL_HOSTS], undo: "command", progress: true, phases: PKG_PHASES, args: { pkg: PKGS } },
+  { id: "pkg.install", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "programs", net: "install", hosts: [...BREW_HOSTS, "claude.ai", ...ANTIGRAVITY_INSTALL_HOSTS], undo: "command", progress: true, phases: PKG_PHASES, args: { pkg: PKGS } },
   // Changes one setting of the bound runtime (its manifest's `settings`), after a dry run in the plan.
-  { id: "runtime.config-set", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "auto",
+  { id: "runtime.config-set", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", undo: "auto",
     args: { path: CONFIG_PATHS, value: { kind: "text", max: 500 } } },
   // The logins of a mind kept by the runtime (RFC 0039 §4): one more (signed in in a Terminal window, the secret typed in
   // the runtime's own prompt), their order of use, one less.
@@ -313,14 +319,14 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   { id: "account.remove", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
     args: { provider: ACCOUNT_PROVIDERS, account: { kind: "text", max: 120, pattern: ACCOUNT_PATTERN } } },
   // Opens a pane of System Settings, or an app: changes nothing, so no card.
-  { id: "mac.open-pane", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["gui"], card: "none", args: { pane: PANES } },
+  { id: "mac.open-pane", cap: null, os: ["macos"], hosted: false, writes: false, lock: "none", needs: ["gui"], card: "none", args: { pane: PANES } },
   { id: "app.open", cap: null, os: ["macos"], hosted: false, writes: false, lock: "none", needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },
   // Telegram and Discord: the bot token typed in the card (standard input), or for Telegram in a Terminal window; Slack:
   // the bot token and the app-level token (`app_token`, Socket Mode) typed in the card; WhatsApp: the channel's own
   // login (a QR code in a Terminal window). `--token <value>` is never used (argv).
-  { id: "channel.connect", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "run", hosts: CHANNEL_NET_HOSTS, undo: "command", secret: { via: ["tool", "page", "terminal"] },
+  { id: "channel.connect", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", net: "run", hosts: CHANNEL_NET_HOSTS, undo: "command", secret: { via: ["tool", "page", "terminal"] },
     args: { channel: CHANNELS, token: { kind: "secret", required: false }, app_token: { kind: "secret", required: false }, ...TALK_ARGS } },
-  { id: "channel.pair-approve", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
+  { id: "channel.pair-approve", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", undo: "none",
     args: { channel: CHANNELS, code: { kind: "text", max: 16, pattern: "^[A-Za-z0-9][A-Za-z0-9-]{0,15}$" }, ...TALK_ARGS } },
   // A space's channel group (alta-spaces-0.1 §3 `talk`) on the bot already connected: the group the owner created,
   // added the bot to (a bot cannot create one) and sent /start in, named by its runtime name `<space>--<talk id>`
@@ -328,7 +334,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // bot makes once, named `name` (`topic: "new"`). `chat`: the group's chat id; without it (and none kept), the run
   // finds the group from its /start through the Bot API, the runtime's own poller paused meanwhile. The person who
   // sent /start may write in the group. The undo puts back the routes and senders before; a topic made stays.
-  { id: "channel.group", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "run", hosts: CHANNEL_NET_HOSTS, undo: "auto",
+  { id: "channel.group", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", net: "run", hosts: CHANNEL_NET_HOSTS, undo: "auto",
     args: { channel: ["telegram"], group: { kind: "text", max: 64, pattern: "^[a-z][a-z0-9-]{0,63}$" }, agent: { kind: "text", max: 64, pattern: "^[a-z][a-z0-9-]{0,63}$" },
       chat: { kind: "text", max: 24, pattern: "^-[1-9][0-9]{4,20}$", required: false }, topic: { kind: "text", max: 10, pattern: "^(new|[1-9][0-9]{0,9})$", required: false },
       name: { kind: "text", max: 64, required: false } } },
@@ -340,7 +346,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // The bound runtime transcribes voice notes with a program of this machine (its verb `bind { kind: "transcription" }`):
   // whisper-cli and the model the module local-transcription downloaded. Nothing downloaded here; the undo puts back
   // the runtime's settings before.
-  { id: "transcription.connect", cap: "setup", os: MAC_LINUX, hosted: false, writes: true, undo: "auto",
+  { id: "transcription.connect", cap: "setup", os: MAC_LINUX, hosted: false, writes: true, lock: "runtime", undo: "auto",
     installs: { workflow: "local-transcription" }, args: { provider: TRANSCRIPTION_PROVIDERS } },
   // A site signed in to in the agent's own browser (RFC 0038 §2; the bound runtime's verb `bind { kind: "browser" }`):
   // the browser opens on the site in a window of its own profile, the owner signs in there and quits the window; the
@@ -350,37 +356,37 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // `alta-google connect --email <address>`: Google's page opens in the browser, the token goes to the Keychain. With
   // `services`, the same connection also asks Search Console (and Analytics), read only; the address may then be left
   // out: the account already connected is used.
-  { id: "connector.connect", cap: "setup", os: ["macos"], hosted: false, writes: true, net: "run", hosts: ["accounts.google.com", "oauth2.googleapis.com", "*.googleapis.com", "os.altasystem.ai"], needs: ["gui", "keychain"], undo: "command",
+  { id: "connector.connect", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "google" }, net: "run", hosts: ["accounts.google.com", "oauth2.googleapis.com", "*.googleapis.com", "os.altasystem.ai"], needs: ["gui", "keychain"], undo: "command",
     secret: { via: ["tool"] }, installs: { workflow: "google" }, args: { id: ["google"], email: { kind: "email", required: false }, services: { kind: "text", values: CONNECTOR_SERVICES, required: false } } },
   // The runtime runs the automation once and waits: may send a brief, may cost a model call.
-  { id: "automation.run", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, net: "run", undo: "none", args: { key: { kind: "text", pattern: KEY } } },
+  { id: "automation.run", cap: "ask", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "key" }, net: "run", undo: "none", args: { key: { kind: "text", pattern: KEY } } },
   // `alta-prefs set <tool>.<key> <json>`.
-  { id: "prefs.set", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "auto",
+  { id: "prefs.set", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "prefs" }, undo: "auto",
     args: { tool: ["briefing", "profile"], key: { kind: "text", pattern: "^[a-z][a-z0-9_-]{0,47}$" }, value: { kind: "text", max: 2000 } } },
   // `alta-backup password-init | init <c> | backup <c> | restore-test <c>`: the password is made in the Keychain, never shown.
-  { id: "backup.init", cap: "setup", os: ["macos"], hosted: false, writes: true, net: "run", hosts: ["*.r2.cloudflarestorage.com"], needs: ["keychain"], undo: "none", secret: { via: ["page"] }, installs: { pkg: "restic" },
+  { id: "backup.init", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "backup" }, net: "run", hosts: ["*.r2.cloudflarestorage.com"], needs: ["keychain"], undo: "none", secret: { via: ["page"] }, installs: { pkg: "restic" },
     args: { connector: ["local-disk", "r2"], target: { kind: "path", required: false },
       endpoint: { kind: "text", pattern: "^https://[a-z0-9.-]{3,200}(:[0-9]{2,5})?/?$", required: false },
       bucket: { kind: "text", pattern: "^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", required: false },
       key_id: { kind: "secret", required: false }, key: { kind: "secret", required: false } } },
-  { id: "backup.run", cap: "setup", os: ["macos"], hosted: false, writes: true, net: "run", hosts: ["*.r2.cloudflarestorage.com"], needs: ["keychain"], undo: "none", progress: true, phases: BACKUP_PHASES, installs: { pkg: "restic" }, args: { connector: ["local-disk", "r2"] } },
-  { id: "backup.restore-test", cap: "setup", os: ["macos"], hosted: false, writes: true, net: "run", hosts: ["*.r2.cloudflarestorage.com"], needs: ["keychain"], undo: "none", installs: { pkg: "restic" }, args: { connector: ["local-disk", "r2"] } },
+  { id: "backup.run", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "backup" }, net: "run", hosts: ["*.r2.cloudflarestorage.com"], needs: ["keychain"], undo: "none", progress: true, phases: BACKUP_PHASES, installs: { pkg: "restic" }, args: { connector: ["local-disk", "r2"] } },
+  { id: "backup.restore-test", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "backup" }, net: "run", hosts: ["*.r2.cloudflarestorage.com"], needs: ["keychain"], undo: "none", installs: { pkg: "restic" }, args: { connector: ["local-disk", "r2"] } },
   // reMarkable: `rmapi` asks a one-time code of my.remarkable.com (typed in the card or in a Terminal window); iPad: a workflow.
-  { id: "tablet.pair", cap: "setup", os: ["macos"], hosted: false, writes: true, net: "run", hosts: ["my.remarkable.com", "*.cloud.remarkable.com", "*.cloud.remarkable.engineering"], undo: "command", secret: { via: ["page", "terminal"] },
+  { id: "tablet.pair", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "tablet" }, net: "run", hosts: ["my.remarkable.com", "*.cloud.remarkable.com", "*.cloud.remarkable.engineering"], undo: "command", secret: { via: ["page", "terminal"] },
     installs: { pkg: "rmapi" }, args: { device: ["remarkable", "ipad"], code: { kind: "secret", required: false } } },
   // The card records a few seconds; the runtime's transcription says what it heard, kept nowhere.
-  { id: "voice.hear", cap: "ask", os: ["macos"], hosted: false, writes: false, needs: ["audio"], capture: "audio", args: {} },
-  { id: "voice.make", cap: "install", os: ["macos"], hosted: false, writes: true, net: "install", hosts: ["huggingface.co", "*.huggingface.co"], needs: ["audio"], capture: "audio", undo: "auto", progress: true, phases: VOICE_PHASES,
+  { id: "voice.hear", cap: "ask", os: ["macos"], hosted: false, writes: false, lock: { only: "voice" }, needs: ["audio"], capture: "audio", args: {} },
+  { id: "voice.make", cap: "install", os: ["macos"], hosted: false, writes: true, lock: { only: "voice" }, net: "install", hosts: ["huggingface.co", "*.huggingface.co"], needs: ["audio"], capture: "audio", undo: "auto", progress: true, phases: VOICE_PHASES,
     installs: { workflow: "local-voice" },
     args: { mode: ["preset", "design", "clone"], preset: { kind: "text", pattern: KEY, required: false }, description: { kind: "text", max: 300, required: false } } },
-  { id: "voice.say", cap: null, os: ["macos"], hosted: false, writes: false, needs: ["audio"], card: "none", args: { line: ["hello"] } },
-  { id: "memory.import", cap: "setup", os: ["macos"], hosted: false, writes: true, undo: "none", args: { source: ["obsidian"], path: { kind: "path" } } },
+  { id: "voice.say", cap: null, os: ["macos"], hosted: false, writes: false, lock: "none", needs: ["audio"], card: "none", args: { line: ["hello"] } },
+  { id: "memory.import", cap: "setup", os: ["macos"], hosted: false, writes: true, lock: { only: "memory" }, undo: "none", args: { source: ["obsidian"], path: { kind: "path" } } },
   // Agent Charts (docs/standards/alta-chart-0.1.md §19). agent.create renders the agent's text files of an installed
   // chart into its workspace and adds the agent to the bound runtime; agent.archive moves the workspace to the archive
   // and removes the agent from the runtime's list. `chart` is filled by the install plan of the chart.
-  { id: "agent.create", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "archive",
+  { id: "agent.create", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", undo: "archive",
     args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" }, main: { kind: "boolean" as const, required: false } } },
-  { id: "agent.archive", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
+  { id: "agent.archive", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", undo: "none",
     args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, agent: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$" }, main: { kind: "boolean" as const, required: false } } },
   // `main: true` on agent.create and agent.archive (RFC 0032): the agent is the machine's main agent in its space (the
   // chart's `space.main`); the plan adds it, never a chart. The runtime gives the main agent the agent's skills and
@@ -401,21 +407,21 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // typed in the page (secret1 … secret4, in the order of its `secrets`) and go to the runtime's own secret store, never
   // its config. The undo puts back what was there before and takes the secrets it wrote away. `chart` is filled by the
   // install plan.
-  { id: "mcp.add", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto", secret: { via: ["page"] },
+  { id: "mcp.add", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", undo: "auto", secret: { via: ["page"] },
     args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, server: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,27}$" },
       secret1: { kind: "secret", required: false }, secret2: { kind: "secret", required: false }, secret3: { kind: "secret", required: false }, secret4: { kind: "secret", required: false } } },
   // The inverse of mcp.add in a chart's removal: the server leaves the runtime with the secrets it wrote (only a server
   // the chart registered itself).
-  { id: "mcp.remove", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
+  { id: "mcp.remove", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", undo: "none",
     args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, server: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,27}$" } } },
   // Alta's own MCP server for one instance (RFC 0020 §6): alta.connect makes a token for the instance (32 random bytes;
   // the server keeps only its hash, alta-token.json) and registers the server in the bound runtime under the instance's
   // runtime name (`alta-<10 hex>`), over HTTP on the loopback, the token in the runtime's secret store. Its undo, and
   // alta.disconnect in a removal, take the server and the token away. `chart` is filled by the install plan; `space`
   // names the instance's space (absent: the chart's scope, `default` for a chart of space scope).
-  { id: "alta.connect", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "auto",
+  { id: "alta.connect", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", undo: "auto",
     args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
-  { id: "alta.disconnect", cap: "install", os: MAC_LINUX, hosted: true, writes: true, undo: "none",
+  { id: "alta.disconnect", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", undo: "none",
     args: { chart: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,40}$", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false } } },
   // The repairs a grant may run (core/charts/repairs.ts): each restarts or renews what is already there, never widens.
   // service.restart: `launchctl kickstart -k gui/<uid>/<label>` or `systemctl --user restart <unit>`, the label read
@@ -431,14 +437,14 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
       feature: { kind: "choice" as const, values: ["vector"], required: false } } },
   // knowledge.meaning: the owner turns a space's search by meaning on or off (alta-knowledge-0.1 §4):
   // `alta-knowledge-meaning on <space> <provider>` | `off <space>`. A cloud provider receives the texts: its card says so.
-  { id: "knowledge.meaning", cap: "install", os: MAC_LINUX, hosted: false, writes: true, net: "run", hosts: ["api.openai.com", "api.voyageai.com"], undo: "none",
+  { id: "knowledge.meaning", cap: "install", os: MAC_LINUX, hosted: false, writes: true, lock: { only: "knowledge" }, net: "run", hosts: ["api.openai.com", "api.voyageai.com"], undo: "none",
     args: { space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$" }, state: { kind: "choice" as const, values: ["on", "off"] }, provider: { kind: "choice" as const, values: ["ollama", "openai", "voyage"], required: false } } },
-  { id: "model.pull", cap: "install", os: MAC_LINUX, hosted: true, writes: true, net: "install", hosts: ["registry.ollama.ai", "ollama.com"], undo: "none", progress: true, phases: MODEL_PULL_PHASES, job: true, repair: "auto", installs: { pkg: "ollama" },
+  { id: "model.pull", cap: "install", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "model" }, net: "install", hosts: ["registry.ollama.ai", "ollama.com"], undo: "none", progress: true, phases: MODEL_PULL_PHASES, job: true, repair: "auto", installs: { pkg: "ollama" },
     args: { model: { kind: "text", pattern: "^[a-z0-9][a-z0-9._/-]{0,80}(:[A-Za-z0-9._-]{1,40})?$" } } },
   // signin.refresh: the tool's own `refresh` command (core/runs/signin.ts), for tools that have one; no secret typed.
-  { id: "signin.refresh", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "run", undo: "none", repair: "auto", args: { tool: SIGNIN_TOOL_IDS } },
+  { id: "signin.refresh", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: { only: "tool" }, net: "run", undo: "none", repair: "auto", args: { tool: SIGNIN_TOOL_IDS } },
   // channel.reconnect: in the closed list, not in this version (no real command verified yet).
-  { id: "channel.reconnect", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "run", hosts: CHANNEL_NET_HOSTS, undo: "none", repair: "auto", args: { channel: CHANNELS } },
+  { id: "channel.reconnect", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", net: "run", hosts: CHANNEL_NET_HOSTS, undo: "none", repair: "auto", args: { channel: CHANNELS } },
   { id: "runtime.recover", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, undo: "none", repair: "auto", args: {} },
   // instructions.restore: the engine's rules put back in the main agent's instructions file (`alta-instructions
   // repair`): a missing or differing block of the engine's templates, the file from the runtime's own template when
@@ -453,7 +459,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // The runtime itself (alta-runtime §3): installed or updated by its adapter, from the runtime's own installer.
   ...(["runtime.install", "runtime.update"] as const).map(id => ({ id, cap: "install" as const, os: MAC_LINUX, hosted: true, writes: true, net: "install" as const,
     ...(runtimeInstallHosts().length ? { hosts: runtimeInstallHosts() } : {}), undo: "command" as const, progress: true, phases: RUNTIME_PHASES, job: true, args: { runtime: [...RUNTIME_IDS].sort() } })),
-  { id: "runtime.read", cap: null, os: MAC_LINUX, hosted: true, writes: false, net: "run", hosts: ["registry.npmjs.org"], card: "none", args: { what: ["update", "memory"] } },
+  { id: "runtime.read", cap: null, os: MAC_LINUX, hosted: true, writes: false, lock: "none", net: "run", hosts: ["registry.npmjs.org"], card: "none", args: { what: ["update", "memory"] } },
 ];
 
 export const EXECUTOR_IDS: readonly string[] = EXECUTORS.map(e => e.id);
@@ -576,7 +582,8 @@ export function executorTableProblems(list: readonly ExecutorInfo[] = EXECUTORS,
       if (e.spends) p.push(`${e.id}: a repair never spends a model`);
     }
     if (e.spends !== undefined && e.spends !== "model") p.push(`${e.id}: spends is "model" or absent`);
-    if (e.lock !== undefined && !["machine", "project", "none"].includes(e.lock)) p.push(`${e.id}: lock is "machine", "project", "none" or absent`);
+    if (e.lock !== undefined && typeof e.lock === "string" && !LOCKS.includes(e.lock)) p.push(`${e.id}: lock is ${LOCKS.map(l => `"${l}"`).join(", ")}, { only } or absent`);
+    if (typeof e.lock === "object" && !/^[a-z][a-z-]{0,31}$/.test(e.lock?.only ?? "")) p.push(`${e.id}: lock { only } names one thing, lower case`);
     if (e.lock === "none" && (e.writes || e.repair)) p.push(`${e.id}: lock "none" is for an action that writes nothing`);
     if (e.lock === "project" && !e.args?.project) p.push(`${e.id}: lock "project" needs a project argument`);
     if (e.lock === "project" && e.repair) p.push(`${e.id}: a repair holds the machine`);

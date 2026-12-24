@@ -51,6 +51,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-pristine", ['&[data-state="pristine"]', '[data-state="pristine"] &']);
   addVariant("aui-proving", ['&[data-state="proving"]', '[data-state="proving"] &']);
   addVariant("aui-questions", ['&[data-state="questions"]', '[data-state="questions"] &']);
+  addVariant("aui-queued", ['&[data-state="queued"]', '[data-state="queued"] &']);
   addVariant("aui-readonly", ['&[data-state="readonly"]', '[data-state="readonly"] &']);
   addVariant("aui-ready", ['&[data-state="ready"]', '[data-state="ready"] &']);
   addVariant("aui-refused", ['&[data-state="refused"]', '[data-state="refused"] &']);

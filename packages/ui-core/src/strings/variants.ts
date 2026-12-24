@@ -72,7 +72,6 @@ export const frImpersonal: Table = {
   "agree.fillSome": "Il faut d'abord remplir les champs",
   "agree.fillField": "Il faut d'abord remplir le champ",
   "agree.declined": "Pas maintenant. Ça attend ici.",
-  "agree.refused.busy": "Une autre action tourne. Nouvel essai possible quand elle aura fini.",
   "agree.refused": "Cette action a été refusée. Nouvel essai possible dans un instant.",
   "agree.consent.lead": "À lire avant d'accepter. Rien n'est coché d'avance.",
   "run.doing.model": "Téléchargement du modèle… Ça prend quelques minutes.",
