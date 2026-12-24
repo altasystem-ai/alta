@@ -110,6 +110,12 @@ interface PlanOptions {
   onMain?: string[];
   /** The owner's values (the release's); defaults fill the rest. */
   values?: Record<string, unknown>;
+  /** The chart is being added: its questions are asked, the owner has not agreed yet (alta-chart §14, "Before the
+   *  agreement"). The proofs of its consent, its answers and the charts it requires take the answers kept so far. */
+  adding?: boolean;
+  /** The questions are still to be answered: a value asked for one answer only (`values.<id>.when`) keeps its step, for a
+   *  page that asks them in a row; else it has one once that answer is given. */
+  asking?: boolean;
   /** The charts installed on this machine, id → version. */
   installed?: Installed;
   /** The release went back to this version of the chart (`alta rollback`) from the version `from`: the plan has its
@@ -293,6 +299,8 @@ interface PlanConsent {
   knowledge: { en: string[]; fr: string[] };
   /** Per agent that declares threads: whom it may ask, who may ask it, the work it takes (RFC 0023 §9). */
   threads: { en: string[]; fr: string[] };
+  /** The conversation opened once it is installed (RFC 0056); empty when the chart declares none. */
+  personalize: { en: string[]; fr: string[] };
 }
 ```
 

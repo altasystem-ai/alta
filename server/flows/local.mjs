@@ -90,7 +90,7 @@ export function createLocalEngine({ agents } = {}) {
           for (const key of R.ready(flow, run)) {
             if (inflight.has(key)) continue;
             const r = run.steps[key];
-            if (r.tries > 0) {
+            if (r.tries > 0 || r.until) {
               const ms = R.retryAfter(flow, run, key) ?? 0;
               const since = Date.parse(r.endedAt ?? 0);
               if (Date.now() < since + ms) { wait = Math.min(wait ?? Infinity, since + ms - Date.now()); continue; }

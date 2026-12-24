@@ -17,7 +17,7 @@ What a step asks the owner before its executor runs (steps format 0.3, `Step.inp
 ### `INPUT_KINDS` <Badge type="info" text="const" />
 
 ```ts
-const INPUT_KINDS = ["text", "choice", "email", "path", "number", "boolean", "secret"] as const
+const INPUT_KINDS = ["text", "choice", "email", "path", "time", "number", "boolean", "secret"] as const
 ```
 
 ### `InputKind` <Badge type="info" text="type" />
@@ -160,6 +160,14 @@ The core's words for a refused value (the page says the input's `not.why` instea
 
 ```ts
 const NOT_PROBLEM = "is kept for something else"
+```
+
+### `TIME` <Badge type="info" text="const" />
+
+A time of the day, two digits for the hour (kind `time`): "07:00".
+
+```ts
+const TIME = /^([01][0-9]|2[0-3]):[0-5][0-9]$/
 ```
 
 ### `SECRETISH` <Badge type="info" text="const" />

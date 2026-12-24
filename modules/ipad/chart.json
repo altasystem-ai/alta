@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "ipad",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "kind": "module",
   "connects": { "kind": "source", "directions": ["send"] },
   "title": {
@@ -9,8 +9,8 @@
     "fr": "Envoi vers l'iPad"
   },
   "summary": {
-    "en": "Deliver PDFs to the owner's iPad through iCloud Drive and pull the Apple Pencil annotations back.",
-    "fr": "Envoie des PDF sur l'iPad du propriétaire par iCloud Drive et récupère les annotations à l'Apple Pencil."
+    "en": "Pages sent to the iPad through iCloud Drive, and the ones annotated with the Apple Pencil read back.",
+    "fr": "Des pages envoyées sur l'iPad par iCloud Drive, et celles annotées à l'Apple Pencil relues."
   },
   "why": {
     "en": "Documents reach the iPad as PDFs, and what is written on them with the Apple Pencil comes back.",

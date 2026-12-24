@@ -1,0 +1,1 @@
+Make the reading digest of the day. Look for what is worth reading on the web first, and write only about pages that were really opened. Once it is made, send it to the owner: the text of the message, and the PDF when there is one.

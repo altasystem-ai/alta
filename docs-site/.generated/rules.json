@@ -540,6 +540,16 @@
   "summary": "`previews` is empty or has more than 6 entries, or a preview's file is not a .png or .webp picture (512 KB at most) or an .opus or .mp3 sound (1 MB at most, about 30 seconds) of the chart folder."
  },
  {
+  "id": "chart.personalize",
+  "space": "protocol",
+  "summary": "`personalize` names no .md file of the chart, a file that is empty or longer than 4,000 characters, or an agent that is not the chart's or cannot read and write a file; or it is on a bundle or on a chart installed in a project."
+ },
+ {
+  "id": "chart.output",
+  "space": "protocol",
+  "summary": "`output` has an unknown key or a missing part, a section of an unknown block type, a list that names a section or a rendering it does not have, a limit out of bounds, a theme that loads something from outside; or an automation's `edition` is not one of its editions, or runs with an agent that cannot write a file and run a command."
+ },
+ {
   "id": "chart.changes",
   "space": "protocol",
   "summary": "`changes` is missing its English or its French."
@@ -598,6 +608,11 @@
   "id": "chart.value-suggest",
   "space": "protocol",
   "summary": "`suggest` names an unknown source, or is on a value that is not a text or has a default."
+ },
+ {
+  "id": "chart.value-ideas",
+  "space": "protocol",
+  "summary": "`ideas` names something this machine cannot list, or is on a value that is not a text."
  },
  {
   "id": "chart.need-kind",
@@ -667,7 +682,7 @@
  {
   "id": "chart.when",
   "space": "protocol",
-  "summary": "`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind, or sits on a pinned skill (its part `skill.install` carries the `when`)."
+  "summary": "`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind, or a value asked for the answer of one that has a `when` itself, or sits on a pinned skill (its part `skill.install` carries the `when`)."
  },
  {
   "id": "chart.range",
@@ -913,6 +928,16 @@
   "id": "chart.part-undo",
   "space": "protocol",
   "summary": "`undo` promises more than the executor can undo."
+ },
+ {
+  "id": "chart.groups",
+  "space": "protocol",
+  "summary": "The `groups` of a chart are malformed: an id used twice or by a value, no title, a value that is not one of the chart or is in two groups, `ask` with `advanced`."
+ },
+ {
+  "id": "chart.part-downloads",
+  "space": "protocol",
+  "summary": "A part's `downloads` that is not a list of files under `~/`."
  },
  {
   "id": "chart.part-repair",
@@ -1450,6 +1475,11 @@
   "summary": "`each` names neither a choices input nor a list written once, by an agent or a script step that comes before; or two steps read each other per different items; or a step of a list sends work back to the step that writes the list."
  },
  {
+  "id": "flow.partial",
+  "space": "protocol",
+  "summary": "`partial` is not `true`, or is on a step that runs per item, or on one that comes right after no step that does."
+ },
+ {
   "id": "flow.when",
   "space": "protocol",
   "summary": "`when` is malformed, or names a required input (always given)."
@@ -1762,7 +1792,7 @@
  {
   "id": "system.connection",
   "space": "protocol",
-  "summary": "The document's `connections` is malformed: an id that is not `provider/…`, `chart/…` or `sites/…` or listed twice, a field that does not match its id, a provider in the wrong section, `directions` (a direction the kind does not have, `uses` outside `can`, `uses` on a connection that is not connected), `health`, `reason` or `from` on one that is not connected, `from` missing on one that is, `usedBy` naming no release of the document, `soon` on anything but a connector chart, a `detail` that holds an address, a link or a token, `signins` on one that is not connected or malformed (a step that is not `signin-…`, a state outside the list, a date that is not ISO, a `renew` that names no release of the document); or a todo's `connection` that is not one of them."
+  "summary": "The document's `connections` is malformed: an id that is not `provider/…`, `chart/…` or `sites/…` or listed twice, a field that does not match its id, a provider in the wrong section, `directions` (a direction the kind does not have, `uses` outside `can`, `uses` on a connection that is not connected), `health`, `reason` or `from` on one that is not connected, `from` missing on one that is, `waits` on anything but a channel not in use yet, `usedBy` naming no release of the document, `soon` on anything but a connector chart, a `detail` that holds an address, a link or a token, `signins` on one that is not connected or malformed (a step that is not `signin-…`, a state outside the list, a date that is not ISO, a `renew` that names no release of the document); or a todo's `connection` that is not one of them."
  },
  {
   "id": "system.phone",

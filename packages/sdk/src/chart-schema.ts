@@ -2,10 +2,11 @@
 // shape of one file; what needs the folder or the closed lists' details (a value's kind against an executor, a cycle,
 // a capability) is checked by `checkChart` (core/charts/chart.ts), and `alta lint` is the reference.
 
-import { CHART_KINDS, SIGNIN_EXECUTORS, HOOK_KINDS, CHART_CATEGORIES, CHART_FLOW, MAX_CHART_FLOWS, SERVICE_PROTOCOLS } from "../../../core/charts/chart";
+import { CHART_KINDS, SIGNIN_EXECUTORS, HOOK_KINDS, CHART_CATEGORIES, CHART_FLOW, MAX_CHART_FLOWS, MAX_DOWNLOADS, SERVICE_PROTOCOLS } from "../../../core/charts/chart";
 import { CHART_EVENT_NAME, EVENT_KEY, MAX_CHART_EVENTS } from "../../../core/events/events";
 import { EXTERNAL_DATA_KINDS, LOCALITIES, MAX_HOSTS, MAX_SERVICES, SERVICE_ACCOUNTS, SERVICE_PHASES } from "../../../core/charts/external";
-import { VALUE_KINDS } from "../../../core/charts/values";
+import { BLOCK_TYPES, DENSITIES, OUTPUT_ID, OUTPUT_LIMITS, PAGE_SIZES, RENDERINGS } from "../../../core/charts/output";
+import { MAX_GROUPS, VALUE_KINDS } from "../../../core/charts/values";
 import { CONNECTION_KINDS, DIRECTIONS, MAX_SITES, MIND_TIERS, NEED_FEATURES, NEED_KINDS, PROVIDER_IDS } from "../../../core/charts/needs";
 import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
 import { EXECUTOR_IDS } from "../../../core/runs/executors";
@@ -50,6 +51,7 @@ const EXTERNAL_SERVICE: Schema = d("An online service the chart talks to: who, w
     data: d(`What leaves the machine at run time: ${EXTERNAL_DATA_KINDS.join(", ")}.`, arr({ enum: [...EXTERNAL_DATA_KINDS] }, { uniqueItems: true })),
     when: d("Only when a value is one of a list.", ref("when")),
 }, ["id", "name", "purpose", "hosts", "phase"]));
+const PREVIEW_FILE = "^[^/].*\\.(png|webp|opus|mp3)$";
 const PUBLISHER: Schema = d("Who publishes the chart; never an e-mail.", obj({
     id: d("The publisher id.", str({ pattern: "^[a-z0-9][a-z0-9-]{1,38}$" })),
     name: d("Its name, 1 to 60 characters.", str({ minLength: 1, maxLength: 60 })),
@@ -96,9 +98,11 @@ export const CHART_DEFS: Record<string, Schema> = {
     default: d("The value when the owner changes nothing.", literal),
     from: d("Prefilled from the owner's answers or profile: `answers.<key>` or `owner.<key>` (`owner.mind`, `owner.channel`: the owner's default provider), or made from another text value, `values.<id>`. A list: the first that has an answer.", (f => ({ anyOf: [f, arr(f, { minItems: 1 })] }))(str({ pattern: "^((answers|owner)\\.[a-z_]+|values\\.[a-z][a-z0-9-]{0,31})$" }))),
     suggest: d("Text: what the field starts with; the question is still asked, and the owner keeps it or types another. `computer.first_name` or `computer.full_name` (the name of the account open on the computer), `answers.<key>` or `owner.<key>`. A list: the first that has an answer. Never with `default`.", (f => ({ anyOf: [f, arr(f, { minItems: 1 })] }))(str({ pattern: "^(computer\\.(first_name|full_name)|(answers|owner)\\.[a-z_]+)$" }))),
+    ideas: d("Text: names of this machine proposed under the field; another one can still be typed (RFC 0060). `folders`: the folders of a tablet, `remarkable` or `ipad`, or of the one a choice value names (`$<id>`).", obj({ folders: str({ pattern: "^(remarkable|ipad|\\$[a-z][a-z0-9-]{0,31})$" }) }, ["folders"])),
     min: d("Text: shortest length; number: lowest value.", { type: "number" }),
     max: d("Text: longest length; number: highest value.", { type: "number" }),
     pattern: d("Text: an anchored pattern (`^…$`), 200 characters at most.", str({ pattern: "^\\^.*\\$$", maxLength: 200 })),
+    when: d("Asked only while another value has one of these answers; with another one, the chart runs as if it did not declare this value (RFC 0058).", { type: "object", required: ["value", "is"], properties: { value: str(), is: arr({ type: ["string", "boolean"] }, { minItems: 1 }) }, additionalProperties: false }),
     choices: d("A choice value: its choices, the shape of a choice step's.", arr({ type: "object", properties: { id: d("The choice id.", str()) }, required: ["id", "label"] }, { minItems: 1 })),
   }, ["kind", "label"])),
   signin: d("An account or a device the chart connects, proven by a read-only check.", obj({
@@ -160,6 +164,7 @@ export const CHART_DEFS: Record<string, Schema> = {
     agent: d("The agent it wakes: an agent of the chart, or main; in a project chart, `role:<role>`, a role of `space.requires`.", str()),
     schedule: d("When: { cron, tz }, { daily: \"HH:MM\" } or { every: \"1h\" }. Required unless a runtime's block `x-<runtime>` starts it.", { type: "object", properties: { cron: d("Five cron fields.", str()), tz: d("`owner`, or an IANA time zone.", str()), daily: d("HH:MM, or a value reference.", str()), every: d("A duration of 5m or more.", str({ pattern: DURATION })) }, additionalProperties: false, minProperties: 1 }),
     message: d("The message file: automations/<key>.message.md.", str()),
+    edition: d("The edition of the chart's `output` it makes: its message then says nothing of the layout.", str({ pattern: OUTPUT_ID.source })),
     spends: d("`none`, or `model`: a run may cost a model call.", { enum: ["none", "model"] }),
     optional: d("True: installed without it on a runtime that cannot schedule.", { const: true }),
     when: d("Only when a value is one of a list.", ref("when")),
@@ -194,6 +199,7 @@ export const CHART_DEFS: Record<string, Schema> = {
     when: d("Only when a value is one of a list.", ref("when")),
     host: d("Where it exists: `local`, `hosted`, `hosted-free` or `hosted-paid`; elsewhere it counts as done for `requires`.", { enum: [...HOST_CONDS] }),
     resources: d("What it needs of the machine.", ref("resources")),
+    downloads: d("What it downloads: files under `~/`, there once the download is whole. All of them there, the add says nothing is left to download.", arr(str({ pattern: "^~/" }), { minItems: 1, maxItems: MAX_DOWNLOADS })),
     undo: d("How it is undone: `auto`, `command`, `archive` or `none`.", { enum: ["auto", "command", "archive", "none"] }),
     repair: d("`ask`: what this part installed is always repaired after a yes, whatever the machine's policy. Absent: the machine's policy.", { enum: ["ask"] }),
     proof: d("The read-only checks that prove it.", arr(ref("check"))),
@@ -242,7 +248,7 @@ export const CHART_ROOT: Schema = {
     icon: d("A .png or .webp file of the chart, 256 KB at most (never SVG).", str({ pattern: "^[^/].*\\.(png|webp)$" })),
     changes: text("What changed in this version, in plain words"),
     previews: d("What the chart makes, shown before it is added: 1 to 6 files of the chart, each a .png or .webp picture (512 KB at most) or an .opus or .mp3 sound (1 MB, about 30 seconds). Shown or played, never run.", arr(obj({
-      file: d("A file of the chart folder: .png, .webp, .opus or .mp3 (never SVG or an address).", str({ pattern: "^[^/].*\\.(png|webp|opus|mp3)$" })),
+      file: d("A file of the chart folder: .png, .webp, .opus or .mp3 (never SVG or an address); or one per language, `{ \"en\": …, \"fr\": … }`, when it shows words.", { oneOf: [str({ pattern: PREVIEW_FILE }), obj({ en: str({ pattern: PREVIEW_FILE }), fr: str({ pattern: PREVIEW_FILE }) }, ["en", "fr"])] }),
       caption: text("What the preview shows"),
       when: d("Shown only while a value is one of a list, or a need is bound to one of its providers.", ref("when")),
     }, ["file", "caption"]), { minItems: 1, maxItems: 6 })),
@@ -261,12 +267,51 @@ export const CHART_ROOT: Schema = {
       reuse: d("`ask`: the owner confirms the runtime of the machine.", { const: "ask" }),
     })) }, additionalProperties: ref("need") }),
     values: d("What the owner chooses at install, by id.", { type: "object", propertyNames: { pattern: PART }, additionalProperties: ref("value") }),
+    groups: d(`Values shown together, 1 to ${MAX_GROUPS} (RFC 0055): one screen when the chart is added (\`ask\`), one block of the chart's page, changed in one go.`, arr(obj({
+      id: d("The group's id, used by no value.", str({ pattern: PART })), title: text("The title of the screen and of the block"), lead: text("A sentence under the title"),
+      values: d("The ids of its values, in the order shown. A value is in one group at most.", arr(str({ pattern: PART }), { minItems: 1 })),
+      ask: d("True: asked on one screen when the chart is added, each value with its default proposed.", { const: true }),
+      advanced: d("True: kept apart on the chart's page, closed.", { const: true }),
+    }, ["id", "title", "values"]), { minItems: 1, maxItems: MAX_GROUPS })),
     signins: d("The accounts and devices the chart connects, by id.", { type: "object", propertyNames: { pattern: PART }, additionalProperties: ref("signin") }),
     agents: d("The agents it creates.", arr(ref("agent"))),
     skills: d("Skills shipped with the chart ({ slug, path }) or pinned ({ ref, version, sha256 }).", arr(d("A skill: { slug, path } or { ref, version, sha256 }, and an optional title.", { type: "object", properties: { title: text("Its name (absent: the name written in its SKILL.md)"), when: d("A skill of its own ({ slug, path }) given to the agents only while a value holds (a mission turned on): otherwise not given and not wanted. Not on a pinned skill: its part skill.install has its own.", ref("when")) } }))),
     automations: d("Its automations, all created off.", arr(ref("automation"))),
     flows: d("The flows it ships, 1 to 8: folders of the chart, `flows/<flow id>`, each with a `flow.json` (alta.flow/0.1). A part `flow.add` adds each one to the machine, with the owner's approval of its files.", arr({ type: "string", pattern: CHART_FLOW.source }, { minItems: 1, maxItems: MAX_CHART_FLOWS, uniqueItems: true })),
     events: d("The events it says, 1 to 32: names and facts, never content. A flow may start on one (`on`).", arr(ref("chartEvent"), { minItems: 1, maxItems: MAX_CHART_EVENTS })),
+    personalize: d("What an agent settles with the owner in a conversation once the chart is installed. What they want is checked and kept in one file, the chart's preferences, which its automations follow each time they run.", obj({
+      about: d("A `.md` file of the chart, 4,000 characters at most, in English: what the chart does by default, what the agent should learn (no fixed question), and what it may offer to try.", str({ pattern: "^[^/].*\\.md$" })),
+      agent: d("The agent of the chart that holds the conversation; its tools allow `fs.read` and `fs.write`. Absent: the machine's main agent.", str({ minLength: 1 })),
+    }, ["about"])),
+    output: d("What it makes (a brief, a digest, a report): named sections, each of a block type of Alta's. A model fills them with data; Alta checks, lays out, counts the pages and cuts. A chart that sends a plain message does not need it.", obj({
+      renderings: d("What it can be made as: a printed `page` (PDF), a `message`, a `speech` (the text to say aloud).", arr({ enum: [...RENDERINGS] }, { minItems: 1, uniqueItems: true })),
+      page: d("The page, when `page` is a rendering.", obj({
+        size: d("The paper.", { enum: [...PAGE_SIZES] }),
+        maxPages: d("The most pages. The owner may ask for fewer.", { type: "integer", minimum: 1, maximum: OUTPUT_LIMITS.pages }),
+        theme: d("A `.css` file of the chart, put after Alta's own style. It loads nothing: a picture or a font is in it (`data:`).", str({ pattern: "^[^/].*\\.css$" })),
+        density: d("The densities offered, the default first (absent: `comfortable`).", arr({ enum: [...DENSITIES] }, { minItems: 1, uniqueItems: true })),
+      }, ["size", "maxPages"])),
+      sections: d(`The sections it can hold, 1 to ${OUTPUT_LIMITS.sections}, by id.`, { type: "object", propertyNames: { pattern: OUTPUT_ID.source }, minProperties: 1, maxProperties: OUTPUT_LIMITS.sections, additionalProperties: obj({
+        type: d("The block: `text` (paragraphs), `callout` (a framed sentence), `list`, `checklist` (boxes to tick), `timeline` (a time and a text), `facts` (a label and a value), `lines` (a question and a line to write on).", { enum: [...BLOCK_TYPES] }),
+        title: text("Its title"),
+        ask: d("What to write there, for the model, in English.", str({ minLength: 1, maxLength: OUTPUT_LIMITS.ask })),
+        max: d("The most items (default 8), for a type that holds items.", { type: "integer", minimum: 1, maximum: OUTPUT_LIMITS.items }),
+        maxChars: d("The most characters (default 1200), for `text` and `callout`.", { type: "integer", minimum: 20, maximum: OUTPUT_LIMITS.chars }),
+      }, ["type", "title"]) }),
+      editions: d(`The versions it makes, 1 to ${OUTPUT_LIMITS.editions}, by id (\`morning\`, \`evening\`).`, { type: "object", propertyNames: { pattern: OUTPUT_ID.source }, minProperties: 1, maxProperties: OUTPUT_LIMITS.editions, additionalProperties: obj({
+        title: text("Its title"),
+        sections: d("Its sections by default, in order.", arr(str(), { minItems: 1, uniqueItems: true })),
+        required: d("Those the owner cannot leave out.", arr(str(), { minItems: 1, uniqueItems: true })),
+        renderings: d("What this edition is made as by default (absent: all of them).", arr({ enum: [...RENDERINGS] }, { minItems: 1, uniqueItems: true })),
+      }, ["title", "sections"]) }),
+      cut: d("The sections that lose items when the page is too long, the first one first. A section not listed is never cut.", arr(str(), { minItems: 1, uniqueItems: true })),
+      custom: d("The sections of the owner's own, which their agent adds. Absent: 3, of any type.", obj({
+        max: d("How many; 0: none.", { type: "integer", minimum: 0, maximum: OUTPUT_LIMITS.custom }),
+        types: d("Of which types (absent: all).", arr({ enum: [...BLOCK_TYPES] }, { minItems: 1, uniqueItems: true })),
+        maxItems: d("The most items of each (default 8).", { type: "integer", minimum: 1, maximum: OUTPUT_LIMITS.items }),
+      }, [])),
+      renamed: d("The old id of a section, and its id now, so that what the owner chose follows.", { type: "object", propertyNames: { pattern: OUTPUT_ID.source }, additionalProperties: str() }),
+    }, ["renderings", "sections", "editions"])),
     knowledge: d("The knowledge of its space (alta-knowledge-0.1): the blocks of the profile its agents may propose, the space blocks another chart declares that they read, and the kinds of documents they write. Only a chart installed per space (an agent or a team chart) declares it.", obj({
       blocks: d(`The blocks its agents may propose, 1 to ${MAX_BLOCKS}. Only the owner confirms a block.`, arr(obj({
         id: d("The block's id, a lower-case word; two charts meet on a block by its id.", str({ pattern: BLOCK_ID.source })),

@@ -1225,39 +1225,6 @@ def oc_answers(m):
     return m.oc_live
 
 
-def alta_first_conversation(m):
-    """Alta's BOOTSTRAP.md in the main workspace: the agent asks its last questions in chat (card 10ddaac5). Also run
-    right after OpenClaw creates the main agent: the Alta window's chat opens as soon as OpenClaw answers, and
-    OpenClaw's own first-run BOOTSTRAP.md then asked "What would you like to call me?" although the Daemon's name was
-    already given (clean M4 Pro run, 2026-12-02). Never overwrites an existing Alta file."""
-    if not m.writes:
-        return
-    ws = RT.runtime_path("workspace")
-    if not os.path.isdir(ws) or os.path.exists(os.path.join(ws, ".alta-onboarding-done")):
-        return
-    try:
-        if "Alta: first conversation" in open(os.path.join(ws, "BOOTSTRAP.md"), encoding="utf-8").read():
-            return
-    except OSError:
-        pass
-    engine = env("ALTA_ENGINE_DIR") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    src = os.path.join(engine, "install", "onboarding", "BOOTSTRAP.md")
-    if m.welcome_tmp and os.path.isfile(os.path.join(m.welcome_tmp, "install", "onboarding", "BOOTSTRAP.md")):
-        src = os.path.join(m.welcome_tmp, "install", "onboarding", "BOOTSTRAP.md")
-    if not os.path.isfile(src):
-        return   # Alta OS ships no onboarding window (install/onboarding): the game asks these questions
-    tmp = os.path.join(ws, "BOOTSTRAP.md.tmp")
-    try:
-        shutil.copyfile(src, tmp)
-        os.replace(tmp, os.path.join(ws, "BOOTSTRAP.md"))
-        open(os.path.join(ws, ".alta-onboarding-done"), "a").close()
-        m.out.ok("your agent will ask its last questions in the chat (BOOTSTRAP.md)")
-    except OSError:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
-        m.out.warn(f"onboarding questions missing from {engine}/install/onboarding: run this script again")
-
-
 def oc_lan_discovery_off(m):
     """No Bonjour/mDNS advertising on the local network: `discovery.mdns.mode` "off" in openclaw.json, set before the
     Gateway first starts. On macOS OpenClaw's bundled bonjour plugin advertises the Gateway by multicast by default,
@@ -1393,7 +1360,6 @@ def r8_main_agent(m):
         o.warn("no agent with id 'main' (openclaw agents list): the engine installs into 'main'. Run 'openclaw agents add "
                f"main --workspace {RT.runtime_home(tilde=True)}/workspace' and move the channel bindings, or re-run the onboarding with "
                "--agent-name main")
-    alta_first_conversation(m)   # before the Alta window's chat can reach the Daemon
 
 
 def r9_gateway(m):

@@ -31,7 +31,17 @@
         },
         "asks": [
           {
-            "step": "assistant/need-mind"
+            "step": "assistant/need-mind",
+            "downloads": [
+              {
+                "choice": "claude",
+                "mb": 400
+              },
+              {
+                "choice": "codex",
+                "mb": 150
+              }
+            ]
           }
         ]
       },
@@ -633,8 +643,8 @@
                 "fr": "Claude"
               },
               "hint": {
-                "en": "Works with a Claude account. The sign-in comes next, in the browser.",
-                "fr": "Marche avec un compte Claude. La connexion vient juste après, dans le navigateur."
+                "en": "With a Claude account, through Claude Code. The sign-in comes next, in the browser.",
+                "fr": "Avec un compte Claude, par Claude Code. La connexion vient juste après, dans le navigateur."
               }
             },
             "codex": {
@@ -643,8 +653,8 @@
                 "fr": "ChatGPT"
               },
               "hint": {
-                "en": "With a ChatGPT account.",
-                "fr": "Avec un compte ChatGPT."
+                "en": "With a ChatGPT account, through Codex.",
+                "fr": "Avec un compte ChatGPT, par Codex."
               }
             },
             "local": {

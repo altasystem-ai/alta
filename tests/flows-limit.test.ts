@@ -1,0 +1,53 @@
+// An account at its limit (alta-flow-0.1 §4): the step waits for the limit to end and begins again; it is no failed try.
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import type { Flow } from "../core/flows/flow";
+import { begin, ready, retryAfter, settle, startRun } from "../core/flows/run";
+import { doAgent, limitEnd } from "../server/flows/doers.mjs";
+
+const NOW = Date.parse("2026-12-24T10:01:04Z");   // 17:01 in Bangkok
+const flow = { schema: "alta.flow/0.1", id: "one", version: "0.1.0", title: { en: "One", fr: "Un" }, inputs: {}, outputs: [],
+  steps: [{ id: "read", title: { en: "Read", fr: "Lire" }, by: "agent", agent: "main", brief: "briefs/read.md", writes: ["notes"] }] } as unknown as Flow;
+
+describe("an account at its limit", () => {
+  it("the time the limit ends is read from what Claude Code says", () => {
+    const end = (s: string) => limitEnd(s, NOW);
+    expect(end("You've hit your 5-hour limit · resets 5:10pm (Asia/Bangkok)")).toBe("2026-12-24T10:11:04.000Z");
+    expect(end("You've hit your 5-hour limit · resets 2am (Asia/Bangkok)")).toBe("2026-12-24T19:01:04.000Z");
+    expect(end("You've hit your weekly limit · resets Dec 26, 9am (Asia/Bangkok)")).toBe("2026-12-26T02:01:04.000Z");
+    expect(end("You've hit your weekly limit · resets Jan 1, 9am (UTC)")).toBe("2027-01-01T09:01:04.000Z");
+    expect(end("You've hit your session limit")).toBe("2026-12-24T10:31:04.000Z");
+    expect(end("the book speaks of a limit")).toBeNull();
+    expect(end("")).toBeNull();
+  });
+
+  it("the step waits, even with no retry; no try is counted, and the run goes on", () => {
+    const at = "2026-12-24T10:01:04.000Z", until = "2026-12-24T10:11:04.000Z";
+    let r = begin(flow, startRun(flow, "20261224-limit1", {}, at), "read", at);
+    r = settle(flow, r, "read", { ok: false, error: "You've hit your 5-hour limit", until }, at);
+    expect(r.steps.read).toMatchObject({ state: "waiting", tries: 0, until, error: "You've hit your 5-hour limit" });
+    expect(r.state).toBe("running");
+    expect(r.error).toBeUndefined();
+    expect(ready(flow, r)).toEqual(["read"]);
+    expect(retryAfter(flow, r, "read")).toBe(600_000);
+    r = begin(flow, r, "read", until);
+    expect(r.steps.read.until).toBeUndefined();
+    expect(settle(flow, r, "read", { ok: true }, until).state).toBe("done");
+  });
+
+  it("Claude Code at its limit gives that outcome, and keeps no session", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "alta-limit-")), claude = join(dir, "claude");
+    writeFileSync(claude, "#!/bin/sh\necho \"$@\" > args\ncat > /dev/null\necho \"You've hit your 5-hour limit · resets 5:10pm (Asia/Bangkok)\"\nexit 1\n");
+    chmodSync(claude, 0o755);
+    process.env.ALTA_FLOW_CLAUDE = claude;
+    try {
+      const o: any = await doAgent({ via: "claude", step: flow.steps[0], input: { dir, run: "20261224-limit2", flow: { id: "one" }, step: "read", round: 1, writes: {} }, text: "Read.", timeoutMs: 10_000, parse: (s: string) => ({ ok: true, note: s }) });
+      expect(o.ok).toBe(false);
+      expect(o.error).toContain("5-hour limit");
+      expect(Date.parse(o.until)).toBeGreaterThan(Date.now());
+      expect(readFileSync(join(dir, "args"), "utf8")).toContain("--no-session-persistence");
+    } finally { delete process.env.ALTA_FLOW_CLAUDE; }
+  });
+});

@@ -242,6 +242,7 @@ export const INPUT_KIND_INFO: Readonly<Record<InputKind, string>> = {
   choice: "Buttons or a list: one of `choices` (the same shape as a choice step's).",
   email: "An e-mail field: a plain address, 254 characters at most.",
   path: "A path that starts with `~/` or `/Volumes/`, without `..`; `must` says if it must exist, be a folder or a file.",
+  time: "An hour picker: `HH:MM` on 24 hours, read in the owner's time zone.",
   number: "A number field: a finite number between `min` and `max`.",
   boolean: "A box: true or false.",
   secret: "A password field: never prefilled, never kept, never shown again; it only feeds an argument the executor declares secret.",

@@ -76,6 +76,8 @@ interface StepRun {
   /** A short word from the step (its last line), shown to people. */
   note?: string;
   error?: string;
+  /** Waiting for the limit of the agents' account to end (ISO): the step begins again then. `error` holds what was said. */
+  until?: string;
   /** The step said it will not do the work (`{"refused":"why"}`): `error` holds why. Never tried again. */
   refused?: true;
   /** A human step: who answered it (absent: not said, as in a run kept before). */
@@ -147,14 +149,15 @@ interface RunCause { event: string; id: string; depth: number; /** How many even
 
 What doing a step gave. A step with a verdict says yes or no; a no carries the comment sent back. A failure that
  trying again cannot fix (a missing secret, a missing file of the flow) is `final`: no retry. A step that says it will
- not do the work is `refused`: no retry either, and the run says so.
+ not do the work is `refused`: no retry either, and the run says so. `until`: the account the step thinks with is at its
+ limit until then (ISO). Nothing of the work went wrong, so it is not a failed try: the step begins again at that time.
 
 ```ts
 type Outcome =
   | { ok: true; verdict?: "yes" | "no"; comment?: string; note?: string; by?: string;
       /** The lists the step wrote, by name (the `items.json` of each folder), read by the engine once the step ended. */
       items?: Record<string, ListItem[]> }
-  | { ok: false; error: string; final?: boolean; refused?: boolean };
+  | { ok: false; error: string; final?: boolean; refused?: boolean; until?: string };
 ```
 
 ### `RUN_ID` <Badge type="info" text="const" />
@@ -235,6 +238,23 @@ The instances an instance waits for: per item when both steps run per the same i
 function depsOf(flow: Flow, run: Run, key: string): string[]
 ```
 
+### `isLost` <Badge type="info" text="function" />
+
+An instance that will never be done unless the run is taken up again: it failed, or it waits for one that did.
+
+```ts
+function isLost(flow: Flow, run: Run, key: string): boolean
+```
+
+### `leftOut` <Badge type="info" text="function" />
+
+The items an instance goes without: those of its `partial` join, or of one before it, whose steps failed. Item → why
+(the error of the step that failed). Empty for a run where nothing failed.
+
+```ts
+function leftOut(flow: Flow, run: Run, key: string): Record<string, string>
+```
+
 ### `ready` <Badge type="info" text="function" />
 
 The instances that may start now, in the flow's order.
@@ -253,7 +273,8 @@ function begin(flow: Flow, run: Run, key: string, now: string): Run
 
 ### `retryAfter` <Badge type="info" text="function" />
 
-How long to wait before the next try of a step that failed and may retry, in ms; null when it may not.
+How long to wait before the next try of a step that failed and may retry, or whose account is at its limit, in ms from
+ its end; null when it may not.
 
 ```ts
 function retryAfter(flow: Flow, run: Run, key: string): number | null

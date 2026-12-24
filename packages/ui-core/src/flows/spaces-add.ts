@@ -166,8 +166,8 @@ export function spaceClient(base: AltaClient, space: string, o: { transport?: Tr
   };
   return {
     ...base,
-    async chartConsent(id) {
-      const r = await call<Awaited<ReturnType<AltaClient["chartConsent"]>>>("POST", "/api/charts/consent", { id, space });
+    async chartConsent(id, how) {
+      const r = await call<Awaited<ReturnType<AltaClient["chartConsent"]>>>("POST", "/api/charts/consent", { id, space, ...(how?.adding ? { adding: true } : {}) });
       consented.add(id);
       // A need already bound with no question (the catalog's provider) goes to its group now.
       for (const p of o.talk?.() ?? []) if (p.chart === id && !bound.has(`${id}/${p.need}`)) bound.set(`${id}/${p.need}`, p.provider);
@@ -187,6 +187,9 @@ export function spaceClient(base: AltaClient, space: string, o: { transport?: Tr
     chartForget: id => call("POST", "/api/charts/forget", { id, space }),
     chartInstall: a => call("POST", "/api/charts/install", { ...a, space }),
     chartUpdates: ({ id, on, reason }) => call("POST", on ? "/api/charts/unpin" : "/api/charts/pin", on ? { id, space } : { id, reason, space }),
+    chartPreferences: id => call("GET", `/api/charts/preferences?id=${encodeURIComponent(id)}&${where}`),
+    chartPreferencesSave: a => call("POST", "/api/charts/preferences", { ...a, space }),
+    chartPersonalize: id => call("POST", "/api/charts/personalize", { id, space }),
   };
 }
 

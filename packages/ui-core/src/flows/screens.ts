@@ -30,16 +30,34 @@ export const fieldOf = (s: JourneyStep): FieldSpec | undefined => (choicesOf(s).
 export interface Asked { ask: ScreenAsk; step: JourneyStep; /** Drawn: a real choice, or a text. Else its one answer is given by itself. */ shown: boolean; only?: string }
 export interface AskedScreen { screen: QuestionScreen; asks: Asked[] }
 
+/** Is this question asked with these answers: no `when`, or the answer it waits for, itself asked (RFC 0058)? */
+const askedNow = (g: GuideScreens, q: QuestionScreen, answers: Readonly<Record<string, string>>): boolean => broughtBy(g, q.when, answers);
+/** The same for one question of a screen, its own `when` counted (RFC 0059): the hour of a brief turned off is not asked. */
+const askNow = (g: GuideScreens, ref: string, answers: Readonly<Record<string, string>>): boolean => {
+  const q = questionOf(g, ref), a = q?.asks.find(x => x.step === ref);
+  return !q || !a || (askedNow(g, q, answers) && broughtBy(g, a.when, answers));
+};
+/** The question a step is asked on, or undefined. */
+const questionOf = (g: GuideScreens, ref: string) => g.questions.find(x => x.asks.some(a => a.step === ref));
+/**
+ * Do these answers bring what `when` says: a question, a line of the install, a beat, a use? The answer of a question
+ * another answer leaves out does not count, whatever was picked there before.
+ */
+export const broughtBy = (g: GuideScreens, when: { step: string; is: string[] } | undefined, answers: Readonly<Record<string, string>>): boolean => {
+  if (!when) return true;
+  return when.is.includes(answers[when.step] ?? "") && askNow(g, when.step, answers);
+};
+
 /** Is this step in a beat another answer than the one given brings (`screens.beats`)? */
-const leftOut = (g: GuideScreens, beat: string, answers: Readonly<Record<string, string>>): boolean =>
-  (g.beats ?? []).some(b => b.id === beat && !b.when.is.includes(answers[b.when.step] ?? ""));
+export const leftOut = (g: GuideScreens, beat: string, answers: Readonly<Record<string, string>>): boolean =>
+  (g.beats ?? []).some(b => b.id === beat && !broughtBy(g, b.when, answers));
 const beatOf = (ref: string) => ref.slice(0, ref.indexOf("/"));
 
 /** The screens with their questions on this machine, for these answers: one whose questions have each a single answer is not shown. */
 export function questionsOf(g: GuideScreens, v: JourneyView, host?: Host, answers: Readonly<Record<string, string>> = {}): AskedScreen[] {
-  return g.questions.filter(q => !q.asks.every(a => leftOut(g, beatOf(a.step), answers))).map(screen => ({
+  return g.questions.filter(q => askedNow(g, q, answers) && !q.asks.every(a => leftOut(g, beatOf(a.step), answers))).map(screen => ({
     screen,
-    asks: screen.asks.flatMap((ask): Asked[] => {
+    asks: screen.asks.filter(a => broughtBy(g, a.when, answers)).flatMap((ask): Asked[] => {
       const step = find(v, ask.step);
       if (!step || step.state === "skipped") return [];
       const rows = choiceRows(choicesOf(step), host, undefined);
@@ -83,7 +101,7 @@ export interface RowView {
 export function rowsOf(g: GuideScreens, v: JourneyView, answers: Readonly<Record<string, string>>, on: Readonly<Record<string, boolean>> = {}): RowView[] {
   const out: RowView[] = [];
   for (const row of g.install) {
-    if (row.when && !row.when.is.includes(answers[row.when.step] ?? "")) continue;
+    if (!broughtBy(g, row.when, answers)) continue;
     if (row.steps.every(r => leftOut(g, beatOf(r), answers))) continue;
     // The sign-in of an answer just given is not served yet: the line is shown from the guide alone.
     const steps = row.steps.map(r => find(v, r)).filter((s): s is JourneyStep => !!s && s.state !== "skipped");
@@ -103,6 +121,7 @@ export function nextOf(g: GuideScreens, v: JourneyView, rows: readonly RowView[]
   for (const s of v.steps) {
     if (s.state === "done" || s.state === "skipped" || leftOut(g, s.beat, answers)) continue;
     const ref = refOfStep(s);
+    if (!askNow(g, ref, answers)) continue;
     // A sign-in the guide lists nowhere comes from an answer changed since (Telegram picked once the agent is ready): it
     // is played where it was asked, and an install that ended stays ended.
     if (named.has(ref) ? !wanted.has(ref) : s.optional || /\/signin-/.test(ref)) continue;

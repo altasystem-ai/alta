@@ -1,15 +1,15 @@
 {
   "schema": "alta.chart/0.1",
   "id": "library-tools",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "kind": "package",
   "title": {
     "en": "Library tools",
     "fr": "Outils de bibliothèque"
   },
   "summary": {
-    "en": "Finds a copy of a book (public domain, open access, a file of the owner) and splits it into chapters: the commands alta-library and library-fetch.",
-    "fr": "Trouve un exemplaire d'un livre (domaine public, accès ouvert, fichier du propriétaire) et le découpe en chapitres : les commandes alta-library et library-fetch."
+    "en": "Finds a copy of a book (public domain, open access, a file of the owner) and splits it into chapters; transcribes a public talk on the machine: the commands alta-library and library-fetch.",
+    "fr": "Trouve un exemplaire d'un livre (domaine public, accès ouvert, fichier du propriétaire) et le découpe en chapitres ; transcrit une conférence publique sur la machine : les commandes alta-library et library-fetch."
   },
   "author": "Alta",
   "license": "FSL-1.1-ALv2",
@@ -52,8 +52,8 @@
         "id": "pypi",
         "name": "PyPI",
         "purpose": {
-          "en": "Downloads three Python packages at install, when the machine's Python does not have them.",
-          "fr": "Télécharge trois paquets Python à l'installation, quand le Python de la machine ne les a pas."
+          "en": "Downloads three Python packages at install, when the machine's Python does not have them, then yt-dlp the first time a recording is chosen and the text recognition the first time a book is a scan.",
+          "fr": "Télécharge trois paquets Python à l'installation, quand le Python de la machine ne les a pas, puis yt-dlp la première fois qu'un enregistrement est choisi et la reconnaissance de texte la première fois qu'un livre est un scan."
         },
         "homepage": "https://pypi.org",
         "hosts": [
@@ -61,10 +61,31 @@
           "files.pythonhosted.org"
         ],
         "phase": [
-          "install"
+          "install",
+          "run"
         ],
         "account": "none",
         "data": []
+      },
+      {
+        "id": "recordings",
+        "name": "Public recordings (YouTube, podcast pages)",
+        "purpose": {
+          "en": "Takes the sound of a public video or podcast episode that was chosen, to transcribe it on this machine; the sound is then deleted.",
+          "fr": "Prend le son d'une vidéo publique ou d'un épisode de podcast choisi, pour le transcrire sur cette machine ; le son est ensuite effacé."
+        },
+        "homepage": "https://www.youtube.com",
+        "hosts": [
+          "www.youtube.com",
+          "*.googlevideo.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "none",
+        "data": [
+          "prompts"
+        ]
       }
     ]
   },

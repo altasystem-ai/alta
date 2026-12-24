@@ -82,7 +82,7 @@ reg - - - - good-record
 chk "C record hook: OK marker passed through" [ "$("$HOOKBIN" run briefing passion-log 2026-11-25 day=7 passion=6)" = "OK logged 2026-11-25" ]
 chk "C record hook missing: FAIL marker, exit 0" [ "$("$HOOKBIN" run briefing evening-log 2026-11-25 day=7; echo rc=$?)" = "FAIL briefing.evening-log missing: no hook registered
 rc=0" ]
-chk "C params: tool default without owner value" [ "$("$HOOKBIN" param briefing journal_folder)" = "/Alta" ]
+chk "C params: tool default without owner value" [ "$("$HOOKBIN" param briefing journal_folder)" = "/Briefs" ]
 chk "C contract check of the fake registry exits 0" "$HOOKBIN" check briefing --no-approvals
 not "C no real owner file read: inputs come from the temp HOME" grep -qF "$REALHOME/" "$M" "$B"
 rm -rf "${M:h}" "${B:h}"

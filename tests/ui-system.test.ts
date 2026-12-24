@@ -73,7 +73,7 @@ describe("every value has words", () => {
 describe("systemView(): charts and objects, grouped", () => {
   it("one item per chart (installed and available) and per object; the counts, with or without what runs outside", () => {
     const v = view();
-    expect(tabCounts(v)).toEqual({ chart: 14, agent: 7, skill: 9, automation: 8, connection: 7, proof: 25 });
+    expect(tabCounts(v)).toEqual({ chart: 14, agent: 7, skill: 9, automation: 10, connection: 5, proof: 25 });
     expect(tabCounts(v, { outside: true }).agent).toBe(8);
     expect(Object.keys(tabCounts(v))).toEqual([...SYSTEM_TABS]);
     expect(new Set(v.items.map(i => i.key)).size).toBe(v.items.length);
@@ -140,7 +140,7 @@ describe("systemView(): charts and objects, grouped", () => {
     expect(itemOf(systemView(doc, DEMO_CATALOG.map(({ agents, ...c }) => c)), K("core-agents", "agent", "operator"))!.role).toBe("");
   });
   it("the chart it comes from, the contents of a chart, a local id", () => {
-    expect(itemOf(view(), K("briefing", "proof", "part/install"))).toMatchObject({ id: "part/install", chart: "briefing", chartName: { fr: "Points du jour" } });
+    expect(itemOf(view(), K("briefing", "proof", "part/install"))).toMatchObject({ id: "part/install", chart: "briefing", chartName: { fr: "Briefs" } });
     expect(localId(K("alta-os", "proof", "alive/ollama-up"))).toBe("alive/ollama-up");
     expect(itemOf(view(), "chart:alta-os")!.contents).toHaveLength(9);
   });

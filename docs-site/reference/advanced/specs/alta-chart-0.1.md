@@ -120,6 +120,8 @@ Chart {
 | `runtime` | runtime id | kind `runtime`: yes; else never | the adapter this chart installs (section 4b, `chart.runtime`) |
 | `main` | `{ name?, requires?, roles? }` | kind `system` only | the runtime's own main agent: described, never created nor removed; the role it holds in the space `default` (section 9, [The main agent](#the-main-agent), `chart.main-kind`, `chart.main-name`, `chart.main-role`) |
 | `knowledge` | `{ blocks?, reads?, writes? }` | no | the knowledge of its space: the blocks of the profile its agents may propose, the blocks they read, the kinds of documents they write; a chart installed per space only (section 9, [alta-knowledge-0.1](alta-knowledge-0.1) §3, `chart.knowledge*`) |
+| `personalize` | `{ about, agent? }` | no | what an agent settles with the owner in a conversation once the chart is installed (section 9a, `chart.personalize`, RFC 0056) |
+| `output` | `{ renderings, page?, sections, editions, cut?, custom?, renamed? }` | no | what it makes, in blocks Alta lays out (section 9b, `chart.output`, RFC 0057) |
 | `mcp` | `{ <server>: McpServer }` | no | the MCP servers it gives its agents, each installed, proven and removed by a generated part (section 10a, `chart.mcp*`) |
 | `extensions` | `{ <app id>: object }` | kind `content`: yes; else no | data for apps, by app id: checked by its app, never run, never widening the chart (section 3a, `chart.extension`) |
 | `connects` | `{ kind, directions? }` | no | the chart connects the machine to something of the owner's: a channel, a source or an account; a module only, never of scope `project`; never listed as a card (section 3c, `chart.connects`, RFC 0031) |
@@ -163,7 +165,8 @@ installing. All are optional; a chart without them stays valid.
 ```
 previews: Preview[]                 1 to 6
 Preview {
-  file: path                        a file of the chart: .png or .webp (512 KB at most), .opus or .mp3 (1 MB, about 30 s)
+  file: path | { en: path, fr: path }  a file of the chart: .png or .webp (512 KB at most), .opus or .mp3 (1 MB, about
+                                    30 s); one per language when it shows words (RFC 0060)
   caption: Text                     what it shows, in a sentence that addresses nobody
   when?: When                       shown only while a value is one of a list, or a need is bound to one of its providers
 }
@@ -426,7 +429,7 @@ Ready").
 ```
 values: { <id>: Value }          id: ^[a-z][a-z0-9-]{0,31}$
 Value {
-  kind: "text" | "choice" | "email" | "path" | "number" | "boolean"
+  kind: "text" | "choice" | "email" | "path" | "time" | "number" | "boolean"
   label: Text, hint?: Text
   required?: boolean (default true)
   default?: string | number | boolean
@@ -434,11 +437,16 @@ Value {
          Source = "answers.<key>" | "owner.<key>" | "values.<id>"
   suggest?: Idea | Idea[]                     text: what the field starts with; the question is still asked
          Idea = "computer.first_name" | "computer.full_name" | "answers.<key>" | "owner.<key>"
+  when?: { value, is }                        asked only for these answers of another value (RFC 0058)
+  ideas?: { folders: Tablet | "$<id>" }       text: names of this machine proposed under the field (RFC 0060)
+         Tablet = "remarkable" | "ipad"
   text:    min?, max?, pattern? (anchored, 200 characters at most)
   number:  min?, max?
   choice:  choices: Choice[]
   secret?: never
 }
+groups?: Group[]                 1 to 12 (RFC 0055)
+Group { id, title: Text, lead?: Text, values: ValueId[], ask?: true, advanced?: true }
 Choice { id, label: Text, hint?: Text, recommended?: boolean, icon?: string, soon?: boolean, resources?: Resources, host?: HostCond,
          off?: { host, why: Text } }
 ```
@@ -458,6 +466,21 @@ Rules:
   account's record on Linux), `computer.first_name` its first word; both are read on the machine when the plan is made,
   and sent nowhere. In a list, the first source whose answer fits the value's rules wins; with none, the field starts empty.
   Only a text value without `default` has one, and `computer.<key>` is never a `from` (`chart.value-suggest`).
+- `when` (RFC 0058) asks a value for one answer of another value only: the voice, once an audio is wanted. With another
+  answer the chart runs as if it did not declare the value: no step, no answer kept, not even its `default`, and a `when`
+  that tests it does not hold. It names a value of this chart, a choice or a boolean, that has no `when` itself (`chart.when`).
+- A `time` (RFC 0059) is an hour of the day, `HH:MM` on 24 hours, asked with an hour picker and read in the owner's time
+  zone. The hour of an automation (`schedule.daily: "$<id>"`, §9) names a value of this kind (`chart.ref-kind`).
+- `ideas` (RFC 0060) proposes, under a text field, names read on this machine when the question comes: the folders of the
+  tablet, named or the answer of a choice (`"$delivery-target"`). One pressed fills the field; any other name can be
+  typed. Nothing is written, and with no answer in time the field stays alone (`chart.value-ideas`).
+- `groups` (RFC 0055) puts values that go together under one title. With `ask`, an add screen asks them on one screen, in
+  the place of the first; with `advanced`, the chart's page keeps them apart and the add asks none. A value is in one
+  group at most, and one asked for the answer of another comes after it (`chart.groups`).
+- The questions come in the order the chart declares its values, one asked for an answer of another right after it.
+- An add screen asks the values with choices and those with no default, and answers the others with their default,
+  changed later on the chart's page. The hour an automation of the main agent runs at (`schedule.daily: "$<id>"`, §9) is
+  asked too, its default proposed.
 - A value never picks a provider: that is a need (section 4a). A choice of two providers, or a value read from
   `answers.default_model` or `answers.channel`, is a warning (`chart.need-instead`).
 - A `choice` follows the choice rules shared by every format with choices: at most one `recommended` per host, at
@@ -968,7 +991,8 @@ Rules:
   never as a value: an account already connected asks nothing. A sign-in that adds a service to the Google connection
   (`connector.connect` `services`: `search-console`, `search-console-analytics`, read only) asks it as optional:
   left empty, the account already connected is used; its proof names the service (`account` `scope:
-  "search_console"`).
+  "search_console"`). Sending mail is asked the same way (`services: "send"`, proven by the scope `gmail_send`): reading
+  mail never allows it.
 - An `optional` sign-in is an optional step of the plan (`optional: true`): offered with its card, never waited for,
   so the install ends without it; its proof says later whether it was done.
 - The step's title says what it connects (`Connect the Google account`, `Pair the reMarkable`); `why` is written under
@@ -1306,6 +1330,7 @@ automations: [ {
                                         "role:<role>" in a project chart only (section 3b)
   schedule?: { cron: string, tz: "owner" | IANA } | { daily: "HH:MM" | "$<value>" } | { every: Duration }
   message: "automations/<key>.message.md"
+  edition?: <edition id>                the edition of the chart's `output` it makes (section 9b)
   spends: "none" | "model"              "model": a run may cost a model call
   optional?: true                       installed without it on a runtime that cannot schedule (alta-runtime §5.3)
   when?: When
@@ -1531,6 +1556,172 @@ Rules:
   node of the graph, and a part may require `main`). The chart says which of its parts sets the main agent up (`mind`
   in `alta-os`: the runtime's main agent exists once a mind is set); the engine knows no part id of a chart.
 - The proof is the check `identity` (the runtime's main agent has a name), answered by the bound runtime.
+
+## 9a. Personalisation
+
+A chart is set up at two moments (RFC 0056). **Before the install**, the owner answers what must be fixed for anything to
+run: what to connect (`needs`, section 4a), the fixed choices (`values`, section 4). **After it**, an agent settles with
+them, in a conversation, what they want from it: what a brief talks about, what it leaves out, its tone.
+
+```
+personalize?: {
+  about:  path        a .md file of the chart, 4,000 characters at most, in English
+  agent?: string      an agent of this chart (agents[].id); absent: the machine's main agent
+}
+```
+
+```json
+"personalize": { "about": "personalize/about.md" }
+```
+
+**`about`** is written for the agent, and says three things in plain words: what the chart does by default, what the agent
+should learn from the owner, and what it may offer to try (make a first brief). It lists no fixed question: the agent
+asks in its own words and skips what it already knows. No render mark is replaced in it. A named `agent` allows
+`fs.read` and `fs.write` in its tools: it writes a draft.
+
+**The preferences.** What the owner wants is one file of theirs, `~/.local/share/alta/preferences/<chart id>.md`, or
+`~/.local/share/alta/preferences/<space>/<chart id>.md` for an instance of a space other than `default`. Absent or empty,
+the defaults apply. It is the only source: a chart declares no value for what the conversation settles. It has two parts,
+each optional:
+
+- a **head** between two `---` lines, a JSON object (which is YAML too): the choices within the chart's `output` (section
+  9b). Checked by the engine, read by the engine only;
+- **plain words** below it: the tone, the subjects, what to leave out. Given to the model that does the work.
+
+**The engine keeps it, not the agent.** The agent writes a draft in the file it is given. After each of its answers in that
+conversation, the engine looks for a draft, checks it, tries each new program once, and keeps it or not. It gives the agent the
+outcome in a turn of its own, which is not shown as words of the owner: what changes, or each thing to correct, and then
+nothing has changed. A draft that is kept is told with its sections, its language and its renderings, so that the agent sees
+what it left out. At most four drafts are answered between two texts of the owner; when the last does not hold, the agent tells the owner that nothing changed. What an agent says it did is no proof, and it
+needs no other tool than its files.
+
+Anywhere else (another conversation, a channel), an agent does the same with two commands:
+
+```
+alta-output show <chart> [--space <id>]            what is kept, what may be changed, where the draft goes and how it is written
+alta-output save <chart> [<draft>] [--space <id>]  exit 0 SAVED, exit 1 NOT SAVED and why
+```
+
+**The engine**:
+
+- opens the conversation when the release is Ready for the first time, by itself and once, through the session verbs
+  of the runtime ([alta-runtime-0.1](alta-runtime-0.1) §3.5). It gives the agent the `about` text, the draft's
+  file, what it may hold, what is kept and the owner's language; the agent writes first. When that first turn fails, it is tried again in the
+  same conversation, a few times;
+- gives the agent, with each later text of the owner in that conversation, what is kept at that moment, read on the disk;
+- never waits for it: no step of the install plan, no proof and no condition depends on the conversation or on an answer;
+- puts before the message of **each automation of the chart** the instruction to follow the preferences. An automation
+  runs in a session of its own, which knows nothing of the conversation. One that makes an `edition` is told to run
+  `alta-output start` (section 9b), which prints them; any other is told to read the file;
+- says at the consent that the conversation will open, with the agents' model;
+- shows the owner what is kept, wherever the chart is shown: what each edition holds, and the words, which they may change
+  by hand; from there they go back to the conversation, or to the defaults;
+- moves the file and its programs to the archive when the chart is removed. An upgrade or a rollback leaves them as they are.
+
+A runtime whose adapter does not answer the session verbs opens no conversation; everything else holds.
+
+## 9b. Output
+
+What a chart makes for a person (a brief, a digest, a report) is declared in blocks (RFC 0057). The author names the
+sections and sets the limits. The owner's agent chooses within them. Each time, a model fills the blocks with data, and a
+program of the engine does the rest: it checks, lays out, counts the pages and cuts. A chart that sends a plain message
+does not need any of it.
+
+```
+output?: {
+  renderings: ("page" | "message" | "speech")[]      what it can be made as: a PDF, a message, the text to say aloud
+  page?: {                                           given when `page` is one of them, and only then
+    size:     "A4" | "A5" | "Letter"
+    maxPages: 1..10                                  the owner may ask for fewer
+    theme?:   path                                   a .css file of the chart, after Alta's own style; it loads nothing
+    density?: ("comfortable" | "dense")[]            offered, the default first; absent: comfortable
+  }
+  sections: { <id>: {                                1 to 24
+    type:      a block type (below)
+    title:     Text                                  60 characters at most
+    ask?:      string                                what to write there, for the model, in English
+    max?:      1..30                                 the most items (default 8)
+    maxChars?: 20..6000                              the most characters (default 1200), for text and callout
+  } }
+  editions: { <id>: {                                1 to 8: morning, evening
+    title:       Text
+    sections:    <section id>[]                      its sections by default, in order
+    required?:   <section id>[]                      those the owner cannot leave out
+    renderings?: a list among `renderings`           by default all of them
+  } }
+  cut?:     <section id>[]                           the sections that lose items when the page is too long, the first one first
+  custom?:  { max?: 0..8, types?, maxItems? }        the owner's own sections: 3 of any type by default; max 0: none
+  renamed?: { <old id>: <section id> }               a section that changed its id: the owner's choices follow
+}
+```
+
+An automation that makes one of them names it: `"edition": "morning"`. Its message then says what the work is and what to
+do with the result, and nothing of the layout.
+
+**Block types** (closed). The data of a section is one of these; each may also hold `say`, the same thing as one would say
+it aloud. Each type has one renderer per rendering, in the engine.
+
+| `type` | What it holds |
+|---|---|
+| `text` | `{ text }`, paragraphs separated by an empty line |
+| `callout` | `{ text }`, one or two sentences in a frame |
+| `list` | `{ items: [{ text, note?, flag? }] }`, `flag` true when it is urgent |
+| `checklist` | `{ items: [{ text, note? }] }`, a box to tick before each |
+| `timeline` | `{ items: [{ time: "HH:MM", text, note? }] }` |
+| `facts` | `{ items: [{ label, value, note? }] }` |
+| `lines` | `{ items: [{ text }] }`, a question and a line to write the answer on |
+
+**What the owner may change**, in the head of the preferences: everything the author does not forbid.
+
+```json
+{ "editions": { "evening": {
+    "title": "Journal du soir", "language": "fr", "maxPages": 1, "density": "dense", "renderings": ["page", "speech"],
+    "sections": [
+      { "id": "bitcoin", "title": "Bitcoin", "max": 2, "custom": { "type": "facts", "script": "bitcoin" } },
+      "day",
+      { "id": "questions", "title": "Avant de dormir", "max": 2 },
+      { "id": "quote", "title": "Citation", "custom": { "type": "text", "ask": "One short quote about patience, with its author." } }
+    ] } } }
+```
+
+Every key is optional; `title` names the edition (60 characters at most, one line), on what is made and in the answer of
+`make --json`; `sections` is the whole list, in order. A section the chart does not have is added with `custom`:
+its `type`, and either `ask` (what it says, in 10 to 400 characters, written by the model like the others) or `script`.
+
+**A program for a section** (`script`) is a Python file the owner's agent writes, kept beside the preferences in
+`<chart id>.blocks/<name>.py`. It prints the data of its type, never a layout. It is a hook of the owner's: run by the
+engine's hook runner without a shell, with none of the agent's secrets in its environment, for 10 seconds at most, with the same access to the
+files and the network as the agent that wrote it. It is run once for real before it is saved; when it fails there, nothing
+is saved. When it fails later, its section is left out of that run, the rest is made as usual, and the answer of `make`
+says `REPAIR` with the reason, for the agent to repair it. It belongs to the owner: a new version of the chart does not
+touch it.
+
+**A theme** may rely on this: each section is a `section` with the class `b-<type>` and its id in `data-section`; in a
+`lines` block, each question is `.asked` and the line under it `.rule`.
+
+**Making an edition.** The engine puts these two commands before the message of an automation that names an `edition`.
+
+```
+alta-output start <chart> <edition>             prints the date, the language, the owner's words, each section with its
+                                                limits and the shape of its data, and the file to write
+alta-output make <chart> <edition> [--as-is]    PAGE, MESSAGE and SPEECH with the file of each; exit 1 NOT MADE and why
+```
+
+- The model writes `{ "sections": { "<id>": <data> } }`. A section with nothing true to say is left out.
+- `make` refuses data that is not of its type, a required section that is missing and a page that cannot be cut enough, and
+  names each one: the model corrects its file and runs it again. `--as-is` makes it with what is right in it, so that the
+  work of the day is never lost.
+- Items past a section's `max` are dropped, a text past its `maxChars` is cut at a word. When the page is longer than its
+  `maxPages`, the last item of the first section of `cut` goes, then the next, down to one item each; then the owner's own
+  sections. The foot of the page says what was cut. The message and the speech keep everything.
+- The page is printed by the browser of the Chrome family the machine has, offline. Without one, the page is HTML and
+  the answer says so.
+- Nothing is sent. What to do with the files is the message's, or the program's that calls `make --json`.
+
+**A new version of the chart** never stops the work. The choices are read against the chart as it is now: a renamed
+section is followed, what no longer holds is set aside and said, on the chart's page and to the agent.
+
+`alta-output show|start|make <chart> --from <folder>` tries a chart from its folder, before it is installed.
 
 ## 10. Package
 
@@ -2242,6 +2433,17 @@ a need's provider by the path below. Either way the need step keeps its "change"
 arguments and its `need:` words from the release. The install dialog (`POST /api/charts/install`) is itself the consent: it writes the record
 with every value and binding given.
 
+**Before the agreement.** An add screen asks its questions first and is agreed to once, on the list of what will be
+installed. Until then the chart is *being added*, not installed: `POST /api/charts/consent { id, space?, adding: true }`
+keeps the answers known so far in `adding.json`, next to where the release will be (`{ chart, version, folder, at,
+values, bindings?, talk? }`), and `POST /api/charts/answer` writes each answer there. No release exists: the chart is
+listed nowhere as installed, has no condition and no todo, and no proof `chart { id }` passes. Its plan is served from
+the catalog with those answers, and the proofs of its consent, answers and required charts then carry `adding: true`,
+set by the engine, which reads them. Closing the screen leaves nothing to resume; opening it again finds the answers
+(one the chart offered now refuses is asked again). The agreement, the same request without `adding`, writes revision 1
+with them and drops `adding.json`; so does agreeing to run a first part, whatever page asked. A chart of kind `system`
+is never being added: its setup is agreed to as it opens.
+
 **A provider changed after `Ready`.** Changing the provider of a need of a `Ready` release (a mind, a channel,
 embeddings, any kind) is a new revision, made by plan then agreement, and the only way to change it after `Ready`:
 
@@ -2476,6 +2678,7 @@ object accepts.
 | `chart.status` | not `ready`, `draft` or `soon` |
 | `chart.soon` | a chart that is `soon` has no `icon` |
 | `chart.previews` | `previews` is empty or holds more than 6, or a file is not a picture or a sound of the chart folder, or too large |
+| `chart.personalize` | `personalize` names no `.md` file of the chart, an empty or too long one, an agent that is not the chart's or cannot read and write files; or it is on a bundle or a chart of scope `project` (section 9a) |
 | `chart.texts` | `title` or `summary` without English and French (the chart's, an agent's `name` and `summary`, a skill's or a proof's `title`) |
 | `chart.connects` | `connects` malformed: an unknown key, a kind outside `channel`, `source`, `account`, no `directions` for a channel or a source, a direction twice or one its kind does not have, any `directions` on an account or a part of the machine, or `connects` on a chart that is not a module or that is of scope `project` (section 3c) |
 | `chart.skill-unlisted` | in a chart with `agents`, a skill of its own (`{ slug, path }`) that no agent lists in its `skills` and no part `workflow.install` installs (section 9) |
@@ -2520,6 +2723,9 @@ object accepts.
 | `chart.need-sites` | `sites` on a need that is not a browser; a site that is not a host name (scheme, port, path, address, wildcard, upper case), more than 8, or one listed twice; (warning) a browser need with no `sites` |
 | `chart.value-kind` | unknown value kind, or `secret` |
 | `chart.value-secret` | a default that looks like a secret |
+| `chart.value-ideas` | `ideas` on a value that is not a text, or that names no tablet and no choice of one |
+| `chart.groups` | a group without values, a value in two groups or unknown, one asked before the value that asks for it, `ask` with `advanced` |
+| `chart.part-downloads` | `downloads` of a part is not a list of files under `~/` |
 | `chart.value-from` | `from` names an unknown key or value |
 | `chart.value-suggest` | `suggest` names an unknown source, or is on a value that is not a text or has a `default` |
 | `chart.value-default` | a default that does not fit its own kind, pattern or bounds |
@@ -2714,10 +2920,9 @@ comes from `ALTA_TOKEN`, and a sign-in that needs a secret or a code stops the c
   "needs": { "mind": {}, "channel": { "features": ["push"] } },
   "values": {
     "hour": {
-      "kind": "text",
+      "kind": "time",
       "label": { "en": "At what time?", "fr": "À quelle heure ?" },
-      "default": "07:30",
-      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+      "default": "07:30"
     }
   },
   "agents": [

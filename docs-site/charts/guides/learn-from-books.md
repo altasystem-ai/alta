@@ -1,12 +1,12 @@
 ---
-title: Give an agent a skill learned from books
+title: Give an agent a skill learned from books or a person
 type: guide
-description: "Start the flow learn-topic of the module library: from a subject to its reference books, one checked reading note per book, and a skill an agent can be given."
+description: "Start the flow learn-topic of the module library: from a subject or a person to its sources, one checked reading note per source, and a skill an agent can be given."
 ---
 
-# Give an agent a skill learned from books
+# Give an agent a skill learned from books or a person
 
-By the end of this page, the machine holds a skill on a subject, written from the books of that subject with one checked reading note per book, and one of your agents is given it.
+By the end of this page, the machine holds a skill on a subject, or on what a person teaches, written from its sources with one checked reading note per source, and one of your agents is given it.
 
 An agent that answers on a subject needs more than a prompt: it needs what the books of the subject say, with the book each point comes from. The module **library** does that work as a flow, `learn-topic`: a subject goes in, a skill comes out, and the reading notes it rests on stay in a library on the machine.
 
@@ -28,22 +28,42 @@ alta flow start learn-topic topic="Qigong" count=n3 --title "Qigong"
 alta flow status <run>
 ```
 
-`alta flow start` prints the id of the run, to write in place of `<run>`. `count=n3` reads three books, enough to see the result: the next section says what a run costs. `alta flow status` shows the run step by step, and the **Flows** page of Alta OS shows the same run.
+`alta flow start` prints the id of the run, to write in place of `<run>`. `count=n3` reads three books, enough to see the result: the next section says what a run costs. The run then waits with the list of what it found: `alta flow answer <run> choose --pick <id>,<id>` keeps the sources to read, and `unasked=yes` at the start reads them all. `alta flow status` shows the run step by step, and the **Flows** page of Alta OS shows the same run.
 
 </Step>
 
 <Step title="Choose the books" id="books">
 
-Three more inputs decide what is read:
+Four more inputs decide what is read:
 
 - `books`: one title and its author per line. Given, only those books are read. Left out, the reference books are chosen: `count=n3`, `n5`, `n10` or `n20` (20 by default).
-- `copies`: files you own (`.epub`, `.pdf`, `.txt`). They are read in place of a search.
+- `copies`: files you own (`.epub`, `.pdf`, `.docx`, `.txt`). They are read in place of a search.
+- `folder`: a folder of books on the Mac, by its full path. The books on the subject are proposed in the list; they are read where they are, and nothing in the folder is moved or changed. The text of a scanned PDF is recognised on the Mac. A book in another format and a copy protected by DRM are named with the reason, never read another way.
 - `lens`: how the books are read and for whom, in a few words.
 
 ```sh [Terminal]
 alta flow start learn-topic topic="Qigong" \
   books="The Root of Chinese Qigong, Yang Jwing-Ming" copies=~/Books/root-of-qigong.epub
 ```
+
+</Step>
+
+<Step title="Or learn from a person" id="person">
+
+`person` takes a name. The sources are then that person's own works and interviews, and what others have established about them.
+
+```sh [Terminal]
+alta flow start learn-topic topic="Education by Maria Montessori" person="Maria Montessori" \
+  sources=articles,videos count=n5
+```
+
+`sources` says which kinds to use: `articles`, `books`, `podcasts`, `videos`. The choice is kept for the next runs; until one is made, videos are left out. A video or a podcast is transcribed on the Mac with the module **local-transcription**, then its sound is deleted. The first one installs yt-dlp in a folder of its own.
+
+::: warning
+YouTube's terms do not allow a video to be downloaded without permission. Choosing `videos` is a decision of the person who runs the flow. Only public pages are read, with no account.
+:::
+
+The skill presents a person's teaching with the source of each point. It never speaks in their name, and it keeps what they claim apart from what is established.
 
 </Step>
 
@@ -91,21 +111,25 @@ The plan card says which revision goes into which agent's folder, and nothing is
 |---|---|---|
 | Read what the library holds | a script | the books already noted on the subject, and the skill as it stands |
 | Put the files in the library | a script | the files of `copies`, in `inbox/` |
-| Choose the books | the agent `librarian` | the list: 20 reference books, or exactly the books you named |
-| Find the book (once per book) | a script | the text split into chapters, or "no copy that may be read" |
-| Gather what is public about the book (once per book) | `librarian`, with the web | a page of sources |
-| Write the reading note (once per book) | the agent `library-reader`, no web, no command | the note, in three depths |
-| Check the note against the book (once per book) | the agent `library-reviewer`, read only | yes, or no with what to change: the note is written again |
+| Choose the sources | the agent `librarian` | what was found: 20 sources, or exactly the books you named |
+| Check the list | a script | the sources of the kinds chosen, at a public address |
+| Keep the sources to read | you | the list |
+| Find the source (once per source) | a script | the text split into chapters, a transcript, or "no copy that may be read" |
+| Gather what is public about the source (once per source) | `librarian`, with the web | a page of sources |
+| Write the reading note (once per source) | the agent `library-reader`, no web, no command | the note, in three depths |
+| Check the note against its source (once per source) | the agent `library-reviewer`, read only | yes, or no with what to change: the note is written again |
 | Join the notes | `librarian` | what the books agree on, where they differ, a path |
 | Write the skill, then check it | `librarian`, then `library-reviewer` | `SKILL.md`, one reference per book, ten test questions |
 | Keep it in the library | a script | the notes beside their books, the subject's list of books |
 | Keep the skill | the machine, when the run ends | the skill as a new revision in the machine's skills |
 
-The steps "once per book" run on a list the flow itself wrote: the step that chooses the books leaves `items.json`, and the steps after it have `"each": "list"` ([a list a step writes](/charts/guides/flow-from-claude-agents)).
+The steps "once per source" run at the same time, four calls to the model at once at most. A source that fails is left out: the others go on, and the run says which one and why.
+
+They run on a list the flow itself wrote: the step before them leaves `items.json`, and the steps after it have `"each": "list"` ([a list a step writes](/charts/guides/flow-from-claude-agents)).
 
 ## What it costs
 
-About three model calls per book (what is public about it, the note, its check), plus four for the list, the map, the skill and its check: about sixty-five calls for twenty books. A book with its text is read whole by the reader, so a long book is a long call.
+About three model calls per source (what is public about it, the note, its check), plus four for the list, the map, the skill and its check: about sixty-five calls for twenty sources. A book with its text is read whole by the reader, so a long book is a long call.
 
 ## A book that cannot be read
 

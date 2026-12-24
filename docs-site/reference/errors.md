@@ -683,6 +683,18 @@ A service's `when` names an unknown value or a choice that value does not have.
 
 **Fix:** List 1 to 6 previews, each `{ "file": "previews/morning.png", "caption": { "en": …, "fr": … } }` with a file of the folder; never SVG or an address. Add `when` to follow a choice.
 
+### `chart.personalize` {#chart-personalize}
+
+`personalize` names no .md file of the chart, a file that is empty or longer than 4,000 characters, or an agent that is not the chart's or cannot read and write a file; or it is on a bundle or on a chart installed in a project.
+
+**Fix:** Write `{ "about": "personalize/about.md" }` with a file that says what the chart does by default and what the agent should learn; leave `agent` out for the machine's main agent, or name an agent of the chart whose tools allow fs.read and fs.write.
+
+### `chart.output` {#chart-output}
+
+`output` has an unknown key or a missing part, a section of an unknown block type, a list that names a section or a rendering it does not have, a limit out of bounds, a theme that loads something from outside; or an automation's `edition` is not one of its editions, or runs with an agent that cannot write a file and run a command.
+
+**Fix:** Start from `{ "renderings": ["message"], "sections": { "news": { "type": "list", "title": { "en": "News", "fr": "Actualités" } } }, "editions": { "daily": { "title": { "en": "Digest", "fr": "Sélection" }, "sections": ["news"] } } }`, and add `page` for a PDF. The message names the field.
+
 ### `chart.changes` {#chart-changes}
 
 `changes` is missing its English or its French.
@@ -754,6 +766,12 @@ A value's default looks like a secret.
 `suggest` names an unknown source, or is on a value that is not a text or has a default.
 
 **Fix:** Use `computer.first_name`, `computer.full_name`, `answers.<key>` or `owner.<key>` on a text value without `default`; to answer with no question, use `from`.
+
+### `chart.value-ideas` {#chart-value-ideas}
+
+`ideas` names something this machine cannot list, or is on a value that is not a text.
+
+**Fix:** Write `"ideas": { "folders": "remarkable" }` (or `ipad`), or `"$<id>"`, a choice value of the chart whose choices name a tablet.
 
 ### `chart.need-kind` {#chart-need-kind}
 
@@ -835,7 +853,7 @@ The value's kind does not fit the argument it feeds.
 
 ### `chart.when` {#chart-when}
 
-`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind, or sits on a pinned skill (its part `skill.install` carries the `when`).
+`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind, or a value asked for the answer of one that has a `when` itself, or sits on a pinned skill (its part `skill.install` carries the `when`).
 
 **Fix:** Write `"when": { "value": "<id>", "is": [ "<choice id>" ] }` on a choice or boolean value, or `"when": { "need": "mind", "is": [ "local" ] }`.
 
@@ -1132,6 +1150,18 @@ An `inputs` entry of a part's `part` proof names a need that no argument of the 
 `undo` promises more than the executor can undo.
 
 **Fix:** Use the executor's own undo, or none.
+
+### `chart.groups` {#chart-groups}
+
+The `groups` of a chart are malformed: an id used twice or by a value, no title, a value that is not one of the chart or is in two groups, `ask` with `advanced`.
+
+**Fix:** Write `{ "id": "content", "title": { "en": …, "fr": … }, "values": [ … ], "ask": true }`, each value in one group, the switch before what it turns on.
+
+### `chart.part-downloads` {#chart-part-downloads}
+
+A part's `downloads` that is not a list of files under `~/`.
+
+**Fix:** Write the files that are there once the download is whole, such as `["~/.local/share/alta/models/x/config.json"]`, or leave it out.
 
 ### `chart.part-repair` {#chart-part-repair}
 
@@ -1721,7 +1751,7 @@ The document's `spaces` or a `space`: its shape, a space listed twice, `default`
 
 ### `system.connection` {#system-connection}
 
-The document's `connections` is malformed: an id that is not `provider/…`, `chart/…` or `sites/…` or listed twice, a field that does not match its id, a provider in the wrong section, `directions` (a direction the kind does not have, `uses` outside `can`, `uses` on a connection that is not connected), `health`, `reason` or `from` on one that is not connected, `from` missing on one that is, `usedBy` naming no release of the document, `soon` on anything but a connector chart, a `detail` that holds an address, a link or a token, `signins` on one that is not connected or malformed (a step that is not `signin-…`, a state outside the list, a date that is not ISO, a `renew` that names no release of the document); or a todo's `connection` that is not one of them.
+The document's `connections` is malformed: an id that is not `provider/…`, `chart/…` or `sites/…` or listed twice, a field that does not match its id, a provider in the wrong section, `directions` (a direction the kind does not have, `uses` outside `can`, `uses` on a connection that is not connected), `health`, `reason` or `from` on one that is not connected, `from` missing on one that is, `waits` on anything but a channel not in use yet, `usedBy` naming no release of the document, `soon` on anything but a connector chart, a `detail` that holds an address, a link or a token, `signins` on one that is not connected or malformed (a step that is not `signin-…`, a state outside the list, a date that is not ISO, a `renew` that names no release of the document); or a todo's `connection` that is not one of them.
 
 **Fix:** Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it.
 
@@ -1936,6 +1966,12 @@ The steps' `after` make a cycle.
 `each` names neither a choices input nor a list written once, by an agent or a script step that comes before; or two steps read each other per different items; or a step of a list sends work back to the step that writes the list.
 
 **Fix:** Run a step per item of a `choices` input or of a name an earlier step writes (its folder holds `items.json`), read per item only from steps of the same `each`, and send work back only to a step of the same list.
+
+### `flow.partial` {#flow-partial}
+
+`partial` is not `true`, or is on a step that runs per item, or on one that comes right after no step that does.
+
+**Fix:** Write `"partial": true` on the step that joins the items (no `each`), with a step that has an `each` in its `after`, or remove it.
 
 ### `flow.when` {#flow-when}
 

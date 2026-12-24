@@ -35,6 +35,8 @@ export interface StepRun {
   /** A short word from the step (its last line), shown to people. */
   note?: string;
   error?: string;
+  /** Waiting for the limit of the agents' account to end (ISO): the step begins again then. `error` holds what was said. */
+  until?: string;
   /** The step said it will not do the work (`{"refused":"why"}`): `error` holds why. Never tried again. */
   refused?: true;
   /** A human step: who answered it (absent: not said, as in a run kept before). */
@@ -80,12 +82,13 @@ export interface RunCause { event: string; id: string; depth: number; /** How ma
 
 /** What doing a step gave. A step with a verdict says yes or no; a no carries the comment sent back. A failure that
  *  trying again cannot fix (a missing secret, a missing file of the flow) is `final`: no retry. A step that says it will
- *  not do the work is `refused`: no retry either, and the run says so. */
+ *  not do the work is `refused`: no retry either, and the run says so. `until`: the account the step thinks with is at its
+ *  limit until then (ISO). Nothing of the work went wrong, so it is not a failed try: the step begins again at that time. */
 export type Outcome =
   | { ok: true; verdict?: "yes" | "no"; comment?: string; note?: string; by?: string;
       /** The lists the step wrote, by name (the `items.json` of each folder), read by the engine once the step ended. */
       items?: Record<string, ListItem[]> }
-  | { ok: false; error: string; final?: boolean; refused?: boolean };
+  | { ok: false; error: string; final?: boolean; refused?: boolean; until?: string };
 
 export const RUN_ID = /^[a-z0-9][a-z0-9-]{5,63}$/;
 export const MAX_RUN_TITLE = 80;
@@ -215,14 +218,56 @@ export function depsOf(flow: Flow, run: Run, key: string): string[] {
   return out;
 }
 
+/** An instance that will never be done unless the run is taken up again: it failed, or it waits for one that did. */
+export function isLost(flow: Flow, run: Run, key: string): boolean {
+  const r = run.steps[key];
+  if (r?.state === "failed") return true;
+  return r?.state === "waiting" && !canStart(flow, run, key) && depsOf(flow, run, key).some(d => isLost(flow, run, d))
+    && !(stepOf(flow, r.step).partial && holdsOn(flow, run, key));
+}
+const isOver = (run: Run, key: string) => run.steps[key]?.state === "done" || run.steps[key]?.state === "skipped";
+/** A `partial` join still has something to join, now or later: no dependency without an item is lost, and of each step
+ *  that runs per item one instance at least is not. */
+function holdsOn(flow: Flow, run: Run, key: string): boolean {
+  const per = new Map<string, boolean>();
+  for (const d of depsOf(flow, run, key)) {
+    const x = run.steps[d];
+    const lost = isLost(flow, run, d);
+    if (x?.item === undefined) { if (lost) return false; } else per.set(x.step, (per.get(x.step) ?? false) || !lost);
+  }
+  return [...per.values()].every(Boolean);
+}
+/** Everything the instance waits for is over; for a `partial` join, over or left out (an item that is lost). */
+function canStart(flow: Flow, run: Run, key: string): boolean {
+  const deps = depsOf(flow, run, key);
+  if (deps.every(d => isOver(run, d))) return true;
+  return !!stepOf(flow, run.steps[key].step).partial
+    && deps.every(d => isOver(run, d) || (run.steps[d]?.item !== undefined && isLost(flow, run, d))) && holdsOn(flow, run, key);
+}
+
+/**
+ * The items an instance goes without: those of its `partial` join, or of one before it, whose steps failed. Item → why
+ * (the error of the step that failed). Empty for a run where nothing failed.
+ */
+export function leftOut(flow: Flow, run: Run, key: string): Record<string, string> {
+  const id = run.steps[key].step;
+  const before = ancestors(flow).get(id) ?? new Set<string>();
+  const out: Record<string, string> = {};
+  for (const j of flow.steps) {
+    if (!j.partial || (j.id !== id && !before.has(j.id))) continue;
+    const upTo = ancestors(flow).get(j.id) ?? new Set<string>();
+    for (const [k, x] of Object.entries(run.steps)) if (x.item !== undefined && upTo.has(x.step) && x.state === "failed") out[x.item] ??= `${k}: ${x.error ?? "failed"}`;
+  }
+  return out;
+}
+
 /** The instances that may start now, in the flow's order. */
 export function ready(flow: Flow, run: Run): string[] {
   if (TERMINAL.includes(run.state)) return [];
   return readyKeys(flow, run);
 }
 function readyKeys(flow: Flow, run: Run): string[] {
-  return Object.keys(run.steps).filter(k => run.steps[k].state === "waiting"
-    && depsOf(flow, run, k).every(d => run.steps[d]?.state === "done" || run.steps[d]?.state === "skipped"));
+  return Object.keys(run.steps).filter(k => run.steps[k].state === "waiting" && canStart(flow, run, k));
 }
 
 /** An instance starts: `running` for an agent or a script, `asking` for a person. */
@@ -230,13 +275,15 @@ export function begin(flow: Flow, run: Run, key: string, now: string): Run {
   const r = run.steps[key];
   if (!r || r.state !== "waiting") throw new Error(`${key} is not waiting`);
   const s = stepOf(flow, r.step);
-  return withState(flow, { ...run, steps: { ...run.steps, [key]: { ...r, state: s.by === "human" ? "asking" : "running", attempt: r.attempt + 1, startedAt: now, endedAt: undefined, error: undefined, refused: undefined } } });
+  return withState(flow, { ...run, steps: { ...run.steps, [key]: { ...r, state: s.by === "human" ? "asking" : "running", attempt: r.attempt + 1, startedAt: now, endedAt: undefined, error: undefined, until: undefined, refused: undefined } } });
 }
 
-/** How long to wait before the next try of a step that failed and may retry, in ms; null when it may not. */
+/** How long to wait before the next try of a step that failed and may retry, or whose account is at its limit, in ms from
+ *  its end; null when it may not. */
 export function retryAfter(flow: Flow, run: Run, key: string): number | null {
   const r = run.steps[key];
   const s = stepOf(flow, r.step);
+  if (r.until) return Math.max(0, Date.parse(r.until) - Date.parse(r.endedAt ?? r.until));
   if (!s.retry || r.tries >= s.retry.times + 1) return null;
   return durationMs(s.retry.wait) ?? 0;
 }
@@ -261,6 +308,10 @@ export function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now:
   if (TERMINAL.includes(run.state) || !r || (r.state !== "running" && r.state !== "asking")) return run;
   const s = stepOf(flow, r.step);
   const steps = { ...run.steps };
+  if (!outcome.ok && outcome.until && Number.isFinite(Date.parse(outcome.until))) {
+    steps[key] = { ...r, state: "waiting", until: outcome.until, error: String(outcome.error).slice(0, 500), endedAt: now };
+    return withState(flow, { ...run, steps });
+  }
   if (!outcome.ok) {
     const tries = r.tries + 1;
     const again = !outcome.final && !outcome.refused && !!s.retry && tries <= s.retry.times;
@@ -290,7 +341,7 @@ export function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now:
     for (const [k, x] of Object.entries(steps)) {
       if (!again.has(x.step) || x.state === "skipped") continue;
       if (r.item !== undefined && x.item !== undefined && x.item !== r.item && back.each) continue;
-      const reset: StepRun = { ...x, state: "waiting", tries: 0, verdict: undefined, note: undefined, error: undefined, refused: undefined, by: undefined, startedAt: undefined, endedAt: undefined };
+      const reset: StepRun = { ...x, state: "waiting", tries: 0, verdict: undefined, note: undefined, error: undefined, until: undefined, refused: undefined, by: undefined, startedAt: undefined, endedAt: undefined };
       steps[k] = k === backKey ? { ...reset, round: x.round + 1, comments: [...x.comments, comment] } : reset;
     }
     return withState(flow, { ...run, steps });
@@ -360,7 +411,11 @@ function withState(flow: Flow, run: Run): Run {
   if (TERMINAL.includes(run.state)) return run;
   const all = Object.values(run.steps);
   if (all.every(x => x.state === "done" || x.state === "skipped")) return { ...run, state: "done", endedAt: run.endedAt ?? lastEnd(all) };
-  const moving = all.some(x => x.state === "running") || readyKeys(flow, run).length > 0 || all.some(x => x.state === "waiting" && x.tries > 0);
+  // An item left out by every join after it does not fail the run: what it holds back is only its own steps.
+  const settledOrLeft = (k: string) => isOver(run, k) || (run.steps[k].item !== undefined && isLost(flow, run, k)
+    && flow.steps.some(j => j.partial && run.steps[j.id]?.state === "done" && ancestors(flow).get(j.id)?.has(run.steps[k].step)));
+  if (Object.keys(run.steps).every(settledOrLeft)) return { ...run, state: "done", error: undefined, endedAt: run.endedAt ?? lastEnd(all) };
+  const moving = all.some(x => x.state === "running") || readyKeys(flow, run).length > 0 || all.some(x => x.state === "waiting" && (x.tries > 0 || x.until !== undefined));
   const asking = all.some(x => x.state === "asking");
   // A failed instance holds back only what waits for it: the run fails once nothing else runs or waits for a person.
   if (!moving && !asking && all.some(x => x.state === "failed")) return { ...run, state: "failed", endedAt: lastEnd(all) };
@@ -385,11 +440,12 @@ export function ioOf(flow: Flow, run: Run, key: string): StepIO {
   const writer = new Map<string, FlowStep>();
   for (const x of flow.steps) for (const w of x.writes ?? []) writer.set(w, x);
   const reads: StepIO["reads"] = {};
+  const left = leftOut(flow, run, key);
   for (const name of s.reads ?? []) {
     if (flow.inputs[name]) { if (!isAbsent(run.inputs[name])) reads[name] = run.inputs[name]; continue; }
     const w = writer.get(name)!;
     if (w.each && s.each === w.each) { if (run.steps[keyOf(w.id, r.item)]?.state !== "skipped") reads[name] = `work/${name}@${r.item}`; }
-    else if (w.each) reads[name] = Object.fromEntries(itemsOf(flow, run, w).filter(i => run.steps[keyOf(w.id, i)]?.state !== "skipped").map(i => [i!, `work/${name}@${i}`]));
+    else if (w.each) reads[name] = Object.fromEntries(itemsOf(flow, run, w).filter(i => run.steps[keyOf(w.id, i)]?.state !== "skipped" && !Object.hasOwn(left, i!)).map(i => [i!, `work/${name}@${i}`]));
     else if (run.steps[w.id]?.state !== "skipped") reads[name] = `work/${name}`;
   }
   const writes: StepIO["writes"] = {};
@@ -401,6 +457,7 @@ export function ioOf(flow: Flow, run: Run, key: string): StepIO {
 export function scriptInput(flow: Flow, run: Run, key: string, dir: string) {
   const r = run.steps[key];
   const io = ioOf(flow, run, key);
+  const left = leftOut(flow, run, key);
   const abs = (x: string) => (x.startsWith("/") || /^[A-Za-z]:\\/.test(x) || !x.startsWith("work/") ? x : `${dir}/${x}`);
   const deep = (v: string | string[] | Record<string, string>): unknown =>
     typeof v === "string" ? abs(v) : Array.isArray(v) ? v.map(abs) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, abs(x)]));
@@ -411,6 +468,7 @@ export function scriptInput(flow: Flow, run: Run, key: string, dir: string) {
     reads: Object.fromEntries(Object.entries(io.reads).map(([k, v]) => [k, deep(v)])),
     writes: Object.fromEntries(Object.entries(io.writes).map(([k, v]) => [k, abs(v)])),
     comments: r.comments,
+    ...(Object.keys(left).length ? { left } : {}),
     dir,
   };
 }
@@ -441,6 +499,7 @@ export function agentMessage(flow: Flow, run: Run, key: string, dir: string, bri
   if (choices.length) lines.push("", "Choices of this run:", ...choices.map(([k, v]) => `- ${k}: ${Array.isArray(v) ? v.join(", ") : v}`));
   if (readLines.length) lines.push("", "Read:", ...readLines);
   if (Object.keys(io.writes).length) lines.push("", "Write your results as files in these folders (create them):", ...Object.entries(io.writes).map(([k, v]) => `- ${k}: ${v}`));
+  if (io.left) lines.push("", "Left out, because one of their steps failed (go on without them, and say so):", ...Object.entries(io.left).map(([i, why]) => `- ${i}: ${why}`));
   if (r.comments.length) lines.push("", "This step is done again. What was said about the earlier rounds:", ...r.comments.map(c => `- round ${c.round}, ${c.from}: ${c.text}`));
   lines.push("", s.verdict
     ? 'End your answer with one line of JSON: {"verdict":"yes"} when the work is right, or {"verdict":"no","comment":"what to change"}.'

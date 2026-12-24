@@ -1,12 +1,11 @@
 #!/usr/bin/env -S /usr/bin/python3 -I
-"""weather block: sunrise line (sunrise.py, optional tool) and the current weather (wttr.in) for the saved location.
+"""weather block: sunrise line (sunrise.py, optional tool) and the current weather (wttr.in) for the place sunrise.py gives.
 Read-only. Prints the block JSON on stdout; exit 2 when there is nothing at all."""
 import argparse, datetime as dt, json, os, shutil, subprocess, sys, urllib.parse, urllib.request
 
 a = argparse.ArgumentParser()
 a.add_argument("--date", required=True); a.add_argument("--owner", default=""); a.add_argument("--params-json", default="{}")
 o = a.parse_args()
-p = json.loads(o.params_json or "{}")
 items, missing = [], []
 
 sr = shutil.which("sunrise.py")
@@ -36,20 +35,24 @@ def lang():
 if o.date != dt.date.today().isoformat():
     missing.append("weather: only fetched for today")
 else:
-    loc = ""
+    loc = name = ""
     try:
-        d = json.load(open(os.path.expanduser(p.get("location_file", ""))))
-        loc = "%s,%s" % (float(d["lat"]), float(d["lon"]))
+        r = subprocess.run([sr or "", "--place"], capture_output=True, text=True, timeout=40, stdin=subprocess.DEVNULL)
+        loc, _, name = r.stdout.strip().partition("\t")
     except Exception:
-        missing.append("weather: no saved location, wttr.in guesses from the IP")
+        pass
     fmt = "%C+%t+(ressenti+%f),+humidité+%h,+pluie+%p"
     url = "https://wttr.in/" + urllib.parse.quote(loc) + "?format=" + urllib.parse.quote(fmt, safe="+%") + "&lang=" + lang()
-    try:
+    try:   # with no place known, no weather: wttr.in would answer for the network address
+        if not loc:
+            raise LookupError
         txt = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "curl/8"}), timeout=15).read().decode("utf-8", "replace").strip()
         if txt and "<html" not in txt.lower() and len(txt) < 200:
-            items.append({"kind": "weather", "text": txt})
+            items.append({"kind": "weather", "text": f"{name}: {txt}"})
         else:
             missing.append("weather: unexpected answer")
+    except LookupError:
+        missing.append("weather: no place known")
     except Exception as e:
         missing.append(f"weather: {e.__class__.__name__}")
 

@@ -5,6 +5,10 @@
 // An app adds the descriptions of its own standards (`registerDescriptions`; the World app's: world/descriptions.ts).
 
 export const FIELD_DESCRIPTIONS: Record<string, string> = {
+  // ------------------------------------------------------------------ a value of a chart
+  "value.when.value": "Another value of the chart, a choice or an on/off one, always asked.",
+  "value.when.is": "Its answers for which this value is asked and used.",
+  "value.ideas.folders": "The tablet whose folders are proposed: `remarkable`, `ipad`, or `$<id>`, a choice value whose choices name a tablet.",
   // ------------------------------------------------------------------ shared
   text: "A text in each language: `{ \"en\": \"…\", \"fr\": \"…\" }`. Write both languages.",
   textRequired: "A text in each language, at least one: `{ \"en\": \"…\", \"fr\": \"…\" }`.",
@@ -45,6 +49,7 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   "step.check.restoreTested": "`true`: a restore of the backup must also have been tested.",
   "step.check.value": "A value of the chart (`chart`): passes when the chart's release has an accepted answer for it.",
   "step.check.undone": "A step of the chart's removal (`chart`, `undo-…`): passes when the release being removed notes that the step ran and ended well.",
+  "step.check.adding": "`true`: the answers kept while the chart is being added count too (`chart`). Set by the engine on the steps of an install not agreed to yet, never by an author.",
   "step.check.need": "A need of the chart (`chart`): passes when its provider is chosen (the release's binding, or the owner's default for a system chart).",
   "step.check.inputs": "What a part must have been applied with (`part`): `model`, `channel`, `embeddings` or `database`, a word, or `need:<id>` in a chart (the provider the need is bound to). The part's marker keeps them; another value fails.",
   "step.check.inputs.model": "The model the part must have been applied with: a word, or `need:<id>` in a chart (the provider the need is bound to).",
@@ -393,6 +398,7 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   "flow.steps.brief": "The instructions, a Markdown file of the folder: given to the agent, or shown to the person.",
   "flow.steps.after": "The steps that must be done (or skipped) before this one starts.",
   "flow.steps.each": "A choices input, or a list an earlier step writes (a name of its `writes`, with `items.json` in its folder): the step runs once per item.",
+  "flow.steps.partial": "A step that joins items (no `each`, right after a step that has one): `true` lets it go on without the items whose steps failed for good. One item at least must be done.",
   "flow.steps.when": "The step exists only when an optional input was given, or only when it was left out.",
   "flow.steps.when.input": "The input, with `required: false`.",
   "flow.steps.when.is": "`given` or `absent`.",
@@ -658,6 +664,7 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   "system.connections.directions.can": "What it can be used for: a source `read` and `send`; a channel, an account or a part of the machine nothing.",
   "system.connections.directions.uses": "What it is used for on this machine, among `can`: empty unless it is connected.",
   "system.connections.status": "`connected` (in use, or set up), `available` (this machine can take it) or `soon` (an announced connector).",
+  "system.connections.waits": "A channel not in use yet, whose bot answers: what a person still does, `pairing` (nobody is paired on it yet).",
   "system.connections.health": "A connected connection only: the worst health of what it serves (its connection objects, or the connector's release).",
   "system.connections.reason": "The reason of that health, when it is not healthy.",
   "system.connections.from": "A connected connection only: who set it up: `owner`, `setup` (the first setup) or the id of the chart that brought it.",
