@@ -25,7 +25,7 @@ D=$(tzdate +%Y-%m-%d); O=~/.local/share/morning-briefing/$D
 mkdir -p $O; F=$O/inputs.md
 {
 echo "# Inputs $D"
-on weather && { echo "\n## Sunrise today"; if [ -e ~/.local/bin/sunrise.py ]; then python3 -I ~/.local/bin/sunrise.py; else echo SUNRISE_UNKNOWN; skiplog sunrise "sunrise.py not installed"; fi; }
+on weather && { echo "\n## Sunrise today"; if [ -e ~/.local/bin/sunrise.py ]; then python3 -I ~/.local/bin/sunrise.py "$(date +%F)"; else echo SUNRISE_UNKNOWN; skiplog sunrise "sunrise.py not installed"; fi; }
 # The weather of a known place, named; with none, no weather (wttr.in would answer for the network address).
 if on weather && PLACE=$(python3 -I "${0:A:h}/sunrise.py" --place 2>/dev/null) && [ -n "$PLACE" ]; then
 echo "\n## Weather (${PLACE#*$'\t'})"; net curl -sf -m 15 "https://wttr.in/${PLACE%%$'\t'*}?format=%C+%t+(ressenti+%f),+humidité+%h,+pluie+%p&lang=$(param weather_lang)" || echo unavailable

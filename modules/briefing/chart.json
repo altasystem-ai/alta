@@ -1014,7 +1014,7 @@
           "en": "The day",
           "fr": "Le jour"
         },
-        "ask": "The weather of the place the inputs name, and the sunrise, from the inputs only.",
+        "ask": "Two or three short items on one line, with no note: the weather of the place the inputs name in a few words (degrees, rain), and today's sunrise. From the inputs only.",
         "max": 4
       },
       "intention": {
@@ -1095,7 +1095,7 @@
           "en": "Waiting",
           "fr": "En attente"
         },
-        "ask": "What waits for the owner's decision, or for someone else, and since when.",
+        "ask": "What waits for the owner's decision, or for someone else, and since when. Never what is already in the to-dos.",
         "max": 6
       },
       "systems": {
