@@ -11,7 +11,7 @@ import { Sidebar } from "../src/chrome/Sidebar";
 import { DEMO_SYSTEM } from "@altasystem/ui-core/testing";
 import type { SystemDoc } from "../src/system/source";
 import type { SessionRow, SystemDocument } from "@altasystem/ui-core";
-import type { Rest } from "../src/setup/rest";
+import { restNow, type Rest } from "../src/setup/rest";
 import type { Page, SessionsRoute, SpacesRoute, SystemRoute } from "../src/chrome/pages";
 
 const bar = (system: SystemDoc, o: { page?: Page; systemRoute?: SystemRoute; spacesRoute?: SpacesRoute; sessionsRoute?: SessionsRoute; sessions?: SessionRow[]; demo?: boolean; lang?: "en" | "fr"; automationsLook?: number; rest?: Rest } = {}) => renderToStaticMarkup(createElement(Sidebar, {setUp: false, rest: o.rest, 
@@ -42,6 +42,16 @@ describe("the left bar", () => {
     expect(stopped).toContain(">Stopped<");
     expect(stopped).toContain('title="qwen3:8b · Stopped: no network"');
     expect(hrefs(bar(ready({ done: true, at: "2026-12-24T06:00:00Z", steps: 7, left: 0 })))).not.toContain("#setup");
+  });
+  it("a download left in the background is in the menu as soon as the machine says so, before the setup has read how far it is", () => {
+    expect(restNow(true, true, false)).toEqual({ waits: false });
+    const said = bar(ready({ done: true, at: "2026-12-24T06:00:00Z", steps: 7, left: 0, behind: true }), { rest: restNow(true, true, false) });
+    expect(said).toContain(">Downloading<");
+    expect(said).not.toMatch(/undefined|title=""/);
+    expect(restNow(true, true, true, { percent: 42, waits: false })).toEqual({ percent: 42, waits: false });
+    expect(restNow(true, true, true)).toBeUndefined();   // over for the setup, the machine says it a moment later
+    expect(restNow(true, false, false)).toBeUndefined();   // the setup itself is still on the screen
+    expect(restNow(false, true, true, { percent: 100, waits: false })).toBeUndefined();
   });
   it("a machine not read yet: Setup alone; nothing while the document is read; every page when the server does not answer", () => {
     expect(hrefs(bar({ state: "unread" }))).toEqual(["#setup"]);
