@@ -599,6 +599,7 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   "system.todo.title.en": "In English.",
   "system.todo.title.fr": "In French.",
   "system.todo.why": "Why, as one reason of the closed list.",
+  "system.todo.message": "The last run of this step failed: what the program said, one line, never a secret. Absent otherwise.",
   "system.todo.needs": "Why it is not done by itself: it needs a `person`, costs `money`, or touches `data`.",
   "system.todo.objects": "What the todo is about: the ids of its release's objects that make it one (missing, changed or failing), 1 to 64. Absent when no object does.",
   // ------------------------------------------------------------------ the activity of a space (alta.activity/0.1)

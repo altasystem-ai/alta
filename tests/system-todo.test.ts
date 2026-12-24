@@ -94,6 +94,12 @@ describe("the differences", () => {
 });
 
 describe("the unfinished install", () => {
+  it("a step whose run failed carries what the program said; one that waits, or fails without a word, carries nothing", () => {
+    const of = (c: object) => releaseTodos(rel({ record: { values: { city: "Paris" }, bindings: {}, conditions: { "part-agent": { since: T0, ...c } } } })).find(x => x.step === "part-agent");
+    expect(of({ state: "Failed", reason: "ApplyFailed", detail: "telegram: no Telegram group" })).toMatchObject({ why: "ApplyFailed", message: "telegram: no Telegram group" });
+    expect(of({ state: "Failed", reason: "ApplyFailed" })).not.toHaveProperty("message");
+    expect(of({ state: "NeedsInput", reason: "AnswerMissing", detail: "x" })).not.toHaveProperty("message");
+  });
   it("the record's part conditions: what waits for the owner or failed; not what runs, is ready or is busy; no other key is read", () => {
     const conditions = {
       "need-mind": { state: "NeedsInput", since: T0 },
