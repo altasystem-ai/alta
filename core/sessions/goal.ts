@@ -10,6 +10,8 @@ export interface Goal {
   about: string;
   /** What the first message says before it asks. */
   first: string;
+  /** How it asks after that; absent: two or three short questions at most. */
+  asks?: string;
   /** What happens without an answer. */
   unanswered: string;
   result: {
@@ -39,7 +41,7 @@ export function goalContext(g: Goal): string {
     `What to learn and what to offer:\n\n${g.about.trim()}`,
     [
       "How to go about it:",
-      `- ${g.first} Then ask two or three short questions at most. Take what you already know of the owner into account, and do not ask for it again.`,
+      `- ${g.first} ${g.asks ?? "Then ask two or three short questions at most."} Take what you already know of the owner into account, and do not ask for it again.`,
       `- ${g.unanswered} Never insist.`,
       `- As soon as the owner says what they want, keep it, in this order: run \`${g.result.show}\`, which says what can be settled and which file to write; write that file; run \`${g.result.save}\`. Only its answer SAVED means that it is kept: never say it is before you have read that word. When it refuses, correct the file from what it says and run it again. No password or key in it.`,
       `- ${g.result.then}`,
