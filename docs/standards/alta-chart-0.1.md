@@ -460,7 +460,7 @@ Rules:
 - `when` (RFC 0058) asks a value for one answer of another value only: the voice, once an audio is wanted. With another
   answer the chart runs as if it did not declare the value: no step, no answer kept, not even its `default`, and a `when`
   that tests it does not hold. It names a value of this chart, a choice or a boolean, that has no `when` itself (`chart.when`).
-- A `time` (RFC 0053) is an hour of the day, `HH:MM` on 24 hours, asked with an hour picker and read in the owner's time
+- A `time` (RFC 0059) is an hour of the day, `HH:MM` on 24 hours, asked with an hour picker and read in the owner's time
   zone. The hour of an automation (`schedule.daily: "$<id>"`, §9) names a value of this kind (`chart.ref-kind`).
 - `ideas` (RFC 0054) proposes, under a text field, names read on this machine when the question comes: the folders of the
   tablet, named or the answer of a choice (`"$delivery-target"`). One pressed fills the field; any other name can be
@@ -714,7 +714,7 @@ from a chart.
 | `telegram` | channel | no | push, reply, files, voice, buttons | Telegram (`api.telegram.org`), free, messages | `channel.connect`, then `channel.pair-approve` | `channel { id: telegram, state: paired }` | `channel.reconnect`, `channel.pair` |
 | `whatsapp` | channel | no | push, reply, files, voice | WhatsApp (`web.whatsapp.com`, `*.whatsapp.net`), free, messages | `channel.connect` (a QR code shown in the page and scanned with the phone: a linked device of the owner's number) | `channel { id: whatsapp }` | `channel.reconnect` |
 | `slack` | channel | no | push, reply, files, buttons | Slack (`slack.com`, `*.slack.com`, Socket Mode), free, messages | `channel.connect` (the app's bot token and app-level token typed in the card), then `channel.pair-approve` | `channel { id: slack, state: paired }` | `channel.pair` |
-| `discord` | channel | no | push, reply, files, buttons | Discord (`discord.com`, `gateway.discord.gg`, `cdn.discordapp.com`), free, messages | `channel.connect` (the bot's token typed in the card), then `channel.pair-approve` | `channel { id: discord, state: paired }` | `channel.pair` |
+| `discord` | channel | no | push, reply, files, buttons | Discord (`discord.com`, `gateway.discord.gg`, `cdn.discordapp.com`), free, messages | `channel.connect` (the bot's token typed in the card; the owner of the application is the person paired), then `channel.pair-approve` when a team owns it | `channel { id: discord, state: paired }` | `channel.pair` |
 | `inbox` | channel | yes | reply, files, buttons | none: the local inbox, the messages a renderer on the machine shows; none of it leaves the machine | none | none (always met) | none |
 | `agent-chrome` | browser | yes (macOS, a screen; not hosted) | downloads, uploads, headful | none: its sites are (above) | one step per site | the owner's word (above) | none |
 | `vm-chromium` | browser | yes (hosted only: the server's own Chromium) | downloads, uploads | none: its sites are | one step per site, in a live view of that browser | the owner's word | none |

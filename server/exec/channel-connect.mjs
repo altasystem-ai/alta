@@ -6,6 +6,7 @@
 
 import { helpers } from "../runtimes/index.mjs";
 import { routed } from "../runtimes/route.mjs";
+import { keepPaired } from "../lib/paired.mjs";
 import { core } from "../lib/core.mjs";
 
 const SP = await core("spaces/spaces.ts");
@@ -16,4 +17,16 @@ export const CHANNELS = ["telegram", "whatsapp", "slack", "discord"];
 /** The token without surrounding spaces, as a view of the same Buffer, or null when it is not a Telegram bot token. */
 export const botToken = buf => helpers().botToken(buf);
 
-export default routed("channel.connect", "bind", a => ({ kind: "channel", provider: a.channel, ...(groupArgs(a) ? { args: groupArgs(a) } : {}) }));
+const r = routed("channel.connect", "bind", a => ({ kind: "channel", provider: a.channel, ...(groupArgs(a) ? { args: groupArgs(a) } : {}) }));
+export default {
+  ...r,
+  // A bot whose service names its owner (Discord) is paired by its connection: Alta keeps who (RFC 0041), never in the
+  // run's result.
+  async run(a, ctx) {
+    const res = await r.run(a, ctx);
+    if (!res || typeof res !== "object" || !("who" in res)) return res;
+    const { who, ...rest } = res;
+    if (rest.ok) keepPaired(a.channel, who);
+    return rest;
+  },
+};

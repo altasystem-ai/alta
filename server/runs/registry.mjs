@@ -151,6 +151,9 @@ export const EXECUTORS = [
       name: { kind: "text", max: 64, required: false } } },
   { id: "channel.topics", file: "channel-topics.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", lot: "RT", undo: "auto",
     args: { channel: ["telegram"] } },
+  // One channel per agent on the owner's own server (core/runs/executors.ts).
+  { id: "channel.rooms", file: "channel-rooms.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "RT", undo: "auto", lock: "runtime",
+    args: { channel: ["discord"], server: { kind: "text", max: 22, pattern: "^[0-9]{15,22}$", required: false }, lang: { kind: "choice", values: ["en", "fr"], required: false } } },
   // The owner's alert channel, from the provider a need is bound to: any provider id; the executor's own table says
   // which have an alert form (the others: its card is unsupported, never a failure).
   { id: "alert.connect", file: "alert-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lot: "RT", undo: "auto", args: { provider: { kind: "text", max: 32, pattern: "^[a-z][a-z0-9-]{0,31}$" } } },

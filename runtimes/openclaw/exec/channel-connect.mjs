@@ -15,7 +15,11 @@
 //   plugin first when OpenClaw does not have it yet (`openclaw plugins install @openclaw/<id>`, from OpenClaw's own
 //   catalog), then each token into the secret store on standard input and a reference to it in the config, as for
 //   Telegram: Slack's bot token (xoxb-…) and app-level token (xapp-…, `ctx.secret("app_token")`), `mode` socket;
-//   Discord's bot token (`channels.discord.token`).
+//   Discord's bot token (`channels.discord.token`). Discord's application is set up by the run with that token
+//   (lib/discord.mjs prepareApp): the Message Content intent on, its id and its owner read. The owner is the person
+//   allowed to talk with the agents (`channels.discord.allowFrom`), so no pairing code is asked; an application a team
+//   owns names no person: pairing stays. The token is also kept in the login keychain, for the bot's channels
+//   (channel.rooms).
 // WhatsApp, way `page`: its plugin first when OpenClaw does not have it yet, then the account closed to everyone but its
 //   owner, then the QR code to scan (../lib/whatsapp.mjs). Nothing secret passes through Alta.
 //
@@ -34,6 +38,7 @@ import { openInTerminal } from "../../../server/exec/terminal.mjs";
 import { oc, ocJson, say, shown } from "../lib/oc.mjs";
 import { STATUS, linkedOf, whyNot } from "../lib/linked.mjs";
 import { tokenAccepted } from "../lib/token-check.mjs";
+import { DISCORD_KEYCHAIN, prepareApp } from "../lib/discord.mjs";
 import { LOCK } from "./link.mjs";
 import { QR, closedWrites, link, openNow } from "../lib/whatsapp.mjs";
 
@@ -62,9 +67,9 @@ const SETTINGS = {
   discord: [["channels.discord.enabled", true]],
 };
 /** What a channel's connection writes in the config: its tokens' references, then its settings. */
-const writes = channel => [
+const writes = (channel, more = []) => [
   ...(TOKENS[channel] ?? []).map(x => ({ path: x.path, ref: { source: "store", provider: "default", id: x.store } })),
-  ...(SETTINGS[channel] ?? []).map(([path, value]) => ({ path, value })),
+  ...[...(SETTINGS[channel] ?? []), ...more].map(([path, value]) => ({ path, value })),
 ];
 /**
  * The channel's whole config in ONE write (`config set --batch-json`). Two writes a second apart do not work: the
@@ -72,7 +77,7 @@ const writes = channel => [
  * aborted after its wait though the value is written, and the Gateway then refuses every setup call (a WhatsApp QR
  * included) until it restarts.
  */
-const batchSet = channel => ["config", "set", "--batch-json", JSON.stringify(writes(channel))];
+const batchSet = (channel, more) => ["config", "set", "--batch-json", JSON.stringify(writes(channel, more))];
 
 /**
  * The batched write, trusted by what the config then says and not by how the command ended: OpenClaw writes, then
@@ -80,11 +85,11 @@ const batchSet = channel => ["config", "set", "--batch-json", JSON.stringify(wri
  * it holds when every value is the one asked for (a reference reads back with its id hidden: its source and provider
  * say it).
  */
-/** @param {string} channel @param {{ signal?: AbortSignal }} [opts] */
-async function configWrite(channel, { signal } = {}) {
-  const r = await oc(batchSet(channel), { signal, timeout: 90000, quiet: true });
+/** @param {string} channel @param {{ signal?: AbortSignal, more?: [string, any][] }} [opts] `more`: settings of this run, beside the channel's own */
+async function configWrite(channel, { signal, more } = {}) {
+  const r = await oc(batchSet(channel, more), { signal, timeout: 90000, quiet: true });
   if (r.ok || r.aborted) return r;
-  for (const w of writes(channel)) {
+  for (const w of writes(channel, more)) {
     const back = await ocJson(["config", "get", w.path, "--json"], { signal, timeout: 20000 });
     const held = back.ok && (w.ref ? back.json?.source === w.ref.source && back.json?.provider === w.ref.provider : JSON.stringify(back.json) === JSON.stringify(w.value));
     if (!held) return r;
@@ -115,10 +120,10 @@ const terminalHere = env => env?.host?.mode !== "hosted" && ["terminal", "gui"].
  *  OpenClaw's store is write-only. The login keychain through `security -i` on standard input (never an argv); on a
  *  test machine only the fake ALTA_PLATFORM_SECURITY. Same item as the engine's (alta-bootstrap TG_KEYCHAIN). */
 export const KEYCHAIN = { service: "ai.altasystem.telegram-bot", account: "default" };
-export function keepInKeychain(token) {
+export function keepInKeychain(token, item = KEYCHAIN) {
   const bin = process.env.ALTA_PLATFORM_SECURITY ?? (process.platform === "darwin" && process.env.ALTA_SANDBOX !== "1" ? "/usr/bin/security" : null);
   if (!bin) return Promise.resolve(false);
-  const cmd = Buffer.concat([Buffer.from(`add-generic-password -U -s "${KEYCHAIN.service}" -a "${KEYCHAIN.account}" -w "`), token, Buffer.from('"\n')]);
+  const cmd = Buffer.concat([Buffer.from(`add-generic-password -U -s "${item.service}" -a "${item.account}" -w "`), token, Buffer.from('"\n')]);
   return new Promise(res => {
     const p = spawn(bin, ["-i"], { stdio: ["pipe", "ignore", "ignore"] });
     p.on("error", () => res(false));
@@ -223,7 +228,8 @@ async function accounts(channel, signal) {
 /**
  * After the tokens are in: does the service accept them? OpenClaw starts the channel after the write, so a "no" is
  * asked again for a while before it is believed. true, "refused" (the service answered no), "unreachable" (the
- * service was not reached from this machine: nothing says the token is false), or null when OpenClaw does not say.
+ * service was not reached from this machine: nothing says the token is false), "off" (OpenClaw does not know the
+ * channel: it is not running there), or null when OpenClaw does not say.
  */
 async function accepted(channel, signal) {
   const until = Date.now() + ACCEPT.ms;
@@ -233,7 +239,7 @@ async function accepted(channel, signal) {
     if (signal?.aborted || Date.now() >= until) {
       if (n === null) return null;
       const st = await ocJson(STATUS(channel), { signal, timeout: 30000 });
-      return (st.ok ? whyNot(st.json, channel) : null) ?? "refused";
+      return (st.ok ? whyNot(st.json, channel) : /unknown channel/i.test(st.err ?? "") ? "off" : null) ?? "refused";
     }
     await sleep(Math.min(2000, ACCEPT.ms / 4), undefined, { signal }).catch(() => {});
   }
@@ -261,10 +267,12 @@ function tokenCard(a, probe, label, already, undo) {
     title: say(slack ? "Connect the Slack app" : "Connect the Discord bot", slack ? "Brancher l'app Slack" : "Brancher le bot Discord"),
     body: say(
       (slack ? "The app's two tokens go here: the bot token (xoxb-…) and the app-level token (xapp-…)." : "The bot's token goes here.")
-        + " They go from this page to this Mac only, where the agents' program keeps them locked. They are never shown, logged or kept anywhere else."
+        + (slack ? " They go from this page to this Mac only, where the agents' program keeps them locked. They are never shown, logged or kept anywhere else."
+          : " It goes from this page to this Mac only, which keeps it locked. Alta then turns on the bot's Message Content intent in Discord, and lets the owner of the application talk with the agents.")
         + (plugin ? ` OpenClaw first adds its ${label} plugin, from its own catalog.` : ""),
       (slack ? "Les deux jetons de l'app se collent ici : le jeton du bot (xoxb-…) et le jeton d'app (xapp-…)." : "Le jeton du bot se colle ici.")
-        + " Ils vont de cette page à ce Mac seulement, où le programme des agents les garde sous clé. Ils ne sont jamais affichés, notés ni gardés ailleurs."
+        + (slack ? " Ils vont de cette page à ce Mac seulement, où le programme des agents les garde sous clé. Ils ne sont jamais affichés, notés ni gardés ailleurs."
+          : " Il va de cette page à ce Mac seulement, qui le garde sous clé. Alta active ensuite l'accès au contenu des messages (Message Content) dans Discord, et laisse le propriétaire de l'application parler aux agents.")
         + (plugin ? ` OpenClaw ajoute d'abord son extension ${label}, depuis son propre catalogue.` : "")),
     ways: ["page"],
     secret: { input: "token", ...(slack ? { inputs: ["token", "app_token"] } : {}), via: "stdin" },
@@ -272,10 +280,11 @@ function tokenCard(a, probe, label, already, undo) {
     items: [
       ...(plugin ? [{ name: say(`The ${label} plugin`, `L'extension ${label}`), what: say("added to OpenClaw", "ajoutée à OpenClaw") }] : []),
       { name: say(slack ? "The app's tokens" : "The bot's token", slack ? "Les jetons de l'app" : "Le jeton du bot"), what: say("kept locked on this Mac", "gardé sous clé sur ce Mac") },
+      ...(slack ? [] : [{ name: say("The bot's settings", "Les réglages du bot"), what: say("set in Discord", "faits dans Discord") }]),
       { name: say(`The ${label} channel`, `Le canal ${label}`), what: say("turned on in OpenClaw", "allumé dans OpenClaw") },
     ],
     duration: say(plugin ? "about 1 min" : "a few seconds", plugin ? "environ 1 min" : "quelques secondes"),
-    writes: [...(plugin ? [`OpenClaw's plugins: ${PLUGINS[a.channel]}`] : []), `OpenClaw's locked values: ${TOKENS[a.channel].map(x => x.store).join(", ")}`, `OpenClaw's config: channels.${a.channel}`],
+    writes: [...(plugin ? [`OpenClaw's plugins: ${PLUGINS[a.channel]}`] : []), `OpenClaw's locked values: ${TOKENS[a.channel].map(x => x.store).join(", ")}`, `OpenClaw's config: channels.${a.channel}`, ...(slack ? [] : ["Discord: the application's Message Content intent", "The login keychain: the bot's token, for its channels"])],
     reversible: true, ...(already ? { already: replaces(label, slack ? 2 : 1) } : {}), undo,
   };
 }
@@ -309,6 +318,10 @@ async function connectWithTokens(a, ctx) {
       if (c.answer === "refused") { log?.("token refused before it was stored"); return { ok: false, error: refusedFirst(label, kind, c.why, a.channel) }; }
       if (c.answer === "unreachable") { log?.("service not reached before the tokens were stored"); return { ok: false, error: notReachedFirst(label) }; }
     }
+    // Discord: the application's settings, with the token just accepted, before anything is stored.
+    const app = a.channel === "discord" ? await prepareApp(taken[0].value, { signal }) : null;
+    if (app && !app.ok) { log?.("the Discord application is not ready"); return { ok: false, error: app.error }; }
+    if (app?.id) log?.("the Discord application is set up", { intent: "message content" });
     const here = await pluginHere(a.channel, signal);
     if (here === false) {
       const r = await oc(COMMANDS.plugin[a.channel], { signal, timeout: 300000 });
@@ -320,14 +333,28 @@ async function connectWithTokens(a, ctx) {
       if (!stored.ok) { log?.("token not stored"); return { ok: false, error: stored.aborted ? "cancelled" : "OpenClaw did not take the token" }; }
     }
     log?.("tokens kept locked on this Mac");
-    const r = await configWrite(a.channel, { signal });
+    /** @type {[string, any][]} */
+    const more = [];
+    if (app?.id) {
+      if (await keepInKeychain(taken[0].value, DISCORD_KEYCHAIN)) log?.("token ready for the bot's channels");
+      more.push(["channels.discord.applicationId", app.id]);
+      // The owner of the application is let in; whoever was let in before stays.
+      if (app.owner) {
+        const had = await ocJson(["config", "get", "channels.discord.allowFrom", "--json"], { signal, timeout: 20000 });
+        more.push(["channels.discord.allowFrom", [...new Set([...(had.ok && Array.isArray(had.json) ? had.json.map(String) : []), app.owner])]]);
+        // Nobody else: a stranger's direct message gets no answer, not even OpenClaw's pairing code.
+        more.push(["channels.discord.dmPolicy", "allowlist"]);
+      }
+    }
+    const r = await configWrite(a.channel, { signal, more });
     if (!r.ok) { log?.("channel not turned on"); return { ok: false, error: r.aborted ? "cancelled" : `the tokens are kept, but ${label} could not be turned on (openclaw config set failed)` }; }
     log?.("channel set", { channel: a.channel });
     const answer = await accepted(a.channel, signal);
     const many = TOKENS[a.channel].length > 1;
     if (answer === "unreachable") { log?.("service not reached"); return { ok: false, error: unreachable(label, many) }; }
+    if (answer === "off") { log?.("channel not started"); return { ok: false, error: `the ${many ? "tokens are" : "token is"} kept, but OpenClaw did not start ${label}: run this again` }; }
     if (answer === "refused") { log?.("token refused"); return { ok: false, error: `${label} does not accept ${many ? "these tokens" : "this token"}: copy ${many ? "them" : "it"} again and paste ${many ? "them" : "it"} once more` }; }
-    return { ok: true, set: true, way: "page" };
+    return { ok: true, set: true, way: "page", ...(app?.owner ? { who: app.owner } : {}) };
   } finally {
     for (const x of taken) x.buf?.fill(0);
   }

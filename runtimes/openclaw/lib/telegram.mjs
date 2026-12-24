@@ -20,13 +20,13 @@ const API = "https://api.telegram.org";
 const base = () => (process.env.ALTA_SANDBOX === "1" && process.env.ALTA_TELEGRAM_API ? process.env.ALTA_TELEGRAM_API : API).replace(/\/+$/, "");
 const clean = s => String(s ?? "").replace(/[\x00-\x1f\x7f]/g, "").slice(0, 80);
 
-/** The bot token Alta keeps (a Buffer, the caller zeroes it), or null: the keychain has none, or this is not a Mac. */
-export function botTokenKept() {
+/** The bot token Alta keeps (`item`: its keychain item, Telegram's by default; a Buffer, the caller zeroes it), or null: the keychain has none, or this is not a Mac. */
+export function botTokenKept(item = KEYCHAIN) {
   const bin = process.env.ALTA_PLATFORM_SECURITY ?? (process.platform === "darwin" && process.env.ALTA_SANDBOX !== "1" ? "/usr/bin/security" : null);
   if (!bin) return Promise.resolve(null);
   return new Promise(res => {
     const parts = [];
-    const p = spawn(bin, ["find-generic-password", "-s", KEYCHAIN.service, "-a", KEYCHAIN.account, "-w"], { stdio: ["ignore", "pipe", "ignore"] });
+    const p = spawn(bin, ["find-generic-password", "-s", item.service, "-a", item.account, "-w"], { stdio: ["ignore", "pipe", "ignore"] });
     p.stdout.on("data", d => parts.push(d));
     p.on("error", () => res(null));
     p.on("close", code => {

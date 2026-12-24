@@ -30,6 +30,6 @@ export const CHANNEL_PAGES: Readonly<Record<string, Channel>> = {
   telegram: { name: "Telegram", words: "tg", steps: ["s1", "s2", "s3", "s4"], before: 3, pairs: true, link: "https://t.me/BotFather", inputs: [BOT_TOKEN] },
   slack: { name: "Slack", words: "slack", steps: ["s1", "s2", "s3", "s4", "s5"], before: 4, pairs: true, link: "https://api.slack.com/apps/new", copy: SLACK_MANIFEST,
     inputs: SLACK_TOKENS, cardLead: true },
-  discord: { name: "Discord", words: "discord", steps: ["s1", "s2", "s3", "s4", "s5"], before: 4, pairs: true, link: "https://discord.com/developers/applications", inputs: [BOT_TOKEN] },
+  discord: { name: "Discord", words: "discord", steps: [], before: 0, pairs: false, inputs: [] },
   whatsapp: { name: "WhatsApp", words: "wa", steps: [], before: 0, pairs: false, inputs: [] },
 };

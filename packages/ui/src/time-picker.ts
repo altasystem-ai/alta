@@ -1,4 +1,4 @@
-// A time of the day picked, never typed (inputs and values of the kind `time`, RFC 0053): the hour and the minutes, each
+// A time of the day picked, never typed (inputs and values of the kind `time`, RFC 0059): the hour and the minutes, each
 // a list the system draws. The same field in every form of the library: <alta-setup>, <alta-values-form>, a chart's page.
 
 export interface TimePicker { el: HTMLElement; /** Shows this time ("07:00"). */ set(value: string | undefined): void }

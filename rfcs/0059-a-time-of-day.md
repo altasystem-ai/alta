@@ -1,4 +1,4 @@
-# RFC 0053: A time of day
+# RFC 0059: A time of day
 
 | | |
 |---|---|
