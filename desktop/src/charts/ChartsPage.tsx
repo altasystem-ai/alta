@@ -306,8 +306,8 @@ function ChartDetailPage({ session, lang, source, agent, example, chart }: P & {
         {missing && <p className="notice" role="note">{tr(lang, "charts.missing")}</p>}
         {/* What is left to do on it (an install left halfway, a proof that fails): the document's todos, each resumed from here. */}
         {!!todo.length && <TodoRows todo={todo} connections={doc!.connections} lang={lang} />}
-        {!example && !missing && doc && <Preferences client={session.client} chart={chart} lang={lang} agent={agent} />}
         <div className="charts-detail" ref={box} />
+        {!example && !missing && doc && <Preferences client={session.client} chart={chart} lang={lang} agent={agent} />}
       </div>
     </main>
   );

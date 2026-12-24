@@ -1551,7 +1551,7 @@ personalize?: {
 **`about`** is written for the agent, and says three things in plain words: what the chart does by default, what the agent
 should learn from the owner, and what it may offer to try (make a first brief). It lists no fixed question: the agent
 asks in its own words and skips what it already knows. No render mark is replaced in it. A named `agent` allows
-`fs.read`, `fs.write` and `shell.run` in its tools: it writes a draft and runs a command.
+`fs.read` and `fs.write` in its tools: it writes a draft.
 
 **The preferences.** What the owner wants is one file of theirs, `~/.local/share/alta/preferences/<chart id>.md`, or
 `~/.local/share/alta/preferences/<space>/<chart id>.md` for an instance of a space other than `default`. Absent or empty,
@@ -1562,9 +1562,12 @@ each optional:
   9b). Checked by the engine, read by the engine only;
 - **plain words** below it: the tone, the subjects, what to leave out. Given to the model that does the work.
 
-**The engine keeps it, not the agent.** The agent writes a draft and runs `alta-output save <chart>`. The engine checks
-it, tries each new program once, and answers `SAVED` with what changes, or `NOT SAVED` with each thing to correct, and then
-nothing has changed. What an agent says it did is no proof.
+**The engine keeps it, not the agent.** The agent writes a draft in the file it is given. After each of its answers in that
+conversation, the engine looks for a draft, checks it, tries each new program once, and keeps it or not. It gives the agent the
+outcome in a turn of its own, which is not shown as words of the owner: what changes, or each thing to correct, and then
+nothing has changed. What an agent says it did is no proof, and it needs no other tool than its files.
+
+Anywhere else (another conversation, a channel), an agent does the same with two commands:
 
 ```
 alta-output show <chart> [--space <id>]            what is kept, what may be changed, where the draft goes and how it is written
@@ -1574,8 +1577,8 @@ alta-output save <chart> [<draft>] [--space <id>]  exit 0 SAVED, exit 1 NOT SAVE
 **The engine**:
 
 - opens the conversation when the release is Ready for the first time, by itself and once, through the session verbs
-  of the runtime ([alta-runtime-0.1](alta-runtime-0.1.md) §3.5). It gives the agent the `about` text, the two commands,
-  what is kept and the owner's language; the agent writes first. When that first turn fails, it is tried again in the
+  of the runtime ([alta-runtime-0.1](alta-runtime-0.1.md) §3.5). It gives the agent the `about` text, the draft's
+  file, what it may hold, what is kept and the owner's language; the agent writes first. When that first turn fails, it is tried again in the
   same conversation, a few times;
 - gives the agent, with each later text of the owner in that conversation, what is kept at that moment, read on the disk;
 - never waits for it: no step of the install plan, no proof and no condition depends on the conversation or on an answer;

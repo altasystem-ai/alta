@@ -39,7 +39,7 @@ Ce n'est pas une liste de questions à lire : l'agent en pose deux ou trois avec
 (drawn from the example)
 ```
 
-L'agent principal de la machine mène la conversation. Pour la confier à un agent du chart, ajouter `"agent": "<son id>"` ; ses outils doivent autoriser `fs.read`, `fs.write` et `shell.run`.
+L'agent principal de la machine mène la conversation. Pour la confier à un agent du chart, ajouter `"agent": "<son id>"` ; ses outils doivent autoriser `fs.read` et `fs.write`.
 
 ```sh [Terminal]
 alta lint reading-digest
@@ -49,7 +49,7 @@ alta lint reading-digest
 
 <Step title="Retirer les valeurs que la conversation remplace" id="one-source">
 
-Ce que dit le propriétaire est gardé dans un seul fichier, les **préférences** du chart : `~/.local/share/alta/preferences/reading-digest.md`. L'agent écrit un brouillon, et Alta le vérifie avant de le garder : l'agent ne sait qu'il est gardé que lorsque Alta répond `SAVED`. Chaque automatisation du chart reçoit la consigne de suivre ce fichier d'abord : son message n'a pas à changer. Retirer toute valeur qui demande la même chose : deux sources finissent par dire deux choses.
+Ce que dit le propriétaire est gardé dans un seul fichier, les **préférences** du chart : `~/.local/share/alta/preferences/reading-digest.md`. L'agent écrit un brouillon, et Alta le vérifie après sa réponse : il est gardé, ou rendu à l'agent avec ce qui ne va pas. Chaque automatisation du chart reçoit la consigne de suivre ce fichier d'abord : son message n'a pas à changer. Retirer toute valeur qui demande la même chose : deux sources finissent par dire deux choses.
 
 Un chart qui fait une page, un message ou un texte à dire déclare aussi ses rubriques, pour que le propriétaire puisse en ajouter, en retirer et les déplacer : [Ce que fait un chart](/fr/charts/guides/output).
 

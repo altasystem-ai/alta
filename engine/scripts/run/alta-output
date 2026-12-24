@@ -14,6 +14,7 @@ For the agent that does the work:
       --as-is                              makes it with what is right in it, when it could not be corrected
 
   --space <id>       the instance of that space      --json   the answer as one JSON object (show, make)
+  --draft            with show, in a conversation where Alta itself saves the draft: without the command to save it
   --from <folder>    a chart that is not installed, from its folder: to try it while writing it
 
 What the owner wants is kept in ~/.local/share/alta/preferences/[<space>/]<chart>.md, its programs beside it in
@@ -143,7 +144,7 @@ def listed(e):
     return ", ".join(s["title"] + (" (added)" if s["custom"] else "") for s in e["sections"])
 
 
-def show(c, as_json):
+def show(c, as_json, by_alta):
     editions, notes = c.settled() if c.output else ({}, [])
     if as_json:
         print(json.dumps({"chart": c.id, "text": c.text, "saved": os.path.isfile(c.path), "notes": notes, "editions": [
@@ -183,7 +184,8 @@ def show(c, as_json):
         print(f"\nTo change it, write to {c.draft}, in plain words, the whole of what the owner wants. Whoever does the work reads it each time.")
     now = read(c.path).strip()
     print(f"Kept now:\n{now}\n" if now else "Kept now: nothing.\n")
-    print(f"Then run: alta-output save {c.args}\nOnly the answer SAVED means that it is kept.")
+    if not by_alta:
+        print(f"Then run: alta-output save {c.args}\nOnly the answer SAVED means that it is kept.")
     return 0
 
 
@@ -336,7 +338,7 @@ def main(argv):
                 space = v
             else:
                 folder = v
-        elif a in ("--json", "--as-is"):
+        elif a in ("--json", "--as-is", "--draft"):
             flags.add(a)
         elif a.startswith("--"):
             fail(f"{a}: not known. alta-output --help")
@@ -348,7 +350,7 @@ def main(argv):
     os.umask(0o077)
     c = Chart(rest[0], space, folder)
     if verb == "show":
-        return show(c, "--json" in flags)
+        return show(c, "--json" in flags, "--draft" in flags)
     if verb == "save":
         return save(c, rest[1] if len(rest) == 2 else None)
     if verb == "start":

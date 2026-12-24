@@ -28,7 +28,7 @@ Two moments, each with its place in the chart.
 
 When the chart is Ready for the first time, the engine opens a conversation with that agent and gives it that text. The
 agent asks, in its own words, and writes what it learns in a draft. The engine checks the draft and keeps it in one file:
-the chart's **preferences** (`alta-output save`). The engine adds to the message of each automation of the chart the
+the chart's **preferences**. The engine adds to the message of each automation of the chart the
 instruction to follow that file. The owner reads and changes it on the chart's page, or by saying it to the agent at any
 time.
 
@@ -51,8 +51,11 @@ conversation settles.
 
 In a first trial with a real runtime and a small model, the agent said that it had saved the preferences and had written
 nothing; asked again, it wrote an invented digest in their place. So the agent never writes the file itself. It writes a
-draft and runs a command, which checks it and answers `SAVED` or says what to correct. With each later text of the owner,
-the engine tells the agent what is kept at that moment, read on the disk.
+draft, and after its answer the engine checks it, keeps it or not, and tells the agent which.
+
+A second trial gave the agent a command to run for that. The runtime kept its tool that runs commands out of the list the
+model reads, and a middling model never found it. So in this conversation the agent needs its file tools only: the engine
+puts what may be settled in the context, and runs the check itself. The command stays for the other conversations.
 
 ## On a runtime without conversations
 

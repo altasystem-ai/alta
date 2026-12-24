@@ -69,11 +69,11 @@ const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
  *   spaces: { list: () => { id: string }[], instancesOf: (space: string) => any[], systemChart: () => string | null, mainName?: () => { en: string, fr: string } | null,
  *     projectsOf: (space: string) => { id: string, title: string, path: string, context?: object }[] },
  *   git: { summary: (dir: string) => Promise<any>, changes: (dir: string, file?: string) => Promise<any>, forget?: (dir: string) => void },
- *   waiting?: (session: string) => boolean, reminder?: (id: string) => Promise<string | undefined>,
+ *   waiting?: (session: string) => boolean, reminder?: (id: string) => Promise<string | undefined>, checked?: (id: string) => Promise<string | undefined>,
  *   graceMs?: number, now?: () => Date, stateFile?: string,
  * }} deps
  */
-export function createSessions({ home, runtime, spaces, git, waiting = () => false, reminder = async () => undefined, graceMs = 20000, now = () => new Date(), stateFile = join(home, ".local/state/alta/sessions.json") }) {
+export function createSessions({ home, runtime, spaces, git, waiting = () => false, reminder = async () => undefined, checked = async () => undefined, graceMs = 20000, now = () => new Date(), stateFile = join(home, ".local/state/alta/sessions.json") }) {
   /** @type {Map<string, any>} the held sessions, by the runtime's session id */
   const held = new Map();
   let listed = null;   // { at, runtime, rows: RuntimeSession[] }
@@ -297,9 +297,9 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
       try {
         const r = await verb(rt, "session.load", { session: rid, cwd: cwd ?? runtime.locate(rt, rs.agent)?.work ?? home }, lent(h));
         S.closeOpen(h.shown);
-        // The context a first turn was given is the server's, not the owner's words: it is not shown again.
-        for (const i of h.shown.items) if (i.kind === "owner") i.text = S.withoutContext(i.text);
-        h.shown.items = h.shown.items.filter(i => i.kind !== "owner" || i.text !== G.OPENING_TEXT);
+        // The context a turn was given and the opening text are the server's, not the owner's words: not shown.
+        for (const i of h.shown.items) if (i.kind === "owner") i.text = G.withoutEngineTexts(S.withoutContext(i.text));
+        h.shown.items = h.shown.items.filter(i => i.kind !== "owner" || i.text);
         h.shown.modes = S.modesOf(r.modes);
       } catch (e) {
         h.gone = true;
@@ -358,6 +358,9 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
     h.rs = { ...h.rs, at: h.shown.at };
     listed = null;
     if (h.cwd) git.forget?.(h.cwd);
+    // What the agent wrote for the engine is checked here, and the outcome given to it before the owner's next text.
+    const outcome = ok && !h.gone ? await checked(S.sessionId(h.rid)).catch(e => { console.error(`session: a draft was not checked (${e?.message})`); }) : undefined;
+    if (outcome) { void turn(h, G.CHECKED_TEXT, outcome, { quiet: true }); return; }
     const next = h.gone ? undefined : h.queue.shift();
     if (next !== undefined) { void turn(h, next); return; }
     setState(h, null);

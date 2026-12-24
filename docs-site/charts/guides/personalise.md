@@ -39,7 +39,7 @@ It is no list of questions to read out: the agent asks two or three of them in i
 (drawn from the example)
 ```
 
-The machine's main agent holds the conversation. To give it to an agent of the chart, add `"agent": "<its id>"`; its tools must allow `fs.read`, `fs.write` and `shell.run`.
+The machine's main agent holds the conversation. To give it to an agent of the chart, add `"agent": "<its id>"`; its tools must allow `fs.read` and `fs.write`.
 
 ```sh [Terminal]
 alta lint reading-digest
@@ -49,7 +49,7 @@ alta lint reading-digest
 
 <Step title="Leave out the values the conversation replaces" id="one-source">
 
-What the owner says is kept in one file, the chart's **preferences**: `~/.local/share/alta/preferences/reading-digest.md`. The agent writes a draft, and Alta checks it before it keeps it: the agent only knows it is kept when Alta answers `SAVED`. Each automation of the chart is told to follow that file first, so its message needs no change. Remove any value that asks the same thing: two sources end up saying two things.
+What the owner says is kept in one file, the chart's **preferences**: `~/.local/share/alta/preferences/reading-digest.md`. The agent writes a draft, and Alta checks it after its answer: it is kept, or given back to the agent with what is wrong. Each automation of the chart is told to follow that file first, so its message needs no change. Remove any value that asks the same thing: two sources end up saying two things.
 
 A chart that makes a page, a message or a speech declares its sections too, so that the owner can add, remove and move them: [What a chart makes](/charts/guides/output).
 

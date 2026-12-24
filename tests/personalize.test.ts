@@ -10,7 +10,7 @@ import { calls, launchServer, sandboxEnv } from "./helpers/server";
 import { checkChart, chartProblems, type Chart } from "../core/charts/chart";
 import { listingOf } from "../core/charts/listing";
 import { installPlan, planConsent } from "../core/charts/plan";
-import { firstLines, MAX_ABOUT, openingContext, preferencesPath } from "../core/charts/personalize";
+import { draftPath, firstLines, MAX_ABOUT, openingContext, preferencesPath } from "../core/charts/personalize";
 import { OPENING_TEXT } from "../core/sessions/goal";
 import { readChartFolder } from "../packages/sdk/src/node";
 
@@ -33,7 +33,7 @@ describe("the format", () => {
     expect(listingOf(edit(d => { delete d.personalize; }))).not.toHaveProperty("personalized");
   });
 
-  it("names a .md file of the chart, neither empty nor too long, and an agent that can write a file and run a command", () => {
+  it("names a .md file of the chart, neither empty nor too long, and an agent that can write a file", () => {
     const files = (text: string) => ({ ...readChartFolder(EXAMPLE), "personalize/about.md": { size: text.length, text } });
     expect(fields(CHART(), files("Ask."))).toEqual([]);
     expect(fields(CHART(), files(" \n"))).toEqual(["personalize.about"]);
@@ -42,8 +42,8 @@ describe("the format", () => {
     expect(fields(edit(d => { d.personalize = "about.md"; }))).toEqual(["personalize"]);
     expect(fields(edit(d => { d.personalize.agent = "nobody"; }))).toEqual(["personalize.agent"]);
     const own = (allow: string[]) => edit(d => { d.personalize.agent = "reader"; d.agents = [{ id: "reader", permissions: { tools: { allow } } }]; });
-    expect(fields(own(["fs.read", "fs.write", "shell.run"]))).toEqual([]);
-    expect(fields(own(["fs.read", "fs.write"]))).toEqual(["personalize.agent"]);
+    expect(fields(own(["fs.read", "fs.write"]))).toEqual([]);
+    expect(fields(own(["fs.read"]))).toEqual(["personalize.agent"]);
     const rules = (c: any, e = {}) => chartProblems(c, e).map(p => `${p.rule} ${p.field}`);
     expect(rules(edit(d => { d.personalize.questions = []; }))).toContain("chart.unknown-key personalize.questions");
     expect(rules(edit(d => { d.personalize.about = "gone.md"; }), { files: readChartFolder(EXAMPLE) })).toContain("chart.path personalize.about");
@@ -60,10 +60,9 @@ describe("the format", () => {
     expect(steps(CHART())).toEqual(steps(without));
   });
 
-  it("the agent is told what the author wrote, the two commands, the language, and what is kept already", () => {
-    const a = { chart: "reading-digest", title: "Reading digest", about: "Ask what they read.", language: "French" };
-    expect(openingContext(a)).toMatch(/Ask what they read\.[^]*`alta-output show reading-digest`[^]*`alta-output save reading-digest`[^]*in French[^]*Nothing is kept yet/);
-    expect(openingContext({ ...a, space: "work", preferences: "No sport." })).toMatch(/save reading-digest --space work`[^]*What is kept now:\n\nNo sport\./);
+  it("the agent is told what the author wrote, the file to write and how, and the language", () => {
+    const text = openingContext({ title: "Reading digest", about: "Ask what they read.", draft: "/h/d.md", form: "Kept now: nothing.", language: "French" });
+    expect(text).toMatch(/Ask what they read\.[^]*with your file tool to \/h\/d\.md[^]*in French[^]*Kept now: nothing\./);
   });
 
   it("before the message of an automation: how to make its edition, else to read the preferences, else nothing", () => {
@@ -100,7 +99,7 @@ describe("one installed on the fake runtime", () => {
     const d = P.madeAutomation({ chart: "reading-digest", key: "reading-digest" });
     expect(d.error).toBeUndefined();
     expect(d).toMatchObject({ agent: "main" });
-    expect(d.text.startsWith("Before anything else, run `alta-output start reading-digest daily`")).toBe(true);
+    expect(/^Two commands of this machine[^]*run `alta-output start reading-digest daily`/.test(d.text)).toBe(true);
     expect(d.text).toContain("Make the reading digest of the day");
   });
 
@@ -133,7 +132,7 @@ describe("one installed on the fake runtime", () => {
     expect(JSON.stringify(again)).not.toContain(OPENING_TEXT);
     expect(JSON.stringify(again.items)).not.toContain("is installed on this machine");
     // With a later text of the owner, the agent is told what is kept, read on the disk; no other session is.
-    expect(await PZ.reminder(row.id)).toMatch(/^Nothing is kept yet for Reading digest[^]*alta-output save reading-digest/);
+    expect(await PZ.reminder(row.id)).toMatch(/^Nothing is kept yet for Reading digest[^]*\.drafts\/reading-digest\.md/);
     await PZ.writePreferences("reading-digest", undefined, "No sport.");
     expect(await PZ.reminder(row.id)).toMatch(/last saved at 20/);
     await PZ.writePreferences("reading-digest", undefined, null);
@@ -144,6 +143,33 @@ describe("one installed on the fake runtime", () => {
     expect(told.items.filter((i: any) => i.kind === "owner").map((i: any) => i.text)).toEqual(["More science."]);
     // Nothing of it in an argv.
     expect(JSON.stringify(calls(HOME))).not.toContain("is installed on this machine");
+  });
+
+  it("the draft its agent wrote is checked by Alta after the answer: kept, or given back with what is wrong", async () => {
+    const [row] = await mine(), draft = join(HOME, draftPath("reading-digest"));
+    const write = (text: string) => { mkdirSync(join(draft, ".."), { recursive: true }); writeFileSync(draft, text); };
+    expect(await PZ.checked(row.id)).toBeUndefined();
+    expect(await PZ.checked("other")).toBeUndefined();
+    write('---\n{"editions": {"daily": {"sections": ["reads", "sport"]}}}\n---\nNo sport.\n');
+    expect(await PZ.checked(row.id)).toMatch(/NOT kept[^]*sport is not a section of this chart/);
+    expect(existsSync(FILE)).toBe(false);
+    write('---\n{"editions": {"daily": {"sections": ["reads"]}}}\n---\nNo sport.\n');
+    // Through a turn: the agent answers the owner, the draft is kept, and the engine's own turn is not shown as the owner's.
+    await S.sessions.send(row.id, "Only the reads.");
+    await until(() => existsSync(FILE) && !existsSync(draft));
+    let seen = await S.sessions.get(row.id);
+    for (const end = Date.now() + 10000; seen.session.state && Date.now() < end; seen = await S.sessions.get(row.id)) await new Promise(r => setTimeout(r, 20));
+    await S.sessions.closeAll();
+    seen = await S.sessions.get(row.id);
+    expect(seen.items.filter((i: any) => i.kind === "owner").map((i: any) => i.text)).toEqual(["More science.", "Only the reads."]);
+    // The fake agent says what it heard: it was told that its draft is kept.
+    expect(seen.items.at(-1)).toMatchObject({ kind: "agent", text: expect.stringContaining("Your draft is kept") });
+    // Four drafts in a row that do not hold: what was kept stays.
+    for (let i = 0; i < 3; i++) { write("---\n{\n---\n"); expect(await PZ.checked(row.id)).toMatch(/NOT kept/); }
+    write("---\n{\n---\n");
+    expect(await PZ.checked(row.id)).toBeUndefined();
+    expect(readFileSync(FILE, "utf8")).toContain("No sport.");
+    await PZ.writePreferences("reading-digest", undefined, null);
   });
 
   it("a first turn that failed is asked again, in the same conversation", async () => {

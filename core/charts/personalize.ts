@@ -1,10 +1,10 @@
 // The personalisation of a chart (`personalize`, docs/standards/alta-chart-0.1.md §9a, RFC 0056). An install asks what
 // must be fixed before anything runs (needs, values). What the owner wants from the chart is settled after it, in a
-// conversation: an agent asks, writes a draft, and Alta checks it before it keeps it (`alta-output save`) in one file, the
+// conversation: an agent asks and writes a draft, which Alta checks (`alta-output save`) before it keeps it in one file, the
 // chart's preferences, which the chart's automations read each time they run. Pure: the rules, where the file is, and the words given to the agent.
 
 import { goalContext } from "../sessions/goal";
-import { cannotRun, editionLine, outputCommand } from "./output";
+import { cannotRun, editionLine } from "./output";
 
 export interface Personalize {
   /** A text file of the chart: what it does by default, what the agent should learn, what it may offer to try. */
@@ -45,7 +45,7 @@ export function personalizeProblems(c: { kind?: unknown; personalize?: unknown; 
   if (p.agent !== undefined) {
     const a = (Array.isArray(c.agents) ? c.agents : []).find(x => isObj(x) && x.id === p.agent);
     if (typeof p.agent !== "string" || !a) say("personalize.agent", "the id of an agent of this chart; absent, the machine's main agent");
-    else { const no = cannotRun(c.agents, p.agent); if (no) say("personalize.agent", no); }
+    else { const no = cannotRun(c.agents, p.agent, false); if (no) say("personalize.agent", no); }
   }
   return out;
 }
@@ -53,6 +53,9 @@ export function personalizeProblems(c: { kind?: unknown; personalize?: unknown; 
 /** Where the preferences of an instance are, from the owner's home folder. `space`: absent for the machine and the space `default`. */
 export const preferencesPath = (chart: string, space?: string): string =>
   `.local/share/alta/preferences/${space ? `${space}/` : ""}${chart}.md`;
+/** Where the agent writes the draft of it, with the programs of its sections beside it in `<chart>.blocks/`. */
+export const draftPath = (chart: string, space?: string): string =>
+  `.local/share/alta/preferences/${space ? `${space}/` : ""}.drafts/${chart}.md`;
 
 /**
  * The sentences put before the message of an automation: how to make its edition of the chart's `output` (§9b, which gives
@@ -63,20 +66,19 @@ export function firstLines(c: { id?: unknown; personalize?: unknown }, au: { edi
   return personalizeOf(c) ? `Before anything else, read ${path}: what the owner asked of this work. It comes before the defaults described elsewhere. When the file is absent or empty, use the defaults.` : "";
 }
 
-/** The purpose given to the agent, and what is kept now. */
-export function openingContext(a: { chart: string; space?: string; title: string; about: string; language?: string; preferences?: string }): string {
-  const at = { space: a.space };
+/** What follows once what the owner wants is kept. */
+export const THEN = "Say in one sentence what changes. When you were given something to offer to try, offer it.";
+
+/** The purpose given to the agent. `form`: what `alta-output show --draft` prints; `draft`: the file it names. */
+export function openingContext(a: { title: string; about: string; draft: string; form: string; language?: string }): string {
   return goalContext({
     purpose: `"${a.title}" is installed on this machine. You now settle with its owner what they want from it, in this conversation.`,
     about: a.about,
     first: "Your first message says in one sentence what it does by default.",
     unanswered: "Everything works without an answer: say so in a few words.",
-    result: {
-      show: outputCommand("show", a.chart, at),
-      save: outputCommand("save", a.chart, at),
-      then: "Once it is saved, say in one sentence what changes. When the text above has something to try, offer it, and save again from what the owner says of the result.",
-      now: a.preferences?.trim() ? `What is kept now:\n\n${a.preferences.trim()}` : "Nothing is kept yet: the defaults apply.",
-    },
+    draft: a.draft,
+    form: a.form,
+    then: `Once Alta says that it is kept: ${THEN[0].toLowerCase()}${THEN.slice(1)}`,
     language: a.language,
   });
 }
