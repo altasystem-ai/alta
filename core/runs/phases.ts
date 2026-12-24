@@ -57,8 +57,9 @@ export const ALTA_PART_PHASES: Readonly<Record<string, readonly TablePhase[]>> =
     phase("model", "Its model", "Son modèle", 1),
     // R3 and R4 install and sign in Claude Code only for the Claude mind (the engine's default).
     when(phase("claude", "Claude Code", "Claude Code", 1), "model", ["claude"]),
-    // R7 waits for the local model's download when the mind is local: the engine's percentage moves it.
-    ofRuntime("provider", n => t(`The model in ${n.en}`, `Le modèle dans ${n.fr}`), "The model, set for the agents", "Le modèle, réglé pour les agents", 5),
+    ofRuntime("provider", n => t(`The model in ${n.en}`, `Le modèle dans ${n.fr}`), "The model, set for the agents", "Le modèle, réglé pour les agents", 2),
+    // R7 waits for the local model's download when the mind is local: by far the longest, moved by the engine's percentage.
+    when(phase("download", "Downloading the AI", "Téléchargement de l'IA", 40), "model", ["local"]),
     phase("agent", "The main agent and its service", "L'agent principal et son service", 1),
     phase("test", "A test question", "Une question d'essai", 1),
     when(phase("telegram", "Telegram", "Telegram", 0.3), "channel", ["telegram"]),

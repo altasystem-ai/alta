@@ -5,6 +5,7 @@
 //   questionsOf(guide, view)            the screens with what each asks on this machine
 //   answersOf(guide, view, picks)       each question's answer now: picked here, else the one the machine keeps
 //   rowsOf(guide, view, answers, on)    the lines of the install, for these answers, with their state
+//   onMachine(rows, memory, holds)      the same lines on this machine: its model, nothing downloaded twice
 //   nextOf(guide, view, rows, answers)  the step the install does next, or null when nothing is left
 //   readyOf(guide, view, rows, answers) whether only lines in the background are left (`background`): the app can be opened
 //   weightOf(guide, view, rows, answers) the megabytes and the minutes still to go (estimates)
@@ -172,6 +173,26 @@ export function givenAnswer(g: GuideScreens, step: JourneyStep, answers: Readonl
   if (asked && answers[ref] !== undefined) return answers[ref];
   const can = choiceRows(choicesOf(step), host, undefined).filter(r => !r.off);
   return can.length === 1 ? can[0].choice.id : undefined;
+}
+
+/**
+ * The lines on this machine (RFC 0067): the model its memory takes (`models`), and nothing to download for a model or a
+ * program a line before it brings. A line whose downloads all come from elsewhere says its other words (`there`).
+ */
+export function onMachine(rows: readonly RowView[], memory?: number, holds: readonly string[] = []): RowView[] {
+  const brought = new Set<string>(), gb = memory ? Math.floor(memory / 2 ** 30) : undefined;
+  return rows.map(r => {
+    let row = r.row;
+    const m = row.models && (gb === undefined ? row.models.at(-1)! : row.models.find(x => (x.memory ?? 0) <= gb)!);
+    if (m) row = { ...row, size: m.size, saves: [{ has: m.has, size: m.size }] };
+    if (row.saves) {
+      const own = row.saves, twice = own.filter(x => brought.has(x.has)), size = twice.reduce((n, x) => n + x.size, 0);
+      if (row.there && own.every(x => brought.has(x.has) || holds.includes(x.has))) row = { ...row, title: row.there.title, why: row.there.why };
+      if (twice.length) row = { ...row, size: (row.size ?? 0) - size, saves: own.filter(x => !twice.includes(x)), minutes: Math.max(0.5, (row.minutes ?? 1) - size / PLANNED_SPEED) };
+      if (r.on) for (const x of own) brought.add(x.has);
+    }
+    return row === r.row ? r : { ...r, row };
+  });
 }
 
 /** A line's estimates on this machine: what it has already (`saves`, `host.holds`) is neither downloaded nor waited for. */

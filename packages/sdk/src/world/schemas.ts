@@ -110,6 +110,8 @@ const ONB_DEFS: Record<string, Schema> = {
       asks: ref("textRequired"), optional: obj({ on: { type: "boolean" }, answer: STEP_REF() }, ["on"]),
       size: { type: "number", minimum: 0 }, minutes: { type: "number", minimum: 0 },
       saves: arr(obj({ has: { enum: [...HOLDS] }, size: { type: "number", exclusiveMinimum: 0 } }, ["has", "size"]), { minItems: 1 }),
+      models: arr(obj({ has: { enum: [...HOLDS] }, size: { type: "number", exclusiveMinimum: 0 }, memory: { type: "number", exclusiveMinimum: 0 } }, ["has", "size"]), { minItems: 1 }),
+      there: obj({ title: ref("textRequired"), why: ref("textRequired") }, ["title"]),
       background: { type: "boolean" },
     }, ["id", "title", "steps"]), { minItems: 1 }),
     card: obj({ icon: STEP_REF(), name: STEP_REF(), kind: STEP_REF(), facts: arr(obj({ label: ref("textRequired"), steps: arr(STEP_REF(), { minItems: 1 }) }, ["label", "steps"])) }, ["name", "facts"]),

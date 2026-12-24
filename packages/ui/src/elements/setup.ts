@@ -24,7 +24,7 @@ import type { Choice } from "../../../../core/quests/standard";
 import { checkKey } from "../../../../core/steps/checks";
 import {
   answersOf, broughtBy, cardOf, planOf, readyOf, createJourneyStore, createRunStore, createSigninStore, failLines, runPrinted, stopReason, fieldOf, fieldProblem, givenAnswer, heldAccount, journeyChainSteps, journeyClient, nextOf, proposed,
-  providerTitle, leftOut, notAgreed, questionsOf, refOfStep, releaseOf, rowsOf, runNow, screensOf, textOf, weightOf, installClock, networkSeen, networkText, type SetupUse,
+  providerTitle, leftOut, notAgreed, questionsOf, refOfStep, releaseOf, rowsOf, onMachine, runNow, screensOf, textOf, weightOf, installClock, networkSeen, networkText, type SetupUse,
   type AltaClient, type Asked, type AskedScreen, type GuideScreens, type JourneyE, type JourneyS, type JourneyStep, type RowView, type RunE, type RunS, type RunView, type SigninTried,
   type SetupPhase, type SigninFlow, type SigninS, type SigninStores, type Store, type StringKey, type Text,
 } from "../../../ui-core/src/index";
@@ -252,7 +252,7 @@ export class AltaSetup extends AltaElement {
     return screens.length;
   }
   private get hostNow() { return this._journey?.get().game?.host ?? this.hostOf; }
-  private get rows(): RowView[] { return this.guide && this.view ? rowsOf(this.guide, this.view, this.answers, this.on) : []; }
+  private get rows(): RowView[] { return this.guide && this.view ? onMachine(rowsOf(this.guide, this.view, this.answers, this.on), this._journey?.get().game?.host?.machine?.memory, this.holds) : []; }
 
   /** The window closed or reloaded during the install: the server carries on, as when the element is taken away. */
   private readonly onLeave = () => { this.carryOn(); this.leaveSignin(); };
@@ -1260,9 +1260,9 @@ export class AltaSetup extends AltaElement {
       const current = r.row.id === now?.row.id, bad = current && !!this.trouble, k = `g:${r.row.id}`;
       const state = this.node(`${k}s`, "span", "row-state");
       this.text(state, r.state === "done" ? this.t(r.account ? "setup.row.connected" : "setup.row.done") : bad ? this.t("setup.row.stopped") : current ? this.t("setup.row.now") : this.signed(r) ? this.t("setup.row.connected") : r.row.background && !this.open ? this.t("setup.row.after") : "");
-      // What it does now, in words; a sign-in still to come says when.
-      const doing = current && !bad ? runNow(s, lang).title : undefined;
-      const sub = doing ? this.node(`${k}d`, "span", "row-why") : null; if (sub) this.text(sub, doing!);
+      // What it does now, in words, and how far it is; a sign-in still to come says when.
+      const { doing, percent } = current && !bad ? this.goingNow() : {};
+      const sub = doing ? this.node(`${k}d`, "span", "row-why") : null; if (sub) this.text(sub, percent ? `${doing} · ${this.t("run.percent", { n: percent })}` : doing!);
       const li = this.line(r, "g", state, [sub]);
       this.data("state", r.state === "done" ? "done" : bad ? "bad" : current ? "now" : "todo", li);
       this.attr(li, "aria-current", current ? "step" : null);

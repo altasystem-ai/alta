@@ -115,6 +115,10 @@ export interface InstallRow {
   size?: number; minutes?: number;
   /** What of `size` is not downloaded when the machine has it already: `has`, a name of `HOLDS` (core/platform), and its megabytes. */
   saves?: { has: string; size: number }[];
+  /** RFC 0067: the local AI model this line downloads, by the machine's memory: the first one whose `memory` (GB) the machine has. In place of `size` and `saves`. */
+  models?: { has: string; size: number; memory?: number }[];
+  /** RFC 0067: its words when all it `saves` is on the machine already, or comes with a line before it. */
+  there?: { title: Text; why?: Text };
   /** RFC 0051: nothing waits for it. An interface opens the app once every other line is done, this one going on behind. */
   background?: boolean;
 }
@@ -382,6 +386,17 @@ export function screensProblems(o: Onboarding): string[] {
         if (r.saves.reduce((n, x) => n + (Number(x?.size) || 0), 0) > (r.size ?? 0)) p.push(`${at}: saves more than its size`);
       }
     }
+    if (r?.models !== undefined) {
+      if (!Array.isArray(r.models) || !r.models.length) p.push(`${at}: models lists at least one model`);
+      else r.models.forEach((x, n) => {
+        if (!HOLDS.includes(x?.has)) p.push(`${at}: models: ${String(x?.has)} is not one of ${HOLDS.join(", ")}`);
+        if (!(typeof x?.size === "number" && x.size > 0)) p.push(`${at}: models: size must be a number`);
+        const last = n === r.models!.length - 1, before = r.models![n - 1]?.memory;
+        if (last ? x?.memory !== undefined : !(typeof x?.memory === "number" && x.memory > 0 && (before === undefined || x.memory < before))) p.push(`${at}: models go from the most memory to the least, the last one without memory`);
+      });
+      if (r.size !== undefined || r.saves !== undefined) p.push(`${at}: models says the size and what is saved: size and saves are left out`);
+    }
+    if (r?.there !== undefined) { text(`${at}: there: title`, r.there?.title, true); text(`${at}: there: why`, r.there?.why); if (!r.saves) p.push(`${at}: there is said of what the line saves: saves is missing`); }
     if (r?.background !== undefined && typeof r.background !== "boolean") p.push(`${at}: background is true or false`);
   });
   if (s.card !== undefined) { ref("screens.card", s.card?.name); for (const f of s.card?.facts ?? []) { text("screens.card: label", f?.label, true); for (const x of f?.steps ?? []) ref("screens.card", x); } for (const k of ["icon", "kind"] as const) if (s.card?.[k] !== undefined) ref("screens.card", s.card[k]); }
