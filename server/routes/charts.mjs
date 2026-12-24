@@ -19,11 +19,12 @@
 //   GET  /api/charts/ideas?id=<id>&value=<value>&space=<id>  { ideas: [name] }: the names of this machine a value
 //                                     proposes (`values.<id>.ideas`: the folders of a tablet), read only
 //   GET  /api/charts/history?id=<id>&space=<id>  { chart, space, current, releases: [ReleaseRecord] }   read only
-//   POST /api/charts/template         { id, values?, partial? } → { chart, from, digest, installable, plan, release?, refused?,
+//   POST /api/charts/template         { id, values?, partial? } → { chart, from, replaceable, digest, installable, plan, release?, refused?,
 //                                     edited?, rewrite? }  read only: what installing or upgrading does (`plan`: the
 //                                     install plan, core/charts/plan.ts InstallPlan; `from`: the catalog folder the
 //                                     chart is read from, as `alta repo list` names it: modules, agents, engine,
-//                                     ALTA_CHARTS, local, or a repository's name)
+//                                     ALTA_CHARTS, local, or a repository's name; `replaceable`:
+//                                     whether a copy of `alta install <folder>` would be read instead)
 //   POST /api/charts/install          { id, values?, grants?, replaceEdited? } → { ok, chart, version, revision, quest }
 //                                     capability install; grants: the repairs the owner ticked in "Repairs I allow"
 //                                     (none by default); refused (409) when pinned, lower, or its agent files edited,

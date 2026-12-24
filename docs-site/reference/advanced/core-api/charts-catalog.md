@@ -10,7 +10,7 @@ outline: [2,3]
 
 The catalog a reader offers (alta.catalog/0.2), the right of use of a paid chart (alta.license/0.2) and the pinned git source of a community chart (docs/standards/alta-chart-0.1.md §16). Pure: the signatures themselves are checked by the store with the embedded public key. Also the history of a release on a machine (§14): its records, the refusals of a new revision (pinned, lower version) and the revision a rollback goes back to.
 
-**Standards that cite this file**: No standard page cites this file yet.
+**Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1)
 
 ## Exports
 
@@ -22,9 +22,7 @@ const CHART_ID = /^[a-z][a-z0-9-]{1,40}$/
 
 ### `LOCAL_REPO_FOLDERS` <Badge type="info" text="const" />
 
-Where a community chart comes from: a git repository pinned on a full commit, with the digest of the chart tree. 
- The folders of this repository a machine installs charts from (each holds chart folders, or is one), before the
- folders of ALTA_CHARTS (":"-separated). The server and `alta repo list` read the same list. `announced` holds the
+The folders of this repository a machine installs charts from (each holds chart folders, or is one). The server and `alta repo list` read the same list. `announced` holds the
  charts that are soon: listed with their card, never installed.
 
 ```ts
@@ -32,6 +30,8 @@ const LOCAL_REPO_FOLDERS = ["modules", "agents", "engine", "announced"] as const
 ```
 
 ### `ChartSource` <Badge type="info" text="interface" />
+
+Where a community chart comes from: a git repository pinned on a full commit, with the digest of the chart tree.
 
 ```ts
 interface ChartSource { git: string; ref?: string; commit: string; sha256: string }
@@ -86,6 +86,27 @@ Problems of a right of use, by its form.
 
 ```ts
 function checkLicense(l: unknown, chart?: { id: string; version: string }): string[]
+```
+
+### `ChartPlace` <Badge type="info" text="interface" />
+
+One folder of this machine that holds a chart. `by`: `developer` (a folder the owner named: the copy of `alta
+install <folder>`, or ALTA_CHARTS), `shipped` (carried by Alta OS), `alta` (pulled, listed under an official
+publisher in an index signed with Alta's key, its files the ones that index lists), `other` (any other pulled chart).
+
+```ts
+interface ChartPlace { folder: string; from: string; version: string; by: "developer" | "shipped" | "alta" | "other"; soon?: boolean }
+```
+
+### `pickPlace` <Badge type="info" text="function" />
+
+The folder a chart id is read from, among those that hold it (in the order they were found). The developer's folder
+first; then Alta's own chart, the higher version of the one Alta OS carries and the one its registry signed (the
+carried one at the same version; one only announced gives way to any). An id of Alta's (`altaId`) is never read from
+another author's repository. `fixed`: the chart comes with Alta OS and only with it: nothing replaces it.
+
+```ts
+function pickPlace(places: readonly ChartPlace[], { altaId = false, fixed = false } = {}): ChartPlace | undefined
 ```
 
 ### `RELEASE_REASONS` <Badge type="info" text="const" />

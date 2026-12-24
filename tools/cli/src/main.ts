@@ -45,6 +45,7 @@ import { packDir } from "../../../packages/sdk/src/node";
 import { REF_HOST_IDS } from "../../../core/platform/platform";
 import { check, formatCheck } from "./check";
 import { publish, formatPublish } from "./publish";
+import { dropLocal } from "./local";
 import { install, pinRelease, repo, rollback, status, template, uninstall } from "./release";
 import { inspect } from "./inspect";
 import { pull } from "./pull";
@@ -120,11 +121,11 @@ const PROJECT_OPT = { name: "project", type: "string" as const, description: "Th
 const SPACE_OPT = { name: "space", type: "string" as const, description: "The space the chart is installed in (its id; alta space list). A chart installed once per machine ignores it. With two spaces or more, a chart installed per space needs it: the server refuses the install otherwise (SpaceMissing)." };
 
 export const COMMANDS: readonly CommandSpec[] = [
-  { verb: "chart", usage: "alta chart new <dir> [--kind <kind>] [--id <id>] [--force] | inspect <id|dir> [--files] [--file <path>] [--versions] [--json] | plan <dir> [--runtime <id>] [the options of alta template] | pin <chart> --reason <text> | unpin <chart>",
-    summary: `creates a chart from a skeleton (kinds: ${CHART_SCAFFOLD_KINDS.join(", ")}), reads one without installing it, plans its install on a runtime, or pins a release at its version`,
+  { verb: "chart", usage: "alta chart new <dir> [--kind <kind>] [--id <id>] [--force] | inspect <id|dir> [--files] [--file <path>] [--versions] [--json] | plan <dir> [--runtime <id>] [the options of alta template] | pin <chart> --reason <text> | unpin <chart> | drop <id>",
+    summary: `creates a chart from a skeleton (kinds: ${CHART_SCAFFOLD_KINDS.join(", ")}), reads one without installing it, plans its install on a runtime, pins a release at its version, or puts away the copy of a folder installed`,
     args: [
-      { name: "new|inspect|plan|pin|unpin", required: true, description: "new: create a chart. inspect: read a chart without installing it: what it asks for, its risk level, its files, its versions (read only, no network). plan: the same plan as alta template, with the runtime it runs on, what it asks of that runtime and what is left out (read only). pin: keep an installed release at its version, with a reason: upgrades and rollbacks are skipped (through the machine's server). unpin: take the pin back." },
-      { name: "dir|id|chart", required: true, description: "new: the folder to write the chart into (created if missing); its name is the chart's id. inspect: a chart folder, or the id of a chart of this machine's folders, of a pulled chart or of a cached index. plan: a chart folder. pin, unpin: an installed chart." },
+      { name: "new|inspect|plan|pin|unpin|drop", required: true, description: "new: create a chart. inspect: read a chart without installing it: what it asks for, its risk level, its files, its versions (read only, no network). plan: the same plan as alta template, with the runtime it runs on, what it asks of that runtime and what is left out (read only). pin: keep an installed release at its version, with a reason: upgrades and rollbacks are skipped (through the machine's server). unpin: take the pin back. drop: put away the copy `alta install <folder>` made: the chart of Alta or of its repository is read again (nothing installed changes)." },
+      { name: "dir|id|chart", required: true, description: "new: the folder to write the chart into (created if missing); its name is the chart's id. inspect: a chart folder, or the id of a chart of this machine's folders, of a pulled chart or of a cached index. plan: a chart folder. pin, unpin: an installed chart. drop: the id of a chart installed from a folder." },
     ],
     options: [
       { name: "kind", type: "string", default: "agent", description: `new: the chart's kind, one of ${CHART_SCAFFOLD_KINDS.join(", ")}.` },
@@ -148,6 +149,7 @@ export const COMMANDS: readonly CommandSpec[] = [
       { title: "Read a chart before installing it", command: "alta chart inspect my-agent" },
       { title: "Its files and their digests", command: "alta chart inspect my-agent --files" },
       { title: "Plan its install on a runtime", command: `alta chart plan my-agent --runtime ${RUNTIME_IDS[0]}` },
+      { title: "Go back to Alta's chart after working on it from a folder", command: "alta chart drop morning-brief" },
       { title: "Keep a release at its version", command: "alta chart pin morning-brief --reason \"waiting for my review of 1.2\"", server: true },
     ],
     docs: `${DOCS_URL}/reference/cli/chart` },
@@ -187,7 +189,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     docs: `${DOCS_URL}/reference/cli/template` },
   { verb: "install", usage: "alta install <chart|folder> [--space <id>] [--project <id>] [--values <file>] [--bind <need=provider,…>] [--local-only] [--yes] [--server <url>] [--timeout <s>]",
     summary: "installs a chart through the machine's server: prints the plan; with --yes, runs each change in order and shows its proofs. A chart folder is linted, then copied to ~/.local/share/alta/charts/local/<id>/ where the server reads it",
-    args: [{ name: "chart|folder", required: true, description: "The id of a chart of the machine's repos (`alta repo search`), or a chart folder (a path: ./my-agent, ~/charts/my-agent): it is linted like alta lint (an error stops, a warning does not), then its files (the ones alta package takes) are copied to ~/.local/share/alta/charts/local/<id>/, replacing an earlier copy. Refused when the server reads that id from another folder (a chart of Alta OS, ALTA_CHARTS or a repository): change \"id\" in chart.json." }],
+    args: [{ name: "chart|folder", required: true, description: "The id of a chart of the machine's repos (`alta repo search`), or a chart folder (a path: ./my-agent, ~/charts/my-agent): it is linted like alta lint (an error stops, a warning does not), then its files (the ones alta package takes) are copied to ~/.local/share/alta/charts/local/<id>/, replacing an earlier copy. The copy is read in place of any other chart of that id, one Alta OS carries included, until `alta chart drop <id>`. Refused for Alta OS itself, and for a module when the server runs from a checkout." }],
     options: [
       { name: "values", type: "string", description: "A JSON file with the values the owner chooses." },
       { name: "bind", type: "string", description: "The provider of each need, need=provider, comma separated (such as mind=local,channel=inbox): the owner's \"change\". Absent: the owner's own choice." },
@@ -679,6 +681,7 @@ export async function main(argv: string[], io: IO = { out: s => process.stdout.w
     }
     if (sub === "inspect") { if (!only(["files", "file", "versions", "json"])) return EXIT.usage; return inspect(dir, { files: !!opt.files, file: str(opt.file), versions: !!opt.versions, json: !!opt.json }, io); }
     if (sub === "plan") { if (!only(["runtime", "values", "bind", "local-only", "host", "json"])) return EXIT.usage; return template(dir, { host: str(opt.host), values: str(opt.values), json: !!opt.json, bind: str(opt.bind), localOnly: !!opt["local-only"], runtime: str(opt.runtime) }, io); }
+    if (sub === "drop") { if (!only([])) return EXIT.usage; return dropLocal(dir, io); }
     if (sub === "pin" || sub === "unpin") { if (!only(sub === "pin" ? ["reason", "server", "json"] : ["server", "json"])) return EXIT.usage; return pinRelease(dir, { pin: sub === "pin", reason: str(opt.reason), server: str(opt.server), json: !!opt.json }, io); }
     return usage();
   }

@@ -10,12 +10,11 @@ const SHA256 = /^[0-9a-f]{64}$/;
 const COMMIT = /^[0-9a-f]{40}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
-/** Where a community chart comes from: a git repository pinned on a full commit, with the digest of the chart tree. */
-/** The folders of this repository a machine installs charts from (each holds chart folders, or is one), before the
- *  folders of ALTA_CHARTS (":"-separated). The server and `alta repo list` read the same list. `announced` holds the
+/** The folders of this repository a machine installs charts from (each holds chart folders, or is one). The server and `alta repo list` read the same list. `announced` holds the
  *  charts that are soon: listed with their card, never installed. */
 export const LOCAL_REPO_FOLDERS = ["modules", "agents", "engine", "announced"] as const;
 
+/** Where a community chart comes from: a git repository pinned on a full commit, with the digest of the chart tree. */
 export interface ChartSource { git: string; ref?: string; commit: string; sha256: string }
 
 export interface CatalogEntry {
@@ -87,6 +86,31 @@ export function checkLicense(l: unknown, chart?: { id: string; version: string }
   if (chart && o.chart !== chart.id) p.push("the right is for another chart");
   if (chart && o.version && o.version !== chart.version && o.version.split(".")[0] !== chart.version.split(".")[0]) p.push("the right is for another major version");
   return p;
+}
+
+// ---------------------------------------------------------------- which folder a chart is read from (§16)
+
+/**
+ * One folder of this machine that holds a chart. `by`: `developer` (a folder the owner named: the copy of `alta
+ * install <folder>`, or ALTA_CHARTS), `shipped` (carried by Alta OS), `alta` (pulled, listed under an official
+ * publisher in an index signed with Alta's key, its files the ones that index lists), `other` (any other pulled chart).
+ */
+export interface ChartPlace { folder: string; from: string; version: string; by: "developer" | "shipped" | "alta" | "other"; soon?: boolean }
+
+/**
+ * The folder a chart id is read from, among those that hold it (in the order they were found). The developer's folder
+ * first; then Alta's own chart, the higher version of the one Alta OS carries and the one its registry signed (the
+ * carried one at the same version; one only announced gives way to any). An id of Alta's (`altaId`) is never read from
+ * another author's repository. `fixed`: the chart comes with Alta OS and only with it: nothing replaces it.
+ */
+export function pickPlace(places: readonly ChartPlace[], { altaId = false, fixed = false } = {}): ChartPlace | undefined {
+  const shipped = places.find(p => p.by === "shipped");
+  if (fixed && shipped) return shipped;
+  const mine = places.find(p => p.by === "developer");
+  if (mine) return mine;
+  const signed = places.filter(p => p.by === "alta").reduce<ChartPlace | undefined>((a, b) => (a && compareVersions(a.version, b.version) >= 0 ? a : b), undefined);
+  if (shipped && signed) return shipped.soon || compareVersions(signed.version, shipped.version) > 0 ? signed : shipped;
+  return shipped ?? signed ?? (altaId ? undefined : places.find(p => p.by === "other"));
 }
 
 // ---------------------------------------------------------------- release history (docs/standards/alta-chart-0.1.md §14)

@@ -1,7 +1,7 @@
 // `alta install <folder>` (tools/cli/src/local.ts), in a temporary home with the fakes: a chart written by `alta chart
 // new` is linted, copied to ~/.local/share/alta/charts/local/<id>/ and installed through the machine's server; an
-// upgrade from the folder copies the new version again; an id the server reads from another folder (a chart of Alta OS,
-// of ALTA_CHARTS) is refused before anything is copied; `local` is a reserved repository name; `alta install <id>`
+// upgrade from the folder copies the new version again; the copy is read in place of any chart
+// of that id until `alta chart drop`, except a module where the server runs a checkout; `local` is a reserved repository name; `alta install <id>`
 // with a folder of that name here says how to install it.
 import { releaseFile } from "./helpers/releases";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -119,26 +119,28 @@ describe("alta install <folder>, through the server", () => {
     expect(r.out).toMatch(/Nothing changed/);
   });
 
-  it("refuses an id the server reads from another folder, before copying anything", async () => {
-    // A chart of ALTA_CHARTS (the folder is named after the id, as alta lint wants).
-    const mine = (id: string) => { const d = join(work, "shadow", id); cpSync(join(work, "morning-brief"), d, { recursive: true }); setChart(d, { id }); return `./shadow/${id}`; };
-    const a = await alta("install", mine("teaser-editor"), "--server", base);
-    expect(a.code, a.out + a.err).toBe(1);
-    expect(a.err).toMatch(/the id teaser-editor is taken by a chart of a folder of ALTA_CHARTS: .*Change "id" in chart\.json.*Nothing was copied/);
-    expect(existsSync(join(local, "teaser-editor"))).toBe(false);
-    // A chart of Alta OS itself.
-    const b = await alta("install", mine("briefing"), "--server", base);
-    expect(b.code, b.out + b.err).toBe(1);
-    expect(b.err).toMatch(/the id briefing is taken by a chart of Alta OS itself \(its modules\/ folder\)/);
-    expect(existsSync(join(local, "briefing"))).toBe(false);
-    // A chart pulled from a repository.
+  it("replaces the chart of ALTA_CHARTS or of a repository; refuses a module of a checkout before copying", async () => {
+    // (the folder is named after the id, as alta lint wants)
+    const mine = async (id: string) => { expect((await alta("chart", "new", `mine/${id}`, "--kind", "agent")).code).toBe(0); return `./mine/${id}`; };
+    const from = async (id: string) => (await (await fetch(base + "/api/charts/template", { method: "POST", headers: H, body: JSON.stringify({ id, partial: true }) })).json()).from;
     const pulled = join(home, ".local/share/alta/charts/acme/evening-brief");
-    cpSync(join(work, "morning-brief"), pulled, { recursive: true });
-    setChart(pulled, { id: "evening-brief" });
-    const c = await alta("install", mine("evening-brief"), "--server", base);
-    expect(c.code, c.out + c.err).toBe(1);
-    expect(c.err).toMatch(/the id evening-brief is taken by a chart pulled from the repository acme/);
-    expect(existsSync(join(local, "evening-brief"))).toBe(false);
+    expect((await alta("chart", "new", "theirs/evening-brief", "--kind", "agent")).code).toBe(0);
+    cpSync(join(work, "theirs/evening-brief"), pulled, { recursive: true });
+    for (const [id, was, words] of [["teaser-editor", "ALTA_CHARTS", /in place of the one of a folder of ALTA_CHARTS/], ["evening-brief", "acme", /in place of the one pulled from acme/]] as const) {
+      expect(await from(id)).toBe(was);
+      const a = await alta("install", await mine(id), "--server", base);
+      expect(a.code, a.out + a.err).toBe(0);
+      expect(a.out).toMatch(words);
+      expect(await from(id)).toBe("local");
+      const d = await alta("chart", "drop", id);
+      expect(d.code, d.err).toBe(0);
+      expect(await from(id)).toBe(was);
+    }
+    // This server runs from a checkout: the engine runs its modules from there.
+    const b = await alta("install", await mine("briefing"), "--server", base);
+    expect(b.code, b.out + b.err).toBe(1);
+    expect(b.err).toMatch(/runs its modules from its own checkout of Alta OS: change modules\/briefing\/ there\. Nothing was copied/);
+    expect(existsSync(join(local, "briefing"))).toBe(false);
   });
 
   it("stops on a lint error, copies nothing", async () => {
