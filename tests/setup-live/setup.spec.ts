@@ -103,7 +103,7 @@ test("a blank Mac: the questions with their sign-ins, opened again, then an inst
   // The last download, slow from here: the app opens, and says everywhere how far it is.
   await expect(setup(page).locator('[data-row="voice"]')).toHaveAttribute("data-state", "now", { timeout: 120_000 });
   const slow = join(process.env.ALTA_E2E_SETUP_HOME!, ".fake-alta-step.json");
-  writeFileSync(slow, JSON.stringify({ lineMs: 8000 }));
+  writeFileSync(slow, JSON.stringify({ lineMs: 8000, slow: "upkeep" }));
   await expect(page.getByText("Nova is ready")).toBeVisible({ timeout: 60_000 });
   await expect(page.locator(".ready-rest")).toContainText("A last download goes on in the background");
   const behind = page.locator('[data-part="nav-behind"]');

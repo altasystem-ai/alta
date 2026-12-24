@@ -161,9 +161,24 @@ catalogue Alta runs). It is listed and removable like any other; nothing is fetc
 
 A repository name is `^[a-z][a-z0-9-]{1,31}$`, and not one of the names of the local folders (`modules`, `agents`,
 `engine`, `local`). `alta repo remove` moves the cache folder to `~/.local/share/archive/<date>/`: nothing is deleted.
-The machine's server reads the pulled folders after the folders of this repository and of `ALTA_CHARTS`, `local`
-first, so a pulled chart is offered by `alta install` like any other, with the same admission checks. `local` has no
-index: `alta search` lists its charts like those of a folder of this machine.
+A pulled chart is offered by `alta install` like any other, with the same admission checks; which folder an id is read
+from when several hold it is said in [alta-chart-0.1](alta-chart-0.1.md) §16. `local` has no index: `alta search` lists
+its charts like those of a folder of this machine.
+
+## 7a. Alta's own charts
+
+A chart Alta OS carries is updated from the registry without a new version of the app. The machine's server takes a
+pulled chart for Alta's own only when all of this holds, checked on this machine each time it reads its catalog
+(`altaCharts`, `server/lib/market.mjs`), whatever the repository is called here:
+
+- the cached index is signed with Alta's index key, the one the server carries (`DEFAULT_REPO`, `core/charts/repos.ts`);
+- the index is `official` and lists the chart under a publisher whose tier is `official`;
+- it lists the pulled version as installable (section 4): neither withdrawn nor blocked;
+- the pulled files have the digest the index lists for that version.
+
+Such a chart is read in place of the carried one when its version is higher, and an installed release is updated to it
+like any update ([alta-chart-0.1](alta-chart-0.1.md) §14). Another author's repository that lists an id of Alta's is
+shown with the version not installable, is not pulled by the update of the page, and is never read for that id.
 
 ## 8. Network
 

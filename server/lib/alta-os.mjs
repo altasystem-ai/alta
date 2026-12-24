@@ -49,6 +49,9 @@ export const engineRoot = ({ root = ROOT, app = fromApp(root), env = process.env
 /** The folders an engine command is looked for in, in order: the one engine commands run from, then the base's clone. */
 export const engineRoots = () => [...new Set([engineRoot(), altaOsDir()])];
 
+/** Can a module be put in the folder the engine runs from? Only in the app's own copy: a checkout is its author's. */
+export const layable = () => fromApp() && existsSync(join(engineRoot(), MARKER));
+
 const real = p => { try { return realpathSync(p); } catch { return p; } };
 /** Is this path (a program found on the search path) inside the Mac app's own folder, when this server runs from it? */
 export const insideApp = (p, root = ROOT) => fromApp(root) && [...new Set([root, real(root)])].some(r => real(p).startsWith(r.replace(/\/+$/, "") + "/"));
@@ -97,6 +100,10 @@ export function ensureAltaOs({ root = ROOT, dir = altaOsDir(), now = () => new D
   const files = fingerprint(root);
   const old = join(dir, OLD_MARKER);
   if (existsSync(dir) && !existsSync(marker) && !existsSync(old)) return { dir, state: "theirs" };
+  // The modules laid over the carried ones (server/lib/module-files.mjs) stay as they are: an app update never puts
+  // back an older module than the one installed.
+  let laid = {};
+  try { laid = JSON.parse(readFileSync(marker, "utf8")).laid ?? {}; } catch { /* no marker yet: nothing laid */ }
   let state = "copied";
   if (existsSync(old) && !existsSync(marker)) state = "updated";
   else if (existsSync(marker)) {
@@ -107,12 +114,13 @@ export function ensureAltaOs({ root = ROOT, dir = altaOsDir(), now = () => new D
     state = "updated";
   }
   mkdirSync(dir, { recursive: true, mode: 0o755 });
-  const mark = (engine, files) => writeFileSync(marker, JSON.stringify({ from: "alta-app", engine, files, at: now().toISOString() }, null, 2) + "\n", { mode: 0o644 });
+  const mark = (engine, files) => writeFileSync(marker, JSON.stringify({ from: "alta-app", engine, files, at: now().toISOString(), ...(Object.keys(laid).length ? { laid } : {}) }, null, 2) + "\n", { mode: 0o644 });
   // Marked ours before the first file, with no fingerprint: a copy cut short (the app quit, the disk full) is made again
   // at the next start, never taken for a folder of the owner's.
   if (!existsSync(marker)) mark(null, null);
   // dereference: a link the app carries (agents/automations/*) is copied as its file, never as a link into the app.
-  for (const p of partsOf(root)) cpSync(join(root, p), join(dir, p), { recursive: true, force: true, dereference: true, filter: skip, preserveTimestamps: true });
+  const kept = new Set(Object.keys(laid).map(id => join(root, "modules", id)));
+  for (const p of partsOf(root)) cpSync(join(root, p), join(dir, p), { recursive: true, force: true, dereference: true, filter: src => skip(src) && !kept.has(src), preserveTimestamps: true });
   mark(engine, files);
   rmSync(old, { force: true });
   return { dir, state };
