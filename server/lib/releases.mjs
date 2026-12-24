@@ -5,7 +5,8 @@
 //   catalog    server/lib/catalog.mjs: which folder each chart is read from
 //   release    ~/.local/state/alta/charts/<id>/release.json, mode 600: { chart, version, revision, digest, values,
 //              valuesDigest, installedAt, conditions, folder, kept, reason, replaced?, from?, pinned?, pinReason?,
-//              render, removing?, runtime?, labels? }: the current revision (`labels`: the revision whose owner label
+//              render, removing?, runtime?, labels?, updating? }: the current revision (`updating` { rewrite }: an update
+//              the server drives and has not finished, taken up again at its next start) (`labels`: the revision whose owner label
 //              each object kept from an earlier revision still carries) (`render`: what its agents' render marks become,
 //              read when the revision is recorded, server/lib/render-values.mjs); a release replaced or removed goes to
 //              the archive first. `runtime` { id, version?, adapter } is the runtime the chart is bound to
@@ -977,7 +978,7 @@ export const NOT_SERVED = (id, scope) => `this server does not serve the plan of
  * @param {any} host
  * @param {{ drivable?: (id: string, scope: string) => boolean | Promise<boolean>, auto?: boolean }} [opts]
  */
-export async function admit({ id, values = {}, grants = [], replaceEdited = false, bindings: picked, localOnly, space, without }, host, { drivable, auto = false } = {}) {
+export async function admit({ id, values = {}, grants = [], replaceEdited = false, bindings: picked, localOnly, space, without }, host, { drivable, auto = false, driven = auto } = {}) {
   const { c, folder, bindings } = vet({ id, values, bindings: picked, localOnly, space }, host);
   const leftOut = withoutOf(c, without);
   refuseBundle(c, scopeFor(c, spaceArg(space)), host, leftOut);
@@ -1008,7 +1009,7 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
   const rewrite = rewriteSteps(before, c, folder, V.withDefaults(c.values, values));
   const labels = carriedLabels(before, c, before ? rewrittenAgents(before, c, folder, V.withDefaults(c.values, values)) : undefined, before ? rewrittenAutomations(before, c, folder, values) : undefined);
   const rec = record(id, scope, before, { ...(labels ? { labels } : {}), version: c.version, digest: d, values: (before ? V.revisedValues : V.withDefaults)(c.values, values), ...(Object.keys(bound).length ? { bindings: bound } : {}), ...(Object.keys(talkOf(c, scope, bindings)).length ? { talk: talkOf(c, scope, bindings) } : {}), ...(main.length ? { main } : {}), folder, kept, reason: before ? "upgrade" : "install",
-    ...(auto && before ? { auto: true } : {}), ...(runtime ? { runtime } : {}) });
+    ...(auto && before ? { auto: true } : {}), ...(driven && before ? { updating: { rewrite } } : {}), ...(runtime ? { runtime } : {}) });
   const now = rec.installedAt;
   for (const s of c.services ?? []) writePrivate(serviceFile(s.id), { id: s.id, owner: id, label: s.label, ...(s.port ? { port: s.port, protocol: s.protocol ?? "http" } : {}), since: now });
   for (const g of allow) grantRepair(id, g, scope);   // the boxes the owner ticked in the plan, none by default
@@ -1066,7 +1067,29 @@ export function updatePlan({ id, space }, host) {
 export async function update({ id, space, version, revision }, host, { drivable } = {}) {
   const { at, r, c } = newerOf(id, space);
   if (version !== c.version || revision !== (r.revision ?? 1)) throw err(409, `${id} changed meanwhile: look at the update again`, { reason: "Stale" });
-  return admit({ id, ...keptFor(r, c), ...at }, host, { drivable });
+  return admit({ id, ...keptFor(r, c), ...at }, host, { drivable, driven: true });
+}
+
+/** The updates the server drives and has not finished: { id, space, rewrite } of each (`updating` in its release). */
+export function updatesLeft() {
+  return instances().flatMap(({ id, scope }) => {
+    const r = release(id, scope);
+    return r?.updating && !r.removing ? [{ id, space: scope, rewrite: r.updating.rewrite ?? [] }] : [];
+  });
+}
+
+/** The server's drive of an update came to its end (what is left waits for the owner): its release says so no more. */
+export function updateDriven(id, space) {
+  const scope = releaseScope(id, space), r = scope ? release(id, scope) : null;
+  if (!r?.updating) return;
+  const { updating: _, ...rest } = r;
+  writePrivate(releasePath(id, scope), rest);
+}
+
+/** The charts the installed version of `id` requires that are not on this machine: each is installed before its update goes on. */
+export function requiredLeft(id, space) {
+  const ic = installedChart(id, space);
+  return ic ? RQ.requiredCharts(ic.chart, chosenOf(ic.chart, ic.release, ic.release.values)).filter(q => !q.optional && !installedChart(q.id, space) && !installedChart(q.id)).map(q => q.id) : [];
 }
 
 /**
