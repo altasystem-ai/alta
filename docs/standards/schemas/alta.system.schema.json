@@ -1414,7 +1414,7 @@
       "properties": {
         "done": {
           "type": "boolean",
-          "description": "True once every part of the system chart's install was Ready at once; it stays true from then on."
+          "description": "True once every part of the system chart's install was Ready at once and the setup waits for nothing else; it stays true from then on."
         },
         "at": {
           "type": "string",
@@ -1430,6 +1430,10 @@
           "type": "integer",
           "minimum": 0,
           "description": "Those whose condition is not Ready, counted among steps."
+        },
+        "behind": {
+          "const": true,
+          "description": "True while an install line nothing waits for (a large download) still goes on."
         }
       },
       "required": [

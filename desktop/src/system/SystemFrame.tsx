@@ -18,10 +18,12 @@ import { MachinePage } from "./MachinePage";
 import { ObjectsPage } from "./ObjectsPage";
 import { OverviewPage } from "./OverviewPage";
 import type { SystemDoc } from "./source";
+import type { Rest } from "../setup/rest";
 
-export function SystemFrame({ session, lang, setLang, route, system, source, reload, go }: {
+export function SystemFrame({ session, lang, setLang, route, system, source, reload, go, rest }: {
   session: Session; lang: Lang; setLang(l: Lang): void; route: SystemRoute; system: SystemDoc; source: SystemSource; reload(): void;
   go(page: "setup", chart?: string, step?: string): void;
+  /** What still installs in the background. */ rest?: Rest;
 }) {
   const [catalog, setCatalog] = useState<CatalogChart[]>([]);
   const [update, setUpdate] = useState<Update | null>(null);
@@ -47,7 +49,7 @@ export function SystemFrame({ session, lang, setLang, route, system, source, rel
   else if (route.view in CONNECTION_VIEWS) body = <ConnectionsPage view={route.view as keyof typeof CONNECTION_VIEWS} lang={lang} doc={doc ?? null} catalog={catalog} />;
   else if (!doc) body = <p className="notice" role="note">{tr(lang, "system.unread")}</p>;
   else if (route.view === "machine") body = <MachinePage session={session} lang={lang} setLang={setLang} doc={doc} catalog={catalog} update={update} check={check} source={source} reload={reload} />;
-  else body = <OverviewPage lang={lang} doc={doc} catalog={catalog} update={update} />;
+  else body = <OverviewPage lang={lang} doc={doc} catalog={catalog} update={update} rest={rest} />;
 
   return (
     <main className="main system" id="system" data-view={route.view}>

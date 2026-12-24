@@ -61,6 +61,8 @@ test.describe("the sessions of the example space, in the demo", () => {
     await expect(one.locator(".session-meta")).toContainText("Iris");
     await expect(one.locator(".session-meta")).toContainText("Site");
     await expect(one.locator('[data-part="stop"]')).toBeVisible();
+    // From the first moment, a line says that the agent is at it, and for how long.
+    await expect(one.locator('[data-part="working"]')).toHaveText(/^Iris is (preparing the answer|working)\d+ s$/);
     // A text sent while the turn runs waits for its end.
     const reply = one.locator("textarea");
     await expect(reply).toHaveAttribute("placeholder", "Reply to Iris");

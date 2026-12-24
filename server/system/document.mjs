@@ -46,6 +46,7 @@ import { readSignins, signinReleases, storedReadings } from "./signins.mjs";
 import { isProjectScope, projectScope, scopeOfRecord, scopeParts, spaceOfScope } from "../spaces/paths.mjs";
 import { readTarget } from "../lib/target.mjs";
 import { readPolicy } from "../charts/grants.mjs";
+import { behindOf, saveNow, setupGoing } from "../charts/going.mjs";
 import { answers, boundRuntime, call, observe, machineRuntime } from "../runtimes/index.mjs";
 import { lastRepairs } from "../charts/tell.mjs";
 import { withKnowledge } from "../knowledge/store.mjs";
@@ -74,7 +75,7 @@ const CH = await core("charts/chart.ts");
 export const systemPath = () => join(HOME, ".local/state/alta/system.json");
 /**
  * When the machine's first setup was first seen done (RFC 0031 §5): `{ doneAt }`, mode 600, written once by the server
- * the first time every part of the system chart's install is Ready, and never rewritten; the setup stays done after.
+ * the first time every part of the system chart's install is Ready and its setup waits for nothing else, and never rewritten; the setup stays done after.
  */
 export const setupStatePath = () => join(HOME, ".local/state/alta/setup.json");
 /** The moment the first setup was first seen done, or undefined. */
@@ -202,7 +203,7 @@ const createdBy = (p, chart) => T.createdBy(p ?? {}, chart ?? {});
  *   host      this machine (describeHost): a part that does not run on its system is not this install's (absent: all)
  * The caller checks it (`checkSystem`) before anything reads it.
  */
-export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, spaces = S.DEFAULT_SPACES, releases, guard, round = [], observed = [], journal = [], connectors = [], carries, setupDoneAt, systemChart, owner = {}, phones, phoneLinks = [], signinReadings = {}, logins, accountsFile, host }) {
+export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, alert = { status: "none" }, spaces = S.DEFAULT_SPACES, releases, guard, round = [], observed = [], journal = [], connectors = [], carries, setupDoneAt, setupIsGoing = false, setupBehind = false, systemChart, owner = {}, phones, phoneLinks = [], signinReadings = {}, logins, accountsFile, host }) {
   const answerOf = runtime => observed.find(o => o.runtime === runtime)?.answer;
   const atMs = Date.parse(at);
   const readOf = runtime => observed.find(o => o.runtime === runtime)?.at ?? at;
@@ -487,7 +488,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
   const sysChart = sys?.chart ?? systemChart;
   const chosenSys = sys ? sys.chosen : systemChart ? V.withDefaults(systemChart.values ?? {}, {}) : {};
   const setupParts = (sysChart?.parts ?? []).filter(p => V.holds(p.when, chosenSys)).map(p => ({ ready: sys?.record?.conditions?.[`part-${p.id}`]?.state === "Ready" }));
-  const setup = CN.setupState({ parts: setupParts, ...(typeof setupDoneAt === "string" ? { doneAt: setupDoneAt } : {}), now: at });
+  const setup = { ...CN.setupState({ parts: setupParts, ...(typeof setupDoneAt === "string" ? { doneAt: setupDoneAt } : {}), going: setupIsGoing, now: at }), ...(setupBehind ? { behind: true } : {}) };
 
   // The machine's default of each kind of account (RFC 0031 §6, core/system/defaults.ts): the owner's answer, else the
   // default space's binding; the needs that follow it and those that keep their own.
@@ -668,14 +669,14 @@ export async function writeSystem({ guard, round = [], now = Date.now(), repair 
   const releases = installedReleases(spaces);
   const observed = await observeRuntimes(releases, ask, { cached });
   // Each space's knowledge (alta-knowledge-0.1 §9): the states of its blocks and counts of its documents.
-  const setupDoneAt = readSetupDone();
+  const setupDoneAt = readSetupDone(), save = saveNow(), setupIsGoing = setupGoing(save), setupBehind = behindOf(save);
   const owner = N.ownerFromAnswers(readJson(answersPath()));
   const phones = await observePhones({ cached });
   const logins = await observeAccounts({ cached });
   // The proofs of the sign-ins (RFC 0038 §3): those not read for a while, unless only the last readings are wanted.
   const inputs = connectionInputs();
   const signinReadings = cached ? storedReadings() : await readSignins(releases, { now, carries: inputs.carries });
-  const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), spaces, releases, guard, round, observed, journal, ...inputs, setupDoneAt, owner, phones, phoneLinks: Object.keys(readLinks()), signinReadings, logins, accountsFile: readAccountsFile(), host: describeHost() }), { now: iso(now) });
+  const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), spaces, releases, guard, round, observed, journal, ...inputs, setupDoneAt, setupIsGoing, setupBehind, owner, phones, phoneLinks: Object.keys(readLinks()), signinReadings, logins, accountsFile: readAccountsFile(), host: describeHost() }), { now: iso(now) });
   const problems = S.checkSystem(doc);
   if (problems.length) return { written: false, path, doc, problems };
   // A newer write is there, or the machine was renamed while this one was read: it would put back what is no more.

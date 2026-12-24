@@ -90,7 +90,7 @@ import { accounts as readAccounts } from "./lib/accounts.mjs";
 import agentCheck from "./checks/agent.mjs";
 import channelCheck, { forget as forgetChannels } from "./checks/channel.mjs";
 import configCheck from "./checks/config.mjs";
-import identityCheck, { configNamed, identityName } from "./checks/identity.mjs";
+import identityCheck, { identityName } from "./checks/identity.mjs";
 import mcpCheck from "./checks/mcp.mjs";
 import modelCheck, { forget as forgetModels, lastModel, LOCAL_PROVIDERS, verdict } from "./checks/model.mjs";
 import permissionCheck, { forget as forgetNodes, KEYS, macNode } from "./checks/permission.mjs";
@@ -371,7 +371,7 @@ const helpers = {
   /** The runtime's own page to talk to the agent, for app.open { app: "chat" }: the argv that opens it in the browser. */
   chat: { name: "OpenClaw", argv: ["dashboard"] },
   /** The main agent's name shown in the game, read from the runtime's files. */
-  identityName, configNamed, identityMd,
+  identityName, identityMd,
   lastModel, verdict, LOCAL_PROVIDERS, skillLister, botToken, macNode, KEYS,
   forget: { channel: forgetChannels, model: forgetModels, permission: forgetNodes },
   program,

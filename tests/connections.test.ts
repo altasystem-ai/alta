@@ -172,6 +172,9 @@ describe("the first setup (RFC 0031 §5)", () => {
     expect(setupState({ parts: [], now })).toEqual({ done: false, steps: 0, left: 0 });
     expect(setupState({ parts: [{ ready: true }, { ready: false }], now })).toEqual({ done: false, steps: 2, left: 1 });
     expect(setupState({ parts: [{ ready: true }, { ready: true }], now })).toEqual({ done: true, at: now, steps: 2, left: 0 });
+    // Its parts are there, the setup screen still waits for the voice: not done yet.
+    expect(setupState({ parts: [{ ready: true }, { ready: true }], going: true, now })).toEqual({ done: false, steps: 2, left: 0 });
+    expect(setupState({ parts: [{ ready: true }], going: true, doneAt: now, now })).toMatchObject({ done: true });
     expect(setupState({ parts: [{ ready: true }, { ready: false }], doneAt: "2026-12-01T00:00:00Z", now })).toEqual({ done: true, at: "2026-12-01T00:00:00Z", steps: 2, left: 1 });
   });
 });

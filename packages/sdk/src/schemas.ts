@@ -401,7 +401,7 @@ const SYSTEM: Schema = obj({
     }, ["id", "who", "state"], { additionalProperties: false })), minItems: 1, maxItems: MAX_ACCOUNTS },
   }, ["id", "kind", "title", "directions", "status", "usedBy"], { additionalProperties: false })),
   // The first setup of the machine (RFC 0031 §5).
-  setup: obj({ done: { type: "boolean" }, at: str({ pattern: SYS_DATE }), steps: { type: "integer", minimum: 0 }, left: { type: "integer", minimum: 0 } }, ["done", "steps", "left"], { additionalProperties: false }),
+  setup: obj({ done: { type: "boolean" }, at: str({ pattern: SYS_DATE }), steps: { type: "integer", minimum: 0 }, left: { type: "integer", minimum: 0 }, behind: { const: true } }, ["done", "steps", "left"], { additionalProperties: false }),
   // The phones of the machine's runtime (RFC 0036): never an address.
   phones: { ...arr(obj({ id: str({ maxLength: 128 }), name: str({ pattern: "\\S", maxLength: 64 }), model: str({ maxLength: 64 }), connected: { type: "boolean" }, accessibility: { type: "boolean" }, files: { const: true }, lastSeen: str({ pattern: SYS_DATE }) }, ["id", "name", "connected", "accessibility"], { additionalProperties: false })) },
   // The machine's default of each kind of account (RFC 0031 §6): a provider of the row's kind, the instances listed once

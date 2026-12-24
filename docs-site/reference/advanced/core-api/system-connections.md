@@ -96,7 +96,7 @@ interface SystemConnection {
 The first setup of the machine (the first install of its system chart).
 
 ```ts
-interface SystemSetup { done: boolean; at?: string; steps: number; left: number }
+interface SystemSetup { done: boolean; at?: string; steps: number; left: number; /** Its lines in the background still go on. */ behind?: true }
 ```
 
 ### `instanceRef` <Badge type="info" text="const" />
@@ -213,11 +213,11 @@ function todoConnection(todo: { chart: string; space: string; step: string }, re
 
 The first setup (RFC 0031 §5): `steps` the parts of the system chart's install (its own `parts` whose `when` holds),
 `left` those whose condition in its release record is not `Ready` (all of them with no release). `done` once every
-part was `Ready` at once, kept from then on (`doneAt`: when the server first saw it, kept in its state); `at` that
-moment.
+part was `Ready` at once and the setup screen waits for no other line of its install (`going`: the automations, the
+voice), kept from then on (`doneAt`: when the server first saw it, kept in its state); `at` that moment.
 
 ```ts
-function setupState({ parts, doneAt, now }: { parts: readonly { ready: boolean }[]; doneAt?: string; now: string }): SystemSetup
+function setupState({ parts, doneAt, going = false, now }: { parts: readonly { ready: boolean }[]; doneAt?: string; going?: boolean; now: string }): SystemSetup
 ```
 
 ### `ConnProblem` <Badge type="info" text="interface" />

@@ -1833,7 +1833,8 @@
      "depth": 1,
      "type": "boolean",
      "required": true,
-     "description": "True once every part of the system chart's install was Ready at once; it stays true from then on."
+     "description": "True once every part of the system chart's install was Ready at once and the setup waits for nothing else; it stays true from then on.",
+     "when": "when `behind` is `true`"
     },
     {
      "name": "setup.at",
@@ -1842,7 +1843,8 @@
      "type": "string",
      "required": false,
      "description": "When the setup was first seen done (ISO 8601). Absent while it is not done.",
-     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`"
+     "bounds": "matches `^\\d{4}-\\d{2}-\\d{2}T`",
+     "when": "when `behind` is `true`"
     },
     {
      "name": "setup.steps",
@@ -1851,7 +1853,8 @@
      "type": "integer",
      "required": true,
      "description": "The parts of the system chart's install (those whose condition holds).",
-     "bounds": "at least 0"
+     "bounds": "at least 0",
+     "when": "when `behind` is `true`"
     },
     {
      "name": "setup.left",
@@ -1860,7 +1863,16 @@
      "type": "integer",
      "required": true,
      "description": "Those whose condition is not Ready, counted among steps.",
-     "bounds": "at least 0"
+     "bounds": "at least 0",
+     "when": "when `behind` is `true`"
+    },
+    {
+     "name": "setup.behind",
+     "anchor": "system-setup-behind",
+     "depth": 1,
+     "type": "true",
+     "required": false,
+     "description": "True while an install line nothing waits for (a large download) still goes on."
     },
     {
      "name": "phones",

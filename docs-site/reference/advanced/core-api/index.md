@@ -58,7 +58,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/os/extension.ts`](./os-extension) | 24 | Alta OS's extension of a chart (docs/standards/alta-os-extension-0.1.md): |
 | [`core/phones/phone.ts`](./phones-phone) | 40 | Phones (RFC 0036): |
 | [`core/platform/entities.ts`](./platform-entities) | 4 | What a machine has, by kind, and the roles of its agents: |
-| [`core/platform/platform.ts`](./platform-platform) | 31 | Compatibility by operating system (PLAN-V2 §2.6): |
+| [`core/platform/platform.ts`](./platform-platform) | 32 | Compatibility by operating system (PLAN-V2 §2.6): |
 | [`core/platform/resources.ts`](./platform-resources) | 13 | What a step, a choice or an executor needs of the machine, written like Kubernetes resources (docs/standards/ resources.md): |
 | [`core/platform/sha256.ts`](./platform-sha256) | 1 | sha256 (FIPS 180-4), synchronous and pure: |
 | [`core/projects/chart.ts`](./projects-chart) | 10 | What a chart of scope `project` may say (RFC 0029 §3, §4; alta-chart-0.1 §3b, §9): |
