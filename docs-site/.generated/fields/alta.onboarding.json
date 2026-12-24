@@ -809,6 +809,80 @@
      "bounds": "more than 0"
     },
     {
+     "name": "install.models",
+     "anchor": "screens-install-models",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "The local AI model the line downloads, by the machine's memory: the first one whose `memory` it has. In place of `size` and `saves` (RFC 0067).",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "install.models.has",
+     "anchor": "screens-install-models-has",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "The model, by name (a closed list).",
+     "values": [
+      "brew",
+      "node",
+      "python3.13",
+      "ollama",
+      "ffmpeg",
+      "whisper-cli",
+      "restic",
+      "claude",
+      "codex",
+      "qwen3-embedding:0.6b",
+      "qwen3:4b",
+      "qwen3:8b",
+      "qwen3:14b"
+     ]
+    },
+    {
+     "name": "install.models.size",
+     "anchor": "screens-install-models-size",
+     "depth": 2,
+     "type": "number",
+     "required": true,
+     "description": "Its download, in megabytes (an estimate).",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "install.models.memory",
+     "anchor": "screens-install-models-memory",
+     "depth": 2,
+     "type": "number",
+     "required": false,
+     "description": "The memory it asks for, in GB. The last one has none.",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "install.there",
+     "anchor": "screens-install-there",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "The words of the line when all it `saves` is on the machine already, or comes with a line before it (RFC 0067)."
+    },
+    {
+     "name": "install.there.title",
+     "anchor": "screens-install-there-title",
+     "depth": 2,
+     "type": "text",
+     "required": true,
+     "description": "Its name then."
+    },
+    {
+     "name": "install.there.why",
+     "anchor": "screens-install-there-why",
+     "depth": 2,
+     "type": "text",
+     "required": false,
+     "description": "What it is for, then."
+    },
+    {
      "name": "install.background",
      "anchor": "screens-install-background",
      "depth": 1,

@@ -30,7 +30,7 @@ export {
   JOURNEY_STATES, JOURNEY_STEP_STATES, accountsKept, createJourneyStore, evaluateGame, guideInstalls, journey, journeyChainSteps, journeyClient, journeyMachine, notAgreed, proveFromGame, saveAnswers,
 } from "./flows/journey";
 export type { GameAnswer, JourneyE, JourneyOptions, JourneyS, JourneyState, JourneyStep, JourneyStepState, JourneyStoreOptions, JourneyView, JourneyX, SaveAnswer } from "./flows/journey";
-export { ROW_STATES, SETUP_PHASES, answersOf, broughtBy, cardOf, fieldOf, givenAnswer, installClock, leftOut, networkSeen, networkText, nextOf, proposed, questionsOf, planOf, runMinutesLeft, readyOf, refOfStep, rowsOf, screensOf, weightOf } from "./flows/screens";
+export { ROW_STATES, SETUP_PHASES, answersOf, broughtBy, cardOf, fieldOf, givenAnswer, installClock, leftOut, networkSeen, networkText, nextOf, onMachine, proposed, questionsOf, planOf, runMinutesLeft, readyOf, refOfStep, rowsOf, screensOf, weightOf } from "./flows/screens";
 export type { Asked, AskedScreen, GuideScreens, InstallClock, InstallRow, MadeCard, NetworkSeen, Pace, QuestionScreen, RowView, ScreenAsk, SetupPhase, TimedNow, TimedRow } from "./flows/screens";
 export { RAIL, RAIL_SIZES, SHEET_DETENTS, clampWidth, railMachine, railRead, railSaved, railWidth } from "./flows/rail";
 export type { RailE, RailS, RailSize, SheetDetent } from "./flows/rail";

@@ -205,7 +205,7 @@
         },
         "steps": [
           "assistant/part-machine",
-          "assistant/part-mind",
+          "assistant/part-bind-need-mind",
           "assistant/part-main"
         ],
         "when": {
@@ -215,7 +215,7 @@
           ]
         },
         "size": 400,
-        "minutes": 4
+        "minutes": 3
       },
       {
         "id": "hermes",
@@ -231,7 +231,7 @@
         "steps": [
           "assistant/part-machine",
           "assistant/part-hermes",
-          "assistant/part-mind",
+          "assistant/part-bind-need-mind",
           "assistant/part-main"
         ],
         "when": {
@@ -241,7 +241,7 @@
           ]
         },
         "size": 1500,
-        "minutes": 6
+        "minutes": 5
       },
       {
         "id": "claude",
@@ -252,7 +252,7 @@
         },
         "steps": [
           "assistant/signin-need-claude",
-          "assistant/part-bind-need-mind"
+          "assistant/part-mind"
         ],
         "when": {
           "step": "assistant/need-mind",
@@ -264,7 +264,7 @@
           "en": "The sign-in to Claude, in the browser. Claude Code, the program of Anthropic that makes it, is downloaded first if it is missing (about 400 MB).",
           "fr": "La connexion à Claude, dans le navigateur. Claude Code, le programme d'Anthropic qui la fait, est d'abord téléchargé s'il manque (environ 400 Mo)."
         },
-        "minutes": 2,
+        "minutes": 3,
         "why": {
           "en": "What the agent thinks with",
           "fr": "Ce avec quoi l'agent réfléchit"
@@ -279,7 +279,7 @@
         },
         "steps": [
           "assistant/signin-need-codex",
-          "assistant/part-bind-need-mind"
+          "assistant/part-mind"
         ],
         "when": {
           "step": "assistant/need-mind",
@@ -291,7 +291,7 @@
           "en": "The sign-in to ChatGPT, in the browser. Codex, the program of OpenAI that makes it, is downloaded first if it is missing (about 150 MB).",
           "fr": "La connexion à ChatGPT, dans le navigateur. Codex, le programme d'OpenAI qui la fait, est d'abord téléchargé s'il manque (environ 150 Mo)."
         },
-        "minutes": 2,
+        "minutes": 3,
         "why": {
           "en": "What the agent thinks with",
           "fr": "Ce avec quoi l'agent réfléchit"
@@ -309,7 +309,7 @@
           "fr": "Ce avec quoi l'agent réfléchit"
         },
         "steps": [
-          "assistant/part-bind-need-mind"
+          "assistant/part-mind"
         ],
         "when": {
           "step": "assistant/need-mind",
@@ -317,11 +317,12 @@
             "local"
           ]
         },
-        "size": 5200,
-        "saves": [
-          {"has": "qwen3:8b", "size": 5200}
-        ],
-        "minutes": 10
+        "minutes": 11,
+        "models": [
+          {"has": "qwen3:14b", "size": 9300, "memory": 32},
+          {"has": "qwen3:8b", "size": 5200, "memory": 16},
+          {"has": "qwen3:4b", "size": 2500}
+        ]
       },
       {
         "id": "packages",
@@ -639,7 +640,17 @@
         "saves": [
           {"has": "qwen3:8b", "size": 5200}
         ],
-        "minutes": 10
+        "minutes": 10,
+        "there": {
+          "title": {
+            "en": "The memory's upkeep",
+            "fr": "L'entretien de la mémoire"
+          },
+          "why": {
+            "en": "Sorts and links the notes in the background, with the AI already on this Mac",
+            "fr": "Trie et relie les notes en arrière-plan, avec l'IA déjà sur ce Mac"
+          }
+        }
       },
       {
         "id": "upkeep-online",

@@ -209,6 +209,8 @@ Screens {
                optional?: { on: boolean, answer?: StepRef },
                size?: number (MB), minutes?: number,
                saves?: { has: string, size: number }[],  what of `size` a machine that has it does not download
+               models?: { has: string, size: number, memory?: number (GB) }[],  the AI it downloads, by memory (RFC 0067)
+               there?: { title: Text, why?: Text },      its words when nothing is left to download (RFC 0067)
                background?: boolean }[]                   nothing waits for it (RFC 0051)
   card?:     { icon?: StepRef, name: StepRef, kind?: StepRef, facts: { label: Text, steps: StepRef[] }[] }
   answers?:  { step: StepRef, is?: string, as?: StepRef }[]
@@ -238,6 +240,13 @@ StepRef = "<beat id>/<step id>"
   question that no screen shows and that has no such answer is asked when the install reaches it.
 - `saves` (optional) names the programs and local AI models of a line that the machine may have already (`HOLDS` of
   [`core/platform`](https://github.com/altasystem-ai/alta/tree/main/core/platform), read as `host.holds`): their share of `size` is left out of the total and of the time left.
+- `models` (optional, RFC 0067) is the local AI model a line downloads when it depends on the memory of the machine: from
+  the most memory to the least, the first whose `memory` the machine has, the last one without `memory`. It says the size
+  and what the machine may have already, so it goes without `size` and `saves`.
+- What a line brings, a later line that `saves` the same does not download again. When all of what a line `saves` is there
+  already or comes with a line before it, it says the words of `there` (optional, RFC 0067) in place of its own.
+- The line a run belongs to says what it does and how far it is. A download the install waits for stands on the line of
+  what waits for it, never on one in the background.
 - `background` (optional, RFC 0051) marks a line nothing waits for, such as a large model that only sorts the memory. An
   interface stays on the install until every other line is done, then opens the app; the lines in the background go on
   behind, under the same agreement, and the person is told when one needs them. They are the last lines of the guide.

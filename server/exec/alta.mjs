@@ -37,11 +37,12 @@ export const SUBSTEPS = {
 /**
  * The sub-steps of each phase of a part (the phases are the core's, core/runs/phases.ts ALTA_PART_PHASES, in the same
  * order; tests/run-phases.test.ts keeps the two equal): a sub-step the engine starts (`== step <id>`) or reports
- * moves the run to its phase. Every sub-step of SUBSTEPS is in exactly one phase.
+ * moves the run to its phase. Every sub-step of SUBSTEPS is in exactly one phase; a phase without one is named by the
+ * lines a sub-step prints (`phaseOfLine`).
  */
 export const PART_PHASES = {
   machine: { settings: ["H1", "H2"], folders: ["H5", "H6"], runtime: ["R6"], commands: ["S4", "S1", "S2"] },
-  mind: { model: ["R2"], claude: ["R3", "R4"], provider: ["R7"], agent: ["R8", "R9"], test: ["R10"], telegram: ["R11"], onepassword: ["R13"] },
+  mind: { model: ["R2"], claude: ["R3", "R4"], provider: ["R7"], download: [], agent: ["R8", "R9"], test: ["R10"], telegram: ["R11"], onepassword: ["R13"] },
   tools: { packages: ["H3"], apps: ["H4"], app: ["R5"] },
   memory: { gbrain: ["R1"], postgres: ["S3"], addon: ["X"], gateway: ["G1"] },
   agents: { owner: ["O1", "O2", "O3", "O4", "O6"], workspace: ["M1"], topics: ["O7", "O8"], agents: ["1", "2", "3", "4", "5", "6", "7", "8"] },
@@ -54,6 +55,11 @@ export const PART_PHASES = {
 export function phaseOfStep(part, id) {
   for (const [phase, ids] of Object.entries(PART_PHASES[part] ?? {})) if (ids.includes(id)) return phase;
   return null;
+}
+
+/** The phase a line that is no report names: the mind waits for its local model, or says how much of it is downloaded. */
+export function phaseOfLine(part, line) {
+  return part === "mind" && /^\s*(waiting for \S+ to finish downloading|downloading the local model )/.test(String(line ?? "")) ? "download" : null;
 }
 
 /**

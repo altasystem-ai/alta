@@ -149,6 +149,10 @@ interface InstallRow {
   size?: number; minutes?: number;
   /** What of `size` is not downloaded when the machine has it already: `has`, a name of `HOLDS` (core/platform), and its megabytes. */
   saves?: { has: string; size: number }[];
+  /** RFC 0067: the local AI model this line downloads, by the machine's memory: the first one whose `memory` (GB) the machine has. In place of `size` and `saves`. */
+  models?: { has: string; size: number; memory?: number }[];
+  /** RFC 0067: its words when all it `saves` is on the machine already, or comes with a line before it. */
+  there?: { title: Text; why?: Text };
   /** RFC 0051: nothing waits for it. An interface opens the app once every other line is done, this one going on behind. */
   background?: boolean;
 }

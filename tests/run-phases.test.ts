@@ -109,8 +109,19 @@ describe("the Alta install: the engine's sub-steps make the phases of each part"
       expect([...flat].sort(), part).toEqual([...alta.SUBSTEPS[part]].sort());
       const order = (alta.SUBSTEPS[part] as string[]).map(id => alta.phaseOfStep(part, id));
       const seen = order.filter((x: string, i: number) => order.indexOf(x) === i);
-      expect(seen, part).toEqual(ALTA_PART_PHASES[part].map(p => p.id));
+      // A phase without a sub-step is named by the lines one of them prints.
+      expect(seen, part).toEqual(ALTA_PART_PHASES[part].map(p => p.id).filter(id => alta.PART_PHASES[part][id].length));
     }
+  });
+  it("the wait for the local model is a phase of its own, most of the mind's run; with an account there is none", () => {
+    expect(alta.phaseOfLine("mind", "  waiting for qwen3:8b to finish downloading (log: ~/Library/Logs/x.log)")).toBe("download");
+    expect(alta.phaseOfLine("mind", "  downloading the local model qwen3:8b: 40%")).toBe("download");
+    expect(alta.phaseOfLine("mind", "downloading something else: 40%")).toBeNull();
+    expect(alta.phaseOfLine("upkeep", "  downloading the local model qwen3:8b: 40%")).toBeNull();
+    const local = executorPhases("setup.alta-apply", { part: "mind", model: "local", channel: "none" })!;
+    const at = (n: number) => phasePercent(local, "download", n)!;
+    expect(at(90) - at(10)).toBeGreaterThan(65);
+    expect(executorPhases("setup.alta-apply", { part: "mind", model: "claude" })!.map(p => p.id)).not.toContain("download");
   });
   it("a line names its sub-step: the engine's start marker or a report line", () => {
     expect(alta.stepOfLine("== step H3")).toBe("H3");

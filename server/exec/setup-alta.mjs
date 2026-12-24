@@ -30,7 +30,7 @@
 import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ANSWER_ARGS, PARTS, PART_ITEMS, PART_PHASES, STATUS_WORDS, SUBSTEPS, altaStep, mapNeed, partItems, partWords, phaseOfStep, stepOfLine } from "./alta.mjs";
+import { ANSWER_ARGS, PARTS, PART_ITEMS, PART_PHASES, STATUS_WORDS, SUBSTEPS, altaStep, mapNeed, partItems, partWords, phaseOfLine, phaseOfStep, stepOfLine } from "./alta.mjs";
 import { argsProblems } from "./args.mjs";
 import { execFileSync } from "node:child_process";
 import { lastJson, runProgram } from "./proc.mjs";
@@ -337,6 +337,8 @@ const make = id => {
           progress?.(phase, within);
           return;
         }
+        const named = phaseOfLine(a.part, line);
+        if (named && named !== phase) { phase = named; within = 0; progress?.(phase, 0); }
         // A download inside the phase going ("downloading the local model qwen3:4b: 45%"): its own percentage.
         const pct = phase && /download/i.test(line) ? /(\d{1,3})\s?%/.exec(line) : null;
         if (pct) { within = Math.max(within, Math.min(99, Number(pct[1]))); progress?.(phase, within); }

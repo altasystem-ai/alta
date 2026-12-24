@@ -10,9 +10,10 @@ import { valueStep } from "../core/charts/plan";
 import { afterAnswer, answerProblems, prefilled, suggested, valueProblems, type Value } from "../core/charts/values";
 import { choicesFor } from "../core/steps/step";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
-import { answersOf, cardOf, journey, journeyClient, nextOf, planOf, proposed, questionsOf, rowsOf, screensOf, readyOf, installClock, networkSeen, networkText, runMinutesLeft, weightOf, type AltaClient, type GameAnswer } from "../packages/ui-core/src/index";
+import { answersOf, cardOf, journey, journeyClient, nextOf, onMachine, planOf, proposed, questionsOf, rowsOf, screensOf, readyOf, installClock, networkSeen, networkText, runMinutesLeft, weightOf, type AltaClient, type GameAnswer } from "../packages/ui-core/src/index";
 import { servedGame, type FakeRelease } from "../packages/ui/harness/wake";
 
+const { localModel } = await import("../server/lib/local-model.mjs" as any);
 const ROOT = join(import.meta.dirname, "..");
 const json = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
 const GUIDE = json("desktop/setup/journey.json");
@@ -227,6 +228,37 @@ describe("screens: the rules", () => {
     const all = ["brew", "node", "python3.13", "ollama", "ffmpeg", "whisper-cli", "restic", "qwen3-embedding:0.6b"];
     const mb = (holds: string[]) => ["tools", "packages", "memory"].reduce((n, id) => n + planOf(row(id), holds).mb, 0);
     expect(mb(all)).toBeLessThan(mb([]) / 2);
+  });
+  it("the AI of this Mac: its download is on the line that waits for it, and no line downloads it again (RFC 0067)", () => {
+    const on = (memory: number, holds: string[] = [], mind = "local") => {
+      const host = mac(memory), v = view(host, { picked: { mind, embeddings: "ollama" } });
+      const rows = onMachine(rowsOf(G, v, answers(host, v, { "assistant/need-mind": mind, "team/need-embeddings": "ollama" })), memory * GiB, holds);
+      return (id: string) => rows.find(r => r.row.id === id)!;
+    };
+    const at16 = on(16);
+    expect(at16("local").row.steps).toEqual(["assistant/part-mind"]);
+    expect(planOf(at16("local").row).mb).toBe(5200);
+    expect(at16("upkeep").row).toMatchObject({ title: { en: "The memory's upkeep" }, background: true });
+    expect(planOf(at16("upkeep").row).mb).toBe(0);
+    expect(planOf(at16("upkeep").row).minutes).toBeLessThan(2);
+    // Another model for the agent: the memory's is still to download, afterwards.
+    for (const [gb, mb] of [[8, 2500], [64, 9300]] as const) {
+      expect(planOf(on(gb)("local").row).mb).toBe(mb);
+      expect(on(gb)("upkeep").row.title.en).toMatch(/qwen3:8b/);
+      expect(planOf(on(gb)("upkeep").row).mb).toBe(5200);
+    }
+    expect(planOf(on(16, [], "claude")("upkeep").row).mb).toBe(5200);
+    // There before the install: nothing to download, and nothing said about one.
+    expect(on(64, ["qwen3:8b"], "claude")("upkeep").row.title.en).toBe("The memory's upkeep");
+    // The models are the ones the engine takes (server/lib/local-model.mjs).
+    for (const gb of [8, 15, 16, 31, 32, 64]) expect(on(gb)("local").row.saves![0].has, `${gb} GB`).toBe(localModel({}, gb * GiB));
+  });
+  it("`models` goes from the most memory to the least, in place of `size` and `saves`; `there` needs `saves`", () => {
+    const local = (s: any) => s.install.find((r: any) => r.id === "local");
+    expect(problems(s => { local(s).models.reverse(); })).toContainEqual(expect.stringMatching(/from the most memory/));
+    expect(problems(s => { local(s).models[0].has = "rm"; })).toContainEqual(expect.stringMatching(/rm is not one of/));
+    expect(problems(s => { local(s).size = 10; })).toContainEqual(expect.stringMatching(/size and saves are left out/));
+    expect(problems(s => { s.install.find((r: any) => r.id === "flows").there = { title: { en: "x", fr: "x" } }; })).toContainEqual(expect.stringMatching(/saves is missing/));
   });
   it("screens needs 0.3", () => {
     expect(checkOnboarding({ ...structuredClone(GUIDE), schema: "alta.onboarding/0.2" }, new Set(GUIDE.beats.map((b: any) => b.quest)))).toContain("screens needs 0.3");
