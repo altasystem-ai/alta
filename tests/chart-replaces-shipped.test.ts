@@ -182,6 +182,15 @@ describe("a module Alta OS carries, on the Mac app's server", { timeout: 60_000 
     expect(readJson(join(altaOs, MARKER)).laid).toEqual(m.laid);
   });
 
+  it("alta uninstall: the files of the version removed leave the engine's folder, and an app update writes it again", async () => {
+    expect((await alta("uninstall", ID, "--yes", "--server", srv.base)).code).toBe(0);
+    expect(readFileSync(join(engineCopy, "README.md"), "utf8")).toBe(readFileSync(join(ROOT, "modules", ID, "README.md"), "utf8"));
+    expect(readJson(join(altaOs, MARKER)).laid ?? {}).toEqual({});
+    const r = await alta("install", "./dev/rhythms", "--yes", "--server", srv.base);
+    expect(r.code, r.out + r.err).toBe(0);
+    expect(readme()).toBe("changed again");
+  });
+
   it("alta chart drop: Alta's chart is read again, and installing it puts its files back", async () => {
     const r = await alta("chart", "drop", ID);
     expect(r.code, r.err).toBe(0);

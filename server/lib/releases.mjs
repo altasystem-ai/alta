@@ -39,7 +39,7 @@ import { core } from "./core.mjs";
 import { dropChart, grantRepair, readPolicy } from "../charts/grants.mjs";
 import { catalogFolders, catalogFrom, replaceable } from "./catalog.mjs";
 import { digest, tree } from "./chart-tree.mjs";
-import { noteRevision } from "./module-files.mjs";
+import { noteRevision, unlayRemoved } from "./module-files.mjs";
 import { agentTexts as renderAgentTexts } from "./agent-texts.mjs";
 import { pathProblems, resolvePath } from "../exec/args.mjs";
 import { renderValues } from "./render-values.mjs";
@@ -1621,6 +1621,7 @@ export function forget(id, space) {
   const wishes = join(HOME, preferencesPathOf({ ...r, space: scope }));
   for (const [f, sub] of [[wishes, ""], [beforePathOf(wishes), "/before"]]) for (const x of [f, f.replace(/\.md$/, ".blocks")]) archivePath(x, archSub(id, scope) + sub);
   forgetPersonalized(id, scope);
+  if (scope === MACHINE) unlayRemoved(id);   // the engine's folder holds the version Alta OS carries again
   return { ok: true, chart: id, space: scope };
 }
 

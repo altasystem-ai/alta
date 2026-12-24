@@ -61,6 +61,18 @@ const carriedDigest = id => (existsSync(join(carried(id), "chart.json")) ? diges
 /** The digest of the version of a module the engine's folder holds. */
 const heldDigest = id => { const l = readJson(marker())?.laid?.[id]; return l ? l.digest : carriedDigest(id); };
 
+/** Moves these files of a module, those that are there, from the engine's folder to the archive. */
+function archiveFiles(id, paths) {
+  const from = join(engineRoot(), "modules", id), gone = paths.filter(p => existsSync(join(from, p)));
+  if (!gone.length) return;
+  const slot = archiveSlot(`alta-charts/${id}/files`);
+  for (const p of gone) {
+    const at = join(slot.dir, slot.stamp, p);
+    mkdirSync(dirname(at), { recursive: true, mode: 0o700 });
+    renameSync(join(from, p), at);
+  }
+}
+
 /** Puts the files of `folder` where the engine runs the module `id` from; nothing when they are there. */
 function lay(id, folder) {
   const want = digest(folder);
@@ -73,15 +85,7 @@ function lay(id, folder) {
   laid[id] = { digest: null, files: [...new Set([...before, ...names])] };
   save();
   const to = join(engineRoot(), "modules", id);
-  const gone = before.filter(p => !names.has(p) && existsSync(join(to, p)));
-  if (gone.length) {
-    const slot = archiveSlot(`alta-charts/${id}/files`);
-    for (const p of gone) {
-      const at = join(slot.dir, slot.stamp, p);
-      mkdirSync(dirname(at), { recursive: true, mode: 0o700 });
-      renameSync(join(to, p), at);
-    }
-  }
+  archiveFiles(id, before.filter(p => !names.has(p)));
   for (const f of files) write(join(to, f.path), f.bytes, f.mode || 0o644);
   // Back to the version the app carries: the app's updates write the folder again.
   if (want === carriedDigest(id)) delete laid[id]; else laid[id] = { digest: want, files: [...names] };
@@ -93,6 +97,28 @@ function lay(id, folder) {
 export function layModules(ids) {
   if (!layable()) return [];
   return [...withRequired(ids)].filter(([id, folder]) => lay(id, folder)).map(([id]) => id);
+}
+
+/** Is this module one an installed chart requires, directly or through another module? */
+function requiredByInstalled(id) {
+  const asked = instances().filter(x => x.id !== id).flatMap(x => (releaseChart(release(x.id, x.scope))?.requires?.charts ?? []).map(r => r.id));
+  return withRequired(asked).has(id);
+}
+
+/**
+ * After a module's removal: the engine's folder no longer holds the files of the version removed. The version the app
+ * carries is put back, so that the app's updates write it again; when the app carries none, the files go to the archive.
+ * A module an installed chart still requires keeps its files. Returns whether files changed.
+ */
+export function unlayRemoved(id) {
+  if (!layable() || release(id) || requiredByInstalled(id)) return false;
+  const m = readJson(marker()), held = m?.laid?.[id];
+  if (!held) return false;
+  if (carriedDigest(id)) return lay(id, carried(id));
+  archiveFiles(id, held.files);
+  const { [id]: _gone, ...laid } = m.laid;
+  write(marker(), JSON.stringify({ ...m, laid }, null, 2) + "\n", 0o644);
+  return true;
 }
 
 /**
