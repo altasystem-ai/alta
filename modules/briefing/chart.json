@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "briefing",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "kind": "module",
   "title": {
     "en": "Briefs",
@@ -1014,7 +1014,7 @@
           "en": "The day",
           "fr": "Le jour"
         },
-        "ask": "The weather of the place the inputs name, and the sunrise, from the inputs only.",
+        "ask": "Two or three short items on one line, with no note: the weather of the place the inputs name in a few words (degrees, rain), and today's sunrise. From the inputs only.",
         "max": 4
       },
       "intention": {
@@ -1032,7 +1032,7 @@
           "en": "The routine",
           "fr": "La routine"
         },
-        "ask": "The steps of the owner's own routine, in their order, in their words. None given: leave it out.",
+        "ask": "The steps of the owner's own routine, in their order, in their words, without their numbers; the parts of a step each on a line of their own (\\n). None given: leave it out.",
         "max": 14
       },
       "principles": {
@@ -1042,7 +1042,7 @@
           "fr": "À garder en tête"
         },
         "ask": "The mission and the principles the owner gave, in their words. None given: leave it out.",
-        "max": 8
+        "max": 20
       },
       "agenda": {
         "type": "timeline",
@@ -1090,12 +1090,12 @@
         "max": 8
       },
       "waiting": {
-        "type": "list",
+        "type": "checklist",
         "title": {
           "en": "Waiting",
           "fr": "En attente"
         },
-        "ask": "What waits for the owner's decision, or for someone else, and since when.",
+        "ask": "What waits for the owner's decision, or for someone else, and since when. Never what is already in the to-dos.",
         "max": 6
       },
       "systems": {
@@ -1220,7 +1220,10 @@
           "todo",
           "focus",
           "news",
-          "question",
+          {
+            "id": "question",
+            "page": true
+          },
           "journal"
         ]
       },
@@ -1234,7 +1237,10 @@
           "night",
           "tomorrow",
           "coach",
-          "scores",
+          {
+            "id": "scores",
+            "page": true
+          },
           "journal"
         ]
       }

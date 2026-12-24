@@ -84,8 +84,8 @@ interface OutputSection {
 ```ts
 interface OutputEdition {
   title: T2;
-  /** Its sections by default, in order. */
-  sections: string[];
+  /** Its sections by default, in order. `page`: a new page starts with that section, with a title or not. */
+  sections: (string | { id: string; page: true | T2 })[];
   /** Those the owner cannot leave out. */
   required?: string[];
   /** Absent: every rendering of the output. */

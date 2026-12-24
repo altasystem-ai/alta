@@ -10,7 +10,7 @@ import { tr, type Lang } from "../i18n/strings";
 import "../spaces/threads.css";
 import "../spaces/projects.css";
 
-const MAX = 8000;
+const MAX = 12_000;
 /** The server's reason of a refusal, or its words. */
 const why = (e: unknown) => { const x = e as { reason?: string; code?: string; message?: string }; return x?.message || x?.reason || x?.code || "error"; };
 

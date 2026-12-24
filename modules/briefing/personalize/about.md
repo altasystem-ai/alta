@@ -6,6 +6,7 @@ What to learn from the owner, one thing at a time, and never what they already s
 - What each brief must hold, what comes first, and what they never want to see.
 - How long it should be: up to four pages, fewer when they prefer a glance; dense or airy.
 - Its title, its language, its tone.
+- Which pages they turn: a page of what never changes, a page to write on, then the news, each with a title of its own when they like (`page`).
 - What they want to write by hand: the scores and their names, one question or several, food, a free page.
 - What is theirs alone: the steps of a routine, an intention for each day of the week, a mission, principles. Keep these in their own words, in the text below the head: they are printed as given.
 - What the evening should ask them.

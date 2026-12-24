@@ -55,6 +55,28 @@ class Rules(unittest.TestCase):
         self.assertEqual([s["title"] for s in editions["morning"]["sections"]], ["Today (fr)", "News (fr)", "To do (fr)"])
         self.assertEqual(editions["evening"]["renderings"], ["message"])
 
+    def test_pages(self):
+        out = {**OUTPUT, "editions": {"morning": {"title": T("Morning"), "sections": ["agenda", {"id": "news", "page": T("Papers")}, {"id": "todo", "page": True}]}}}
+        opened = lambda h: [s["page"] for s in O.resolve(out, h, "fr")[0]["morning"]["sections"]]  # noqa: E731
+        self.assertEqual(opened({}), [False, "Papers (fr)", True])
+        # The owner's list keeps the pages of the chart, until it opens one itself.
+        self.assertEqual(opened(head(sections=["todo", {"id": "news", "max": 2}])), [True, "Papers (fr)"])
+        self.assertEqual(opened(head(sections=["news", {"id": "todo", "page": "To do"}])), [False, "To do"])
+        self.assertIn("title of that page", self.bad(head(sections=[{"id": "todo", "page": ""}]))[0])
+        # A section with nothing in it leaves its page to the next one; a page with nothing in it is not there.
+        e = {"title": "M", "sections": [{"id": "a", "page": False}, {"id": "b", "page": "B"}, {"id": "c", "page": False}, {"id": "d", "page": True}]}
+        say = lambda *ids: O.sheets_html(e, [({"id": i, "type": "text", "title": i}, {"text": "x"}) for i in ids], "today")  # noqa: E731
+        self.assertEqual([len(x) - 1 for x in say("a", "b", "c", "d")], [1, 2, 1])
+        self.assertIn('<h1>B</h1>', say("a", "c")[1][0])
+        self.assertIn("<h1>M</h1>", say("c")[0][0]); self.assertEqual(len(say("a", "d")), 2); self.assertEqual(say("a", "d")[1][0], "")
+
+    def test_bold(self):
+        kept = [({"id": "a", "type": "list", "title": "A"}, {"items": [{"text": "**Ann** : 2 ** 3 <i>", "note": "to **do**"}]})]
+        page = O.block_html(*kept[0])
+        self.assertIn("<b>Ann</b> : 2 ** 3 &lt;i&gt;", page); self.assertIn("to <b>do</b>", page)
+        e = {"title": "M", "language": "en"}
+        self.assertIn("- *Ann* : 2 ** 3 <i> (to *do*)", O.message_text(e, kept, "today")); self.assertIn("Ann : 2 ** 3", O.speech_text(e, kept)); self.assertNotIn("**Ann", O.speech_text(e, kept))
+
     def test_choices(self):
         editions, problems = O.resolve(OUTPUT, head(title=" Mine ", language="de", maxPages=1, density="dense", renderings=["page"], sections=[
             {"id": "coin", "title": "Coin", "max": 2, "custom": {"type": "facts", "script": "coin"}}, {"id": "todo", "title": "Heute", "max": 3}]))
@@ -172,6 +194,11 @@ class Command(unittest.TestCase):
         self.assertIn("No sport.", self.get(self.kept)); self.assertIsNone(self.get(self.draft))
         self.assertEqual(self.run_("save", "brief", "-", stdin="Only words.")[0], 0)
         self.assertEqual(self.get(self.kept), "Only words.\n")
+        # Measured as it is kept: what is saved once can be saved again.
+        tight = "---\n" + json.dumps(head(sections=[{"id": "todo", "max": 2}, "agenda", "news"])) + "\n---\n"
+        self.put(self.draft, tight + "x" * (O.MAX_PREFERENCES - len(tight) - 1))
+        code, out = self.run_("save", "brief")
+        self.assertEqual(code, 1); self.assertIn("once it is kept", out)
 
     def test_a_program_is_tried_before_it_is_kept(self):
         for program, why in [("raise SystemExit('down')", "down"), ("print('hello')", "did not print JSON"), ("print('{\"text\": \"a\"}')", "it holds"),

@@ -1581,6 +1581,8 @@ each optional:
   9b). Checked by the engine, read by the engine only;
 - **plain words** below it: the tone, the subjects, what to leave out. Given to the model that does the work.
 
+The two together hold 12,000 characters at most, as they are kept.
+
 **The engine keeps it, not the agent.** The agent writes a draft in the file it is given. After each of its answers in that
 conversation, the engine looks for a draft, checks it, tries each new program once, and keeps it or not. It gives the agent the
 outcome in a turn of its own, which is not shown as words of the owner: what changes, or each thing to correct, and then
@@ -1641,7 +1643,8 @@ output?: {
   } }
   editions: { <id>: {                                1 to 8: morning, evening
     title:       Text
-    sections:    <section id>[]                      its sections by default, in order
+    sections:    (<section id> | { id, page })[]     its sections by default, in order. `page`: a new page starts there,
+                                                     true, or its title (Text, 40 characters at most)
     required?:   <section id>[]                      those the owner cannot leave out
     renderings?: a list among `renderings`           by default all of them
   } }
@@ -1655,7 +1658,8 @@ An automation that makes one of them names it: `"edition": "morning"`. Its messa
 do with the result, and nothing of the layout.
 
 **Block types** (closed). The data of a section is one of these; each may also hold `say`, the same thing as one would say
-it aloud. Each type has one renderer per rendering, in the engine.
+it aloud. In a text, `**a few words**` are bold; nothing else is markup. Each type has one renderer per rendering, in the
+engine.
 
 | `type` | What it holds |
 |---|---|
@@ -1681,7 +1685,8 @@ it aloud. Each type has one renderer per rendering, in the engine.
 ```
 
 Every key is optional; `title` names the edition (60 characters at most, one line), on what is made and in the answer of
-`make --json`; `sections` is the whole list, in order. A section the chart does not have is added with `custom`:
+`make --json`; `sections` is the whole list, in order. `page` on a section starts a new page there: `true`, or the title
+at its top. When the list has none, the pages start where the chart says. A section the chart does not have is added with `custom`:
 its `type`, and either `ask` (what it says, in 10 to 400 characters, written by the model like the others) or `script`.
 
 **A program for a section** (`script`) is a Python file the owner's agent writes, kept beside the preferences in
@@ -1692,8 +1697,10 @@ is saved. When it fails later, its section is left out of that run, the rest is 
 says `REPAIR` with the reason, for the agent to repair it. It belongs to the owner: a new version of the chart does not
 touch it.
 
-**A theme** may rely on this: each section is a `section` with the class `b-<type>` and its id in `data-section`; in a
-`lines` block, each question is `.asked` and the line under it `.rule`.
+**A theme** may rely on this: `body` holds the density as its class and the edition in `data-edition`. Each `.sheet` starts
+on a new page, with a title (`h1`) and the date (`.date`): the edition's on the first one, their own on the others when they have
+one. Each section is a `section` with the class `b-<type>` and its id in `data-section`; in a `lines` block, each question
+is `.asked` and the line under it `.rule`.
 
 **Making an edition.** The engine puts these two commands before the message of an automation that names an `edition`.
 

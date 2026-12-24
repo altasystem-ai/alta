@@ -29,8 +29,8 @@ export interface OutputSection {
 }
 export interface OutputEdition {
   title: T2;
-  /** Its sections by default, in order. */
-  sections: string[];
+  /** Its sections by default, in order. `page`: a new page starts with that section, with a title or not. */
+  sections: (string | { id: string; page: true | T2 })[];
   /** Those the owner cannot leave out. */
   required?: string[];
   /** Absent: every rendering of the output. */
@@ -66,6 +66,13 @@ const listOf = (x: unknown, of: readonly string[]) => Array.isArray(x) && x.leng
 
 /** The declaration of a chart, or null when it makes nothing of this kind. */
 export const outputOf = (c: { output?: unknown } | null | undefined): Output | null => (isObj(c?.output) ? c.output as unknown as Output : null);
+
+/** The ids of the sections of an edition, or null when the list does not hold. */
+function idsOf(x: unknown): string[] | null {
+  if (!Array.isArray(x)) return null;
+  const out = x.map(s => (typeof s === "string" ? s : isObj(s) && typeof s.id === "string" && Object.keys(s).every(k => k === "id" || k === "page") && (s.page === true || isText(s.page) && Object.values(s.page as T2).every(t => t.length <= 40)) ? s.id : null));
+  return out.includes(null) ? null : out as string[];
+}
 
 /** What is wrong with `output` and with each automation's `edition` (rule `chart.output`). `files`: the chart's own. */
 export function outputProblems(c: { kind?: unknown; output?: unknown; automations?: unknown; agents?: unknown }, files?: Record<string, { text?: string }>, project = false): { field: string; msg: string }[] {
@@ -125,8 +132,9 @@ export function outputProblems(c: { kind?: unknown; output?: unknown; automation
     if (!isObj(e)) { say(at, "{ title, sections, required?, renderings? }"); continue; }
     known(e, OUTPUT_KEYS.outputEdition, at);
     if (!isText(e.title)) say(`${at}.title`, "{ en, fr }, 60 characters at most");
-    if (!listOf(e.sections, ids)) say(`${at}.sections`, "a list of ids of `output.sections`, each once");
-    else if (e.required !== undefined && !listOf(e.required, e.sections as string[])) say(`${at}.required`, "a list of sections of this edition");
+    const listed = idsOf(e.sections);
+    if (!listed || !listOf(listed, ids)) say(`${at}.sections`, "a list of ids of `output.sections`, each once; `{ id, page }` where a new page starts, `page` being true or its title { en, fr } of 40 characters at most");
+    else if (e.required !== undefined && !listOf(e.required, listed)) say(`${at}.required`, "a list of sections of this edition");
     if (e.renderings !== undefined && !listOf(e.renderings, renderings)) say(`${at}.renderings`, "a list among `output.renderings`");
   }
 

@@ -119,7 +119,7 @@ alta repo search brief
 
 ```text [Output]
 CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
-briefing                 0.6.0      module      cloud           modules        A brief written by the main agent, morning and evening: a page on the tablet, and the same brief read aloud when it is wanted.
+briefing                 0.7.0      module      cloud           modules        A brief written by the main agent, morning and evening: a page on the tablet, and the same brief read aloud when it is wanted.
 people-digest            0.3.1      module      cloud           modules        A daily private digest of close ones: WhatsApp history, and what they post on Facebook, Instagram and X, read in the browser, for the morning brief.
 ```
 

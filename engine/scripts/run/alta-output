@@ -167,13 +167,14 @@ def show(c, as_json, by_alta):
             print(f"  {sid}: {O.words(d.get('title'), c.language)}" + (f", {d.get('max', O.MAX_ITEMS)}" if d["type"] in O.ITEM else ""))
         first = next(iter(o["editions"]))
         offered, needed = o["editions"][first]["sections"], o["editions"][first].get("required", [])
-        some = [s for i, s in enumerate(offered) if i < 2 or s in needed]
+        some = [s for i, s in enumerate(s["id"] if isinstance(s, dict) else s for s in offered) if i < 2 or s in needed]
         example = {"editions": {first: {"sections": some + ([{"id": "quote", "title": "Quote", "custom": {"type": "text", "ask": "One short quote about patience, with its author."}}] if rule["max"] and "text" in rule["types"] else [])}}}
         print(f"\nTo change it, write the whole draft to {c.draft}. It has two parts, each optional:"
               "\n1. between two lines `---`, a JSON object: what is chosen. Only the editions and the keys that change:"
               f"\n     title (its name, {O.NAME_MAX} characters at most), language (en, fr, ...), renderings ({', '.join(o['renderings'])})"
               + (f", maxPages (1 to {page.get('maxPages', 1)}), density ({', '.join(page.get('density') or O.DENSITIES[:1])})" if "page" in o["renderings"] else "") + ","
-              "\n     sections: the whole list, in order: the id of a section, or {\"id\", \"title\"?, \"max\"?} to rename or shorten it"
+              "\n     sections: the whole list, in order: the id of a section, or {\"id\", \"title\"?, \"max\"?, \"page\"?} to rename or shorten it"
+              + ("; page: true starts a new page with that section, a text starts it with that title. With none in the list, the pages start where the chart says" if "page" in o["renderings"] else "") +
               "\n2. below it, plain words: the tone, the subjects, what to leave out. Whoever writes it reads them each time.")
         if rule["max"]:
             print(f"A section the chart does not have ({rule['max']} at most): {{\"id\", \"title\", \"custom\": {{\"type\", \"ask\"}}}}, type one of {', '.join(rule['types'])}, ask = what it says, in words."
@@ -241,11 +242,12 @@ def save(c, draft):
         return 1
     if not raw.strip():
         return refuse([f"there is no draft in {where}: write it there first" if draft != "-" else "nothing was given"])
-    if len(raw) > O.MAX_PREFERENCES:
-        return refuse([f"{len(raw)} characters, {O.MAX_PREFERENCES} at most"])
     head, text, bad = O.split(raw)
     if bad:
         return refuse([bad])
+    size = len(O.join(head, text))   # as it is kept: what is accepted once is accepted again
+    if size > O.MAX_PREFERENCES:
+        return refuse([f"{size} characters once it is kept, {O.MAX_PREFERENCES} at most"])
     if head and not c.output:
         return refuse(["this chart takes plain words only: no head between `---` lines"])
     editions, problems = O.resolve(c.output, head, c.language) if c.output else ({}, [])
@@ -295,7 +297,7 @@ def start(c, name):
     print(f"{e['title']}, {day_words(c.today(), e['language'])}. Write it in the language `{e['language']}`.")
     if c.text:
         print(f"\nWhat the owner asked for, which comes before anything said elsewhere:\n{c.text}")
-    print("\nWrite the content only, no layout. The sections, each with what it holds:")
+    print("\nWrite the content only, no layout; **a few words** in a text may be bold. The sections, each with what it holds:")
     for s in e["sections"]:
         if s["script"]:
             continue

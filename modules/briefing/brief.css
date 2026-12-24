@@ -1,51 +1,128 @@
-/* The theme of the briefs, after Alta's own style: two columns like a newspaper, and pages to write on by hand. */
-@page { margin: 12mm 11mm; }
-body { columns: 2; column-gap: 6mm; font-size: 10pt; hyphens: auto; }
-body.dense { font-size: 9pt; }
-h1, .date, .cut, .b-facts, .b-lines, .b-callout, [data-section="recap"], [data-section="tomorrow"],
-[data-section="routine"], [data-section="principles"], [data-section="sources"] { column-span: all; }
-/* A section stays whole in its column; the news, alone at the foot of the page, take both. */
-section { break-inside: avoid; }
-section:not(.b-callout) { margin-bottom: 0; padding-bottom: 4mm; }
-[data-section="news"] { break-inside: auto; }
-.b-callout { margin-right: 0.4mm; }
-h1 { font-size: 20pt; font-weight: normal; }
-.date { border-bottom: 0.5mm solid #111; padding-bottom: 1.5mm; }
-.b-facts ul { display: flex; flex-wrap: wrap; gap: 0 6mm; }
-.b-facts li { flex: 1 1 45mm; }
+/* The theme of the briefs, after Alta's own style. Three kinds of pages: what is read once and what is written by hand,
+   in a plain letter with a blue line under each title; the news of the day, like a newspaper, on two columns; the evening,
+   larger. */
+@page { margin: 14mm; }
+body { font: 10pt/1.35 Helvetica, Arial, sans-serif; color: #171916; hyphens: manual; }
+body.dense { font-size: 9pt; line-height: 1.17; }
+section, body.dense section { margin: 0; padding: 0 0 3mm; }
+body.dense section { padding-bottom: 1.8mm; }
+li, body.dense li { margin-bottom: 0.5mm; }
+h1 { font-size: 15pt; }
+.date { margin: 0.5mm 0 1.5mm; color: #595d55; }
+.date::first-letter { text-transform: uppercase; }
+h2 { font-size: 11pt; line-height: 1.2; border-bottom: 0.26mm solid #3454f5; padding-bottom: 0.5mm; margin-bottom: 1mm; }
+.note { color: #444; }
+.flag { color: #f65c35; }
+.b-list li::before { content: "•"; }
+.box { width: 2.8mm; height: 2.8mm; border-width: 0.26mm; margin-top: 0.5mm; }
+
+/* A framed sentence: its title, then the words, on the same line. */
+.b-callout, body.dense .b-callout { border-width: 0.26mm; padding: 1.6mm 2.2mm; margin: 0 0.3mm 2.4mm 0; }
+.b-callout h2, .b-callout p { display: inline; font-size: inherit; }
+/* The averages and the sources: one line, in small. */
+[data-section="averages"], [data-section="sources"] { color: #595d55; }
+[data-section="averages"] { font-style: italic; }
+[data-section="sources"] { font-size: 7pt; }
+[data-section="averages"].b-facts :is(h2, ul, li), [data-section="sources"] :is(h2, p) { display: inline; font-size: inherit !important; border: 0; }
+[data-section="averages"] li { margin-right: 3mm; }
+[data-section="averages"] .label::after { content: " "; }
+[data-section="averages"] .value, .date + [data-section="weather"] .value { font-weight: normal; }
+:is(.b-callout, [data-section="averages"], [data-section="sources"]) h2::after { content: ": "; }
+html[lang^="fr"] :is(.b-callout, [data-section="averages"], [data-section="sources"]) h2::after { content: " : "; }
+
+.b-facts ul { display: flex; flex-wrap: wrap; gap: 0 4mm; }
+.b-facts li { flex: 0 1 auto; gap: 1mm; }
 .b-facts .label { width: auto; }
-.b-lines h2 { border-bottom-width: 0.5mm; }
+.date + [data-section="weather"] h2 { display: none; }
 
-/* What is written by hand has its own page: its first section opens it. */
-[data-section="question"], [data-section="scores"], [data-section="journal"] { break-before: page; }
-[data-section="question"] ~ [data-section="scores"], [data-section="question"] ~ [data-section="journal"],
-[data-section="scores"] ~ [data-section="question"], [data-section="scores"] ~ [data-section="journal"],
-[data-section="journal"] ~ [data-section="question"], [data-section="journal"] ~ [data-section="scores"] { break-before: auto; }
+/* The steps of the routine are numbered; the parts of a step stand under it. The principles are on two columns. */
+[data-section="routine"] ul { counter-reset: step; }
+[data-section="routine"] li, body.dense [data-section="routine"] li { counter-increment: step; margin-bottom: 0; gap: 1mm; }
+[data-section="routine"] .body { white-space: pre-line; }
+[data-section="routine"] .box { width: 4.4mm; height: auto; border: 0; margin: 0; text-align: right; }
+[data-section="routine"] .box::before { content: counter(step) "."; }
+[data-section="principles"] ul { columns: 2; column-gap: 4mm; font-size: 0.89em; line-height: 1.13; }
+[data-section="principles"] li, body.dense [data-section="principles"] li { gap: 1.2mm; margin-bottom: 0; }
+[data-section="intention"] p { white-space: pre-line; }
 
-/* What follows it starts a page. */
-[data-section="journal"] + section { break-before: page; }
-
-/* Yes or no. */
-[data-section="night"] .asked { display: flex; gap: 4mm; align-items: baseline; margin-bottom: 2mm; }
-[data-section="night"] .rule { display: none; }
-[data-section="night"] .asked::after { content: "☐ yes   ☐ no"; white-space: pre; margin-left: auto; }
-html[lang^="fr"] [data-section="night"] .asked::after { content: "☐ oui   ☐ non"; }
-
-/* A score out of 10, three on a line. */
-[data-section="scores"] { overflow: hidden; }
-[data-section="scores"] .asked { float: left; width: 33.3%; display: flex; align-items: baseline; margin: 2mm 0; padding-right: 4mm; }
-[data-section="scores"] .rule { flex: 1; height: 7mm; margin: 0 1mm; }
-[data-section="scores"] .asked::after { content: "/10"; color: #555; }
-
-/* Food: a short label, then the line. */
-[data-section="nutrition"] .asked { display: flex; align-items: baseline; }
-[data-section="nutrition"] .rule { flex: 1; margin-left: 2mm; }
-
-/* A ruled page. */
-[data-section="journal"] .rule {
-  height: 126mm; border: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact;
-  background: repeating-linear-gradient(transparent 0 8.6mm, #aaa 8.6mm 9mm);
+/* The news of the day: a newspaper. */
+.sheet:has([data-section="agenda"], [data-section="mails"], [data-section="news"]) {
+  columns: 2; column-gap: 4.2mm; column-rule: 0.26mm solid #888; font: 9.6pt/1.27 Georgia, "Times New Roman", serif;
 }
-[data-section="scores"] ~ [data-section="journal"] .rule { height: 117mm; }
-[data-section="question"] ~ [data-section="scores"] ~ [data-section="journal"] .rule { height: 99mm; }
-[data-section="question"] ~ [data-section="scores"] ~ [data-section="averages"] ~ [data-section="journal"] .rule { height: 72mm; }
+.dense .sheet:has([data-section="agenda"], [data-section="mails"], [data-section="news"]) { font-size: 8.6pt; line-height: 1.21; }
+.sheet:has([data-section="agenda"], [data-section="mails"], [data-section="news"]) {
+  h1, .date, .cut, .b-callout, .b-lines, [data-section="weather"], [data-section="routine"], [data-section="principles"],
+  [data-section="recap"], [data-section="sources"] { column-span: all; }
+  h1 { font-size: 21pt; text-align: center; letter-spacing: 0.5pt; }
+  .date { font-size: 7.5pt; text-align: center; font-variant: small-caps; letter-spacing: 0.8pt; color: inherit;
+    border: double #171916; border-width: 0.8mm 0; padding: 0.5mm 0; margin: 1mm 0 2mm; }
+  h2 { font-size: 10pt; font-variant: small-caps; letter-spacing: 0.4pt; border-color: #171916; }
+  .b-callout { margin-top: 1mm; }
+  :is(.b-callout, [data-section="sources"]) h2 { font-variant: normal; letter-spacing: 0; font-size: inherit; }
+  [data-section="mails"] .body, [data-section="news"] .body, [data-section="people"] .body { font-weight: bold; }
+  .note { font-weight: normal; font-size: 1em; }
+  [data-section="mails"] .note { color: inherit; }
+  [data-section="news"] .note { font-style: italic; }
+  .b-list li::before { content: none; }
+  [data-section="systems"] li { flex: 0 0 100%; display: block; }
+  [data-section="systems"] .label { color: inherit; font-weight: bold; }
+  [data-section="systems"] .label::after { content: ": "; }
+  [data-section="systems"] .value { font-weight: normal; }
+}
+
+html[lang^="fr"] .sheet:has([data-section="agenda"], [data-section="mails"], [data-section="news"]) [data-section="systems"] .label::after { content: " : "; }
+
+/* The evening. */
+[data-edition="evening"] { font-size: 11pt; line-height: 1.42; }
+[data-edition="evening"].dense { font-size: 9.6pt; line-height: 1.3; }
+[data-edition="evening"] h1 { font-size: 18pt; }
+[data-edition="evening"] h2 { font-size: 12.5pt; }
+[data-edition="evening"] .b-callout h2 { font-size: inherit; }
+[data-edition="evening"] [data-section="sources"] { font-size: 8pt; }
+
+/* A page with a journal is a page to write on: the journal takes all that the rest leaves of it. */
+.sheet:has([data-section="journal"]) { display: flex; flex-direction: column; min-height: 181mm; }
+[data-section="journal"] { flex: 1 0 60mm; display: flex; flex-direction: column; padding: 0 !important; }
+[data-section="journal"] .asked { flex: 1; display: flex; flex-direction: column; margin: 0; font-style: italic; color: #595d55; }
+[data-section="journal"] .rule {
+  flex: 1; height: auto; border: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  background: repeating-linear-gradient(transparent 0 7.5mm, #b9bdb5 7.5mm 7.85mm, transparent 7.85mm 8mm);
+}
+
+/* The question of the day is answered in the journal, when there is one under it; the scores follow it with no title. */
+[data-section="question"]:has(~ [data-section="journal"]) .rule { display: none; }
+[data-section="question"]:has(~ [data-section="journal"]) .asked { margin-bottom: 0; }
+[data-section="question"] + [data-section="scores"] h2 { display: none; }
+
+/* Yes or no, then a line to say more. */
+[data-section="night"] { counter-reset: night; }
+[data-section="night"] .asked { counter-increment: night; position: relative; padding-left: 6mm; margin-bottom: 3mm; }
+[data-section="night"] .asked::before { content: counter(night) "."; position: absolute; left: 0; }
+[data-section="night"] .rule { height: auto; border: 0; margin-top: 1.5mm; }
+[data-section="night"] .rule::before { content: "☐ yes   ☐ no   → ________________"; white-space: pre; }
+html[lang^="fr"] [data-section="night"] .rule::before { content: "☐ oui   ☐ non   → ________________"; }
+
+/* The scores, large, one after the other. */
+[data-section="scores"] .asked { display: inline-flex; align-items: baseline; font-size: 13pt; line-height: 9mm; margin: 0 5mm 0 0; }
+[data-section="scores"] .rule { width: 9mm; height: 6mm; margin: 0 1mm 0 1.5mm; border-bottom: 0.26mm solid #171916; }
+[data-section="scores"] .asked::after { content: "/10"; font-weight: bold; }
+
+/* Food: boxes to tick, on a line. */
+[data-section="nutrition"] .asked { display: inline-flex; flex-direction: row-reverse; align-items: center; gap: 1.5mm; margin: 0 5mm 1mm 0; }
+[data-section="nutrition"] .rule { width: 2.8mm; height: 2.8mm; border: 0.26mm solid #171916; }
+
+/* The evening, closer to a page of a notebook: a text after the day is its last line; a question after those of the night
+   is a line to fill; the food and the list after it are a name, then boxes. */
+[data-edition="evening"] {
+  :is([data-section="recap"] + .b-text, [data-section="nutrition"], [data-section="nutrition"] + .b-checklist) h2 { display: inline; border: 0; font-size: inherit; font-weight: normal; }
+  :is([data-section="recap"] + .b-text, [data-section="nutrition"], [data-section="nutrition"] + .b-checklist) h2::after { content: ": "; }
+  [data-section="recap"] + .b-text { font-style: italic; color: #595d55; }
+  [data-section="recap"] + .b-text p { display: inline; }
+  [data-section="night"] + .b-lines h2 { display: none; }
+  [data-section="night"] + .b-lines .asked { display: flex; align-items: baseline; gap: 1.5mm; margin: 0; }
+  [data-section="night"] + .b-lines .rule { flex: 1; height: 5mm; border-bottom: 0.26mm solid #171916; }
+  [data-section="nutrition"] + .b-checklist :is(ul, li) { display: inline; }
+  [data-section="nutrition"] + .b-checklist li { margin-right: 5mm; }
+  [data-section="nutrition"] + .b-checklist .box { display: inline-block; margin: 0 1.5mm 0 0; vertical-align: -0.3mm; }
+}
+html[lang^="fr"] [data-edition="evening"] :is([data-section="recap"] + .b-text, [data-section="nutrition"], [data-section="nutrition"] + .b-checklist) h2::after { content: " : "; }

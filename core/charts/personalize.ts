@@ -16,7 +16,7 @@ export const PERSONALIZE_KEYS = ["$comment", "about", "agent"] as const;
 /** The most characters of the `about` file. */
 export const MAX_ABOUT = 4000;
 /** The most characters of a chart's preferences. */
-export const MAX_PREFERENCES = 8000;
+export const MAX_PREFERENCES = 12_000;
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
 

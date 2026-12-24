@@ -214,7 +214,7 @@ describe("one installed on the fake runtime", () => {
       expect(first.editions[0].sections.map((x: any) => x.id)).toEqual(["reads", "idea"]);
       expect((await call("POST", at, { id: "reading-digest", text: "No sport.\n" })).body).toMatchObject({ text: "No sport.", path: "~/.local/share/alta/preferences/reading-digest.md" });
       expect(readFileSync(FILE, "utf8")).toBe("No sport.\n");
-      expect((await call("POST", at, { id: "reading-digest", text: "x".repeat(9000) })).status).toBe(400);
+      expect((await call("POST", at, { id: "reading-digest", text: "x".repeat(13_000) })).status).toBe(400);
       const head = '---\n{"editions": {"daily": {"sections": ["idea", {"id": "reads", "max": 2}]}}}\n---';
       writeFileSync(FILE, `${head}\nNo sport.\n`);
       const kept = (await call("POST", at, { id: "reading-digest", text: "More science." })).body;
