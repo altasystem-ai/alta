@@ -278,7 +278,7 @@ export class AltaChartCatalog extends AltaElement {
       else if (v.tab === "updates") {
         foot = this.node(`card-update:${c.id}`, "span", "update");
         this.data("update", c.update ?? "due", foot);
-        this.text(foot, this.t(c.update === "pinned" ? "charts.update.pinned" : "charts.update.due", { from: c.installed ?? "", to: c.version ?? "" }));
+        this.text(foot, this.t(`charts.update.${c.update ?? "due"}`, { from: c.installed ?? "", to: c.version ?? "" }));
       } else if (v.tab === "added") {
         const m = state.get(c.id);
         foot = this.node(`card-state:${c.id}`, "span", "mac-word");

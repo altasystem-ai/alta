@@ -140,6 +140,7 @@ export function InstancePage({ lang, source, space, system, example, chart, inst
               </>
             )}
           </Section>
+          {!example && instance && listed?.update && listed.update !== "pinned" && <p className="instance-small"><a data-update={listed.update} href={chartsHash({ chart, act: "update", space: space.id })}>{t(lang, "update", { to: listed.version })}</a></p>}
           {!example && instance && <p className="instance-small"><a data-remove={chart} href={chartsHash({ chart, act: "remove", space: space.id })}>{t(lang, "remove")}</a></p>}
         </div>
       </div>

@@ -887,11 +887,11 @@ chart is the first listed, not added, addable chart with a `why`. A card of Disc
 already connected, dashed when connected while adding the chart), else in one grey line why this machine cannot take
 it (`off`, the server's sentence), else what it connects, its size or the service it goes through; a legend under the
 cards says what the chips mean. A card of Added says its state, one of Updates the versions and whether the update
-waits for the next automatic one or its automatic updates are off. An announced chart (`status: "soon"`) is dashed and
+waits for the next automatic one, waits for an agreement (it asks for more) or its automatic updates are off. An announced chart (`status: "soon"`) is dashed and
 cannot be added. Icons are read with the token (`SystemSource.file`) and shown from a blob.
 
 **States.** Host: `loading | ready | error`, `data-tab`. `card`: `data-soon`, `data-off`; `line`: `data-line="off |
-signins | size | service | local"`; `chip`: `data-connected`; `update`: `data-update="due | pinned"`; `mac-word`:
+signins | size | service | local"`; `chip`: `data-connected`; `update`: `data-update="due | asks | pinned"`; `mac-word`:
 `data-health`.
 
 **Events.** `alta-chart-add` `{ chart }` (the big card's button, an addable card), `alta-chart-open` `{ chart }` (a
@@ -930,11 +930,14 @@ names each required chart with its state; "Lately" lists the revisions (`GET /ap
 the guard made, newest first ("Updated by itself" for an upgrade the automatic updates made). "Version" has the
 automatic-updates switch: on unless the release is pinned; while it is on, the server upgrades the chart when the
 catalog has a newer version, with its values and bindings (`updateDueCharts`, every six hours with `--allow-install`).
+A newer version is a row of its own ("Available"): how it comes, and "Update", which updates now; a version that asks for
+more than the one installed only comes this way. No button while the updates are off. While the server runs the steps of the update (`driven`), the state says so.
 
 **States.** Host: `empty | ready`. `state`, `row-words`: `data-health`; `late`: `data-kind="install | upgrade |
-change | rollback | repair"`.
+change | rollback | repair"`; `row`: `data-update="due | asks | pinned"`.
 
-**Events.** `alta-chart-change` `{ chart, need }` or `{ chart, value }`, `alta-chart-updates` `{ chart, on }` (the
+**Events.** `alta-chart-change` `{ chart, need }` or `{ chart, value }`, `alta-chart-update` `{ chart }` (the page shows
+what the new version asks for, `chartUpdatePlan`, then updates, `chartUpdate`), `alta-chart-updates` `{ chart, on }` (the
 page unpins or pins the release, `chartUpdates`), `alta-chart-remove` `{ chart }`. The page plays
 the change (the need's step; for a value, a new revision of the release with the value changed, `valueEditOf` and
 `valuesWith`, then its install quest) and the removal (the chart's remove quest).

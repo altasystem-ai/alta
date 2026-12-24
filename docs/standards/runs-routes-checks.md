@@ -713,8 +713,9 @@ same plan and agrees with `alta system bind <kind> <provider>` (`--yes` agrees w
 `GET /api/charts` (`server/routes/charts.mjs`, `catalog` in `server/lib/releases.mjs`) lists the charts this server
 can offer: `{ charts: [{ id, version, kind, title, summary, origin, price, installable, installed?, removing?, values,
 needs?, agents, views?, viewFlows?, listed, connects?, uses, update? }] }`. `update` says that the catalog has a newer version
-than the one installed: `due` until the next automatic update takes it, `pinned` while the release's automatic
-updates are off. `listed` says whether a store shows the chart as a card: never
+than the one installed: `due` until the next automatic update takes it, `asks` when it asks for more than was agreed to (it waits for the
+owner's update, [alta-chart-0.1](alta-chart-0.1.md) §14), `pinned` while the release's automatic
+updates are off. `driven: true` while the server runs the steps of its new revision (`POST /api/charts/drive`). `listed` says whether a store shows the chart as a card: never
 a connector, which carries `connects` ([alta-chart-0.1](alta-chart-0.1.md) §3c); `uses` is what the chart uses on this
 machine, each need with its provider and each connector chart it requires, with `connected` (alta-chart §3c, `usesOf`). `views` is the tabs the page of an instance shows beside its common tab
 ([alta-os-extension-0.1](alta-os-extension-0.1.md) §3): those of the installed release's kept chart.json when the

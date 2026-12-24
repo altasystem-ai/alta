@@ -49,14 +49,14 @@ export const setupHash = (chart: string, step?: string, space?: string): string 
 
 /**
  * What `#charts…` opens: the catalog (`#charts`), the page of a chart added (`#charts/<chart>`), or the drawer that adds
- * one (`#charts/<chart>/add`), or its removal (`#charts/<chart>/remove`: its remove quest, step by step). The removal
- * and the change of a value of an instance of a space name that space: `#charts/<chart>/remove?space=<space>`,
+ * one (`#charts/<chart>/add`), its update to the catalog's version (`#charts/<chart>/update`), or its removal
+ * (`#charts/<chart>/remove`: its remove quest, step by step). The update, the removal and the change of a value of an instance of a space name that space: `#charts/<chart>/remove?space=<space>`,
  * `#charts/<chart>/change/<value>?space=<space>` (alta-spaces-0.1 §7: every chart route takes `space`).
  */
 /** `tab`: the catalog's tab (`#charts?tab=added`, `#charts?tab=updates`; none: Discover). */
-export interface ChartsRoute { chart?: string; act?: "add" | "remove" | "change"; value?: string; space?: string; tab?: "added" | "updates" }
+export interface ChartsRoute { chart?: string; act?: "add" | "remove" | "update" | "change"; value?: string; space?: string; tab?: "added" | "updates" }
 const CHARTS_TAB = /^#charts\/?\?tab=(added|updates|discover)$/;
-const CHARTS = /^#charts(?:\/([a-z0-9][a-z0-9-]{0,63})(?:\/(add|(remove|change\/([a-z0-9][a-z0-9-]{0,63}))(?:\?space=([a-z][a-z0-9-]{1,31}))?))?)?\/?$/;
+const CHARTS = /^#charts(?:\/([a-z0-9][a-z0-9-]{0,63})(?:\/(add|(remove|update|change\/([a-z0-9][a-z0-9-]{0,63}))(?:\?space=([a-z][a-z0-9-]{1,31}))?))?)?\/?$/;
 export function chartsRouteOf(hash: string): ChartsRoute {
   const tab = CHARTS_TAB.exec(hash)?.[1];
   if (tab) return tab === "discover" ? {} : { tab: tab as "added" | "updates" };
@@ -64,10 +64,10 @@ export function chartsRouteOf(hash: string): ChartsRoute {
   if (!m?.[1]) return {};
   const space = m[5] ? { space: m[5] } : {};
   if (m[4]) return { chart: m[1], act: "change", value: m[4], ...space };
-  return { chart: m[1], ...(m[2] ? { act: (m[3] ?? m[2]) as "add" | "remove" } : {}), ...space };
+  return { chart: m[1], ...(m[2] ? { act: (m[3] ?? m[2]) as "add" | "remove" | "update" } : {}), ...space };
 }
 export const chartsHash = (r: ChartsRoute) =>
-  (!r.chart && r.tab ? `#charts?tab=${r.tab}` : r.chart ? `#charts/${r.chart}${r.act === "change" && r.value ? `/change/${r.value}` : r.act && r.act !== "change" ? `/${r.act}` : ""}${r.space && (r.act === "remove" || (r.act === "change" && r.value)) ? `?space=${r.space}` : ""}` : "#charts");
+  (!r.chart && r.tab ? `#charts?tab=${r.tab}` : r.chart ? `#charts/${r.chart}${r.act === "change" && r.value ? `/change/${r.value}` : r.act && r.act !== "change" ? `/${r.act}` : ""}${r.space && (r.act === "remove" || r.act === "update" || (r.act === "change" && r.value)) ? `?space=${r.space}` : ""}` : "#charts");
 
 /** What `#flows…` opens: the list (no flow), a flow on a tab, or a run on a tab with maybe one instance open. */
 export interface FlowsRoute { flow?: string; run?: string; tab: "runs" | "graph" | "engine"; key?: string }

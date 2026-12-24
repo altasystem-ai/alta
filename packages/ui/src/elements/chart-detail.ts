@@ -2,7 +2,7 @@
 // system document's, alta.system/1), its settings as its release keeps them (a need's provider or a value can be
 // changed: the page asks, then plays it), what came with it and how each one is, what happened lately (its
 // revisions, the repairs the guard made), its version and whether it updates itself, and the way to remove it. It runs nothing: changing a
-// provider, turning its updates on or off, removing the chart or opening another one are events for the page.
+// provider, updating it, turning its updates on or off, removing the chart or opening another one are events for the page.
 //
 //   el.detail = chartDetailOf(row, doc, history, catalog)
 //   el.source = source       reads the chart's icon
@@ -41,8 +41,8 @@ export class AltaChartDetail extends AltaElement {
     const words = this.node("head-words", "div", "head-words");
     const h = this.node("title", "h1", "title"); this.text(h, name);
     const state = this.node("state", "p", "state");
-    this.data("health", d.health ?? null, state);
-    this.text(state, d.health ? statusWord("health", d.health, this.langOf) : this.t("charts.detail.unread"));
+    this.data("health", d.driven ? "progressing" : d.health ?? null, state);
+    this.text(state, d.driven ? this.t("charts.detail.driven") : d.health ? statusWord("health", d.health, this.langOf) : this.t("charts.detail.unread"));
     const sum = d.summary ? this.node("summary", "p", "summary") : null;
     if (sum) this.text(sum, this.say(d.summary));
     this.kids(words, [h, state, sum]);
@@ -142,6 +142,15 @@ export class AltaChartDetail extends AltaElement {
     return s;
   }
 
+  /** A newer version of the catalog: how it comes, and the button that updates now (not while its updates are off). */
+  private newer(chart: string, u: NonNullable<ChartDetail["update"]>): HTMLElement {
+    const go = u.how === "pinned" ? null : this.button("update", "update-now", () => this.emit("alta-chart-update", { chart }));
+    if (go) this.text(go, this.t("charts.detail.update"));
+    const r = this.row("newer", this.t("charts.detail.newer"), this.t(`charts.detail.newer.${u.how}`, { to: u.version }), go);
+    this.data("update", u.how, r);
+    return r;
+  }
+
   private version(d: ChartDetail): HTMLElement {
     // Automatic updates: on unless the release is pinned; the switch asks the page to turn them on or off.
     const on = !d.pinned;
@@ -149,6 +158,7 @@ export class AltaChartDetail extends AltaElement {
     this.attr(sw, "role", "switch"); this.attr(sw, "aria-checked", String(on)); this.attr(sw, "aria-label", this.t("charts.detail.updates"));
     const rows = [
       this.row("updates", this.t("charts.detail.updates"), this.t(on ? "charts.detail.updatesOn" : "charts.detail.updatesOff"), sw),
+      ...(d.update ? [this.newer(d.id, d.update)] : []),
       ...(d.version ? [this.row("version", this.t("charts.detail.installed"), d.version)] : []),
     ];
     const s = this.section("version", "charts.detail.version", rows);

@@ -38,7 +38,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 | `data-tab` | l'élément | `discover`, `added`, `updates` |
 | `data-tab` | `tab` | `discover`, `added`, `updates` |
 | `data-connected` | `chip` | présent ou absent |
-| `data-update` | `update` | `due`, `pinned` |
+| `data-update` | `update` | `due`, `asks`, `pinned` |
 
 ## Événements
 

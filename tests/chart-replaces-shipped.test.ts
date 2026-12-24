@@ -2,8 +2,9 @@
 // folder (`alta install|upgrade <folder>`), and from the registry (an index signed with Alta's key). The server runs as
 // in the Mac app (--packaged): the engine runs a module from its copy in ~/alta_system/alta-os, whose files must be the
 // ones of the version installed. Another author's repository never takes an id of Alta's. Temporary home, the fakes.
+import { execFileSync } from "node:child_process";
 import { generateKeyPairSync, sign } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,7 +13,8 @@ import { envelopeOf, indexStatement } from "../core/charts/attest";
 import { pickPlace, type ChartPlace } from "../core/charts/catalog";
 import { sha256 } from "../packages/sdk/src/index";
 import { packDir } from "../packages/sdk/src/node";
-import { ensureAltaOs, MARKER } from "../server/lib/alta-os.mjs";
+import { engineCommands, ensureAltaOs, MARKER } from "../server/lib/alta-os.mjs";
+import { digest } from "../server/lib/chart-tree.mjs";
 import { main } from "../tools/cli/src/main";
 import { calls, launchServer, sandboxEnv, type Running } from "./helpers/server";
 
@@ -243,5 +245,39 @@ describe("a module Alta OS carries, on the Mac app's server", { timeout: 60_000 
     expect(release().version).toBe(SHIPPED);
     expect(readFileSync(join(engineCopy, "README.md"), "utf8")).toBe(readFileSync(join(ROOT, "modules", ID, "README.md"), "utf8"));
     expect(applies()).toBe(n + 1);
+  });
+
+  it("a new app over an older installed version: the engine keeps the files installed, and gets the new commands", async () => {
+    await srv.stop();
+    // The version installed is one an earlier app carried; the copy now holds the files of today's app.
+    const old = version("old", "0.0.9"), rel = join(home, ".local/state/alta/charts", ID, "release.json"), kept = join(home, ".local/share/alta/charts/.versions", ID, "0.0.9");
+    cpSync(old, kept, { recursive: true });
+    writeFileSync(rel, JSON.stringify({ ...release(), version: "0.0.9", digest: digest(kept), kept, folder: join(ROOT, "modules", ID) }));
+    const { laid: _, ...m } = readJson(join(altaOs, MARKER));
+    writeFileSync(join(altaOs, MARKER), JSON.stringify({ ...m, files: "another app" }));
+    const bin = join(home, ".local/bin"), step = join(altaOs, "engine/scripts/install/alta-step");
+    mkdirSync(bin, { recursive: true });
+    for (const n of ["alta-step", "alta-relink", "alta-output"]) rmSync(join(bin, n), { force: true });
+    symlinkSync(step, join(bin, "alta-step"));
+    writeFileSync(join(bin, "alta-relink"), "the owner's own\n");
+    symlinkSync(join(home, "gone/alta-voice-key"), join(bin, "alta-voice-key"));
+    srv = await launchServer(["--packaged", "--allow-install", "--allow-setup"], { env, timeoutMs: 30_000 });
+    H.Origin = srv.base;
+    expect(readme()).toBe("version 0.0.9");
+    expect(readJson(join(altaOs, MARKER)).laid[ID].digest).toBe(digest(kept));
+    expect(readlinkSync(join(bin, "alta-output"))).toBe(join(altaOs, "engine/scripts/run/alta-output"));
+    expect(readlinkSync(join(bin, "alta-voice-key"))).toBe(join(altaOs, "engine/scripts/brain/alta-voice-key"));
+    expect(readFileSync(join(bin, "alta-relink"), "utf8")).toBe("the owner's own\n");
+    // Its own update then runs the files of the new version.
+    const r = await alta("upgrade", ID, "--yes", "--server", srv.base);
+    expect(r.code, r.out + r.err).toBe(0);
+    expect(readme()).not.toBe("version 0.0.9");
+    expect(release().version).not.toBe("0.0.9");
+  });
+
+  it("the commands linked are the ones the engine links itself", () => {
+    const py = "import sys; sys.path.insert(0, sys.argv[1] + '/lib'); import alta_owner; print('\\n'.join(alta_owner.linked_files(sys.argv[1])))";
+    const theirs = execFileSync("python3", ["-I", "-c", py, join(altaOs, "engine")], { encoding: "utf8" }).trim().split("\n").map(p => p.split("/").at(-1));
+    expect(engineCommands(altaOs).map(p => p.split("/").at(-1)).sort()).toEqual([...new Set(theirs)].sort());
   });
 });

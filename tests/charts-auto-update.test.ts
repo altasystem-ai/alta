@@ -55,6 +55,33 @@ describe("updateDueCharts", () => {
     expect(row.widens).toContain("capability setup");
     expect(rel().version).toBe("1.1.0");
   });
+  it("says that it waits, shows what it asks for, and the owner's update installs it with the release's values", async () => {
+    const row = () => releases.catalog(mac).find((c: any) => c.id === "morning-brief");
+    expect(row()).toMatchObject({ version: "1.2.0", installed: "1.1.0", update: "asks" });
+    const p = releases.updatePlan({ id: "morning-brief" }, mac);
+    expect(p).toMatchObject({ from: { version: "1.1.0", revision: 2 }, to: { version: "1.2.0" }, widens: ["capability setup"] });
+    expect(p.asks.en).toMatch(/morning/i);
+    expect(p.asks.fr).not.toBe(p.asks.en);
+    expect(p).not.toHaveProperty("refused");
+    expect(rel().version, "the plan writes nothing").toBe("1.1.0");
+    await expect(releases.update({ id: "morning-brief", version: "1.2.0", revision: 1 }, mac)).rejects.toMatchObject({ status: 409, body: { reason: "Stale" } });
+    await expect(releases.update({ id: "morning-brief", version: "1.3.0", revision: 2 }, mac)).rejects.toMatchObject({ body: { reason: "Stale" } });
+    await releases.update({ id: "morning-brief", version: "1.2.0", revision: 2 }, mac);
+    expect(rel()).toMatchObject({ version: "1.2.0", revision: 3, reason: "upgrade", values: { hour: "06:45" } });
+    expect(rel()).not.toHaveProperty("auto");
+    expect(row()).not.toHaveProperty("update");
+    expect(() => releases.updatePlan({ id: "morning-brief" }, mac)).toThrow(/up to date/);
+  });
+  it("the plan names what the installed version did not ask for", async () => {
+    const f = join(folder, "chart.json"), c = JSON.parse(readFileSync(f, "utf8"));
+    const service = { id: "extra", name: "Extra", purpose: { en: "Reads the extra feed", fr: "Lit le flux en plus" }, hosts: ["extra.example.com"], data: ["prompts"], phase: ["run"], required: false };
+    writeFileSync(f, JSON.stringify({ ...c, version: "1.2.1", external: { ...(c.external ?? {}), services: [...(c.external?.services ?? []), service] } }, null, 2));
+    const p = releases.updatePlan({ id: "morning-brief" }, mac);
+    expect(p.widens).toContain("service extra");
+    expect(p.adds.en.some((l: string) => l.includes("Extra"))).toBe(true);
+    expect(p.adds.fr.some((l: string) => l.includes("Lit le flux en plus"))).toBe(true);
+    writeFileSync(f, JSON.stringify(c, null, 2));
+  });
 });
 
 describe("an upgrade to a version that dropped a value", () => {

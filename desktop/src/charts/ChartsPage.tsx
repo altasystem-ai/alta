@@ -2,13 +2,14 @@
 // charts on this Mac, the one put forward, the filters, the cards); `#charts/<chart>/add` adds one in the setup's
 // drawer (<alta-setup> over the guide chartGuideOf makes: its questions, one agreement, the install), with what the
 // chart makes on the left (<alta-chart-preview>) in place of the agent's card; `#charts/<chart>` is the page of a
-// chart added (<alta-chart-detail>), and `#charts/<chart>/remove` plays its remove quest. Nothing is decided here.
+// chart added (<alta-chart-detail>), `#charts/<chart>/update` updates it to the catalog's version once
+// what that version asks for is agreed to, and `#charts/<chart>/remove` plays its remove quest. Nothing is decided here.
 // A chart of space scope on a machine of several spaces is added in a space: `#charts/<chart>/add` leads to
 // `#spaces/<space>/add/<chart>` for the workspace shown (picked at the foot of the left bar, chrome/workspace.ts),
 // which plays this same drawer for that space (`ChartAdd` with `into`). The
 // removal and a value's change of an instance of a space carry it: `…/remove?space=<space>`, `…/change/<v>?space=<space>`.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { accountsKept, addable, answeredRequires, setupUses, chartDetailOf, chartGuideOf, instanceKey, questSpace, requiresInSpace, spaceClient, textOf, valueEditOf, valuesWith, type AltaClient, type ValueEdit, type ListedChart, type SpaceChart, type SystemDocument, type SystemSource, type ChartDetail } from "@altasystem/ui-core";
+import { accountsKept, addable, answeredRequires, setupUses, chartDetailOf, chartGuideOf, instanceKey, questSpace, requiresInSpace, spaceClient, textOf, valueEditOf, valuesWith, type AltaClient, type ValueEdit, type ListedChart, type SpaceChart, type SystemDocument, type SystemSource, type ChartDetail, type ChartUpdatePlan } from "@altasystem/ui-core";
 import { installGuide, installKey, missingRequires, requiresFirst, type Session } from "../journey/session";
 import { chartsHash, spacesHash, type ChartsRoute } from "../chrome/pages";
 import { currentOf, keptSpace, PICK_SPACE, useCurrentSpace, type SpaceItem } from "../chrome/workspace";
@@ -50,6 +51,7 @@ export function ChartsPage({ session, lang, route }: { session: Session; lang: L
   const p = { session, lang, source: source.current, agent, example };
   if (route.chart && route.act === "add") return <ChartAdd key={route.chart} {...p} chart={route.chart} />;
   if (route.chart && route.act === "remove") return <ChartRemove key={`${route.chart}/${route.space ?? ""}`} {...p} chart={route.chart} space={route.space} />;
+  if (route.chart && route.act === "update") return <ChartUpdate key={`${route.chart}/${route.space ?? ""}`} {...p} chart={route.chart} space={route.space} />;
   if (route.chart && route.act === "change" && route.value) return <ChartValue key={`${route.chart}/${route.value}/${route.space ?? ""}`} {...p} chart={route.chart} value={route.value} space={route.space} />;
   if (route.chart) return <ChartDetailPage key={route.chart} {...p} chart={route.chart} />;
   return <Catalog {...p} tab={route.tab} />;
@@ -270,6 +272,7 @@ function ChartDetailPage({ session, lang, source, agent, example, chart }: P & {
   const [missing, setMissing] = useState(false);
   const [title, setTitle] = useState<unknown>();
   const [doc, setDoc] = useState<SystemDocument | null>(null);
+  const [driven, setDriven] = useState(false);
   useEffect(() => {
     const d = document.createElement("alta-chart-detail") as DetailEl;
     let gone = false, again: ReturnType<typeof setTimeout> | undefined;
@@ -279,6 +282,7 @@ function ChartDetailPage({ session, lang, source, agent, example, chart }: P & {
       const x = (e as CustomEvent<{ chart: string; need?: string; value?: string }>).detail;
       goTo(x.value ? chartsHash({ chart: x.chart, act: "change", value: x.value }) : `#setup/${x.chart}/need-${x.need}`);
     });
+    d.addEventListener("alta-chart-update", () => goTo(chartsHash({ chart, act: "update" })));
     d.addEventListener("alta-chart-remove", () => goTo(chartsHash({ chart, act: "remove" })));
     // Automatic updates on or off: the release is unpinned or pinned, then the page shows what the server kept.
     d.addEventListener("alta-chart-updates", e => {
@@ -303,7 +307,10 @@ function ChartDetailPage({ session, lang, source, agent, example, chart }: P & {
       if (gone) return;
       const detail = chartDetailOf(c, doc, history, catalog);
       d.detail = detail;
-      if (detail.sync === "unknown" && tries > 0) again = setTimeout(() => { read(tries - 1).catch(() => { /* the page keeps what it shows */ }); }, NOT_READ_POLL_MS);
+      setDriven(!!detail.driven);
+      // An update under way is followed to its end, however long; then its state is read.
+      if (detail.driven) again = setTimeout(() => { read(NOT_READ_TRIES).catch(() => { /* the page keeps what it shows */ }); }, NOT_READ_POLL_MS);
+      else if (detail.sync === "unknown" && tries > 0) again = setTimeout(() => { read(tries - 1).catch(() => { /* the page keeps what it shows */ }); }, NOT_READ_POLL_MS);
     };
     read(NOT_READ_TRIES).catch(() => { if (!gone) setMissing(true); });
     return () => { gone = true; clearTimeout(again); d.remove(); };
@@ -318,7 +325,7 @@ function ChartDetailPage({ session, lang, source, agent, example, chart }: P & {
         {example && <p className="notice" role="note">{tr(lang, "charts.demo")}</p>}
         {missing && <p className="notice" role="note">{tr(lang, "charts.missing")}</p>}
         {/* What is left to do on it (an install left halfway, a proof that fails): the document's todos, each resumed from here. */}
-        {!!todo.length && <TodoRows todo={todo} connections={doc!.connections} lang={lang} />}
+        {!!todo.length && !driven && <TodoRows todo={todo} connections={doc!.connections} lang={lang} />}
         <div className="charts-detail" ref={box} />
         {!example && !missing && doc && <Preferences client={session.client} chart={chart} lang={lang} agent={agent} />}
       </div>
@@ -413,6 +420,81 @@ function ChartRemove({ session, lang, source, chart, space }: P & { chart: strin
   );
 }
 
+/** Updates a chart to the catalog's version: what that version asks for, one agreement, then its install quest. */
+function ChartUpdate({ session, lang, source, chart, space }: P & { chart: string; space?: string }) {
+  const client = clientIn(session, space);
+  const after = space ? spacesHash({ view: "instance", space, chart }) : chartsHash({ chart });
+  const spaceTitle = useSpaceTitle(source, space);
+  const title = useChartTitle(source, chart, lang);
+  const [plan, setPlan] = useState<ChartUpdatePlan>();
+  const [phase, setPhase] = useState<"ask" | "run">("ask");
+  const [problem, setProblem] = useState<string>();
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let gone = false;
+    client.chartUpdatePlan?.(chart).then(p => { if (!gone) setPlan(p); }, (e: { reason?: string; message?: string }) => {
+      if (gone) return;
+      if (e?.reason === "UpToDate") goTo(after); else setProblem(String(e?.message ?? e));
+    });
+    return () => { gone = true; };
+  }, [session, chart, space]);
+  // One agreement: the server runs the steps, the chart's page follows them and shows what is left to do, if anything.
+  const update = async () => {
+    if (!plan) return;
+    setProblem(undefined);
+    setPhase("run");
+    try {
+      const r = await client.chartUpdate?.({ id: chart, version: plan.to.version, revision: plan.from.revision });
+      if (!r) throw new Error("no update");
+      const end = async () => { await client.chartDrive?.(chart, r.rewrite); goTo(after); };
+      // A chart the new version requires, and that is not here yet, is installed first.
+      const first = await requiresFirst(client, chart).catch((): string[] => []);
+      if (!first.length) { await end(); return; }
+      const j = document.createElement("alta-journey") as JourneyEl;
+      j.setAttribute("play", ""); j.setAttribute("hide-skipped", "");
+      j.addEventListener("alta-journey-change", () => { if (j.view?.complete) end().catch(() => goTo(after)); });
+      j.onboarding = { schema: "alta.onboarding/0.3", beats: first.map(id => ({ id, kind: "quest", quest: `core.${id}.install` })) };
+      box.current?.append(j);
+    } catch (e) {
+      setPhase("ask");
+      setProblem(String((e as Error)?.message ?? e));
+    }
+  };
+  const l = lang === "fr" ? "fr" : "en";
+  return (
+    <main className="main charts" id="charts" data-space={space}>
+      <div className="page charts-update">
+        <p className="eyebrow">{space ? <a className="link" href={backOf(chart, space)}>{spaceTitle}</a> : <a className="link" href="#charts">{tr(lang, "charts.back")}</a>} / <a className="link" href={after}>{title}</a></p>
+        <h1>{tr(lang, "charts.updateTitle", { chart: title })}</h1>
+        {plan && <p className="lead">{tr(lang, "charts.updateLead", { from: plan.from.version, to: plan.to.version })}</p>}
+        {plan && phase === "ask" && (
+          <>
+            {plan.adds[l].length > 0 && (
+              <section data-part="adds">
+                <h2>{tr(lang, "charts.updateAdds")}</h2>
+                <ul>{plan.adds[l].map(x => <li key={x}>{x}</li>)}</ul>
+              </section>
+            )}
+            <details data-part="asks" open={plan.widens.length > 0 && !plan.adds[l].length}>
+              <summary>{tr(lang, "charts.updateAsks")}</summary>
+              <p>{plan.asks[l]}</p>
+            </details>
+            {plan.refused && <p className="notice" role="note">{plan.refused.detail}</p>}
+          </>
+        )}
+        {problem && <p className="notice" role="alert">{tr(lang, "charts.updateRefused", { why: problem })}</p>}
+        {phase === "ask" && (
+          <p className="charts-remove-acts">
+            {plan && !plan.refused && <button type="button" className="setup-button" onClick={() => void update()}>{tr(lang, "charts.updateYes")}</button>}
+            <a className="link" href={after}>{tr(lang, "charts.updateNo")}</a>
+          </p>
+        )}
+        <div className="journey" ref={box} hidden={phase === "ask"} />
+      </div>
+    </main>
+  );
+}
+
 type ChoiceEl = HTMLElement & { choices?: unknown[] };
 
 /** Changes one value of a chart added: the value asked, then a new revision of its release and its install quest. */
@@ -486,12 +568,14 @@ function ChartValue({ session, lang, source, chart, value, space }: P & { chart:
       const kept = await accountsKept(client, installGuide(chart, [], space), [installKey(chart, space)]).catch((): string[] => []);
       const r = await client.chartInstall?.({ id: chart, values: valuesWith(edit, picked) });
       if (!r) throw new Error("no install");
-      const j = document.createElement("alta-journey") as JourneyEl;
-      j.setAttribute("play", ""); j.setAttribute("hide-skipped", "");
-      j.addEventListener("alta-journey-change", () => { if (j.view?.complete) goTo(after); });
-      j.kept = kept;
       // The answer may ask for another chart (the iPad's connector in place of the reMarkable's): it is installed first.
       const first = await requiresFirst(client, chart).catch((): string[] => []);
+      const j = document.createElement("alta-journey") as JourneyEl;
+      j.setAttribute("play", ""); j.setAttribute("hide-skipped", "");
+      // The steps the setting writes again (an agent's files) hold already for the journey: the server runs them.
+      const end = async () => { if (r.rewrite?.length) await client.chartDrive?.(chart, r.rewrite).catch(() => undefined); goTo(after); };
+      j.addEventListener("alta-journey-change", () => { if (j.view?.complete) void end(); });
+      j.kept = kept;
       j.onboarding = { schema: "alta.onboarding/0.3", beats: [...first.map(id => ({ id, kind: "quest", quest: `core.${id}.install` })), { id: chart, kind: "quest", quest: r.quest }] };
       box.current?.append(j);
     } catch (e) {

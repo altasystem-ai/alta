@@ -25,18 +25,20 @@
 //                                     chart is read from, as `alta repo list` names it: modules, agents, engine,
 //                                     ALTA_CHARTS, local, or a repository's name; `replaceable`:
 //                                     whether a copy of `alta install <folder>` would be read instead)
-//   POST /api/charts/install          { id, values?, grants?, replaceEdited? } → { ok, chart, version, revision, quest }
-//                                     capability install; grants: the repairs the owner ticked in "Repairs I allow"
+//   POST /api/charts/install          { id, values?, grants?, replaceEdited? } → { ok, chart, version, revision, quest, rewrite? }
+//                                     capability install; `rewrite`: the steps to run again (new files); grants: the repairs the owner ticked in "Repairs I allow"
 //                                     (none by default); refused (409) when pinned, lower, or its agent files edited,
 //                                     and when this server would not serve its plan (PlanNotServed: nothing recorded;
 //                                     the same for a rollback and a removal)
 //   POST /api/charts/consent          { id, adding? } → { ok, chart, version, revision, written }   capability install: the
 //                                     `consent` step of the install plan writes revision 1 of the release (values
 //                                     filled by `from`, needs answered with no question); nothing when installed
-//   POST /api/charts/drive            { id, space? } → 202 { ok, chart, space, driving }   capability install: the
+//   POST /api/charts/drive            { id, space?, rewrite? } → 202 { ok, chart, space, driving }   capability install: the
 //                                     page that drove an install agreed to goes away before its end; the server runs
 //                                     its steps left that ask nothing (charts/auto-drive.mjs), in the background.
-//                                     404 NotInstalled when the instance has no release (no consent: nothing agreed)
+//                                     404 NotInstalled when the instance has no release (no consent: nothing agreed);
+//                                     `rewrite`: the steps an install answered, run again though their proof holds;
+//                                     GET /api/charts says `driven` on the chart meanwhile
 //   POST /api/charts/answer           { id, value, answer } | { id, need, provider } | { id, space, need, talk }
 //                                     → { ok, chart, revision, … }; `talk`: a channel need sent to another group of
 //                                     its space (RFC 0020 §8, before Ready)
@@ -53,6 +55,11 @@
 //                                     capability install: the owner agrees to that plan; a new revision (reason
 //                                     `change`), the record of the one before kept as it is; 409 Stale when the current
 //                                     revision is no longer `revision`, NotReady, Pinned
+//   POST /api/charts/update/plan      { id } → { chart, from, to, widens, asks, adds, refused? }  read only: the update of
+//                                     an installed chart to the catalog's version (`asks`: what it asks for, in words;
+//                                     `adds`: the lines the installed version did not ask); 409 UpToDate
+//   POST /api/charts/update           { id, version, revision } → { ok, chart, version, revision, quest, rewrite? }   capability
+//                                     install: the owner agrees to that plan; the values and bindings are kept; 409 Stale
 //   POST /api/charts/rollback/plan    { id, revision? } → { chart, from, to, plan, refused?, edited, rewrite }  read only
 //                                     (`plan.rollback`: its steps)
 //   POST /api/charts/rollback         { id, revision?, replaceEdited? } → { ok, chart, version, revision, from, quest }
@@ -84,10 +91,10 @@ import { ROOT } from "../lib/paths.mjs";
 const FILE_TYPES = { ".png": "image/png", ".webp": "image/webp", ".opus": "audio/ogg", ".mp3": "audio/mpeg" };
 import { describeHost } from "../lib/mode.mjs";
 import { installedChart, release, releaseScope } from "../lib/charts.mjs";
-import { NOT_SERVED, admit, answer, catalog, catalogFile, change, changePlan, consent, forget, history, markRemoving, pin, rollback, rollbackPlan, template, unpin, updateDueCharts, valuesNow } from "../lib/releases.mjs";
+import { NOT_SERVED, admit, answer, catalog, catalogFile, change, changePlan, consent, forget, history, markRemoving, pin, rollback, rollbackPlan, template, unpin, update, updateDueCharts, updatePlan, valuesNow } from "../lib/releases.mjs";
 import { freshen, servesPlan } from "../game.mjs";
 import { valueIdeas } from "../charts/value-ideas.mjs";
-import { driveAgreed } from "../charts/auto-drive.mjs";
+import { driveAgreed, isDriven } from "../charts/auto-drive.mjs";
 import { count } from "../lib/telemetry.mjs";
 import { refreshRelease, refreshSoon, refreshSystem } from "../system/refresh.mjs";
 import { threads } from "../threads/index.mjs";
@@ -141,7 +148,7 @@ export function startChartUpdates({ every = 6 * 60 * 60 * 1000, first = 30_000 }
       if (rows.some(r => r.ok)) changed();
       // The new revision asks nothing new: its steps run with the owner's earlier yes (charts/auto-drive.mjs).
       for (const r of rows.filter(x => x.ok)) {
-        const d = await driveAgreed(r.id, { space: r.space });
+        const d = await driveAgreed(r.id, { space: r.space, rewrite: r.rewrite });
         console.log(`chart ${r.id}: ${d.ran.length} step(s) ran by itself${d.stopped ? `, ${d.stopped.step} ${d.stopped.state}: it waits for the owner` : ""}`);
         changed();
       }
@@ -177,7 +184,7 @@ const revOf = b => (b?.revision === undefined || b?.revision === null ? undefine
 
 export default [
   // A demo server answers the catalog of a space of the demo machine from its document (content/demo/system.demo.json).
-  { method: "GET", path: "/api/charts", handler: (req, res) => reply(res, () => ({ charts: catalog(describeHost(), querySpace(req), DEMO && querySpace(req) ? demoDocument() : undefined) })) },
+  { method: "GET", path: "/api/charts", handler: (req, res) => reply(res, () => ({ charts: catalog(describeHost(), querySpace(req), DEMO && querySpace(req) ? demoDocument() : undefined).map(c => (c.installed && isDriven(c.id, c.scope) ? { ...c, driven: true } : c)) })) },
   { method: "GET", path: "/api/charts/file", handler: (req, res) => {
     const q = new URL(req.url, "http://x").searchParams;
     const file = q.get("file") ?? "", type = FILE_TYPES[(/\.[a-z0-9]+$/i.exec(file)?.[0] ?? "").toLowerCase()];
@@ -204,7 +211,7 @@ export default [
       const ic = installedChart(id, spaceOf(b));
       if (!ic || ic.release.removing) return send(res, 404, { error: `${id} is not installed here`, reason: "NotInstalled" });
       const space = releaseScope(id, spaceOf(b));
-      driveAgreed(id, { space }).then(d => {
+      driveAgreed(id, { space, rewrite: Array.isArray(b.rewrite) ? b.rewrite.filter(x => typeof x === "string") : [] }).then(d => {
         if (d.busy) return;
         console.log(`chart ${id}: ${d.ran.length} step(s) of its install ran after its page went away${d.stopped ? `, ${d.stopped.step} ${d.stopped.state}: it waits for the owner` : ""}`);
         changed();
@@ -227,6 +234,8 @@ export default [
     if (r.written) revised(idOf(b), spaceOf(b));
     return r;
   }) },
+  { method: "POST", path: "/api/charts/update/plan", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return updatePlan({ id: idOf(b), space: spaceOf(b) }, describeHost()); }) },
+  { method: "POST", path: "/api/charts/update", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = await update({ id: idOf(b), space: spaceOf(b), version: b.version, revision: b.revision }, describeHost(), { drivable: servesPlan }); driveMembers(r); revised(idOf(b), spaceOf(b)); return r; }) },
   { method: "POST", path: "/api/charts/rollback/plan", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return rollbackPlan({ id: idOf(b), revision: revOf(b), space: spaceOf(b) }, describeHost()); }) },
   { method: "POST", path: "/api/charts/rollback", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); await drivable(idOf(b), spaceOf(b)); const r = rollback({ id: idOf(b), revision: revOf(b), replaceEdited: b.replaceEdited === true, space: spaceOf(b) }, describeHost()); revised(idOf(b), spaceOf(b)); return r; }) },
   { method: "POST", path: "/api/charts/pin", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = pin(idOf(b), b.reason, spaceOf(b)); changed(); return r; }) },
