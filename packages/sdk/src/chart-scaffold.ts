@@ -86,7 +86,7 @@ export function chartScaffold(id: string, kind: ChartScaffoldKind): ScaffoldFile
     case "module": {
       chart = {
         ...chartHead(id, "module"), support: SUPPORT, requires: ALTA_OS, capabilities: ["install"], locality: "local",
-        values: { hour: { kind: "text", label: L("At what time?", "À quelle heure ?"), default: "08:00", pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$" } },
+        values: { hour: { kind: "time", label: L("At what time?", "À quelle heure ?"), default: "08:00" } },
         automations: [{ key: `${id}.daily`, title: L("Every morning", "Chaque matin"), agent: "main", schedule: { daily: "$hour" }, message: `automations/${id}.daily.message.md`, spends: "model" }],
         parts: [{ id: "schedule", do: "automation.enable", args: { key: `${id}.daily` }, undo: "auto", proof: [{ type: "automation", key: `${id}.daily`, enabled: true }] }],
         proofs: { ready: [{ type: "automation", key: `${id}.daily`, enabled: true }] },

@@ -1,19 +1,19 @@
 {
   "schema": "alta.chart/0.1",
   "id": "briefing",
-  "version": "0.3.4",
+  "version": "0.5.0",
   "kind": "module",
   "title": {
     "en": "Briefs",
-    "fr": "Points du jour"
+    "fr": "Briefs"
   },
   "summary": {
-    "en": "Morning and bedtime A5 briefs and the morning podcast, delivered to the tablet, annotations watched.",
-    "fr": "Les points A5 du matin et du soir et le podcast du matin, envoyés sur la tablette, annotations suivies."
+    "en": "A brief written by the main agent, morning and evening: a page on the tablet, and the same brief read aloud when it is wanted.",
+    "fr": "Un brief écrit par l'agent principal, matin et soir : une page sur la tablette, et le même brief lu à voix haute quand c'est demandé."
   },
   "why": {
-    "en": "A page in the morning and one in the evening with the day's calendar, mail to answer and notes, read on paper or on a tablet.",
-    "fr": "Une page le matin et une le soir avec l'agenda du jour, le courrier à traiter et les notes, à lire sur papier ou sur une tablette."
+    "en": "A page in the morning and one in the evening with the day's calendar, mail to answer and notes, read on a tablet or listened to on a phone.",
+    "fr": "Une page le matin et une le soir avec l'agenda du jour, le courrier à traiter et les notes, à lire sur une tablette ou à écouter sur un téléphone."
   },
   "author": "Alta",
   "license": "FSL-1.1-ALv2",
@@ -25,17 +25,29 @@
   "icon": "icon.png",
   "previews": [
     {
-      "file": "previews/morning.png",
+      "file": {
+        "en": "previews/morning.png",
+        "fr": "previews/morning.fr.png"
+      },
       "caption": {
-        "en": "The morning brief: the day, the mail that matters, the news and the to-dos, on one A5 page.",
-        "fr": "Le point du matin : la journée, les mails qui comptent, les nouvelles et les choses à faire, sur une page A5."
+        "en": "A morning brief, with made-up content: the day, the mail that matters, the news and the to-dos.",
+        "fr": "Un brief du matin, au contenu inventé : la journée, les mails qui comptent, les nouvelles et les choses à faire."
       }
     },
     {
-      "file": "previews/evening.png",
+      "file": {
+        "en": "previews/evening.png",
+        "fr": "previews/evening.fr.png"
+      },
       "caption": {
-        "en": "The evening brief: the day in a few lines, questions for the night, and tomorrow.",
-        "fr": "Le point du soir : la journée en quelques lignes, des questions pour la nuit, et demain."
+        "en": "An evening brief, with made-up content: the day in a few lines, questions for the night, and tomorrow.",
+        "fr": "Un brief du soir, au contenu inventé : la journée en quelques lignes, des questions pour la nuit, et demain."
+      },
+      "when": {
+        "value": "evening",
+        "is": [
+          true
+        ]
       }
     }
   ],
@@ -92,7 +104,7 @@
           "files",
           "identifiers"
         ],
-        "required": false,
+        "required": true,
         "when": {
           "value": "delivery-target",
           "is": [
@@ -139,6 +151,199 @@
         "data": [
           "identifiers"
         ]
+      },
+      {
+        "id": "telegram",
+        "name": "Telegram",
+        "purpose": {
+          "en": "Receives the audio brief.",
+          "fr": "Reçoit le brief audio."
+        },
+        "homepage": "https://telegram.org",
+        "hosts": [
+          "api.telegram.org"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "free",
+        "data": [
+          "messages",
+          "audio"
+        ],
+        "required": false,
+        "when": {
+          "value": "audio-channel",
+          "is": [
+            "telegram"
+          ]
+        }
+      },
+      {
+        "id": "whatsapp",
+        "name": "WhatsApp",
+        "purpose": {
+          "en": "Receives the audio brief.",
+          "fr": "Reçoit le brief audio."
+        },
+        "homepage": "https://www.whatsapp.com",
+        "hosts": [
+          "web.whatsapp.com",
+          "*.whatsapp.net"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "free",
+        "data": [
+          "messages",
+          "audio"
+        ],
+        "required": false,
+        "when": {
+          "value": "audio-channel",
+          "is": [
+            "whatsapp"
+          ]
+        }
+      },
+      {
+        "id": "slack",
+        "name": "Slack",
+        "purpose": {
+          "en": "Receives the audio brief.",
+          "fr": "Reçoit le brief audio."
+        },
+        "homepage": "https://slack.com",
+        "hosts": [
+          "slack.com",
+          "*.slack.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "free",
+        "data": [
+          "messages",
+          "audio"
+        ],
+        "required": false,
+        "when": {
+          "value": "audio-channel",
+          "is": [
+            "slack"
+          ]
+        }
+      },
+      {
+        "id": "discord",
+        "name": "Discord",
+        "purpose": {
+          "en": "Receives the audio brief.",
+          "fr": "Reçoit le brief audio."
+        },
+        "homepage": "https://discord.com",
+        "hosts": [
+          "discord.com",
+          "gateway.discord.gg",
+          "cdn.discordapp.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "free",
+        "data": [
+          "messages",
+          "audio"
+        ],
+        "required": false,
+        "when": {
+          "value": "audio-channel",
+          "is": [
+            "discord"
+          ]
+        }
+      },
+      {
+        "id": "channel-plugin",
+        "name": "ClawHub",
+        "purpose": {
+          "en": "Downloads the channel's plugin the first time it is connected.",
+          "fr": "Télécharge le module du canal à sa première connexion."
+        },
+        "homepage": "https://clawhub.ai",
+        "hosts": [
+          "clawhub.ai",
+          "registry.npmjs.org"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "none",
+        "data": [
+          "identifiers"
+        ],
+        "required": false,
+        "when": {
+          "value": "audio-channel",
+          "is": [
+            "whatsapp",
+            "slack",
+            "discord"
+          ]
+        }
+      },
+      {
+        "id": "openai",
+        "name": "OpenAI API",
+        "purpose": {
+          "en": "Reads the text of the audio brief aloud.",
+          "fr": "Lit à voix haute le texte du brief audio."
+        },
+        "homepage": "https://platform.openai.com",
+        "hosts": [
+          "api.openai.com"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "paid",
+        "data": [
+          "prompts"
+        ],
+        "required": false,
+        "when": {
+          "value": "audio",
+          "is": [
+            "openai"
+          ]
+        }
+      },
+      {
+        "id": "elevenlabs",
+        "name": "ElevenLabs",
+        "purpose": {
+          "en": "Reads the text of the audio brief aloud.",
+          "fr": "Lit à voix haute le texte du brief audio."
+        },
+        "homepage": "https://elevenlabs.io",
+        "hosts": [
+          "api.elevenlabs.io"
+        ],
+        "phase": [
+          "run"
+        ],
+        "account": "paid",
+        "data": [
+          "prompts"
+        ],
+        "required": false,
+        "when": {
+          "value": "audio",
+          "is": [
+            "elevenlabs"
+          ]
+        }
       }
     ]
   },
@@ -167,12 +372,42 @@
       {
         "id": "remarkable",
         "version": ">=0.3.0",
-        "when": { "value": "delivery-target", "is": ["remarkable"] }
+        "when": {
+          "value": "delivery-target",
+          "is": [
+            "remarkable"
+          ]
+        }
       },
       {
         "id": "ipad",
         "version": ">=0.2.0",
-        "when": { "value": "delivery-target", "is": ["ipad"] }
+        "when": {
+          "value": "delivery-target",
+          "is": [
+            "ipad"
+          ]
+        }
+      },
+      {
+        "id": "local-voice",
+        "version": ">=0.1.8",
+        "when": {
+          "value": "audio",
+          "is": [
+            "local"
+          ]
+        }
+      },
+      {
+        "id": "email",
+        "version": ">=0.1.0",
+        "when": {
+          "value": "delivery-target",
+          "is": [
+            "email"
+          ]
+        }
       }
     ]
   },
@@ -180,19 +415,6 @@
     "install",
     "setup"
   ],
-  "needs": {
-    "mind": {},
-    "channel": {
-      "optional": true
-    },
-    "speech": {
-      "optional": true,
-      "prefer": [
-        "qwen3-tts",
-        "openai-speech"
-      ]
-    }
-  },
   "signins": {
     "remarkable": {
       "use": "signin.cli",
@@ -207,7 +429,7 @@
       },
       "why": {
         "en": "The briefs reach the reMarkable through its cloud: the tablet is paired once with a one-time code from my.remarkable.com.",
-        "fr": "Les points arrivent sur la reMarkable par son cloud : la tablette est appairée une fois avec un code à usage unique de my.remarkable.com."
+        "fr": "Les briefs arrivent sur la reMarkable par son cloud : la tablette est appairée une fois avec un code à usage unique de my.remarkable.com."
       },
       "when": {
         "value": "delivery-target",
@@ -215,54 +437,208 @@
           "remarkable"
         ]
       }
+    },
+    "telegram": {
+      "use": "channel.connect",
+      "args": {
+        "channel": "telegram"
+      },
+      "proof": {
+        "type": "channel",
+        "id": "telegram"
+      },
+      "why": {
+        "en": "The audio brief arrives on Telegram, from the bot of this machine.",
+        "fr": "Le brief audio arrive sur Telegram, par le bot de cette machine."
+      },
+      "when": {
+        "value": "audio-channel",
+        "is": [
+          "telegram"
+        ]
+      }
+    },
+    "telegram-pair": {
+      "use": "channel.pair-approve",
+      "args": {
+        "channel": "telegram"
+      },
+      "proof": {
+        "type": "channel",
+        "id": "telegram",
+        "state": "paired"
+      },
+      "why": {
+        "en": "The bot answers with a code. Typed here, it tells the bot which phone to send the audio brief to.",
+        "fr": "Le bot répond par un code. Saisi ici, il indique au bot à quel téléphone envoyer le brief audio."
+      },
+      "requires": [
+        "signin:telegram"
+      ],
+      "when": {
+        "value": "audio-channel",
+        "is": [
+          "telegram"
+        ]
+      }
+    },
+    "whatsapp": {
+      "use": "channel.connect",
+      "args": {
+        "channel": "whatsapp"
+      },
+      "proof": {
+        "type": "channel",
+        "id": "whatsapp"
+      },
+      "why": {
+        "en": "The audio brief arrives on WhatsApp: scan the QR code with the phone.",
+        "fr": "Le brief audio arrive sur WhatsApp : scanner le QR code avec le téléphone."
+      },
+      "when": {
+        "value": "audio-channel",
+        "is": [
+          "whatsapp"
+        ]
+      }
+    },
+    "slack": {
+      "use": "channel.connect",
+      "args": {
+        "channel": "slack"
+      },
+      "proof": {
+        "type": "channel",
+        "id": "slack"
+      },
+      "why": {
+        "en": "The audio brief arrives on Slack: connect its app, with its bot token and its app-level token.",
+        "fr": "Le brief audio arrive sur Slack : connecter son app, avec son jeton de bot et son jeton d'app."
+      },
+      "when": {
+        "value": "audio-channel",
+        "is": [
+          "slack"
+        ]
+      }
+    },
+    "slack-pair": {
+      "use": "channel.pair-approve",
+      "args": {
+        "channel": "slack"
+      },
+      "proof": {
+        "type": "channel",
+        "id": "slack",
+        "state": "paired"
+      },
+      "why": {
+        "en": "Enter the code the app sent in Slack, so that the brief reaches its owner only.",
+        "fr": "Saisir le code envoyé par l'app dans Slack, pour que le brief n'arrive qu'à son propriétaire."
+      },
+      "requires": [
+        "signin:slack"
+      ],
+      "when": {
+        "value": "audio-channel",
+        "is": [
+          "slack"
+        ]
+      }
+    },
+    "discord": {
+      "use": "channel.connect",
+      "args": {
+        "channel": "discord"
+      },
+      "proof": {
+        "type": "channel",
+        "id": "discord"
+      },
+      "why": {
+        "en": "The audio brief arrives on Discord, from the bot of this machine.",
+        "fr": "Le brief audio arrive sur Discord, par le bot de cette machine."
+      },
+      "when": {
+        "value": "audio-channel",
+        "is": [
+          "discord"
+        ]
+      }
+    },
+    "discord-pair": {
+      "use": "channel.pair-approve",
+      "args": {
+        "channel": "discord"
+      },
+      "proof": {
+        "type": "channel",
+        "id": "discord",
+        "state": "paired"
+      },
+      "why": {
+        "en": "Enter the code the bot sent in Discord, so that the brief reaches its owner only.",
+        "fr": "Saisir le code envoyé par le bot dans Discord, pour que le brief n'arrive qu'à son propriétaire."
+      },
+      "requires": [
+        "signin:discord"
+      ],
+      "when": {
+        "value": "audio-channel",
+        "is": [
+          "discord"
+        ]
+      }
+    },
+    "openai": {
+      "use": "signin.cli",
+      "args": {
+        "tool": "openai",
+        "flow": "secret"
+      },
+      "proof": {
+        "type": "signin",
+        "tool": "openai"
+      },
+      "why": {
+        "en": "The audio brief is read by an OpenAI voice: a paid key of its API.",
+        "fr": "Le brief audio est lu par une voix OpenAI : une clé payante de son API."
+      },
+      "when": {
+        "value": "audio",
+        "is": [
+          "openai"
+        ]
+      }
+    },
+    "elevenlabs": {
+      "use": "signin.cli",
+      "args": {
+        "tool": "elevenlabs",
+        "flow": "secret"
+      },
+      "proof": {
+        "type": "signin",
+        "tool": "elevenlabs"
+      },
+      "why": {
+        "en": "The audio brief is read by an ElevenLabs voice: a key of its API.",
+        "fr": "Le brief audio est lu par une voix ElevenLabs : une clé de son API."
+      },
+      "when": {
+        "value": "audio",
+        "is": [
+          "elevenlabs"
+        ]
+      }
     }
   },
   "values": {
-    "timezone": {
-      "kind": "text",
-      "label": {
-        "en": "The owner's time zone",
-        "fr": "Le fuseau horaire du propriétaire"
-      },
-      "from": "owner.timezone",
-      "default": "",
-      "required": false,
-      "pattern": "^$|^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$"
-    },
-    "language": {
-      "kind": "text",
-      "label": {
-        "en": "The language of the briefs",
-        "fr": "La langue des points"
-      },
-      "from": "owner.language",
-      "default": "English",
-      "pattern": "^[A-Za-z][A-Za-z -]{1,30}$"
-    },
-    "journal-folder": {
-      "kind": "text",
-      "label": {
-        "en": "The tablet folder of the briefs",
-        "fr": "Le dossier des points sur la tablette"
-      },
-      "default": "/Alta",
-      "pattern": "^/[^\\n\"]{0,80}$"
-    },
-    "syncthing-folders": {
-      "kind": "text",
-      "label": {
-        "en": "Syncthing folders to report on",
-        "fr": "Les dossiers Syncthing à suivre"
-      },
-      "default": "",
-      "required": false,
-      "pattern": "^[a-z0-9 -]*$"
-    },
     "delivery-target": {
       "kind": "choice",
       "label": {
-        "en": "Where the briefs go",
-        "fr": "Où partent les points"
+        "en": "Where should the written brief arrive?",
+        "fr": "Où recevoir le brief écrit ?"
       },
       "default": "remarkable",
       "choices": [
@@ -288,8 +664,226 @@
             "en": "A PDF through iCloud Drive.",
             "fr": "Un PDF par iCloud Drive."
           }
+        },
+        {
+          "id": "email",
+          "label": {
+            "en": "Email",
+            "fr": "Email"
+          },
+          "hint": {
+            "en": "A PDF sent to one address, from the connected Google account.",
+            "fr": "Un PDF envoyé à une seule adresse, depuis le compte Google branché."
+          }
+        },
+        {
+          "id": "kindle",
+          "label": {
+            "en": "Kindle",
+            "fr": "Kindle"
+          },
+          "soon": true
         }
       ]
+    },
+    "journal-folder": {
+      "kind": "text",
+      "label": {
+        "en": "In which folder should the briefs go?",
+        "fr": "Dans quel dossier ranger les briefs ?"
+      },
+      "default": "/Briefs",
+      "pattern": "^/[^\\n\"]{0,80}$",
+      "ideas": {
+        "folders": "$delivery-target"
+      },
+      "when": {
+        "value": "delivery-target",
+        "is": [
+          "remarkable",
+          "ipad"
+        ]
+      }
+    },
+    "morning-time": {
+      "kind": "time",
+      "label": {
+        "en": "The morning brief",
+        "fr": "Le brief du matin"
+      },
+      "default": "07:00"
+    },
+    "evening": {
+      "kind": "boolean",
+      "label": {
+        "en": "A brief in the evening too",
+        "fr": "Un brief le soir aussi"
+      },
+      "default": true,
+      "required": false
+    },
+    "evening-time": {
+      "kind": "time",
+      "label": {
+        "en": "The evening brief",
+        "fr": "Le brief du soir"
+      },
+      "default": "21:30",
+      "when": {
+        "value": "evening",
+        "is": [
+          true
+        ]
+      }
+    },
+    "audio-channel": {
+      "kind": "choice",
+      "label": {
+        "en": "An audio brief too?",
+        "fr": "Un brief audio aussi ?"
+      },
+      "default": "none",
+      "choices": [
+        {
+          "id": "none",
+          "label": {
+            "en": "No audio brief",
+            "fr": "Pas de brief audio"
+          },
+          "hint": {
+            "en": "The written brief only.",
+            "fr": "Le brief écrit seulement."
+          },
+          "recommended": true
+        },
+        {
+          "id": "telegram",
+          "label": {
+            "en": "Telegram",
+            "fr": "Telegram"
+          },
+          "hint": {
+            "en": "A voice message from the bot of this machine.",
+            "fr": "Un message vocal du bot de cette machine."
+          }
+        },
+        {
+          "id": "whatsapp",
+          "label": {
+            "en": "WhatsApp",
+            "fr": "WhatsApp"
+          },
+          "hint": {
+            "en": "A voice message in the chat with oneself.",
+            "fr": "Un message vocal dans la discussion avec soi-même."
+          }
+        },
+        {
+          "id": "slack",
+          "label": {
+            "en": "Slack",
+            "fr": "Slack"
+          },
+          "hint": {
+            "en": "An audio file in a direct message.",
+            "fr": "Un fichier audio en message direct."
+          }
+        },
+        {
+          "id": "discord",
+          "label": {
+            "en": "Discord",
+            "fr": "Discord"
+          },
+          "hint": {
+            "en": "A voice message in a direct message.",
+            "fr": "Un message vocal en message direct."
+          }
+        }
+      ]
+    },
+    "audio": {
+      "kind": "choice",
+      "label": {
+        "en": "Which voice reads it?",
+        "fr": "Quelle voix le lit ?"
+      },
+      "choices": [
+        {
+          "id": "local",
+          "label": {
+            "en": "A voice on this Mac",
+            "fr": "Une voix sur ce Mac"
+          },
+          "hint": {
+            "en": "Free. The text stays on this Mac.",
+            "fr": "Gratuit. Le texte reste sur ce Mac."
+          },
+          "recommended": true
+        },
+        {
+          "id": "openai",
+          "label": {
+            "en": "OpenAI",
+            "fr": "OpenAI"
+          },
+          "hint": {
+            "en": "Nothing to download. A paid key, billed by use; the text goes to OpenAI.",
+            "fr": "Rien à télécharger. Une clé payante, facturée à l'usage ; le texte part chez OpenAI."
+          }
+        },
+        {
+          "id": "elevenlabs",
+          "label": {
+            "en": "ElevenLabs",
+            "fr": "ElevenLabs"
+          },
+          "hint": {
+            "en": "Nothing to download. A key of its API, billed by use; the text goes to ElevenLabs.",
+            "fr": "Rien à télécharger. Une clé de son API, facturée à l'usage ; le texte part chez ElevenLabs."
+          }
+        }
+      ],
+      "when": {
+        "value": "audio-channel",
+        "is": [
+          "telegram",
+          "whatsapp",
+          "slack",
+          "discord"
+        ]
+      }
+    },
+    "timezone": {
+      "kind": "text",
+      "label": {
+        "en": "The owner's time zone",
+        "fr": "Le fuseau horaire du propriétaire"
+      },
+      "from": "owner.timezone",
+      "default": "",
+      "required": false,
+      "pattern": "^$|^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$"
+    },
+    "language": {
+      "kind": "text",
+      "label": {
+        "en": "The language of the briefs",
+        "fr": "La langue des briefs"
+      },
+      "from": "owner.language",
+      "default": "English",
+      "pattern": "^[A-Za-z][A-Za-z -]{1,30}$"
+    },
+    "syncthing-folders": {
+      "kind": "text",
+      "label": {
+        "en": "Syncthing folders to report on",
+        "fr": "Les dossiers Syncthing à suivre"
+      },
+      "default": "",
+      "required": false,
+      "pattern": "^[a-z0-9 -]*$"
     },
     "score-log": {
       "kind": "text",
@@ -309,15 +903,6 @@
       },
       "default": "en",
       "pattern": "^[a-z]{2}(-[a-z]{2})?$"
-    },
-    "podcast-listener": {
-      "kind": "text",
-      "label": {
-        "en": "Who the podcast speaks to",
-        "fr": "À qui parle le podcast"
-      },
-      "default": "owner",
-      "pattern": "^[a-z0-9][a-z0-9_-]{0,30}$"
     },
     "tts-respell": {
       "kind": "text",
@@ -354,12 +939,12 @@
     "section-sunrise": {
       "kind": "boolean",
       "label": {
-        "en": "The sunrise line",
-        "fr": "La ligne du lever du soleil"
+        "en": "Sunrise",
+        "fr": "Le lever du soleil"
       },
       "hint": {
-        "en": "Morning: sunrise today. Evening: sunrise tomorrow.",
-        "fr": "Matin : le lever du jour. Soir : celui du lendemain."
+        "en": "Morning: the time today. Evening: the time tomorrow.",
+        "fr": "Matin : l'heure du jour. Soir : celle du lendemain."
       },
       "default": true,
       "required": false
@@ -367,12 +952,12 @@
     "section-weather": {
       "kind": "boolean",
       "label": {
-        "en": "The weather",
+        "en": "Weather",
         "fr": "La météo"
       },
       "hint": {
-        "en": "Morning, at the current place.",
-        "fr": "Le matin, là où se trouve le propriétaire."
+        "en": "Morning: the day where this Mac is.",
+        "fr": "Matin : la journée, là où se trouve ce Mac."
       },
       "default": true,
       "required": false
@@ -384,8 +969,8 @@
         "fr": "L'actualité de l'IA"
       },
       "hint": {
-        "en": "Morning: the last 30 hours.",
-        "fr": "Le matin : les 30 dernières heures."
+        "en": "Morning: three to six headlines of the last 30 hours, and why each matters.",
+        "fr": "Matin : trois à six titres des 30 dernières heures, et pourquoi chacun compte."
       },
       "default": true,
       "required": false
@@ -393,12 +978,12 @@
     "section-mail-calendar": {
       "kind": "boolean",
       "label": {
-        "en": "The calendar and the mail",
+        "en": "Calendar and mail",
         "fr": "L'agenda et les mails"
       },
       "hint": {
-        "en": "Today's events and unread mail, morning and evening.",
-        "fr": "L’agenda du jour et les mails non lus, matin et soir."
+        "en": "Morning and evening: the day's events and the mail to answer.",
+        "fr": "Matin et soir : les événements du jour et les mails à traiter."
       },
       "default": true,
       "required": false
@@ -406,12 +991,12 @@
     "section-git": {
       "kind": "boolean",
       "label": {
-        "en": "Code activity",
-        "fr": "L'activité du code"
+        "en": "Code of the day",
+        "fr": "Le code du jour"
       },
       "hint": {
-        "en": "Evening: the commits of the day in the code folders.",
-        "fr": "Soir : les commits du jour dans les dossiers de code."
+        "en": "Evening: what was committed in the code folders.",
+        "fr": "Soir : ce qui a été enregistré dans les dossiers de code."
       },
       "default": true,
       "required": false
@@ -423,8 +1008,8 @@
         "fr": "Les enregistrements Plaud"
       },
       "hint": {
-        "en": "The recordings of the day, when the Plaud tool is there.",
-        "fr": "Les enregistrements du jour, quand l'outil Plaud est là."
+        "en": "Morning and evening: the new recordings, when the Plaud tool is on this Mac.",
+        "fr": "Matin et soir : les nouveaux enregistrements, quand l'outil Plaud est sur ce Mac."
       },
       "default": true,
       "required": false
@@ -436,13 +1021,104 @@
         "fr": "La santé de la montre"
       },
       "hint": {
-        "en": "Evening: the activity of the day, when the watch sends it.",
-        "fr": "Soir : l'activité du jour, quand la montre l'envoie."
+        "en": "Evening: the activity of the day, when the watch sends it to this Mac.",
+        "fr": "Soir : l'activité du jour, quand la montre l'envoie à ce Mac."
       },
       "default": true,
       "required": false
+    },
+    "pages": {
+      "kind": "number",
+      "label": {
+        "en": "The most pages a brief has",
+        "fr": "Le nombre de pages d'un brief, au plus"
+      },
+      "default": 2,
+      "min": 1,
+      "max": 8
     }
   },
+  "groups": [
+    {
+      "id": "folder",
+      "title": {
+        "en": "In which folder should the briefs go?",
+        "fr": "Dans quel dossier ranger les briefs ?"
+      },
+      "values": [
+        "journal-folder"
+      ],
+      "ask": true,
+      "lead": {
+        "en": "On the reMarkable, or in iCloud Drive for the iPad. One already there, or a new name: it is then created.",
+        "fr": "Sur la reMarkable, ou dans iCloud Drive pour l'iPad. Un dossier déjà là, ou un nouveau nom : il est alors créé."
+      }
+    },
+    {
+      "id": "when",
+      "title": {
+        "en": "When should the briefs arrive?",
+        "fr": "À quelle heure envoyer les briefs ?"
+      },
+      "values": [
+        "morning-time",
+        "evening",
+        "evening-time"
+      ],
+      "ask": true
+    },
+    {
+      "id": "content",
+      "title": {
+        "en": "What should the briefs contain?",
+        "fr": "Que mettre dans les briefs ?"
+      },
+      "lead": {
+        "en": "Each one also holds what is left to do and what the agent remembers of the last days.",
+        "fr": "Chacun contient aussi ce qui reste à faire et ce que l'agent retient des derniers jours."
+      },
+      "values": [
+        "section-sunrise",
+        "section-weather",
+        "section-ai-news",
+        "section-mail-calendar",
+        "section-git",
+        "section-plaud",
+        "section-health"
+      ]
+    },
+    {
+      "id": "delivery",
+      "title": {
+        "en": "Where the briefs arrive",
+        "fr": "Où arrivent les briefs"
+      },
+      "values": [
+        "delivery-target",
+        "audio-channel",
+        "audio"
+      ]
+    },
+    {
+      "id": "advanced",
+      "title": {
+        "en": "Advanced settings",
+        "fr": "Réglages avancés"
+      },
+      "values": [
+        "pages",
+        "language",
+        "timezone",
+        "weather-lang",
+        "git-repos",
+        "tts-respell",
+        "syncthing-folders",
+        "sunrise-node",
+        "score-log"
+      ],
+      "advanced": true
+    }
+  ],
   "skills": [
     {
       "slug": "morning-briefing",
@@ -451,6 +1127,40 @@
     {
       "slug": "bedtime-briefing",
       "path": "skills/bedtime-briefing"
+    }
+  ],
+  "automations": [
+    {
+      "key": "morning-brief",
+      "title": {
+        "en": "The morning brief",
+        "fr": "Le brief du matin"
+      },
+      "agent": "main",
+      "schedule": {
+        "daily": "$morning-time"
+      },
+      "message": "automations/morning-brief.message.md",
+      "spends": "model"
+    },
+    {
+      "key": "evening-brief",
+      "title": {
+        "en": "The evening brief",
+        "fr": "Le brief du soir"
+      },
+      "agent": "main",
+      "schedule": {
+        "daily": "$evening-time"
+      },
+      "message": "automations/evening-brief.message.md",
+      "spends": "model",
+      "when": {
+        "value": "evening",
+        "is": [
+          true
+        ]
+      }
     }
   ],
   "hooks": {
@@ -538,7 +1248,8 @@
         "selftest": "briefing-selftest.sh",
         "compose": "brief-compose.py",
         "compose_config": "briefs.default.toml",
-        "podcast": "podcast-episode.py"
+        "brief": "brief.py",
+        "voice_cloud": "cloud-speech.py"
       },
       "packages": {},
       "workflows": {},
@@ -601,7 +1312,7 @@
           "variadic": true
         }
       },
-      "description": "Morning and bedtime A5 briefs and the morning podcast: collect inputs, render to PDF with headless Chrome, deliver to the tablet, watch for annotations."
+      "description": "Morning and bedtime briefs: collect inputs, render to an A5 PDF with headless Chrome, deliver to the tablet, read aloud on a channel, watch for annotations."
     }
   },
   "parts": [
@@ -618,6 +1329,48 @@
           "id": "briefing"
         }
       ]
+    },
+    {
+      "id": "morning",
+      "do": "automation.enable",
+      "args": {
+        "key": "morning-brief"
+      },
+      "requires": [
+        "install"
+      ],
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "automation",
+          "key": "morning-brief",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "id": "evening",
+      "do": "automation.enable",
+      "args": {
+        "key": "evening-brief"
+      },
+      "requires": [
+        "install"
+      ],
+      "when": {
+        "value": "evening",
+        "is": [
+          true
+        ]
+      },
+      "undo": "auto",
+      "proof": [
+        {
+          "type": "automation",
+          "key": "evening-brief",
+          "enabled": true
+        }
+      ]
     }
   ],
   "proofs": {
@@ -625,6 +1378,11 @@
       {
         "type": "module",
         "id": "briefing"
+      },
+      {
+        "type": "automation",
+        "key": "morning-brief",
+        "enabled": true
       }
     ]
   }

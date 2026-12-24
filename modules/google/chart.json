@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "google",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "kind": "module",
   "connects": { "kind": "source", "directions": ["read", "send"] },
   "title": {
@@ -123,7 +123,7 @@
       "workflows": {},
       "packages": {
         "google-tools": {
-          "version": ">=0.2, <0.3",
+          "version": ">=0.2.7, <0.3",
           "used_for": "alta-google over gog: OAuth, Keychain token, the MCP server every agent calls"
         }
       },

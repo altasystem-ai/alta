@@ -2,10 +2,10 @@
 // shape of one file; what needs the folder or the closed lists' details (a value's kind against an executor, a cycle,
 // a capability) is checked by `checkChart` (core/charts/chart.ts), and `alta lint` is the reference.
 
-import { CHART_KINDS, SIGNIN_EXECUTORS, HOOK_KINDS, CHART_CATEGORIES, CHART_FLOW, MAX_CHART_FLOWS, SERVICE_PROTOCOLS } from "../../../core/charts/chart";
+import { CHART_KINDS, SIGNIN_EXECUTORS, HOOK_KINDS, CHART_CATEGORIES, CHART_FLOW, MAX_CHART_FLOWS, MAX_DOWNLOADS, SERVICE_PROTOCOLS } from "../../../core/charts/chart";
 import { CHART_EVENT_NAME, EVENT_KEY, MAX_CHART_EVENTS } from "../../../core/events/events";
 import { EXTERNAL_DATA_KINDS, LOCALITIES, MAX_HOSTS, MAX_SERVICES, SERVICE_ACCOUNTS, SERVICE_PHASES } from "../../../core/charts/external";
-import { VALUE_KINDS } from "../../../core/charts/values";
+import { MAX_GROUPS, VALUE_KINDS } from "../../../core/charts/values";
 import { CONNECTION_KINDS, DIRECTIONS, MAX_SITES, MIND_TIERS, NEED_FEATURES, NEED_KINDS, PROVIDER_IDS } from "../../../core/charts/needs";
 import { REPAIR_KIND_IDS } from "../../../core/charts/repairs";
 import { EXECUTOR_IDS } from "../../../core/runs/executors";
@@ -50,6 +50,7 @@ const EXTERNAL_SERVICE: Schema = d("An online service the chart talks to: who, w
     data: d(`What leaves the machine at run time: ${EXTERNAL_DATA_KINDS.join(", ")}.`, arr({ enum: [...EXTERNAL_DATA_KINDS] }, { uniqueItems: true })),
     when: d("Only when a value is one of a list.", ref("when")),
 }, ["id", "name", "purpose", "hosts", "phase"]));
+const PREVIEW_FILE = "^[^/].*\\.(png|webp|opus|mp3)$";
 const PUBLISHER: Schema = d("Who publishes the chart; never an e-mail.", obj({
     id: d("The publisher id.", str({ pattern: "^[a-z0-9][a-z0-9-]{1,38}$" })),
     name: d("Its name, 1 to 60 characters.", str({ minLength: 1, maxLength: 60 })),
@@ -96,9 +97,11 @@ export const CHART_DEFS: Record<string, Schema> = {
     default: d("The value when the owner changes nothing.", literal),
     from: d("Prefilled from the owner's answers or profile: `answers.<key>` or `owner.<key>` (`owner.mind`, `owner.channel`: the owner's default provider), or made from another text value, `values.<id>`. A list: the first that has an answer.", (f => ({ anyOf: [f, arr(f, { minItems: 1 })] }))(str({ pattern: "^((answers|owner)\\.[a-z_]+|values\\.[a-z][a-z0-9-]{0,31})$" }))),
     suggest: d("Text: what the field starts with; the question is still asked, and the owner keeps it or types another. `computer.first_name` or `computer.full_name` (the name of the account open on the computer), `answers.<key>` or `owner.<key>`. A list: the first that has an answer. Never with `default`.", (f => ({ anyOf: [f, arr(f, { minItems: 1 })] }))(str({ pattern: "^(computer\\.(first_name|full_name)|(answers|owner)\\.[a-z_]+)$" }))),
+    ideas: d("Text: names of this machine proposed under the field; another one can still be typed (RFC 0060). `folders`: the folders of a tablet, `remarkable` or `ipad`, or of the one a choice value names (`$<id>`).", obj({ folders: str({ pattern: "^(remarkable|ipad|\\$[a-z][a-z0-9-]{0,31})$" }) }, ["folders"])),
     min: d("Text: shortest length; number: lowest value.", { type: "number" }),
     max: d("Text: longest length; number: highest value.", { type: "number" }),
     pattern: d("Text: an anchored pattern (`^…$`), 200 characters at most.", str({ pattern: "^\\^.*\\$$", maxLength: 200 })),
+    when: d("Asked only while another value has one of these answers; with another one, the chart runs as if it did not declare this value (RFC 0058).", { type: "object", required: ["value", "is"], properties: { value: str(), is: arr({ type: ["string", "boolean"] }, { minItems: 1 }) }, additionalProperties: false }),
     choices: d("A choice value: its choices, the shape of a choice step's.", arr({ type: "object", properties: { id: d("The choice id.", str()) }, required: ["id", "label"] }, { minItems: 1 })),
   }, ["kind", "label"])),
   signin: d("An account or a device the chart connects, proven by a read-only check.", obj({
@@ -194,6 +197,7 @@ export const CHART_DEFS: Record<string, Schema> = {
     when: d("Only when a value is one of a list.", ref("when")),
     host: d("Where it exists: `local`, `hosted`, `hosted-free` or `hosted-paid`; elsewhere it counts as done for `requires`.", { enum: [...HOST_CONDS] }),
     resources: d("What it needs of the machine.", ref("resources")),
+    downloads: d("What it downloads: files under `~/`, there once the download is whole. All of them there, the add says nothing is left to download.", arr(str({ pattern: "^~/" }), { minItems: 1, maxItems: MAX_DOWNLOADS })),
     undo: d("How it is undone: `auto`, `command`, `archive` or `none`.", { enum: ["auto", "command", "archive", "none"] }),
     repair: d("`ask`: what this part installed is always repaired after a yes, whatever the machine's policy. Absent: the machine's policy.", { enum: ["ask"] }),
     proof: d("The read-only checks that prove it.", arr(ref("check"))),
@@ -242,7 +246,7 @@ export const CHART_ROOT: Schema = {
     icon: d("A .png or .webp file of the chart, 256 KB at most (never SVG).", str({ pattern: "^[^/].*\\.(png|webp)$" })),
     changes: text("What changed in this version, in plain words"),
     previews: d("What the chart makes, shown before it is added: 1 to 6 files of the chart, each a .png or .webp picture (512 KB at most) or an .opus or .mp3 sound (1 MB, about 30 seconds). Shown or played, never run.", arr(obj({
-      file: d("A file of the chart folder: .png, .webp, .opus or .mp3 (never SVG or an address).", str({ pattern: "^[^/].*\\.(png|webp|opus|mp3)$" })),
+      file: d("A file of the chart folder: .png, .webp, .opus or .mp3 (never SVG or an address); or one per language, `{ \"en\": …, \"fr\": … }`, when it shows words.", { oneOf: [str({ pattern: PREVIEW_FILE }), obj({ en: str({ pattern: PREVIEW_FILE }), fr: str({ pattern: PREVIEW_FILE }) }, ["en", "fr"])] }),
       caption: text("What the preview shows"),
       when: d("Shown only while a value is one of a list, or a need is bound to one of its providers.", ref("when")),
     }, ["file", "caption"]), { minItems: 1, maxItems: 6 })),
@@ -261,6 +265,12 @@ export const CHART_ROOT: Schema = {
       reuse: d("`ask`: the owner confirms the runtime of the machine.", { const: "ask" }),
     })) }, additionalProperties: ref("need") }),
     values: d("What the owner chooses at install, by id.", { type: "object", propertyNames: { pattern: PART }, additionalProperties: ref("value") }),
+    groups: d(`Values shown together, 1 to ${MAX_GROUPS} (RFC 0055): one screen when the chart is added (\`ask\`), one block of the chart's page, changed in one go.`, arr(obj({
+      id: d("The group's id, used by no value.", str({ pattern: PART })), title: text("The title of the screen and of the block"), lead: text("A sentence under the title"),
+      values: d("The ids of its values, in the order shown. A value is in one group at most.", arr(str({ pattern: PART }), { minItems: 1 })),
+      ask: d("True: asked on one screen when the chart is added, each value with its default proposed.", { const: true }),
+      advanced: d("True: kept apart on the chart's page, closed.", { const: true }),
+    }, ["id", "title", "values"]), { minItems: 1, maxItems: MAX_GROUPS })),
     signins: d("The accounts and devices the chart connects, by id.", { type: "object", propertyNames: { pattern: PART }, additionalProperties: ref("signin") }),
     agents: d("The agents it creates.", arr(ref("agent"))),
     skills: d("Skills shipped with the chart ({ slug, path }) or pinned ({ ref, version, sha256 }).", arr(d("A skill: { slug, path } or { ref, version, sha256 }, and an optional title.", { type: "object", properties: { title: text("Its name (absent: the name written in its SKILL.md)"), when: d("A skill of its own ({ slug, path }) given to the agents only while a value holds (a mission turned on): otherwise not given and not wanted. Not on a pinned skill: its part skill.install has its own.", ref("when")) } }))),

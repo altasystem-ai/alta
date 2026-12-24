@@ -73,11 +73,12 @@ const SECRET_VIAS: readonly SecretVia[]
 
 ### `CONNECTOR_SERVICES` <Badge type="info" text="const" />
 
-What `connector.connect` adds to the Google connection, read only, beside mail and calendar: Search Console, or
-Search Console and Google Analytics (`alta-google connect --search-console [--analytics]`). Absent: mail and calendar.
+What `connector.connect` adds to the Google connection beside mail and calendar: Search Console, or Search Console
+and Google Analytics, read only (`alta-google connect --search-console [--analytics]`), or `send`, sending mail from
+the account (`--send`, the scope gmail.send). Absent: mail and calendar.
 
 ```ts
-const CONNECTOR_SERVICES = ["search-console", "search-console-analytics"] as const
+const CONNECTOR_SERVICES = ["search-console", "search-console-analytics", "send"] as const
 ```
 
 ### `TRANSCRIPTION_PROVIDERS` <Badge type="info" text="const" />

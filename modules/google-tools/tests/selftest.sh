@@ -51,6 +51,13 @@ t "searchconsole query: a property not readable fails with Google's words" zsh -
 t "searchconsole query: a property that is not one is refused before gog" zsh -c "$AG searchconsole query --property 'evil --x' --json > $T/q; [[ \$? == 2 ]]"
 t "analytics sources: sessions by source, AI assistants marked" zsh -c "$AG analytics sources --property 123456789 --json | grep -q '\"source\": \"chatgpt.com\", \"medium\": \"referral\", \"sessions\": 37, \"engaged_sessions\": 29, \"key_events\": 2, \"ai\": true'"
 t "no write command of Search Console is ever called" zsh -c "! grep -E 'sitemaps|inspect|submit' $FAKE_GOG/log.jsonl"
+# Sending: opt-in, one address, never through the MCP server
+t "send before --send: exit 4, says the flag, nothing sent" zsh -c "print hi | $AG send --to me@example.com --subject S --json > $T/s; [[ \${pipestatus[2]} == 4 ]] && grep -q 'connect --send' $T/s && [[ ! -e $FAKE_GOG/sent.jsonl ]]"
+t "connect --send: gmail.send as an extra scope, the rest still read only, the extras kept" zsh -c "$AG connect --send --json | tail -1 | grep -q '\"gmail_send\": true' && grep '\"add\"' $FAKE_GOG/log.jsonl | tail -1 | grep -q '\"gmail,calendar,analytics,searchconsole\", \"--readonly\", \"--extra-scopes\", \"https://www.googleapis.com/auth/gmail.send\"'"
+print -n '%PDF-1.4 x' > $T/a.pdf
+t "send: one mail, its text and its file" zsh -c "print 'The brief' | $AG send --to me@example.com --subject 'Morning 1' --attach $T/a.pdf --json | grep -q '\"sent\"' && [[ \$(wc -l < $FAKE_GOG/sent.jsonl) -eq 1 ]] && grep -q '\"to\": \"me@example.com\", \"subject\": \"Morning 1\", \"body\": \"The brief\".*\"bytes\": 10' $FAKE_GOG/sent.jsonl"
+t "send: two addresses, or none, are refused before gog" zsh -c "for x in 'a@example.com,b@example.com' 'nobody' ''; do print x | $AG send --to \"\$x\" --subject S 2>/dev/null; [[ \${pipestatus[2]} == 2 ]] || exit 1; done; [[ \$(wc -l < $FAKE_GOG/sent.jsonl) -eq 1 ]]"
+t "mcp: still never sends once --send is allowed" zsh -c "$AG mcp | grep -q -- --gmail-no-send"
 touch $FAKE_GOG/revoked
 t "revoked token: status --live says revoked, exit 3" zsh -c "$AG status --live --json | grep -q '\"state\": \"revoked\"'; [[ \${pipestatus[1]} == 3 ]]"
 t "revoked token: mail fails with exit 3" zsh -c "$AG mail >/dev/null 2>&1; [[ \$? == 3 ]]"

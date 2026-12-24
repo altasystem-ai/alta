@@ -24,13 +24,14 @@ const VERBS: Record<string, StringKey> = {
   install: "agree.verb.install", signin: "agree.verb.signin", "turn-on": "agree.verb.turnOn", open: "agree.verb.open", go: "agree.verb",
 };
 /** The default verb of an executor: setup and installs install, sign-ins sign in. */
-function verbOf(executor: string | undefined): StringKey {
+export function verbOf(executor: string | undefined): StringKey {
   if (!executor) return "agree.verb";
   // A clean start installs nothing: it sets the previous install aside.
   if (executor === "setup.fresh-start") return "agree.verb";
   if (/^signin\b|\.signin\b|login/.test(executor)) return "agree.verb.signin";
   if (/^(setup|install|pkg|brew|app|openclaw|agent)\b/.test(executor) || /\.install$/.test(executor)) return "agree.verb.install";
   if (/^(service|launchd|start)\b/.test(executor)) return "agree.verb.turnOn";
+  if (/^(connector|channel)\.connect$/.test(executor)) return "agree.verb.connect";
   if (/^open\b/.test(executor)) return "agree.verb.open";
   return "agree.verb";
 }
@@ -42,6 +43,8 @@ export class AltaAgreement extends AltaElement {
   secrets?: Record<string, SecretLike>;
   /** The step's form, when it has one (see FormLike). */
   form?: FormLike;
+  /** The executor of the step, for the button's verb before any plan and while a missing program is in front. */
+  executor?: string;
   /** Consent mode: what the install asks for. */
   asks?: Ask[];
   private read = false;
@@ -77,7 +80,7 @@ export class AltaAgreement extends AltaElement {
 
     // The `way` attribute: the way the action agrees to (a sign-in switched to the tool's own window: "terminal").
     const action = this.button("action", "action", () => this.agree(this.getAttribute("way") ?? undefined));
-    const verbKey = VERBS[this.getAttribute("verb") ?? ""] ?? (this.getAttribute("verb")?.startsWith("agree.") ? this.getAttribute("verb") as StringKey : verbOf(s?.plan?.executor));
+    const verbKey = VERBS[this.getAttribute("verb") ?? ""] ?? (this.getAttribute("verb")?.startsWith("agree.") ? this.getAttribute("verb") as StringKey : verbOf(this.executor ?? s?.plan?.executor));
     // `cta`: the words of the step or of its card ("Start clean"), in place of the executor's verb.
     const verb = this.getAttribute("cta") || this.t(verbKey);
     const busy = state === "agreeing" || state === "queued";

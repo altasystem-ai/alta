@@ -144,7 +144,7 @@ def test_declarations():
         return
     sys.path.insert(0, lib)
     import alta_chart
-    for mod, script in (("remarkable", "rm-deliver"), ("ipad", "ipad-deliver")):
+    for mod, script in (("remarkable", "rm-deliver"), ("ipad", "ipad-deliver"), ("email", "email-deliver")):
         if not os.path.isfile(os.path.join(MOD(mod), "chart.json")):
             skip(f"{mod}: declarations", f"no chart at {MOD(mod)}"); continue
         m = alta_chart.module(MOD(mod))

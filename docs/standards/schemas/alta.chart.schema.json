@@ -311,9 +311,35 @@
             "description": "A note for people; ignored and never shown."
           },
           "file": {
-            "type": "string",
-            "pattern": "^[^/].*\\.(png|webp|opus|mp3)$",
-            "description": "A file of the chart folder: .png, .webp, .opus or .mp3 (never SVG or an address)."
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[^/].*\\.(png|webp|opus|mp3)$"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "$comment": {
+                    "type": "string",
+                    "description": "A note for people; ignored and never shown."
+                  },
+                  "en": {
+                    "type": "string",
+                    "pattern": "^[^/].*\\.(png|webp|opus|mp3)$"
+                  },
+                  "fr": {
+                    "type": "string",
+                    "pattern": "^[^/].*\\.(png|webp|opus|mp3)$"
+                  }
+                },
+                "required": [
+                  "en",
+                  "fr"
+                ],
+                "additionalProperties": false
+              }
+            ],
+            "description": "A file of the chart folder: .png, .webp, .opus or .mp3 (never SVG or an address); or one per language, `{ \"en\": …, \"fr\": … }`, when it shows words."
           },
           "caption": {
             "$ref": "#/$defs/text2",
@@ -467,6 +493,57 @@
         "$ref": "#/$defs/value"
       },
       "description": "What the owner chooses at install, by id."
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "$comment": {
+            "type": "string",
+            "description": "A note for people; ignored and never shown."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,31}$",
+            "description": "The group's id, used by no value."
+          },
+          "title": {
+            "$ref": "#/$defs/text2",
+            "description": "The title of the screen and of the block, in English and French: { \"en\": …, \"fr\": … }."
+          },
+          "lead": {
+            "$ref": "#/$defs/text2",
+            "description": "A sentence under the title, in English and French: { \"en\": …, \"fr\": … }."
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,31}$"
+            },
+            "minItems": 1,
+            "description": "The ids of its values, in the order shown. A value is in one group at most."
+          },
+          "ask": {
+            "const": true,
+            "description": "True: asked on one screen when the chart is added, each value with its default proposed."
+          },
+          "advanced": {
+            "const": true,
+            "description": "True: kept apart on the chart's page, closed."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "values"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 12,
+      "description": "Values shown together, 1 to 12 (RFC 0055): one screen when the chart is added (`ask`), one block of the chart's page, changed in one go."
     },
     "signins": {
       "type": "object",
@@ -1684,10 +1761,11 @@
             "choice",
             "email",
             "path",
+            "time",
             "number",
             "boolean"
           ],
-          "description": "The kind of the value: text, choice, email, path, number, boolean."
+          "description": "The kind of the value: text, choice, email, path, time, number, boolean."
         },
         "label": {
           "$ref": "#/$defs/text2",
@@ -1749,6 +1827,25 @@
           ],
           "description": "Text: what the field starts with; the question is still asked, and the owner keeps it or types another. `computer.first_name` or `computer.full_name` (the name of the account open on the computer), `answers.<key>` or `owner.<key>`. A list: the first that has an answer. Never with `default`."
         },
+        "ideas": {
+          "type": "object",
+          "properties": {
+            "$comment": {
+              "type": "string",
+              "description": "A note for people; ignored and never shown."
+            },
+            "folders": {
+              "type": "string",
+              "pattern": "^(remarkable|ipad|\\$[a-z][a-z0-9-]{0,31})$",
+              "description": "The tablet whose folders are proposed: `remarkable`, `ipad`, or `$<id>`, a choice value whose choices name a tablet."
+            }
+          },
+          "required": [
+            "folders"
+          ],
+          "additionalProperties": false,
+          "description": "Text: names of this machine proposed under the field; another one can still be typed (RFC 0060). `folders`: the folders of a tablet, `remarkable` or `ipad`, or of the one a choice value names (`$<id>`)."
+        },
         "min": {
           "type": "number",
           "description": "Text: shortest length; number: lowest value."
@@ -1762,6 +1859,32 @@
           "pattern": "^\\^.*\\$$",
           "maxLength": 200,
           "description": "Text: an anchored pattern (`^…$`), 200 characters at most."
+        },
+        "when": {
+          "type": "object",
+          "required": [
+            "value",
+            "is"
+          ],
+          "properties": {
+            "value": {
+              "type": "string",
+              "description": "Another value of the chart, a choice or an on/off one, always asked."
+            },
+            "is": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "boolean"
+                ]
+              },
+              "minItems": 1,
+              "description": "Its answers for which this value is asked and used."
+            }
+          },
+          "additionalProperties": false,
+          "description": "Asked only while another value has one of these answers; with another one, the chart runs as if it did not declare this value (RFC 0058)."
         },
         "choices": {
           "type": "array",
@@ -2793,6 +2916,16 @@
         "resources": {
           "$ref": "#/$defs/resources",
           "description": "What it needs of the machine."
+        },
+        "downloads": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^~/"
+          },
+          "minItems": 1,
+          "maxItems": 16,
+          "description": "What it downloads: files under `~/`, there once the download is whole. All of them there, the add says nothing is left to download."
         },
         "undo": {
           "enum": [

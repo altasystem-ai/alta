@@ -38,6 +38,17 @@ t "phone fails: falls back to the cache" eval 'out=$(sr 2026-06-21) && [[ $out =
 print '{"name": "Svalbard", "lat": 78.22, "lon": 15.65, "tz": "Arctic/Longyearbyen"}' > $LOC
 t "polar day: SUNRISE_UNKNOWN, exit 0" eval 'out=$(sr 2026-06-21) && [[ $out == "SUNRISE_UNKNOWN polar day/night" ]]'
 rm $LOC $T/node
+print -r -- $'# table\nTH\t+1345+10031\tAsia/Bangkok\nUS\t+404251-0740023\tAmerica/New_York\tEastern' > $T/zone.tab
+ENVS+=(SUNRISE_ZONES=$T/zone.tab)
+print -r -- "#!/bin/sh
+[ \"\$3\" = timezone ] && cat $T/tz; exit 0" > $FAKE/alta-hook
+print Asia/Bangkok > $T/tz
+t "no place known: the city of the time zone" eval 'out=$(sr 2026-12-24) && [[ $out == "SUNRISE 2026-12-24 06:3"*" place=Bangkok source=timezone" ]]'
+t "--place: where the weather is asked for" eval '[[ $(sr --place) == $'"'"'13.75,100.517\tBangkok'"'"' ]]'
+print America/New_York > $T/tz
+t "--place: west and seconds, the name in words" eval '[[ $(sr --place) == $'"'"'40.714,-74.006\tNew York'"'"' ]]'
+print UTC > $T/tz
+t "a time zone that is no city: no place" eval 'out=$(sr --place); [[ $? == 1 && -z $out ]]'
 t "no place at all: SUNRISE_UNKNOWN no location, exit 0" eval 'out=$(sr 2026-06-21) && [[ $out == "SUNRISE_UNKNOWN no location"* ]]'
 print '{"name": "NoTz", "lat": 0.0, "lon": 0.0}' > $LOC
 t "no tz in the place: local time (TZ=UTC here), equator ~06:0x" eval 'out=$(sr 2026-03-20) && [[ $out == "SUNRISE 2026-03-20 06:0"* ]]'
