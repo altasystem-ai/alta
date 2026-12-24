@@ -11,7 +11,7 @@
 import { routed } from "../runtimes/route.mjs";
 import { boundRuntime, call } from "../runtimes/index.mjs";
 import { agentDirectory } from "../lib/agent-directory.mjs";
-import { keepGroup, whoOn } from "../lib/paired.mjs";
+import { groupOn, keepGroup, whoOn } from "../lib/paired.mjs";
 import { renderValues } from "../lib/render-values.mjs";
 
 /** The names of the agents Alta knows, by runtime name, in the owner's language. */
@@ -54,7 +54,7 @@ const CHANNELS = ["telegram"];
  */
 export async function topicsAfter({ log, signal } = {}) {
   for (const channel of CHANNELS) {
-    if (!whoOn(channel)) continue;
+    if (!groupOn(channel)) continue;
     try {
       await readNames();
       const input = fields({ channel });

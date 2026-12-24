@@ -365,47 +365,6 @@
             "maxItems": 4,
             "description": "The space's channel groups, 1 to 4, as its file of spaces holds them: where its agents write. Never the group's own address."
           },
-          "channels": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "provider": {
-                  "type": "string",
-                  "pattern": "^[a-z][a-z0-9-]{0,31}$",
-                  "description": "The channel provider, such as `telegram`."
-                },
-                "uses": {
-                  "type": "array",
-                  "items": {
-                    "enum": [
-                      "read",
-                      "talk"
-                    ]
-                  },
-                  "minItems": 1,
-                  "maxItems": 2,
-                  "uniqueItems": true,
-                  "description": "What it is used for: `talk` (the agents talk with the owner there), `read` (they read its messages), or both."
-                },
-                "layout": {
-                  "enum": [
-                    "per-person",
-                    "per-agent"
-                  ],
-                  "description": "How its agents are laid out, for a provider that offers several: `per-person` (one group per person, a topic per agent) or `per-agent` (a private chat per agent, one bot each)."
-                }
-              },
-              "required": [
-                "provider",
-                "uses"
-              ],
-              "additionalProperties": false
-            },
-            "minItems": 1,
-            "maxItems": 8,
-            "description": "How the space uses each channel provider, as its file of spaces says it: what for, and its layout."
-          },
           "projects": {
             "type": "array",
             "items": {
@@ -1134,19 +1093,17 @@
                 "items": {
                   "enum": [
                     "read",
-                    "talk",
                     "send"
                   ]
                 },
                 "uniqueItems": true,
-                "description": "What it can be used for: a channel `read` and `talk`, a source `read` and `send`, an account nothing."
+                "description": "What it can be used for: a source `read` and `send`; a channel, an account or a part of the machine nothing."
               },
               "uses": {
                 "type": "array",
                 "items": {
                   "enum": [
                     "read",
-                    "talk",
                     "send"
                   ]
                 },

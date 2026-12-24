@@ -87,9 +87,11 @@ export function ChannelPage({ session, lang, route, doc, source, catalog, reload
           <section className="channels-panel" data-part="done">
             <p className="notice" role="status">{t(lang, "ch.run.done", named)}</p>
             {!ch.pairs && ch.steps.length > ch.before && <ol className="channels-howto">{ch.steps.slice(ch.before).map(s => <HowStep key={s} channel={id} lang={lang} step={s} />)}</ol>}
-            <DefaultLine lang={lang} doc={doc} provider={id} name={ch.name} onDefault={() => setChanging(true)} />
           </section>
           {after}
+          <section className="channels-panel channels-default">
+            <DefaultLine lang={lang} doc={doc} provider={id} name={ch.name} onDefault={() => setChanging(true)} />
+          </section>
           <p><a className="link" href={systemHash({ view: "channels" })}>{t(lang, "ch.close")}</a></p>
         </>
       )}

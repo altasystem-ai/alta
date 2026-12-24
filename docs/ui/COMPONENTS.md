@@ -166,7 +166,7 @@ changed, cost chips, and the details folded away.
 
 **Renders.** `PlanCard` of `core/runs/card.ts` as returned by `POST /api/runs/plan` (a part's `plan` mode):
 `title`, `items` (name, what, already there), `duration`, `size`, `body`, `command`, `writes`, `undo`, `blocked`,
-`already`, `missing`, `ways`. The cost row also shows the part's `resources` against the machine when short.
+`already`, `missing`, `ways`, `todo`. The cost row also shows the part's `resources` against the machine when short.
 
 **States.** `idle | planning | planned | stale | blocked | already | missing | unavailable | off | error`.
 `stale`: a value changed since the plan (the card must be seen again before a yes; with a step's `form`, the plan is
@@ -179,6 +179,10 @@ own words, "This action is turned off on this server. Its owner can turn it on."
 labelled "Why it could not be prepared"), the first line of each problem only (never a stack), cut past 200
 characters, at most five, then "Try again".
 
+`blocked` with a `todo`: what a person does in the service first (a group to create, a right to give). The steps are a
+list, one of them open with its words and a link to the right place; the card plans again every 3 seconds and ticks each
+one by itself, then goes on to the action. A step the service does not tell alone has "Done, next".
+
 **Events.** `alta-plan` `{ planId, executor }`, `alta-plan-error` `{ code }`, `alta-details-toggle` `{ open }`,
 `alta-install-first` `{ executor, args }` *(c)*.
 
@@ -188,7 +192,8 @@ instead of asking for one); `details` attr (`closed` default, `open`); `max-item
 
 **Parts.** `root`, `title`, `rows`, `row`, `row-mark`, `row-name`, `row-what`, `cost`, `chip` (with
 `data-chip="duration | size | resource"`), `details`, `details-toggle`, `body`, `command`, `writes`, `undo`,
-`blocked`, `already`, `missing`, `error`, `problems`, `problem`. **Slots.** `before-rows`, `after-cost`, `actions` (default: an `Agreement`).
+`blocked`, `already`, `missing`, `error`, `problems`, `problem`, `todo`, `todo-item` (`data-state="done | now | later"`),
+`todo-title`, `todo-text`, `todo-acts`, `todo-link`, `todo-next`, `todo-back`, `todo-look`. **Slots.** `before-rows`, `after-cost`, `actions` (default: an `Agreement`).
 
 **Accessibility.** `role="group"` labelled by its title; rows are a list; "already there" is said in text, not only
 by a tick; details is a real disclosure (`button[aria-expanded]`); the command is a `<code>` block reachable by
@@ -206,7 +211,9 @@ for", with a list to read and an explicit approval.
 `capabilities`, each agent's `permissions`, `signins` (with `why`), `services`, and `repairs` (through
 `RepairGrants`); on an update, only what `widens()` reports, marked "new".
 
-**States.** `idle | ready | invalid | agreeing | agreed | declined | refused | disabled`. `invalid`: a required
+**States.** `idle | ready | invalid | agreeing | queued | agreed | declined | refused | disabled`. `queued`: another action
+holds what this one changes; it is named, this one starts by itself after it with the same agreement, and can be taken out
+of the queue. `invalid`: a required
 field or secret is missing (the button says what: "Fill in the field first"); with a `form`, also before any plan
 and while the plan follows the fields, and pressed it shows the form's problems and focuses the first. `refused`: the server said no (409 busy, capability off).
 While its plan is still being read (`disabled`, the run flow `planning`), a `note` (`role="status"`) says so and the
@@ -718,7 +725,7 @@ the close button close it and the focus goes back to the row. Every state is a w
 ### 19b. Connections `alta-connection-list` (provisional)
 
 The connections of the machine of one kind (RFC 0031, `connections` of alta.system/1 §3b): its channels, its sources
-or its accounts. Above the rows, what each direction means (a channel: Talk, Read; a source: Read, Send; an account has
+or its accounts. Above the rows, what each direction means (a source: Read, Send; a channel and an account have
 none). Then the rows grouped "connected" and "available" (an announced one is in "available", tagged "Soon"), in the
 document's order. A connected row whose health is `missing` (chosen, never signed in) is listed with the available
 ones. A row: its tile, its title and the server's `detail` on one line (whole in its title), its

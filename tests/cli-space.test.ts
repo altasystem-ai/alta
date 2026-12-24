@@ -54,23 +54,6 @@ describe("alta space", () => {
     expect((await alta("space", "add", "x-y", "--title", "X", "--provider", "inbox")).code).toBe(EXIT.usage);
   });
 
-  it("channel: what a space uses a channel provider for, and its layout; refuses what the provider does not have; takes it out", async () => {
-    const c = await alta("space", "channel", "default", "telegram", "--uses", "talk,read", "--layout", "per-person");
-    expect(c.err).toBe("");
-    expect(c.out).toBe("space default: telegram used to talk and read, per-person");
-    const file = () => JSON.parse(readFileSync(join(HOME, ".config/alta/spaces.json"), "utf8")).spaces[0].channels;
-    expect(file()).toEqual([{ provider: "telegram", uses: ["talk", "read"], layout: "per-person" }]);
-    // The local inbox has one layout and is not read.
-    expect((await alta("space", "channel", "default", "inbox", "--uses", "talk", "--layout", "per-agent")).code).toBe(1);
-    expect((await alta("space", "channel", "default", "inbox", "--uses", "read")).code).toBe(1);
-    expect((await alta("space", "channel", "default", "ollama", "--uses", "talk")).code).toBe(1);
-    expect((await alta("space", "channel", "default", "telegram")).code).toBe(EXIT.usage);
-    expect((await alta("space", "add", "x-y", "--title", "X", "--uses", "talk")).code).toBe(EXIT.usage);
-    const out = await alta("space", "channel", "default", "telegram", "--uses", ",");
-    expect(out.out).toBe("space default: telegram is no longer used");
-    expect(file()).toBeUndefined();
-  });
-
   it("lists the spaces from the machine's document", async () => {
     const l = await alta("space", "list");
     expect(l.code).toBe(EXIT.ok);

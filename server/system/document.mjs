@@ -166,8 +166,8 @@ const skillId = s => (typeof s?.slug === "string" ? s.slug : typeof s?.ref === "
 
 /**
  * The conditions of a release record (alta-chart §14), by part step of its install quest: `{ "part-<id>": { state,
- * reason? } }`, what is not a part's condition left out (a need, a value, a sign-in has none: they are derived). Nothing else of a condition is read (its `detail` is a line of a
- * program, never shown here).
+ * reason?, detail? } }`, what is not a part's condition left out (a need, a value, a sign-in has none: they are derived). `detail`: why the part's run failed,
+ * in one line; the message of what the part creates.
  */
 export function stepConditions(record) {
   const out = new Map();
@@ -175,7 +175,7 @@ export function stepConditions(record) {
   if (!cs || typeof cs !== "object" || Array.isArray(cs)) return out;
   for (const [step, c] of Object.entries(cs)) {
     if (!C.PART_CONDITION_KEY.test(step) || !c || typeof c !== "object" || !C.CONDITION_STATES.includes(c.state)) continue;
-    out.set(step, { state: c.state, ...(C.CONDITION_REASONS.includes(c.reason) ? { reason: c.reason } : {}) });
+    out.set(step, { state: c.state, ...(C.CONDITION_REASONS.includes(c.reason) ? { reason: c.reason } : {}), ...(c.state === "Failed" && typeof c.detail === "string" && c.detail.trim() ? { detail: c.detail.replace(/\s+/g, " ").trim().slice(0, S.MESSAGE_MAX) } : {}) });
   }
   return out;
 }
@@ -252,7 +252,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     };
     const installing = key => {
       const c = installingCond(key);
-      return c ? { status: S.healthOf(c.state), ...(c.reason ? { reason: c.reason } : {}) } : null;
+      return c ? { status: S.healthOf(c.state), ...(c.reason ? { reason: c.reason } : {}), ...(c.detail ? { message: c.detail } : {}) } : null;
     };
 
     const add = (kind, local, title, sync, health, extra = {}) => {
@@ -467,7 +467,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
   const connRows = CN.connectionRows({
     releases: connRels,
     catalog: connectors.flatMap(c => (K.connectsOf(c) && isText(c.title) ? [{ id: c.id, title: { en: c.title.en, fr: c.title.fr }, ...(isText(c.summary) ? { summary: { en: c.summary.en, fr: c.summary.fr } } : {}), connects: K.connectsOf(c), ...(c.status === "soon" ? { soon: true } : {}) }] : [])),
-    spaces: spaces.map(x => ({ id: x.id, ...(x.bindings ? { bindings: x.bindings } : {}), ...(x.channels?.length ? { channels: x.channels } : {}), ...(siteHosts(x.id) ? { sites: siteHosts(x.id) } : {}) })),
+    spaces: spaces.map(x => ({ id: x.id, ...(x.bindings ? { bindings: x.bindings } : {}), ...(siteHosts(x.id) ? { sites: siteHosts(x.id) } : {}) })),
     ...(carries ? { carries } : {}),
     // A channel as an account: every sign-in passes, its pairing included (RFC 0041 §6).
     signedIn: id => SI.accountSignedIn(id, signinReadings),

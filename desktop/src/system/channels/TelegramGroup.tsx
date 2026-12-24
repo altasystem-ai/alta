@@ -47,9 +47,9 @@ export function TelegramGroup({ channel, client, lang, onChange }: OwnAfterProps
           <p className="notice" role="status">{tg(lang, "group.ready")}</p>
           <ul className="channels-topics" data-part="topics">{agents.map(a => <li key={a}>{a}</li>)}</ul>
         </>
-      ) : (
+      ) : view === "offer" && (
         <>
-          <p>{direct && view === "offer" ? tg(lang, "group.direct.is") : tg(lang, "group.lead")}</p>
+          <p>{direct ? tg(lang, "group.direct.is") : tg(lang, "group.lead")}</p>
           <p className="spaces-hint">{tg(lang, "group.only")}</p>
         </>
       )}

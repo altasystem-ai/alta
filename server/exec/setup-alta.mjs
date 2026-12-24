@@ -307,7 +307,7 @@ const make = id => {
         }
         const job = startJob();
         const ended = ex.apply(a, { signal, log, progress, stdin: null }).catch(e => ({ ok: false, part: a.part, fails: [], error: String(e?.message ?? e).slice(0, 300) }))
-          .then(r => { job.end(r.ok, r.ok ? undefined : r.fails?.[0]?.text ?? r.error); return r; });
+          .then(r => { job.end(r.ok, r.ok ? undefined : r.error); return r; });
         // A short one answers with its end; a long one answers now and goes on.
         const first = await Promise.race([ended, new Promise(r => setTimeout(() => r(null), JOB_AFTER_MS))]);
         return first ?? { ok: true, part: a.part, job: job.id, running: true };
@@ -337,7 +337,9 @@ const make = id => {
       const j = await step(mode, a, { signal, onLine, stdin, timeoutMs: mode === "apply" ? APPLY_TIMEOUT_MS : PLAN_TIMEOUT_MS });
       const v = view(j, a);
       const ok = mode === "plan" ? ["ok", "diff"].includes(v.status) : v.status === "ok";
-      return { ok, ...v, ...(ok ? {} : { error: v.error ?? `${a.part}: ${v.status}` }) };
+      // Why it stopped, kept with the run and the part: the engine's own error, else its first FAIL line, else what it asks.
+      const why = v.error ?? (v.fails[0] ? `${v.fails[0].where}: ${v.fails[0].text}` : v.ask[0]?.question);
+      return { ok, ...v, ...(ok ? {} : { error: why || `${a.part}: ${v.status}` }) };
     },
   };
   return ex;

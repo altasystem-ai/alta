@@ -433,7 +433,7 @@ export const failLines = (r: RunView | undefined) => failReasons(r as never).rea
  */
 export function stopReason(r: RunView | undefined, lang: string): { why?: string; person: boolean; signin?: string } {
   const needs = r?.result?.needs ?? [], n = needs.find(x => x.human) ?? needs[0];
-  const why = failLines(r)[0] ?? (n?.text ? cardText(n.text as never, lang as never) : n?.question);
+  const why = failLines(r)[0] ?? (n?.text ? cardText(n.text as never, lang as never) : n?.question ?? (typeof r?.result?.error === "string" ? reportLine(r.result.error).text || undefined : undefined));
   return { ...(why ? { why } : {}), person: !failLines(r).length && !!n?.human, ...(n?.signin ? { signin: n.signin } : {}) };
 }
 /**

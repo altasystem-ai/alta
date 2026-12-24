@@ -204,10 +204,7 @@
     "fr": "Telegram"
    },
    "directions": {
-    "can": [
-     "talk",
-     "read"
-    ],
+    "can": [],
     "uses": []
    },
    "status": "available",
@@ -222,10 +219,7 @@
     "fr": "WhatsApp"
    },
    "directions": {
-    "can": [
-     "talk",
-     "read"
-    ],
+    "can": [],
     "uses": []
    },
    "status": "available",
@@ -240,10 +234,7 @@
     "fr": "Slack"
    },
    "directions": {
-    "can": [
-     "talk",
-     "read"
-    ],
+    "can": [],
     "uses": []
    },
    "status": "available",
@@ -258,10 +249,7 @@
     "fr": "Discord"
    },
    "directions": {
-    "can": [
-     "talk",
-     "read"
-    ],
+    "can": [],
     "uses": []
    },
    "status": "available",
@@ -280,9 +268,7 @@
     "fr": "Sur cette machine : rien n'en sort."
    },
    "directions": {
-    "can": [
-     "talk"
-    ],
+    "can": [],
     "uses": []
    },
    "status": "available",

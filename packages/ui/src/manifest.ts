@@ -313,7 +313,7 @@ export const MANIFEST: ComponentEntry[] = [
     data: {
       kind: ["channel", "source", "account"],
       "group:group": ["connected", "available"], "row:group": ["connected", "available"], "row:status": ["connected", "available", "soon"], "row:id": [],
-      "legend-dir:dir": ["talk", "read", "send"], "dir:dir": ["talk", "read", "send"], "dir:used": [""],
+      "legend-dir:dir": ["read", "send"], "dir:dir": ["read", "send"], "dir:used": [""],
       "state-word:health": ["healthy", "progressing", "degraded", "missing", "unknown"], "row-action:do": ["step", "open", "add"],
       "signin:state": ["ok", "expiring", "expired", "missing", "unknown"], "signin-state:state": ["ok", "expiring", "expired", "missing", "unknown"],
     },

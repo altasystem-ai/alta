@@ -36,6 +36,17 @@ it("queued names the action it waits for; leaving the queue shows the card again
   expect(step(queued, { type: "agreed", run: v("running") }).s).toMatchObject({ state: "running", holder: undefined });
 });
 
+it("what is left to do in the service: the card is read again by itself until it is done, then the action is offered", () => {
+  const todo = (done: boolean) => plan({ ...BASE_CARD, ...(done ? {} : { blocked: "left to do" }), todo: [{ id: "group", done, title: "Create a group" }] });
+  const left = step(at("planning"), { type: "planned", plan: todo(false) });
+  expect(left).toMatchObject({ s: { state: "blocked" }, fx: [{ type: "look", target, afterMs: POLL.look }] });
+  expect(step(left.s, { type: "looked", target, plan: todo(false) })).toMatchObject({ s: { state: "blocked" }, fx: [{ type: "look" }] });
+  // Not read this time: the card stays and is read again. An answer for other values changes nothing.
+  expect(step(left.s, { type: "looked", target })).toMatchObject({ s: { state: "blocked" }, fx: [{ type: "look" }] });
+  expect(step(left.s, { type: "looked", target: { ...target, values: { a: 1 } } as never, plan: todo(true) })).toEqual({ s: left.s });
+  expect(step(left.s, { type: "looked", target, plan: todo(true) })).toMatchObject({ s: { state: "planned" }, fx: [] });
+});
+
 describe("a plan that could not be prepared: its problems, readable", () => {
   it("the first line of each, trimmed, without repeats or empties; nothing outside plan-error", () => {
     const problems = ["name is required", "  spawn ENOENT: python3\n    at Process.spawn (node:internal)\n    at x.js:1:1", "", "name is required"];
