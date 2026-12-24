@@ -115,7 +115,7 @@ The document's `defaults` (§3d): one row per kind of account that has a default
 the order of the need kinds. A need bound to a provider (never `none`) is `own` when its chart pins its provider
 (`pinned`), says `reuse: "ask"` (`ask`), when its space other than the machine and `default` has its own default of
 the kind, or `default`'s differs from the machine's (`space`), or when it is bound to another provider than the
-default (`picked`); else it `follow`s (with no default yet: every such need, which a default would bind).
+default (`picked`); a kind the other defaults leave one provider of has no row. Else it `follow`s (with no default yet: every such need, which a default would bind).
 
 ```ts
 function defaultRows(input: DefaultsInput): SystemDefault[]
@@ -141,10 +141,10 @@ interface BindingChoice { provider: string; current?: true; connected: boolean; 
 
 The providers of a kind a default can be changed to, in the table's order: each with `current` (the default now),
 `connected` (its sign-ins hold, or it has none, or a connected provider shares its tool) and, when this host cannot
-take it, `refused` with why.
+take it, or when it works beside other providers than the machine's defaults (`owner`), `refused` with why.
 
 ```ts
-function bindingChoices(kind: NeedKind, current: string | undefined, o: { host?: Host; connected?: readonly string[] } = {}): BindingChoice[]
+function bindingChoices(kind: NeedKind, current: string | undefined, o: { host?: Host; connected?: readonly string[]; owner?: Beside } = {}): BindingChoice[]
 ```
 
 ### `DefaultsProblem` <Badge type="info" text="interface" />

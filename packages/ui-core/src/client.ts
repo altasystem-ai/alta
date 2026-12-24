@@ -219,8 +219,8 @@ export interface ChartEdition {
 }
 /** What POST /api/charts/consent, /api/charts/answer and /api/charts/change answer. */
 export interface ChartAnswered { ok?: boolean; chart?: string; revision?: number; written?: boolean; [k: string]: unknown }
-/** One step of a change's plan: it runs again (`again`), or comes with the new provider. */
-export interface ChartChangeStep { id: string; title: Text; again: boolean }
+/** One step of a change's plan: it runs again (`again`), or comes with the new provider; `run`, what it runs. */
+export interface ChartChangeStep { id: string; title: Text; again: boolean; run: { do: string; args: Record<string, unknown> } }
 /**
  * What POST /api/charts/change/plan answers: the revision now and the one the change makes, and the plan (the new
  * binding's line, the steps, the services it adds). `same`: the need is already bound to that provider (no plan).

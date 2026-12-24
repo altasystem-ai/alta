@@ -232,6 +232,8 @@
       "ollama",
       "openai",
       "voyage",
+      "memory-order",
+      "voyage-rerank",
       "postgres-own",
       "postgres-existing",
       "qwen3-tts",
@@ -254,7 +256,7 @@
   {
    "object": "need",
    "anchor": "need",
-   "description": "Something the chart needs (a mind, a channel, a browser, embeddings, a database), bound by the owner to a provider. `{}` or `true`: any provider of its kind, the owner's own choice.",
+   "description": "Something the chart needs (a mind, a channel, a browser, embeddings, a ranking, a database), bound by the owner to a provider. `{}` or `true`: any provider of its kind, the owner's own choice.",
    "fields": [
     {
      "name": "$comment",
@@ -270,12 +272,13 @@
      "depth": 0,
      "type": "enum",
      "required": false,
-     "description": "The kind (mind, channel, browser, embeddings, database, speech, transcription). Only when the id does not say it: \"mind\", \"channel\", \"browser\", \"embeddings\", \"database\", \"speech\", \"transcription\" and \"<kind>-<name>\" do.",
+     "description": "The kind (mind, channel, browser, embeddings, rerank, database, speech, transcription). Only when the id does not say it: \"mind\", \"channel\", \"browser\", \"embeddings\", \"rerank\", \"database\", \"speech\", \"transcription\" and \"<kind>-<name>\" do.",
      "values": [
       "mind",
       "channel",
       "browser",
       "embeddings",
+      "rerank",
       "database",
       "speech",
       "transcription"
@@ -296,7 +299,7 @@
      "depth": 0,
      "type": "enum[]",
      "required": false,
-     "description": "The providers allowed (absent: all of its kind): claude, codex, gemini, antigravity, local, telegram, whatsapp, slack, discord, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, postgres-own, postgres-existing, qwen3-tts, openai-speech, whisper, openai-transcription.",
+     "description": "The providers allowed (absent: all of its kind): claude, codex, gemini, antigravity, local, telegram, whatsapp, slack, discord, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, memory-order, voyage-rerank, postgres-own, postgres-existing, qwen3-tts, openai-speech, whisper, openai-transcription.",
      "values": [
       "claude",
       "codex",
@@ -314,6 +317,8 @@
       "ollama",
       "openai",
       "voyage",
+      "memory-order",
+      "voyage-rerank",
       "postgres-own",
       "postgres-existing",
       "qwen3-tts",
@@ -392,6 +397,8 @@
       "ollama",
       "openai",
       "voyage",
+      "memory-order",
+      "voyage-rerank",
       "postgres-own",
       "postgres-existing",
       "qwen3-tts",
@@ -425,6 +432,8 @@
       "ollama",
       "openai",
       "voyage",
+      "memory-order",
+      "voyage-rerank",
       "postgres-own",
       "postgres-existing",
       "qwen3-tts",
@@ -2578,7 +2587,7 @@
      "type": "map of need",
      "ref": "need",
      "required": false,
-     "description": "What it needs (a mind, a channel, a browser, embeddings, a database, a voice, a transcription), by id; the kind comes from the id (`mind`, `channel`, `browser`, `embeddings`, `database`, `speech`, `transcription`, `<kind>-<name>`). `runtime` narrows the runtime it runs on."
+     "description": "What it needs (a mind, a channel, a browser, embeddings, a ranking, a database, a voice, a transcription), by id; the kind comes from the id (`mind`, `channel`, `browser`, `embeddings`, `rerank`, `database`, `speech`, `transcription`, `<kind>-<name>`). `runtime` narrows the runtime it runs on."
     },
     {
      "name": "needs.runtime",

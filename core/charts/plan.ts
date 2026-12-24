@@ -16,7 +16,7 @@
 
 import { requiredCharts, type RequiredChart } from "./requires";
 import type { FoundFacts, Host } from "../platform/platform";
-import { supports } from "../platform/platform";
+import { pick, REF_HOSTS, supports } from "../platform/platform";
 import { missing as missingResources, type Resources } from "../platform/resources";
 import type { Check } from "../steps/checks";
 import type { Text } from "../steps/text";
@@ -398,6 +398,7 @@ export const NEED_TITLE: Readonly<Record<NeedKind, T2>> = {
   channel: t("How it sends its messages", "Comment il envoie ses messages"),
   browser: t("The browser it uses", "Le navigateur qu'il utilise"),
   embeddings: t("How it indexes its memory", "Comment il indexe sa mémoire"),
+  rerank: t("Who ranks what its memory finds", "Qui classe ce que sa mémoire trouve"),
   database: t("Where it keeps its data", "Où il garde ses données"),
   speech: t("The voice it reads aloud with", "La voix avec laquelle il lit à voix haute"),
   transcription: t("How it turns voice notes into text", "Comment il transforme les messages vocaux en texte"),
@@ -422,6 +423,7 @@ function providerLine(p: Provider, facts?: FoundFacts): T2 {
   const base = seen ? seen : p.kind === "mind" ? t(`Thinks with ${ph.en}`, `Pense avec ${ph.fr}`)
     : p.kind === "channel" ? t(`Sends its messages ${ph.en}`, `Envoie ses messages ${ph.fr}`)
     : p.kind === "embeddings" ? t(`Indexes its memory ${ph.en}`, `Indexe sa mémoire ${ph.fr}`)
+    : p.kind === "rerank" ? t(`Its search results are ranked ${ph.en}`, `Ses résultats de recherche sont classés ${ph.fr}`)
     : p.kind === "database" ? t(`Keeps its data ${ph.en}`, `Garde ses données ${ph.fr}`)
     : p.kind === "speech" ? t(`Reads aloud ${ph.en}`, `Lit à voix haute ${ph.fr}`)
     : p.kind === "transcription" ? t(`Transcribes voice notes ${ph.en}`, `Transcrit les messages vocaux ${ph.fr}`) : t(`Uses ${ph.en}`, `Utilise ${ph.fr}`);
@@ -981,8 +983,8 @@ export function planProblems(plan: InstallPlan): string[] {
   return p;
 }
 
-/** A step of the plan of a provider change: `again` when the current revision has it with another run or proof. */
-export interface ChangeStep { id: string; title: T2; again: boolean }
+/** A step of the plan of a provider change: what it runs, `again` when the current revision has it with another run or proof. */
+export interface ChangeStep { id: string; title: T2; again: boolean; run: { do: string; args: Record<string, unknown> } }
 /**
  * The plan of a new revision that binds a need to another provider after the release is Ready (alta-chart §14, "A
  * provider changed after Ready"): the same version, files and values, other bindings. `line`: the consent line of the
@@ -997,8 +999,10 @@ export function changePlan(chart: Chart, o: PlanOptions & { bindings: Record<str
   const same = (st: Step) => canonicalJson({ run: st.run ?? null, check: st.check ?? null });
   const before = new Map(installSteps(chart, o).steps.map(st => [st.id, same(st)]));
   const after = installSteps(chart, { ...o, bindings: next });
-  const steps = after.steps.filter(st => st.run && st.id !== `need-${need}` && before.get(st.id) !== same(st))
-    .map(st => ({ id: st.id, title: st.title as T2, again: before.has(st.id) }));
+  const steps = after.steps.filter(st => st.run && st.id !== `need-${need}` && before.get(st.id) !== same(st)).flatMap(st => {
+    const run = pick(st.run, (o.host ?? REF_HOSTS.local).os);
+    return run ? [{ id: st.id, title: st.title as T2, again: before.has(st.id), run: { do: run.do, args: { ...run.args } } }] : [];
+  });
   const given = { ...prefilled(chart.values as never, o.sources, o.values), ...(o.values ?? {}) };
   const services = (b: Record<string, Binding>) => servicesFor(chart, withBindings(withDefaults(chart.values as never, given), b));
   const was = services(o.bindings), now = services(next);

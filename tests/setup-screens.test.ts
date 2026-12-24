@@ -25,7 +25,7 @@ const view = (host: Host, release: FakeRelease = {}) =>
 /** The answers once every screen is passed: what is picked, else what the screen proposes. */
 const answers = (host: Host, v: ReturnType<typeof view>, picks: Record<string, string> = {}) => {
   const given = questionsOf(G, v, host).flatMap(q => q.asks.map(a => [a.ask.step, proposed(a, host)] as const)).filter((x): x is readonly [string, string] => x[1] !== undefined);
-  return answersOf(v, { ...Object.fromEntries(given), ...picks });
+  return answersOf(G, v, { ...Object.fromEntries(given), ...picks });
 };
 const asks = (host: Host) => questionsOf(G, view(host), host).map(q => [q.screen.id, q.asks.filter(a => a.shown).map(a => a.ask.step)]);
 
@@ -179,7 +179,7 @@ describe("screens: the rules", () => {
     expect(problems(s => { s.install.at(-1).background = "yes"; })).toContainEqual(expect.stringMatching(/background is true or false/));
     const v = view(mac(64)), at = v.steps.findIndex(x => x.beat === "upkeep");
     const upTo = (n: number) => ({ ...v, steps: v.steps.map((x, i) => ({ ...x, state: i < n ? "done" as const : x.state })) });
-    const ready = (n: number) => { const w = upTo(n), a = { ...answersOf(w), "team/need-embeddings": "ollama" }; return readyOf(G, w, rowsOf(G, w, a), a); };
+    const ready = (n: number) => { const w = upTo(n), a = { ...answersOf(G, w), "team/need-embeddings": "ollama" }; return readyOf(G, w, rowsOf(G, w, a), a); };
     expect(at).toBe(v.steps.length - 1);
     expect(ready(at - 1)).toBe(false);
     expect(ready(at)).toBe(true);

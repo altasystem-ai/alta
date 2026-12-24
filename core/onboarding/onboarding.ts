@@ -86,6 +86,12 @@ export type StepRef = string;
 export interface ScreenAsk { step: StepRef; /** A line over the question, when the screen has several. */ heading?: Text; /** Names proposed under a text. */ ideas?: string[]; /** The names its chart value proposes (`values.<id>.ideas`), read on the machine when the question comes. */ machineIdeas?: true;
   /** Asked, on its screen, only when an earlier answer is one of these: the hour of what a switch turns on (RFC 0059). */
   when?: { step: StepRef; is: string[] };
+  /**
+   * Drawn as a switch under the question before it, not as cards (RFC 0064): the choice given when it is on, and the one
+   * when it is off, which is what is proposed. The words are the step's. Asked with `when`, whatever the step offers
+   * before the answer it waits for is given.
+   */
+  switch?: { on: string; off: string };
   /** What a choice downloads, said on that choice: megabytes, or `here` when this machine has it already (RFC 0060). */
   downloads?: { choice: string; mb: number; here?: true }[] }
 /** One screen of questions, all answered before anything is installed. */
@@ -345,6 +351,7 @@ export function screensProblems(o: Onboarding): string[] {
       if (asked.has(a?.step)) p.push(`${at}: ${a.step} is asked twice`);
       asked.add(a?.step);
       if (a?.when !== undefined && (!asked.has(a.when?.step) || a.when.step === a.step || !Array.isArray(a.when?.is) || !a.when.is.length)) p.push(`${at}: ${a.step}: when names a question asked before it, and at least one answer`);
+      if (a?.switch !== undefined && (typeof a.switch?.on !== "string" || typeof a.switch?.off !== "string" || !a.switch.on || !a.switch.off || a.switch.on === a.switch.off)) p.push(`${at}: ${a.step}: switch names two choices, { on, off }`);
       if (a?.downloads !== undefined && (!Array.isArray(a.downloads) || a.downloads.some(d => typeof d?.choice !== "string" || !(typeof d.mb === "number" && d.mb >= 0) || (d.here !== undefined && d.here !== true)))) p.push(`${at}: ${a.step}: downloads lists { choice, mb, here? }`);
       if (a?.machineIdeas !== undefined && a.machineIdeas !== true) p.push(`${at}: machineIdeas is true, or left out`);
       if (a?.ideas !== undefined && (!Array.isArray(a.ideas) || !a.ideas.length || a.ideas.some(x => typeof x !== "string" || !x))) p.push(`${at}: ideas must be a list of names`);

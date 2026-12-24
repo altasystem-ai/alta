@@ -294,6 +294,13 @@
   "anchor": "check-embeddings"
  },
  {
+  "id": "check.rerank",
+  "standard": "steps",
+  "space": "protocol",
+  "summary": "A `rerank` check must name the provider of the need `rerank`: `voyage-rerank` or `memory-order`.",
+  "anchor": "check-rerank"
+ },
+ {
   "id": "check.database",
   "standard": "steps",
   "space": "protocol",

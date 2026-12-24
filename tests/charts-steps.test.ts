@@ -25,7 +25,7 @@ const HAVE_RUNTIME = { "runtime-openclaw": "0.1.0" };
 // The order of RFC 0003 §3 for alta-os, as the RFC writes it: the main agent's name right after the part mind
 // (`value-name`, `part-main`); the owner's name before `part-agents`, then the short name made from it (RFC 0018).
 const RFC_ORDER = ["consent", "part-base", "value-agent", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main",
-  "value-apps", "value-remote", "part-tools", "need-embeddings", "need-database", "value-memory", "part-memory", "need-channel", "value-display-name", "value-slug", "part-agents", "part-map", "part-modules", "need-alert", "value-language", "value-timezone", "ready-1", "ready-2", "ready-3"];
+  "value-apps", "value-remote", "part-tools", "need-embeddings", "need-rerank", "need-database", "value-memory", "part-memory", "need-channel", "value-display-name", "value-slug", "part-agents", "part-map", "part-modules", "need-alert", "value-language", "value-timezone", "ready-1", "ready-2", "ready-3"];
 const expected = (c: Chart, drop: string[] = []) => {
   return RFC_ORDER.filter(id => !drop.includes(id) && (id.startsWith("value-") ? Object.hasOwn(c.values ?? {}, id.slice(6)) : id === "part-main" ? !!(c as any).main : true));
 };
@@ -49,7 +49,7 @@ describe("alta-os: the generated install of RFC 0003", () => {
 
   it("the main agent's name: value-name right before part-main, right after part-mind, on the Mac and on the hosted host", () => {
     const tail = ["value-language", "value-timezone", "ready-1", "ready-2", "ready-3"];
-    const mid = ["value-agent", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main", "value-apps", "value-remote", "part-tools", "need-embeddings", "need-database", "value-memory", "part-memory",
+    const mid = ["value-agent", "part-machine", "need-mind", "signin-need-claude", "part-bind-need-mind", "part-mind", "value-name", "part-main", "value-apps", "value-remote", "part-tools", "need-embeddings", "need-rerank", "need-database", "value-memory", "part-memory",
       "need-channel", "value-display-name", "value-slug", "part-agents", "part-map", "part-modules", "need-alert", ...tail];
     expect(ids(os(), { host: REF_HOSTS.local, installed: HAVE_RUNTIME })).toEqual(["consent", "part-base", ...mid]);
     for (const h of ["hosted-free", "hosted-paid"] as const) expect(ids(os(), { host: REF_HOSTS[h], installed: HAVE_RUNTIME }), h).toEqual(["consent", ...mid]);

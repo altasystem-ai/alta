@@ -11,7 +11,7 @@ Parts (engine/STEPS.md; --steps narrows a part to some of its ids, a group id su
             then S4 Engine links, S1 workshop skills, S2 LaunchAgents lint
   mind      R2 model, R3 Claude Code, R4 its sign-in, R7 provider, R8 main agent, R9 Gateway, R10 inference (apply
             only), R11 Telegram, R13 1Password (on a saved yes)
-  memory    R1 Bun and gbrain, S3 Postgres / brain / gbrain serve / embeddings, X data add-ons asked with
+  memory    R1 Bun and gbrain, S3 Postgres / brain / gbrain serve / embeddings / rerank, X data add-ons asked with
             --with supabase (next to the brain), G1 gbrain in the Gateway
   agents    owner phase O1-O8 and M1, then agent steps 1-8 for each core agent (--agent, --step narrow it; no --steps)
   map       S5 galaxy (alta-map collect, the system map the game reads) and S5 pulse
@@ -70,8 +70,8 @@ Options
   --plan --apply --check --self-test   same as the modes above
   --answers FILE     owner answers as JSON (or TOML when FILE ends in .toml), asked in chat by the onboarding agent:
                      slug, group, company, display_name, language, timezone, default_model, telegram (-100... or
-                     "skip"), channel ("telegram" or "none"), embeddings ("ollama", "openai" or "voyage"), database ("own" or
-                     "existing"). No secret ever: a key naming a token or password is refused
+                     "skip"), channel ("telegram" or "none"), embeddings ("ollama", "openai" or "voyage"), rerank ("none" or
+                     "voyage"), database ("own" or "existing"). No secret ever: a key naming a token or password is refused
   --channel C        telegram (default) or none: none records telegram = "skip" (O7), so O8 and every step 5 SKIP
   --database D       own or existing: where the brain keeps its data (S3 postgres; the need database of the chart
                      alta-os). own = a Postgres that is Alta's own, beside any other. existing = the Postgres already
@@ -88,6 +88,12 @@ Options
                      ALTA_EMBEDDINGS or answers embeddings. Unset: a brain already on ollama:* or on a cloud model with
                      its key stays as it is; otherwise apply asks on the terminal (default ollama) and a
                      non-interactive run takes that default
+  --rerank R         none or voyage: who ranks what the brain's search finds (S3 rerank; the need rerank of the chart
+                     alta-os). voyage = Voyage AI puts the best results first: each search and the excerpts found are
+                     sent to it, paid by the key's account; its key must be set first (`alta-memory-key set voyage`),
+                     and the brain must be indexed by a cloud API. none = the brain's own order, nothing sent. Also
+                     ALTA_RERANK or answers rerank. Unset: voyage for a brain indexed by Voyage AI, else as it is now,
+                     else none. Nothing is ever indexed again for it; the key stays when it is turned off
   --secrets-stdin    standard input holds JSON lines {"name": N, "value": V} (what alta-step --secrets-stdin hands
                      over): TELEGRAM_BOT_TOKEN (O8 topics). Read once, then
                      standard input is closed; memory only, never printed, logged, in an argv or a child's environment
@@ -258,6 +264,8 @@ GBRAIN_MCP_URL = "http://127.0.0.1:3131/mcp"
 OLLAMA_JOB = "ai.altasystem.ollama"                         # S3 embeddings (gbrain-local): ollama serve on loopback
 OLLAMA_EMBED, OLLAMA_CHAT = "qwen3-embedding:0.6b", "qwen3:8b"   # gbrain-local module page (1024d, same width as voyage-4)
 EMBED_CHOICES = ("ollama", "openai", "voyage")   # the words of the need embeddings' providers (core/charts/needs.ts)
+RERANK_CHOICES = ("none", "voyage")   # the words of the need rerank's providers (core/charts/needs.ts)
+RERANK_KEY = "search.reranker.enabled"   # gbrain's own switch; its ranking model by default is Voyage AI's
 # S3 embeddings with a cloud API: the model gbrain is migrated to, and its width (gbrain's recipes)
 CLOUD_EMBED = {"openai": ("text-embedding-3-small", 1536), "voyage": ("voyage-4", 1024)}
 # gbrain chat routes set to the local model (gbrain-local "Switch" step 1; models.tier.subagent stays unset)
@@ -331,7 +339,7 @@ ANSWERS = {}   # --answers FILE: owner values given by the onboarding agent (cha
 NEEDS = []     # stops that need the owner or the onboarding agent (--json "need")
 ASKS = []      # plan: owner values apply would record, with their defaults (--json "ask")
 ANSWER_KEYS = {"slug", "group", "company", "hosting", "display_name", "language", "timezone", "default_model", "telegram", "channel",
-               "embeddings", "database"}
+               "embeddings", "rerank", "database"}
 CHANNELS = ("telegram", "none")
 
 
@@ -377,6 +385,8 @@ def load_answers(path):
         return f"answers file {path}: channel must be one of {', '.join(CHANNELS)}"
     if out.get("embeddings") not in (None,) + EMBED_CHOICES:
         return f"answers file {path}: embeddings must be one of {', '.join(EMBED_CHOICES)}"
+    if out.get("rerank") not in (None,) + RERANK_CHOICES:
+        return f"answers file {path}: rerank must be one of {', '.join(RERANK_CHOICES)}"
     if out.get("database") not in (None, "own", "existing"):
         return f"answers file {path}: database must be one of own, existing"
     return out
@@ -4045,10 +4055,20 @@ def brain_configured(prog):
     return bool(st.get("config_file_engine") or st.get("database_url"))
 
 
+def init_model(opts, prog):
+    """The options that create a brain on the cloud model chosen, its key already set. Without them gbrain picks by the
+    keys it finds, Voyage AI first: with a Voyage key set only to rank, the notes would be indexed there."""
+    choice = opts.get("embeddings") or os.environ.get("ALTA_EMBEDDINGS") or ANSWERS.get("embeddings")
+    if choice not in CLOUD_EMBED or not key_ready(prog, choice):
+        return []
+    model, dim = CLOUD_EMBED[choice]
+    return ["--embedding-model", f"{choice}:{model}", "--embedding-dimensions", str(dim)]
+
+
 def s3_brain(opts, ctx):
     """The brain on the native Postgres: created EMPTY when there is none (a restore of an owner's brain is a later,
     separate step with the owner's go, never S3) by gbrain init --non-interactive with GBRAIN_DATABASE_URL (the env
-    form of --url: never in argv), then the gate: engine postgres on 127.0.0.1:5432/gbrain (redacted URL of `gbrain
+    form of --url: never in argv) and the embedding model chosen (init_model), then the gate: engine postgres on 127.0.0.1:5432/gbrain (redacted URL of `gbrain
     engine status --json`), vector present, gbrain doctor --alert green. An existing brain is never re-initialised:
     one elsewhere is a NEED."""
     w = "S3 brain"
@@ -4069,7 +4089,7 @@ def s3_brain(opts, ctx):
             return "diff"
         env = gbrain_env(prog)
         env["GBRAIN_DATABASE_URL"] = pg_target()
-        rc, out, err = run([prog, "init", "--non-interactive", "--json"], env=env, timeout=900, cwd=HOME)
+        rc, out, err = run([prog, "init", "--non-interactive", "--json", *init_model(opts, prog)], env=env, timeout=900, cwd=HOME)
         if rc != 0:
             R.line("FAIL", w, f"gbrain init failed (exit {rc}): {(err or out).strip()[-200:]}")
             return "fail"
@@ -4352,6 +4372,7 @@ def s3_embeddings(opts, ctx):
         return "ok"   # the brain step reports gbrain missing
     cur = gbrain_get(prog, "embedding_model")
     choice, how = embeddings_choice(opts, prog, cur)
+    S3["embeddings"] = choice
     if choice not in EMBED_CHOICES:
         R.line("FAIL", w, f"{choice!r} is not a choice: {', '.join(EMBED_CHOICES)}")
         return "fail"
@@ -4443,6 +4464,67 @@ def s3_embeddings(opts, ctx):
     if not switch_embeddings(prog, w, f"ollama:{OLLAMA_EMBED}", 1024, "0", "local Ollama"):
         return "fail"
     R.line("OK", w, f"local Ollama: {OLLAMA_EMBED}, gbrain embeds with ollama:{OLLAMA_EMBED} ({how})")
+    return "ok"
+
+
+def rerank_choice(opts, prog, now):
+    """(choice, how) for S3 rerank: given (--rerank, ALTA_RERANK, answers), else Voyage AI when it indexes the brain (one
+    service, one key), else what the brain does now, else none."""
+    v = opts.get("rerank") or os.environ.get("ALTA_RERANK") or ANSWERS.get("rerank")
+    if v:
+        return v, "given"
+    if S3.get("embeddings") == "voyage":
+        return "voyage", "indexed by Voyage AI"
+    if S3.get("embeddings") == "openai" and now == "true" and key_ready(prog, "voyage"):
+        return "voyage", "kept"
+    return "none", "default"
+
+
+def s3_rerank(opts, ctx):
+    """S3 rerank (RFC 0064; the need rerank of the chart alta-os): who ranks what the brain's search finds. voyage:
+    Voyage AI, its key set first (alta-memory-key set voyage; never read or written here). none: the brain's own order.
+    Always written, on or off: gbrain's own default is on whatever indexes the brain, and a switch of embeddings never
+    turns it on. Nothing is indexed again; the shared serve is restarted, since it reads gbrain's config once."""
+    w = "S3 rerank"
+    apply = opts["mode"] == "apply"
+    if S3.get("brain") == "blocked":
+        return "fail" if apply else "diff"
+    prog = gbrain_prog()
+    if not prog or S3.get("brain") == "nogbrain":
+        return "ok"   # the brain step reports gbrain missing
+    now = gbrain_get(prog, RERANK_KEY)
+    choice, how = rerank_choice(opts, prog, now)
+    if choice not in RERANK_CHOICES:
+        R.line("FAIL", w, f"{choice!r} is not a choice: {', '.join(RERANK_CHOICES)}")
+        return "fail"
+    if choice == "voyage" and S3.get("embeddings") == "ollama":
+        R.line("FAIL" if apply else "DIFF", w, "Voyage AI ranks a brain indexed by a cloud API only: --embeddings openai "
+               "or voyage, or --rerank none")
+        return "fail" if apply else "diff"
+    if choice == "voyage" and not key_ready(prog, "voyage"):
+        need("voyage_key", "ranking by Voyage AI chosen but no voyage key is set for the memory: alta-memory-key set "
+             "voyage (the key on its standard input), or keep the memory's own order: --rerank none",
+             answer="alta-memory-key set voyage, or rerank = none")
+        return "ok"
+    want = "true" if choice == "voyage" else "false"
+    said = "Voyage AI ranks what the search finds, its key is set" if choice == "voyage" else "the brain's own order, no search sent to rank"
+    if now == want:
+        R.line("OK", w, f"{said} ({how})")
+        return "ok"
+    R.line("DIFF", w, f"set {RERANK_KEY} = {want}: {said}; nothing is indexed again")
+    if not apply:
+        return "diff"
+    if S3.get("brain") != "ok":
+        R.line("FAIL", w, "no gated brain: the ranking is not set")
+        return "fail"
+    rc, out, err = run([prog, "config", "set", RERANK_KEY, want], env=gbrain_env(prog), cwd=HOME, timeout=60)
+    if gbrain_get(prog, RERANK_KEY) != want:
+        R.line("FAIL", w, f"gbrain config set {RERANK_KEY} {want} failed (exit {rc}): {redact((err or out).strip()[-200:])}")
+        return "fail"
+    mcp = f"gui/{os.getuid()}/{GBRAIN_MCP}"
+    if svc_loaded(mcp):
+        svc_restart(mcp)
+    R.line("OK", w, f"{said} ({how})")
     return "ok"
 
 
@@ -4796,7 +4878,7 @@ def s5_galaxy(opts, ctx):
 
 
 SYSTEM_STEPS = {"S4": (s4_engine_links,), "S1": (s1_workshop_skills,), "S2": (s2_launchagents,),
-                "S3": (s3_postgres, s3_brain, s3_gbrain_serve, s3_embeddings),
+                "S3": (s3_postgres, s3_brain, s3_gbrain_serve, s3_embeddings, s3_rerank),
                 "S6": (s6_memory_model,), "S7": (s7_gbrain_autopilot,)}
 
 
@@ -4961,7 +5043,7 @@ def main(argv):
         elif a in ("-h", "--help"):
             print(__doc__)
             return 0
-        elif a in ("--agent", "--slug", "--group", "--answers", "--channel", "--embeddings", "--database", "--part", "--section"):
+        elif a in ("--agent", "--slug", "--group", "--answers", "--channel", "--embeddings", "--rerank", "--database", "--part", "--section"):
             opts[a[2:]] = next(it, None)
         elif a == "--steps":
             opts["steps"] = [x.strip().upper() for x in (next(it, "") or "").split(",") if x.strip()]
@@ -5449,6 +5531,9 @@ def run_main(opts):
     if opts.get("embeddings") is not None and opts["embeddings"] not in EMBED_CHOICES:
         print(f"--embeddings takes {', '.join(EMBED_CHOICES)}, not {opts['embeddings']!r}", file=sys.stderr)
         return 64
+    if opts.get("rerank") is not None and opts["rerank"] not in RERANK_CHOICES:
+        print(f"--rerank takes {', '.join(RERANK_CHOICES)}, not {opts['rerank']!r}", file=sys.stderr)
+        return 64
     if opts.get("channel") is not None and opts["channel"] not in CHANNELS:
         print(f"--channel must be one of {', '.join(CHANNELS)}", file=sys.stderr)
         return 64
@@ -5875,6 +5960,8 @@ if a[:1] == ["init"]:
     CJ = os.path.join(G, "config.json")   # like gbrain: the keys of a file already there are kept
     c1 = json.load(open(CJ)) if os.path.exists(CJ) else {}
     c1["engine"] = "postgres"; json.dump(c1, open(CJ, "w"))
+    if "--embedding-model" in a:
+        json.dump({"embedding_model": a[a.index("--embedding-model") + 1]}, open(os.path.join(G, "fake-config.json"), "w"))
     json.dump({"schema_version": 1, "brain_id": "host", "effective_engine": "postgres", "config_file_engine": "postgres",
                "db_url_source": "config-file", "database_url": re.sub(r"//[^@/]*@", "//***@", url)}, open(SP, "w"))
     print(json.dumps({"status": "success", "hint": "connected to " + url})); sys.exit(0)
@@ -6751,6 +6838,42 @@ def selftest(section=None):
         t("embeddings: a re-run on openai is OK, nothing migrated again",
           re.search(r"^  OK    S3 embeddings +cloud embeddings: gbrain embeds with openai:", out, re.M)
           and len([c for c in gb_calls(h) if c["argv"][:2] == ["migrate", "embeddings"]]) == 1, out[-400:])
+        # S3 rerank (RFC 0064): who ranks what the search finds, set on or off whatever gbrain's own default is
+        def restarts(s):
+            return len([c for c in launchd(s)["calls"] if c[:2] == ["kickstart", "-k"] and c[-1].endswith("/" + GBRAIN_MCP)])
+        t("rerank: not chosen with OpenAI: turned off, whatever gbrain's default is",
+          gcfg(h).get("search.reranker.enabled") == "false", str(gcfg(h)))
+        rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "openai", "ALTA_RERANK": "voyage"})
+        t("rerank: Voyage AI chosen without its key -> NEED voyage_key, the ranking stays off",
+          re.search(r"^  NEED  voyage_key +ranking by Voyage AI.*alta-memory-key set voyage", out, re.M)
+          and gcfg(h).get("search.reranker.enabled") == "false", out[-500:])
+        set_key(h, "voyage")
+        rc, out = s3_run("plan", h, s, extra={"ALTA_EMBEDDINGS": "openai", "ALTA_RERANK": "voyage"})
+        t("rerank: plan says it is turned on and that nothing is indexed again; writes nothing",
+          re.search(r"^  DIFF  S3 rerank +set search\.reranker\.enabled = true: .*nothing is indexed again", out, re.M)
+          and gcfg(h).get("search.reranker.enabled") == "false", out[-500:])
+        _r = restarts(s)
+        rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "openai", "ALTA_RERANK": "voyage"})
+        t("rerank: with its key, apply turns it on and restarts the shared serve once; no migration, the key never printed",
+          re.search(r"^  OK    S3 rerank +Voyage AI ranks what the search finds, its key is set \(given\)", out, re.M)
+          and gcfg(h).get("search.reranker.enabled") == "true" and restarts(s) == _r + 1
+          and gcfg(h).get("embedding_model") == "openai:text-embedding-3-small" and "kkkkkkkk" not in out
+          and len([c for c in gb_calls(h) if c["argv"][:2] == ["migrate", "embeddings"]]) == 1, out[-600:])
+        rc, out = s3_run("check", h, s, extra={"ALTA_EMBEDDINGS": "openai"})
+        t("rerank: a run that says nothing keeps it on", re.search(r"^  OK    S3 rerank .*\(kept\)$", out, re.M), out[-400:])
+        rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "openai", "ALTA_RERANK": "none"})
+        t("rerank: turned off: the setting says so, the serve is restarted, nothing indexed again, the key stays",
+          gcfg(h).get("search.reranker.enabled") == "false" and restarts(s) == _r + 2
+          and json.load(open(os.path.join(h, ".gbrain", "config.json"))).get("voyage_api_key")
+          and len([c for c in gb_calls(h) if c["argv"][:2] == ["migrate", "embeddings"]]) == 1, out[-500:])
+        rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "voyage"})
+        t("rerank: the brain switched to Voyage AI is ranked by it, with the same key and no question",
+          gcfg(h).get("embedding_model") == "voyage:voyage-4" and gcfg(h).get("search.reranker.enabled") == "true", out[-500:])
+        rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "ollama", "ALTA_RERANK": "voyage"})
+        t("rerank: never with a brain indexed on this machine",
+          re.search(r"^  FAIL  S3 rerank +Voyage AI ranks a brain indexed by a cloud API only", out, re.M), out[-500:])
+        rc, out = bs("plan", "--rerank", "cohere", extra={"HOME": h, "BOOTSTRAP_FAKE_STATE": s}, drop=nodrop)
+        t("rerank: --rerank cohere is refused (exit 64)", rc == 64 and "--rerank takes none, voyage" in out, out[-200:])
         h, s = s3_home("emb-cloud-key")
         json.dump({"embedding_model": "voyage:voyage-4", "_ready": ["voyage"], "models.chat": "voyage:chat-x",
                    "facts.extraction_model": "openai:gpt-x"}, open(os.path.join(h, ".gbrain", "fake-config.json"), "w"))
@@ -6933,10 +7056,20 @@ def selftest(section=None):
           re.search(r"^  DIFF  S3 brain +create the brain: gbrain init", out, re.M), out[-600:])
         rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "voyage"})
         _gj = json.load(open(os.path.join(h, ".gbrain", "config.json")))
-        t("S3 key first: apply creates the brain once, keeps the key, migrates the brain to voyage:voyage-4; no Ollama",
+        t("S3 key first: apply creates the brain once, keeps the key, the brain embeds with voyage:voyage-4; no Ollama",
           len([c for c in gb_calls(h) if c["argv"][:1] == ["init"]]) == 1 and _gj.get("engine") == "postgres"
           and _gj.get("voyage_api_key", "").startswith("sk-selftest-") and gcfg(h).get("embedding_model") == "voyage:voyage-4"
           and not oll(s)["calls"] and not loads(OLLAMA_JOB, s) and "kkkkkkkk" not in out, out[-900:])
+
+        h, s = s3_home("native-keysfirst", pg={"installed": [], "running": False, "db": False, "vector": False}, brain=False)
+        set_key(h, "openai"); set_key(h, "voyage")
+        rc, out = s3_run("apply", h, s, extra={"ALTA_EMBEDDINGS": "openai", "ALTA_RERANK": "voyage"})
+        _ini = [c["argv"] for c in gb_calls(h) if c["argv"][:1] == ["init"]]
+        t("S3 key first: a brain made with both keys set is given the OpenAI model at once (gbrain would take Voyage AI), "
+          "indexed once, ranked by Voyage AI",
+          len(_ini) == 1 and _ini[0][-4:] == ["--embedding-model", "openai:text-embedding-3-small", "--embedding-dimensions", "1536"]
+          and not any(c["argv"][:2] == ["migrate", "embeddings"] for c in gb_calls(h))
+          and gcfg(h).get("search.reranker.enabled") == "true", out[-600:] + str(_ini))
 
         # E11 (gbrain-local) autopilot: installed by gbrain after the gate when missing, kept when present, plan/check write nothing
         def la_path(h, label):

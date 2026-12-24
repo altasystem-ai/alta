@@ -104,20 +104,20 @@ describe("alta-os: the base of the Mac is a part", () => {
   });
   it("core.settle renders the part memory, with the part's own arguments", () => {
     const memory = os.parts.find((p: any) => p.id === "memory");
-    expect(memory.args).toEqual({ part: "memory", embeddings: "need:embeddings", database: "need:database" });
-    expect(memory.requires).toEqual(["machine", "mind", "tools", "need:embeddings", "need:database"]);
+    expect(memory.args).toEqual({ part: "memory", embeddings: "need:embeddings", rerank: "need:rerank", database: "need:database" });
+    expect(memory.requires).toEqual(["machine", "mind", "tools", "need:embeddings", "need:rerank", "need:database"]);
     expect(quest("core.settle").from).toMatchObject({ parts: expect.arrayContaining(["memory"]), needs: expect.arrayContaining(["embeddings"]) });
     // The need's default binds ollama with no question (rule 4b): the part runs with its word.
     const steps = chartToQuests(os).quests[0].steps;
-    expect(steps.find((s: any) => s.id === "part-memory").run.args).toEqual({ part: "memory", embeddings: "ollama", database: "own" });
+    expect(steps.find((s: any) => s.id === "part-memory").run.args).toEqual({ part: "memory", embeddings: "ollama", rerank: "none", database: "own" });
     expect(steps.findIndex((s: any) => s.id === "need-embeddings")).toBeLessThan(steps.findIndex((s: any) => s.id === "part-memory"));
     // No Postgres found on the machine: Alta's own is bound with no question (rule 3), right before the part.
     expect(steps.slice(steps.findIndex((s: any) => s.id === "need-database"), steps.findIndex((s: any) => s.id === "part-memory") + 1).map((s: any) => s.id)).toEqual(["need-database", "value-memory", "part-memory"]);
     // A cloud provider picked: its sign-in (the key, flow secret) between the need step and the part, which runs with its word.
     const cloud = chartToQuests(os, { setup: { picked: { embeddings: "voyage" } } as any }).quests[0].steps.map((s: any) => s.id);
     const at = cloud.indexOf("part-memory");
-    expect(cloud.slice(at - 4, at + 1)).toEqual(["need-embeddings", "signin-need-voyage", "need-database", "value-memory", "part-memory"]);
-    expect(chartToQuests(os, { setup: { picked: { embeddings: "voyage" } } as any }).quests[0].steps.find((s: any) => s.id === "part-memory").run.args).toEqual({ part: "memory", embeddings: "voyage", database: "own" });
+    expect(cloud.slice(at - 5, at + 1)).toEqual(["need-embeddings", "signin-need-voyage", "need-rerank", "need-database", "value-memory", "part-memory"]);
+    expect(chartToQuests(os, { setup: { picked: { embeddings: "voyage" } } as any }).quests[0].steps.find((s: any) => s.id === "part-memory").run.args).toEqual({ part: "memory", embeddings: "voyage", rerank: "voyage", database: "own" });
   });
   it("hosted: alta-os is installable there; base exists on a local host only, and counts as done for machine (RFC 0003 §10a)", () => {
     expect(os.parts[0].host).toBe("local");

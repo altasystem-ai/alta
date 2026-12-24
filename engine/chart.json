@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "alta-os",
-  "version": "0.9.7",
+  "version": "0.9.8",
   "kind": "system",
   "title": {
     "en": "Alta OS",
@@ -190,6 +190,9 @@
         "ollama",
         "openai"
       ]
+    },
+    "rerank": {
+      "default": "memory-order"
     },
     "database": {
       "features": [
@@ -585,6 +588,7 @@
       "args": {
         "part": "memory",
         "embeddings": "need:embeddings",
+        "rerank": "need:rerank",
         "database": "need:database"
       },
       "requires": [
@@ -592,6 +596,7 @@
         "mind",
         "tools",
         "need:embeddings",
+        "need:rerank",
         "need:database"
       ],
       "undo": "command",
@@ -601,6 +606,7 @@
           "id": "memory",
           "inputs": {
             "embeddings": "need:embeddings",
+            "rerank": "need:rerank",
             "database": "need:database"
           }
         }

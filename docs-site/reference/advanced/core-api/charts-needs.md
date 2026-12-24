@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/charts/needs.ts"><code>core/charts/needs.ts</code></a> · <code>npm run docs:gen</code></p>
 
-Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart says it needs "a mind", "a channel", "a browser", "embeddings" (a way to index its memory), "a database", "speech" (a voice that reads text aloud) or "transcription" (voice notes turned into text) instead of naming Claude, Telegram, Chrome, Ollama or Postgres. The owner binds each kind once to a provider (their onboarding choices) and every chart reuses that binding unless it says otherwise. Agents, parts and proofs name the need ("need:mind"); the engine binds. Providers are a closed table here (like the sign-in tools): their services, sign-ins, proofs and repairs come from their row, never from a chart. Pure: no disk, no network.
+Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart says it needs "a mind", "a channel", "a browser", "embeddings" (a way to index its memory), "rerank" (who ranks what its search finds), "a database", "speech" (a voice that reads text aloud) or "transcription" (voice notes turned into text) instead of naming Claude, Telegram, Chrome, Ollama or Postgres. The owner binds each kind once to a provider (their onboarding choices) and every chart reuses that binding unless it says otherwise. Agents, parts and proofs name the need ("need:mind"); the engine binds. Providers are a closed table here (like the sign-in tools): their services, sign-ins, proofs and repairs come from their row, never from a chart. Pure: no disk, no network.
 
 **Standards that cite this file**: [alta.chart/0.1: the Agent Chart](/reference/advanced/specs/alta-chart-0.1) · [alta.system/1: the state of a machine](/reference/advanced/specs/alta-system-1) · [Resources: what a step, a choice or an executor needs of the machine](/reference/advanced/specs/resources) · [Executors, run engine, routes, checks](/reference/advanced/specs/runs-routes-checks)
 
@@ -17,7 +17,7 @@ Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart say
 ### `NEED_KINDS` <Badge type="info" text="const" />
 
 ```ts
-const NEED_KINDS = ["mind", "channel", "browser", "embeddings", "database", "speech", "transcription"] as const
+const NEED_KINDS = ["mind", "channel", "browser", "embeddings", "rerank", "database", "speech", "transcription"] as const
 ```
 
 ### `NeedKind` <Badge type="info" text="type" />
@@ -117,7 +117,7 @@ const KIND_DIRECTIONS: Readonly<Record<ConnectionKind, readonly Direction[]>>
 ### `NEED_CONNECTION` <Badge type="info" text="const" />
 
 The section of the machine's settings where a need kind's defaults are chosen (RFC 0031 §2): a channel's on its own
-page; every other one (a mind, a voice, a transcription, embeddings, a browser, a database) with the accounts. Where
+page; every other one (a mind, a voice, a transcription, embeddings, the ranking, a browser, a database) with the accounts. Where
 one provider's connection is listed is `providerConnection`.
 
 ```ts
@@ -226,6 +226,13 @@ interface Provider {
   proof?: Check;
   /** The repairs of that proof, from the closed list of repair kinds. */
   repairs: readonly { id: string; kind: string; args: Record<string, string> }[];
+  /**
+   * It works only beside some providers of another kind (RFC 0064): offered, and bound, only when the chart's need of
+   * `kind` (else the owner's default of it) goes with one of `providers`. A need of such a kind follows the other one.
+   */
+  beside?: { kind: NeedKind; providers: readonly string[] };
+  /** The absence of a service, not something the machine has: bound like any provider, never listed as a connection. */
+  none?: true;
   /** A channel whose person is chosen when it is connected, with no pairing code. */
   names?: true;
   resources?: Resources;
@@ -505,7 +512,8 @@ interface Binding {
 
 The engine's answers file (~/.config/alta/onboarding.json) → the owner's default per kind (the owner profile):
 `model` (the engine's own key for the mind: local, claude, codex), else `default_model` ("provider/model" or a word),
-`channel` (telegram or none), `embeddings` (ollama, openai or voyage: the provider's word, RFC 0005 §1) and
+`channel` (telegram or none), `embeddings` (ollama, openai or voyage: the provider's word, RFC 0005 §1), `rerank`
+(none or voyage, RFC 0064) and
 `database` (own or existing, RFC 0015).
 
 ```ts
@@ -522,12 +530,36 @@ browser is kept by its provider id, the voice and the transcription by their pro
 function ownerAnswer(kind: NeedKind, providerId: string): Record<string, string> | undefined
 ```
 
+### `Beside` <Badge type="info" text="type" />
+
+The provider of each kind a chart goes with, as far as it is known: what a provider that works `beside` one reads.
+
+```ts
+type Beside = Partial<Record<NeedKind, string>>;
+```
+
+### `worksBeside` <Badge type="info" text="const" />
+
+Does this provider work with those the chart goes with (`beside`)? Yes while that kind has no provider yet.
+
+```ts
+const worksBeside = (p: Provider, going: Beside): boolean => …
+```
+
+### `besideReason` <Badge type="info" text="const" />
+
+Why a provider is not offered here: it works with other providers of the kind it goes beside.
+
+```ts
+const besideReason = (p: Provider): Text => …
+```
+
 ### `fitting` <Badge type="info" text="function" />
 
 Rule 1 for one need: the candidates that also fit this machine and the owner's preset, recommended first.
 
 ```ts
-function fitting(n: NeedOf, host?: Host, localOnly = false, enabled: readonly string[] = []): Provider[]
+function fitting(n: NeedOf, host?: Host, localOnly = false, enabled: readonly string[] = [], going: Beside = {}): Provider[]
 ```
 
 ### `tooBig` <Badge type="info" text="function" />
@@ -536,7 +568,7 @@ The providers this machine is only too small for: they fit but for their `resour
 greyed with what is missing (RFC 0018); nothing ever binds them.
 
 ```ts
-function tooBig(n: NeedOf, host?: Host, localOnly = false, enabled: readonly string[] = []): Provider[]
+function tooBig(n: NeedOf, host?: Host, localOnly = false, enabled: readonly string[] = [], going: Beside = {}): Provider[]
 ```
 
 ### `hostCarries` <Badge type="info" text="function" />
@@ -560,10 +592,21 @@ The owner's own pick (`setup.picked`) comes before 3 when it is a candidate. An 
 by itself: rules 3 to 6 keep only its candidates already connected (or that need none, or whose sign-ins are
 those of a connected provider) and those another need of the chart goes with (bound, or to connect); with none, it
 is left out (`skip`, "not connected yet"), unticked: the owner who ticks it picks a provider (rule 0), connected
-then like any pick. `none`, picked: left out (rule 0).
+then like any pick. `none`, picked: left out (rule 0). A kind whose providers work beside another kind's (`beside`:
+the ranking, beside the embeddings) is bound after it: only the providers that go with it are candidates.
 
 ```ts
 function bind(chart: { needs?: unknown }, setup: Setup = {}, machine?: Host): Record<string, Binding>
+```
+
+### `followingBindings` <Badge type="info" text="function" />
+
+The providers of the needs that follow `need` (their kind works `beside` its own), once it goes with another one:
+need id → provider. An owner's own choice stays when it still can; one that was the only possible (the ranking of a
+memory indexed with Voyage AI) was nobody's choice, so the chart's rules bind it again.
+
+```ts
+function followingBindings(chart: { needs?: unknown }, setup: Setup, need: string, providerId: string, machine?: Host): Record<string, string>
 ```
 
 ### `canPick` <Badge type="info" text="const" />

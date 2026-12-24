@@ -308,7 +308,7 @@ CHOICES = {"telegram": ("yes", "later"), "briefing": ("yes", "no"), "tablet": ("
            "setup": ("done",),
            # The player's default channel and embeddings provider, written by the game when the chart alta-os binds
            # its needs (RFC 0003 §7)
-           "channel": ("telegram", "none"), "embeddings": ("ollama", "openai", "voyage")}
+           "channel": ("telegram", "none"), "embeddings": ("ollama", "openai", "voyage"), "rerank": ("none", "voyage")}
 TEXT = {"daemon_name": 24, "briefing_time": 5, "briefing_topics": 1000, "first_priority": 140, "owner_name": 60,
         "language": 40, "timezone": 64}
 

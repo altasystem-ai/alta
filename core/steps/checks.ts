@@ -25,7 +25,8 @@ export interface Check { type: string; [k: string]: unknown }
 // Runtimes (alta-runtime §4): runtime {id, state?: installed | alive}.
 // Voice (alta-runtime §4): transcription {local: true} (the bound runtime transcribes voice notes on this machine).
 // Telling (alta-chart §13, RFC 0004 §5h): alert {provider} (the owner's alert channel file names that provider).
-// Memory: embeddings {provider} (the embeddings model the memory indexes with is on this machine; not the mind).
+// Memory: embeddings {provider} (the embeddings model the memory indexes with is on this machine; not the mind); rerank {provider}
+// (the memory's search is ranked by that provider: the setting says so, and its key is there).
 // The engine's rules: instructions {} (every block of the engine's templates is in the main agent's instructions file).
 
 /** Permissions of the runtime's app on this Mac a `permission` check reads. */
@@ -45,9 +46,9 @@ export const BIN_NAME = /^[a-z0-9][a-z0-9._+-]{0,63}$/;
 export const INSTALL_PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "modules", "upkeep"] as const;
 /**
  * The inputs a part of the Alta install is applied with, that its marker keeps (engine/STEPS.md §4): `alta-step
- * --model`, `--channel`, `--embeddings` and `--database`. A `part` check may name them (`inputs`): it passes only when the part was applied with them.
+ * --model`, `--channel`, `--embeddings`, `--rerank` and `--database`. A `part` check may name them (`inputs`): it passes only when the part was applied with them.
  */
-export const PART_INPUTS = ["model", "channel", "embeddings", "database"] as const;
+export const PART_INPUTS = ["model", "channel", "embeddings", "rerank", "database"] as const;
 const CHANNEL_ID = /^[a-z][a-z0-9-]{1,31}$/;
 /** A site a `browser` check reads and `browser.signin` opens: one host name, lower case, no port, no wildcard. */
 export const BROWSER_SITE = /^(?=.{3,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
@@ -59,6 +60,8 @@ export type Mind = (typeof MINDS)[number];
  *  tested equal). `EMBEDDINGS_MODELS`: the model of the local one, the model the memory part pulls and indexes with
  *  (engine/scripts/install/alta-bootstrap `OLLAMA_EMBED`, tested equal); a cloud provider's model is the memory's own. */
 export const EMBEDDINGS_PROVIDERS = ["ollama", "openai", "voyage"] as const;
+/** The providers a `rerank` check names: the providers of the need kind `rerank` (RFC 0064, tested equal). */
+export const RERANK_PROVIDERS = ["memory-order", "voyage-rerank"] as const;
 /** The providers a `database` check names: the providers of the need kind `database` (core/charts/needs.ts, tested
  *  equal). `DATABASE_FEATURES`: what it may ask the database to offer (the need's features). */
 export const DATABASE_PROVIDERS = ["postgres-own", "postgres-existing"] as const;
@@ -96,6 +99,8 @@ export const CHECK_TYPE_IDS = [
   "all",
   // The embeddings model the memory indexes with is on this machine (server/checks/embeddings.mjs).
   "embeddings",
+  // Who ranks what the memory's search finds (server/checks/rerank.mjs, RFC 0064).
+  "rerank",
   // The database a need is bound to answers and lets Alta in (server/checks/database.mjs, RFC 0015).
   "database",
   // An instance's Alta server: the runtime holds it, the owner's server holds a token for the instance (RFC 0020 §6).
@@ -362,6 +367,7 @@ export function checkProblems(at: string, c: Check): string[] {
   if (c.type === "chart" && c.adding !== undefined && (c.adding !== true || c.undone !== undefined)) p.push(`${at}: chart check takes adding: true, never with undone`);
   if (c.type === "need" && (!/^[a-z][a-z0-9-]{0,31}$/.test(String(c.id ?? "")) || (c.chart !== undefined && !/^[a-z][a-z0-9-]{1,40}$/.test(String(c.chart))))) p.push(`${at}: need check needs the id of a need of the chart (and the chart id when it is not the chart's own proof)`);
   if (c.type === "runtime" && (!/^[a-z][a-z0-9-]{1,31}$/.test(String(c.id ?? "")) || (c.state !== undefined && c.state !== "installed" && c.state !== "alive" && c.state !== "linked"))) p.push(`${at}: runtime check needs a runtime id, and a state installed, alive or linked when given`);
+  if (c.type === "rerank" && !(RERANK_PROVIDERS as readonly unknown[]).includes(c.provider)) p.push(`${at}: rerank check needs provider ${RERANK_PROVIDERS.join(", ")}`);
   if (c.type === "embeddings" && !(EMBEDDINGS_PROVIDERS as readonly unknown[]).includes(c.provider)) p.push(`${at}: embeddings check needs provider ${EMBEDDINGS_PROVIDERS.join(", ")}`);
   if (c.type === "database" && (!(DATABASE_PROVIDERS as readonly unknown[]).includes(c.provider)
     || (c.feature !== undefined && !(DATABASE_FEATURES as readonly unknown[]).includes(c.feature))

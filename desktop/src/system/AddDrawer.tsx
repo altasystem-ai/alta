@@ -9,7 +9,7 @@ import { actionHash } from "./ConnectionsPage";
 import { Drawer } from "./Drawer";
 import { t, type Key } from "./strings-accounts";
 
-const DEFAULT_KINDS: string[] = ["mind", "embeddings", "database", "speech", "transcription", "browser"];
+const DEFAULT_KINDS: string[] = ["mind", "embeddings", "rerank", "database", "speech", "transcription", "browser"];
 
 export function AddDrawer({ kind, lang, doc, catalog, onClose, use }: {
   kind: "source" | "account"; lang: Lang; doc: SystemDocument | null; catalog: CatalogChart[]; onClose(): void; use(kind: string, provider: string): void;

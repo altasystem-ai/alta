@@ -1516,6 +1516,7 @@
               "channel",
               "browser",
               "embeddings",
+              "rerank",
               "database",
               "speech",
               "transcription"
@@ -1632,7 +1633,7 @@
         ],
         "additionalProperties": false
       },
-      "description": "The machine's default provider of each kind of account (mind, browser, embeddings, database, speech, transcription), the needs that follow it and those that keep their own. A page shows them as they are, never computing them."
+      "description": "The machine's default provider of each kind of account (mind, browser, embeddings, ranking, database, speech, transcription), the needs that follow it and those that keep their own. A page shows them as they are, never computing them."
     }
   },
   "required": [

@@ -279,6 +279,12 @@ An `embeddings` check must name the provider of the memory's embeddings: `ollama
 
 **Fix:** Write `"check": { "type": "embeddings", "provider": "ollama" }`.
 
+### `check.rerank` {#check-rerank}
+
+A `rerank` check must name the provider of the need `rerank`: `voyage-rerank` or `memory-order`.
+
+**Fix:** Write `"check": { "type": "rerank", "provider": "voyage-rerank" }`.
+
 ### `check.database` {#check-database}
 
 A `database` check must name the provider of the need `database` (`postgres-own` or `postgres-existing`); `feature`, when given, is `vector`, and `name` a database name.
@@ -777,19 +783,19 @@ A value's default looks like a secret.
 
 A need has no kind the engine knows, a kind that contradicts its id, or a reference names a need of another kind (in a proof: `"need:<id>"` as a check argument that does not take every provider of that need, such as `model { mind: "need:channel" }`); a warning when `kind` repeats what the id already says.
 
-**Fix:** Name the need after its kind (`mind`, `channel`, `browser`, `embeddings`, `database`, or `mind-deep`, `channel-alerts`), or write `"kind"` for any other id; leave `kind` out when the id says it. In a proof, name a need whose providers the argument takes: `{ "type": "model", "mind": "need:mind" }`.
+**Fix:** Name the need after its kind (`mind`, `channel`, `browser`, `embeddings`, `rerank`, `database`, or `mind-deep`, `channel-alerts`), or write `"kind"` for any other id; leave `kind` out when the id says it. In a proof, name a need whose providers the argument takes: `{ "type": "model", "mind": "need:mind" }`.
 
 ### `chart.need-accept` {#chart-need-accept}
 
 `accept` or `prefer` names a provider that is not of the need's kind.
 
-**Fix:** Use providers of the closed list: a mind claude, codex, gemini, antigravity, local; a channel telegram, inbox; a browser agent-chrome, vm-chromium, owner-chrome; embeddings ollama, openai, voyage; a database postgres-own, postgres-existing.
+**Fix:** Use providers of the closed list: a mind claude, codex, gemini, antigravity, local; a channel telegram, inbox; a browser agent-chrome, vm-chromium, owner-chrome; embeddings ollama, openai, voyage; a ranking memory-order, voyage-rerank; a database postgres-own, postgres-existing.
 
 ### `chart.need-feature` {#chart-need-feature}
 
 `features` names something no provider of that kind can offer.
 
-**Fix:** Use a mind's tools, vision, long-context, json; a channel's push, reply, files, voice, buttons; a browser's downloads, uploads, headful. Embeddings have no feature in this version.
+**Fix:** Use a mind's tools, vision, long-context, json; a channel's push, reply, files, voice, buttons; a browser's downloads, uploads, headful. Embeddings and a ranking have no feature in this version.
 
 ### `chart.need-sites` {#chart-need-sites}
 

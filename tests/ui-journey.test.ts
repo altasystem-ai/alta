@@ -65,7 +65,7 @@ describe("journey(): the steps of a guide, in order, with their state", () => {
   });
   it("a check that fails is said; every step proven: complete", () => {
     const all = {
-      ...WAKE_DONE, ...pass({ type: "part", id: "memory", inputs: { embeddings: "ollama", database: "postgres-own" } }), ...pass({ type: "chart", id: OS, need: "embeddings" }), ...pass({ type: "chart", id: OS, value: "memory" }), ...pass({ type: "chart", id: OS, value: "display-name" }), ...pass({ type: "part", id: "agents", inputs: { channel: "inbox" } }),
+      ...WAKE_DONE, ...pass({ type: "part", id: "memory", inputs: { embeddings: "ollama", rerank: "memory-order", database: "postgres-own" } }), ...pass({ type: "chart", id: OS, need: "embeddings" }), ...pass({ type: "chart", id: OS, value: "memory" }), ...pass({ type: "chart", id: OS, value: "display-name" }), ...pass({ type: "part", id: "agents", inputs: { channel: "inbox" } }),
       ...pass({ type: "chart", id: "local-transcription" }), ...pass({ type: "chart", id: OS, version: ">=0.5.0" }), ...pass({ type: "module", id: "local-transcription" }),
       [checkKey({ type: "transcription", local: true })]: { status: "fail" as const, detail: "no" },
     };
@@ -274,23 +274,24 @@ describe("the journey store", () => {
   });
   it("a need the guide does not show gets the chart's recommended answer once its quest is open, sent once", async () => {
     // examples/journey/onboarding.json shows need:embeddings, value:memory, part:memory, value:display-name and part:agents
-    // of core.settle, not need:channel nor need:database (Alta's own Postgres).
+    // of core.settle, not need:rerank (the memory's own order), need:channel nor need:database (Alta's own Postgres).
     const closed = journey(GUIDE, answer(), {});
     expect(closed.binds).toEqual([]);   // core.settle is locked until core.wake is over: no release to answer yet
     const open = journey(GUIDE, answer(WAKE_DONE), {});
     expect(open.steps.map(x => x.step)).not.toContain("need-channel");
-    expect(open.binds).toEqual([{ chart: OS, need: "database", provider: "postgres-own" }, { chart: OS, need: "channel", provider: "inbox" }]);
+    expect(open.binds).toEqual([{ chart: OS, need: "rerank", provider: "memory-order" }, { chart: OS, need: "database", provider: "postgres-own" }, { chart: OS, need: "channel", provider: "inbox" }]);
     const s = fakeServer(answer(WAKE_DONE));
     const store = createJourneyStore({ client: s.client, onboarding: GUIDE });
     await settled(store, () => s.calls.filter(c => c.path.startsWith("/api/game")).length >= 2);
     const sent = s.calls.filter(c => c.path === "/api/charts/answer");
     expect(sent).toEqual([
+      { method: "POST", path: "/api/charts/answer", body: { id: OS, need: "rerank", provider: "memory-order" } },
       { method: "POST", path: "/api/charts/answer", body: { id: OS, need: "database", provider: "postgres-own" } },
       { method: "POST", path: "/api/charts/answer", body: { id: OS, need: "channel", provider: "inbox" } },
     ]);
     store.send({ type: "refresh" });
     await settled(store, () => s.calls.filter(c => c.path.startsWith("/api/game")).length >= 3);
-    expect(s.calls.filter(c => c.path === "/api/charts/answer")).toHaveLength(2);
+    expect(s.calls.filter(c => c.path === "/api/charts/answer")).toHaveLength(3);
     store.stop();
   });
   it("a chart the interface ships: no consent step, its release written right before the first step started", async () => {

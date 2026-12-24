@@ -238,7 +238,7 @@ export class AltaSetup extends AltaElement {
 
   private get guide(): GuideScreens | undefined { return screensOf(this._onboarding); }
   private get view() { return this._journey?.get().view; }
-  private get answers() { return this.view ? answersOf(this.view, this.picks) : {}; }
+  private get answers() { return this.view ? answersOf(this.guide!, this.view, this.picks) : {}; }
   private get screens(): AskedScreen[] { return this.guide && this.view ? questionsOf(this.guide, this.view, this.hostNow, this.answers) : []; }
   /** How many questions in all, those the proposed answers would bring counted from the first screen. */
   private toCome(): number {
@@ -877,7 +877,7 @@ export class AltaSetup extends AltaElement {
   private drawQuestions(s: AskedScreen | undefined): Drawn {
     const lang = this.langOf;
     if (this.connecting && this.held) return this.drawHeld(this.connecting, this.held);
-    if (this.connecting) return { ...this.drawConnect(this.connecting), foot: [this.backButton()] };
+    if (this.connecting) return { ...this.drawConnect(this.connecting), foot: [this.withoutButton(this.connecting), this.backButton()] };
     if (!s) return { screen: "question", title: "", body: [], foot: [] };
     const go = this.button("next", "next", () => this.advance()); this.text(go, this.t(this.settling ? "setup.preparing" : "setup.continue")); this.data("variant", "primary", go);
     this.attr(go, "aria-disabled", this.settling ? "true" : null);
@@ -886,7 +886,7 @@ export class AltaSetup extends AltaElement {
   // Each button has its own key: a button keeps the action it was made with.
   /** The account found on this machine: who it is, whether it answers, then kept or changed. */
   private drawHeld(step: JourneyStep, held: { fresh: boolean; tried?: SigninTried }): Drawn {
-    const what = textOf(heldAccount(step.def)!.what, this.langOf), back = this.connecting ? this.backButton() : null, { tried } = held, bad = tried?.answers === false;
+    const what = textOf(heldAccount(step.def)!.what, this.langOf), back = this.connecting ? this.backButton() : null, without = held.tried?.answers === false && this.connecting ? this.withoutButton(step) : null, { tried } = held, bad = tried?.answers === false;
     // A key kept for a service (its page makes them) is said as a key, never as an account.
     const key = bad && step.def.run?.do === "signin.cli" && !!signinTool(step.def.run.args?.tool)?.page;
     const title = this.t(key ? "setup.held.badKey" : bad ? "setup.held.bad" : "setup.held.title", { what });
@@ -903,12 +903,12 @@ export class AltaSetup extends AltaElement {
       this.attr(keep, "aria-disabled", this.settling ? "true" : null);
       return { screen: "signin", title, lead, body: [p], foot: this.settling ? [keep, back] : [keep, other, back] };
     }
-    if (key) { const p = this.node("held", "p", "after"); this.text(p, this.t("signin.key.fix")); return { screen: "signin", title, body: [p], foot: [other, back] }; }
+    if (key) { const p = this.node("held", "p", "after"); this.text(p, this.t("signin.key.fix")); return { screen: "signin", title, body: [p], foot: [other, without, back] }; }
     const box = this.node("trouble", "div", "trouble", { role: "alert" }), h = this.node("trouble-title", "h3", "trouble-title"), why = this.node("trouble-why", "p", "trouble-why"), fix = this.node("trouble-text", "p", "trouble-text");
     this.text(h, this.t("setup.held.refused")); this.text(why, tried.why ?? ""); this.text(fix, this.t("setup.held.fix", { what }));
     this.kids(box, [h, tried.why ? why : null, fix]);
     const again = this.button("held-try", "try", () => { const x = this.connecting ?? this.holding; if (x) this.tryHeld(x, !!this.held?.fresh); }); this.text(again, this.t("setup.again")); this.data("variant", "quiet", again);
-    return { screen: "signin", title, lead, body: [box], foot: [other, again, back] };
+    return { screen: "signin", title, lead, body: [box], foot: [other, again, without, back] };
   }
   private drawConnect(step: JourneyStep): Drawn {
     return this.play ? { screen: "signin", title: textOf(step.title, this.langOf), body: [this.play], foot: [] } : this.drawSignin(step);
@@ -952,6 +952,22 @@ export class AltaSetup extends AltaElement {
     this.tries.set(refOfStep(a.step), 1);
     void this.queue.then(() => this.reread());
   }
+  /** The sign-in a switch brought (`switch`): the switch turned off, and on without it. */
+  private withoutButton(step: JourneyStep): HTMLElement | null {
+    const g = this.guide!, ref = refOfStep(step);
+    const ask = this.screens.flatMap(s => s.asks).find(a => a.ask.switch && g.install.some(r => r.steps.includes(ref) && r.when?.step === a.ask.step && r.when.is.includes(a.ask.switch!.on)) && broughtBy(g, { step: a.ask.step, is: [a.ask.switch.on] }, this.answers));
+    if (!ask) return null;
+    const b = this.button("without", "without", () => {
+      this.signin?.run.send({ type: "stop" });
+      this.stopStep(); this.held = undefined; this.step = undefined;
+      this.picks[ask.ask.step] = ask.ask.switch!.off;
+      this.send({ ...ask.step, state: "todo" }, ask.ask.switch!.off);
+      this.connecting = undefined; this.settling = true; this.requestRender();
+      void this.queue.then(() => this.reread());
+    });
+    this.text(b, this.t("setup.signin.without")); this.data("variant", "quiet", b);
+    return b;
+  }
   private backButton() { const b = this.button("back", "back", this.back); this.text(b, this.t("setup.back")); this.data("variant", "link", b); return b; }
 
   /** What a choice downloads, under its own words: how much, or that it is on this machine already. */
@@ -987,10 +1003,11 @@ export class AltaSetup extends AltaElement {
     const ref = refOfStep(a.step), lang = this.langOf, out: HTMLElement[] = [];
     if (a.ask.heading) { const h = this.node(`h:${ref}`, "h3", "subhead"); this.text(h, textOf(a.ask.heading, lang)); out.push(h); }
     const f = fieldOf(a.step);
-    // A yes or no: its words and a switch, on one line.
-    if (yesNo(a.step)) {
-      const on = this.pickOf(a) === "true", line = this.node(`w:${ref}`, "div", "field-switch");
-      const sw = this.button(`f:${ref}`, "switch", () => { this.picks[ref] = String(this.answers[ref] !== undefined ? this.answers[ref] !== "true" : !on); this.requestRender(); });
+    // A yes or no, or two choices the guide draws as one: its words and a switch, on one line.
+    const two = a.ask.switch ?? (yesNo(a.step) ? { on: "true", off: "false" } : undefined);
+    if (two) {
+      const on = this.pickOf(a) === two.on, line = this.node(`w:${ref}`, "div", "field-switch");
+      const sw = this.button(`f:${ref}`, "switch", () => { this.picks[ref] = (this.answers[ref] ?? this.pickOf(a)) === two.on ? two.off : two.on; this.requestRender(); });
       this.attr(sw, "role", "switch"); this.attr(sw, "aria-checked", String(on)); this.attr(sw, "aria-label", textOf(a.step.title, lang));
       const label = this.node(`l:${ref}`, "span", "field-label"); this.text(label, textOf(a.step.title, lang));
       const words = this.node(`t:${ref}`, "div", "field-words"), help = this.helpOf(a.step), hint = help ? this.node(`n:${ref}`, "p", "field-hint") : null;

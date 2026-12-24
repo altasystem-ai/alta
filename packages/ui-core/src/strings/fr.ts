@@ -327,6 +327,7 @@ export const fr: Record<StringKey, string> = {
   "setup.download.mb": "Environ {n} Mo à télécharger.",
   "setup.download.here": "Déjà sur cette machine : rien à télécharger.",
   "setup.download.here.mac": "Déjà sur ce Mac : rien à télécharger.",
+  "setup.signin.without": "Continuer sans",
   "setup.signin.getting": "Téléchargement de {what}. La connexion s'ouvre juste après.",
   "setup.signin.failed": "{what} n'a pas pu être téléchargé",
   "setup.details": "Voir le détail",

@@ -72,10 +72,10 @@ const INSTALL_PARTS = ["machine", "mind", "tools", "memory", "agents", "map", "m
 ### `PART_INPUTS` <Badge type="info" text="const" />
 
 The inputs a part of the Alta install is applied with, that its marker keeps (engine/STEPS.md §4): `alta-step
---model`, `--channel`, `--embeddings` and `--database`. A `part` check may name them (`inputs`): it passes only when the part was applied with them.
+--model`, `--channel`, `--embeddings`, `--rerank` and `--database`. A `part` check may name them (`inputs`): it passes only when the part was applied with them.
 
 ```ts
-const PART_INPUTS = ["model", "channel", "embeddings", "database"] as const
+const PART_INPUTS = ["model", "channel", "embeddings", "rerank", "database"] as const
 ```
 
 ### `BROWSER_SITE` <Badge type="info" text="const" />
@@ -108,6 +108,14 @@ The providers an `embeddings` check names: the providers of the need kind `embed
 
 ```ts
 const EMBEDDINGS_PROVIDERS = ["ollama", "openai", "voyage"] as const
+```
+
+### `RERANK_PROVIDERS` <Badge type="info" text="const" />
+
+The providers a `rerank` check names: the providers of the need kind `rerank` (RFC 0064, tested equal).
+
+```ts
+const RERANK_PROVIDERS = ["memory-order", "voyage-rerank"] as const
 ```
 
 ### `DATABASE_PROVIDERS` <Badge type="info" text="const" />

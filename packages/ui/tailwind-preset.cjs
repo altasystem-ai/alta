@@ -588,6 +588,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-who", '& [data-part="who"]');
   addVariant("aui-part-why", '& [data-part="why"]');
   addVariant("aui-part-why-words", '& [data-part="why-words"]');
+  addVariant("aui-part-without", '& [data-part="without"]');
   addVariant("aui-part-word", '& [data-part="word"]');
   addVariant("aui-part-words", '& [data-part="words"]');
   addVariant("aui-part-writes", '& [data-part="writes"]');

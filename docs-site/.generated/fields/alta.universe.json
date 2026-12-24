@@ -1972,6 +1972,31 @@
      "bounds": "at least 1 items"
     },
     {
+     "name": "questions.asks.switch",
+     "anchor": "screens-questions-asks-switch",
+     "depth": 2,
+     "type": "object",
+     "required": false,
+     "description": "Two choices drawn as one switch under the question before it, off when proposed; the words are the step's.",
+     "when": "when `machineIdeas` is `true`"
+    },
+    {
+     "name": "questions.asks.switch.on",
+     "anchor": "screens-questions-asks-switch-on",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "The choice given when the switch is on."
+    },
+    {
+     "name": "questions.asks.switch.off",
+     "anchor": "screens-questions-asks-switch-off",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "The choice given when it is off."
+    },
+    {
      "name": "questions.asks.downloads",
      "anchor": "screens-questions-asks-downloads",
      "depth": 2,

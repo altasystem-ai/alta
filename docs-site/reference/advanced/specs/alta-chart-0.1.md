@@ -525,7 +525,7 @@ never a condition written in the chart.
 
 ## 4a. Needs
 
-A chart says what it **needs** ("a mind", "a channel", "a browser", "embeddings", "a database", "a voice", "a
+A chart says what it **needs** ("a mind", "a channel", "a browser", "embeddings", "a ranking", "a database", "a voice", "a
 transcription") instead of naming Claude, Telegram, Chrome, Ollama, Postgres, a speech model or whisper. The owner binds each kind
 once to a provider (their onboarding choices), and every chart reuses that binding unless it says otherwise. The
 agents, parts and proofs name the need (`"need:mind"`); the engine binds it. Code: [`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs) (the table
@@ -534,7 +534,7 @@ and `bind`, pure) and [`core/charts/bindings.ts`](/reference/advanced/core-api/c
 ```
 needs: { <id>: Need | true }        id: ^[a-z][a-z0-9-]{0,31}$, the same shape as a value id
 Need {
-  kind?: "mind" | "channel" | "browser" | "embeddings" | "database" | "speech" | "transcription"   only for a free id
+  kind?: "mind" | "channel" | "browser" | "embeddings" | "rerank" | "database" | "speech" | "transcription"   only for a free id
   why?: Text                        the sentence of the consent step; default: one per kind
   accept?: string[]                 the providers allowed; absent: every provider of the kind
   model?: "provider/model"          a mind pinned to one model; excludes accept
@@ -552,7 +552,7 @@ Need {
 one of its candidates (its kind, inside `accept`; never with `model`: `chart.need-default-provider`), bound by rule 4b
 below when the owner has no default of the kind; on a machine that cannot carry it, rule 5 or 6 asks.
 
-**The kind comes from the id.** `mind`, `channel`, `browser`, `embeddings`, `database`, `speech` and `transcription` are their own kind; `mind-deep` or `channel-alerts`
+**The kind comes from the id.** `mind`, `channel`, `browser`, `embeddings`, `rerank`, `database`, `speech` and `transcription` are their own kind; `mind-deep` or `channel-alerts`
 (`<kind>-<anything>`) take the kind of their prefix. `kind` is written only for a free id (`"notify": { "kind":
 "channel" }`); a kind that repeats what the id says is a warning, one that contradicts it an error (`chart.need-kind`).
 Several needs of one kind are allowed (`mind-fast`, `mind-deep`).
@@ -565,11 +565,12 @@ it is the chart's choice of a provider, bound with no question.
 
 Features (closed, `NEED_FEATURES`): a mind `tools`, `vision`, `long-context`, `json`; a channel `push`, `reply`,
 `files`, `voice`, `buttons`; a browser `downloads`, `uploads`, `headful` (a window on the owner's screen); embeddings
-none in this version; a database `vector` (the extension `vector` can be created in the chart's database). Default
+and the ranking none in this version; a database `vector` (the extension `vector` can be created in the chart's database). Default
 `why`: a mind "It needs a mind to think with." / « Il a besoin d'un esprit pour penser. »; a channel "It needs a channel
 for its messages." / « Il a besoin d'un canal pour ses messages. »; a browser "It needs a browser signed in to the
 sites it uses." / « Il a besoin d'un navigateur connecté aux sites qu'il utilise. »; embeddings "It needs a way to
-index its memory for search." / « Il a besoin d'un moyen d'indexer sa mémoire pour la recherche. »; a database "It needs a
+index its memory for search." / « Il a besoin d'un moyen d'indexer sa mémoire pour la recherche. »; the ranking "It needs to know who
+ranks what its search finds." / « Il a besoin de savoir qui classe ce que sa recherche trouve. »; a database "It needs a
 database to keep its data." / « Il a besoin d'une base de données pour garder ses données. »; speech "It needs a voice
 to read its texts aloud." / « Il a besoin d'une voix pour lire ses textes à voix haute. »; transcription "It needs a
 way to turn voice notes into text." / « Il a besoin d'un moyen de transformer les messages vocaux en texte. » Speech
@@ -604,6 +605,37 @@ cette machine · changer ».
 new provider applies the part again: the memory is then indexed again, and with a cloud provider that costs money
 (the part's plan card says both). The provider's row carries the proof (`need-ollama`, ...) and its repairs; the need
 step of a `system` chart writes the engine's answers key `embeddings` (`owner.embeddings`).
+
+### The ranking of a search
+
+```json
+"needs": { "embeddings": { "prefer": ["ollama", "openai"] }, "rerank": { "default": "memory-order" } }
+```
+
+Who puts the best results of the memory's search first (RFC 0064): the memory itself (`memory-order`, nothing is sent)
+or a service that reads the search and the excerpts found (`voyage-rerank`). What leaves the machine through the service
+is `files` (each search, and the excerpts to rank).
+
+A provider of this kind works **beside** some providers of the embeddings (its row's `beside`), so the need is bound
+after `embeddings`, and only the providers that go with that one are candidates:
+
+| Memory indexed by | Who ranks | Asked |
+|---|---|---|
+| `ollama` | `memory-order` | no: a memory on the machine sends nothing |
+| `openai` | `memory-order`, or `voyage-rerank` when the owner turns it on | yes, off by default |
+| `voyage` | `voyage-rerank`, with the key of the embeddings | no: the service and its key are there already |
+
+- **It follows the embeddings.** When the embeddings change, the ranking is bound again with them, in the same plan and
+  the same revision (`followingBindings`). An owner's own choice stays when it is still possible; a ranking that was the
+  only one possible was nobody's choice, so the need's `default` binds it again.
+- **A change of ranking indexes nothing again.** The part `memory` is applied again and sets one setting of the memory.
+  Turned off, the service's key is kept, and nothing more is sent to it.
+- **A service that does not answer never stops a search**: the memory gives its results in its own order.
+- `alta-os` applies its part `memory` with `"rerank": "need:rerank"` (the engine's word: `none` or `voyage`) and names it
+  in its proof's `inputs`. The need step of a `system` chart writes the answers key `rerank` (`owner.rerank`).
+
+The consent lines: "Search results ranked by the memory itself" / « Résultats de recherche classés par la mémoire
+elle-même »; "Search results ranked by Voyage AI" / « Résultats de recherche classés par Voyage AI ».
 
 ### Speech and transcription
 
@@ -730,6 +762,8 @@ from a chart.
 | `owner-chrome` | browser | yes (macOS, a screen; not hosted); **opt-in** | downloads, uploads, headful | none: its sites are | one step per site, in the owner's own Chrome | the owner's word | none |
 | `ollama` | embeddings | yes; about 1 GB of disk for `qwen3-embedding:0.6b` (its `models`) | none | none | none | `embeddings { provider: ollama }` | `model.pull { model: qwen3-embedding:0.6b }`, `service.restart { id: ollama }` |
 | `openai` | embeddings | no | none | OpenAI API (`api.openai.com`), paid, files | `signin.cli` openai, flow `secret` (a key) | `embeddings { provider: openai }` | `signin.again` |
+| `memory-order` | rerank | yes; beside `ollama`, `openai` | none | none: nothing is sent | none | none (always met) | none |
+| `voyage-rerank` | rerank | no; beside `openai`, `voyage` | none | Voyage AI (`api.voyageai.com`), paid, files | `signin.cli` voyage, flow `secret` (the key of `voyage`: one sign-in for both) | `rerank { provider: voyage-rerank }` | `signin.again` |
 | `postgres-own` | database | yes | vector | none | none | `database { provider: postgres-own }` | `service.restart { id: postgres }` |
 | `postgres-existing` | database | yes; only where a Postgres was found on the machine (`found`) | vector | none | `signin.cli` postgres, flow `secret` (a password, only when that Postgres asks for one) | `database { provider: postgres-existing }` | `signin.again` |
 | `voyage` | embeddings | no | none | Voyage AI (`api.voyageai.com`), paid, files | `signin.cli` voyage, flow `secret` (a key) | `embeddings { provider: voyage }` | `signin.again` |
@@ -753,7 +787,8 @@ from a chart.
 
 **A provider is a connection** (RFC 0031). Each provider is in one section of the machine's connections, from its
 need kind (`NEED_CONNECTION`): `channel` for a channel, `account` for every other kind (a mind, a voice, a
-transcription, embeddings, a browser, a database). On a channel the
+transcription, embeddings, the ranking, a browser, a database). A provider marked `none`
+(`memory-order`) is the absence of a service: it is bound like any other and never listed as a connection. On a channel the
 agents read the messages sent to them and answer them, always: there is nothing to choose. Reading the owner's other
 conversations is another access, which the chart that needs it asks for. `whatsapp`, `slack` and `discord` are carried by the bound runtime (its
 own channels; the engine's word for them is `none`, so they are never the answers file's `channel`): one account of
@@ -798,7 +833,8 @@ first rule that applies:
 
 1. **Candidates**: providers of the kind, inside `accept`, with every `features`, the one of a pinned `model`, that this
    machine can carry (resources, hosted, system, screen), opt-in ones only when turned on, and, with "100% local",
-   local ones only. The owner's own pick, when it is a
+   local ones only. A provider that works `beside` some providers of another kind (the ranking, beside the
+   embeddings) is a candidate only when the need of that kind goes with one of them; its need is bound last. The owner's own pick, when it is a
    candidate, is bound before rule 3 (rule 0).
 2. **None**: the chart is greyed with its reason, never hidden ("Asks for a mind with vision; none can."): condition
    `Blocked`, reason `NeedUnmet` (§14). An optional need is left out instead. **An optional need asks for no
@@ -865,7 +901,7 @@ before the install plan is drawn. The chart on disk never holds it.
   `Ready` the answer rewrites the current revision; after, it is a new revision, by plan then agreement, for every
   kind of need alike (§14, "A provider changed after Ready").
 - **Services**: one service `need-<id>` of `external.services`, with the provider's hosts, account and the data of the
-  kind (`prompts` for a mind, `messages` for a channel, `files` for embeddings), phase `run`, `required: false` when the need is optional. A
+  kind (`prompts` for a mind, `messages` for a channel, `files` for embeddings and the ranking), phase `run`, `required: false` when the need is optional. A
   local provider adds none. A browser adds one service per site (`need-<id>-site-<n>`, data `browsing`).
 - **Proofs**: `{ "type": "need", "id" }` becomes the provider's proof; with no proof (`inbox`), it is met.
 - **Agents**: `"need:<id>"` becomes the engine's model or channel of the bound provider.
@@ -2498,7 +2534,7 @@ chart's files, so `Downgrade` and `FilesEdited` do not apply. A value answered a
 **Where a need's answer goes.** For a chart of kind `system`, the answer of `need-<id>` is the owner's default of that
 kind: it is written into the owner profile, the engine's answers file `~/.config/alta/onboarding.json` (`model` for a
 mind: `local`, `claude`, `codex`; `channel` for a channel: `telegram`, `none`; `browser` for a browser: its provider id;
-`embeddings` for embeddings: `ollama`, `openai`, `voyage`; `speech` and `transcription`: the provider's word), read back
+`embeddings` for embeddings: `ollama`, `openai`, `voyage`; `rerank` for the ranking: `none`, `voyage`; `speech` and `transcription`: the provider's word), read back
 by `ownerFromAnswers` (`ownerAnswer` writes it), and the release records the binding. For any other chart it is that
 chart's own pick, kept in its release's `bindings`. The owner changes the default of a kind of account for every
 instance that follows it at once (`POST /api/system/binding`, [alta-system-1](alta-system-1) §3d): the same answer
@@ -2846,11 +2882,11 @@ Added in code with the standard, each documented on its own page, with a fake in
 | checks | `mcp { server, url? }`: an MCP server is registered in the runtime, on, and saved at `url` when given (https, or http on 127.0.0.1) (section 10a) |
 | executors | `flow.add { flow }`, `flow.remove { flow }`, `agent.create { agent }`, `agent.archive { agent }`, `service.restart { id }`, `model.pull { model }`, `signin.refresh { tool }`, `channel.reconnect { channel }` |
 | executor fields | `job?: boolean`, `repair?: "auto"` (may run under a grant; refused with `secret`, `sudo`, `pay`, `forge`) |
-| checks | `agent { id }`, `chart { id, version? }` (and `chart { id, value }`, `chart { id, need }`: an answer of the install is in the release record), `service { id }` (by the registry, next to `service { url }`), `embeddings { provider }` (the memory's embeddings model is on the machine), `automation { key, ranWithinHours? }`, a `cheap` flag per type |
+| checks | `agent { id }`, `chart { id, version? }` (and `chart { id, value }`, `chart { id, need }`: an answer of the install is in the release record), `service { id }` (by the registry, next to `service { url }`), `embeddings { provider }` (the memory's embeddings model is on the machine), `rerank { provider }` (who ranks its search), `automation { key, ranWithinHours? }`, a `cheap` flag per type |
 | capabilities | `repair` |
 | sign-in table | `refresh?: { argv }` on a tool's row |
 | executor fields | `net?: "install" \| "run"`, `hosts?: string[]`: whether and where it reaches the network (section 8) |
-| needs | `NEED_KINDS` (`mind`, `channel`, `browser`, `embeddings`, `database`, `speech`, `transcription`), `NEED_FEATURES` per kind, `PROVIDERS` (`claude`, `codex`, `local`, `telegram`, `whatsapp`, `slack`, `discord`, `inbox`, `agent-chrome`, `vm-chromium`, `owner-chrome`, `ollama`, `openai`, `voyage`, `postgres-own`, `postgres-existing`, `qwen3-tts`, `openai-speech`, `whisper`, `openai-transcription`), in [`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs) (section 4a) |
+| needs | `NEED_KINDS` (`mind`, `channel`, `browser`, `embeddings`, `rerank`, `database`, `speech`, `transcription`), `NEED_FEATURES` per kind, `PROVIDERS` (`claude`, `codex`, `local`, `telegram`, `whatsapp`, `slack`, `discord`, `inbox`, `agent-chrome`, `vm-chromium`, `owner-chrome`, `ollama`, `openai`, `voyage`, `memory-order`, `voyage-rerank`, `postgres-own`, `postgres-existing`, `qwen3-tts`, `openai-speech`, `whisper`, `openai-transcription`), in [`core/charts/needs.ts`](/reference/advanced/core-api/charts-needs) (section 4a) |
 | machine facts | `FOUND` (`postgres`): what was found on the machine, in `Host.found`, and what is known of it in `Host.facts`; a provider may ask for one (`found`) |
 | executors | `database.create { name, database, feature? }`: the chart's own database in the Postgres the need is bound to |
 | checks | `database { provider, feature?, name? }`: the database a need is bound to answers and lets Alta in |

@@ -205,6 +205,8 @@ connected first, then the available, then those to come; providers in the table'
 - a channel whose bot answers with nobody paired on it yet says what it `waits` for, bound or not;
 - a provider of the table bound by none: `available`, when this machine can take it (`carries`): an account to
   connect, a part of the machine to use (System › Machine);
+- a provider that is the absence of a service (`none`) is never listed; one bound beside a provider of the same sign-in
+  (Voyage AI ranks what it indexes) is said by that one's row;
 - a provider a connector chart puts on the machine (its row's `chart`) is that chart's row, never one of its own;
 - a connector chart installed (a release whose chart says `connects`): `connected`, one row per instance, its health
   the release's, used by the instances that require it or are bound to a provider it puts on the machine (in its

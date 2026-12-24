@@ -1,7 +1,7 @@
 // Executors setup.alta-plan, setup.alta-apply and setup.alta-check: one part of the Alta install at a time, through
 // the engine's own command (engine/STEPS.md):
 //
-//   alta-step <part> plan|apply|check --json [--steps IDS] [--with IDS] [--model M] [--channel C] [--embeddings E] [--database D]
+//   alta-step <part> plan|apply|check --json [--steps IDS] [--with IDS] [--model M] [--channel C] [--embeddings E] [--rerank R] [--database D]
 //             [--answers FILE]
 //
 // - The plan card of every one of them is the part's `plan` (read only, no paid call): what will be done, what is
@@ -86,6 +86,7 @@ export function stepArgs(mode, a, answersFile = null, secrets = false) {
   const channel = channelOf(a);
   if (channel) v.push("--channel", channel);
   if (a.embeddings) v.push("--embeddings", a.embeddings);
+  if (a.rerank) v.push("--rerank", a.rerank);
   if (a.database) v.push("--database", a.database);
   if (a.part === "tools" && (a.apps !== undefined || a.remote !== undefined)) v.push("--apps", appsOf(a).join(",") || "none");
   if (answersFile) v.push("--answers", answersFile);
@@ -152,6 +153,7 @@ function validate(id, a) {
   const p = argsProblems(id, a);
   if (p.length) return p;
   if (a.embeddings && a.part !== "memory") p.push("embeddings belongs to the memory part");
+  if (a.rerank && a.part !== "memory") p.push("rerank belongs to the memory part");
   if ((a.apps !== undefined || a.remote !== undefined) && a.part !== "tools") p.push("apps and remote belong to the tools part");
   if (a.database && a.part !== "memory") p.push("database belongs to the memory part");
   if (a.with) {
@@ -173,15 +175,19 @@ const t2 = (en, fr) => ({ en, fr });
 
 /**
  * What the card of the part memory adds about its embeddings (RFC 0005, "Compatibility"): another provider indexes the
- * whole memory again, and a cloud one is paid by the account of its key. Null for another part.
+ * whole memory again, and a cloud one is paid by the account of its key; and about its ranking (RFC 0064), which sends
+ * each search and never indexes anything again. Null for another part.
  */
 export function embeddingsWords(a) {
   if (a?.part !== "memory") return null;
   const p = N.providersOf("embeddings").find(x => x.word === a.embeddings);
   const again = t2("When the way the memory is indexed changes, the whole memory is indexed again.", "Quand la façon d'indexer la mémoire change, toute la mémoire est indexée à nouveau.");
-  if (!p || p.local || !p.service) return again;
-  return t2(`${again.en} With ${p.service.name}, the text of its pages goes to ${p.service.name} and the indexing costs money, paid by the account of the key.`,
-    `${again.fr} Avec ${p.service.name}, le texte de ses pages part chez ${p.service.name} et l'indexation coûte de l'argent, payée par le compte de la clé.`);
+  const r = N.providersOf("rerank").find(x => x.word === a.rerank);
+  const ranked = r?.service ? t2(` ${r.service.name} ranks what the memory finds: each search and the excerpts to rank go to ${r.service.name}, paid by the account of the key.`,
+    ` ${r.service.name} classe ce que la mémoire trouve : chaque recherche et les extraits à classer partent chez ${r.service.name}, payé par le compte de la clé.`) : t2("", "");
+  if (!p || p.local || !p.service) return t2(again.en + ranked.en, again.fr + ranked.fr);
+  return t2(`${again.en} With ${p.service.name}, the text of its pages goes to ${p.service.name} and the indexing costs money, paid by the account of the key.${ranked.en}`,
+    `${again.fr} Avec ${p.service.name}, le texte de ses pages part chez ${p.service.name} et l'indexation coûte de l'argent, payée par le compte de la clé.${ranked.fr}`);
 }
 /** Runs alta-step once and gives its alta.step/1 answer (or a made-up `engine` one when it said nothing). */
 /**

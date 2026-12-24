@@ -40,7 +40,7 @@ and `engine-pin.sh` (fakes only).
 | `machine` | - | H1 H2 H5 H6 R6 S4 S1 S2 | machine name (only with `ALTA_COMPUTER_NAME`), power (never sleep on AC), PATH directories, folders, OpenClaw CLI; the Engine commands in `~/.local/bin` (S4), workshop skills (S1), LaunchAgent templates lint (S2) |
 | `mind` | machine | R2 R3 R4 R7 R8 R9 R10 R11 R13 | the Daemon's model (`--model local\|claude\|codex`), Claude Code and its sign-in, OpenClaw model provider (a local model needs no sign-in: the Ollama server is registered as `models.providers.ollama` in OpenClaw's config, native URL and the `ollama-local` marker, when unset; a `--model` given moves OpenClaw's default model to that mind even when another provider still answers: local by `openclaw models set ollama/<model>`, Claude or Codex by OpenClaw's sign-in, which needs a terminal, else a `openclaw_onboard` need), main agent, Gateway service, one live inference turn (R10, apply only: the one paid call), Telegram, 1Password (only on a saved yes). Local transcription is not a sub-step: it is the module chart `local-transcription` (its model, then `transcription.connect` through the runtime) |
 | `tools` | machine | H3 H4 R5 | what the first agent does without, so that it answers before they download: the CLI packages of the memory, the agents and the modules (H3), the apps (H4, `--apps`), and the OpenClaw app, a window on the same agent (R5: only where the OpenClaw CLI is installed, and only when this macOS opens the newest one, as its update feed says). A local mind brings Ollama itself (R2) |
-| `memory` | machine, mind, tools | R1, S3, X, G1 | Bun and gbrain (R1); Postgres + pgvector (`--database own\|existing`, the word of the need `database` of the chart: Alta's own Postgres, in its own data folder `~/.local/share/alta/postgres`, run by its own service `ai.altasystem.postgres` on 127.0.0.1, port 5432 when free, else the next free one; or the Postgres already on the machine, to which the database `gbrain` is added and of which nothing else changes; with no word, Alta's own when no Postgres answers on the machine, and the need `database` when one does), the brain, the shared `gbrain serve`, embeddings (`--embeddings ollama\|openai\|voyage`, the word of the need `embeddings` of the chart `alta-os`: local Ollama, or a cloud API whose key `alta-memory-key` keeps; another provider migrates the brain, so the memory is indexed again, paid by the key's account for a cloud one) (S3); the data add-on `supabase` only when asked (X, `--with supabase`: Docker Desktop and the self-hosted stack, next to the brain); the brain in the Gateway (G1: one scoped token in `~/.openclaw/.env`, `mcp.servers.gbrain`) |
+| `memory` | machine, mind, tools | R1, S3, X, G1 | Bun and gbrain (R1); Postgres + pgvector (`--database own\|existing`, the word of the need `database` of the chart: Alta's own Postgres, in its own data folder `~/.local/share/alta/postgres`, run by its own service `ai.altasystem.postgres` on 127.0.0.1, port 5432 when free, else the next free one; or the Postgres already on the machine, to which the database `gbrain` is added and of which nothing else changes; with no word, Alta's own when no Postgres answers on the machine, and the need `database` when one does), the brain, the shared `gbrain serve`, embeddings (`--embeddings ollama\|openai\|voyage`, the word of the need `embeddings` of the chart `alta-os`: local Ollama, or a cloud API whose key `alta-memory-key` keeps; another provider migrates the brain, so the memory is indexed again, paid by the key's account for a cloud one), who ranks what the search finds (`--rerank none\|voyage`, the word of the need `rerank`: the brain's own order, or Voyage AI, which reads each search and the excerpts found; nothing is indexed again) (S3); the data add-on `supabase` only when asked (X, `--with supabase`: Docker Desktop and the self-hosted stack, next to the brain); the brain in the Gateway (G1: one scoped token in `~/.openclaw/.env`, `mcp.servers.gbrain`) |
 | `agents` | mind, memory | O1-O4, O6-O8, M1, agent steps 1-8 (not filterable) | owner and `~/.config/alta/system.toml` (a file the game server wrote with only the machine's name `target` counts as none, and the name is kept; `allow_repair = true`, automatic repair on, written when absent and never rewritten: `false` turns it off; repos stay on this machine unless the owner turns hosting on), the owner core repo, the main workspace, then operator, reviewer, guardian, architect (workspace, links, Gateway entry, exec approvals, topic, automations created disabled, probe, decisions). With no Telegram group yet, O7, O8 and the agents' topic step are `SKIP`, never `FAIL`: the group is made later, from the channel's page (`channel.topics`), and nothing waits for it. `--agent ID` and `--step N` narrow it |
 | `map` | agents | S5 | the system map: `alta-map collect` writes `~/.local/share/galaxy/system-map.json` (what the game reads) and its 15-min job; the vital signs (pulse) job |
 | `modules` | agents | W M2 M3 Y1 Y2 | packages and workflows chosen with `--with ID,...` (W, from the charts `modules/<id>/chart.json`), task boards (M2), module automations (M3), "Daemon · rhythm" turned on once (Y1), every automation turned on once then the install marker (Y2); an apply that installed modules (W with `--with`) ends with one `alta-map collect`, so the system map shows the new modules at once |
@@ -54,6 +54,7 @@ whole. A part's sub-steps run in the order above; in apply the part stops at its
 ```
 alta-step <part> plan|apply|check [--answers FILE] [--with IDS] [--steps IDS] [--slug SLUG] [--group GROUP]
                                   [--company] [--channel telegram|none] [--embeddings ollama|openai|voyage]
+                                  [--rerank none|voyage]
                                   [--database own|existing] [--model local|claude|codex]
                                   [--untested-platform] [--secrets-stdin]
 ```
@@ -66,7 +67,7 @@ alta-step <part> plan|apply|check [--answers FILE] [--with IDS] [--steps IDS] [-
 - `check` verifies; a difference is `drift`. Read-only.
 - Always non-interactive: nothing is read from the terminal. A question the run cannot answer is a `need`; answer it
   in `--answers FILE` (JSON, or TOML for a `.toml` file; keys: slug, group, company, display_name, language,
-  timezone, default_model, telegram, channel, embeddings, database, hosting; no secret ever) and run the same command again.
+  timezone, default_model, telegram, channel, embeddings, rerank, database, hosting; no secret ever) and run the same command again.
 - `--with` takes module ids in `modules` and the add-on `supabase` in `memory`; anywhere else it is a usage error. `ALTA_HOSTING=later` is set when unset: the owner's repos stay on this machine.
 - `--apps` (the `tools` part only) names the apps of H4: `tailscale-app`, `google-chrome`, `obsidian`, separated by commas, or `none`. Without it, all three.
 - The human report reaches stderr line by line while the part runs (alta-step streams alta-bootstrap's report), so a
@@ -93,7 +94,8 @@ alta-step <part> plan|apply|check [--answers FILE] [--with IDS] [--steps IDS] [-
   secret). The typed password is not kept. `alta-database status` exits 0 when that Postgres lets Alta in and
   prints nothing; `found`, `check`, `create`, `url` and `env` are in the command's own header. The sign-in tool
   `postgres` runs `set` and `status`.
-  The memory part with `--embeddings openai|voyage` and no key set stops with the need `openai_key` or `voyage_key`.
+  The memory part with `--embeddings openai|voyage` and no key set stops with the need `openai_key` or `voyage_key`,
+  and so does `--rerank voyage` with no Voyage AI key.
   The memory part stops with the need `database` when a Postgres answers on the machine and no `--database` is given,
   and with the need `postgres_password` when `--database existing` meets a Postgres that asks for a password and
   `alta-database set` has not run.
@@ -139,7 +141,7 @@ human report, `--json` for its own object). Without `--part` it refuses (exit 64
 Exit codes: `0` ok or diff, `1` drift or fail, `2` engine, `3` need, `4` blocked, `5` unsupported, `64` usage,
 `75` busy. A successful apply writes `~/.local/state/alta/steps/<part>.json` (`{part, status: "ok", at, engine,
 summary, inputs}`): what `blocked` and `list` read. `inputs` keeps what the part was applied with: the value of
-`--model`, `--channel`, `--embeddings` and `--database` when given (`{"model": "local", "channel": "none"}`, `{}` without them), never a secret; a
+`--model`, `--channel`, `--embeddings`, `--rerank` and `--database` when given (`{"model": "local", "channel": "none"}`, `{}` without them), never a secret; a
 caller compares it with what it would pass now (the server's `part { id, inputs }` check), and a part applied with
 another value is to apply again. Nothing else is recorded between parts.
 

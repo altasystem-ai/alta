@@ -1154,7 +1154,7 @@ function addingAnswers(c, scope, host) {
   const a = adding(c.id, scope);
   if (!a) return null;
   const values = Object.fromEntries(Object.entries(a.values ?? {}).filter(([k, x]) => Object.hasOwn(c.values ?? {}, k) && !V.answerProblems(c.values, k, x).length));
-  const now = N.bind(c, ownerSetup({ space: scope }), host);
+  const now = N.bind(c, ownerSetup({ space: scope, picked: a.bindings }), host);
   const bindings = Object.fromEntries(Object.entries(a.bindings ?? {}).filter(([n, p]) => now[n] && N.canPick(now[n], p)));
   return { values, bindings, ...(a.talk ? { talk: a.talk } : {}) };
 }
@@ -1209,6 +1209,12 @@ function writeOwner(fields) {
   const file = answersPath();
   const before = readJson(file);
   writePrivate(file, { ...(before && typeof before === "object" && !Array.isArray(before) ? before : {}), ...fields });
+}
+
+/** The owner's defaults a system chart's needs make: need id → provider, each written as its kind's answer. */
+function writeOwnerOf(c, bindings) {
+  const needs = N.needsOf(c), all = Object.assign({}, ...Object.entries(bindings).map(([n, p]) => N.ownerAnswer(needs[n]?.kind, p) ?? {}));
+  if (Object.keys(all).length) writeOwner(all);
 }
 
 /**
@@ -1312,13 +1318,15 @@ export async function answer({ id, value, answer: x, need, provider, talk, space
     fields.talk = { ...(r.talk ?? {}), [n]: t };
   } else {
     const n = String(need), p = String(provider ?? "");
-    const b = N.bind(c, ownerSetup({ space: scope }), host)[n];
+    const setup = ownerSetup({ space: scope, picked: r.bindings });
+    const b = N.bind(c, setup, host)[n];
     if (!b) throw err(400, `${n} is not a need of ${id}`);
     if (!N.canPick(b, p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
-    if (c.kind === "system" && p !== N.NO_PROVIDER) { const o = N.ownerAnswer(b.kind, p); if (o) writeOwner(o); }
+    const follow = N.followingBindings(c, setup, n, p, host);
+    if (c.kind === "system" && p !== N.NO_PROVIDER) writeOwnerOf(c, { [n]: p, ...follow });
     // The lead's instance answers for its space: the provider becomes the space's default of the kind (RFC 0020 §9).
     if (!open && scope !== MACHINE && p !== N.NO_PROVIDER && Object.hasOwn(SP.chartRoles(c), SP.LEAD_ROLE)) setSpaceBinding(scope, b.kind, p);
-    fields.bindings = { ...(r.bindings ?? {}), [n]: p };
+    fields.bindings = { ...(r.bindings ?? {}), [n]: p, ...follow };
     // A channel need's group of its space follows the provider answered (RFC 0020 §8), as after Ready (change).
     if (b.kind === "channel" && scope !== MACHINE && !isProjectScope(scope)) fields.talk = changedTalk(c, scope, r.talk, n, p);
   }
@@ -1349,7 +1357,8 @@ async function changeOf({ id, need, provider, space }, host, { kept = false } = 
   const c = releaseChart(r);
   if (c?.id !== id) throw err(409, `the files of ${id} are not here`);
   const n = String(need ?? ""), p = String(provider ?? "");
-  const b = N.bind(c, ownerSetup({ space: scope }), host)[n];
+  const setup = ownerSetup({ space: scope, picked: r.bindings });
+  const b = N.bind(c, setup, host)[n];
   if (!b) throw err(400, `${n} is not a need of ${id}`);
   if (!N.canPick(b, p)) throw err(400, `${p} cannot be bound to ${n} here (${b.candidates.join(", ") || "none"})`);
   if (!(await (kept ? readyForPlan(id, scope) : isReady(id, scope)))) return { r, scope, n, p, ready: false };
@@ -1357,8 +1366,10 @@ async function changeOf({ id, need, provider, space }, host, { kept = false } = 
   const no = K.revisionRefusal(r, r.version, "change");
   if (no) throw err(409, no.detail, { reason: no.refusal, ...(r.pinReason ? { pinReason: r.pinReason } : {}) });
   const now = releaseBindings(c, r, host);
-  const next = releaseBindings(c, { ...r, bindings: { ...(r.bindings ?? {}), [n]: p } }, host);
-  return { r, scope, c, n, p, kind: b.kind, now, next, ready: true };
+  // The needs that follow this one (the ranking, after the embeddings) are bound with it, in the same revision.
+  const changed = { [n]: p, ...N.followingBindings(c, setup, n, p, host) };
+  const next = releaseBindings(c, { ...r, bindings: { ...(r.bindings ?? {}), ...changed } }, host);
+  return { r, scope, c, n, p, kind: b.kind, now, next, changed, ready: true };
 }
 
 /**
@@ -1368,12 +1379,12 @@ async function changeOf({ id, need, provider, space }, host, { kept = false } = 
  * (POST /api/charts/answer).
  */
 export async function changePlan({ id, need, provider, space }, host, { kept = false } = {}) {
-  const { r, scope, c, n, p, now, next, ready } = await changeOf({ id, need, provider, space }, host, { kept });
+  const { r, scope, c, n, p, now, next, changed, ready } = await changeOf({ id, need, provider, space }, host, { kept });
   if (!ready) return { chart: id, need: n, provider: p, from: { revision: r.revision ?? 1 }, inPlace: true };
   const from = r.bindings?.[n] ?? now[n]?.provider;
   if (from === p) return { chart: id, need: n, provider: p, from: { revision: r.revision ?? 1 }, same: true };
   const plan = P.changePlan(c, { values: r.values, installed: installed(scope), bindings: now, carries: carriesFor(c), runtime: boundRuntime(id) ?? undefined, sources: sources(), host }, next, n);
-  return { chart: id, need: n, provider: p, from: { revision: r.revision ?? 1, provider: from }, to: { revision: (r.revision ?? 1) + 1, bindings: { ...(r.bindings ?? {}), [n]: p } }, plan };
+  return { chart: id, need: n, provider: p, from: { revision: r.revision ?? 1, provider: from }, to: { revision: (r.revision ?? 1) + 1, bindings: { ...(r.bindings ?? {}), ...changed } }, plan };
 }
 
 /**
@@ -1383,16 +1394,16 @@ export async function changePlan({ id, need, provider, space }, host, { kept = f
  * the new provider's word. `revision`: the current revision the plan was made for (409 `Stale` when it moved).
  */
 export async function change({ id, need, provider, revision, space }, host) {
-  const { r, scope, c, n, p, kind, ready } = await changeOf({ id, need, provider, space }, host);
+  const { r, scope, c, n, p, kind, changed, ready } = await changeOf({ id, need, provider, space }, host);
   if (!ready) throw err(409, `${id} is not ready yet: its need step changes the current revision (POST /api/charts/answer)`, { reason: "NotReady" });
   if (!Number.isInteger(revision)) throw err(400, "revision: the current revision the plan was made for");
   if (revision !== (r.revision ?? 1)) throw err(409, `${id} is at revision ${r.revision ?? 1} now: look at the plan again`, { reason: "Stale" });
   if ((r.bindings?.[n]) === p) return { ok: true, chart: id, version: r.version, revision: r.revision ?? 1, written: false, need: n, provider: p };
-  if (c.kind === "system" && p !== N.NO_PROVIDER) { const o = N.ownerAnswer(kind, p); if (o) writeOwner(o); }
+  if (c.kind === "system" && p !== N.NO_PROVIDER) writeOwnerOf(c, changed);
   const { conditions, replaced, from, installedAt, revision: was, labels: _labels, ...keep } = r;
   // A provider change writes no agent file: every object keeps the label it carries.
   const labels = carriedLabels(r, c);
-  const bindings = { ...(r.bindings ?? {}), [n]: p };
+  const bindings = { ...(r.bindings ?? {}), ...changed };
   // A channel need's group of its space follows the new provider (RFC 0020 §8): the space's first group of it, if any.
   const talk = kind === "channel" ? changedTalk(c, scope, keep.talk, n, p) : keep.talk;
   delete keep.talk;

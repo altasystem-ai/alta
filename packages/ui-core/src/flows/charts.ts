@@ -89,7 +89,7 @@ export function catalogView(charts: readonly ListedChart[], doc: SystemDocument 
 /** A need without a provider here, in a chip: its kind in two words. */
 const KIND_CHIP: Readonly<Record<string, Text>> = {
   mind: { en: "A mind", fr: "Un esprit" }, channel: { en: "A channel", fr: "Un canal" }, browser: { en: "A browser", fr: "Un navigateur" },
-  embeddings: { en: "Memory search", fr: "Recherche en mémoire" }, database: { en: "A database", fr: "Une base de données" },
+  embeddings: { en: "Memory search", fr: "Recherche en mémoire" }, rerank: { en: "Search ranking", fr: "Classement des résultats" }, database: { en: "A database", fr: "Une base de données" },
   speech: { en: "A voice", fr: "Une voix" }, transcription: { en: "Transcription", fr: "Transcription" },
 };
 

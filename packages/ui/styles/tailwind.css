@@ -661,6 +661,7 @@
 @custom-variant aui-part-who (& [data-part="who"]);
 @custom-variant aui-part-why (& [data-part="why"]);
 @custom-variant aui-part-why-words (& [data-part="why-words"]);
+@custom-variant aui-part-without (& [data-part="without"]);
 @custom-variant aui-part-word (& [data-part="word"]);
 @custom-variant aui-part-words (& [data-part="words"]);
 @custom-variant aui-part-writes (& [data-part="writes"]);

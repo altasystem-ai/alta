@@ -370,6 +370,9 @@ How the server builds them:
   talks on it yet.
 - **A channel whose bot answers with nobody paired on it** (the sign-in that connects it passes and its pairing fails,
   as last read, `channelToPair`): `waits: "pairing"`, bound or not. A pairing that could not be read says nothing.
+- **A provider that is the absence of a service** (`none`: the memory's own order) is never listed. One that works beside
+  another kind and shares its sign-in with a provider bound (the ranking of a memory indexed with Voyage AI) is that
+  provider's row, not a second one.
 - **A provider bound by none**: `available` only when this machine can carry it (`hostCarries`); an opt-in provider is
   never offered here; a part of the machine is not listed (a chart that needs it puts it there); an account whose
   sign-in another row already shows (the OpenAI key serves embeddings, a voice and a transcription) is not listed again.
@@ -469,7 +472,7 @@ the rows from the release records, the owner's answers file and the spaces file;
 
 ```
 defaults: [ {
-  kind: "mind" | "channel" | "browser" | "embeddings" | "database" | "speech" | "transcription"
+  kind: "mind" | "channel" | "browser" | "embeddings" | "rerank" | "database" | "speech" | "transcription"
   provider?: <provider id>                       the machine's default of the kind; absent: none chosen yet
   tier?: "light" | "mid" | "strong" | "strongest" a mind: the tier every need that follows asks for, when they agree
   follow: [ { instance, need, provider, tier? } ]   the needs that follow the default
@@ -490,14 +493,19 @@ defaults: [ {
 | `tier` (of a need) | no | a mind that asks for a tier (no pinned `model`): the tier it asks for, `mid` when it says none |
 | `why` | `own` only | `pinned` its chart allows one provider of the whole table or pins a `model`; `ask` its chart says `reuse: "ask"`; `space` its space (other than the machine) has its own default of the kind, or `default` has another than the machine's; `picked` it is bound to another provider than the default |
 
-A row is listed when the kind has a default or a need bound to one of its providers. A need bound to `none` (an
+A row is listed when the kind has a default or a need bound to one of its providers. A kind whose providers work beside
+another kind's (the ranking, beside the embeddings: [alta-chart-0.1](alta-chart-0.1.md) §4a) has a row only when the
+default of that other kind leaves a choice. A need bound to `none` (an
 optional need left out) is in neither list.
 
 A change of a default is planned and agreed to by the owner, never computed by a page
 ([runs-routes-checks](runs-routes-checks.md), `POST /api/system/binding/plan`, `POST /api/system/binding`; the CLI
 `alta system bind <kind> <provider>`): the owner's answer is written when the engine has a word for the provider (and
 the `default` space's binding of the kind, when it keeps one; for `channel`, always), then every instance of `follow` gets a new revision bound to the new provider, through the same
-plan as a change of one chart's need ([alta-chart-0.1](alta-chart-0.1.md) §14). The instances of `own` keep theirs.
+plan as a change of one chart's need ([alta-chart-0.1](alta-chart-0.1.md) §14). The defaults that work beside the one changed
+follow it in the same plan, which says so. Each step of a plan says what it
+runs (`run: { do, args }`): a page plays them once the owner agreed, a sign-in first, so that the change is in effect at
+once. A key kept from before is not asked again. The instances of `own` keep theirs.
 
 Every problem is `system.defaults`; a value outside a closed list (`kind`, `tier`, `why`) is `system.status`, an
 unknown key `system.key`.

@@ -2618,6 +2618,7 @@
       "needs": [
        "channel",
        "embeddings",
+       "rerank",
        "database",
        "alert"
       ],
@@ -2682,6 +2683,17 @@
        "title": {
         "en": "Choose how its memory is indexed",
         "fr": "Choisis comment sa mémoire est indexée"
+       }
+      },
+      {
+       "id": "need-rerank",
+       "title": {
+        "en": "Choose who ranks what it finds",
+        "fr": "Choisis qui classe ce qu'elle trouve"
+       },
+       "hint": {
+        "en": "Voyage AI can put the best results first. Each search and the excerpts to rank are sent to it",
+        "fr": "Voyage AI peut mettre les meilleurs résultats en tête. Chaque recherche et les extraits à classer lui sont envoyés"
        }
       },
       {

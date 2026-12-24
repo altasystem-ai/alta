@@ -5,6 +5,7 @@
     alta-step <part> plan|apply|check [--answers FILE] [--with IDS] [--steps IDS] [--slug SLUG] [--group GROUP]
               [--apps LIST]
                                       [--company] [--channel telegram|none] [--embeddings ollama|openai|voyage]
+                                      [--rerank none|voyage]
                                       [--database own|existing] [--model local|claude|codex]
                                       [--untested-platform] [--secrets-stdin]
 
@@ -241,7 +242,7 @@ def stop_with(p):
 
 # The inputs a part is applied with that its marker keeps (STEPS.md §4): the value of each of these options, as given.
 # A caller compares them with what it would pass now; a part applied with another value is to apply again.
-INPUT_OPTIONS = {"--model": "model", "--channel": "channel", "--embeddings": "embeddings", "--database": "database"}
+INPUT_OPTIONS = {"--model": "model", "--channel": "channel", "--embeddings": "embeddings", "--rerank": "rerank", "--database": "database"}
 
 
 def applied_inputs(passthrough):
@@ -259,7 +260,7 @@ def cmd_part(pid, argv):
         return usage(f"{pid} needs a mode: plan, apply or check")
     mode, rest = argv[0], argv[1:]
     passthrough, untested, secrets_stdin, i = [], False, False, 0
-    takes_value = {"--answers", "--with", "--steps", "--slug", "--group", "--channel", "--embeddings", "--database", "--model", "--apps"}
+    takes_value = {"--answers", "--with", "--steps", "--slug", "--group", "--channel", "--embeddings", "--rerank", "--database", "--model", "--apps"}
     while i < len(rest):
         a = rest[i]
         if a == "--untested-platform":

@@ -243,6 +243,10 @@ rc, j, so, se = step(["memory", "apply", "--embeddings", "openai"], hm, script=F
 t("memory apply: --embeddings reaches the engine as given, and the marker keeps it (the provider's word)",
   rc == 0 and calls()[-1]["argv"][-2:] == ["--embeddings", "openai"]
   and json.load(open(mk("memory"))).get("inputs") == {"embeddings": "openai"}, so + se)
+rc, j, so, se = step(["memory", "apply", "--embeddings", "openai", "--rerank", "voyage"], hm, script=FSTEP, ALTA_PLATFORM_OS="macos")
+t("memory apply: --rerank reaches the engine as given, and the marker keeps it",
+  rc == 0 and calls()[-1]["argv"][-4:] == ["--embeddings", "openai", "--rerank", "voyage"]
+  and json.load(open(mk("memory"))).get("inputs") == {"embeddings": "openai", "rerank": "voyage"}, so + se)
 
 # 5b. live report: the first line reaches the caller while the part still runs
 go = os.path.join(hm, "go")
