@@ -93,11 +93,11 @@ describe("the consent writes the release; answers rewrite it until Ready", () =>
     expect(statSync(answers()).mode & 0o777).toBe(0o600);
     // embeddings: a choice of the owner (on the machine or online), not answered yet
     // database: no Postgres found on this machine, so Alta's own is bound with no question (rule 3)
-    expect(rel("alta-os").bindings).toEqual({ mind: "local", channel: "inbox", database: "postgres-own" });
-    // its answer is the owner's default too: the engine's word in the answers file
+    expect(rel("alta-os").bindings).toEqual({ mind: "local", channel: "inbox", rerank: "memory-order", database: "postgres-own" });
+    // its answer is the owner's default too: the engine's word in the answers file, with the ranking that follows it
     expect((await post("/api/charts/answer", { id: "alta-os", need: "embeddings", provider: "voyage" })).status).toBe(200);
-    expect(JSON.parse(readFileSync(answers(), "utf8"))).toEqual({ language: "French", model: "local", channel: "none", embeddings: "voyage" });
-    expect(rel("alta-os").bindings).toEqual({ mind: "local", channel: "inbox", embeddings: "voyage", database: "postgres-own" });
+    expect(JSON.parse(readFileSync(answers(), "utf8"))).toEqual({ language: "French", model: "local", channel: "none", embeddings: "voyage", rerank: "voyage" });
+    expect(rel("alta-os").bindings).toEqual({ mind: "local", channel: "inbox", embeddings: "voyage", rerank: "voyage-rerank", database: "postgres-own" });
     expect(existsSync(join(env.ALTA_USER_HOME, ".local/state/alta/charts/alta-os/releases/1.json"))).toBe(true);
   });
 

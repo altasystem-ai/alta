@@ -103,10 +103,10 @@ test("System › Accounts: the default mind changed for every agent that follows
   await expect(d.locator('[data-line="stays"] b')).toHaveText("Claude is kept");
   await shot(page, "default-change-en-1-plan");
   await d.getByRole("button", { name: "Change to A model on this machine" }).click();
-  await expect(d.locator(".sys-done-head")).toHaveText("2 agents now use A model on this machine.", { timeout: 20_000 });
+  await expect(d.locator(".sys-done > .sys-done-head")).toHaveText("2 agents now use A model on this machine.", { timeout: 20_000 });
   // The page reads the document again; the drawer keeps saying what was done.
   await page.waitForTimeout(1500);
-  await expect(d.locator(".sys-done-head")).toBeVisible();
+  await expect(d.locator(".sys-done > .sys-done-head")).toBeVisible();
   await shot(page, "default-change-en-2-done");
 
   // Written: the owner's answer, Alta OS's new revision, the brief's answer rewritten (not Ready yet).

@@ -485,6 +485,26 @@
                       ],
                       "description": "Asked, on its screen, only when an earlier answer is one of these."
                     },
+                    "switch": {
+                      "type": "object",
+                      "properties": {
+                        "on": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "The choice given when the switch is on."
+                        },
+                        "off": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "The choice given when it is off."
+                        }
+                      },
+                      "required": [
+                        "on",
+                        "off"
+                      ],
+                      "description": "Two choices drawn as one switch under the question before it, off when proposed; the words are the step's."
+                    },
                     "downloads": {
                       "type": "array",
                       "items": {

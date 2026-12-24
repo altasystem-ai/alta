@@ -419,6 +419,7 @@
                           "channel",
                           "browser",
                           "embeddings",
+                          "rerank",
                           "database",
                           "speech",
                           "transcription"

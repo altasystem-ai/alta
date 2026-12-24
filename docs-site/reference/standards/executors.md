@@ -368,6 +368,7 @@ Reads what an install part would do (`alta-step <part> plan`); changes nothing.
 | `model` | choice | `local`, `claude`, `codex` | no |
 | `channel` | choice | `telegram`, `none` | no |
 | `embeddings` | choice | `ollama`, `openai`, `voyage` | no |
+| `rerank` | choice | `none`, `voyage` | no |
 | `database` | choice | `own`, `existing` | no |
 | `apps` | boolean |  | no |
 | `remote` | boolean |  | no |
@@ -398,6 +399,7 @@ Applies an install part (`alta-step <part> apply`), with progress.
 | `model` | choice | `local`, `claude`, `codex` | no |
 | `channel` | choice | `telegram`, `none` | no |
 | `embeddings` | choice | `ollama`, `openai`, `voyage` | no |
+| `rerank` | choice | `none`, `voyage` | no |
 | `database` | choice | `own`, `existing` | no |
 | `apps` | boolean |  | no |
 | `remote` | boolean |  | no |
@@ -429,6 +431,7 @@ Checks an install part (`alta-step <part> check`); changes nothing.
 | `model` | choice | `local`, `claude`, `codex` | no |
 | `channel` | choice | `telegram`, `none` | no |
 | `embeddings` | choice | `ollama`, `openai`, `voyage` | no |
+| `rerank` | choice | `none`, `voyage` | no |
 | `database` | choice | `own`, `existing` | no |
 | `apps` | boolean |  | no |
 | `remote` | boolean |  | no |

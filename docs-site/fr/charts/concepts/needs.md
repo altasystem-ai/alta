@@ -37,7 +37,7 @@ Le chart est plus court, et un propriétaire dont la machine pense avec un modè
 
 ## Écrire un besoin
 
-- **La sorte vient du nom.** `mind`, `channel`, `browser`, `embeddings`, `database`, `speech` (une voix qui lit à voix haute) et `transcription` (les messages vocaux transformés en texte) sont leur propre sorte ; `mind-deep` ou `channel-alerts` prennent la sorte de leur premier mot. `"kind"` ne s'écrit que pour un nom libre : `"notify": { "kind": "channel" }`.
+- **La sorte vient du nom.** `mind`, `channel`, `browser`, `embeddings`, `rerank` (qui classe ce que la recherche de la mémoire trouve), `database`, `speech` (une voix qui lit à voix haute) et `transcription` (les messages vocaux transformés en texte) sont leur propre sorte ; `mind-deep` ou `channel-alerts` prennent la sorte de leur premier mot. `"kind"` ne s'écrit que pour un nom libre : `"notify": { "kind": "channel" }`.
 - **`{}` (ou `true`) est large** : n'importe quel fournisseur de cette sorte, et le choix du propriétaire est repris.
 - **Contraint** : `accept` liste les fournisseurs permis, `features` ce que le fournisseur doit offrir. Un esprit : `tools`, `vision`, `long-context`, `json`. Un canal : `push` (il peut écrire en premier), `reply`, `files`, `voice`, `buttons`. Un navigateur : `downloads`, `uploads`, `headful` (une fenêtre sur l'écran du propriétaire). Une base de données : `vector`.
 - **Un navigateur nomme ses sites** : `"browser": { "sites": ["mail.google.com"] }`, les noms d'hôte où l'agent doit être connecté, huit au plus (<ErrorRef id="chart.need-sites" />). Chacun est une étape de connexion que fait le propriétaire et un service en ligne sur l'étape d'accord ([Connecter un agent à un site](/fr/charts/guides/browser-signin)).
@@ -95,6 +95,8 @@ Une valeur ne choisit jamais un fournisseur. Un choix « Claude ou local ? » es
 | `ollama` | embeddings | oui ; il faut 16 Go de mémoire et 6 Go de disque | aucun |
 | `openai` | embeddings | non : le texte à indexer part vers l'API OpenAI | une clé de l'API OpenAI payante |
 | `voyage` | embeddings | non : le texte à indexer part chez Voyage AI | une clé de l'API Voyage AI payante |
+| `memory-order` | rerank | oui : la mémoire garde son propre ordre, rien n'est envoyé | aucun |
+| `voyage-rerank` | rerank | non : chaque recherche et les extraits à classer partent chez Voyage AI | la même clé d'API Voyage AI |
 | `postgres-own` | base de données | oui : un Postgres propre à Alta | aucun |
 | `postgres-existing` | base de données | oui : le Postgres déjà présent sur la machine ; une base y est ajoutée, rien d'autre n'y est modifié | son mot de passe, seulement quand ce Postgres refuse l'utilisateur du propriétaire |
 | `qwen3-tts` | voix | oui : le chart `local-voice` l'installe ; il faut 16 Go de mémoire et 4 Go de disque | aucun |

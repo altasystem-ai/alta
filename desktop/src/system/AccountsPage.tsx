@@ -96,19 +96,20 @@ export function SourcesOrAccounts({ view, lang, doc, catalog, source, reload, cl
         <AddDrawer kind={view === "accounts" ? "account" : "source"} lang={lang} doc={doc} catalog={catalog} onClose={close}
           use={(kind, to) => setOpen({ drawer: "change", kind: kind as Kind, to })} />
       )}
-      {open?.drawer === "change" && <ChangeDrawer kind={open.kind} to={open.to} lang={lang} source={source} doc={doc} catalog={catalog} onClose={close} onDone={reload} />}
+      {open?.drawer === "change" && <ChangeDrawer kind={open.kind} to={open.to} lang={lang} client={client} source={source} doc={doc} catalog={catalog} onClose={close} onDone={reload} />}
     </>
   );
 }
 
 /**
  * Which does what, then the agents that keep their own, for the parts of the machine (a local model, a dedicated
- * browser or database) on Machine: the document's words, a "Change" on each. Nothing when no default goes to one.
+ * browser or database, who ranks the memory's search) on Machine: the document's words, a "Change" on each. Nothing when no default goes to one.
  */
 export function WhichDoesWhat({ lang, doc, catalog, change }: { lang: Lang; doc: SystemDocument | null; catalog: CatalogChart[]; change(kind: Kind): void }) {
   const all = accountsView(doc, catalog);
-  const sectionOf = (provider?: string) => (provider && providerSection(provider) === "machine" ? "machine" : "account");
-  const v = { defaults: all.defaults.filter(d => sectionOf(d.provider) === "machine"), own: all.own.filter(o => sectionOf(o.provider) === "machine") };
+  // Who ranks the memory's search is a setting of the memory, on this machine, whichever service it goes to.
+  const here = (x: { kind: string; provider?: string }) => x.kind === "rerank" || (!!x.provider && providerSection(x.provider) === "machine");
+  const v = { defaults: all.defaults.filter(here), own: all.own.filter(here) };
   if (!v.defaults.length && !v.own.length) return null;
   const said = (title: unknown, tier: unknown) => [textIn(title as never, lang), textIn(tierWords(tier as never), lang)].filter(Boolean).join(" · ");
   const kinds = [...new Set(v.own.map(o => t(lang, `kind.${o.kind}` as Key)))].join(lang === "fr" ? " », « " : "”, “");

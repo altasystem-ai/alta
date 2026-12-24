@@ -193,6 +193,7 @@ Screens {
                asks: { step: StepRef, heading?: Text, ideas?: string[],
                        machineIdeas?: true,                   the names its chart value proposes (RFC 0060)
                        when?: { step: StepRef, is: string[] },  asked on this screen only for these answers (RFC 0059)
+                       switch?: { on, off },                  drawn as a switch under the question before it (RFC 0066)
                        downloads?: { choice, mb, here?: true }[],  what a choice downloads (RFC 0060)
                        off?: { choice, when: { step, is }, why: Text }[] }[] }[]  what an earlier answer rules out (RFC 0065)
   install:   { id, icon?: string, title: Text, why?: Text, steps: StepRef[],
@@ -216,6 +217,9 @@ StepRef = "<beat id>/<step id>"
 - One of the questions of a screen may have its own `when` (RFC 0059): the hour of what a switch of the same screen turns
   on. `machineIdeas` proposes, under a text, the names the chart's value reads on this machine; `downloads` says on a
   choice what it downloads, or that it is there already (`here`) (RFC 0060).
+- `switch` draws a question of two choices as one switch, with the words of its step: `on` is the choice a yes gives,
+  `off` the other one, which is what is proposed. It goes with `when`: the option appears under the answer that brings it,
+  and nothing is asked, kept nor sent for another one.
 - `off` greys a choice while an earlier answer is one of `is`, with its reason (RFC 0065): it is neither picked nor
   proposed, and an answer given before no longer counts.
 - An install line names the programs it installs. Its steps run in the guide's order; `size` and `minutes` are

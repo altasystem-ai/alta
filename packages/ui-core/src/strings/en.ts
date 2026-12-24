@@ -339,6 +339,7 @@ export const en = {
   "setup.download.mb": "About {n} MB to download.",
   "setup.download.here": "Already on this machine: nothing to download.",
   "setup.download.here.mac": "Already on this Mac: nothing to download.",
+  "setup.signin.without": "Continue without it",
   "setup.signin.getting": "{what} is being downloaded. The sign-in opens right after.",
   "setup.signin.failed": "{what} could not be downloaded",
   "setup.details": "Show the details",

@@ -30,7 +30,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/knowledge.ts`](./charts-knowledge) | 26 | What a chart says of the knowledge of its space (alta-chart-0.1 §9b, docs/standards/alta-knowledge-0.1.md §3): |
 | [`core/charts/listing.ts`](./charts-listing) | 6 | What a catalog shows of a chart before it is added (RFC 0019): |
 | [`core/charts/mcp.ts`](./charts-mcp) | 41 | The MCP servers of a chart (docs/standards/alta-chart-0.1.md §10a): |
-| [`core/charts/needs.ts`](./charts-needs) | 70 | Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): |
+| [`core/charts/needs.ts`](./charts-needs) | 74 | Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): |
 | [`core/charts/output.ts`](./charts-output) | 17 | What a chart makes (`output`, docs/standards/alta-chart-0.1.md §9b, RFC 0057): |
 | [`core/charts/owner-channel.ts`](./charts-owner-channel) | 1 | Who may write to the owner (RFC 0022 §5, `chart.owner-channel`): |
 | [`core/charts/owners.ts`](./charts-owners) | 15 | What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "One owner per object"): |
@@ -90,7 +90,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/skills/view.ts`](./skills-view) | 4 | The skills made on this machine as one space sees them (docs/standards/alta-skill-0.1.md §5): |
 | [`core/spaces/space-id.ts`](./spaces-space-id) | 4 | The id of a space (RFC 0020 §1): |
 | [`core/spaces/spaces.ts`](./spaces-spaces) | 81 | alta.spaces/0.1: |
-| [`core/steps/checks.ts`](./steps-checks) | 34 | Checks, the proofs of a step or a chart, and the closed list of their types. |
+| [`core/steps/checks.ts`](./steps-checks) | 35 | Checks, the proofs of a step or a chart, and the closed list of their types. |
 | [`core/steps/step.ts`](./steps-step) | 28 | Steps, what a chart's install plan, or any file that holds steps, asks of the owner, one at a time. |
 | [`core/steps/text.ts`](./steps-text) | 3 | The words of a step, a check or a chart, in the reader's language. |
 | [`core/system/accounts.ts`](./system-accounts) | 18 | The accounts of a provider (RFC 0039 §1, alta-system-1 §3b): |

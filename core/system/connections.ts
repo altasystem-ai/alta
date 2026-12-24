@@ -142,6 +142,8 @@ const STATUS_ORDER: Record<ConnectionStatus, number> = { connected: 0, available
  * - a channel whose bot answers with nobody paired on it yet says what it `waits` for, bound or not;
  * - a provider of the table bound by none: `available`, when this machine can take it (`carries`): an account to
  *   connect, a part of the machine to use (System › Machine);
+ * - a provider that is the absence of a service (`none`) is never listed; one bound beside a provider of the same sign-in
+ *   (Voyage AI ranks what it indexes) is said by that one's row;
  * - a provider a connector chart puts on the machine (its row's `chart`) is that chart's row, never one of its own;
  * - a connector chart installed (a release whose chart says `connects`): `connected`, one row per instance, its health
  *   the release's, used by the instances that require it or are bound to a provider it puts on the machine (in its
@@ -164,9 +166,12 @@ export function connectionRows(input: ConnInput): SystemConnection[] {
   const isBound = (p: Provider) => rels.some(r => Object.values(r.bindings ?? {}).includes(p.id));
   const shown = new Set(PROVIDERS.filter(p => providerConnection(p.id) === "account" && isBound(p)).map(toolOf).filter(Boolean));
   for (const p of PROVIDERS) {
-    if (viaChart(p)) continue;
+    // Having no such service is not a connection.
+    if (viaChart(p) || p.none) continue;
     const tool = providerConnection(p.id) === "account" && !isBound(p) ? toolOf(p) : undefined;
     if (tool && shown.has(tool)) continue;
+    // Bound beside a provider of the same sign-in (Voyage AI ranks the memory it indexes): that one's row says it.
+    if (p.beside && PROVIDERS.some(x => x !== p && x.kind === p.beside!.kind && isBound(x) && toolOf(x) !== undefined && toolOf(x) === toolOf(p))) continue;
     if (tool) shown.add(tool);
     const kind = providerConnection(p.id)!;
     const bound = rels.filter(r => Object.values(r.bindings ?? {}).includes(p.id));
@@ -236,7 +241,7 @@ export function todoConnection(todo: { chart: string; space: string; step: strin
   const has = (id: string) => (rows.some(r => r.id === id) ? id : undefined);
   if (release?.connects) return has(chartConnectionId(todo.chart, todo.space));
   const signin = /^signin-(.+)$/.exec(todo.step)?.[1];
-  if (signin) { const p = PROVIDERS.find(x => x.signins.some(s => s.id === signin)); return p ? has(providerConnectionId(p.id)) : undefined; }
+  if (signin) { const ps = PROVIDERS.filter(x => x.signins.some(s => s.id === signin)); return ps.map(p => has(providerConnectionId(p.id))).find(x => x); }
   const need = /^(?:part-bind-)?need-(.+)$/.exec(todo.step)?.[1];
   const p = need ? release?.bindings?.[need] : undefined;
   return p && provider(p) ? has(providerConnectionId(p)) : undefined;

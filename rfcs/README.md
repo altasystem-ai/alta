@@ -104,3 +104,4 @@ an RFC is mostly about; its header lists every format it touches. No file carrie
 | [0063](0063-pages-of-an-output.md) | Where a page of an output starts, and its title (`editions.<id>.sections[].page`) | `alta.chart/0.1` | accepted |
 | [0064](0064-a-need-asked-by-a-value.md) | A need asked by a value of the chart, in its own words (`needs.<id>.from`) | `alta.chart/0.1` | accepted |
 | [0065](0065-a-choice-another-answer-rules-out.md) | A choice of a guide an earlier answer rules out is greyed, with its reason (`off`) | `alta.onboarding/0.3` | accepted |
+| [0066](0066-the-ranking-of-a-search.md) | Who ranks what the memory finds: the need kind `rerank`, a provider that works `beside` another, a question drawn as a switch | `alta.chart/0.1`, `alta.system/1`, `alta.onboarding/0.3` | accepted |

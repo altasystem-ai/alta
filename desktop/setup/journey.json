@@ -82,6 +82,19 @@
             }
           },
           {
+            "step": "team/need-rerank",
+            "when": {
+              "step": "team/need-embeddings",
+              "is": [
+                "openai"
+              ]
+            },
+            "switch": {
+              "on": "voyage-rerank",
+              "off": "memory-order"
+            }
+          },
+          {
             "step": "team/need-database",
             "heading": {
               "en": "A Postgres database already runs on this Mac",
@@ -137,7 +150,8 @@
           },
           "steps": [
             "team/value-memory",
-            "team/need-embeddings"
+            "team/need-embeddings",
+            "team/need-rerank"
           ]
         },
         {
@@ -382,6 +396,32 @@
         "why": {
           "en": "Reads the notes for the memory",
           "fr": "Lit les notes pour la mémoire"
+        }
+      },
+      {
+        "id": "voyage-rerank-key",
+        "icon": "cloud",
+        "title": {
+          "en": "Voyage AI",
+          "fr": "Voyage AI"
+        },
+        "steps": [
+          "team/signin-need-voyage"
+        ],
+        "when": {
+          "step": "team/need-rerank",
+          "is": [
+            "voyage-rerank"
+          ]
+        },
+        "asks": {
+          "en": "A Voyage AI key, to create on the Voyage AI site. The next screen has the link.",
+          "fr": "Une clé Voyage AI, à créer sur le site de Voyage AI. L'écran suivant donne le lien."
+        },
+        "minutes": 2,
+        "why": {
+          "en": "Puts the best results of the memory first",
+          "fr": "Met en tête les meilleurs résultats de la mémoire"
         }
       },
       {
@@ -851,6 +891,7 @@
         "value:remote",
         "part:tools",
         "need:embeddings",
+        "need:rerank",
         "need:database",
         "value:memory",
         "part:memory",
@@ -931,6 +972,24 @@
               "hint": {
                 "en": "Light for the Mac. Notes are sent to Voyage AI, billed by use.",
                 "fr": "Léger pour le Mac. Les notes sont envoyées à Voyage AI, facturé à l'usage."
+              }
+            }
+          }
+        },
+        "need-rerank": {
+          "title": {
+            "en": "Improve the ranking with Voyage AI",
+            "fr": "Améliorer le classement avec Voyage AI"
+          },
+          "hint": {
+            "en": "The best results come first. Each search and the excerpts to rank are sent to Voyage AI, billed by use. Needs a second key.",
+            "fr": "Les meilleurs résultats passent en tête. Chaque recherche et les extraits à classer sont envoyés à Voyage AI, facturé à l'usage. Demande une deuxième clé."
+          },
+          "choices": {
+            "voyage-rerank": {
+              "label": {
+                "en": "Ranking by Voyage AI",
+                "fr": "classement Voyage AI"
               }
             }
           }

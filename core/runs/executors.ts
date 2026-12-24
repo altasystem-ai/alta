@@ -275,6 +275,7 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
       model: { kind: "choice" as const, values: ["local", "claude", "codex"], required: false },
       channel: { kind: "choice" as const, values: ["telegram", "none"], required: false },
       embeddings: { kind: "choice" as const, values: ["ollama", "openai", "voyage"], required: false },
+      rerank: { kind: "choice" as const, values: ["none", "voyage"], required: false },
       // The word of the provider the need `database` is bound to (RFC 0015): Alta's own Postgres, or the one already there.
       database: { kind: "choice" as const, values: ["own", "existing"], required: false },
       // Tools part: Chrome and Obsidian (default yes), Tailscale (default yes); a no leaves them out.

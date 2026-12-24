@@ -332,10 +332,10 @@ function planProblems(plan: InstallPlan): string[]
 
 ### `ChangeStep` <Badge type="info" text="interface" />
 
-A step of the plan of a provider change: `again` when the current revision has it with another run or proof.
+A step of the plan of a provider change: what it runs, `again` when the current revision has it with another run or proof.
 
 ```ts
-interface ChangeStep { id: string; title: T2; again: boolean }
+interface ChangeStep { id: string; title: T2; again: boolean; run: { do: string; args: Record<string, unknown> } }
 ```
 
 ### `ChangePlan` <Badge type="info" text="interface" />

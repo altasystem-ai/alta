@@ -7,8 +7,8 @@
 // by `systemProblems`). A page reads these rows; it never computes who follows what.
 
 import {
-  candidates, DEFAULT_TIER, MIND_TIERS, NEED_CONNECTION, NEED_ID, NEED_KINDS, PROVIDERS, provider, providersOf,
-  type MindTier, type NeedKind, type Provider,
+  besideReason, candidates, DEFAULT_TIER, MIND_TIERS, NEED_CONNECTION, NEED_ID, NEED_KINDS, PROVIDERS, provider, providersOf, worksBeside,
+  type Beside, type MindTier, type NeedKind, type Provider,
 } from "../charts/needs";
 import type { Host } from "../platform/platform";
 import { missing, shortText } from "../platform/resources";
@@ -97,7 +97,7 @@ export const pinsProvider = (n: DefaultNeed): boolean =>
  * the order of the need kinds. A need bound to a provider (never `none`) is `own` when its chart pins its provider
  * (`pinned`), says `reuse: "ask"` (`ask`), when its space other than the machine and `default` has its own default of
  * the kind, or `default`'s differs from the machine's (`space`), or when it is bound to another provider than the
- * default (`picked`); else it `follow`s (with no default yet: every such need, which a default would bind).
+ * default (`picked`); a kind the other defaults leave one provider of has no row. Else it `follow`s (with no default yet: every such need, which a default would bind).
  */
 export function defaultRows(input: DefaultsInput): SystemDefault[] {
   const out: SystemDefault[] = [];
@@ -119,6 +119,9 @@ export function defaultRows(input: DefaultsInput): SystemDefault[] {
       }
     }
     if (!def && !follow.length && !own.length) continue;
+    // A kind the defaults leave one provider of (the ranking of a memory indexed on this machine): nothing to choose.
+    const owner = Object.fromEntries(out.flatMap(r => (r.provider ? [[r.kind, r.provider]] : [])));
+    if (providersOf(kind).some(p => p.beside) && providersOf(kind).filter(p => worksBeside(p, owner)).length < 2) continue;
     const tiers = [...new Set(follow.map(f => f.tier).filter((x): x is MindTier => !!x))];
     out.push({ kind, ...(def ? { provider: def } : {}), ...(kind === "mind" && tiers.length === 1 ? { tier: tiers[0] } : {}), follow, own });
   }
@@ -147,14 +150,14 @@ export interface BindingChoice { provider: string; current?: true; connected: bo
 /**
  * The providers of a kind a default can be changed to, in the table's order: each with `current` (the default now),
  * `connected` (its sign-ins hold, or it has none, or a connected provider shares its tool) and, when this host cannot
- * take it, `refused` with why.
+ * take it, or when it works beside other providers than the machine's defaults (`owner`), `refused` with why.
  */
-export function bindingChoices(kind: NeedKind, current: string | undefined, o: { host?: Host; connected?: readonly string[] } = {}): BindingChoice[] {
+export function bindingChoices(kind: NeedKind, current: string | undefined, o: { host?: Host; connected?: readonly string[]; owner?: Beside } = {}): BindingChoice[] {
   const on = new Set(o.connected ?? []);
   const toolOf = (s: Provider["signins"][number]) => String((s.args as { tool?: unknown } | undefined)?.tool ?? "");
   const tools = new Set(PROVIDERS.filter(p => on.has(p.id)).flatMap(p => p.signins.map(toolOf)).filter(Boolean));
   return providersOf(kind).filter(p => !p.optIn || p.id === current).map(p => {
-    const refused = p.id === current ? undefined : refusedOn(p, o.host);
+    const refused = p.id === current ? undefined : !worksBeside(p, o.owner ?? {}) ? besideReason(p) as Text : refusedOn(p, o.host);
     const connected = on.has(p.id) || !p.signins.length || p.signins.every(s => tools.has(toolOf(s)));
     return { provider: p.id, ...(p.id === current ? { current: true as const } : {}), connected, ...(refused ? { refused } : {}) };
   });

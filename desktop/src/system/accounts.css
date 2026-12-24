@@ -57,6 +57,7 @@
 
 .sys-changes { margin-top: 32px; }
 .sys-changes-h { margin: 0; padding-bottom: 10px; font-size: 13px; font-weight: 400; color: var(--aui-color-muted); border-bottom: 1px solid var(--aui-color-line); }
+.sys-changes[data-part="change-steps"] > p { margin: 14px 0 12px; }
 .sys-changes ul { list-style: none; margin: 0; padding: 0; }
 .sys-changes li { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid var(--aui-color-line); }
 .sys-changes li > span:last-child { display: flex; flex-direction: column; gap: 3px; }

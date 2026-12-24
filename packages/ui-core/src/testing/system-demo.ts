@@ -97,7 +97,7 @@ export function demoBindingPlan(kind: NeedKind, to: string): BindingPlan {
   const p = PROVIDERS.find(x => x.id === to && x.kind === kind);
   if (!p) throw Object.assign(new Error(`${to}: a provider of ${kind}`), { code: "error", status: 400, reason: "Provider" });
   const services = (x: typeof p) => (x.local || !x.service ? [] : [{ name: x.service.name, hosts: [...x.service.hosts], account: x.service.account, data: [NEED_DATA[kind]] }]);
-  const choices = bindingChoices(kind, row.provider, { host: DEMO_HOST, connected });
+  const choices = bindingChoices(kind, row.provider, { host: DEMO_HOST, connected, owner: Object.fromEntries(DEMO_SYSTEM.defaults.flatMap(d => (d.provider ? [[d.kind, d.provider]] : []))) });
   const mine = choices.find(c => c.provider === to);
   const was = PROVIDERS.find(x => x.id === row.provider);
   const follow = row.follow.filter(f => f.provider !== to).map(f => {

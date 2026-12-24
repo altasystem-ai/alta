@@ -51,6 +51,8 @@ export const TABLE = {
   all: "all.mjs",
   // The embeddings model the memory indexes with is on this machine (not the runtime's mind).
   embeddings: "embeddings.mjs",
+  // Who ranks what the memory's search finds (RFC 0066).
+  rerank: "rerank.mjs",
   // The database a need is bound to answers and lets Alta in (RFC 0015).
   database: "database.mjs",
   // An instance's Alta server is connected: a token held, the runtime holds the server (RFC 0020 §6).

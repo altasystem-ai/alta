@@ -61,7 +61,7 @@ If macOS still refuses to open it, open **System Settings > Privacy & Security**
 | --- | --- |
 | Which agent should run on this Mac? | OpenClaw, or Hermes. With Hermes, the agent answers in the app and on Telegram; the team of four agents and voice messages come with OpenClaw only for now. The others are announced as **Soon**. |
 | Which AI should it think with? | A Claude subscription, a ChatGPT subscription, or a model that runs on the Mac with Ollama, with nothing to sign in to (with OpenClaw only: Hermes needs an AI with a longer memory). The sign-in comes right after the answer, in the browser; Claude Code or Codex, which makes it, is downloaded first when it is missing. |
-| Choose its memory | gbrain, and where its search works: on the Mac (proposed from 16 GB of memory) or online with an OpenAI or Voyage AI key, asked right after. When a Postgres database already runs on the Mac, the screen asks whether to use it or to install a separate one. |
+| Choose its memory | gbrain, and where its search works: on the Mac (proposed from 16 GB of memory) or online with an OpenAI or Voyage AI key, asked right after. With OpenAI, a switch adds the ranking of the results by Voyage AI, off by default. When a Postgres database already runs on the Mac, the screen asks whether to use it or to install a separate one. |
 | Time for introductions | The name of the agent, and the name it calls its owner. |
 | Ready to install | Every program by name, with its size and how long it takes. Voice messages, Google Chrome and Obsidian, and Tailscale have a switch. |
 

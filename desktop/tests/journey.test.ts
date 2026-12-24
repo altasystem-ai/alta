@@ -66,7 +66,7 @@ describe("journey.json", () => {
       // The first agent answers: what it does without comes after.
       "team/value-apps", "team/value-remote", "team/part-tools",
       // No Postgres on this Mac: Alta's own is bound with no question, the step shows it done; one found: it asks.
-      "team/need-embeddings", "team/need-database", "team/value-memory", "team/part-memory", "team/value-display-name", "team/part-agents", "team/part-map", "team/part-modules",
+      "team/need-embeddings", "team/need-rerank", "team/need-database", "team/value-memory", "team/part-memory", "team/value-display-name", "team/part-agents", "team/part-map", "team/part-modules",
       // The flows engine (chart flows-inngest), after the memory: it keeps its runs in the memory's Postgres.
       "flows/part-install",
       // The four agents' own chart (core-agents): its release, written at its first step, lists it in System.

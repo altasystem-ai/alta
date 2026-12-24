@@ -37,6 +37,7 @@ Ce qu'une étape peut prouver : `check.type` nomme l'un d'eux. Une vérification
 | [`transcription`](#transcription) | voice notes are transcribed on this machine by the runtime, and no online service would get them first. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`browser`](#browser) | the agent's own browser keeps a session for the site: at least one persistent cookie of the site (or a parent domain) not yet expired. It reads their expiry only, never a cookie's name or value, and says until when the session is kept; it cannot tell whether the site still accepts it. Answered by the runtime that owns the agent's browser (RFC 0038). | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`embeddings`](#embeddings) | the embeddings model the memory indexes with, through that provider, is on this machine (`ollama list`). Not the runtime's mind: see `model`. | le serveur du propriétaire, en lisant la machine | 0.3 |
+| [`rerank`](#rerank) | the memory's search is ranked by that provider: with `voyage-rerank`, the ranking is turned on and a Voyage AI key is set; with `memory-order`, it is turned off and nothing of a search is sent. Read only; the key is never read or returned, and the service is not called. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`database`](#database) | that Postgres answers and lets Alta in (Alta's own: on the loopback only), holds the database when one is named, and can create the extension when a feature is given. Read only; the password is never read or returned. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`alert`](#alert) | the owner's alert channel (`~/.config/alta/alert.json`, mode 600) is set and usable, names that provider when one is given, and holds no token: only a reference to where the token is kept. Read only: the file's channel, never its destination. | le serveur du propriétaire, en lisant la machine | 0.3 |
 | [`model`](#model) | the runtime can think with that mind (with `primary`: its default model thinks with it). | le serveur du propriétaire, en lisant la machine | 0.2 |
@@ -372,6 +373,20 @@ Passe quand : the embeddings model the memory indexes with, through that provide
 "check": { "type": "embeddings", "provider": "ollama" }
 ```
 
+## `rerank` {#rerank}
+
+Passe quand : the memory's search is ranked by that provider: with `voyage-rerank`, the ranking is turned on and a Voyage AI key is set; with `memory-order`, it is turned off and nothing of a search is sent. Read only; the key is never read or returned, and the service is not called.
+
+| Champ | Ce que c'est | Requis |
+|---|---|---|
+| `provider` | the provider of the need `rerank`: `voyage-rerank` (Voyage AI) or `memory-order` (the memory's own order) | oui |
+
+**Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
+
+```json
+"check": { "type": "rerank", "provider": "voyage-rerank" }
+```
+
 ## `database` {#database}
 
 Passe quand : that Postgres answers and lets Alta in (Alta's own: on the loopback only), holds the database when one is named, and can create the extension when a feature is given. Read only; the password is never read or returned.
@@ -499,7 +514,7 @@ Passe quand : the install engine says that part is done (its marker), applied wi
 | Champ | Ce que c'est | Requis |
 |---|---|---|
 | `id` | a part of the Alta install: machine, mind, memory, agents, map or modules | oui |
-| `inputs` | what the part must have been applied with: `{ "channel": "need:channel" }` in a chart (the need's provider), `model`, `channel`, `embeddings` or `database` | non |
+| `inputs` | what the part must have been applied with: `{ "channel": "need:channel" }` in a chart (the need's provider), `model`, `channel`, `embeddings`, `rerank` or `database` | non |
 
 **Répondu par** le serveur du propriétaire, en lisant la machine · **Depuis** 0.3
 

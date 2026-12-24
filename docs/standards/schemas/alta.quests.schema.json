@@ -289,6 +289,7 @@
                     "alert",
                     "all",
                     "embeddings",
+                    "rerank",
                     "database",
                     "alta-mcp",
                     "project",
@@ -627,6 +628,11 @@
                             "pattern": "^(need:)?[a-z][a-z0-9-]{0,31}$",
                             "description": "How the part's memory must be indexed: a word (`ollama`, `openai` or `voyage`), or `need:<id>` in a chart (the provider the need is bound to)."
                           },
+                          "rerank": {
+                            "type": "string",
+                            "pattern": "^(need:)?[a-z][a-z0-9-]{0,31}$",
+                            "description": "Who must rank what the part's memory finds: a word (`none` or `voyage`), or `need:<id>` in a chart (the provider the need is bound to)."
+                          },
                           "database": {
                             "type": "string",
                             "pattern": "^(need:)?[a-z][a-z0-9-]{0,31}$",
@@ -634,7 +640,7 @@
                           }
                         },
                         "additionalProperties": false,
-                        "description": "What a part must have been applied with (`part`): `model`, `channel`, `embeddings` or `database`, a word, or `need:<id>` in a chart (the provider the need is bound to). The part's marker keeps them; another value fails."
+                        "description": "What a part must have been applied with (`part`): `model`, `channel`, `embeddings`, `rerank` or `database`, a word, or `need:<id>` in a chart (the provider the need is bound to). The part's marker keeps them; another value fails."
                       }
                     }
                   }
@@ -726,7 +732,33 @@
                           "openai",
                           "voyage"
                         ],
-                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today); for `database`, the one the need `database` is bound to (`postgres-own` or `postgres-existing`)."
+                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today); for `rerank`, the one that ranks what the memory finds (`memory-order` or `voyage-rerank`); for `database`, the one the need `database` is bound to (`postgres-own` or `postgres-existing`)."
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "rerank"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "provider"
+                    ],
+                    "properties": {
+                      "provider": {
+                        "enum": [
+                          "memory-order",
+                          "voyage-rerank"
+                        ],
+                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today); for `rerank`, the one that ranks what the memory finds (`memory-order` or `voyage-rerank`); for `database`, the one the need `database` is bound to (`postgres-own` or `postgres-existing`)."
                       }
                     }
                   }
@@ -752,7 +784,7 @@
                           "postgres-own",
                           "postgres-existing"
                         ],
-                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today); for `database`, the one the need `database` is bound to (`postgres-own` or `postgres-existing`)."
+                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today); for `rerank`, the one that ranks what the memory finds (`memory-order` or `voyage-rerank`); for `database`, the one the need `database` is bound to (`postgres-own` or `postgres-existing`)."
                       },
                       "feature": {
                         "enum": [
@@ -832,7 +864,7 @@
                         "enum": [
                           "telegram"
                         ],
-                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today); for `database`, the one the need `database` is bound to (`postgres-own` or `postgres-existing`)."
+                        "description": "The provider the check reads: for `alert`, the one the owner's alert channel goes with (`telegram`; absent: any); for `embeddings`, the one the memory's embeddings come from (`ollama`, the only one today); for `rerank`, the one that ranks what the memory finds (`memory-order` or `voyage-rerank`); for `database`, the one the need `database` is bound to (`postgres-own` or `postgres-existing`)."
                       }
                     }
                   }

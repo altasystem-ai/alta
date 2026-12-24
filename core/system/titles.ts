@@ -30,6 +30,7 @@ export const CHECK_SENTENCES: Readonly<Record<string, readonly string[]>> = {
   account: ["", "scope"], backup: ["", "age", "restored", "age.restored"], part: [""], fresh: [""], probe: [""],
   script: [""], agent: [""], flow: [""], mcp: [""], chart: ["", "version"], need: [""], runtime: ["", "alive", "linked"], transcription: [""], browser: [""], alert: ["", "provider"], all: [""],
   embeddings: [""],
+  rerank: [""],
   database: ["", "feature"],
   "alta-mcp": [""],
   project: [""], "project-kit": [""],

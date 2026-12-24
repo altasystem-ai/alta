@@ -1,5 +1,5 @@
 // Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): a chart says it needs "a mind", "a channel",
-// "a browser", "embeddings" (a way to index its memory), "a database", "speech" (a voice that reads text aloud) or
+// "a browser", "embeddings" (a way to index its memory), "rerank" (who ranks what its search finds), "a database", "speech" (a voice that reads text aloud) or
 // "transcription" (voice notes turned into text) instead of naming Claude, Telegram, Chrome, Ollama or Postgres. The owner binds each kind once to a provider (their onboarding choices) and
 // every chart reuses that binding unless it says otherwise. Agents, parts and proofs name the need ("need:mind"); the
 // engine binds. Providers are a closed table here (like the sign-in tools): their services, sign-ins, proofs and
@@ -10,7 +10,7 @@ import type { Check } from "../steps/checks";
 import type { Found, FoundFacts, Host } from "../platform/platform";
 import { missing, type Resources } from "../platform/resources";
 
-export const NEED_KINDS = ["mind", "channel", "browser", "embeddings", "database", "speech", "transcription"] as const;
+export const NEED_KINDS = ["mind", "channel", "browser", "embeddings", "rerank", "database", "speech", "transcription"] as const;
 export type NeedKind = (typeof NEED_KINDS)[number];
 /** What a provider of each kind may offer (closed): a need asks for some with `features`. */
 export const NEED_FEATURES: Readonly<Record<NeedKind, readonly string[]>> = {
@@ -18,6 +18,8 @@ export const NEED_FEATURES: Readonly<Record<NeedKind, readonly string[]>> = {
   channel: ["push", "reply", "files", "voice", "buttons"],
   browser: ["downloads", "uploads", "headful"],
   embeddings: [],
+  // RFC 0066: who puts the best results of the memory's search first. No feature to ask for.
+  rerank: [],
   // `vector`: the extension `vector` can be created in the chart's database (RFC 0015).
   database: ["vector"],
   // RFC 0019: a voice that reads a text aloud, and voice notes turned into text. No feature to ask for yet.
@@ -55,11 +57,11 @@ export type Direction = (typeof DIRECTIONS)[number];
 export const KIND_DIRECTIONS: Readonly<Record<ConnectionKind, readonly Direction[]>> = { channel: [], source: ["read", "send"], account: [], machine: [] };
 /**
  * The section of the machine's settings where a need kind's defaults are chosen (RFC 0031 §2): a channel's on its own
- * page; every other one (a mind, a voice, a transcription, embeddings, a browser, a database) with the accounts. Where
+ * page; every other one (a mind, a voice, a transcription, embeddings, the ranking, a browser, a database) with the accounts. Where
  * one provider's connection is listed is `providerConnection`.
  */
 export const NEED_CONNECTION: Readonly<Record<NeedKind, ConnectionKind>> = {
-  mind: "account", channel: "channel", browser: "account", embeddings: "account", database: "account", speech: "account", transcription: "account",
+  mind: "account", channel: "channel", browser: "account", embeddings: "account", rerank: "account", database: "account", speech: "account", transcription: "account",
 };
 /** A browser need lists at most this many sites (one sign-in step each). */
 export const MAX_SITES = 8;
@@ -93,13 +95,14 @@ export const NEED_WHY: Readonly<Record<NeedKind, Text>> = {
   channel: { en: "It needs a channel for its messages.", fr: "Il a besoin d'un canal pour ses messages." },
   browser: { en: "It needs a browser signed in to the sites it uses.", fr: "Il a besoin d'un navigateur connecté aux sites qu'il utilise." },
   embeddings: { en: "It needs a way to index its memory for search.", fr: "Il a besoin d'un moyen d'indexer sa mémoire pour la recherche." },
+  rerank: { en: "It needs to know who ranks what its search finds.", fr: "Il a besoin de savoir qui classe ce que sa recherche trouve." },
   database: { en: "It needs a database to keep its data.", fr: "Il a besoin d'une base de données pour garder ses données." },
   speech: { en: "It needs a voice to read its texts aloud.", fr: "Il a besoin d'une voix pour lire ses textes à voix haute." },
   transcription: { en: "It needs a way to turn voice notes into text.", fr: "Il a besoin d'un moyen de transformer les messages vocaux en texte." },
 };
 
 /** What leaves the machine through a provider of each kind (external.services `data`); for a browser, through its sites. */
-export const NEED_DATA: Readonly<Record<NeedKind, "prompts" | "messages" | "browsing" | "files" | "audio">> = { mind: "prompts", channel: "messages", browser: "browsing", embeddings: "files", database: "files", speech: "prompts", transcription: "audio" };
+export const NEED_DATA: Readonly<Record<NeedKind, "prompts" | "messages" | "browsing" | "files" | "audio">> = { mind: "prompts", channel: "messages", browser: "browsing", embeddings: "files", rerank: "files", database: "files", speech: "prompts", transcription: "audio" };
 
 export interface ProviderSignin { id: string; use: "signin.cli" | "channel.connect" | "channel.pair-approve"; args: Record<string, string>; proof: Check; why: Text; requires?: string[] }
 export interface Provider {
@@ -134,6 +137,13 @@ export interface Provider {
   proof?: Check;
   /** The repairs of that proof, from the closed list of repair kinds. */
   repairs: readonly { id: string; kind: string; args: Record<string, string> }[];
+  /**
+   * It works only beside some providers of another kind (RFC 0066): offered, and bound, only when the chart's need of
+   * `kind` (else the owner's default of it) goes with one of `providers`. A need of such a kind follows the other one.
+   */
+  beside?: { kind: NeedKind; providers: readonly string[] };
+  /** The absence of a service, not something the machine has: bound like any provider, never listed as a connection. */
+  none?: true;
   /** A channel whose person is chosen when it is connected, with no pairing code. */
   names?: true;
   resources?: Resources;
@@ -350,6 +360,25 @@ export const PROVIDERS: readonly Provider[] = [
     proof: { type: "embeddings", provider: "voyage" } as Check,
     repairs: [{ id: "need-voyage-again", kind: "signin.again", args: { signin: "need-voyage" } }],
     phrase: t("with Voyage AI", "avec Voyage AI"),
+  },
+  // The ranking of what the memory's search finds (RFC 0066). `memory-order` is the memory's own order: nothing is sent,
+  // nothing is installed. Voyage AI reads the search and the excerpts found, and puts the best ones first; its key is the
+  // one of its embeddings (the same tool), so a memory indexed with Voyage AI is ranked by it with no question.
+  {
+    id: "memory-order", kind: "rerank", label: t("The memory's own order", "L'ordre de la mémoire"), features: [], local: true, none: true, word: "none",
+    beside: { kind: "embeddings", providers: ["ollama", "openai"] },
+    signins: [], repairs: [],
+    phrase: t("by the memory itself", "par la mémoire elle-même"),
+  },
+  {
+    id: "voyage-rerank", kind: "rerank", label: t("Voyage AI ranking", "Classement Voyage AI"), features: [], local: false, word: "voyage",
+    beside: { kind: "embeddings", providers: ["openai", "voyage"] },
+    service: { name: "Voyage AI", hosts: ["api.voyageai.com"], account: "paid", homepage: "https://www.voyageai.com" },
+    signins: [{ id: "need-voyage", use: "signin.cli", args: { tool: "voyage", flow: "secret" }, proof: { type: "signin", tool: "voyage" } as Check,
+      why: t("Connect the Voyage AI API key.", "Connecter la clé de l'API Voyage AI.") }],
+    proof: { type: "rerank", provider: "voyage-rerank" } as Check,
+    repairs: [{ id: "need-voyage-again", kind: "signin.again", args: { signin: "need-voyage" } }],
+    phrase: t("by Voyage AI", "par Voyage AI"),
   },
   // A database (RFC 0015): where a chart keeps its data. Both run on the machine, on the loopback only. `postgres-own`
   // is Alta's own Postgres (its data folder, its service, its port). `postgres-existing` is the Postgres that already
@@ -627,7 +656,8 @@ export interface Binding {
 /**
  * The engine's answers file (~/.config/alta/onboarding.json) → the owner's default per kind (the owner profile):
  * `model` (the engine's own key for the mind: local, claude, codex), else `default_model` ("provider/model" or a word),
- * `channel` (telegram or none), `embeddings` (ollama, openai or voyage: the provider's word, RFC 0005 §1) and
+ * `channel` (telegram or none), `embeddings` (ollama, openai or voyage: the provider's word, RFC 0005 §1), `rerank`
+ * (none or voyage, RFC 0066) and
  * `database` (own or existing, RFC 0015).
  */
 export function ownerFromAnswers(a: Record<string, unknown> | null | undefined): Partial<Record<NeedKind, string>> {
@@ -643,6 +673,8 @@ export function ownerFromAnswers(a: Record<string, unknown> | null | undefined):
   if (typeof br === "string" && provider(br)?.kind === "browser") out.browser = br;
   const em = providersOf("embeddings").find(p => p.word === a?.embeddings);
   if (em) out.embeddings = em.id;
+  const rk = providersOf("rerank").find(p => p.word === a?.rerank);
+  if (rk) out.rerank = rk.id;
   const db = providersOf("database").find(p => p.word === a?.database);
   if (db) out.database = db.id;
   // The voice and the transcription (RFC 0031 §6): the provider's word, as the machine's default of the kind.
@@ -662,6 +694,7 @@ export function ownerAnswer(kind: NeedKind, providerId: string): Record<string, 
   // A channel the engine has no word of its own for (WhatsApp, Slack, Discord: the runtime's): not an answer.
   if (kind === "channel") return p.word !== "none" || p.local ? { channel: p.word } : undefined;
   if (kind === "embeddings") return { embeddings: p.word };
+  if (kind === "rerank") return { rerank: p.word };
   if (kind === "database") return { database: p.word };
   if (kind === "browser") return { browser: p.id };
   if (kind === "speech") return { speech: p.word };
@@ -676,6 +709,7 @@ const listOf = (xs: string[], lang: "en" | "fr", and = false) => (xs.length < 2 
 const NEED_WHAT: Readonly<Record<NeedKind, T2>> = {
   mind: t("a mind", "un esprit"), channel: t("a channel", "un canal"), browser: t("a browser", "un navigateur"),
   embeddings: t("a way to index the memory", "un moyen d'indexer la mémoire"),
+  rerank: t("a way to rank what the memory finds", "un moyen de classer ce que la mémoire trouve"),
   database: t("a database", "une base de données"),
   speech: t("a voice", "une voix"),
   transcription: t("a way to turn voice notes into text", "un moyen de transformer les messages vocaux en texte"),
@@ -705,14 +739,30 @@ function notConnectedReason(n: NeedOf): Text {
   return t(`Asks for ${what.en}${feat.en} not connected yet.`, `Demande ${what.fr}${feat.fr} pas encore connecté.`);
 }
 
+/** The provider of each kind a chart goes with, as far as it is known: what a provider that works `beside` one reads. */
+export type Beside = Partial<Record<NeedKind, string>>;
+/** Does this provider work with those the chart goes with (`beside`)? Yes while that kind has no provider yet. */
+export const worksBeside = (p: Provider, going: Beside): boolean => {
+  const other = p.beside && going[p.beside.kind];
+  return !other || p.beside!.providers.includes(other);
+};
+/** Why a provider is not offered here: it works with other providers of the kind it goes beside. */
+export const besideReason = (p: Provider): Text => {
+  const names = (p.beside?.providers ?? []).map(id => provider(id)!.label as T2);
+  return t(`Goes with ${listOf(names.map(x => x.en), "en")}.`, `Va avec ${listOf(names.map(x => x.fr), "fr")}.`);
+};
+/** The kinds whose providers follow another kind's (`beside`): bound after it, and again when it changes. */
+const followers = (kind?: NeedKind): NeedKind[] => NEED_KINDS.filter(k => providersOf(k).some(p => p.beside && (kind === undefined || p.beside.kind === kind)));
+
 /** Rule 1 for one need: the candidates that also fit this machine and the owner's preset, recommended first. */
-export function fitting(n: NeedOf, host?: Host, localOnly = false, enabled: readonly string[] = []): Provider[] {
+export function fitting(n: NeedOf, host?: Host, localOnly = false, enabled: readonly string[] = [], going: Beside = {}): Provider[] {
   const order = (p: Provider) => { const i = (n.prefer ?? []).indexOf(p.id); return i < 0 ? 100 + PROVIDERS.indexOf(p) : i; };
   return candidates(n, enabled)
     // An opt-in provider stays out until the owner turned it on, even when the need names it.
     .filter(p => !p.optIn || enabled.includes(p.id))
     // "100% local": the provider on the machine, and a browser signed in to no online site.
     .filter(p => !(localOnly && (!p.local || sitesOf(n).length > 0)))
+    .filter(p => worksBeside(p, going))
     .filter(p => !host || hostCarries(p, host))
     .sort((a, b) => order(a) - order(b));
 }
@@ -721,10 +771,10 @@ export function fitting(n: NeedOf, host?: Host, localOnly = false, enabled: read
  * The providers this machine is only too small for: they fit but for their `resources`. A need step keeps them in view,
  * greyed with what is missing (RFC 0018); nothing ever binds them.
  */
-export function tooBig(n: NeedOf, host?: Host, localOnly = false, enabled: readonly string[] = []): Provider[] {
+export function tooBig(n: NeedOf, host?: Host, localOnly = false, enabled: readonly string[] = [], going: Beside = {}): Provider[] {
   if (!host) return [];
-  const fit = new Set(fitting(n, host, localOnly, enabled).map(p => p.id));
-  return fitting(n, undefined, localOnly, enabled).filter(p => !fit.has(p.id) && hostCarries({ ...p, resources: undefined }, host));
+  const fit = new Set(fitting(n, host, localOnly, enabled, going).map(p => p.id));
+  return fitting(n, undefined, localOnly, enabled, going).filter(p => !fit.has(p.id) && hostCarries({ ...p, resources: undefined }, host));
 }
 
 /** Can this host carry this provider: hosted or not, its system, a screen, its resources. */
@@ -750,7 +800,8 @@ export function hostCarries(p: Provider, host: Host): boolean {
  * by itself: rules 3 to 6 keep only its candidates already connected (or that need none, or whose sign-ins are
  * those of a connected provider) and those another need of the chart goes with (bound, or to connect); with none, it
  * is left out (`skip`, "not connected yet"), unticked: the owner who ticks it picks a provider (rule 0), connected
- * then like any pick. `none`, picked: left out (rule 0).
+ * then like any pick. `none`, picked: left out (rule 0). A kind whose providers work beside another kind's (`beside`:
+ * the ranking, beside the embeddings) is bound after it: only the providers that go with it are candidates.
  */
 export function bind(chart: { needs?: unknown }, setup: Setup = {}, machine?: Host): Record<string, Binding> {
   const out: Record<string, Binding> = {};
@@ -766,12 +817,15 @@ export function bind(chart: { needs?: unknown }, setup: Setup = {}, machine?: Ho
   const enabled = [...(setup.enabled ?? []), ...Object.values(setup.owner ?? {}).filter((x): x is string => !!x)];
   // The needs that are not optional first: an optional need may join a provider one of them goes with.
   const all = Object.values(needsOf(chart));
-  for (const n of [...all.filter(x => !x.optional), ...all.filter(x => x.optional)]) {
-    const here = fitting(n, machine, !!setup.localOnly, enabled);
+  const after = followers(), last = (x: NeedOf) => after.includes(x.kind);
+  const going = (): Beside => ({ ...setup.owner, ...Object.fromEntries(Object.values(out).filter(b => b.provider && b.status !== "skip" && b.status !== "unmet").reverse().map(b => [b.kind, b.provider])) });
+  for (const n of [...all.filter(x => !x.optional && !last(x)), ...all.filter(x => x.optional && !last(x)), ...all.filter(last)]) {
+    const beside = last(n) ? going() : {};
+    const here = fitting(n, machine, !!setup.localOnly, enabled, beside);
     const fit = here.filter(p => runtimeCarries(p, setup.carried));
     const no = n.kind === "mind" ? here.filter(p => !fit.includes(p)).map(p => p.id) : [];
     const ids = fit.map(p => p.id);
-    const big = tooBig(n, machine, !!setup.localOnly, enabled).map(p => p.id);
+    const big = tooBig(n, machine, !!setup.localOnly, enabled, beside).map(p => p.id);
     const facts = Object.fromEntries(fit.flatMap(p => (p.found ?? []).flatMap(w => { const f = machine?.facts?.[w as Found]; return f ? [[p.id, f]] : []; }))) as Record<string, FoundFacts>;
     const base = { need: n.id, kind: n.kind, candidates: ids, ...(big.length ? { tooBig: big } : {}), ...(no.length ? { notCarried: no } : {}), ...(Object.keys(facts).length ? { facts } : {}), optional: n.optional, ...(n.kind === "browser" ? { sites: sitesOf(n) } : {}),
       ...(n.kind === "mind" && typeof n.model === "string" ? { model: n.model } : n.kind === "mind" && (MIND_TIERS as readonly unknown[]).includes(n.tier) ? { tier: n.tier } : {}) };
@@ -804,6 +858,21 @@ export function bind(chart: { needs?: unknown }, setup: Setup = {}, machine?: Ho
   return Object.fromEntries(all.map(n => [n.id, out[n.id]]));
 }
 
+/**
+ * The providers of the needs that follow `need` (their kind works `beside` its own), once it goes with another one:
+ * need id → provider. An owner's own choice stays when it still can; one that was the only possible (the ranking of a
+ * memory indexed with Voyage AI) was nobody's choice, so the chart's rules bind it again.
+ */
+export function followingBindings(chart: { needs?: unknown }, setup: Setup, need: string, providerId: string, machine?: Host): Record<string, string> {
+  const needs = needsOf(chart), kinds = followers(needs[need]?.kind), mine = Object.keys(needs).filter(id => kinds.includes(needs[id].kind));
+  if (!mine.length) return {};
+  const now = bind(chart, setup, machine), chosen = mine.filter(id => now[id].candidates.length > 1);
+  const picked = Object.fromEntries(Object.entries({ ...setup.picked, [need]: providerId }).filter(([id]) => !mine.includes(id) || chosen.includes(id)));
+  const owner = Object.fromEntries(Object.entries(setup.owner ?? {}).filter(([k]) => !kinds.includes(k as NeedKind) || mine.every(id => needs[id].kind !== k || chosen.includes(id))));
+  const next = bind(chart, { ...setup, owner, picked }, machine);
+  return Object.fromEntries(mine.filter(id => next[id].provider && next[id].status !== "skip" && next[id].status !== "unmet").map(id => [id, next[id].provider!]));
+}
+
 /** Can the owner pick `p` for this need: one of its candidates, or `none` for an optional need (left unticked). */
 export const canPick = (b: Binding, p: string): boolean => b.candidates.includes(p) || (b.optional && p === NO_PROVIDER);
 
@@ -827,6 +896,7 @@ export function bindingWords(b: Binding): Text {
       : t(`Browsing with ${ph.en}`, `Navigation avec ${ph.fr}`);
   }
   if (b.kind === "embeddings") return t(`Memory indexed ${ph.en}`, `Mémoire indexée ${ph.fr}`);
+  if (b.kind === "rerank") return t(`Search results ranked ${ph.en}`, `Résultats de recherche classés ${ph.fr}`);
   if (b.kind === "database") return t(`Data kept ${ph.en}`, `Données gardées ${ph.fr}`);
   if (b.kind === "speech") return t(`Read aloud ${ph.en}`, `Lu à voix haute ${ph.fr}`);
   if (b.kind === "transcription") return t(`Voice notes transcribed ${ph.en}`, `Messages vocaux transcrits ${ph.fr}`);
@@ -929,6 +999,8 @@ export function needService(needId: string, p: Provider, optional = false) {
     ? t(`It thinks with ${(p.phrase as { en: string }).en}: what it is asked goes to ${p.service.name}.`, `Il pense avec ${(p.phrase as { fr: string }).fr} : ce qu'on lui demande part chez ${p.service.name}.`)
     : p.kind === "embeddings"
       ? t(`It indexes its memory ${(p.phrase as { en: string }).en}: the text of its pages goes to ${p.service.name}.`, `Il indexe sa mémoire ${(p.phrase as { fr: string }).fr} : le texte de ses pages part chez ${p.service.name}.`)
+      : p.kind === "rerank"
+        ? t(`What its memory finds is ranked ${(p.phrase as { en: string }).en}: each search and the excerpts to rank go to ${p.service.name}.`, `Ce que sa mémoire trouve est classé ${(p.phrase as { fr: string }).fr} : chaque recherche et les extraits à classer partent chez ${p.service.name}.`)
       : p.kind === "speech"
         ? t(`It reads its texts aloud ${(p.phrase as { en: string }).en}: the text goes to ${p.service.name}.`, `Il lit ses textes à voix haute ${(p.phrase as { fr: string }).fr} : le texte part chez ${p.service.name}.`)
       : p.kind === "transcription"

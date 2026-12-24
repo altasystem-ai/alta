@@ -106,6 +106,9 @@ export class AltaStepChain extends AltaElement {
   show(quest: { id: string; title?: Text }, steps: ChainStep[]) {
     const same = this.external && this._quest?.id === quest.id;
     this.external = true;
+    // A done step reopened to change its answer stays so while the person is in it: what the page draws may have been
+    // read before its first answer was kept (not done, then done again), and would fold the field under their hands.
+    if (same && this.changing && this.changing === this.chain.get().open) steps = steps.map(x => (x.id === this.changing && !x.done ? { ...x, done: true } : x));
     // A step the page had proven and no longer proves (what it reads changed) is to do again from the start: its body
     // is made again, so its run is a new one (never the earlier run's "done").
     const proven = this.shownDone;
@@ -133,6 +136,8 @@ export class AltaStepChain extends AltaElement {
   }
   /** The steps the page said were done when it last drew this quest (`show`). */
   private shownDone = new Set<string>();
+  /** The done step last reopened by its Change button; being changed while it is the open one. */
+  private changing?: string;
   /** Says again what the step to do now needs (`alta-step-need`), for a listener that was not there before. */
   needAgain() { this.lastNeed = ""; this.requestRender(); }
   /** Drops what a step's body started: its body is made again when it is drawn next. */
@@ -705,6 +710,7 @@ export class AltaStepChain extends AltaElement {
     if (!step?.done || !step.change) return;
     if (s.open === id) { this.chain.send({ type: "fold" }); return; }
     this.emit("alta-step-open", { step: id });
+    this.changing = id;
     this.chain.send({ type: "open", id });
     const until = Date.now() + 2000;
     const tryIt = () => {

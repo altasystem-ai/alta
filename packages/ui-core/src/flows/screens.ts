@@ -55,22 +55,43 @@ const beatOf = (ref: string) => ref.slice(0, ref.indexOf("/"));
 
 /** The screens with their questions on this machine, for these answers: one whose questions have each a single answer is not shown. */
 export function questionsOf(g: GuideScreens, v: JourneyView, host?: Host, answers: Readonly<Record<string, string>> = {}): AskedScreen[] {
-  return g.questions.filter(q => askedNow(g, q, answers) && !q.asks.every(a => leftOut(g, beatOf(a.step), answers))).map(screen => ({
-    screen,
-    asks: screen.asks.filter(a => broughtBy(g, a.when, answers)).flatMap((ask): Asked[] => {
+  return g.questions.filter(q => askedNow(g, q, answers) && !q.asks.every(a => leftOut(g, beatOf(a.step), answers))).map(screen => {
+    // What the screen proposes counts for the questions under it: a switch shows under the choice proposed, before it is picked.
+    const seen: Record<string, string> = {};
+    const asks = screen.asks.flatMap((ask): Asked[] => {
+      if (!broughtBy(g, ask.when, { ...seen, ...answers })) return [];
       const step = find(v, ask.step);
-      if (!step || step.state === "skipped") return [];
-      const rows = choiceRows(choicesOf(step), host, undefined);
-      if (!rows.length) return fieldOf(step) ? [{ ask, step, shown: true }] : [];
-      const no = (ask.off ?? []).filter(x => broughtBy(g, x.when, answers));
-      const can = rows.filter(r => !r.off && !no.some(x => x.choice === r.choice.id));
-      return [{ ask, step, shown: rows.length > 1, ...(no.length ? { off: Object.fromEntries(no.map(x => [x.choice, x.why])) } : {}), ...(can.length === 1 ? { only: can[0].choice.id } : {}) }];
-    }),
-  })).filter(x => x.asks.some(a => a.shown));
+      const asked = step && askedOf(g, ask, step, { ...seen, ...answers }, host), says = asked && proposed(asked, host);
+      if (says !== undefined) seen[ask.step] = says;
+      return asked ? [asked] : [];
+    });
+    return { screen, asks };
+  }).filter(x => x.asks.some(a => a.shown));
 }
+/** One question as this machine asks it, or undefined when its step has nothing to answer. */
+function askedOf(g: GuideScreens, ask: ScreenAsk, step: JourneyStep, answers: Readonly<Record<string, string>>, host?: Host): Asked | undefined {
+  if (step.state === "skipped") return undefined;
+  // A switch is drawn from the guide alone: its step may offer one choice until the answer that brings it is sent.
+  if (ask.switch) return { ask, step, shown: true };
+  const rows = choiceRows(choicesOf(step), host, undefined);
+  if (!rows.length) return fieldOf(step) ? { ask, step, shown: true } : undefined;
+  const no = (ask.off ?? []).filter(x => broughtBy(g, x.when, answers));
+  const can = rows.filter(r => !r.off && !no.some(x => x.choice === r.choice.id));
+  return { ask, step, shown: rows.length > 1, ...(no.length ? { off: Object.fromEntries(no.map(x => [x.choice, x.why])) } : {}), ...(can.length === 1 ? { only: can[0].choice.id } : {}) };
+}
+
+/**
+ * What the machine keeps of a switch: its answer while the step offers both sides; off when it offers one, which nobody
+ * chose (the ranking a memory indexed with one service comes with says nothing of another one).
+ */
+const switchAnswer = (sw: NonNullable<ScreenAsk["switch"]>, s: JourneyStep): string => {
+  const offered = choicesOf(s).map(c => c.id);
+  return s.answer !== undefined && offered.includes(sw.on) && offered.includes(sw.off) ? s.answer : sw.off;
+};
 
 /** What a question proposes before anyone answers: the kept answer, the recommended choice, the field's own default, the first idea. */
 export function proposed(a: Asked, host?: Host): string | undefined {
+  if (a.ask.switch) return switchAnswer(a.ask.switch, a.step);
   if (a.step.answer !== undefined && !a.off?.[a.step.answer]) return a.step.answer;
   if (a.only) return a.only;
   const f = fieldOf(a.step);
@@ -80,9 +101,12 @@ export function proposed(a: Asked, host?: Host): string | undefined {
 }
 
 /** Every answer by step: picked here first, else what the machine keeps. */
-export function answersOf(v: JourneyView, picks: Readonly<Record<string, string>> = {}): Record<string, string> {
+export function answersOf(g: GuideScreens, v: JourneyView, picks: Readonly<Record<string, string>> = {}): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const s of v.steps) if (s.answer !== undefined) out[refOfStep(s)] = s.answer;
+  for (const s of v.steps) {
+    const ref = refOfStep(s), sw = questionOf(g, ref)?.asks.find(a => a.step === ref)?.switch;
+    if (s.answer !== undefined) out[ref] = sw ? switchAnswer(sw, s) : s.answer;
+  }
   return { ...out, ...picks };
 }
 
@@ -250,6 +274,9 @@ export function cardOf(g: GuideScreens, v: JourneyView, answers: Readonly<Record
   const passed = new Set(g.questions.slice(0, until).flatMap(q => q.asks.map(a => a.step)));
   const said = (ref: string | undefined) => {
     if (!ref || !passed.has(ref) || answers[ref] === undefined) return undefined;
+    // A switch says something once it is asked and on.
+    const sw = questionOf(g, ref)?.asks.find(a => a.step === ref)?.switch;
+    if (sw && !broughtBy(g, { step: ref, is: [sw.on] }, answers)) return undefined;
     const s = find(v, ref);
     const ch = s && choicesOf(s).find(x => x.id === answers[ref]);
     return { text: (ch ? (ch.label as Text) : answers[ref]) as string | Text, icon: ch?.icon };
