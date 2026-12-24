@@ -121,7 +121,7 @@ export function sourcesProblems(b: unknown): string[] {
   const out: string[] = [];
   for (const k of Object.keys(b)) if (!["copies", "folder", "books", "run"].includes(k)) out.push(`${k}: not a field`);
   if (b.copies !== undefined && (!Array.isArray(b.copies) || b.copies.length > 40 || b.copies.some(x => typeof x !== "string" || !x.startsWith("/")))) out.push("copies: at most 40 files sent to this server");
-  if (b.folder !== undefined && (typeof b.folder !== "string" || !/^(~\/|\/)./.test(b.folder) || b.folder.length > 1000 || /[\0\r\n]/.test(b.folder))) out.push("folder: the full path of a folder");
+  if (b.folder !== undefined && b.folder !== "" && (typeof b.folder !== "string" || !/^(~\/|\/)./.test(b.folder) || b.folder.length > 1000 || /[\0\r\n]/.test(b.folder))) out.push("folder: the full path of a folder");
   if (b.books !== undefined && (typeof b.books !== "string" || b.books.length > 4000)) out.push("books: titles, one per line");
   if (b.run !== undefined && (typeof b.run !== "string" || !/^[A-Za-z0-9._-]{1,120}$/.test(b.run))) out.push("run: the id of a run");
   return out;

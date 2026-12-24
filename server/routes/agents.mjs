@@ -7,6 +7,8 @@
 //   GET  /api/agents/drafts/<id>            the draft as the page shows it (404 NoDraft)
 //   POST /api/agents/drafts/<id>/create     cap install   202 the owner agrees to the agent as shown: its chart is made and installed
 //   POST /api/agents/drafts/<id>/sources { copies?, folder?, books? }     where the books of a skill to make are
+//   POST /api/agents/folder {}              { path } a folder the owner picked in the Mac app's own window, or null
+//                                           (409 NoWindow: this server is not the app's)
 //   POST /api/agents/drafts/<id>/drop       it goes to the archive
 //   POST /api/agents/drafts/<id>/tool { do, words?, text? }     what the program `alta-agent` asks, for the agent that holds the
 //                                           conversation: { ok, text }. do: show, agents, skills, look, save
@@ -51,6 +53,7 @@ export default [
     if (!isSpaceId(space)) throw Object.assign(new Error("space: a space's id"), { status: 400 });
     return (await drafts()).start({ space });
   }) },
+  { method: "POST", path: "/api/agents/folder", handler: (req, res) => reply(res, 200, async () => { await readBody(req); return { path: await (await import("../lib/pick-folder.mjs")).pickFolder() }; }) },
   { method: "GET", path: "/api/agents/drafts/", prefix: true, handler: (req, res, url) => {
     const m = ONE.exec(url.pathname);
     return !m || m[2] || DEMO ? missing(res) : reply(res, 200, async () => (await drafts()).view(m[1]));

@@ -20,6 +20,7 @@ import type { Session } from "../journey/session";
 import { t } from "./strings";
 import { SpacePage } from "./SpacePage";
 import { InstancePage } from "./InstancePage";
+import { CreateAgent } from "../agents/CreateAgent";
 import { AddChart } from "./AddChart";
 import { ProjectPage } from "./ProjectPage";
 import { ProjectsTab } from "./ProjectsTab";
@@ -106,6 +107,7 @@ export function SpacesPage({ session, lang, route, source }: { session: Session;
     if (route.project !== undefined && !project) return <ProjectPage key={`${space.id}/${route.project}`} {...p} session={session} projectId={route.project} />;
     return <AddChart key={`${space.id}/${route.project ?? ""}/${route.chart ?? ""}`} {...p} session={session} chart={route.chart} {...(project ? { project } : {})} />;
   }
+  if (route.view === "create") return <CreateAgent key={`${space.id}/${route.draft ?? ""}`} {...p} session={session} draft={route.draft} />;
   if (route.tab === "projects") return <ProjectsTab key={space.id} {...p} session={session} />;
   return <SpacePage key={space.id} {...p} route={route} />;
 }

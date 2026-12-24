@@ -20,6 +20,7 @@ import { catalogFolders, LOCAL_COPIES } from "../lib/catalog.mjs";
 import { core } from "../lib/core.mjs";
 import { pulledRoot } from "../lib/market.mjs";
 import { HOME } from "../lib/paths.mjs";
+import { canPick } from "../lib/pick-folder.mjs";
 import { renderValues } from "../lib/render-values.mjs";
 import { answers, call, machineRuntime } from "../runtimes/index.mjs";
 import { listSkills, revisionDir } from "../skills/store.mjs";
@@ -112,7 +113,7 @@ export async function start({ space = SP.DEFAULT_SPACE ?? "default" } = {}) {
 
 /** The reminder given with each later text of the owner in such a conversation. */
 export function reminder(session) {
-  let ids = [];
+  let ids;
   try { ids = readdirSync(STATE); } catch { return undefined; }
   const r = ids.map(f => readJson(join(STATE, f))).find(x => x?.session === session);
   if (!r) return undefined;
@@ -136,7 +137,7 @@ export function view(id) {
       ? own.has(s) ? { id: s, title: own.get(s).title, summary: own.get(s).summary, origin: own.get(s).by === "machine" ? "machine" : "alta" }
         : { id: s, title: r.read[s]?.title ?? s, origin: "public", by: r.read[s]?.by, version: r.read[s]?.version, page: r.read[s]?.page, files: r.read[s]?.files, check: r.read[s]?.check }
       : D.isMade(s) ? { title: s.subject, summary: s.purpose, origin: "sources", sources: (r.sources ?? []).find(x => x.subject === s.subject) ?? null } : { title: s.name, summary: s.about, origin: "written", text: s.text })) : [],
-    language: lang,
+    language: lang, canPick: canPick(),
   };
 }
 /** The skills of the draft, or those of the agent it starts from when it names none. */
@@ -156,7 +157,7 @@ export function agents(id) {
 }
 
 export async function skills(id, words) {
-  const r = open(id), lang = language(r.space);
+  open(id);
   if (!words) {
     const all = ownSkills();
     look(id, { what: "skills", n: all.length });
@@ -245,8 +246,9 @@ function made(id, d) {
 }
 const lint = (id, d) => made(id, d).problems.map(p => (typeof p === "string" ? p : `${p.field}: ${p.msg}`));
 
-/** The owner pressed the button: their chart is written beside the others of their own, then installed. */
-export async function create(id, { host, space } = {}) {
+/** The owner pressed the button: their chart is written beside the others of their own, then installed. @param {string} id @param {{ host?: string, space?: string }} on */
+export async function create(id, on = {}) {
+  const { host, space } = on;
   const r = open(id);
   if (!r.draft) throw refuse(409, "the draft is not written yet", "NotReady");
   let chart = r.chart;
@@ -289,7 +291,8 @@ export function setSources(id, b) {
   if (!(r.draft?.skills ?? []).some(s => D.isMade(s) && s.subject === subject)) throw refuse(400, "subject: a skill of this draft made from sources");
   const { subject: _, ...rest } = b, problems = D.sourcesProblems(rest);
   if (problems.length) throw refuse(400, problems.join("; "));
-  if (rest.folder !== undefined) {
+  if (rest.folder === "") rest.folder = undefined; // no folder any more
+  else if (rest.folder !== undefined) {
     let st; const at = rest.folder.replace(/^~(?=\/)/, HOME);
     try { st = statSync(at); } catch { throw refuse(400, "this folder is not on this computer", "NoFolder"); }
     if (!st.isDirectory()) throw refuse(400, "this is not a folder", "NoFolder");
@@ -309,7 +312,7 @@ export function drop(id) {
 }
 /** The drafts of a space not finished, the last first. */
 export function waiting(space) {
-  let ids = [];
+  let ids;
   try { ids = readdirSync(STATE); } catch { return []; }
   return ids.map(f => readJson(join(STATE, f))).filter(r => r?.space === space && r.draft && !["created"].includes(r.state))
     .sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 5).map(r => ({ id: r.id, at: r.at, state: r.state, name: r.draft.name, emoji: r.draft.emoji, role: r.draft.role }));

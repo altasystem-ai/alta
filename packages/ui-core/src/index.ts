@@ -7,6 +7,7 @@ export { patch, run, trace } from "./machine";
 export type { FxContext, Machine, Perform, Store } from "./machine";
 export { EASE, MOTION, duration, motionOff } from "./motion";
 export type { MotionToken } from "./motion";
+export { agentsSource, type AgentDraftSkill, type AgentDraftView, type AgentDraftWaiting, type AgentSources, type AgentsSource } from "./agents";
 export { LANGS, REGISTERS, VARIANTS, WORD_SETS, baseLang, configureStrings, en, fill, fr, hasKey, stringStyle, t } from "./strings/index";
 export type { HostT, Register, StringKey, StringTables, Strings, WordSet, WordStyle } from "./strings/index";
 
