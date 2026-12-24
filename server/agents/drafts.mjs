@@ -16,7 +16,7 @@
 import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { archiveSlot, CHART_ID, installedChart, instances } from "../lib/charts.mjs";
+import { archiveSlot, CHART_ID, installedChart, instances, releaseScope } from "../lib/charts.mjs";
 import { catalogFolders, LOCAL_COPIES } from "../lib/catalog.mjs";
 import { core } from "../lib/core.mjs";
 import { pulledRoot } from "../lib/market.mjs";
@@ -307,6 +307,10 @@ async function install(id, chart, space) {
     if (stopped) error = `${stopped.step}: ${stopped.state}`;
     else if (!await isReady(chart, installedChart(chart, space)?.release?.space ?? space)) error = "a step waits for an answer";
   } catch (e) { error = String(e.message).slice(0, 300); }
+  // Read now, with what the runtime holds: the page the owner opens next shows the agent as it is, not as it was seen
+  // during the install, until the guard's next round. A runtime slow to answer is not waited for.
+  const { refreshRelease, refreshSystem } = await import("../system/refresh.mjs");
+  await Promise.race([refreshRelease(chart, releaseScope(chart, space)).then(() => refreshSystem()), new Promise(ok => setTimeout(ok, 15000).unref())]);
   // An install that stopped goes on from its own page: the chart is there, and says what is left.
   change(id, () => (error ? { state: "stopped", error } : { state: "created", createdAt: new Date().toISOString() }));
 }

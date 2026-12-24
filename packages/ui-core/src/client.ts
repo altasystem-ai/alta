@@ -173,7 +173,7 @@ export interface AltaClient {
   /** Read only: what the update of an installed chart to the catalog's version asks for (POST /api/charts/update/plan). */
   chartUpdatePlan?(id: string): Promise<ChartUpdatePlan>;
   /** The owner agrees to that update (capability install): `version` and `revision` are the plan's `to` and `from`. */
-  chartUpdate?(a: { id: string; version: string; revision: number }): Promise<{ ok: true; chart: string; version: string; revision: number; quest: string; rewrite?: string[] }>;
+  chartUpdate?(a: { id: string; version: string; revision: number }): Promise<{ ok: true; chart: string; version: string; revision: number; quest: string; rewrite?: string[]; driving?: true }>;
   /** Turns a chart's automatic updates off (its release is pinned at its version, with the reason) or on again. */
   /** The account already connected on the machine a proof names, and whether it answers (read only). */
   trySignin?(proof: { type: string; [k: string]: unknown }): Promise<SigninTried>;

@@ -27,6 +27,8 @@
 //                    the need's pinned `model`, else the model of the need's tier (`strong` by default) of the provider
 //                    the release binds it to (`bindings`), `ollama/<the model of the machine>` for `local`; absent: the
 //                    runtime's default (a need not bound, `none`, or `{ decision }`)
+//   modelDefault     true with a `model` that only comes from the default tier (`strong`): the runtime's own default
+//                    model wins when it is one of the same provider, so the agent thinks as the machine is set
 //   tools            its permissions.tools as Alta tools { allow, deny }; absent when the chart gives none
 //   exec             its permissions.exec: allowlist → { mode: "allowlist", programs }, deny → { mode: "allowlist",
 //                    programs: [] }
@@ -85,6 +87,12 @@ export function modelOf(entry, values = {}, { bindings = {}, needs = {}, local =
   if (typeof m.id === "string") return m.id;
   if (typeof m.from === "string" && m.from.startsWith("$")) { const v = values[m.from.slice(1)]; return typeof v === "string" && v ? v : null; }
   return null;
+}
+
+/** Is the model of an entry only the default tier's of its need's provider: the one the machine is set on wins over it. */
+export function modelDefaultOf(entry, { bindings = {}, needs = {} } = {}) {
+  const need = N.needRefOf(entry?.model), decl = need !== undefined && needs?.[need] && typeof needs[need] === "object" ? needs[need] : {};
+  return need !== undefined && N.tierModel(bindings?.[need]) !== undefined && N.machineModelFirst(decl);
 }
 
 /** When an automation runs, or null when the game does not create its schedule. */
@@ -189,7 +197,8 @@ export function renderInput({ chart, agent, space } = {}) {
   if (!entry) return { error: `the chart ${chart} has no agent ${agent}` };
   const render = { home: HOME, ...(c.release.render ?? {}) };
   const { files } = agentTexts(c.folder, entry, render);
-  const model = modelOf(entry, c.release.values, { bindings: c.release.bindings ?? {}, needs: N.needsOf(c.raw ?? c.chart) });
+  const minds = { bindings: c.release.bindings ?? {}, needs: N.needsOf(c.raw ?? c.chart) };
+  const model = modelOf(entry, c.release.values, minds);
   const tools = entry.permissions?.tools;
   const exec = execOf(entry.permissions?.exec);
   const skills = [];
@@ -222,7 +231,7 @@ export function renderInput({ chart, agent, space } = {}) {
     chart, agent: SP.runtimeName(scope, agent), owner: ownerLabel({ ...c.release, chart }),
     ...(entry.name ? { name: entry.name } : {}),
     files: Object.entries(files).map(([path, text]) => ({ path, text })),
-    ...(model ? { model } : {}),
+    ...(model ? { model, ...(modelDefaultOf(entry, minds) ? { modelDefault: true } : {}) } : {}),
     ...(tools ? { tools: { allow: spacedTools(tools.allow ?? [], c.raw, scope), deny: spacedTools(tools.deny ?? [], c.raw, scope) } } : {}),
     ...(exec ? { exec } : {}),
     ...(skills.length ? { skills } : {}),

@@ -35,8 +35,11 @@ Which books:
     correction, a serious criticism of what they claim. These have `"by": "others"`.
   - Make sure every page is about this person and not a namesake. Nothing about their private life.
 - **Else, choose books**, as many as the choice `count` says (`n3` 3, `n5` 5, `n10` 10, `n20` or nothing 20), not
-  counting the books already noted. When `sources` has other kinds, up to a third of the list may be articles, podcasts
-  or videos in which recognised practitioners teach the subject themselves; with no `books` in it, all of it. Search the web. A reference book is one that the others cite: look at
+  counting the books already noted. Most books are only on sale, and their notes are then written from what others say
+  of them. So when `sources` has other kinds, at least half of the list is made of sources this run can read in full: the
+  books the owner has, books whose full text you have found free, and articles, podcasts or videos in
+  which recognised practitioners teach the subject themselves (the rules above for pages and recordings hold here too, with
+  `"by": "person"`). With no `books` in `sources`, all of it. Search the web. A reference book is one that the others cite: look at
   practitioners' reading lists, university syllabi, the bibliographies of recent books, and "further reading"
   sections, and keep the titles that come back. Then balance the list:
   - the founding texts of the subject and the books practitioners work from, about half and half;
@@ -46,7 +49,7 @@ Which books:
   - a book the library already holds a note for is not chosen again.
 - The choice `lens`, when given, says how the books will be read and for whom: prefer the books that serve it.
 
-Do not judge whether a copy of a book can be found: a later step looks for one.
+Apart from that, do not judge whether a copy of a book can be found: a later step looks for one.
 
 Write two files in the folder `found`:
 
@@ -65,8 +68,13 @@ Write two files in the folder `found`:
    `id` is the author's last name and a short form of the title, lower case, letters, digits and dashes, a letter
    first, 32 characters at most, each one once. `title` is the title alone, one line, 120 characters at most.
    `kind` is `founding`, `practice` or `reference`. `part` names the part of the subject the source covers.
-   `form` is `article`, `podcast` or `video`, with its `url` (https); a book has neither. `copy` is only for
-   a book the owner has. When a person is named, `by` is `person` for
+   `form` is `article`, `podcast` or `video`, with its `url` (https); a book has no `form`. `copy` is only for
+   a book the owner has. A book whose full text is free gets the `url` of the file itself, a PDF or an EPUB you have
+   checked is there, and its `licence`: `public domain`, or the free licence its page states. Only a file given by the
+   author, the publisher, a university or a public library such as Project Gutenberg, Wikisource or Standard Ebooks,
+   or by a publisher of open courses when the file itself states its free licence; the complete edition when there are several:
+   never a copy put online by someone who does not hold the rights. A book said to be free with no such file does not count
+   among the sources read in full. When a person is named, `by` is `person` for
    their own words and `others` for what others say of them.
 
 2. `list.md`: the list as a person reads it, one line per source with its `why`, then a short paragraph on what the

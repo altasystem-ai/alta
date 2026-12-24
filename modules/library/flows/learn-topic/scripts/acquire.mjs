@@ -49,8 +49,14 @@ if (!have() && recording) {
   const args = ["get", query, "--topic", topic, "--slug", book.id];
   if (book.title) args.push("--title", String(book.title));
   if (book.author) args.push("--author", String(book.author));
-  const r = library(...args);
-  lines = r.out.split("\n").filter(l => /^(CHOSEN|NEEDS_PURCHASE|BORROW|SKIP|WARN|FAIL|ALERT|OK) /.test(l)).slice(0, 40);
+  const said = r => r.out.split("\n").filter(l => /^(CHOSEN|NEEDS_PURCHASE|BORROW|SKIP|WARN|FAIL|ALERT|OK) /.test(l)).slice(0, 40);
+  let r = library(...args);
+  lines = said(r);
+  // No copy in the library's sources: the free file the list gives for it, when it gives one.
+  if (r.code !== 127 && (r.code !== 0 || !have()) && book.url && book.licence) {
+    r = library("get", `oa:${book.url}`, ...args.slice(2), "--licence", String(book.licence));
+    lines = [...said(r), ...lines].slice(0, 40);
+  }
   if (r.code === 127) fail(r.out);
   if (r.code !== 0 || !have()) {
     state = "none";

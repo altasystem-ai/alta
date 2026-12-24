@@ -133,14 +133,40 @@ describe("a chart a from quest installed (the Setup route), then `alta upgrade` 
     expect(p.body).toMatchObject({ from: { version: "1.1.0", revision: 2 }, to: { version: "1.2.0" }, widens: [], adds: { en: [], fr: [] } });
     const u = await api("/api/charts/update", { id: ID, version: "1.2.0", revision: 2 });
     expect(u.body).toMatchObject({ ok: true, version: "1.2.0", revision: 3, rewrite: ["part-agent"] });
-    expect(soul()).toMatch(/Version 1\.1\.0/);
-    expect((await api("/api/charts/drive", { id: ID, rewrite: u.body.rewrite })).status).toBe(202);
+    // Nothing more is asked of the page: the server runs the steps, and the release says so until their end.
+    expect(u.body.driving).toBe(true);
+    expect(release().updating).toEqual({ rewrite: ["part-agent"] });
     const row = async () => (await api("/api/charts")).body.charts.find((c: Json) => c.id === ID);
     expect(await row()).toMatchObject({ installed: "1.2.0", driven: true });
     for (let i = 0; i < 300 && (await row()).driven; i++) await new Promise(res => setTimeout(res, 100));
     expect(await row()).not.toHaveProperty("driven");
     expect(soul()).toMatch(/Version 1\.2\.0/);
+    expect(release()).not.toHaveProperty("updating");
     expect((await api("/api/charts/update/plan", { id: ID })).body).toMatchObject({ reason: "UpToDate" });
+  }, 120000);
+
+  it("an update that requires a chart not installed waits for the page: it is not driven", async () => {
+    const f = join(chart, "chart.json"), before = readFileSync(f, "utf8"), c = JSON.parse(before);
+    cpSync(join(ROOT, "examples/chart-agent/morning-brief"), join(charts, "morning-brief"), { recursive: true });
+    writeFileSync(f, JSON.stringify({ ...c, version: "1.3.0", requires: { ...c.requires, charts: [...(c.requires?.charts ?? []), { id: "morning-brief", version: ">=0.0.1" }] } }, null, 2));
+    const u = await api("/api/charts/update", { id: ID, version: "1.3.0", revision: 3 });
+    expect(u.body, JSON.stringify(u.body)).toMatchObject({ ok: true, version: "1.3.0" });
+    expect(u.body).not.toHaveProperty("driving");
+    expect(release().updating).toBeTruthy();
+    writeFileSync(f, before);
+  }, 120000);
+
+  it("a server stopped in the middle of an update takes it up again after its next start", async () => {
+    setVersion("1.4.0");
+    const u = await api("/api/charts/update", { id: ID, version: "1.4.0", revision: 4 });
+    expect(u.body, JSON.stringify(u.body)).toMatchObject({ driving: true });
+    await srv!.stop();
+    expect(release().updating).toEqual({ rewrite: ["part-agent"] });
+    expect(soul()).toMatch(/Version 1\.2\.0/);
+    srv = await launchServer(["--allow-install", "--allow-setup"], { env: { ...env, ALTA_CHART_UPDATES_AFTER_MS: "500" } });
+    base = srv.base; H = { ...H, Origin: base };
+    await expect.poll(() => release().updating, { timeout: 60_000, interval: 250 }).toBeUndefined();
+    expect(soul()).toMatch(/Version 1\.4\.0/);
   }, 120000);
 
   it("alta uninstall --yes runs its undo, then archives the record", async () => {

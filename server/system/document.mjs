@@ -571,6 +571,8 @@ function keepObserved(fresh) {
     renameSync(tmp, path);
   } catch { /* the next fresh observation keeps it */ }
 }
+/** The runtimes the releases are bound to, and the machine's own. */
+const runtimesOf = releases => [...new Set([...releases.map(r => r.runtime), machineRuntime()].filter(x => typeof x === "string" && x))];
 const UNKNOWN = Object.freeze({ agents: "unknown", automations: "unknown", skills: "unknown" });
 
 /**
@@ -580,7 +582,7 @@ const UNKNOWN = Object.freeze({ agents: "unknown", automations: "unknown", skill
  * a runtime that fails answers "unknown".
  */
 export async function observeRuntimes(releases, ask = observe, { cached = false } = {}) {
-  const ids = [...new Set([...releases.map(r => r.runtime), machineRuntime()].filter(x => typeof x === "string" && x))];
+  const ids = runtimesOf(releases);
   if (cached) {
     const kept = readObserved();
     return ids.map(runtime => {
@@ -595,6 +597,15 @@ export async function observeRuntimes(releases, ask = observe, { cached = false 
   }));
   keepObserved(fresh);
   return fresh;
+}
+
+/** What was observed, or what another process observed and kept since then; a runtime of these releases seen by neither is unknown. */
+function newest(seen, releases) {
+  const kept = readObserved();
+  return runtimesOf(releases).map(runtime => {
+    const mine = seen.find(o => o.runtime === runtime), last = kept[runtime];
+    return last?.answer && typeof last.answer === "object" && typeof last.at === "string" && !(mine?.at && mine.at >= last.at) ? { runtime, answer: last.answer, at: last.at } : mine ?? { runtime, answer: { ...UNKNOWN } };
+  });
 }
 
 /** The last answer of the machine's runtime to `phones` in this process. */
@@ -666,17 +677,21 @@ export async function writeSystem({ guard, round = [], now = Date.now(), repair 
   const path = systemPath();
   const { target, problem } = readTarget(HOME);
   if (!target) return { written: false, path, problems: [problem] };
-  const spaces = spacesOfDocument();
-  const releases = installedReleases(spaces);
-  const observed = await observeRuntimes(releases, ask, { cached });
-  // Each space's knowledge (alta-knowledge-0.1 §9): the states of its blocks and counts of its documents.
-  const setupDoneAt = readSetupDone(), save = saveNow(), setupIsGoing = setupGoing(save), setupBehind = behindOf(save);
-  const owner = N.ownerFromAnswers(readJson(answersPath()));
+  let spaces = spacesOfDocument(), releases = installedReleases(spaces);
+  const seen = await observeRuntimes(releases, ask, { cached });
   const phones = await observePhones({ cached });
   const logins = await observeAccounts({ cached });
   // The proofs of the sign-ins (RFC 0038 §3): those not read for a while, unless only the last readings are wanted.
+  const signinReadings = cached ? storedReadings() : await readSignins(releases, { now, carries: connectionInputs().carries });
+  // Those reads may take a minute, in which an install ends: from here to the write nothing waits, and what is on the
+  // disk is read now. The guard and the app are two processes: the last observation is the newest either of them kept.
+  spaces = spacesOfDocument();
+  releases = installedReleases(spaces);
+  const observed = newest(seen, releases);
   const inputs = connectionInputs();
-  const signinReadings = cached ? storedReadings() : await readSignins(releases, { now, carries: inputs.carries });
+  // Each space's knowledge (alta-knowledge-0.1 §9): the states of its blocks and counts of its documents.
+  const setupDoneAt = readSetupDone(), save = saveNow(), setupIsGoing = setupGoing(save), setupBehind = behindOf(save);
+  const owner = N.ownerFromAnswers(readJson(answersPath()));
   const doc = withKnowledge(buildDocument({ target, at: iso(now), repair, alert: alertState(), spaces, releases, guard, round, observed, journal, ...inputs, setupDoneAt, setupIsGoing, setupBehind, owner, phones, phoneLinks: Object.keys(readLinks()), signinReadings, logins, accountsFile: readAccountsFile(), host: describeHost() }), { now: iso(now) });
   const problems = S.checkSystem(doc);
   if (problems.length) return { written: false, path, doc, problems };

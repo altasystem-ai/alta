@@ -95,6 +95,43 @@ class Library(unittest.TestCase):
         code, out = run(self.env, "get", "no such title anywhere", "--topic", "strategy")
         self.assertEqual(code, 2, out)
 
+    def test_get_never_takes_another_text_for_the_book(self):
+        from library_fetch.channels.base import cand, same_book
+        c = lambda title, author="", url="https://example.org/1": cand("x", "1", title, author, url=url)
+        asked = [("SPIN Selling", "Neil Rackham"), ("To Sell Is Human: The Surprising Truth About Moving Others", "Daniel H. Pink"),
+                 ("Positioning: The Battle for Your Mind", "Al Ries, Jack Trout"), ("How Brands Grow", "Byron Sharp"), ("Yoga: The Iyengar Way", "B. K. S. Iyengar")]
+        for title, author in asked:
+            for other in (c("Mental health in schools: a manual", "World Health Organization"), c("From the West to the West"),
+                          c("Selling health: how brands grow in schools", "Sharp, A."), c("Light on Yoga", "B. K. S. Iyengar"), c("Human selling", "Pink")):
+                self.assertFalse(same_book(other, title, author), (title, other["title"]))
+            self.assertTrue(same_book(c(title, author), title, author), title)
+            self.assertTrue(same_book(c(title.split(":")[0], author.split(" ")[-1]), title, author), title)
+        self.assertTrue(same_book(c("The Yoga Sūtras of Patañjali: The Book of the Spiritual Man", "Patañjali"), "The Yoga Sutras", "Patanjali"))
+        self.assertTrue(same_book(c("The Yoga Sutras of Patanjali: the Book of the Spiritual Man", "Pata?jali"), "The Yoga Sutras of Patanjali", "Patanjali"))
+        self.assertFalse(same_book(c("Who? Me?", "A. Nobody"), "The Yoga Sutras of Patanjali", "Patanjali"))
+        self.assertTrue(same_book(c("黃帝內經"), "黃帝內經"))
+        self.assertFalse(same_book(c("黃帝八十一難經"), "黃帝內經"))
+        self.assertTrue(same_book(c("Microsoft Word - final", "Administrator", "/books/Neil Rackham - SPIN Selling (1988).pdf"), "SPIN Selling", "Neil Rackham"))
+        self.assertTrue(same_book(c("spin-selling.pdf", "", "/books/spin-selling.pdf"), "SPIN Selling", "Neil Rackham"))
+        fixture_book(os.path.join(self.lib, "inbox", "spin-of-the-selling-rackham-manual.txt"))
+        code, out = run(self.env, "get", "The Selling Spin Manual Jones", "--title", "The Selling Spin", "--author", "Jones", "--topic", "sales", "--slug", "jones")
+        self.assertEqual(code, 2, out)
+        self.assertIn("SKIP 1 results are other texts, not this book", out)
+        self.assertFalse(os.path.exists(os.path.join(self.lib, "books", "jones")), out)
+
+    def test_books_looked_for_at_the_same_time_keep_their_own_results(self):
+        import subprocess
+        names = ["alpha", "bravo", "cargo", "delta", "eagle", "flint"]
+        for n in names:
+            fixture_book(os.path.join(self.lib, "inbox", f"{n}-story.txt"))
+        cmd = lambda n: [sys.executable, "-I", os.path.join(ROOT, "bin", "_run.py"), "alta-library", "get", f"{n} story", "--title", f"{n} story", "--topic", "tales", "--slug", n]
+        runs = [subprocess.Popen(cmd(n), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env={**os.environ, **self.env}) for n in names]
+        for n, r in zip(names, runs):
+            out = r.communicate()[0]
+            self.assertEqual(r.returncode, 0, out)
+            self.assertIn(f"CHOSEN inbox:{n}-story.txt", out)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "state", "last-search.json")))
+
     def test_get_discards_stub(self):
         with open(os.path.join(self.lib, "inbox", "tiny-book.txt"), "w") as f:
             f.write("CHAPTER 1\n\nshort\n")
@@ -174,6 +211,44 @@ class Formats(unittest.TestCase):
         got = without_running_heads(pages)
         self.assertEqual(got[0], "THE METHOD\nline one of the text\nmore one\nend one")
         self.assertEqual(got[2], "line three of the text\nmore three\nend three")
+
+    def test_a_sentence_that_starts_with_part_is_not_a_chapter(self):
+        from alta_library.extract import split_by_headings
+        prose = ["part and share! Again: all is well", "book of the wise, he said", "Part of it is lost"]
+        for names in (["THE FIRST BOOK", "THE SECOND BOOK", "THE THIRD BOOK"], ["Chapter 1. Air", "Chapter 2. Water", "Chapter 3. Fire"], ["BOOK I", "BOOK II", "BOOK III"], ["Part One", "Part Two", "Part Three"]):
+            text = "\n".join(["INTRODUCTION", "why", *(l for n in names for l in (n, *prose))])
+            self.assertEqual([c["title"] for c in split_by_headings(text)], ["INTRODUCTION", *names])
+
+    def test_an_introduction_to_a_part_is_kept(self):
+        from alta_library.extract import split_by_headings
+        text = "INTRODUCTION TO BOOK I\nwhy\nBOOK I\nintroduction to the method, he said\nBOOK II\nb\nBOOK III\nc"
+        self.assertEqual([c["title"] for c in split_by_headings(text)], ["INTRODUCTION TO BOOK I", "BOOK I", "BOOK II", "BOOK III"])
+
+    def test_a_proofread_text_comes_before_a_raw_scan(self):
+        from alta_library.get import rank
+        c = lambda ch, conf: {"id": f"{ch}:1", "channel": ch, "downloadable": True, "format": "epub", "confidence": conf}
+        self.assertEqual([x["channel"] for x in rank([c("internet_archive", 1.0), c("wikisource", 0.6), c("gutenberg", 1.0)])], ["gutenberg", "wikisource", "internet_archive"])
+
+    def test_a_site_that_says_too_many_requests_is_asked_once_more(self):
+        import http.server, threading
+        from library_fetch.channels.base import http_get
+        asked = []
+        class Busy(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                asked.append(1); self.send_response(200 if len(asked) == 2 else 429); self.send_header("Retry-After", "0"); self.end_headers(); self.wfile.write(b"ok")
+            def log_message(self, *a): pass
+        s = http.server.HTTPServer(("127.0.0.1", 0), Busy); threading.Thread(target=s.serve_forever, daemon=True).start()
+        try:
+            with http_get(f"http://127.0.0.1:{s.server_port}/") as r:
+                self.assertEqual(r.read(), b"ok")
+        finally:
+            s.shutdown(); s.server_close()
+        self.assertEqual(len(asked), 2)
+
+    def test_a_modern_book_marked_free_by_its_uploader_is_not_fetched(self):
+        from library_fetch.channels.internet_archive import licence_of
+        self.assertEqual(licence_of({"year": 1966, "licenseurl": "http://creativecommons.org/publicdomain/zero/1.0/"}), "")
+        self.assertIn("public domain", licence_of({"year": 1912}))
 
     def test_a_protected_epub_is_said_and_not_read(self):
         f = os.path.join(self.t, "a.epub")

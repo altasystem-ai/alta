@@ -64,6 +64,9 @@ import { altaUnits, multiTools, nativeLists } from "../../lib/tools.mjs";
 import { locateRuntime, runtimeHome } from "../../lib/home.mjs";
 import { oc, ocJson, say, shown, why } from "../lib/oc.mjs";
 import { manifest } from "../lib/manifest.mjs";
+import { core } from "../../../server/lib/core.mjs";
+
+const N = await core("charts/needs.ts");
 
 export const AGENT = /^[a-z][a-z0-9-]{0,63}$/;
 /** The agent ids OpenClaw keeps for itself (`agents add` refuses them). */
@@ -117,6 +120,32 @@ function archiveSlot() {
 const errorOf = a => (typeof a?.error === "string" ? a.error : !Array.isArray(a?.files) ? "no chart named" : null);
 /** The model the input names; null leaves OpenClaw's default. */
 const modelOf = a => (typeof a?.model === "string" && a.model ? a.model : null);
+
+/**
+ * The model the agent is given: `{ model }`, null for OpenClaw's default. With `modelDefault` the default OpenClaw is set
+ * on wins when it is of the same provider: the agent then has no model of its own, and follows that setting later too.
+ * `{ error }` when OpenClaw does not say its default: a model is never written over a setting that was not read.
+ */
+async function wantedModel(a, signal) {
+  const model = modelOf(a);
+  if (!model || a.modelDefault !== true) return { model };
+  const r = await ocJson(["models", "status", "--json"], { signal, timeout: 20000 });
+  if (!r.ok || !r.json || typeof r.json !== "object") return { model, error: "openclaw models status did not answer" };
+  return { model: N.sameMind(r.json.resolvedDefault ?? r.json.defaultModel, model) ? null : model };
+}
+/**
+ * An agent already in OpenClaw thinks with the model it is given now: written when it has another, taken away when it
+ * follows OpenClaw's default. An input that names no model leaves the agent's as it is. The error, or null.
+ */
+async function setModel(a, model, signal) {
+  if (!modelOf(a)) return null;
+  const path = `agents.entries.${a.agent}.model`;
+  const r = await ocJson(["config", "get", path, "--json"], { signal, timeout: 20000 });
+  const now = r.ok ? (typeof r.json === "string" ? r.json : r.json?.primary ?? null) : null;
+  if (now === model) return null;
+  const w = await oc(model ? ["config", "set", path, JSON.stringify(model), "--strict-json"] : ["config", "unset", path], { signal, timeout: 30000 });
+  return w.ok ? null : why(w, "the agent's model was not set");
+}
 
 /** Moves a workspace to today's archive; the path it went to. */
 async function archiveWorkspace(dir, agent) {
@@ -422,7 +451,7 @@ const create = {
     if (a?.main === true) return { main: true, ...(typeof a.error === "string" ? { error: a.error } : {}), skills: skillsOf(a).length };
     const error = errorOf(a);
     const units = error ? [] : unitProblems(Object.values(agentConfig(a).tools).filter(Array.isArray).flat());
-    return { ...(error ? { error } : units.length ? { error: units.join("; ") } : { name: a.name, model: modelOf(a), files: a.files.length, skills: skillsOf(a).length }),
+    return { ...(error ? { error } : units.length ? { error: units.join("; ") } : { name: a.name, model: (await wantedModel(a)).model, files: a.files.length, skills: skillsOf(a).length }),
       listed: await agentListed(a.agent), workspace: existsSync(workspace(a.agent)) };
   },
   plan(a, probe) {
@@ -464,8 +493,11 @@ const create = {
     const listed = await agentListed(a.agent, signal);
     if (listed === null) return { ok: false, error: "openclaw agents list did not answer" };
     const added = !listed;
+    const wanted = await wantedModel(a, signal);
+    if (wanted.error) return { ok: false, error: wanted.error };
+    if (!added) { const e = await setModel(a, wanted.model, signal); if (e) return { ok: false, error: e }; }
     if (added) {
-      const r = await ocJson(addArgs(a.agent, dir, modelOf(a)), { signal, timeout: 120000 });
+      const r = await ocJson(addArgs(a.agent, dir, wanted.model), { signal, timeout: 120000 });
       if (!r.ok) return { ok: false, error: why(r, "openclaw agents add failed") };
       // OpenClaw rewrites an id it does not take, in silence: the agent it added must be the one asked.
       const got = r.json?.agentId;

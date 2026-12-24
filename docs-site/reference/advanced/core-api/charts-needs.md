@@ -352,10 +352,29 @@ const providerConnection = (id: unknown): ConnectionKind | undefined => …
 
 The model an agent whose need is bound to `providerId` is given (RFC 0028 §5): the need's pinned `model`, else the
 provider's model of the need's tier (`strong` by default). Undefined for a provider with no tiers (a model on this
-machine: the runtime resolves it) or that is not a mind.
+machine: the runtime resolves it) or that is not a mind. For the `strong` tier the machine's own setting comes first
+(`machineModelFirst`).
 
 ```ts
 function tierModel(providerId: unknown, need: { model?: unknown; tier?: unknown } = {}): string | undefined
+```
+
+### `machineModelFirst` <Badge type="info" text="const" />
+
+Does the model the machine is set on win over `tierModel`: the need pins none and asks for the default tier, `strong`,
+which is the one a runtime is set on. The runtime's default model is then the agent's when it is one of the same
+provider (`RenderInput.modelDefault`, alta-runtime §3).
+
+```ts
+const machineModelFirst = (need: { model?: unknown; tier?: unknown } = {}): boolean => …
+```
+
+### `sameMind` <Badge type="info" text="const" />
+
+Are two model references (`provider/model`) of the same mind provider.
+
+```ts
+const sameMind = (a: unknown, b: unknown): boolean => …
 ```
 
 ### `needKindOf` <Badge type="info" text="function" />

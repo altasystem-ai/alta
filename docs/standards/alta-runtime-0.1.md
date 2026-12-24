@@ -217,6 +217,8 @@ RenderInput {
   files: { path, text }[]                       its chart files, render marks replaced by the release's `render` values
                                                 (alta-chart §9, "Render marks"), paths relative to its workspace
   model?: string                                the model id its mind resolves to (below); absent, the runtime's default
+  modelDefault?: true                           with `model`: the runtime's own default model wins when it is one of the
+                                                same provider (below)
   tools?: { allow: AltaTool[], deny: AltaTool[] } Alta tools (section 6), never a runtime's own names; absent only
                                                 when the chart gives the agent no permissions (the runtime's default);
                                                 a tool of a server the chart declares or uses is written with the
@@ -288,6 +290,13 @@ server keeps it and leaves it out of the run's result. An adapter that cannot te
 | `"need:<id>"`, bound to `local` | `ollama/<the model of the machine>` (the rule of the engine's part `mind`) |
 | `"need:<id>"`, not bound (an optional need left out) | absent: the runtime's default |
 | `{ "decision": … }` | absent |
+
+**The model the machine is set on comes first.** A need that pins no model and asks for no tier but the default one,
+`strong`, gives `modelDefault: true` beside `model`. The adapter then compares the runtime's default model with `model`:
+of the same provider, the agent thinks with the runtime's default (with no model of its own where the runtime can do
+so, and it follows a later change of that setting; else the default's name, at each render); of another provider, or
+with no default set, the agent gets `model`. A `light`, `mid` or `strongest` need keeps its tier's model. An agent
+already on the runtime gets the model of its last render too.
 
 The bindings are the release's, so a change of provider on the chart's page reaches the agent at its next render,
 without a new install.

@@ -23,6 +23,11 @@ case "$1" in
   get)
     slug=""; prev=""
     for a in "$@"; do [ "$prev" = "--slug" ] && slug=$a; prev=$a; done
+    case "$2" in oa:https://example.org/*.pdf)
+      mkdir -p "$root/books/$slug/chapters" "$root/_sources/$slug"
+      echo "A free file." > "$root/books/$slug/chapters/01.txt"; printf '# free\\n\\nchapters: 1 · words: 3\\n' > "$root/books/$slug/chapters/INDEX.md"
+      echo '{"channel":"open_access","licence":"public domain"}' > "$root/_sources/$slug/source.json"; echo "OK $slug"; echo END; exit 0 ;;
+    esac
     if [ -f "$HOME/fake-books/$slug.txt" ]; then
       mkdir -p "$root/books/$slug/chapters" "$root/_sources/$slug"
       cp "$HOME/fake-books/$slug.txt" "$root/books/$slug/chapters/01.txt"
@@ -87,6 +92,14 @@ describe("the names learn-topic gives", () => {
   });
 });
 
+// A list with an id that is too long, a free file with its licence, and files that may not be taken.
+const FREE = [
+  { id: "hopkins-scientific-advertising", title: "Scientific Advertising", author: "Hopkins", url: "https://example.org/hopkins.pdf", licence: "public domain" },
+  { id: "sharp-mental-physical-availability", form: "article", url: "https://example.org/sharp", title: "Availability", author: "Sharp" },
+  { id: "no-licence", title: "No licence", author: "A", url: "https://example.org/a.pdf" },
+  { id: "not-a-file", title: "Not a file", author: "B", url: "https://example.org/b", licence: "public domain" },
+];
+
 describe("learn-topic on the local engine, with fake agents and a fake alta-library", () => {
   const home = mkdtempSync(join(tmpdir(), "alta-library-flow-"));
   const before = { HOME: process.env.HOME, ALTA_USER_HOME: process.env.ALTA_USER_HOME, ALTA_FLOWS_HOME: process.env.ALTA_FLOWS_HOME };
@@ -108,7 +121,7 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
       const items = named.includes("Third") ? [{ id: "wu-third-book", title: "Third Book", author: "Wu" }]
         : [{ id: "lao-standing-like-a-tree", title: "Standing Like a Tree", author: "Lao" }, { id: "yang-root-of-qigong", title: "The Root of Qigong", author: "Yang" }];
       const person = /- person: ([^\n]+)/.exec(text)?.[1];
-      put("found", "sources.json", JSON.stringify({ items: known.folder.length ? known.folder.filter((f: string) => /breath/.test(f)).map((f: string) => ({ id: "own-breath", title: "On breath", copy: f })).concat({ id: "elsewhere", title: "Elsewhere", copy: "../secret.txt" }) : person ? PERSON : items.filter(i => !known.books.some((b: any) => b.id === i.id)) }));
+      put("found", "sources.json", JSON.stringify({ items: known.topic === "Free books" ? FREE : known.folder.length ? known.folder.filter((f: string) => /breath/.test(f)).map((f: string) => ({ id: "own-breath", title: "On breath", copy: f })).concat({ id: "elsewhere", title: "Elsewhere", copy: "../secret.txt" }) : person ? PERSON : items.filter(i => !known.books.some((b: any) => b.id === i.id)) }));
       put("found", "list.md", "the list");
       return { ok: true, reply: '{"note":"books"}' };
     }
@@ -288,6 +301,20 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     const read = sent.map((s: any) => readFileSync(engine.file(run.id, `work/source@${s.id}/chapters/01.txt`), "utf8").trim());
     expect(read.sort()).toEqual(["Five.", "Four.", "One.", "Six.", "Three.", "Two."]);
     expect(offered.left.filter((l: any) => l.copy).map((l: any) => [l.copy, l.why])).toEqual([["中医.epub", "the same book in another format"]]);
+    expect(now.state).toBe("done");
+  });
+
+  it("a source keeps its place when its id is too long, and a book is read from the free file the list gives", async () => {
+    const run = engine.start({ folder: FLOW, inputs: { topic: "Free books", sources: ["books", "articles"], unasked: "yes" }, id: "20261224-free" });
+    await engine.idle(run.id);
+    const now = engine.get(run.id);
+    expect(now.error).toBeUndefined();
+    const offered = JSON.parse(readFileSync(engine.file(run.id, "work/offered/sources.json"), "utf8"));
+    expect(offered.sources.map((s: any) => [s.title, s.url ?? ""])).toEqual([["Scientific Advertising", "https://example.org/hopkins.pdf"], ["Availability", "https://example.org/sharp"], ["No licence", ""], ["Not a file", ""]]);
+    expect(offered.sources[1].id).toMatch(/^sharp-mental-physical-ava[a-z]*-[0-9a-f]{6}$/);
+    expect(offered.left).toEqual([]);
+    expect(JSON.parse(readFileSync(engine.file(run.id, "work/source@hopkins-scientific-advertising/source.json"), "utf8"))).toMatchObject({ state: "text", licence: "public domain" });
+    expect(now.steps["acquire@no-licence"].note).toBe("no text: on sale only");
     expect(now.state).toBe("done");
   });
 
