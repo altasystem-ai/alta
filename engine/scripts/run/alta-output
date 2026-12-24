@@ -26,12 +26,14 @@ import json
 import os
 import shutil
 import sys
+import time
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), "lib"))
 import alta_output as O  # noqa: E402
 
 HOME = os.path.expanduser("~")
+RUN_SECONDS = 6 * 3600   # a `make` this long after its `start` is another run
 LANGUAGES = {"french": "fr", "english": "en"}
 
 
@@ -98,6 +100,7 @@ class Chart:
         self.draft = os.path.join(share, "preferences", *sub, ".drafts", cid + ".md")
         self.before = os.path.join(share, "preferences", *sub, ".before", cid + ".md")
         self.made = os.path.join(share, "output", *sub, cid)
+        self.day = None
         self.args = cid + (f" --space {self.named}" if self.named else "")
         self.head, self.text, self.bad = O.split(read(self.path))
 
@@ -113,7 +116,13 @@ class Chart:
             fail(f"{name}: there is no such edition; there is: {', '.join(editions)}")
         return editions[name], notes
 
+    def begun(self, name):
+        return os.path.join(self.made, f".{name}.started")
+
     def today(self):
+        """The day of what is made: for `make`, the one of its `start`, even when midnight passed in between."""
+        if self.day:
+            return self.day
         now = None
         if self.zone:
             try:
@@ -294,6 +303,7 @@ def start(c, name):
     e, notes = c.edition(name)
     path = c.file(name, ".json")
     os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    write(c.begun(name), c.today().isoformat() + "\n")
     print(f"{e['title']}, {day_words(c.today(), e['language'])}. Write it in the language `{e['language']}`.")
     if c.text:
         print(f"\nWhat the owner asked for, which comes before anything said elsewhere:\n{c.text}")
@@ -316,6 +326,11 @@ def start(c, name):
 
 def make(c, name, as_is, as_json):
     e, notes = c.edition(name)
+    try:
+        if time.time() - os.path.getmtime(c.begun(name)) < RUN_SECONDS:
+            c.day = datetime.date.fromisoformat(read(c.begun(name)).strip())
+    except (OSError, ValueError):
+        pass
     path, base = c.file(name, ".json"), c.file(name, "")
     again = f"alta-output make {c.id} {name}" + (f" --space {c.named}" if c.named else "")
 

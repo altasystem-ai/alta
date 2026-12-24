@@ -2,6 +2,7 @@
 """engine/scripts/run/alta-output and lib/alta_output.py (alta-chart-0.1 section 9b, RFC 0057), in a temporary HOME with a
 fake browser: what may be chosen, what is saved, what is made, and what a broken program or a new version of the chart
 costs."""
+import datetime
 import json
 import os
 import subprocess
@@ -234,6 +235,17 @@ class Command(unittest.TestCase):
         self.put(self.draft, "Words."); self.run_("save", "brief")
         self.assertEqual(self.run_("back", "brief")[0], 0); self.assertIsNone(self.get(self.kept))
         self.assertEqual(self.run_("back", "brief")[0], 0); self.assertEqual(self.get(self.kept), "Words.\n")
+
+    def test_midnight(self):
+        self.write("evening", {"day": {"text": "Late."}})
+        made = os.path.join(self.home, ".local/share/alta/output/brief")
+        today, before = datetime.date.today().isoformat(), (datetime.date.today() - datetime.timedelta(days=1)).isoformat()
+        os.rename(os.path.join(made, today), os.path.join(made, before))
+        self.put(os.path.join(made, ".evening.started"), before + "\n")
+        code, out = self.run_("make", "brief", "evening")
+        self.assertEqual(code, 0, out); self.assertIn(before, out)
+        os.utime(os.path.join(made, ".evening.started"), (0, 0))
+        self.assertEqual(self.run_("make", "brief", "evening")[0], 1)
 
     def test_make(self):
         out = self.write("morning", {"todo": {"items": [{"text": "Call"}]}, "agenda": {"items": [{"time": "09:00", "text": "Meet"}]}})
