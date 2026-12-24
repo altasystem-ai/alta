@@ -176,7 +176,7 @@ function checkGrants(g: unknown): string[]
 ### `AliveLike` <Badge type="info" text="interface" />
 
 ```ts
-interface AliveLike { id: string; grace?: number; repair?: string[]; part?: string }
+interface AliveLike { id: string; grace?: number; repair?: string[]; part?: string; when?: When }
 ```
 
 ### `grantSubject` <Badge type="info" text="function" />
@@ -359,14 +359,24 @@ The words of a repair: its `title`, else a sentence from its kind and arguments.
 function repairWords(r: Repair): { en: string; fr: string }
 ```
 
+### `repairUsed` <Badge type="info" text="function" />
+
+Is this repair one the chart can run with these answers? Not when every proof that names it is read only for another
+answer (its `when` on a value), such as the repairs of the runtime that was not chosen. One no proof names is kept.
+
+```ts
+function repairUsed(chart: ChartLike, id: string, chosen?: Record<string, unknown>): boolean
+```
+
 ### `repairPlan` <Badge type="info" text="function" />
 
 Each repair of a (bound) chart under the machine's policy: whether it runs by itself, and why not. The rule of
 `decideRepair`: under `auto`, a `safe` repair of a proof whose policy is `auto` (`proofPolicy`) runs by itself; the
-rest is asked. A repair named by several proofs runs by itself when one of them allows it.
+rest is asked. A repair named by several proofs runs by itself when one of them allows it. `chosen`: the answers; a
+repair they leave out (`repairUsed`) is not listed.
 
 ```ts
-function repairPlan(chart: ChartLike, policy: RepairPolicy): RepairPlanLine[]
+function repairPlan(chart: ChartLike, policy: RepairPolicy, chosen?: Record<string, unknown>): RepairPlanLine[]
 ```
 
 ### `repairLines` <Badge type="info" text="function" />

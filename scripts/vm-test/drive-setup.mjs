@@ -4,7 +4,7 @@
 // tunnel to the VM's server (its address and token from ~/.local/share/alta/server.json in the VM). This Mac's own app
 // may be open on the same port: the tunnel listens on another one, and only this browser maps the address to it.
 //
-// The questions are answered (--mind, --memory, --agent, --name; every other choice is the one proposed), Install is
+// The questions are answered (--runtime: the program of the agent, --mind, --memory, --agent, --name; every other choice is the one proposed), Install is
 // pressed, then every change of the install is logged with its time, and a screenshot kept of each stop. A step that
 // fails is tried again by the page itself. Halfway, the page is closed and opened again: the install goes on by itself. The app
 // opens once everything it needs is there, the memory's model still being downloaded (RFC 0051): the agent is asked a
@@ -12,7 +12,7 @@
 // ends when everything is installed and the agent has answered again, with the times of both and how long each run took,
 // or when the page waits for a person, with what the program said.
 //
-//   node scripts/vm-test/drive-setup.mjs --vm <vm> [--mind claude|local] [--memory local] [--agent Nova] [--name Ada]
+//   node scripts/vm-test/drive-setup.mjs --vm <vm> [--runtime openclaw|hermes] [--mind claude|local] [--memory local] [--agent Nova] [--name Ada]
 //        [--stall 1500000] [--out DIR]
 import { spawn, execFileSync } from "node:child_process";
 import { appendFileSync, mkdirSync } from "node:fs";
@@ -23,7 +23,8 @@ import { parse } from "../../runtimes/openclaw/exec/agent-message.mjs";
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const VM = arg("vm", "alta-vmtest"), AGENT = arg("agent", "Nova"), NAME = arg("name", "Ada");
-const WANT = [arg("mind", "claude"), arg("memory", "local")].map(w => ({ local: "On this Mac", claude: "Claude" })[w] ?? w);
+const RUNTIME = arg("runtime", "openclaw"), HERMES = RUNTIME === "hermes";
+const WANT = [RUNTIME, arg("mind", "claude"), arg("memory", "local")].map(w => ({ openclaw: "OpenClaw", hermes: "Hermes", local: "On this Mac", claude: "Claude" })[w] ?? w);
 const OUT = arg("out", join(process.env.HOME, ".alta-vm-test", "runs", VM));
 const SSH = process.env.VM_SSH ?? join(process.env.HOME, ".alta-vm-test", "ssh");
 const STALL_MS = Number(arg("stall", String(25 * 60 * 1000))), QUIET_MS = 5 * 60 * 1000;
@@ -100,7 +101,7 @@ for (let last = ""; !resumed;) {
   if (await part("keep").count()) { await part("keep").click(); continue; }
   const names = part("field-input");
   if (await names.count()) { await names.nth(0).fill(AGENT); await names.nth(1).fill(NAME); }
-  // One answer per question, in their order (the mind, then the memory): both can offer "On this Mac".
+  // One answer per question, in their order (the program, the mind, then the memory): the last two can offer "On this Mac".
   const wanted = WANT.length ? part("choice").filter({ hasText: WANT[0] }) : null;
   if (wanted && await wanted.count()) { log(`answer: ${WANT.shift()}`); await wanted.first().click(); }
   await part("next").click();
@@ -111,8 +112,8 @@ else if (await part("try").count()) { await part("try").first().click(); log("Tr
 
 /** One question to the agent, in the VM, as the app sends it: what is wrong with its answer, or null. */
 async function askAgent(a, b) {
-  // A login shell, plus where the setup puts OpenClaw and its Node.
-  const cmd = `/bin/zsh -lc 'export PATH="$HOME/.openclaw/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"; openclaw agent --agent main --timeout 300 --message-file - --json'`;
+  // A login shell, plus where the setup puts OpenClaw and its Node, or Hermes.
+  const cmd = HERMES ? `/bin/zsh -lc 'export PATH="$HOME/.local/bin:$PATH"; hermes chat -Q --query-file -'` : `/bin/zsh -lc 'export PATH="$HOME/.openclaw/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"; openclaw agent --agent main --timeout 300 --message-file - --json'`;
   log(`question to the agent: ${a} times ${b}`);
   // Not waiting on it here: the page goes on meanwhile.
   const { code, out, err } = await new Promise(done => {
@@ -122,7 +123,7 @@ async function askAgent(a, b) {
     p.stdin.end(`How much is ${a} times ${b}? Answer with the number only.`);
   });
   if (code !== 0) { log(`${out}\n${err}`.trim().slice(-2000)); return "the agent did not answer"; }
-  const reply = parse(out), model = /"model": ?"([^"]+)"/.exec(out)?.[1] ?? "?";
+  const reply = HERMES ? out.trim() : parse(out), model = /"model": ?"([^"]+)"/.exec(out)?.[1] ?? "?";
   log(`answer (${model}): ${reply}`);
   return new RegExp(`\\b${a * b}\\b`).test(reply) ? null : "the agent's answer is not the right one";
 }
@@ -136,10 +137,15 @@ async function firstAgent() {
   const hello = page.getByRole("button", { name: /^Say hello to / });
   await hello.click();
   await page.waitForTimeout(1000);
+  // Hermes is talked to in the app: its button leaves the setup, whose page goes on being read.
+  if (HERMES) {
+    if (!/#sessions\/new/.test(page.url())) { log("APP DEFECT: the button opened no conversation in the app"); await shot("defect-hello"); }
+    await page.goto(`${hs.url}/#setup`);
+  }
   await page.waitForFunction(() => [...document.querySelectorAll(".setup-go button")].some(b => !b.disabled), undefined, { timeout: 60_000 }).catch(() => {});
   if (await page.getByText("The conversation did not open").count()) { log("APP DEFECT: the conversation did not open during the last download"); await shot("defect-hello"); }
   // One line each time the Gateway goes away or comes back, with the VM's clock.
-  const watch = spawn(SSH, [VM, 'was=1; while :; do if nc -z -G 2 127.0.0.1 18789 2>/dev/null; then now=1; else now=0; fi; [ $now = $was ] || echo "$now $(date +%s)"; was=$now; sleep 1; done'], { stdio: ["ignore", "pipe", "ignore"] });
+  const watch = spawn(SSH, [VM, `was=1; while :; do if ${HERMES ? `kill -0 "$(sed -n 's/.*"pid": *\\([0-9]*\\).*/\\1/p' "$HOME/.hermes/gateway_state.json" | head -1)" 2>/dev/null` : "nc -z -G 2 127.0.0.1 18789 2>/dev/null"}; then now=1; else now=0; fi; [ $now = $was ] || echo "$now $(date +%s)"; was=$now; sleep 1; done`], { stdio: ["ignore", "pipe", "ignore"] });
   process.on("exit", () => watch.kill());
   away = []; let left = "";
   watch.stdout.on("data", d => {
@@ -203,7 +209,7 @@ let before = new Set(), key = "", moved = Date.now(), held = 0, percent = "", co
 for (;;) {
   await page.waitForTimeout(2000);
   if ((await setup.getAttribute("data-state", { timeout: 60_000 }).catch(() => null)) === "done") await installedToTheEnd();
-  if (!again && await setup.locator('[data-row="openclaw"][data-state="done"]').count()) { again = true; await reopen(); }
+  if (!again && await setup.locator(`[data-row="${RUNTIME}"][data-state="done"]`).count()) { again = true; await reopen(); }
   if (!opened && await page.locator(".ready-rest").count()) opened = firstAgent().catch(e => { early ??= `asked then, ${e.message}`; log(`the agent opened early: ${e.message}`); });
   const text = await words();
   const lines = text.split("\n").map(l => l.trim()).filter(l => l && !/^\d+ ?%$|minutes? left$| in \d+ s\./.test(l));

@@ -991,6 +991,14 @@ var reaches = (p) => p.ownNumber === true || p.names === true || p.signins.some(
 * sends the messages no conversation asked for (automations, alerts) to them there.
 */
 var bindsRuntime = (p, primary = false) => !!p && (p.kind === "mind" || primary && p.kind === "channel" && reaches(p));
+/**
+* Does the machine's runtime propose this provider (`carried`: its manifest's `provides`, alta-runtime §2)? A provider
+* that never goes through the runtime (the local inbox, a memory's search, a database) is always there.
+*/
+var runtimeCarries = (p, carried) => {
+	const of = carried?.[p.kind];
+	return !of || of.includes(p.id) || !(p.kind === "browser" || bindsRuntime(p, true));
+};
 /** The providers of the executor `runtime.bind`: every mind, and with `primary` every channel whose owner is known. */
 var RUNTIME_BOUND_MINDS = PROVIDERS.filter((p) => bindsRuntime(p)).map((p) => p.id);
 var RUNTIME_BOUND_CHANNELS = PROVIDERS.filter((p) => p.kind === "channel" && bindsRuntime(p, true)).map((p) => p.id);
@@ -1196,6 +1204,7 @@ var NEED_WHAT = {
 	speech: t("a voice", "une voix"),
 	transcription: t("a way to turn voice notes into text", "un moyen de transformer les messages vocaux en texte")
 };
+var notCarriedReason = (n) => t(`Asks for ${NEED_WHAT[n.kind].en} the agent of this machine does not have.`, `Demande ${NEED_WHAT[n.kind].fr} que l'agent de cette machine n'a pas.`);
 function unmetReason(n, host, localOnly) {
 	const what = NEED_WHAT[n.kind];
 	const base = candidates(n);
@@ -1247,7 +1256,8 @@ function hostCarries(p, host) {
 }
 /**
 * Binds every need of a chart (pure). The first rule that applies:
-* 1. candidates: right kind, inside `accept`, with the `features`, the pinned `model`, that this machine can carry
+* 1. candidates: right kind, inside `accept`, with the `features`, the pinned `model`, that this machine can carry and
+*    its runtime proposes (`carried`)
 *    and, with "100% local", local only; 2. none: unmet, with the reason (the chart is greyed, never hidden);
 * 3. one candidate (pinned): bound when connected, else a connection; 4. `reuse` owner and the owner's default is
 * a candidate: bound, no question; 4b. the need's `default` is a candidate (the machine can carry it) and none of the
@@ -1272,7 +1282,9 @@ function bind(chart, setup = {}, machine) {
 	const enabled = [...setup.enabled ?? [], ...Object.values(setup.owner ?? {}).filter((x) => !!x)];
 	const all = Object.values(needsOf(chart));
 	for (const n of [...all.filter((x) => !x.optional), ...all.filter((x) => x.optional)]) {
-		const fit = fitting(n, machine, !!setup.localOnly, enabled);
+		const here = fitting(n, machine, !!setup.localOnly, enabled);
+		const fit = here.filter((p) => runtimeCarries(p, setup.carried));
+		const no = n.kind === "mind" ? here.filter((p) => !fit.includes(p)).map((p) => p.id) : [];
 		const ids = fit.map((p) => p.id);
 		const big = tooBig(n, machine, !!setup.localOnly, enabled).map((p) => p.id);
 		const facts = Object.fromEntries(fit.flatMap((p) => (p.found ?? []).flatMap((w) => {
@@ -1284,6 +1296,7 @@ function bind(chart, setup = {}, machine) {
 			kind: n.kind,
 			candidates: ids,
 			...big.length ? { tooBig: big } : {},
+			...no.length ? { notCarried: no } : {},
 			...Object.keys(facts).length ? { facts } : {},
 			optional: n.optional,
 			...n.kind === "browser" ? { sites: sitesOf(n) } : {},
@@ -1300,7 +1313,7 @@ function bind(chart, setup = {}, machine) {
 				...base,
 				status: n.optional ? "skip" : "unmet",
 				rule: 2,
-				reason: unmetReason(n, machine, !!setup.localOnly)
+				reason: here.length ? notCarriedReason(n) : unmetReason(n, machine, !!setup.localOnly)
 			};
 			continue;
 		}
@@ -1509,4 +1522,4 @@ function needService(needId, p, optional = false) {
 		need: needId
 	};
 }
-export { ALERT_PROVIDERS, CONNECTION_KINDS, DEFAULT_TIER, DIRECTIONS, KIND_DIRECTIONS, MAX_SITES, MIND_TIERS, NEED_CONNECTION, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, NO_PROVIDER, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_CHANNELS, RUNTIME_BOUND_MINDS, SIGNIN_BROWSER, TIER_WORDS, alertProvider, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, canPick, candidates, checkNeedRefs, factsWords, fitting, hostCarries, inferredKind, isNeedRef, machineModelFirst, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providerConnection, providerWord, providersOf, resolveCheckNeeds, sameMind, siteService, siteSignins, sitesOf, tierModel, tooBig, withCheckArg };
+export { ALERT_PROVIDERS, CONNECTION_KINDS, DEFAULT_TIER, DIRECTIONS, KIND_DIRECTIONS, MAX_SITES, MIND_TIERS, NEED_CONNECTION, NEED_DATA, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, NEED_WHY, NO_PROVIDER, PROVIDERS, PROVIDER_IDS, RUNTIME_BOUND_CHANNELS, RUNTIME_BOUND_MINDS, SIGNIN_BROWSER, TIER_WORDS, alertProvider, bind, bindingLines, bindingValues, bindingWords, bindsRuntime, canPick, candidates, checkNeedRefs, factsWords, fitting, hostCarries, inferredKind, isNeedRef, machineModelFirst, mindOfModel, needKindOf, needRefOf, needService, needsOf, ownerAnswer, ownerFromAnswers, provider, providerConnection, providerWord, providersOf, resolveCheckNeeds, runtimeCarries, sameMind, siteService, siteSignins, sitesOf, tierModel, tooBig, withCheckArg };

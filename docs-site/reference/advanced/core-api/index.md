@@ -29,7 +29,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/knowledge.ts`](./charts-knowledge) | 26 | What a chart says of the knowledge of its space (alta-chart-0.1 §9b, docs/standards/alta-knowledge-0.1.md §3): |
 | [`core/charts/listing.ts`](./charts-listing) | 6 | What a catalog shows of a chart before it is added (RFC 0019): |
 | [`core/charts/mcp.ts`](./charts-mcp) | 41 | The MCP servers of a chart (docs/standards/alta-chart-0.1.md §10a): |
-| [`core/charts/needs.ts`](./charts-needs) | 68 | Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): |
+| [`core/charts/needs.ts`](./charts-needs) | 69 | Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): |
 | [`core/charts/output.ts`](./charts-output) | 17 | What a chart makes (`output`, docs/standards/alta-chart-0.1.md §9b, RFC 0057): |
 | [`core/charts/owner-channel.ts`](./charts-owner-channel) | 1 | Who may write to the owner (RFC 0022 §5, `chart.owner-channel`): |
 | [`core/charts/owners.ts`](./charts-owners) | 15 | What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "One owner per object"): |
@@ -37,7 +37,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/plan-ids.ts`](./charts-plan-ids) | 1 | The ids of the steps an install plan generates (core/charts/plan.ts). |
 | [`core/charts/plan-uid.ts`](./charts-plan-uid) | 3 | The uid of an instance's generated plan sections (alta-onboarding-0.3, "A chart's install"; RFC 0020 §3): |
 | [`core/charts/plan.ts`](./charts-plan) | 28 |  |
-| [`core/charts/repairs.ts`](./charts-repairs) | 42 | Repairs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §13): |
+| [`core/charts/repairs.ts`](./charts-repairs) | 43 | Repairs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §13): |
 | [`core/charts/repos.ts`](./charts-repos) | 12 | The repositories a machine reads charts from (alta.repos/0.1, docs/standards/alta-index-0.1.md §7): |
 | [`core/charts/requires.ts`](./charts-requires) | 2 | The charts a chart requires (alta.chart/0.1 §7, `requires.charts`), for the values chosen: |
 | [`core/charts/risk.ts`](./charts-risk) | 10 | The risk level of a chart (docs/standards/alta-chart-0.1.md §8, "Risk level"): |

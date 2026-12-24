@@ -359,7 +359,10 @@ export class AltaSetup extends AltaElement {
 
   // ------------------------------------------------------------------ the answers
 
-  private pickOf(a: Asked): string | undefined { return this.picks[refOfStep(a.step)] ?? proposed(a, this.hostNow); }
+  private pickOf(a: Asked): string | undefined {
+    const picked = this.picks[refOfStep(a.step)];
+    return picked !== undefined && !a.off?.[picked] ? picked : proposed(a, this.hostNow);
+  }
 
   /** Sends an answer after the ones before it: to the chart's release, else into the save. */
   private send(step: JourneyStep, value: string) {
@@ -539,6 +542,11 @@ export class AltaSetup extends AltaElement {
       if (v === undefined || (v === "" && !a.step.answer)) continue;
       this.picks[refOfStep(a.step)] = v;
       this.send(a.step, v);
+    }
+    // An answer given before that these rule out (`off`): the one proposed instead takes its place.
+    for (const a of this.screens.flatMap(s => s.asks)) {
+      const ref = refOfStep(a.step), kept = this.answers[ref], v = this.pickOf(a);
+      if (kept !== undefined && a.off?.[kept] && v !== undefined) { this.picks[ref] = v; this.send(a.step, v); }
     }
     return true;
   }
@@ -1011,7 +1019,7 @@ export class AltaSetup extends AltaElement {
       // Once answered, the server puts the answer first and recommends nothing: the cards stay where they were.
       const now = a.step.def.choices as Choice[], same = (x?: Choice[]) => x?.length === now.length && now.every(y => x.some(z => z.id === y.id));
       if (now.some(x => x.recommended) || !same(this.offered.get(ref))) this.offered.set(ref, now);
-      const drawn = this.withDownloads(a, this.offered.get(ref)!);
+      const drawn = this.withDownloads(a, this.offered.get(ref)!).map(x => (a.off?.[x.id] ? { ...x, ruled: a.off[x.id] } : x));
       if (JSON.stringify(c.choices) !== JSON.stringify(drawn)) c.choices = drawn;
       c.host = this.hostNow;
       out.push(c);

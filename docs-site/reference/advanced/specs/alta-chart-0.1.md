@@ -768,7 +768,7 @@ A provider the guard can alert on by itself, with no runtime, says the `channel`
 `alert` may name.
 
 The row order is the engine's recommendation order. A provider also says where it runs (`os`, `has`, `hosted: false`,
-`hostedOnly`): rule 1 keeps only those the machine can carry. A pinned `model` names its provider by its prefix (`anthropic/…`
+`hostedOnly`): rule 1 keeps only those the machine can carry, and its runtime provides (alta-runtime §2). A pinned `model` names its provider by its prefix (`anthropic/…`
 is `claude`, `openai/…` and `openai-codex/…` are `codex`, `google/…` is `gemini`, `acp-antigravity/…` is `antigravity`, `ollama/…` is `local`).
 
 **The tiers of a provider** (`tiers`, RFC 0028). Each mind that is not local has one model per tier, a reference of
@@ -2038,7 +2038,7 @@ come from the provider's row (section 4a) and are carried once per machine by th
 | `service.restart` | restarts a service this chart owns (launchd kickstart, `systemctl --user restart`) | `service.restart { id }` | `safe` | yes |
 | `model.pull` | downloads again a local model this chart declared, when it is missing or damaged | `model.pull { model }` | `safe` | yes; needs the free disk of the chart's `resources` |
 | `signin.refresh` | asks the tool to renew its session with what it already holds; no secret typed, same account, same scopes | `signin.refresh { tool }` | `person` (until verified on a machine) | not yet: always asked |
-| `runtime.recover` | the runtime's own dead-lock recovery (for OpenClaw: the Gateway's, `pulse.py gateway-recover`, with all its checks) | `runtime.recover`, through the adapter | `safe` | yes; a runtime chart only |
+| `runtime.recover` | the runtime's own dead-lock recovery (for OpenClaw: the Gateway's, `pulse.py gateway-recover`, with all its checks) | `runtime.recover`, through the adapter | `safe` | yes; a runtime chart, or the system chart |
 | `instructions.restore` | puts the engine's rules back in the main agent's instructions file (RFC 0046): a block of the engine's templates that is missing or differs is written again between its markers, the file is made from the runtime's own template when absent; the previous text is copied first; text outside the markers, an older hand-written section and broken markers are left to a person | `instructions.restore` (`alta-instructions repair`) | `safe` | yes; the system chart only |
 | `runtime.link` | puts in the runtime the engine's own piece that tells what happens there and holds the owner's cap between agents (RFC 0048, alta-runtime-0.1 §3.7), or replaces an older version of it; nothing else of the runtime changes and it keeps running | `runtime.link`, through the adapter | `safe` | yes; the system chart only |
 | `runtime.rollback` | puts the runtime back to the last version that worked, when it stopped answering after a new one (RFC 0050, alta-runtime-0.1 §3.9): data that version cannot read is replaced by the copy made while it worked, and kept aside; nothing is done when no such version is known, when the present one worked for more than a day, or during an update. While there is nothing to go back to, the guard passes over it | `runtime.rollback`, through the adapter | `safe` | yes; the system chart or a runtime chart only |
@@ -2182,7 +2182,8 @@ Always asked:                                  Toujours demandé :
 A repair runs by itself when the policy is `auto`, its class is `safe`, and one `alive` proof that names it is not
 under a part that says `repair: "ask"`. Every other repair is asked, with why: a person must act (`person`), it may
 cost money (`money`), it touches the owner's data (`data`), its part is always asked (`part`), no proof calls for it
-(`no-proof`). Under `ask` the block has one heading: "Asked before it runs (this machine asks before every repair)".
+(`no-proof`). A repair whose proofs are all read only for another answer (their `when` on a value) is not listed: the
+owner of one runtime is not asked about the repairs of the other. Under `ask` the block has one heading: "Asked before it runs (this machine asks before every repair)".
 A line is the repair's `title`, else a sentence from its kind and arguments. `POST /api/charts/template` gives the
 policy as `repairPolicy` and, on each of `repairs`, `class`, `alone` and `asked`; `alta template` prints the block
 under the policy `auto` (a chart read with no machine) and its `--json` gives `repairPolicy` and `repairs`.

@@ -131,9 +131,9 @@ for (const [lang, said] of [["en", "Step 2 of 11"], ["fr", "Étape 2 sur 11"]] a
   test(`${lang}: on demand, with only steps set aside left (the demo state), the panel's counter is the place of the step in front`, async ({ page, request }) => {
     await api(request, "demo", "POST", "/api/save", { v: 2, lang, introSeen: true, onb: { at: "wake" }, seen: { "trailer:space": true } });
     await openGame(page, "demo", "nointro&guide");
-    // The film and part-base are done; the consent (step 2) steps aside without the install right: none is current.
+    // The film and the agent are done; the consent (step 2) steps aside without the install right: none is current.
     const chain = () => page.evaluate(() => { const s = (document.querySelector("#rail alta-step-chain") as any)?.chainStore?.get(); return s && { ids: s.steps.slice(0, 3).map((x: any) => x.id), current: s.current ?? null }; });
-    await expect.poll(chain).toEqual({ ids: ["film", "consent", "part-base"], current: null });
+    await expect.poll(chain).toEqual({ ids: ["film", "consent", "value-agent"], current: null });
     await expect(page.locator('#rail [data-part="step-count"]')).toHaveText(said);
   });
 }

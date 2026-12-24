@@ -120,7 +120,7 @@ describe("a module Alta OS carries, on the Mac app's server", { timeout: 60_000 
     writeFileSync(join(home, ".fake-claude-login"), "");
     const os = join(home, ".local/state/alta/charts/alta-os");
     mkdirSync(os, { recursive: true });
-    writeFileSync(join(os, "release.json"), JSON.stringify({ chart: "alta-os", version: "0.9.7", revision: 1, installedAt: new Date().toISOString(), conditions: {}, folder: join(ROOT, "engine") }));
+    writeFileSync(join(os, "release.json"), JSON.stringify({ chart: "alta-os", version: "0.10.0", revision: 1, installedAt: new Date().toISOString(), conditions: {}, folder: join(ROOT, "engine") }));
     // The parts of Alta the module's install needs, as a machine set up has them.
     mkdirSync(join(home, ".local/state/alta/steps"), { recursive: true });
     for (const part of ["machine", "mind", "tools", "memory", "agents", "map"]) writeFileSync(join(home, ".local/state/alta/steps", `${part}.json`), JSON.stringify({ part, status: "ok" }));

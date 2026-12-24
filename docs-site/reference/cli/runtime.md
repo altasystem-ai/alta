@@ -86,7 +86,7 @@ hermes  Hermes Agent · adapter 0.4.0 · runtime >=1.0.8 <1.1.0 · runs on the m
   native    agent.persistent, schedule, channel, browser, mcp, mind.choice, mind.local
   assisted  agent.files, skills, multi-agent, permissions.tools
   none      exec.allowlist, transcription, phones, accounts
-  provides  mind: claude, codex, local · channel: telegram · browser: agent-chrome, vm-chromium
+  provides  mind: claude, codex · channel: telegram · browser: agent-chrome, vm-chromium
   repairs   service.restart, runtime.recover, automation.rerun, runtime.link
 
 2 runtimes in the registry
@@ -291,8 +291,7 @@ alta runtime list --json
       "provides": {
         "mind": [
           "claude",
-          "codex",
-          "local"
+          "codex"
         ],
         "channel": [
           "telegram"

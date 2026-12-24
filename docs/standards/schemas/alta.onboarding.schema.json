@@ -511,6 +511,52 @@
                       },
                       "minItems": 1,
                       "description": "What a choice downloads, said on that choice: megabytes, or `here` when this machine has it already."
+                    },
+                    "off": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "choice": {
+                            "type": "string",
+                            "description": "The choice ruled out, by its id."
+                          },
+                          "when": {
+                            "type": "object",
+                            "properties": {
+                              "step": {
+                                "type": "string",
+                                "pattern": "^[^/]+/[^/]+$",
+                                "description": "The earlier question whose answer is read, `<beat>/<step>`."
+                              },
+                              "is": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "minItems": 1,
+                                "description": "The answers that rule the choice out."
+                              }
+                            },
+                            "required": [
+                              "step",
+                              "is"
+                            ],
+                            "description": "The earlier answer that rules it out."
+                          },
+                          "why": {
+                            "$ref": "#/$defs/textRequired",
+                            "description": "Why it cannot be picked, in one sentence."
+                          }
+                        },
+                        "required": [
+                          "choice",
+                          "when",
+                          "why"
+                        ]
+                      },
+                      "minItems": 1,
+                      "description": "Choices an earlier answer rules out: shown greyed, with the reason."
                     }
                   },
                   "required": [

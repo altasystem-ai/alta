@@ -143,6 +143,13 @@ function releaseIds() {
   return [...new Set(instances().map(x => x.id))];
 }
 
+/** @type {() => any} */
+let runtime = () => undefined;
+/** The registry of the runtimes (server/runtimes/index.mjs), which reads this file, says here how the machine's is read. */
+export const runtimeReadBy = read => { runtime = read; };
+/** The manifest of the runtime recorded on this machine; undefined before one is: nothing is left out then. */
+export const machineManifest = () => runtime();
+
 /**
  * The owner's setup on this machine, for `bind` (docs/standards/alta-chart-0.1.md, "Needs"): their default mind and channel (the
  * engine's onboarding answers `default_model` and `channel`, ~/.config/alta/onboarding.json), the providers the
@@ -157,7 +164,8 @@ export function ownerSetup({ picked, localOnly, except, space } = {}) {
   const own = space && space !== MACHINE ? spaceBindings(spaceOfScope(space)) : {};
   // The machine's default channel is the default space's (RFC 0040 §2): the answers file has no word for every channel.
   const channel = spaceBindings(DEFAULT_SPACE).channel;
-  return { owner: { ...N.ownerFromAnswers(answers), ...(typeof channel === "string" ? { channel } : {}), ...own }, connected, ...(localOnly ? { localOnly: true } : {}), ...(picked && typeof picked === "object" ? { picked } : {}) };
+  const provides = machineManifest()?.provides;
+  return { ...(provides ? { carried: provides } : {}), owner: { ...N.ownerFromAnswers(answers), ...(typeof channel === "string" ? { channel } : {}), ...own }, connected, ...(localOnly ? { localOnly: true } : {}), ...(picked && typeof picked === "object" ? { picked } : {}) };
 }
 
 /** The engine's answers file, the owner profile (docs/standards/alta-chart-0.1.md §4a): what `bind` and `from` read. */

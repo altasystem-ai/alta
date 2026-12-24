@@ -33,8 +33,8 @@ export interface Choice {
   id: string; label: Text;
   /** Shown only there. */
   host?: HostCond;
-  /** Shown there but cannot be picked, with the reason said to the owner. */
-  off?: { host: HostCond; why: Text };
+  /** Shown there but cannot be picked, with the reason said to the owner. With no `host` (a generated step only), everywhere. */
+  off?: { host?: HostCond; why: Text };
   /**
    * What it needs of the machine (core/platform/resources.ts): greyed where the server measured less, with the reason
    * that names what is missing. A resource not measured is never refused. `off` comes first when both hold.

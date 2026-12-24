@@ -41,6 +41,21 @@
                 "choice": "codex",
                 "mb": 150
               }
+            ],
+            "off": [
+              {
+                "choice": "local",
+                "when": {
+                  "step": "assistant/value-agent",
+                  "is": [
+                    "hermes"
+                  ]
+                },
+                "why": {
+                  "en": "Not with Hermes: it needs an AI with a longer memory than the one this Mac would run.",
+                  "fr": "Pas avec Hermes : il lui faut une IA à la mémoire plus longue que celle que ce Mac ferait tourner."
+                }
+              }
             ]
           }
         ]
@@ -187,6 +202,32 @@
         },
         "size": 400,
         "minutes": 4
+      },
+      {
+        "id": "hermes",
+        "icon": "hermes",
+        "title": {
+          "en": "Hermes",
+          "fr": "Hermes"
+        },
+        "why": {
+          "en": "The agent",
+          "fr": "L'agent"
+        },
+        "steps": [
+          "assistant/part-machine",
+          "assistant/part-hermes",
+          "assistant/part-mind",
+          "assistant/part-main"
+        ],
+        "when": {
+          "step": "assistant/value-agent",
+          "is": [
+            "hermes"
+          ]
+        },
+        "size": 1500,
+        "minutes": 6
       },
       {
         "id": "claude",
@@ -416,7 +457,36 @@
           "agents/ready-3",
           "agents/ready-4"
         ],
-        "minutes": 6
+        "minutes": 6,
+        "when": {
+          "step": "assistant/value-agent",
+          "is": [
+            "openclaw"
+          ]
+        }
+      },
+      {
+        "id": "guard",
+        "icon": "shield",
+        "title": {
+          "en": "The guard",
+          "fr": "Le gardien"
+        },
+        "why": {
+          "en": "Checks the agent every 5 minutes, and starts it again when it stops",
+          "fr": "Vérifie l'agent toutes les 5 minutes, et le relance quand il s'arrête"
+        },
+        "steps": [
+          "team/part-rules",
+          "team/part-map"
+        ],
+        "when": {
+          "step": "assistant/value-agent",
+          "is": [
+            "hermes"
+          ]
+        },
+        "minutes": 2
       },
       {
         "id": "flows",
@@ -454,7 +524,13 @@
           "on": true
         },
         "size": 550,
-        "minutes": 4
+        "minutes": 4,
+        "when": {
+          "step": "assistant/value-agent",
+          "is": [
+            "openclaw"
+          ]
+        }
       },
       {
         "id": "apps",
@@ -563,6 +639,26 @@
         "step": "agents/need-channel",
         "is": "inbox"
       }
+    ],
+    "beats": [
+      {
+        "id": "agents",
+        "when": {
+          "step": "assistant/value-agent",
+          "is": [
+            "openclaw"
+          ]
+        }
+      },
+      {
+        "id": "voice",
+        "when": {
+          "step": "assistant/value-agent",
+          "is": [
+            "openclaw"
+          ]
+        }
+      }
     ]
   },
   "beats": [
@@ -571,9 +667,10 @@
       "kind": "quest",
       "quest": "core.wake",
       "only": [
-        "part:base",
         "value:agent",
+        "part:base",
         "part:machine",
+        "part:hermes",
         "need:mind",
         "part:mind",
         "value:name"
@@ -599,32 +696,46 @@
             "fr": "L'agent"
           },
           "hint": {
-            "en": "The agent that runs on this Mac. OpenClaw is ready, others come soon.",
-            "fr": "L'agent qui tourne sur ce Mac. OpenClaw est prêt, d'autres arrivent bientôt."
+            "en": "The agent that runs on this Mac. Others come soon.",
+            "fr": "L'agent qui tourne sur ce Mac. D'autres arrivent bientôt."
           },
           "choices": {
             "openclaw": {
               "hint": {
-                "en": "Answers messages, uses the apps and files of this Mac, and works day and night.",
-                "fr": "Répond aux messages, se sert des apps et des fichiers de ce Mac, et travaille jour et nuit."
+                "en": "Answers messages, uses the apps and files of this Mac, and works with a team of four helper agents.",
+                "fr": "Répond aux messages, se sert des apps et des fichiers de ce Mac, et travaille avec une équipe de quatre agents."
               }
             },
             "hermes": {
               "label": {
                 "en": "Hermes",
                 "fr": "Hermes"
+              },
+              "hint": {
+                "en": "By Nous Research. Answers in this app and on Telegram, and uses the files of this Mac. The team of helper agents and voice messages do not work with it yet.",
+                "fr": "Par Nous Research. Répond dans cette app et sur Telegram, et se sert des fichiers de ce Mac. L'équipe d'agents et les messages vocaux ne marchent pas encore avec lui."
               }
             }
           }
         },
         "part-machine": {
           "title": {
-            "en": "Install the agent",
-            "fr": "Installer l'agent"
+            "en": "Prepare the agent's place",
+            "fr": "Préparer la place de l'agent"
           },
           "hint": {
-            "en": "The agent and the folders it works in.",
-            "fr": "L'agent et les dossiers dans lesquels il travaille."
+            "en": "The folders the agent works in, and a Mac that does not sleep while plugged in.",
+            "fr": "Les dossiers dans lesquels l'agent travaille, et un Mac qui ne se met pas en veille quand il est branché."
+          }
+        },
+        "part-hermes": {
+          "title": {
+            "en": "Install Hermes",
+            "fr": "Installer Hermes"
+          },
+          "hint": {
+            "en": "Hermes and the service that keeps it running.",
+            "fr": "Hermes et le service qui le garde en marche."
           }
         },
         "need-mind": {
@@ -725,8 +836,8 @@
             "fr": "Donner son nom à l'assistant"
           },
           "hint": {
-            "en": "The name goes into OpenClaw's settings.",
-            "fr": "Le nom va dans les réglages d'OpenClaw."
+            "en": "The name goes into the agent's settings.",
+            "fr": "Le nom va dans les réglages de l'agent."
           }
         }
       }
@@ -745,12 +856,13 @@
         "part:memory",
         "value:display-name",
         "part:agents",
+        "part:rules",
         "part:map",
         "part:modules"
       ],
       "say": {
-        "en": "A memory on this Mac, the four agents of the team, and the guard that watches over them.",
-        "fr": "Une mémoire sur ce Mac, les quatre agents de l'équipe, et le gardien qui veille sur eux."
+        "en": "A memory on this Mac, what works beside the agent, and the guard that watches over it all.",
+        "fr": "Une mémoire sur ce Mac, ce qui travaille à côté de l'agent, et le gardien qui veille sur le tout."
       },
       "steps": {
         "part-tools": {
@@ -759,8 +871,8 @@
             "fr": "Installer les outils"
           },
           "hint": {
-            "en": "The command line tools the memory and the team use, and the apps chosen.",
-            "fr": "Les outils en ligne de commande dont se servent la mémoire et l'équipe, et les apps choisies."
+            "en": "The command line tools the memory and the agent use, and the apps chosen.",
+            "fr": "Les outils en ligne de commande dont se servent la mémoire et l'agent, et les apps choisies."
           }
         },
         "value-memory": {
@@ -889,6 +1001,16 @@
           "hint": {
             "en": "Four agents, each with its own workspace.",
             "fr": "Quatre agents, chacun avec son espace de travail."
+          }
+        },
+        "part-rules": {
+          "title": {
+            "en": "The agent's rules",
+            "fr": "Les règles de l'agent"
+          },
+          "hint": {
+            "en": "What the agent reads first: how to use its memory, and what to check before it says something is done.",
+            "fr": "Ce que l'agent lit en premier : comment se servir de sa mémoire, et quoi vérifier avant de dire que c'est fait."
           }
         },
         "part-map": {
@@ -1038,8 +1160,8 @@
             "fr": "La transcription sur ce Mac"
           },
           "hint": {
-            "en": "OpenClaw transcribes voice notes with this model.",
-            "fr": "OpenClaw transcrit les messages vocaux avec ce modèle."
+            "en": "The agent transcribes voice notes with this model.",
+            "fr": "L'agent transcrit les messages vocaux avec ce modèle."
           }
         }
       }

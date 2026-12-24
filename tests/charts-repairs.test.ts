@@ -354,7 +354,11 @@ describe("what the owner agrees to at install (RFC 0004 sections 5c and \"How it
     }
   });
   it("alta-os: its repairs, and those of its embeddings provider, run by themselves under auto", () => {
-    expect(repairPlan(chart, "auto").map(r => [r.id, r.alone])).toEqual([["restart-ollama", true], ["restart-openclaw", true], ["rollback-openclaw", true], ["link-runtime", true], ["restore-instructions", true], ["need-ollama-pull", true], ["need-ollama-restart", true]]);
+    const of = (agent: string) => repairPlan(chart, "auto", { agent }).map(r => [r.id, r.alone]);
+    expect(of("openclaw")).toEqual([["restart-ollama", true], ["restart-openclaw", true], ["rollback-openclaw", true], ["link-runtime", true], ["restore-instructions", true], ["need-ollama-pull", true], ["need-ollama-restart", true]]);
+    // The repairs of the runtime that was not chosen are never listed; with no answer given, all are.
+    expect(of("hermes")).toEqual([["restart-ollama", true], ["restore-instructions", true], ["restart-hermes", true], ["link-hermes", true], ["need-ollama-pull", true], ["need-ollama-restart", true]]);
+    expect(repairPlan(chart, "auto")).toHaveLength(9);
   });
   it("alta-os: OpenClaw stopped is restarted by itself, three times, then the version that worked comes back, then the guard gives up; three stops in a day are flapping", () => {
     const down = (o: object = {}) => incident({ proof: "openclaw-up", ...o });
