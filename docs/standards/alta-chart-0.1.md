@@ -1565,7 +1565,9 @@ each optional:
 **The engine keeps it, not the agent.** The agent writes a draft in the file it is given. After each of its answers in that
 conversation, the engine looks for a draft, checks it, tries each new program once, and keeps it or not. It gives the agent the
 outcome in a turn of its own, which is not shown as words of the owner: what changes, or each thing to correct, and then
-nothing has changed. What an agent says it did is no proof, and it needs no other tool than its files.
+nothing has changed. A draft that is kept is told with its sections, its language and its renderings, so that the agent sees
+what it left out. At most four drafts are answered between two texts of the owner; when the last does not hold, the agent tells the owner that nothing changed. What an agent says it did is no proof, and it
+needs no other tool than its files.
 
 Anywhere else (another conversation, a channel), an agent does the same with two commands:
 

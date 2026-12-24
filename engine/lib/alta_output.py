@@ -290,7 +290,9 @@ def run_block(folder, section):
     try:
         d = json.loads(raw.decode("utf-8"))
     except ValueError:
-        return None, f"it did not print JSON; it prints {SHAPES[section['type']]}"
+        printed = " ".join(raw.decode("utf-8", "replace").split())[:200]
+        return None, (f"its program {section['script']}.py did not print JSON. It printed: {printed or 'nothing'}. "
+                      f"Print it with print(json.dumps(...)), after import json, in this shape: {SHAPES[section['type']]}")
     bad = block_problem(section["type"], d)
     if not bad and section["type"] in ITEM and not d["items"]:
         bad = "it printed no item"

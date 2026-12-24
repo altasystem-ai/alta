@@ -164,8 +164,11 @@ describe("one installed on the fake runtime", () => {
     expect(seen.items.filter((i: any) => i.kind === "owner").map((i: any) => i.text)).toEqual(["More science.", "Only the reads."]);
     // The fake agent says what it heard: it was told that its draft is kept.
     expect(seen.items.at(-1)).toMatchObject({ kind: "agent", text: expect.stringContaining("Your draft is kept") });
-    // Four drafts in a row that do not hold: what was kept stays.
-    for (let i = 0; i < 3; i++) { write("---\n{\n---\n"); expect(await PZ.checked(row.id)).toMatch(/NOT kept/); }
+    // Four drafts with no word of the owner between them, the kept one included: the owner is told, what was kept stays, and a fifth is not answered.
+    for (let i = 0; i < 2; i++) { write("---\n{\n---\n"); expect(await PZ.checked(row.id)).toMatch(/NOT kept/); }
+    write("---\n{\n---\n");
+    expect(await PZ.checked(row.id)).toMatch(/NOT kept[^]*Tell the owner/);
+    expect(existsSync(draft)).toBe(false);
     write("---\n{\n---\n");
     expect(await PZ.checked(row.id)).toBeUndefined();
     expect(readFileSync(FILE, "utf8")).toContain("No sport.");

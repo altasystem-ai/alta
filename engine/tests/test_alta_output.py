@@ -167,7 +167,7 @@ class Command(unittest.TestCase):
         self.assertEqual(code, 1); self.assertIn("NOT SAVED", out); self.assertIsNone(self.get(self.kept))
         self.put(self.draft, "---\n{\"editions\": {\"morning\": {\"maxPages\": 1}}}\n---\nNo sport.")
         code, out = self.run_("save", "brief")
-        self.assertEqual(code, 0, out); self.assertTrue(out.startswith("SAVED"))
+        self.assertEqual(code, 0, out); self.assertTrue(out.startswith("SAVED")); self.assertRegex(out, r"morning: .*; in \w+, as ")
         self.assertIn("No sport.", self.get(self.kept)); self.assertIsNone(self.get(self.draft))
         self.assertEqual(self.run_("save", "brief", "-", stdin="Only words.")[0], 0)
         self.assertEqual(self.get(self.kept), "Only words.\n")

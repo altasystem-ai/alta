@@ -176,7 +176,7 @@ def show(c, as_json, by_alta):
         if rule["max"]:
             print(f"A section the chart does not have ({rule['max']} at most): {{\"id\", \"title\", \"custom\": {{\"type\", \"ask\"}}}}, type one of {', '.join(rule['types'])}, ask = what it says, in words."
                   "\nWhen it needs exact data (a price, a count), give \"script\": \"<name>\" instead of ask, and write the Python program "
-                  f"{os.path.join(os.path.dirname(c.draft), c.id + '.blocks')}/<name>.py (standard library only, {O.BLOCK_SECONDS} seconds, no password in it). It prints the JSON of its type:")
+                  f"{os.path.join(os.path.dirname(c.draft), c.id + '.blocks')}/<name>.py (standard library only, {O.BLOCK_SECONDS} seconds, no password in it). Its last line is print(json.dumps(...)), with the JSON of its type:")
             for t in rule["types"]:
                 print(f"     {t}: {O.SHAPES[t]}")
         print("Example of a draft:\n" + O.join(example, "Short sentences. No sport."))
@@ -238,7 +238,8 @@ def save(c, draft):
         shutil.rmtree(drafts, ignore_errors=True)
     print("SAVED. From the next time on:")
     for k, e in editions.items():
-        print(f"  {k}: {listed(e)}" + ("" if e["yours"] else " (the chart's defaults)"))
+        more = [r for r in c.output["renderings"] if r not in e["renderings"]]
+        print(f"  {k}: {listed(e)}; in {e['language']}, as {' + '.join(e['renderings'])}" + (f" (not as {', '.join(more)})" if more else "") + ("" if e["yours"] else " (the chart's defaults)"))
     for name, (_, printed) in wanted.items():
         print(f"  tried {name}: {printed}")
     print(f"  words kept: {text}" if text else "  no words kept")
