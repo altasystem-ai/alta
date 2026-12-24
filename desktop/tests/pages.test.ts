@@ -137,6 +137,8 @@ it("opens Charts on #charts: the catalog, a chart's page, its drawer that adds i
   expect(chartsRouteOf("#charts/briefing")).toEqual({ chart: "briefing" });
   expect(chartsRouteOf("#charts/briefing/add")).toEqual({ chart: "briefing", act: "add" });
   expect(chartsRouteOf("#charts/briefing/remove")).toEqual({ chart: "briefing", act: "remove" });
+  expect(chartsRouteOf("#charts/briefing/update")).toEqual({ chart: "briefing", act: "update" });
+  expect(chartsRouteOf(chartsHash({ chart: "desk", act: "update", space: "bakery" }))).toEqual({ chart: "desk", act: "update", space: "bakery" });
   expect(chartsRouteOf("#charts/Bad Id")).toEqual({});
   expect(chartsRouteOf("#charts/briefing/other")).toEqual({});
   // The catalog's tabs: Discover (none), Added, Updates; and the page is Charts.

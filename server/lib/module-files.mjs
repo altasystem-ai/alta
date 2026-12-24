@@ -1,7 +1,9 @@
 // The files the engine runs a module from. The engine installs a module from the modules/ folder next to it (in the Mac
 // app, the copy in ~/alta_system/alta-os), and the module's commands are links into that folder. When the version
 // installed is not the one the app carries (a folder of the owner's, a newer version of the registry, a rollback), its
-// files are laid there before the engine installs it.
+// files are laid there before the engine installs it. An app update writes the copy again with the versions it carries:
+// the files of the versions installed are put back at once (`layInstalled`), so that a chart whose update waits never runs
+// the files of a version nobody agreed to.
 //
 //   <Alta OS>/.alta-copy.json  `laid`: { <id>: { digest, files } }   the modules laid over the carried ones
 //   ~/.local/state/alta/modules/<id>.json   { pending: digest }      a revision whose install step has not run yet:
@@ -14,7 +16,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSy
 import { dirname, join } from "node:path";
 import { ROOT } from "./paths.mjs";
 import { engineRoot, layable, MARKER } from "./alta-os.mjs";
-import { archiveSlot, CHART_ID, release, STATE } from "./charts.mjs";
+import { archiveSlot, CHART_ID, instances, MACHINE, release, STATE } from "./charts.mjs";
 import { catalogFolders } from "./catalog.mjs";
 import { digest, tree } from "./chart-tree.mjs";
 import { releaseChart, releaseFolder } from "./release-folder.mjs";
@@ -91,6 +93,21 @@ function lay(id, folder) {
 export function layModules(ids) {
   if (!layable()) return [];
   return [...withRequired(ids)].filter(([id, folder]) => lay(id, folder)).map(([id]) => id);
+}
+
+/**
+ * When the app starts: the engine's folder holds the files of each module at the version installed. Another version the
+ * app carries comes with the chart's own update. A release whose files are not kept as recorded is left as it is, and so
+ * is one whose install step has not run yet (that step lays its files). Returns the modules laid.
+ */
+export function layInstalled() {
+  if (!layable()) return [];
+  return instances().filter(x => x.scope === MACHINE).map(x => x.id).filter(id => {
+    const r = release(id), ships = readJson(join(carried(id), "chart.json"));
+    if (!r || !ships || r.version === ships.version || r.removing || installPending(id) || heldDigest(id) === r.digest) return false;
+    const folder = releaseFolder(r);
+    return !!folder && digest(folder) === r.digest && lay(id, folder);
+  });
 }
 
 const pendingFile = id => join(STATE(), "modules", `${id}.json`);

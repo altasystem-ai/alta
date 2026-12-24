@@ -644,6 +644,7 @@
 @custom-variant aui-part-undo (& [data-part="undo"]);
 @custom-variant aui-part-unread (& [data-part="unread"]);
 @custom-variant aui-part-update (& [data-part="update"]);
+@custom-variant aui-part-update-now (& [data-part="update-now"]);
 @custom-variant aui-part-use-side (& [data-part="use-side"]);
 @custom-variant aui-part-used (& [data-part="used"]);
 @custom-variant aui-part-user (& [data-part="user"]);

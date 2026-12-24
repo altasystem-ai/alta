@@ -28,12 +28,14 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 | `data-health` | `row-words` | `healthy`, `progressing`, `degraded`, `missing`, `unknown` |
 | `data-section` | `section` | `settings`, `comes-with`, `lately`, `version` |
 | `data-kind` | `late` | `install`, `upgrade`, `change`, `rollback`, `repair` |
+| `data-update` | `row` | `due`, `asks`, `pinned` |
 
 ## Événements
 
 Émis sur l'élément, ils remontent. À écouter avec `addEventListener`.
 
 - <span id="event-alta-chart-change"></span>`alta-chart-change`
+- <span id="event-alta-chart-update"></span>`alta-chart-update`
 - <span id="event-alta-chart-updates"></span>`alta-chart-updates`
 - <span id="event-alta-chart-remove"></span>`alta-chart-remove`
 
@@ -41,7 +43,7 @@ Sur l'élément, ou sur une partie (`partie: attribut`). Une liste de valeurs es
 
 Chaque nœud stylable, en `[data-part="…"]`.
 
-`head` · `tile` · `head-words` · `title` · `state` · `summary` · `columns` · `column` · `section` · `section-title` · `rows` · `group` · `group-title` · `row` · `row-label` · `row-value` · `row-words` · `change` · `switch` · `none` · `lately` · `late` · `late-icon` · `late-words` · `late-what` · `late-at` · `remove`
+`head` · `tile` · `head-words` · `title` · `state` · `summary` · `columns` · `column` · `section` · `section-title` · `rows` · `group` · `group-title` · `row` · `row-label` · `row-value` · `row-words` · `change` · `update-now` · `switch` · `none` · `lately` · `late` · `late-icon` · `late-words` · `late-what` · `late-at` · `remove`
 
 ## Le styliser
 

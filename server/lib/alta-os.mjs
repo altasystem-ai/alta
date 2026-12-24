@@ -11,7 +11,7 @@
 // refreshed file by file (nothing is deleted: the engine may have written next to its files).
 
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { accessSync, constants, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { PACKAGED } from "./args.mjs";
 import { HOSTED } from "./mode.mjs";
@@ -124,6 +124,40 @@ export function ensureAltaOs({ root = ROOT, dir = altaOsDir(), now = () => new D
   mark(engine, files);
   rmSync(old, { force: true });
   return { dir, state };
+}
+
+/**
+ * The commands of the engine in the copy `dir`, as engine/lib/alta_owner.py `linked_files` lists them: the executable
+ * files of engine/{agents,scripts,tools}/<folder>/, engine/views/ and agents/<id>/. Sorted; of two files with one name,
+ * the first is the command.
+ */
+export function engineCommands(dir) {
+  const list = d => { try { return readdirSync(join(dir, d)).filter(n => !n.startsWith(".")).map(n => join(d, n)); } catch { return []; } };
+  const runs = p => { try { if (!statSync(join(dir, p)).isFile()) return false; accessSync(join(dir, p), constants.X_OK); return true; } catch { return false; } };
+  const files = [...["engine/agents", "engine/scripts", "engine/tools", "agents"].flatMap(d => list(d).flatMap(list)), ...list("engine/views")];
+  const out = new Map();
+  for (const f of files.filter(runs).sort()) if (!out.has(basename(f))) out.set(basename(f), f);
+  return [...out.values()];
+}
+
+/**
+ * The commands a newer engine brings, linked into ~/.local/bin as its install does (engine/scripts/install/
+ * alta-engine-link): an update of the app refreshes the copy and runs no install step, and the automations call these
+ * commands by name. Only on a machine whose engine is installed (`alta-step` is linked to the copy); a missing link, or
+ * one to nothing, is made; an entry that leads elsewhere is never replaced. Returns the names linked.
+ */
+export function linkCommands({ dir = altaOsDir(), home = HOME } = {}) {
+  if (SANDBOX) { try { assertSandbox({ home }); } catch { return []; } }
+  else if (process.env.VITEST) return [];   // a test without the sandbox never writes a home
+  const bin = join(home, ".local", "bin"), step = join(dir, "engine", "scripts", "install", "alta-step");
+  if (!existsSync(step) || real(join(bin, "alta-step")) !== real(step)) return [];
+  const linked = [];
+  for (const rel of engineCommands(dir)) {
+    const link = join(bin, basename(rel));
+    if (existsSync(link)) continue;
+    try { rmSync(link, { force: true }); symlinkSync(join(dir, rel), link); linked.push(basename(rel)); } catch { /* best effort: only what changed is reported */ }
+  }
+  return linked;
 }
 
 const withHome = (p, home) => (p === "~" ? home : p.startsWith("~/") ? join(home, p.slice(2)) : p);

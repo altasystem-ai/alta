@@ -428,7 +428,7 @@ export const MANIFEST: ComponentEntry[] = [
       "section:section": ["suggested"], "mac:chart": [], "mac-word:health": ["healthy", "progressing", "degraded", "missing", "unknown"],
       "hero:chart": [], "tile:size": ["large"], "filter:category": ["assistant", "writing", "research", "media", "home", "work", "developer", "system"],
       "card:chart": [], "card:soon": [""], "card:off": [""], "line:line": ["off", "signins", "size", "service", "local"],
-      tab: ["discover", "added", "updates"], "tab:tab": ["discover", "added", "updates"], "chip:connected": [""], "update:update": ["due", "pinned"],
+      tab: ["discover", "added", "updates"], "tab:tab": ["discover", "added", "updates"], "chip:connected": [""], "update:update": ["due", "asks", "pinned"],
     },
     events: ["alta-chart-add", "alta-chart-open", "alta-chart-system", "alta-chart-filter"],
     parts: [
@@ -459,11 +459,12 @@ export const MANIFEST: ComponentEntry[] = [
     data: {
       "state:health": ["healthy", "progressing", "degraded", "missing", "unknown"], "row-words:health": ["healthy", "progressing", "degraded", "missing", "unknown"],
       "section:section": ["settings", "comes-with", "lately", "version"], "late:kind": ["install", "upgrade", "change", "rollback", "repair"],
+      "row:update": ["due", "asks", "pinned"],
     },
-    events: ["alta-chart-change", "alta-chart-updates", "alta-chart-remove"],
+    events: ["alta-chart-change", "alta-chart-update", "alta-chart-updates", "alta-chart-remove"],
     parts: [
       "head", "tile", "head-words", "title", "state", "summary", "columns", "column", "section", "section-title", "rows", "group", "group-title", "row", "row-label", "row-value",
-      "row-words", "change", "switch", "none", "lately", "late", "late-icon", "late-words", "late-what", "late-at", "remove",
+      "row-words", "change", "update-now", "switch", "none", "lately", "late", "late-icon", "late-words", "late-what", "late-at", "remove",
     ],
     strings: ["charts."],
     files: ["src/elements/chart-detail.ts", "src/elements/charts-common.ts", "styles/components/charts.css"],

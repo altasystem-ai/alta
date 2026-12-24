@@ -40,7 +40,7 @@ import { noteBlockAnswer } from "./decisions/store.mjs";
 import { channelSender, ownerLang, ownerZone } from "./charts/tell.mjs";
 import { setDocumentWriter, threads } from "./threads/index.mjs";
 import { findControlUi, warm } from "./game.mjs";
-import { ensureAltaOs, repointToCopy } from "./lib/alta-os.mjs";
+import { ensureAltaOs, linkCommands, repointToCopy } from "./lib/alta-os.mjs";
 import { setShell } from "./lib/sysdialog.mjs";
 import { tellShell } from "./charts/going.mjs";
 import { startUpdates } from "./lib/updater.mjs";
@@ -123,6 +123,13 @@ if (main) {
       console.log(`Alta OS: ${a.dir.replace(HOME, "~")} (${a.state})`);
       // A link of ~/.local/bin or the `engine` of system.toml that still names the app itself: pointed at the copy.
       if (a.state !== "none" && !DEMO) for (const c of repointToCopy({ dir: a.dir })) console.log(`Alta OS: ${c} (was inside the app)`);
+      if (a.state !== "none" && !DEMO) {
+        const linked = linkCommands({ dir: a.dir });
+        if (linked.length) console.log(`Alta OS: ${linked.length} command(s) of the engine linked in ~/.local/bin: ${linked.join(", ")}`);
+        // The files of a module are those of the version installed, until its own update installs the one the app carries.
+        const laid = (await import("./lib/module-files.mjs")).layInstalled();
+        if (laid.length) console.log(`Alta OS: ${laid.join(", ")}: the files of the version installed, not the app's`);
+      }
     } catch (e) { console.error(`Alta OS could not be copied: ${e.message}`); }
   }
 }
