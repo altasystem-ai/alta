@@ -18,6 +18,9 @@ type Health = "healthy" | "progressing" | "degraded" | "missing" | "unknown";
 /** Where a connection stands: in use on this machine, offered here, or announced. */
 export const CONNECTION_STATUSES = ["connected", "available", "soon"] as const;
 export type ConnectionStatus = (typeof CONNECTION_STATUSES)[number];
+/** What a person still does before a channel is in use: the bot answers its service, nobody is paired on it yet. */
+export const CONNECTION_WAITS = ["pairing"] as const;
+export type ConnectionWait = (typeof CONNECTION_WAITS)[number];
 /** Who set a connection up when it is not a chart: the owner by hand, or the first setup (the system chart). */
 export const CONNECTION_FROM = ["owner", "setup"] as const;
 /**
@@ -40,6 +43,8 @@ export interface SystemConnection {
   /** What it can be used for, and what it is used for on this machine (`uses` within `can`). */
   directions: { can: Direction[]; uses: Direction[] };
   status: ConnectionStatus;
+  /** A channel whose bot answers and that waits for a person (CONNECTION_WAITS). Never with a health that is healthy. */
+  waits?: ConnectionWait;
   /** Connected only: the worst health of what it serves (its connection objects, or the connector's release). */
   health?: Health;
   reason?: string;
@@ -110,6 +115,8 @@ export interface ConnInput {
   carries?: (p: Provider) => boolean;
   /** Is this account's sign-in in place on the machine, or this channel's account held by it (its proof as last read, RFC 0038 §5)? Absent: none is. */
   signedIn?: (providerId: string) => boolean;
+  /** Does this channel's bot answer while nobody is paired on it yet, as last read (`channelToPair`)? Absent: none does. */
+  toPair?: (providerId: string) => boolean;
   /** An account's logins in their order (RFC 0039 §1, `accountsOf`). Absent, or no login: none listed. */
   accounts?: (providerId: string) => Account[] | undefined;
 }
@@ -132,6 +139,7 @@ const STATUS_ORDER: Record<ConnectionStatus, number> = { connected: 0, available
  *   objects bound to it;
  * - an account bound by none whose sign-in is in place (`signedIn`), or a channel bound by none whose account the
  *   machine holds: `connected`, set up by the `owner`, used by none;
+ * - a channel whose bot answers with nobody paired on it yet says what it `waits` for, bound or not;
  * - a provider of the table bound by none: `available`, when this machine can take it (`carries`): an account to
  *   connect, a part of the machine to use (System › Machine);
  * - a provider a connector chart puts on the machine (its row's `chart`) is that chart's row, never one of its own;
@@ -168,19 +176,20 @@ export function connectionRows(input: ConnInput): SystemConnection[] {
     // An account's logins, once it is connected (RFC 0039 §1).
     const logins = kind === "account" ? input.accounts?.(p.id) : undefined;
     const acc = logins?.length ? { accounts: logins } : {};
+    const waits = kind === "channel" && input.toPair?.(p.id) ? { waits: "pairing" as const } : {};
     if (bound.length) {
       const objs = bound.flatMap(r => Object.entries(r.bindings ?? {}).filter(([, v]) => v === p.id).map(([n]) => r.needs?.[n]).filter((x): x is { health: Health; reason?: string } => !!x));
       const w = worst(objs);
       const from = bound.some(r => r.system) ? "setup" : byOwner ? "owner" : [...bound].sort((a, b) => (a.chart < b.chart ? -1 : 1))[0].chart;
       out.push({ ...base, directions: { can: [], uses: [] }, status: "connected",
-        ...(w ? { health: w.health, ...(w.reason ? { reason: w.reason } : {}) } : {}), from, usedBy: [...new Set(bound.map(ref))].sort(), ...acc });
+        ...(w ? { health: w.health, ...(w.reason ? { reason: w.reason } : {}) } : {}), from, usedBy: [...new Set(bound.map(ref))].sort(), ...acc, ...(w?.health === "healthy" ? {} : waits) });
     } else if ((kind === "account" || kind === "channel") && (input.signedIn?.(p.id) || !!logins?.length)) {
       // Signed in from System, used by no chart yet (RFC 0038 §5); an account the runtime holds logins of (RFC 0039
       // §1), whatever a proof of Alta says; a channel the machine holds that no agent talks on.
       out.push({ ...base, directions: { can: [], uses: [] }, status: "connected", from: "owner", usedBy: [], ...acc });
     } else if (!input.carries || input.carries(p)) {
       // Not used yet: an account to connect, a part of the machine to choose (System › Machine).
-      out.push({ ...base, directions: { can: [], uses: [] }, status: "available", usedBy: [] });
+      out.push({ ...base, directions: { can: [], uses: [] }, status: "available", usedBy: [], ...waits });
     }
   }
   // ---- connector charts: installed, then the catalog's others. A chart that puts a provider of the table on the
@@ -249,7 +258,7 @@ export function setupState({ parts, doneAt, going = false, now }: { parts: reado
 // ---------------------------------------------------------------- problems
 
 export interface ConnProblem { rule: "system.connection" | "system.setup" | "system.key" | "system.status"; field: string; msg: string }
-const CONN_KEYS = ["id", "kind", "provider", "chart", "title", "directions", "status", "health", "reason", "from", "usedBy", "space", "detail", "signins", "accounts"] as const;
+const CONN_KEYS = ["id", "kind", "provider", "chart", "title", "directions", "status", "waits", "health", "reason", "from", "usedBy", "space", "detail", "signins", "accounts"] as const;
 const SETUP_KEYS = ["done", "at", "steps", "left", "behind"] as const;
 const isDate = (x: unknown) => typeof x === "string" && /^\d{4}-\d{2}-\d{2}T/.test(x) && !Number.isNaN(Date.parse(x));
 /** A detail that would carry what the document never holds: an address, an e-mail, a link, a token-like word. */
@@ -313,6 +322,10 @@ export function connectionsProblems(list: unknown, ctx: { spaces: ReadonlySet<st
     if (!(CONNECTION_STATUSES as readonly unknown[]).includes(c.status)) say("system.status", `${at}.status`, CONNECTION_STATUSES.join(", "));
     if (c.status === "soon" && !id.startsWith("chart/")) say("system.connection", `${at}.status`, "only a connector chart is announced");
     const connected = c.status === "connected";
+    if (c.waits !== undefined) {
+      if (!(CONNECTION_WAITS as readonly unknown[]).includes(c.waits)) say("system.status", `${at}.waits`, CONNECTION_WAITS.join(", "));
+      if (c.kind !== "channel" || c.status === "soon" || c.health === "healthy") say("system.connection", `${at}.waits`, "only a channel not in use yet waits for a person");
+    }
     if (c.health !== undefined) {
       if (!ctx.healths.includes(c.health as string)) say("system.status", `${at}.health`, ctx.healths.join(", "));
       if (!connected) say("system.connection", `${at}.health`, "only a connected connection has a health");

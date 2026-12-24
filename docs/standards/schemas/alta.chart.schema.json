@@ -607,6 +607,279 @@
       "maxItems": 32,
       "description": "The events it says, 1 to 32: names and facts, never content. A flow may start on one (`on`)."
     },
+    "personalize": {
+      "type": "object",
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note for people; ignored and never shown."
+        },
+        "about": {
+          "type": "string",
+          "pattern": "^[^/].*\\.md$",
+          "description": "A `.md` file of the chart, 4,000 characters at most, in English: what the chart does by default, what the agent should learn (no fixed question), and what it may offer to try."
+        },
+        "agent": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The agent of the chart that holds the conversation; its tools allow `fs.read` and `fs.write`. Absent: the machine's main agent."
+        }
+      },
+      "required": [
+        "about"
+      ],
+      "additionalProperties": false,
+      "description": "What an agent settles with the owner in a conversation once the chart is installed. What they want is checked and kept in one file, the chart's preferences, which its automations follow each time they run."
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note for people; ignored and never shown."
+        },
+        "renderings": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "page",
+              "message",
+              "speech"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "What it can be made as: a printed `page` (PDF), a `message`, a `speech` (the text to say aloud)."
+        },
+        "page": {
+          "type": "object",
+          "properties": {
+            "$comment": {
+              "type": "string",
+              "description": "A note for people; ignored and never shown."
+            },
+            "size": {
+              "enum": [
+                "A4",
+                "A5",
+                "Letter"
+              ],
+              "description": "The paper."
+            },
+            "maxPages": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "description": "The most pages. The owner may ask for fewer."
+            },
+            "theme": {
+              "type": "string",
+              "pattern": "^[^/].*\\.css$",
+              "description": "A `.css` file of the chart, put after Alta's own style. It loads nothing: a picture or a font is in it (`data:`)."
+            },
+            "density": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "comfortable",
+                  "dense"
+                ]
+              },
+              "minItems": 1,
+              "uniqueItems": true,
+              "description": "The densities offered, the default first (absent: `comfortable`)."
+            }
+          },
+          "required": [
+            "size",
+            "maxPages"
+          ],
+          "additionalProperties": false,
+          "description": "The page, when `page` is a rendering."
+        },
+        "sections": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]{0,31}$"
+          },
+          "minProperties": 1,
+          "maxProperties": 24,
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "$comment": {
+                "type": "string",
+                "description": "A note for people; ignored and never shown."
+              },
+              "type": {
+                "enum": [
+                  "text",
+                  "callout",
+                  "list",
+                  "checklist",
+                  "timeline",
+                  "facts",
+                  "lines"
+                ],
+                "description": "The block: `text` (paragraphs), `callout` (a framed sentence), `list`, `checklist` (boxes to tick), `timeline` (a time and a text), `facts` (a label and a value), `lines` (a question and a line to write on)."
+              },
+              "title": {
+                "$ref": "#/$defs/text2",
+                "description": "Its title, in English and French: { \"en\": …, \"fr\": … }."
+              },
+              "ask": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 400,
+                "description": "What to write there, for the model, in English."
+              },
+              "max": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30,
+                "description": "The most items (default 8), for a type that holds items."
+              },
+              "maxChars": {
+                "type": "integer",
+                "minimum": 20,
+                "maximum": 6000,
+                "description": "The most characters (default 1200), for `text` and `callout`."
+              }
+            },
+            "required": [
+              "type",
+              "title"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The sections it can hold, 1 to 24, by id."
+        },
+        "editions": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]{0,31}$"
+          },
+          "minProperties": 1,
+          "maxProperties": 8,
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "$comment": {
+                "type": "string",
+                "description": "A note for people; ignored and never shown."
+              },
+              "title": {
+                "$ref": "#/$defs/text2",
+                "description": "Its title, in English and French: { \"en\": …, \"fr\": … }."
+              },
+              "sections": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "uniqueItems": true,
+                "description": "Its sections by default, in order."
+              },
+              "required": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "uniqueItems": true,
+                "description": "Those the owner cannot leave out."
+              },
+              "renderings": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "page",
+                    "message",
+                    "speech"
+                  ]
+                },
+                "minItems": 1,
+                "uniqueItems": true,
+                "description": "What this edition is made as by default (absent: all of them)."
+              }
+            },
+            "required": [
+              "title",
+              "sections"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The versions it makes, 1 to 8, by id (`morning`, `evening`)."
+        },
+        "cut": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "The sections that lose items when the page is too long, the first one first. A section not listed is never cut."
+        },
+        "custom": {
+          "type": "object",
+          "properties": {
+            "$comment": {
+              "type": "string",
+              "description": "A note for people; ignored and never shown."
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 8,
+              "description": "How many; 0: none."
+            },
+            "types": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "text",
+                  "callout",
+                  "list",
+                  "checklist",
+                  "timeline",
+                  "facts",
+                  "lines"
+                ]
+              },
+              "minItems": 1,
+              "uniqueItems": true,
+              "description": "Of which types (absent: all)."
+            },
+            "maxItems": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30,
+              "description": "The most items of each (default 8)."
+            }
+          },
+          "additionalProperties": false,
+          "description": "The sections of the owner's own, which their agent adds. Absent: 3, of any type."
+        },
+        "renamed": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]{0,31}$"
+          },
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The old id of a section, and its id now, so that what the owner chose follows."
+        }
+      },
+      "required": [
+        "renderings",
+        "sections",
+        "editions"
+      ],
+      "additionalProperties": false,
+      "description": "What it makes (a brief, a digest, a report): named sections, each of a block type of Alta's. A model fills them with data; Alta checks, lays out, counts the pages and cuts. A chart that sends a plain message does not need it."
+    },
     "knowledge": {
       "type": "object",
       "properties": {
@@ -2574,6 +2847,11 @@
         "message": {
           "type": "string",
           "description": "The message file: automations/<key>.message.md."
+        },
+        "edition": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,31}$",
+          "description": "The edition of the chart's `output` it makes: its message then says nothing of the layout."
         },
         "spends": {
           "enum": [

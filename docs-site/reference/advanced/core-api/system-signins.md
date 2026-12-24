@@ -189,6 +189,14 @@ Does the machine hold this channel's account, as last read (the sign-in that con
 function channelHeld(providerId: string, readings: Readonly<Record<string, SigninReading>>): boolean
 ```
 
+### `channelToPair` <Badge type="info" text="function" />
+
+Does this channel's bot answer while its pairing, as last read, is still to do? (A pairing not read: no.)
+
+```ts
+function channelToPair(providerId: string, readings: Readonly<Record<string, SigninReading>>): boolean
+```
+
 ### `accountSignedIn` <Badge type="info" text="function" />
 
 Is every sign-in of this account in place, as last read? (None read: no.)

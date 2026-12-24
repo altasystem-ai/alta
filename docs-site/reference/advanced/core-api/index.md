@@ -27,8 +27,10 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/listing.ts`](./charts-listing) | 6 | What a catalog shows of a chart before it is added (RFC 0019): |
 | [`core/charts/mcp.ts`](./charts-mcp) | 41 | The MCP servers of a chart (docs/standards/alta-chart-0.1.md §10a): |
 | [`core/charts/needs.ts`](./charts-needs) | 66 | Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): |
+| [`core/charts/output.ts`](./charts-output) | 17 | What a chart makes (`output`, docs/standards/alta-chart-0.1.md §9b, RFC 0057): |
 | [`core/charts/owner-channel.ts`](./charts-owner-channel) | 1 | Who may write to the owner (RFC 0022 §5, `chart.owner-channel`): |
 | [`core/charts/owners.ts`](./charts-owners) | 15 | What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "One owner per object"): |
+| [`core/charts/personalize.ts`](./charts-personalize) | 12 | The personalisation of a chart (`personalize`, docs/standards/alta-chart-0.1.md §9a, RFC 0056). |
 | [`core/charts/plan-ids.ts`](./charts-plan-ids) | 1 | The ids of the steps an install plan generates (core/charts/plan.ts). |
 | [`core/charts/plan-uid.ts`](./charts-plan-uid) | 3 | The uid of an instance's generated plan sections (alta-onboarding-0.3, "A chart's install"; RFC 0020 §3): |
 | [`core/charts/plan.ts`](./charts-plan) | 28 |  |
@@ -48,7 +50,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/flows/engine.ts`](./flows-engine) | 6 | alta.flow-engine/0.1: |
 | [`core/flows/flow.ts`](./flows-flow) | 61 | alta.flow/0.1: |
 | [`core/flows/pick.ts`](./flows-pick) | 17 | A pick (alta-flow-0.1 §5.4): |
-| [`core/flows/run.ts`](./flows-run) | 45 | The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): |
+| [`core/flows/run.ts`](./flows-run) | 47 | The run of a flow (alta.run/0.1, docs/standards/alta-flow-0.1.md §6): |
 | [`core/install/alta-os.ts`](./install-alta-os) | 15 | The contract of the single Alta OS install script (`alta.install/0.1`), shared by the Mac (native, no Docker) and the cloud image (its Dockerfile runs the same script): |
 | [`core/knowledge/document.ts`](./knowledge-document) | 26 | alta.document/0.1: |
 | [`core/knowledge/index.ts`](./knowledge-index) | 9 | The index of a space's documents (docs/standards/alta-knowledge-0.1.md §2, §5): |
@@ -78,6 +80,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/runtimes/runtime.ts`](./runtimes-runtime) | 16 | The runtime and its adapter (alta.runtime/0.1, docs/standards/alta-runtime-0.1.md): |
 | [`core/runtimes/select.ts`](./runtimes-select) | 7 | Which runtime a chart is installed on (alta-runtime §5.1): |
 | [`core/runtimes/tools.ts`](./runtimes-tools) | 21 | The Alta tools (alta-runtime §6): |
+| [`core/sessions/goal.ts`](./sessions-goal) | 7 | A conversation the engine opens with an agent, for a purpose: |
 | [`core/sessions/session.ts`](./sessions-session) | 50 | Sessions (RFC "Sessions": |
 | [`core/skills/store.ts`](./skills-store) | 20 | The skills made on this machine (docs/standards/alta-skill-0.1.md, RFC 0025): |
 | [`core/skills/view.ts`](./skills-view) | 4 | The skills made on this machine as one space sees them (docs/standards/alta-skill-0.1.md §5): |
@@ -87,10 +90,10 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/steps/step.ts`](./steps-step) | 28 | Steps, what a chart's install plan, or any file that holds steps, asks of the owner, one at a time. |
 | [`core/steps/text.ts`](./steps-text) | 3 | The words of a step, a check or a chart, in the reader's language. |
 | [`core/system/accounts.ts`](./system-accounts) | 18 | The accounts of a provider (RFC 0039 §1, alta-system-1 §3b): |
-| [`core/system/connections.ts`](./system-connections) | 21 | The connections of a machine and its first setup, in alta.system/1 (docs/standards/alta-system-1.md §3b and §3c, RFC 0031 §4 and §5). |
+| [`core/system/connections.ts`](./system-connections) | 23 | The connections of a machine and its first setup, in alta.system/1 (docs/standards/alta-system-1.md §3b and §3c, RFC 0031 §4 and §5). |
 | [`core/system/defaults.ts`](./system-defaults) | 16 | The machine's default provider of each kind of account, in alta.system/1 (docs/standards/alta-system-1.md §3d, RFC 0031 §6): |
 | [`core/system/document.ts`](./system-document) | 80 | The state document of a machine, alta.system/1 (RFC 0004 §2 and §4): |
-| [`core/system/signins.ts`](./system-signins) | 22 | The sign-ins of a machine's connections (RFC 0038 §3, docs/standards/alta-system-1.md §3b): |
+| [`core/system/signins.ts`](./system-signins) | 23 | The sign-ins of a machine's connections (RFC 0038 §3, docs/standards/alta-system-1.md §3b): |
 | [`core/system/sync.ts`](./system-sync) | 10 | The sync axis of alta.system/1 (RFC 0004 §2, "Sync: |
 | [`core/system/titles.ts`](./system-titles) | 13 | Words, not ids (RFC 0004 §7): |
 | [`core/system/todo.ts`](./system-todo) | 8 | `todo` of the state document alta.system/1 (RFC 0004 §6, docs/standards/alta-system-1.md §6): |

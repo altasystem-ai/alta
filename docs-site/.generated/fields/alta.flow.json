@@ -820,7 +820,8 @@
      "depth": 1,
      "type": "true",
      "required": false,
-     "description": "A review: `true` lets the owner give a standing agreement that answers it yes, within limits. Never on a review whose run goes on into a paid service before the next person."
+     "description": "A review: `true` lets the owner give a standing agreement that answers it yes, within limits. Never on a review whose run goes on into a paid service before the next person.",
+     "when": "when `partial` is `true`"
     },
     {
      "name": "steps.to",
@@ -898,6 +899,15 @@
       "given",
       "absent"
      ]
+    },
+    {
+     "name": "steps.partial",
+     "anchor": "flow-steps-partial",
+     "depth": 1,
+     "type": "true",
+     "required": false,
+     "description": "A step that joins items (no `each`, right after a step that has one): `true` lets it go on without the items whose steps failed for good. One item at least must be done.",
+     "when": "when `agreeable` is `true`"
     },
     {
      "name": "steps.reads",

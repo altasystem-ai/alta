@@ -3,6 +3,7 @@
 // (`external.services`), what it takes of the machine (`resources`), and, on this machine, why it cannot be added. Pure:
 // the server gives each row of GET /api/charts these fields, an interface draws them.
 
+import { personalizeOf } from "./personalize";
 import type { Text } from "../steps/text";
 import { supports, type Host, type Support } from "../platform/platform";
 import { missing, shortText, type Resources } from "../platform/resources";
@@ -29,6 +30,8 @@ export interface ChartListing {
   /** The icon's file in the chart folder (served by GET /api/charts/file). */
   icon?: string;
   previews: ListedPreview[];
+  /** Once installed, an agent settles in a conversation what the owner wants from it (RFC 0056). */
+  personalized?: true;
   resources?: Resources;
   /** What its parts download is on this machine already (`parts[].downloads`, RFC 0060): the server says it. */
   downloaded?: true;
@@ -174,7 +177,7 @@ export function listingOf(c: unknown, host?: Host, setup: Setup = {}, more: { ch
     status, listed: !connects && (categories.length > 0 || status === "soon"), categories, ...(connects ? { connects } : {}),
     uses: usesOf(o, { host, setup, ...more }),
     ...(isText(o.why) ? { why: o.why } : {}), ...(typeof o.icon === "string" ? { icon: o.icon } : {}),
-    previews, ...(resources ? { resources } : {}), comesWith, ...(o.kind === "bundle" ? { pack: comesWith.length } : {}), signins, services, ...(byMain.length ? { main: true as const } : {}), ...(groups ? { groups } : {}), ...(off ? { off } : {}),
+    previews, ...(personalizeOf(o) ? { personalized: true as const } : {}), ...(resources ? { resources } : {}), comesWith, ...(o.kind === "bundle" ? { pack: comesWith.length } : {}), signins, services, ...(byMain.length ? { main: true as const } : {}), ...(groups ? { groups } : {}), ...(off ? { off } : {}),
   };
 }
 

@@ -299,6 +299,8 @@ interface PlanConsent {
   knowledge: { en: string[]; fr: string[] };
   /** Per agent that declares threads: whom it may ask, who may ask it, the work it takes (RFC 0023 §9). */
   threads: { en: string[]; fr: string[] };
+  /** The conversation opened once it is installed (RFC 0056); empty when the chart declares none. */
+  personalize: { en: string[]; fr: string[] };
 }
 ```
 

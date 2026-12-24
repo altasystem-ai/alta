@@ -28,6 +28,20 @@ const CONNECTION_STATUSES = ["connected", "available", "soon"] as const
 type ConnectionStatus = (typeof CONNECTION_STATUSES)[number];
 ```
 
+### `CONNECTION_WAITS` <Badge type="info" text="const" />
+
+What a person still does before a channel is in use: the bot answers its service, nobody is paired on it yet.
+
+```ts
+const CONNECTION_WAITS = ["pairing"] as const
+```
+
+### `ConnectionWait` <Badge type="info" text="type" />
+
+```ts
+type ConnectionWait = (typeof CONNECTION_WAITS)[number];
+```
+
 ### `CONNECTION_FROM` <Badge type="info" text="const" />
 
 Who set a connection up when it is not a chart: the owner by hand, or the first setup (the system chart).
@@ -73,6 +87,8 @@ interface SystemConnection {
   /** What it can be used for, and what it is used for on this machine (`uses` within `can`). */
   directions: { can: Direction[]; uses: Direction[] };
   status: ConnectionStatus;
+  /** A channel whose bot answers and that waits for a person (CONNECTION_WAITS). Never with a health that is healthy. */
+  waits?: ConnectionWait;
   /** Connected only: the worst health of what it serves (its connection objects, or the connector's release). */
   health?: Health;
   reason?: string;
@@ -168,6 +184,8 @@ interface ConnInput {
   carries?: (p: Provider) => boolean;
   /** Is this account's sign-in in place on the machine, or this channel's account held by it (its proof as last read, RFC 0038 §5)? Absent: none is. */
   signedIn?: (providerId: string) => boolean;
+  /** Does this channel's bot answer while nobody is paired on it yet, as last read (`channelToPair`)? Absent: none does. */
+  toPair?: (providerId: string) => boolean;
   /** An account's logins in their order (RFC 0039 §1, `accountsOf`). Absent, or no login: none listed. */
   accounts?: (providerId: string) => Account[] | undefined;
 }
@@ -184,6 +202,7 @@ connected first, then the available, then those to come; providers in the table'
   objects bound to it;
 - an account bound by none whose sign-in is in place (`signedIn`), or a channel bound by none whose account the
   machine holds: `connected`, set up by the `owner`, used by none;
+- a channel whose bot answers with nobody paired on it yet says what it `waits` for, bound or not;
 - a provider of the table bound by none: `available`, when this machine can take it (`carries`): an account to
   connect, a part of the machine to use (System › Machine);
 - a provider a connector chart puts on the machine (its row's `chart`) is that chart's row, never one of its own;

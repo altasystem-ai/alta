@@ -196,6 +196,34 @@ export function claudeEnv(from = process.env) {
   return Object.fromEntries(Object.entries(from).filter(([k, v]) => v !== undefined && keep(k)));
 }
 
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+/**
+ * When Claude Code says its account is at a limit ("You've hit your 5-hour limit · resets 5:10pm (Asia/Bangkok)", with a
+ * day for a weekly one): the time it ends (ISO, one minute later), in half an hour when that cannot be read; null when it
+ * says something else.
+ */
+export function limitEnd(said, now = Date.now()) {
+  const text = String(said ?? "").slice(0, 2000);
+  if (!/\b(hit|reached) your [^\n]{0,40}limit\b|\busage limit reached\b/i.test(text)) return null;
+  const at = ms => new Date(ms).toISOString();
+  const later = at(now + 30 * 60_000);
+  const m = /resets\s+(?:([a-z]{3})[a-z]*\s+(\d{1,2}),?\s+(?:at\s+)?)?(\d{1,2})(?::(\d\d))?\s*([ap]m)?\s*(?:\(([A-Za-z_+\-/0-9]+)\))?/i.exec(text);
+  if (!m) return later;
+  let here;
+  try {
+    here = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: m[6], hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" })
+      .formatToParts(now).map(p => [p.type, Number(p.value)]));
+  } catch { return later; }
+  const hour = m[5] ? Number(m[3]) % 12 + (/pm/i.test(m[5]) ? 12 : 0) : Number(m[3]);
+  const month = m[1] ? MONTHS.indexOf(m[1].toLowerCase()) : here.month - 1;
+  if (month < 0 || hour > 23) return later;
+  const clock = Date.UTC(here.year, here.month - 1, here.day, here.hour, here.minute);
+  let end = Date.UTC(here.year, month, m[1] ? Number(m[2]) : here.day, hour, Number(m[4] ?? 0));
+  if (end < clock) end = m[1] ? Date.UTC(here.year + 1, month, Number(m[2]), hour, Number(m[4] ?? 0)) : clock - end < 5 * 60_000 ? clock : end + 86_400_000;
+  const wait = end - clock;
+  return wait > 8 * 86_400_000 ? later : at(now + wait + 60_000);
+}
+
 /**
  * An agent step. `via` says how the agent is reached:
  * - "runtime": the bound runtime's verb `send` (alta-runtime §3), as a mission is sent, whatever the adapter;
@@ -222,13 +250,14 @@ export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime",
       const tools = [...new Set((step.tools ?? ["fs.read", "fs.write"]).flatMap(t => CLAUDE_TOOLS[t] ?? []))];
       // Only the step's tools exist (--tools), allowed without a prompt (--allowedTools); the file tools stay in the
       // run's folder and no settings, MCP server or hook of the machine's Claude Code is loaded (--restricted,
-      // --strict-mcp-config): an agent does what its step says, the same on every machine.
+      // --strict-mcp-config): an agent does what its step says, the same on every machine. Its session is not kept
+      // (--no-session-persistence): what it read stays in the run's folder.
       const argv = [process.env.ALTA_FLOW_CLAUDE ?? "claude", "-p", "--output-format", "text", "--add-dir", input.dir,
-        "--restricted", "--strict-mcp-config", "--tools", tools.join(","),
+        "--restricted", "--strict-mcp-config", "--no-session-persistence", "--tools", tools.join(","),
         ...(who.model ? ["--model", who.model] : []), ...(tools.length ? ["--allowedTools", tools.join(",")] : [])];
       log = logFile(input.dir, input, "agent");
       const c = await runChild(argv, { cwd: input.dir, env: claudeEnv(), stdin: who.preamble + text, timeoutMs, log, signal });
-      r = c.code === 0 ? { ok: true, reply: c.out } : { ok: false, error: tail(c.err) || "claude did not answer" };
+      r = c.code === 0 ? { ok: true, reply: c.out } : { ok: false, error: tail(c.err) || tail(c.out) || "claude did not answer", until: limitEnd(`${c.err}\n${c.out}`) ?? undefined };
     } else if (via === "runtime") {
       const rt = await import("../runtimes/index.mjs");
       // A run of a space other than default speaks to the agent of its instance, `<space>--<agent>` (RFC 0020 §5, §7).
@@ -245,7 +274,7 @@ export async function doAgent({ via = process.env.ALTA_FLOW_AGENTS ?? "runtime",
     const said = r?.ok ? `--- reply\n${String(r.reply ?? "")}` : `--- error\n${String(r?.error ?? "the agent did not answer")}`;
     try { writeFileSync(log, `agent ${step.agent}${session ? ` · session ${session}` : ""}\n--- message\n${text}\n${said}\n`, { mode: 0o600 }); } catch { /* the log is best effort */ }
   }
-  if (!r?.ok) return { ok: false, error: r?.error ?? "the agent did not answer" };
+  if (!r?.ok) return { ok: false, error: r?.error ?? "the agent did not answer", ...(r?.until ? { until: r.until } : {}) };
   const outcome = parse(String(r.reply ?? ""));
   // A refusal says where the agent's whole answer is: a weak model may refuse for no good reason.
   if (outcome.refused) return { ...outcome, error: `${outcome.error} (whole answer: logs/${basename(log)})` };

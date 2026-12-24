@@ -1368,6 +1368,15 @@
      "description": "The message file: automations/<key>.message.md."
     },
     {
+     "name": "edition",
+     "anchor": "automation-edition",
+     "depth": 0,
+     "type": "string",
+     "required": false,
+     "description": "The edition of the chart's `output` it makes: its message then says nothing of the layout.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`"
+    },
+    {
      "name": "spends",
      "anchor": "automation-spends",
      "depth": 0,
@@ -2782,6 +2791,324 @@
      "required": false,
      "description": "The events it says, 1 to 32: names and facts, never content. A flow may start on one (`on`).",
      "bounds": "1 to 32 items"
+    },
+    {
+     "name": "personalize",
+     "anchor": "chart-personalize",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "What an agent settles with the owner in a conversation once the chart is installed. What they want is checked and kept in one file, the chart's preferences, which its automations follow each time they run."
+    },
+    {
+     "name": "personalize.$comment",
+     "anchor": "chart-personalize-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "personalize.about",
+     "anchor": "chart-personalize-about",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "A `.md` file of the chart, 4,000 characters at most, in English: what the chart does by default, what the agent should learn (no fixed question), and what it may offer to try.",
+     "bounds": "matches `^[^/].*\\.md$`"
+    },
+    {
+     "name": "personalize.agent",
+     "anchor": "chart-personalize-agent",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The agent of the chart that holds the conversation; its tools allow `fs.read` and `fs.write`. Absent: the machine's main agent."
+    },
+    {
+     "name": "output",
+     "anchor": "chart-output",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "What it makes (a brief, a digest, a report): named sections, each of a block type of Alta's. A model fills them with data; Alta checks, lays out, counts the pages and cuts. A chart that sends a plain message does not need it."
+    },
+    {
+     "name": "output.$comment",
+     "anchor": "chart-output-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "output.renderings",
+     "anchor": "chart-output-renderings",
+     "depth": 1,
+     "type": "enum[]",
+     "required": true,
+     "description": "What it can be made as: a printed `page` (PDF), a `message`, a `speech` (the text to say aloud).",
+     "values": [
+      "page",
+      "message",
+      "speech"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "output.page",
+     "anchor": "chart-output-page",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "The page, when `page` is a rendering."
+    },
+    {
+     "name": "output.page.$comment",
+     "anchor": "chart-output-page-comment",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "output.page.size",
+     "anchor": "chart-output-page-size",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "The paper.",
+     "values": [
+      "A4",
+      "A5",
+      "Letter"
+     ]
+    },
+    {
+     "name": "output.page.maxPages",
+     "anchor": "chart-output-page-maxpages",
+     "depth": 2,
+     "type": "integer",
+     "required": true,
+     "description": "The most pages. The owner may ask for fewer.",
+     "bounds": "1 to 10"
+    },
+    {
+     "name": "output.page.theme",
+     "anchor": "chart-output-page-theme",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A `.css` file of the chart, put after Alta's own style. It loads nothing: a picture or a font is in it (`data:`).",
+     "bounds": "matches `^[^/].*\\.css$`"
+    },
+    {
+     "name": "output.page.density",
+     "anchor": "chart-output-page-density",
+     "depth": 2,
+     "type": "enum[]",
+     "required": false,
+     "description": "The densities offered, the default first (absent: `comfortable`).",
+     "values": [
+      "comfortable",
+      "dense"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "output.sections",
+     "anchor": "chart-output-sections",
+     "depth": 1,
+     "type": "map of object",
+     "required": true,
+     "description": "The sections it can hold, 1 to 24, by id."
+    },
+    {
+     "name": "output.sections.<id>.$comment",
+     "anchor": "chart-output-sections-comment",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "output.sections.<id>.type",
+     "anchor": "chart-output-sections-type",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "The block: `text` (paragraphs), `callout` (a framed sentence), `list`, `checklist` (boxes to tick), `timeline` (a time and a text), `facts` (a label and a value), `lines` (a question and a line to write on).",
+     "values": [
+      "text",
+      "callout",
+      "list",
+      "checklist",
+      "timeline",
+      "facts",
+      "lines"
+     ]
+    },
+    {
+     "name": "output.sections.<id>.title",
+     "anchor": "chart-output-sections-title",
+     "depth": 2,
+     "type": "text2",
+     "ref": "text2",
+     "required": true,
+     "description": "Its title, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "output.sections.<id>.ask",
+     "anchor": "chart-output-sections-ask",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "What to write there, for the model, in English.",
+     "bounds": "at most 400 characters"
+    },
+    {
+     "name": "output.sections.<id>.max",
+     "anchor": "chart-output-sections-max",
+     "depth": 2,
+     "type": "integer",
+     "required": false,
+     "description": "The most items (default 8), for a type that holds items.",
+     "bounds": "1 to 30"
+    },
+    {
+     "name": "output.sections.<id>.maxChars",
+     "anchor": "chart-output-sections-maxchars",
+     "depth": 2,
+     "type": "integer",
+     "required": false,
+     "description": "The most characters (default 1200), for `text` and `callout`.",
+     "bounds": "20 to 6000"
+    },
+    {
+     "name": "output.editions",
+     "anchor": "chart-output-editions",
+     "depth": 1,
+     "type": "map of object",
+     "required": true,
+     "description": "The versions it makes, 1 to 8, by id (`morning`, `evening`)."
+    },
+    {
+     "name": "output.editions.<id>.$comment",
+     "anchor": "chart-output-editions-comment",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "output.editions.<id>.title",
+     "anchor": "chart-output-editions-title",
+     "depth": 2,
+     "type": "text2",
+     "ref": "text2",
+     "required": true,
+     "description": "Its title, in English and French: { \"en\": …, \"fr\": … }."
+    },
+    {
+     "name": "output.editions.<id>.sections",
+     "anchor": "chart-output-editions-sections",
+     "depth": 2,
+     "type": "string[]",
+     "required": true,
+     "description": "Its sections by default, in order.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "output.editions.<id>.required",
+     "anchor": "chart-output-editions-required",
+     "depth": 2,
+     "type": "string[]",
+     "required": false,
+     "description": "Those the owner cannot leave out.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "output.editions.<id>.renderings",
+     "anchor": "chart-output-editions-renderings",
+     "depth": 2,
+     "type": "enum[]",
+     "required": false,
+     "description": "What this edition is made as by default (absent: all of them).",
+     "values": [
+      "page",
+      "message",
+      "speech"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "output.cut",
+     "anchor": "chart-output-cut",
+     "depth": 1,
+     "type": "string[]",
+     "required": false,
+     "description": "The sections that lose items when the page is too long, the first one first. A section not listed is never cut.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "output.custom",
+     "anchor": "chart-output-custom",
+     "depth": 1,
+     "type": "object",
+     "required": false,
+     "description": "The sections of the owner's own, which their agent adds. Absent: 3, of any type."
+    },
+    {
+     "name": "output.custom.$comment",
+     "anchor": "chart-output-custom-comment",
+     "depth": 2,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "output.custom.max",
+     "anchor": "chart-output-custom-max",
+     "depth": 2,
+     "type": "integer",
+     "required": false,
+     "description": "How many; 0: none.",
+     "bounds": "0 to 8"
+    },
+    {
+     "name": "output.custom.types",
+     "anchor": "chart-output-custom-types",
+     "depth": 2,
+     "type": "enum[]",
+     "required": false,
+     "description": "Of which types (absent: all).",
+     "values": [
+      "text",
+      "callout",
+      "list",
+      "checklist",
+      "timeline",
+      "facts",
+      "lines"
+     ],
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "output.custom.maxItems",
+     "anchor": "chart-output-custom-maxitems",
+     "depth": 2,
+     "type": "integer",
+     "required": false,
+     "description": "The most items of each (default 8).",
+     "bounds": "1 to 30"
+    },
+    {
+     "name": "output.renamed",
+     "anchor": "chart-output-renamed",
+     "depth": 1,
+     "type": "map of string",
+     "required": false,
+     "description": "The old id of a section, and its id now, so that what the owner chose follows."
     },
     {
      "name": "knowledge",

@@ -1,8 +1,8 @@
 // What the scripts of this flow share: the step's input, the library's folder, the names of things.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join, sep } from "node:path";
 
 /** The step's input (alta.flow-step/0.1), read from standard input. */
 export const step = () => JSON.parse(readFileSync(0, "utf8"));
@@ -47,6 +47,16 @@ export function learnedSkill(name) {
   } catch { return null; }
 }
 
+/** An address of the public web (https, a host name, no account in it), or null. */
+export function publicUrl(value) {
+  let u;
+  try { u = new URL(String(value ?? "")); } catch { return null; }
+  const host = u.hostname.toLowerCase();
+  if (u.protocol !== "https:" || u.username || u.password || u.port || !host.includes(".") || host.startsWith("[")) return null;
+  if (/^[0-9.]+$/.test(host) || /\.(local|internal|localhost|lan)$/.test(host) || host.endsWith(".home.arpa")) return null;
+  return u.href;
+}
+
 export const readJson = file => JSON.parse(readFileSync(file, "utf8"));
 export function writeJson(file, value) { writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`); }
 export function folder(path) { mkdirSync(path, { recursive: true }); return path; }
@@ -55,3 +65,46 @@ export function folder(path) { mkdirSync(path, { recursive: true }); return path
 export const done = note => { console.log(JSON.stringify({ note: String(note).slice(0, 300) })); };
 /** The step failed: one line that says why, and a non-zero exit. */
 export function fail(why) { console.error(why); process.exit(1); }
+
+/** The owner's folder of books (the input `folder`), as its real path. Fails when it is not a folder that can be read. */
+export function ownFolder(words) {
+  const said = String(words ?? "").trim(), path = said === "~" || said.startsWith("~/") ? join(homedir(), said.slice(1)) : said;
+  if (!isAbsolute(path)) fail(`the folder of books is given by its full path: ${said}`);
+  try {
+    const real = realpathSync(path);
+    if (statSync(real).isDirectory()) return real;
+  } catch { /* said below */ }
+  fail(`no folder ${said} on this machine`);
+}
+
+/**
+ * The books of a folder, by their path inside it: `files` that can be read (epub, pdf, docx, txt) and `unread`, books in
+ * another format, to say so rather than pass over them. Four folders deep, 2000 at most. Nothing
+ * hidden is listed and no link is followed, so what is read stays in the folder the owner named.
+ */
+export function booksIn(dir) {
+  const files = [], unread = [];
+  const walk = (at, deep) => {
+    let entries = [];
+    try { entries = readdirSync(join(dir, at), { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name)); } catch { return; }
+    for (const e of entries) {
+      if (files.length === 2000) return;
+      if (e.name.startsWith(".") || /[\u0000-\u001f\u007f]/.test(e.name)) continue;
+      const rel = at ? `${at}/${e.name}` : e.name;
+      if (e.isFile() && /\.(epub|pdf|docx|txt)$/i.test(e.name)) files.push(rel);
+      else if (e.isFile() && /\.(mobi|azw3?|kfx|acsm|djvu?|doc|rtf|odt|fb2|cbz|cbr|lit|pages)$/i.test(e.name) && unread.length < 200) unread.push(rel);
+      else if (e.isDirectory() && deep < 4 && !/\.(app|epub|photoslibrary)$/i.test(e.name)) walk(rel, deep + 1);
+    }
+  };
+  walk("", 0);
+  return { files, unread };
+}
+
+/** The path of a book the owner has: a file of `folder`, or one of the library's inbox. Null when it is not there. */
+export function ownCopy(copy, folderPath) {
+  const base = copy.from === "folder" ? ownFolder(folderPath) : join(libraryRoot(), "inbox");
+  try {
+    const root = realpathSync(base), real = realpathSync(join(root, copy.name));
+    return real.startsWith(root + sep) && statSync(real).isFile() ? real : null;
+  } catch { return null; }
+}

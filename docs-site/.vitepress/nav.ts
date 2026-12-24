@@ -93,6 +93,8 @@ const CHARTS: Item[] = [
     text: t("Automate", "Automatiser"), items: [
       { text: t("Schedule an agent", "Planifier un agent"), link: "/charts/guides/automations" },
       { text: t("Ship flows and triggers", "Livrer des flows et des déclencheurs"), link: "/charts/guides/ship-flows" },
+      { text: t("Personalise a chart", "Personnaliser un chart"), link: "/charts/guides/personalise" },
+      { text: t("What a chart makes", "Ce que fait un chart"), link: "/charts/guides/output" },
       { text: t("Emit events", "Émettre des événements"), link: "/charts/guides/emit-events" },
       { text: t("Port a flow built with Claude agents", "Porter un flow fait avec des agents Claude"), link: "/charts/guides/flow-from-claude-agents" },
       { text: t("Give an agent a skill learned from books", "Donner à un agent un skill appris dans les livres"), link: "/charts/guides/learn-from-books" },

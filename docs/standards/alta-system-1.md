@@ -324,6 +324,7 @@ connections: [ {
   title: Text
   directions: { can: Direction[], uses: Direction[] }      uses within can
   status: "connected" | "available" | "soon"
+  waits?: "pairing"                                        a channel not in use yet: what a person still does
   health?: <health>, reason?: <reason>                     connected only
   from?: "owner" | "setup" | <chart id>                    connected only, required there
   usedBy: [ "<space or machine>/<chart>[@<project>]" ]     the instances that use it; empty unless connected
@@ -351,6 +352,7 @@ Account {
 | `directions` | yes | `can`: what it can be used for (`read`, `send` for a source; none for a channel, an account or a part of the machine); `uses`: what it is used for, within `can`, empty unless connected |
 | `status` | yes | `connected`, `available` (it can be set up on this machine) or `soon` (an announced connector chart only) |
 | `health`, `reason` | no | connected only: the worst of the objects bound to it, or the release's for a chart; a reason only with a health that is not `healthy` |
+| `waits` | no | a channel only, never with the health `healthy`: its bot answers, and a person still has something to do. `pairing`: nobody is paired on it yet. A page says that, never that the channel is not connected |
 | `from` | connected: yes | who set it up: `setup` (the system chart), `owner`, or the id of the chart that brought it; absent on a row that is not connected |
 | `usedBy` | yes | the instances that use it, each once, each a release of the document; empty unless connected |
 | `space` | no | the space of a connector installed in a space, or of a space's sites; a space of the document |
@@ -366,6 +368,8 @@ How the server builds them:
 - **A channel bound by none whose account the machine holds** (the proof of the sign-in that connects it, read once
   for the machine, `channelHeld`): `connected`, `from: "owner"`, used by none: it is there, no agent
   talks on it yet.
+- **A channel whose bot answers with nobody paired on it** (the sign-in that connects it passes and its pairing fails,
+  as last read, `channelToPair`): `waits: "pairing"`, bound or not. A pairing that could not be read says nothing.
 - **A provider bound by none**: `available` only when this machine can carry it (`hostCarries`); an opt-in provider is
   never offered here; a part of the machine is not listed (a chart that needs it puts it there); an account whose
   sign-in another row already shows (the OpenAI key serves embeddings, a voice and a transcription) is not listed again.

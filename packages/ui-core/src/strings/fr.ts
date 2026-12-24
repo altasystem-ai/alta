@@ -515,6 +515,7 @@ export const fr: Record<StringKey, string> = {
   "connection.dirUsed": "{dir} : utilisé sur cette machine",
   "connection.dirUnused": "{dir} : possible, pas utilisé sur cette machine",
   "connection.notConnected": "Non connecté",
+  "connection.waits.pairing": "Bot connecté, téléphone à appairer",
   "connection.soon": "Bientôt",
   "connection.from.owner": "Réglé à la main",
   "connection.from.setup": "Réglé à l'installation",

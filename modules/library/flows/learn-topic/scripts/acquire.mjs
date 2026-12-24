@@ -3,20 +3,48 @@
 // the step says so in source.json, and its note is written from what is public about the book.
 import { cpSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { done, fail, folder, library, libraryRoot, readJson, step, writeJson } from "./lib.mjs";
+import { done, fail, folder, library, libraryRoot, ownCopy, readJson, step, writeJson } from "./lib.mjs";
 
 const input = step();
 const out = folder(input.writes.source);
 const { items } = readJson(join(input.reads.list, "items.json"));
 const book = items.find(i => i.id === input.item);
 if (!book) fail(`the list has no item ${input.item}`);
+// A web page is read by the step `survey`, the only one that has the web: there is no copy to look for.
+if (book.form === "article") {
+  writeJson(join(out, "source.json"), { id: book.id, title: book.title, author: book.author ?? "", state: "page", url: book.url, by: book.by });
+  done(`a page of ${new URL(book.url).hostname}`);
+  process.exit(0);
+}
 const { slug: topic } = readJson(join(input.reads.known, "known.json"));
 const root = libraryRoot();
 const chapters = join(root, "books", book.id, "chapters");
 const have = () => existsSync(join(chapters, "INDEX.md"));
 
 let state = "text", reason = "", lines = [];
-if (!have()) {
+const recording = book.form === "podcast" || book.form === "video";
+if (!have() && recording) {
+  // Its words are written on this machine (alta-library listen); the sound is not kept.
+  const args = ["listen", book.url, "--slug", book.id, "--title", String(book.title)];
+  if (book.author) args.push("--author", String(book.author));
+  const r = library(...args);
+  lines = r.out.split("\n").filter(l => /^(INSTALL|UPDATE|REASON|FAIL|OK) /.test(l)).slice(0, 40);
+  if (r.code === 127) fail(r.out);
+  if (r.code !== 0 || !have()) {
+    state = "none";
+    reason = lines.find(l => l.startsWith("REASON "))?.slice(7) ?? "the recording could not be transcribed";
+  }
+} else if (!have() && book.copy) {
+  // The owner's own file is read where it is: nothing is moved, changed or copied beside it.
+  const file = ownCopy(book.copy, input.inputs.folder);
+  const r = file ? library("extract", file, "--slug", book.id) : { code: 1, out: "FAIL the file is no longer there" };
+  lines = r.out.split("\n").filter(l => /^(INSTALL|OCR|SKIP|WARN|FAIL|ALERT|OK) /.test(l)).slice(0, 40);
+  if (r.code === 127) fail(r.out);
+  if (r.code !== 0 || !have()) {
+    state = "none";
+    reason = lines.some(l => l.startsWith("ALERT ocr-needed")) ? "a scan with no text" : lines.some(l => l.startsWith("FAIL DRM")) ? "a protected copy (DRM)" : lines.find(l => l.startsWith("FAIL "))?.slice(5, 200) ?? "the file could not be read";
+  }
+} else if (!have()) {
   const query = [book.title, book.author].filter(Boolean).join(" ");
   const args = ["get", query, "--topic", topic, "--slug", book.id];
   if (book.title) args.push("--title", String(book.title));
@@ -42,7 +70,7 @@ if (state === "text") {
 const meta = existsSync(join(root, "_sources", book.id, "source.json")) ? readJson(join(root, "_sources", book.id, "source.json")) : {};
 writeJson(join(out, "source.json"), {
   id: book.id, title: book.title, author: book.author ?? "", state, ...(reason ? { reason } : {}),
-  ...(state === "text" ? { chapters: count, words, licence: meta.licence ?? "", origin: meta.channel ?? "" } : {}),
-  log: lines,
+  ...(state === "text" ? { chapters: count, words, licence: meta.licence ?? "", origin: meta.channel ?? (book.copy ? "owned" : "") } : {}),
+  ...(book.url ? { url: book.url, by: book.by } : {}), log: lines,
 });
 done(state === "text" ? `${count} chapters, ${words} words` : `no text: ${reason}`);

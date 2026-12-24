@@ -46,6 +46,8 @@ import { boundRuntime, locate, runtimeRecord } from "../runtimes/index.mjs";
 import { blockConflictOf, knowledgePlanOptions } from "../knowledge/install.mjs";
 import { consentPeers } from "../threads/index.mjs";
 import { releaseChart, releaseFolder } from "./release-folder.mjs";
+import { forgetPersonalized } from "../charts/personalize.mjs";
+import { preferencesPathOf } from "../runtimes/render-input.mjs";
 
 const C = await core("charts/chart.ts");
 const P = await core("charts/plan.ts");
@@ -597,7 +599,7 @@ function rewrittenAutomations(before, c, folder, values) {
   const of = (root, chart, a, given) => {
     let text = null;
     try { text = readFileSync(join(root, a.message), "utf8"); } catch { /* no message: it differs from one that has it */ }
-    return K.canonicalJson({ a: V.resolveRefs(a, V.withDefaults(chart.values, given ?? {})), text });
+    return K.canonicalJson({ a: V.resolveRefs(a, V.withDefaults(chart.values, given ?? {})), text, personalized: !!chart.personalize });
   };
   return new Set((c.automations ?? []).filter(a => SP.chartScope(c) === "project" || a.agent === SP.MAIN_AGENT).filter(a => {
     const o = (old?.automations ?? []).find(x => x.key === a.key);
@@ -616,7 +618,7 @@ function rewrittenAgents(before, c, folder, values) {
   // which the new revision keeps (a changed name, language or zone writes the files again).
   const render = { home: HOME, ...(before.render ?? {}) }, next = renderValues(SP.isScope(before.space) ? scopeOfRecord(before) : releaseScope(before.chart) ?? MACHINE);
   const was = chosenOf(old, before, before.values), now = chosenOf(c, before, values ?? before.values);
-  const same = a => { const o = (old?.agents ?? []).find(x => x.id === a.id); return !!o && K.canonicalJson(agentTexts(src, o, render)) === K.canonicalJson(agentTexts(folder, a, next)) && skillsDigest(src, old, o, was) === skillsDigest(folder, c, a, now); };
+  const same = a => { const o = (old?.agents ?? []).find(x => x.id === a.id); return !!o && !!old.personalize === !!c.personalize && K.canonicalJson(agentTexts(src, o, render)) === K.canonicalJson(agentTexts(folder, a, next)) && skillsDigest(src, old, o, was) === skillsDigest(folder, c, a, now); };
   return new Set((c.agents ?? []).filter(a => !same(a)).map(a => a.id));
 }
 
@@ -1111,7 +1113,7 @@ function addingAnswers(c, scope, host) {
  * Is the release Ready: every value of the chart is answered (else its condition is NeedsInput, the worst of its
  * steps, RFC 0003 §7) and every ready proof of the chart (its needs bound) passes here, read only.
  */
-async function isReady(id, scope) {
+export async function isReady(id, scope) {
   const ic = installedChart(id, scope);
   if (!ic) return false;
   const given = ic.release.values ?? {}, all = V.withDefaults(ic.raw.values, given);
@@ -1530,6 +1532,10 @@ export function forget(id, space) {
   archiveFile(releasePath(id, scope), archSub(id, scope));
   archivePath(historyDir(id, scope), archSub(id, scope));   // its history too: a new install starts at revision 1
   dropChart(id, scope);   // a removed instance loses its grants
+  // And what was asked of it, with the programs of its sections: installed again, it asks again.
+  const wishes = join(HOME, preferencesPathOf({ ...r, space: scope }));
+  for (const f of [wishes, wishes.replace(/\.md$/, ".blocks")]) archivePath(f, archSub(id, scope));
+  forgetPersonalized(id, scope);
   return { ok: true, chart: id, space: scope };
 }
 

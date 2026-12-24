@@ -15,15 +15,17 @@
 //   values (GET /api/charts?space= and /api/charts/history?id=&space=). A value of an instance of a space and its
 //   removal are changed where the Charts page changes them, at addresses that carry the space (chartsHash).
 // Words: strings-instance.ts. It may use frame.tsx (Frame, Back) to look like the other pages of spaces.
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  chartDetailOf, documentsByKind, fullDate, instanceDecisions, instanceFlows, instanceTabs, kindWord, sectionDecisions, sectionDocuments, sectionFlows, sectionValues, sideOf, stateWord,
+  chartDetailOf, spaceClient, documentsByKind, fullDate, instanceDecisions, instanceFlows, instanceTabs, kindWord, sectionDecisions, sectionDocuments, sectionFlows, sectionValues, sideOf, stateWord,
   statusWord, threadLine, threadsOfChart, viewOf, whenWords,
   type ChartDetail, type Decision, type Decisions, type DetailSetting, type DocumentRow, type FlowsIndex, type FlowSummary, type ListedChart, type OsSection, type OsView, type SectionFlow, type Thread,
 } from "@altasystem/ui-core";
 import { chartsHash, flowsHash, spacesHash } from "../chrome/pages";
+import { Preferences } from "../charts/Preferences";
 import { textIn, type Lang } from "../i18n/strings";
 import { Frame } from "./frame";
+import { takeToken } from "../journey/session";
 import type { InstanceProps } from "./props";
 import { t } from "./strings-instance";
 import { t as tt } from "./strings-threads";
@@ -57,7 +59,8 @@ function Section<T>({ lang, title, part, read, children }: { lang: Lang; title: 
   );
 }
 
-export function InstancePage({ lang, source, space, system, example, chart, instance, tab }: InstanceProps) {
+export function InstancePage({ lang, source, space, system, example, chart, instance, tab, client: base }: InstanceProps) {
+  const client = useMemo(() => base && spaceClient(base, space.id, { token: () => takeToken() }), [base, space.id]);
   const more = threadsSourceOf(source);
   const queue = useRead(() => source.decisions(space.id), [source, space.id]);
   const flows = useRead(() => more.flows(), [more]);
@@ -123,6 +126,7 @@ export function InstancePage({ lang, source, space, system, example, chart, inst
           </Section>
         </div>
         <div className="instance-col">
+          {!example && client && <Preferences client={client} chart={chart} lang={lang} />}
           <Section lang={lang} title={t(lang, "threads.title")} part="threads" read={threads}>
             {list => <Threads lang={lang} space={space} chart={chart} rows={threadsOfChart(list, chart)} />}
           </Section>

@@ -35,6 +35,7 @@ import { allOf, bindingIds, bindPartId, boundProof, connects, expandChart, MAIN_
 import { satisfies } from "./semver";
 import { mcpLines, mcpOf, mcpSecrets, type McpServer } from "./mcp";
 import { knowledgeLines, type Knowledge } from "./knowledge";
+import { personalizeLines } from "./personalize";
 import { threadsConsentLines, type ThreadsConsentOptions } from "./threads";
 import { ownedByPart, ownedKey } from "./owners";
 import { holds, valueUsed, prefilled, fromsOf, refOf, resolveRefs, suggested, valueInput, valueSource, withDefaults, type ValueSources } from "./values";
@@ -552,6 +553,8 @@ export interface PlanConsent {
   knowledge: { en: string[]; fr: string[] };
   /** Per agent that declares threads: whom it may ask, who may ask it, the work it takes (RFC 0023 §9). */
   threads: { en: string[]; fr: string[] };
+  /** The conversation opened once it is installed (RFC 0056); empty when the chart declares none. */
+  personalize: { en: string[]; fr: string[] };
 }
 
 /** The consent lines of a chart's knowledge (alta-knowledge-0.1 §3), in the space it is installed in. */
@@ -606,8 +609,9 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
   const fix = repairLines(repairPlan(c, o.repairPolicy ?? "auto"));
   const fixEn = fix.en.length ? `\n\n${fix.en.join("\n")}` : "", fixFr = fix.fr.length ? `\n\n${fix.fr.join("\n")}` : "";
   const know = knowledgeConsent(c, o);
+  const talk = personalizeLines(c), talkEn = talk.en.length ? `\n\n${talk.en.join("\n")}` : "", talkFr = talk.fr.length ? `\n\n${talk.fr.join("\n")}` : "";
   const knowEn = know.en.length ? `\n\n${know.en.join("\n")}` : "", knowFr = know.fr.length ? `\n\n${know.fr.join("\n")}` : "";
-  const netEn = `${needEn}\n\n${risk.en.join("\n")}${mcpEn}${knowEn}${threads.textEn}${net.en.length ? `\n\n${net.en.join("\n")}` : ""}${fixEn}`, netFr = `${needFr}\n\n${risk.fr.join("\n")}${mcpFr}${knowFr}${threads.textFr}${net.fr.length ? `\n\n${net.fr.join("\n")}` : ""}${fixFr}`;
+  const netEn = `${needEn}\n\n${risk.en.join("\n")}${mcpEn}${knowEn}${threads.textEn}${talkEn}${net.en.length ? `\n\n${net.en.join("\n")}` : ""}${fixEn}`, netFr = `${needFr}\n\n${risk.fr.join("\n")}${mcpFr}${knowFr}${threads.textFr}${talkFr}${net.fr.length ? `\n\n${net.fr.join("\n")}` : ""}${fixFr}`;
   const consent: PlanConsent = {
     title: t("What this asks for", "Ce que ça demande") as T2,
     text: t(`Asked by ${title.en}: ${asks.join("; ") || "nothing on this machine"}. Each change shows its own card before it runs.${netEn}`,
@@ -620,6 +624,7 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
     mcp,
     knowledge: know,
     threads: threads.lines,
+    personalize: talk,
     repairs: fix,
   };
   return { ...consent, signins: held };
@@ -1037,7 +1042,7 @@ export function bundleConsent(chart: Chart, o: PlanOptions = {}): PlanConsent {
   const reasons = all.flatMap(c => c.risk.reasons).filter((r, i, xs) => xs.findIndex(y => y.rule === r.rule && y.en === r.en) === i);
   const risk: Risk = { level, reasons };
   const join = (pick: (c: PlanConsent) => { en: string[]; fr: string[] }) => ({ en: uniq(all.flatMap(c => pick(c).en)), fr: uniq(all.flatMap(c => pick(c).fr)) });
-  const needLines = join(c => c.needLines), online = join(c => c.online), repairs = join(c => c.repairs), mcp = join(c => c.mcp), knowledge = join(c => c.knowledge), threads = join(c => c.threads);
+  const needLines = join(c => c.needLines), online = join(c => c.online), repairs = join(c => c.repairs), mcp = join(c => c.mcp), knowledge = join(c => c.knowledge), threads = join(c => c.threads), talk = join(c => c.personalize);
   const rl = riskLines(risk);
   const para = (xs: string[]) => (xs.length ? `\n\n${xs.join("\n")}` : "");
   const left = chosen.length < bundleChosen(chart).length || (chart.requires?.charts ?? []).length > chosen.length
@@ -1045,10 +1050,10 @@ export function bundleConsent(chart: Chart, o: PlanOptions = {}): PlanConsent {
     : { en: "", fr: "" };
   return {
     title: t("What this asks for", "Ce que ça demande") as T2,
-    text: t(`${title.en} installs ${count(chosen.length, "chart", "charts")}, each as its own instance of this space:\n${asks.en.map(x => `- ${x}`).join("\n")}${left.en}\n\nEach change shows its own card before it runs.${para(needLines.en)}${all.length ? `\n\n${rl.en.join("\n")}` : ""}${para(mcp.en)}${para(knowledge.en)}${para(threads.en)}${para(online.en)}${para(repairs.en)}`,
-      `« ${title.fr} » installe ${count(chosen.length, "chart", "charts")}, chacun comme sa propre instance de cet espace :\n${asks.fr.map(x => `- ${x}`).join("\n")}${left.fr}\n\nChaque changement montre sa propre carte avant de tourner.${para(needLines.fr)}${all.length ? `\n\n${rl.fr.join("\n")}` : ""}${para(mcp.fr)}${para(knowledge.fr)}${para(threads.fr)}${para(online.fr)}${para(repairs.fr)}`) as T2,
+    text: t(`${title.en} installs ${count(chosen.length, "chart", "charts")}, each as its own instance of this space:\n${asks.en.map(x => `- ${x}`).join("\n")}${left.en}\n\nEach change shows its own card before it runs.${para(needLines.en)}${all.length ? `\n\n${rl.en.join("\n")}` : ""}${para(mcp.en)}${para(knowledge.en)}${para(threads.en)}${para(talk.en)}${para(online.en)}${para(repairs.en)}`,
+      `« ${title.fr} » installe ${count(chosen.length, "chart", "charts")}, chacun comme sa propre instance de cet espace :\n${asks.fr.map(x => `- ${x}`).join("\n")}${left.fr}\n\nChaque changement montre sa propre carte avant de tourner.${para(needLines.fr)}${all.length ? `\n\n${rl.fr.join("\n")}` : ""}${para(mcp.fr)}${para(knowledge.fr)}${para(threads.fr)}${para(talk.fr)}${para(online.fr)}${para(repairs.fr)}`) as T2,
     asks, risk, needs: all.flatMap(c => c.needs).filter((n, i, xs) => xs.findIndex(y => y.need === n.need && y.provider === n.provider) === i),
-    needLines, online, mcp, knowledge, threads, repairs,
+    needLines, online, mcp, knowledge, threads, personalize: talk, repairs,
   };
 }
 

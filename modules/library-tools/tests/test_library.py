@@ -150,5 +150,40 @@ class Library(unittest.TestCase):
                          ("Standing Like a Tree", "A. Author", {"9780000000002"}))
 
 
+class Formats(unittest.TestCase):
+    def setUp(self):
+        self.t = tempfile.mkdtemp(); self.env = {"ALTA_LIBRARY_ROOT": os.path.join(self.t, "lib"), "HOME": self.t}
+
+    def tearDown(self):
+        shutil.rmtree(self.t)
+
+    def docx(self, path, chapters=3):
+        para = lambda text, style="": f'<w:p>{f"""<w:pPr><w:pStyle w:val="{style}"/></w:pPr>""" if style else ""}<w:r><w:t>{text}</w:t></w:r></w:p>'
+        body = "".join(para(f"Named {n}", "Heading1") + "".join(para(" ".join(f"w{n}x{i}" for i in range(80))) for _ in range(20)) for n in range(1, chapters + 1))
+        with zipfile.ZipFile(path, "w") as z:
+            z.writestr("word/document.xml", f'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>{body}</w:body></w:document>')
+
+    def test_docx_is_split_on_its_headings(self):
+        f = os.path.join(self.t, "a.docx"); self.docx(f)
+        code, out = run(self.env, "extract", f, "--slug", "a")
+        self.assertEqual(code, 0, out); self.assertIn("OK a 3 chapters", out); self.assertIn("Named 2", out)
+
+    def test_a_scan_loses_the_heads_its_pages_repeat(self):
+        from alta_library.extract import without_running_heads
+        pages = [f"THE METHOD\nline {w} of the text\nmore {w}\nend {w}\n{n}" for n, w in enumerate(("one", "two", "three", "four"), 1)]
+        got = without_running_heads(pages)
+        self.assertEqual(got[0], "THE METHOD\nline one of the text\nmore one\nend one")
+        self.assertEqual(got[2], "line three of the text\nmore three\nend three")
+
+    def test_a_protected_epub_is_said_and_not_read(self):
+        f = os.path.join(self.t, "a.epub")
+        for method, code in (("http://www.w3.org/2001/04/xmlenc#aes128-cbc", 1), ("http://www.idpf.org/2008/embedding", 0)):
+            fixture_epub(f)
+            with zipfile.ZipFile(f, "a") as z:
+                z.writestr("META-INF/encryption.xml", f'<encryption><EncryptedData><EncryptionMethod Algorithm="{method}"/></EncryptedData></encryption>')
+            got, out = run(self.env, "extract", f, "--slug", "a", "--dry-run")
+            self.assertEqual(got, code, out); self.assertEqual("FAIL DRM-protected" in out, code == 1)
+
+
 if __name__ == "__main__":
     unittest.main()

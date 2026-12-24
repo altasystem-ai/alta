@@ -94,6 +94,9 @@ an RFC is mostly about; its header lists every format it touches. No file carrie
 | [0053](0053-one-channel-per-agent.md) | One channel per agent on the owner's own server (`channel.rooms`), what only a person may do or say first (`waits`, `choices`, `pairs`, `on`) | the table of executors, the plan card, `alta.runtime/0.1` | accepted |
 | [0054](0054-the-owners-messages-on-a-channel.md) | The owner's own messages on a channel, read by their main agent (`channel.read`), and one WhatsApp group per agent (`channel.topics`) | the table of executors, the plan card, `alta.runtime/0.1` | accepted |
 | [0055](0055-values-in-groups.md) | Values that go together under one title (`groups`) | `alta.chart/0.1` | accepted |
+| [0056](0056-personalise-a-chart-in-conversation.md) | A chart is personalised in a conversation once it is installed (`personalize`) | `alta.chart/0.1` | accepted |
+| [0057](0057-what-a-chart-makes.md) | What a chart makes, in blocks the engine lays out (`output`), and what its owner adds to it | `alta.chart/0.1` | accepted |
 | [0058](0058-a-question-for-one-answer.md) | A question asked for one answer of another only (`values.<id>.when`, `screens.questions[].when`) | `alta.chart/0.1`, `alta.onboarding/0.3` | accepted |
 | [0059](0059-a-time-of-day.md) | An hour of the day as a kind of value (`time`), and a question of a screen shown for one answer (`asks[].when`) | `alta.chart/0.1`, `alta.onboarding/0.3` | accepted |
 | [0060](0060-what-the-machine-has.md) | What the machine has already, said in the question: folders (`ideas`), downloads, a preview per language | `alta.chart/0.1`, `alta.onboarding/0.3` | accepted |
+| [0061](0061-partial-joins.md) | A join goes on without the items whose steps failed (`steps[].partial`) | `alta.flow/0.1` | accepted |
