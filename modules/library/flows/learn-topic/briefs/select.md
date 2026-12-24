@@ -47,7 +47,8 @@ Which books:
   - two or three books of the last five years;
   - one edition per work: translations and reprints are the same book;
   - a book the library already holds a note for is not chosen again.
-- The choice `lens`, when given, says how the books will be read and for whom: prefer the books that serve it.
+- The choice `lens`, when given, says how the books will be read and for whom: prefer the books that serve it, and
+  give each thing it asks for at least one source that can be read in full.
 
 Apart from that, do not judge whether a copy of a book can be found: a later step looks for one.
 
