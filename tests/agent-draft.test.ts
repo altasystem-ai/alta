@@ -130,6 +130,11 @@ describe("on the fake runtime", () => {
     const r = await call("POST", "/api/agents/drafts", { space: "default" });
     expect(r.status).toBe(201);
     ({ id, session } = r.body);
+    // Once the agent has asked its first question: the server looks for a draft at the end of each of its turns.
+    for (const end = Date.now() + 30000; (await call("GET", `/api/sessions/${encodeURIComponent(session)}`)).body.session.state;) {
+      if (Date.now() > end) throw new Error("the opening turn did not end");
+      await new Promise(x => setTimeout(x, 50));
+    }
   }, 60000);
   afterAll(async () => { await srv?.stop(); hub?.close(); });
 
