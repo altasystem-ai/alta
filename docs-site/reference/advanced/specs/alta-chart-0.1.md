@@ -1394,6 +1394,8 @@ Rules:
   files** (and an automation's message), never in `chart.json`, never with logic (`chart.render-name`). What each
   becomes is below ("Render marks"). A chart's skills (`skills/`) are copied as they are, never rendered: a mark
   written there would reach the agent as written (`chart.render-skill`).
+- The message of an automation holds 16000 characters at most (`chart.automation`); a longer work is a skill of the
+  agent, which the message names.
 - An automation is always created **off**. Only a part that runs `automation.enable` turns it on, with a plan card
   (`chart.automation-enabled`). In a project chart nothing makes it before that part (section 3b).
 - **An automation of the main agent** (`agent: "main"`) is made by the part that turns it on: no part of the chart
@@ -2788,7 +2790,7 @@ object accepts.
 | `chart.project-mark` | <code v-pre>{{project_path}}</code> in a text the chart ships (an agent's file, a README); <code v-pre>{{project}}</code> or <code v-pre>{{project_title}}</code> in a chart that is not of scope project |
 | `chart.flows` | a flow that is not a folder `flows/<flow id>` with a valid `flow.json`, that names another chart, that no `flow.add` part adds, that names an event of the chart `events` does not declare, or whose agent step needs a tool its agent's `permissions.tools` refuses |
 | `chart.owner-channel` | a warning: in a chart of space scope that gives roles (`space.roles`), an agent that does not hold `lead` may write to the owner on a channel (`channel.send`, a `channel`, `permissions.channels`), outside the budget of messages about decisions ([alta-decisions-0.1](alta-decisions-0.1) §4) |
-| `chart.automation` | bad key, schedule, or an agent that is not in the chart |
+| `chart.automation` | bad key or schedule, a message of more than 16000 characters, or an agent that is not in the chart |
 | `chart.automation-enabled` | an automation that asks to be created on |
 | `chart.trigger-alta` | an `x-openclaw.trigger` file outside origin `alta` |
 | `service.owner` | a service, label or port owned twice; `uses` of a service nothing owns |
