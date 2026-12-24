@@ -30,6 +30,8 @@ export const ROOMS = "alta-slack.json";
 const CHANNELS = "channels.slack.channels", ROOM = /^[CG][A-Z0-9]{5,20}$/;
 const home = () => runtimeHome(manifest);
 const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
+/** Slack takes about 20 new channels a minute: a run that makes one per agent waits as often as it is asked. */
+const WAITS = 12;
 const list = v => (Array.isArray(v) ? v : []);
 
 export function roomMap() {
@@ -79,14 +81,14 @@ const refusal = error => (error === "missing_scope" ? "the Slack app lacks the r
 /** A private channel with this person in it: { id } or { error }. The name, then the name with a number. */
 async function make(token, name, who, onMade, signal) {
   for (let n = 1; n <= 9; n++) {
-    const r = await slack(token, "conversations.create", { name: n === 1 ? name : `${name}-${n}`, is_private: true }, { signal });
+    const r = await slack(token, "conversations.create", { name: n === 1 ? name : `${name}-${n}`, is_private: true }, { signal, waits: WAITS });
     if (r.ok && ROOM.test(String(r.channel?.id))) { onMade(String(r.channel.id)); return invite(token, String(r.channel.id), who, signal); }
     if (r.error !== "name_taken") return { error: refusal(r.error) };
   }
   return { error: refusal("name_taken") };
 }
 async function invite(token, id, who, signal) {
-  const r = await slack(token, "conversations.invite", { channel: id, users: who }, { signal });
+  const r = await slack(token, "conversations.invite", { channel: id, users: who }, { signal, waits: WAITS });
   return r.ok || r.error === "already_in_channel" ? { id } : { error: `the channel is made, but Slack did not add the person chosen (${String(r.error).replace(/[^a-z_]/g, "").slice(0, 60)})` };
 }
 
@@ -138,8 +140,8 @@ export default {
       const [channels, bindings] = [await get(CHANNELS, signal), await get("bindings", signal)];
       if (!channels || !bindings) return { ok: false, error: "openclaw config get did not answer: nothing was changed" };
       const map = { team: at.team, rooms: { ...at.rooms } };
-      // A channel already there: whoever is chosen now is in it.
-      for (const id of Object.values(at.rooms)) { const r = await invite(token, id, a.who, signal); if (r.error) return { ok: false, error: r.error }; }
+      // A channel already there: whoever is chosen now is in it. One OpenClaw already opens to them needs no invitation.
+      for (const id of Object.values(at.rooms).filter(x => !list(channels.value?.[x]?.users).includes(a.who))) { const r = await invite(token, id, a.who, signal); if (r.error) return { ok: false, error: r.error }; }
       for (const x of at.missing) {
         // Kept as soon as it is made: a run cut short never makes it twice.
         const r = await make(token, slackRoom(x.name), a.who, id => { map.rooms[x.id] = id; keep(map); }, signal);

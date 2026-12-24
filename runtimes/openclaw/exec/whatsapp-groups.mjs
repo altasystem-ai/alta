@@ -201,8 +201,11 @@ export default {
   async undo(_a, { result, signal } = {}) {
     const b = result?.before;
     if (!result?.ok || !isObj(b?.whatsapp) || !Array.isArray(b.bindings)) return { ok: false, error: "nothing to undo" };
-    const w = b.whatsapp;
-    const ops = [{ path: "channels.whatsapp.groupPolicy", value: w.groupPolicy ?? "disabled" }, { path: "channels.whatsapp.groupAllowFrom", value: w.groupAllowFrom ?? [] }, { path: "channels.whatsapp.groups", value: w.groups ?? {} }, { path: "bindings", value: b.bindings }];
+    // Only the routes of these groups go back: those another channel got since stay.
+    const w = b.whatsapp, got = await read("bindings", signal), now = Array.isArray(got) ? got : [], ids = Object.values(kept()?.groups ?? {});
+    if (got === undefined) return { ok: false, error: "openclaw config get did not answer" };
+    const ops = [{ path: "channels.whatsapp.groupPolicy", value: w.groupPolicy ?? "disabled" }, { path: "channels.whatsapp.groupAllowFrom", value: w.groupAllowFrom ?? [] }, { path: "channels.whatsapp.groups", value: w.groups ?? {} },
+      { path: "bindings", value: [...b.bindings.filter(x => isOurs(x, ids)), ...now.filter(x => !isOurs(x, ids))] }];
     const r = await oc(["config", "set", "--batch-json", JSON.stringify(ops)], { signal, timeout: 60000 });
     return r.ok ? { ok: true } : { ok: false, error: why(r, "the groups were not closed") };
   },
