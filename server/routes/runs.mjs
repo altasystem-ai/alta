@@ -79,6 +79,13 @@ export default [
       return t.step ? engine.direct(null, null, { ...t, click: true }) : engine.direct(t.executor, t.args, { click: true });
     }),
   },
+  // Secrets typed in the page, checked with their own service before the agreement (read only: nothing kept).
+  {
+    method: "POST", path: "/api/runs/secrets/check", handler: (req, res) => reply(res, async () => {
+      const b = await readBody(req, 16 * 1024);
+      return engine.checkSecrets(String(b?.executor ?? ""), b?.args ?? {}, b?.secrets);
+    }, "secret check"),
+  },
   // What the player types while a run goes (the code a sign-in page shows): a secret, never in a URL or a response.
   {
     method: "POST", path: "/api/runs/input", handler: (req, res) => reply(res, async () => {

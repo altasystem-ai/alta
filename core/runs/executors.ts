@@ -323,9 +323,10 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   { id: "app.open", cap: null, os: ["macos"], hosted: false, writes: false, lock: "none", needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },
   // Telegram and Discord: the bot token typed in the card (standard input), or for Telegram in a Terminal window; Slack:
   // the bot token and the app-level token (`app_token`, Socket Mode) typed in the card; WhatsApp: the channel's own
-  // login (a QR code shown in the page). `--token <value>` is never used (argv).
+  // login (a QR code shown in the page). Slack also takes `owner`, the one person who talks with the agents, chosen in
+  // the page among those of the workspace: everybody else gets no answer. `--token <value>` is never used (argv).
   { id: "channel.connect", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", net: "run", hosts: CHANNEL_NET_HOSTS, undo: "command", progress: true, phases: WHATSAPP_PHASES, secret: { via: ["tool", "page", "terminal"] },
-    args: { channel: CHANNELS, token: { kind: "secret", required: false }, app_token: { kind: "secret", required: false }, ...TALK_ARGS } },
+    args: { channel: CHANNELS, token: { kind: "secret", required: false }, app_token: { kind: "secret", required: false }, owner: { kind: "text", max: 24, pattern: "^[UW][A-Z0-9]{5,20}$", required: false }, ...TALK_ARGS } },
   { id: "channel.pair-approve", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", undo: "none",
     args: { channel: CHANNELS, code: { kind: "text", max: 16, pattern: "^[A-Za-z0-9][A-Za-z0-9-]{0,15}$" }, ...TALK_ARGS } },
   // A space's channel group (alta-spaces-0.1 §3 `talk`) on the bot already connected: the group the owner created,
@@ -341,13 +342,20 @@ export const EXECUTORS: readonly ExecutorInfo[] = [
   // The owner's own group on the bot already connected, one topic per agent, General to the main agent. What the owner
   // does in the service (create the group, add the bot, its rights) is the card's `todo`, read at each plan: the run
   // never waits for it. Run again, it makes only the topics missing (an agent added later). A topic made stays.
+  // On WhatsApp, a community with one group per agent, made by the runtime on the link it holds: nothing to do first.
+  // `agents`: the agents that get a place (their runtime names, by commas); absent, every agent.
   { id: "channel.topics", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", net: "run", hosts: CHANNEL_NET_HOSTS, undo: "auto",
-    args: { channel: ["telegram"] } },
+    args: { channel: ["telegram", "whatsapp"], agents: { kind: "text", max: 2000, pattern: "^[a-z][a-z0-9-]{0,63}(,[a-z][a-z0-9-]{0,63})*$", required: false } } },
   // One channel per agent on the owner's own server (Discord), made by the bot already connected, seen by the person
   // paired only. The plan is `blocked` until the bot is on a server and says where that is done (`waits`), or which
   // servers there are (`choices`); nothing waits for a person in a run. The channels stay after an undo.
+  // Slack: private channels of the workspace the app is in, `server` not used.
   { id: "channel.rooms", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, net: "run", hosts: CHANNEL_NET_HOSTS, undo: "auto", lock: "runtime",
-    args: { channel: ["discord"], server: { kind: "text", max: 22, pattern: "^[0-9]{15,22}$", required: false }, lang: { kind: "choice", values: ["en", "fr"], required: false } } },
+    args: { channel: ["discord", "slack"], server: { kind: "text", max: 22, pattern: "^[0-9]{15,22}$", required: false }, lang: { kind: "choice", values: ["en", "fr"], required: false } } },
+  // The owner's own messages on a channel, kept on this machine for their main agent: given (`on`) or taken back (`off`, which
+  // deletes what was kept). It only reads: who the agents may write to does not change. `except`: the discussions left aside.
+  { id: "channel.read", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", undo: "none",
+    args: { channel: ["whatsapp"], state: ["on", "off"], except: { kind: "text", max: 3400, pattern: "^(none|[0-9a-f]{16}(,[0-9a-f]{16}){0,199})$", required: false } } },
   // The owner's alert channel (alta-chart §13, "Telling"): ~/.config/alta/alert.json written from the provider a need
   // is bound to (the chart alta-os, its need `alert`), the destination the engine recorded, the token a reference to
   // where Alta keeps it. Nothing sent, nothing typed; the undo puts back the file before. `provider` is any provider id

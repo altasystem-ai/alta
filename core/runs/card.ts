@@ -13,6 +13,8 @@ export type CardText = string | { en: string; fr?: string; [lang: string]: strin
 
 /** One thing the run installs or changes, in the owner's words: "Postgres" / "where the memory lives". */
 export interface CardItem {
+  /** What the run knows it by, when a page lets the owner choose among the items (`channel.topics`: an agent). */
+  id?: string;
   /** What it is: a program, a setting, a folder (one to four words). */
   name: CardText;
   /** Why, in two to five words. */

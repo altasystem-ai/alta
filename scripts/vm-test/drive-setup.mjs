@@ -199,7 +199,7 @@ async function lastLine() {
 
 // The install: it goes on by itself. Percentages and countdowns are not changes.
 let opened = null, again = false, shown = "";
-let before = new Set(), key = "", moved = Date.now(), held = 0, looked = 0, heard = 0, alive = 0, told = null;
+let before = new Set(), key = "", moved = Date.now(), held = 0, percent = "", counted = Date.now(), looked = 0, heard = 0, alive = 0, told = null;
 for (;;) {
   await page.waitForTimeout(2000);
   if ((await setup.getAttribute("data-state", { timeout: 60_000 }).catch(() => null)) === "done") await installedToTheEnd();
@@ -219,8 +219,11 @@ for (;;) {
   // Every try by itself is over, or only a person can settle it.
   held = /Several tries did not work|once this is settled/.test(text) ? held + 1 : 0;
   if (held > 5) { if (await part("details").count()) await part("details").first().click().catch(() => {}); log(await setup.innerText()); await finish(1, "the install waits for a person"); }
+  // A percentage that goes up is something a person sees, though no line of the log.
+  const pc = (text.match(/\d+ ?%/g) ?? []).join(" ");
+  if (pc !== percent) { percent = pc; counted = Date.now(); }
   // A screen that stands still while the run writes: not a stop, but a person sees nothing either. Asked once a minute.
-  const still = Date.now() - moved;
+  const still = Date.now() - Math.max(moved, counted);
   if (still > QUIET_MS && Date.now() - looked > 60_000) {
     looked = Date.now();
     const l = await lastLine();

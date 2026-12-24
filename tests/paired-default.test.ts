@@ -16,7 +16,7 @@ const partOf = (c: Chart, channel: string) =>
   expandChart(c, bind(c, { owner: { mind: "local" }, picked: { channel } }, mac)).parts!.find(p => p.id === "bind-need-channel");
 
 describe("the default destination of automatic messages (RFC 0041)", () => {
-  it("the channels whose owner is known are the ones bound (paired by a code, or the linked number); the inbox is not", () => {
+  it("the channels whose owner is known are the ones bound (paired by a code, chosen, or the linked number); the inbox is not", () => {
     expect(RUNTIME_BOUND_CHANNELS).toEqual(["telegram", "whatsapp", "slack", "discord"]);
     expect(bindsRuntime(provider("telegram"))).toBe(false);
     expect(bindsRuntime(provider("telegram"), true)).toBe(true);

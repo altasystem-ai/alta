@@ -15,8 +15,10 @@
 //   automation.set    automation.enable | .disable | .run        exec/automation-toggle.mjs, exec/automation-run.mjs
 //   bind              channel.connect | channel.pair-approve     exec/channel-connect.mjs, exec/channel-pair.mjs
 //                     channel.group (args.group: a space's group) exec/channel-group.mjs
-//                     channel.topics (args.topics: the owner's group, a topic per agent) exec/channel-topics.mjs
-//                     channel.rooms (args.rooms: one per agent)  exec/channel-rooms.mjs
+//                     channel.topics (args.topics: the owner's group, a topic per agent) exec/channel-topics.mjs, and on
+//                       WhatsApp (a community, a group per agent) exec/whatsapp-groups.mjs
+//                     channel.rooms (args.rooms: one per agent)  exec/channel-rooms.mjs, exec/slack-rooms.mjs
+//                     channel.read (args.read: the owner's messages, for the main agent) exec/whatsapp-read.mjs
 //                     runtime.bind (kind "mind")                 exec/mind-bind.mjs
 //                     runtime.bind (kind "channel", primary)     exec/channel-default.mjs (RFC 0041)
 //                     transcription.connect                      exec/transcription-connect.mjs (kind "transcription")
@@ -68,10 +70,13 @@ import agentChart, { agentFolder, cronArgs, locate, workspace } from "./exec/age
 import agentMessage from "./exec/agent-message.mjs";
 import automationRun from "./exec/automation-run.mjs";
 import toggle from "./exec/automation-toggle.mjs";
-import channelConnect, { botToken } from "./exec/channel-connect.mjs";
+import channelConnect, { botToken, checkToken } from "./exec/channel-connect.mjs";
 import channelGroup from "./exec/channel-group.mjs";
 import channelTopics from "./exec/channel-topics.mjs";
-import channelRooms from "./exec/channel-rooms.mjs";
+import discordRooms from "./exec/channel-rooms.mjs";
+import slackRooms from "./exec/slack-rooms.mjs";
+import whatsappGroups from "./exec/whatsapp-groups.mjs";
+import whatsappRead from "./exec/whatsapp-read.mjs";
 import channelPair from "./exec/channel-pair.mjs";
 import channelDefault from "./exec/channel-default.mjs";
 import configSet from "./exec/config-set.mjs";
@@ -129,13 +134,22 @@ const runtimeBind = {
   verify: a => (a?.kind === "channel" ? channelDefault.verify(a) : { ok: false, error: "no proof here" }),
 };
 
+/** channel.topics: a place per agent, as the channel has them. */
+const placePerAgent = { id: "channel.topics", ...Object.fromEntries(["validate", "probe", "plan", "run", "verify", "undo"].map(m => [m, (a, ...more) => (a?.channel === "whatsapp" ? whatsappGroups : channelTopics)[m](a, ...more)])) };
 /** The executor a step names, among those of this adapter. */
+/** The channels of each service: one executor, a file per service. */
+const roomsOf = a => (a?.channel === "slack" ? slackRooms : discordRooms);
+const channelRooms = {
+  id: "channel.rooms",
+  validate: a => roomsOf(a).validate(a), probe: a => roomsOf(a).probe(a), plan: (a, probe) => roomsOf(a).plan(a, probe),
+  run: (a, ctx) => roomsOf(a).run(a, ctx), verify: a => roomsOf(a).verify(a), undo: (a, ctx) => roomsOf(a).undo(a, ctx),
+};
 const EXECUTORS = {
   "runtime.install": install, "runtime.update": update,
   "agent.create": agentChart.byId["agent.create"], "agent.archive": agentChart.byId["agent.archive"],
   "skill.install": skillInstall, "skill.give": skillGive, "agent.render-main": mainName,
   "automation.enable": toggle.byId["automation.enable"], "automation.disable": toggle.byId["automation.disable"], "automation.run": automationRun,
-  "channel.connect": channelConnect, "channel.pair-approve": channelPair, "channel.group": channelGroup, "channel.topics": channelTopics, "channel.rooms": channelRooms,
+  "channel.connect": channelConnect, "channel.pair-approve": channelPair, "channel.group": channelGroup, "channel.topics": placePerAgent, "channel.rooms": channelRooms, "channel.read": whatsappRead,
   // A mind, or (RFC 0041) the channel OpenClaw sends its automatic messages to.
   "runtime.bind": runtimeBind,
   "runtime.recover": recover, "runtime.link": link, "runtime.rollback": rollback, "agent.message": agentMessage,
@@ -156,7 +170,7 @@ const fail = msg => { throw Object.assign(new Error(msg), { code: "RuntimeLacksV
 /** The executors that take the verb's whole input (agent.render's RenderInput, mcp.set's McpInput), not only the step's arguments. */
 const WHOLE = new Set(["agent.create", "skill.give", "mcp.add", "mcp.remove"]);
 /** The executors that get the verb's `args` (who is paired, the agents' names: what the server adds), not the step's own. */
-const BOUND = new Set(["channel.group", "channel.topics"]);
+const BOUND = new Set(["channel.group", "channel.topics", "channel.read"]);
 /** The fields of an input that are the dispatcher's envelope, not the verb's own. */
 const ENVELOPE = ["step", "probe", "planIntegrity", "result", "kept"];
 
@@ -314,12 +328,12 @@ const verbs = {
     [{ on: "automation.enable", off: "automation.disable", once: "automation.run" }[i.state], { key: i.key }]),
   // A space's group (`args.group`, its runtime name) routed to one agent (`args.agent`), the whole group or one topic;
   // `args.group` alone (channel.connect, channel.pair-approve of a group) acts on the one bot every group shares.
-  bind: verb(["channel.connect", "channel.pair-approve", "channel.group", "channel.topics", "channel.rooms", "runtime.bind", "transcription.connect", "browser.signin"], i =>
+  bind: verb(["channel.connect", "channel.pair-approve", "channel.group", "channel.topics", "channel.rooms", "channel.read", "runtime.bind", "transcription.connect", "browser.signin"], i =>
     i.kind === "browser" ? (i.provider === "agent-chrome" && typeof i.args?.site === "string" ? ["browser.signin", { site: i.args.site }] : null)
       : i.kind === "mind" ? ["runtime.bind", { kind: "mind", provider: i.provider, ...(i.primary === true ? { primary: true } : {}) }]
       : i.kind === "transcription" ? (i.provider === "local" ? ["transcription.connect", { provider: "local", ...(i.args ?? {}) }] : null)
       : i.kind === "channel" && i.primary === true ? ["runtime.bind", { kind: "channel", provider: i.provider, primary: true, ...(typeof i.args?.to === "string" ? { to: i.args.to } : {}) }]
-      : i.kind !== "channel" ? null : i.args?.topics === true ? ["channel.topics", { channel: i.provider, ...i.args }] : i.args?.rooms === true ? ["channel.rooms", (({ rooms: _r, ...rest }) => ({ channel: i.provider, ...rest }))(i.args)] : i.args?.agent !== undefined ? ["channel.group", { channel: i.provider, ...i.args }] : i.args?.code !== undefined ? ["channel.pair-approve", { channel: i.provider, code: i.args.code }] : ["channel.connect", { channel: i.provider }]),
+      : i.kind !== "channel" ? null : i.args?.read === true ? ["channel.read", { channel: i.provider, ...i.args }] : i.args?.rooms === true ? ["channel.rooms", (({ rooms: _r, ...rest }) => ({ channel: i.provider, ...rest }))(i.args)] : i.args?.topics === true ? ["channel.topics", { channel: i.provider, ...i.args }] : i.args?.agent !== undefined ? ["channel.group", { channel: i.provider, ...i.args }] : i.args?.code !== undefined ? ["channel.pair-approve", { channel: i.provider, code: i.args.code }] : ["channel.connect", { channel: i.provider, ...(i.args?.owner !== undefined ? { owner: i.args.owner } : {}) }]),
   repair: verb(["runtime.recover", "runtime.link", "runtime.rollback"], i => [i.kind, i.args ?? {}]),
   // `session` (optional): the session key the turn goes to, scoped to the agent (`--session-key`); absent, its main session.
   send: verb(["agent.message"], i => ["agent.message", { agent: i.agent, text: i.text, ...(typeof i.session === "string" && i.session ? { session: i.session } : {}), ...(Number.isFinite(i.timeoutMs) && i.timeoutMs > 0 ? { timeoutMs: i.timeoutMs } : {}) }]),
@@ -374,7 +388,7 @@ const helpers = {
   chat: { name: "OpenClaw", argv: ["dashboard"] },
   /** The main agent's name shown in the game, read from the runtime's files. */
   identityName, identityMd,
-  lastModel, verdict, LOCAL_PROVIDERS, skillLister, botToken, macNode, KEYS,
+  lastModel, verdict, LOCAL_PROVIDERS, skillLister, botToken, checkToken, macNode, KEYS,
   forget: { channel: forgetChannels, model: forgetModels, permission: forgetNodes },
   program,
   /** Transcription of a recording by the runtime (voice.hear): argv, command, providers(), transcribe(), leaves(). */
