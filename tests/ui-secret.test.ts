@@ -41,9 +41,10 @@ describe("secrets: part 1, nothing of the flow holds one", () => {
       const dump = JSON.stringify({ states: r.states, effects: r.effects, events: r.events, errors: r.errors.map(e => ({ ...(e as object), message: (e as Error).message, stack: (e as Error).stack })) });
       expect(dump).not.toContain(SECRET);
       const sent = r.client.requests.filter(q => JSON.stringify(q).includes(SECRET));
-      expect(sent).toHaveLength(1);
-      expect(sent[0]).toMatchObject({ method: "POST", path: "/api/runs/run", body: { secrets: { token: SECRET } } });
-      expect(JSON.stringify(r.client.requests).split(SECRET).length - 1).toBe(1);
+      // Once, or once at each try of the same agreement while another action goes first; never anywhere else.
+      expect(sent).toHaveLength(scenario === "busy" ? 3 : 1);
+      for (const q of sent) expect(q).toMatchObject({ method: "POST", path: "/api/runs/run", body: { secrets: { token: SECRET } } });
+      expect(JSON.stringify(r.client.requests).split(SECRET).length - 1).toBe(sent.length);
       expect(r.states.length).toBeGreaterThan(2);
     });
   }

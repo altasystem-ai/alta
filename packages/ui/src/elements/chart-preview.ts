@@ -78,7 +78,7 @@ export class AltaChartPreview extends AltaElement {
     }
     const cap = this.node("caption", "figcaption", "caption");
     const words = this.node("caption-words", "span", "caption-words");
-    this.text(words, textOf(p.caption as never, this.langOf));
+    this.text(words, textOf(p.caption as never, this.langOf).replace(/ ([?!:;])/g, "\u00a0$1"));
     const pick = shown.length > 1 ? this.node("pick", "div", "pick", { role: "group" }) : null;
     if (pick) {
       this.attr(pick, "aria-label", this.t("charts.preview.pick"));

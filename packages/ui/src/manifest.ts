@@ -52,7 +52,7 @@ export const MANIFEST: ComponentEntry[] = [
   },
   {
     name: "agreement", tag: "alta-agreement", mvp: true,
-    states: ["idle", "ready", "invalid", "agreeing", "agreed", "declined", "refused", "disabled"],
+    states: ["idle", "ready", "invalid", "agreeing", "queued", "agreed", "declined", "refused", "disabled"],
     data: { density: ["brief"], "ask:ask": ["capability", "permission", "signin", "service", "repair"], "ask:new": [""] },
     events: ["alta-agree", "alta-agreed", "alta-decline", "alta-refused"],
     parts: ["action", "again", "alternative", "decline", "note", "summary", "title", "lead", "asks", "ask", "ask-kind", "ask-name", "ask-why", "actions"],

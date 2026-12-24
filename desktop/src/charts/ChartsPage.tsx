@@ -17,6 +17,8 @@ import { chartsSource } from "./source";
 import { CatalogUpdate } from "./CatalogUpdate";
 import { listIn, nameOf } from "../system/accounts-words";
 import { t as tAccounts } from "../system/strings-accounts";
+import type { ChannelSteps } from "@altasystem/ui";
+import { mountChannelSteps } from "../system/channels/mount-steps";
 import { TodoRows } from "../system/TodoRows";
 
 type Go = (hash: string) => void;
@@ -125,7 +127,7 @@ function Catalog({ session, lang, source, agent, example, tab }: P & { tab?: Cha
   );
 }
 
-type SetupEl = HTMLElement & { onboarding?: unknown; shipped?: readonly string[]; adding?: boolean; begin(): void; journey?: { get(): { game?: { caps?: Record<string, boolean> } } } };
+type SetupEl = HTMLElement & { onboarding?: unknown; shipped?: readonly string[]; adding?: boolean; channelSteps?: ChannelSteps; begin(): void; journey?: { get(): { game?: { caps?: Record<string, boolean> } } } };
 type PreviewEl = HTMLElement & { chart?: ListedChart; source?: SystemSource; catalog?: readonly ListedChart[] };
 
 /** Adds a chart: its questions, one agreement (the Add button), then its install, the charts it requires first. */
@@ -201,6 +203,8 @@ export function ChartAdd({ session, lang, source, agent, chart, into }: P & { ch
       (s as unknown as { strings: unknown }).strings = addWords(into?.title ?? agent);
       s.shipped = ids;
       s.adding = true;
+      // A channel is connected with the steps of its own page.
+      s.channelSteps = mountChannelSteps;
       s.onboarding = guide;
       // What it uses, said before the one agreement: each need with the provider it goes with, connected or not yet.
       (s as unknown as { uses: unknown }).uses = setupUses(c, catalog, await source.system().catch(() => null), mainOf(game));

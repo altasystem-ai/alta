@@ -18,7 +18,10 @@
 //   agreeing      + agreed (view)        → see "view"
 //   agreeing      + agree-failed         → planned + secretsComing (400 "secrets are not in this version")
 //                                          | planning + note expired [plan] (410, 409 missing / plan already used)
-//                                          | refused (409 busy, 403 `turned off`, other)
+//                                          | refused (403 `turned off`, other)
+//   agreeing | queued + busy             → queued: another action holds the place; the client asks again by itself
+//   queued        + agreed | agree-failed → as from agreeing
+//   queued        + stop                 → planned [leave-queue]
 //   refused       + plan                 → planning [plan]
 //   running | waiting + view (running)   → running | waiting (a Terminal window, a system dialog) [poll]
 //   running | waiting | stopping + view (ok)        → proving [prove] (install-first: planning the step again [plan])
@@ -37,28 +40,30 @@
 //   proving | lost + recheck             → same [prove]
 //   done | proving + undo (when the run can be undone) → undoing [undo]
 //   undoing       + view ok → undone, failed → done + note
-//   failed | cancelled | undone + retry  → planning [plan]
+//   failed | cancelled | lost | refused + retry → planning [plan], then agreeing [agree] by itself when the card says
+//                                          the same and no secret was typed (planned otherwise)
+//   undone        + retry                → planning [plan]
 //
 // A run is never green by itself: `done` comes only from a proof (or from the owner's word when `proof: "word"`).
 // No state, event or effect of this machine holds a secret: the agreement's secret fields travel as handles in the
 // `agree` effect and are read only by the client (packages/ui-core/src/secret.ts).
 import type { PlanCard } from "../../../../core/runs/card";
 import { cardText, failReasons, knownActivity, phaseNow, reportLine } from "../../../../core/runs/card";
-import type { AltaClient, Plan, RunView, Target } from "../client";
+import type { AltaClient, Holder, Plan, RunView, Target } from "../client";
 import { AltaError, SECRETS_COMING, TURNED_OFF } from "../client";
 import { patch, run as start, type Machine, type Perform, type Store } from "../machine";
 import type { StringKey } from "../strings/en";
 
 export const RUN_STATES = [
   "idle", "planning", "planned", "stale", "blocked", "already", "missing", "unavailable", "off", "plan-error",
-  "agreeing", "refused", "declined",
+  "agreeing", "queued", "refused", "declined",
   "running", "waiting", "stopping", "proving", "done", "failed", "cancelled", "lost", "undoing", "undone",
 ] as const;
 export type RunPhase = (typeof RUN_STATES)[number];
 export type ProofResult = "pass" | "fail" | "unverifiable";
 export type ProofState = "unread" | "checking" | "pass" | "fail" | "unverifiable" | "word" | "late";
 export type Wait = "window" | "dialog";
-export type Refusal = "busy" | "capability" | "other";
+export type Refusal = "capability" | "other";
 
 export interface RunS {
   state: RunPhase;
@@ -74,8 +79,17 @@ export interface RunS {
   wait?: Wait;
   job?: boolean;
   refusal?: Refusal;
-  /** Refused because a run is going: that run's id, when the server names it. */
-  holder?: string;
+  /** `queued`: the action going that this one waits for. */
+  holder?: Holder;
+  /**
+   * "Try again" was pressed: the action agreed to starts again by itself once its card is planned, when that card says
+   * the same (its command and what it writes) and no secret has to be typed again.
+   */
+  resume?: { card: string };
+  /** The target agreed to last: another one (a sign-in of another kind) is a new agreement. */
+  agreedTo?: string;
+  /** The agreement carried secrets typed in the page: they are gone from the fields, so trying again asks for them. */
+  typed?: boolean;
   /** The server's error word of a plan that failed, and the problems it listed (never a value). */
   error?: string;
   problems?: string[];
@@ -100,7 +114,8 @@ export type RunE =
   | { type: "decline" }
   | { type: "agree"; way?: string; secretsFrom?: Record<string, object> }
   | { type: "agreed"; run: RunView }
-  | { type: "agree-failed"; status: number; code: string; run?: string }
+  | { type: "agree-failed"; status: number; code: string }
+  | { type: "busy"; holder: Holder }
   | { type: "view"; run: RunView }
   | { type: "job-lost" }
   | { type: "dialog"; on: boolean }
@@ -114,6 +129,7 @@ export type RunX =
   | { type: "plan"; target: Target }
   | { type: "agree"; planId: string; executor: string; way?: string; secretsFrom?: Record<string, object> }
   | { type: "poll"; id: string; afterMs: number; dialogs: boolean }
+  | { type: "leave-queue" }
   | { type: "cancel"; id: string }
   | { type: "undo"; id: string }
   | { type: "prove"; target: Target; afterMs: number };
@@ -136,7 +152,12 @@ function byCard(card: PlanCard | undefined): RunPhase {
   return "planned";
 }
 
-const fresh = (s: RunS): RunS => ({ ...s, run: undefined, undoRun: undefined, wait: undefined, job: undefined, refusal: undefined, holder: undefined, error: undefined, problems: undefined, percent: undefined, proof: s.proofMode === "word" ? "word" : "unread", proofTries: 0 });
+const fresh = (s: RunS): RunS => ({ ...s, resume: undefined, run: undefined, undoRun: undefined, wait: undefined, job: undefined, refusal: undefined, holder: undefined, error: undefined, problems: undefined, percent: undefined, proof: s.proofMode === "word" ? "word" : "unread", proofTries: 0 });
+
+/** What a card says it does: the same words mean the same agreement. */
+const saysOf = (card: PlanCard | undefined) => JSON.stringify([card?.command ?? "", card?.writes ?? []]);
+/** Planned again to start again by itself, or, when a secret was typed, to be agreed to again. */
+const resumed = (s: RunS): RunS => ({ ...fresh(s), ...(s.typed || s.agreedTo !== JSON.stringify(s.target) ? {} : { resume: { card: saysOf(s.plan?.card) } }) });
 
 /** The run's target for a plan: the step's own, or the missing program's. */
 function planTarget(s: RunS): Target {
@@ -196,7 +217,10 @@ export const runMachine: Machine<RunS, RunE, RunX, RunInput> = {
         if (typeof e.plan.card.following === "string" && e.plan.card.following) {
           return { s: patch(s, { state: "running", plan: e.plan, error: undefined, problems: undefined }), fx: [{ type: "poll", id: e.plan.card.following, afterMs: 0, dialogs: true }] };
         }
-        return { s: patch(s, { state: byCard(e.plan.card), plan: e.plan, error: undefined, problems: undefined }) };
+        {
+          const next = patch(s, { state: byCard(e.plan.card), plan: e.plan, error: undefined, problems: undefined, resume: undefined });
+          return s.resume && AGREEABLE.includes(next.state) && s.resume.card === saysOf(e.plan.card) ? runMachine.reduce(next, { type: "agree" }) : { s: next };
+        }
       case "plan-failed": {
         if (s.state !== "planning") return { s };
         // Turned off by the owner of this server is not "this version cannot": each has its own state and words.
@@ -215,20 +239,23 @@ export const runMachine: Machine<RunS, RunE, RunX, RunInput> = {
       case "agree": {
         if (!AGREEABLE.includes(s.state) || !s.plan) return { s };
         const secretsFrom = s.secretsComing || e.way ? undefined : e.secretsFrom;
-        return { s: patch(s, { state: "agreeing", note: undefined, refusal: undefined, holder: undefined }), fx: [{ type: "agree", planId: s.plan.planId, executor: s.plan.executor, way: e.way, ...(secretsFrom ? { secretsFrom } : {}) }] };
+        return { s: patch(s, { state: "agreeing", note: undefined, refusal: undefined, holder: undefined, agreedTo: JSON.stringify(s.target), typed: !!secretsFrom && Object.keys(secretsFrom).length > 0 }), fx: [{ type: "agree", planId: s.plan.planId, executor: s.plan.executor, way: e.way, ...(secretsFrom ? { secretsFrom } : {}) }] };
       }
+      case "busy":
+        if (s.state !== "agreeing" && s.state !== "queued") return { s };
+        return { s: patch(s, { state: "queued", holder: e.holder }) };
       case "agreed":
-        if (s.state !== "agreeing") return { s };
-        return onView(patch(s, { state: "running", percent: undefined }), e.run);
+        if (s.state !== "agreeing" && s.state !== "queued") return { s };
+        return onView(patch(s, { state: "running", percent: undefined, holder: undefined }), e.run);
       case "agree-failed": {
-        if (s.state !== "agreeing") return { s };
+        if (s.state !== "agreeing" && s.state !== "queued") return { s };
         if (e.status === 400 && e.code === SECRETS_COMING) return { s: patch(s, { state: "planned", secretsComing: true }) };
         // A plan that expired, was forgotten (swept after its time) or used: a fresh plan, never a dead end.
         if (e.status === 410 || e.status === 404 || (e.status === 409 && /^(missing|plan already used)$/.test(e.code))) {
           return { s: patch(fresh(s), { state: "planning", note: "agree.refused.expired" }), fx: [{ type: "plan", target: planTarget(s) }] };
         }
-        const refusal: Refusal = e.status === 409 ? "busy" : e.status === 403 && e.code === TURNED_OFF ? "capability" : "other";
-        return { s: patch(s, { state: "refused", refusal, error: e.code, ...(refusal === "busy" && e.run ? { holder: e.run } : {}) }) };
+        const refusal: Refusal = e.status === 403 && e.code === TURNED_OFF ? "capability" : "other";
+        return { s: patch(s, { state: "refused", refusal, error: e.code, holder: undefined }) };
       }
       case "view":
         // The window of a run being proven: watched until its program stops.
@@ -252,6 +279,8 @@ export const runMachine: Machine<RunS, RunE, RunX, RunInput> = {
         if (s.state === "waiting" && s.wait === "dialog" && !e.on) return { s: patch(s, { state: "running", wait: undefined }) };
         return { s };
       case "stop":
+        // Not started yet: the wait ends and the card is there again.
+        if (s.state === "queued") return { s: patch(s, { state: byCard(s.plan?.card), holder: undefined }), fx: [{ type: "leave-queue" }] };
         if (!["running", "waiting"].includes(s.state) || !s.run) return { s };
         return { s: patch(s, { state: "stopping" }), fx: [{ type: "cancel", id: s.run.id }] };
       case "proof": {
@@ -274,9 +303,12 @@ export const runMachine: Machine<RunS, RunE, RunX, RunInput> = {
         if ((s.state !== "done" && s.state !== "proving") || !s.run || !canUndo(s)) return { s };
         return { s: patch(s, { state: "undoing", note: undefined }), fx: [{ type: "undo", id: s.run.id }] };
       case "retry":
+        // Refused before it started: planned, then started again.
+        if (s.state === "refused") return { s: patch(resumed(s), { state: "planning", note: undefined }), fx: [{ type: "plan", target: planTarget(s) }] };
         // Also a window that stopped with nothing proven: opened again, from a new plan and agreement.
         if (!["failed", "cancelled", "undone", "lost"].includes(s.state) && !(s.state === "proving" && s.proof === "late" && windowGone(s))) return { s };
-        return { s: patch(fresh(s), { state: "planning", active: "main", plan: s.mainPlan ?? s.plan, mainPlan: undefined, note: undefined }), fx: [{ type: "plan", target: s.target }] };
+        // Something undone waits for a new yes; so does the step whose missing program's install failed.
+        return { s: patch(s.state === "undone" || s.active === "install" ? fresh(s) : resumed(s), { state: "planning", active: "main", plan: s.mainPlan ?? s.plan, mainPlan: undefined, note: undefined }), fx: [{ type: "plan", target: s.target }] };
     }
     return { s };
   },
@@ -317,7 +349,7 @@ export function planProblems(s: RunS): string[] {
   return out;
 }
 
-export const AGREEMENT_STATES = ["idle", "ready", "invalid", "agreeing", "agreed", "declined", "refused", "disabled"] as const;
+export const AGREEMENT_STATES = ["idle", "ready", "invalid", "agreeing", "queued", "agreed", "declined", "refused", "disabled"] as const;
 export type AgreementState = (typeof AGREEMENT_STATES)[number];
 /**
  * `invalid`: the page says a field is missing (the flow does not know the form). A step's form not right yet makes
@@ -327,7 +359,7 @@ export function agreementState(s: RunS, invalid = false): AgreementState {
   switch (s.state) {
     case "planned": case "already": return invalid ? "invalid" : "ready";
     case "stale": case "planning": return invalid ? "invalid" : "disabled";
-    case "agreeing": return "agreeing";
+    case "agreeing": case "queued": return s.state;
     case "declined": return "declined";
     case "refused": return "refused";
     case "running": case "waiting": case "stopping": case "proving": case "done": case "failed": case "cancelled": case "lost": case "undoing": case "undone": return "agreed";
@@ -420,6 +452,8 @@ export function runEffects(o: RunStoreOptions): Perform<RunE, RunX> {
   const clear = o.clearTimeout ?? (h => globalThis.clearTimeout(h as ReturnType<typeof setTimeout>));
   const prove = o.prove ?? o.client.prove?.bind(o.client);
   let ticks = 0;
+  /** The agreement going: stopped when the person leaves the queue or the page closes, so it never starts behind them. */
+  let turn: AbortController | undefined;
   const later = (ms: number, fn: () => void, ctx: { onStop(f: () => void): void; stopped: boolean }) => {
     if (ms <= 0) { fn(); return; }
     const h = set(() => { if (!ctx.stopped) fn(); }, ms);
@@ -431,9 +465,17 @@ export function runEffects(o: RunStoreOptions): Perform<RunE, RunX> {
       case "plan":
         o.client.plan(fx.target).then(plan => ctx.send({ type: "planned", plan }), e => { const x = err(e); ctx.send({ type: "plan-failed", status: x.status, code: x.code, problems: x.problems }); });
         return;
-      case "agree":
-        o.client.agree(fx.planId, { executor: fx.executor, way: fx.way, secretsFrom: fx.secretsFrom })
-          .then(run => ctx.send({ type: "agreed", run }), e => { const x = err(e); ctx.send({ type: "agree-failed", status: x.status, code: x.code, run: x.run }); });
+      case "agree": {
+        const mine = turn = new AbortController();
+        let queued = false;
+        // The page closed while it waited for its turn: the wait ends. An agreement already sent is not taken back.
+        ctx.onStop(() => { if (queued) mine.abort(); });
+        o.client.agree(fx.planId, { executor: fx.executor, way: fx.way, secretsFrom: fx.secretsFrom, signal: mine.signal, onBusy: holder => { queued = true; if (!mine.signal.aborted) ctx.send({ type: "busy", holder }); } })
+          .then(run => { queued = false; ctx.send({ type: "agreed", run }); }, e => { const x = err(e); if (!mine.signal.aborted) ctx.send({ type: "agree-failed", status: x.status, code: x.code }); });
+        return;
+      }
+      case "leave-queue":
+        turn?.abort();
         return;
       case "poll":
         later(fx.afterMs, () => {

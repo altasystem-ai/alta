@@ -426,7 +426,9 @@ async function linkWhatsApp(ctx) {
       log?.("QR shown");
       live({ flow: "whatsapp", phase: "qr", label, qr });
     }
-    const w = await qrCall(QR.wait, { channel: "whatsapp", timeoutMs: QR.waitMs, currentQrDataUrl: qr, ...(key ? { sessionKey: key } : {}) }, signal);
+    const wait = () => qrCall(QR.wait, { channel: "whatsapp", timeoutMs: QR.waitMs, currentQrDataUrl: qr, ...(key ? { sessionKey: key } : {}) }, signal);
+    // The scan is the person's: meanwhile every other action goes on.
+    const w = await (ctx.person ? ctx.person(wait) : wait());
     if (w.aborted) return { ok: false, error: "cancelled" };
     if (!w.ok || !w.json) { qr = null; if (await fail(w.said)) break; continue; }
     if (w.json.connected === true) { log?.("linked"); live({ flow: "whatsapp", phase: "checking", label }); return { ok: true, set: true, way: "page" }; }

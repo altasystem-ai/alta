@@ -85,6 +85,11 @@ const writeSeen = (refs: Record<string, number>) => { try { localStorage.setItem
 /** A step that asks yes or no (a boolean value of a chart): the two choices `true` and `false`. */
 const yesNo = (s: JourneyStep) => { const c = (s.def.choices ?? []) as Choice[]; return c.length === 2 && c.every(x => x.id === "true" || x.id === "false"); };
 
+/** Shows the steps that connect a channel in an element, until it is connected and its owner answered. */
+export type ChannelSteps = (at: HTMLElement, o: { channel: string; client: AltaClient; lang: string; again?: boolean; onDone(): void }) => { lang(l: string): void; remove(): void };
+/** The channel a step connects or pairs, if it does. */
+const channelOf = (s: JourneyStep): string | undefined => (/^channel\.(connect|pair-approve)$/.test(s.def.run?.do ?? "") && typeof s.def.run?.args?.channel === "string" ? s.def.run.args.channel : undefined);
+
 export class AltaSetup extends AltaElement {
   static component = "setup";
   static get observedAttributes() { return ["lang", "heading"]; }
@@ -467,8 +472,25 @@ export class AltaSetup extends AltaElement {
   private otherAccount(step: JourneyStep) { this.held = undefined; this.connectStep(step); this.requestRender(); }
   /** Connects the account of a step: a tool's own sign-in here, any other one with its fields and its card. */
   private connectStep(step: JourneyStep) { if (step.kind === "signin") this.startSignin(step); else this.startPlay(step); }
+  /** The app's own steps to connect a channel, given by the page: the same ones as the channel's page shows. */
+  channelSteps?: ChannelSteps;
+  private channelLang?: string;
+  private channelPlay?: { lang(l: string): void; remove(): void };
   private startPlay(step: JourneyStep) {
-    const ref = refOfStep(step), [x] = journeyChainSteps({ ...this.view!, steps: [step] }, step.beat, this.langOf);
+    const ref = refOfStep(step), channel = channelOf(step);
+    if (channel && this.channelSteps) {
+      const at = document.createElement("div");
+      at.dataset.part = "channel-play";
+      this.play = at; this.focusTitle = true;
+      this.channelPlay = this.channelSteps(at, { channel, client: this.api as AltaClient, lang: this.channelLang = this.langOf, again: step.state === "done", onDone: () => {
+        if (this.play !== at) return;
+        // Connected, and its owner answered: every step of this channel is made.
+        for (const s of this.view?.steps ?? []) if (channelOf(s) === channel) this.keep(refOfStep(s));
+        this.ended(ref);
+      } });
+      return;
+    }
+    const [x] = journeyChainSteps({ ...this.view!, steps: [step] }, step.beat, this.langOf);
     const c = document.createElement("alta-step-chain") as HTMLElement & { client?: unknown; host?: unknown; show(q: { id: string }, steps: unknown[]): void };
     c.dataset.part = "signin-play"; c.setAttribute("density", "brief"); c.setAttribute("no-title", "");
     c.client = this.api; c.host = this.hostNow;
@@ -550,6 +572,7 @@ export class AltaSetup extends AltaElement {
     this.run?.stop(); this.run = undefined;
     this.signin?.stop(); this.signin = undefined;
     this.play = undefined;
+    this.channelPlay?.remove(); this.channelPlay = undefined;
   }
 
   /** Does the next step of the guide: nothing while one goes, waits for its next try, or the journey is being read. */
@@ -625,10 +648,11 @@ export class AltaSetup extends AltaElement {
         case "off": this.fail(ref, this.t("setup.trouble.off"), false); return;
         case "unavailable": this.fail(ref, this.t("setup.trouble.version"), false); return;
         case "failed": case "cancelled": { const { why, person, signin } = stopReason(s.run, this.langOf); this.fail(ref, why, !person, false, person, signin); return; }
-        case "refused":
+        case "queued":
           // Another run holds the machine, often this same step carried on by the server while the page was closed: no
           // stop, the step is read again a little later and followed.
-          this.fail(ref, s.problems?.[0], true, s.refusal === "busy"); return;
+          this.fail(ref, undefined, true, true); return;
+        case "refused": this.fail(ref, s.problems?.[0]); return;
         case "plan-error": this.fail(ref, s.problems?.[0]); return;
         case "done": this.ended(ref); return;
         case "waiting": if (s.wait) this.need(s.wait, step); break;
@@ -725,6 +749,7 @@ export class AltaSetup extends AltaElement {
   protected render() {
     const g = this.guide, v = this.view;
     this.setState(this.phase); this.sayRest();
+    if (this.channelPlay && this.channelLang !== this.langOf) this.channelPlay.lang(this.channelLang = this.langOf);
     if (this.phase === "loading" || this.phase === "error" || !g || !v) {
       const bad = this.phase === "error";
       const note = this.node("note", "p", "note", { role: "status" });

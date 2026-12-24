@@ -35,9 +35,11 @@ export async function connectedNow(client: AltaClient, args: Record<string, unkn
  */
 export const readyOf = (s: RunS, again = false): boolean => s.state === "done" || (!again && s.state === "already");
 
-export function ConnectCard({ client, lang, args, inputs, onReady, executor = CONNECT, again = false }: {
+export function ConnectCard({ client, lang, args, inputs, onReady, executor = CONNECT, again = false, start = false }: {
   client: AltaClient; lang: string; args: Record<string, unknown>; inputs: readonly ConnectInput[];
   onReady: (ready: boolean) => void; executor?: typeof CONNECT | typeof PAIR; again?: boolean;
+  /** The person already asked for it with a button of the page: it starts by itself once planned, with no second press. */
+  start?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const ready = useRef(onReady);
@@ -88,10 +90,14 @@ export function ConnectCard({ client, lang, args, inputs, onReady, executor = CO
     for (const e of [card, progress]) e.store = store;
     nodes.push(card, progress);
     at.replaceChildren(...nodes);
-    const off = store.subscribe((s: RunS) => ready.current(readyOf(s, again)));
+    let started = !start;
+    const off = store.subscribe((s: RunS) => {
+      if (!started && (s.state === "planned" || (again && s.state === "already"))) { started = true; store.send({ type: "agree" }); }
+      ready.current(readyOf(s, again));
+    });
     ready.current(readyOf(store.get(), again));
     return () => { clearTimeout(timer); off(); store.stop(); at.replaceChildren(); };
-  }, [client, key, inputs, lang, executor, again]);
+  }, [client, key, inputs, lang, executor, again, start]);
 
   return <div className="channels-connect" ref={box} />;
 }

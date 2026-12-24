@@ -29,7 +29,7 @@ export type { RailQuest } from "./elements/quest-rail";
 export { AltaJourney } from "./elements/journey";
 export { timePicker } from "./time-picker";
 export type { TimePicker, TimeWords } from "./time-picker";
-export { AltaSetup } from "./elements/setup";
+export { AltaSetup, type ChannelSteps } from "./elements/setup";
 export { AltaTerminal } from "./elements/terminal";
 export { AltaSystemList, SYSTEM_LIST_STATES } from "./elements/system-list";
 export { AltaSystemDrawer, SYSTEM_DRAWER_STATES } from "./elements/system-drawer";

@@ -89,8 +89,9 @@ const voice = (name: string, more: Partial<Screen> = {}): Screen => ({ title: VO
   await pick(name)(p);
 }, do: next });
 /** What a person types in the field of a secret (its box is closed to the page), then the action. */
+const type = async (p: Page, value: string) => { await setup(p).locator("alta-secret-field").evaluate(e => (e as HTMLElement).focus()); await p.keyboard.type(value); };
 const secret = async (p: Page, value: string) => {
-  await setup(p).locator("alta-secret-field").evaluate(e => (e as HTMLElement).focus()); await p.keyboard.type(value);
+  await type(p, value);
   await setup(p).locator('alta-agreement [data-part="action"]').click();
 };
 /** The answers read again before the install. */
@@ -102,17 +103,17 @@ test.describe("Briefs, every way through its install", () => {
 
   test("reMarkable connected, no audio", async ({ page }) => {
     await mac({ remarkable: true }); await open(page);
-    await walk(page, "1-remarkable-no-audio", [written(/reMarkable/), folder, when, audio("No audio brief"), { title: READY, has: ["old@example.invalid", "Connected", "/Journal", "The morning brief: 07:00", "The evening brief: 21:00", "No audio brief"], not: ["voice"] }]);
+    await walk(page, "1-remarkable-no-audio", [written(/reMarkable/), folder, when, audio("No audio brief"), { title: READY, has: ["old@example.invalid", "Connected", "/Journal", "The morning brief: 07:00", "The evening brief: 21:30", "No audio brief"], not: ["voice"] }]);
   });
   test("iPad, no audio, no evening brief", async ({ page }) => {
     await mac({}); await open(page);
     await walk(page, "2-ipad-no-evening", [written(/iPad/), { title: FOLDER, not: ["/Journal"], do: next },
       { title: WHEN, choose: async p => { await setup(p).getByRole("switch", { name: "A brief in the evening too" }).click(); await expect(part(p, "drawer")).not.toContainText("The evening brief"); await setup(p).getByRole("group", { name: "The morning brief" }).getByLabel("Hour").selectOption("06"); }, do: next },
-      audio("No audio brief"), { title: READY, has: ["iPad", "The morning brief: 06:00", "A brief in the evening too: no"], not: ["reMarkable", "voice", "The evening brief"] }]);
+      audio("No audio brief"), { title: READY, has: ["iPad", "The morning brief: 06:00", "A brief in the evening too: No"], not: ["reMarkable", "voice", "The evening brief"] }]);
   });
   test("reMarkable not connected", async ({ page }) => {
     await mac({}); await open(page);
-    await walk(page, "3-remarkable-to-connect", [written(/reMarkable/), { title: /reMarkable/, do: async p => { await part(p, "drawer").locator("input").fill("abcdefgh"); await setup(p).locator('alta-agreement [data-part="action"]').click(); } },
+    await walk(page, "3-remarkable-to-connect", [written(/reMarkable/), { title: /reMarkable/, do: async p => { await type(p, "abcdefgh"); await setup(p).getByRole("button", { name: "Validate" }).click(); } },
       folder, when, audio("No audio brief"), { title: READY, has: ["Connected"] }]);
   });
   test("audio on Telegram connected, a voice of this Mac already downloaded", async ({ page }) => {
@@ -122,18 +123,21 @@ test.describe("Briefs, every way through its install", () => {
   test("audio on Telegram not connected, a voice to download", async ({ page }) => {
     await mac({ remarkable: true }); await open(page);
     await walk(page, "5-telegram-to-connect", [written(/reMarkable/), folder, when, audio("Telegram"),
-      { title: "Connect Telegram", has: ["/newbot", /Open t\.me\/BotFather/, "Kept on this machine"], not: ["Details", "a few seconds"], do: async p => {
+      // The steps of the channel's own page (System › Channels): the bot, its token, then the phone.
+      { title: "Connect Telegram", has: ["BotFather"], not: ["Details", "a few seconds"], do: async p => { await part(p, "channel-play").locator("[data-act=have-token]").click(); } },
+      { title: "Connect Telegram", not: ["Details", "a few seconds"], do: async p => {
         file(".fake-openclaw-pairing.json", JSON.stringify({ telegram: [{ id: "4242", code: "ABCD1234" }] }));
         await secret(p, "123456789:AAfakefakefakefakefakefakefakefakefake");
+        await expect(part(p, "channel-play").locator('[data-step="pair"][data-state="now"]')).toBeVisible({ timeout: 30_000 });
       } },
-      { title: /phone/, has: ["it answers with this code"], do: async p => { await part(p, "drawer").locator("input").fill("ABCD1234"); await setup(p).locator('alta-agreement [data-part="action"]').click(); } },
+      { title: "Connect Telegram", has: ["code"], do: async p => { await part(p, "channel-play").locator("input").fill("ABCD1234"); await setup(p).locator('alta-agreement [data-part="action"]').click(); } },
       voice("A voice on this Mac", { has: ["About 4 GB to download"] }), { title: READY, has: ["Telegram"], not: ["Connect Telegram"] }]);
   });
   for (const [n, who, at] of [["6", "OpenAI", "~/.gbrain/config.json"], ["7", "ElevenLabs", "~/.config/alta/voice/elevenlabs.key"]] as const) test(`the voice of ${who}, a key refused then the right one`, async ({ page }) => {
     await mac({ remarkable: true, telegram: true }); await open(page);
     file(".fake-key-refused", "");
     await walk(page, `${n}-voice-${who.toLowerCase()}`, [written(/reMarkable/), folder, when, audio("Telegram"), voice(who, { has: [/About 4 GB to download/, who] }),
-      { title: new RegExp(`^Sign in to ${who}`), has: [at], do: async p => { await secret(p, "fake-key-of-the-tests-0001"); await expect(part(p, "drawer")).toContainText(/refuses? this key|refused/); } },
+      { title: new RegExp(`^Sign in to ${who}`), do: async p => { await expect(setup(p).locator("alta-secret-field")).toHaveAttribute("hint", new RegExp(at.replace(/\./g, "\\."))); await secret(p, "fake-key-of-the-tests-0001"); await expect(part(p, "drawer")).toContainText(/refuses? this key|refused/); } },
       { title: new RegExp(`^Sign in to ${who}`), do: async p => { rmSync(join(home, ".fake-key-refused")); await secret(p, "fake-key-of-the-tests-0002"); } },
       { title: READY, has: ["Telegram", who] }]);
   });
