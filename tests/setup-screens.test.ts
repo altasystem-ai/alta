@@ -10,7 +10,7 @@ import { valueStep } from "../core/charts/plan";
 import { afterAnswer, answerProblems, prefilled, suggested, valueProblems, type Value } from "../core/charts/values";
 import { choicesFor } from "../core/steps/step";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
-import { answersOf, cardOf, journey, journeyClient, nextOf, planOf, proposed, questionsOf, rowsOf, screensOf, readyOf, installClock, runMinutesLeft, weightOf, type AltaClient, type GameAnswer } from "../packages/ui-core/src/index";
+import { answersOf, cardOf, journey, journeyClient, nextOf, planOf, proposed, questionsOf, rowsOf, screensOf, readyOf, installClock, networkSeen, networkText, runMinutesLeft, weightOf, type AltaClient, type GameAnswer } from "../packages/ui-core/src/index";
 import { servedGame, type FakeRelease } from "../packages/ui/harness/wake";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -86,8 +86,8 @@ describe("the lines of the install and the card", () => {
     expect(runMinutesLeft(from, { ...from, at: 600_000, percent: 20 })).toBeCloseTo(80);
   });
   /** An install played minute by minute, ten seconds a reading: [minutes it takes for real, minutes planned, MB, percent goes evenly]. */
-  const play = (lines: [number, number, number][], from = 0) => {
-    const clock = installClock(), said: { at: number; line: number; left: number; real: number }[] = [], total = lines.reduce((n, l) => n + l[0], 0);
+  const play = (lines: [number, number, number][], from = 0, clock = installClock()) => {
+    const said: { at: number; line: number; left: number; real: number }[] = [], total = lines.reduce((n, l) => n + l[0], 0);
     for (let at = from; at < total; at += 1 / 6) {
       let start = 0, line = 0; while (at >= start + lines[line][0]) start += lines[line++][0];
       const part = (at - start) / lines[line][0];
@@ -108,6 +108,23 @@ describe("the lines of the install and the card", () => {
   it("a page opened in the middle of the model says its minutes at once", () => {
     const [x] = play(SLOW, 90);
     expect(Math.abs(x.left - x.real)).toBeLessThan(5);
+  });
+  // A blank Mac on 2026-12-24, at about 2 MB/s, without the model: opened again after 16 minutes, it said 22 left instead of 34.
+  const BLANK: [number, number, number][] = [[10.5, 4, 900], [5.5, 6, 400], [12.5, 4, 1000], [9.5, 5, 800], [2.8, 6, 0], [1, 2, 150], [6.2, 4, 550]];
+  it("opened again, and when the app opens on the model, the minutes left start from the network seen before", () => {
+    const before = installClock(); play(BLANK, 0, before);
+    const until16 = installClock(); play([BLANK[0], BLANK[1]], 0, until16);
+    const kept = networkSeen(networkText(until16.seen()))!;
+    const at16 = (clock: ReturnType<typeof installClock>) => play(BLANK, 16.01, clock)[0];
+    expect(at16(installClock()).left).toBeLessThan(24);   // nothing kept: the guide's own estimate
+    const x = at16(installClock(kept));
+    expect(Math.abs(x.left - x.real), `${x.left} said, ${x.real} for real`).toBeLessThan(8);
+    // The model alone, 5.2 GB: ten minutes planned, more at the speed of the lines before it.
+    const model = [{ minutes: 10, mb: 5200, gone: 0, now: 1 }];
+    expect(installClock()(model, { at: 0, waits: false })).toBe(10);
+    expect(installClock(before.seen())(model, { at: 0, waits: false })).toBeGreaterThan(20);
+    expect(networkSeen("")).toBeUndefined();
+    expect(networkSeen("12 minutes")).toBeUndefined();
   });
   it("on the network planned, the minutes left are the ones planned; a wait for the person changes nothing", () => {
     const said = play(SLOW.map(([, m, mb]) => [m, m, mb]));

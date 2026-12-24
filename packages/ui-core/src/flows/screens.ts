@@ -183,6 +183,10 @@ export function runMinutesLeft(from: Pace | undefined, now: Pace): number | unde
 export interface TimedRow { minutes: number; mb: number; gone: number; now?: number }
 export interface TimedNow { at: number; /** It waits for the person: that time says nothing of the network. */ waits: boolean; run?: { id: string; phase?: string; percent: number; startedAt?: string } }
 
+/** What was downloaded, in MB, and the minutes it took. */
+export interface NetworkSeen { mb: number; minutes: number }
+export type InstallClock = ((rows: readonly TimedRow[], now: TimedNow) => number) & { seen(): NetworkSeen };
+
 /** The network a guide's estimates suppose, in MB a minute: the rest of a line's minutes is its own work. */
 const PLANNED_SPEED = 600;
 /** What the estimates weigh at first against what is seen, in MB; how fast the figure shown follows a new one, in minutes (sooner when less is left: a line was there already). */
@@ -192,11 +196,13 @@ const TRUST_MB = 300, FOLLOW = 2, FOLLOW_DOWN = 0.5;
  * The clock of an install: given its lines each time the page draws, the minutes left. The network's speed is learned from
  * the lines already gone, so a large download still to come counts at the speed seen, not at the one planned; the run
  * going counts at its own pace once it has one. The figure follows slowly, so one odd reading does not make it jump.
+ * `was`: what a clock before this one saw of the network (its `seen`), when the page is opened again or the app opens.
  */
-export function installClock(): (rows: readonly TimedRow[], now: TimedNow) => number {
+export function installClock(was: NetworkSeen = { mb: 0, minutes: 0 }): InstallClock {
   let first: { mb: number; work: number } | undefined, last: number | undefined, active = 0, shown: number | undefined, pace: Pace | undefined;
   const workOf = (r: TimedRow) => Math.max(0, r.minutes - r.mb / PLANNED_SPEED);
-  return (rows, now) => {
+  let seen = was;
+  const clock = (rows: readonly TimedRow[], now: TimedNow) => {
     const mb = rows.reduce((n, r) => n + r.gone * r.mb, 0), work = rows.reduce((n, r) => n + r.gone * workOf(r), 0);
     first ??= { mb, work };
     // A Mac that slept, a page the browser stopped: not a slow network.
@@ -204,7 +210,8 @@ export function installClock(): (rows: readonly TimedRow[], now: TimedNow) => nu
     last = now.at; active += dt;
     if (now.waits && shown !== undefined) return Math.max(1, Math.round(shown));
     const seenMb = Math.max(0, mb - first.mb), onNetwork = Math.max(seenMb / PLANNED_SPEED, active - Math.max(0, work - first.work));
-    const speed = (seenMb + TRUST_MB) / (onNetwork + TRUST_MB / PLANNED_SPEED);
+    seen = { mb: was.mb + seenMb, minutes: was.minutes + onNetwork };
+    const speed = (seen.mb + TRUST_MB) / (seen.minutes + TRUST_MB / PLANNED_SPEED);
     const whole = (r: TimedRow) => workOf(r) + r.mb / speed;
     const { run } = now, part = Math.max(0, Math.min(1, (run?.percent ?? 0) / 100));
     let measured: number | undefined;
@@ -225,6 +232,13 @@ export function installClock(): (rows: readonly TimedRow[], now: TimedNow) => nu
     shown = shown === undefined ? left : left + (Math.max(0, shown - dt) - left) * Math.exp(-dt / (left < shown ? FOLLOW_DOWN : FOLLOW));
     return Math.max(1, Math.round(shown));
   };
+  return Object.assign(clock, { seen: () => seen });
+}
+/** What an install has seen of the network, kept with it in the save (`answers.network.<chart>`: "<MB> <minutes>"). */
+export const networkText = (s: NetworkSeen): string => `${Math.round(s.mb)} ${Math.round(s.minutes * 10) / 10}`;
+export function networkSeen(text: string | undefined): NetworkSeen | undefined {
+  const m = /^(\d{1,6}) (\d{1,5}(?:\.\d)?)$/.exec(text ?? "");
+  return m ? { mb: Number(m[1]), minutes: Number(m[2]) } : undefined;
 }
 
 export interface MadeCard { icon?: string; name?: string | Text; kind?: Text; facts: { label: Text; values: (string | Text)[]; icon?: string }[] }
