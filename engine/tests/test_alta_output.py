@@ -237,9 +237,10 @@ class Command(unittest.TestCase):
         self.assertEqual(self.run_("back", "brief")[0], 0); self.assertEqual(self.get(self.kept), "Words.\n")
 
     def test_midnight(self):
-        self.write("evening", {"day": {"text": "Late."}})
+        out = self.write("evening", {"day": {"text": "Late."}})
         made = os.path.join(self.home, ".local/share/alta/output/brief")
-        today, before = datetime.date.today().isoformat(), (datetime.date.today() - datetime.timedelta(days=1)).isoformat()
+        today = os.path.basename(os.path.dirname(out.split(" to ")[-1].split("\n")[0]))   # of the owner's time zone, not of this machine's
+        before = (datetime.date.fromisoformat(today) - datetime.timedelta(days=1)).isoformat()
         os.rename(os.path.join(made, today), os.path.join(made, before))
         self.put(os.path.join(made, ".evening.started"), before + "\n")
         code, out = self.run_("make", "brief", "evening")
