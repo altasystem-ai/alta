@@ -767,11 +767,12 @@ is `claude`, `openai/…` and `openai-codex/…` are `codex`, `google/…` is `g
 **The tiers of a provider** (`tiers`, RFC 0028). Each mind that is not local has one model per tier, a reference of
 the engine's naming (`provider/model`, the naming of a need's `model`), kept in code with the date it was read; a
 change is a change of the engine, never of a chart. `tierModel(provider, need)` gives the model of an agent whose need
-is bound to that provider: the need's pinned `model`, else the model of its tier (`strong` by default).
+is bound to that provider: the need's pinned `model`, else the model of its tier (`strong` by default). For `strong`, the
+model the machine is set on comes first when it is one of that provider (alta-runtime §3, `RenderInput.modelDefault`).
 
 | Provider | light | mid | strong | strongest |
 |---|---|---|---|---|
-| `claude` | `anthropic/claude-haiku-5-5` | `anthropic/claude-sonnet-5-5` | `anthropic/claude-opus-5-5` | `anthropic/claude-fable-5-2` |
+| `claude` | `anthropic/claude-haiku-5-5` | `anthropic/claude-sonnet-5-6` | `anthropic/claude-opus-5-6` | `anthropic/claude-fable-5-2` |
 | `codex` | `openai/gpt-6-luna` | `openai/gpt-6-astra` | `openai/gpt-6.1-sol` | `openai/gpt-6.2-sol` |
 | `gemini` | `google/gemini-3.5-flash-lite` | `google/gemini-3.8-flash` | `google/gemini-4-argon` | `google/gemini-4-argon` |
 | `antigravity` | `acp-antigravity/gemini-4-hydrogen` | `acp-antigravity/gemini-4-neon` | `acp-antigravity/gemini-4-neon` | `acp-antigravity/gemini-4-carbon` |

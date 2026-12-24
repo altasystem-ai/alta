@@ -10,10 +10,11 @@ import { calls, FAKES, sandboxEnv } from "./helpers/server";
 
 const home = mkdtempSync(join(tmpdir(), "world-mind-per-agent-"));
 Object.assign(process.env, sandboxEnv(home), { ALTA_LOCAL_MODEL: "qwen3:8b" });
-const { modelOf, renderInput } = await import("../server/runtimes/render-input.mjs" as any);
+const { modelOf, modelDefaultOf, renderInput } = await import("../server/runtimes/render-input.mjs" as any);
 const bind = (await import("../runtimes/openclaw/exec/mind-bind.mjs" as any));
 const { verdict, geminiKey, forget } = await import("../runtimes/openclaw/checks/model.mjs" as any);
 const { localModel } = await import("../server/lib/local-model.mjs" as any);
+const agentChart = (await import("../runtimes/openclaw/exec/agent-chart.mjs" as any)).default;
 const adapter = (await import("../runtimes/openclaw/adapter.mjs" as any)).default;
 
 const state = join(home, ".local/state/alta");
@@ -40,7 +41,7 @@ describe("RenderInput.model (RFC 0028 §5): the model each agent is given", () =
     expect(at("mind-pinned", {})).toBe("anthropic/claude-sonnet-5-5");
   });
   it("bound to claude, codex or gemini: the provider's model of the need's tier, strong by default", () => {
-    expect(at("mind-architect", { "mind-architect": "claude" })).toBe("anthropic/claude-opus-5-5");
+    expect(at("mind-architect", { "mind-architect": "claude" })).toBe("anthropic/claude-opus-5-6");
     expect(at("mind-developer", { "mind-developer": "codex" })).toBe("openai/gpt-6-astra");
     expect(at("mind-advisor", { "mind-advisor": "gemini" })).toBe("google/gemini-4-argon");
     expect(at("mind-advisor", { "mind-advisor": "claude" })).toBe("anthropic/claude-fable-5-2");
@@ -81,13 +82,60 @@ describe("RenderInput.model (RFC 0028 §5): the model each agent is given", () =
       writeFileSync(join(state, "charts", "team", "release.json"), JSON.stringify({ chart: "team", version: "0.1.0", digest: "0".repeat(64), values: {}, installedAt: "2026-12-14T00:00:00Z", conditions: {}, folder, bindings }));
     };
     write({ "mind-architect": "claude", "mind-developer": "codex" });
-    expect(renderInput({ chart: "team", agent: "architect" }).model).toBe("anthropic/claude-opus-5-5");
+    expect(renderInput({ chart: "team", agent: "architect" }).model).toBe("anthropic/claude-opus-5-6");
+    expect(renderInput({ chart: "team", agent: "architect" }).modelDefault).toBe(true);
     expect(renderInput({ chart: "team", agent: "developer" }).model).toBe("openai/gpt-6-astra");
+    expect(renderInput({ chart: "team", agent: "developer" })).not.toHaveProperty("modelDefault");
     expect(renderInput({ chart: "team", agent: "reviewer" })).not.toHaveProperty("model");
     write({ "mind-architect": "gemini", "mind-developer": "local", "mind-reviewer": "claude" });
     expect(renderInput({ chart: "team", agent: "architect" }).model).toBe("google/gemini-4-argon");
     expect(renderInput({ chart: "team", agent: "developer" }).model).toBe("ollama/qwen3:8b");
     expect(renderInput({ chart: "team", agent: "reviewer" }).model).toBe("anthropic/claude-haiku-5-5");
+  });
+});
+
+describe("the model the machine is set on comes first (RenderInput.modelDefault, alta-runtime §3)", () => {
+  const agents = join(home, ".fake-openclaw-agents.json"), config = join(home, ".fake-openclaw-config.json"), models = join(home, ".fake-openclaw-models.json");
+  const setOn = (m: string | null) => writeFileSync(models, JSON.stringify({ defaultModel: m, resolvedDefault: m, auth: { runtimeAuthRoutes: [], providersWithOAuth: [] } }));
+  const create = (over: any) => agentChart.byId["agent.create"].run({ chart: "team", agent: "thinker", files: [{ path: "AGENTS.md", text: "Think." }], ...over });
+  const modelNow = () => JSON.parse(readFileSync(config, "utf8"))["agents.entries.thinker.model"] ?? null;
+  const strong = { model: "anthropic/claude-opus-5-6", modelDefault: true };
+  beforeEach(() => { for (const f of [agents, config]) writeFileSync(f, "{}"); });
+  it("only a need with no pin and the default tier gives way to it", () => {
+    const needs = { strong: { tier: "strong" }, plain: {}, yes: true, mid: { tier: "mid" }, light: { tier: "light" }, top: { tier: "strongest" }, pinned: { model: "anthropic/claude-opus-5-5" } };
+    const first = (n: string, provider = "claude") => modelDefaultOf({ model: `need:${n}` }, { needs, bindings: { [n]: provider } });
+    expect(Object.keys(needs).filter(n => first(n))).toEqual(["strong", "plain", "yes"]);
+    expect([first("plain", "local"), first("plain", "none"), modelDefaultOf({ model: { id: "anthropic/claude-opus-5-5" } })]).toEqual([false, false, false]);
+  });
+  it("OpenClaw set on another model of the same provider: the agent has none of its own, so it follows that setting", async () => {
+    setOn("anthropic/claude-opus-5-5");
+    const ex = agentChart.byId["agent.create"], a = { agent: "thinker", files: [], ...strong };
+    expect(ex.plan(a, await ex.probe(a)).command).not.toMatch(/--model/);
+    expect(await create(strong)).toEqual({ ok: true });
+    expect(modelNow()).toBeNull();
+  });
+  it("set on another provider's, on none, or a tier asked: the agent gets the model of its need", async () => {
+    for (const m of ["openai/gpt-6-astra", null]) {
+      for (const f of [agents, config]) writeFileSync(f, "{}");
+      setOn(m);
+      expect(await create(strong)).toEqual({ ok: true });
+      expect(modelNow()).toBe("anthropic/claude-opus-5-6");
+    }
+    for (const f of [agents, config]) writeFileSync(f, "{}");
+    setOn("anthropic/claude-opus-5-5");
+    expect(await create({ model: "anthropic/claude-haiku-5-5" })).toEqual({ ok: true });
+    expect(modelNow()).toBe("anthropic/claude-haiku-5-5");
+  });
+  it("an agent already in OpenClaw: another provider reaches it, then the machine's setting takes its own model away", async () => {
+    setOn("anthropic/claude-opus-5-5");
+    expect(await create({ model: "google/gemini-3.8-flash" })).toEqual({ ok: true });
+    expect(await create({ model: "openai/gpt-6-astra" })).toEqual({ ok: true });
+    expect(modelNow()).toBe("openai/gpt-6-astra");
+    expect(await create({})).toEqual({ ok: true });
+    expect(modelNow()).toBe("openai/gpt-6-astra");
+    expect(await create(strong)).toEqual({ ok: true });
+    expect(modelNow()).toBeNull();
+    expect(await create(strong)).toEqual({ ok: true });
   });
 });
 
