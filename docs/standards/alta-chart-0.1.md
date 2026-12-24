@@ -2345,7 +2345,7 @@ The release's condition is the worst of its parts and proofs, in the order `Fail
 `~/.local/state/alta/charts/<id>/release.json` for a chart of the machine scope, and
 `~/.local/state/alta/spaces/<space>/charts/<id>/release.json` for an instance of a chart of space scope (section 3b,
 [alta-spaces-0.1](alta-spaces-0.1.md) §7): `{ chart, space, version, revision, digest, values, valuesDigest, installedAt,
-conditions, reason, replaced?, from?, kept, pinned?, pinReason?, bindings?, talk?, render, runtime?, labels? }`, mode 600, never a secret.
+conditions, reason, replaced?, from?, kept, pinned?, pinReason?, bindings?, talk?, render, runtime?, labels?, updating? }`, mode 600, never a secret.
 `space` is the instance's scope: a space id, or `machine`. `talk` maps each channel need that goes to a channel group
 of the space to that group's id (`{ "messages": "main" }`, alta-spaces-0.1 §3): written at the consent, kept by an
 upgrade; the need's connection steps then run for that group (§15).
@@ -2420,8 +2420,12 @@ space, title, from: { version, revision }, to: { version }, widens, asks, adds, 
 version's consent; `adds`: its lines the installed version's consent did not have; 409 `UpToDate` when the catalog has
 nothing newer), and `POST /api/charts/update { id, space?, version, revision }`, capability `install`, records the new
 revision with the release's values and bindings, as the automatic update would (409 `Stale` when the version offered or
-the revision is no longer the plan's); its install plan then runs, asked of the server (`POST /api/charts/drive { id,
-space?, rewrite }`): the catalog says `driven: true` until its end, and a step left is a todo of the document. Until a chart is updated, the engine keeps the files of
+the revision is no longer the plan's). The server then runs its install plan itself and answers `driving: true`: a page
+closed right after the agreement leaves nothing halfway. Only when the new version requires a chart that is not on the
+machine does it answer without `driving`: the client installs that chart, then asks for the rest (`POST
+/api/charts/drive { id, space?, rewrite }`). The catalog says `driven: true` until the end, and a step left is a todo of
+the document. The release says `updating: { rewrite }` until then: a server stopped meanwhile takes the update up again
+after its next start. Until a chart is updated, the engine keeps the files of
 the version installed, also when a new version of the app carries newer ones. A version that widens nothing asks nothing new,
 so the steps of its install plan run with the owner's earlier yes: each step that has a `run`, needs no input and
 whose proof fails, one after the other, until one does not succeed; that step then waits for the owner. A step whose

@@ -58,8 +58,10 @@
 //   POST /api/charts/update/plan      { id } → { chart, from, to, widens, asks, adds, refused? }  read only: the update of
 //                                     an installed chart to the catalog's version (`asks`: what it asks for, in words;
 //                                     `adds`: the lines the installed version did not ask); 409 UpToDate
-//   POST /api/charts/update           { id, version, revision } → { ok, chart, version, revision, quest, rewrite? }   capability
-//                                     install: the owner agrees to that plan; the values and bindings are kept; 409 Stale
+//   POST /api/charts/update           { id, version, revision } → { ok, chart, version, revision, quest, rewrite?, driving? }
+//                                     capability install: the owner agrees to that plan; the values and bindings are
+//                                     kept; 409 Stale; `driving`: the server runs its steps from now on, whatever
+//                                     becomes of the page; absent when a chart it requires is to be installed first
 //   POST /api/charts/rollback/plan    { id, revision? } → { chart, from, to, plan, refused?, edited, rewrite }  read only
 //                                     (`plan.rollback`: its steps)
 //   POST /api/charts/rollback         { id, revision?, replaceEdited? } → { ok, chart, version, revision, from, quest }
@@ -91,7 +93,7 @@ import { ROOT } from "../lib/paths.mjs";
 const FILE_TYPES = { ".png": "image/png", ".webp": "image/webp", ".opus": "audio/ogg", ".mp3": "audio/mpeg" };
 import { describeHost } from "../lib/mode.mjs";
 import { installedChart, release, releaseScope } from "../lib/charts.mjs";
-import { NOT_SERVED, admit, answer, catalog, catalogFile, change, changePlan, consent, forget, history, markRemoving, pin, rollback, rollbackPlan, template, unpin, update, updateDueCharts, updatePlan, valuesNow } from "../lib/releases.mjs";
+import { NOT_SERVED, admit, answer, catalog, catalogFile, change, changePlan, consent, forget, history, markRemoving, pin, rollback, rollbackPlan, template, unpin, requiredLeft, update, updateDriven, updateDueCharts, updatesLeft, updatePlan, valuesNow } from "../lib/releases.mjs";
 import { freshen, servesPlan } from "../game.mjs";
 import { valueIdeas } from "../charts/value-ideas.mjs";
 import { driveAgreed, isDriven } from "../charts/auto-drive.mjs";
@@ -136,22 +138,29 @@ function scopeOf(space, project) {
 /** The space a request names (`space` of the body or of the query), undefined when none. */
 const spaceOf = b => scopeOf(typeof b?.space === "string" ? b.space : undefined, b?.project);
 const querySpace = req => { const q = new URL(req.url, "http://x").searchParams; return scopeOf(q.get("space") || undefined, q.get("project") || undefined); };
+/** Runs the steps of an update recorded, the owner's yes given: its release says `updating` until the drive ends. */
+async function driveUpdate(id, space, rewrite) {
+  const d = await driveAgreed(id, { space, rewrite });
+  if (d.busy) return;
+  updateDriven(id, space);
+  console.log(`chart ${id}: ${d.ran.length} step(s) of its update ran${d.stopped ? `, ${d.stopped.step} ${d.stopped.state}: it waits for the owner` : ""}`);
+  changed();
+}
+
 /**
  * Automatic updates of the installed charts (releases.mjs updateDueCharts): with the install capability, a while after
  * the start and then every six hours. A chart whose updates are off is pinned, and left as it is.
  */
-export function startChartUpdates({ every = 6 * 60 * 60 * 1000, first = 30_000 } = {}) {
+export function startChartUpdates({ every = 6 * 60 * 60 * 1000, first = Number(process.env.ALTA_CHART_UPDATES_AFTER_MS) || 30_000 } = {}) {
   const run = async () => {
     try {
+      // An update the server had not finished when it stopped goes on: the owner agreed to it.
+      for (const u of updatesLeft()) if (!isDriven(u.id, u.space)) await driveUpdate(u.id, u.space, u.rewrite);
       const rows = await updateDueCharts(describeHost(), { drivable: servesPlan });
       for (const r of rows) console.log(`chart ${r.id}: ${r.ok ? `updated ${r.from} → ${r.to}` : `not updated to ${r.to} (${r.error})`}`);
       if (rows.some(r => r.ok)) changed();
       // The new revision asks nothing new: its steps run with the owner's earlier yes (charts/auto-drive.mjs).
-      for (const r of rows.filter(x => x.ok)) {
-        const d = await driveAgreed(r.id, { space: r.space, rewrite: r.rewrite });
-        console.log(`chart ${r.id}: ${d.ran.length} step(s) ran by itself${d.stopped ? `, ${d.stopped.step} ${d.stopped.state}: it waits for the owner` : ""}`);
-        changed();
-      }
+      for (const r of rows.filter(x => x.ok)) await driveUpdate(r.id, r.space, r.rewrite);
     } catch (e) { console.error(`chart updates: ${e.message}`); }
   };
   setTimeout(run, first).unref();
@@ -213,6 +222,7 @@ export default [
       const space = releaseScope(id, spaceOf(b));
       driveAgreed(id, { space, rewrite: Array.isArray(b.rewrite) ? b.rewrite.filter(x => typeof x === "string") : [] }).then(d => {
         if (d.busy) return;
+        updateDriven(id, space);
         console.log(`chart ${id}: ${d.ran.length} step(s) of its install ran after its page went away${d.stopped ? `, ${d.stopped.step} ${d.stopped.state}: it waits for the owner` : ""}`);
         changed();
       }, e => console.error(`chart ${id}: its install did not go on (${e.message})`));
@@ -235,7 +245,12 @@ export default [
     return r;
   }) },
   { method: "POST", path: "/api/charts/update/plan", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return updatePlan({ id: idOf(b), space: spaceOf(b) }, describeHost()); }) },
-  { method: "POST", path: "/api/charts/update", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = await update({ id: idOf(b), space: spaceOf(b), version: b.version, revision: b.revision }, describeHost(), { drivable: servesPlan }); driveMembers(r); revised(idOf(b), spaceOf(b)); return r; }) },
+  { method: "POST", path: "/api/charts/update", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = await update({ id: idOf(b), space: spaceOf(b), version: b.version, revision: b.revision }, describeHost(), { drivable: servesPlan }); driveMembers(r); revised(idOf(b), spaceOf(b));
+    // The agreement is all it takes: the steps run from here, so a page closed right after it leaves nothing halfway.
+    if (requiredLeft(r.chart, r.space).length) return r;
+    driveUpdate(r.chart, r.space, r.rewrite).catch(e => console.error(`chart ${r.chart}: its update did not go on (${e.message})`));
+    return { ...r, driving: true };
+  }) },
   { method: "POST", path: "/api/charts/rollback/plan", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return rollbackPlan({ id: idOf(b), revision: revOf(b), space: spaceOf(b) }, describeHost()); }) },
   { method: "POST", path: "/api/charts/rollback", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); await drivable(idOf(b), spaceOf(b)); const r = rollback({ id: idOf(b), revision: revOf(b), replaceEdited: b.replaceEdited === true, space: spaceOf(b) }, describeHost()); revised(idOf(b), spaceOf(b)); return r; }) },
   { method: "POST", path: "/api/charts/pin", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = pin(idOf(b), b.reason, spaceOf(b)); changed(); return r; }) },
