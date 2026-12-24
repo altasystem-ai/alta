@@ -6,12 +6,11 @@ import { iconSvg } from "@altasystem/ui";
 import { JOURNEY, SHIPPED, type Session } from "../journey/session";
 import { tr, type Lang } from "../i18n/strings";
 import { systemHash, type Page } from "../chrome/pages";
+import { restWords, type Rest } from "./rest";
 
 type Go = (page: Page, chart?: string, step?: string) => void;
 type Made = { name?: string; icon?: string; facts: { label: string; value: string }[] };
-/** What is left to install once the agent answers (the element's `rest`). */
-type Rest = { done: number; total: number; now?: string; doing?: string; percent?: number; minutes?: number; waits: boolean };
-type SetupEl = HTMLElement & { rest?: Rest; onboarding?: unknown; shipped?: readonly string[]; made: Made; begin(): void; journey?: { get(): { game?: { caps?: Record<string, boolean> } } } };
+type SetupEl = HTMLElement & { rest?: Rest; setupPhase: string; onboarding?: unknown; shipped?: readonly string[]; made: Made; begin(): void; journey?: { get(): { game?: { caps?: Record<string, boolean> } } } };
 
 
 /** An icon of the library's set. */
@@ -22,18 +21,20 @@ function Icon({ name, size }: { name: string; size: number }) {
 }
 
 /**
- * The setup itself. Once its install goes, the window keeps it whatever page is shown (`hidden`): the agent is opened as
- * soon as it answers, and the rest goes on behind. `onGoing` says when it does and when it is over.
+ * The setup itself. Once its install goes, the page stays on it until everything the app needs is there; what is left then
+ * (`background`) goes on whatever page is shown (`hidden`). `onGoing` says whether it goes, and whether the app is open.
  */
-export function FirstSetup({ session, lang, go, hidden, onGoing }: { session: Session; lang: Lang; go: Go; hidden: boolean; onGoing(going: boolean): void }) {
+export function FirstSetup({ session, lang, go, hidden, onGoing }: { session: Session; lang: Lang; go: Go; hidden: boolean; onGoing(going: boolean, open: boolean, rest?: Rest): void }) {
   const box = useRef<HTMLDivElement>(null);
   const el = useRef<SetupEl | null>(null);
   const [phase, setPhase] = useState("loading");
   const [made, setMade] = useState<Made>({ facts: [] });
   const [writesOff, setWritesOff] = useState(false);
   const [rest, setRest] = useState<Rest | undefined>();
-  /** The install in front, though the agent answers. */
+  /** The install in front, though the app is open. */
   const [shown, setShown] = useState(false);
+  // Left for another page, then opened again from the menu: how far the install is, first.
+  useEffect(() => { if (hidden) setShown(true); }, [hidden]);
   const words = useRef(lang);
   words.current = lang;
 
@@ -42,11 +43,11 @@ export function FirstSetup({ session, lang, go, hidden, onGoing }: { session: Se
     const s = document.createElement("alta-setup") as SetupEl;
     const onPhase = (e: Event) => {
       const now = (e as CustomEvent<{ phase: string }>).detail.phase;
-      setPhase(now); onGoing(now === "install");
+      setPhase(now); onGoing(now === "install", now === "done" || !!s.rest, s.rest);
       setMade(s.made);
       setWritesOff(!session.demo && s.journey?.get().game?.caps?.setup === false);
     };
-    const onRest = () => { setRest(s.rest); setMade(s.made); };
+    const onRest = () => { setRest(s.rest); setMade(s.made); onGoing(s.setupPhase === "install", s.setupPhase === "done" || !!s.rest, s.rest); };
     // The person is elsewhere while it installs: the system says that something is needed.
     const onNeed = (e: Event) => {
       if (session.demo || document.hasFocus() || typeof Notification === "undefined") return;
@@ -61,18 +62,18 @@ export function FirstSetup({ session, lang, go, hidden, onGoing }: { session: Se
     s.setAttribute("heading", tr(words.current, "setup.title"));
     box.current!.append(s);
     el.current = s;
-    return () => { s.removeEventListener("alta-setup-change", onPhase); s.removeEventListener("alta-setup-need", onNeed); s.removeEventListener("alta-setup-rest", onRest); s.remove(); el.current = null; onGoing(false); };
+    return () => { s.removeEventListener("alta-setup-change", onPhase); s.removeEventListener("alta-setup-need", onNeed); s.removeEventListener("alta-setup-rest", onRest); s.remove(); el.current = null; onGoing(false, false); };
   }, [session, onGoing]);
   useEffect(() => { el.current?.setAttribute("heading", tr(lang, "setup.title")); if (el.current) setMade(el.current.made); }, [lang]);
 
-  const early = phase === "install" && !!rest, front = phase === "done" || (early && !shown);
+  const behind = phase === "install" && !!rest, front = phase === "done" || (behind && !shown);
   return (
     <main className="main setup" id="setup" data-phase={front ? "done" : phase} hidden={hidden}>
       {session.demo && phase === "start" && <p className="setup-demo">{tr(lang, "demo.note")}</p>}
       {writesOff && <p className="notice setup-off" role="note">{tr(lang, "setup.writesOff")}</p>}
       {phase === "start" && <Welcome lang={lang} start={() => el.current?.begin()} />}
-      {early && shown && <p className="ready-rest"><button type="button" onClick={() => setShown(false)}>{tr(lang, "ready.restBack", { agent: made.name ?? tr(lang, "ready.agent") })}</button></p>}
-      {front && <Ready session={session} lang={lang} made={made} go={go} rest={early ? rest : undefined} open={() => setShown(true)} />}
+      {behind && shown && <p className="ready-rest"><button type="button" onClick={() => setShown(false)}>{tr(lang, "ready.restBack", { agent: made.name ?? tr(lang, "ready.agent") })}</button></p>}
+      {front && <Ready session={session} lang={lang} made={made} go={go} rest={behind ? rest : undefined} open={() => setShown(true)} />}
       <div className="setup-screens" ref={box} hidden={phase === "start" || front} />
     </main>
   );
@@ -114,7 +115,7 @@ function Welcome({ lang, start }: { lang: Lang; start(): void }) {
   );
 }
 
-/** The agent is there: its conversation first, what is still being installed (`rest`), the rest for later. */
+/** The agent is there: its conversation first, what is still downloaded in the background (`rest`), the rest for later. */
 function Ready({ session, lang, made, go, rest, open }: { session: Session; lang: Lang; made: Made; go: Go; rest?: Rest; open(): void }) {
   const [state, setState] = useState<"" | "opening" | "failed">("");
   const agent = made.name ?? tr(lang, "ready.agent"), person = made.facts.at(-1)?.value;
@@ -139,7 +140,7 @@ function Ready({ session, lang, made, go, rest, open }: { session: Session; lang
         <span className="setup-tile"><Icon name={made.icon ?? "openclaw"} size={84} /></span>
         <div>
           <h1>{tr(lang, "ready.title", { agent })}</h1>
-          <p className="lead">{rest ? tr(lang, "ready.leadEarly", { agent }) : person ? tr(lang, "ready.lead", { agent, person }) : tr(lang, "ready.leadPlain")}</p>
+          <p className="lead">{rest ? tr(lang, "ready.leadBehind", { agent }) : person ? tr(lang, "ready.lead", { agent, person }) : tr(lang, "ready.leadPlain")}</p>
         </div>
       </header>
       <div className="setup-go">
@@ -148,8 +149,7 @@ function Ready({ session, lang, made, go, rest, open }: { session: Session; lang
       </div>
       {rest && (
         <div className="ready-rest" role="status">
-          <p><strong>{rest.waits ? tr(lang, "ready.restWaits") : tr(lang, "ready.rest", { done: String(rest.done), total: String(rest.total) })}</strong>{!rest.waits && rest.now && <span>{tr(lang, "ready.restNow", { what: rest.doing ?? rest.now })}{rest.percent ? tr(lang, "ready.restPercent", { n: String(rest.percent) }) : ""}</span>}
-            {!rest.waits && !!rest.minutes && <span>{tr(lang, rest.minutes > 1 ? "ready.restLeft" : "ready.restLeftOne", { n: String(rest.minutes) })}</span>}</p>
+          <p><strong>{tr(lang, "ready.rest")}</strong><span>{restWords(lang, rest)}</span></p>
           <button type="button" onClick={open}>{tr(lang, "ready.restOpen")}</button>
         </div>
       )}

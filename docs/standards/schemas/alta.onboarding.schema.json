@@ -560,6 +560,47 @@
                 "type": "number",
                 "minimum": 0,
                 "description": "Its time, in minutes (an estimate)."
+              },
+              "saves": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "has": {
+                      "enum": [
+                        "brew",
+                        "node",
+                        "python3.13",
+                        "ollama",
+                        "ffmpeg",
+                        "whisper-cli",
+                        "restic",
+                        "claude",
+                        "codex",
+                        "qwen3-embedding:0.6b",
+                        "qwen3:4b",
+                        "qwen3:8b",
+                        "qwen3:14b"
+                      ],
+                      "description": "A program or a local AI model, by name (a closed list)."
+                    },
+                    "size": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "description": "Its share of `size`, in megabytes (an estimate)."
+                    }
+                  },
+                  "required": [
+                    "has",
+                    "size"
+                  ]
+                },
+                "minItems": 1,
+                "description": "What of `size` is not downloaded when the machine has it already."
+              },
+              "background": {
+                "type": "boolean",
+                "description": "Nothing waits for this line: an interface opens the app once every other line is done, and this one goes on behind. Such lines come last (RFC 0051)."
               }
             },
             "required": [
@@ -652,11 +693,6 @@
         "time": {
           "$ref": "#/$defs/textRequired",
           "description": "How long the install takes, in words."
-        },
-        "ready": {
-          "type": "string",
-          "pattern": "^[^/]+/[^/]+$",
-          "description": "The step of an install line after which the agent answers: an interface may open it then, the rest going on behind (RFC 0051)."
         }
       },
       "required": [

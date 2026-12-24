@@ -834,9 +834,9 @@ the steps, their states and their proofs come from the server, never from the el
 nothing: the page shows its own welcome and its own end. `drawer`: `data-screen="question | review | install |
 signin"`; `row`: `data-state="done | now | todo | bad"`.
 
-**Events.** `alta-setup-change` `{ phase }`; `alta-setup-rest` `{ rest }` during the install, once the agent answers
-(`screens.ready`): `{ done, total, now?, waits }`, the lines installed and in all, the one going, and whether it waits
-for the person. The page may then show the agent and hide the element, left in the page: the install goes on.
+**Events.** `alta-setup-change` `{ phase }`; `alta-setup-rest` `{ rest }` during the install, once only lines in the
+background are left (`background`): `{ now?, doing?, percent?, minutes?, stopped?, waits }`, the one going, how far it is,
+why it stopped, and whether it waits for the person. The page then opens the app and hides the element, left in the page: the install goes on.
 `alta-setup-need` `{ kind, title }` when the person is needed (a sign-in,
 a window of the system, a step that keeps failing): the page may send a notification.
 

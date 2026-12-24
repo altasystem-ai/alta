@@ -58,7 +58,7 @@ export interface SystemConnection {
 }
 
 /** The first setup of the machine (the first install of its system chart). */
-export interface SystemSetup { done: boolean; at?: string; steps: number; left: number }
+export interface SystemSetup { done: boolean; at?: string; steps: number; left: number; /** Its lines in the background still go on. */ behind?: true }
 
 const t = (en: string, fr: string): Text => ({ en, fr });
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
@@ -239,13 +239,13 @@ export function todoConnection(todo: { chart: string; space: string; step: strin
 /**
  * The first setup (RFC 0031 §5): `steps` the parts of the system chart's install (its own `parts` whose `when` holds),
  * `left` those whose condition in its release record is not `Ready` (all of them with no release). `done` once every
- * part was `Ready` at once, kept from then on (`doneAt`: when the server first saw it, kept in its state); `at` that
- * moment.
+ * part was `Ready` at once and the setup screen waits for no other line of its install (`going`: the automations, the
+ * voice), kept from then on (`doneAt`: when the server first saw it, kept in its state); `at` that moment.
  */
-export function setupState({ parts, doneAt, now }: { parts: readonly { ready: boolean }[]; doneAt?: string; now: string }): SystemSetup {
+export function setupState({ parts, doneAt, going = false, now }: { parts: readonly { ready: boolean }[]; doneAt?: string; going?: boolean; now: string }): SystemSetup {
   const steps = parts.length, left = parts.filter(p => !p.ready).length;
   if (doneAt) return { done: true, at: doneAt, steps, left };
-  if (steps > 0 && left === 0) return { done: true, at: now, steps, left };
+  if (steps > 0 && left === 0 && !going) return { done: true, at: now, steps, left };
   return { done: false, steps, left };
 }
 
@@ -253,7 +253,7 @@ export function setupState({ parts, doneAt, now }: { parts: readonly { ready: bo
 
 export interface ConnProblem { rule: "system.connection" | "system.setup" | "system.key" | "system.status"; field: string; msg: string }
 const CONN_KEYS = ["id", "kind", "provider", "chart", "title", "directions", "status", "health", "reason", "from", "usedBy", "space", "detail", "signins", "accounts"] as const;
-const SETUP_KEYS = ["done", "at", "steps", "left"] as const;
+const SETUP_KEYS = ["done", "at", "steps", "left", "behind"] as const;
 const isDate = (x: unknown) => typeof x === "string" && /^\d{4}-\d{2}-\d{2}T/.test(x) && !Number.isNaN(Date.parse(x));
 /** A detail that would carry what the document never holds: an address, an e-mail, a link, a token-like word. */
 const LEAKY = /@|:\/\/|\b(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{20,}\b|\b\d{6,}\b/;
@@ -366,6 +366,7 @@ export function setupProblems(s: unknown): ConnProblem[] {
   for (const k of ["steps", "left"] as const) if (!Number.isInteger(s[k]) || (s[k] as number) < 0) say(`setup.${k}`, "a whole number, 0 or more");
   if (Number.isInteger(s.steps) && Number.isInteger(s.left) && (s.left as number) > (s.steps as number)) say("setup.left", "counted among steps");
   if (s.done === true && !isDate(s.at)) say("setup.at", "when the setup was first done, an ISO date");
+  if (s.behind !== undefined && s.behind !== true) say("setup.behind", "true, or left out");
   if (s.done === false && s.at !== undefined) say("setup.at", "left out while the setup is not done");
   return out;
 }
