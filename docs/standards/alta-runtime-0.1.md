@@ -172,12 +172,12 @@ selects it for the runtime's own program (`profile.env`).
 
 ## 3. The verbs
 
-An adapter answers twelve verbs, and twenty-two it may leave out: `observe` (section 3.2), `mcp.set` (an MCP server of a
+An adapter answers twelve verbs, and twenty-four it may leave out: `observe` (section 3.2), `mcp.set` (an MCP server of a
 chart, alta-chart §10a; an adapter without it cannot connect one, and the step says the runtime does not answer it),
 and the three verbs of phones, `phones`, `phone.see` and `phone.act` (section 3.3), which go with the capability
 `phones`: an adapter that says `phones: "none"` leaves them out; likewise the two verbs of accounts, `accounts` and
 `account.set` (section 3.4), which go with the capability `accounts`; the seven session verbs (section 3.5), all of
-them or none; the four automation verbs (section 3.6), all of them or none; `events` with `limits.set` (section 3.7), both or none; `skill.learned` (section 3.8); and `runtime.keep` (section 3.9), which goes with the repair `runtime.rollback`. Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
+them or none; the four automation verbs (section 3.6), all of them or none; `events` with `limits.set` (section 3.7), both or none; `skill.learned` (section 3.8); `skill.find` with `skill.read` (section 3.10), both or none; and `runtime.keep` (section 3.9), which goes with the repair `runtime.rollback`. Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
 unchanged): today the adapter `openclaw` is called in the server's process, through exactly this contract; an adapter
 in another process will be called over JSON-RPC on standard input and output with the same messages. A verb that writes
 has three modes, as a part has (alta-chart §11): `plan` (reads the live state, returns the plan card, writes nothing),
@@ -897,6 +897,24 @@ return. What was said since the copy is no longer shown, and WhatsApp may have t
 
 Played on a real OpenClaw on Linux, from 2026.12.17 back to 2026.12.10, its data migrated in between, the Gateway started
 by a script in place of the system's service. Not played: OpenClaw on a Mac, a real channel.
+
+### 3.10 The public skills: `skill.find` and `skill.read`
+
+Proposal: RFC "An agent is made by talking" (`rfcs/0058-an-agent-made-by-talking.md`). Read only, one mode, no
+capability: nothing is installed. Used by [alta-agent-draft-0.1](alta-agent-draft-0.1.md) §2.
+
+| Verb | Input | Output |
+|---|---|---|
+| `skill.find` | `{ words }`, 80 characters at most | `{ from: string, skills: { ref, title, summary }[] }`: `from`, the registry's name; 8 skills at most. Or `{ error, code }` |
+| `skill.read` | `{ ref }`, a `ref` of `skill.find` | `{ ref, version, by, page, check: { ok, words }, files: string[], texts?: { path, text }[] }`. Or `{ error, code }` |
+
+`check` is what the registry says of that version: `ok` only when it found it clean. `files` names every file; `texts` holds
+those of text (`.md`, `.txt`, `.json`, `.yaml`, `.csv`), absent when there are more than 40 or over 512 KB. A text whose
+digest is not the one the registry checked is an error, never a text. The caller decides what becomes of a skill: the
+adapter only reads.
+
+**OpenClaw.** ClawHub: `openclaw skills search <words> --json`, `openclaw skills verify <ref> --json`, then each text from
+`https://clawhub.ai`, of the version that was verified, its SHA-256 compared. **Hermes**: neither.
 
 ## 4. Routing
 
