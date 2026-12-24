@@ -3013,10 +3013,35 @@
      "name": "output.editions.<id>.sections",
      "anchor": "chart-output-editions-sections",
      "depth": 2,
-     "type": "string[]",
+     "type": "string | object[]",
      "required": true,
-     "description": "Its sections by default, in order.",
+     "description": "Its sections by default, in order: the id of each, or `{ id, page }` where a new page starts, `page` being true or the title of that page.",
      "bounds": "at least 1 items"
+    },
+    {
+     "name": "output.editions.<id>.sections.$comment",
+     "anchor": "chart-output-editions-sections-comment",
+     "depth": 3,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "output.editions.<id>.sections.id",
+     "anchor": "chart-output-editions-sections-id",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "The id of the section."
+    },
+    {
+     "name": "output.editions.<id>.sections.page",
+     "anchor": "chart-output-editions-sections-page",
+     "depth": 3,
+     "type": "true | text2",
+     "ref": "text2",
+     "required": true,
+     "description": "True, or the title at the top of that page."
     },
     {
      "name": "output.editions.<id>.required",

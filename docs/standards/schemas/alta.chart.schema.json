@@ -775,11 +775,45 @@
               "sections": {
                 "type": "array",
                 "items": {
-                  "type": "string"
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "$comment": {
+                          "type": "string",
+                          "description": "A note for people; ignored and never shown."
+                        },
+                        "id": {
+                          "type": "string",
+                          "description": "The id of the section."
+                        },
+                        "page": {
+                          "anyOf": [
+                            {
+                              "const": true
+                            },
+                            {
+                              "$ref": "#/$defs/text2",
+                              "description": "The title of the page, in English and French: { \"en\": …, \"fr\": … }."
+                            }
+                          ],
+                          "description": "True, or the title at the top of that page."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "page"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
                 },
                 "minItems": 1,
                 "uniqueItems": true,
-                "description": "Its sections by default, in order."
+                "description": "Its sections by default, in order: the id of each, or `{ id, page }` where a new page starts, `page` being true or the title of that page."
               },
               "required": {
                 "type": "array",

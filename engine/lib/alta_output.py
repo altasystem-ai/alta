@@ -35,7 +35,7 @@ LANGUAGE = re.compile(r"^[a-z]{2}(-[A-Z]{2})?$")
 RENDERINGS = ("page", "message", "speech")
 DENSITIES = ("comfortable", "dense")
 SIZES = ("A4", "A5", "Letter")
-MAX_PREFERENCES = 8000
+MAX_PREFERENCES = 12000
 MAX_ITEMS, MAX_CHARS = 8, 1200              # of a section that gives none
 CUSTOM = {"max": 3, "maxItems": 8}          # of a chart that says nothing of the owner's own sections
 BLOCK_SECONDS, BLOCK_BYTES = 10, 32 * 1024  # of the program of a section
@@ -153,6 +153,8 @@ def resolve(output, head, language="en"):
         listed = mine.get("sections", base["sections"])
         if not isinstance(listed, list) or not listed:
             say("sections: a list of one section or more", None, "sections"); listed = base["sections"]
+        # The pages the author opens hold as long as the owner opens none.
+        opened = {} if any(isinstance(s, dict) and "page" in s for s in listed) else {s["id"]: s["page"] for s in base["sections"] if isinstance(s, dict) and s.get("page")}
         sections, seen, own = [], set(), 0
         for i, s in enumerate(listed):
             s = {"id": s} if isinstance(s, str) else s
@@ -161,9 +163,13 @@ def resolve(output, head, language="en"):
                 say("a section is an id, or an object with an `id` (small letters, digits, -)", i); continue
             if sid in seen:
                 say(f"{sid} is listed twice", i); continue
-            unknown = [k for k in s if k not in ("id", "title", "max", "custom")]
+            top = s.get("page", opened.get(sid, False))
+            top = words(top, lang) if isinstance(top, dict) else top
+            if not isinstance(top, bool) and not (isinstance(top, str) and 1 <= len(top.strip()) <= TITLE_MAX and "\n" not in top):
+                say(f"{sid}: page: true (a new page starts there), or the title of that page, 1 to {TITLE_MAX} characters", i); continue
+            unknown = [k for k in s if k not in ("id", "title", "max", "custom", "page")]
             if unknown:
-                say(f"{sid}: `{unknown[0]}` is not known: a section holds id, title, max, custom", i); continue
+                say(f"{sid}: `{unknown[0]}` is not known: a section holds id, title, max, page, custom", i); continue
             title = s.get("title")
             if title is not None and not (isinstance(title, str) and 1 <= len(title.strip()) <= TITLE_MAX):
                 say(f"{sid}: title: 1 to {TITLE_MAX} characters", i); continue
@@ -198,11 +204,11 @@ def resolve(output, head, language="en"):
             seen.add(sid)
             sections.append({"id": sid, "type": d["type"], "title": title, "max": s.get("max", most_items) if d["type"] in ITEM else None,
                              "maxChars": d.get("maxChars", MAX_CHARS), "ask": words(d.get("ask"), "en"), "script": d.get("script"),
-                             "custom": bool(d.get("custom"))})
+                             "custom": bool(d.get("custom")), "page": top})
         missing = [r for r in base.get("required", []) if r not in seen]
         for r in missing:
             say(f"{r} cannot be left out of this edition", None, "sections")
-        out[name] = {"title": name_.strip() if name_ else words(base["title"], lang), "language": lang, "maxPages": pages, "density": density,
+        out[name] = {"id": name, "title": name_.strip() if name_ else words(base["title"], lang), "language": lang, "maxPages": pages, "density": density,
                      "renderings": list(renderings), "sections": sections, "required": list(base.get("required", [])),
                      "yours": bool(mine)}
     return out, problems
@@ -367,15 +373,35 @@ def block_html(s, d):
     return f'<section class="b-{kind}" data-section="{esc(s["id"])}">{head}{body}</section>'
 
 
+def sheets_html(edition, kept, date):
+    """The pages: a section with `page` opens one, with its title when it gives one. When that section has nothing in it,
+    the next one of its page opens it."""
+    at, tops = {}, [True]
+    for i, s in enumerate(edition["sections"]):
+        if i and s.get("page"):
+            tops.append(s["page"])
+        at[s["id"]] = len(tops) - 1
+    out, last = [], None
+    for s, d in kept:
+        n = at[s["id"]]
+        if n != last:
+            top = tops[n] if out else edition["title"]
+            out.append([f'<h1>{esc(top)}</h1><div class="date">{esc(date)}</div>' if isinstance(top, str) else ""]); last = n
+        out[-1].append(block_html(s, d))
+    return out
+
+
 def page_html(output, edition, kept, date, theme, cut):
     page = output.get("page") or {}
     with open(os.path.join(os.path.dirname(os.path.realpath(__file__)), "alta_output.css"), encoding="utf-8") as f:
         css = f"@page {{ size: {page.get('size', 'A4')}; margin: {'11mm' if page.get('size') == 'A5' else '18mm'}; }}\n" + f.read() + "\n" + theme
-    foot = f'<div class="cut">{esc(cut)}</div>' if cut else ""
+    sheets = sheets_html(edition, kept, date)
+    if cut:
+        sheets[-1].append(f'<div class="cut">{esc(cut)}</div>')
     return (f'<!doctype html><html lang="{edition["language"]}"><head><meta charset="utf-8">'
             '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:; font-src data:">'
-            f'<title>{esc(edition["title"])}</title><style>{css}</style></head><body class="{edition["density"]}">'
-            f'<h1>{esc(edition["title"])}</h1><div class="date">{esc(date)}</div>' + "".join(block_html(s, d) for s, d in kept) + foot + "</body></html>")
+            f'<title>{esc(edition["title"])}</title><style>{css}</style></head><body class="{edition["density"]}" data-edition="{esc(edition["id"])}">'
+            + "".join(f'<div class="sheet">{"".join(x)}</div>' for x in sheets) + "</body></html>")
 
 
 def missing_end(text):

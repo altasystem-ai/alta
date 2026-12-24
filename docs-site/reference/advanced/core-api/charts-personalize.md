@@ -44,7 +44,7 @@ const MAX_ABOUT = 4000
 The most characters of a chart's preferences.
 
 ```ts
-const MAX_PREFERENCES = 8000
+const MAX_PREFERENCES = 12_000
 ```
 
 ### `personalizeOf` <Badge type="info" text="function" />

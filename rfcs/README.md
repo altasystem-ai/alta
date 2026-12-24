@@ -101,3 +101,4 @@ an RFC is mostly about; its header lists every format it touches. No file carrie
 | [0060](0060-what-the-machine-has.md) | What the machine has already, said in the question: folders (`ideas`), downloads, a preview per language | `alta.chart/0.1`, `alta.onboarding/0.3` | accepted |
 | [0061](0061-partial-joins.md) | A join goes on without the items whose steps failed (`steps[].partial`) | `alta.flow/0.1` | accepted |
 | [0062](0062-an-agent-made-by-talking.md) | An agent is made by talking: a draft the engine checks, then a chart of the owner's own | `alta.agent-draft/0.1`, `alta.runtime/0.1` | accepted |
+| [0063](0063-pages-of-an-output.md) | Where a page of an output starts, and its title (`editions.<id>.sections[].page`) | `alta.chart/0.1` | accepted |

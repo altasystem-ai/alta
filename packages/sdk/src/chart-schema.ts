@@ -300,7 +300,10 @@ export const CHART_ROOT: Schema = {
       }, ["type", "title"]) }),
       editions: d(`The versions it makes, 1 to ${OUTPUT_LIMITS.editions}, by id (\`morning\`, \`evening\`).`, { type: "object", propertyNames: { pattern: OUTPUT_ID.source }, minProperties: 1, maxProperties: OUTPUT_LIMITS.editions, additionalProperties: obj({
         title: text("Its title"),
-        sections: d("Its sections by default, in order.", arr(str(), { minItems: 1, uniqueItems: true })),
+        sections: d("Its sections by default, in order: the id of each, or `{ id, page }` where a new page starts, `page` being true or the title of that page.", arr({ anyOf: [str(), obj({
+          id: d("The id of the section.", str()),
+          page: d("True, or the title at the top of that page.", { anyOf: [{ const: true }, text("The title of the page")] }),
+        }, ["id", "page"])] }, { minItems: 1, uniqueItems: true })),
         required: d("Those the owner cannot leave out.", arr(str(), { minItems: 1, uniqueItems: true })),
         renderings: d("What this edition is made as by default (absent: all of them).", arr({ enum: [...RENDERINGS] }, { minItems: 1, uniqueItems: true })),
       }, ["title", "sections"]) }),
