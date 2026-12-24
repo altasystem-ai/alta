@@ -199,8 +199,6 @@ test("a blank machine, played in the guide: machine, OpenClaw, mind, sign-in, na
   // Tried again: the failure leaves the narrator's bubble.
   await expect(page.locator("#gSay")).not.toHaveAttribute("data-full", failLine ?? "");
   await shot(page, "guide-6-agents-card");
-  const again = agents.locator('alta-agreement [data-part="action"]');
-  if (await again.isVisible().catch(() => false)) await again.click();
   await proven(page, "part-agents", 40_000);
   await doIt(page, "part-map");
   await doIt(page, "part-modules");

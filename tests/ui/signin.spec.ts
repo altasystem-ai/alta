@@ -103,13 +103,13 @@ test("e-mail, key and Terminal kinds each end on the proof", async ({ page }) =>
   expect(await page.content()).not.toContain("sk-not-a-real-key-123");
 });
 
-test("the link expires: the run is stopped, Start again plans anew", async ({ page }) => {
+test("the link expires: the run is stopped, Start again asks a new link by itself", async ({ page }) => {
   await open(page, "c=signin-live&scenario=signin-expire&expire");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByText("The link expired.")).toBeVisible({ timeout: 10_000 });
   await expect(signin(page)).toHaveAttribute("data-state", "expired");
   await page.getByRole("button", { name: "Start again" }).click();
-  await expect(signin(page)).toHaveAttribute("data-state", "ready");
+  await expect(signin(page)).toHaveAttribute("data-state", /starting|waiting/);
 });
 
 test("the kinds: a radiogroup moved by arrows; a hosted machine has no Terminal kind to run", async ({ page }) => {

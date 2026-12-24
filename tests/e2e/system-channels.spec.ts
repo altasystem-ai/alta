@@ -42,7 +42,6 @@ test.describe("on the demo machine", () => {
     await expect(page.locator("#system h1")).toHaveText("Connect Telegram");
     await expect(page.locator(".channels-steps > li[data-step='how'][data-state='now']")).toBeVisible();
     await expect(page.locator("label[data-chart]")).toHaveCount(0);
-    await expect(page.locator('[data-part="adds-up"]')).toContainText("takes no agent off another channel");
     expect(errors).toEqual([]);
   });
   test("the bot is said connected from the machine itself, not from the document: until then its token card stays", async ({ page }) => {

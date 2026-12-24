@@ -39,6 +39,7 @@ export const SECTIONS: Section[] = [
       { label: "ready", make: () => drawn("alta-agreement", "planned", p, { decline: "" }) },
       { label: "invalid", make: () => drawn("alta-agreement", "planned", p, { invalid: "" }) },
       { label: "agreeing", make: () => drawn("alta-agreement", "agreeing", p) },
+      { label: "queued", make: () => drawn("alta-agreement", "queued", p) },
       { label: "refused", make: () => drawn("alta-agreement", "refused", p) },
       { label: "declined", make: () => drawn("alta-agreement", "declined", p) },
       {

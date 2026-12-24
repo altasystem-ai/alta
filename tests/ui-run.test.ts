@@ -22,6 +22,8 @@ it("try again starts the action again by itself; not when the card changed, a se
   const agreedTo = JSON.stringify(target);
   const again = (s: RunS, card = BASE_CARD) => step(step(s, { type: "retry" }).s, { type: "planned", plan: plan(card) });
   for (const st of ["refused", "failed", "cancelled"] as const) expect(again(at(st, { run: v("failed"), agreedTo }))).toMatchObject({ s: { state: "agreeing" }, fx: [{ type: "agree" }] });
+  // Agreed to in the tool's own window: started again there, never in the page.
+  expect(again(at("failed", { run: v("failed"), agreedTo, way: "terminal" })).fx).toMatchObject([{ type: "agree", way: "terminal" }]);
   expect(again(at("failed", { run: v("failed"), agreedTo }), { ...BASE_CARD, command: "another" }).s.state).toBe("planned");
   expect(again(at("failed", { run: v("failed"), agreedTo: "another" })).s.state).toBe("planned");
   expect(again(at("failed", { run: v("failed"), agreedTo, typed: true })).s.state).toBe("planned");
