@@ -86,7 +86,7 @@ export type StepRef = string;
 export interface ScreenAsk { step: StepRef; /** A line over the question, when the screen has several. */ heading?: Text; /** Names proposed under a text. */ ideas?: string[]; /** The names its chart value proposes (`values.<id>.ideas`), read on the machine when the question comes. */ machineIdeas?: true;
   /** Asked, on its screen, only when an earlier answer is one of these: the hour of what a switch turns on (RFC 0059). */
   when?: { step: StepRef; is: string[] };
-  /** What a choice downloads, said on that choice: megabytes, or `here` when this machine has it already (RFC 0054). */
+  /** What a choice downloads, said on that choice: megabytes, or `here` when this machine has it already (RFC 0060). */
   downloads?: { choice: string; mb: number; here?: true }[] }
 /** One screen of questions, all answered before anything is installed. */
 export interface QuestionScreen {

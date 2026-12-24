@@ -30,6 +30,7 @@ const files = (dir: string): string[] => readdirSync(dir).flatMap(f => { const p
 // Fake tokens of the right shapes, made here so that no file holds one whole (a secret scanner would stop the push).
 const SLACK_BOT = ["xoxb", "fake", "x".repeat(24)].join("-");
 const SLACK_APP = ["xapp", "fake", "y".repeat(40)].join("-");
+const OWNER = "U0PERSON001";
 const DISCORD = ["FAKE" + "a".repeat(20), "fakefk", "b".repeat(30)].join(".");
 
 /** A run context whose secrets are given once each, as the engine gives them; `bufs` to see they are zeroed. */
@@ -56,8 +57,8 @@ describe("the providers WhatsApp, Slack and Discord", () => {
     }
     expect(ownerAnswer("channel", "telegram")).toEqual({ channel: "telegram" });
     expect(ownerAnswer("channel", "inbox")).toEqual({ channel: "none" });
-    // Slack and Discord admit the owner by a pairing code; WhatsApp is the owner's own number (their own chat).
-    expect(provider("slack")!.signins.map(s => s.use)).toEqual(["channel.connect", "channel.pair-approve"]);
+    // Slack admits the person chosen when it is connected, with no code; WhatsApp is the owner's own number (their own chat).
+    expect(provider("slack")!.signins.map(s => s.use)).toEqual(["channel.connect"]);
     expect(provider("discord")!.signins.map(s => s.use)).toEqual(["channel.connect", "channel.pair-approve"]);
     expect(provider("whatsapp")!.signins.map(s => s.use)).toEqual(["channel.connect"]);
     // The first connect also reaches OpenClaw's plugin catalog.
@@ -93,7 +94,7 @@ describe("channel.connect for Slack and Discord", () => {
     expect(await check({ type: "channel", id: "slack" })).toBe("fail");
     const n = calls(home).length;
     const c = ctx({ token: SLACK_BOT, app_token: SLACK_APP });
-    const r = await connect.run({ channel: "slack" }, c);
+    const r = await connect.run({ channel: "slack", owner: OWNER }, c);
     expect(r).toEqual({ ok: true, set: true, way: "page" });
     const ran = since(n);
     expect(ran.map(x => x.argv).filter(a => a[0] !== "channels")).toEqual([
@@ -103,7 +104,9 @@ describe("channel.connect for Slack and Discord", () => {
       ["config", "set", "--batch-json", JSON.stringify([
         { path: "channels.slack.botToken", ref: { source: "store", provider: "default", id: "SLACK_BOT_TOKEN" } },
         { path: "channels.slack.appToken", ref: { source: "store", provider: "default", id: "SLACK_APP_TOKEN" } },
-        { path: "channels.slack.mode", value: "socket" }, { path: "channels.slack.enabled", value: true },
+        { path: "channels.slack.mode", value: "socket" }, { path: "channels.slack.dmPolicy", value: "allowlist" }, { path: "channels.slack.groupPolicy", value: "allowlist" },
+        { path: "channels.slack.joinIntro", value: false }, { path: "channels.slack.enabled", value: true },
+        { path: "channels.slack.allowFrom", value: [OWNER] },
       ])],
     ]);
     expect(ran.find(x => x.argv[3] === "SLACK_BOT_TOKEN")!.stdinBytes).toBe(SLACK_BOT.length);
@@ -118,7 +121,7 @@ describe("channel.connect for Slack and Discord", () => {
       en: "Slack is already connected: the new tokens replace the old ones.", fr: "Slack est déjà connecté\u00a0: les nouveaux jetons remplacent les anciens." });
     // Again: the plugin is there, it is not added twice.
     const n2 = calls(home).length;
-    expect((await connect.run({ channel: "slack" }, ctx({ token: SLACK_BOT, app_token: SLACK_APP }))).ok).toBe(true);
+    expect((await connect.run({ channel: "slack", owner: OWNER }, ctx({ token: SLACK_BOT, app_token: SLACK_APP }))).ok).toBe(true);
     expect(since(n2).some(x => x.argv[0] === "plugins")).toBe(false);
   });
 
@@ -136,11 +139,11 @@ describe("channel.connect for Slack and Discord", () => {
 
   it("a value of the wrong shape, or a missing token, runs nothing and repeats nothing", async () => {
     const n = calls(home).length;
-    const bad = await connect.run({ channel: "slack" }, ctx({ token: "hunter2 my password", app_token: SLACK_APP }));
+    const bad = await connect.run({ channel: "slack", owner: OWNER }, ctx({ token: "hunter2 my password", app_token: SLACK_APP }));
     expect(bad.ok).toBe(false);
     expect(bad.error).not.toContain("hunter2");
-    expect((await connect.run({ channel: "slack" }, ctx({ token: SLACK_BOT }))).error).toMatch(/app-level token/);
-    expect((await connect.run({ channel: "slack" }, ctx({ token: SLACK_APP, app_token: SLACK_BOT }))).ok).toBe(false);
+    expect((await connect.run({ channel: "slack", owner: OWNER }, ctx({ token: SLACK_BOT }))).error).toMatch(/app-level token/);
+    expect((await connect.run({ channel: "slack", owner: OWNER }, ctx({ token: SLACK_APP, app_token: SLACK_BOT }))).ok).toBe(false);
     expect((await connect.run({ channel: "discord" }, ctx({ token: "abc.def" }))).ok).toBe(false);
     expect(since(n).filter(c => c.argv[0] !== "channels")).toEqual([]);
     expect(oc.slackToken(Buffer.from(`  ${SLACK_BOT}\r\n`), "xoxb-")?.toString()).toBe(SLACK_BOT);

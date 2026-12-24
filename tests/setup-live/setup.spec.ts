@@ -143,6 +143,8 @@ test("a blank Mac: the questions with their sign-ins, opened again, then an inst
   const ran = calls();
   expect(silent).toBe(0);
   expect(binds).toHaveLength(1);
+  // Opened again during it, the page followed the last download: started once.
+  expect(ran.filter(c => c.bin === "alta-step" && c.argv[0] === "upkeep" && c.argv[1] === "apply")).toHaveLength(1);
   // Downloaded once, from its maker; signed in to once the code was right; the key only ever on standard input.
   expect(ran.filter(c => c.bin === "curl").map(c => c.argv.at(-1))).toEqual(["https://claude.ai/install.sh"]);
   expect(ran.filter(c => c.bin === "alta-memory-key" && c.argv[0] === "set").map(c => c.argv)).toEqual([["set", "openai"]]);

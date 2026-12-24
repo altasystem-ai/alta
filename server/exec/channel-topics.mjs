@@ -1,8 +1,8 @@
-// Executor channel.topics { channel }: the owner's group on the bot already connected, one topic per agent, through the
+// Executor channel.topics { channel, agents? }: the owner's group on the bot already connected, one topic per agent, through the
 // bound runtime's verb `bind { kind: "channel", args: { topics: true, names, owner?, kept? } }` (alta-runtime §4). Alta
 // knows the names of the agents (lib/agent-directory.mjs) and who is paired on the bot (lib/paired.mjs); the runtime's
 // adapter finds the group, says what is left to do in the service (the card's `todo`) and makes the topics. The main agent
-// has none: the group's general place is its own. The group's id is kept with the pairing (the owner's alerts go there,
+// has none of its own: the group's general place is its own. The group's id is kept with the pairing (the owner's alerts go there,
 // exec/alert-connect.mjs) and left out of the run's result.
 //
 // An agent added later gets its topic by itself: `topicsAfter`, once its own run went well (exec/agent-chart.mjs,
@@ -12,8 +12,8 @@ import { routed } from "../runtimes/route.mjs";
 import { boundRuntime, call } from "../runtimes/index.mjs";
 import { agentDirectory } from "../lib/agent-directory.mjs";
 import { groupOn, keepGroup, whoOn } from "../lib/paired.mjs";
-import { renderValues } from "../lib/render-values.mjs";
 import { roomsAfter } from "./channel-rooms.mjs";
+import { renderValues } from "../lib/render-values.mjs";
 
 /** The names of the agents Alta knows, by runtime name, in the owner's language. */
 let names = {};
@@ -22,7 +22,7 @@ async function readNames() {
   const lang = /^fr/i.test(String(renderValues().language ?? "")) ? "fr" : "en";
   names = Object.fromEntries(agentDirectory(sessionSpaces, boundRuntime()).all().map(x => [x.name, typeof x.ref.title === "string" ? x.ref.title : x.ref.title[lang]]));
 }
-const fields = a => ({ kind: "channel", provider: a.channel, args: { topics: true, names, ...(whoOn(a.channel) ? { owner: whoOn(a.channel) } : {}) } });
+const fields = a => ({ kind: "channel", provider: a.channel, args: { topics: true, names, ...(whoOn(a.channel) ? { owner: whoOn(a.channel) } : {}), ...(a.agents ? { agents: a.agents } : {}) } });
 const r = routed("channel.topics", "bind", fields);
 
 export default {
@@ -45,7 +45,7 @@ export default {
   },
 };
 
-/** The channels whose groups have a place per agent. */
+/** The channels where an agent added later gets its place by itself (on WhatsApp the owner chooses the groups). */
 const CHANNELS = ["telegram"];
 
 /**

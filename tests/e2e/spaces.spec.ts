@@ -168,7 +168,11 @@ test.describe("on a machine of its own", () => {
       server!.stdout!.on("data", read); server!.stderr!.on("data", read);
     });
   });
-  test.afterAll(() => { server?.kill(); rmSync(home, { recursive: true, force: true }); });
+  // The server gone first: it still writes in its home as it stops.
+  test.afterAll(async () => {
+    if (server && server.exitCode === null) { const gone = new Promise(ok => server!.once("exit", ok)); server.kill(); await gone; }
+    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  });
 
   test("a space added, a second one with its id refused, renamed, given a place to talk, then removed", async ({ page }) => {
     test.setTimeout(60_000);

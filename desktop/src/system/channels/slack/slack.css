@@ -1,0 +1,23 @@
+/* System › Channels › Slack (SlackSteps.tsx): one screen, one action. */
+.slack-screen { max-width: 760px; margin-top: 28px; }
+.slack-screen h2 { margin: 0; font-size: 22px; font-weight: 600; }
+.slack-screen > p { max-width: 62ch; }
+.slack-open { display: inline-flex; align-items: center; text-decoration: none; }
+.slack-next { min-height: 44px; padding: 0 20px; border: 1px solid var(--aui-color-line-strong); background: none; color: var(--aui-color-ink); font: inherit; cursor: pointer; }
+.slack-next:hover { border-color: var(--aui-color-ink); }
+.slack-next:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
+/* The one card holds both fields (they leave together, with the agreement): each screen shows its own, and the card's
+   action once both tokens are accepted. */
+.slack-card:not([data-app]) [data-part="values"] [data-part="field"]:first-child,
+.slack-card:not([data-bot]) [data-part="values"] [data-part="field"]:nth-child(2),
+.slack-card:not([data-good]) [data-part="plan"] { display: none; }
+.slack-said { font-size: 14px; }
+.slack-said[data-tone="bad"] { color: var(--aui-color-bad); }
+.slack-said[data-tone="ok"]::before { content: "✓ "; }
+.slack-said[data-tone="going"] { color: var(--aui-color-muted); }
+.slack-screen[data-part="slack-talk"] + p { margin-top: 20px; }
+/* One field, one button: while the card is prepared, its sentence is enough. */
+.slack-screen [data-part="skeleton"] { display: none; }
+.slack-who { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.slack-find { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.slack-find input { min-height: 44px; padding: 0 12px; border: 1px solid var(--aui-color-line-strong); background: var(--aui-color-surface); color: var(--aui-color-ink); font: inherit; }

@@ -17,6 +17,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import lock from "../exec/link.mjs";
 import { errorLine, oc, ocJson, say } from "./oc.mjs";
+import { apart, choice, together } from "./whatsapp-reading.mjs";
 
 // What an agent starts by itself is the other half: OpenClaw lets a message to any group id leave. Alta's plugin in
 // OpenClaw (../plugin/outbound.mjs) holds every message to anyone but the owner's own chat and the agents' groups; it is
@@ -29,7 +30,9 @@ export const WA_CLOSED = { dmPolicy: "allowlist", allowFrom: [], groupPolicy: "d
  * adds once the phone is linked, and whoever was added since). A config that was open has made no such choice: nobody.
  */
 const letIn = c => (c?.dmPolicy === "allowlist" && Array.isArray(c.allowFrom) && !c.allowFrom.includes("*") ? c.allowFrom : []);
-const closedWith = c => ({ ...WA_CLOSED, allowFrom: letIn(c) });
+/** The agents' groups stay (exec/whatsapp-groups.mjs): a list of groups, where only who is let in may write. */
+const ownGroups = c => c?.groupPolicy === "allowlist" && Array.isArray(c.groupAllowFrom) && c.groupAllowFrom.length > 0 && c.groupAllowFrom.every(n => letIn(c).includes(n));
+const closedWith = c => ({ ...WA_CLOSED, allowFrom: letIn(c), ...(ownGroups(c) ? { groupPolicy: "allowlist" } : {}) });
 /** The writes that close WhatsApp: at the channel's root, and in each named account, whose own settings win over it. */
 export const closedWrites = (config = null) => [["channels.whatsapp", config], ...Object.entries(config?.accounts ?? {}).map(([id, c]) => [`channels.whatsapp.accounts.${id}`, c])]
   .flatMap(([where, c]) => Object.entries(closedWith(c)).map(([k, value]) => ({ path: `${where}.${k}`, value })));
@@ -123,6 +126,7 @@ export async function link(ctx, plugin) {
   if (here === false) {
     const r = await oc(plugin.install, { signal, timeout: 300000, quiet: true });
     if (!r.ok) { log?.("plugin not installed"); return { ok: false, error: r.aborted ? "cancelled" : "OpenClaw could not add its WhatsApp plugin: check the internet connection, then try again" }; }
+    apart();
     log?.("plugin installed");
   }
   ctx.progress?.("close");
@@ -138,6 +142,11 @@ export async function link(ctx, plugin) {
     return { ok: false, error: signal?.aborted ? "cancelled" : "Alta could not put in OpenClaw what keeps the agents from writing to other people, so the phone was not linked" };
   }
   log?.("closed to everyone but the owner's own chat");
+  // Access to the messages given: whoever reads them must be there when the phone sends its recent past.
+  if (choice().on) {
+    const read = await together({ signal, log });
+    if (!read.ok) return read;
+  }
   // Said at once: the first answer can take a while, and a run that prints nothing reads as one that does nothing.
   ctx.progress?.("code");
   log?.("asking OpenClaw for the QR code");

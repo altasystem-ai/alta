@@ -430,7 +430,7 @@ export interface ValueEdit {
   id: string; kind: "choice" | "boolean" | "text" | "time" | "number"; label: Text; hint?: Text;
   choices?: { id: string; label: Text; hint?: Text; recommended?: boolean }[];
   now: string; required: boolean; pattern?: string;
-  /** Names of the machine are proposed under the field (`values.<id>.ideas`, RFC 0054). */ machineIdeas?: true;
+  /** Names of the machine are proposed under the field (`values.<id>.ideas`, RFC 0060). */ machineIdeas?: true;
   /** All the values of the release: the new revision keeps them, with this one changed. */
   kept: Record<string, unknown>;
 }

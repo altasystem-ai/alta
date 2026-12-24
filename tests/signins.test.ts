@@ -222,10 +222,10 @@ describe("a renewal dates the sign-in from when it ended", () => {
     await server.readSignins([], { now: t0, home, check });
     slack = true;
     asked.length = 0;
-    server.noteSignedIn("channel.pair-approve", { channel: "slack" }, { now: t0 + 60_000, home });
-    const only = server.signinsOfRun("channel.pair-approve", { channel: "slack" });
+    server.noteSignedIn("channel.connect", { channel: "slack" }, { now: t0 + 60_000, home });
+    const only = server.signinsOfRun("channel.connect", { channel: "slack" });
     const got = await server.readSignins([], { now: t0 + 61_000, only, home, check });
-    expect(asked.sort()).toEqual(["slack", "slack:paired"]);
+    expect(asked.sort()).toEqual(["slack"]);
     expect(accountSignedIn("slack", got)).toBe(true);
     // The others stay as they were, and are still read by the next document (the run made them stale).
     expect(got[accountSigninKey("telegram", "signin-need-telegram")].readAt).toBe(NOW);

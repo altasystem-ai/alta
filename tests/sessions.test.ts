@@ -366,6 +366,19 @@ describe("the store holds a session open over an adapter (server/sessions/store.
     expect(r.log.at(-1)).toEqual(["session.close", { session: "agent:main:main" }]);
   });
 
+  it("the owner's words carry the time they came in, not the time the runtime took to open the session", async () => {
+    const r = fakeRuntime();
+    let at = Date.parse("2026-12-24T05:51:49.000Z");
+    const slow = { ...r.api, call: async (id: string, verb: string, input: any, ctx: any) => { const out = await r.api.call(id, verb, input, ctx); if (verb === "session.new" || verb === "session.load") at += 6000; return out; } };
+    const st = createSessions({ home: HOME, runtime: slow, spaces, git, graceMs: 30, now: () => new Date(at), stateFile: join(HOME, "kept-slow.json") });
+    const { session } = await st.create({ space: "atelier", agent: { chart: "press", agent: "scribe" }, text: "ping ?" });
+    expect((await st.get(session.id)).items[0]).toMatchObject({ kind: "owner", at: "2026-12-24T05:51:49.000Z" });
+    const sent = new Date(at).toISOString();
+    await st.send(MAIN, "ping ?");
+    expect((await st.get(MAIN)).items.filter((i: any) => i.kind === "owner").at(-1)).toMatchObject({ text: "ping ?", at: sent });
+    await st.closeAll();
+  });
+
   it("starts a session in a project: its folder is kept, its row says the project and git", async () => {
     const { r, st } = make();
     await expect(st.create({ space: "atelier", agent: { chart: "press", agent: "nobody" }, text: "x" })).rejects.toMatchObject({ status: 404, body: { reason: "NoAgent" } });

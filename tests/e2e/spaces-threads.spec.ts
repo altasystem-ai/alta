@@ -158,7 +158,11 @@ test.describe("on a machine of its own", () => {
     }));
     writeFileSync(join(dir(), "turns/1.md"), "Which page is slow? <img src=x onerror=alert(1)>");
   });
-  test.afterAll(() => { server?.kill(); rmSync(home, { recursive: true, force: true }); });
+  // The server gone first: it still writes in its home as it stops.
+  test.afterAll(async () => {
+    if (server && server.exitCode === null) { const gone = new Promise(ok => server!.once("exit", ok)); server.kill(); await gone; }
+    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  });
 
   test("a thread is listed, opened as text, stopped from the page; the space's threads paused and resumed", async ({ page }) => {
     test.setTimeout(60_000);
