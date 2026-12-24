@@ -31,22 +31,15 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { runtimeHome } from "../../lib/home.mjs";
+import { NAME, inputProblems as problems, isObj, isOurs, ownerFields, refs, secretSlots, secretValue, stepProblems, varName } from "../../lib/mcp.mjs";
 import { manifest } from "../lib/manifest.mjs";
 import { oc, ocJson, say, shown, why } from "../lib/oc.mjs";
 
-const NAME = /^[a-z][a-z0-9-]{0,29}$/;
-/** An agent's runtime name (exec/agent-chart.mjs AGENT). */
-const AGENT = /^[a-z][a-z0-9-]{0,63}$/;
-const CHART_ID = /^[a-z][a-z0-9-]{1,40}$/;
-const ARG = /^secret[1-4]$/;
-const KEY = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 export const RECORD = "alta-mcp.json";
 
 const home = () => runtimeHome(manifest);
-const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
-
-/** The name of the environment variable a secret goes under: ALTA_MCP_<SERVER>_<KEY>, upper case. */
-export const varName = (name, key) => `ALTA_MCP_${name}_${key}`.toUpperCase().replace(/[^A-Z0-9_]/g, "_");
+/** Problems of the McpInput the server resolved (never a secret in it). */
+export const inputProblems = a => problems(a, "OpenClaw cuts a longer one in its tools' names");
 
 /** The servers this adapter registered: { <name>: { chart, revision, vars } }. */
 export function records() {
@@ -88,38 +81,17 @@ function writeEnv(lines) {
   }
 }
 
-/** The secret values of the entry: [where, key, arg] for each `{ secret }`. */
-function secretSlots(a) {
-  const out = [];
-  for (const [where, m] of [["env", a?.stdio?.env], ["headers", a?.http?.headers]]) for (const [k, v] of Object.entries(isObj(m) ? m : {})) if (isObj(v)) out.push([where, k, v.secret]);
-  return out;
-}
 /** The agents the server is handed to on the Codex harness: `codex.agents`, when the input names them. */
 const codex = a => (Array.isArray(a?.agents) ? { codex: { agents: [...new Set(a.agents)] } } : {});
 
 /** The JSON OpenClaw saves: `${VAR}` for each secret, never its value. */
 export function entryOf(a) {
-  const ref = (k, v) => (isObj(v) ? `${v.prefix === "Bearer " ? "Bearer " : ""}\${${varName(a.name, k)}}` : String(v));
-  const map = m => Object.fromEntries(Object.entries(isObj(m) ? m : {}).map(([k, v]) => [k, ref(k, v)]));
   if (a.stdio) {
-    const env = map(a.stdio.env);
+    const env = refs(a.name, a.stdio.env);
     return { command: a.stdio.command, args: [...a.stdio.args], ...(Object.keys(env).length ? { env } : {}), transport: "stdio", ...codex(a) };
   }
-  const headers = map(a.http.headers);
+  const headers = refs(a.name, a.http.headers);
   return { url: a.http.url, transport: a.http.transport ?? "streamable-http", ...(Object.keys(headers).length ? { headers } : {}), ...codex(a) };
-}
-
-/** Problems of the McpInput the server resolved (never a secret in it). */
-export function inputProblems(a) {
-  if (a?.error) return [String(a.error)];
-  const p = [];
-  if (typeof a?.name !== "string" || !NAME.test(a.name)) p.push("name: an MCP server name, 30 characters at most (OpenClaw cuts a longer one in its tools' names)");
-  if (a?.agents !== undefined && (!Array.isArray(a.agents) || a.agents.some(x => typeof x !== "string" || !AGENT.test(x)))) p.push("agents: the runtime names of agents");
-  if (!!a?.stdio === !!a?.http) p.push("a server the runtime starts (stdio) or an online one (http), one of them");
-  if (a?.stdio && (typeof a.stdio.command !== "string" || !a.stdio.command || !Array.isArray(a.stdio.args) || a.stdio.args.some(x => typeof x !== "string"))) p.push("stdio: { command, args, env }");
-  if (a?.http) { try { const u = new URL(String(a.http.url)); if (u.protocol !== "https:" && !(u.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(u.hostname))) p.push("http.url: https"); } catch { p.push("http.url: an address"); } }
-  for (const [, k, arg] of secretSlots(a)) { if (!KEY.test(k)) p.push(`${k}: a variable or header name`); if (!ARG.test(String(arg))) p.push(`${k}: a secret is one of the run's arguments secret1 … secret4`); }
-  return p;
 }
 
 /** What OpenClaw has saved under the name: { present, entry } (entry redacted by OpenClaw); null when it did not answer. */
@@ -130,22 +102,10 @@ async function saved(name, signal) {
   return null;
 }
 
-/**
- * Whether the record of a registered server is this step's to change or take away: the chart that registered it, or,
- * for a server of a space (`owner.share: "space"`, alta-runtime §3.2), any instance of that space.
- */
-const isOurs = (rec, a) => !!rec && (rec.chart === a.chart || (rec.share === "space" && a.owner?.share === "space" && typeof rec.space === "string" && rec.space === a.owner.space));
-
 export default {
   id: "mcp.add",
   /** The step's arguments: { chart, server, secret1? … secret4? } (the secrets are the run's, never values here). */
-  validate(a) {
-    const p = [];
-    for (const k of Object.keys(a ?? {})) if (!["chart", "server"].includes(k) && !ARG.test(k)) p.push(`unknown argument ${k}`);
-    if (typeof a?.chart !== "string" || !CHART_ID.test(a.chart)) p.push("chart: a chart id");
-    if (typeof a?.server !== "string" || !/^[a-z][a-z0-9-]{0,27}$/.test(a.server)) p.push("server: an MCP server id of the chart");
-    return p;
-  },
+  validate: a => stepProblems(a),
   async probe(a) {
     if (inputProblems(a).length) return { error: inputProblems(a).join("; ") };
     const now = await saved(a.name);
@@ -199,16 +159,11 @@ export default {
     try {
       for (const [, k, arg] of slots) {
         const v = varName(a.name, k);
-        const raw = secrets?.[arg] ?? null;
-        const buf = raw === null || raw === undefined ? null : Buffer.isBuffer(raw) ? raw : Buffer.from(String(raw), "utf8");
-        if (buf && buf.length) {
-          let s = 0, e = buf.length;
-          while (s < e && (buf[s] === 0x20 || buf[s] === 0x09)) s++;
-          while (e > s && [0x20, 0x09, 0x0a, 0x0d].includes(buf[e - 1])) e--;
-          const val = buf.subarray(s, e);
-          if (!val.length || val.some(b => b === 0x0a || b === 0x0d || b === 0x00)) { buf.fill(0); return { ok: false, error: `${k}: one line of text` }; }
+        const val = secretValue(secrets?.[arg]);
+        if (val === undefined) return { ok: false, error: `${k}: one line of text` };
+        if (val) {
           given.push([v, Buffer.concat([Buffer.from(`${v}=`), val])]);
-          buf.fill(0);
+          val.fill(0);
         } else if (!have.has(v)) {
           const label = (a.secrets ?? []).find(x => x.arg === arg)?.label;
           return { ok: false, error: `${label?.en ?? k} is needed: type it in the step` };
@@ -229,7 +184,7 @@ export default {
         }
         return { ok: false, error: why(r, "openclaw mcp set failed") };
       }
-      all[a.name] = { chart: a.chart, ...(a.owner?.revision ? { revision: a.owner.revision } : {}), ...(a.owner?.share === "space" && typeof a.owner.space === "string" ? { space: a.owner.space, share: "space" } : {}), vars, entry: entryOf(a) };
+      all[a.name] = { ...ownerFields(a), vars, entry: entryOf(a) };
       keep(all);
       // a secret the chart's new version no longer asks for leaves the file
       const unused = new Set((ours && Array.isArray(rec.vars) ? rec.vars : []).filter(v => !vars.includes(v)));
@@ -285,13 +240,7 @@ export default {
  */
 export const remove = {
   id: "mcp.remove",
-  validate(a) {
-    const p = [];
-    for (const k of Object.keys(a ?? {})) if (!["chart", "server"].includes(k)) p.push(`unknown argument ${k}`);
-    if (typeof a?.chart !== "string" || !CHART_ID.test(a.chart)) p.push("chart: a chart id");
-    if (typeof a?.server !== "string" || !/^[a-z][a-z0-9-]{0,27}$/.test(a.server)) p.push("server: an MCP server id of the chart");
-    return p;
-  },
+  validate: a => stepProblems(a, { secrets: false }),
   async probe(a) {
     const name = typeof a?.name === "string" && NAME.test(a.name) ? a.name : null;
     if (!name) return { error: String(a?.error ?? "no MCP server named") };

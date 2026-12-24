@@ -13,7 +13,7 @@
 //                bash and a constant argv: --non-interactive --skip-computer-use --commit <v1.0.8> (no setup wizard, no
 //                login, no model; the desktop-control driver left out; that version and no later one). It clones Hermes into ~/.hermes/hermes-agent, gets uv and
 //                Python, and writes ~/.local/bin/hermes and a PATH line in the shell's rc files. 3 to 4 minutes.
-//             2. `hermes gateway install --start-now`: the launchd (macOS) or systemd --user (Linux) service.
+//             2. the main agent's own folder, ~/.hermes/workspace, as its working folder (`terminal.cwd`); `hermes gateway install --start-now`: the launchd (macOS) or systemd --user (Linux) service.
 //             3. Alta's plugin in Hermes' default profile (lib/link.mjs).
 //             The installer takes minutes: `apply` answers at once with a job (server/lib/jobs.mjs) and goes on in
 //             the background; the job's file says how it ended. Only the gateway missing: done in the turn.
@@ -23,7 +23,7 @@
 
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { core } from "../../../server/lib/core.mjs";
@@ -31,7 +31,9 @@ import { HOME } from "../../../server/lib/paths.mjs";
 import { assertSandbox, SANDBOX } from "../../../server/lib/sandbox.mjs";
 import { childEnv } from "../../../server/lib/bins.mjs";
 import { startJob } from "../../../server/lib/jobs.mjs";
-import { hermesHome, hm, program, say } from "./hm.mjs";
+import { hermesHome, hm, program, say, why } from "./hm.mjs";
+import { workOf } from "./agent.mjs";
+import { cfgOf } from "./config.mjs";
 import { appleTools } from "./apple-tools.mjs";
 import { link } from "./link.mjs";
 
@@ -42,6 +44,8 @@ export const INSTALLER = {
   // the commit of v1.0.8: without it the script takes the latest release, whatever it is that day
   argv: ["--non-interactive", "--skip-computer-use", "--commit", "a6a705983d77be85fa50121eb5f7768f4f6c321d"],
 };
+/** The version that installer brings. */
+export const PINNED = "1.0.8";
 const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
 const readJson = async f => { try { return JSON.parse(await readFile(f, "utf8")); } catch { return null; } };
@@ -135,8 +139,27 @@ function run(file, argv, { signal, log, timeout = 30 * 60000 } = {}) {
   });
 }
 
+/** The main agent works in its own folder, as `locate` says: a channel's conversations start there, and read its AGENTS.md. */
+async function mainFolder() {
+  const work = workOf("main");
+  await mkdir(work, { recursive: true, mode: 0o700 });
+  // A folder the owner chose stays; "." is Hermes' own default.
+  const now = cfgOf("main")?.terminal?.cwd;
+  if (now && now !== ".") return null;
+  const r = await hm(["config", "set", "terminal.cwd", work], { timeout: 60000 });
+  return r.ok ? null : why(r, "hermes config set terminal.cwd failed");
+}
+
+/**
+ * runtime.install, and runtime.update (`update`): Hermes brought to the version this adapter was checked with, by the same
+ * pinned installer (`hermes update` takes the latest release, whatever it is that day), then a gateway that runs it. A
+ * version of the range that is newer stays: an update never goes back.
+ */
 export const make = (manifest, update) => {
   const id = update ? "runtime.update" : "runtime.install";
+  const behind = d => d.present && (!d.inRange || SV.compare(d.version, PINNED) < 0);
+  /** Nothing for the installer to bring. */
+  const has = d => d.present && d.inRange && !(update && behind(d));
   return {
     id,
     validate(a) {
@@ -148,14 +171,17 @@ export const make = (manifest, update) => {
     async plan(a, probe) {
       const d = probe?.detect ?? await detect(manifest);
       const base = {
-        summary: "Install Hermes Agent",
-        title: say("Install Hermes Agent", "Installer Hermes Agent"),
+        summary: update ? "Update Hermes Agent" : "Install Hermes Agent",
+        title: update ? say("Update Hermes Agent", "Mettre à jour Hermes Agent") : say("Install Hermes Agent", "Installer Hermes Agent"),
         command: `bash install.sh ${INSTALLER.argv.join(" ")} (Hermes' own installer, v1.0.8, sha256 checked); hermes gateway install --start-now; hermes plugins enable alta-link`,
         writes: ["~/.hermes/", "~/.local/bin/hermes", "~/.zshrc, ~/.zprofile (a PATH line)", "the gateway's login service"],
         undo: { how: "command", command: "hermes uninstall", text: say("Hermes' own uninstaller removes what its installer added; the game never deletes anything.", "Le désinstalleur de Hermes retire ce que son installeur a ajouté ; le jeu n'efface jamais rien.") },
       };
-      if (ready(d)) return { ...base, already: true, writes: [],
-        body: say(`Nothing to do: Hermes Agent ${d.version} is here and its gateway runs.`, `Rien à faire : Hermes Agent ${d.version} est là et sa gateway tourne.`) };
+      if (update && !d.present) return { ...base, blocked: say("Hermes Agent is not on this machine: it is installed first.", "Hermes Agent n'est pas sur cette machine : il s'installe d'abord.") };
+      if (update && !has(d)) return { ...base, command: `${base.command.split(";")[0]}; hermes gateway restart --yes`,
+        body: say(`Hermes Agent ${d.version} goes to ${PINNED}, by its own installer; its agents, conversations and settings stay. Its gateway restarts at the end: a turn that runs then is cut.`, `Hermes Agent ${d.version} passe à ${PINNED}, par son propre installeur ; ses agents, ses conversations et ses réglages restent. Sa gateway redémarre à la fin : un tour en cours à ce moment-là est coupé.`) };
+      if (update || ready(d)) return { ...base, already: true, writes: [],
+        body: update ? say(`Nothing to do: Hermes Agent ${d.version} is here.`, `Rien à faire : Hermes Agent ${d.version} est là.`) : say(`Nothing to do: Hermes Agent ${d.version} is here and its gateway runs.`, `Rien à faire : Hermes Agent ${d.version} est là et sa gateway tourne.`) };
       if (d.present && d.inRange) return { ...base, command: "hermes gateway install --start-now", writes: ["the gateway's login service"],
         body: say(`Hermes Agent ${d.version} is here; its gateway is installed as a login service and started.`, `Hermes Agent ${d.version} est là ; sa gateway est installée comme service de session et démarrée.`) };
       const tools = probe?.tools ?? await appleTools.missing();
@@ -169,22 +195,27 @@ export const make = (manifest, update) => {
     /** @param {any} a @param {import("../../lib/home.mjs").RunCtx} [ctx] */
     async run(a, { log, host, progress } = {}) {
       const start = host?.jobs?.start ?? startJob;
-      if (update) return { ok: false, error: "not yet" };
       const before = await detect(manifest);
-      if (ready(before)) { log?.("nothing to do"); return { ok: true, changed: false, version: before.version }; }
+      if (update && !before.present) return { ok: false, error: "Hermes Agent is not on this machine" };
+      if (update ? has(before) : ready(before)) { log?.("nothing to do"); return { ok: true, changed: false, version: before.version }; }
       // The two phases of runtime.install (core/runs/phases.ts): the program, then its service.
       const gateway = async () => {
         progress?.("service");
         const mid = await detect(manifest);
         if (!mid.present || !mid.inRange) return { ok: false, error: mid.detail };
-        if (!mid.healthy) {
+        const cwd = await mainFolder();
+        if (cwd) return { ok: false, error: cwd };
+        if (update && mid.healthy) {
+          const g = await hm(["gateway", "restart", "--yes"], { timeout: 180000 });
+          if (!g.ok) return { ok: false, error: why(g, "hermes gateway restart failed") };
+        } else if (!mid.healthy) {
           const g = await hm(["gateway", "install", "--start-now"], { timeout: 120000 });
           if (!g.ok) return { ok: false, error: "hermes gateway install failed" };
         }
         for (let i = 0; i < 30; i++) { const d = await detect(manifest); if (ready(d)) { const l = await link("main", { log }); return l.ok ? { ok: true, changed: true, version: d.version } : l; } await new Promise(r => setTimeout(r, 1000)); }
         return { ok: false, error: (await detect(manifest)).detail };
       };
-      if (before.present && before.inRange) return gateway();
+      if (!update && before.present && before.inRange) return gateway();
       // Minutes of work: a job, so the run answers now and the page follows the job.
       const job = start();
       progress?.("program");
@@ -200,7 +231,7 @@ export const make = (manifest, update) => {
       log?.("the installer runs in the background");
       return { ok: true, changed: true, job: job.id };
     },
-    async verify() { return { ok: ready(await detect(manifest)) }; },
+    async verify() { const d = await detect(manifest); return { ok: update ? has(d) : ready(d) }; },
   };
 };
 

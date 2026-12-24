@@ -20,6 +20,7 @@ Object.assign(process.env, sandboxEnv(home, { ALTA_HERMES: join(FAKES, "hermes")
 const R = await import("../server/runtimes/index.mjs" as any);
 const J = await import("../server/lib/jobs.mjs" as any);
 const AG = await import("../runtimes/hermes/lib/agent.mjs" as any);
+const CF = await import("../runtimes/hermes/lib/config.mjs" as any);
 const HH = join(home, ".hermes");
 const P = join(HH, "profiles", "brief");
 const call = (verb: string, input: any = {}, mode = "apply", ctx: any = {}) => R.call("hermes", verb, input, mode, ctx);
@@ -228,8 +229,8 @@ describe("agent.render (a RenderInput), locate and agent.remove", () => {
     expect(await call("agent.render", only, "apply")).toEqual({ ok: true });
     expect(readFileSync(join(HH, "skills", "news", "scripts", "get.py"), "utf8")).toBe("print(2)\n");
     writeFileSync(join(HH, "config.yaml"), "model:\n  default: qwen3:8b\nmcp_servers:\n  docs:\n    url: https://mcp.example.com\n    headers:\n      enabled: no\n  \"old-one\":\n    command: npx\n    enabled: false\nterminal:\n  cwd: /tmp\n");
-    expect(AG.cfgOf("main").mcp_servers).toEqual({ docs: {}, "old-one": { enabled: false } });
-    expect(AG.cfgOf("main").terminal.cwd).toBe("/tmp");
+    expect(CF.cfgOf("main").mcp_servers).toEqual({ docs: { url: "https://mcp.example.com" }, "old-one": { enabled: false } });
+    expect(CF.cfgOf("main").terminal.cwd).toBe("/tmp");
   });
   it("the spec's other forms: the server's error, no tools (Hermes' default toolsets), a skill from Hermes' hub", async () => {
     installed();
@@ -263,11 +264,14 @@ describe("agent.render (a RenderInput), locate and agent.remove", () => {
     const m = JSON.parse(readFileSync(join(ROOT, "runtimes/hermes/runtime.json"), "utf8"));
     expect(AG.toolsFor({ allow: [], deny: ["memory.use"] }, { ...m, tools: { ...m.tools, always: ["memory.use"] } }).unenforceable).toEqual(["memory.use"]);
     // an MCP tool takes Hermes' own name
-    // (the tools of Alta's own server are not in the map: this adapter registers no MCP server, so they are narrowed)
-    expect(AG.toolsFor({ allow: [], deny: ["mcp.docs.search"] }, m).mcpOff).toEqual({ docs: ["search"] });
-    expect(AG.toolsFor({ allow: ["knowledge.read", "thread.open"], deny: [] }, m).narrowed).toEqual(["knowledge.read", "thread.open"]);
+    expect(AG.toolsFor({ allow: [], deny: ["mcp.docs.search"] }, m).mcpOff.docs).toEqual(["search"]);
+    // the tools of Alta's own server are mapped: the ones not allowed are off, and nothing is narrowed
+    const own = AG.toolsFor({ allow: ["knowledge.read", "thread.open"], deny: [] }, m, "alta-3f9a0c71e2");
+    expect(own.narrowed).toEqual([]);
+    expect(own.mcpOff["alta-3f9a0c71e2"]).not.toContain("knowledge_read");
+    expect(own.mcpOff["alta-3f9a0c71e2"]).toContain("knowledge_write");
     // a unit of the server `alta` names the instance's own server (RenderInput.alta)
-    expect(AG.toolsFor({ allow: ["fs.read"], deny: ["mcp.alta.event_emit"] }, m, "alta-3f9a0c71e2").mcpOff).toEqual({ "alta-3f9a0c71e2": ["event_emit"] });
+    expect(AG.toolsFor({ allow: ["fs.read"], deny: ["mcp.alta.event_emit"] }, m, "alta-3f9a0c71e2").mcpOff["alta-3f9a0c71e2"]).toContain("event_emit");
   });
   it("reads the real Hermes' YAML config (block lists, as v1.0.8 writes them) without a YAML library", async () => {
     installed();
@@ -277,7 +281,7 @@ describe("agent.render (a RenderInput), locate and agent.remove", () => {
       "model:", `  default: ${c.model.default}`, "  provider: custom", "  base_url: http://192.168.64.1:11435/v1", "terminal:", `  cwd: ${c.terminal.cwd}`,
       "agent:", "  max_turns: 90", "  disabled_toolsets:", ...c.agent.disabled_toolsets.map((t: string) => `    - ${t}`), "  reasoning_effort: medium", "_config_version: 56", "",
     ].join("\n"));
-    expect(AG.cfgOf("brief")).toMatchObject({ model: { default: "qwen3:8b", provider: "custom" }, terminal: { cwd: join(P, "workspace") }, agent: { disabled_toolsets: c.agent.disabled_toolsets } });
+    expect(CF.cfgOf("brief")).toMatchObject({ model: { default: "qwen3:8b", provider: "custom" }, terminal: { cwd: join(P, "workspace") }, agent: { disabled_toolsets: c.agent.disabled_toolsets } });
     expect(await call("agent.render", input(), "check")).toEqual({ ok: true });
     expect(await call("agent.render", input(), "plan")).toMatchObject({ already: true });
   });
@@ -597,16 +601,16 @@ describe("checks and the verbs not done yet", () => {
     expect(await call("check", { type: "runtime", id: "openclaw" }, "check")).toMatchObject({ status: "unverifiable" });
     expect(await call("check", { type: "model" }, "check")).toMatchObject({ status: "unverifiable" });
   });
-  it("runtime.update, config.set, read: not yet, nothing run", async () => {
+  it("config.set, read: not yet, nothing run", async () => {
     installed();
-    for (const v of ["runtime.update", "config.set", "read"]) {
+    for (const v of ["config.set", "read"]) {
       expect(await call(v, {}, "apply"), v).toEqual({ ok: false, error: "not yet" });
       expect((await call(v, {}, "plan")).blocked, v).toBeTruthy();
     }
     expect(hermesCalls()).toEqual([]);
   });
   it("the fakes: only files of tests/fakes run", () => {
-    expect(readdirSync(FAKES).sort()).toEqual(["hermes", "install", "plugin-host.py"]);
+    expect(readdirSync(FAKES).sort()).toEqual(["acp.mjs", "hermes", "install", "plugin-host.py"]);
   });
 });
 

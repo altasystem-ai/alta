@@ -16,7 +16,8 @@
 //                  every toolset that is not on goes in `agent.disabled_toolsets`, which Hermes subtracts last, in the
 //                  CLI, the gateway and cron alike (a denial always wins). Toolsets no Alta tool maps to are always off.
 //                  An allowed tool whose toolset is off is left out (narrowed), never widened. An MCP tool that is off
-//                  goes to `mcp_servers.<server>.tools.exclude` when the profile has that server.
+//                  goes to `mcp_servers.<server>.tools.exclude` when the profile has that server; of a server
+//                  Alta registered, only the tools allowed are given (`tools.include`, lib/mcp.mjs).
 //   its skills     each `{ id, dir }` is copied to <profile>/skills/<id>/ (the CLI installs only hub ids and URLs); a
 //                  skill already there goes to the archive first.
 //   automations    `hermes -p <agent> cron create <schedule> <text> --name alta:<chart>:<key> --deliver local --paused
@@ -37,8 +38,10 @@ import { dirname, isAbsolute, join } from "node:path";
 import { archiveSlot, CHART_ID, inside } from "../../../server/lib/charts.mjs";
 import { holdsFolder } from "../../lib/folder.mjs";
 import { altaUnits, translateTools } from "../../lib/tools.mjs";
+import { cfgOf } from "./config.mjs";
 import { agentHome, hermesHome, hm, pflag, profileHome, say, shown, why } from "./hm.mjs";
 import { link, linkOf, peersDiffer, setPeers, skillAt } from "./link.mjs";
+import { behind, give, registered } from "./mcp.mjs";
 import { labelsDiffer, ownerOf, ownerProblem, writeLabels } from "./observe.mjs";
 
 export const AGENT = /^[a-z][a-z0-9-]{0,31}$/;
@@ -56,7 +59,7 @@ export const workOf = agent => join(agentHome(agent), "workspace");
 
 /**
  * Alta tools → what the profile's config says. `disabled`: `agent.disabled_toolsets`; `mcpOff`: { server: [tool] }
- * to exclude; `narrowed`, `unenforceable` as translateTools says. `alta`: the instance's own Alta server
+ * to exclude, `mcpOn` the tools it may use of each; `narrowed`, `unenforceable` as translateTools says. `alta`: the instance's own Alta server
  * (RenderInput.alta): a unit of the server `alta` names it (altaUnits). Hermes keeps its MCP servers in each profile's
  * own config, so an agent reaches only the servers of its own profile, never another instance's.
  */
@@ -66,12 +69,12 @@ export function toolsFor(tools, manifest, alta) {
   const mcp = String(manifest?.tools?.mcp ?? "");
   const isMcp = u => mcp && u.startsWith(mcp.split("{server}")[0]);
   const disabled = [...new Set([...t.off.filter(u => !isMcp(u)), ...UNMAPPED_TOOLSETS])];
-  const mcpOff = {};
-  for (const u of t.off.filter(isMcp)) {
-    const m = /^mcp__(.+?)__(.+)$/.exec(u);
-    if (m) (mcpOff[m[1]] ??= []).push(m[2]);
-  }
-  return { on: t.on, disabled, mcpOff, narrowed: t.narrowed, unenforceable: t.unenforceable };
+  const byServer = units => {
+    const out = {};
+    for (const u of units.filter(isMcp)) { const m = /^mcp__(.+?)__(.+)$/.exec(u); if (m) (out[m[1]] ??= []).push(m[2]); }
+    return out;
+  };
+  return { on: t.on, disabled, mcpOn: byServer(t.on), mcpOff: byServer(t.off), narrowed: t.narrowed, unenforceable: t.unenforceable };
 }
 
 /** An automation's `when` → Hermes' schedule words and time zone, or null. */
@@ -179,7 +182,8 @@ export function probe(i, manifest) {
   const ownerChange = present && labelsDiffer(i.agent, labelsFor(i));
   // Alta's plugin (lib/link.mjs): absent, of another version, or with other agents to write to.
   const linkChange = !!i.files && (["none", "absent", "old"].includes(linkOf(i.agent)) || peersDiffer(i.agent, i.instanceAgents));
-  return { present, files, toolsChange, modelChange, cwdChange, jobs, skills, ownerChange, linkChange, ...(t ? { narrowed: t.narrowed, unenforceable: t.unenforceable } : {}) };
+  const serversChange = !!i.files && behind(i.agent, t ? t.mcpOn : null).length > 0;
+  return { present, files, serversChange, toolsChange, modelChange, cwdChange, jobs, skills, ownerChange, linkChange, ...(t ? { narrowed: t.narrowed, unenforceable: t.unenforceable } : {}) };
 }
 
 /**
@@ -195,41 +199,13 @@ export function labelsFor(i) {
   return { ...(i.files !== undefined ? { agent: o } : {}), jobs, skills };
 }
 
-/** The profile's config as `hermes config` would show it: the fake keeps JSON; the real one YAML, read by Hermes. */
-export function cfgOf(agent) {
-  const f = join(agentHome(agent), "config.yaml");
-  try { return JSON.parse(readFileSync(f, "utf8")); } catch { return yamlLite(f); }
-}
-/** Just the keys the adapter uses, read from Hermes' YAML without a parser (block style, as Hermes writes it). */
-function yamlLite(f) {
-  let s = "";
-  try { s = readFileSync(f, "utf8"); } catch { return {}; }
-  const out = {};
-  const block = name => { const m = new RegExp(`^${name}:\\n((?:[ ]{2,}.*\\n?|\\s*\\n)*)`, "m").exec(s); return m ? m[1] : ""; };
-  const scalar = (b, k) => { const m = new RegExp(`^  ${k}:[ ]*(.*)$`, "m").exec(b); return m ? m[1].trim().replace(/^['"]|['"]$/g, "") : undefined; };
-  const m = block("model"), t = block("terminal"), a = block("agent");
-  out.model = { default: scalar(m, "default"), provider: scalar(m, "provider"), base_url: scalar(m, "base_url") };
-  out.terminal = { cwd: scalar(t, "cwd") };
-  const dl = /^ {2}disabled_toolsets:[ ]*(\[.*\])?\n?((?:[ ]{2,}- .*\n?)*)/m.exec(a);
-  const unq = x => x.trim().replace(/^['"]|['"]$/g, "");
-  out.agent = { disabled_toolsets: dl ? (dl[1] ? dl[1].slice(1, -1).split(",").map(unq).filter(Boolean) : dl[2].split("\n").map(l => unq(l.replace(/^\s*- /, ""))).filter(Boolean)) : [] };
-  // Each MCP server by its name, with `enabled` when it says one.
-  let server = null;
-  for (const l of block("mcp_servers").split("\n")) {
-    const n = /^ {2}(\S.*?):[ ]*$/.exec(l), e = /^ {4}enabled:[ ]*(\S+)/.exec(l);
-    if (n) (out.mcp_servers ??= {})[server = unq(n[1])] = {};
-    else if (e && server) out.mcp_servers[server].enabled = !/^(false|no|off)$/i.test(unq(e[1]));
-  }
-  return out;
-}
-
 /** Where a skill of the engine goes: over the copy the agent has, wherever it keeps it, else skills/<id>/. */
 const placeOf = (agent, id) => skillAt(agent, id) ?? join(agentHome(agent), "skills", id);
 
 export function plan(i, p) {
   const name = nameOf(i.name) ?? i.agent;
   const skillsOnly = i.files === undefined;
-  const nothing = p && !p.error && p.present && !p.files.length && !p.toolsChange && !p.modelChange && !p.cwdChange && !p.skills.length && p.jobs.every(j => j.state === "same") && !p.ownerChange && !p.linkChange;
+  const nothing = p && !p.error && p.present && !p.files.length && !p.serversChange && !p.toolsChange && !p.modelChange && !p.cwdChange && !p.skills.length && p.jobs.every(j => j.state === "same") && !p.ownerChange && !p.linkChange;
   const writes = skillsOnly ? [...(p?.skills ?? []).map(s => `${shownHome(i.agent)}/skills/${s}/`), ...(p?.ownerChange ? [`${shownHome(i.agent)}/alta-owner.json`] : [])] : [`${shownHome(i.agent)}/`];
   const notes = [];
   if (p?.narrowed?.length) notes.push(`left out (Hermes allows whole toolsets only): ${p.narrowed.join(", ")}`);
@@ -302,7 +278,7 @@ export async function render(i, manifest, { signal, log, keep } = {}) {
     return r;
   }
   // No tools in the input: the chart gives the agent no permissions, the profile keeps Hermes' default toolsets.
-  const t = i.tools ? toolsFor(i.tools, manifest, i.alta) : { disabled: [], mcpOff: {}, narrowed: [], unenforceable: [] };
+  const t = i.tools ? toolsFor(i.tools, manifest, i.alta) : { disabled: [], mcpOn: null, mcpOff: {}, narrowed: [], unenforceable: [] };
   if (t.unenforceable.length) return { ok: false, error: `Hermes gives ${t.unenforceable.join(", ")} to every agent` };
   if (!existsSync(join(home, "config.yaml"))) {
     // A gateway that runs goes on writing the logs of a profile taken away: Hermes makes no profile over that folder.
@@ -328,8 +304,11 @@ export async function render(i, manifest, { signal, log, keep } = {}) {
   if (before.cwdChange) argvs.push(set(i.agent, "terminal.cwd", work));
   if (before.toolsChange) argvs.push(set(i.agent, "agent.disabled_toolsets", t.disabled));
   if (before.modelChange) argvs.push(set(i.agent, "model.default", wantedModel(i)));
+  // The MCP servers Alta registered, the ones registered before it was made included, with the tools it may use of each.
+  const served = await give(i.agent, t.mcpOn, { signal });
+  if (!served.ok) return served;
   const servers = cfgOf(i.agent)?.mcp_servers ?? {};
-  for (const [s, tools] of Object.entries(t.mcpOff)) if (servers[s]) argvs.push(set(i.agent, `mcp_servers.${s}.tools.exclude`, tools));
+  for (const [s, tools] of Object.entries(t.mcpOff)) if (servers[s] && !registered(s)) argvs.push(set(i.agent, `mcp_servers.${s}.tools.exclude`, tools));
   for (const argv of argvs) {
     const r = await hm(argv, { signal, timeout: 60000 });
     if (!r.ok) return { ok: false, error: why(r, `${shown(argv.slice(0, 5))} failed`) };
@@ -363,7 +342,7 @@ export function renderCheck(i, manifest) {
   if (validate(i).length) return { ok: false };
   if (i.files === undefined) return { ok: (i.skills ?? []).every(s => (s.dir ? holdsFolder(s.dir, placeOf(i.agent, s.id)) : !!skillAt(i.agent, hubName(s.id)))) && !labelsDiffer(i.agent, labelsFor(i)) };
   const p = probe(i, manifest);
-  return { ok: p.present && !p.files.length && !p.toolsChange && !p.modelChange && !p.cwdChange && !p.skills.length && p.jobs.every(j => j.state === "same") && !p.ownerChange && !p.linkChange };
+  return { ok: p.present && !p.files.length && !p.serversChange && !p.toolsChange && !p.modelChange && !p.cwdChange && !p.skills.length && p.jobs.every(j => j.state === "same") && !p.ownerChange && !p.linkChange };
 }
 
 /** locate: where Hermes keeps its state (`runtime`) and, with an agent, where its files are (two folders on Hermes). */
