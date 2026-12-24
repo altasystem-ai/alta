@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "briefing",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "kind": "module",
   "title": {
     "en": "Briefs",
@@ -75,13 +75,7 @@
           "calendar",
           "identifiers"
         ],
-        "required": false,
-        "when": {
-          "value": "section-mail-calendar",
-          "is": [
-            true
-          ]
-        }
+        "required": false
       },
       {
         "id": "remarkable-cloud",
@@ -865,16 +859,6 @@
       "required": false,
       "pattern": "^$|^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$"
     },
-    "language": {
-      "kind": "text",
-      "label": {
-        "en": "The language of the briefs",
-        "fr": "La langue des briefs"
-      },
-      "from": "owner.language",
-      "default": "English",
-      "pattern": "^[A-Za-z][A-Za-z -]{1,30}$"
-    },
     "syncthing-folders": {
       "kind": "text",
       "label": {
@@ -935,107 +919,6 @@
         "en": "An OpenClaw node id; empty: the last saved place.",
         "fr": "L'identifiant d'un nœud OpenClaw ; vide : le dernier lieu enregistré."
       }
-    },
-    "section-sunrise": {
-      "kind": "boolean",
-      "label": {
-        "en": "Sunrise",
-        "fr": "Le lever du soleil"
-      },
-      "hint": {
-        "en": "Morning: the time today. Evening: the time tomorrow.",
-        "fr": "Matin : l'heure du jour. Soir : celle du lendemain."
-      },
-      "default": true,
-      "required": false
-    },
-    "section-weather": {
-      "kind": "boolean",
-      "label": {
-        "en": "Weather",
-        "fr": "La météo"
-      },
-      "hint": {
-        "en": "Morning: the day where this Mac is.",
-        "fr": "Matin : la journée, là où se trouve ce Mac."
-      },
-      "default": true,
-      "required": false
-    },
-    "section-ai-news": {
-      "kind": "boolean",
-      "label": {
-        "en": "AI news",
-        "fr": "L'actualité de l'IA"
-      },
-      "hint": {
-        "en": "Morning: three to six headlines of the last 30 hours, and why each matters.",
-        "fr": "Matin : trois à six titres des 30 dernières heures, et pourquoi chacun compte."
-      },
-      "default": true,
-      "required": false
-    },
-    "section-mail-calendar": {
-      "kind": "boolean",
-      "label": {
-        "en": "Calendar and mail",
-        "fr": "L'agenda et les mails"
-      },
-      "hint": {
-        "en": "Morning and evening: the day's events and the mail to answer.",
-        "fr": "Matin et soir : les événements du jour et les mails à traiter."
-      },
-      "default": true,
-      "required": false
-    },
-    "section-git": {
-      "kind": "boolean",
-      "label": {
-        "en": "Code of the day",
-        "fr": "Le code du jour"
-      },
-      "hint": {
-        "en": "Evening: what was committed in the code folders.",
-        "fr": "Soir : ce qui a été enregistré dans les dossiers de code."
-      },
-      "default": true,
-      "required": false
-    },
-    "section-plaud": {
-      "kind": "boolean",
-      "label": {
-        "en": "Plaud recordings",
-        "fr": "Les enregistrements Plaud"
-      },
-      "hint": {
-        "en": "Morning and evening: the new recordings, when the Plaud tool is on this Mac.",
-        "fr": "Matin et soir : les nouveaux enregistrements, quand l'outil Plaud est sur ce Mac."
-      },
-      "default": true,
-      "required": false
-    },
-    "section-health": {
-      "kind": "boolean",
-      "label": {
-        "en": "Health from the watch",
-        "fr": "La santé de la montre"
-      },
-      "hint": {
-        "en": "Evening: the activity of the day, when the watch sends it to this Mac.",
-        "fr": "Soir : l'activité du jour, quand la montre l'envoie à ce Mac."
-      },
-      "default": true,
-      "required": false
-    },
-    "pages": {
-      "kind": "number",
-      "label": {
-        "en": "The most pages a brief has",
-        "fr": "Le nombre de pages d'un brief, au plus"
-      },
-      "default": 2,
-      "min": 1,
-      "max": 8
     }
   },
   "groups": [
@@ -1068,26 +951,6 @@
       "ask": true
     },
     {
-      "id": "content",
-      "title": {
-        "en": "What should the briefs contain?",
-        "fr": "Que mettre dans les briefs ?"
-      },
-      "lead": {
-        "en": "Each one also holds what is left to do and what the agent remembers of the last days.",
-        "fr": "Chacun contient aussi ce qui reste à faire et ce que l'agent retient des derniers jours."
-      },
-      "values": [
-        "section-sunrise",
-        "section-weather",
-        "section-ai-news",
-        "section-mail-calendar",
-        "section-git",
-        "section-plaud",
-        "section-health"
-      ]
-    },
-    {
       "id": "delivery",
       "title": {
         "en": "Where the briefs arrive",
@@ -1106,8 +969,6 @@
         "fr": "Réglages avancés"
       },
       "values": [
-        "pages",
-        "language",
         "timezone",
         "weather-lang",
         "git-repos",
@@ -1129,6 +990,267 @@
       "path": "skills/bedtime-briefing"
     }
   ],
+  "personalize": {
+    "about": "personalize/about.md"
+  },
+  "output": {
+    "renderings": [
+      "page",
+      "speech"
+    ],
+    "page": {
+      "size": "A5",
+      "maxPages": 4,
+      "theme": "brief.css",
+      "density": [
+        "comfortable",
+        "dense"
+      ]
+    },
+    "sections": {
+      "weather": {
+        "type": "facts",
+        "title": {
+          "en": "The day",
+          "fr": "Le jour"
+        },
+        "ask": "The weather of the place the inputs name, and the sunrise, from the inputs only.",
+        "max": 4
+      },
+      "intention": {
+        "type": "callout",
+        "title": {
+          "en": "The intention",
+          "fr": "L'intention"
+        },
+        "ask": "The one the owner gave for this day of the week or for today. None given: leave it out.",
+        "maxChars": 240
+      },
+      "routine": {
+        "type": "checklist",
+        "title": {
+          "en": "The routine",
+          "fr": "La routine"
+        },
+        "ask": "The steps of the owner's own routine, in their order, in their words. None given: leave it out.",
+        "max": 14
+      },
+      "principles": {
+        "type": "list",
+        "title": {
+          "en": "To keep in mind",
+          "fr": "À garder en tête"
+        },
+        "ask": "The mission and the principles the owner gave, in their words. None given: leave it out.",
+        "max": 8
+      },
+      "agenda": {
+        "type": "timeline",
+        "title": {
+          "en": "Agenda",
+          "fr": "Agenda"
+        },
+        "ask": "Today's events, each at its time. note: the place, or what to bring.",
+        "max": 12
+      },
+      "mails": {
+        "type": "list",
+        "title": {
+          "en": "Mail that matters",
+          "fr": "Les mails qui comptent"
+        },
+        "ask": "The mail that needs an answer or a decision. text: who (the name only) and what they want; note: what to do. flag: a security alert or something due today.",
+        "max": 7
+      },
+      "people": {
+        "type": "list",
+        "title": {
+          "en": "Close ones",
+          "fr": "Les proches"
+        },
+        "ask": "What the inputs say of the owner's close ones: who, and what happened.",
+        "max": 8
+      },
+      "news": {
+        "type": "list",
+        "title": {
+          "en": "AI news",
+          "fr": "Nouvelles de l'IA"
+        },
+        "ask": "The headlines of the inputs that matter to the owner. note: in one sentence, what it changes for them.",
+        "max": 6
+      },
+      "todo": {
+        "type": "checklist",
+        "title": {
+          "en": "To do",
+          "fr": "À faire"
+        },
+        "ask": "What is left to do, the most urgent first, checked against today's notes: nothing already done.",
+        "max": 8
+      },
+      "waiting": {
+        "type": "list",
+        "title": {
+          "en": "Waiting",
+          "fr": "En attente"
+        },
+        "ask": "What waits for the owner's decision, or for someone else, and since when.",
+        "max": 6
+      },
+      "systems": {
+        "type": "facts",
+        "title": {
+          "en": "Systems",
+          "fr": "Systèmes"
+        },
+        "ask": "What does not work on this machine, from the inputs; one line when all is well.",
+        "max": 5
+      },
+      "focus": {
+        "type": "callout",
+        "title": {
+          "en": "Focus",
+          "fr": "Priorité"
+        },
+        "ask": "The one thing to do first today, and why.",
+        "maxChars": 240
+      },
+      "sources": {
+        "type": "text",
+        "title": {
+          "en": "Sources",
+          "fr": "Sources"
+        },
+        "ask": "What this brief was made of, in one line.",
+        "maxChars": 200
+      },
+      "recap": {
+        "type": "list",
+        "title": {
+          "en": "The day",
+          "fr": "La journée"
+        },
+        "ask": "What happened today, facts only, from the inputs, the notes and the sessions.",
+        "max": 8
+      },
+      "tomorrow": {
+        "type": "timeline",
+        "title": {
+          "en": "Tomorrow",
+          "fr": "Demain"
+        },
+        "ask": "Tomorrow's events, each at its time; the sunrise first when the inputs give it.",
+        "max": 8
+      },
+      "night": {
+        "type": "lines",
+        "title": {
+          "en": "For the night",
+          "fr": "Pour la nuit"
+        },
+        "ask": "Questions answered by yes or no, about work an agent could do tonight. Only real ones.",
+        "max": 4
+      },
+      "coach": {
+        "type": "callout",
+        "title": {
+          "en": "A thought",
+          "fr": "Une pensée"
+        },
+        "ask": "A calm word on the day, drawn from what happened. No advice that was not asked for.",
+        "maxChars": 320
+      },
+      "question": {
+        "type": "lines",
+        "title": {
+          "en": "The question of the day",
+          "fr": "La question du jour"
+        },
+        "ask": "One question to answer by hand this morning, drawn from the day ahead.",
+        "max": 1
+      },
+      "scores": {
+        "type": "lines",
+        "title": {
+          "en": "Out of 10",
+          "fr": "Sur 10"
+        },
+        "ask": "One word per score to write by hand: those the owner named, else Energy, Mood, Day.",
+        "max": 10
+      },
+      "averages": {
+        "type": "facts",
+        "title": {
+          "en": "The last 7 days",
+          "fr": "Les 7 derniers jours"
+        },
+        "ask": "The averages the inputs give. None: leave it out.",
+        "max": 8
+      },
+      "nutrition": {
+        "type": "lines",
+        "title": {
+          "en": "Food",
+          "fr": "Alimentation"
+        },
+        "ask": "What the owner asked to note about food, one short label each. Nothing asked: leave it out.",
+        "max": 5
+      },
+      "journal": {
+        "type": "lines",
+        "title": {
+          "en": "Journal",
+          "fr": "Journal"
+        },
+        "ask": "One item: a short invitation to write freely, in a few words.",
+        "max": 1
+      }
+    },
+    "editions": {
+      "morning": {
+        "title": {
+          "en": "Morning brief",
+          "fr": "Brief du matin"
+        },
+        "sections": [
+          "weather",
+          "agenda",
+          "mails",
+          "todo",
+          "focus",
+          "news",
+          "question",
+          "journal"
+        ]
+      },
+      "evening": {
+        "title": {
+          "en": "Evening brief",
+          "fr": "Brief du soir"
+        },
+        "sections": [
+          "recap",
+          "night",
+          "tomorrow",
+          "coach",
+          "scores",
+          "journal"
+        ]
+      }
+    },
+    "cut": [
+      "news",
+      "people",
+      "systems",
+      "mails",
+      "recap",
+      "waiting"
+    ],
+    "custom": {
+      "max": 6
+    }
+  },
   "automations": [
     {
       "key": "morning-brief",
@@ -1141,7 +1263,8 @@
         "daily": "$morning-time"
       },
       "message": "automations/morning-brief.message.md",
-      "spends": "model"
+      "spends": "model",
+      "edition": "morning"
     },
     {
       "key": "evening-brief",
@@ -1160,7 +1283,8 @@
         "is": [
           true
         ]
-      }
+      },
+      "edition": "evening"
     }
   ],
   "hooks": {
@@ -1242,12 +1366,9 @@
       "files": {
         "collect_morning": "briefing-collect.sh",
         "collect_bedtime": "bedtime-collect.sh",
-        "render": "briefing-render.sh",
         "annotation_watch": "briefing-annot-watch.sh",
         "news": "ai-news.py",
         "selftest": "briefing-selftest.sh",
-        "compose": "brief-compose.py",
-        "compose_config": "briefs.default.toml",
         "brief": "brief.py",
         "voice_cloud": "cloud-speech.py"
       },
@@ -1281,7 +1402,8 @@
           }
         ],
         "engine": [
-          "alta-hook"
+          "alta-hook",
+          "alta-output"
         ]
       },
       "optional": {
@@ -1312,7 +1434,7 @@
           "variadic": true
         }
       },
-      "description": "Morning and bedtime briefs: collect inputs, render to an A5 PDF with headless Chrome, deliver to the tablet, read aloud on a channel, watch for annotations."
+      "description": "Morning and evening briefs: collect inputs, have the page laid out by Alta, deliver it to the tablet, read it aloud on a channel, watch for annotations."
     }
   },
   "parts": [

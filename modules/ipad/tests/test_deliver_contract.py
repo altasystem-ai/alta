@@ -13,12 +13,10 @@ import json, os, shutil, stat, subprocess, sys, tempfile, zipfile
 REPO = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 REAL_HOME = os.path.expanduser("~")
 VENV_PY = os.path.join(REAL_HOME, ".local/share/rmc-venv/bin/python")
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 CHECKOUT = os.path.dirname(REPO)   # <modules dir>, holding ipad, briefing, remarkable-tools
 MOD = lambda m: os.path.join(CHECKOUT, {"remarkable": "remarkable-tools"}.get(m, m))
 RM = os.path.join(MOD("remarkable"), "rm-deliver")
 IPAD = os.path.join(REPO, "ipad-deliver")
-RENDER = os.path.join(MOD("briefing"), "briefing-render.sh")
 results, skips = [], []
 
 
@@ -117,7 +115,6 @@ FAKE_RMC = r'''#!/bin/sh
 out="$4"
 printf '%s' '<svg xmlns="http://www.w3.org/2000/svg" width="420" height="595"><line x1="40" y1="300" x2="380" y2="340" stroke="black" stroke-width="4"/></svg>' > "$out"
 '''
-FAKE_CHROME_NOTE = "renders with the real headless Chrome (offline file:// page)"
 
 
 def write_exec(path, body):
@@ -283,38 +280,6 @@ def test_ipad(tmp, pdf, venv_ok):
           rc == 0 and o == "ANNOTATED 0" and "WARN" in e and os.path.isfile(os.path.join(out2, "annotated.pdf")), f"{o!r} {e!r}")
 
 
-def test_briefing_render(tmp):
-    if not os.access(CHROME, os.X_OK):
-        skip("briefing-render hook", "no Chrome")
-        return
-    d = os.path.join(tmp, "render")
-    os.makedirs(d)
-    body = os.path.join(d, "body.html")
-    open(body, "w").write("<h1>Test brief</h1><p>contract test</p>")
-    log = os.path.join(tmp, "render-rmapi.log")
-    fake = os.path.join(tmp, "fakebin/rmapi-render")
-    write_exec(fake, f"#!/bin/sh\necho \"$@\" >> '{log}'\nexit 0\n")
-    # real HOME: headless Chrome exits 1 with an empty temp HOME (it still writes the PDF). Every write of the render
-    # stays in tmp: ALTA_RMAPI is a fake, the iPad root and state dir are temp dirs.
-    base = {"HOME": REAL_HOME, "PATH": "/usr/bin:/bin", "ALTA_RMAPI": fake}
-    rc, o, e = run(["/bin/zsh", RENDER, body, "Brief R"], base, timeout=120)
-    t("render default (no target): rmapi put to /Alta, unchanged", rc == 0 and o == os.path.join(d, "Brief R.pdf")
-      and os.path.exists(log) and open(log).read().strip() == f"put {os.path.join(d, 'Brief R.pdf')} /Alta", f"{rc} {o!r} {e!r}")
-    root = os.path.join(tmp, "icloud-render")
-    os.makedirs(root)
-    env = dict(base, BRIEFING_DELIVERY_TARGET="ipad", ALTA_IPAD_ROOT=root, ALTA_IPAD_STATE=os.path.join(tmp, "st-r"))
-    rc, o, e = run(["/bin/zsh", RENDER, body, "Brief I"], env, timeout=120)
-    t("render target ipad: PDF lands in iCloud Drive/Alta, rmapi not called",
-      rc == 0 and o == os.path.join(d, "Brief I.pdf") and os.path.isfile(os.path.join(root, "Alta", "Brief I.pdf"))
-      and open(log).read().count("put") == 1, f"{rc} {o!r} {e!r}")
-    rc, o, e = run(["/bin/zsh", RENDER, body, "Brief I"], env, timeout=120)
-    t("render target ipad, same title again: UPLOADFAIL <pdf>, exit 2", rc == 2 and o == f"UPLOADFAIL {os.path.join(d, 'Brief I.pdf')}"
-      and "exists" in e, f"{rc} {o!r} {e!r}")
-    rc, o, e = run(["/bin/zsh", RENDER, body, "Brief N"], dict(base, BRIEFING_DELIVERY_TARGET="nope"), timeout=120)
-    t("render unknown target: UPLOADFAIL no-backend, PDF kept", rc == 2 and "no-backend" in e
-      and os.path.isfile(os.path.join(d, "Brief N.pdf")), f"{rc} {o!r} {e!r}")
-
-
 def main():
     tmp = tempfile.mkdtemp(prefix="deliver-contract-")
     try:
@@ -330,12 +295,6 @@ def main():
         else:
             skip("remarkable backend", f"no module at {MOD('remarkable')}")
         test_ipad(tmp, pdf, venv_ok)
-        if "--no-render" in sys.argv[1:]:
-            skip("briefing-render hook", "--no-render")
-        elif not os.path.isfile(RENDER):
-            skip("briefing-render hook", f"no workflow at {MOD('briefing')}")
-        else:
-            test_briefing_render(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     ok = all(results)

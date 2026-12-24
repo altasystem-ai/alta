@@ -1,11 +1,50 @@
-/* The A5 page of the briefs: briefing-render.sh wraps each body.html in it (the previews of the chart too). */
-@page{size:A5;margin:13mm 12mm}
-body{font-family:-apple-system,Helvetica,Arial,sans-serif;font-size:11pt;line-height:1.42;color:#171916}
-h1{font-size:18pt;margin:0 0 2pt}.sub{color:#595D55;font-size:9.5pt;margin-bottom:8pt}
-h2{font-size:12.5pt;border-bottom:1.5px solid #3454F5;padding-bottom:2pt;margin:12pt 0 5pt;page-break-after:avoid}
-ul{padding-left:13pt;margin:3pt 0}li{margin:3pt 0}.why{color:#595D55;font-style:italic}
-.ck li{list-style:none;margin-left:-13pt;padding-left:15pt;position:relative}
-.ck li::before{content:"";position:absolute;left:0;top:.28em;width:8pt;height:8pt;border:1px solid #171916}
-.compact{font-size:10pt;line-height:1.3}.compact h2{margin:9pt 0 4pt}.compact li{margin:2pt 0}.box{border:1px solid #171916;padding:6pt 8pt;margin-top:8pt}
-.flag{font-weight:700;color:#F65C35}.foot{margin-top:12pt;font-size:8pt;color:#595D55}
-.bx{display:inline-block;width:8pt;height:8pt;border:1px solid #171916;margin:0 1pt -.5pt 4pt}
+/* The theme of the briefs, after Alta's own style: two columns like a newspaper, and pages to write on by hand. */
+@page { margin: 12mm 11mm; }
+body { columns: 2; column-gap: 6mm; font-size: 10pt; hyphens: auto; }
+body.dense { font-size: 9pt; }
+h1, .date, .cut, .b-facts, .b-lines, .b-callout, [data-section="recap"], [data-section="tomorrow"],
+[data-section="routine"], [data-section="principles"], [data-section="sources"] { column-span: all; }
+/* A section stays whole in its column; the news, alone at the foot of the page, take both. */
+section { break-inside: avoid; }
+section:not(.b-callout) { margin-bottom: 0; padding-bottom: 4mm; }
+[data-section="news"] { break-inside: auto; }
+.b-callout { margin-right: 0.4mm; }
+h1 { font-size: 20pt; font-weight: normal; }
+.date { border-bottom: 0.5mm solid #111; padding-bottom: 1.5mm; }
+.b-facts ul { display: flex; flex-wrap: wrap; gap: 0 6mm; }
+.b-facts li { flex: 1 1 45mm; }
+.b-facts .label { width: auto; }
+.b-lines h2 { border-bottom-width: 0.5mm; }
+
+/* What is written by hand has its own page: its first section opens it. */
+[data-section="question"], [data-section="scores"], [data-section="journal"] { break-before: page; }
+[data-section="question"] ~ [data-section="scores"], [data-section="question"] ~ [data-section="journal"],
+[data-section="scores"] ~ [data-section="question"], [data-section="scores"] ~ [data-section="journal"],
+[data-section="journal"] ~ [data-section="question"], [data-section="journal"] ~ [data-section="scores"] { break-before: auto; }
+
+[data-section="journal"] { break-after: page; }
+
+/* Yes or no. */
+[data-section="night"] .asked { display: flex; gap: 4mm; align-items: baseline; margin-bottom: 2mm; }
+[data-section="night"] .rule { display: none; }
+[data-section="night"] .asked::after { content: "☐ yes   ☐ no"; white-space: pre; margin-left: auto; }
+html[lang^="fr"] [data-section="night"] .asked::after { content: "☐ oui   ☐ non"; }
+
+/* A score out of 10, three on a line. */
+[data-section="scores"] { overflow: hidden; }
+[data-section="scores"] .asked { float: left; width: 33.3%; display: flex; align-items: baseline; margin: 2mm 0; padding-right: 4mm; }
+[data-section="scores"] .rule { flex: 1; height: 7mm; margin: 0 1mm; }
+[data-section="scores"] .asked::after { content: "/10"; color: #555; }
+
+/* Food: a short label, then the line. */
+[data-section="nutrition"] .asked { display: flex; align-items: baseline; }
+[data-section="nutrition"] .rule { flex: 1; margin-left: 2mm; }
+
+/* A ruled page. */
+[data-section="journal"] .rule {
+  height: 126mm; border: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  background: repeating-linear-gradient(transparent 0 8.6mm, #aaa 8.6mm 9mm);
+}
+[data-section="scores"] ~ [data-section="journal"] .rule { height: 117mm; }
+[data-section="question"] ~ [data-section="scores"] ~ [data-section="journal"] .rule { height: 99mm; }
+[data-section="averages"] ~ [data-section="journal"] .rule { height: 81mm; }
