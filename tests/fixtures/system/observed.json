@@ -289,6 +289,27 @@
    "usedBy": []
   },
   {
+   "id": "chart/email",
+   "kind": "source",
+   "chart": "email",
+   "title": {
+    "en": "Email delivery",
+    "fr": "Envoi par email"
+   },
+   "directions": {
+    "can": [
+     "send"
+    ],
+    "uses": []
+   },
+   "status": "available",
+   "usedBy": [],
+   "detail": {
+    "en": "Sends PDFs to one chosen address, from the owner's own Google account.",
+    "fr": "Envoie des PDF à une adresse choisie, depuis le compte Google du propriétaire."
+   }
+  },
+  {
    "id": "chart/external-drive-ingest",
    "kind": "source",
    "chart": "external-drive-ingest",
@@ -348,8 +369,8 @@
    "status": "available",
    "usedBy": [],
    "detail": {
-    "en": "Deliver PDFs to the owner's iPad through iCloud Drive and pull the Apple Pencil annotations back.",
-    "fr": "Envoie des PDF sur l'iPad du propriétaire par iCloud Drive et récupère les annotations à l'Apple Pencil."
+    "en": "Pages sent to the iPad through iCloud Drive, and the ones annotated with the Apple Pencil read back.",
+    "fr": "Des pages envoyées sur l'iPad par iCloud Drive, et celles annotées à l'Apple Pencil relues."
    }
   },
   {
@@ -370,8 +391,8 @@
    "status": "available",
    "usedBy": [],
    "detail": {
-    "en": "reMarkable in Alta: send, pull, create and redraw skills, the watcher and night-writes automations.",
-    "fr": "reMarkable dans Alta : envoyer, récupérer, créer et redessiner, avec l'observateur et les écritures de nuit."
+    "en": "Pages sent to the tablet, and the ones written on it read back.",
+    "fr": "Des pages envoyées sur la tablette, et celles écrites dessus relues."
    }
   },
   {
@@ -711,8 +732,8 @@
    "status": "available",
    "usedBy": [],
    "detail": {
-    "en": "The Daemon's own voice, made and spoken on this Mac (Qwen3-TTS, local): a preset, a described voice, or the owner's own.",
-    "fr": "La voix du Daemon, créée et parlée sur ce Mac (Qwen3-TTS, en local) : un modèle, une voix décrite, ou celle du propriétaire."
+    "en": "A voice made and spoken on this Mac (Qwen3-TTS): one of its own, one described in words, or the owner's.",
+    "fr": "Une voix créée et parlée sur ce Mac (Qwen3-TTS) : une des siennes, une voix décrite avec des mots, ou celle du propriétaire."
    }
   }
  ],

@@ -17,7 +17,7 @@ What a catalog shows of a chart before it is added (RFC 0019): its card (title, 
 ### `ListedPreview` <Badge type="info" text="interface" />
 
 ```ts
-interface ListedPreview { file: string; kind: "image" | "audio"; caption: Text; when?: When }
+interface ListedPreview { file: Text; kind: "image" | "audio"; caption: Text; when?: When }
 ```
 
 ### `ChartListing` <Badge type="info" text="interface" />
@@ -40,6 +40,8 @@ interface ChartListing {
   icon?: string;
   previews: ListedPreview[];
   resources?: Resources;
+  /** What its parts download is on this machine already (`parts[].downloads`, RFC 0054): the server says it. */
+  downloaded?: true;
   /** The charts installed first (`requires.charts`), in order; `optional`: only when the owner wants it. */
   /** `when`: the answer that asks for it, as the chart writes it (a value of the chart). */
   comesWith: { id: string; optional?: true; when?: { value: string; is: string[] } }[];
@@ -49,6 +51,13 @@ interface ChartListing {
   /** Each sign-in, with the name of the service it opens (`service`) when the chart lists it. */
   /** `when`: the answer that brings it, as the chart writes it (a value of the chart). */
   signins: { id: string; use: string; title?: Text; tool?: string; flow?: string; service?: string; when?: { value: string; is: string[] } }[];
+  /**
+   * It gives the machine's main agent automations (`agent: "main"`, alta-chart §9): that agent does the work, with its own
+   * model.
+   */
+  main?: true;
+  /** The values shown together (`groups`, RFC 0055). */
+  groups?: ValueGroup[];
   /** The online services it talks to, and what leaves the machine. */
   services: { id: string; name: string; account?: string; data?: string[]; required?: boolean }[];
   /** Why this machine cannot take it, in a sentence (its resources, else a need no provider here fits). */

@@ -156,7 +156,8 @@ installing. All are optional; a chart without them stays valid.
 ```
 previews: Preview[]                 1 to 6
 Preview {
-  file: path                        a file of the chart: .png or .webp (512 KB at most), .opus or .mp3 (1 MB, about 30 s)
+  file: path | { en: path, fr: path }  a file of the chart: .png or .webp (512 KB at most), .opus or .mp3 (1 MB, about
+                                    30 s); one per language when it shows words (RFC 0054)
   caption: Text                     what it shows, in a sentence that addresses nobody
   when?: When                       shown only while a value is one of a list, or a need is bound to one of its providers
 }
@@ -419,7 +420,7 @@ Ready").
 ```
 values: { <id>: Value }          id: ^[a-z][a-z0-9-]{0,31}$
 Value {
-  kind: "text" | "choice" | "email" | "path" | "number" | "boolean"
+  kind: "text" | "choice" | "email" | "path" | "time" | "number" | "boolean"
   label: Text, hint?: Text
   required?: boolean (default true)
   default?: string | number | boolean
@@ -428,11 +429,15 @@ Value {
   suggest?: Idea | Idea[]                     text: what the field starts with; the question is still asked
          Idea = "computer.first_name" | "computer.full_name" | "answers.<key>" | "owner.<key>"
   when?: { value, is }                        asked only for these answers of another value (RFC 0052)
+  ideas?: { folders: Tablet | "$<id>" }       text: names of this machine proposed under the field (RFC 0054)
+         Tablet = "remarkable" | "ipad"
   text:    min?, max?, pattern? (anchored, 200 characters at most)
   number:  min?, max?
   choice:  choices: Choice[]
   secret?: never
 }
+groups?: Group[]                 1 to 12 (RFC 0055)
+Group { id, title: Text, lead?: Text, values: ValueId[], ask?: true, advanced?: true }
 Choice { id, label: Text, hint?: Text, recommended?: boolean, icon?: string, soon?: boolean, resources?: Resources, host?: HostCond,
          off?: { host, why: Text } }
 ```
@@ -455,6 +460,15 @@ Rules:
 - `when` (RFC 0052) asks a value for one answer of another value only: the voice, once an audio is wanted. With another
   answer the chart runs as if it did not declare the value: no step, no answer kept, not even its `default`, and a `when`
   that tests it does not hold. It names a value of this chart, a choice or a boolean, that has no `when` itself (`chart.when`).
+- A `time` (RFC 0053) is an hour of the day, `HH:MM` on 24 hours, asked with an hour picker and read in the owner's time
+  zone. The hour of an automation (`schedule.daily: "$<id>"`, §9) names a value of this kind (`chart.ref-kind`).
+- `ideas` (RFC 0054) proposes, under a text field, names read on this machine when the question comes: the folders of the
+  tablet, named or the answer of a choice (`"$delivery-target"`). One pressed fills the field; any other name can be
+  typed. Nothing is written, and with no answer in time the field stays alone (`chart.value-ideas`).
+- `groups` (RFC 0055) puts values that go together under one title. With `ask`, an add screen asks them on one screen, in
+  the place of the first; with `advanced`, the chart's page keeps them apart and the add asks none. A value is in one
+  group at most, and one asked for the answer of another comes after it (`chart.groups`).
+- The questions come in the order the chart declares its values, one asked for an answer of another right after it.
 - An add screen asks the values with choices and those with no default, and answers the others with their default,
   changed later on the chart's page. The hour an automation of the main agent runs at (`schedule.daily: "$<id>"`, §9) is
   asked too, its default proposed.
@@ -2519,6 +2533,9 @@ object accepts.
 | `chart.need-sites` | `sites` on a need that is not a browser; a site that is not a host name (scheme, port, path, address, wildcard, upper case), more than 8, or one listed twice; (warning) a browser need with no `sites` |
 | `chart.value-kind` | unknown value kind, or `secret` |
 | `chart.value-secret` | a default that looks like a secret |
+| `chart.value-ideas` | `ideas` on a value that is not a text, or that names no tablet and no choice of one |
+| `chart.groups` | a group without values, a value in two groups or unknown, one asked before the value that asks for it, `ask` with `advanced` |
+| `chart.part-downloads` | `downloads` of a part is not a list of files under `~/` |
 | `chart.value-from` | `from` names an unknown key or value |
 | `chart.value-suggest` | `suggest` names an unknown source, or is on a value that is not a text or has a `default` |
 | `chart.value-default` | a default that does not fit its own kind, pattern or bounds |
@@ -2713,10 +2730,9 @@ comes from `ALTA_TOKEN`, and a sign-in that needs a secret or a code stops the c
   "needs": { "mind": {}, "channel": { "features": ["push"] } },
   "values": {
     "hour": {
-      "kind": "text",
+      "kind": "time",
       "label": { "en": "At what time?", "fr": "À quelle heure ?" },
-      "default": "07:30",
-      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+      "default": "07:30"
     }
   },
   "agents": [

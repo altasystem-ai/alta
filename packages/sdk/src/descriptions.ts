@@ -5,6 +5,10 @@
 // An app adds the descriptions of its own standards (`registerDescriptions`; the World app's: world/descriptions.ts).
 
 export const FIELD_DESCRIPTIONS: Record<string, string> = {
+  // ------------------------------------------------------------------ a value of a chart
+  "value.when.value": "Another value of the chart, a choice or an on/off one, always asked.",
+  "value.when.is": "Its answers for which this value is asked and used.",
+  "value.ideas.folders": "The tablet whose folders are proposed: `remarkable`, `ipad`, or `$<id>`, a choice value whose choices name a tablet.",
   // ------------------------------------------------------------------ shared
   text: "A text in each language: `{ \"en\": \"…\", \"fr\": \"…\" }`. Write both languages.",
   textRequired: "A text in each language, at least one: `{ \"en\": \"…\", \"fr\": \"…\" }`.",

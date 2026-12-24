@@ -190,7 +190,10 @@ itself and stops only where the person is needed. `<alta-setup>` of `@altasystem
 Screens {
   questions: { id, title: Text, lead?: Text,
                when?: { step: StepRef, is: string[] },  asked only for these answers (RFC 0052)
-               asks: { step: StepRef, heading?: Text, ideas?: string[] }[] }[]
+               asks: { step: StepRef, heading?: Text, ideas?: string[],
+                       machineIdeas?: true,                   the names its chart value proposes (RFC 0054)
+                       when?: { step: StepRef, is: string[] },  asked on this screen only for these answers (RFC 0053)
+                       downloads?: { choice, mb, here?: true }[] }[] }[]  what a choice downloads (RFC 0054)
   install:   { id, icon?: string, title: Text, why?: Text, steps: StepRef[],
                when?: { step: StepRef, is: string[] },  shown only for these answers
                asks?: Text,                             what it asks of the person, said beforehand
@@ -208,6 +211,9 @@ StepRef = "<beat id>/<step id>"
   when none is found on the machine) is not shown.
 - A question with `when` waits for the answer of a question asked before it. With another answer, or when that one is not
   asked itself, its steps are neither asked nor done, and what its own answer would bring is left out.
+- One of the questions of a screen may have its own `when` (RFC 0053): the hour of what a switch of the same screen turns
+  on. `machineIdeas` proposes, under a text, the names the chart's value reads on this machine; `downloads` says on a
+  choice what it downloads, or that it is there already (`here`) (RFC 0054).
 - An install line names the programs it installs. Its steps run in the guide's order; `size` and `minutes` are
   estimates, used for the total and the progress.
 - `optional` draws a switch: `on` is what is proposed, `answer` the boolean step that gets the yes or no. Without

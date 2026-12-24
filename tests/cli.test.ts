@@ -69,7 +69,7 @@ describe("verbs", () => {
     const mb = join(ROOT, "examples/chart-agent/morning-brief");
     const q = await alta(["template", mb]);
     expect(q.code, q.err).toBe(EXIT.ok);
-    expect(q.out).toMatch(/^morning-brief 0\.4\.0 \(agent\) on local: installable/);
+    expect(q.out).toMatch(/^morning-brief 0\.4\.1 \(agent\) on local: installable/);
     // The mind bound to Claude is then bound into the runtime (generated), before the chart's own parts.
     expect(q.out).toMatch(/parts:\n {2}bind-need-mind +runtime\.bind \{"kind":"mind","provider":"claude"\}.*\n {2}agent +agent\.create \{"agent":"brief","chart":"morning-brief"\} +undo: agent\.archive/);
     expect(q.out).not.toMatch(/quest|achievement/);

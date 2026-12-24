@@ -17,7 +17,7 @@ Values of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §4): what the owner 
 ### `VALUE_KINDS` <Badge type="info" text="const" />
 
 ```ts
-const VALUE_KINDS = ["text", "choice", "email", "path", "number", "boolean"] as const
+const VALUE_KINDS = ["text", "choice", "email", "path", "time", "number", "boolean"] as const
 ```
 
 ### `ValueKind` <Badge type="info" text="type" />
@@ -70,9 +70,53 @@ interface Value {
   from?: string | string[];
   /** What the field starts with, the first that has an answer: `computer.<key>`, `answers.<key>` or `owner.<key>`. Still asked. */
   suggest?: string | string[];
+  /** Names of this machine proposed under the field (RFC 0054): the folders of a tablet, named or the answer of a choice ("$target"). */
+  ideas?: { folders: string };
   min?: number; max?: number; pattern?: string;
   choices?: Choice[];
+  /** Asked and kept only while another value has one of these answers (RFC 0052): the voice, once an audio is wanted.
+   *  Else the chart runs as if it did not declare this value. */
+  when?: { value: string; is: (string | boolean)[] };
 }
+```
+
+### `ValueGroup` <Badge type="info" text="interface" />
+
+Values shown together (RFC 0055): one screen when the chart is added (`ask`), one block of the chart's page, changed
+in one go; `advanced`: a block kept apart, closed.
+
+```ts
+interface ValueGroup { id: string; title: Text; lead?: Text; values: string[]; ask?: true; advanced?: true }
+```
+
+### `MAX_GROUPS` <Badge type="info" text="const" />
+
+```ts
+const MAX_GROUPS = 12
+```
+
+### `TABLETS` <Badge type="info" text="const" />
+
+The tablets whose folders `ideas.folders` proposes.
+
+```ts
+const TABLETS = ["remarkable", "ipad"] as const
+```
+
+### `ideasProblems` <Badge type="info" text="function" />
+
+Problems of a value's `ideas`, against the chart's values.
+
+```ts
+function ideasProblems(v: Value, values: Record<string, Value>): string[]
+```
+
+### `groupProblems` <Badge type="info" text="function" />
+
+Problems of a chart's `groups`, against its values.
+
+```ts
+function groupProblems(groups: unknown, values: Record<string, Value>): { field: string; msg: string }[]
 ```
 
 ### `When` <Badge type="info" text="type" />
@@ -188,9 +232,17 @@ Does a condition hold for the chosen values? Absent: always.
 function holds(w: When | undefined, chosen: Record<string, unknown>): boolean
 ```
 
+### `valueUsed` <Badge type="info" text="const" />
+
+Is this value one the chart uses with these answers (its `when`)? `chosen`: the answers, defaults filled.
+
+```ts
+const valueUsed = (v: Value | undefined, chosen: Record<string, unknown>): boolean => …
+```
+
 ### `withDefaults` <Badge type="info" text="function" />
 
-The chosen values with each value's default where nothing was chosen.
+The chosen values with each value's default where nothing was chosen; a value another answer leaves out (`when`) has none.
 
 ```ts
 function withDefaults(values: Record<string, Value> | undefined, chosen: Record<string, unknown> = {}): Record<string, unknown>
@@ -236,7 +288,8 @@ function prefilled(values: Record<string, Value> | undefined, src: ValueSources 
 ### `afterAnswer` <Badge type="info" text="function" />
 
 The chart's values after one answer: the values made from it (`from: "values.<id>"`) are made with it, or again when
-they still are what the answer before had made. One the owner answered on its own stays.
+they still are what the answer before had made. One the owner answered on its own stays; one this answer leaves out
+(`when`) goes.
 
 ```ts
 function afterAnswer(values: Record<string, Value> | undefined, before: Record<string, unknown>, id: string, answer: unknown): Record<string, unknown>

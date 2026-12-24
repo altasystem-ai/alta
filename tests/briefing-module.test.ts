@@ -143,7 +143,9 @@ describe("the chart asks for the written brief, the audio brief and the times", 
   const c = JSON.parse(readFileSync(join(MODULE, "chart.json"), "utf8"));
   const ids = (v: string) => c.values[v].choices.map((x: { id: string }) => x.id);
   it("the tablets take the page, the channels take the audio, and neither list holds the other", () => {
-    expect(ids("delivery-target")).toEqual(["remarkable", "ipad"]);
+    expect(ids("delivery-target")).toEqual(["remarkable", "ipad", "email", "kindle"]);
+    // Announced, never picked.
+    expect(c.values["delivery-target"].choices.filter((x: any) => x.soon).map((x: any) => x.id)).toEqual(["kindle"]);
     expect(ids("audio-channel")).toEqual(["none", "telegram", "whatsapp", "slack", "discord"]);
     expect(c.needs).toBeUndefined();
   });

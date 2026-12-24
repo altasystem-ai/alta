@@ -45,6 +45,7 @@ const EXTERNAL_SERVICE: Schema = d("An online service the chart talks to: who, w
     hosts: d(`The host names it reaches, lower case; one leading \"*.\" allowed; no IP, port or path (https is implied). 1 to ${MAX_HOSTS}.`, arr(str({ pattern: "^(\\*\\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$" }), { minItems: 1, maxItems: MAX_HOSTS })),
     phase: d(`When it is reached: ${SERVICE_PHASES.join(", ")} (install: a download once; run: while the chart works).`, arr({ enum: [...SERVICE_PHASES] }, { minItems: 1, uniqueItems: true })),
     required: d("False: an optional extra; the chart works without it. Default true.", { type: "boolean" }),
+    account: d(`Does the owner need an account there: ${SERVICE_ACCOUNTS.join(", ")} (default none).`, { enum: [...SERVICE_ACCOUNTS] }),
     signin: d("The sign-in of this chart that connects this account.", str({ pattern: PART })),
     data: d(`What leaves the machine at run time: ${EXTERNAL_DATA_KINDS.join(", ")}.`, arr({ enum: [...EXTERNAL_DATA_KINDS] }, { uniqueItems: true })),
     when: d("Only when a value is one of a list.", ref("when")),

@@ -40,7 +40,9 @@ describe("a chart being added", () => {
     expect(plan.options.values["delivery-target"]).toBe("ipad");
     expect((await check({ id: "briefing", adding: true }, { home })).status).toBe("pass");
     expect((await check({ id: "briefing", value: "delivery-target", adding: true }, { home })).status).toBe("pass");
-    expect((await check({ id: "briefing", value: "morning-time", adding: true }, { home })).status).toBe("fail");
+    expect((await check({ id: "briefing", value: "morning-time", adding: true }, { home })).status).toBe("pass");
+    // A question the answers leave out has none.
+    expect((await check({ id: "briefing", value: "audio", adding: true }, { home })).status).toBe("fail");
     expect((await check({ id: "briefing" }, { home })).status).toBe("fail");
   });
   it("an answer its rules refuse is refused", async () => {

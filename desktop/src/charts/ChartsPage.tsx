@@ -17,7 +17,7 @@ import { chartsSource } from "./source";
 import { CatalogUpdate } from "./CatalogUpdate";
 import { listIn, nameOf } from "../system/accounts-words";
 import { t as tAccounts } from "../system/strings-accounts";
-import type { ChannelSteps } from "@altasystem/ui";
+import { timePicker, type ChannelSteps } from "@altasystem/ui";
 import { mountChannelSteps } from "../system/channels/mount-steps";
 import { TodoRows } from "../system/TodoRows";
 
@@ -439,6 +439,15 @@ function ChartValue({ session, lang, source, chart, value, space }: P & { chart:
     g.addEventListener("alta-choice-mark", e => setPicked((e as CustomEvent<{ id: string }>).detail.id));
     pick.current?.append(g);
     return () => g.remove();
+  }, [edit, phase, lang]);
+  // An hour is picked, never typed.
+  useEffect(() => {
+    if (edit?.kind !== "time" || phase !== "ask") return;
+    const p = timePicker(document, { hour: textOf({ en: "Hour", fr: "Heure" }, lang), minutes: "Minutes" }, setPicked);
+    p.el.classList.add("charts-value-time"); p.el.setAttribute("aria-label", textOf(edit.label as never, lang));
+    p.set(edit.now);
+    pick.current?.append(p.el);
+    return () => p.el.remove();
   }, [edit, phase, lang]);
   const save = async () => {
     if (!edit) return;

@@ -138,7 +138,8 @@ A quest beat may play the generated install quest of any chart of the server's c
 `<space>/<chart>` for an instance of another space, at most 8, ids the catalog does not have left out), and the server serves it (`catalogInstall`, [`server/lib/releases.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/lib/releases.mjs), rendered by [`server/game.mjs`](https://github.com/altasystem-ai/alta/blob/main/server/game.mjs)): before the chart
 has a release, rendered from the catalog for this machine, its `consent` first; the consent writes revision 1
 (`POST /api/charts/consent`, as a `from` quest's does), and from then on the quest is the release's (`installedCharts`),
-asked or not. A chart a `from` quest renders is installed by that quest instead: the game file shows no install quest for it,
+asked or not. A screen that asks its questions before one agreement sends that consent with `adding: true` first
+(alta-chart §14, "Before the agreement"): the answers are kept and the chart is not installed until it is agreed to. A chart a `from` quest renders is installed by that quest instead: the game file shows no install quest for it,
 but asked, the server serves it all the same, installed or not (the plan of its release: an upgrade drives it). `journey()`'s store asks for the charts its beats play (`guideInstalls`), and its proofs ask for the quest's chart
 (`installQuestChart`, [`core/quests/from-chart.ts`](/reference/core-api/quests-from-chart)). An interface uses it to show "the plan" of a chart its system view
 lists as available (alta-system-1, the row's action `{ chart, do: "install" }`): a guide of one beat over that quest.
@@ -195,7 +196,11 @@ itself and stops only where the person is needed. `<alta-setup>` of `@altasystem
 ```
 Screens {
   questions: { id, title: Text, lead?: Text,
-               asks: { step: StepRef, heading?: Text, ideas?: string[] }[] }[]
+               when?: { step: StepRef, is: string[] },  asked only for these answers (RFC 0052)
+               asks: { step: StepRef, heading?: Text, ideas?: string[],
+                       machineIdeas?: true,                   the names its chart value proposes (RFC 0054)
+                       when?: { step: StepRef, is: string[] },  asked on this screen only for these answers (RFC 0053)
+                       downloads?: { choice, mb, here?: true }[] }[] }[]  what a choice downloads (RFC 0054)
   install:   { id, icon?: string, title: Text, why?: Text, steps: StepRef[],
                when?: { step: StepRef, is: string[] },  shown only for these answers
                asks?: Text,                             what it asks of the person, said beforehand
@@ -211,6 +216,11 @@ StepRef = "<beat id>/<step id>"
 
 - A question screen asks one step or a few that go together. A step whose answer leaves nothing to choose (a database
   when none is found on the machine) is not shown.
+- A question with `when` waits for the answer of a question asked before it. With another answer, or when that one is not
+  asked itself, its steps are neither asked nor done, and what its own answer would bring is left out.
+- One of the questions of a screen may have its own `when` (RFC 0053): the hour of what a switch of the same screen turns
+  on. `machineIdeas` proposes, under a text, the names the chart's value reads on this machine; `downloads` says on a
+  choice what it downloads, or that it is there already (`here`) (RFC 0054).
 - An install line names the programs it installs. Its steps run in the guide's order; `size` and `minutes` are
   estimates, used for the total and the progress.
 - `optional` draws a switch: `on` is what is proposed, `answer` the boolean step that gets the yes or no. Without

@@ -213,7 +213,8 @@ export function whenProblems(at: string, w: unknown, values: Record<string, Valu
 
 /** Does a condition hold for the chosen values? Absent: always. */
 export function holds(w: When | undefined, chosen: Record<string, unknown>): boolean {
-  if (!w) return true;
+  // A malformed one is the lint's to say (whenProblems): it hides nothing.
+  if (!w || typeof w !== "object") return true;
   const v = "need" in w ? chosen[needKey(w.need)] : chosen[w.value];
   if (!w.is) return provider(v) !== undefined;
   return w.is.some(x => x === v || String(x) === String(v));

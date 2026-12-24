@@ -468,7 +468,8 @@
      "type": "string",
      "required": true,
      "description": "A choice or a text of the guide, `<beat>/<step>`.",
-     "bounds": "matches `^[^/]+/[^/]+$`"
+     "bounds": "matches `^[^/]+/[^/]+$`",
+     "when": "when `machineIdeas` is `true`"
     },
     {
      "name": "questions.asks.heading",
@@ -476,7 +477,8 @@
      "depth": 2,
      "type": "text",
      "required": false,
-     "description": "A line over this question, when the screen has several."
+     "description": "A line over this question, when the screen has several.",
+     "when": "when `machineIdeas` is `true`"
     },
     {
      "name": "questions.asks.ideas",
@@ -485,7 +487,80 @@
      "type": "string[]",
      "required": false,
      "description": "Names proposed under a text.",
+     "bounds": "at least 1 items",
+     "when": "when `machineIdeas` is `true`"
+    },
+    {
+     "name": "questions.asks.machineIdeas",
+     "anchor": "screens-questions-asks-machineideas",
+     "depth": 2,
+     "type": "true",
+     "required": false,
+     "description": "True: the names its chart value proposes (`values.<id>.ideas`), read on the machine when the question comes."
+    },
+    {
+     "name": "questions.asks.when",
+     "anchor": "screens-questions-asks-when",
+     "depth": 2,
+     "type": "object",
+     "required": false,
+     "description": "Asked, on its screen, only when an earlier answer is one of these.",
+     "when": "when `machineIdeas` is `true`"
+    },
+    {
+     "name": "questions.asks.when.step",
+     "anchor": "screens-questions-asks-when-step",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "The earlier question whose answer is read, `<beat>/<step>`.",
+     "bounds": "matches `^[^/]+/[^/]+$`"
+    },
+    {
+     "name": "questions.asks.when.is",
+     "anchor": "screens-questions-asks-when-is",
+     "depth": 3,
+     "type": "string[]",
+     "required": true,
+     "description": "The answers that make this question asked.",
      "bounds": "at least 1 items"
+    },
+    {
+     "name": "questions.asks.downloads",
+     "anchor": "screens-questions-asks-downloads",
+     "depth": 2,
+     "type": "object[]",
+     "required": false,
+     "description": "What a choice downloads, said on that choice: megabytes, or `here` when this machine has it already.",
+     "bounds": "at least 1 items",
+     "when": "when `machineIdeas` is `true`"
+    },
+    {
+     "name": "questions.asks.downloads.choice",
+     "anchor": "screens-questions-asks-downloads-choice",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "The choice the size is said on, by its id.",
+     "when": "when `here` is `true`"
+    },
+    {
+     "name": "questions.asks.downloads.mb",
+     "anchor": "screens-questions-asks-downloads-mb",
+     "depth": 3,
+     "type": "number",
+     "required": true,
+     "description": "What it downloads, in megabytes (an estimate).",
+     "bounds": "at least 0",
+     "when": "when `here` is `true`"
+    },
+    {
+     "name": "questions.asks.downloads.here",
+     "anchor": "screens-questions-asks-downloads-here",
+     "depth": 3,
+     "type": "true",
+     "required": false,
+     "description": "True: this machine has it already, nothing is downloaded."
     },
     {
      "name": "install",

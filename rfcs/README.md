@@ -91,3 +91,6 @@ an RFC is mostly about; its header lists every format it touches. No file carrie
 | [0050](0050-back-to-a-runtime-that-worked.md) | A runtime that a new version broke goes back to the one that worked (`runtime.keep`, `runtime.rollback`) | `alta.runtime/0.1`, the repair kinds of `alta.chart/0.1`, the table of executors | accepted |
 | [0051](0051-agent-ready-first.md) | The agent opens as soon as it answers, the rest of the install goes on behind (`screens.ready`, `lock: "none"`) | `alta.onboarding/0.3`, the table of executors | accepted |
 | [0052](0052-a-question-for-one-answer.md) | A question asked for one answer of another only (`values.<id>.when`, `screens.questions[].when`) | `alta.chart/0.1`, `alta.onboarding/0.3` | accepted |
+| [0053](0053-a-time-of-day.md) | An hour of the day as a kind of value (`time`), and a question of a screen shown for one answer (`asks[].when`) | `alta.chart/0.1`, `alta.onboarding/0.3` | accepted |
+| [0054](0054-what-the-machine-has.md) | What the machine has already, said in the question: folders (`ideas`), downloads, a preview per language | `alta.chart/0.1`, `alta.onboarding/0.3` | accepted |
+| [0055](0055-values-in-groups.md) | Values that go together under one title (`groups`) | `alta.chart/0.1` | accepted |

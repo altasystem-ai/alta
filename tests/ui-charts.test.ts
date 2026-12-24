@@ -88,9 +88,9 @@ describe("chartGuideOf", () => {
     expect(g.beats).toEqual([{ id: "briefing", kind: "quest", quest: "core.briefing.install" }]);
     const asked = g.screens.questions.flatMap(q => q.asks.map(a => a.step));
     expect(asked).toContain("briefing/value-delivery-target");
-    // Where each brief goes, the voice, and the time of the morning: nothing else is asked.
-    expect(asked.filter(s => s.startsWith("briefing/value-")).sort()).toEqual(["audio", "audio-channel", "delivery-target", "morning-time"].map(v => `briefing/value-${v}`));
-    expect(g.screens.answers).toContainEqual({ step: "briefing/value-journal-folder", is: "/Alta" });
+    // Where each brief goes, the folder and the hours: nothing else is asked. The voice is asked once an audio brief is wanted.
+    expect(asked.filter(s => s.startsWith("briefing/value-")).sort()).toEqual(["audio-channel", "delivery-target", "evening", "evening-time", "journal-folder", "morning-time"].map(v => `briefing/value-${v}`));
+    expect(g.screens.answers).toContainEqual({ step: "briefing/value-pages", is: "2" });
     expect(g.screens.install[0]).toMatchObject({ id: "briefing" });
     expect(g.screens.install[0].steps).toContain("briefing/part-install");
   });
@@ -98,7 +98,9 @@ describe("chartGuideOf", () => {
     const g = chartGuideOf(served(["briefing"]), ["briefing"], [{ ...row, installed: undefined }]) as { screens: { install: { id: string; title: unknown; when?: unknown }[] } };
     const line = (id: string) => g.screens.install.find(r => r.id === `briefing-signin-${id}`);
     expect(line("telegram")).toMatchObject({ title: { en: "Connect Telegram" }, when: { step: "briefing/value-audio-channel", is: ["telegram"] } });
-    for (const id of ["telegram-pair", "whatsapp", "slack", "slack-pair", "discord", "discord-pair", "openai"]) expect(line(id)?.when, id).toBeTruthy();
+    for (const id of ["telegram-pair", "whatsapp", "slack", "slack-pair", "discord", "discord-pair"]) expect(line(id)?.when, id).toBeTruthy();
+    // The key of a voice waits for the question of the voice.
+    expect(line("openai")).toBeUndefined();
   });
   it("answers a need this machine already binds, and is undefined while a quest is not served", () => {
     const lead = DEMO_CATALOG.find(c => c.id === "team-lead")!;
