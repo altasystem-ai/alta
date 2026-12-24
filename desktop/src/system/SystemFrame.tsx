@@ -66,7 +66,9 @@ function ConnectionOne({ session, lang, route, doc, catalog, source, reload }: {
   const view = route.view as keyof typeof CONNECTION_VIEWS;
   const back = <p className="system-back"><a href={systemHash({ view })}>{tr(lang, "system.connection.back", { page: tr(lang, `nav.system.${view}` as Key) })}</a></p>;
   const row = doc?.connections.find(c => c.id === route.connection);
-  if (!doc || !row) return <>{back}<p className="notice" role="note">{tr(lang, "system.connection.missing")}</p></>;
+  // Just started: the machine is not read yet, which says nothing of this connection.
+  if (!doc) return <>{back}<p className="notice" role="note">{tr(lang, "system.unread")}</p></>;
+  if (!row) return <>{back}<p className="notice" role="note">{tr(lang, "system.connection.missing")}</p></>;
   const own = connectionPageOf(route.connection);
   if (own) return <own.Page session={session} lang={lang} route={route} doc={doc} source={source} catalog={catalog} reload={reload} />;
   return (

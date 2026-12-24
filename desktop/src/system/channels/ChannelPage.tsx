@@ -79,7 +79,6 @@ export function ChannelPage({ session, lang, route, doc, source, catalog, reload
       <p className="eyebrow"><a className="link" href={systemHash({ view: "channels" })}>{t(lang, "ch.eyebrow")}</a></p>
       <h1>{w("title")}</h1>
       <p className="lead">{w("lead")}</p>
-      <p className="spaces-hint" data-part="adds-up">{t(lang, "ch.addsUp", named)}</p>
       {!demo && installOn === false && <p className="notice" role="note">{t(lang, "ch.off")}</p>}
       {!done && <Steps channel={id} client={session.client} lang={lang} demo={demo} installOn={installOn} again={held} onDone={() => setDone(true)} />}
       {done && (
