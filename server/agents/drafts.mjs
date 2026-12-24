@@ -246,7 +246,7 @@ function made(id, d) {
 }
 const lint = (id, d) => made(id, d).problems.map(p => (typeof p === "string" ? p : `${p.field}: ${p.msg}`));
 
-/** The owner pressed the button: their chart is written beside the others of their own, then installed. @param {string} id @param {{ host?: string, space?: string }} on */
+/** The owner pressed the button: their chart is written beside the others of their own, then installed. @param {string} id @param {{ host?: any, space?: string }} on */
 export async function create(id, on = {}) {
   const { host, space } = on;
   const r = open(id);
