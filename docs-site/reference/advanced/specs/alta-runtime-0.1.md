@@ -271,8 +271,10 @@ message came from, and an automation that names its own route keeps it. `to` is 
 the channel, as the pairing answered it (below); the server keeps it (`~/.local/state/alta/paired.json`, mode 600,
 never in the machine's document, a log or the run journal) and adds it, so a runtime changed later is told the same.
 Only the bind part of a chart of kind `system` passes it, for its channel need, after the pairing. Without `to` the
-adapter refuses (nobody paired yet). Proof: `channel { id, state: "default" }`. For OpenClaw: `cron.delivery`
-`{ channel, to }` (its route fields only) (Telegram the user id, Slack and Discord `user:<id>`); an adapter that cannot set
+adapter refuses (nobody paired yet), except on WhatsApp: nobody is paired there, the owner is the number linked, so the
+adapter reads that number from the runtime and sends to its chat with itself. Proof: `channel { id, state: "default" }`. For OpenClaw: `cron.delivery`
+`{ channel, to }` (its route fields only) (Telegram the user id, Slack and Discord `user:<id>`, WhatsApp `self.e164` of
+`openclaw channels status --channel whatsapp --json`); an adapter that cannot set
 it refuses the input.
 
 **The pairing answers who** (RFC 0041). `bind { kind: "channel", provider, args: { code } }` in `apply` answers
@@ -824,6 +826,15 @@ Gateway's events of runs and automations (`onAgentEvent`, `cron_changed`) and of
 by which an agent gives work: `sessions_send`, `sessions_spawn`, `sessions_create`. It asks for no access to
 conversations and opens no connection. Its folder is `<OpenClaw's home>/alta/` (files of mode 600): `events.jsonl` (1 MB,
 one older file kept), `limits.json`, and `link.json`, which says the version loaded and the process that loaded it.
+
+It also holds a WhatsApp message to anyone but the owner (`plugin/outbound.mjs`): the number is the owner's, and OpenClaw
+lets an agent start a message to any group, found by a part of its name. A message leaves only to a number of
+`channels.whatsapp.allowFrom` (the linked number, which OpenClaw adds) or to a group named in `channels.whatsapp.groups` under
+`groupPolicy: "allowlist"`. `message_sending` holds every text (a reply, an automation, `openclaw message send`);
+`before_tool_call` on `message` holds an agent's files, polls and reactions too, and a target given by a name, and on `exec`
+the plain commands that send those. A check that fails holds the message. Of a message it reads the channel and the address,
+and keeps none of its words. Not held: a poll, a reaction or a document sent from a terminal out of an agent, and a program
+written to go around it.
 
 Played on a real OpenClaw 2026.12.17 on Linux: the repair run by the guard, an account at its limit, an automation that
 failed, a message held back, a command that waited for a yes. Not played: OpenClaw on a Mac, a sign-in that ended.

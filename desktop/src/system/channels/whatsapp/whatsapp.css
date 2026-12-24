@@ -1,0 +1,11 @@
+/* Connecting WhatsApp: what to do on the phone beside the QR code, one under the other when narrow. */
+.channels-panel.wa-panel { margin-top: 28px; max-width: 760px; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px 32px; align-items: start; }
+.wa-phone, .wa-code, .wa-private { display: flex; flex-direction: column; gap: 12px; }
+.wa-private { gap: 4px; padding-top: 12px; border-top: 1px solid var(--aui-color-line); }
+.wa-code { align-items: flex-start; }
+.wa-code .channels-connect, .wa-run { width: 100%; }
+.wa-phone .channels-howto, [data-part="wa-next"] .channels-howto { list-style: decimal; }
+.wa-phone .channels-howto > li, [data-part="wa-next"] .channels-howto > li { display: list-item; }
+.wa-qr { margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.wa-qr img { width: 300px; max-width: 100%; height: auto; background: #fff; image-rendering: pixelated; }
+.channels-panel[data-part="wa-next"] { margin: 12px 0; max-width: 760px; }
