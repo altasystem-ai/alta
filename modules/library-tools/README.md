@@ -33,7 +33,7 @@ standard library.
 | `ALTA_LIBRARY_ROOT` | `~/alta_system/library` | `inbox/`, `_sources/<slug>/`, `books/<slug>/`, `topics/`, `skills/` |
 | `ALTA_LIBRARY_CONFIG` | `~/.config/alta/library-channels.yaml` | enabled connectors, their settings, the purchase cap |
 | `ALTA_LIBRARY_CHANNELS_DIR` | `~/.config/alta/library-channels.d` | private connectors |
-| `ALTA_LIBRARY_STATE` | `~/.local/share/book-library` | the last search, the spend log |
+| `ALTA_LIBRARY_STATE` | `~/.local/share/book-library` | the last search made by hand, the spend log |
 
 ## Rules
 

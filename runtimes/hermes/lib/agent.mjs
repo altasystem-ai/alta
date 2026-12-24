@@ -127,6 +127,7 @@ export function validate(i) {
     if (!Array.isArray(i?.files) || i.files.some(f => !text(f?.path) || !text(f?.text) || isAbsolute(f.path) || f.path.split("/").includes(".."))) p.push("files: [{ path, text }], paths inside the workspace");
     if (i?.tools !== undefined && (!Array.isArray(i.tools?.allow) || !Array.isArray(i.tools?.deny))) p.push("tools: { allow, deny }");
     if (i?.model !== undefined && (!text(i.model) || !/^[\w.:/@+-]{1,200}$/.test(i.model))) p.push("model: a model id");
+    if (i?.modelDefault !== undefined && i.modelDefault !== true) p.push("modelDefault: true, or left out");
     if (i?.exec !== undefined && i.exec?.mode === "allowlist") p.push("exec: Hermes cannot hold an agent to a list of programs");
     for (const a of i?.automations ?? []) if (!text(a?.key) || !KEY.test(a.key) || !text(a?.text)) { p.push(`automations: ${String(a?.key)} needs a key and a text`); break; }
   }
@@ -160,8 +161,16 @@ export const chartModel = (agent, provider) => {
   const m = readJ(join(agentHome(agent), "alta-files.json"), {})?.model;
   return typeof m === "string" && MAKER[provider] && m.startsWith(MAKER[provider]) ? m : null;
 };
-/** The model an input asks for, as the agent's profile names it (a profile not made yet starts as a copy of main's). */
-const wantedModel = i => i.model && modelFor(cfgOf(existsSync(join(agentHome(i.agent), "config.yaml")) ? i.agent : "main")?.model?.provider, i.model);
+/**
+ * The model reference an input gives the agent. With `modelDefault` the model Hermes is set on (main's profile) wins when
+ * it is of the same maker.
+ */
+const givenModel = i => {
+  const m = i.modelDefault === true ? cfgOf("main")?.model : null, maker = MAKER[m?.provider];
+  return maker && i.model?.startsWith(maker) && text(m.default) && m.default && !m.default.includes("/") ? `${maker}${m.default}` : i.model;
+};
+/** That model as the agent's profile names it (a profile not made yet starts as a copy of main's). */
+const wantedModel = i => i.model && modelFor(cfgOf(existsSync(join(agentHome(i.agent), "config.yaml")) ? i.agent : "main")?.model?.provider, givenModel(i));
 
 /** The live state the card is drawn from: what is there and what would change. Read only. */
 export function probe(i, manifest) {
@@ -299,7 +308,7 @@ export async function render(i, manifest, { signal, log, keep } = {}) {
     await writeFile(to, f.text, { mode: 0o600 });
   }
   if (kept.length) keep?.({ archived: kept });
-  await writeFile(join(home, "alta-files.json"), JSON.stringify({ chart: i.chart ?? null, files: i.files.map(f => f.path), ...(i.model ? { model: i.model } : {}) }, null, 2), { mode: 0o600 });
+  await writeFile(join(home, "alta-files.json"), JSON.stringify({ chart: i.chart ?? null, files: i.files.map(f => f.path), ...(i.model ? { model: givenModel(i) } : {}) }, null, 2), { mode: 0o600 });
   const argvs = [];
   if (before.cwdChange) argvs.push(set(i.agent, "terminal.cwd", work));
   if (before.toolsChange) argvs.push(set(i.agent, "agent.disabled_toolsets", t.disabled));

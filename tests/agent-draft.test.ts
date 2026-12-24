@@ -75,6 +75,11 @@ describe("the chart it makes", () => {
     const skills = ["spirit-guide/yoga", { name: "Respiration", about: "Quand: \"stress\"", text: "Lentement." }, { from: "sources" as const, subject: "Méditation", person: "Joe Dispenza", purpose: "guider" }];
     for (const d of [DRAFT(), { ...DRAFT(), tasks }, { ...DRAFT(), tasks, deliver: "alta" }, { ...DRAFT(), skills }, { ...DRAFT(), tasks, skills, can: ["web", "files"], deliver: "channel" }] as AgentDraft[]) expect(make(d).problems).toEqual([]);
   });
+  it("answers in the language it is written to in, whatever the machine's", () => {
+    const soul = make(DRAFT()).files.find(f => f.path.endsWith("/SOUL.md"))!.content;
+    expect(soul).toContain("Answer in the language you are written to in.");
+    expect(soul).not.toContain("{{language}}");
+  });
   it("no task, no channel; a skill still to be made is left out; nothing it was not given is allowed", () => {
     const { chart } = make({ ...DRAFT(), skills: [{ from: "sources", subject: "Méditation", person: "Joe Dispenza", purpose: "guider" }] });
     expect(chart).not.toHaveProperty("automations");
@@ -240,6 +245,10 @@ describe("on the fake runtime", () => {
     expect(existsSync(join(own, "skills/breath/SKILL.md"))).toBe(true);
     expect(readFileSync(join(own, "agents/guide-spirituel/BASE-SOUL.md"), "utf8")).toContain("spirit guide");
     expect(d).toMatchObject({ chart: "guide-spirituel", state: "created" });
+    // The pages the owner opens next say that it is there.
+    const seen = JSON.stringify((await call("GET", "/api/system")).body, null, 1);
+    expect(seen).toContain("guide-spirituel");
+    expect(seen).not.toMatch(/ObjectMissing[^}]*guide-spirituel|guide-spirituel[^}]*ObjectMissing/);
     expect(calls(home).some(c => c.bin === "openclaw" && c.argv.join(" ").includes("guide-spirituel"))).toBe(true);
     expect(await wrote(DRAFT())).toBe("nothing\n");
   }, 60000);

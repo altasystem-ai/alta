@@ -223,7 +223,7 @@ loaded the variant with 65,536; the model of 40,960 was refused.
 Hermes' default model is `anthropic/claude-opus-4.6`, the name an aggregator uses. With the provider `anthropic` or
 `openai-codex`, Hermes corrects such a name at each turn and prints `⚠️  Normalized model …` at the head of the answer. So
 `bind mind claude` and `codex` also write `model.default`, the model Alta names for that mind without its maker
-(`claude-opus-5-5`); a model the owner chose for that provider stays. An agent's own model is written the same way, and an
+(`claude-opus-5-6`); a model the owner chose for that provider stays. An agent's own model is written the same way, and an
 agent made before its mind was bound gets the model its chart gives (kept in `alta-files.json`), not the default one.
 
 `gateway_state.json` says of each channel whether Hermes reached it (`platforms.telegram`, `<profile>:telegram` for an

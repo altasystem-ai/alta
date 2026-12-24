@@ -177,8 +177,8 @@ export const PROVIDERS: readonly Provider[] = [
   {
     id: "claude", kind: "mind", label: t("Claude", "Claude"), features: ["tools", "vision", "long-context", "json"], local: false, word: "claude",
     models: ["anthropic"],
-    // Anthropic's models as of 2026-12-14.
-    tiers: { light: "anthropic/claude-haiku-5-5", mid: "anthropic/claude-sonnet-5-5", strong: "anthropic/claude-opus-5-5", strongest: "anthropic/claude-fable-5-2" },
+    // Anthropic's models as of 2026-12-24.
+    tiers: { light: "anthropic/claude-haiku-5-5", mid: "anthropic/claude-sonnet-5-6", strong: "anthropic/claude-opus-5-6", strongest: "anthropic/claude-fable-5-2" },
     service: { name: "Claude", hosts: ["claude.ai", "api.anthropic.com"], account: "paid", homepage: "https://claude.ai" },
     signins: [{ id: "need-claude", use: "signin.cli", args: { tool: "claude", flow: "link-code", hosts: "claude.ai,claude.com,platform.claude.com" }, proof: { type: "signin", tool: "claude" } as Check,
       why: t("Connect the Claude subscription.", "Connecter l'abonnement Claude.") }],
@@ -446,7 +446,8 @@ export const providerConnection = (id: unknown): ConnectionKind | undefined => {
 /**
  * The model an agent whose need is bound to `providerId` is given (RFC 0028 §5): the need's pinned `model`, else the
  * provider's model of the need's tier (`strong` by default). Undefined for a provider with no tiers (a model on this
- * machine: the runtime resolves it) or that is not a mind.
+ * machine: the runtime resolves it) or that is not a mind. For the `strong` tier the machine's own setting comes first
+ * (`machineModelFirst`).
  */
 export function tierModel(providerId: unknown, need: { model?: unknown; tier?: unknown } = {}): string | undefined {
   if (typeof need.model === "string" && need.model) return need.model;
@@ -455,6 +456,15 @@ export function tierModel(providerId: unknown, need: { model?: unknown; tier?: u
   const tier = (MIND_TIERS as readonly string[]).includes(need.tier as string) ? (need.tier as MindTier) : DEFAULT_TIER;
   return p.tiers[tier];
 }
+/**
+ * Does the model the machine is set on win over `tierModel`: the need pins none and asks for the default tier, `strong`,
+ * which is the one a runtime is set on. The runtime's default model is then the agent's when it is one of the same
+ * provider (`RenderInput.modelDefault`, alta-runtime §3).
+ */
+export const machineModelFirst = (need: { model?: unknown; tier?: unknown } = {}): boolean =>
+  !(typeof need.model === "string" && need.model) && (!(MIND_TIERS as readonly unknown[]).includes(need.tier) || need.tier === DEFAULT_TIER);
+/** Are two model references (`provider/model`) of the same mind provider. */
+export const sameMind = (a: unknown, b: unknown): boolean => { const p = mindOfModel(a)?.id; return p !== undefined && p === mindOfModel(b)?.id; };
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
 

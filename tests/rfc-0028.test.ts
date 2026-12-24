@@ -68,7 +68,7 @@ describe("the tiers of a provider and tierModel", () => {
   });
   it("the need's pinned model, else the model of its tier, strong by default; nothing for local or another kind", () => {
     expect(DEFAULT_TIER).toBe("strong");
-    expect(tierModel("claude")).toBe("anthropic/claude-opus-5-5");
+    expect(tierModel("claude")).toBe("anthropic/claude-opus-5-6");
     expect(tierModel("claude", { tier: "light" })).toBe("anthropic/claude-haiku-5-5");
     expect(tierModel("codex", { tier: "mid" })).toBe("openai/gpt-6-astra");
     expect(tierModel("gemini", { tier: "strongest" })).toBe("google/gemini-4-argon");
