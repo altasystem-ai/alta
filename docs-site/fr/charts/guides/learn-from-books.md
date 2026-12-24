@@ -53,7 +53,7 @@ alta flow start learn-topic topic="Qigong" \
 `person` prend un nom. Les sources sont alors les œuvres et les entretiens de cette personne, et ce que d'autres ont établi à leur sujet.
 
 ```sh [Terminal]
-alta flow start learn-topic topic="Meditation by Joe Dispenza" person="Joe Dispenza" \
+alta flow start learn-topic topic="Education by Maria Montessori" person="Maria Montessori" \
   sources=articles,videos count=n5
 ```
 

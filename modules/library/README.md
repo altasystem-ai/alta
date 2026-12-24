@@ -10,7 +10,7 @@ gets the skill with the step `skill.give`, after the owner's agreement.
 ```sh
 alta flow start learn-topic topic="Qigong" --title "Qigong"
 alta flow start learn-topic topic="Qigong" books="The Root of Chinese Qigong, Yang Jwing-Ming" copies=/path/book.epub
-alta flow start learn-topic topic="Meditation by Joe Dispenza" person="Joe Dispenza" sources=articles,videos count=n5
+alta flow start learn-topic topic="Education by Maria Montessori" person="Maria Montessori" sources=articles,videos count=n5
 ```
 
 ## What the module ships
