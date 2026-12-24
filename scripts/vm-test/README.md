@@ -55,7 +55,7 @@ six things, each also a script of its own:
 | Use | `play-app.mjs --vm <vm>` | Uses the app, one line per step ([below](#the-app-used-step-by-step)). `--until agent` leaves it out |
 
 Most of a run is downloads (Apple's command line tools, Homebrew, Node, OpenClaw, the models). On a network of about
-1 MB/s: the first agent in 10 to 30 minutes, everything installed in a little over 2 hours, then 1 h 30 for the app used.
+1 MB/s: the app opens after about 50 minutes, everything installed in a little over 2 hours, then 1 h 30 for the app used.
 The log is `~/.alta-vm-test/runs/<vm>/drive-setup.log` (outside `test-results/`, which Playwright empties), with every
 change of the install and its time, and a screenshot of each question and of each stop. It ends on a `RESULT:` line:
 

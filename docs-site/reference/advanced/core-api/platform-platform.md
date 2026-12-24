@@ -78,6 +78,14 @@ type Found = "postgres";
 const FOUND: readonly Found[]
 ```
 
+### `HOLDS` <Badge type="info" text="const" />
+
+What the machine is asked for by name (closed): commands, then models of Ollama.
+
+```ts
+const HOLDS: readonly string[]
+```
+
 ### `FoundFacts` <Badge type="info" text="interface" />
 
 What is known of something found, for the words that name it (never a path, a user or a password). `by`: what installed it.
@@ -118,6 +126,8 @@ interface Host {
   found?: Found[];
   /** What is known of each thing found: its port, its version, what installed it. Each one absent when it is not known. */
   facts?: Partial<Record<Found, FoundFacts>>;
+  /** The programs and local AI models an install line may name that are there already (`HOLDS`): not downloaded again. Absent: unknown. */
+  holds?: string[];
   /** Hosted only: the trial ("free") or a kept machine ("paid"). Absent: unknown. */
   tier?: "free" | "paid";
   /** The marketing axis this machine was opened from (a closed list, checked by core/axes once it exists). */

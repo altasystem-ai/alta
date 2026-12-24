@@ -131,6 +131,10 @@ interface InstallRow {
   optional?: { on: boolean; answer?: StepRef };
   /** Its download in megabytes and its time in minutes, both estimates. */
   size?: number; minutes?: number;
+  /** What of `size` is not downloaded when the machine has it already: `has`, a name of `HOLDS` (core/platform), and its megabytes. */
+  saves?: { has: string; size: number }[];
+  /** RFC 0051: nothing waits for it. An interface opens the app once every other line is done, this one going on behind. */
+  background?: boolean;
 }
 ```
 
@@ -154,8 +158,6 @@ interface GuideScreens {
   beats?: { id: string; when: { step: StepRef; is: string[] } }[];
   /** How long the install takes, in words. */
   time?: Text;
-  /** RFC 0051: the step once done from which the agent answers: an interface may open it then, the rest going on behind. */
-  ready?: StepRef;
 }
 ```
 

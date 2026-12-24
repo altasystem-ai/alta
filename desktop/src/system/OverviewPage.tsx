@@ -9,6 +9,7 @@ import { connectionViewOf, systemHash, type ConnectionView } from "../chrome/pag
 import { TodoRows } from "./TodoRows";
 import { tr, textIn, type Key, type Lang } from "../i18n/strings";
 import type { Update } from "../chrome/update";
+import { restWords, type Rest } from "../setup/rest";
 
 const KINDS: { kind: ConnectionKind; view: ConnectionView; icon: string }[] = [
   { kind: "channel", view: "channels", icon: "M4 5h12v8H9l-3 3v-3H4z" },
@@ -37,7 +38,7 @@ function connectionWords(c: SystemConnection, lang: Lang): string {
   return [textIn(c.title, lang), uses.join(", "), bad].filter(Boolean).join(" · ");
 }
 
-export function OverviewPage({ lang, doc, catalog, update }: { lang: Lang; doc: SystemDocument; catalog: CatalogChart[]; update: Update | null }) {
+export function OverviewPage({ lang, doc, catalog, update, rest }: { lang: Lang; doc: SystemDocument; catalog: CatalogChart[]; update: Update | null; rest?: Rest }) {
   const title = (chart: string) => textIn(catalog.find(c => c.id === chart)?.title ?? chart, lang);
   const releases = doc.releases;
   const objects = releases.flatMap(r => r.objects);
@@ -48,6 +49,17 @@ export function OverviewPage({ lang, doc, catalog, update }: { lang: Lang; doc: 
       <p className="eyebrow">{tr(lang, "system.crumb", { page: tr(lang, "nav.system.overview") })}</p>
       <h1>{tr(lang, "system.overview.title")}</h1>
       <p className="lead">{tr(lang, "system.overview.lead")}</p>
+
+      {rest && (
+        <section className="system-section" aria-labelledby="system-behind">
+          <h2 className="system-sec" id="system-behind">{tr(lang, "system.behind")}</h2>
+          <div className="system-runs" data-stopped={rest.stopped || rest.waits ? "" : undefined}>
+            <Icon d="M10 3v9 M6 8.5l4 4 4-4 M4 16h12" />
+            <div className="system-todo-words" role="status"><b>{tr(lang, "ready.rest")}</b><small>{restWords(lang, rest)}</small></div>
+            <a className="system-link" href="#setup">{tr(lang, "ready.restOpen")}</a>
+          </div>
+        </section>
+      )}
 
       <section className="system-section" aria-labelledby="system-todo">
         <h2 className="system-sec" id="system-todo">{tr(lang, "system.todo.heading", { n: doc.todo.length })}</h2>
