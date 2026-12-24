@@ -42,6 +42,12 @@ case "$1" in
     cp "$2" "$root/books/$slug/chapters/01.txt"
     printf '# owned: chapters\\n\\nchapters: 1 · words: 5\\n' > "$root/books/$slug/chapters/INDEX.md"
     echo "OK $slug 1 chapters 5 words"; echo END ;;
+  page)
+    slug=$4
+    case "$2" in *sharp*) ;; *) echo "REASON the site answered 403"; echo END; exit 2 ;; esac
+    mkdir -p "$root/books/$slug/chapters" "$root/_sources/$slug"
+    echo "Be easy to find." > "$root/books/$slug/chapters/01.txt"; printf '# page\\n\\nchapters: 1 · words: 4\\n' > "$root/books/$slug/chapters/INDEX.md"
+    echo '{"channel":"page","licence":"public page"}' > "$root/_sources/$slug/source.json"; echo "OK $slug"; echo END ;;
   listen)
     slug=$4
     case "$2" in *private*) echo "REASON the page asks for an account"; echo END; exit 2 ;; esac
@@ -314,6 +320,7 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     expect(offered.sources[1].id).toMatch(/^sharp-mental-physical-ava[a-z]*-[0-9a-f]{6}$/);
     expect(offered.left).toEqual([]);
     expect(JSON.parse(readFileSync(engine.file(run.id, "work/source@hopkins-scientific-advertising/source.json"), "utf8"))).toMatchObject({ state: "text", licence: "public domain" });
+    expect(JSON.parse(readFileSync(engine.file(run.id, `work/source@${offered.sources[1].id}/source.json`), "utf8"))).toMatchObject({ state: "text", words: 4, url: "https://example.org/sharp" });
     expect(now.steps["acquire@no-licence"].note).toBe("no text: on sale only");
     expect(now.state).toBe("done");
   });
