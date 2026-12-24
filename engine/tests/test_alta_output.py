@@ -70,6 +70,13 @@ class Rules(unittest.TestCase):
         self.assertIn('<h1>B</h1>', say("a", "c")[1][0])
         self.assertIn("<h1>M</h1>", say("c")[0][0]); self.assertEqual(len(say("a", "d")), 2); self.assertEqual(say("a", "d")[1][0], "")
 
+    def test_bold(self):
+        kept = [({"id": "a", "type": "list", "title": "A"}, {"items": [{"text": "**Ann** : 2 ** 3 <i>", "note": "to **do**"}]})]
+        page = O.block_html(*kept[0])
+        self.assertIn("<b>Ann</b> : 2 ** 3 &lt;i&gt;", page); self.assertIn("to <b>do</b>", page)
+        e = {"title": "M", "language": "en"}
+        self.assertIn("- *Ann* : 2 ** 3 <i> (to *do*)", O.message_text(e, kept, "today")); self.assertIn("Ann : 2 ** 3", O.speech_text(e, kept)); self.assertNotIn("**Ann", O.speech_text(e, kept))
+
     def test_choices(self):
         editions, problems = O.resolve(OUTPUT, head(title=" Mine ", language="de", maxPages=1, density="dense", renderings=["page"], sections=[
             {"id": "coin", "title": "Coin", "max": 2, "custom": {"type": "facts", "script": "coin"}}, {"id": "todo", "title": "Heute", "max": 3}]))

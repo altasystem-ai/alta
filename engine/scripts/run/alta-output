@@ -297,7 +297,7 @@ def start(c, name):
     print(f"{e['title']}, {day_words(c.today(), e['language'])}. Write it in the language `{e['language']}`.")
     if c.text:
         print(f"\nWhat the owner asked for, which comes before anything said elsewhere:\n{c.text}")
-    print("\nWrite the content only, no layout. The sections, each with what it holds:")
+    print("\nWrite the content only, no layout; **a few words** in a text may be bold. The sections, each with what it holds:")
     for s in e["sections"]:
         if s["script"]:
             continue

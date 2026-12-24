@@ -351,24 +351,41 @@ def esc(t):
     return html.escape(str(t))
 
 
+BOLD = re.compile(r"\*\*(\S(?:[^*\n]*\S)?)\*\*")
+
+
+def rich(t):
+    """A text of a block: `**words**` are bold, on the page and in the message; the speech says them like the rest."""
+    return BOLD.sub(r"<b>\1</b>", esc(t))
+
+
+def plain(d, bold=r"\1"):
+    """The data of a block with its bold words as `bold` says, for what is not a page."""
+    if isinstance(d, str):
+        return BOLD.sub(bold, d)
+    if isinstance(d, dict):
+        return {k: plain(v, bold) for k, v in d.items()}
+    return [plain(v, bold) for v in d] if isinstance(d, list) else d
+
+
 def note(it):
-    return f' <span class="note">{esc(it["note"])}</span>' if it.get("note") else ""
+    return f' <span class="note">{rich(it["note"])}</span>' if it.get("note") else ""
 
 
 def block_html(s, d):
     head, kind = f"<h2>{esc(s['title'])}</h2>", s["type"]
     if kind not in ITEM:
-        body = "".join(f"<p>{esc(x.strip())}</p>" for x in re.split(r"\n\s*\n", d["text"]) if x.strip())
+        body = "".join(f"<p>{rich(x.strip())}</p>" for x in re.split(r"\n\s*\n", d["text"]) if x.strip())
     elif kind == "lines":
-        body = "".join(f'<div class="asked">{esc(i["text"])}<div class="rule"></div></div>' for i in d["items"])
+        body = "".join(f'<div class="asked"><span>{rich(i["text"])}</span><div class="rule"></div></div>' for i in d["items"])
     else:
         first = {"checklist": lambda i: '<span class="box"></span>', "timeline": lambda i: f'<span class="time">{esc(i["time"])}</span>',
-                 "facts": lambda i: f'<span class="label">{esc(i["label"])}</span>'}.get(kind, lambda i: "")
+                 "facts": lambda i: f'<span class="label">{rich(i["label"])}</span>'}.get(kind, lambda i: "")
 
         def main(i):
             if kind == "facts":
-                return f'<span class="value">{esc(i["value"])}</span>'
-            return f'<span class="flag">{esc(i["text"])}</span>' if i.get("flag") else esc(i["text"])
+                return f'<span class="value">{rich(i["value"])}</span>'
+            return f'<span class="flag">{rich(i["text"])}</span>' if i.get("flag") else rich(i["text"])
         body = "<ul>" + "".join(f'<li>{first(i)}<span class="body">{main(i)}{note(i)}</span></li>' for i in d["items"]) + "</ul>"
     return f'<section class="b-{kind}" data-section="{esc(s["id"])}">{head}{body}</section>'
 
@@ -429,6 +446,7 @@ def missing_end(text):
 def message_text(edition, kept, date):
     lines, colon = [f"*{edition['title']}*, {date}"], " :" if edition["language"] == "fr" else ":"
     for s, d in kept:
+        d = plain(d, r"*\1*")
         lines += ["", f"*{s['title']}*"]
         if s["type"] not in ITEM:
             lines.append(d["text"].strip()); continue
@@ -446,6 +464,7 @@ def speech_text(edition, kept):
         return t if t[-1:] in ".!?…" else t + "."
     lines = [sentence(edition["title"])]
     for s, d in kept:
+        d = plain(d)
         if d.get("say", "").strip():
             lines.append(d["say"].strip()); continue
         if s["type"] not in ITEM:

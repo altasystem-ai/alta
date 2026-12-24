@@ -1665,7 +1665,8 @@ An automation that makes one of them names it: `"edition": "morning"`. Its messa
 do with the result, and nothing of the layout.
 
 **Block types** (closed). The data of a section is one of these; each may also hold `say`, the same thing as one would say
-it aloud. Each type has one renderer per rendering, in the engine.
+it aloud. In a text, `**a few words**` are bold; nothing else is markup. Each type has one renderer per rendering, in the
+engine.
 
 | `type` | What it holds |
 |---|---|
