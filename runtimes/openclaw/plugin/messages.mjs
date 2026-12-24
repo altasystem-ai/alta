@@ -6,8 +6,8 @@
 //   <state>/alta/whatsapp/messages.db    what is kept (SQLite, the folder of mode 700, the file 600)
 //
 // Never kept: a view-once message, a status, a channel, a discussion left aside, the owner's own chat and the agents' groups.
-// A message deleted in WhatsApp is deleted here, one that disappears there disappears here, and nothing older than a year
-// stays. A photo, a voice message or a file is one word ("[photo]") with its caption: its content is not fetched.
+// A message or a discussion deleted in WhatsApp is deleted here, one that disappears there disappears here, and nothing older
+// than a year stays. WhatsApp may know a person by a hidden id (a LID) before it says their number: both are one discussion. A photo, a voice message or a file is one word ("[photo]") with its caption: its content is not fetched.
 
 import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
@@ -20,6 +20,10 @@ const isPerson = id => /@(s\.whatsapp\.net|lid)$/.test(id);
 const isGroup = id => /@g\.us$/.test(id);
 const bare = id => String(id ?? "").replace(/:\d+@/, "@").replace(/@c\.us$/, "@s.whatsapp.net");
 const seconds = v => Number(v?.toNumber ? v.toNumber() : typeof v === "object" && v ? v.low : v) || 0;
+/** Words as they are looked for: no accent, small letters. */
+const fold = v => String(v ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+/** How many are written at once, and how often what is past its time leaves the disk. */
+const BATCH = 500, PURGE_S = 600;
 const line = v => (typeof v === "string" ? v.replace(/[\x00-\x08\x0b-\x1f\x7f]/g, "").trim() : "");
 
 /** What a message says, in words: { text, until? } or null when it is nothing to keep. */
@@ -46,7 +50,7 @@ export function messages({ state, config = () => ({}) }) {
   const dir = join(state, "alta", "whatsapp"), file = join(dir, "messages.db"), choice = join(state, "alta", "whatsapp-read.json");
   /** @type {any} */ let db = null;
   /** @type {any} */ let q = null;
-  let had = { key: "", value: null }, own = new Set();
+  let had = { key: "", value: null }, own = new Set(), purged = 0;
   const asked = new Set();
 
   /** The owner's choice, read again only when the file changed. */
@@ -71,16 +75,22 @@ export function messages({ state, config = () => ({}) }) {
       CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, name TEXT);
       CREATE TABLE IF NOT EXISTS people (id TEXT PRIMARY KEY, name TEXT, book INTEGER);
       CREATE TABLE IF NOT EXISTS messages (chat TEXT, id TEXT, at INTEGER, sender TEXT, mine INTEGER, text TEXT, until INTEGER, PRIMARY KEY (chat, id)) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS aka (lid TEXT PRIMARY KEY, id TEXT);
       CREATE INDEX IF NOT EXISTS by_time ON messages (at);
+      CREATE INDEX IF NOT EXISTS by_chat ON messages (chat, at, id);
       CREATE TABLE IF NOT EXISTS keep (k TEXT PRIMARY KEY, v TEXT);`);
     db.prepare("INSERT OR IGNORE INTO keep VALUES ('salt', ?)").run(randomBytes(16).toString("hex"));
     const salt = db.prepare("SELECT v FROM keep WHERE k = 'salt'").get().v;
     // What the page and the adapter know a discussion by: never its number.
     db.function("mark", { deterministic: true }, /** @param {string} [id] */ id => createHash("sha256").update(`${salt}:${id}`).digest("hex").slice(0, 16));
+    db.function("fold", { deterministic: true }, /** @param {string} [v] */ v => fold(v));
     q = {
+      known: db.prepare("SELECT id FROM aka WHERE lid = ?"),
+      lids: db.prepare("SELECT mark(lid) AS m FROM aka WHERE id = ?"),
       add: db.prepare("INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING"),
       edit: db.prepare("UPDATE messages SET text = ? WHERE chat = ? AND id = ?"),
       drop: db.prepare("DELETE FROM messages WHERE chat = ? AND id = ?"),
+      dropAll: db.prepare("DELETE FROM messages WHERE chat = ?"),
       chat: db.prepare("INSERT INTO chats VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET name = coalesce(excluded.name, name)"),
       person: db.prepare("INSERT INTO people VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name, book = excluded.book WHERE excluded.book >= book"),
       mark: db.prepare("SELECT mark(?) AS m"),
@@ -89,39 +99,69 @@ export function messages({ state, config = () => ({}) }) {
     return db;
   }
   const now = () => Math.floor(Date.now() / 1000);
-  const purge = () => q.old.run(now() - YEAR, now());
+  const purge = () => { purged = now(); q.old.run(now() - YEAR, now()); };
+  /** One write for many: each alone waits for the disk. */
+  function together(f) { db.exec("BEGIN"); try { f(); db.exec("COMMIT"); } catch (e) { db.exec("ROLLBACK"); throw e; } }
 
+  /** The mark this discussion was left aside by, its own or that of its hidden id; undefined when it is not. */
+  const leftBy = (id, on) => (on.except.size ? [q.mark.get(id).m, ...q.lids.all(id).map(r => r.m)].find(m => on.except.has(m)) : undefined);
   /** Is this discussion one to keep? */
-  const wanted = (id, on) => (isPerson(id) || isGroup(id)) && !own.has(digits(id)) && !Object.hasOwn(config()?.channels?.whatsapp?.groups ?? {}, id) && !on.except.has(q.mark.get(id).m);
+  const wanted = (id, on) => (isPerson(id) || isGroup(id)) && !own.has(digits(id)) && !Object.hasOwn(config()?.channels?.whatsapp?.groups ?? {}, id) && !leftBy(id, on);
 
   /** A person hidden behind a LID, by their number when WhatsApp says it. */
   async function real(sock, id, alt) {
     const b = bare(id);
     if (!b.endsWith("@lid")) return b;
-    if (alt && !String(alt).endsWith("@lid")) return bare(alt);
-    try { return bare((await sock.signalRepository?.lidMapping?.getPNForLID?.(b)) || b); } catch { return b; }
+    let said = alt && !String(alt).endsWith("@lid") ? bare(alt) : "";
+    if (!said) try { said = bare((await sock.signalRepository?.lidMapping?.getPNForLID?.(b)) || ""); } catch { /* not said */ }
+    if (!setting()) return said || b;
+    open();
+    const known = q.known.get(b)?.id;
+    if (said && said !== known) one(b, said);
+    return said || known || b;
+  }
+  /** The number of a hidden id is known: what was kept under the hidden id goes with it. */
+  function one(lid, id) {
+    together(() => {
+      db.prepare("INSERT INTO aka VALUES (?, ?) ON CONFLICT (lid) DO UPDATE SET id = excluded.id").run(lid, id);
+      db.prepare("UPDATE OR IGNORE messages SET chat = ? WHERE chat = ?").run(id, lid);
+      db.prepare("UPDATE messages SET sender = ? WHERE sender = ?").run(id, lid);
+      for (const t of ["chats", "people"]) db.prepare(`UPDATE OR IGNORE ${t} SET id = ? WHERE id = ?`).run(id, lid);
+      q.dropAll.run(lid);
+      for (const t of ["chats", "people"]) db.prepare(`DELETE FROM ${t} WHERE id = ?`).run(lid);
+    });
   }
 
   async function add(sock, list) {
+    let ready = [];
+    const write = () => {
+      const on = setting(), rows = ready;
+      ready = [];
+      if (!on || !rows.length) return;
+      open();
+      together(() => { for (const r of rows) keep(sock, r, on); });
+    };
     for (const m of list ?? []) {
       const words = wordsOf(m?.message);
       if (!words || !m.key?.id || !m.key.remoteJid) continue;
       const chat = await real(sock, m.key.remoteJid, m.key.remoteJidAlt);
       const sender = m.key.fromMe ? "" : isGroup(chat) ? await real(sock, m.key.participant ?? m.participant ?? "", m.key.participantAlt) : chat;
-      const on = setting();
-      if (!on) return;
-      open();
-      if (!wanted(chat, on)) continue;
-      const at = seconds(m.messageTimestamp) || now();
-      if (words.life && at + words.life < now()) continue;
-      if (sender && line(m.pushName)) q.person.run(sender, line(m.pushName), 0);
-      q.chat.run(chat, null);
-      q.add.run(chat, m.key.id, at, sender, m.key.fromMe ? 1 : 0, words.text, words.life ? at + words.life : null);
-      if (isGroup(chat) && !asked.has(chat)) {
-        asked.add(chat);
-        // Its name, once: the phone gives it with the past, not with a message.
-        sock.groupMetadata?.(chat).then(g => { if (line(g?.subject) && setting() && db) q.chat.run(chat, line(g.subject)); }).catch(() => {});
-      }
+      ready.push({ m, words, chat, sender });
+      if (ready.length === BATCH) write();
+    }
+    write();
+  }
+  function keep(sock, { m, words, chat, sender }, on) {
+    if (!wanted(chat, on)) return;
+    const at = seconds(m.messageTimestamp) || now(), life = words.life ?? seconds(m.ephemeralDuration);
+    if (life && at + life < now()) return;
+    if (sender && line(m.pushName)) q.person.run(sender, line(m.pushName), 0);
+    q.chat.run(chat, null);
+    q.add.run(chat, m.key.id, at, sender, m.key.fromMe ? 1 : 0, words.text, life ? at + life : null);
+    if (isGroup(chat) && !asked.has(chat)) {
+      asked.add(chat);
+      // Its name, once: the phone gives it with the past, not with a message.
+      sock.groupMetadata?.(chat).then(g => { if (line(g?.subject) && setting() && db) q.chat.run(chat, line(g.subject)); }).catch(() => {});
     }
   }
   async function change(sock, list) {
@@ -133,16 +173,24 @@ export function messages({ state, config = () => ({}) }) {
       else if (u.update?.message?.editedMessage && edited) q.edit.run(edited.text, chat, u.key.id);
     }
   }
+  /** Whole discussions deleted in WhatsApp. */
+  async function gone(sock, ids) {
+    for (const id of ids ?? []) {
+      const chat = await real(sock, id);
+      if (db) q.dropAll.run(chat);
+    }
+  }
   async function people(sock, list) {
+    const found = [];
     for (const c of list ?? []) {
       const name = line(c?.name) || line(c?.notify) || line(c?.verifiedName);
       if (!name || !c.id) continue;
-      const id = await real(sock, c.id, c.phoneNumber);
-      if (!setting()) return;
-      open();
       // The name the owner gave in their contacts wins over the one the person chose.
-      q.person.run(id, name, line(c.name) ? 1 : 0);
+      found.push([await real(sock, c.id, c.phoneNumber), name, line(c.name) ? 1 : 0]);
     }
+    if (!found.length || !setting()) return;
+    open();
+    together(() => { for (const p of found) q.person.run(...p); });
   }
   const groupsOf = list => { if (setting() && list?.length) { open(); for (const g of list) if (isGroup(String(g?.id)) && line(g.subject ?? g.name)) q.chat.run(g.id, line(g.subject ?? g.name)); } };
 
@@ -156,7 +204,8 @@ export function messages({ state, config = () => ({}) }) {
     const then = f => e => { if (setting()) turn = turn.then(() => f(e)).catch(x => log?.(`a WhatsApp message was not kept: ${String(x?.message ?? x).slice(0, 120)}`)); };
     sock.ev.on("messages.upsert", then(e => add(sock, e?.messages)));
     sock.ev.on("messages.update", then(e => change(sock, e)));
-    sock.ev.on("messages.delete", then(e => change(sock, (e?.keys ?? []).map(key => ({ key, update: { message: null } })))));
+    sock.ev.on("messages.delete", then(e => (e?.all === true ? gone(sock, [e.jid]) : change(sock, (e?.keys ?? []).map(key => ({ key, update: { message: null } }))))));
+    sock.ev.on("chats.delete", then(e => gone(sock, e)));
     sock.ev.on("contacts.upsert", then(e => people(sock, e)));
     sock.ev.on("contacts.update", then(e => people(sock, e)));
     sock.ev.on("groups.upsert", then(groupsOf));
@@ -183,12 +232,11 @@ export function messages({ state, config = () => ({}) }) {
   function chats({ unanswered = false, limit = 30, days = 30, all = false } = {}) {
     if (!setting()) return [];
     open();
-    return db.prepare(`SELECT mark(c.id) AS id, ${NAMED} AS chat, c.id LIKE '%@g.us' AS grp, m.at, m.mine, substr(m.text, 1, 300) AS text FROM ${FROM}
-      WHERE ${ALIVE} AND m.at > ? AND m.id = (SELECT id FROM messages x WHERE x.chat = m.chat ORDER BY x.at DESC, x.id DESC LIMIT 1) ${unanswered ? "AND m.mine = 0 AND c.id NOT LIKE '%@g.us'" : ""} ORDER BY m.at DESC LIMIT ?`)
+    return db.prepare(`SELECT mark(c.id) AS id, ${NAMED} AS chat, c.id LIKE '%@g.us' AS grp, m.at, m.mine, substr(m.text, 1, 300) AS text FROM chats c CROSS JOIN messages m ON m.chat = c.id LEFT JOIN people p ON p.id = c.id
+      WHERE m.at > ? AND m.id = (SELECT x.id FROM messages x WHERE x.chat = c.id AND (x.until IS NULL OR x.until > unixepoch()) ORDER BY x.at DESC, x.id DESC LIMIT 1) ${unanswered ? "AND m.mine = 0 AND c.id NOT LIKE '%@g.us'" : ""} ORDER BY m.at DESC LIMIT ?`)
       .all(all ? 0 : now() - days * 86400, limit).map(r => ({ id: r.id, chat: r.chat, group: !!r.grp, last: when(r.at), from_owner: !!r.mine, text: r.text }));
   }
   const when = s => new Date(s * 1000).toISOString();
-  const like = v => `%${String(v).replace(/[\\%_]/g, "\\$&")}%`;
   /**
    * Messages, the oldest first, of one discussion (its id, or a part of its name) and with these words.
    * @param {{ chat?: string, query?: string, days?: number, limit?: number }} [o]
@@ -197,8 +245,11 @@ export function messages({ state, config = () => ({}) }) {
     if (!setting()) return [];
     open();
     const where = [ALIVE, "m.at > ?"], args = /** @type {any[]} */ ([now() - days * 86400]);
-    if (chat) { where.push(`(mark(c.id) = ? OR ${NAMED} LIKE ? ESCAPE '\\')`); args.push(String(chat), like(chat)); }
-    if (query) { where.push("m.text LIKE ? ESCAPE '\\'"); args.push(like(query)); }
+    if (chat) {
+      const ids = db.prepare(`SELECT c.id FROM chats c LEFT JOIN people p ON p.id = c.id WHERE mark(c.id) = ? OR instr(fold(${NAMED}), ?) > 0`).all(String(chat), fold(chat)).map(r => r.id);
+      where.push("m.chat IN (SELECT value FROM json_each(?))"); args.push(JSON.stringify(ids));
+    }
+    if (query) { where.push("instr(fold(m.text), ?) > 0"); args.push(fold(query)); }
     return db.prepare(`SELECT ${NAMED} AS chat, m.at, m.mine, m.text, s.name AS who, m.sender FROM ${FROM} LEFT JOIN people s ON s.id = m.sender WHERE ${where.join(" AND ")} ORDER BY m.at DESC, m.id DESC LIMIT ?`)
       .all(...args, limit).reverse().map(r => ({ chat: r.chat, at: when(r.at), from: r.mine ? "the owner" : r.who ?? (r.sender.endsWith("@s.whatsapp.net") ? `+${digits(r.sender)}` : "Unknown"), text: r.text }));
   }
@@ -207,17 +258,17 @@ export function messages({ state, config = () => ({}) }) {
     const on = setting();
     if (!on?.except.size) return [];
     open();
-    return db.prepare(`SELECT mark(c.id) AS id, ${NAMED} AS chat, c.id LIKE '%@g.us' AS grp FROM chats c LEFT JOIN people p ON p.id = c.id`).all().filter(r => on.except.has(r.id)).map(r => ({ id: r.id, chat: r.chat, group: !!r.grp }));
+    return db.prepare(`SELECT c.id, ${NAMED} AS chat, c.id LIKE '%@g.us' AS grp FROM chats c LEFT JOIN people p ON p.id = c.id`).all().map(r => ({ ...r, id: leftBy(r.id, on) })).filter(r => r.id).map(r => ({ id: r.id, chat: r.chat, group: !!r.grp }));
   }
   /** What is kept of the discussions left aside goes. */
   function forget() {
     const on = setting();
     if (!on) return;
     open();
-    for (const mark of on.except) db.prepare("DELETE FROM messages WHERE mark(chat) = ?").run(mark);
+    for (const c of db.prepare("SELECT id FROM chats").all()) if (leftBy(c.id, on)) q.dropAll.run(c.id);
   }
-  /** The owner said no: nothing stays, even what was written while they said it. */
-  function obey() { if (!setting() && (db || (had.value?.on === false && existsSync(dir)))) erase(); }
+  /** Called now and then. The owner said no: nothing stays, even what was written while they said it. Else what is past its time goes. */
+  function obey() { if (setting()) { if (db && now() - purged > PURGE_S) purge(); } else if (db || (had.value?.on === false && existsSync(dir))) erase(); }
   return { listen, setting, status, chats, aside, read, erase, forget, obey, close };
 }
 
