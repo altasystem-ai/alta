@@ -25,6 +25,8 @@ export interface AgentDraftView {
   looked: { at: string; what: "agents" | "skills" | "public"; n: number; from?: string; words?: string }[];
   /** The agent did not answer at the opening. */
   silent?: boolean;
+  /** What the runtime said then. */
+  why?: string;
   error?: string; chart?: string;
   /** The app's own window can pick a folder. */
   canPick: boolean;

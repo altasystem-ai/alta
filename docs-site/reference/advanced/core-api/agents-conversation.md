@@ -16,16 +16,16 @@ The words of the conversation that makes an agent (docs/standards/alta-agent-dra
 
 ### `Listed` <Badge type="info" text="interface" />
 
-What exists on the machine, as the conversation is told it.
+What exists on the machine, however much: the conversation is told the few closest to the owner's words.
 
 ```ts
-interface Listed { agents: { id: string; title: string; summary: string }[]; skills: { id: string; summary: string }[] }
+interface Listed { agents: (Entry & { title: string })[]; skills: Entry[] }
 ```
 
 ### `ABOUT` <Badge type="info" text="const" />
 
 ```ts
-const ABOUT = (l: Listed): string => …
+const ABOUT = `Learn, one after the other, and only what is not known yet: 1. What the agent must do. Once it is said, compare it …
 ```
 
 ### `FORM` <Badge type="info" text="const" />
@@ -49,24 +49,47 @@ const THEN = "In one or two sentences, without repeating the draft, which the ow
 What opens the conversation: the purpose, what to learn, the draft.
 
 ```ts
-const openingContext = (a: { file: string; language?: string } & Listed): string => …
+const openingContext = (a: { file: string; language?: string }): string => …
+```
+
+### `KEPT_MAX` <Badge type="info" text="const" />
+
+The characters a draft may take in what the agent is given: its context has a limit, and a skill may be a long text.
+
+```ts
+const KEPT_MAX = 6000
+```
+
+### `isLong` <Badge type="info" text="const" />
+
+Is this draft too long to be given whole?
+
+```ts
+const isLong = (d: AgentDraft): boolean => …
 ```
 
 ### `keptText` <Badge type="info" text="const" />
 
-What is kept, in words the agent compares with what the owner asked for.
+What is kept, in words the agent compares with what the owner asked for. `whole`: the file a long one is read in.
 
 ```ts
-const keptText = (d: AgentDraft | null): string => …
+const keptText = (d: AgentDraft | null, whole: string): string => …
 ```
 
-### `draftReminder` <Badge type="info" text="const" />
-
-What the agent is given with each later text of the owner: what is kept, and what to do before it answers. A small model
-forgets by then what opened the conversation, so what matters is said again, with the agents until the first draft.
+### `skillLine` <Badge type="info" text="const" />
 
 ```ts
-const draftReminder = (a: { file: string; draft: AgentDraft | null; agents: Listed["agents"] }): string => …
+const skillLine = (s: Entry): string => …
+```
+
+### `draftReminder` <Badge type="info" text="function" />
+
+What the agent is given with each later text of the owner: what is kept, and what to do before it answers. A small model
+forgets by then what opened the conversation, so what matters is said again, with the agents until the first draft, and
+the skills closest to these words. Its length has a bound, whatever the catalog holds.
+
+```ts
+function draftReminder(a: { file: string; whole: string; draft: AgentDraft | null; said: string } & Listed): string
 ```
 
 ### `missingDraft` <Badge type="info" text="const" />

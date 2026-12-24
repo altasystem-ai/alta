@@ -32,6 +32,10 @@ In a first trial with a small model, the agent, asked for its opinion, proposed 
 is told those that exist, and the draft is refused when it names another one. When
 nothing fits, it says so and goes on.
 
+Telling it all of them did not last: on a machine with 76 agents and 579 skills, the first message was eight times over what
+a runtime takes, and the conversation never opened. Alta now compares the owner's words with its catalog itself and tells
+the closest, with each message.
+
 ## Who saves
 
 In a second trial, the agent forgot to run the command that saved its draft, or said it had. So it runs none: it writes a

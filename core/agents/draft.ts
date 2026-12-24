@@ -44,6 +44,8 @@ export interface AgentDraft {
 }
 
 export const LIMITS = { name: 40, role: 240, how: 8000, tasks: 12, title: 80, do: 1500, skills: 16, about: 300, text: 40_000, subject: 120, purpose: 300 } as const;
+/** Ends a text that was shortened to fit what the agent is given: a draft that holds it lost words. */
+export const CUT = "[cut here]";
 const KEYS = ["name", "emoji", "role", "from", "how", "tasks", "skills", "without", "search", "can", "deliver"];
 const AT = /^([01]\d|2[0-3]):[0-5]\d$/;
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
@@ -75,6 +77,7 @@ export function draftProblems(d: unknown, known: Known): string[] {
     else if (!lines && /[\r\n]/.test(v)) out.push(`${at}: one line`);
     // A mark would be filled in when the agent is written; the owner's words hold none.
     else if (/\{\{/.test(v)) out.push(`${at}: no {{ }}`);
+    else if (v.includes(CUT)) out.push(`${at}: a text that was cut; read the whole draft in the file that was named, and write all of it`);
   };
   const keys = (o: Record<string, unknown>, allowed: string[], at: string) => { for (const k of Object.keys(o)) if (!allowed.includes(k)) out.push(`${at}${k}: not a field (${allowed.join(", ")})`); };
   const list = (v: unknown, at: string, max: number): unknown[] => {
