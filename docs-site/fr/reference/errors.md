@@ -1013,7 +1013,7 @@ An agent allows a knowledge tool and the chart declares no `knowledge`, `knowled
 
 An automation has a bad key, schedule or message, or names an agent the chart does not have.
 
-**Réparer :** Write `{ key, title, agent, schedule, message: "automations/<key>.message.md", spends }`.
+**Réparer :** Write `{ key, title, agent, schedule, message: "automations/<key>.message.md", spends }`, the message 16000 characters at most.
 
 ### `chart.automation-enabled` {#chart-automation-enabled}
 

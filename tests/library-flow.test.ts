@@ -76,6 +76,17 @@ const PERSON = [
   { id: "elsewhere-talk", form: "video", url: "https://example.org/watch", title: "A talk behind a subscription", author: "Yang" },
 ];
 
+describe("the names learn-topic gives", () => {
+  it("two different titles never get the same name, whatever their alphabet or their length", async () => {
+    const { slugOf } = await import(join(FLOW, "scripts/lib.mjs"));
+    expect(slugOf("Méditation, by Joe Dispenza")).toBe("meditation-by-joe-dispenza");
+    const titles = ["中医", "气功", "Йога", "Йога 2", "100M Offers", "200M Offers", "The complete guide to breathing well, part one", "The complete guide to breathing well, part two", "Yoga", "Yoga 瑜伽"];
+    const names = titles.map(t => slugOf(t));
+    expect(new Set(names).size).toBe(titles.length);
+    for (const n of names) { expect(n).toMatch(/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/); expect(n.length).toBeLessThanOrEqual(32); }
+  });
+});
+
 describe("learn-topic on the local engine, with fake agents and a fake alta-library", () => {
   const home = mkdtempSync(join(tmpdir(), "alta-library-flow-"));
   const before = { HOME: process.env.HOME, ALTA_USER_HOME: process.env.ALTA_USER_HOME, ALTA_FLOWS_HOME: process.env.ALTA_FLOWS_HOME };
@@ -260,6 +271,23 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     expect(now.steps["acquire@own-breath"].note).toBe("1 chapters, 5 words");
     expect(readFileSync(engine.file(run.id, "work/source@own-breath/chapters/01.txt"), "utf8")).toBe("Breathe low and slow.\n");
     expect(readdirSync(own).sort()).toEqual(["breath-link.txt", "health", "old.mobi", "taxes.pdf"]);
+    expect(now.state).toBe("done");
+  });
+
+  it("every file sent is read or named with the reason, even when two names look the same", async () => {
+    const at = (dir: string, name: string, body: string) => { mkdirSync(join(home, dir), { recursive: true }); writeFileSync(join(home, dir, name), body); return join(home, dir, name); };
+    const long = "The complete guide to breathing well, ";
+    const copies = [at("sent", "中医.txt", "One.\n"), at("sent", "气功.txt", "Two.\n"), at("sent", `${long}part one.txt`, "Three.\n"), at("sent", `${long}part two.txt`, "Four.\n"),
+      at("sent", "notes.txt", "Five.\n"), at("sent2", "notes.txt", "Six.\n"), at("sent", "中医.epub", "The same book")];
+    const run = engine.start({ folder: FLOW, inputs: { topic: "中医", copies, sources: ["articles"], unasked: "yes" }, id: "20261224-names" });
+    await engine.idle(run.id);
+    const now = engine.get(run.id);
+    expect(now.error).toBeUndefined();
+    const offered = JSON.parse(readFileSync(engine.file(run.id, "work/offered/sources.json"), "utf8"));
+    const sent = offered.sources.filter((s: any) => s.copy);
+    const read = sent.map((s: any) => readFileSync(engine.file(run.id, `work/source@${s.id}/chapters/01.txt`), "utf8").trim());
+    expect(read.sort()).toEqual(["Five.", "Four.", "One.", "Six.", "Three.", "Two."]);
+    expect(offered.left.filter((l: any) => l.copy).map((l: any) => [l.copy, l.why])).toEqual([["中医.epub", "the same book in another format"]]);
     expect(now.state).toBe("done");
   });
 

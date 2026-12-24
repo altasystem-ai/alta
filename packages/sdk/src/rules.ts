@@ -230,7 +230,7 @@ export const RULES: RuleInfo[] = [
     ["chart.knowledge-kind", "A chart of a kind that has no agents (content, runtime), or one installed once per machine rather than per space, declares `knowledge`.", "Take `knowledge` away, or make the chart one installed per space (an agent or a team chart)."],
     ["chart.knowledge-tool", "An agent allows a knowledge tool and the chart declares no `knowledge`, `knowledge.propose` and the chart declares no block, or `knowledge.write` and it declares no kind.", "Declare the blocks or kinds, or take the tool away; name `knowledge.read`, never the server."],
     ["chart.knowledge-unused", "(warning) `knowledge` is declared and no agent allows a knowledge tool.", "Allow `knowledge.read` to the agents that use it."],
-    ["chart.automation", "An automation has a bad key, schedule or message, or names an agent the chart does not have.", "Write `{ key, title, agent, schedule, message: \"automations/<key>.message.md\", spends }`."],
+    ["chart.automation", "An automation has a bad key, schedule or message, or names an agent the chart does not have.", "Write `{ key, title, agent, schedule, message: \"automations/<key>.message.md\", spends }`, the message 16000 characters at most."],
     ["chart.automation-enabled", "An automation asks to be created on.", "Remove `enabled`; a part that runs `automation.enable` turns it on, with a plan card."],
     ["chart.trigger-alta", "A runtime's trigger file (`x-<runtime>.trigger`) outside Alta's own charts.", "Use a `cron`, `daily` or `every` schedule."],
     ["service.owner", "A service, label or port is owned twice, or `uses` names a service nothing owns.", "One chart owns a service; another writes `\"uses\": [\"service:<id>\"]`."],
