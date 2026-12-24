@@ -24,12 +24,13 @@ class Page(unittest.TestCase):
         import urllib.request
         class Answer:
             headers = {"Content-Type": "text/html; charset=utf-8"}
-            def read(self, n): return body.encode()
+            def __init__(self, url=""): self.url = url
+            def read(self, n): return (body(self.url) if callable(body) else body).encode()
             def __enter__(self): return self
             def __exit__(self, *a): pass
-        with mock.patch.object(urllib.request.OpenerDirector, "open", lambda *a, **k: Answer()), \
+        with mock.patch.object(urllib.request.OpenerDirector, "open", lambda self, r, *a, **k: Answer(r.full_url)), \
                 mock.patch("socket.getaddrinfo", lambda *a, **k: [(0, 0, 0, "", ("93.184.216.34", 443))]):
-            return run(self.env, "page", "https://example.org/tests", "--slug", "tests", *more)
+            return run(self.env, "page", "https://example.org/guide/tests", "--slug", "tests", *more)
 
     def text(self, name):
         with open(os.path.join(self.lib, "books/tests/chapters", name), encoding="utf-8") as f:
@@ -48,7 +49,7 @@ class Page(unittest.TestCase):
         self.assertIn("| 2 | End | End | 02.txt |", self.text("INDEX.md"))
         self.assertIn("| 1 | On / tests |", self.text("INDEX.md"))
         with open(os.path.join(self.lib, "_sources/tests/source.json"), encoding="utf-8") as f:
-            self.assertEqual(json.load(f)["origin"], "https://example.org/tests")
+            self.assertEqual(json.load(f)["origin"], "https://example.org/guide/tests")
 
     def test_what_cannot_be_read_is_said_and_leaves_nothing(self):
         paid = PAGE.replace("</head>", '<script type="application/ld+json">{"isAccessibleForFree": false}</script></head>')
@@ -56,6 +57,21 @@ class Page(unittest.TestCase):
             code, out = self.keep(body)
             self.assertEqual(code, 2, out); self.assertIn(why, out)
             self.assertFalse(os.path.exists(os.path.join(self.lib, "books/tests")))
+
+    def test_a_contents_page_leads_to_its_parts(self):
+        part = lambda n: f"<article><h1>Guide</h1><h1>Part {n}</h1><p>{WORDS}</p></article>"
+        index = '<h1>Guide</h1><a href="one.html#a">1</a><a href="one.html">1</a><a href="two.html">2</a><a href="/other">x</a><a href="https://else.org/guide/z">z</a>'
+        code, out = self.keep(lambda url: index if url.endswith("/tests") else part(url[-8:-5]))
+        self.assertEqual(code, 0, out)
+        self.assertIn("| 2 | Part one | Part one | 02.txt |", self.text("INDEX.md")); self.assertIn("| 3 | Part two |", self.text("INDEX.md"))
+        self.assertTrue(self.text("03.txt").startswith("Guide\n\nPart two"))
+        with open(os.path.join(self.lib, "_sources/tests/source.json"), encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["parts"], ["https://example.org/guide/one.html", "https://example.org/guide/two.html"])
+
+    def test_the_contents_of_a_whole_site_are_not_followed(self):
+        links = "".join(f'<a href="p{n}.html">{n}</a>' for n in range(11))
+        code, out = self.keep(links)
+        self.assertEqual(code, 2, out); self.assertIn("almost no text", out)
 
     def test_an_address_of_the_local_network_is_not_opened(self):
         self.assertEqual(run(self.env, "page", "http://example.org/", "--slug", "x")[0], 1)

@@ -24,7 +24,8 @@ Which books:
   many sources as `count` says, not counting those already noted:
   - their own books on the subject, each as a book, whether or not a copy can be found;
   - articles: pages that hold their own words in full, on their own site, or an interview whose transcript is published
-    by the show or the paper that made it. Open each page before listing it: a page that only presents a recording, or
+    by the show or the paper that made it. Open each page before listing it, and give the
+    address of the page that holds the text, not of a contents page: a page that only presents a recording, or
     that copies a work without its author's agreement, is not one;
   - podcasts and videos, when `sources` has them: their own channel or show first, then long interviews on known shows.
     A video is on YouTube, at its own

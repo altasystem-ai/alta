@@ -16,16 +16,18 @@ const chapters = join(root, "books", book.id, "chapters");
 const have = () => existsSync(join(chapters, "INDEX.md"));
 
 // The words of a web page are kept as they are (alta-library page). When the site does not give them to a program, the
-// page is known by what the step `survey`, which has the web, wrote of it.
+// page is known by what the step `survey`, which has the web, wrote of it, and source.json says why.
+let refused = "";
 if (book.form === "article" && !have()) {
   const args = ["page", book.url, "--slug", book.id, "--title", String(book.title)];
   if (book.author) args.push("--author", String(book.author));
   const r = library(...args);
   if (r.code === 127) fail(r.out);
+  refused = r.out.split("\n").find(l => l.startsWith("REASON "))?.slice(7) ?? "the page could not be kept";
 }
 if (book.form === "article" && !have()) {
-  writeJson(join(out, "source.json"), { id: book.id, title: book.title, author: book.author ?? "", state: "page", url: book.url, by: book.by });
-  done(`a page of ${new URL(book.url).hostname}`);
+  writeJson(join(out, "source.json"), { id: book.id, title: book.title, author: book.author ?? "", state: "page", reason: refused, url: book.url, by: book.by });
+  done(`a page of ${new URL(book.url).hostname}, by summary: ${refused}`);
   process.exit(0);
 }
 let state = "text", reason = "", lines = [];

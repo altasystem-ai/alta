@@ -239,7 +239,7 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     now = engine.get(run.id);
     expect(now.state).toBe("done");
     expect(now.lists.list.map((i: any) => i.id)).toEqual(["yang-on-the-breath", "yang-long-talk", "yang-private-talk", "study-of-the-breath"]);
-    expect(now.steps["acquire@yang-on-the-breath"].note).toBe("a page of example.org");
+    expect(now.steps["acquire@yang-on-the-breath"].note).toBe("a page of example.org, by summary: the site answered 403");
     expect(now.steps["acquire@yang-private-talk"].note).toBe("no text: the page asks for an account");
     expect(now.steps["read@study-of-the-breath"].state).toBe("failed");
     const topic = JSON.parse(readFileSync(join(lib, "topics/qigong-by-yang/topic.json"), "utf8"));
