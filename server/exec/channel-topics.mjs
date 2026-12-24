@@ -12,8 +12,8 @@ import { routed } from "../runtimes/route.mjs";
 import { boundRuntime, call } from "../runtimes/index.mjs";
 import { agentDirectory } from "../lib/agent-directory.mjs";
 import { groupOn, keepGroup, whoOn } from "../lib/paired.mjs";
-import { renderValues } from "../lib/render-values.mjs";
 import { roomsAfter } from "./channel-rooms.mjs";
+import { renderValues } from "../lib/render-values.mjs";
 
 /** The names of the agents Alta knows, by runtime name, in the owner's language. */
 let names = {};

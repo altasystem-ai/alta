@@ -28,6 +28,10 @@ apart. The token alone gives a program what it needs to do most of it.
    paired: the server adds it, a step that gives it is refused.
 4. **`channel.connect` of Discord** turns on the Message Content intent and lets the owner of the application in. No
    code is asked. An application a team owns names no person: the pairing code stays.
+5. **Slack too.** `channel.connect` takes `owner`, the one person who talks with the agents: Slack's tokens do not say who
+   made the app, so the check of the bot token (`POST /api/runs/secrets/check`) lists the persons of the workspace
+   (`people`) and the page asks for one. `channel.rooms` then makes one private channel per agent in that workspace;
+   `server` is Discord's alone. A provider whose person is chosen this way has no pairing sign-in.
 
 ## Compatibility
 
@@ -35,7 +39,8 @@ Additive: no file valid before is refused. A runtime whose adapter cannot make c
 
 ## Security and privacy
 
-The channels are private to the person paired and the bot, and nobody else gets an answer. The token stays on the
+The channels are private to the person known on the service and the bot, and nobody else gets an answer. A person written in
+`owner` is an id of the workspace, checked with the service before anything is stored, and never sent back to the page. The token stays on the
 machine: the runtime's secret store, and the login keychain for the later steps. An undo puts the routes back and leaves
 the channels in the service, with their messages.
 

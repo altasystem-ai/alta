@@ -1,4 +1,4 @@
-// The steps of a channel that has none of its own (./own-steps): how to make the bot, the app or the link in the
+// The steps of a channel that has none of its own (./own-steps): how to make the bot or the link in the
 // service, then the channel's own card, then, for one that pairs, the code the bot answered with.
 import { useEffect, useState } from "react";
 import { connectedNow, ConnectCard, PAIR } from "./ConnectCard";
@@ -81,7 +81,7 @@ export function ChannelSteps({ channel: id, client, lang, again, onDone }: OwnSt
   );
 }
 
-/** One thing to do in the service: a sentence, why, and for the first one the link and the block to copy. */
+/** One thing to do in the service: a sentence, why, and for the first one the link. */
 export function HowStep({ channel, lang, step: s }: { channel: string; lang: OwnStepsProps["lang"]; step: string }) {
   const ch = CHANNEL_PAGES[channel];
   const w = (k: string) => t(lang, `${ch.words}.${k}` as Key);
@@ -90,12 +90,6 @@ export function HowStep({ channel, lang, step: s }: { channel: string; lang: Own
       <p className="channels-howto-do">{w(`how.${s}`)}</p>
       <p className="spaces-hint">{w(`how.${s}.more`)}</p>
       {s === "s1" && ch.link && <a className="link" href={ch.link} target="_blank" rel="noreferrer">{w("how.s1.link")}</a>}
-      {s === "s1" && ch.copy && (
-        <details className="channels-copy">
-          <summary>{w("manifest")}</summary>
-          <pre tabIndex={0}>{ch.copy}</pre>
-        </details>
-      )}
     </li>
   );
 }
