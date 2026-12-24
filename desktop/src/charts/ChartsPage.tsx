@@ -128,7 +128,7 @@ function Catalog({ session, lang, source, agent, example, tab }: P & { tab?: Cha
   );
 }
 
-type SetupEl = HTMLElement & { onboarding?: unknown; shipped?: readonly string[]; adding?: boolean; channelSteps?: ChannelSteps; begin(): void; journey?: { get(): { game?: { caps?: Record<string, boolean> } } } };
+type SetupEl = HTMLElement & { onboarding?: unknown; shipped?: readonly string[]; adding?: boolean; talks?: string; channelSteps?: ChannelSteps; begin(): void; journey?: { get(): { game?: { caps?: Record<string, boolean> } } } };
 type PreviewEl = HTMLElement & { chart?: ListedChart; source?: SystemSource; catalog?: readonly ListedChart[] };
 
 /** Adds a chart: its questions, one agreement (the Add button), then its install, the charts it requires first. */
@@ -213,6 +213,8 @@ export function ChartAdd({ session, lang, source, agent, chart, into }: P & { ch
       (s as unknown as { strings: unknown }).strings = addWords(into?.title ?? agent);
       s.shipped = ids;
       s.adding = true;
+      // Personalised: the conversation that follows is said before the agreement.
+      if (c.personalized) s.talks = into?.title ?? agent ?? "";
       // A channel is connected with the steps of its own page.
       s.channelSteps = mountChannelSteps;
       s.onboarding = guide;
@@ -224,7 +226,7 @@ export function ChartAdd({ session, lang, source, agent, chart, into }: P & { ch
     })().catch(() => { if (!gone) setMissing(true); });
     return () => { gone = true; el?.remove(); };
   }, [session, source, chart, into]);
-  useEffect(() => { const s = shown.current[0] as unknown as { strings?: unknown } | undefined; if (s) { s.strings = addWords(into?.title ?? agent); shown.current[0].setAttribute("lang", lang); } }, [agent, lang, into]);
+  useEffect(() => { const s = shown.current[0] as SetupEl | undefined; if (s) { (s as unknown as { strings: unknown }).strings = addWords(into?.title ?? agent); if (s.talks !== undefined) s.talks = into?.title ?? agent ?? ""; shown.current[0].setAttribute("lang", lang); } }, [agent, lang, into]);
   const name = row ? textOf(row.title as never, lang) : chart;
   const close = into?.close ?? "#charts";
   return (
