@@ -127,6 +127,9 @@ export interface FlowStep {
   each?: string;
   /** The step exists only when this input was given, or only when it was left out. */
   when?: { input: string; is: "given" | "absent" };
+  /** A join (no `each`, after steps that run per item): an item whose steps failed for good is left out, and the step
+   *  goes on with the others; at least one is needed. Without it, one item that fails holds the join back. */
+  partial?: true;
   /** Names of what the step reads: inputs, or what an earlier step writes. */
   reads?: string[];
   /** Names of what the step writes; each name is written by one step only. */
@@ -248,7 +251,7 @@ export const MAX_BATCH_WAIT_MS = 60_000;
 /** The most events a flow may start on. */
 export const MAX_TRIGGERS = 8;
 const INPUT_KEYS = new Set(["$comment", "kind", "label", "hint", "required", "accept", "choices"]);
-const STEP_KEYS = new Set(["$comment", "id", "title", "by", "agent", "run", "service", "retry", "ask", "items", "pick", "agreeable", "to", "emits", "brief", "after", "each", "when", "reads", "writes", "verdict", "needs", "tools", "spends", "timeout", "requires", "phone"]);
+const STEP_KEYS = new Set(["$comment", "id", "title", "by", "agent", "run", "service", "retry", "ask", "items", "pick", "agreeable", "to", "emits", "brief", "after", "each", "when", "partial", "reads", "writes", "verdict", "needs", "tools", "spends", "timeout", "requires", "phone"]);
 /** The most items a pick proposes (its `items.json`), and so the bounds of `pick.min` and `pick.max`. */
 export const MAX_PICK = 50;
 
@@ -672,6 +675,8 @@ export function checkFlow(f: unknown, env: FlowEnv = {}): string[] {
       else if (lw.each) p.push(`${at}: each names the list ${s.each}, written once per ${lw.each}: a list is written once (flow.each)`);
       else if (lw.by === "human") p.push(`${at}: each names the list ${s.each}, written by a person: a list is written by an agent or a script (flow.each)`);
     }
+    if (s.partial !== undefined && (s.partial !== true || s.each !== undefined || !(strings(s.after) && s.after.some(a => steps.find(x => x.id === a)?.each !== undefined))))
+      p.push(`${at}: partial is true, on a step with no each that comes right after a step that has one (flow.partial)`);
     if (s.when !== undefined) {
       if (!s.when || !inputIds.has(s.when.input) || !["given", "absent"].includes(s.when.is)) p.push(`${at}: when is { input: <input id>, is: given | absent } (flow.when)`);
       else if (inputs![s.when.input].required !== false) p.push(`${at}: when names an input that is required, so always given (flow.when)`);

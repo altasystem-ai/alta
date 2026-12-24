@@ -1,12 +1,12 @@
 ---
-title: Donner à un agent un skill appris dans les livres
+title: Donner à un agent un skill appris dans les livres ou d'une personne
 type: guide
-description: "Lancer le flow learn-topic du module library : d'un sujet à ses livres de référence, une fiche de lecture vérifiée par livre, et un skill à donner à un agent."
+description: "Lancer le flow learn-topic du module library : d'un sujet ou d'une personne à ses sources, une fiche de lecture vérifiée par source, et un skill à donner à un agent."
 ---
 
-# Donner à un agent un skill appris dans les livres
+# Donner à un agent un skill appris dans les livres ou d'une personne
 
-À la fin de cette page, la machine garde un skill sur un sujet, écrit à partir des livres de ce sujet avec une fiche de lecture vérifiée par livre, et un agent le reçoit.
+À la fin de cette page, la machine garde un skill sur un sujet, ou sur ce qu'une personne enseigne, écrit à partir de ses sources avec une fiche de lecture vérifiée par source, et un agent le reçoit.
 
 Un agent qui répond sur un sujet a besoin de plus qu'un prompt : il lui faut ce que disent les livres du sujet, avec le livre dont vient chaque point. Le module **library** fait ce travail comme un flow, `learn-topic` : un sujet entre, un skill sort, et les fiches de lecture sur lesquelles il repose restent dans une bibliothèque sur la machine.
 
@@ -28,22 +28,42 @@ alta flow start learn-topic topic="Qigong" count=n3 --title "Qigong"
 alta flow status <run>
 ```
 
-`alta flow start` affiche l'id du run, à écrire à la place de `<run>`. `count=n3` lit trois livres, assez pour voir le résultat : la section suivante dit ce que coûte un run. `alta flow status` montre le run étape par étape, et la page **Flows** d'Alta OS montre le même run.
+`alta flow start` affiche l'id du run, à écrire à la place de `<run>`. `count=n3` lit trois livres, assez pour voir le résultat : la section suivante dit ce que coûte un run. Le run attend ensuite avec la liste de ce qu'il a trouvé : `alta flow answer <run> choose --pick <id>,<id>` garde les sources à lire, et `unasked=yes` au lancement les lit toutes. `alta flow status` montre le run étape par étape, et la page **Flows** d'Alta OS montre le même run.
 
 </Step>
 
 <Step title="Choisir les livres" id="books">
 
-Trois autres entrées décident de ce qui est lu :
+Quatre autres entrées décident de ce qui est lu :
 
 - `books` : un titre et son auteur par ligne. Donnée, seuls ces livres sont lus. Absente, les livres de référence sont choisis : `count=n3`, `n5`, `n10` ou `n20` (20 par défaut).
 - `copies` : des fichiers déjà possédés (`.epub`, `.pdf`, `.txt`). Ils sont lus à la place d'une recherche.
+- `folder` : un dossier de livres sur le Mac, par son chemin complet. Les livres liés au sujet sont proposés dans la liste ; ils sont lus là où ils sont, et rien n'est déplacé ni modifié dans le dossier.
 - `lens` : comment les livres sont lus et pour qui, en quelques mots.
 
 ```sh [Terminal]
 alta flow start learn-topic topic="Qigong" \
   books="The Root of Chinese Qigong, Yang Jwing-Ming" copies=~/Books/root-of-qigong.epub
 ```
+
+</Step>
+
+<Step title="Ou apprendre d'une personne" id="person">
+
+`person` prend un nom. Les sources sont alors les œuvres et les entretiens de cette personne, et ce que d'autres ont établi à leur sujet.
+
+```sh [Terminal]
+alta flow start learn-topic topic="Meditation by Joe Dispenza" person="Joe Dispenza" \
+  sources=articles,videos count=n5
+```
+
+`sources` dit quels types utiliser : `articles`, `books`, `podcasts`, `videos`. Le choix est gardé pour les runs suivants ; tant qu'aucun n'est fait, les vidéos sont laissées de côté. Une vidéo ou un podcast est transcrit sur le Mac avec le module **local-transcription**, puis son son est effacé. Le premier installe yt-dlp dans un dossier à part.
+
+::: warning
+Les conditions de YouTube n'autorisent pas le téléchargement d'une vidéo sans permission. Choisir `videos` est une décision de la personne qui lance le flow. Seules des pages publiques sont lues, sans compte.
+:::
+
+Le skill présente l'enseignement d'une personne avec la source de chaque point. Il ne parle jamais en son nom, et il sépare ce qu'elle affirme de ce qui est établi.
 
 </Step>
 
@@ -91,21 +111,25 @@ La carte de plan dit quelle révision va dans le dossier de quel agent, et rien 
 |---|---|---|
 | Lire ce que la bibliothèque contient | un script | les livres déjà fichés sur le sujet, et le skill tel qu'il est |
 | Ranger les fichiers dans la bibliothèque | un script | les fichiers de `copies`, dans `inbox/` |
-| Choisir les livres | l'agent `librarian` | la liste : 20 livres de référence, ou exactement les livres nommés |
-| Trouver le livre (une fois par livre) | un script | le texte découpé en chapitres, ou « aucun exemplaire lisible » |
-| Réunir ce qui est public sur le livre (une fois par livre) | `librarian`, avec le web | une page de sources |
-| Écrire la fiche de lecture (une fois par livre) | l'agent `library-reader`, sans web ni commande | la fiche, en trois profondeurs |
-| Vérifier la fiche contre le livre (une fois par livre) | l'agent `library-reviewer`, en lecture seule | oui, ou non avec ce qu'il faut changer : la fiche est réécrite |
+| Choisir les sources | l'agent `librarian` | ce qui a été trouvé : 20 sources, ou exactement les livres nommés |
+| Vérifier la liste | un script | les sources des types choisis, à une adresse publique |
+| Garder les sources à lire | une personne | la liste |
+| Trouver la source (une fois par source) | un script | le texte découpé en chapitres, une transcription, ou « aucun exemplaire lisible » |
+| Réunir ce qui est public sur la source (une fois par source) | `librarian`, avec le web | une page de sources |
+| Écrire la fiche de lecture (une fois par source) | l'agent `library-reader`, sans web ni commande | la fiche, en trois profondeurs |
+| Vérifier la fiche contre sa source (une fois par source) | l'agent `library-reviewer`, en lecture seule | oui, ou non avec ce qu'il faut changer : la fiche est réécrite |
 | Croiser les fiches | `librarian` | ce sur quoi les livres s'accordent, où ils divergent, un parcours |
 | Écrire le skill, puis le vérifier | `librarian`, puis `library-reviewer` | `SKILL.md`, une référence par livre, dix questions de test |
 | Le garder dans la bibliothèque | un script | les fiches à côté de leurs livres, la liste des livres du sujet |
 | Garder le skill | la machine, à la fin du run | le skill comme nouvelle révision dans les skills de la machine |
 
-Les étapes « une fois par livre » tournent sur une liste que le flow a écrite lui-même : l'étape qui choisit les livres laisse `items.json`, et les étapes suivantes ont `"each": "list"` ([une liste écrite par une étape](/fr/charts/guides/flow-from-claude-agents)).
+Les étapes « une fois par source » tournent en même temps, quatre appels au modèle à la fois au plus. Une source qui échoue est laissée de côté : les autres continuent, et le run dit laquelle et pourquoi.
+
+Elles tournent sur une liste que le flow a écrite lui-même : l'étape d'avant laisse `items.json`, et les étapes suivantes ont `"each": "list"` ([une liste écrite par une étape](/fr/charts/guides/flow-from-claude-agents)).
 
 ## Ce que ça coûte
 
-Environ trois appels modèle par livre (ce qui est public sur lui, la fiche, sa vérification), plus quatre pour la liste, la carte, le skill et sa vérification : environ soixante-cinq appels pour vingt livres. Un livre dont le texte est là est lu en entier par le lecteur, donc un long livre est un long appel.
+Environ trois appels modèle par source (ce qui est public sur elle, la fiche, sa vérification), plus quatre pour la liste, la carte, le skill et sa vérification : environ soixante-cinq appels pour vingt sources. Un livre dont le texte est là est lu en entier par le lecteur, donc un long livre est un long appel.
 
 ## Un livre qui ne peut pas être lu
 

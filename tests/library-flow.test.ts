@@ -2,7 +2,7 @@
 // the library. Run on the local engine in a temporary home, with fake agents (no model is called) and a fake
 // `alta-library` (no book is fetched): the list a step writes, one note per book, the loop back of a review, a book
 // with no text, the skill's revisions.
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -32,6 +32,19 @@ case "$1" in
     else
       echo "NEEDS_PURCHASE store:$slug | $slug | 12 EUR"; echo "FAIL no downloadable copy"; exit 2
     fi ;;
+  extract)
+    slug=$4; mkdir -p "$root/books/$slug/chapters"
+    cp "$2" "$root/books/$slug/chapters/01.txt"
+    printf '# owned: chapters\\n\\nchapters: 1 · words: 5\\n' > "$root/books/$slug/chapters/INDEX.md"
+    echo "OK $slug 1 chapters 5 words"; echo END ;;
+  listen)
+    slug=$4
+    case "$2" in *private*) echo "REASON the page asks for an account"; echo END; exit 2 ;; esac
+    mkdir -p "$root/books/$slug/chapters" "$root/_sources/$slug"
+    echo "[0:00:00] Breathe slowly." > "$root/books/$slug/chapters/01.txt"
+    printf '# talk: transcript\n\nchapters: 1 · words: 2\n' > "$root/books/$slug/chapters/INDEX.md"
+    echo '{"channel":"listen"}' > "$root/_sources/$slug/source.json"
+    echo "OK $slug | 1 parts | 2 words"; echo END ;;
   *) echo "FAIL unknown command $1"; exit 1 ;;
 esac
 `;
@@ -51,6 +64,17 @@ describe("the module library", () => {
   });
 });
 
+// What the agent finds on a person: a book on sale only, an article, a video, one it cannot read, and what the flow refuses.
+const PERSON = [
+  { id: "yang-root-of-qigong", title: "The Root of Qigong", author: "Yang" },
+  { id: "yang-on-the-breath", form: "article", url: "https://example.org/breath", title: "On the breath", author: "Yang", by: "person" },
+  { id: "yang-long-talk", form: "video", url: "https://www.youtube.com/watch?v=talk", title: "The long talk", author: "Yang", by: "person" },
+  { id: "yang-private-talk", form: "video", url: "https://www.youtube.com/watch?v=private", title: "A private talk", author: "Yang", by: "person" },
+  { id: "study-of-the-breath", form: "article", url: "https://example.org/study", title: "A study", author: "Wu", by: "others" },
+  { id: "a-show", form: "podcast", url: "https://example.org/show", title: "A show", author: "Yang" },
+  { id: "inside", form: "article", url: "http://127.0.0.1/admin", title: "Not public" },
+];
+
 describe("learn-topic on the local engine, with fake agents and a fake alta-library", () => {
   const home = mkdtempSync(join(tmpdir(), "alta-library-flow-"));
   const before = { HOME: process.env.HOME, ALTA_USER_HOME: process.env.ALTA_USER_HOME, ALTA_FLOWS_HOME: process.env.ALTA_FLOWS_HOME };
@@ -59,6 +83,7 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
   let engine: any;
   const asked: string[] = [];
   let reviews = 0;
+  let broken = "";   // a source whose reading fails for good
 
   // What each step's agent would write, with no model: the files its brief asks for.
   const agent = async (id: string, text: string, ctx: any) => {
@@ -70,14 +95,16 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
       const named = /- books: ([^\n]+)/.exec(text)?.[1] ?? "";
       const items = named.includes("Third") ? [{ id: "wu-third-book", title: "Third Book", author: "Wu" }]
         : [{ id: "lao-standing-like-a-tree", title: "Standing Like a Tree", author: "Lao" }, { id: "yang-root-of-qigong", title: "The Root of Qigong", author: "Yang" }];
-      put("list", "items.json", JSON.stringify({ items: items.filter(i => !known.books.some((b: any) => b.id === i.id)) }));
-      put("list", "list.md", "the list");
+      const person = /- person: ([^\n]+)/.exec(text)?.[1];
+      put("found", "sources.json", JSON.stringify({ items: known.folder.length ? known.folder.filter((f: string) => /breath/.test(f)).map((f: string) => ({ id: "own-breath", title: "On breath", copy: f })).concat({ id: "elsewhere", title: "Elsewhere", copy: "../secret.txt" }) : person ? PERSON : items.filter(i => !known.books.some((b: any) => b.id === i.id)) }));
+      put("found", "list.md", "the list");
       return { ok: true, reply: '{"note":"books"}' };
     }
     if (step === "survey") { put("survey", "survey.md", `# ${item}\n\n## Sources\n- https://example.org/${item}`); return { ok: true, reply: '{"note":"1 sources"}' }; }
     if (step === "read") {
       const source = JSON.parse(readFileSync(join(reads.source, "source.json"), "utf8"));
-      const basis = source.state === "text" ? "text" : "public";
+      const basis = source.state === "text" ? "text" : source.state === "page" ? "page" : "public";
+      if (item === broken) return { ok: true, reply: '{"refused":"this page is not about the subject"}' };
       const from = basis === "text" ? readFileSync(join(reads.source, "chapters/01.txt"), "utf8").trim() : "from the survey";
       put("notes", "note.md", `---\nbook: ${item}\nbasis: ${basis}\n---\n# ${item}\n\n## Essentials\n${from} (round ${round})\n`);
       return { ok: true, reply: `{"note":"basis ${basis}"}` };
@@ -90,8 +117,8 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     if (step === "build") {
       const known = JSON.parse(readFileSync(join(reads.known, "known.json"), "utf8"));
       const books = [...known.books.map((b: any) => b.id), ...Object.keys(reads.notes)];
-      put("skill", "SKILL.md", `---\nname: qigong\ndescription: Answer questions on qigong from the books read.\n---\n\n# Qigong\n\nFrom ${books.join(", ")}.\n`);
-      put("skill", "skill.json", JSON.stringify({ name: "qigong", topic: "Qigong", books: books.map(id => ({ id })) }));
+      put("skill", "SKILL.md", `---\nname: ${known.slug}\ndescription: Answer questions on qigong from the books read.\n---\n\n# Qigong\n\nFrom ${books.join(", ")}.\n`);
+      put("skill", "skill.json", JSON.stringify({ name: known.slug, topic: known.topic, books: books.map(id => ({ id })) }));
       for (const b of books) put("skill", `references/${b}.md`, `# ${b}`);
       return { ok: true, reply: '{"note":"skill"}' };
     }
@@ -117,7 +144,7 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
   afterAll(() => { for (const [k, v] of Object.entries(before)) if (v === undefined) delete process.env[k]; else process.env[k] = v; });
 
   it("a subject: two books chosen, one with its text and one without, a note sent back once, the skill at revision 1", async () => {
-    const run = engine.start({ folder: FLOW, inputs: { topic: "Qigong" }, id: "20261214-qigong" });
+    const run = engine.start({ folder: FLOW, inputs: { topic: "Qigong", unasked: "yes" }, id: "20261214-qigong" });
     await engine.idle(run.id);
     const now = engine.get(run.id);
     expect(now.error).toBeUndefined();
@@ -148,7 +175,7 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
   it("the same subject again, with a book the owner names and its file: the notes are kept, the skill is at revision 2", async () => {
     const copy = join(home, "My Third Book.txt");
     writeFileSync(copy, "A third book, short.\n");
-    const run = engine.start({ folder: FLOW, inputs: { topic: "Qigong", books: "Third Book, Wu", copies: [copy] }, id: "20261214-qigong2" });
+    const run = engine.start({ folder: FLOW, inputs: { topic: "Qigong", books: "Third Book, Wu", copies: [copy], unasked: "yes" }, id: "20261214-qigong2" });
     await engine.idle(run.id);
     const now = engine.get(run.id);
     expect(now.error).toBeUndefined();
@@ -165,6 +192,75 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     expect(JSON.parse(readFileSync(join(skills, "qigong/skill.json"), "utf8"))).toMatchObject({ current: 2, revisions: [{ n: 1 }, { n: 2 }] });
   });
 
+  it("a person: the kinds chosen, the list shown first, one source left out, one that fails, and the skill all the same", async () => {
+    broken = "study-of-the-breath";
+    const run = engine.start({ folder: FLOW, inputs: { topic: "Qigong by Yang", person: "Yang", sources: ["articles", "books", "videos"] }, id: "20261224-person" });
+    await engine.idle(run.id);
+    let now = engine.get(run.id);
+    expect(now.error).toBeUndefined();
+    expect(now.state).toBe("asking");
+    expect(now.steps.offer.note).toBe("5 sources, 2 left out");
+    const offered = JSON.parse(readFileSync(engine.file(run.id, "work/offered/sources.json"), "utf8"));
+    expect(offered.left.map((l: any) => [l.id, l.why])).toEqual([["a-show", "a kind of source not chosen"], ["inside", "no public https address"]]);
+    const { prepareAnswer } = await import("../server/flows/execute.mjs" as any);
+    await engine.answer(run.id, "choose", prepareAnswer({ flow, run: now, key: "choose", dir: engine.file(run.id, "."), by: "owner", answer: { picked: ["yang-on-the-breath", "yang-long-talk", "yang-private-talk", "study-of-the-breath"] } }));
+    await engine.idle(run.id);
+    now = engine.get(run.id);
+    expect(now.state).toBe("done");
+    expect(now.lists.list.map((i: any) => i.id)).toEqual(["yang-on-the-breath", "yang-long-talk", "yang-private-talk", "study-of-the-breath"]);
+    expect(now.steps["acquire@yang-on-the-breath"].note).toBe("a page of example.org");
+    expect(now.steps["acquire@yang-private-talk"].note).toBe("no text: the page asks for an account");
+    expect(now.steps["read@study-of-the-breath"].state).toBe("failed");
+    const topic = JSON.parse(readFileSync(join(lib, "topics/qigong-by-yang/topic.json"), "utf8"));
+    expect(topic.books.map((b: any) => [b.id, b.basis])).toEqual([["yang-on-the-breath", "page"], ["yang-long-talk", "text"], ["yang-private-talk", "public"]]);
+    const shelf = JSON.parse(readFileSync(engine.file(run.id, "work/shelf/shelf.json"), "utf8"));
+    expect(shelf).toMatchObject({ books: 3, added: 3, left: [{ id: "study-of-the-breath" }] });
+    expect(now.steps.shelve.note).toContain("1 not read");
+    expect(now.skills).toEqual([{ name: "skill", skill: "qigong-by-yang", revision: 1 }]);
+    broken = "";
+  });
+
+  it("the kinds of source chosen are used again the next time", async () => {
+    const run = engine.start({ folder: FLOW, inputs: { topic: "Breath", person: "Yang", unasked: "yes" }, id: "20261224-again" });
+    await engine.idle(run.id);
+    expect(engine.get(run.id).state).toBe("done");
+    expect(JSON.parse(readFileSync(engine.file(run.id, "work/known/known.json"), "utf8")).sources).toEqual(["articles", "books", "videos"]);
+  });
+
+  it("the kinds are remembered on a machine whose library does not exist yet", async () => {
+    const own = process.env.ALTA_USER_HOME;
+    process.env.HOME = process.env.ALTA_USER_HOME = mkdtempSync(join(home, "new-"));
+    mkdirSync(join(process.env.HOME, ".local/bin"), { recursive: true });
+    writeFileSync(join(process.env.HOME, ".local/bin/alta-library"), FAKE, { mode: 0o755 });
+    try {
+      const run = engine.start({ folder: FLOW, inputs: { topic: "First", person: "Yang", sources: ["articles"] }, id: "20261224-first" });
+      await engine.idle(run.id);
+      expect(engine.get(run.id).steps.recall.error).toBeUndefined();
+    } finally { process.env.HOME = process.env.ALTA_USER_HOME = own; }
+  });
+
+  it("the owner's books: a folder read where it is, only what serves the subject, and a file sent with the run", async () => {
+    const own = join(home, "My books"), sent = join(home, "sent-book.txt");
+    mkdirSync(join(own, "health"), { recursive: true });
+    writeFileSync(join(own, "health/breath.txt"), "Breathe low and slow.\n");
+    writeFileSync(join(own, "taxes.pdf"), "%PDF");
+    writeFileSync(join(home, "secret.txt"), "not in the folder");
+    writeFileSync(sent, "A book sent.\n");
+    symlinkSync(join(home, "secret.txt"), join(own, "breath-link.txt"));
+    const run = engine.start({ folder: FLOW, inputs: { topic: "Own books", folder: own, copies: [sent], sources: ["articles"], unasked: "yes" }, id: "20261224-own" });
+    await engine.idle(run.id);
+    const now = engine.get(run.id);
+    expect(now.error).toBeUndefined();
+    expect(JSON.parse(readFileSync(engine.file(run.id, "work/known/known.json"), "utf8")).folder).toEqual(["health/breath.txt", "taxes.pdf"]);
+    const offered = JSON.parse(readFileSync(engine.file(run.id, "work/offered/sources.json"), "utf8"));
+    expect(offered.sources.map((s: any) => [s.id, s.copy])).toEqual([["own-breath", { from: "folder", name: "health/breath.txt" }], ["sent-book", { from: "inbox", name: "sent-book.txt" }]]);
+    expect(offered.left.map((l: any) => l.id)).toEqual(["elsewhere"]);
+    expect(now.steps["acquire@own-breath"].note).toBe("1 chapters, 5 words");
+    expect(readFileSync(engine.file(run.id, "work/source@own-breath/chapters/01.txt"), "utf8")).toBe("Breathe low and slow.\n");
+    expect(readdirSync(own).sort()).toEqual(["breath-link.txt", "health", "taxes.pdf"]);
+    expect(now.state).toBe("done");
+  });
+
   it("a skill with no name is not kept", async () => {
     const good = agent;
     const bad = async (id: string, text: string, ctx: any) => {
@@ -174,7 +270,7 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     };
     const { createLocalEngine } = await import("../server/flows/local.mjs" as any);
     const other = createLocalEngine({ agents: bad });
-    const run = other.start({ folder: FLOW, inputs: { topic: "Tai chi", books: "Third Book, Wu" }, id: "20261214-taichi" });
+    const run = other.start({ folder: FLOW, inputs: { topic: "Tai chi", books: "Third Book, Wu", unasked: "yes" }, id: "20261214-taichi" });
     await other.idle(run.id);
     expect(other.get(run.id)).toMatchObject({ state: "failed", error: expect.stringMatching(/shelve: .*front matter that gives name and description/) });
     expect(existsSync(join(skills, "tai-chi"))).toBe(false);

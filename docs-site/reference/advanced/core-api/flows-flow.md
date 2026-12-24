@@ -216,6 +216,9 @@ interface FlowStep {
   each?: string;
   /** The step exists only when this input was given, or only when it was left out. */
   when?: { input: string; is: "given" | "absent" };
+  /** A join (no `each`, after steps that run per item): an item whose steps failed for good is left out, and the step
+   *  goes on with the others; at least one is needed. Without it, one item that fails holds the join back. */
+  partial?: true;
   /** Names of what the step reads: inputs, or what an earlier step writes. */
   reads?: string[];
   /** Names of what the step writes; each name is written by one step only. */
