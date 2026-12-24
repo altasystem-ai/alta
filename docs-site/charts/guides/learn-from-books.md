@@ -111,7 +111,7 @@ About three model calls per book (what is public about it, the note, its check),
 
 The search takes a copy only where it may: the public domain, an open licence, or a file you gave. Most recent reference books are on sale only. For those, the note is written from what is public about the book, is marked `basis: public`, and says the book itself was not read; the skill says so too on every point that rests on it.
 
-To have the book read, give its file as `copies` and start the flow again.
+To have the book read, give its file as `copies` and start the flow again. To search one more source, [write a book connector](/charts/guides/library-connector).
 
 ## The text of a book is untrusted
 

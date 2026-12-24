@@ -111,7 +111,7 @@ Environ trois appels modèle par livre (ce qui est public sur lui, la fiche, sa 
 
 La recherche ne prend un exemplaire que là où elle le peut : le domaine public, une licence ouverte, ou un fichier donné. La plupart des livres de référence récents ne sont qu'en vente. Pour ceux-là, la fiche est écrite à partir de ce qui est public sur le livre, porte `basis: public`, et dit que le livre lui-même n'a pas été lu ; le skill le dit aussi pour chaque point qui repose dessus.
 
-Pour faire lire le livre, donner son fichier dans `copies` et relancer le flow.
+Pour faire lire le livre, donner son fichier dans `copies` et relancer le flow. Pour chercher dans une source de plus, [écrire un connecteur de livres](/fr/charts/guides/library-connector).
 
 ## Le texte d'un livre n'est pas fiable
 

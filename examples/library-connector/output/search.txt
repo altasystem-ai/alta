@@ -1,0 +1,4 @@
+CAND wolne_lektury:poe-zloty-zuk-studnia-i-wahadlo | wolne_lektury | epub | conf 1.0 | downloadable | licence: Domena publiczna - Stanisław Wyrzykowski zm. 1949 | Studnia i wahadło / Edgar Allan Poe
+CAND wolne_lektury:studnia-i-wahadlo | wolne_lektury | epub | conf 1.0 | downloadable | licence: Domena publiczna - Bolesław Leśmian zm. 1937 | Studnia i wahadło / Edgar Allan Poe
+OK 2 candidates, 2 free downloadable, 0 paid
+END
