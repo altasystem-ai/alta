@@ -122,7 +122,7 @@ export function Sidebar({ setUp, rest, lang, setLang, demo, page, apps, current,
   // What still installs in the background: always in the menu, with how far it is or that it stopped.
   const behindCount = rest && (rest.stopped || rest.waits ? tr(lang, "nav.behindStopped") : rest.percent ? tr(lang, "ready.restPercent", { n: String(rest.percent) }) : undefined);
   const behindEntry = rest && (
-    <li key="behind" className="nav-with-count" data-part="nav-behind" title={restWords(lang, rest)}>
+    <li key="behind" className="nav-with-count" data-part="nav-behind" title={restWords(lang, rest) || undefined}>
       <a className="nav-item" aria-current={page === "setup" ? "page" : undefined} href="#setup"><Glyph name="nav.setup" /><span>{tr(lang, "nav.behind")}</span></a>
       {behindCount && <span className={rest.stopped || rest.waits ? "nav-count" : "nav-count nav-count-quiet"} role="note" aria-label={restWords(lang, rest)}>{behindCount}</span>}
     </li>

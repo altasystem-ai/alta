@@ -7,7 +7,7 @@ import { DEFAULT_SPACE, waitingCount } from "@altasystem/ui-core";
 import { useCurrentSpace } from "./chrome/workspace";
 import { Sidebar } from "./chrome/Sidebar";
 import { FirstSetup } from "./setup/SetupPage";
-import type { Rest } from "./setup/rest";
+import { restNow, type Rest } from "./setup/rest";
 import { ChartSetup } from "./setup/ChartSetup";
 import { SystemFrame } from "./system/SystemFrame";
 import { systemSourceOf, useSystemDoc } from "./system/source";
@@ -86,6 +86,7 @@ export function App({ session }: { session: Session }) {
   const [setupNow, setSetupNow] = useState<{ going: boolean; open: boolean; rest?: Rest }>({ going: false, open: false });
   const setUp = session.demo || setupNow.open || (system.state === "ready" && system.doc.setup.done);
   const behind = setupNow.going || (system.state === "ready" && !session.demo && !!system.doc.setup.behind);
+  const rest = restNow(behind, setUp, setupNow.rest);
   const home = hash === "" || hash === "#";
   const bareSetup = /^#setup\/?$/.test(hash);
   const checked = useRef<string | null>(null);
@@ -150,14 +151,14 @@ export function App({ session }: { session: Session }) {
   return (
     <alta-provider theme="alta" scheme="auto" register="impersonal" words="neutral" motion={motion}>
       <div className="shell">
-        <Sidebar setUp={setUp} rest={behind ? setupNow.rest : undefined} lang={lang} setLang={setLang} demo={session.demo} page={page} apps={apps} current={current} token={session.token}
+        <Sidebar setUp={setUp} rest={rest} lang={lang} setLang={setLang} demo={session.demo} page={page} apps={apps} current={current} token={session.token}
           system={system} systemRoute={page === "system" ? systemRoute : undefined} spacesRoute={page === "spaces" ? spaces : undefined}
           sessionsRoute={page === "sessions" ? sessionsRoute : undefined} sessions={sessionRows} automationsLook={automationsLook}
           spaceWaiting={queue ? (space: string) => waitingCount(queue, space) : undefined} />
         <PageBoundary lang={lang} page={page === "app" && app ? app.name[lang] : page === "dashboards" ? dashboardsWords(lang, "title") : page === "automations" ? automationsWords(lang, "title") : tr(lang, PAGE_NAME[page])} at={hash}>
         {first ? null : waits ? <main className="main" aria-busy="true" />
           : page === "app" && appRoute ? <AppPage app={app} route={appRoute} lang={lang} token={session.token} onNav={onNav} />
-          : page === "system" ? <SystemFrame session={session} lang={lang} setLang={setLang} route={systemRoute} system={system} source={systemSource} reload={reloadSystem} go={go} rest={behind ? setupNow.rest : undefined} />
+          : page === "system" ? <SystemFrame session={session} lang={lang} setLang={setLang} route={systemRoute} system={system} source={systemSource} reload={reloadSystem} go={go} rest={rest} />
           : page === "charts" ? <ChartsPage key={charts.chart ? `${charts.chart}/${charts.act ?? ""}` : ""} session={session} lang={lang} route={charts} />
           : page === "flows" ? <FlowsPage session={session} lang={lang} route={flows} spaces={system.state === "ready" ? Object.fromEntries((system.doc.spaces ?? []).map(x => [x.id, x.title])) : undefined} />
           : page === "spaces" ? <SpacesPage session={session} lang={lang} route={spaces} source={spacesSource} />
