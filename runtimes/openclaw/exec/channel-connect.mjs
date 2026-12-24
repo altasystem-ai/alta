@@ -16,17 +16,8 @@
 //   catalog), then each token into the secret store on standard input and a reference to it in the config, as for
 //   Telegram: Slack's bot token (xoxb-…) and app-level token (xapp-…, `ctx.secret("app_token")`), `mode` socket;
 //   Discord's bot token (`channels.discord.token`).
-// WhatsApp, way `page`: its plugin first when OpenClaw does not have it yet, then the Gateway's own QR login, the one
-//   OpenClaw's Control UI uses (`openclaw gateway call web.login.start` then `web.login.wait`, scope operator.admin):
-//   the QR code comes back as a PNG data URL, shown in the page through the run's `live` state (never a terminal text),
-//   and replaced as WhatsApp renews it (`wait` returns the new one; an expired login starts again). A Gateway busy
-//   applying a config change is waited for, and restarted once when it stays so (`openclaw gateway restart`). The QR is the
-//   pairing code the phone scans, shown on screen: not a secret. Nothing secret passes through Alta.
-//   Before any QR, the account is closed (`closeWhatsApp`): the number is the owner's own, so whoever writes to it is one
-//   of their contacts. OpenClaw's default (`dmPolicy: "pairing"`) answers each of them with a pairing code; the settings
-//   written here (docs/channels/whatsapp.md "Personal-number and self-chat behavior") leave the owner's chat with
-//   themselves alone: no code, no answer, no group. Settings that cannot be written and read back stop the run: a
-//   phone is never linked to an open account.
+// WhatsApp, way `page`: its plugin first when OpenClaw does not have it yet, then the account closed to everyone but its
+//   owner, then the QR code to scan (../lib/whatsapp.mjs). Nothing secret passes through Alta.
 //
 // Why not `channels add --token-file`: OpenClaw keeps the PATH of that file in its config (`channels.telegram.tokenFile`,
 // read at every start; the setup adapter's patch is `{ tokenFile }`), so a temporary file deleted after the run would
@@ -40,9 +31,10 @@
 import { spawn } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { openInTerminal } from "../../../server/exec/terminal.mjs";
-import { errorLine, oc, ocJson, say, shown } from "../lib/oc.mjs";
+import { oc, ocJson, say, shown } from "../lib/oc.mjs";
 import { STATUS, linkedOf, whyNot } from "../lib/linked.mjs";
 import { tokenAccepted } from "../lib/token-check.mjs";
+import { QR, closedWrites, link, openNow } from "../lib/whatsapp.mjs";
 
 /** How long a bot's service is asked again before its refusal of the token is believed. */
 export const ACCEPT = { ms: 20000 };
@@ -99,50 +91,11 @@ async function configWrite(channel, { signal } = {}) {
   return { ...r, ok: true, readBack: true };
 }
 
-/** Who may write to the agents on WhatsApp once linked: the number itself, in its own chat. Nobody else, no group. */
-export const WA_CLOSED = { dmPolicy: "allowlist", allowFrom: [], groupPolicy: "disabled", selfChatMode: true };
-/**
- * Who a config already closed lets in: its own list, which is a choice made there (the owner's number, that OpenClaw
- * adds once the phone is linked, and whoever was added since). A config that was open has made no such choice: nobody.
- */
-const letIn = c => (c?.dmPolicy === "allowlist" && Array.isArray(c.allowFrom) && !c.allowFrom.includes("*") ? c.allowFrom : []);
-const closedWith = c => ({ ...WA_CLOSED, allowFrom: letIn(c) });
-/** The writes that close WhatsApp: at the channel's root, and in each named account, whose own settings win over it. */
-export const closedWrites = (config = null) => [["channels.whatsapp", config], ...Object.entries(config?.accounts ?? {}).map(([id, c]) => [`channels.whatsapp.accounts.${id}`, c])]
-  .flatMap(([at, c]) => Object.entries(closedWith(c)).map(([k, value]) => ({ path: `${at}.${k}`, value })));
-const ACCOUNT_ID = /^[A-Za-z0-9_-]{1,64}$/;
-
-/** Closes WhatsApp, trusted by what the config then says. { ok } or { ok: false, aborted }. */
-async function closeWhatsApp(signal) {
-  const read = () => ocJson(["config", "get", "channels.whatsapp", "--json"], { signal, timeout: 20000 });
-  const got = await read();
-  // Never set yet: { ok: false } on standard output, exit 1.
-  const before = got.ok && got.json && typeof got.json === "object" ? got.json : null;
-  const ids = Object.keys(before?.accounts ?? {});
-  if (!ids.every(id => ACCOUNT_ID.test(id))) return { ok: false, aborted: false };
-  const w = await oc(["config", "set", "--batch-json", JSON.stringify(closedWrites(before))], { signal, timeout: 90000, quiet: true });
-  if (w.aborted) return { ok: false, aborted: true };
-  const after = await read();
-  const now = after.ok ? after.json : null;
-  const held = (c, was) => !!c && Object.entries(closedWith(was)).every(([k, v]) => JSON.stringify(c[k]) === JSON.stringify(v));
-  return { ok: held(now, before) && Object.keys(now.accounts ?? {}).every(id => held(now.accounts[id], before?.accounts?.[id])), aborted: !!signal?.aborted };
-}
-
 /** The commands of each way, in order. `page[channel]`: each token stored then referred to, then the settings. */
 export const COMMANDS = {
   page: Object.fromEntries(Object.entries(TOKENS).map(([c, ts]) => [c, [...ts.map(x => storeSet(x.store)), batchSet(c)]])),
   plugin: Object.fromEntries(Object.entries(PLUGINS).map(([c, p]) => [c, ["plugins", "install", p]])),
   terminal: { telegram: ["channels", "add", "--channel", "telegram"] },
-};
-/** The Gateway's QR login (WhatsApp): `--params` is JSON built here from constants and the QR shown. */
-const gatewayCall = (method, timeout) => ["gateway", "call", method, "--admin", "--json", "--timeout", String(timeout), "--params"];
-export const QR = {
-  start: gatewayCall("web.login.start", 45000),
-  wait: gatewayCall("web.login.wait", 35000),
-  /** How long `wait` waits for a scan or a new QR, how long the whole link may take, how many failed calls in a row. */
-  waitMs: 20000, totalMs: 6 * 60 * 1000, tries: 6,
-  /** How long a busy Gateway is waited for before it is restarted (once). */
-  busyMs: Number(process.env.ALTA_QR_BUSY_MS) || 20000,
 };
 /**
  * The undo shown on the card. A channel connected from the page holds references to the secret store: `channels remove`
@@ -260,6 +213,8 @@ async function accounts(channel, signal) {
   if (!n) return n;
   const st = await ocJson(STATUS(channel), { signal, timeout: 30000 });
   const answers = st.ok ? linkedOf(st.json, channel) : null;
+  // Linked and open to others is not in place: connecting again closes it (lib/whatsapp.mjs).
+  if (channel === "whatsapp" && answers && await openNow(signal)) return 0;
   return channel === "whatsapp" || channel === "telegram" ? answers : answers ?? n;
 }
 
@@ -376,111 +331,6 @@ async function connectWithTokens(a, ctx) {
   }
 }
 
-/** A QR code as the Gateway gives it: a PNG data URL of a sane size, or null. */
-export function qrImage(v) {
-  return typeof v === "string" && v.length < 200000 && /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(v) ? v : null;
-}
-/** The JSON object a command printed (the last line that starts one onwards, when something printed before it). */
-export function jsonOut(out) {
-  const text = String(out ?? "").trim();
-  try { return JSON.parse(text); } catch { /* something printed before it */ }
-  const lines = text.split("\n");
-  for (let i = lines.length - 1; i >= 0; i--) {
-    if (!lines[i].startsWith("{")) continue;
-    try { return JSON.parse(lines.slice(i).join("\n")); } catch { /* not this one */ }
-  }
-  return null;
-}
-/**
- * One call of the Gateway's QR login. A refusal comes as JSON too ({ ok: false, error: { message, details } }):
- * `said` is its message, `busy` that the Gateway is still applying a config change (it refuses setup calls until
- * then).
- */
-async function qrCall(base, params, signal) {
-  const r = await oc([...base, JSON.stringify(params)], { signal, timeout: 60000 });
-  const j = jsonOut(r.out);
-  const refused = j && j.ok === false && j.error ? j.error : null;
-  return { ...r, json: r.ok && !refused ? j : null, said: refused?.message ?? (r.ok ? undefined : errorLine(r.err)), busy: refused?.details?.code === "SETUP_ADMISSION_BUSY" };
-}
-
-/**
- * WhatsApp: the plugin when missing, then the Gateway's QR login until the phone scanned it. Each QR goes to the page
- * (`ctx.live`, phase `qr`); a renewed one replaces it; an expired login starts a new one, until `QR.totalMs`.
- */
-async function linkWhatsApp(ctx) {
-  const { signal, log } = ctx;
-  const live = v => { try { ctx.live?.(v); } catch { /* the page only */ } };
-  const label = say("WhatsApp", "WhatsApp");
-  live({ flow: "whatsapp", phase: "starting", label });
-  const here = await pluginHere("whatsapp", signal);
-  if (here === false) {
-    const r = await oc(COMMANDS.plugin.whatsapp, { signal, timeout: 300000, quiet: true });
-    if (!r.ok) { log?.("plugin not installed"); return { ok: false, error: r.aborted ? "cancelled" : `OpenClaw did not add its WhatsApp plugin (${shown(COMMANDS.plugin.whatsapp)})` }; }
-    log?.("plugin installed", { plugin: PLUGINS.whatsapp });
-  }
-  const closed = await closeWhatsApp(signal);
-  if (!closed.ok) {
-    log?.("WhatsApp not closed to other people: no QR code asked");
-    return { ok: false, error: closed.aborted ? "cancelled" : "OpenClaw did not keep the setting that leaves the contacts out, so the phone was not linked" };
-  }
-  log?.("closed to everyone but the owner's own chat");
-  // Said at once: the first answer can take a while, and a run that prints nothing reads as one that does nothing.
-  log?.("asking OpenClaw for the QR code");
-  const until = Date.now() + QR.totalMs;
-  let qr = null, key, force = false, failed = 0, said = "";
-  let busySince = 0, restarted = false;
-  const fail = async (what) => {
-    failed++; said = what || said;
-    if (failed >= QR.tries) return true;
-    await sleep(Math.min(3000, 300 * 2 ** failed), undefined, { signal }).catch(() => {});
-    return false;
-  };
-  while (Date.now() < until) {
-    if (signal?.aborted) return { ok: false, error: "cancelled" };
-    if (!qr) {
-      const s = await qrCall(QR.start, { channel: "whatsapp", timeoutMs: 30000, ...(force ? { force: true } : {}) }, signal);
-      if (s.aborted) return { ok: false, error: "cancelled" };
-      force = false;
-      if (s.json?.connected === true) { log?.("already linked"); live(null); return { ok: true, set: true, way: "page" }; }
-      if (s.busy) {
-        // The Gateway is applying a config change: wait for it; one that stays so is stuck (a reload it gave up), and
-        // only its restart frees it. Once.
-        if (!busySince) { busySince = Date.now(); log?.(`OpenClaw is busy: waiting for it, up to ${Math.round(QR.busyMs / 1000)} s, then restarting it`); }
-        const waited = Date.now() - busySince;
-        if (restarted && waited >= 3 * QR.busyMs) { said = s.said; failed = QR.tries; break; }
-        if (!restarted && waited >= QR.busyMs) {
-          restarted = true; busySince = Date.now();
-          log?.("OpenClaw stayed busy: restarting it");
-          const g = await oc(["gateway", "restart"], { signal, timeout: 120000, quiet: true });
-          if (g.aborted) return { ok: false, error: "cancelled" };
-          log?.("OpenClaw restarted: asking for the QR code again");
-          continue;
-        }
-        await sleep(Math.min(3000, QR.busyMs / 4), undefined, { signal }).catch(() => {});
-        continue;
-      }
-      qr = qrImage(s.json?.qrDataUrl);
-      if (!qr) { if (await fail(s.json?.message ?? s.said)) break; continue; }
-      key = typeof s.json?.sessionKey === "string" ? s.json.sessionKey : undefined;
-      failed = 0;
-      log?.("QR shown");
-      live({ flow: "whatsapp", phase: "qr", label, qr });
-    }
-    const wait = () => qrCall(QR.wait, { channel: "whatsapp", timeoutMs: QR.waitMs, currentQrDataUrl: qr, ...(key ? { sessionKey: key } : {}) }, signal);
-    // The scan is the person's: meanwhile every other action goes on.
-    const w = await (ctx.person ? ctx.person(wait) : wait());
-    if (w.aborted) return { ok: false, error: "cancelled" };
-    if (!w.ok || !w.json) { qr = null; if (await fail(w.said)) break; continue; }
-    if (w.json.connected === true) { log?.("linked"); live({ flow: "whatsapp", phase: "checking", label }); return { ok: true, set: true, way: "page" }; }
-    if (w.json.code === "qr-expired" || w.json.code === "signed-out") { qr = null; force = w.json.code === "signed-out"; continue; }
-    const next = qrImage(w.json.qrDataUrl);
-    if (next) { qr = next; live({ flow: "whatsapp", phase: "qr", label, qr }); continue; }
-    if (w.json.code !== "wait-timeout") { qr = null; if (await fail(w.json.message)) break; }
-  }
-  log?.("not linked");
-  return { ok: false, error: failed >= QR.tries ? `OpenClaw gave no WhatsApp QR code${said ? ` (${String(said).slice(0, 160)})` : ""}` : "the QR code was not scanned in time" };
-}
-
 export default {
   id: "channel.connect",
   validate(a) {
@@ -544,7 +394,7 @@ export default {
   },
   async run(a, ctx = {}) {
     if (a.channel === "slack" || a.channel === "discord") return connectWithTokens(a, ctx);
-    if (a.channel === "whatsapp") return linkWhatsApp(ctx);
+    if (a.channel === "whatsapp") return link(ctx, { here: signal => pluginHere("whatsapp", signal), install: COMMANDS.plugin.whatsapp });
     const { signal, log, env } = ctx;
     const label = LABEL[a.channel];
     const secret = a.channel === "telegram" ? takeSecret(ctx) : null;

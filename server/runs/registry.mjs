@@ -141,7 +141,7 @@ export const EXECUTORS = [
     args: { provider: ACCOUNT_PROVIDERS, account: { kind: "text", max: 120, pattern: ACCOUNT_PATTERN } } },
   { id: "mac.open-pane", file: "mac-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lock: "none", lot: "B", needs: ["gui"], card: "none", args: { pane: PANES } },
   { id: "app.open", file: "app-open.mjs", cap: null, os: ["macos"], hosted: false, writes: false, lock: "none", lot: "B", needs: ["gui"], card: "none", args: { app: ["runtime", "chat", "alta"] } },
-  { id: "channel.connect", file: "channel-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", lot: "A", undo: "command", secret: { via: ["tool", "page", "terminal"] },
+  { id: "channel.connect", file: "channel-connect.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", lot: "A", undo: "command", progress: true, secret: { via: ["tool", "page", "terminal"] },
     args: { channel: CHANNELS, token: { kind: "secret", required: false }, app_token: { kind: "secret", required: false }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, talk: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$", required: false } } },
   { id: "channel.pair-approve", file: "channel-pair.mjs", cap: "setup", os: MAC_LINUX, hosted: true, writes: true, lock: "runtime", lot: "A", undo: "none",
     args: { channel: CHANNELS, code: { kind: "text", max: 16, pattern: "^[A-Za-z0-9][A-Za-z0-9-]{0,15}$" }, space: { kind: "text", pattern: "^[a-z][a-z0-9-]{1,31}$", required: false }, talk: { kind: "text", pattern: "^[a-z][a-z0-9-]{0,31}$", required: false } } },

@@ -44,9 +44,6 @@ const EN = {
   "slack.card.lead": "In the app's settings at api.slack.com/apps. The App Credentials of Basic Information (App ID, Client ID, Client Secret, Signing Secret, Verification Token) are not used: only these two tokens.",
   "discord.have": "The token is copied",
   "discord.card.title": "Paste the bot's token",
-  "wa.have": "Show the QR code",
-  "wa.card.title": "Scan the QR code",
-  "wa.card.lead": "In WhatsApp on the phone: Settings, Linked devices, Link a device, then this QR code.",
   "slack.title": "Connect Slack",
   "slack.lead": "A Slack app for the agents: a direct message to it talks with them.",
   "slack.how.title": "Create the app in Slack",
@@ -77,12 +74,10 @@ const EN = {
   "discord.how.s5": "Write to the bot in a direct message",
   "discord.how.s5.more": "It answers with a pairing code, typed in the card below. Only that person then talks with the agents.",
   "wa.title": "Connect WhatsApp",
-  "wa.lead": "The phone scans a QR code; the agents then talk in the number's chat with itself.",
-  "wa.how.title": "Link the phone",
-  "wa.how.s1": "Keep the phone at hand, WhatsApp open",
-  "wa.how.s1.more": "The next step shows a QR code on this page, for the phone to scan.",
-  "wa.how.s3": "Write in the number's chat with itself",
-  "wa.how.s3.more": "That chat talks with the agents. Anyone else who writes to the number is held until their pairing code is approved.",
+  "wa.lead": "The phone scans a QR code; the main agent then answers in the number's chat with itself.",
+  "wa.addsUp": "Connecting WhatsApp changes nothing on the other channels.",
+  "wa.run.done": "WhatsApp is connected. The main agent answers in the number's chat with itself, and nobody else can write to it.",
+  "wa.on.lead": "WhatsApp is connected. The main agent answers in the number's chat with itself, and nobody else can write to it.",
 };
 
 const FR: Record<keyof typeof EN, string> = {
@@ -125,9 +120,6 @@ const FR: Record<keyof typeof EN, string> = {
   "slack.card.lead": "Dans les réglages de l'app sur api.slack.com/apps. Les App Credentials de Basic Information (App ID, Client ID, Client Secret, Signing Secret, Verification Token) ne servent pas : seulement ces deux jetons.",
   "discord.have": "Le jeton est copié",
   "discord.card.title": "Coller le jeton du bot",
-  "wa.have": "Afficher le QR code",
-  "wa.card.title": "Scanner le QR code",
-  "wa.card.lead": "Dans WhatsApp sur le téléphone : Réglages, Appareils connectés, Connecter un appareil, puis ce QR code.",
   "slack.title": "Connecter Slack",
   "slack.lead": "Une app Slack pour les agents : lui écrire en message direct, c'est parler avec eux.",
   "slack.how.title": "Créer l'app dans Slack",
@@ -158,16 +150,18 @@ const FR: Record<keyof typeof EN, string> = {
   "discord.how.s5": "Écrire au bot en message direct",
   "discord.how.s5.more": "Il répond par un code d'appairage, à saisir dans la carte ci-dessous. Seule cette personne parle ensuite avec les agents.",
   "wa.title": "Connecter WhatsApp",
-  "wa.lead": "Le téléphone scanne un QR code ; les agents parlent ensuite dans la discussion du numéro avec lui-même.",
-  "wa.how.title": "Relier le téléphone",
-  "wa.how.s1": "Garder le téléphone à portée, WhatsApp ouvert",
-  "wa.how.s1.more": "L'étape suivante affiche un QR code sur cette page, à scanner avec le téléphone.",
-  "wa.how.s3": "Écrire dans la discussion du numéro avec lui-même",
-  "wa.how.s3.more": "Cette discussion parle avec les agents. Toute autre personne qui écrit au numéro est retenue tant que son code d'appairage n'est pas approuvé.",
+  "wa.lead": "Le téléphone scanne un QR code ; l'agent principal répond ensuite dans la discussion du numéro avec lui-même.",
+  "wa.addsUp": "Connecter WhatsApp ne change rien aux autres canaux.",
+  "wa.run.done": "WhatsApp est connecté. L'agent principal répond dans la discussion du numéro avec lui-même, et personne d'autre ne peut lui écrire.",
+  "wa.on.lead": "WhatsApp est connecté. L'agent principal répond dans la discussion du numéro avec lui-même, et personne d'autre ne peut lui écrire.",
 };
 
 export type Key = keyof typeof EN;
 export const t = wordsOf<Key>(EN, FR);
+
+/** A common sentence of the page (`ch.<key>`), or the channel's own (`<words>.<key>`) when it says something else there. */
+export const common = (lang: Lang, words: string, key: "addsUp" | "run.done" | "on.lead", v: Record<string, string>): string =>
+  t(lang, (Object.hasOwn(EN, `${words}.${key}`) ? `${words}.${key}` : `ch.${key}`) as Key, v);
 
 const CHANNEL_NAMES: Record<string, string> = { telegram: "Telegram", whatsapp: "WhatsApp", slack: "Slack", discord: "Discord" };
 /** A channel's name as a sentence says it. */

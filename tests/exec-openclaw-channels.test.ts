@@ -2,7 +2,7 @@
 // temporary home with the fake openclaw of tests/fakes: the plan only reads, the plugin is added once when missing, each
 // token goes on standard input into OpenClaw's secret store and the config holds a reference, the proof passes after.
 // The providers of the closed table and the steps a chart gets for them (core/charts/needs.ts, core/charts/plan.ts).
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -17,6 +17,7 @@ const { createEngine } = await import("../server/runs/engine.mjs" as any);
 const { runCheck } = await import("../server/checks/index.mjs" as any);
 const channelCheck = await import("../server/checks/channel.mjs" as any);
 const oc = await import("../runtimes/openclaw/exec/channel-connect.mjs" as any);
+const wa = await import("../runtimes/openclaw/lib/whatsapp.mjs" as any);
 const { default: connect } = await import("../server/exec/channel-connect.mjs" as any);
 
 const mac = { os: "macos", arch: "arm64", mode: "local", has: ["gui", "terminal", "audio", "keychain"] };
@@ -177,6 +178,7 @@ describe("channel.connect for WhatsApp", () => {
     expect(p.card.blocked).toBeUndefined();
     expect(p.card.command.split("\n")).toEqual([
       "openclaw plugins install @openclaw/whatsapp",
+      'openclaw config set --batch-json [{"path":"channels.whatsapp.dmPolicy","value":"allowlist"},{"path":"channels.whatsapp.allowFrom","value":[]},{"path":"channels.whatsapp.groupPolicy","value":"disabled"},{"path":"channels.whatsapp.selfChatMode","value":true}]',
       'openclaw gateway call web.login.start --admin --json --timeout 45000 --params {"channel":"whatsapp"}',
       'openclaw gateway call web.login.wait --admin --json --timeout 35000 --params {"channel":"whatsapp"}',
       "openclaw gateway restart   (only when OpenClaw stays busy and gives no QR code)",
@@ -202,7 +204,7 @@ describe("channel.connect for WhatsApp", () => {
     const qrs = c.lives.filter((v: any) => v?.phase === "qr").map((v: any) => v.qr);
     expect(qrs).toHaveLength(2);
     expect(new Set(qrs).size).toBe(2);
-    for (const q of qrs) expect(oc.qrImage(q)).toBe(q);
+    for (const q of qrs) expect(wa.qrImage(q)).toBe(q);
     expect(c.lives.at(-1)).toMatchObject({ phase: "checking" });
     expect(await check({ type: "channel", id: "whatsapp" })).toBe("pass");
   });
@@ -220,8 +222,8 @@ describe("channel.connect for WhatsApp", () => {
 
   it("a Gateway busy applying a config change is waited for; one that stays busy is restarted once, then the QR comes", async () => {
     process.env.FAKE_OPENCLAW_PLUGINS = "whatsapp";
-    const busy = oc.QR.busyMs;
-    oc.QR.busyMs = 400;
+    const busy = wa.QR.busyMs;
+    wa.QR.busyMs = 400;
     try {
       process.env.FAKE_OPENCLAW_WA_BUSY = "2";
       let n = calls(home).length;
@@ -239,18 +241,21 @@ describe("channel.connect for WhatsApp", () => {
       expect(said.indexOf("asking OpenClaw for the QR code")).toBeGreaterThan(-1);
       expect(said.indexOf("OpenClaw is busy: waiting for it")).toBeGreaterThan(said.indexOf("asking OpenClaw for the QR code"));
       expect(said.indexOf("OpenClaw restarted: asking for the QR code again")).toBeGreaterThan(said.indexOf("OpenClaw stayed busy: restarting it"));
-    } finally { oc.QR.busyMs = busy; delete process.env.FAKE_OPENCLAW_WA_BUSY; }
+    } finally { wa.QR.busyMs = busy; delete process.env.FAKE_OPENCLAW_WA_BUSY; }
   });
 
   it("no QR code from the Gateway: a failure in words, after a few tries", async () => {
     process.env.FAKE_OPENCLAW_PLUGINS = "whatsapp";
     process.env.FAKE_OPENCLAW_WA_NOQR = "1";
-    const tries = oc.QR.tries;
-    oc.QR.tries = 2;
+    const tries = wa.QR.tries;
+    wa.QR.tries = 2;
     try {
-      const r = await connect.run({ channel: "whatsapp" }, liveCtx());
-      expect(r).toMatchObject({ ok: false, error: expect.stringMatching(/no WhatsApp QR code.*Timed out waiting/) });
-    } finally { oc.QR.tries = tries; }
+      const c = liveCtx();
+      const r = await connect.run({ channel: "whatsapp" }, c);
+      expect(r).toMatchObject({ ok: false, error: expect.stringMatching(/^WhatsApp could not be reached from this machine/) });
+      // What OpenClaw said stays in the run's log.
+      expect(JSON.stringify(c.logs)).toMatch(/Timed out waiting/);
+    } finally { wa.QR.tries = tries; }
   });
 
   it("an account left without a WhatsApp session is not connected: the card is not already, the proof fails until linked", async () => {
@@ -264,10 +269,74 @@ describe("channel.connect for WhatsApp", () => {
     expect((await engine().plan("channel.connect", { channel: "whatsapp" })).card.already).toBe(true);
   });
 
+  // The number is the owner's own: whoever writes to it is one of their contacts. OpenClaw's default answers each of
+  // them with a pairing code (seen on a real machine; scripts/ci/live-whatsapp.mjs plays it on the real program).
+  const config = (over: Record<string, unknown>) => writeFileSync(join(home, ".fake-openclaw-config.json"), JSON.stringify(over));
+  const policy = () => JSON.parse(readFileSync(join(home, ".fake-openclaw-config.json"), "utf8"));
+  const CLOSED = { "channels.whatsapp.dmPolicy": "allowlist", "channels.whatsapp.allowFrom": [], "channels.whatsapp.groupPolicy": "disabled", "channels.whatsapp.selfChatMode": true };
+
+  it("closes the account to everyone but its owner before any QR code is asked", async () => {
+    const n = calls(home).length;
+    expect(await connect.run({ channel: "whatsapp" }, liveCtx())).toMatchObject({ ok: true });
+    const argv = since(n).map(x => x.argv);
+    const closed = argv.findIndex(a => a[0] === "config" && a[1] === "set"), asked = argv.findIndex(a => a[2] === "web.login.start");
+    expect(closed).toBeGreaterThan(-1);
+    expect(closed).toBeLessThan(asked);
+    expect(policy()).toMatchObject(CLOSED);
+  });
+
+  it("settings that do not hold: no QR code is asked, nothing is linked", async () => {
+    process.env.FAKE_OPENCLAW_PLUGINS = "whatsapp";
+    process.env.FAKE_OPENCLAW_CONFIG_LOST = "1";
+    try {
+      const n = calls(home).length;
+      expect(await connect.run({ channel: "whatsapp" }, liveCtx())).toMatchObject({ ok: false, error: expect.stringContaining("the phone was not linked") });
+      expect(since(n).some(x => x.argv[2] === "web.login.start")).toBe(false);
+    } finally { delete process.env.FAKE_OPENCLAW_CONFIG_LOST; }
+  });
+
+  it("a named account is closed too, and who was let in by a closed config stays; an open one lets nobody stay", () => {
+    const at = (c: unknown) => Object.fromEntries(wa.closedWrites(c).map((w: any) => [w.path, w.value]));
+    expect(at(null)).toEqual(CLOSED);
+    expect(at({ dmPolicy: "allowlist", allowFrom: ["15550001111"] })["channels.whatsapp.allowFrom"]).toEqual(["15550001111"]);
+    expect(at({ dmPolicy: "allowlist", allowFrom: ["*"] })["channels.whatsapp.allowFrom"]).toEqual([]);
+    expect(at({ dmPolicy: "pairing", allowFrom: ["15550001111"] })["channels.whatsapp.allowFrom"]).toEqual([]);
+    expect(at({ accounts: { work: { dmPolicy: "open" } } })).toMatchObject({ ...CLOSED, "channels.whatsapp.accounts.work.dmPolicy": "allowlist", "channels.whatsapp.accounts.work.groupPolicy": "disabled" });
+  });
+
+  it("says to whom a config is open; what is not set is OpenClaw's default, which is open", () => {
+    const shut = { dmPolicy: "allowlist", allowFrom: [], groupPolicy: "disabled" };
+    expect(wa.openTo(shut)).toBeNull();
+    expect(wa.openTo({ ...shut, groupPolicy: "allowlist", groupAllowFrom: ["15550001111"] })).toBeNull();
+    for (const c of [null, {}, { ...shut, dmPolicy: "pairing" }, { ...shut, dmPolicy: "open", allowFrom: ["*"] }, { ...shut, allowFrom: ["*"] }, { ...shut, accounts: { a: { dmPolicy: "pairing" } } }]) expect(wa.openTo(c), JSON.stringify(c)).toBe("contacts");
+    for (const c of [{ ...shut, groupPolicy: undefined }, { ...shut, groupPolicy: "open" }]) expect(wa.openTo(c), JSON.stringify(c)).toBe("groups");
+  });
+
+  it("a linked account open to others is not in place: the check fails and says so, connecting again closes it", async () => {
+    process.env.FAKE_OPENCLAW_PLUGINS = "whatsapp";
+    process.env.FAKE_OPENCLAW_CHANNELS = "whatsapp";
+    config({ "channels.whatsapp.dmPolicy": "pairing" });
+    channelCheck.forget();
+    expect(await runCheck({ type: "channel", id: "whatsapp" }, { home, openclaw: process.env.ALTA_OPENCLAW })).toMatchObject({ status: "fail", detail: expect.stringContaining("open to whoever writes to the number") });
+    expect((await engine().plan("channel.connect", { channel: "whatsapp" })).card.already).toBeUndefined();
+    expect(await connect.run({ channel: "whatsapp" }, liveCtx())).toMatchObject({ ok: true });
+    expect(await check({ type: "channel", id: "whatsapp" })).toBe("pass");
+  });
+
+  it("its card shows the parts of the run; a channel that connects in seconds has none", async () => {
+    const phases = async (channel: string) => ((await engine().plan("channel.connect", { channel })).card.phases ?? []).map((p: any) => p.id);
+    expect(await phases("whatsapp")).toEqual(["plugin", "close", "code", "scan"]);
+    expect(await phases("telegram")).toEqual([]);
+    const c = liveCtx(), gone: string[] = [];
+    c.progress = (p: string) => gone.push(p);
+    await connect.run({ channel: "whatsapp" }, c);
+    expect(gone).toEqual(["plugin", "close", "code", "scan"]);
+  });
+
   it("reads the JSON a command printed after other lines, and takes only PNG data URLs", () => {
-    expect(oc.jsonOut('Plugin runtime compatibility: noise\n{\n  "connected": true\n}\n')).toEqual({ connected: true });
-    expect(oc.jsonOut("nothing")).toBeNull();
-    expect(oc.qrImage("data:image/png;base64,iVBORw0KGgo=")).toBeTruthy();
-    for (const bad of ["javascript:alert(1)", "data:image/svg+xml;base64,PHN2Zz4=", "data:image/png;base64,<script>", 42]) expect(oc.qrImage(bad)).toBeNull();
+    expect(wa.jsonOut('Plugin runtime compatibility: noise\n{\n  "connected": true\n}\n')).toEqual({ connected: true });
+    expect(wa.jsonOut("nothing")).toBeNull();
+    expect(wa.qrImage("data:image/png;base64,iVBORw0KGgo=")).toBeTruthy();
+    for (const bad of ["javascript:alert(1)", "data:image/svg+xml;base64,PHN2Zz4=", "data:image/png;base64,<script>", 42]) expect(wa.qrImage(bad)).toBeNull();
   });
 });
