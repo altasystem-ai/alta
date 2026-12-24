@@ -86,6 +86,7 @@ const CHARTS: Item[] = [
       { text: t("Install MCP servers", "Installer des serveurs MCP"), link: "/charts/guides/mcp-servers" },
       { text: t("Own a database", "Posséder une base de données"), link: "/charts/guides/own-database" },
       { text: t("Make a connector chart", "Faire un chart de connexion"), link: "/charts/guides/connector" },
+      { text: t("Write a book connector", "Écrire un connecteur de livres"), link: "/charts/guides/library-connector" },
     ],
   },
   {
