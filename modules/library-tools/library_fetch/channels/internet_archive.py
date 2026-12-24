@@ -1,6 +1,7 @@
 """internet_archive: archive.org texts, open downloads only.
-Downloadable only when the item is NOT access-restricted (controlled lending) AND its licence is clear:
-a Creative Commons / public-domain licenseurl, or publication year <= 1929 (US public domain).
+Downloadable only when the item is NOT access-restricted (controlled lending) AND its publication year is <= 1929 (US
+public domain). A free licence on a later item is only what its uploader ticked, whoever holds the rights: it is reported,
+not fetched. When the licence is confirmed on the author's or the publisher's own page, get "oa:<url>" --licence takes it.
 Lending-only items are reported as "borrow manually" (not fetched). Open items with an unclear licence
 are reported, not fetched."""
 import re
@@ -11,9 +12,6 @@ SEARCH = "https://archive.org/advancedsearch.php"
 
 
 def licence_of(doc):
-    lu = str(doc.get("licenseurl") or "")
-    if re.search(r"creativecommons\.org|publicdomain", lu):
-        return lu
     try:
         if int(str(doc.get("year") or "9999")[:4]) <= 1929:
             return "public domain (USA, published 1929 or earlier)"
@@ -24,7 +22,7 @@ def licence_of(doc):
 
 class Channel(BaseChannel):
     name = "internet_archive"
-    legal_note = "Open, non-lending items with a CC/public-domain licence or published <= 1929. Lending items: borrow manually."
+    legal_note = "Open, non-lending items published <= 1929. Lending items: borrow manually."
 
     def health(self):
         try:
@@ -45,7 +43,7 @@ class Channel(BaseChannel):
             creator = "; ".join(creator) if isinstance(creator, list) else (creator or "")
             restricted = str(doc.get("access-restricted-item")).lower() == "true"
             lic = licence_of(doc)
-            note = "borrow manually (controlled lending)" if restricted else ("" if lic else "open but licence unclear: verify manually")
+            note = "borrow manually (controlled lending)" if restricted else ("" if lic else "marked free by its uploader: confirm it with the author or the publisher" if doc.get("licenseurl") else "open but licence unclear: verify manually")
             res.append(cand(self.name, doc["identifier"], doc.get("title"), creator, doc.get("year"), fmt="epub|pdf|txt",
                             licence=lic or ("lending only" if restricted else "unknown"),
                             url=f"https://archive.org/details/{doc['identifier']}",

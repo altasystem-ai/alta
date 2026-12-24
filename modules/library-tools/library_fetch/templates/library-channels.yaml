@@ -1,7 +1,7 @@
 # library-fetch config: copy to ~/.config/alta/library-channels.yaml (or point ALTA_LIBRARY_CONFIG at it).
 enabled: [inbox, kindle, gutenberg, wikisource, internet_archive, google_books, open_access]   # order = search order
-wikisource: {langs: [en]}
-gutenberg: {timeout: 90, fallback: true}
+wikisource: {langs: [en, fr, zh]}
+gutenberg: {timeout: 30, fallback: true}
 open_access: {sources: [doab, who_iris, pmc_books]}
 # google_books: {api_key_env: GOOGLE_BOOKS_API_KEY}     # or api_key_keychain: "<keychain service>"; never a plaintext key
 # purchase: {monthly_cap: {amount: 30, currency: EUR}}  # required before any `library-fetch buy`
