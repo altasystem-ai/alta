@@ -200,7 +200,7 @@ describe("POST /api/system/binding/plan and /api/system/binding: the default cha
     const p = await post(demo!, "/api/system/binding/plan", { kind: "mind", provider: "gemini" });
     expect(p.status).toBe(200);
     expect(p.body).toMatchObject({ from: "claude", signins: [], kept: [{ instance: "default/core-agents", why: "picked" }] });
-    expect(p.body.follow.map((f: any) => f.instance)).toEqual(["machine/alta-os", "machine/briefing"]);
+    expect(p.body.follow.map((f: any) => f.instance)).toEqual(["machine/alta-os"]);
     expect((await post(demo!, "/api/system/binding", { kind: "mind", provider: "gemini", revisions: {} })).status).toBe(403);
   });
 

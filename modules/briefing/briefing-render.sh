@@ -1,7 +1,7 @@
 #!/bin/zsh
 # briefing-render.sh [--no-upload] <body.html> <title> [folder] : wrap body in the A5 reMarkable template (brief.css), render PDF with headless Chrome, upload to [folder] (default /Alta). Prints the PDF path.
 # --no-upload (dry run, off by default): render only, never call rmapi, works offline; prints the PDF path and a NOUPLOAD note on stderr.
-# ALTA_RMAPI (tests only): rmapi binary to call, default ~/.local/bin/rmapi.
+# ALTA_RMAPI (tests only): rmapi binary to call, default ~/.local/bin/rmapi. ALTA_CHROME (tests only): the browser that renders.
 # BRIEFING_DELIVERY_TARGET (optional; unset or "remarkable" = the rmapi put below, unchanged): another module id hands
 # the PDF to that module's deliver backend (<module>/chart.json package.module files.deliver, provides.deliver = 1; contract
 # DELIVER.md of the workflow ipad) as `put <pdf> <folder> <title>`. Its failure, or no such backend, prints the reason on stderr
@@ -15,7 +15,7 @@ $(cat "${0:A:h}/brief.css")
 $(cat "$B")
 </body></html>
 HTML
-rm -f "$P"; "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --disable-gpu --no-pdf-header-footer --print-to-pdf="$P" "file://$D/full.html" >/dev/null 2>&1 || exit 1
+rm -f "$P"; "${ALTA_CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}" --headless=new --disable-gpu --no-pdf-header-footer --print-to-pdf="$P" "file://$D/full.html" >/dev/null 2>&1 || exit 1
 [ $NOUP = 1 ] && { echo "NOUPLOAD would put to $F" >&2; echo "$P"; exit 0; }
 DT="${BRIEFING_DELIVERY_TARGET:-remarkable}"
 if [ "$DT" != remarkable ]; then

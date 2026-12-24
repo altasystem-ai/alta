@@ -78,7 +78,7 @@ describe("the drawer that adds the chart", () => {
   const view = { steps: quests.flatMap((q, i) => q.steps.map(s => ({ beat: ids[i], step: s.id, kind: s.id.startsWith("signin-") ? "signin" : "value", state: "todo", def: s }))) } as unknown as JourneyView;
   const with_ = (target: string) => ({ "briefing/value-delivery-target": target });
 
-  it("knows both before the answer is given", () => expect(answeredRequires(catalog, "briefing").map(r => r.id)).toEqual(["remarkable", "ipad"]));
+  it("knows both before the answer is given", () => expect(answeredRequires(catalog, "briefing").map(r => r.id)).toEqual(["remarkable", "ipad", "local-voice"]));
   it("installs the source of the answer only, and connects the tablet once", () => {
     const rows = (target: string) => rowsOf(guide.screens, view, with_(target)).flatMap(r => r.row.steps);
     expect(rows("remarkable")).toContain("remarkable/part-install");

@@ -121,7 +121,7 @@ alta repo search brief
 
 ```text [Sortie]
 CHART                    VERSION    KIND        LOCALITY        REPO           SUMMARY
-briefing                 0.3.4      module      cloud           modules        Morning and bedtime A5 briefs and the morning podcast, delivered to the tablet, annotations watched.
+briefing                 0.4.0      module      cloud           modules        A brief in the morning and one in the evening, written by the main agent: a page on the tablet, and the same brief read aloud on a channel when it is wanted.
 people-digest            0.3.1      module      cloud           modules        A daily private digest of close ones: WhatsApp history, and what they post on Facebook, Instagram and X, read in the browser, for the morning brief.
 ```
 

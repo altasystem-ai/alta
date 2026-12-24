@@ -2916,8 +2916,8 @@
       "fr": "« Jusqu'ici je parlais avec une voix d'emprunt. Choisis la mienne. »"
      },
      "why": {
-      "en": "The voice is generated on your Mac by an open model. A recording of your voice never leaves it. The same voice then speaks in the game, your brief podcast and Talk mode.",
-      "fr": "La voix est générée sur ton Mac par un modèle ouvert. Un enregistrement de ta voix n'en sort jamais. La même voix parle ensuite dans le jeu, ton podcast du brief et le mode Talk."
+      "en": "The voice is generated on your Mac by an open model. A recording of your voice never leaves it. The same voice then speaks in the game, your audio briefs and Talk mode.",
+      "fr": "La voix est générée sur ton Mac par un modèle ouvert. Un enregistrement de ta voix n'en sort jamais. La même voix parle ensuite dans le jeu, tes points audio et le mode Talk."
      },
      "requires": [
       "core.wake"

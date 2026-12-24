@@ -88,14 +88,16 @@ describe("chartGuideOf", () => {
     expect(g.beats).toEqual([{ id: "briefing", kind: "quest", quest: "core.briefing.install" }]);
     const asked = g.screens.questions.flatMap(q => q.asks.map(a => a.step));
     expect(asked).toContain("briefing/value-delivery-target");
-    expect(asked.some(s => s.startsWith("briefing/value-") && s !== "briefing/value-delivery-target")).toBe(false);
+    // Where each brief goes, the voice, and the time of the morning: nothing else is asked.
+    expect(asked.filter(s => s.startsWith("briefing/value-")).sort()).toEqual(["audio", "audio-channel", "delivery-target", "morning-time"].map(v => `briefing/value-${v}`));
     expect(g.screens.answers).toContainEqual({ step: "briefing/value-journal-folder", is: "/Alta" });
     expect(g.screens.install[0]).toMatchObject({ id: "briefing" });
     expect(g.screens.install[0].steps).toContain("briefing/part-install");
   });
   it("answers a need this machine already binds, and is undefined while a quest is not served", () => {
-    const g = chartGuideOf(served(["briefing"]), ["briefing"], [row]) as { screens: { questions: { asks: { step: string }[] }[]; answers?: { step: string }[] } };
-    expect(g.screens.answers?.map(a => a.step)).toContain("briefing/need-channel");
+    const lead = DEMO_CATALOG.find(c => c.id === "team-lead")!;
+    const g = chartGuideOf(served(["team-lead"]), ["team-lead"], [lead]) as { screens: { questions: { asks: { step: string }[] }[]; answers?: { step: string }[] } };
+    expect(g.screens.answers?.map(a => a.step)).toContain("team-lead/need-channel");
     expect(chartGuideOf(served([]), ["briefing"], [row])).toBeUndefined();
     expect(installQuestOf(served(["google"]), "google")?.map(s => s.id)).toContain("signin-google");
   });
@@ -150,7 +152,7 @@ describe("chartDetailOf", () => {
     const d = chartDetailOf(row, DEMO_SYSTEM, history, DEMO_CATALOG);
     expect(d.health).toBe(DEMO_SYSTEM.releases.find(r => r.chart === "briefing")!.health);
     expect(d.settings.find(s => s.id === "delivery-target")?.value).toEqual({ en: "iPad", fr: "iPad" });
-    expect(d.settings.find(s => s.need === "mind")).toBeTruthy();
+    expect(chartDetailOf(DEMO_CATALOG.find(c => c.id === "team-lead")!, DEMO_SYSTEM, [], DEMO_CATALOG).settings.find(s => s.need === "mind")).toBeTruthy();
     expect(d.comesWith.map(c => c.id)).toEqual(["ipad"]);
     expect(d.lately.slice(0, 2).map(l => l.kind)).toEqual(["upgrade", "install"]);
   });

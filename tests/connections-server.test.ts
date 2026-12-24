@@ -77,8 +77,8 @@ describe("the connections of a machine, through its server", () => {
     expect(row("google")).toMatchObject({ listed: false, connects: { kind: "source", directions: ["read", "send"] } });
     expect(row("local-voice")).toMatchObject({ listed: false, connects: { kind: "machine" } });
     expect(row("briefing").listed).toBe(true);
-    expect(row("briefing").uses.map((u: any) => u.need)).toEqual(expect.arrayContaining(["mind", "channel"]));
-    expect(row("briefing").uses.every((u: any) => typeof u.connected === "boolean")).toBe(true);
+    expect(row("team-lead").uses.map((u: any) => u.need)).toEqual(expect.arrayContaining(["mind", "channel"]));
+    expect(row("team-lead").uses.every((u: any) => typeof u.connected === "boolean")).toBe(true);
   });
 
   it("the demo document says the first setup done, and its connections", async () => {

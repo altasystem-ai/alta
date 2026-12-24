@@ -7,9 +7,9 @@
   "setup": { "done": true, "at": "2026-11-28T10:42:00Z", "steps": 8, "left": 0 },
   "defaults": [
     { "kind": "mind", "provider": "claude", "tier": "strong",
-      "follow": [{ "instance": "machine/alta-os", "need": "mind", "provider": "claude", "tier": "strong" }, { "instance": "machine/briefing", "need": "mind", "provider": "claude", "tier": "strong" }],
+      "follow": [{ "instance": "machine/alta-os", "need": "mind", "provider": "claude", "tier": "strong" }],
       "own": [{ "instance": "default/core-agents", "need": "mind", "provider": "gemini", "tier": "strong", "why": "picked" }] },
-    { "kind": "channel", "provider": "telegram", "follow": [{ "instance": "machine/alta-os", "need": "channel", "provider": "telegram" }, { "instance": "machine/briefing", "need": "channel", "provider": "telegram" }, { "instance": "default/core-agents", "need": "channel", "provider": "telegram" }], "own": [] },
+    { "kind": "channel", "provider": "telegram", "follow": [{ "instance": "machine/alta-os", "need": "channel", "provider": "telegram" }, { "instance": "default/core-agents", "need": "channel", "provider": "telegram" }], "own": [] },
     { "kind": "embeddings", "provider": "ollama", "follow": [{ "instance": "machine/alta-os", "need": "embeddings", "provider": "ollama" }], "own": [] }
   ],
   "spaces": [
@@ -162,7 +162,7 @@
     {
       "chart": "briefing",
       "space": "machine",
-      "version": "0.3.4",
+      "version": "0.4.0",
       "revision": 1,
       "target": "maya-mac",
       "objects": [
@@ -189,25 +189,35 @@
           "since": "2026-11-28T10:00:00Z"
         },
         {
-          "kind": "connection",
-          "id": "maya-mac/machine/briefing/connection/mind",
+          "kind": "automation",
+          "id": "maya-mac/machine/briefing/automation/morning-brief",
           "title": {
-            "en": "Its mind",
-            "fr": "Son esprit"
+            "en": "The morning brief",
+            "fr": "Le point du matin"
           },
           "sync": "synced",
           "health": "healthy",
+          "lastRun": {
+            "at": "2026-12-04T06:00:00Z",
+            "ok": true
+          },
+          "readAt": "2026-12-04T09:00:00Z",
           "since": "2026-11-28T10:00:00Z"
         },
         {
-          "kind": "connection",
-          "id": "maya-mac/machine/briefing/connection/channel",
+          "kind": "automation",
+          "id": "maya-mac/machine/briefing/automation/evening-brief",
           "title": {
-            "en": "Its chat channel",
-            "fr": "Son canal de discussion"
+            "en": "The evening brief",
+            "fr": "Le point du soir"
           },
           "sync": "synced",
           "health": "healthy",
+          "lastRun": {
+            "at": "2026-12-03T20:30:00Z",
+            "ok": true
+          },
+          "readAt": "2026-12-04T09:00:00Z",
           "since": "2026-11-28T10:00:00Z"
         },
         {
@@ -792,7 +802,7 @@
     }
   ],
   "connections": [
-    {"id":"provider/telegram","kind":"channel","provider":"telegram","title":{"en":"Telegram","fr":"Telegram"},"directions":{"can":["talk","read"],"uses":["talk"]},"status":"connected","health":"healthy","from":"setup","usedBy":["default/core-agents","machine/alta-os","machine/briefing"]},
+    {"id":"provider/telegram","kind":"channel","provider":"telegram","title":{"en":"Telegram","fr":"Telegram"},"directions":{"can":["talk","read"],"uses":["talk"]},"status":"connected","health":"healthy","from":"setup","usedBy":["default/core-agents","machine/alta-os"]},
     {"id":"provider/whatsapp","kind":"channel","provider":"whatsapp","title":{"en":"WhatsApp","fr":"WhatsApp"},"directions":{"can":["talk","read"],"uses":[]},"status":"available","usedBy":[]},
     {"id":"provider/slack","kind":"channel","provider":"slack","title":{"en":"Slack","fr":"Slack"},"directions":{"can":["talk","read"],"uses":[]},"status":"available","usedBy":[]},
     {"id":"provider/discord","kind":"channel","provider":"discord","title":{"en":"Discord","fr":"Discord"},"directions":{"can":["talk","read"],"uses":[]},"status":"available","usedBy":[]},
@@ -803,7 +813,7 @@
     {"id":"chart/ipad","kind":"source","chart":"ipad","title":{"en":"iPad delivery","fr":"Envoi vers l'iPad"},"directions":{"can":["send"],"uses":[]},"status":"available","usedBy":[],"detail":{"en":"Deliver PDFs to the owner's iPad through iCloud Drive and pull the Apple Pencil annotations back.","fr":"Envoie des PDF sur l'iPad du propriétaire par iCloud Drive et récupère les annotations à l'Apple Pencil."}},
     {"id":"chart/remarkable","kind":"source","chart":"remarkable","title":{"en":"reMarkable","fr":"reMarkable"},"directions":{"can":["read","send"],"uses":[]},"status":"available","usedBy":[],"detail":{"en":"reMarkable in Alta: send, pull, create and redraw skills, the watcher and night-writes automations.","fr":"reMarkable dans Alta : envoyer, récupérer, créer et redessiner, avec l'observateur et les écritures de nuit."}},
     {"id":"chart/notion","kind":"source","chart":"notion","title":{"en":"Notion","fr":"Notion"},"directions":{"can":["read","send"],"uses":[]},"status":"soon","usedBy":[],"detail":{"en":"The agents read and write the owner's Notion pages and databases.","fr":"Les agents lisent et écrivent les pages et les bases Notion du propriétaire."}},
-    {"id":"provider/claude","kind":"account","provider":"claude","title":{"en":"Claude","fr":"Claude"},"directions":{"can":[],"uses":[]},"status":"connected","health":"healthy","from":"setup","usedBy":["machine/alta-os","machine/briefing"],"accounts":[{"id":"anthropic:route-claude-cli","who":"Claude Code","state":"in-use"},{"id":"anthropic:account-2","who":"team@corner-bakery.fr","plan":"Token","state":"ready"}],"signins":[{"id":"signin-need-claude","title":{"en":"Claude","fr":"Claude"},"state":"ok","at":"2026-12-02T09:14:00Z","renew":{"use":"signin.cli","args":{"tool":"claude","flow":"link-code","hosts":"claude.ai,claude.com,platform.claude.com"}}}]},
+    {"id":"provider/claude","kind":"account","provider":"claude","title":{"en":"Claude","fr":"Claude"},"directions":{"can":[],"uses":[]},"status":"connected","health":"healthy","from":"setup","usedBy":["machine/alta-os"],"accounts":[{"id":"anthropic:route-claude-cli","who":"Claude Code","state":"in-use"},{"id":"anthropic:account-2","who":"team@corner-bakery.fr","plan":"Token","state":"ready"}],"signins":[{"id":"signin-need-claude","title":{"en":"Claude","fr":"Claude"},"state":"ok","at":"2026-12-02T09:14:00Z","renew":{"use":"signin.cli","args":{"tool":"claude","flow":"link-code","hosts":"claude.ai,claude.com,platform.claude.com"}}}]},
     {"id":"provider/gemini","kind":"account","provider":"gemini","title":{"en":"Gemini","fr":"Gemini"},"directions":{"can":[],"uses":[]},"status":"connected","health":"healthy","from":"core-agents","usedBy":["default/core-agents"],"accounts":[{"id":"google:account-2","who":"API key","plan":"API key","state":"in-use"}],"signins":[{"id":"signin-need-gemini","title":{"en":"Gemini","fr":"Gemini"},"state":"ok","renew":{"use":"signin.cli","args":{"tool":"gemini","flow":"secret"}}}]},
     {"id":"provider/codex","kind":"account","provider":"codex","title":{"en":"ChatGPT","fr":"ChatGPT"},"directions":{"can":[],"uses":[]},"status":"available","usedBy":[],"signins":[{"id":"signin-need-codex","title":{"en":"ChatGPT","fr":"ChatGPT"},"state":"missing","renew":{"use":"signin.cli","args":{"tool":"codex","flow":"device-code","hosts":"auth.openai.com"}}}]},
     {"id":"provider/antigravity","kind":"account","provider":"antigravity","title":{"en":"Antigravity","fr":"Antigravity"},"directions":{"can":[],"uses":[]},"status":"available","usedBy":[],"signins":[{"id":"signin-need-antigravity","title":{"en":"Antigravity","fr":"Antigravity"},"state":"missing","renew":{"use":"signin.cli","args":{"tool":"antigravity","flow":"link-code","hosts":"accounts.google.com"}}}]},

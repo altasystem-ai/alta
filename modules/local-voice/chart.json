@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "local-voice",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "kind": "module",
   "connects": { "kind": "machine" },
   "title": {
@@ -111,7 +111,7 @@
       "packages": {
         "local-tts": {
           "version": ">=0.2.0",
-          "used_for": "long texts (the brief podcast) spoken with the saved voice, through the server this workflow runs"
+          "used_for": "long texts (the audio briefs) spoken with the saved voice, through the server this workflow runs"
         }
       },
       "requires": {

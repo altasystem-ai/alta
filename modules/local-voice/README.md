@@ -40,7 +40,7 @@ What it puts in place:
 - the command `~/.local/bin/local-voice`;
 - a first voice when there is none: the preset `ryan`, in your language (from your onboarding answers);
 - a server kept running by the LaunchAgent `ai.altasystem.local-voice`, on **127.0.0.1:8797 only** (`LOCAL_VOICE_PORT`),
-  offline (`HF_HUB_OFFLINE=1`). local-tts is pointed at it through its voice block: long texts such as the brief podcast are
+  offline (`HF_HUB_OFFLINE=1`). local-tts is pointed at it through its voice block: long texts such as the audio briefs are
   spoken in the same voice. local-voice writes local-tts's voice block only when it has none, or when it wrote it
   itself.
 

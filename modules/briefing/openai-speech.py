@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""openai-speech.py: turn a long text into one audio file with the OpenAI API, for the briefs whose `speech` need is
-bound to `openai-speech` (online). The text goes to api.openai.com; nothing else does.
+"""openai-speech.py: turn a long text into one audio file with the OpenAI API, for the audio briefs read by an
+OpenAI voice (the value `audio` is `openai`). The text goes to api.openai.com; nothing else does.
 
 Usage:
   openai-speech.py <in.txt> <out.ogg|out.opus|out.mp3|out.wav> [--silence 0.5] [--voice coral] [--model gpt-4o-mini-tts]
