@@ -535,7 +535,8 @@ export function externalWidenings(old: ChartLike, next: ChartLike): string[] {
   const out: string[] = [];
   const a = new Map(servicesOf(old).map(s => [s.id, s])), b = servicesOf(next);
   for (const s of b) {
-    const o = a.get(s.id);
+    // The same hosts under another id are the same service.
+    const o = a.get(s.id) ?? [...a.values()].find(x => (s.hosts ?? []).length > 0 && (s.hosts ?? []).every(h => (x.hosts ?? []).includes(h)));
     if (!o) { out.push(`service ${s.id}`); continue; }
     for (const h of s.hosts ?? []) if (!(o.hosts ?? []).includes(h)) out.push(`host ${s.id}:${h}`);
     for (const d of s.data ?? []) if (d !== "none" && !(o.data ?? []).includes(d)) out.push(`data ${s.id}:${d}`);

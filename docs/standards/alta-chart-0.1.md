@@ -1098,7 +1098,8 @@ permissions: {
   `computer.use`), never a manifest's: never in `allow` of a community chart (`chart.tools-floor`).
 - A new version that adds a capability, a tool, an exec entry, a channel, a sign-in or a repair is a **widening**
   (so is a new online service, below, a new MCP server or another source for one (section 10a), a new block, read or kind of `knowledge` (`knowledge block <key>`, `knowledge read <id>`, `knowledge kind <kind>`; a wider `max` is not one), and a new need, an `accept` that grows or a model pinned to another provider:
-  `need <id>`, `need <id>:<provider>`). A repair (§13) is compared by its id, its kind and its target (its `args`),
+  `need <id>`, `need <id>:<provider>`). A sign-in is compared by what it connects (its executor and its tool, channel or
+  connector), never by its id. A repair (§13) is compared by its id, its kind and its target (its `args`),
   never by its kind alone: a second `service.restart` on another service, or a repair that now points at another
   service, model or key, is a widening (`repair <id>:<kind> <arg>=<value>`), even when the chart already declared
   that kind. Its `title` and `suggest` are words, not a widening; a repair removed narrows.
@@ -1268,7 +1269,7 @@ runs `automation.run` (a rerun) with that mind: the executor's own network use i
 
 A new service, a new host on a service, a new kind of data on a service, a service that goes from optional to
 required, and a `locality` that moves towards `cloud` are widenings: the consent screen again, never applied by a
-repair or a background update.
+repair or a background update. A service under another id whose hosts were all those of one service is that service.
 
 #### Versioning
 

@@ -31,6 +31,9 @@ pairing code on a channel whose connection no longer needs one.
    sites, a database gives each chart its own: those stay needs the engine binds.
 6. ElevenLabs is a provider of `speech` (`elevenlabs-speech`).
 
+7. A sign-in and a service are compared by what they reach, not by their id: a chart that stops writing them by hand
+   asks its owner for nothing more.
+
 ## What does not change
 
 A need without `from`. A choice value that picks a provider with no need naming it is still a warning.

@@ -1589,7 +1589,8 @@ export function widenings(old: Chart, next: Chart): string[] {
   for (const x of od) if (!nd.has(x) && (next.agents ?? []).some(a => a.id === x.split(":")[0])) out.push(`tool no longer denied ${x}`);
   add("exec", (old.agents ?? []).flatMap(a => (a.permissions?.exec?.allow ?? []).map(b => `${a.id}:${b.bin}`)), (next.agents ?? []).flatMap(a => (a.permissions?.exec?.allow ?? []).map(b => `${a.id}:${b.bin}`)));
   add("channel", (old.agents ?? []).flatMap(a => (a.permissions?.channels ?? []).map(ch => `${a.id}:${ch}`)), (next.agents ?? []).flatMap(a => (a.permissions?.channels ?? []).map(ch => `${a.id}:${ch}`)));
-  const signinKey = ([id, s]: [string, Signin]) => `${id}:${s.use}:${String(s.args?.tool ?? s.args?.channel ?? s.args?.id ?? s.args?.device ?? s.args?.provider ?? "")}`;
+  // A sign-in is what it connects, whatever its id: the same account under another name asks for nothing more.
+  const signinKey = ([, s]: [string, Signin]) => `${s.use}:${String(s.args?.tool ?? s.args?.channel ?? s.args?.id ?? s.args?.device ?? s.args?.provider ?? "")}`;
   add("sign-in", Object.entries(old.signins ?? {}).map(signinKey), Object.entries(next.signins ?? {}).map(signinKey));
   // A repair is compared by its id, its kind and its target (its literal args), never by its kind alone: a second
   // service.restart on another service is a new thing the guardian may do by itself, so the consent again.

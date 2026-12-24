@@ -1,7 +1,7 @@
 // A need asked by a value of the chart (RFC 0064, core/charts/asked.ts).
 import { describe, expect, it } from "vitest";
 import { withAsked } from "../core/charts/asked";
-import { chartProblems, type Chart } from "../core/charts/chart";
+import { chartProblems, widenings, type Chart } from "../core/charts/chart";
 import { listingOf } from "../core/charts/listing";
 import { bind } from "../core/charts/needs";
 import { installPlan } from "../core/charts/plan";
@@ -51,6 +51,17 @@ describe("a need asked by a value", () => {
     expect(withAsked(JSON.parse(JSON.stringify(once)))).toEqual(once);
     const none = edit(c => { delete c.needs; });
     expect(withAsked(none)).toBe(none);
+  });
+  it("a chart that wrote its sign-ins and services by hand asks for nothing more once a need brings them", () => {
+    const hand = edit(c => {
+      delete c.needs;
+      c.signins.telegram = { use: "channel.connect", args: { channel: "telegram" }, proof: { type: "channel", id: "telegram" } };
+      c.signins["telegram-pair"] = { use: "channel.pair-approve", args: { channel: "telegram" }, proof: { type: "channel", id: "telegram", state: "paired" } };
+      c.external.services.push({ id: "telegram", name: "Telegram", hosts: ["api.telegram.org"], phase: ["run"], required: false, data: ["messages", "audio"] });
+    });
+    const wider = widenings(hand, chart);
+    expect(wider.filter(x => /telegram/.test(x))).toEqual([]);
+    expect(wider).toContain("sign-in channel.connect:slack");
   });
   it("lint: the choices are providers, and nothing else picks one", () => {
     expect(rules(chart)).toEqual([]);

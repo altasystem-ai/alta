@@ -1816,18 +1816,18 @@
                   "owner-chrome",
                   "ollama",
                   "openai",
-                  "elevenlabs-speech",
                   "voyage",
                   "postgres-own",
                   "postgres-existing",
                   "qwen3-tts",
                   "openai-speech",
+                  "elevenlabs-speech",
                   "whisper",
                   "openai-transcription"
                 ]
               },
               "minItems": 1,
-              "description": "The providers for which it holds (claude, codex, gemini, antigravity, local, telegram, whatsapp, slack, discord, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, elevenlabs-speech, voyage, postgres-own, postgres-existing, qwen3-tts, openai-speech, whisper, openai-transcription). Absent: whenever the need is bound, to any provider."
+              "description": "The providers for which it holds (claude, codex, gemini, antigravity, local, telegram, whatsapp, slack, discord, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, postgres-own, postgres-existing, qwen3-tts, openai-speech, elevenlabs-speech, whisper, openai-transcription). Absent: whenever the need is bound, to any provider."
             }
           },
           "required": [
@@ -1885,18 +1885,18 @@
                   "owner-chrome",
                   "ollama",
                   "openai",
-                  "elevenlabs-speech",
                   "voyage",
                   "postgres-own",
                   "postgres-existing",
                   "qwen3-tts",
                   "openai-speech",
+                  "elevenlabs-speech",
                   "whisper",
                   "openai-transcription"
                 ]
               },
               "minItems": 1,
-              "description": "The providers allowed (absent: all of its kind): claude, codex, gemini, antigravity, local, telegram, whatsapp, slack, discord, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, elevenlabs-speech, voyage, postgres-own, postgres-existing, qwen3-tts, openai-speech, whisper, openai-transcription."
+              "description": "The providers allowed (absent: all of its kind): claude, codex, gemini, antigravity, local, telegram, whatsapp, slack, discord, inbox, agent-chrome, vm-chromium, owner-chrome, ollama, openai, voyage, postgres-own, postgres-existing, qwen3-tts, openai-speech, elevenlabs-speech, whisper, openai-transcription."
             },
             "model": {
               "type": "string",
@@ -1951,12 +1951,12 @@
                   "owner-chrome",
                   "ollama",
                   "openai",
-                  "elevenlabs-speech",
                   "voyage",
                   "postgres-own",
                   "postgres-existing",
                   "qwen3-tts",
                   "openai-speech",
+                  "elevenlabs-speech",
                   "whisper",
                   "openai-transcription"
                 ]
@@ -1981,12 +1981,12 @@
                 "owner-chrome",
                 "ollama",
                 "openai",
-                "elevenlabs-speech",
                 "voyage",
                 "postgres-own",
                 "postgres-existing",
                 "qwen3-tts",
                 "openai-speech",
+                "elevenlabs-speech",
                 "whisper",
                 "openai-transcription"
               ],
