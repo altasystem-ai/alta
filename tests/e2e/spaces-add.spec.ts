@@ -208,6 +208,8 @@ test.describe("on a machine of its own", () => {
     await page.goto(`${BASE}/?t=${TOKEN}#charts/local-voice/add`);
     await expect(page.locator("main.charts-add alta-setup")).toBeAttached({ timeout: 15_000 });
     await expect(page.locator("main.charts-add alta-chart-preview")).toBeAttached();
+    // The drawer asks and installs without a name: the pane beside it says which chart is added.
+    await expect(page.locator("main.charts-add alta-chart-preview [data-part=preview-title]")).toContainText("Local voice");
     await expect(page.locator("main.charts-add .notice")).toHaveCount(0);
     expect(errors).toEqual([]);
   });

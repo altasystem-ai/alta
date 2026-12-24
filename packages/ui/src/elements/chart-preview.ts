@@ -55,12 +55,15 @@ export class AltaChartPreview extends AltaElement {
     const heading = this.node("heading", "h2", "preview-title");
     this.text(heading, this.t("charts.preview"));
     if (!c) { this.setState("empty"); this.root([heading]); return; }
+    // The pane names the chart: the drawer beside it asks and installs, and never says which one.
+    const name = textOf(c.title as never, this.langOf);
+    this.text(heading, this.t("charts.preview.of", { name }));
     const chosen = this.chosen;
     const shown = (c.previews ?? []).filter(p => holds(p.when as When | undefined, chosen));
     if (shown.length) { this.setState("previews"); this.root([heading, this.previews(c, shown)]); return; }
     // No preview to show: the pane says what the chart adds, under a title that says so.
     this.setState("takes");
-    this.text(heading, this.t("charts.preview.contents"));
+    this.text(heading, this.t("charts.preview.contents", { name }));
     this.root([heading, this.takes(c)]);
   }
 

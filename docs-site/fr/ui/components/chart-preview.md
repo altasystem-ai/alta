@@ -48,7 +48,7 @@ Chaque nœud stylable, en `[data-part="…"]`.
 
 Clés des tables de textes (à surcharger sur `<alta-provider>`).
 
-`charts.preview`
+`charts.preview` · `charts.preview.of` · `charts.preview.contents`
 
 ## Fichiers
 
