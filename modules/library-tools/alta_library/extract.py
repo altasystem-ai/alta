@@ -245,6 +245,28 @@ def pdf_locked(path):
         return False   # what is wrong with it is said when it is read
 
 
+def without_running_heads(pages):
+    """The pages without the line a printed book repeats at the top or the bottom of them: its first time is kept,
+    since that is where the chapter starts."""
+    key = lambda line: re.sub(r"[\W\d_]+", " ", line).strip().lower()
+    ends = lambda lines: [*range(min(3, len(lines))), *range(max(3, len(lines) - 2), len(lines))]
+    split = [[l for l in p.split("\n") if l.strip()] for p in pages]
+    count = {}
+    for lines in split:
+        for k in {key(lines[i]) for i in ends(lines)}:
+            count[k] = count.get(k, 0) + 1
+    seen, out = set(), []
+    for lines in split:
+        drop = set()
+        for i in ends(lines):
+            k = key(lines[i])
+            if not k or count[k] >= 3 and k in seen:   # a page number alone, or a line already met
+                drop.add(i)
+            seen.add(k)
+        out.append("\n".join(l for i, l in enumerate(lines) if i not in drop))
+    return out
+
+
 def pdf_chapters(path):
     if pdf_locked(path):
         raise Protected("this PDF asks for a password")
@@ -254,6 +276,7 @@ def pdf_chapters(path):
         pages = ocr.pages(path)   # a scan: its words are recognised on this Mac, or nothing
         if not pages or sum(words(p) for p in pages) < 200:
             return None
+        pages = without_running_heads(pages)
         print("OCR the text of this scan was recognised on this machine: names and numbers may be wrong", flush=True)
     ol = pdf_outline(path)
     if ol:

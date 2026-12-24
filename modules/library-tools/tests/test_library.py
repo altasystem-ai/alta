@@ -168,6 +168,13 @@ class Formats(unittest.TestCase):
         code, out = run(self.env, "extract", f, "--slug", "a")
         self.assertEqual(code, 0, out); self.assertIn("OK a 3 chapters", out); self.assertIn("Named 2", out)
 
+    def test_a_scan_loses_the_heads_its_pages_repeat(self):
+        from alta_library.extract import without_running_heads
+        pages = [f"THE METHOD\nline {w} of the text\nmore {w}\nend {w}\n{n}" for n, w in enumerate(("one", "two", "three", "four"), 1)]
+        got = without_running_heads(pages)
+        self.assertEqual(got[0], "THE METHOD\nline one of the text\nmore one\nend one")
+        self.assertEqual(got[2], "line three of the text\nmore three\nend three")
+
     def test_a_protected_epub_is_said_and_not_read(self):
         f = os.path.join(self.t, "a.epub")
         for method, code in (("http://www.w3.org/2001/04/xmlenc#aes128-cbc", 1), ("http://www.idpf.org/2008/embedding", 0)):
