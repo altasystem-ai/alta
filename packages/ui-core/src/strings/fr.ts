@@ -42,6 +42,7 @@ export const fr: Record<StringKey, string> = {
   "agree.verb.install": "Installer",
   "agree.verb.signin": "Se connecter",
   "agree.verb.turnOn": "Activer",
+  "agree.verb.connect": "Brancher",
   "agree.verb.open": "Ouvrir",
   "agree.preparing": "Préparation… le bouton s'active dans un instant.",
   "agree.agreeing": "Ça démarre…",

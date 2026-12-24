@@ -31,6 +31,7 @@ function verbOf(executor: string | undefined): StringKey {
   if (/^signin\b|\.signin\b|login/.test(executor)) return "agree.verb.signin";
   if (/^(setup|install|pkg|brew|app|openclaw|agent)\b/.test(executor) || /\.install$/.test(executor)) return "agree.verb.install";
   if (/^(service|launchd|start)\b/.test(executor)) return "agree.verb.turnOn";
+  if (/^(connector|channel)\.connect$/.test(executor)) return "agree.verb.connect";
   if (/^open\b/.test(executor)) return "agree.verb.open";
   return "agree.verb";
 }

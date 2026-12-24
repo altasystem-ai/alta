@@ -339,8 +339,11 @@ export function chartGuideOf(game: unknown, ids: readonly string[], catalog: rea
   const own = install.filter(r => r.steps[0].startsWith(`${last}/`));
   const twice = (r: InstallRow) => !!accounts.get(r) && answered.has(r.steps[0].split("/")[0])
     && own.some(o => accounts.get(o) === accounts.get(r) && JSON.stringify(o.when) === JSON.stringify(r.when));
+  // What a chart brought by an answer asks comes right after the question of that answer.
+  const questions = mine.flatMap(q => [q, ...brought.filter(b => q.asks.some(a => a.step === answered.get(b.asks[0].step.split("/")[0])?.step))]);
+  questions.push(...brought.filter(b => !questions.includes(b)));
   const only = ids.flatMap(id => (answered.has(id) ? [{ id, when: answered.get(id)! }] : []));
-  return { schema: "alta.onboarding/0.3", beats, screens: { questions: [...mine, ...brought], install: install.filter(r => !twice(r)), ...(answers.length ? { answers } : {}), ...(only.length ? { beats: only } : {}) } satisfies GuideScreens };
+  return { schema: "alta.onboarding/0.3", beats, screens: { questions, install: install.filter(r => !twice(r)), ...(answers.length ? { answers } : {}), ...(only.length ? { beats: only } : {}) } satisfies GuideScreens };
 }
 
 // ------------------------------------------------------------------ the page of a chart added

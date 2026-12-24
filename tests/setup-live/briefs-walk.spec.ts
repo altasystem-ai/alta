@@ -142,7 +142,11 @@ test.describe("Briefs, every way through its install", () => {
   });
   test("by email", async ({ page }) => {
     await mac({}); await open(page);
-    await walk(page, "9-email", [{ ...written(/Email/), has: ["Kindle", "Soon"] }, { title: /address|Google/ }]);
+    await walk(page, "9-email", [{ ...written(/Email/), has: ["Kindle", "Soon"] }, 
+      { title: "Connect the Google account", do: async p => { await part(p, "drawer").locator("input").fill("camille@example.com"); await setup(p).getByRole("button", { name: "Connect", exact: true }).click(); } },
+      { title: "Allow sending mail from the Google account", do: async p => { await setup(p).getByRole("button", { name: "Connect", exact: true }).click(); } },
+      { title: "Which address should receive the documents?", choose: async p => { await part(p, "drawer").locator("input").fill("camille@example.com"); }, do: next },
+      when, audio("No audio brief"), { title: READY, has: ["Email", "camille@example.com"], not: ["reMarkable", "folder"] }]);
   });
   test("an answer changed from the list before the install", async ({ page }) => {
     await mac({ remarkable: true, telegram: true, voice: true }); await open(page);

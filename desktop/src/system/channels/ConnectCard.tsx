@@ -85,7 +85,7 @@ export function ConnectCard({ client, lang, args, inputs, onReady, executor = CO
     card.setAttribute("density", "brief");
     // The step says it all: no "a few seconds", no fold, and the button says what it does.
     card.setAttribute("details", "none");
-    card.cta = executor === PAIR ? { en: "Pair the phone", fr: "Appairer le téléphone" } : { en: "Connect", fr: "Brancher" };
+    if (executor === PAIR) card.cta = { en: "Pair the phone", fr: "Appairer le téléphone" };
     // The secret fields go with the agreement only, read when it is pressed (never in a plan).
     if (form) { const f = form; Object.defineProperty(card, "secrets", { get: () => f.secrets, configurable: true }); card.form = f; }
     const progress = make("alta-run-progress", "progress");
