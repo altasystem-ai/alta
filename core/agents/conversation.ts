@@ -34,7 +34,7 @@ export const FORM = [
     name: "<its name, as the owner would call it, never an id>", emoji: "<one emoji>", role: "<what it is for, one sentence>",
     from: "<the id of an agent of the list it starts from; leave out for a new one>",
     how: "<how it works, how it speaks, what it never does: the text it will read>",
-    tasks: [{ title: "<short>", at: "07:00", days: ["mon"], do: "<what to do and what to write>" }],
+    tasks: [{ title: "<short>", at: "07:00", days: ["monday"], do: "<what to do and what to write>" }],
     skills: ["<an id of the list>", { name: "<name>", about: "<when to use it>", text: "<the know-how>" }, { from: "sources", subject: "<what to learn, a few words>", person: "<whose teaching; leave out when no one is named>", purpose: "<what it is for>" }],
     search: "<words to look for among the public skills, only when the owner wants one from the internet>",
     can: [`<${Object.keys(CAN).join(" or ")}, only when its work calls for it>`], deliver: "<channel or alta, only with tasks>",

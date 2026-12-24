@@ -35,7 +35,7 @@ describe("the draft", () => {
     expect(at({ title: "Matin", do: "Propose." })[0]).toMatch(/^tasks\[0\]\.at/);
     expect(at({ title: "Matin", at: "7h", days: ["lundi"], do: "Propose." })).toHaveLength(2);
     expect(scheduleOf({ title: "", do: "", at: "07:00" })).toEqual({ daily: "07:00" });
-    expect(scheduleOf({ title: "", do: "", at: "18:05", days: ["sun", "wed"] })).toEqual({ cron: "5 18 * * 0,3", tz: "owner" });
+    expect(scheduleOf({ title: "", do: "", at: "18:05", days: ["sunday", "wednesday"] })).toEqual({ cron: "5 18 * * 0,3", tz: "owner" });
   });
   it("a field left blank is one left out", () => {
     expect(tidied({ ...DRAFT(), from: "", search: " ", tasks: [], can: [], deliver: "channel", skills: ["a", { from: "sources", subject: "x", person: "", purpose: "y" }] }))
@@ -69,7 +69,7 @@ describe("the chart it makes", () => {
     return { files, chart, problems: checkChart(chart, { files: Object.fromEntries(files.map(f => [f.path, { size: f.content.length, text: f.content }])), folder: "guide-spirituel" } as never) };
   };
   it("passes the check of any chart, whatever the draft holds", () => {
-    const tasks = [{ title: "Matin", at: "07:00", do: "Propose une méditation." }, { title: "Semaine", at: "18:00", days: ["sun" as const], do: "Fais le point." }];
+    const tasks = [{ title: "Matin", at: "07:00", do: "Propose une méditation." }, { title: "Semaine", at: "18:00", days: ["sunday" as const], do: "Fais le point." }];
     const skills = ["spirit-guide/yoga", { name: "Respiration", about: "Quand: \"stress\"", text: "Lentement." }, { from: "sources" as const, subject: "Méditation", person: "Joe Dispenza", purpose: "guider" }];
     for (const d of [DRAFT(), { ...DRAFT(), tasks }, { ...DRAFT(), tasks, deliver: "alta" }, { ...DRAFT(), skills }, { ...DRAFT(), tasks, skills, can: ["web", "files"], deliver: "channel" }] as AgentDraft[]) expect(make(d).problems).toEqual([]);
   });

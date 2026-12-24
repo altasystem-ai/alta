@@ -78,4 +78,4 @@ Il peut aussi demander quelque chose d'imprévu, le prix d'une monnaie en haut d
 
 Les rubriques changent librement dans une nouvelle version. Pour en renommer une, ajouter `"renamed": { "<ancien id>": "<nouvel id>" }` : ce que les propriétaires ont choisi suit. Ce qui n'existe plus est mis de côté, et la sélection se fait comme d'habitude.
 
-Toutes les règles : [Output](/reference/advanced/specs/alta-chart-0.1#9b-output) dans le standard.
+Toutes les règles : [Output](/reference/advanced/specs/alta-chart-0.1#_9b-output) dans le standard.

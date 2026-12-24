@@ -31,7 +31,7 @@ AgentDraft {
   from?: string           the agent of the catalog it starts from, an id Alta listed
   how: string             how it works and speaks, what it never does: the text it reads, 8000 characters at most
   tasks?: {               what it does on its own, 12 at most; absent: it only answers
-    title: string, at: "HH:MM", days?: ("mon" … "sun")[] (absent: every day), do: string }[]
+    title: string, at: "HH:MM", days?: ("monday" … "sunday")[] (absent: every day), do: string }[]
   skills?: Skill[]        what it knows, 16 at most, added to those of the agent in `from`
   without?: string[]      the skills of that agent it does not take
   search?: string         words to look for among the public skills; not kept (§2)

@@ -68,7 +68,7 @@ function readyAgents() {
   return [...catalogFolders()].flatMap(([id, folder]) => {
     const c = chartOf(folder);
     return c?.kind === "agent" && c.status !== "soon" && c.author !== "owner" && c.agents?.length === 1
-      ? [{ id, folder, version: c.version, title: c.title, summary: c.summary, emoji: c.agents[0].emoji, by: c.author, installed: here.has(id) }] : [];
+      ? [{ id, dir: folder, version: c.version, title: c.title, summary: c.summary, emoji: c.agents[0].emoji, by: c.author, installed: here.has(id) }] : [];
   });
 }
 /** The same, as the conversation is told them. */
@@ -171,7 +171,7 @@ export function view(id) {
   };
 }
 /** The skills of the draft, with those of the agent it starts from. */
-const skillsOf = (d, base) => D.skillsWith(d, base ? (chartOf(base.folder).skills ?? []).filter(s => s.slug).map(s => `${base.id}/${s.slug}`) : []);
+const skillsOf = (d, base) => D.skillsWith(d, base ? (chartOf(base.dir).skills ?? []).filter(s => s.slug).map(s => `${base.id}/${s.slug}`) : []);
 
 // ---------------------------------------------------------------- what the agent wrote, checked
 
@@ -241,9 +241,9 @@ function material(id, d) {
     skills[s] = { files, ...(typeof own.get(s)?.title === "object" ? { title: own.get(s).title } : {}) };
   }
   if (!base) return { skills };
-  const a = chartOf(base.folder).agents[0];
+  const a = chartOf(base.dir).agents[0];
   // Its own texts, under one name each beside the new agent's.
-  const files = (a.files ?? []).filter(f => f !== "IDENTITY.md").map(f => ({ path: `BASE-${f}`, content: readText(join(base.folder, "agents", a.id, f)) }));
+  const files = (a.files ?? []).filter(f => f !== "IDENTITY.md").map(f => ({ path: `BASE-${f}`, content: readText(join(base.dir, "agents", a.id, f)) }));
   return { skills, base: { files, allow: a.permissions?.tools?.allow ?? [] } };
 }
 const taken = id => catalogFolders().has(id) || existsSync(join(pulledRoot(), LOCAL_COPIES, id)) || instances().some(x => x.id === id);
@@ -305,12 +305,14 @@ export function setSources(id, b) {
   if (!(r.draft?.skills ?? []).some(s => D.isMade(s) && s.subject === subject)) throw refuse(400, "subject: a skill of this draft made from sources");
   const { subject: _, ...rest } = b, problems = D.sourcesProblems(rest);
   if (problems.length) throw refuse(400, problems.join("; "));
-  if (rest.folder === "") rest.folder = undefined; // no folder any more
-  else if (rest.folder !== undefined) {
-    let st; const at = rest.folder.replace(/^~(?=\/)/, HOME);
-    try { st = statSync(at); } catch { throw refuse(400, "this folder is not on this computer", "NoFolder"); }
-    if (!st.isDirectory()) throw refuse(400, "this is not a folder", "NoFolder");
-    rest.folder = realpathSync(at);
+  const linked = rest.folder;
+  if (linked === "") rest.folder = undefined; // no folder any more
+  else if (linked !== undefined) {
+    const at = linked.replace(/^~(?=\/)/, HOME);
+    let real;
+    try { real = realpathSync(at); } catch { throw refuse(400, "this folder is not on this computer", "NoFolder"); }
+    if (!statSync(real).isDirectory()) throw refuse(400, "this is not a folder", "NoFolder");
+    rest.folder = real;
   }
   change(id, x => ({ sources: [...(x.sources ?? []).filter(s => s.subject !== subject), { ...(x.sources ?? []).find(s => s.subject === subject), subject, ...rest }] }));
   return view(id);

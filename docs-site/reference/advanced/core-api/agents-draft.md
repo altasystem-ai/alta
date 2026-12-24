@@ -23,7 +23,7 @@ const DRAFT_SCHEMA = "alta.agent-draft/0.1"
 ### `DAYS` <Badge type="info" text="const" />
 
 ```ts
-const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const
+const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const
 ```
 
 ### `Day` <Badge type="info" text="type" />

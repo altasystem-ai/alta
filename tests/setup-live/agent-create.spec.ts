@@ -47,7 +47,7 @@ test("from the card of the team to an agent that can be tried", async ({ page })
   await shot("2-conversation");
 
   const draft = { name: "Guide spirituel", emoji: "🌙", role: "Accompagner une pratique de méditation", from: "spirit-guide", how: "Calme et chaleureux.",
-    tasks: [{ title: "Méditation du matin", at: "07:00", do: "Proposer une méditation." }, { title: "Point de la semaine", at: "18:00", days: ["sun"], do: "Faire le point." }],
+    tasks: [{ title: "Méditation du matin", at: "07:00", do: "Proposer une méditation." }, { title: "Point de la semaine", at: "18:00", days: ["sunday"], do: "Faire le point." }],
     skills: ["spirit-guide/yoga", { from: "sources", subject: "Méditation", person: "Joe Dispenza", purpose: "Guider des méditations" }], deliver: "alta" };
   // The agent's own hand: its draft in the file it was given, checked by Alta after its answer to these words.
   writeFileSync(join(home, ".local/share/alta/agent-drafts", `${id}.json`), JSON.stringify(draft));

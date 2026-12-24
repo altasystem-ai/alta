@@ -78,4 +78,4 @@ They can also ask for something you did not foresee, the price of a coin at the 
 
 Change the sections freely in a new version. To rename one, add `"renamed": { "<old id>": "<new id>" }`, and what the owners chose follows. What no longer exists is set aside, and the digest is made as usual.
 
-Every rule: [Output](/reference/advanced/specs/alta-chart-0.1#9b-output) in the standard.
+Every rule: [Output](/reference/advanced/specs/alta-chart-0.1#_9b-output) in the standard.

@@ -93,7 +93,7 @@ export function DraftPanel({ lang, d, onChange, go }: { lang: Lang; d: AgentDraf
         <dl className="agent-rows">
           <Row label={t(lang, "row.role")}>{x?.role}</Row>
           <Row label={t(lang, "row.tasks")}>{x && (x.tasks?.length ? <ul>{x.tasks.map((k, i) => <li key={i} title={k.do}>{k.days
-            ? t(lang, "tasks.days", { title: k.title, days: list(k.days.map(y => t(lang, `day.${y}` as "day.mon")), lang), at: hour(k.at, lang) })
+            ? t(lang, "tasks.days", { title: k.title, days: list(k.days.map(y => t(lang, `day.${y}` as "day.monday")), lang), at: hour(k.at, lang) })
             : t(lang, "tasks.daily", { title: k.title, at: hour(k.at, lang) })}</li>)}</ul> : t(lang, "tasks.none"))}</Row>
           <Row label={t(lang, "row.skills")}>{x && (d.skills.length ? <ul>
             {alta.length > 0 && <li data-origin="alta">{alta.map(s => said(s.title)).join(", ")}<small>{t(lang, "skills.alta")}</small></li>}
