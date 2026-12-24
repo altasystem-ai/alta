@@ -48,6 +48,9 @@ describe("workflow.remove", () => {
     symlinkSync(join(gone, "sunrise.py"), join(bin, "sunrise.py"));
     symlinkSync(join(ROOT, "modules/briefing/ai-news.py"), join(bin, "ai-news.py"));
     symlinkSync(join(HOME, "core/overlays/briefing/hooks/title"), join(bin, "title"));
+    symlinkSync(join(HOME, "core/overlays/briefing/hooks/my-brief"), join(bin, "my-brief"));   // the owner's own, no hook names it
+    mkdirSync(join(HOME, "core/overlays/briefing"), { recursive: true });
+    writeFileSync(join(HOME, "core/overlays/briefing/hooks.json"), JSON.stringify({ schema: 1, tool: "briefing", hooks: { title: { command: ["title"] } } }));
     symlinkSync(join(ROOT, "modules/remarkable-tools/rm-deliver"), join(bin, "rm-deliver"));   // another module's
     writeFileSync(join(bin, "briefing-collect.sh"), "#!/bin/sh\n");   // a file, not a link: not the module's to take
     mkdirSync(join(HOME, "core"), { recursive: true });
@@ -66,7 +69,7 @@ describe("workflow.remove", () => {
     expect(card.body.en).toContain("Its line in MANIFEST.yaml is taken out.");
 
     expect(await ex.run({ id: "briefing" })).toMatchObject({ ok: true });
-    expect(readdirSync(bin).sort()).toEqual(["briefing-collect.sh", "rm-deliver"]);
+    expect(readdirSync(bin).sort()).toEqual(["briefing-collect.sh", "my-brief", "rm-deliver"]);
     expect(readdirSync(join(HOME, "skills"))).toEqual(["other-skill"]);
     // Only its own entry leaves the owner's MANIFEST.yaml.
     expect(readFileSync(join(HOME, "core/MANIFEST.yaml"), "utf8")).toBe(MANIFEST.replace(/  briefing:\n(    .*\n)*/, ""));
