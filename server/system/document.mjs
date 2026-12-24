@@ -472,6 +472,7 @@ export function buildDocument({ target, at, repair = S.DEFAULT_REPAIR_POLICY, al
     ...(carries ? { carries } : {}),
     // A channel as an account: every sign-in passes, its pairing included (RFC 0041 §6).
     signedIn: id => SI.accountSignedIn(id, signinReadings),
+    toPair: id => SI.channelToPair(id, signinReadings),
     // Each account's logins (RFC 0039 §1): the runtime's answer to `accounts`, in the owner's order.
     accounts: id => (logins?.[id] ? AC.accountsOf(logins[id], accountsFile, id, at) : undefined),
   });

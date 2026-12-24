@@ -194,6 +194,14 @@ test.describe("on a server of its own", () => {
     await expect(page.getByText("Telegram is connected on this machine.")).toBeVisible();
     await expect(how).toHaveCount(1);
     await expect(page.getByText("Write to the bot in Telegram")).toBeVisible();
+    // Left there: the list says the bot is connected and what is left, never "Not connected"; its button goes on.
+    const row = page.locator('alta-connection-list [data-part="row"][data-id="provider/telegram"]');
+    await page.goto(`${BASE}/?t=${TOKEN}#system/channels`);
+    await expect(row).toContainText("Bot connected, phone to pair", { timeout: 15_000 });
+    if (process.env.ALTA_E2E_SHOTS) await page.locator("#system").screenshot({ path: join(process.env.ALTA_E2E_SHOTS, "telegram-0-to-pair.png") });
+    await expect(row.locator('[data-part="row-action"]')).toHaveText("Resume");
+    await row.locator('[data-part="row-action"]').click();
+    await expect(page.locator(".channels-steps > li[data-step='pair'][data-state='now']")).toBeVisible({ timeout: 15_000 });
     // The pairing code the bot answered with, typed in the card of channel.pair-approve.
     const pair = page.locator(".channels-steps > li[data-step='pair'] .channels-connect");
     await pair.locator("alta-values-form input").fill("ABCD2345");

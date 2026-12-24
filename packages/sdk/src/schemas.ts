@@ -41,7 +41,7 @@ import {
 } from "../../../core/system/document";
 import { CONTEXT_AGENT, CONTEXT_FILE_MAX, CONTEXT_INSTRUCTIONS_MAX, MAX_CONTEXT_AGENTS, MAX_CONTEXT_FILES, MAX_PROJECTS, PROJECT_TITLE_MAX } from "../../../core/projects/project";
 import { DASHBOARD_SCHEMA, DASHBOARD_TITLE_MAX } from "../../../core/dashboards/dashboard";
-import { CONNECTION_FROM, CONNECTION_ID, CONNECTION_STATUSES, DETAIL_MAX, INSTANCE_REF } from "../../../core/system/connections";
+import { CONNECTION_FROM, CONNECTION_ID, CONNECTION_STATUSES, CONNECTION_WAITS, DETAIL_MAX, INSTANCE_REF } from "../../../core/system/connections";
 import { MAX_SIGNINS, SIGNIN_STATES, SIGNIN_STEP, SIGNIN_USES } from "../../../core/system/signins";
 import { ACCOUNT_ID, ACCOUNT_STATES, MAX_ACCOUNTS, USAGE_WINDOWS, WHO_MAX } from "../../../core/system/accounts";
 import { DEFAULT_KINDS, OWN_REASONS } from "../../../core/system/defaults";
@@ -382,7 +382,7 @@ const SYSTEM: Schema = obj({
     id: str({ pattern: CONNECTION_ID.source }), kind: { enum: [...CONNECTION_KINDS] }, provider: str({ pattern: "^[a-z][a-z0-9-]{0,31}$" }), chart: str({ pattern: CHART_ID }),
     title: SYS_TEXT(),
     directions: obj({ can: { ...arr({ enum: [...DIRECTIONS] }), uniqueItems: true }, uses: { ...arr({ enum: [...DIRECTIONS] }), uniqueItems: true } }, ["can", "uses"], { additionalProperties: false }),
-    status: { enum: [...CONNECTION_STATUSES] }, health: { enum: [...HEALTH_STATUSES] }, reason: { enum: [...SYSTEM_REASONS] },
+    status: { enum: [...CONNECTION_STATUSES] }, waits: { enum: [...CONNECTION_WAITS] }, health: { enum: [...HEALTH_STATUSES] }, reason: { enum: [...SYSTEM_REASONS] },
     from: str({ pattern: `^(?:${CONNECTION_FROM.join("|")}|${CHART_ID.replace(/^\^|\$$/g, "")})$` }),
     usedBy: { ...arr(str({ pattern: INSTANCE_REF.source })), uniqueItems: true },
     space: str({ pattern: SPACE_ID_PATTERN }),
