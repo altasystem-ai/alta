@@ -37,7 +37,7 @@
 | `media.see` |  | – | `vision`, `video` |
 | `media.make` | net | – | `image_gen`, `video_gen` |
 | `speech.say` |  | – | `tts` |
-| `memory.use` | inner | – | `memory`, `session_search` |
+| `memory.use` | inner | `alta_memory` | `memory`, `session_search` |
 | `todo.use` | inner | – | `todo` |
 | `owner.ask` | inner | – | `clarify` |
 | `skills.read` | inner | – | `skills` |
