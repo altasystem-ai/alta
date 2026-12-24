@@ -121,7 +121,9 @@ export const fr: Record<StringKey, string> = {
   "secret.unavailable": "Ce serveur ne le prend pas tapé ici. Utilise plutôt la connexion de l'outil.",
   "secret.show": "Afficher",
   "secret.hide": "Masquer",
-  "secret.hint": "Va seulement à ton propre serveur, puis au programme. Jamais gardé, jamais réaffiché.",
+  "secret.hint": "Va seulement à ton propre serveur, puis au programme qui s'en sert et le garde sur cette machine. Jamais réaffiché.",
+  "secret.hint.once": "Sert une seule fois : il va seulement à ton propre serveur, puis au programme.",
+  "secret.hint.file": "Va seulement à ton propre serveur, puis reste sur cette machine, dans {file}, lisible par ce compte seulement. Jamais réaffichée.",
 
   "values.submit": "Continuer",
   "values.submitting": "Vérification…",
@@ -275,6 +277,7 @@ export const fr: Record<StringKey, string> = {
   "setup.review.title": "Prêt à installer",
   "setup.review.lead": "Voici tout ce qui s'ajoute. Ce qui est déjà là est conservé.",
   "setup.optional": "En option",
+  "setup.answers": "Ce qui est choisi",
   "setup.installs": "Ce qui s'installe",
   "setup.uses": "Ce qu'il utilise",
   "setup.uses.all": "Tout ce dont il a besoin est connecté.",

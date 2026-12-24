@@ -104,6 +104,8 @@ export interface SigninTool {
    * well), or `leave`, the arguments that sign out first.
    */
   replace?: { config: string } | { leave: readonly string[] };
+  /** Where the program keeps the key typed in the page, said under its field: a file of the owner's home, mode 600. */
+  keeps?: string;
   /** A practice tool for authors: its program exists only in the test sandbox (tests/fakes/bin). */
   practice?: boolean;
 }
@@ -205,6 +207,7 @@ export const SIGNIN_TOOLS: readonly SigninTool[] = [
     ways: { secret: { argv: ["set", "openai"], minutes: 2 } },
     status: { argv: ["status", "openai"], read: "exit-0" },
     kept: {},
+    keeps: "~/.gbrain/config.json",
     live: { argv: ["live", "openai"], says: "^accepted$" },
   },
   {
@@ -212,6 +215,7 @@ export const SIGNIN_TOOLS: readonly SigninTool[] = [
     ways: { secret: { argv: ["set", "voyage"], minutes: 2 } },
     status: { argv: ["status", "voyage"], read: "exit-0" },
     kept: {},
+    keeps: "~/.gbrain/config.json",
     live: { argv: ["live", "voyage"], says: "^accepted$" },
   },
   {
@@ -226,6 +230,7 @@ export const SIGNIN_TOOLS: readonly SigninTool[] = [
     ways: { secret: { argv: ["set", "elevenlabs"], minutes: 2 } },
     status: { argv: ["status", "elevenlabs"], read: "exit-0" },
     kept: {},
+    keeps: "~/.config/alta/voice/elevenlabs.key",
     live: { argv: ["live", "elevenlabs"], says: "^accepted$" },
   },
   {

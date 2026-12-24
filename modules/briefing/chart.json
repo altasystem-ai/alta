@@ -25,17 +25,29 @@
   "icon": "icon.png",
   "previews": [
     {
-      "file": "previews/morning.png",
+      "file": {
+        "en": "previews/morning.png",
+        "fr": "previews/morning.fr.png"
+      },
       "caption": {
-        "en": "The morning brief: the day, the mail that matters, the news and the to-dos, on one A5 page.",
-        "fr": "Le brief du matin : la journée, les mails qui comptent, les nouvelles et les choses à faire, sur une page A5."
+        "en": "A morning brief, with made-up content: the day, the mail that matters, the news and the to-dos.",
+        "fr": "Un brief du matin, au contenu inventé : la journée, les mails qui comptent, les nouvelles et les choses à faire."
       }
     },
     {
-      "file": "previews/evening.png",
+      "file": {
+        "en": "previews/evening.png",
+        "fr": "previews/evening.fr.png"
+      },
       "caption": {
-        "en": "The evening brief: the day in a few lines, questions for the night, and tomorrow.",
-        "fr": "Le brief du soir : la journée en quelques lignes, des questions pour la nuit, et demain."
+        "en": "An evening brief, with made-up content: the day in a few lines, questions for the night, and tomorrow.",
+        "fr": "Un brief du soir, au contenu inventé : la journée en quelques lignes, des questions pour la nuit, et demain."
+      },
+      "when": {
+        "value": "evening",
+        "is": [
+          true
+        ]
       }
     }
   ],
@@ -386,6 +398,16 @@
             "local"
           ]
         }
+      },
+      {
+        "id": "email",
+        "version": ">=0.1.0",
+        "when": {
+          "value": "delivery-target",
+          "is": [
+            "email"
+          ]
+        }
       }
     ]
   },
@@ -447,8 +469,8 @@
         "state": "paired"
       },
       "why": {
-        "en": "The brief then reaches this phone only.",
-        "fr": "Le brief n'arrive alors que sur ce téléphone."
+        "en": "The bot answers with a code. Typed here, it tells the bot which phone to send the audio brief to.",
+        "fr": "Le bot répond par un code. Saisi ici, il indique au bot à quel téléphone envoyer le brief audio."
       },
       "requires": [
         "signin:telegram"
@@ -642,6 +664,25 @@
             "en": "A PDF through iCloud Drive.",
             "fr": "Un PDF par iCloud Drive."
           }
+        },
+        {
+          "id": "email",
+          "label": {
+            "en": "Email",
+            "fr": "Email"
+          },
+          "hint": {
+            "en": "A PDF sent to one address, from the connected Google account.",
+            "fr": "Un PDF envoyé à une seule adresse, depuis le compte Google branché."
+          }
+        },
+        {
+          "id": "kindle",
+          "label": {
+            "en": "Kindle",
+            "fr": "Kindle"
+          },
+          "soon": true
         }
       ]
     },
@@ -985,6 +1026,16 @@
       },
       "default": true,
       "required": false
+    },
+    "pages": {
+      "kind": "number",
+      "label": {
+        "en": "The most pages a brief has",
+        "fr": "Le nombre de pages d'un brief, au plus"
+      },
+      "default": 2,
+      "min": 1,
+      "max": 8
     }
   },
   "groups": [
@@ -1055,6 +1106,7 @@
         "fr": "Réglages avancés"
       },
       "values": [
+        "pages",
         "language",
         "timezone",
         "weather-lang",

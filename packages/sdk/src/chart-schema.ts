@@ -49,6 +49,7 @@ const EXTERNAL_SERVICE: Schema = d("An online service the chart talks to: who, w
     data: d(`What leaves the machine at run time: ${EXTERNAL_DATA_KINDS.join(", ")}.`, arr({ enum: [...EXTERNAL_DATA_KINDS] }, { uniqueItems: true })),
     when: d("Only when a value is one of a list.", ref("when")),
 }, ["id", "name", "purpose", "hosts", "phase"]));
+const PREVIEW_FILE = "^[^/].*\\.(png|webp|opus|mp3)$";
 const PUBLISHER: Schema = d("Who publishes the chart; never an e-mail.", obj({
     id: d("The publisher id.", str({ pattern: "^[a-z0-9][a-z0-9-]{1,38}$" })),
     name: d("Its name, 1 to 60 characters.", str({ minLength: 1, maxLength: 60 })),
@@ -244,7 +245,7 @@ export const CHART_ROOT: Schema = {
     icon: d("A .png or .webp file of the chart, 256 KB at most (never SVG).", str({ pattern: "^[^/].*\\.(png|webp)$" })),
     changes: text("What changed in this version, in plain words"),
     previews: d("What the chart makes, shown before it is added: 1 to 6 files of the chart, each a .png or .webp picture (512 KB at most) or an .opus or .mp3 sound (1 MB, about 30 seconds). Shown or played, never run.", arr(obj({
-      file: d("A file of the chart folder: .png, .webp, .opus or .mp3 (never SVG or an address).", str({ pattern: "^[^/].*\\.(png|webp|opus|mp3)$" })),
+      file: d("A file of the chart folder: .png, .webp, .opus or .mp3 (never SVG or an address); or one per language, `{ \"en\": …, \"fr\": … }`, when it shows words.", { oneOf: [str({ pattern: PREVIEW_FILE }), obj({ en: str({ pattern: PREVIEW_FILE }), fr: str({ pattern: PREVIEW_FILE }) }, ["en", "fr"])] }),
       caption: text("What the preview shows"),
       when: d("Shown only while a value is one of a list, or a need is bound to one of its providers.", ref("when")),
     }, ["file", "caption"]), { minItems: 1, maxItems: 6 })),

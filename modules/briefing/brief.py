@@ -18,21 +18,25 @@ The files the agent writes in that folder:
 
 finish prints one line per part: `WRITTEN OK|FAIL ...`, `AUDIO OK|FAIL|NONE ...`, `NOTES OK|FAIL ...`. Each part is done
 once a day: run again, what is done stays done and what failed is tried again. A failed audio brief never holds the
-written one back. Exit 0: every part is done. 1: one failed. 2: usage, or a file to write is missing.
+written one back. A page too long is not sent: `finish` says by how much, the agent shortens body.html and runs it again;
+after two refusals the brief goes as it is, a long brief being better than none. An audio brief whose channel is not
+connected yet leaves by itself once it is, until the end of the day (`brief.py wait`, started by `finish`). Exit 0: every part is done. 1: one failed. 2: usage, or a file to write is missing.
 
 The owner's choices (`alta-hook param briefing <name>`): delivery_target, journal_folder, timezone, audio (none, local,
-openai, elevenlabs: the voice), audio_channel (none, telegram, whatsapp, slack, discord), tts_respell.
+openai, elevenlabs: the voice), audio_channel (none, telegram, whatsapp, slack, discord), tts_respell, pages (the most pages a brief has).
 
 The audio goes to the owner alone: the person paired on the channel (~/.local/state/alta/paired.json) or, on WhatsApp,
 the linked number itself. An address is never printed.
 """
 import datetime as dt
+import fcntl
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 HOME = Path.home()
@@ -47,6 +51,7 @@ CLOUD_VOICES = ("openai", "elevenlabs")   # cloud-speech.py
 FILES = {"telegram": ".ogg", "whatsapp": ".ogg", "discord": ".ogg", "slack": ".mp3"}
 MEMORY_MAX = 8000            # characters of each memory file given to the brief
 SUMMARY_MAX = 800            # characters kept in the daily notes
+REFUSALS = 2                 # how many times a page too long is sent back to be shortened
 SPEECH_MAX = 6000            # characters spoken: about six minutes
 
 
@@ -102,6 +107,8 @@ class Brief:
         self.folder = param("journal_folder", "/Briefs")
         self.target = param("delivery_target", "remarkable")
         self.channel = param("audio_channel", "none")
+        pages = param("pages", "2")
+        self.pages = int(pages) if pages.isdigit() else 2
         # The voice is asked with a channel only: without one there is none to read.
         self.voice = param("audio", "local") if self.channel in CHANNELS else None
 
@@ -150,6 +157,9 @@ def start(b):
     print(f"TITLE {b.title}\nLANGUAGE {param('language', 'English')}\nWRITE {b.dir}/body.html\nWRITE {b.dir}/summary.txt")
     if b.wants_audio:
         print(f"WRITE {b.dir}/speech.txt")
+    print(f"PAGES {b.pages} at most")
+    # What the brief may name: a channel nobody is connected on cannot be answered on.
+    print(f"CHANNELS {', '.join(c for c in CHANNELS if recipient(c)) or 'none'} (the only ones the owner can be reached or answer on: the brief names no other)")
     print(f"THEN {Path(sys.argv[0]).absolute()} finish {b.kind}\n")
     print(tail(path, 60000) if path else f"# Inputs\nThe inputs could not be gathered ({(err.strip().splitlines() or ['no reason given'])[-1][:200]}): say so in the brief.")
     notes = [("MEMORY.md", WORKSPACE / "MEMORY.md")] + [(f"Notes of {d}", WORKSPACE / "memory" / f"{d}.md") for d in (b.date - dt.timedelta(days=1), b.date)]
@@ -163,8 +173,14 @@ def start(b):
 def deliver(b):
     if b.done().get("written"):
         return True, "delivered earlier today"
-    code, out, err = run(["zsh", HERE / "briefing-render.sh", b.dir / "body.html", b.title, b.folder], timeout=300, more={"BRIEFING_DELIVERY_TARGET": b.target})
+    code, out, err = run(["zsh", HERE / "briefing-render.sh", b.dir / "body.html", b.title, b.folder], timeout=300, more={
+        "BRIEFING_DELIVERY_TARGET": b.target, "BRIEFING_LANG": "fr" if param("language", "English").lower().startswith("fr") else "en",
+        "BRIEFING_PAGES": str(b.pages if b.done().get("refused", 0) < REFUSALS else 0)})
     last = (out.strip().splitlines() or [""])[-1]
+    if last.startswith("TOOLONG "):
+        b.mark("refused", b.done().get("refused", 0) + 1)
+        return False, (f"the brief is {last.split()[1]} pages long, {b.pages} at most: shorten body.html (the news first, then the mails, "
+                       "never the things to do), then run finish again")
     if code == 0 and last.endswith(".pdf"):
         b.mark("written", b.target)
         return True, f"delivered to {b.target}"
@@ -217,13 +233,20 @@ def speak(b, out):
 def audio(b):
     if not b.wants_audio:
         return None, "no audio brief is asked for"
+    # One at a time: `finish` run again and the one that waits for the channel never send it twice.
+    with open(b.dir / ".audio.lock", "w", encoding="utf-8") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return send_audio(b)
+
+
+def send_audio(b):
     if b.done().get("audio"):
         return True, "sent earlier today"
     if not (b.dir / "speech.txt").exists():
         return False, "speech.txt is missing"
     who = recipient(b.channel)
     if not who:
-        return False, f"{b.channel} is not connected to the owner yet"
+        return False, f"{b.channel} is not connected to the owner yet: {WAITS}"
     clip = b.dir / f"{b.kind}{FILES[b.channel]}"
     if not (clip.exists() and clip.stat().st_size and clip.stat().st_mtime >= (b.dir / "speech.txt").stat().st_mtime):
         ok, why = speak(b, clip)
@@ -246,6 +269,24 @@ def audio(b):
         return False, f"{b.channel} did not take it ({why.replace(who, '...')[:300]})"
     b.mark("audio", b.channel)
     return True, f"sent on {b.channel}"
+
+
+WAITS = "the audio brief leaves by itself once it is, until the end of the day"
+
+
+def wait(b):
+    """Waits for the channel to be connected, then sends the audio brief; ends with the day."""
+    with open(b.dir / ".wait.lock", "w", encoding="utf-8") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return 0       # one waits already
+        while today() == b.date and not b.done().get("audio"):
+            if recipient(b.channel):
+                print(f"AUDIO {'OK' if audio(b)[0] else 'FAIL'}")
+                return 0
+            time.sleep(300 if b.channel == "whatsapp" else 20)
+    return 0
 
 
 def note(b, written, said):
@@ -276,13 +317,15 @@ def finish(b):
     print(f"WRITTEN {'OK' if written[0] else 'FAIL'} {written[1]}", flush=True)
     said = audio(b)
     print(f"AUDIO {'NONE' if said[0] is None else 'OK' if said[0] else 'FAIL'} {said[1]}")
+    if said[0] is False and said[1].endswith(WAITS):
+        subprocess.Popen([sys.executable, "-I", str(HERE / "brief.py"), "wait", b.kind], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     noted = note(b, written, said)
     print(f"NOTES {'OK' if noted[0] else 'FAIL'} {noted[1]}")
     return 0 if written[0] and said[0] is not False and noted[0] else 1
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3 or sys.argv[1] not in ("start", "finish") or sys.argv[2] not in KINDS:
+    if len(sys.argv) != 3 or sys.argv[1] not in ("start", "finish", "wait") or sys.argv[2] not in KINDS:
         print(__doc__)
         sys.exit(0 if sys.argv[1:] in (["-h"], ["--help"]) else 2)
-    sys.exit({"start": start, "finish": finish}[sys.argv[1]](Brief(sys.argv[2])))
+    sys.exit({"start": start, "finish": finish, "wait": wait}[sys.argv[1]](Brief(sys.argv[2])))

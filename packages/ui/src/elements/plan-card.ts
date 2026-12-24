@@ -293,13 +293,14 @@ export class AltaPlanCard extends AltaElement {
     this.text(facts, fx.length === 2 ? this.t("plan.facts", { a: fx[0], b: fx[1] }) : fx[0] ?? "");
     const actions = this.slotted("actions") ?? [this.agreement()];
     const showFoot = !going && ((!!card && (state === "planned" || state === "already")) || this.formWaits(state));
-    this.kids(foot, showFoot ? [...(this.formWaits(state) ? [this.agreement()] : actions), fx.length ? facts : null] : []);
+    this.kids(foot, showFoot ? [...(this.formWaits(state) ? [this.agreement()] : actions), fx.length && this.getAttribute("details") !== "none" ? facts : null] : []);
     let notice: HTMLElement | null = null;
     if (showFoot && card?.notice) { notice = this.node("notice", "p", "notice"); this.text(notice, L(card.notice)); }
 
+    // `details="none"`: the card is alone on a screen of its own, with one thing to do.
     // Details: the list, the other way, what it changes, undo, then the command and its output as a terminal.
     let toggle: HTMLButtonElement | null = null, details: HTMLElement | null = null;
-    if (card && !going) {
+    if (card && !going && this.getAttribute("details") !== "none") {
       toggle = this.button("details-toggle", "details-toggle", () => {
         this.open = !this.open;
         this.emit("alta-details-toggle", { open: this.open });

@@ -369,7 +369,7 @@ export class AltaStepChain extends AltaElement {
           });
           nodes.push(form);
         }
-        const card = el<HTMLElement & { store?: unknown; secrets?: Record<string, object>; cta?: Text; lead?: Text; heading?: Text; form?: unknown }>("alta-plan-card", "plan", { "no-title": "" });
+        const card = el<HTMLElement & { store?: unknown; secrets?: Record<string, object>; cta?: Text; lead?: Text; heading?: Text; form?: unknown }>("alta-plan-card", "plan", { "no-title": "", ...(this.hasAttribute("no-title") ? { details: "none" } : {}) });
         // The step's own words: the verb of its button and its one sentence (before the executor's card's).
         card.cta = step.cta; card.lead = step.lead; card.heading = step.title;
         // Read when the agreement is drawn: the form's secret fields exist once it rendered.

@@ -12,7 +12,7 @@ import { connectsOf, type Connects } from "./connects";
 import { groupProblems, type Value, type ValueGroup, type When } from "./values";
 import { signinTitle } from "./plan";
 
-export interface ListedPreview { file: string; kind: "image" | "audio"; caption: Text; when?: When }
+export interface ListedPreview { file: Text; kind: "image" | "audio"; caption: Text; when?: When }
 export interface ChartListing {
   status: ChartStatus;
   /**
@@ -128,8 +128,8 @@ export function listingOf(c: unknown, host?: Host, setup: Setup = {}, more: { ch
   const status = (CHART_STATUSES as readonly unknown[]).includes(o.status) ? (o.status as ChartStatus) : "ready";
   const categories = Array.isArray(o.categories) ? o.categories.filter((x): x is string => typeof x === "string") : [];
   const previews = (Array.isArray(o.previews) ? o.previews : []).flatMap((p): ListedPreview[] => {
-    const kind = isObj(p) ? previewKind(p.file) : undefined;
-    return isObj(p) && kind && isText(p.caption) ? [{ file: p.file as string, kind, caption: p.caption, ...(isObj(p.when) ? { when: p.when as unknown as When } : {}) }] : [];
+    const kind = isObj(p) ? previewKind(isObj(p.file) ? p.file.en : p.file) : undefined;
+    return isObj(p) && kind && isText(p.caption) ? [{ file: p.file as Text, kind, caption: p.caption, ...(isObj(p.when) ? { when: p.when as unknown as When } : {}) }] : [];
   });
   const req = isObj(o.requires) && Array.isArray(o.requires.charts) ? o.requires.charts : [];
   const comesWith = req.filter(isObj).filter(r => typeof r.id === "string").map(r => ({ id: r.id as string, ...(r.optional === true ? { optional: true as const } : {}), ...whenOf(r) }));
@@ -181,5 +181,5 @@ export function listingOf(c: unknown, host?: Host, setup: Setup = {}, more: { ch
 /** The files of a chart a catalog may serve: its icon and its previews (shown or played, never run). */
 export function servedFiles(c: unknown): string[] {
   const l = listingOf(c);
-  return [...(l.icon ? [l.icon] : []), ...l.previews.map(p => p.file)];
+  return [...(l.icon ? [l.icon] : []), ...l.previews.flatMap(p => (isObj(p.file) ? [p.file.en, p.file.fr] : [p.file]) as string[])];
 }

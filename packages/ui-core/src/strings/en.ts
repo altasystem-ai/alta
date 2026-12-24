@@ -128,7 +128,9 @@ export const en = {
   "secret.unavailable": "This server does not take it typed here. Use the tool's own login instead.",
   "secret.show": "Show",
   "secret.hide": "Hide",
-  "secret.hint": "Goes only to your own server, then to the program. Never saved, never shown again.",
+  "secret.hint": "Goes only to your own server, then to the program that uses it, which keeps it on this machine. Never shown again.",
+  "secret.hint.once": "Works once: it goes only to your own server, then to the program.",
+  "secret.hint.file": "Goes only to your own server, then stays on this machine, in {file}, readable by this account only. Never shown again.",
 
   // values form
   "values.submit": "Continue",
@@ -287,6 +289,7 @@ export const en = {
   "setup.review.title": "Ready to install",
   "setup.review.lead": "Here is everything that is added. What is already there is kept.",
   "setup.optional": "Optional",
+  "setup.answers": "What was chosen",
   "setup.installs": "What gets installed",
   "setup.uses": "What it uses",
   "setup.uses.all": "Everything it needs is connected.",

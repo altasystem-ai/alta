@@ -267,7 +267,8 @@ export type ChartStatus = (typeof CHART_STATUSES)[number];
  * One preview of a chart (RFC 0019): a picture or a short sound of what it makes, a file of the chart folder that is
  * shown or played, never run. `when` follows the choice being made (a value, or the provider a need is bound to).
  */
-export interface ChartPreview { file: string; caption: Text; when?: When }
+/** `file` is one path, or one per language (`{ en, fr }`) when what it shows is written in words. */
+export interface ChartPreview { file: Text; caption: Text; when?: When }
 export const PREVIEW_KEYS = ["$comment", "file", "caption", "when"] as const;
 /** At most this many previews; a picture weighs at most 512 KB, a sound 1 MB (about 30 seconds). */
 export const MAX_PREVIEWS = 6;
@@ -808,14 +809,19 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       const at = `previews[${i}]`;
       if (!isObj(x)) { say("chart.previews", at, "{ file, caption, when? }"); return; }
       unknownKeys(x, "preview", at);
-      const kind = previewKind(x.file);
-      if (!safePath(x.file) || !kind) say("chart.previews", `${at}.file`, "a .png or .webp picture, or an .opus or .mp3 sound, of the chart folder (never SVG or an address)");
-      else if (env.files) {
-        const f = env.files[x.file as string];
+      // One file, or one per language, all of one kind (a picture, or a sound).
+      const paths = isObj(x.file) ? [x.file.en, x.file.fr] : [x.file];
+      if (isObj(x.file) && (Object.keys(x.file).some(k => k !== "en" && k !== "fr") || previewKind(x.file.en) !== previewKind(x.file.fr)))
+        say("chart.previews", `${at}.file`, "one file, or { en, fr }: two pictures, or two sounds");
+      else for (const path of paths) {
+        const kind = previewKind(path);
+        if (!safePath(path) || !kind) { say("chart.previews", `${at}.file`, "a .png or .webp picture, or an .opus or .mp3 sound, of the chart folder (never SVG or an address)"); continue; }
+        if (!env.files) continue;
+        const f = env.files[path as string];
         const max = kind === "image" ? PREVIEW_IMAGE_MAX : PREVIEW_AUDIO_MAX;
-        if (!f) say("chart.previews", `${at}.file`, `${String(x.file)} is not in the chart folder`);
-        else if (f.escapes) say("chart.previews", `${at}.file`, `${String(x.file)} is a link that leaves the chart folder`);
-        else if (f.size > max) say("chart.previews", `${at}.file`, `${String(x.file)} is larger than ${kind === "image" ? "512 KB" : "1 MB (about 30 seconds)"}`);
+        if (!f) say("chart.previews", `${at}.file`, `${String(path)} is not in the chart folder`);
+        else if (f.escapes) say("chart.previews", `${at}.file`, `${String(path)} is a link that leaves the chart folder`);
+        else if (f.size > max) say("chart.previews", `${at}.file`, `${String(path)} is larger than ${kind === "image" ? "512 KB" : "1 MB (about 30 seconds)"}`);
       }
       if (!bothLangs(x.caption)) say("chart.texts", `${at}.caption`, "caption in English and French: what the preview shows");
       when(at, x.when);

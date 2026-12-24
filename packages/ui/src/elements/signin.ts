@@ -246,6 +246,8 @@ export class AltaSignin extends AltaElement {
       const what = card?.signin?.secret === "password" ? "password" : "secret";
       f.setAttribute("label", this.t(`signin.${what}.label`));
       f.dataset.phrase = this.t(`signin.${what}.phrase`);
+      const file = signinTool(s.tool ?? this.getAttribute("tool"))?.keeps;
+      if (file) f.setAttribute("hint", this.t("secret.hint.file", { file })); else f.removeAttribute("hint");
       // Named as the plan names its secret input (the step's own id, "token"...), "key" when the plan says nothing.
       ag.secrets = { [s.run.plan?.secretIds?.[0] ?? "key"]: f };
       out.push(f);
@@ -429,7 +431,7 @@ export class AltaSignin extends AltaElement {
   private codeForm(s: SigninS): HTMLElement {
     const form = this.node("code-form", "form", "code-form");
     const f = this.custom("code-field", "alta-secret-field", "code-field") as unknown as SecretLike;
-    f.setAttribute("label", this.t("signin.code.label"));
+    f.setAttribute("label", this.t("signin.code.label")); f.setAttribute("hint", this.t("secret.hint.once"));
     const submit = this.node("submit", "button", "submit");
     if (!form.dataset.wired) {
       form.dataset.wired = "1";

@@ -83,7 +83,9 @@ export class AltaAgreement extends AltaElement {
     const busy = state === "agreeing";
     const off = state !== "ready";
     const fill = bad === 1 && !empty ? this.t("agree.fillField") : empty && !bad && !empty.dataset.phrase ? this.t("agree.fillField") : empty?.label && !bad ? this.t("agree.fill", { field: empty.dataset.phrase ?? empty.label }) : this.t("agree.fillSome");
-    this.text(action, busy ? this.t("agree.agreeing") : state === "invalid" ? fill : verb);
+    this.text(action, busy ? this.t("agree.agreeing") : state === "invalid" && this.getAttribute("density") !== "brief" ? fill : verb);
+    // Brief: the button keeps the name of what it does; what is missing is said to a screen reader.
+    this.attr(action, "aria-description", state === "invalid" && this.getAttribute("density") === "brief" ? fill : null);
     // Never removed while it works: disabled for the hand, still reachable and named.
     this.attr(action, "aria-disabled", off ? "true" : null);
     this.attr(action, "aria-busy", busy || s?.state === "planning" ? "true" : null);

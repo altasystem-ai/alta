@@ -362,6 +362,13 @@ export class AltaSetup extends AltaElement {
   };
   private forward() {
     this.settling = false; this.connecting = undefined; this.held = undefined; this.changing = false;
+    // An answer changed from the list: back to it, through the questions the new answer brings, if any.
+    if (this.revising) {
+      const seen = seenRefs(), left = this.screens.findIndex(s => s.asks.some(a => a.shown && !(refOfStep(a.step) in seen)));
+      if (left < 0) this.revising = false;
+      if (left < 0) this.go("review"); else { this.at = left; this.go("questions"); }
+      return;
+    }
     if (this.at + 1 < this.screens.length) { this.at++; this.go("questions"); } else this.go("review");
   }
   /** An account of a person found signed in on the machine: shown, tried and confirmed before it is used. */
@@ -432,6 +439,8 @@ export class AltaSetup extends AltaElement {
     return "";
   }
   private changing = false;
+  /** One answer is being changed from the list before the agreement. */
+  private revising = false;
   /** From the list before the agreement: another account for this step, then back to the list. */
   private changeAccount(step: JourneyStep) {
     this.changing = true; this.at = Math.max(0, this.screens.length - 1); this.accounts.delete(refOfStep(step));
@@ -499,6 +508,7 @@ export class AltaSetup extends AltaElement {
       const list = this.changing; this.changing = false;
       this.go(list ? "review" : "questions"); return;
     }
+    if (this.revising) { this.revising = false; this.go("review"); return; }
     if (this.phase === "review" && this.screens.length) { this.at = this.screens.length - 1; this.go("questions"); }
     else if (this.at > 0) { this.at--; this.go("questions"); }
     else this.go("start");
@@ -1063,7 +1073,34 @@ export class AltaSetup extends AltaElement {
     const size = this.sizeOf(w.mb);
     this.text(note, [size, time ? textOf(time, lang) : ""].filter(Boolean).join(", "));
     const uses = this.usesBox(accounts), ih = uses ? this.node("installs", "h3", "subhead") : null; if (ih) this.text(ih, this.t("setup.installs"));
-    return { screen: "review", title: this.t("setup.review.title"), lead: this.t(uses ? asks.length || !this._adding ? "setup.uses.lead" : "setup.uses.all" : "setup.review.lead"), body: [uses, ih, list, oh, ol, box, bad], foot: [go, note, this.backButton()] };
+    return { screen: "review", title: this.t("setup.review.title"), lead: this.t(uses ? asks.length || !this._adding ? "setup.uses.lead" : "setup.uses.all" : "setup.review.lead"), body: [this.answersBox(), uses, ih, list, oh, ol, box, bad], foot: [go, note, this.backButton()] };
+  }
+
+  /** The answers given, before the agreement: one line per question, each with the way back to it. */
+  private answersBox(): HTMLElement | null {
+    const lang = this.langOf, screens = this.screens;
+    if (!this._adding || !screens.length) return null;
+    const words = (a: Asked): string => {
+      const v = this.pickOf(a) ?? "", choices = (a.step.def.choices ?? []) as Choice[];
+      return choices.length ? textOf((choices.find(c => c.id === v)?.label ?? v) as Text, lang) : v;
+    };
+    const box = this.node("answers", "div", "uses"), h = this.node("answers-title", "h3", "subhead"), list = this.node("answers-list", "ul", "rows");
+    this.text(h, this.t("setup.answers"));
+    this.forget("v:", new Set(screens.flatMap(s => ["", "w", "t", "p", "c"].map(x => `v:${s.screen.id}${x}`))));
+    this.kids(list, screens.map((s, i) => {
+      const k = `v:${s.screen.id}`, li = this.node(k, "li", "row"), w = this.node(`${k}w`, "span", "row-words"), q = this.node(`${k}t`, "span", "row-why"), said = this.node(`${k}p`, "span", "row-title");
+      const asks = s.asks.filter(a => a.shown), title = textOf(s.screen.title, lang);
+      this.text(q, title.replace(/ ([?!:;])/g, "\u00a0$1"));
+      // Several under one title: each with its name; a yes whose own question follows is said by that one.
+      const brings = (a: Asked) => asks.some(b => b.ask.when?.step === refOfStep(a.step));
+      this.text(said, asks.length === 1 ? words(asks[0]) : asks.filter(a => !(yesNo(a.step) && brings(a))).map(a => `${textOf(a.step.title, lang)}\u00a0: ${words(a)}`.replace("\u00a0:", lang === "fr" ? "\u00a0:" : ":")).join(" · "));
+      const change = this.button(`${k}c`, "change", () => { this.revising = true; this.at = i; this.go("questions"); });
+      this.text(change, this.t("setup.uses.change")); this.data("variant", "link", change); this.attr(change, "aria-label", `${this.t("setup.uses.change")} · ${title}`);
+      this.kids(w, [q, said]); this.kids(li, [w, change]);
+      return li;
+    }));
+    this.kids(box, [h, list]);
+    return box;
   }
 
   /** What the charts use, before the agreement: each with its provider (the answer given, for a need asked), connected or connected while adding; a need asked can be changed. */

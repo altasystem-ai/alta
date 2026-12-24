@@ -66,14 +66,15 @@ export class AltaChartPreview extends AltaElement {
 
   private previews(c: ListedChart, shown: NonNullable<ListedChart["previews"]>): HTMLElement {
     const box = this.node("stage", "figure", "stage");
-    const p = shown.find(x => x.file === this.picked) ?? shown[0];
+    const fileOf = (x: (typeof shown)[number]) => textOf(x.file as never, this.langOf);
+    const p = shown.find(x => textOf(x.file as never, "en") === this.picked) ?? shown[0], file = fileOf(p);
     const media = this.node(`media:${p.kind}`, p.kind === "audio" ? "audio" : "img", "media") as HTMLImageElement | HTMLAudioElement;
     if (media instanceof HTMLAudioElement) media.controls = true;
     else { media.alt = textOf(p.caption as never, this.langOf); media.decoding = "async"; }
-    if (media.dataset.file !== `${c.id}/${p.file}`) {
-      media.dataset.file = `${c.id}/${p.file}`;
+    if (media.dataset.file !== `${c.id}/${file}`) {
+      media.dataset.file = `${c.id}/${file}`;
       media.removeAttribute("src");
-      void chartFileUrl(this.source, c.id, p.file).then(url => { if (url && media.dataset.file === `${c.id}/${p.file}`) media.src = url; });
+      void chartFileUrl(this.source, c.id, file).then(url => { if (url && media.dataset.file === `${c.id}/${file}`) media.src = url; });
     }
     const cap = this.node("caption", "figcaption", "caption");
     const words = this.node("caption-words", "span", "caption-words");
@@ -82,7 +83,7 @@ export class AltaChartPreview extends AltaElement {
     if (pick) {
       this.attr(pick, "aria-label", this.t("charts.preview.pick"));
       this.kids(pick, shown.map((x, i) => {
-        const b = this.button(`pick:${x.file}`, "pick-one", () => { this.picked = x.file; this.requestRender(); });
+        const b = this.button(`pick:${textOf(x.file as never, "en")}`, "pick-one", () => { this.picked = textOf(x.file as never, "en"); this.requestRender(); });
         this.text(b, String(i + 1));
         this.attr(b, "aria-label", textOf(x.caption as never, this.langOf));
         this.attr(b, "aria-pressed", x === p ? "true" : "false");

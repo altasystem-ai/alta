@@ -16,12 +16,15 @@ Owner part first: read `$ALTA_OS_REPO/overlays/briefing/morning-briefing.md` (ow
 - Optional tools, each skipped when its `~/.local/bin` command is missing: `people-digest.py` (close ones), `health-receiver.py brief` (health lines). For close ones, run the `social-watch` skill first when it is installed (Facebook, Instagram and X read in the bound browser); it ends with `people-digest.py --social --print-brief`, whose block goes into the page. Without it: `people-digest.py --print-brief` (WhatsApp only).
 
 ## 2. Write `body.html`
-- Language: param `language`. No em dashes. Default layout when the owner has no overlay: header (date, and the weather of the place named in the inputs, left out when they give none), News IA (3-6 items, one-line why each), Agenda, Mails qui comptent (sender names only, security alerts in `<span class="flag">`), Systèmes, À faire (`<ul class="ck">`, max 7, done-checked against today's notes and sessions before printing), a `.box` Focus line, `.foot` sources. Fit on 2 A5 pages; cut news first, never the to-dos.
+- Language: param `language`. No em dashes. Default layout when the owner has no overlay: header (date, and the weather of the place named in the inputs, left out when they give none), News IA (3-6 items, one-line why each), Agenda, Mails qui comptent (sender names only, security alerts in `<span class="flag">`), Systèmes, À faire (`<ul class="ck">`, max 7, done-checked against today's notes and sessions before printing), a `.box` Focus line, `.foot` sources. Too long: cut news first, never the to-dos.
+
+- `start` prints `PAGES`, the most pages the brief has, and `CHANNELS`, the only channels the owner can answer on. Never write "answer on ..." or name a topic, a group or a chat of another one: with `none`, say what to do on this Mac.
+- Things to do: `<ul class="ck"><li>...</li></ul>`, the words alone: the page draws the boxes.
 
 ## 3. Finish
 - `summary.txt`: two or three sentences, what the brief held, for the notes of the day. Nothing private from the free writing.
 - `speech.txt`, only when `start` gave its path: the same brief as it is said aloud, two to three minutes, plain sentences in the language of the brief, no list, no link, no HTML. Start with the date and the weather, then the day, the mails that matter and the focus.
-- Run `~/.local/bin/brief.py finish morning` (exec, timeout 1500): it renders the page, delivers it, sends the audio brief when one is wanted, and writes the summary in `~/.openclaw/workspace/memory/<date>.md`. It prints `WRITTEN`, `AUDIO` and `NOTES`, each `OK`, `FAIL` or `NONE` with the reason. After a `FAIL`, run it once more: what is done is not done again. Then say the reason.
+- Run `~/.local/bin/brief.py finish morning` (exec, timeout 1500): it renders the page, delivers it, sends the audio brief when one is wanted, and writes the summary in `~/.openclaw/workspace/memory/<date>.md`. It prints `WRITTEN`, `AUDIO` and `NOTES`, each `OK`, `FAIL` or `NONE` with the reason. A page too long is refused with the number of pages: shorten `body.html` and run it again. After another `FAIL`, run it once more: what is done is not done again. Then say the reason.
 - Send nothing by another way. When the owner overlay names a channel for a ping, send one line there.
 
 ## 4. Read the handwritten replies

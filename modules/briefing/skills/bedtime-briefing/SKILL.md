@@ -16,10 +16,13 @@ Owner part first: read `$ALTA_OS_REPO/overlays/briefing/bedtime-briefing.md` (ow
 ## 2. Write `body.html`
 - Language: param `language`. Default layout without an owner overlay: header, the day in at most 8 bullets, "Pour la nuit" (night questions from Workboard cards labelled `wait:<owner>`, at most 4, each answerable by oui/non), Demain (first line sunrise from the `## Sunrise tomorrow` input), a short coach block, `.foot` sources, then a page break and an evening check page with ruled lines for free writing.
 
+- `start` prints `PAGES`, the most pages the brief has, and `CHANNELS`, the only channels the owner can answer on. Never write "answer on ..." or name a topic, a group or a chat of another one: with `none`, say what to do on this Mac.
+- Things to do: `<ul class="ck"><li>...</li></ul>`, the words alone: the page draws the boxes.
+
 ## 3. Finish
 - `summary.txt`: two or three sentences, what the brief held, for the notes of the day. Nothing private from the free writing.
 - `speech.txt`, only when `start` gave its path: the same brief as it is said aloud, two to three minutes, plain sentences in the language of the brief, no list, no link, no HTML. The day in a few sentences, what is left for tomorrow, and a calm last line.
-- Run `~/.local/bin/brief.py finish bedtime` (exec, timeout 1500): it renders the page, delivers it, sends the audio brief when one is wanted, and writes the summary in `~/.openclaw/workspace/memory/<date>.md`. It prints `WRITTEN`, `AUDIO` and `NOTES`, each `OK`, `FAIL` or `NONE` with the reason. After a `FAIL`, run it once more: what is done is not done again. Then say the reason.
+- Run `~/.local/bin/brief.py finish bedtime` (exec, timeout 1500): it renders the page, delivers it, sends the audio brief when one is wanted, and writes the summary in `~/.openclaw/workspace/memory/<date>.md`. It prints `WRITTEN`, `AUDIO` and `NOTES`, each `OK`, `FAIL` or `NONE` with the reason. A page too long is refused with the number of pages: shorten `body.html` and run it again. After another `FAIL`, run it once more: what is done is not done again. Then say the reason.
 - Send nothing by another way. When the owner overlay names a channel for a ping, send one line there.
 
 ## 4. Read the answers
