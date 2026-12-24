@@ -108,6 +108,35 @@ test("Change: a done need reopens its choice; on a Ready release the new provide
   expect(await sent("/api/charts/answer")).toEqual([]);
 });
 
+test("a done value reopened to change it stays open when the page draws the quest from a read made before the answer", async ({ page }) => {
+  await open(page, "c=quest&motion=off");
+  // The page draws its own steps (a game): the name is answered, the page's own read of the machine comes later.
+  await page.evaluate(() => {
+    const chain = document.querySelector("alta-step-chain") as any;
+    const steps = (done: boolean) => [
+      { id: "who", title: "Your name", kind: "value", change: true, release: { chart: "alta-os", value: "display-name" }, inputs: [{ id: "display-name", kind: "text", label: "Name" }], done },
+      { id: "after", title: "The team", kind: "value", choices: [{ id: "a", label: "A" }], done: false },
+    ];
+    (window as any).__draw = (done: boolean) => chain.show({ id: "late", title: "Late" }, steps(done));
+    (window as any).__draw(false);
+    chain.addEventListener("alta-step-change", (e: any) => { (window as any).__changed = e.detail.answer; });
+  });
+  const who = page.locator('alta-step-chain [data-part="step"][data-step="who"]'), field = who.locator("input");
+  await field.fill("Alta Owner");
+  await field.press("Enter");
+  await expect(who).toHaveAttribute("data-state", "done");
+  await who.locator('[data-part="change"]').click();
+  await field.fill("Ada");
+  await page.evaluate(() => (window as any).__draw(false));
+  await page.evaluate(() => (window as any).__draw(true));
+  await expect(field).toBeVisible();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue("Ada");
+  await field.press("Enter");
+  await expect.poll(() => page.evaluate(() => (window as any).__changed)).toBe("Ada");
+  await expect(field).toBeHidden();
+});
+
 test("the heads: done steps are buttons that unfold to read; Up and Down move between them", async ({ page }) => {
   await open(page, "page=kitchen&only=step-chain&state=choose its mind");
   const cell = page.locator('[data-cell="choose its mind"]');
