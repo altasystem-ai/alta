@@ -4,7 +4,7 @@
 #      brief composer (section D)
 #   2. alta-hook of this checkout finds the module's chart.json (value default with an empty owner registry; a section
 #      value turned off in the release record)
-#   3. brief-compose.py contract on every block; brief.py --help; cloud-speech.py against a fake API
+#   3. brief-compose.py contract on every block; brief.py finish with fake programs (length, boxes, audio); cloud-speech.py against a fake API
 set -u
 ROOT=${0:A:h:h}; f=0
 E=${ALTA_ENGINE:-$(sed -nE 's/^engine[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' $HOME/.config/alta/system.toml 2>/dev/null | head -1)}; export ALTA_ENGINE=${${E/#\~/$HOME}:A}   # the checkout holding the Engine (alta-hook); resolved before HOME is swapped
@@ -29,6 +29,7 @@ for b in $ROOT/blocks/*(/); do
 done
 out=$(zsh $ROOT/tests/sunrise-selftest.sh 2>&1) && say OK "sunrise-selftest.sh ($(print -r -- $out | grep -c '^ok') ok)" || { say FAIL "sunrise-selftest.sh"; print -r -- $out | grep '^FAIL' | head -5; }
 /usr/bin/python3 -I $ROOT/brief.py --help >/dev/null 2>&1 && say OK "brief.py --help" || say FAIL "brief.py --help"
+out=$(/usr/bin/python3 -I $ROOT/tests/brief-selftest.py 2>&1) && say OK "brief-selftest.py ($(print -r -- $out | grep -c '^ok') ok)" || { say FAIL "brief-selftest.py"; print -r -- $out | grep '^FAIL' | head -5; }
 out=$(/usr/bin/python3 -I $ROOT/tests/cloud-speech-selftest.py 2>&1) && say OK "cloud-speech-selftest.py ($(print -r -- $out | grep -c '^ok') ok)" || { say FAIL "cloud-speech-selftest.py"; print -r -- $out | grep '^FAIL' | head -5; }
 print "END selftest fail=$f"
 (( f == 0 ))

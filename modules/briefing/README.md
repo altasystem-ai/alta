@@ -1,8 +1,8 @@
 # briefing (module briefing)
 
 Morning and bedtime briefs, written by the main agent. Collect inputs, compose, render to an A5 PDF with headless Chrome,
-deliver to the owner's tablet (reMarkable by default through the remarkable package, any `deliver` backend through
-`BRIEFING_DELIVERY_TARGET`, e.g. the ipad workflow), watch for annotations. Skills `morning-briefing` and
+deliver where the owner reads it (value `delivery-target`: the reMarkable, the iPad or an email address, each by the
+`deliver` backend of its module), watch for annotations. Skills `morning-briefing` and
 `bedtime-briefing`. Module folder `~/alta_system/alta-os/modules/briefing`.
 
 Owner parts never live here. They come from the owner's core repo (`$ALTA_OS_REPO`):
@@ -23,15 +23,16 @@ installed (`morning-time`, `evening-time`). Each runs `brief.py start`, which ga
 remembers (its `MEMORY.md` and its notes of yesterday and today: a scheduled run is not given them by itself); the
 agent writes the page, a summary and the spoken text; `brief.py finish` renders and delivers the page, makes and sends
 the audio brief, and writes the summary in the agent's notes of the day. A failed audio brief never holds the written
-one back, and what is done once in a day is not done twice.
+one back, and what is done once in a day is not done twice. A brief longer than the value `pages` is made again in a smaller
+type; still longer, it goes back to the agent to be shortened, twice at most, then it is delivered as it is.
 
 The audio brief is asked for by two values: `audio-channel` (Telegram, WhatsApp, Slack or Discord) and `audio`, its voice.
-`openai` speaks with the OpenAI API (`cloud-speech.py`, the key of the sign-in `openai`), `local` through `tts-synth.sh`
+`openai` and `elevenlabs` speak with the API of that service (`cloud-speech.py`, the key of the sign-in of the same name), `local` through `tts-synth.sh`
 (local-tts, pointed at local-voice). It goes to the owner's own address on the channel, and to nobody else.
 
     scripts/install.sh [--dry-run] [--no-skills]   # link commands + owner fillers, copy skills
     scripts/check.sh [--no-selftest]               # read-only
     zsh tests/selftest.sh                          # offline, temp HOME
 
-Needs the module remarkable (rmapi) or ipad, as the briefs go to one or the other, Chrome, claude (connectors). Optional tools: health-watch, people-digest,
+Needs the module remarkable (rmapi), ipad or email, where the briefs go, Chrome, claude (connectors). Optional tools: health-watch, people-digest,
 plaud. The sunrise line is part of this module (`sunrise.py`, value `sunrise-node`).

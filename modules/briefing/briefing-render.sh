@@ -1,5 +1,5 @@
 #!/bin/zsh
-# briefing-render.sh [--no-upload] <body.html> <title> [folder] : wrap body in the A5 reMarkable template (brief.css), render PDF with headless Chrome, upload to [folder] (default /Alta). Prints the PDF path.
+# briefing-render.sh [--no-upload] <body.html> <title> [folder] : wrap body in the A5 reMarkable template (brief.css), render PDF with headless Chrome, upload to [folder] (default /Briefs). Prints the PDF path.
 # --no-upload (dry run, off by default): render only, never call rmapi, works offline; prints the PDF path and a NOUPLOAD note on stderr.
 # ALTA_RMAPI (tests only): rmapi binary to call, default ~/.local/bin/rmapi. ALTA_CHROME (tests only): the browser that renders.
 # BRIEFING_PAGES (optional): the most pages the brief may have. Longer, it is made again in a smaller type; still longer, it is
