@@ -185,6 +185,7 @@
 @custom-variant aui-part-ask-why (& [data-part="ask-why"]);
 @custom-variant aui-part-asked (& [data-part="asked"]);
 @custom-variant aui-part-asked-line (& [data-part="asked-line"]);
+@custom-variant aui-part-asked-talks (& [data-part="asked-talks"]);
 @custom-variant aui-part-asked-title (& [data-part="asked-title"]);
 @custom-variant aui-part-asking (& [data-part="asking"]);
 @custom-variant aui-part-asking-answer (& [data-part="asking-answer"]);

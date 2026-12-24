@@ -79,7 +79,7 @@ test("the drawer: the reMarkable already paired is said on the screen that sums 
   await chooseTablet(page);
   await answerRest(page);
   for (const x of ["reMarkable", "old@example.invalid", "Connected"]) await expect(setup(page)).toContainText(x);
-  await expect(setup(page)).toContainText("The agent then asks a few questions in a conversation");
+  await expect(setup(page)).toContainText("The agent then asks, in a conversation, how it should be.");
   expect(readFileSync(conf(), "utf8")).toContain("old@example.invalid");
 });
 
