@@ -51,9 +51,9 @@ test("a form of every kind: problems in words, the card, the run live, then the 
   await expect(field(page, "count").locator("input")).toHaveValue("2");
   await expect(field(page, "start").locator("input[role=switch]")).not.toBeChecked();
   await expect(field(page, "pkg").locator("[role=radio]")).toHaveCount(2);
-  // Before the plan: nothing planned, and the step's one button (the agreement's) says what to fill.
+  // Before the plan: nothing planned, and the step's one button (the agreement's) keeps its name; what to fill is its description.
   await expect(plan(page)).toHaveAttribute("data-state", "idle");
-  await expect(agree(page)).toHaveText("Fill in the fields first");
+  await expect(agree(page)).toHaveAttribute("aria-description", "Fill in the fields first");
 
   // One button only, the agreement's: the form has none; Enter in a field sends it.
   await expect(cur(page).locator('[data-part="values"] [data-part="submit"]')).toHaveCount(0);

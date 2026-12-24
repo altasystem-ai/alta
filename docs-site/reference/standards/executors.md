@@ -45,11 +45,11 @@ What a step can do on the owner's machine: `run.do` names one of these, and noth
 | [`account.remove`](#account-remove) | Signs one account of a mind out of the runtime and forgets it; the other accounts stay. | plan card | macos, linux | yes |
 | [`mac.open-pane`](#mac-open-pane) | Opens a pane of System Settings (microphone, accessibility…). Changes nothing: no card. | none (one click) | macos | no |
 | [`app.open`](#app-open) | Opens an app (the runtime's, Alta). Changes nothing: no card. | none (one click) | macos | no |
-| [`channel.connect`](#channel-connect) | Connects a chat channel (Telegram, WhatsApp, Slack, Discord) through the bound runtime: the bot token typed in the card (Slack: its bot token and its app-level token), or the channel's own login (WhatsApp: a QR code). | plan card | macos, linux | yes |
+| [`channel.connect`](#channel-connect) | Connects a chat channel (Telegram, WhatsApp, Slack, Discord) through the bound runtime: the bot token typed in the card (Slack: its bot token, its app-level token and the person who talks with the agents), or the channel's own login (WhatsApp: a QR code). | plan card | macos, linux | yes |
 | [`channel.pair-approve`](#channel-pair-approve) | Approves the pairing code a chat channel sent, through the runtime. | plan card | macos, linux | yes |
 | [`channel.group`](#channel-group) | Routes a space's chat group to one agent, on the bot already connected: the whole group, one forum topic, or a topic the bot makes for the agent (`topic: "new"`, named `name`). The owner creates the group and adds the bot (a bot cannot create one); the run waits for it, no id to copy, and lets the person paired on the bot write there. Undone by putting the routes and senders before back. | plan card | macos, linux | yes |
 | [`channel.topics`](#channel-topics) | Gives each agent its own topic in the owner's group, on the bot already connected: a message in an agent's topic goes to that agent, General to the main agent. The card's `todo` says what the owner does in the service first (create the group, add the bot, turn Topics on, let it manage them), each seen done by itself. On WhatsApp the place is a group of a community, which the runtime makes itself; `agents` names the agents that get one (all of them when absent). Run again, it makes the topics missing. Undone by putting the group's routes before back; the topics stay. | plan card | macos, linux | yes |
-| [`channel.rooms`](#channel-rooms) | Makes a channel for each agent on the owner's own server (Discord), by the bot already connected: private to the person paired, each agent answering in its own. The card gives the page where the bot is added to a server until it is on one. A second run makes only what is missing. Undone by putting the routes back; the channels made stay. | plan card | macos, linux | yes |
+| [`channel.rooms`](#channel-rooms) | Makes a private channel for each agent on the owner's own Discord server or in the owner's Slack workspace, by the bot already connected: open to the person known there alone, each agent answering in its own. On Discord, the card gives the page where the bot is added to a server until it is on one. A second run makes only what is missing. Undone by putting the routes back; the channels made stay. | plan card | macos, linux | yes |
 | [`channel.read`](#channel-read) | Gives the main agent access to the owner's own messages on a channel, kept on this machine as they arrive (`state: on`), or takes it back and deletes what was kept (`state: off`). It only reads: nobody gets an answer. `except` leaves discussions aside, by the marks the plan gives them. On before the phone is linked, the recent past comes too. | plan card | macos, linux | yes |
 | [`alert.connect`](#alert-connect) | Sets the owner's alert channel (`~/.config/alta/alert.json`, mode 600) from the provider a need is bound to (`provider`, any provider id, such as `need:alert`): the guard then tells the owner there by itself, even when the runtime is down. For Telegram: the owner's group the install recorded, and a reference to where Alta keeps the bot token, never the token. A provider with no alert form: the card says so and the step is Unsupported, not a failure. Undone by putting the file before back. | plan card | macos, linux | yes |
 | [`transcription.connect`](#transcription-connect) | Lets the runtime transcribe voice notes on this machine, with whisper-cli and the voice model the module `local-transcription` installs. Keeps an audio model or a Talk voice already set; undone by putting the settings before back. | plan card | macos, linux | no |
@@ -600,13 +600,14 @@ Opens an app (the runtime's, Alta). Changes nothing: no card.
 
 ## `channel.connect` {#channel-connect}
 
-Connects a chat channel (Telegram, WhatsApp, Slack, Discord) through the bound runtime: the bot token typed in the card (Slack: its bot token and its app-level token), or the channel's own login (WhatsApp: a QR code).
+Connects a chat channel (Telegram, WhatsApp, Slack, Discord) through the bound runtime: the bot token typed in the card (Slack: its bot token, its app-level token and the person who talks with the agents), or the channel's own login (WhatsApp: a QR code).
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
 | `channel` | choice | `telegram`, `whatsapp`, `slack`, `discord` | yes |
 | `token` | secret |  | no |
 | `app_token` | secret |  | no |
+| `owner` | text | at most 24 characters, `^[UW][A-Z0-9]{5,20}$` | no |
 | `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
 | `talk` | text | `^[a-z][a-z0-9-]{0,31}$` | no |
 
@@ -669,11 +670,11 @@ Gives each agent its own topic in the owner's group, on the bot already connecte
 
 ## `channel.rooms` {#channel-rooms}
 
-Makes a channel for each agent on the owner's own server (Discord), by the bot already connected: private to the person paired, each agent answering in its own. The card gives the page where the bot is added to a server until it is on one. A second run makes only what is missing. Undone by putting the routes back; the channels made stay.
+Makes a private channel for each agent on the owner's own Discord server or in the owner's Slack workspace, by the bot already connected: open to the person known there alone, each agent answering in its own. On Discord, the card gives the page where the bot is added to a server until it is on one. A second run makes only what is missing. Undone by putting the routes back; the channels made stay.
 
 | Argument | Kind | Values or bounds | Required |
 |---|---|---|---|
-| `channel` | choice | `discord` | yes |
+| `channel` | choice | `discord`, `slack` | yes |
 | `server` | text | at most 22 characters, `^[0-9]{15,22}$` | no |
 | `lang` | choice | `en`, `fr` | no |
 
