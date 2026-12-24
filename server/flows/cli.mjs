@@ -70,7 +70,7 @@ function show(run) {
     const state = ENDED.includes(run.state) && (r.state === "running" || r.state === "asking") ? "stopped" : r.state;
     // a person asked again (the work came back after a later no): said, so a re-ask is never taken for the first ask
     const again = s.by === "human" && state === "asking" && r.attempt > 1 ? `asked again (time ${r.attempt})` : "";
-    const extra = [r.round > 1 ? `round ${r.round}` : "", again, r.state === "done" ? (r.note ?? "") : "", r.error ? `error: ${r.error}` : "", state === "stopped" ? "stopped" : ""].filter(Boolean).join(" · ");
+    const extra = [r.round > 1 ? `round ${r.round}` : "", again, r.state === "done" ? (r.note ?? "") : "", r.until && r.state === "waiting" ? `begins again at ${new Date(r.until).toLocaleString()}: ${r.error}` : r.error ? `error: ${r.error}` : "", state === "stopped" ? "stopped" : ""].filter(Boolean).join(" · ");
     out(`  ${MARK[state]} ${key.padEnd(24)} ${s.title[LANG] ?? s.title.en}${extra ? `  ${extra}` : ""}`);
     if (state === "failed" && run.state !== "cancelled") out(`      once the cause is fixed: npx alta-flow retry ${run.id}   (a corrected script: --flow <folder | id>)`);
     if (state === "asking" && s.by !== "human" && /^block:/.test(r.note ?? "")) out(`      waits for the block ${r.note.slice(6)} of its space: the owner confirms it (alta knowledge show)`);

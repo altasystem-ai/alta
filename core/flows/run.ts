@@ -35,6 +35,8 @@ export interface StepRun {
   /** A short word from the step (its last line), shown to people. */
   note?: string;
   error?: string;
+  /** Waiting for the limit of the agents' account to end (ISO): the step begins again then. `error` holds what was said. */
+  until?: string;
   /** The step said it will not do the work (`{"refused":"why"}`): `error` holds why. Never tried again. */
   refused?: true;
   /** A human step: who answered it (absent: not said, as in a run kept before). */
@@ -80,12 +82,13 @@ export interface RunCause { event: string; id: string; depth: number; /** How ma
 
 /** What doing a step gave. A step with a verdict says yes or no; a no carries the comment sent back. A failure that
  *  trying again cannot fix (a missing secret, a missing file of the flow) is `final`: no retry. A step that says it will
- *  not do the work is `refused`: no retry either, and the run says so. */
+ *  not do the work is `refused`: no retry either, and the run says so. `until`: the account the step thinks with is at its
+ *  limit until then (ISO). Nothing of the work went wrong, so it is not a failed try: the step begins again at that time. */
 export type Outcome =
   | { ok: true; verdict?: "yes" | "no"; comment?: string; note?: string; by?: string;
       /** The lists the step wrote, by name (the `items.json` of each folder), read by the engine once the step ended. */
       items?: Record<string, ListItem[]> }
-  | { ok: false; error: string; final?: boolean; refused?: boolean };
+  | { ok: false; error: string; final?: boolean; refused?: boolean; until?: string };
 
 export const RUN_ID = /^[a-z0-9][a-z0-9-]{5,63}$/;
 export const MAX_RUN_TITLE = 80;
@@ -272,13 +275,15 @@ export function begin(flow: Flow, run: Run, key: string, now: string): Run {
   const r = run.steps[key];
   if (!r || r.state !== "waiting") throw new Error(`${key} is not waiting`);
   const s = stepOf(flow, r.step);
-  return withState(flow, { ...run, steps: { ...run.steps, [key]: { ...r, state: s.by === "human" ? "asking" : "running", attempt: r.attempt + 1, startedAt: now, endedAt: undefined, error: undefined, refused: undefined } } });
+  return withState(flow, { ...run, steps: { ...run.steps, [key]: { ...r, state: s.by === "human" ? "asking" : "running", attempt: r.attempt + 1, startedAt: now, endedAt: undefined, error: undefined, until: undefined, refused: undefined } } });
 }
 
-/** How long to wait before the next try of a step that failed and may retry, in ms; null when it may not. */
+/** How long to wait before the next try of a step that failed and may retry, or whose account is at its limit, in ms from
+ *  its end; null when it may not. */
 export function retryAfter(flow: Flow, run: Run, key: string): number | null {
   const r = run.steps[key];
   const s = stepOf(flow, r.step);
+  if (r.until) return Math.max(0, Date.parse(r.until) - Date.parse(r.endedAt ?? r.until));
   if (!s.retry || r.tries >= s.retry.times + 1) return null;
   return durationMs(s.retry.wait) ?? 0;
 }
@@ -303,6 +308,10 @@ export function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now:
   if (TERMINAL.includes(run.state) || !r || (r.state !== "running" && r.state !== "asking")) return run;
   const s = stepOf(flow, r.step);
   const steps = { ...run.steps };
+  if (!outcome.ok && outcome.until && Number.isFinite(Date.parse(outcome.until))) {
+    steps[key] = { ...r, state: "waiting", until: outcome.until, error: String(outcome.error).slice(0, 500), endedAt: now };
+    return withState(flow, { ...run, steps });
+  }
   if (!outcome.ok) {
     const tries = r.tries + 1;
     const again = !outcome.final && !outcome.refused && !!s.retry && tries <= s.retry.times;
@@ -332,7 +341,7 @@ export function settle(flow: Flow, run: Run, key: string, outcome: Outcome, now:
     for (const [k, x] of Object.entries(steps)) {
       if (!again.has(x.step) || x.state === "skipped") continue;
       if (r.item !== undefined && x.item !== undefined && x.item !== r.item && back.each) continue;
-      const reset: StepRun = { ...x, state: "waiting", tries: 0, verdict: undefined, note: undefined, error: undefined, refused: undefined, by: undefined, startedAt: undefined, endedAt: undefined };
+      const reset: StepRun = { ...x, state: "waiting", tries: 0, verdict: undefined, note: undefined, error: undefined, until: undefined, refused: undefined, by: undefined, startedAt: undefined, endedAt: undefined };
       steps[k] = k === backKey ? { ...reset, round: x.round + 1, comments: [...x.comments, comment] } : reset;
     }
     return withState(flow, { ...run, steps });
@@ -406,7 +415,7 @@ function withState(flow: Flow, run: Run): Run {
   const settledOrLeft = (k: string) => isOver(run, k) || (run.steps[k].item !== undefined && isLost(flow, run, k)
     && flow.steps.some(j => j.partial && run.steps[j.id]?.state === "done" && ancestors(flow).get(j.id)?.has(run.steps[k].step)));
   if (Object.keys(run.steps).every(settledOrLeft)) return { ...run, state: "done", error: undefined, endedAt: run.endedAt ?? lastEnd(all) };
-  const moving = all.some(x => x.state === "running") || readyKeys(flow, run).length > 0 || all.some(x => x.state === "waiting" && x.tries > 0);
+  const moving = all.some(x => x.state === "running") || readyKeys(flow, run).length > 0 || all.some(x => x.state === "waiting" && (x.tries > 0 || x.until !== undefined));
   const asking = all.some(x => x.state === "asking");
   // A failed instance holds back only what waits for it: the run fails once nothing else runs or waits for a person.
   if (!moving && !asking && all.some(x => x.state === "failed")) return { ...run, state: "failed", endedAt: lastEnd(all) };

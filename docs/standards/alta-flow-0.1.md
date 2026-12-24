@@ -257,6 +257,9 @@ reads names and writes names; the engine never looks inside what they write.
   sees every comment of the earlier rounds.
 - **Retry.** A failed agent or script step is tried again `retry.times` times, `retry.wait` apart, then it fails.
   A failure no retry can fix (a missing secret, a missing file of the flow) fails at once.
+- **An account at its limit.** When what an agent thinks with says that its account is at a limit until a time, nothing
+  of the work went wrong: the instance goes back to `waiting` with `until`, and begins again at that time, by itself. It is
+  not a failed try, whatever `retry` says, and `error` holds what was said. The other steps go on.
 - **A failure holds back only what waits for it.** An instance that fails for good leaves the steps after it waiting;
   everything else goes on: the other items, the other branches, and the people asked still answer. The run's `error`
   names the first failure at once; the run becomes `failed` when nothing else runs, can start or waits for a person.
@@ -373,7 +376,8 @@ model its need pins (`"need:<id>"` with `model`) or its own (`{ "id": "provider/
 agent on an `anthropic/` model runs on it, an agent left free runs on Claude Code's default. Only the step's tools
 exist in the session (`--tools`, and `--allowedTools` so that they run without a prompt); the file tools stay in the
 run's folder, and no settings file, MCP server, hook or CLAUDE.md of the machine's Claude Code is loaded
-(`--restricted`, `--strict-mcp-config`): an agent does the same on every machine. Claude Code is started
+(`--restricted`, `--strict-mcp-config`): an agent does the same on every machine. Its session is not kept
+(`--no-session-persistence`): what an agent read stays in the run's folder. Claude Code is started
 with only what reaches its model from the engine's environment: `PATH`, `HOME`, `USER`, `LOGNAME`, `SHELL`, `LANG`,
 `LC_*`, `TERM`, `TZ`, `TMPDIR`, `XDG_*`, the proxy and certificate variables, every `ANTHROPIC_*`, the `CLAUDE_*` that set
 Claude Code's login, provider and limits (`CLAUDE_CONFIG_DIR`, `CLAUDE_CODE_OAUTH_TOKEN`, `CLAUDE_CODE_USE_BEDROCK`,
@@ -468,6 +472,7 @@ StepRun {
   step, item?, state: "waiting" | "running" | "asking" | "done" | "skipped" | "failed"
   round, tries, attempt                  attempt: how many times it began; an engine names each attempt by it
   comments: { round, from, text, at }[], verdict?, note?, error?, startedAt?, endedAt?
+  until?: string                         waiting for the limit of the agents' account to end (§4)
   refused?: true                         the step said it will not do the work (§5.3); `error` holds why
   by?: "owner" | "cli" | "agreement"     a human step: who answered it, set by the server from where the answer
                                          came (the page, the command line, a standing agreement); absent in a run
