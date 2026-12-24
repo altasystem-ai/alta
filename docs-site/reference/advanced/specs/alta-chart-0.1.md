@@ -2801,7 +2801,7 @@ object accepts.
 | `chart.extension-unknown` | (warning) no app this reader knows reads the extension: it is left out, and the chart installs without it |
 | `chart.part-id` | missing or used twice |
 | `chart.part-executor` | `do` is not in the closed list |
-| `chart.part-os` | the executor runs on none of the listed systems (on some only: a warning, the part is left out on the others), or is not hosted where the chart says `ok` and the part is not `"host": "local"` |
+| `chart.part-os` | the executor runs on none of the listed systems (on some only: a warning, the part is left out on the others; none for an optional sign-in), or is not hosted where the chart says `ok` and the part is not `"host": "local"` |
 | `chart.part-host` | a part's `host` that is not a host condition, or that excludes every host the chart supports |
 | `chart.part-args` | arguments the executor refuses |
 | `chart.part-secret` | a secret argument written in a part |

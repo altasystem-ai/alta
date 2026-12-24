@@ -13,7 +13,6 @@ description: Meta ads - the weekly review of the campaigns, an opinion on a camp
 - The token of the ad account is kept with the flows' secrets (META_ADS_TOKEN): a system user token of the business
   account with the permission to read ads. Reading costs nothing.
 - With the switch on, Meta's ads MCP server gives read tools (`mcp.meta-ads.*`: the campaigns, their trend, what Meta
-  flags as unusual, industry benchmarks, the opportunity score). Use them in the review and to answer a question of the
-  lead about a campaign; never ask for or name a tool that changes the account.
+  flags as unusual, industry benchmarks, the opportunity score). Use them in the review; never ask for or name a tool that changes the account.
 - Every figure says "Meta Ads Manager" (or the MCP tool) and its dates; the month's spend is compared with the monthly budget of the
   block.

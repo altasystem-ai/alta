@@ -904,10 +904,11 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
     else proofCheck(`${at}.proof`, s.proof, say, needs);
     when(at, s.when);
     for (const r of s.requires ?? []) if (!/^signin:/.test(r) || !signins[r.slice(7)] || r.slice(7) === id) say("chart.part-requires", `${at}.requires`, `${r}: another sign-in of this chart, as "signin:<id>"`);
-    // As a part: on none of the chart's systems, an error; on some only, a warning, and the sign-in is left out on the others.
+    // As a part: on none of the chart's systems, an error; on some only, a warning, and the sign-in is left out on the
+    // others. An optional sign-in is no warning there: the chart already says it works without it.
     const offOs = platforms.filter(p => !exInfo(s.use)!.os.includes(p));
     if (offOs.length && offOs.length === platforms.length) for (const p of offOs) say("chart.part-os", `${at}.use`, `${s.use} does not run on ${p}`);
-    else for (const p of offOs) warn("chart.part-os", `${at}.use`, `${s.use} does not run on ${p}: the sign-in is left out there`);
+    else if (s.optional !== true) for (const p of offOs) warn("chart.part-os", `${at}.use`, `${s.use} does not run on ${p}: the sign-in is left out there`);
     if (s.use === "signin.cli") {
       const lit = Object.fromEntries(Object.entries(s.args ?? {}).filter(([, v]) => !isRef(v)));
       if (typeof lit.tool === "string" && SIGNIN_TOOL_IDS.includes(lit.tool)) {
