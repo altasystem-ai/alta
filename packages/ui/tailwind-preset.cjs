@@ -112,6 +112,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-ask-why", '& [data-part="ask-why"]');
   addVariant("aui-part-asked", '& [data-part="asked"]');
   addVariant("aui-part-asked-line", '& [data-part="asked-line"]');
+  addVariant("aui-part-asked-talks", '& [data-part="asked-talks"]');
   addVariant("aui-part-asked-title", '& [data-part="asked-title"]');
   addVariant("aui-part-asking", '& [data-part="asking"]');
   addVariant("aui-part-asking-answer", '& [data-part="asking-answer"]');

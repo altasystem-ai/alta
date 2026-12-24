@@ -1,2 +1,0 @@
-{"type": "object", "required": ["items"], "properties": {
-  "items": {"type": "array", "items": {"type": "object", "required": ["text"], "properties": {"text": {"type": "string"}}}}}}

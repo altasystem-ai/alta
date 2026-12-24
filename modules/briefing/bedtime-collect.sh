@@ -14,10 +14,11 @@ HK="${ALTA_HOOK:-${ALTA_ENGINE:+$ALTA_ENGINE/scripts/run/alta-hook}}"; HK="${HK:
 net() { [ $OFF = 1 ] && { echo "(skipped: --offline)"; return 0; }; "$@"; }
 hook() { "$HK" run briefing "$@" 2>/dev/null; }
 param() { "$HK" param briefing "$1" 2>/dev/null; }
-# A section the owner turned off in Alta OS (values section-<id>, on by default) is left out of the inputs.
-on() { [ "$(param section_${1//-/_})" != false ]; }
+# BRIEF_SECTIONS (given by brief.py): the sections the owner keeps in this brief. What none of them needs is not read.
+# Not given: everything.
+on() { [ -z "${BRIEF_SECTIONS:-}" ] && return 0; local s; for s in "$@"; do [[ "$BRIEF_SECTIONS" == *" $s "* ]] && return 0; done; return 1; }
 skiplog() { mkdir -p ~/.local/share/briefing; print -r -- "$(date +%Y-%m-%dT%H:%M:%S%z) briefing.tool:$1 missing $2" >> ~/.local/share/briefing/hooks.log; }
-TZV=$(param timezone); LANGV=$(param language); LANGV=${LANGV:-English}
+TZV=$(param timezone);
 tzdate() { if [ -n "$TZV" ]; then TZ="$TZV" date "$@"; else date "$@"; fi; }
 # tzday N: the date N calendar days away in that zone (date's -v of BSD and -d of GNU differ: Python, the same everywhere)
 tzday() { set -- python3 -I -c 'import datetime as d, sys; print(d.date.today() + d.timedelta(days=int(sys.argv[1])))' "$1"
@@ -29,24 +30,24 @@ mkdir -p $O; F=$O/inputs.md
 {
 echo "# Bedtime inputs $D"
 AG=${commands[alta-google]:-$HOME/.local/bin/alta-google}
-if ! on mail-calendar; then :
+if ! on recap tomorrow; then :
 elif [ -x $AG ] && $AG status >/dev/null 2>&1; then   # package google: direct to Google, any model
 echo "\n## Calendar today + tomorrow (alta-google, direct; keep tomorrow before 13:00)"; net timeout 60 $AG events --days 2 2>&1 | head -50
 echo "\n## Unread mail today (alta-google)"; net timeout 60 $AG mail --query "is:unread newer_than:1d" --max 5 2>&1 | head -10
 else
 # A mail is someone else's text: only the connectors' reading tools are allowed, never one that sends or changes.
 echo "\n## Calendar today + tomorrow morning (via Claude Code connector)"
-cd /tmp && net timeout 180 claude -p "Using only the Google Calendar connector (read-only): across every calendar the account can read, not only the primary one, list (1) today's events in ${TZV:-local} time and (2) tomorrow's events before 13:00. Title and time only. Then, using the Gmail connector read-only, list up to 5 unread emails from today that need a reply or a decision from the user (sender name, subject, the decision needed). Do not send, archive or modify anything. Plain text, $LANGV, no preamble." --allowedTools "mcp__claude_ai_Gmail__get_*" "mcp__claude_ai_Gmail__list_*" "mcp__claude_ai_Gmail__search_*" "mcp__claude_ai_Google_Calendar__get_*" "mcp__claude_ai_Google_Calendar__list_*" "mcp__claude_ai_Google_Calendar__search_*" 2>&1 | head -50
+cd /tmp && net timeout 180 claude -p "Using only the Google Calendar connector (read-only): across every calendar the account can read, not only the primary one, list (1) today's events in ${TZV:-local} time and (2) tomorrow's events before 13:00. Title and time only. Then, using the Gmail connector read-only, list up to 5 unread emails from today that need a reply or a decision from the user (sender name, subject, the decision needed). Do not send, archive or modify anything. Plain text, no preamble." --allowedTools "mcp__claude_ai_Gmail__get_*" "mcp__claude_ai_Gmail__list_*" "mcp__claude_ai_Gmail__search_*" "mcp__claude_ai_Google_Calendar__get_*" "mcp__claude_ai_Google_Calendar__list_*" "mcp__claude_ai_Google_Calendar__search_*" 2>&1 | head -50
 fi
-on git && { echo "\n## Git activity today"
+on recap && { echo "\n## Git activity today"
 for r in ${(z)$(param git_repos)}; do r=${~r}; [ -d $r/.git ] && { echo "### $r"; git -C $r log --since="$D 00:00" --pretty='- %h %s' 2>/dev/null | head -25; }; done; }
-if ! on plaud; then :
+if ! on recap; then :
 elif command -v plaud >/dev/null; then echo "\n## Plaud recordings today"; net plaud recent --days 1 2>&1 | head -15; else skiplog plaud-pull "plaud CLI not installed"; fi
-if ! on health; then :
+if ! on recap; then :
 elif [ -e ~/.local/bin/health-receiver.py ]; then
   echo "\n## Health today (watch)"; /usr/bin/python3 -I ~/.local/bin/health-receiver.py brief $T 2>&1 | grep -E '^(Activité|Dernière|SANTE)' | sed 's/Activité hier/Activité aujourd hui/'
 else skiplog health-watch "health-receiver.py not installed"; fi
-on sunrise && { echo "\n## Sunrise tomorrow"; if [ -e ~/.local/bin/sunrise.py ]; then python3 -I ~/.local/bin/sunrise.py; else echo SUNRISE_UNKNOWN; skiplog sunrise "sunrise.py not installed"; fi; }
+on tomorrow && { echo "\n## Sunrise tomorrow"; if [ -e ~/.local/bin/sunrise.py ]; then python3 -I ~/.local/bin/sunrise.py; else echo SUNRISE_UNKNOWN; skiplog sunrise "sunrise.py not installed"; fi; }
 S=$(hook evening-trend "$D"); [ -n "$S" ] && print -rl -- "" "$S"
 S=$(hook evening-routine); [ -n "$S" ] && print -rl -- "" "$S"
 echo "\n## Daily note"; cat ~/.openclaw/workspace/memory/$D.md 2>/dev/null || echo none

@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "ipad",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "kind": "module",
   "connects": { "kind": "source", "directions": ["send"] },
   "title": {

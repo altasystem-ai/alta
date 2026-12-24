@@ -1,29 +1,28 @@
 #!/usr/bin/env python3
-"""brief.py: one brief, morning or bedtime, around the text the agent writes. The agent only writes; this program does
-the rest, so that a brief is the same whatever model wrote it.
+"""brief.py: what surrounds a brief: its inputs before, its delivery after. The agent writes the content, Alta lays it out
+(`alta-output`, the chart's `output`: alta-chart-0.1 section 9b), so that a brief is the same whatever model wrote it.
 
 Usage:
-  brief.py start  morning|bedtime    gather what the brief is made of and say which files to write
-  brief.py finish morning|bedtime    make the PDF and deliver it, send the audio brief when there is one, and note the
+  brief.py start  morning|bedtime    gather what the brief is made of
+  brief.py finish morning|bedtime    have the page made and deliver it, send the audio brief when there is one, and note the
                                      brief in the agent's daily notes
 
 start prints `ALREADY ...` and nothing else when today's brief is there: nothing is written or sent then. Else it prints
-the folder and the files to write, then the inputs (briefing-collect.sh or bedtime-collect.sh) and what the agent
-remembers: its MEMORY.md and its notes of yesterday and today, which a scheduled run is not given by itself.
+the inputs (briefing-collect.sh or bedtime-collect.sh, for the sections the owner keeps) and what the agent remembers: its
+MEMORY.md and its notes of yesterday and today, which a scheduled run is not given by itself.
 
-The files the agent writes in that folder:
-  body.html     the page
-  summary.txt   two or three sentences, for the agent's daily notes
-  speech.txt    the same brief as it is said aloud (asked for only when an audio brief is wanted)
+What to write, and in which file, is said by `alta-output start briefing <edition>`, on the line `WRITE`.
 
 finish prints one line per part: `WRITTEN OK|FAIL ...`, `AUDIO OK|FAIL|NONE ...`, `NOTES OK|FAIL ...`. Each part is done
 once a day: run again, what is done stays done and what failed is tried again. A failed audio brief never holds the
-written one back. A page too long is not sent: `finish` says by how much, the agent shortens body.html and runs it again;
-after two refusals the brief goes as it is, a long brief being better than none. An audio brief whose channel is not
-connected yet leaves by itself once it is, until the end of the day (`brief.py wait`, started by `finish`). Exit 0: every part is done. 1: one failed. 2: usage, or a file to write is missing.
+written one back. What Alta refuses (a page too long, a section not right) is said, for the agent to correct its file and run
+`finish` again; after two refusals the brief goes with what is right in it, being better than none. An audio brief whose
+channel is not connected yet leaves by itself once it is, until the end of the day (`brief.py wait`, started by `finish`).
+Exit 0: every part is done. 1: one failed. 2: usage, or nothing is written yet.
 
 The owner's choices (`alta-hook param briefing <name>`): delivery_target, journal_folder, timezone, audio (none, local,
-openai, elevenlabs: the voice), audio_channel (none, telegram, whatsapp, slack, discord), tts_respell, pages (the most pages a brief has).
+openai, elevenlabs: the voice), audio_channel (none, telegram, whatsapp, slack, discord), tts_respell. What a brief holds is
+in their preferences, read by alta-output.
 
 The audio goes to the owner alone: the person paired on the channel (~/.local/state/alta/paired.json) or, on WhatsApp,
 the linked number itself. An address is never printed.
@@ -43,15 +42,16 @@ HOME = Path.home()
 HERE = Path(__file__).resolve().parent
 BIN = HOME / ".local/bin"
 WORKSPACE = HOME / ".openclaw/workspace"
-KINDS = {"morning": ("morning-briefing", "briefing-collect.sh", "Morning brief"),
-         "bedtime": ("bedtime-briefing", "bedtime-collect.sh", "Bedtime brief")}
+# The folder, the collect, the name in the notes, the edition of the chart's `output`.
+KINDS = {"morning": ("morning-briefing", "briefing-collect.sh", "Morning brief", "morning"),
+         "bedtime": ("bedtime-briefing", "bedtime-collect.sh", "Bedtime brief", "evening")}
 CHANNELS = ("telegram", "whatsapp", "slack", "discord")
 CLOUD_VOICES = ("openai", "elevenlabs")   # cloud-speech.py
 # What a channel plays: a voice note where it has one (Telegram, WhatsApp, Discord), else an audio file (Slack).
 FILES = {"telegram": ".ogg", "whatsapp": ".ogg", "discord": ".ogg", "slack": ".mp3"}
 MEMORY_MAX = 8000            # characters of each memory file given to the brief
 SUMMARY_MAX = 800            # characters kept in the daily notes
-REFUSALS = 2                 # how many times a page too long is sent back to be shortened
+REFUSALS = 2                 # how many times what Alta refuses is sent back to be corrected
 SPEECH_MAX = 6000            # characters spoken: about six minutes
 
 
@@ -75,6 +75,18 @@ def run(argv, timeout=60, more=None):
 
 
 HOOK = os.environ.get("ALTA_HOOK") or program("alta-hook")
+# It lies beside alta-hook in the engine.
+OUTPUT = os.environ.get("ALTA_OUTPUT") or next((str(p) for p in [Path(HOOK).resolve().parent / "alta-output"] if os.access(p, os.X_OK)), program("alta-output"))
+
+
+def output(*args, timeout=60):
+    """The answer of `alta-output ... --json`, or {} when it gives none."""
+    _, out, _ = run([OUTPUT, *args, "--json"], timeout=timeout)
+    try:
+        d = json.loads(out)
+        return d if isinstance(d, dict) else {}
+    except ValueError:
+        return {}
 
 
 def param(name, default=""):
@@ -99,7 +111,7 @@ def today():
 class Brief:
     def __init__(self, kind):
         self.kind = kind
-        folder, self.collect, self.name = KINDS[kind]
+        folder, self.collect, self.name, self.edition = KINDS[kind]
         self.date = today()
         self.dir = HOME / ".local/share" / folder / self.date.isoformat()
         code, out, _ = run([HOOK, "run", "briefing", "title", kind, self.date.isoformat()], timeout=30)
@@ -107,8 +119,6 @@ class Brief:
         self.folder = param("journal_folder", "/Briefs")
         self.target = param("delivery_target", "remarkable")
         self.channel = param("audio_channel", "none")
-        pages = param("pages", "2")
-        self.pages = int(pages) if pages.isdigit() else 2
         # The voice is asked with a channel only: without one there is none to read.
         self.voice = param("audio", "local") if self.channel in CHANNELS else None
 
@@ -152,14 +162,16 @@ def start(b):
         return 0
     os.umask(0o077)
     b.dir.mkdir(parents=True, exist_ok=True)
-    code, out, err = run(["zsh", HERE / b.collect], timeout=420)
+    # Only what the brief will hold is gathered: a section the owner left out is not read either.
+    kept = next((e for e in output("show", "briefing").get("editions", []) if e.get("id") == b.edition), {})
+    sections = kept.get("sections", [])
+    # One of the owner's own, written from the inputs, may need any of them.
+    ids = "" if any(s.get("custom") and not s.get("script") for s in sections) else " ".join(["", *(s["id"] for s in sections), ""])
+    code, out, err = run(["zsh", HERE / b.collect], timeout=420, more={"BRIEF_SECTIONS": ids})
     path = Path(out.strip().splitlines()[-1]) if code == 0 and out.strip() else None
-    print(f"TITLE {b.title}\nLANGUAGE {param('language', 'English')}\nWRITE {b.dir}/body.html\nWRITE {b.dir}/summary.txt")
-    if b.wants_audio:
-        print(f"WRITE {b.dir}/speech.txt")
-    print(f"PAGES {b.pages} at most")
     # What the brief may name: a channel nobody is connected on cannot be answered on.
     print(f"CHANNELS {', '.join(c for c in CHANNELS if recipient(c)) or 'none'} (the only ones the owner can be reached or answer on: the brief names no other)")
+    print(f"WRITE {OUTPUT} start briefing {b.edition}")
     print(f"THEN {Path(sys.argv[0]).absolute()} finish {b.kind}\n")
     print(tail(path, 60000) if path else f"# Inputs\nThe inputs could not be gathered ({(err.strip().splitlines() or ['no reason given'])[-1][:200]}): say so in the brief.")
     notes = [("MEMORY.md", WORKSPACE / "MEMORY.md")] + [(f"Notes of {d}", WORKSPACE / "memory" / f"{d}.md") for d in (b.date - dt.timedelta(days=1), b.date)]
@@ -170,23 +182,54 @@ def start(b):
     return 0
 
 
-def deliver(b):
+def made(b):
+    """What Alta made of what the agent wrote, or its refusal: {"ok", "made": {"page", "speech"}, "problems"}."""
+    args = ["make", "briefing", b.edition] + (["--as-is"] if b.done().get("refused", 0) >= REFUSALS else [])
+    return output(*args, timeout=600) or {"ok": False, "problems": ["alta-output did not answer"]}
+
+
+def deliver(b, page):
     if b.done().get("written"):
         return True, "delivered earlier today"
-    code, out, err = run(["zsh", HERE / "briefing-render.sh", b.dir / "body.html", b.title, b.folder], timeout=300, more={
-        "BRIEFING_DELIVERY_TARGET": b.target, "BRIEFING_LANG": "fr" if param("language", "English").lower().startswith("fr") else "en",
-        "BRIEFING_PAGES": str(b.pages if b.done().get("refused", 0) < REFUSALS else 0)})
-    last = (out.strip().splitlines() or [""])[-1]
-    if last.startswith("TOOLONG "):
+    if not page.get("ok"):
         b.mark("refused", b.done().get("refused", 0) + 1)
-        return False, (f"the brief is {last.split()[1]} pages long, {b.pages} at most: shorten body.html (the news first, then the mails, "
-                       "never the things to do), then run finish again")
-    if code == 0 and last.endswith(".pdf"):
+        return False, "to correct in the file written, then run finish again: " + "; ".join(map(str, page.get("problems", [])))[:1500]
+    source = page.get("made", {}).get("page")
+    if not source:
+        return False, "the owner's preferences leave the page out of this brief"
+    if not source.endswith(".pdf"):
+        return False, "the PDF could not be made: no browser of the Chrome family is on this machine"
+    pdf = b.dir / f"{b.title}.pdf"
+    shutil.copyfile(source, pdf)
+    ok, why = put(b, pdf)
+    if ok:
         b.mark("written", b.target)
         return True, f"delivered to {b.target}"
-    if last.startswith("UPLOADFAIL"):
-        return False, f"the PDF is made ({b.dir}) but {b.target} did not take it"
-    return False, f"the PDF could not be made ({(err.strip().splitlines() or ['Google Chrome gave no page'])[-1][:200]})"
+    return False, f"the PDF is made ({b.dir}) but {b.target} did not take it ({why})"
+
+
+def put(b, pdf):
+    """Hands the PDF to where the owner reads it: the reMarkable, or the `deliver` program of the module of that name."""
+    if b.target == "remarkable":
+        rmapi = os.environ.get("ALTA_RMAPI") or program("rmapi")
+        # The folder chosen may be new: each level is made (one already there is refused, which changes nothing).
+        level = ""
+        for x in filter(None, b.folder.split("/")):
+            level += "/" + x
+            run([rmapi, "mkdir", level])
+        code, _, err = run([rmapi, "put", pdf, b.folder], timeout=180)
+        return code == 0, (err.strip().splitlines() or ["no reason given"])[-1][:200]
+    folder = HERE.parent / b.target
+    try:
+        module = json.loads((folder / "chart.json").read_text(encoding="utf-8"))["package"]["module"]
+        name = module["files"]["deliver"] if module["provides"]["deliver"] == 1 else ""
+    except (OSError, ValueError, KeyError, TypeError):
+        name = ""
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,40}", b.target) or not re.fullmatch(r"[A-Za-z0-9._-]+", name) or not os.access(folder / name, os.X_OK):
+        return False, "its module is not installed"
+    _, out, err = run([folder / name, "put", pdf, b.folder, b.title], timeout=240)
+    said = (out.strip().splitlines() or [""])[-1]
+    return bool(said) and not said.startswith("UPLOADFAIL"), (said or (err.strip().splitlines() or ["no answer"])[-1])[:200]
 
 
 def recipient(channel):
@@ -213,11 +256,11 @@ def respelled(text):
     return text
 
 
-def speak(b, out):
-    """The words of speech.txt in `out`, with the voice picked. (ok, reason)"""
-    words = respelled((b.dir / "speech.txt").read_text(encoding="utf-8").strip())
+def speak(b, speech, out):
+    """The words of `speech` in `out`, with the voice picked. (ok, reason)"""
+    words = respelled(speech.read_text(encoding="utf-8").strip())
     if not words:
-        return False, "speech.txt is empty"
+        return False, "there is nothing to say"
     if len(words) > SPEECH_MAX:
         words = words[:words.rfind(".", 0, SPEECH_MAX) + 1] or words[:SPEECH_MAX]
     said = b.dir / "spoken.txt"
@@ -230,9 +273,16 @@ def speak(b, out):
     return False, f"the voice did not speak ({((err + chr(10) + text).strip().splitlines() or ['no reason given'])[-1][:200]})"
 
 
-def audio(b):
+def audio(b, page):
     if not b.wants_audio:
         return None, "no audio brief is asked for"
+    if b.done().get("audio"):
+        return True, "sent earlier today"
+    speech = page.get("made", {}).get("speech")
+    if page.get("ok"):
+        if not speech:
+            return None, "the owner's preferences leave the spoken version out"
+        shutil.copyfile(speech, b.dir / "speech.txt")
     # One at a time: `finish` run again and the one that waits for the channel never send it twice.
     with open(b.dir / ".audio.lock", "w", encoding="utf-8") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -243,13 +293,13 @@ def send_audio(b):
     if b.done().get("audio"):
         return True, "sent earlier today"
     if not (b.dir / "speech.txt").exists():
-        return False, "speech.txt is missing"
+        return False, "the brief is not made yet"
     who = recipient(b.channel)
     if not who:
         return False, f"{b.channel} is not connected to the owner yet: {WAITS}"
     clip = b.dir / f"{b.kind}{FILES[b.channel]}"
     if not (clip.exists() and clip.stat().st_size and clip.stat().st_mtime >= (b.dir / "speech.txt").stat().st_mtime):
-        ok, why = speak(b, clip)
+        ok, why = speak(b, b.dir / "speech.txt", clip)
         if not ok:
             return False, why
     # The runtime sends files of its workspace only; the copy goes once it is sent.
@@ -283,22 +333,31 @@ def wait(b):
             return 0       # one waits already
         while today() == b.date and not b.done().get("audio"):
             if recipient(b.channel):
-                print(f"AUDIO {'OK' if audio(b)[0] else 'FAIL'}")
+                print(f"AUDIO {'OK' if audio(b, {})[0] else 'FAIL'}")
                 return 0
             time.sleep(300 if b.channel == "whatsapp" else 20)
     return 0
 
 
-def note(b, written, said):
+def summary(page):
+    """What the brief held, in one line, from the file it was made of."""
+    try:
+        doc = json.loads(Path(page["made"].get("page") or page["made"]["speech"]).with_suffix("").with_suffix(".json").read_text(encoding="utf-8"))
+        parts = [d.get("text") or "; ".join(" ".join(str(i[k]) for k in ("time", "label", "value", "text") if i.get(k)) for i in d["items"]) for d in doc["sections"].values()]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return ""
+    return re.sub(r"\s+", " ", ". ".join(p for p in parts if p)).strip()[:SUMMARY_MAX]
+
+
+def note(b, page, written, said):
     """One entry in the agent's notes of the day, so that it knows what its brief held. Run again, it is written over."""
     try:
-        summary = re.sub(r"\s+", " ", (b.dir / "summary.txt").read_text(encoding="utf-8")).strip()[:SUMMARY_MAX]
         p = WORKSPACE / "memory" / f"{b.date.isoformat()}.md"
         p.parent.mkdir(parents=True, exist_ok=True)
         entry = f'- {b.name} "{b.title}" '
         lines = p.read_text(encoding="utf-8").splitlines() if p.exists() else [f"# {b.date.isoformat()}", ""]
         how = [f"written brief: {written[1]}"] + ([f"audio brief: {said[1]}"] if said[0] is not None else [])
-        lines = [x for x in lines if not x.startswith(entry)] + [f"{entry}({'; '.join(how)}). {summary}"]
+        lines = [x for x in lines if not x.startswith(entry)] + [f"{entry}({'; '.join(how)}). {summary(page)}"]
         tmp = p.with_name(p.name + ".brief")
         tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
         tmp.replace(p)
@@ -308,18 +367,16 @@ def note(b, written, said):
 
 
 def finish(b):
-    missing = [n for n in ("body.html", "summary.txt") if not (b.dir / n).exists() or not (b.dir / n).stat().st_size]
-    if missing:
-        print(f"FAIL {' and '.join(missing)} to write first in {b.dir} (brief.py start {b.kind})")
-        return 2
     os.umask(0o077)
-    written = deliver(b)
+    b.dir.mkdir(parents=True, exist_ok=True)
+    page = made(b)
+    written = deliver(b, page)
     print(f"WRITTEN {'OK' if written[0] else 'FAIL'} {written[1]}", flush=True)
-    said = audio(b)
+    said = audio(b, page)
     print(f"AUDIO {'NONE' if said[0] is None else 'OK' if said[0] else 'FAIL'} {said[1]}")
     if said[0] is False and said[1].endswith(WAITS):
         subprocess.Popen([sys.executable, "-I", str(HERE / "brief.py"), "wait", b.kind], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-    noted = note(b, written, said)
+    noted = note(b, page, written, said)
     print(f"NOTES {'OK' if noted[0] else 'FAIL'} {noted[1]}")
     return 0 if written[0] and said[0] is not False and noted[0] else 1
 

@@ -88,6 +88,7 @@ export class AltaSetup extends AltaElement {
   private _onboarding?: unknown;
   private _shipped?: readonly string[];
   private _adding = false;
+  private _talks?: string;
   private _uses?: readonly SetupUse[];
   private _journey?: Store<JourneyS, JourneyE>;
   private offJourney?: () => void;
@@ -147,6 +148,9 @@ export class AltaSetup extends AltaElement {
   /** Charts are being added: the answers are kept as they are given, and nothing is installed or listed before the agreement on the list. */
   get adding(): boolean { return this._adding; }
   set adding(on: boolean) { this._adding = on; this.drop(); if (this.connected) this.attach(); }
+  /** The agent that asks what is wanted once it is installed (a chart that is personalised): said on the list. Empty: its name is not known. */
+  get talks(): string | undefined { return this._talks; }
+  set talks(name: string | undefined) { this._talks = name; this.requestRender(); }
   /** What the charts added use (RFC 0031 §7), said on the list before the agreement; none: not said. */
   get uses(): readonly SetupUse[] | undefined { return this._uses; }
   set uses(u: readonly SetupUse[] | undefined) { this._uses = u; this.requestRender(); }
@@ -1106,10 +1110,11 @@ export class AltaSetup extends AltaElement {
       return this.line(r, "r", there(r) && !r.account && !r.row.optional?.answer ? there(r) : sw, [why(r)]);
     }));
     const asks = rows.filter(r => r.on && r.row.asks && ((r.state !== "done" && !this.signed(r)) || this.toConfirm(r)));
-    const box = this.node("asked", "div", "asked"), ah = this.node("asked-title", "h3", "asked-title"); this.text(ah, this.t(asks.length ? "setup.asked" : "setup.asked.none"));
+    const box = this.node("asked", "div", "asked"), ah = this.node("asked-title", "h3", "asked-title"); this.text(ah, this.t(asks.length || this._talks !== undefined ? "setup.asked" : "setup.asked.none"));
     // Nothing asked: the box says so, never "the rest" under a title that announces questions.
     const rest = this.node("asked-rest", "p", "asked-line"); this.text(rest, this.t(asks.length ? "setup.asked.rest" : "setup.asked.alone"));
-    this.kids(box, [ah, ...asks.map(r => { const p = this.node(`a:${r.row.id}`, "p", "asked-line"); this.text(p, textOf(r.row.asks, lang)); return p; }), rest]);
+    const talks = this._talks !== undefined ? this.node("asked-talks", "p", "asked-line") : null; if (talks) this.text(talks, this.t("setup.asked.talks", { agent: this._talks || this.t("setup.card.agent") }));
+    this.kids(box, [ah, ...asks.map(r => { const p = this.node(`a:${r.row.id}`, "p", "asked-line"); this.text(p, textOf(r.row.asks, lang)); return p; }), rest, talks]);
     const bad = this.sendFailed ? this.node("refused", "p", "refused", { role: "alert" }) : null;
     if (bad) this.text(bad, this.t("setup.refused"));
     const some = rows.some(r => r.on && r.state === "done" && !r.account && r.row.id !== rows[0]?.row.id);

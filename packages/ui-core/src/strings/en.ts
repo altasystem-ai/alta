@@ -311,6 +311,7 @@ export const en = {
   "setup.uses.change": "Change",
   "setup.asked": "What will be asked",
   "setup.asked.rest": "The rest installs by itself. The computer stays usable meanwhile.",
+  "setup.asked.talks": "{agent} then asks, in a conversation, how it should be.",
   "setup.asked.none": "Nothing will be asked",
   "setup.asked.alone": "It installs by itself. The computer stays usable meanwhile.",
   "setup.install": "Install",

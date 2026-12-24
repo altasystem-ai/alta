@@ -1,0 +1,92 @@
+{
+ "sections": {
+  "weather": {
+   "items": [
+    {
+     "label": "Lyon",
+     "value": "4°, light rain until 11:00"
+    },
+    {
+     "label": "Sunrise",
+     "value": "08:13"
+    }
+   ]
+  },
+  "agenda": {
+   "items": [
+    {
+     "time": "10:00",
+     "text": "Call with Maxime",
+     "note": "the spring catalogue"
+    },
+    {
+     "time": "14:30",
+     "text": "Dentist"
+    },
+    {
+     "time": "18:00",
+     "text": "Last hour for the printer's quote"
+    }
+   ]
+  },
+  "mails": {
+   "items": [
+    {
+     "text": "Dubois Printing: the paper sample is ready.",
+     "note": "To pick up by Wednesday."
+    },
+    {
+     "text": "Maxime: two questions on the cover.",
+     "note": "Answer before the call."
+    },
+    {
+     "text": "Bank: an unknown sign-in.",
+     "note": "To check.",
+     "flag": true
+    }
+   ]
+  },
+  "todo": {
+   "items": [
+    {
+     "text": "The printer's quote"
+    },
+    {
+     "text": "Book Thursday's train"
+    },
+    {
+     "text": "Answer the two questions on the cover"
+    }
+   ]
+  },
+  "focus": {
+   "text": "The quote first, before the call: the printer closes at 18:00."
+  },
+  "news": {
+   "items": [
+    {
+     "text": "A smaller open model runs on a laptop.",
+     "note": "Fewer things leave the machine."
+    },
+    {
+     "text": "Meeting notes summed up on the device itself.",
+     "note": "The same for voice notes."
+    }
+   ]
+  },
+  "question": {
+   "items": [
+    {
+     "text": "What would make this call a good one?"
+    }
+   ]
+  },
+  "journal": {
+   "items": [
+    {
+     "text": "What comes this morning"
+    }
+   ]
+  }
+ }
+}

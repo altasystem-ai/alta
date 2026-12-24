@@ -1,30 +1,33 @@
 # briefing (module briefing)
 
-Morning and bedtime briefs, written by the main agent. Collect inputs, compose, render to an A5 PDF with headless Chrome,
-deliver where the owner reads it (value `delivery-target`: the reMarkable, the iPad or an email address, each by the
-`deliver` backend of its module), watch for annotations. Skills `morning-briefing` and
-`bedtime-briefing`. Module folder `~/alta_system/alta-os/modules/briefing`.
+Morning and evening briefs, written by the main agent. Alta gathers the inputs, the agent writes the sections, Alta lays
+them out as A5 pages (`alta-output`) and delivers them where the owner reads (value `delivery-target`: the reMarkable, the
+iPad or an email address, each by the `deliver` backend of its module), then the handwritten replies are read. Skills
+`morning-briefing` and `bedtime-briefing`. Module folder `~/alta_system/alta-os/modules/briefing`.
+
+What a brief may hold is the chart's `output` (`chart.json`): 22 sections, each of a block type, and what each edition holds
+by default. What the owner wants in theirs, its order, title, language, length and tone, and sections of their own, is
+settled in a conversation with the main agent (`personalize/about.md`) and kept in
+`~/.local/share/alta/preferences/briefing.md`. A section left out is not gathered either. `brief.css` is the look of the
+page. The previews are made from `previews/src/` by `scripts/chart-previews.mjs`.
 
 Owner parts never live here. They come from the owner's core repo (`$ALTA_OS_REPO`):
-- the values (timezone, language, journal folder, score log...) are chosen in Alta OS and kept in the chart's release
-  record (`~/.local/state/alta/charts/briefing/release.json`), including one on/off value per section
-  (`section-sunrise`, `section-weather`, `section-ai-news`, `section-mail-calendar`, `section-git`, `section-plaud`,
-  `section-health`); a section turned off is left out of both collects;
+- the values (where it is delivered, the folder, the hours, the voice...) are chosen in Alta OS and kept in the chart's
+  release record (`~/.local/state/alta/charts/briefing/release.json`);
 - `overlays/briefing/hooks.json`: hook fillers (title, evening-trend, evening-log, passion-status, passion-log,
   evening-routine);
-- `overlays/briefing/hooks/<cmd>`: the filler executables; `scripts/install.sh` links each as `~/.local/bin/<cmd>`;
-- `overlays/briefing/<skill>.md`: the owner's layout, language and channel for each skill.
+- `overlays/briefing/hooks/<cmd>`: the filler executables; `scripts/install.sh` links each as `~/.local/bin/<cmd>`.
 
 Hooks and params run through the Engine's `alta-hook` (`alta-hook run briefing <point>`, `alta-hook param briefing
 <name>`); it finds this module's `chart.json` in the modules checkout.
 
 Two automations of the main agent, `morning-brief` and `evening-brief`, run at the times chosen when the chart is
 installed (`morning-time`, `evening-time`). Each runs `brief.py start`, which gathers the inputs and what the agent
-remembers (its `MEMORY.md` and its notes of yesterday and today: a scheduled run is not given them by itself); the
-agent writes the page, a summary and the spoken text; `brief.py finish` renders and delivers the page, makes and sends
-the audio brief, and writes the summary in the agent's notes of the day. A failed audio brief never holds the written
-one back, and what is done once in a day is not done twice. A brief longer than the value `pages` is made again in a smaller
-type; still longer, it goes back to the agent to be shortened, twice at most, then it is delivered as it is.
+remembers (its `MEMORY.md` and its notes of yesterday and today: a scheduled run is not given them by itself); the agent
+writes one file, the sections as data; `brief.py finish` has the page made and delivers it, makes and sends the audio brief,
+and writes what the brief held in the agent's notes of the day. A failed audio brief never holds the written one back, and
+what is done once in a day is not done twice. A brief too long is cut in the order of `output.cut`; what Alta refuses goes
+back to the agent to be corrected, twice at most, then the brief is delivered with what is right in it.
 
 The audio brief is asked for by two values: `audio-channel` (Telegram, WhatsApp, Slack or Discord) and `audio`, its voice.
 `openai` and `elevenlabs` speak with the API of that service (`cloud-speech.py`, the key of the sign-in of the same name), `local` through `tts-synth.sh`

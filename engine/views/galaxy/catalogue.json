@@ -371,7 +371,6 @@
    "bins": [
     "briefing-collect.sh",
     "bedtime-collect.sh",
-    "briefing-render.sh",
     "briefing-annot-watch.sh",
     "ai-news.py"
    ],

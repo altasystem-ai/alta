@@ -299,6 +299,7 @@ export const fr: Record<StringKey, string> = {
   "setup.uses.change": "Changer",
   "setup.asked": "Ce qui sera demandé",
   "setup.asked.rest": "Le reste s'installe tout seul. L'ordinateur reste utilisable.",
+  "setup.asked.talks": "{agent} pose ensuite quelques questions dans une conversation, pour que le résultat convienne.",
   "setup.asked.none": "Rien ne sera demandé",
   "setup.asked.alone": "L'installation se fait toute seule. L'ordinateur reste utilisable.",
   "setup.install": "Installer",
