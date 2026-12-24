@@ -83,10 +83,10 @@ export function App({ session }: { session: Session }) {
   // System's overview (a step of a chart, `#setup/<chart>[/<step>]`, still opens Setup). Not finished: Setup.
   const decided = system.state !== "loading";
   // The setup screen says when everything the app waits for is there; the document says it a moment later.
-  const [setupNow, setSetupNow] = useState<{ going: boolean; open: boolean; rest?: Rest }>({ going: false, open: false });
+  const [setupNow, setSetupNow] = useState<{ going: boolean; open: boolean; heard: boolean; rest?: Rest }>({ going: false, open: false, heard: false });
   const setUp = session.demo || setupNow.open || (system.state === "ready" && system.doc.setup.done);
   const behind = setupNow.going || (system.state === "ready" && !session.demo && !!system.doc.setup.behind);
-  const rest = restNow(behind, setUp, setupNow.rest);
+  const rest = restNow(behind, setUp, setupNow.heard, setupNow.rest);
   const home = hash === "" || hash === "#";
   const bareSetup = /^#setup\/?$/.test(hash);
   const checked = useRef<string | null>(null);
@@ -145,7 +145,7 @@ export function App({ session }: { session: Session }) {
   // Opened: the page that says so stays in front, at Setup's own address, until another one is picked.
   const onSetup = useCallback((going: boolean, open: boolean, rest?: Rest) => {
     if (open && /^#?(home)?$/.test(location.hash)) { checked.current = "#setup"; location.replace(`${location.pathname}${location.search}#setup`); }
-    setSetupNow(was => ({ going, open: was.open || open, ...(rest ? { rest } : {}) }));
+    setSetupNow(was => ({ going, open: was.open || open, heard: was.heard || !!rest, ...(rest ? { rest } : {}) }));
   }, []);
   const motion = matchMedia("(prefers-reduced-motion: reduce)").matches ? "off" : undefined;
   return (

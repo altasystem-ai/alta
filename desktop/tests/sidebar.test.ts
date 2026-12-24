@@ -44,13 +44,14 @@ describe("the left bar", () => {
     expect(hrefs(bar(ready({ done: true, at: "2026-12-24T06:00:00Z", steps: 7, left: 0 })))).not.toContain("#setup");
   });
   it("a download left in the background is in the menu as soon as the machine says so, before the setup has read how far it is", () => {
-    expect(restNow(true, true)).toEqual({ waits: false });
-    const said = bar(ready({ done: true, at: "2026-12-24T06:00:00Z", steps: 7, left: 0, behind: true }), { rest: restNow(true, true) });
+    expect(restNow(true, true, false)).toEqual({ waits: false });
+    const said = bar(ready({ done: true, at: "2026-12-24T06:00:00Z", steps: 7, left: 0, behind: true }), { rest: restNow(true, true, false) });
     expect(said).toContain(">Downloading<");
     expect(said).not.toMatch(/undefined|title=""/);
-    expect(restNow(true, true, { percent: 42, waits: false })).toEqual({ percent: 42, waits: false });
-    expect(restNow(true, false)).toBeUndefined();   // the setup itself is still on the screen
-    expect(restNow(false, true, { percent: 100, waits: false })).toBeUndefined();
+    expect(restNow(true, true, true, { percent: 42, waits: false })).toEqual({ percent: 42, waits: false });
+    expect(restNow(true, true, true)).toBeUndefined();   // over for the setup, the machine says it a moment later
+    expect(restNow(true, false, false)).toBeUndefined();   // the setup itself is still on the screen
+    expect(restNow(false, true, true, { percent: 100, waits: false })).toBeUndefined();
   });
   it("a machine not read yet: Setup alone; nothing while the document is read; every page when the server does not answer", () => {
     expect(hrefs(bar({ state: "unread" }))).toEqual(["#setup"]);
