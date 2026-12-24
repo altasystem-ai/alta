@@ -23,7 +23,7 @@ import { signinTool, splitHosts } from "../../../../core/runs/signin";
 import type { Choice } from "../../../../core/quests/standard";
 import {
   answersOf, cardOf, readyOf, createJourneyStore, createRunStore, createSigninStore, failLines, runPrinted, stopReason, fieldOf, fieldProblem, givenAnswer, heldAccount, journeyChainSteps, journeyClient, nextOf, proposed,
-  providerTitle, questionsOf, refOfStep, releaseOf, rowsOf, runNow, screensOf, textOf, weightOf, installClock, type SetupUse,
+  providerTitle, leftOut, notAgreed, questionsOf, refOfStep, releaseOf, rowsOf, runNow, screensOf, textOf, weightOf, installClock, type SetupUse,
   type AltaClient, type Asked, type AskedScreen, type GuideScreens, type JourneyE, type JourneyS, type JourneyStep, type RowView, type RunE, type RunS, type RunView, type SigninTried,
   type SetupPhase, type SigninFlow, type SigninS, type SigninStores, type Store, type StringKey, type Text,
 } from "../../../ui-core/src/index";
@@ -78,6 +78,7 @@ export class AltaSetup extends AltaElement {
   static get observedAttributes() { return ["lang", "heading"]; }
   private _onboarding?: unknown;
   private _shipped?: readonly string[];
+  private _adding = false;
   private _uses?: readonly SetupUse[];
   private _journey?: Store<JourneyS, JourneyE>;
   private offJourney?: () => void;
@@ -134,6 +135,9 @@ export class AltaSetup extends AltaElement {
   set onboarding(o: unknown) { this._onboarding = o; this.drop(); if (this.connected) this.attach(); }
   get shipped(): readonly string[] | undefined { return this._shipped; }
   set shipped(ids: readonly string[] | undefined) { this._shipped = ids; this.drop(); if (this.connected) this.attach(); }
+  /** Charts are being added: the answers are kept as they are given, and nothing is installed or listed before the agreement on the list. */
+  get adding(): boolean { return this._adding; }
+  set adding(on: boolean) { this._adding = on; this.drop(); if (this.connected) this.attach(); }
   /** What the charts added use (RFC 0031 §7), said on the list before the agreement; none: not said. */
   get uses(): readonly SetupUse[] | undefined { return this._uses; }
   set uses(u: readonly SetupUse[] | undefined) { this._uses = u; this.requestRender(); }
@@ -236,12 +240,19 @@ export class AltaSetup extends AltaElement {
     this.phase = "loading"; this.lastPhase = undefined; this.trouble = undefined; this.asking = undefined; this.tries.clear(); this.unproven.clear(); this.top = 0; this.time = installClock(); this.reading = false;
     this.settling = false; this.connecting = undefined; this.held = undefined; this.holding = undefined; this.passed.clear();
   }
+  /** Added, and not confirmed yet. */
+  private open = () => this._adding && this.phase !== "install" && this.phase !== "done";
+  /** The charts these answers add whose agreement the machine does not have yet, the ones the last requires first. */
+  private unagreed(): string[] {
+    const g = this.guide;
+    return this._adding && g ? notAgreed(this._onboarding, this._journey?.get().game, this._shipped).filter(id => !leftOut(g, id, this.answers)) : [];
+  }
   private attach() {
     const client = this.clientOf;
     if (this._journey || !client || !this.guide) return;
     this.base = client;
-    this.api = journeyClient(client, { shipped: this._shipped });
-    this._journey = createJourneyStore({ client, onboarding: this._onboarding, shipped: this._shipped });
+    this.api = journeyClient(client, { shipped: this._shipped, adding: this.open });
+    this._journey = createJourneyStore({ client, onboarding: this._onboarding, shipped: this._shipped, adding: this.open });
     this.offJourney = this._journey.subscribe(() => this.read());
     this.requestRender();
   }
@@ -268,11 +279,12 @@ export class AltaSetup extends AltaElement {
     const g = this.guide!, v = this.view!, save = this._journey!.get().save?.answers ?? {};
     for (const r of g.install) if (r.optional && !r.optional.answer) { const k = save[`answers.setup.${r.id}`]; if (k !== undefined) this.on[r.id] = k === "yes"; }
     const screens = this.screens;
-    if (!nextOf(g, v, this.rows, this.answers)) { this.go("done"); return; }
+    const agreed = !this.unagreed().length;
+    if (agreed && !nextOf(g, v, this.rows, this.answers)) { this.go("done"); return; }
     const first = screens[0];
     if (first && !first.asks.every(a => a.step.state === "done")) { this.at = 0; this.go("start"); return; }
     // Opened again: the accounts confirmed here for this install, or used by one that goes on, are not asked about twice.
-    const goes = this.ships in goings(), kept = keptRefs();
+    const goes = agreed && this.ships in goings(), kept = keptRefs();
     for (const r of this.rows) if (r.on) for (const x of r.steps) if (x.state === "done" && (goes || refOfStep(x) in kept)) this.passed.add(refOfStep(x));
     const open = screens.findIndex(x => x.asks.some(a => a.shown && a.step.state !== "done" && a.step.answer === undefined));
     if (open >= 0) { this.at = open; this.go("questions"); return; }
@@ -426,8 +438,15 @@ export class AltaSetup extends AltaElement {
     }
     setGoing(this.ships, true);
     this.go("install");
-    void this.queue.then(() => this.reread());
+    void this.queue.then(() => this.agree()).then(() => this.reread(), () => {
+      // Not recorded: nothing is installed. Back on the list, said there, and the answers are sent again.
+      setGoing(this.ships, false); this.sendFailed = true; this.go("review");
+    });
   };
+  /** The agreement: each chart being added is recorded as installed now, with the answers kept. */
+  private async agree() {
+    for (const id of this.unagreed()) await (this.base as AltaClient).chartConsent(id);
+  }
   private reread() {
     if (!this._journey) return;
     this.reading = true; this.seenGame = this._journey.get().game;

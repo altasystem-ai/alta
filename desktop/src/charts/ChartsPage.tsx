@@ -119,7 +119,7 @@ function Catalog({ session, lang, source, agent, example, tab }: P & { tab?: Cha
   );
 }
 
-type SetupEl = HTMLElement & { onboarding?: unknown; shipped?: readonly string[]; begin(): void; journey?: { get(): { game?: { caps?: Record<string, boolean> } } } };
+type SetupEl = HTMLElement & { onboarding?: unknown; shipped?: readonly string[]; adding?: boolean; begin(): void; journey?: { get(): { game?: { caps?: Record<string, boolean> } } } };
 type PreviewEl = HTMLElement & { chart?: ListedChart; source?: SystemSource; catalog?: readonly ListedChart[] };
 
 /** Adds a chart: its questions, one agreement (the Add button), then its install, the charts it requires first. */
@@ -194,6 +194,7 @@ export function ChartAdd({ session, lang, source, agent, chart, into }: P & { ch
       // Adding a chart from the catalog is the agreement to it and to the charts it requires: one Add button.
       (s as unknown as { strings: unknown }).strings = addWords(into?.title ?? agent);
       s.shipped = ids;
+      s.adding = true;
       s.onboarding = guide;
       // What it uses, said before the one agreement: each need with the provider it goes with, connected or not yet.
       (s as unknown as { uses: unknown }).uses = setupUses(c, catalog, await source.system().catch(() => null));

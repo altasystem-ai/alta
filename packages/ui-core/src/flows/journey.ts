@@ -25,7 +25,7 @@
 // it or connects another one, in a beat that still has something to do. A beat found finished asks nothing.
 import { beatDone, beatShown, beatsFor, inGuideWords, type Beat, type Onboarding } from "../../../../core/onboarding/onboarding";
 import { installQuestChart } from "../../../../core/quests/from-chart";
-import { checkFix } from "../../../../core/steps/checks";
+import { checkFix, checkKey, type Check } from "../../../../core/steps/checks";
 import { evaluate, isSceneKey, upgradeGame, type CheckResult, type Evaluation, type Save, type Step } from "../../../../core/quests/standard";
 import { pick, type Host, type OS } from "../../../../core/platform/platform";
 import { executorInfo, type Capability } from "../../../../core/runs/executors";
@@ -157,6 +157,24 @@ export interface JourneyOptions {
    * from a guide or a chart: a chart from elsewhere always shows what it asks for.
    */
   shipped?: readonly string[];
+  /**
+   * The person answers the questions and has not confirmed yet: what is answered is kept, no chart is installed
+   * (`chartConsent` with `adding`). Read at each answer; absent, the shipped charts are agreed to at the first one.
+   */
+  adding?(): boolean;
+}
+
+/**
+ * The shipped charts of a guide the owner has not agreed to: no release of theirs on the machine, whatever was answered
+ * while adding them. Read on the consent step of each beat as served.
+ */
+export function notAgreed(onboarding: unknown, game: GameAnswer | undefined, shipped: readonly string[] | undefined): string[] {
+  const quests = game ? upgradeGame(game.game).branches.flatMap(b => b.quests) : [];
+  return ((onboarding as Onboarding | null)?.beats ?? []).flatMap(b => {
+    const consent = quests.find(q => q.uid === (b as Beat).quest)?.steps.find(s => shippedConsent(s, shipped));
+    const chart = consent && shippedConsent(consent, shipped), check = consent?.check as (Check & { adding?: boolean }) | undefined;
+    return chart && check && (check.adding || game!.checks?.[checkKey(check)]?.status !== "pass") ? [chart] : [];
+  });
 }
 
 /** The chart whose consent this step is, when the interface ships it (`shipped`): a step this guide does not show. */
@@ -362,7 +380,7 @@ const WRAPPED = Symbol.for("alta.journeyClient");
  * interface ships is written right before the first step of it the person agrees to or answers (or whose plan needs it), since its
  * consent step is not shown.
  */
-export function journeyClient(base: AltaClient, o: Pick<JourneyOptions, "shipped"> = {}): AltaClient {
+export function journeyClient(base: AltaClient, o: Pick<JourneyOptions, "shipped" | "adding"> = {}): AltaClient {
   if ((base as unknown as Record<symbol, unknown>)[WRAPPED]) return base;
   const saves = new Map<string, Record<string, string>>();
   const planTarget = new Map<string, Target>();
@@ -373,9 +391,10 @@ export function journeyClient(base: AltaClient, o: Pick<JourneyOptions, "shipped
   const said = new Set<string>();
   /** The release of a shipped chart, written once (the server leaves one that exists as it is). */
   const release = async (chart: string | undefined) => {
-    if (!chart || said.has(chart) || !o.shipped?.includes(chart)) return;
-    await base.chartConsent(chart);
-    said.add(chart);
+    const adding = !!o.adding?.(), once = adding ? `adding ${chart}` : chart;
+    if (!chart || said.has(chart) || said.has(once!) || !o.shipped?.includes(chart)) return;
+    await base.chartConsent(chart, adding ? { adding } : undefined);
+    said.add(once!);
   };
   /** The chart a quest installs: the one its `from` names, or the one whose install quest it is. */
   const chartOf = async (uid: string) => {
@@ -525,6 +544,8 @@ export interface JourneyStoreOptions {
   auto?: boolean;
   /** The charts the interface itself ships (JourneyOptions): their consent step is not shown. */
   shipped?: readonly string[];
+  /** The person has not confirmed yet (JourneyOptions `adding`). */
+  adding?(): boolean;
   /** An account found connected is shown and waits for the person's word, never taken silently (JourneyOptions `confirm`). */
   confirm?: boolean;
   /** The steps (`beat/step`) whose account the person already gave their word on, before this journey (`accountsKept`). */
@@ -551,10 +572,11 @@ export function createJourneyStore(o: JourneyStoreOptions): Store<JourneyS, Jour
       waiting = setTimeout(() => { waiting = undefined; again++; if (!ctx.stopped) ctx.send({ type: "refresh" }); }, Math.min(1000 + again * 500, 5000));
       ctx.onStop(() => clearTimeout(waiting));
     } else if (fx.type === "agree") {
-      const todo = fx.charts.filter(c => !sent.has(c));
-      for (const c of todo) sent.add(c);
+      const adding = !!o.adding?.(), once = (c: string) => (adding ? `adding ${c}` : c);
+      const todo = fx.charts.filter(c => !sent.has(once(c)));
+      for (const c of todo) sent.add(once(c));
       if (!todo.length) return;
-      Promise.allSettled(todo.map(c => o.client.chartConsent(c)))
+      Promise.allSettled(todo.map(c => o.client.chartConsent(c, adding ? { adding } : undefined)))
         .then(rs => { if (rs.some(r => r.status === "fulfilled")) ctx.send({ type: "refresh", fresh: true }); });
     } else if (fx.type === "bind") {
       const todo = fx.binds.filter(b => !sent.has(`${b.chart}/${b.need}`));

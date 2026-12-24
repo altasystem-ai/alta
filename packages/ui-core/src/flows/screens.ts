@@ -31,7 +31,7 @@ export interface Asked { ask: ScreenAsk; step: JourneyStep; /** Drawn: a real ch
 export interface AskedScreen { screen: QuestionScreen; asks: Asked[] }
 
 /** Is this step in a beat another answer than the one given brings (`screens.beats`)? */
-const leftOut = (g: GuideScreens, beat: string, answers: Readonly<Record<string, string>>): boolean =>
+export const leftOut = (g: GuideScreens, beat: string, answers: Readonly<Record<string, string>>): boolean =>
   (g.beats ?? []).some(b => b.id === beat && !b.when.is.includes(answers[b.when.step] ?? ""));
 const beatOf = (ref: string) => ref.slice(0, ref.indexOf("/"));
 

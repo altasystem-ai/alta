@@ -304,6 +304,9 @@ export interface PlanOptions {
   onMain?: string[];
   /** The owner's values (the release's); defaults fill the rest. */
   values?: Record<string, unknown>;
+  /** The chart is being added: its questions are asked, the owner has not agreed yet (alta-chart §14, "Before the
+   *  agreement"). The proofs of its consent, its answers and the charts it requires take the answers kept so far. */
+  adding?: boolean;
   /** The charts installed on this machine, id → version. */
   installed?: Installed;
   /** The release went back to this version of the chart (`alta rollback`) from the version `from`: the plan has its
@@ -879,7 +882,9 @@ function installSteps(chart: Chart, o: PlanOptions) {
 
 /** The install plan of a chart (alta-chart §15): install, remove and, after `alta rollback`, rollback. */
 export function installPlan(chart: Chart, o: PlanOptions = {}): InstallPlan {
-  const { c, chosen, title, steps } = installSteps(chart, o);
+  const { c, chosen, title, steps: planned } = installSteps(chart, o);
+  const ofRelease = (s: Step) => s.check?.type === "chart" && (s.id === "consent" || /^(value|need|requires|member)-/.test(s.id));
+  const steps = o.adding ? planned.map(s => (ofRelease(s) ? { ...s, check: { ...s.check, adding: true } as Check } : s)) : planned;
 
   // The removal: each part's inverse, in reverse order. A step is proven by its own run: the release being removed
   // notes each step that ran and ended well (`chart { id, undone }`, alta-chart §15).

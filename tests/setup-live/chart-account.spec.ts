@@ -3,7 +3,7 @@
 // ways to add a chart: the drawer of the catalog, and the chart's own install. Its own server and home.
 import { expect, test, type Page } from "@playwright/test";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { sandbox, setupServerEnv } from "../../playwright.config";
@@ -139,14 +139,45 @@ test("an audio brief on Telegram: the screen that sums up says the bot and the p
   await expect(setup(page)).not.toContainText("Connect WhatsApp");
 });
 
-test("an add left on the way: Resume on its page brings the reMarkable before the part that needs it", async ({ page }) => {
+/** What the server's own page of the chart would post: outside the drawer, the consent is the agreement. */
+const post = async (path: string, body: unknown) => expect((await fetch(`${base}${path}`, { method: "POST", headers: { "X-Alta-Token": token, Origin: base, "Content-Type": "application/json" }, body: JSON.stringify(body) })).status, JSON.stringify(body)).toBe(200);
+
+test("an add left before its confirmation: nothing is added, and the answers are kept for the next time", async ({ page }) => {
   test.setTimeout(90_000);
   parts();
   writeFileSync(join(home, "system-map.json"), JSON.stringify({ installs: [] }));
   writeFileSync(join(home, ".fake-alta-step.json"), JSON.stringify({ map: join(home, "system-map.json") }));
+  const added = async () => {
+    const get = async (p: string) => (await fetch(`${base}${p}`, { headers: { "X-Alta-Token": token, Origin: base } })).json();
+    const doc = await get("/api/system"), list = (await get("/api/charts")).charts as { id: string; installed?: string }[];
+    return [...(doc.releases as { chart: string }[]).map(r => r.chart), ...list.filter(c => c.installed).map(c => c.id)].filter(x => x === "briefing" || x === "remarkable");
+  };
   await chooseTablet(page);
-  await expect(title(page)).toHaveText("reMarkable is already connected", { timeout: 30_000 });
-  // Left there, as a window is closed.
+  await part(page, "keep").click({ timeout: 30_000 });
+  await answerRest(page);
+  expect(await added()).toEqual([]);
+  // Closed on the last screen, then opened again: back there, with the answers given.
+  await page.goto("about:blank");
+  await page.goto(`${base}/?t=${token}#charts/briefing`);
+  await expect(page.locator('.system-todo-row[data-chart="briefing"]')).toHaveCount(0);
+  await page.goto("about:blank");
+  await page.goto(`${base}/?t=${token}#charts/briefing/add`);
+  await expect(title(page)).toHaveText("Ready to install", { timeout: 30_000 });
+  await part(page, "install").click();
+  await expect(page.locator("#charts")).toHaveAttribute("data-phase", "done", { timeout: 60_000 });
+  expect(new Set(await added())).toEqual(new Set(["briefing", "remarkable"]));
+  const kept = JSON.parse(readFileSync(join(home, ".local/state/alta/charts/briefing/release.json"), "utf8"));
+  expect(kept).toMatchObject({ revision: 1, reason: "install", values: { "delivery-target": "remarkable", "morning-time": "06:45", "audio-channel": "none" } });
+  expect(existsSync(join(home, ".local/state/alta/charts/briefing/adding.json"))).toBe(false);
+});
+
+test("an install left on the way: Resume on its page brings the reMarkable before the part that needs it", async ({ page }) => {
+  test.setTimeout(90_000);
+  parts();
+  writeFileSync(join(home, "system-map.json"), JSON.stringify({ installs: [] }));
+  writeFileSync(join(home, ".fake-alta-step.json"), JSON.stringify({ map: join(home, "system-map.json") }));
+  await post("/api/charts/consent", { id: "briefing" });
+  await post("/api/charts/answer", { id: "briefing", value: "delivery-target", answer: "remarkable" });
   const row = page.locator('.system-todo-row[data-chart="briefing"][data-step="part-install"]');
   await expect(async () => { await page.goto("about:blank"); await page.goto(`${base}/?t=${token}#charts/briefing`); await expect(row).toBeVisible({ timeout: 3000 }); }).toPass({ timeout: 45_000 });
   await row.getByRole("link").click();

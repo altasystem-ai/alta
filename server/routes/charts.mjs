@@ -27,7 +27,7 @@
 //                                     (none by default); refused (409) when pinned, lower, or its agent files edited,
 //                                     and when this server would not serve its plan (PlanNotServed: nothing recorded;
 //                                     the same for a rollback and a removal)
-//   POST /api/charts/consent          { id } → { ok, chart, version, revision, written }   capability install: the
+//   POST /api/charts/consent          { id, adding? } → { ok, chart, version, revision, written }   capability install: the
 //                                     `consent` step of the install plan writes revision 1 of the release (values
 //                                     filled by `from`, needs answered with no question); nothing when installed
 //   POST /api/charts/drive            { id, space? } → 202 { ok, chart, space, driving }   capability install: the
@@ -195,11 +195,12 @@ export default [
       return send(res, 202, { ok: true, chart: id, space, driving: true });
     } catch (e) { return send(res, e.status ?? 500, e.body ?? { error: e.status ? e.message : "server error" }); }
   } },
-  { method: "POST", path: "/api/charts/consent", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = await consent({ id: idOf(b), space: spaceOf(b), without: b.without }, describeHost()); driveMembers(r); if (r.written) { revised(idOf(b), spaceOf(b)); count("chart.installed", { locality: installedChart(r.chart, r.space)?.chart?.locality }); } return r; }) },
+  { method: "POST", path: "/api/charts/consent", cap: "install", handler: (req, res) => reply(res, async () => { const b = await readBody(req); const r = await consent({ id: idOf(b), space: spaceOf(b), without: b.without, adding: b.adding === true }, describeHost()); if (r.adding) freshen(true, { reads: false }); driveMembers(r); if (r.written) { revised(idOf(b), spaceOf(b)); count("chart.installed", { locality: installedChart(r.chart, r.space)?.chart?.locality }); } return r; }) },
   { method: "POST", path: "/api/charts/answer", cap: "install", handler: (req, res) => reply(res, async () => {
     const b = await readBody(req);
     const r = await answer({ id: idOf(b), space: spaceOf(b), ...(b.value !== undefined ? { value: b.value, answer: b.answer } : {}), ...(b.need !== undefined ? { need: b.need, ...(b.talk !== undefined ? { talk: b.talk } : { provider: b.provider }) } : {}) }, describeHost());
-    if (r.written !== false) revised(idOf(b), spaceOf(b));
+    if (r.adding) freshen(true, { reads: false });
+    else if (r.written !== false) revised(idOf(b), spaceOf(b));
     return r;
   }) },
   { method: "POST", path: "/api/charts/change/plan", handler: (req, res) => reply(res, async () => { const b = await readBody(req); return changePlan({ id: idOf(b), need: b.need, provider: b.provider, space: spaceOf(b) }, describeHost()); }) },

@@ -107,8 +107,11 @@ export interface AltaClient {
    * for a screen that says more than "not yet". Undefined when the step has no check the server read.
    */
   proofOf?(t: Target): Promise<{ status: "pass" | "fail" | "unverifiable"; fix?: { en: string; fr: string } } | undefined>;
-  /** The owner's consent to a chart (RFC 0003 §2): writes its release (capability install). */
-  chartConsent(id: string): Promise<ChartAnswered>;
+  /**
+   * The owner's consent to a chart (RFC 0003 §2): writes its release (capability install). `adding`: its questions are
+   * asked and the owner has not confirmed yet; the answers are kept, nothing is installed (alta-chart §14).
+   */
+  chartConsent(id: string, o?: { adding?: boolean }): Promise<ChartAnswered>;
   /**
    * The page that drives an install the owner agreed to goes away before its end: the server runs its steps left that
    * ask nothing (POST /api/charts/drive, capability install), so the install does not stop halfway.
@@ -253,7 +256,7 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
     save: () => call("GET", "/api/save"),
     storeSave: save => call("POST", "/api/save", save),
     world: () => call("GET", "/api/world"),
-    chartConsent: id => call<ChartAnswered>("POST", "/api/charts/consent", { id }),
+    chartConsent: (id, o) => call<ChartAnswered>("POST", "/api/charts/consent", { id, ...(o?.adding ? { adding: true } : {}) }),
     chartDrive: id => call("POST", "/api/charts/drive", { id }),
     chartAnswer: a => call<ChartAnswered>("POST", "/api/charts/answer", a),
     chartChangePlan: a => call<ChartChangePlan>("POST", "/api/charts/change/plan", a),

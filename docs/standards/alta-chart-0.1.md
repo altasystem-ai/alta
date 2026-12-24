@@ -2236,6 +2236,17 @@ a need's provider by the path below. Either way the need step keeps its "change"
 arguments and its `need:` words from the release. The install dialog (`POST /api/charts/install`) is itself the consent: it writes the record
 with every value and binding given.
 
+**Before the agreement.** An add screen asks its questions first and is agreed to once, on the list of what will be
+installed. Until then the chart is *being added*, not installed: `POST /api/charts/consent { id, space?, adding: true }`
+keeps the answers known so far in `adding.json`, next to where the release will be (`{ chart, version, folder, at,
+values, bindings?, talk? }`), and `POST /api/charts/answer` writes each answer there. No release exists: the chart is
+listed nowhere as installed, has no condition and no todo, and no proof `chart { id }` passes. Its plan is served from
+the catalog with those answers, and the proofs of its consent, answers and required charts then carry `adding: true`,
+set by the engine, which reads them. Closing the screen leaves nothing to resume; opening it again finds the answers
+(one the chart offered now refuses is asked again). The agreement, the same request without `adding`, writes revision 1
+with them and drops `adding.json`; so does agreeing to run a first part, whatever page asked. A chart of kind `system`
+is never being added: its setup is agreed to as it opens.
+
 **A provider changed after `Ready`.** Changing the provider of a need of a `Ready` release (a mind, a channel,
 embeddings, any kind) is a new revision, made by plan then agreement, and the only way to change it after `Ready`:
 
