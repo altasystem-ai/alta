@@ -51,7 +51,7 @@ export function Books({ lang, draft, skill, onChange }: { lang: Lang; draft: Age
           <p>{t(lang, "books.lead")}</p>
           <div className="agent-books-way" data-way="files">
             <b>{t(lang, "books.files")}</b><small>{s.copies?.length ? t(lang, s.copies.length === 1 ? "books.sentOne" : "books.sent", { n: s.copies.length }) : t(lang, "books.filesNote")}</small>
-            <input ref={input} type="file" multiple hidden accept=".epub,.pdf,.txt" onChange={e => { const f = [...(e.target.files ?? [])]; e.target.value = ""; if (f.length) void send(f); }} />
+            <input ref={input} type="file" multiple hidden accept=".epub,.pdf,.docx,.txt" onChange={e => { const f = [...(e.target.files ?? [])]; e.target.value = ""; if (f.length) void send(f); }} />
             <button type="button" className="spaces-button" disabled={!!busy} onClick={() => input.current?.click()}>{t(lang, "books.pick")}</button>
           </div>
           <div className="agent-books-way" data-way="folder">
