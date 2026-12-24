@@ -8,4 +8,4 @@
 .wa-phone .channels-howto > li, [data-part="wa-next"] .channels-howto > li { display: list-item; }
 .wa-qr { margin: 0; display: flex; flex-direction: column; gap: 12px; }
 .wa-qr img { width: 300px; max-width: 100%; height: auto; background: #fff; image-rendering: pixelated; }
-[data-part="wa-next"] { margin: 12px 0; max-width: 760px; }
+.channels-panel[data-part="wa-next"] { margin: 12px 0; max-width: 760px; }

@@ -72,7 +72,7 @@ export function ChannelPage({ session, lang, route, doc, source, catalog, reload
     <ChangeDrawer kind="channel" to={id} where="channels" lang={lang} source={source} doc={doc} catalog={catalog}
       onClose={() => setChanging(false)} onDone={reload} />
   );
-  if (!adding) return <><ConnectedChannel lang={lang} doc={doc} provider={id} name={ch.name} lead={common(lang, ch.words, "on.lead", named)} onAdd={() => setAdding(true)} onDefault={() => setChanging(true)}>{after}</ConnectedChannel>{drawer}</>;
+  if (!adding) return <><ConnectedChannel lang={lang} doc={doc} provider={id} name={ch.name} lead={common(lang, ch.words, "on.lead", named)} onAdd={() => setAdding(true)} onDefault={ch.pairs ? () => setChanging(true) : undefined}>{after}</ConnectedChannel>{drawer}</>;
 
   return (
     <div data-channel={id}>
@@ -87,7 +87,7 @@ export function ChannelPage({ session, lang, route, doc, source, catalog, reload
           <section className="channels-panel" data-part="done">
             <p className="notice" role="status">{common(lang, ch.words, "run.done", named)}</p>
             {!ch.pairs && ch.steps.length > ch.before && <ol className="channels-howto">{ch.steps.slice(ch.before).map(s => <HowStep key={s} channel={id} lang={lang} step={s} />)}</ol>}
-            <DefaultLine lang={lang} doc={doc} provider={id} name={ch.name} onDefault={() => setChanging(true)} />
+            {ch.pairs && <DefaultLine lang={lang} doc={doc} provider={id} name={ch.name} onDefault={() => setChanging(true)} />}
           </section>
           {after}
           <p><a className="link" href={systemHash({ view: "channels" })}>{t(lang, "ch.close")}</a></p>

@@ -107,6 +107,14 @@ The phases of an executor: one list, or one per value of one of its closed argum
 type Phases = readonly TablePhase[] | { by: string; lists: Readonly<Record<string, readonly TablePhase[]>> };
 ```
 
+### `LOCKS` <Badge type="info" text="const" />
+
+What a run may hold while it goes (`lock`).
+
+```ts
+const LOCKS = ["all", "machine", "runtime", "programs", "project", "none"] as const
+```
+
 ### `ExecutorInfo` <Badge type="info" text="interface" />
 
 ```ts
@@ -186,12 +194,15 @@ interface ExecutorInfo {
    */
   spends?: "model";
   /**
-   * What its run holds while it goes (RFC 0033, docs/standards/runs-routes-checks.md "Locks"). Absent ("machine"): the
-   * machine, so it waits for every other run that holds the machine, and, when its `where` names a space or a project,
-   * that target too. "project": only the project its `where` names (a project's team working in its own folder): runs
-   * of other projects and of the machine go on beside it. Needs a `project` argument.
+   * What its run holds while it goes (RFC 0033, docs/standards/runs-routes-checks.md "Locks"): only what it changes, so
+   * the app does several things at once. Absent ("machine"): the runtime's setup and the machine's programs, and, when
+   * its `where` names a space or a project, that target too. "runtime": the runtime's own setup (a channel, an agent, a
+   * skill). "programs": the machine's package manager. `{ only: "tool" }`: one thing of its own, the value of that
+   * argument (the sign-in of one tool), or that name when no argument has it (the voice). "project": only the project its
+   * `where` names (a project's team in its own folder); needs a `project` argument. "all": everything (a clean start).
+   * "none": nothing, for an action that writes nothing. A wait for a person never holds any of these (`ctx.person`).
    */
-  lock?: "machine" | "project" | "none";
+  lock?: (typeof LOCKS)[number] | { only: string };
 }
 ```
 

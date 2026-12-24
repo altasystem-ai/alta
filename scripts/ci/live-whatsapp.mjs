@@ -133,18 +133,17 @@ async function fromPage() {
   if (!await until(async () => { try { return (await fetch(`${base}/`)).status < 500; } catch { return false; } }, 30000)) die("the server of Alta OS did not start");
   const browser = await chromium.launch(process.env.ALTA_LIVE_CHROMIUM ? { executablePath: process.env.ALTA_LIVE_CHROMIUM } : {});
   try {
-    const page = await browser.newPage({ viewport: { width: 1180, height: 900 }, colorScheme: "dark" });
+    const page = await browser.newPage({ viewport: { width: 1180, height: 900 }, colorScheme: "dark", locale: process.env.ALTA_LIVE_LANG === "fr" ? "fr-FR" : "en-US" });
     const shot = name => page.screenshot({ path: join(SHOTS, `${name}.png`) });
-    await page.goto(`${base}/?t=${token}&lang=${process.env.ALTA_LIVE_LANG ?? "en"}#system/channels/provider/whatsapp`);
+    await page.goto(`${base}/?t=${token}#system/channels/provider/whatsapp`);
     const show = page.locator('[data-act="show-qr"]');
-    await show.waitFor({ timeout: 30000 });
+    if (!await show.waitFor({ timeout: 30000 }).then(() => true, () => false)) { await shot("0-no-button"); check(false, "the page offers the QR code"); return; }
     await sleep(1500);
     await shot("1-before");
     await show.click();
-    await sleep(1500);
-    await shot("2-parts");
     const img = page.locator('[data-part="wa-qr"] img');
-    const seen = await img.waitFor({ timeout: 120000 }).then(() => true, () => false);
+    // The parts of the run as they go: the last picture before the code.
+    const seen = await until(async () => { if (await img.isVisible()) return true; await shot("2-parts"); return false; }, 120000);
     await shot(seen ? "3-qr" : "3-no-qr");
     if (!check(seen, "one press shows the QR code in the page")) return;
     const c = await conf();
@@ -183,8 +182,9 @@ check(sent().every(x => x.to.startsWith(ME)), "nothing went to anyone else");
 out("== The control: OpenClaw's own default");
 await oc(["config", "set", "channels.whatsapp.dmPolicy", '"pairing"', "--strict-json"], { timeout: 60000, quiet: true });
 check((await connect.verify({ channel: "whatsapp" })).ok === false, "Alta says it is open to others");
+// A pairing code; past three requests waiting, "try again later" (docs/channels/pairing.md): a message all the same.
 await arrives({ from: OTHER, text: "Hello, who is this?" });
-check(await until(() => sent().some(x => x.to.startsWith(OTHER) && /pairing code/i.test(x.text)), 20000), "with OpenClaw's default, a contact does get a pairing code (so the silence above is the settings')");
+check(await until(() => sent().some(x => x.to.startsWith(OTHER)), 20000), "with OpenClaw's default, a contact does get a message (so the silence above is the settings')");
 
 out(failed ? `live-whatsapp: ${failed} check(s) failed` : "live-whatsapp: every check passed (WhatsApp's servers, the phones and the model stood in for)");
 model.close(); stop();

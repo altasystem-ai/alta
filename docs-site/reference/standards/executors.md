@@ -607,7 +607,7 @@ Connects a chat channel (Telegram, WhatsApp, Slack, Discord) through the bound r
 | `space` | text | `^[a-z][a-z0-9-]{1,31}$` | no |
 | `talk` | text | `^[a-z][a-z0-9-]{0,31}$` | no |
 
-**Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted · **Secret** tool, page, terminal
+**Card** plan card · **Writes** yes · **Undo** a command the card shows · **Capability** `setup` (`--allow-setup`) · **Runs on** macos, linux · hosted · **Secret** tool, page, terminal · **Progress** yes
 
 ```json
 "run":  { "do": "channel.connect", "args": { "channel": "telegram", "token": { "input": "token" }, "app_token": { "input": "app_token" }} }

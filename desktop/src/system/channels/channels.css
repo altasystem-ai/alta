@@ -16,4 +16,4 @@
 /* The default line of a channel connected: its sentence, then its button, apart. */
 .channels-panel [data-part="default"] { display: flex; flex-direction: column; gap: 12px; }
 /* What a channel connected opens on: apart from its lead, as wide as the steps. */
-.channels-panel[data-part="connected"] { margin-top: 24px; max-width: 760px; }
+.channels-panel[data-part="connected"], .channels-panel[data-part="done"] { margin-top: 24px; max-width: 760px; }

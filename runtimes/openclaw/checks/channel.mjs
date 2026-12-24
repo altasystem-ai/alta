@@ -60,7 +60,7 @@ export default async function channel(k, env, via = "") {
     if (!answers) return { status: "fail", detail: `whatsapp is not linked yet (no QR code scanned)${via}` };
     // Linked to the owner's own number: open to others, their contacts get pairing codes or answers (lib/whatsapp.mjs).
     const c = await ask(env.openclaw, ["config", "get", "channels.whatsapp", "--json"], 20000);
-    let open = null;
+    let open;
     try { const j = JSON.parse(c.out); open = openTo(j?.ok === false ? null : j); } catch { return { status: "unverifiable", detail: `openclaw config get channels.whatsapp did not answer${via}` }; }
     if (open) return { status: "fail", detail: `whatsapp is open to ${open === "groups" ? "the groups of the number" : "whoever writes to the number"}, not to its owner alone${via}` };
   } else {
