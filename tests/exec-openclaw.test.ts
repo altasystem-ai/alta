@@ -17,7 +17,7 @@ const { runCheck } = await import("../server/checks/index.mjs" as any);
 const channelCheck = await import("../server/checks/channel.mjs" as any);
 const permissionCheck = await import("../server/checks/permission.mjs" as any);
 const { default: connect, botToken } = await import("../server/exec/channel-connect.mjs" as any);
-const { ACCEPT } = await import("../runtimes/openclaw/exec/channel-connect.mjs" as any);
+const { ACCEPT, keepInKeychain } = await import("../runtimes/openclaw/exec/channel-connect.mjs" as any);
 const { default: configSet } = await import("../server/exec/runtime-config-set.mjs" as any);
 const { default: mainName } = await import("../server/exec/agent-render-main.mjs" as any);
 const { default: toggle } = await import("../server/exec/automation-toggle.mjs" as any);
@@ -56,6 +56,18 @@ const FAKE_STATE = [".fake-openclaw-config.json", ".fake-openclaw-channels.json"
 const { rmSync } = await import("node:fs");
 beforeEach(() => { for (const f of FAKE_STATE) rmSync(join(home, f), { force: true }); });
 afterEach(() => { for (const k of ["FAKE_OPENCLAW_SECRETS_ECHO", "FAKE_OPENCLAW_PAIRING", "FAKE_OPENCLAW_AGENT_NAME", "FAKE_OPENCLAW_PERMISSIONS", "FAKE_OPENCLAW_NODES", "FAKE_OPENCLAW_GUIDED", "FAKE_OPENCLAW_CHANNELS"]) delete process.env[k]; });
+
+describe("the copy of the bot token for the later Telegram steps", () => {
+  // A program that ends without reading its input breaks the pipe: unhandled, that error stops the whole server.
+  it("is only not kept when the keychain program ends without reading it", async () => {
+    const was = process.env.ALTA_PLATFORM_SECURITY, bin = join(home, "security-gone");
+    writeFileSync(bin, "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+    process.env.ALTA_PLATFORM_SECURITY = bin;
+    // Longer than a pipe holds, so the write is always still going when the program ends.
+    try { expect(await keepInKeychain(Buffer.alloc(4 * 1024 * 1024, "a"))).toBe(false); }
+    finally { if (was === undefined) delete process.env.ALTA_PLATFORM_SECURITY; else process.env.ALTA_PLATFORM_SECURITY = was; }
+  });
+});
 
 describe("the executors of this file are present and validate", () => {
   it("the engine lists them as present", () => {
