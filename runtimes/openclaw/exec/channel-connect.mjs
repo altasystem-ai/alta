@@ -41,6 +41,7 @@ import { tokenAccepted } from "../lib/token-check.mjs";
 import { DISCORD_KEYCHAIN, prepareApp } from "../lib/discord.mjs";
 import { LOCK } from "./link.mjs";
 import { QR, closedWrites, link, openNow } from "../lib/whatsapp.mjs";
+import { SLACK_KEYCHAIN, USER, people, person } from "../lib/slack.mjs";
 
 /** How long a bot's service is asked again before its refusal of the token is believed. */
 export const ACCEPT = { ms: 20000 };
@@ -63,7 +64,10 @@ const storeSet = name => ["secrets", "store", "set", name, "--kind", "secret", "
 /** The settings that turn a channel on, beside its tokens' references: [path, value]. */
 const SETTINGS = {
   telegram: [["channels.telegram.enabled", true]],
-  slack: [["channels.slack.mode", "socket"], ["channels.slack.enabled", true]],
+  // Closed to everybody but the owner (`owner`, below): a person not on the list gets no answer at all, never a
+  // pairing code (docs/channels/slack/access-control.md), and only the channels Alta makes are read. No introduction
+  // posted in them.
+  slack: [["channels.slack.mode", "socket"], ["channels.slack.dmPolicy", "allowlist"], ["channels.slack.groupPolicy", "allowlist"], ["channels.slack.joinIntro", false], ["channels.slack.enabled", true]],
   discord: [["channels.discord.enabled", true]],
 };
 /** What a channel's connection writes in the config: its tokens' references, then its settings. */
@@ -99,7 +103,7 @@ async function configWrite(channel, { signal, more } = {}) {
 
 /** The commands of each way, in order. `page[channel]`: each token stored then referred to, then the settings. */
 export const COMMANDS = {
-  page: Object.fromEntries(Object.entries(TOKENS).map(([c, ts]) => [c, [...ts.map(x => storeSet(x.store)), batchSet(c)]])),
+  page: Object.fromEntries(Object.entries(TOKENS).map(([c, ts]) => [c, [...ts.map(x => storeSet(x.store)), batchSet(c, c === "slack" ? [["channels.slack.allowFrom", ["<the person chosen>"]]] : undefined)]])),
   plugin: Object.fromEntries(Object.entries(PLUGINS).map(([c, p]) => [c, ["plugins", "install", p]])),
   terminal: { telegram: ["channels", "add", "--channel", "telegram"] },
 };
@@ -198,6 +202,31 @@ const SHAPE_WORDS = {
   slack: { token: "this does not look like a Slack bot token (xoxb-…)", app_token: "this does not look like a Slack app-level token (xapp-…)" },
   discord: { token: "this does not look like a Discord bot token (three parts joined by dots)" },
 };
+
+/** What a value that is not the token asked for looks like, by its first letters: never the value itself. */
+function looksLike(buf) {
+  const t = trimmed(buf), head = t.subarray(0, 5).toString("latin1");
+  if (head === "xoxb-") return "token";
+  if (head === "xapp-") return "app_token";
+  if (/^xox[a-z]/.test(head)) return "other-token";
+  return t.length === 32 && /^[0-9a-f]{32}$/.test(t.toString("latin1")) ? "app-credential" : undefined;
+}
+/**
+ * A token typed in the page, checked before the agreement (POST /api/runs/secrets/check): its shape, then its own
+ * service. Read only: nothing is stored. A value of the wrong shape is never sent anywhere (`why: "shape"`, and
+ * `looks` when it is another secret of Slack: the other field's token, a user token, an App Credential).
+ * @param {string} channel @param {string} name @param {Buffer} buf @param {{ signal?: AbortSignal }} [opts]
+ */
+export async function checkToken(channel, name, buf, { signal } = {}) {
+  const shape = SHAPE[channel]?.[name];
+  if (!shape) return null;
+  const value = shape(buf);
+  if (!value) { const looks = channel === "slack" ? looksLike(buf) : undefined; return { answer: "refused", why: "shape", ...(looks && looks !== name ? { looks } : {}) }; }
+  const said = await tokenAccepted(/** @type {any} */ (channel), /** @type {any} */ (name), value.toString(), { signal });
+  // Slack's tokens do not say who made the app: the page shows the persons of the workspace, and its owner is one.
+  if (channel !== "slack" || name !== "token" || said.answer !== "accepted") return said;
+  return { ...said, ...(await people(value.toString(), { signal }) ?? {}) };
+}
 
 /** Is the channel's plugin on this machine? `channels list --all --json` → `chat.<id>.installed`; null: unknown. */
 async function pluginHere(channel, signal) {
@@ -303,6 +332,7 @@ function replaces(label, n) {
 async function connectWithTokens(a, ctx) {
   const { signal, log } = ctx;
   const label = LABEL[a.channel];
+  if (a.channel === "slack" && !a.owner) return { ok: false, error: "nobody is chosen to talk with the agents: nothing was changed. Connect Slack from its page (System, Channels, Slack)" };
   const taken = TOKENS[a.channel].map(x => ({ ...x, buf: takeSecret(ctx, x.secret) }));
   try {
     for (const x of taken) {
@@ -312,12 +342,17 @@ async function connectWithTokens(a, ctx) {
     }
     // Each token asked to the service first: one it refuses, or a service not reached, stores nothing, so the tokens
     // that work stay ("Connect again").
+    const apps = new Set();
     for (const x of taken) {
       const kind = x.secret === "app_token" ? "app-level token" : a.channel === "slack" ? "bot token" : "token";
       const c = await tokenAccepted(a.channel, x.secret, x.value.toString(), { signal });
       if (c.answer === "refused") { log?.("token refused before it was stored"); return { ok: false, error: refusedFirst(label, kind, c.why, a.channel) }; }
       if (c.answer === "unreachable") { log?.("service not reached before the tokens were stored"); return { ok: false, error: notReachedFirst(label) }; }
+      if (c.app) apps.add(c.app);
     }
+    // Two tokens of two apps: Slack accepts each one, and no message would ever arrive.
+    if (apps.size > 1) { log?.("tokens of two apps"); return { ok: false, error: "these two tokens belong to two different Slack apps: nothing was changed. Copy both from the same app" }; }
+    if (a.channel === "slack" && await person(taken.find(x => x.secret === "token").value.toString(), a.owner, { signal }) === false) return { ok: false, error: "the person chosen is not in this Slack workspace: nothing was changed" };
     // Discord: the application's settings, with the token just accepted, before anything is stored.
     const app = a.channel === "discord" ? await prepareApp(taken[0].value, { signal }) : null;
     if (app && !app.ok) { log?.("the Discord application is not ready"); return { ok: false, error: app.error }; }
@@ -346,6 +381,11 @@ async function connectWithTokens(a, ctx) {
         more.push(["channels.discord.dmPolicy", "allowlist"]);
       }
     }
+    // Slack: the person chosen in the page, and nobody else.
+    if (a.channel === "slack") {
+      if (await keepInKeychain(taken.find(x => x.secret === "token").value, SLACK_KEYCHAIN)) log?.("token ready for the app's channels");
+      more.push(["channels.slack.allowFrom", [a.owner]]);
+    }
     const r = await configWrite(a.channel, { signal, more });
     if (!r.ok) { log?.("channel not turned on"); return { ok: false, error: r.aborted ? "cancelled" : `the tokens are kept, but ${label} could not be turned on (openclaw config set failed)` }; }
     log?.("channel set", { channel: a.channel });
@@ -354,7 +394,7 @@ async function connectWithTokens(a, ctx) {
     if (answer === "unreachable") { log?.("service not reached"); return { ok: false, error: unreachable(label, many) }; }
     if (answer === "off") { log?.("channel not started"); return { ok: false, error: `the ${many ? "tokens are" : "token is"} kept, but OpenClaw did not start ${label}: run this again` }; }
     if (answer === "refused") { log?.("token refused"); return { ok: false, error: `${label} does not accept ${many ? "these tokens" : "this token"}: copy ${many ? "them" : "it"} again and paste ${many ? "them" : "it"} once more` }; }
-    return { ok: true, set: true, way: "page", ...(app?.owner ? { who: app.owner } : {}) };
+    return { ok: true, set: true, way: "page", ...(app?.owner || a.owner ? { who: app?.owner ?? a.owner } : {}) };
   } finally {
     for (const x of taken) x.buf?.fill(0);
   }
@@ -366,9 +406,10 @@ export default {
     const p = [];
     for (const k of Object.keys(a ?? {})) {
       if (k === "token" || k === "app_token") p.push(`${k} is a secret: it is never given in args`);
-      else if (k !== "channel") p.push(`unknown argument ${k}`);
+      else if (k !== "channel" && k !== "owner") p.push(`unknown argument ${k}`);
     }
     if (!CHANNELS.includes(a?.channel)) p.push(`channel must be one of ${CHANNELS.join(", ")}`);
+    if (a?.owner !== undefined && (a.channel !== "slack" || typeof a.owner !== "string" || !USER.test(a.owner))) p.push("owner: the Slack id of the person who talks with the agents (Slack only)");
     return p;
   },
   async probe(a, env) {

@@ -32,7 +32,8 @@ Bound to `alta.chart/0.1` (`chart-spec/alta-chart-0.1.md`). First consumer: the 
   cancel|undo`, `GET /api/runs/waiting`, `POST /api/runs/waiting/show`, `GET /api/runs/:id`, `GET /api/game`,
   `GET|POST /api/save`, `GET /api/world`. Token in the header `X-Alta-Token` (`client/app/api.ts`, kept in
   `sessionStorage["alta.token"]`), exact Host and Origin (`server/http.mjs`). Run states: `running | ok | failed |
-  cancelled`. Secrets travel only in the body of `/api/runs/run` (`secrets`) and `/api/runs/input` (`code`).
+  cancelled`. Secrets travel only in the body of `/api/runs/run` and `/api/runs/secrets/check` (`secrets`) and `/api/runs/input`
+  (`code`).
 - CSP of the server: `script-src 'self'; style-src 'self' 'unsafe-inline'`. No remote script, no `eval`: the library
   ships plain ES modules and CSS files, no CSS-in-JS runtime, no constructed code.
 - CSS today: variables on `:root` (`--bg`, `--panel`, `--ink`, `--accent`, `--ok`, `--warn`, `--bad`, `--q-radius`,
@@ -420,10 +421,10 @@ code of `link-code`, a secret argument of an executor (`telegram_token`, `key`�
 | Not remembered | `autocomplete="off"` (and `new-password` is not used: nothing should be offered or saved), `autocapitalize="off"`, `autocorrect="off"`, `spellcheck="false"`, no `name`, no `id` reachable from the page, `data-1p-ignore`, `data-lpignore`, `data-form-type="other"`; never inside a `<form>` with an action (`form-action 'none'` is also the server's CSP) |
 | Never prefilled | there is no `value` attribute or property setter; `prefill()` is never called for kind `secret` (as today) |
 | Not readable by the page | closed shadow root; the element has **no `value` getter**; `input`/`change` events are stopped at the boundary and re-emitted as `alta-secret-change` with `{ filled: boolean, lengthOk: boolean }` only |
-| Reaches only the owner's server | the value leaves through one module-private function (`takeSecret`, a `WeakMap` in `ui-core/secret.ts`, not exported from the package). Only `AltaClient.agree()` and `AltaClient.sendInput()` call it. They accept **elements**, not strings: `client.agree(planId, { secretsFrom: { token: fieldEl } })` |
-| Only in a body, once | the client puts it in the JSON body of `POST /api/runs/run` (`secrets`) or `/api/runs/input` (`code`); never in a URL, a header, a plan (`/api/runs/plan` with `secrets` is refused by the server and never built by the client) |
+| Reaches only the owner's server | the value leaves through one module-private function (`takeSecret`, a `WeakMap` in `ui-core/secret.ts`, not exported from the package). Only `AltaClient.agree()` and `AltaClient.sendInput()` call it; `AltaClient.checkSecrets()` reads through its twin `copySecret`, which leaves the field filled. They accept **elements**, not strings: `client.agree(planId, { secretsFrom: { token: fieldEl } })` |
+| Only in a body, once | the client puts it in the JSON body of `POST /api/runs/run` (`secrets`), `/api/runs/secrets/check` (`secrets`, asked to the service before the agreement) or `/api/runs/input` (`code`); never in a URL, a header, a plan (`/api/runs/plan` with `secrets` is refused by the server and never built by the client) |
 | Only same origin, only safe transport | the client refuses to send a secret unless the request's origin is the page's own and the page is `https:` or loopback (`localhost`, `127.0.0.1`, `[::1]`); error `secret-origin`, nothing sent |
-| Cleared after submit | taken and cleared in the same tick, before the request is awaited; also cleared on `disconnectedCallback`, on cancel, on `pagehide`, and after 10 minutes untouched |
+| Cleared after submit | a check leaves it for the agreement; the agreement and a code are taken and cleared in the same tick, before the request is awaited; also cleared on `disconnectedCallback`, on cancel, on `pagehide`, and after 10 minutes untouched |
 | Never logged, saved or echoed | the machines' states and events have no field that can hold it (types: the secret never enters a reducer); errors thrown by the client are built from the status and the server's `error` word, never from the request; the component never renders the value or its length; nothing is written to `localStorage`, `sessionStorage`, the save or the URL |
 | Not pasted elsewhere | `copy` and `cut` are prevented on the field; drag is disabled |
 | An older server | answer 400 "secrets are not in this version" → state `unavailable`, the field is cleared, the tool's own login is offered (today's `secretsComing`) |
@@ -458,6 +459,7 @@ interface AltaClient {
   executors(): Promise<ExecutorRow[]>                                        GET  /api/runs
   plan(t: { quest; step; values } | { executor; args }): Promise<Plan>       POST /api/runs/plan
   agree(planId, o: { executor; way?; secretsFrom? }): Promise<RunView>       POST /api/runs/run       { planId, agree: true, executor, secrets?, way? }
+  checkSecrets(t, secretsFrom): Promise<Record<string, SecretChecked>>       POST /api/runs/secrets/check { executor, args, secrets }: nothing changes, the fields stay filled
   direct(t): Promise<RunView>                                                POST /api/runs/direct
   run(id): Promise<RunView>                                                  GET  /api/runs/:id       (polled: 1 s while running, 3 s while a job or a window goes, paused when the tab is hidden)
   sendInput(id, o: { codeFrom: SecretFieldHandle }): Promise<…>              POST /api/runs/input
