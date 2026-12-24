@@ -20,7 +20,7 @@ async function shot(page: Page, name: string) {
 function blankMachine() {
   rmSync(join(HOME, ".local/state/alta/steps"), { recursive: true, force: true });
   forgetRelease();
-  for (const f of [".fake-alta.json", ".fake-openclaw-agents.json", ".fake-claude-login", ".fake-openclaw-models.json", ".fake-openclaw-config.json",
+  for (const f of [".fake-alta.json", ".fake-openclaw-agents.json", ".openclaw/workspace/IDENTITY.md", ".fake-claude-login", ".fake-openclaw-models.json", ".fake-openclaw-config.json",
     ".fake-openclaw-channels.json", ".fake-openclaw-pairing.json", ".fake-openclaw-permissions.json", ".fake-openclaw-secrets.json", ".local/state/alta/paired.json"]) rmSync(join(HOME, f), { force: true });
 }
 
