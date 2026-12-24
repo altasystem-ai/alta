@@ -34,6 +34,7 @@ import { openInTerminal } from "../../../server/exec/terminal.mjs";
 import { oc, ocJson, say, shown } from "../lib/oc.mjs";
 import { STATUS, linkedOf, whyNot } from "../lib/linked.mjs";
 import { tokenAccepted } from "../lib/token-check.mjs";
+import { LOCK } from "./link.mjs";
 import { QR, closedWrites, link, openNow } from "../lib/whatsapp.mjs";
 
 /** How long a bot's service is asked again before its refusal of the token is believed. */
@@ -361,14 +362,15 @@ export default {
           "Un QR code apparaît ici, à scanner avec WhatsApp sur le téléphone (Appareils connectés). Il se renouvelle tout seul jusqu'au scan. Rien de secret ne passe par Alta."
           + (plugin ? " OpenClaw ajoute d'abord son extension WhatsApp, depuis son propre catalogue." : "")),
         ways: ["page"],
-        command: [...(plugin ? [COMMANDS.plugin.whatsapp] : []), ["config", "set", "--batch-json", JSON.stringify(closedWrites())], [...QR.start, '{"channel":"whatsapp"}'], [...QR.wait, '{"channel":"whatsapp"}']].map(shown).join("\n") + "\nopenclaw gateway restart   (only when OpenClaw stays busy and gives no QR code)",
+        command: [...(plugin ? [COMMANDS.plugin.whatsapp] : []), ["config", "set", "--batch-json", JSON.stringify(closedWrites())], LOCK, [...QR.start, '{"channel":"whatsapp"}'], [...QR.wait, '{"channel":"whatsapp"}']].map(shown).join("\n") + "\nopenclaw gateway restart   (only when OpenClaw stays busy and gives no QR code)",
         items: [
           ...(plugin ? [{ name: say("The WhatsApp plugin", "L'extension WhatsApp"), what: say("added to OpenClaw", "ajoutée à OpenClaw") }] : []),
           { name: say("WhatsApp link", "Lien WhatsApp"), what: say("the phone as a linked device", "le téléphone comme appareil connecté") },
           { name: say("The contacts", "Les contacts"), what: say("get no code and no answer; groups are left out", "ne reçoivent ni code ni réponse ; les groupes restent à l'écart") },
+          { name: say("The agents", "Les agents"), what: say("write only in the owner's own chat: Alta's plugin in OpenClaw holds the rest", "n'écrivent que dans la discussion du propriétaire avec lui-même : le plugin d'Alta dans OpenClaw retient le reste") },
         ],
         duration: say("about 1 min", "environ 1 min"),
-        writes: [...(plugin ? [`OpenClaw's plugins: ${PLUGINS.whatsapp}`] : []), "OpenClaw's config: channels.whatsapp, closed to everyone but the owner", "OpenClaw's channels: a WhatsApp account and its link"], reversible: true, ...(already ? { already: true } : {}), undo,
+        writes: [...(plugin ? [`OpenClaw's plugins: ${PLUGINS.whatsapp}`] : []), "OpenClaw's config: channels.whatsapp, closed to everyone but the owner", "OpenClaw's plugin alta-link", "OpenClaw's channels: a WhatsApp account and its link"], reversible: true, ...(already ? { already: true } : {}), undo,
       };
     }
     return {

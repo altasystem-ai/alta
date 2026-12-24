@@ -85,7 +85,7 @@ describe("channel.connect for Slack and Discord", () => {
     expect(p.card.undo.command).toContain("openclaw secrets store rm SLACK_BOT_TOKEN --yes");
     process.env.FAKE_OPENCLAW_PLUGINS = "discord";
     const d = await engine().plan("channel.connect", { channel: "discord" });
-    expect(d.card.command).not.toContain("plugins install");
+    expect(d.card.command).not.toContain("plugins install @openclaw/whatsapp");
     expect(d.card.command).toContain("openclaw config set --batch-json");
     expect(d.card.command).toContain("channels.discord.token");
   });
@@ -179,12 +179,13 @@ describe("channel.connect for WhatsApp", () => {
     expect(p.card.command.split("\n")).toEqual([
       "openclaw plugins install @openclaw/whatsapp",
       'openclaw config set --batch-json [{"path":"channels.whatsapp.dmPolicy","value":"allowlist"},{"path":"channels.whatsapp.allowFrom","value":[]},{"path":"channels.whatsapp.groupPolicy","value":"disabled"},{"path":"channels.whatsapp.selfChatMode","value":true}]',
+      "openclaw plugins install <Alta OS>/runtimes/openclaw/plugin --force --accept-capabilities",
       'openclaw gateway call web.login.start --admin --json --timeout 45000 --params {"channel":"whatsapp"}',
       'openclaw gateway call web.login.wait --admin --json --timeout 35000 --params {"channel":"whatsapp"}',
       "openclaw gateway restart   (only when OpenClaw stays busy and gives no QR code)",
     ]);
     process.env.FAKE_OPENCLAW_PLUGINS = "whatsapp";
-    expect((await engine().plan("channel.connect", { channel: "whatsapp" })).card.command).not.toContain("plugins install");
+    expect((await engine().plan("channel.connect", { channel: "whatsapp" })).card.command).not.toContain("plugins install @openclaw/whatsapp");
     const hosted = createEngine({ caps, host: { ...mac, mode: "hosted", has: [] } });
     expect((await hosted.plan("channel.connect", { channel: "whatsapp" })).card.blocked).toBeUndefined();
   });
@@ -283,6 +284,26 @@ describe("channel.connect for WhatsApp", () => {
     expect(closed).toBeGreaterThan(-1);
     expect(closed).toBeLessThan(asked);
     expect(policy()).toMatchObject(CLOSED);
+  });
+
+  // OpenClaw lets a message an agent starts leave to any group: Alta's plugin holds it, so it is there before the phone is.
+  it("no phone is linked without the plugin that holds the agents' messages to other people; the proof asks for it too", async () => {
+    process.env.FAKE_OPENCLAW_PLUGINS = "whatsapp";
+    rmSync(join(home, ".openclaw", "extensions"), { recursive: true, force: true });
+    process.env.FAKE_OPENCLAW_PLUGIN_FAIL = "1";
+    let n = calls(home).length;
+    expect(await connect.run({ channel: "whatsapp" }, liveCtx())).toMatchObject({ ok: false, error: expect.stringContaining("the phone was not linked") });
+    expect(since(n).some(x => x.argv[2] === "web.login.start")).toBe(false);
+    delete process.env.FAKE_OPENCLAW_PLUGIN_FAIL;
+    n = calls(home).length;
+    expect(await connect.run({ channel: "whatsapp" }, liveCtx())).toMatchObject({ ok: true });
+    const argv = since(n).map(x => x.argv), put = argv.findIndex(a => a[1] === "install" && a.includes("--accept-capabilities"));
+    expect(put).toBeGreaterThan(-1);
+    expect(put).toBeLessThan(argv.findIndex(a => a[2] === "web.login.start"));
+    expect(await check({ type: "channel", id: "whatsapp" })).toBe("pass");
+    rmSync(join(home, ".openclaw", "extensions"), { recursive: true, force: true });
+    channelCheck.forget();
+    expect(await runCheck({ type: "channel", id: "whatsapp" }, { home, openclaw: process.env.ALTA_OPENCLAW })).toMatchObject({ status: "fail", detail: expect.stringContaining("keeps the agents from writing to other people") });
   });
 
   it("settings that do not hold: no QR code is asked, nothing is linked", async () => {

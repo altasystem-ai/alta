@@ -15,7 +15,12 @@
 // (`openclaw gateway restart`). The QR is the pairing code the phone scans, shown on screen: not a secret.
 
 import { setTimeout as sleep } from "node:timers/promises";
+import lock from "../exec/link.mjs";
 import { errorLine, oc, ocJson, say } from "./oc.mjs";
+
+// What an agent starts by itself is the other half: OpenClaw lets a message to any group id leave. Alta's plugin in
+// OpenClaw (../plugin/outbound.mjs) holds every message to anyone but the owner's own chat and the agents' groups; it is
+// put in before the QR code (exec/link.mjs).
 
 /** Who may write to the agents on WhatsApp once linked: the number itself, in its own chat. Nobody else, no group. */
 export const WA_CLOSED = { dmPolicy: "allowlist", allowFrom: [], groupPolicy: "disabled", selfChatMode: true };
@@ -27,7 +32,7 @@ const letIn = c => (c?.dmPolicy === "allowlist" && Array.isArray(c.allowFrom) &&
 const closedWith = c => ({ ...WA_CLOSED, allowFrom: letIn(c) });
 /** The writes that close WhatsApp: at the channel's root, and in each named account, whose own settings win over it. */
 export const closedWrites = (config = null) => [["channels.whatsapp", config], ...Object.entries(config?.accounts ?? {}).map(([id, c]) => [`channels.whatsapp.accounts.${id}`, c])]
-  .flatMap(([at, c]) => Object.entries(closedWith(c)).map(([k, value]) => ({ path: `${at}.${k}`, value })));
+  .flatMap(([where, c]) => Object.entries(closedWith(c)).map(([k, value]) => ({ path: `${where}.${k}`, value })));
 const ACCOUNT_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 /**
@@ -125,6 +130,12 @@ export async function link(ctx, plugin) {
   if (!closed.ok) {
     log?.("WhatsApp not closed to other people: no QR code asked");
     return { ok: false, error: closed.aborted ? "cancelled" : "OpenClaw did not keep the setting that leaves the contacts out, so the phone was not linked" };
+  }
+  // The plugin that holds what an agent starts by itself: without it, no phone is linked.
+  const held = await lock.run({}, { signal, log });
+  if (!held.ok) {
+    log?.("WhatsApp messages to other people not held: no QR code asked");
+    return { ok: false, error: signal?.aborted ? "cancelled" : "Alta could not put in OpenClaw what keeps the agents from writing to other people, so the phone was not linked" };
   }
   log?.("closed to everyone but the owner's own chat");
   // Said at once: the first answer can take a while, and a run that prints nothing reads as one that does nothing.

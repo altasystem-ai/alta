@@ -54,7 +54,10 @@ const children = [];
 const stop = () => { for (const c of children) c.kill(); };
 process.on("exit", stop);
 
-// The model: every request gets the same words, in the shape of OpenAI's chat completions.
+// The model: every request gets the same words, in the shape of OpenAI's chat completions. A message that holds
+// `CALL<json>END` makes it call OpenClaw's tool `message` first, as an agent that decides to write to someone.
+/** What OpenClaw told the model of each call. */
+const told = [];
 const model = createServer((req, res) => {
   let body = "";
   req.on("data", c => { body += c; }).on("end", () => {
@@ -62,7 +65,11 @@ const model = createServer((req, res) => {
     if (!/"stream":\s*true/.test(body)) { res.setHeader("Content-Type", "application/json"); res.end(JSON.stringify({ ...base, choices: [{ index: 0, message: { role: "assistant", content: ANSWER }, finish_reason: "stop" }] })); return; }
     res.setHeader("Content-Type", "text/event-stream");
     const chunk = (delta, finish_reason = null) => res.write(`data: ${JSON.stringify({ ...base, object: "chat.completion.chunk", choices: [{ index: 0, delta, finish_reason }] })}\n\n`);
-    chunk({ role: "assistant", content: ANSWER }); chunk({}, "stop"); res.end("data: [DONE]\n\n");
+    const all = JSON.parse(body).messages ?? [], text = m => (typeof m?.content === "string" ? m.content : (m?.content ?? []).map(x => x.text ?? "").join(""));
+    const call = all.at(-1)?.role === "tool" ? null : /CALL(\{.*?\})END/s.exec(text(all.findLast(m => m.role === "user")))?.[1];
+    if (all.at(-1)?.role === "tool") told.push(text(all.at(-1)));
+    if (call) { chunk({ role: "assistant", tool_calls: [{ index: 0, id: `call${Date.now()}`, type: "function", function: { name: "message", arguments: call } }] }); chunk({}, "tool_calls"); }
+    else { chunk({ role: "assistant", content: ANSWER }); chunk({}, "stop"); } res.end("data: [DONE]\n\n");
   });
 });
 await new Promise(ok => model.listen(0, "127.0.0.1", ok));
@@ -179,6 +186,26 @@ await arrives({ from: ME, fromMe: true, text: "Hello" });
 const answered = await until(() => sent().some(x => x.to.startsWith(ME) && String(x.text).includes(ANSWER)), 60000);
 check(answered, "the owner who writes to themselves gets the agent's answer", answered ? "" : JSON.stringify(sent()).slice(0, 300));
 check(sent().every(x => x.to.startsWith(ME)), "nothing went to anyone else");
+
+out("== What an agent starts by itself");
+const FAMILY = "120363000000000103@g.us", toAnyone = () => sent().filter(x => !x.to.startsWith(ME));
+/** The owner asks; the agent calls its tool; true when it was told that Alta holds the message. */
+async function agentTries(params) {
+  const before = told.length;
+  await arrives({ from: ME, fromMe: true, text: `CALL${JSON.stringify(params)}END` });
+  await until(() => told.length > before, 45000);
+  await sleep(2000);
+  return /Alta holds this WhatsApp message back/.test(told.at(-1) ?? "");
+}
+writeFileSync(join(HOME, "note.txt"), "A note.\n");
+check(await agentTries({ action: "send", channel: "whatsapp", target: "Family", message: "Hello" }), "a message to a group, by its name, is held");
+check(await agentTries({ action: "send", channel: "whatsapp", target: FAMILY, message: "Hello" }), "a message to a group, by its address, is held");
+check(await agentTries({ action: "upload-file", channel: "whatsapp", target: FAMILY, media: join(HOME, "note.txt") }), "a file to a group is held");
+check(await agentTries({ action: "poll", channel: "whatsapp", target: FAMILY, pollQuestion: "When?", pollOption: ["Today", "Tomorrow"] }), "a poll to a group is held");
+check(await agentTries({ action: "send", channel: "whatsapp", target: `+${CONTACT}`, message: "Hello" }), "a message to a contact is held");
+check(!(await oc(["message", "send", "--channel", "whatsapp", "--target", FAMILY, "--message", "Hello"], { timeout: 60000 })).ok, "the same from the command line is held");
+check(!toAnyone().length, "nothing left for anyone else", toAnyone().map(x => x.to).join(", "));
+await until(() => false, 3000);
 
 out("== The automatic messages, with no destination of their own");
 const toWa = { provider: "whatsapp", primary: true }, had = sent().length;
