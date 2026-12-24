@@ -1338,6 +1338,15 @@
      ]
     },
     {
+     "name": "todo.message",
+     "anchor": "system-todo-message",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The last run of this step failed: what the program said, one line, never a secret. Absent otherwise.",
+     "bounds": "at most 200 characters, matches `^[^\\r\\n]*\\S[^\\r\\n]*$`"
+    },
+    {
      "name": "todo.needs",
      "anchor": "system-todo-needs",
      "depth": 1,

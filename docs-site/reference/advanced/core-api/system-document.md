@@ -348,7 +348,7 @@ One thing left to do (section 6). `objects`: the ids of the release's objects th
 modified or failing), in the document's order; absent when no object does (a value, an unfinished step).
 
 ```ts
-interface Todo { chart: string; space: string; project?: string; step: string; title: Text; why: Reason; needs: TodoNeed; objects?: string[]; /** The connection it is about (RFC 0031 §4): an id of `connections`. */ connection?: string }
+interface Todo { chart: string; space: string; project?: string; step: string; title: Text; why: Reason; /** Its last run failed: what the program said, one line, as an object's `message`. */ message?: string; needs: TodoNeed; objects?: string[]; /** The connection it is about (RFC 0031 §4): an id of `connections`. */ connection?: string }
 ```
 
 ### `SystemProject` <Badge type="info" text="interface" />

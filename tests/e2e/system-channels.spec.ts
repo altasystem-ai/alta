@@ -102,6 +102,18 @@ test.describe("on the demo machine", () => {
     await page.unrouteAll({ behavior: "wait" });
     expect(errors).toEqual([]);
   });
+  test("from a connected channel's page to another's by its address: what one holds is never said of the other", async ({ page }) => {
+    await page.goto("/#system/channels/provider/telegram");
+    await expect(page.locator('[data-channel="telegram"] [data-part="connected"]')).toBeVisible();
+    for (const [id, title] of [["slack", "Slack"], ["discord", "Discord"], ["whatsapp", "WhatsApp"]]) {
+      await page.evaluate(h => { location.hash = h; }, `#system/channels/provider/${id}`);
+      await expect(page.locator("#system h1")).toHaveText(`Connect ${title}`);
+      await expect(page.locator(`[data-channel="${id}"] [data-part="connected"]`)).toHaveCount(0);
+      await page.evaluate(() => { location.hash = "#system/channels/provider/telegram"; });
+      await expect(page.locator('[data-channel="telegram"] [data-part="connected"]')).toBeVisible();
+    }
+  });
+
   test("WhatsApp, Slack and Discord each have a page: Slack's guide carries the app's manifest", async ({ page }) => {
     const errors = errorsOf(page);
     await page.goto(`${SERVERS.demo.base}/?t=${SERVERS.demo.token}#system/channels`);
