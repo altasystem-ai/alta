@@ -2401,9 +2401,19 @@ version of its chart, a server started with the `install` capability makes the u
 bindings (those the new version still declares; a new value takes its default, a new need is bound as at an install),
 a while after it starts and then every six hours. The history record says `"auto": true`. A version that widens what
 the owner agreed to (`widenings`: a new capability, permission, agent, repair, sign-in, service or need) never updates in the
-background: it waits for the owner's update and its consent screen. A version that widens nothing asks nothing new,
+background: it waits for the owner's update and its consent screen. The catalog says so (`update: "asks"`), and the
+owner's update goes through two routes: `POST /api/charts/update/plan { id, space? }`, read only, answers `{ chart,
+space, title, from: { version, revision }, to: { version }, widens, asks, adds, refused? }` (`asks`: the words of the new
+version's consent; `adds`: its lines the installed version's consent did not have; 409 `UpToDate` when the catalog has
+nothing newer), and `POST /api/charts/update { id, space?, version, revision }`, capability `install`, records the new
+revision with the release's values and bindings, as the automatic update would (409 `Stale` when the version offered or
+the revision is no longer the plan's); its install plan then runs, asked of the server (`POST /api/charts/drive { id,
+space?, rewrite }`): the catalog says `driven: true` until its end, and a step left is a todo of the document. Until a chart is updated, the engine keeps the files of
+the version installed, also when a new version of the app carries newer ones. A version that widens nothing asks nothing new,
 so the steps of its install plan run with the owner's earlier yes: each step that has a `run`, needs no input and
-whose proof fails, one after the other, until one does not succeed; that step then waits for the owner. Pinning a release turns its automatic updates off (a chart's
+whose proof fails, one after the other, until one does not succeed; that step then waits for the owner. A step whose
+files the new version changes (an agent's, an automation's) runs again though its proof holds: the upgrade names it
+(`rewrite`). Pinning a release turns its automatic updates off (a chart's
 page has the switch, which pins with a reason or unpins).
 
 **An install goes on without its page.** The owner's yes at the `consent` step (the Add button) covers the whole

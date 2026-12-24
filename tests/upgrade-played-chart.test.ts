@@ -127,6 +127,22 @@ describe("a chart a from quest installed (the Setup route), then `alta upgrade` 
     expect(release().conditions["part-agent"]).toBeTruthy();
   }, 120000);
 
+  it("the app's update: its plan, one agreement, then the server writes the agent's new files though the agent is there", async () => {
+    setVersion("1.2.0");
+    const p = await api("/api/charts/update/plan", { id: ID });
+    expect(p.body).toMatchObject({ from: { version: "1.1.0", revision: 2 }, to: { version: "1.2.0" }, widens: [], adds: { en: [], fr: [] } });
+    const u = await api("/api/charts/update", { id: ID, version: "1.2.0", revision: 2 });
+    expect(u.body).toMatchObject({ ok: true, version: "1.2.0", revision: 3, rewrite: ["part-agent"] });
+    expect(soul()).toMatch(/Version 1\.1\.0/);
+    expect((await api("/api/charts/drive", { id: ID, rewrite: u.body.rewrite })).status).toBe(202);
+    const row = async () => (await api("/api/charts")).body.charts.find((c: Json) => c.id === ID);
+    expect(await row()).toMatchObject({ installed: "1.2.0", driven: true });
+    for (let i = 0; i < 300 && (await row()).driven; i++) await new Promise(res => setTimeout(res, 100));
+    expect(await row()).not.toHaveProperty("driven");
+    expect(soul()).toMatch(/Version 1\.2\.0/);
+    expect((await api("/api/charts/update/plan", { id: ID })).body).toMatchObject({ reason: "UpToDate" });
+  }, 120000);
+
   it("alta uninstall --yes runs its undo, then archives the record", async () => {
     const r = await alta("uninstall", ID, "--yes");
     expect(r.code, r.out + r.err).toBe(0);

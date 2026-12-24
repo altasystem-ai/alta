@@ -309,8 +309,9 @@ export function catalog(host, space, demo) {
       installable: P.installability(c, host, setup), ...(have[id] && r ? { installed: have[id] } : {}), ...(r?.removing ? { removing: true } : {}),
       ...(here ? { installed: here.version, ...(here.removing ? { removing: true } : {}) } : {}),
       // A newer version in the catalog than the one installed here (RFC 0031 §7): `pinned` while its automatic updates
-      // are off, `due` until the next automatic update takes it.
-      ...(r && have[id] && SV.isVersion(c.version) && SV.isVersion(r.version) && SV.compare(r.version, c.version) < 0 ? { update: r.pinned ? "pinned" : "due" } : {}),
+      // are off, `asks` when it asks for more than the owner agreed to (it waits for their update), `due` until the next
+      // automatic update takes it.
+      ...(r && have[id] && SV.isVersion(c.version) && SV.isVersion(r.version) && SV.compare(r.version, c.version) < 0 ? { update: r.pinned ? "pinned" : !demo && widerThan(r, c).length ? "asks" : "due" } : {}),
       ...(blocked ? { blocked: { state: "Blocked", ...blocked } } : {}),
       // The roles its agents hold in their space (`space.roles`, alta-chart §3b): `lead` or the author's words; none, a member.
       ...(scope !== MACHINE && Object.keys(SP.chartRoles(c)).length ? { roles: SP.chartRoles(c) } : {}),
@@ -1003,6 +1004,8 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
   const d = digest(folder);
   const kept = keepVersion(id, c.version, folder, d);
   const bound = B.bindingIds(bindings);
+  // The steps that run again though their proof holds: what is there has the files of the revision before.
+  const rewrite = rewriteSteps(before, c, folder, V.withDefaults(c.values, values));
   const labels = carriedLabels(before, c, before ? rewrittenAgents(before, c, folder, V.withDefaults(c.values, values)) : undefined, before ? rewrittenAutomations(before, c, folder, values) : undefined);
   const rec = record(id, scope, before, { ...(labels ? { labels } : {}), version: c.version, digest: d, values: (before ? V.revisedValues : V.withDefaults)(c.values, values), ...(Object.keys(bound).length ? { bindings: bound } : {}), ...(Object.keys(talkOf(c, scope, bindings)).length ? { talk: talkOf(c, scope, bindings) } : {}), ...(main.length ? { main } : {}), folder, kept, reason: before ? "upgrade" : "install",
     ...(auto && before ? { auto: true } : {}), ...(runtime ? { runtime } : {}) });
@@ -1011,7 +1014,59 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
   for (const g of allow) grantRepair(id, g, scope);   // the boxes the owner ticked in the plan, none by default
   // A bundle (RFC 0037): its members are recorded now, each as its own instance, with this one yes.
   const members = BU.isBundle(c) ? await installMembers(c, space, host, leftOut) : undefined;
-  return { ok: true, chart: id, space: scope, version: c.version, revision: rec.revision, quest: questOf(id, scope), ...(allow.length ? { grants: allow } : {}), ...(members ? { members } : {}) };
+  return { ok: true, chart: id, space: scope, version: c.version, revision: rec.revision, quest: questOf(id, scope), ...(rewrite.length ? { rewrite } : {}), ...(allow.length ? { grants: allow } : {}), ...(members ? { members } : {}) };
+}
+
+/** What the version `c` asks for over what the owner agreed to with the release `r` (core/charts/chart.ts `widenings`). */
+function widerThan(r, c) {
+  const was = r.kept ? readJson(join(r.kept, "chart.json")) : null;
+  return was ? C.widenings(was, c) : ["the installed version's files are not kept here"];
+}
+/**
+ * What an update to the version `c` keeps of the release `r`: the values and the bindings the new version still has; a
+ * new value takes its default, a new need is bound as at an install.
+ */
+function keptFor(r, c) {
+  const of = (from, declared) => Object.fromEntries(Object.entries(from ?? {}).filter(([k]) => declared && Object.hasOwn(declared, k)));
+  return { values: of(r.values, c.values), bindings: of(r.bindings, c.needs) };
+}
+/** The installed chart a request names, and the newer version the catalog has of it; 409 UpToDate when there is none. */
+function newerOf(id, space) {
+  const scope = scopeOfInstalled(id, space), r = release(id, scope);
+  const folder = catalogFolders().get(id), c = folder ? readJson(join(folder, "chart.json")) : null;
+  if (r.removing) throw err(409, `${id} is being removed`, { reason: "Removing" });
+  if (!SV.isVersion(c?.version) || !SV.isVersion(r.version) || SV.compare(r.version, c.version) >= 0) throw err(409, `${id} is up to date (${r.version})`, { reason: "UpToDate" });
+  return { scope, at: scope === MACHINE ? {} : { space: scope }, r, c };
+}
+
+/**
+ * What the update of an installed chart to the catalog's version does, read only: the versions, what the new one asks
+ * for (`asks`, the words of its consent), the lines of it the installed version's consent did not have (`adds`), and why
+ * it would be refused. The values and the bindings are the release's.
+ */
+export function updatePlan({ id, space }, host) {
+  const { scope, at, r, c } = newerOf(id, space);
+  const t = template({ id, ...keptFor(r, c), localOnly: undefined, space: at.space }, host);
+  const repairPolicy = readPolicy().policy;
+  const consentOf = (x, values, bindings) => P.planConsent(x, { values, bindings, carries: carriesFor(x), runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy, change: "control", ...spacePlanOptions(x, scope, bindings) }).text;
+  const asks = consentOf(c, t.values, t.bindings), was = releaseChart(r);
+  const before = was ? consentOf(was, r.values ?? {}, releaseBindings(was, r, host)) : { en: "", fr: "" };
+  const adds = l => { const had = new Set(before[l].split("\n")); return asks[l].split("\n").filter(x => x.startsWith("- ") && !had.has(x)).map(x => x.slice(2)); };
+  return { chart: id, space: scope, title: c.title, from: { version: r.version, revision: r.revision ?? 1 }, to: { version: c.version }, widens: widerThan(r, c), asks, adds: { en: adds("en"), fr: adds("fr") },
+    ...(t.refused ? { refused: t.refused } : t.installable.ok ? {} : { refused: { reason: t.installable.reason, detail: t.installable.detail } }) };
+}
+
+/**
+ * The owner updates an installed chart, having seen `updatePlan`: a new revision with the release's values and bindings.
+ * `version`, `revision`: the plan's `to` and `from`; another version offered or another revision since: 409 Stale.
+ * @param {{ id: string, space?: string, version: string, revision: number }} req
+ * @param {any} host
+ * @param {{ drivable?: (id: string, scope: string) => boolean | Promise<boolean> }} [opts]
+ */
+export async function update({ id, space, version, revision }, host, { drivable } = {}) {
+  const { at, r, c } = newerOf(id, space);
+  if (version !== c.version || revision !== (r.revision ?? 1)) throw err(409, `${id} changed meanwhile: look at the update again`, { reason: "Stale" });
+  return admit({ id, ...keptFor(r, c), ...at }, host, { drivable });
 }
 
 /**
@@ -1020,7 +1075,7 @@ export async function admit({ id, values = {}, grants = [], replaceEdited = fals
  * steps of the new revision are then planned and agreed like any other. Returns what was tried, one row per chart.
  * @param {any} host
  * @param {{ drivable?: (id: string, scope: string) => boolean | Promise<boolean> }} [opts]
- * @returns {Promise<Array<{ id: string, space?: string, from: string, to: string, ok: boolean, error?: string, widens?: string[] }>>}
+ * @returns {Promise<Array<{ id: string, space?: string, from: string, to: string, ok: boolean, error?: string, widens?: string[], rewrite?: string[] }>>}
  */
 export async function updateDueCharts(host, { drivable } = {}) {
   const out = [];
@@ -1033,16 +1088,11 @@ export async function updateDueCharts(host, { drivable } = {}) {
     const at = scope === MACHINE ? {} : { space: scope };   // the instance's space; none for the machine scope
     // A version that asks for more than the owner agreed to (a widening) never updates in the background: it waits
     // for the owner's update, with its consent screen.
-    const was = r.kept ? readJson(join(r.kept, "chart.json")) : null;
-    const wider = was ? C.widenings(was, c) : ["the installed version's files are not kept here"];
+    const wider = widerThan(r, c);
     if (wider.length) { out.push({ id, ...at, from: r.version, to: offered, ok: false, error: "Widens", widens: wider }); continue; }
-    // The values and the bindings the new version still has; a new value takes its default, a new need is bound as at
-    // an install.
-    const bindings = Object.fromEntries(Object.entries(r.bindings ?? {}).filter(([n]) => c.needs && Object.hasOwn(c.needs, n)));
-    const values = Object.fromEntries(Object.entries(r.values ?? {}).filter(([v]) => c.values && Object.hasOwn(c.values, v)));
     try {
-      const a = await admit({ id, values, bindings, ...at }, host, { drivable, auto: true });
-      out.push({ id, ...at, from: r.version, to: a.version, ok: true });
+      const a = await admit({ id, ...keptFor(r, c), ...at }, host, { drivable, auto: true });
+      out.push({ id, ...at, from: r.version, to: a.version, ok: true, ...(a.rewrite ? { rewrite: a.rewrite } : {}) });
     } catch (e) { out.push({ id, ...at, from: r.version, to: offered, ok: false, error: e.body?.reason ?? e.message }); }
   }
   return out;

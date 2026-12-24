@@ -145,7 +145,7 @@ export interface AltaClient {
    * The page that drives an install the owner agreed to goes away before its end: the server runs its steps left that
    * ask nothing (POST /api/charts/drive, capability install), so the install does not stop halfway.
    */
-  chartDrive?(id: string): Promise<unknown>;
+  chartDrive?(id: string, rewrite?: readonly string[]): Promise<unknown>;
   /**
    * An answer for a chart's release, while it is not Ready (RFC 0003 §7): a value (`value`, `answer`) or the provider
    * of a need (`need`, `provider`). 409 `Ready` once the release is Ready: a need's provider then changes through a
@@ -166,9 +166,14 @@ export interface AltaClient {
   chartForget?(id: string): Promise<{ ok: true; chart: string }>;
   /**
    * Installs a chart, or makes a new revision of one installed with other values (capability install): the values
-   * are all of them, the ones kept and the one changed. Its install quest (`quest`) then plays what follows.
+   * are all of them, the ones kept and the one changed. Its install quest (`quest`) then plays what follows;
+   * `rewrite` names its steps that run again though their proof holds, their files being new (`chartDrive`).
    */
-  chartInstall?(a: { id: string; values: Record<string, unknown> }): Promise<{ ok: true; chart: string; version: string; revision: number; quest: string }>;
+  chartInstall?(a: { id: string; values: Record<string, unknown> }): Promise<{ ok: true; chart: string; version: string; revision: number; quest: string; rewrite?: string[] }>;
+  /** Read only: what the update of an installed chart to the catalog's version asks for (POST /api/charts/update/plan). */
+  chartUpdatePlan?(id: string): Promise<ChartUpdatePlan>;
+  /** The owner agrees to that update (capability install): `version` and `revision` are the plan's `to` and `from`. */
+  chartUpdate?(a: { id: string; version: string; revision: number }): Promise<{ ok: true; chart: string; version: string; revision: number; quest: string; rewrite?: string[] }>;
   /** Turns a chart's automatic updates off (its release is pinned at its version, with the reason) or on again. */
   /** The account already connected on the machine a proof names, and whether it answers (read only). */
   trySignin?(proof: { type: string; [k: string]: unknown }): Promise<SigninTried>;
@@ -179,6 +184,17 @@ export interface AltaClient {
   chartPreferencesSave?(a: { id: string; text: string | null }): Promise<ChartPreferences>;
   /** The chart's conversation with its agent, opened when there is none (capability ask). */
   chartPersonalize?(id: string): Promise<{ session: { id: string; space: string } }>;
+}
+/** What POST /api/charts/update/plan answers. */
+export interface ChartUpdatePlan {
+  chart: string; space: string; title: Text;
+  from: { version: string; revision: number }; to: { version: string };
+  /** What the new version asks for over the installed one, as ids (alta-chart §8, "Widening"). */
+  widens: string[];
+  /** All it asks for, in the words of its consent; and the lines the installed version's consent did not have. */
+  asks: { en: string; fr: string }; adds: { en: string[]; fr: string[] };
+  /** Why the update would be refused now. */
+  refused?: { reason: string; detail: string };
 }
 /** What GET and POST /api/charts/preferences answer. */
 export interface ChartPreferences {
@@ -336,7 +352,7 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
     storeSave: save => call("POST", "/api/save", save),
     world: () => call("GET", "/api/world"),
     chartConsent: (id, o) => call<ChartAnswered>("POST", "/api/charts/consent", { id, ...(o?.adding ? { adding: true } : {}) }),
-    chartDrive: id => call("POST", "/api/charts/drive", { id }),
+    chartDrive: (id, rewrite) => call("POST", "/api/charts/drive", { id, ...(rewrite?.length ? { rewrite } : {}) }),
     chartAnswer: a => call<ChartAnswered>("POST", "/api/charts/answer", a),
     chartChangePlan: a => call<ChartChangePlan>("POST", "/api/charts/change/plan", a),
     chartChange: a => call<ChartAnswered>("POST", "/api/charts/change", a),
@@ -345,6 +361,8 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
     chartRemove: id => call("POST", "/api/charts/remove", { id }),
     chartForget: id => call("POST", "/api/charts/forget", { id }),
     chartInstall: a => call("POST", "/api/charts/install", a),
+    chartUpdatePlan: id => call("POST", "/api/charts/update/plan", { id }),
+    chartUpdate: a => call("POST", "/api/charts/update", a),
     trySignin: proof => call("POST", "/api/system/signins/try", { proof }),
     chartUpdates: ({ id, on, reason }) => call("POST", on ? "/api/charts/unpin" : "/api/charts/pin", on ? { id } : { id, reason }),
     chartPreferences: id => call("GET", `/api/charts/preferences?id=${enc(id)}`),

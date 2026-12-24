@@ -60,8 +60,11 @@ export interface CatalogChart {
   views?: OsView[];
   /** For each flow a section of `views` lists: its title, and the value that turns it on (alta-os-extension-0.1 §3). */
   viewFlows?: Record<string, { title?: Text; value?: string }>;
-  /** Installed at a lower version than the catalog's: `pinned` while its automatic updates are off, `due` until the next one takes it. */
-  update?: "due" | "pinned";
+  /** Installed at a lower version than the catalog's: `pinned` while its automatic updates are off, `asks` when
+   *  it asks for more than was agreed to (it waits for the owner's update), `due` until the next automatic one takes it. */
+  update?: "due" | "asks" | "pinned";
+  /** The server runs the steps of its new revision now. */
+  driven?: boolean;
 }
 /** A row as a catalog reads it (RFC 0019, core/charts/listing.ts): the card, the previews, what comes with it, why not here. */
 export type ListedChart = CatalogChart & Partial<ChartListing>;

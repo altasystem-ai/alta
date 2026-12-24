@@ -571,6 +571,7 @@ const plugin = ({ addVariant }) => {
   addVariant("aui-part-undo", '& [data-part="undo"]');
   addVariant("aui-part-unread", '& [data-part="unread"]');
   addVariant("aui-part-update", '& [data-part="update"]');
+  addVariant("aui-part-update-now", '& [data-part="update-now"]');
   addVariant("aui-part-use-side", '& [data-part="use-side"]');
   addVariant("aui-part-used", '& [data-part="used"]');
   addVariant("aui-part-user", '& [data-part="user"]');

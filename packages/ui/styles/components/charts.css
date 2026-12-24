@@ -169,10 +169,11 @@
   :where([data-aui="chart-detail"]) :where([data-part="row-label"]) { color: var(--aui-color-muted); font-size: var(--aui-text-sm); }
   :where([data-aui="chart-detail"]) :where([data-part="row-value"]) { display: flex; align-items: center; gap: var(--aui-space-3); margin: 0; min-width: 0; }
   :where([data-aui="chart-detail"]) :where([data-part="row-words"]) { display: inline-flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
-  :where([data-aui="chart-detail"]) :where([data-part="change"], [data-part="remove"]) {
+  :where([data-aui="chart-detail"]) :where([data-part="change"], [data-part="update-now"], [data-part="remove"]) {
     padding: 0; border: 0; background: none; color: var(--aui-color-ink); font: inherit; font-size: var(--aui-text-sm); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
   }
   :where([data-aui="chart-detail"]) :where([data-part="remove"]) { align-self: flex-start; margin-top: var(--aui-space-3); }
+  :where([data-aui="chart-detail"]) :where([data-part="update-now"]) { flex: none; margin-inline-start: auto; }
   /* Automatic updates: a switch at the end of its row, as in the setup's list. */
   :where([data-aui="chart-detail"]) :where([data-part="switch"]) { flex: none; position: relative; margin-inline-start: auto; width: 40px; height: 24px; padding: 0; border: 0; border-radius: var(--aui-radius-pill); background: color-mix(in srgb, var(--aui-color-ink) 32%, transparent); cursor: pointer; transition: background-color var(--aui-dur-fast) var(--aui-ease-standard); }
   :where([data-aui="chart-detail"]) :where([data-part="switch"])::after { content: ""; position: absolute; inset-block-start: 3px; inset-inline-start: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--aui-color-surface); transition: transform var(--aui-dur-fast) var(--aui-ease-standard); }

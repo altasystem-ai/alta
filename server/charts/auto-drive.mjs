@@ -23,13 +23,18 @@ const pause = ms => new Promise(r => setTimeout(r, ms));
 const driving = new Set();
 const ownSpace = space => (space && space !== "default" && space !== "machine" ? space : undefined);
 
+/** Whether the steps of the instance `id` are being run here now. */
+export const isDriven = (id, space) => driving.has(ownSpace(space) ? `${ownSpace(space)}/${id}` : id);
+
 /**
  * Drives the install plan of the instance `id` (in `space`, a space other than default: `<space>/<id>`):
+ * `rewrite`: the steps whose files the new revision changes (releases.mjs `rewriteSteps`): each runs once even though its
+ * proof holds, since the agent or the automation is there with the files of the revision before.
  * { ran: [step ids], stopped?: { step, state }, busy?: true } (`busy`: a drive of that instance is already going).
  * @param {string} id
- * @param {{ space?: string, timeoutMs?: number, run?: typeof engine }} [opts]
+ * @param {{ space?: string, rewrite?: readonly string[], timeoutMs?: number, run?: typeof engine }} [opts]
  */
-export async function driveAgreed(id, { space, timeoutMs = 20 * 60 * 1000, run = engine } = {}) {
+export async function driveAgreed(id, { space, rewrite = [], timeoutMs = 20 * 60 * 1000, run = engine } = {}) {
   const sp = ownSpace(space);
   const key = sp ? `${sp}/${id}` : id, uid = PU.planUid(id, sp);
   if (driving.has(key)) return { ran: [], busy: true };
@@ -43,7 +48,7 @@ export async function driveAgreed(id, { space, timeoutMs = 20 * 60 * 1000, run =
       if (!q) return { ran };
       const passes = c => !!c && g.checks?.[CK.checkKey(c)]?.status === "pass";
       // A sign-in is the owner's, even one that asks for nothing typed (a browser login): never run from here.
-      const step = (q.steps ?? []).find(s => s.run && !tried.has(s.id) && !String(s.id).startsWith("signin-") && !passes(s.check) && !(s.inputs ?? []).some(i => i.required !== false));
+      const step = (q.steps ?? []).find(s => s.run && !tried.has(s.id) && !String(s.id).startsWith("signin-") && (rewrite.includes(s.id) || !passes(s.check)) && !(s.inputs ?? []).some(i => i.required !== false));
       if (!step) return { ran };
       tried.add(step.id);
       const r = await startWhenFree(run, step, q, timeoutMs);
