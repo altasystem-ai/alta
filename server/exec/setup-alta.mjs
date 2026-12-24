@@ -341,8 +341,8 @@ const make = id => {
       const v = view(j, a);
       const ok = mode === "plan" ? ["ok", "diff"].includes(v.status) : v.status === "ok";
       if (ok) modulesInstalled(modules);
-      // Why it stopped, kept with the run and the part: the engine's own error, else its first FAIL line, else what it asks.
-      const why = v.error ?? (v.fails[0] ? `${v.fails[0].where}: ${v.fails[0].text}` : v.ask[0]?.question);
+      // Why it stopped, kept with the run and the part: the engine's own error, else its first FAIL line (without the number of its step), else what it asks.
+      const why = v.error ?? (v.fails[0] ? `${v.fails[0].where.replace(/^[A-Z]\d+ /, "")}: ${v.fails[0].text}` : v.ask[0]?.question);
       return { ok, ...v, ...(ok ? {} : { error: why || `${a.part}: ${v.status}` }) };
     },
   };

@@ -998,6 +998,12 @@
             ],
             "description": "Why, as one reason of the closed list."
           },
+          "message": {
+            "type": "string",
+            "pattern": "^[^\\r\\n]*\\S[^\\r\\n]*$",
+            "maxLength": 200,
+            "description": "The last run of this step failed: what the program said, one line, never a secret. Absent otherwise."
+          },
           "needs": {
             "enum": [
               "person",

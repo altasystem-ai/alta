@@ -68,10 +68,14 @@ test("the overview: the todo opens its step, the cards open their pages, what ru
     doc.todo.push({ chart: "team-lead", space: "bakery", step: "part-agent", title: { en: "Create the agent director", fr: "Créer l'agent director" }, why: "ObjectModified", needs: "person" });
     // A channel's sign-in opens that channel's own page, where its bot is connected (desktop/src/system/resume.ts).
     doc.todo.push({ chart: "alta-os", space: "machine", step: "signin-need-telegram", title: { en: "Connect the Telegram bot.", fr: "Connecter le bot Telegram." }, why: "SigninMissing", needs: "person", connection: "provider/telegram" });
+    // Its last run failed: what the program said is under it.
+    doc.todo.push({ chart: "alta-os", space: "machine", step: "part-agents", title: { en: "The agents", fr: "Les agents" }, why: "ApplyFailed", message: "agents: the runtime did not answer", needs: "person" });
     await route.fulfill({ json: doc });
   });
   await page.reload();
-  await expect(page.locator(".system-todo-row")).toHaveCount(3);
+  await expect(page.locator(".system-todo-row")).toHaveCount(4);
+  await expect(page.locator('.system-todo-row [data-part="message"]')).toHaveText(["agents: the runtime did not answer"]);
+  if (process.env.ALTA_E2E_SHOTS) await page.locator("#system").screenshot({ path: `${process.env.ALTA_E2E_SHOTS}/todo-why.png` });
   await expect(page.getByRole("link", { name: "Resume: Create the agent director" })).toHaveAttribute("href", "#setup/team-lead/part-agent?space=bakery");
   await expect(page.getByRole("link", { name: "Resume: Connect the Telegram bot." })).toHaveAttribute("href", "#system/channels/provider/telegram");
   await page.unroute("**/api/system");

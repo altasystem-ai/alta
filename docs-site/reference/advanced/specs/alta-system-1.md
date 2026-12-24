@@ -600,7 +600,7 @@ object's own `kind`, and appear once in the document (`system.id`).
 ## 6. `todo`
 
 ```
-todo: [ { chart, space, project?, step, title: Text, why: Reason, needs: "person" | "money" | "data", objects?: [ <object id> ],
+todo: [ { chart, space, project?, step, title: Text, why: Reason, message?: string, needs: "person" | "money" | "data", objects?: [ <object id> ],
           connection?: <connection id> } ]
 ```
 
@@ -615,6 +615,7 @@ A todo is a step of the chart's install plan to do again (`installPlan`, [alta-c
 | `step` | a step id of the chart's install plan (`TODO_STEP`, `isTodoStep`): `need-<id>`, `value-<id>`, `part-<id>` (with `part-bind-need-<id>` and `part-main`), `signin-<sign-in id>` (such as `signin-need-telegram`), `ready-<n>`, or `project` (a project instance's folder) |
 | `title` | what to do, in words, in English and French; it addresses nobody ("Relier la tablette", not "Relier ta tablette") |
 | `why` | a reason (section 2) |
+| `message` | optional: the last run of this step failed (its condition is `Failed`), and this is what the program said, the condition's `detail`: one line, 200 characters at most, never a secret. A page shows it under the words of `why`, as the program's own |
 | `needs` | why it is not done by itself: a `person` must act, it costs `money`, or it touches `data` |
 | `connection` | optional: the connection the todo is about (section 3b), an id of `connections`: every todo of a connector chart; a sign-in step of a provider of the table (`signin-need-telegram`); a `need-<id>` or `part-bind-need-<id>` step whose need is bound to a provider (`todoConnection`). A settings page shows the todo beside its connection (`system.connection` when it is no id of `connections`) |
 | `objects` | optional: what the todo is about, the ids of its release's objects that make it one (missing, changed or failing), in the order of the causes, 1 to 64 (`TODO_OBJECTS_MAX`); absent when no object does (a value with no answer, an unfinished step). A page shows what is missing by these objects' titles, never by computing it (`system.id` when one is not an object of the todo's release, or is listed twice) |

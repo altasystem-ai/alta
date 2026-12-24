@@ -165,7 +165,7 @@ export interface OutsideObject { kind: OutsideKind; id: string; name?: string }
  * One thing left to do (section 6). `objects`: the ids of the release's objects that make it a todo (what is missing,
  * modified or failing), in the document's order; absent when no object does (a value, an unfinished step).
  */
-export interface Todo { chart: string; space: string; project?: string; step: string; title: Text; why: Reason; needs: TodoNeed; objects?: string[]; /** The connection it is about (RFC 0031 §4): an id of `connections`. */ connection?: string }
+export interface Todo { chart: string; space: string; project?: string; step: string; title: Text; why: Reason; /** Its last run failed: what the program said, one line, as an object's `message`. */ message?: string; needs: TodoNeed; objects?: string[]; /** The connection it is about (RFC 0031 §4): an id of `connections`. */ connection?: string }
 
 /** A project of a space, as the machine's document says it (RFC 0029 §8): its id, its title, the worst of its instances'; never its path. */
 export interface SystemProject { id: string; title: string; sync: SyncStatus; health: HealthStatus }
@@ -438,7 +438,7 @@ const KEYS = {
   lastRun: ["at", "ok"],
   lastRepair: ["at", "repair", "kind", "result"],
   outside: ["kind", "id", "name"],
-  todo: ["chart", "space", "project", "step", "title", "why", "needs", "objects", "connection"],
+  todo: ["chart", "space", "project", "step", "title", "why", "message", "needs", "objects", "connection"],
   text: ["en", "fr"],
 } as const;
 
@@ -796,6 +796,7 @@ export function systemProblems(doc: unknown): SystemProblem[] {
     if (!isScope(t.space)) say("system.space", `${at}.space`, "the space of the instance (a space id), or machine");
     else if (t.space !== MACHINE_SCOPE && !spaceIds.has(t.space as string)) say("system.space", `${at}.space`, `${String(t.space)} is not a space of the document`);
     if (t.project !== undefined && (!isProjectId(t.project) || !projectsOf(t.space).has(t.project))) say("system.project", `${at}.project`, `${String(t.project)} is not a project of ${String(t.space)}`);
+    message(t.message, `${at}.message`);
     if (!isTodoStep(t.step)) say("system.todo-step", `${at}.step`, "a step of the chart's install plan: need-, value-, part-, signin-<id>, project or ready-<n>");
     else {
       const key = `${String(t.space)}/${String(t.chart)}${t.project !== undefined ? `@${String(t.project)}` : ""}/${t.step}`;
