@@ -32,8 +32,8 @@ export function DefaultLine({ lang, doc, provider, name, onDefault }: { lang: La
   );
 }
 
-export function ConnectedChannel({ lang, doc, provider, name, onAdd, onDefault, children }: {
-  lang: Lang; doc: ConnectionPageProps["doc"]; provider: string; name: string; onAdd(): void; onDefault(): void;
+export function ConnectedChannel({ lang, doc, provider, name, lead, onAdd, onDefault, children }: {
+  lang: Lang; doc: ConnectionPageProps["doc"]; provider: string; name: string; lead: string; onAdd(): void; onDefault(): void;
   /** What the channel offers next (./own-steps OWN_AFTER). */
   children?: ReactNode;
 }) {
@@ -41,11 +41,11 @@ export function ConnectedChannel({ lang, doc, provider, name, onAdd, onDefault, 
     <div data-channel={provider}>
       <p className="eyebrow"><a className="link" href={systemHash({ view: "channels" })}>{t(lang, "ch.eyebrow")}</a></p>
       <h1>{name}</h1>
-      <p className="lead">{t(lang, "ch.on.lead", { name })}</p>
+      <p className="lead">{lead}</p>
+      {children}
       <section className="channels-panel" data-part="connected">
         <DefaultLine lang={lang} doc={doc} provider={provider} name={name} onDefault={onDefault} />
       </section>
-      {children}
       <p className="channels-after"><button type="button" className="channels-back" data-act="add" onClick={onAdd}>{t(lang, "ch.on.again")}</button></p>
       <p><a className="link" href={systemHash({ view: "channels" })}>{t(lang, "ch.close")}</a></p>
     </div>

@@ -1420,16 +1420,16 @@ export function unpin(id, space) {
  * removed, or no longer the revision the run was planned for (`revision`). Returns the condition written, or null.
  * @param {string} id
  * @param {string} step
- * @param {{ state: string, reason?: string }} condition
+ * @param {{ state: string, reason?: string, detail?: string }} condition
  * @param {{ revision?: number, now?: string, space?: string }} [opts]
  */
-export function setPartCondition(id, step, { state, reason }, { revision, now = new Date().toISOString(), space } = {}) {
+export function setPartCondition(id, step, { state, reason, detail }, { revision, now = new Date().toISOString(), space } = {}) {
   const scope = releaseScope(id, SP.isScope(space) || isProjectScope(space) ? space : undefined);
   const r = scope ? release(id, scope) : null;
   if (!r || r.removing || !CONDS.PART_CONDITION_KEY.test(String(step)) || !CONDS.CONDITION_STATES.includes(state)) return null;
   if (revision !== undefined && (r.revision ?? 1) !== revision) return null;
   const all = r.conditions && typeof r.conditions === "object" && !Array.isArray(r.conditions) ? r.conditions : {};
-  const c = CONDS.nextCondition(all[step], state, reason, now);
+  const c = CONDS.nextCondition(all[step], state, reason, now, detail);
   writePrivate(releasePath(id, scope), { ...r, conditions: { ...all, [step]: c } });
   return c;
 }

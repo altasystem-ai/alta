@@ -1,4 +1,4 @@
-# RFC 0053: A time of day
+# RFC 0059: A time of day
 
 | | |
 |---|---|
@@ -16,7 +16,7 @@ pattern, and shown as a text field. What a switch turns on, an evening edition, 
 
 1. **`kind: "time"`**, `HH:MM` on 24 hours. An interface draws it with an hour picker. `schedule.daily: "$<id>"` names a
    value of this kind only (`chart.ref-kind`).
-2. **`screens.questions[].asks[].when`**, the condition of RFC 0052 for one question of a screen: the hour appears on the
+2. **`screens.questions[].asks[].when`**, the condition of RFC 0058 for one question of a screen: the hour appears on the
    same screen once the switch before it is on.
 
 ## What does not change

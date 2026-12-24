@@ -76,7 +76,7 @@ export function systemDemo(o: { fail?: boolean; empty?: boolean; unread?: boolea
   const wait = <T>(x: () => T) => new Promise<T>((ok, ko) => setTimeout(() => { try { ok(x()); } catch (e) { ko(e); } }, o.delay ?? 0));
   const boom = () => { throw Object.assign(new Error("network"), { code: "network", status: 0 }); };
   return {
-    system: () => wait(() => (o.fail ? boom() : o.unread ? null : o.empty ? { ...DEMO_SYSTEM, spaces: DEMO_SYSTEM.spaces.map(s => ({ ...s, sync: "unknown" as const, health: "unknown" as const, roles: {}, channels: undefined, ...(s.projects ? { projects: s.projects.map(p => ({ ...p, sync: "unknown" as const, health: "unknown" as const })) } : {}) })), releases: [], todo: [], outside: [],
+    system: () => wait(() => (o.fail ? boom() : o.unread ? null : o.empty ? { ...DEMO_SYSTEM, spaces: DEMO_SYSTEM.spaces.map(s => ({ ...s, sync: "unknown" as const, health: "unknown" as const, roles: {}, ...(s.projects ? { projects: s.projects.map(p => ({ ...p, sync: "unknown" as const, health: "unknown" as const })) } : {}) })), releases: [], todo: [], outside: [],
       // Nothing connected yet, the first setup not started: what this machine could take stays available.
       connections: DEMO_SYSTEM.connections.filter(c => c.status !== "connected"), setup: { done: false, steps: DEMO_SYSTEM.setup.steps, left: DEMO_SYSTEM.setup.steps }, defaults: [] } : structuredClone(DEMO_SYSTEM))),
     charts: () => wait(() => (o.fail ? boom() : structuredClone(o.empty || o.unread ? DEMO_CATALOG.filter(c => !c.installed) : DEMO_CATALOG))),

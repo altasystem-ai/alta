@@ -1302,7 +1302,6 @@
           "items": {
             "enum": [
               "read",
-              "talk",
               "send"
             ]
           },
@@ -2158,7 +2157,7 @@
             }
           },
           "additionalProperties": false,
-          "description": "Asked only while another value has one of these answers; with another one, the chart runs as if it did not declare this value (RFC 0052)."
+          "description": "Asked only while another value has one of these answers; with another one, the chart runs as if it did not declare this value (RFC 0058)."
         },
         "choices": {
           "type": "array",
@@ -3114,6 +3113,8 @@
             "channel.connect",
             "channel.pair-approve",
             "channel.group",
+            "channel.topics",
+            "channel.rooms",
             "alert.connect",
             "transcription.connect",
             "browser.signin",

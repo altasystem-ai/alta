@@ -3,6 +3,9 @@
 import { describe, expect, it } from "vitest";
 import { addressWords } from "@alta/core/charts/chart";
 import { t } from "../src/system/channels/strings";
+import { t as discord } from "../src/system/channels/discord/words";
+import { wa } from "../src/system/channels/whatsapp/strings";
+import { OWN_AFTER, OWN_STEPS } from "../src/system/channels/own-steps";
 import { ChannelPage, channelHash, channelOf } from "../src/system/channels/ChannelPage";
 import { CHANNEL_PAGES } from "../src/system/channels/channels";
 import { defaultChannelIn, holdsIn } from "../src/system/channels/ConnectedChannel";
@@ -14,22 +17,22 @@ const FR_MORE = new RegExp(`-toi${W("")}|(?<![\\p{L}])[Jj]'(?=\\p{L})|${W("[Jj]e
 
 describe("the words of System › Channels", () => {
   it("the same keys in both languages, none empty, nobody addressed", () => {
-    const en = t.tables.en as Record<string, string>, fr = t.tables.fr as Record<string, string>;
-    expect(Object.keys(fr).sort()).toEqual(Object.keys(en).sort());
+    for (const words of [t, wa, discord]) {
+      const en = words.tables.en as Record<string, string>, fr = words.tables.fr as Record<string, string>;
+      expect(Object.keys(fr).sort()).toEqual(Object.keys(en).sort());
     for (const k of Object.keys(en)) {
       expect(en[k].trim(), k).not.toBe("");
       expect(fr[k].trim(), k).not.toBe("");
       const a = addressWords({ en: en[k], fr: fr[k] });
       expect([...a.en, ...a.fr, ...(fr[k].match(FR_MORE) ?? [])], k).toEqual([]);
     }
+    }
   });
   it("say where the token goes: in the card, never in a chat", () => {
     expect(t("en", "tg.how.s3.more")).toContain("never in a chat");
     expect(t("fr", "tg.how.s3.more")).toContain("jamais dans une discussion");
   });
-  it("say that the channels add up, and never that an agent leaves one", () => {
-    expect(t("en", "ch.addsUp", { name: "Slack" })).toContain("takes no agent off another channel");
-    expect(t("fr", "ch.addsUp", { name: "Slack" })).toContain("ne retire aucun agent");
+  it("never say that an agent leaves a channel for another", () => {
     const all = [...Object.values(t.tables.en as Record<string, string>), ...Object.values(t.tables.fr as Record<string, string>)].join("\n");
     expect(all).not.toMatch(/talks on one channel|leaves the channel|parle sur un seul canal|quitte le canal/);
   });
@@ -45,7 +48,8 @@ describe("the page of each channel", () => {
       // Every how-to step has its words and their more, in both languages.
       const ch = CHANNEL_PAGES[id];
       for (const s of ch.steps) for (const k of [`${ch.words}.how.${s}`, `${ch.words}.how.${s}.more`]) expect(t.tables.en as Record<string, string>).toHaveProperty(k);
-      for (const k of ["title", "lead", "how.title", "have", "card.title"]) expect(t.tables.fr as Record<string, string>).toHaveProperty(`${ch.words}.${k}`);
+      // A channel with its own steps keeps their words in its own file: the page needs its title and its lead.
+      for (const k of OWN_STEPS[id] ? ["title", "lead"] : ["title", "lead", "how.title", "have", "card.title"]) expect(t.tables.fr as Record<string, string>).toHaveProperty(`${ch.words}.${k}`);
     }
     expect(channelOf("provider/inbox")).toBeUndefined();
     expect(channelOf("provider/toString")).toBeUndefined();
@@ -53,8 +57,13 @@ describe("the page of each channel", () => {
     // Slack's manifest: Socket Mode, the direct messages, nothing inbound.
     expect(JSON.parse(CHANNEL_PAGES.slack.copy!)).toMatchObject({ settings: { socket_mode_enabled: true }, oauth_config: { scopes: { bot: expect.arrayContaining(["im:history", "chat:write"]) } } });
   });
-  it("pairs after the card on the channels that pair, and WhatsApp links by its QR code alone", () => {
-    expect(Object.entries(CHANNEL_PAGES).filter(([, c]) => c.pairs).map(([id]) => id).sort()).toEqual(["discord", "slack", "telegram"]);
+  it("pairs after the card on the channels that pair, and WhatsApp links by its QR code alone, with steps of its own", () => {
+    expect(OWN_STEPS.whatsapp).toBeDefined();
+    expect(OWN_AFTER.whatsapp).toBeDefined();
+    // Said before the QR code, and again once linked: nobody else reaches the agents.
+    expect(wa("en", "private")).toContain("The contacts and the groups get no answer and no code");
+    expect(wa("en", "next.2.more")).toContain("Nobody else can write to it");
+    expect(Object.entries(CHANNEL_PAGES).filter(([, c]) => c.pairs).map(([id]) => id).sort()).toEqual(["slack", "telegram"]);
     for (const [, c] of Object.entries(CHANNEL_PAGES)) if (c.pairs) expect(c.steps.length).toBeGreaterThan(c.before);
   });
 });

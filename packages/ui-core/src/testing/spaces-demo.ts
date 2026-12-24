@@ -67,7 +67,7 @@ export function spacesDemo(o: { delay?: number; lang?: () => "en" | "fr" } = {})
     system: () => wait(() => ({ ...(system as unknown as SystemDocument), at: new Date().toISOString() })),
     // Filtered by the server's own function, as GET /api/decisions?space= does.
     decisions: space => wait(() => (space === undefined ? DEMO_DECISIONS : queueOfSpace(DEMO_DECISIONS, space))),
-    add: off, rename: off, talk: off, channel: off, removePlan: off, remove: off,
+    add: off, rename: off, talk: off, removePlan: off, remove: off,
     // Each project with its context as it is now (the owner's changes of this page included).
     projects: space => wait(() => (space === DEMO_PROJECTS.space ? DEMO_PROJECTS.projects.map(p => {
       const c = contextOf(space, p.id);

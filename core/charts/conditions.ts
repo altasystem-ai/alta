@@ -105,8 +105,11 @@ export const conditionKey = (c: Pick<Condition, "state" | "reason">) => (c.reaso
 export const PART_CONDITION_KEY = /^part-[a-z][a-z0-9-]{0,63}$/;
 export const partConditionKey = (part: string) => `part-${part}`;
 
-/** A part's condition after a change: `since` stays while the state and the reason are the same. */
-export function nextCondition(previous: Partial<Condition> | undefined, state: ConditionState, reason: ConditionReason | undefined, now: string): Condition {
+/**
+ * A part's condition after a change: `since` stays while the state and the reason are the same. `detail`: why its run
+ * failed, as the run said it (scrubbed); kept with a failed run only.
+ */
+export function nextCondition(previous: Partial<Condition> | undefined, state: ConditionState, reason: ConditionReason | undefined, now: string, detail?: string): Condition {
   const same = previous?.state === state && previous?.reason === reason && typeof previous?.since === "string" && !Number.isNaN(Date.parse(previous.since));
-  return cond(state, reason, same ? (previous!.since as string) : now);
+  return cond(state, reason, same ? (previous!.since as string) : now, state === "Failed" ? detail : undefined);
 }

@@ -389,8 +389,6 @@ interface SystemSpace {
   knowledge?: SpaceKnowledge;
   /** Its channel groups as the spaces file names them (alta-spaces-0.1 §3): never a group's address. */
   talk?: Talk[];
-  /** How it uses each channel provider (RFC 0031 §3), as the spaces file says it. */
-  channels?: SpaceChannel[];
   /** Its projects (RFC 0029 §8): each one's axes the worst of its project instances' (`unknown` with none). */
   projects?: SystemProject[];
 }
@@ -675,6 +673,12 @@ type SystemRule = (typeof SYSTEM_RULES)[number];
 
 ```ts
 const formatSystemProblem = (p: SystemProblem) => …
+```
+
+### `MESSAGE_MAX` <Badge type="info" text="const" />
+
+```ts
+const MESSAGE_MAX = 200
 ```
 
 ### `systemProblems` <Badge type="info" text="function" />

@@ -239,12 +239,6 @@ export function failLead(v) {
   };
 }
 
-/** What the agents step asks of the owner in Telegram while it runs (alta-bootstrap O7, `tg_find_step`). */
-export const HELLO_NOTICE = {
-  en: "While this step runs, write hello in the Telegram group of the bot, within 3 minutes. The group needs Topics turned on, and the bot as an admin allowed to manage topics.",
-  fr: "Pendant cette étape, écrire hello dans le groupe Telegram du bot, dans les 3 minutes. Le groupe doit avoir les sujets activés, et le bot doit en être administrateur avec le droit de gérer les sujets.",
-};
-
 const make = id => {
   const mode = MODES[id];
   const ex = {
@@ -286,9 +280,6 @@ const make = id => {
       const secretArgs = mode !== "apply" ? [] : [...new Set([...v.needs.filter(n => n.secret).map(n => n.arg),
         ...(a.part === "agents" && channelOf(a) !== "none" && a.telegram !== "skip" && v.steps.some(s => s.kind === "DIFF" && /^O[78]\b/.test(s.where)) && !tokenKept() ? ["telegram_token"] : [])])];
       if (secretArgs.length) Object.assign(out, { ways: ["page"], secret: { input: secretArgs[0], inputs: secretArgs, via: "stdin" } });
-      // The engine finds the Telegram group from the owner's own hello in it, waiting 3 minutes (alta-bootstrap O7): the
-      // card says what to write, and where, before the button; without it the step waits, then fails.
-      if (mode === "apply" && a.part === "agents" && v.steps.some(s => s.kind === "DIFF" && /^O7\b/.test(s.where) && /hello/i.test(s.text ?? ""))) out.notice = HELLO_NOTICE;
       // The plan already says what would fail: the card says it before the button, never after a run that fails again.
       const lead = mode === "apply" ? failLead(v) : undefined;
       if (lead) out.lead = lead;
@@ -305,10 +296,19 @@ const make = id => {
       const sec = mode === "apply" ? secretLines(a, ctx) : { taken: [], stdin: null };
       try {
         if (sec.error) return { ok: false, part: a.part, error: sec.error };
-        if (mode !== "apply" || !JOB_PARTS.includes(a.part)) return await ex.apply(a, { signal, log, progress, stdin: sec.stdin });
+        if (mode !== "apply" || !JOB_PARTS.includes(a.part)) {
+          const r = await ex.apply(a, { signal, log, progress, stdin: sec.stdin });
+          // The agents it added get their topics in the owner's group, when there is one.
+          if (mode === "apply" && a.part === "agents" && r.ok) {
+            // Loaded here: an adapter runs this executor, and the topics act through the adapters.
+            const { topicsAfter } = await import("./channel-topics.mjs");
+            await topicsAfter({ signal, log });
+          }
+          return r;
+        }
         const job = startJob();
         const ended = ex.apply(a, { signal, log, progress, stdin: null }).catch(e => ({ ok: false, part: a.part, fails: [], error: String(e?.message ?? e).slice(0, 300) }))
-          .then(r => { job.end(r.ok, r.ok ? undefined : r.fails?.[0]?.text ?? r.error); return r; });
+          .then(r => { job.end(r.ok, r.ok ? undefined : r.error); return r; });
         // A short one answers with its end; a long one answers now and goes on.
         const first = await Promise.race([ended, new Promise(r => setTimeout(() => r(null), JOB_AFTER_MS))]);
         return first ?? { ok: true, part: a.part, job: job.id, running: true };
@@ -341,7 +341,9 @@ const make = id => {
       const v = view(j, a);
       const ok = mode === "plan" ? ["ok", "diff"].includes(v.status) : v.status === "ok";
       if (ok) modulesInstalled(modules);
-      return { ok, ...v, ...(ok ? {} : { error: v.error ?? `${a.part}: ${v.status}` }) };
+      // Why it stopped, kept with the run and the part: the engine's own error, else its first FAIL line, else what it asks.
+      const why = v.error ?? (v.fails[0] ? `${v.fails[0].where}: ${v.fails[0].text}` : v.ask[0]?.question);
+      return { ok, ...v, ...(ok ? {} : { error: why || `${a.part}: ${v.status}` }) };
     },
   };
   return ex;

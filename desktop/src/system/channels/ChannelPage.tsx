@@ -20,7 +20,7 @@ import { ConnectedChannel, DefaultLine, holdsIn } from "./ConnectedChannel";
 import { CHANNEL_PAGES } from "./channels";
 import { ChannelSteps, HowStep } from "./ChannelSteps";
 import { OWN_AFTER, OWN_STEPS } from "./own-steps";
-import { t, type Key } from "./strings";
+import { common, t, type Key } from "./strings";
 import "./channels.css";
 
 /** The connections this page serves: `provider/<id>`. */
@@ -72,24 +72,25 @@ export function ChannelPage({ session, lang, route, doc, source, catalog, reload
     <ChangeDrawer kind="channel" to={id} where="channels" lang={lang} source={source} doc={doc} catalog={catalog}
       onClose={() => setChanging(false)} onDone={reload} />
   );
-  if (!adding) return <><ConnectedChannel lang={lang} doc={doc} provider={id} name={ch.name} onAdd={() => setAdding(true)} onDefault={() => setChanging(true)}>{after}</ConnectedChannel>{drawer}</>;
+  if (!adding) return <><ConnectedChannel lang={lang} doc={doc} provider={id} name={ch.name} lead={common(lang, ch.words, "on.lead", named)} onAdd={() => setAdding(true)} onDefault={() => setChanging(true)}>{after}</ConnectedChannel>{drawer}</>;
 
   return (
     <div data-channel={id}>
       <p className="eyebrow"><a className="link" href={systemHash({ view: "channels" })}>{t(lang, "ch.eyebrow")}</a></p>
       <h1>{w("title")}</h1>
       <p className="lead">{w("lead")}</p>
-      <p className="spaces-hint" data-part="adds-up">{t(lang, "ch.addsUp", named)}</p>
       {!demo && installOn === false && <p className="notice" role="note">{t(lang, "ch.off")}</p>}
       {!done && <Steps channel={id} client={session.client} lang={lang} demo={demo} installOn={installOn} again={held} onDone={() => setDone(true)} />}
       {done && (
         <>
           <section className="channels-panel" data-part="done">
-            <p className="notice" role="status">{t(lang, "ch.run.done", named)}</p>
+            <p className="notice" role="status">{common(lang, ch.words, "run.done", named)}</p>
             {!ch.pairs && ch.steps.length > ch.before && <ol className="channels-howto">{ch.steps.slice(ch.before).map(s => <HowStep key={s} channel={id} lang={lang} step={s} />)}</ol>}
-            <DefaultLine lang={lang} doc={doc} provider={id} name={ch.name} onDefault={() => setChanging(true)} />
           </section>
           {after}
+          <section className="channels-panel channels-default">
+            <DefaultLine lang={lang} doc={doc} provider={id} name={ch.name} onDefault={() => setChanging(true)} />
+          </section>
           <p><a className="link" href={systemHash({ view: "channels" })}>{t(lang, "ch.close")}</a></p>
         </>
       )}

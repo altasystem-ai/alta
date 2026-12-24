@@ -84,14 +84,14 @@ export interface Onboarding { schema: "alta.onboarding/0.1" | "alta.onboarding/0
 export type StepRef = string;
 /** One question of a screen: a choice or a text the chart asks, with what the guide adds to it. */
 export interface ScreenAsk { step: StepRef; /** A line over the question, when the screen has several. */ heading?: Text; /** Names proposed under a text. */ ideas?: string[]; /** The names its chart value proposes (`values.<id>.ideas`), read on the machine when the question comes. */ machineIdeas?: true;
-  /** Asked, on its screen, only when an earlier answer is one of these: the hour of what a switch turns on (RFC 0053). */
+  /** Asked, on its screen, only when an earlier answer is one of these: the hour of what a switch turns on (RFC 0059). */
   when?: { step: StepRef; is: string[] };
   /** What a choice downloads, said on that choice: megabytes, or `here` when this machine has it already (RFC 0054). */
   downloads?: { choice: string; mb: number; here?: true }[] }
 /** One screen of questions, all answered before anything is installed. */
 export interface QuestionScreen {
   id: string; title: Text; lead?: Text; asks: ScreenAsk[];
-  /** Asked only when the answer of an earlier question is one of these (RFC 0052). With another answer, its steps are neither asked nor done. */
+  /** Asked only when the answer of an earlier question is one of these (RFC 0058). With another answer, its steps are neither asked nor done. */
   when?: { step: StepRef; is: string[] };
 }
 /** One line of what is installed: a name a person knows, and the steps behind it. */

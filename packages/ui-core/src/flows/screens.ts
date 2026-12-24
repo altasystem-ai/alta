@@ -30,9 +30,9 @@ export const fieldOf = (s: JourneyStep): FieldSpec | undefined => (choicesOf(s).
 export interface Asked { ask: ScreenAsk; step: JourneyStep; /** Drawn: a real choice, or a text. Else its one answer is given by itself. */ shown: boolean; only?: string }
 export interface AskedScreen { screen: QuestionScreen; asks: Asked[] }
 
-/** Is this question asked with these answers: no `when`, or the answer it waits for, itself asked (RFC 0052)? */
+/** Is this question asked with these answers: no `when`, or the answer it waits for, itself asked (RFC 0058)? */
 const askedNow = (g: GuideScreens, q: QuestionScreen, answers: Readonly<Record<string, string>>): boolean => broughtBy(g, q.when, answers);
-/** The same for one question of a screen, its own `when` counted (RFC 0053): the hour of a brief turned off is not asked. */
+/** The same for one question of a screen, its own `when` counted (RFC 0059): the hour of a brief turned off is not asked. */
 const askNow = (g: GuideScreens, ref: string, answers: Readonly<Record<string, string>>): boolean => {
   const q = questionOf(g, ref), a = q?.asks.find(x => x.step === ref);
   return !q || !a || (askedNow(g, q, answers) && broughtBy(g, a.when, answers));

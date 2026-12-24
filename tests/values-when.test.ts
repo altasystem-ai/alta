@@ -1,4 +1,4 @@
-// A value asked for one answer of another only (`values.<id>.when`, RFC 0052). On 2026-12-24, adding Briefs with "No
+// A value asked for one answer of another only (`values.<id>.when`, RFC 0058). On 2026-12-24, adding Briefs with "No
 // audio brief" still asked which voice reads it.
 import { describe, expect, it } from "vitest";
 import { chartProblems, type Chart } from "../core/charts/chart";
