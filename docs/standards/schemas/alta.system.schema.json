@@ -1126,6 +1126,12 @@
             ],
             "description": "`connected` (in use, or set up), `available` (this machine can take it) or `soon` (an announced connector)."
           },
+          "waits": {
+            "enum": [
+              "pairing"
+            ],
+            "description": "A channel not in use yet, whose bot answers: what a person still does, `pairing` (nobody is paired on it yet)."
+          },
           "health": {
             "enum": [
               "healthy",

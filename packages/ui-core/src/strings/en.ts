@@ -531,6 +531,7 @@ export const en = {
   "connection.dirUsed": "{dir}: used on this machine",
   "connection.dirUnused": "{dir}: possible, not used on this machine",
   "connection.notConnected": "Not connected",
+  "connection.waits.pairing": "Bot connected, phone to pair",
   "connection.soon": "Soon",
   "connection.from.owner": "Set by hand",
   "connection.from.setup": "Set at setup",

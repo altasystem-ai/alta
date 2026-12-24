@@ -663,6 +663,7 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = {
   "system.connections.directions.can": "What it can be used for: a source `read` and `send`; a channel, an account or a part of the machine nothing.",
   "system.connections.directions.uses": "What it is used for on this machine, among `can`: empty unless it is connected.",
   "system.connections.status": "`connected` (in use, or set up), `available` (this machine can take it) or `soon` (an announced connector).",
+  "system.connections.waits": "A channel not in use yet, whose bot answers: what a person still does, `pairing` (nobody is paired on it yet).",
   "system.connections.health": "A connected connection only: the worst health of what it serves (its connection objects, or the connector's release).",
   "system.connections.reason": "The reason of that health, when it is not healthy.",
   "system.connections.from": "A connected connection only: who set it up: `owner`, `setup` (the first setup) or the id of the chart that brought it.",
