@@ -4,7 +4,7 @@
 // WhatsApp moves no agent (the channels add up, the workspace's lead keeps its binding), and the default channel
 // changes through the plan of the machine's defaults.
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
@@ -139,7 +139,7 @@ test.describe("on a server of its own", () => {
         ALTA_BIN_PATH: join(FAKES, "bin"), ALTA_OPENCLAW: join(FAKES, "openclaw", "openclaw"), FAKE_LOG: join(home, "calls.jsonl"),
         ALTA_HOST_OS: "macos", ALTA_HOST_ARCH: "arm64", ALTA_HOST_MACHINE: "cpu:8,memory:24Gi,disk:200Gi,gpu:1",
         // WhatsApp's QR login: each wait takes 2 s, the phone scans on the third (two QR codes shown, the second renewed).
-        FAKE_OPENCLAW_WA_WAIT_MS: "2000", FAKE_OPENCLAW_WA_SCAN: "3",
+        ALTA_WA_GROUP_PAUSE_MS: "0", FAKE_OPENCLAW_WA_WAIT_MS: "2000", FAKE_OPENCLAW_WA_SCAN: "3",
         // The pairing code the Telegram bot answered the owner with.
         FAKE_OPENCLAW_PAIRING: "telegram:ABCD2345:8734062810",
         // Telegram itself (its Bot API, and what a person does in the app), and the keychain that keeps the bot's token.
@@ -335,6 +335,10 @@ test.describe("on a server of its own", () => {
     const errors = errorsOf(page);
     await page.goto(`${BASE}/?t=${TOKEN}#system/channels/provider/whatsapp`);
     await expect(page.locator("#system h1")).toHaveText("Connect WhatsApp");
+    // Access to the messages is a choice of its own, off until it is ticked, with the same QR code.
+    const access = page.getByRole("checkbox", { name: "Give access to the messages" });
+    await expect(access).not.toBeChecked();
+    await access.check();
     await page.getByRole("button", { name: "Show the QR code" }).click();
     const card = page.locator(".channels-connect");
     await expect(card.locator("alta-secret-field")).toHaveCount(0);
@@ -355,6 +359,31 @@ test.describe("on a server of its own", () => {
     expect(closed).toBeGreaterThan(-1);
     expect(closed).toBeLessThan(argv.findIndex((a: string[]) => a[2] === "web.login.start"));
     expect(argv.filter((a: string[]) => a[2] === "web.login.wait").length).toBeGreaterThanOrEqual(2);
+
+    // One group per agent: the agents to choose, one button, and the groups are there.
+    const groups = page.locator('[data-part="wa-groups"]');
+    await expect(groups).toContainText("Nothing to do on the phone", { timeout: 20_000 });
+    await expect(groups.getByRole("checkbox").first()).toBeDisabled();   // the main agent's
+    const others = groups.locator("input:not(:disabled)");
+    for (let n = await others.count() - 1; n > 0; n--) await others.nth(n).uncheck();
+    await groups.getByRole("button", { name: "Create the groups" }).click();
+    await expect(groups).toHaveAttribute("data-view", "ready", { timeout: 30_000 });
+    await expect(groups.locator(".wa-row")).toHaveCount(2);
+    const conf = read(".fake-openclaw-config.json");
+    expect(conf["channels.whatsapp.groupPolicy"]).toBe("allowlist");
+    expect(Object.keys(conf["channels.whatsapp.groups"])).toHaveLength(2);
+    await expect(groups.getByRole("button", { name: "Add a group" })).toBeVisible();
+
+    // The access given with the scan, and its way out: what was copied is deleted.
+    const messages = page.locator('[data-part="wa-messages"]');
+    await expect(messages).toHaveAttribute("data-on", "true");
+    await expect(messages).toContainText("WhatsApp has no read-only link");
+    expect(read(".openclaw/alta/whatsapp-read.json").on).toBe(true);
+    await messages.getByRole("button", { name: "Stop access and delete the copied messages" }).click();
+    await messages.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(messages.getByRole("button", { name: "Give access" })).toBeVisible({ timeout: 20_000 });
+    expect(read(".openclaw/alta/whatsapp-read.json").on).toBe(false);
+    expect(existsSync(join(home, ".openclaw/alta/whatsapp"))).toBe(false);
     expect(errors).toEqual([]);
   });
 });

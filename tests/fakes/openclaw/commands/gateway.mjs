@@ -3,11 +3,13 @@
 // alta-fresh-start; runtime.bind with --force) unloads ai.openclaw.gateway from the fake launchd
 // ($ALTA_USER_HOME/.fake-launchd.json); `gateway start` and `gateway restart` (runtime.bind, after the sign-in) load it
 // again (only when that file exists: a test without a fake launchd only sees the call). `gateway call web.login.start`
-// and `web.login.wait` play WhatsApp's QR login as the plugin answers it (../lib/whatsapp-login.mjs). Any other `gateway`
+// and `web.login.wait` play WhatsApp's QR login as the plugin answers it (../lib/whatsapp-login.mjs); the
+// methods of Alta's own plugin: ../lib/whatsapp-link.mjs. Any other `gateway`
 // command is refused: the game never installs the Gateway from here.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { broken } from "../lib/version.mjs";
+import { linkCall } from "../lib/whatsapp-link.mjs";
 import { webLogin } from "../lib/whatsapp-login.mjs";
 
 const LABEL = "ai.openclaw.gateway";
@@ -26,8 +28,12 @@ export default async ({ argv, env }) => {
   if (argv[0] === "start" || argv[0] === "restart") {
     launchd(env, l => [...l, LABEL]);
     if (argv[0] === "restart") try { writeFileSync(join(env.ALTA_USER_HOME ?? "/nonexistent", ".fake-openclaw-restarted"), "1"); } catch {}
+    // The Gateway loads Alta's plugin again (link.json, runtimes/openclaw/plugin/spool.mjs), when it is there.
+    const link = join(env.ALTA_USER_HOME ?? "/nonexistent", ".openclaw", "alta", "link.json");
+    if (argv[0] === "restart") try { writeFileSync(link, JSON.stringify({ ...JSON.parse(readFileSync(link, "utf8")), at: new Date().toISOString() })); } catch {}
     return { stdout: `${argv[0] === "start" ? "Started" : "Restarted"} LaunchAgent: gui/501/${LABEL}\n` };
   }
+  if (argv[0] === "call" && argv[1]?.startsWith("alta-link.whatsapp.")) return linkCall({ argv, env });
   if (argv[0] === "call") return webLogin({ argv, env });
   if (argv[0] !== "status") return { code: 2, stderr: "only `gateway status`, `stop`, `start` and `restart` are faked\n" };
   const up = env.FAKE_OPENCLAW_GATEWAY !== "down" && !broken("NOSTART");

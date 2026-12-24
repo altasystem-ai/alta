@@ -20,8 +20,10 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
 import { oc, ocJson } from "../../runtimes/openclaw/lib/oc.mjs";
+import reading from "../../runtimes/openclaw/exec/whatsapp-read.mjs";
 import channelDefault from "../../runtimes/openclaw/exec/channel-default.mjs";
 import connect from "../../runtimes/openclaw/exec/channel-connect.mjs";
+import community, { kept } from "../../runtimes/openclaw/exec/whatsapp-groups.mjs";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url)), ROOT = join(HERE, "..", "..");
 const out = s => process.stdout.write(`${s}\n`);
@@ -55,7 +57,10 @@ const stop = () => { for (const c of children) c.kill(); };
 process.on("exit", stop);
 
 // The model: every request gets the same words, in the shape of OpenAI's chat completions. A message that holds
-// `CALL<json>END` makes it call OpenClaw's tool `message` first, as an agent that decides to write to someone.
+// `CALL<json>END` makes it call OpenClaw's tool `message` first, as an agent that decides to write to someone;
+// `CALL:<tool><json>END` another tool.
+/** The workspace of the second agent: its turns name it. */
+const DESK = join(HOME, "workspace-desk");
 /** What OpenClaw told the model of each call. */
 const told = [];
 const model = createServer((req, res) => {
@@ -66,10 +71,10 @@ const model = createServer((req, res) => {
     res.setHeader("Content-Type", "text/event-stream");
     const chunk = (delta, finish_reason = null) => res.write(`data: ${JSON.stringify({ ...base, object: "chat.completion.chunk", choices: [{ index: 0, delta, finish_reason }] })}\n\n`);
     const all = JSON.parse(body).messages ?? [], text = m => (typeof m?.content === "string" ? m.content : (m?.content ?? []).map(x => x.text ?? "").join(""));
-    const call = all.at(-1)?.role === "tool" ? null : /CALL(\{.*?\})END/s.exec(text(all.findLast(m => m.role === "user")))?.[1];
+    const call = all.at(-1)?.role === "tool" ? null : /CALL(?::(\w+))?(\{.*?\})END/s.exec(text(all.findLast(m => m.role === "user")));
     if (all.at(-1)?.role === "tool") told.push(text(all.at(-1)));
-    if (call) { chunk({ role: "assistant", tool_calls: [{ index: 0, id: `call${Date.now()}`, type: "function", function: { name: "message", arguments: call } }] }); chunk({}, "tool_calls"); }
-    else { chunk({ role: "assistant", content: ANSWER }); chunk({}, "stop"); } res.end("data: [DONE]\n\n");
+    if (call) { chunk({ role: "assistant", tool_calls: [{ index: 0, id: `call${Date.now()}`, type: "function", function: { name: call[1] ?? "message", arguments: call[2] } }] }); chunk({}, "tool_calls"); }
+    else { chunk({ role: "assistant", content: body.includes(DESK) ? `${ANSWER} (desk)` : ANSWER }); chunk({}, "stop"); } res.end("data: [DONE]\n\n");
   });
 });
 await new Promise(ok => model.listen(0, "127.0.0.1", ok));
@@ -80,7 +85,7 @@ async function gateway() {
   if (!await until(async () => (await oc(["gateway", "status", "--require-rpc"], { timeout: 20000, quiet: true })).ok, 90000)) die(`the Gateway did not answer\n${readFileSync(join(DIR, "gateway.log"), "utf8").split("\n").slice(-30).join("\n")}`);
   return g;
 }
-const gone = async g => { const end = new Promise(ok => g.once("exit", ok)); g.kill(); await Promise.race([end, sleep(20000)]); };
+const gone = async g => { const end = new Promise(ok => g.once("exit", ok)); g.kill(); await Promise.race([end, sleep(20000)]); if (g.exitCode === null && g.signalCode === null) { g.kill("SIGKILL"); await end; } };
 
 /** The plugin's copies of baileys in this home: their socket becomes the stand-in. */
 function standIn(dir, found = []) {
@@ -107,6 +112,11 @@ for (const [path, value] of [
   if (!r.ok) die(`the model could not be set: ${r.err.trim().split("\n").pop()}`);
 }
 g = await gateway();
+
+// The owner gives access to their messages before the scan; their phone holds a recent past.
+writeFileSync(join(DIR, "history.json"), JSON.stringify({ people: [{ number: CONTACT, name: "Maxime" }], messages: [{ with: CONTACT, text: "Saturday dinner at eight?", ago: 20 * 86400 }] }));
+const access = await reading.run({ channel: "whatsapp", state: "on" }, {});
+if (!access.ok) die(`access to the messages was not given: ${access.error}`);
 
 const conf = async () => { const r = await ocJson(["config", "get", "channels.whatsapp", "--json"], { timeout: 20000 }); return r.ok ? r.json : null; };
 const scan = () => writeFileSync(join(DIR, "scan"), "");
@@ -218,6 +228,73 @@ check(ran.ok, "the automation ran and its message was delivered", ran.ok ? "" : 
 await sleep(8000);
 const extra = sent().slice(had);
 check(extra.length === 1 && extra[0].to.startsWith(ME), "the reminder arrives once in the owner's chat with themselves, and nowhere else", extra.map(x => `${x.to}: ${String(x.text).slice(0, 60)}`).join(" | "));
+
+out("== One group per agent, in a community made by Alta");
+const added = await oc(["agents", "add", "desk", "--workspace", DESK, "--non-interactive"], { timeout: 60000 });
+if (!added.ok && !/already exists/.test(added.err + added.out)) die(`the second agent was not added: ${added.err.trim().split("\n").pop()}`);
+const asked = { channel: "whatsapp", names: { desk: "Bureau" }, agents: "desk" };
+const offered = community.plan(asked, await community.probe(asked));
+check(!offered.blocked && !offered.already && offered.items.some(i => i.id === "desk"), "the card offers a group for the agent", JSON.stringify(offered.blocked ?? offered.items.map(i => i.id)));
+const groupsMade = await community.run(asked, { log: m => out(`      ${m}`) });
+check(groupsMade.ok, "the community and its groups are made", groupsMade.error ?? "");
+check((await community.verify(asked)).ok, "OpenClaw answers in these groups, to the owner alone");
+const places = kept()?.groups ?? {}, inGroup = id => String(id).replace("@g.us", "");
+const all = JSON.parse(readFileSync(join(DIR, "groups.json"), "utf8"));
+check(all[places.desk]?.subject === "Bureau" && !all[places.desk].invited.length && all[places.main]?.subject === "General", "each has its name, and nobody else was added");
+await until(async () => (await ocJson(["channels", "status", "--channel", "whatsapp", "--json"], { timeout: 30000 })).json?.channelAccounts?.whatsapp?.[0]?.connected === true, 60000);
+/** What a message brings: what is sent after it. */
+async function answerTo(m, wait) {
+  const b = sent().length;
+  await arrives(m);
+  if (wait) await sleep(wait); else { await until(() => sent().length > b, 45000); await sleep(1500); }
+  return sent().slice(b);
+}
+const desk = await answerTo({ from: ME, fromMe: true, group: inGroup(places.desk), text: "Hello desk" });
+check(desk.length === 1 && desk[0].to === places.desk && /\(desk\)/.test(desk[0].text), "the owner writes in the agent's group: that agent answers there", desk.map(x => x.text).join(" | "));
+const general = await answerTo({ from: ME, fromMe: true, group: inGroup(places.main), text: "Hello all" });
+check(general.length === 1 && general[0].to === places.main && !/\(desk\)/.test(general[0].text), "the general group: the main agent answers there", general.map(x => x.text).join(" | "));
+check((await answerTo({ from: ME, fromMe: true, text: "Hello me" })).some(x => x.to.startsWith(ME)), "the chat with oneself still answers");
+check(!(await answerTo({ from: CONTACT, group: inGroup(places.desk), text: "Hello agents" }, 10000)).length, "somebody else in the agent's group gets nothing");
+check(!(await answerTo({ from: ME, fromMe: true, group: inGroup(FAMILY), text: "Hello family" }, 10000)).length, "the owner in another group: no agent answers");
+check(!(await answerTo({ from: CONTACT, text: "Hello" }, 10000)).length, "a contact in private still gets nothing");
+check(await agentTries({ action: "send", channel: "whatsapp", target: "Family", message: "Hello" }), "a message to another group is still held");
+check(!await agentTries({ action: "send", channel: "whatsapp", target: places.desk, message: "News" }) && sent().some(x => x.to === places.desk && x.text === "News"), "an agent may write in a group made for the agents");
+const count = Object.keys(all).length;
+const again = await community.run(asked, {});
+check(again.ok && again.made === 0 && Object.keys(JSON.parse(readFileSync(join(DIR, "groups.json"), "utf8"))).length === count, "played again, it makes nothing twice");
+delete all[places.desk];
+writeFileSync(join(DIR, "groups.json"), JSON.stringify(all));
+const remade = await community.run(asked, {});
+check(remade.ok && remade.made === 1 && kept().groups.desk !== places.desk && kept().groups.main === places.main, "a group deleted on the phone is made again, and only it", remade.error ?? "");
+check((await community.undo(asked, { result: groupsMade })).ok && !(await community.verify(asked)).ok, "undone, the groups are closed");
+
+const restarts = readFileSync(join(DIR, "gateway.log"), "utf8").split("restart mode:").length - 1;
+check(restarts === 1, "OpenClaw restarted once, before the QR code, and never after", String(restarts));
+
+out("== The owner's messages, for their main agent");
+/** The owner asks; the main agent reads its messages; what the tool answered. */
+async function agentReads(params, at = {}) {
+  const before = told.length;
+  await arrives({ from: ME, fromMe: true, ...at, text: `CALL:whatsapp_messages${JSON.stringify(params)}END` });
+  await until(() => told.length > before, 45000);
+  await sleep(1500);
+  return told.length > before ? told.at(-1) : "";
+}
+const shown = async () => reading.plan({ channel: "whatsapp", state: "on" }, await reading.probe({ channel: "whatsapp", state: "on" }));
+const messagesDb = join(file, "..", "alta", "whatsapp", "messages.db");
+check((await shown()).already === true && /message/.test((await shown()).lead.en), "access given before the scan is on", (await shown()).lead.en);
+const past = await agentReads({ action: "read", query: "dinner", days: 60 });
+check(/Saturday dinner/.test(past) && /Maxime/.test(past), "the recent past, sent by the phone when it was linked, is read by the main agent", past.slice(0, 120));
+const waits = await agentReads({ action: "chats", unanswered: true });
+check(/Maxime|A contact/.test(waits) && !waits.includes("Hello me"), "the main agent sees who waits for an answer, and not the owner's own chat", waits.slice(0, 200));
+check(!sent().some(x => x.to.startsWith(CONTACT) || x.to.startsWith(OTHER) || x.to === FAMILY), "reading sends nothing to anyone");
+const leaves = (await shown()).items.find(i => i.name === "Maxime");
+check((await reading.run({ channel: "whatsapp", state: "on", except: leaves?.id ?? "none" }, {})).ok && !/dinner/.test(await agentReads({ action: "read", query: "dinner", days: 60 })), "a discussion left aside is not read any more");
+check((await shown()).kept.some(k => k.name === "Maxime"), "and the page says which");
+check((await reading.run({ channel: "whatsapp", state: "off" }, {})).ok && (await reading.verify({ channel: "whatsapp", state: "off" })).ok && !existsSync(messagesDb), "access stopped: the copies are deleted from the disk");
+await arrives({ from: CONTACT, text: "After the end" });
+await sleep(3000);
+check(!existsSync(join(messagesDb, "..")), "and nothing is kept after it");
 
 out("== The control: OpenClaw's own default");
 await oc(["config", "set", "channels.whatsapp.dmPolicy", '"pairing"', "--strict-json"], { timeout: 60000, quiet: true });

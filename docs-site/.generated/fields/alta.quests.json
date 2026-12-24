@@ -868,6 +868,7 @@
       "channel.group",
       "channel.topics",
       "channel.rooms",
+      "channel.read",
       "alert.connect",
       "transcription.connect",
       "browser.signin",

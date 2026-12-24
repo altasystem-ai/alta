@@ -25,6 +25,9 @@ const file = (name, profile) => join(folder(profile), name);
 export const events = (i, ctx = {}) => (existsSync(file("link.json", ctx.profile)) ? factsSince(folder(ctx.profile), i) : "unknown");
 export const setLimits = (i, ctx = {}) => writeLimits(folder(ctx.profile), i);
 
+/** When a Gateway last loaded the plugin, another one at each load; null when none ever did. */
+export const loadedAt = profile => json(read(file("link.json", profile)))?.at ?? null;
+
 /**
  * "linked"; "old" (another version than the one shipped); "absent" (not in OpenClaw); "stopped" (in OpenClaw, but no
  * running Gateway has it loaded: the Gateway is down, or its owner turned the plugin off); "none" (no OpenClaw here).
