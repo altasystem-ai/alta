@@ -1,0 +1,163 @@
+"""alta-library page: the words of a public web page, kept on this machine for notes.
+
+alta-library page <https url> --slug S [--title T] [--author A] [--min-words N] [--force] [--dry-run]
+1. Opens the page once, as anyone would: no account, no cookie. A page behind a subscription is said (REASON), never
+   opened another way; so is a page with almost no text of its own (under --min-words, default 200).
+2. Keeps the article: its headings, paragraphs, lists, tables and code, without the menus around it. A picture is
+   only known by its description.
+3. Writes it in books/<slug>/chapters/, cut at its own headings when it is long, and _sources/<slug>/source.json.
+Exit 0 ok, 1 error, 2 the page cannot be read (REASON says why)."""
+import datetime, ipaddress, json, os, re, socket, ssl, sys, urllib.error, urllib.request
+from urllib.parse import urljoin
+
+from library_fetch.channels.base import UA
+
+from alta_library.listen import Unread, public_url
+from alta_library.paths import LIBRARY
+
+MAX_BYTES = 10 * 1024 * 1024
+PART_WORDS = 1200
+BLOCKS = ["h1", "h2", "h3", "h4", "h5", "h6", "p", "li", "pre", "blockquote", "tr", "dt", "dd", "figcaption", "img"]
+AROUND = ["script", "style", "noscript", "template", "nav", "footer", "aside", "form", "button", "svg", "iframe", "dialog"]
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a):
+        return None
+
+
+def on_the_public_web(host):
+    """No name that leads to this machine or to its network."""
+    try:
+        return all(ipaddress.ip_address(a[4][0]).is_global for a in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM))
+    except (OSError, ValueError):
+        # Behind a proxy a name may not resolve here: the proxy opens it.
+        return bool(urllib.request.getproxies().get("https"))
+
+
+def opened(url):
+    """(final address, bytes) of an HTML page. Each address it sends to is checked like the first."""
+    opener = urllib.request.build_opener(_NoRedirect, urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+    for _ in range(6):
+        if not public_url(url) or not on_the_public_web(urllib.request.urlparse(url).hostname):
+            raise Unread("the address is not one of the public web")
+        try:
+            with opener.open(urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html"}), timeout=30) as r:
+                if "html" not in (r.headers.get("Content-Type") or "").lower():
+                    raise Unread("the address does not give a web page")
+                body = r.read(MAX_BYTES + 1)
+                if len(body) > MAX_BYTES:
+                    raise Unread("the page is too large")
+                return url, body
+        except urllib.error.HTTPError as e:
+            if e.code in (301, 302, 303, 307, 308) and e.headers.get("Location"):
+                url = urljoin(url, e.headers["Location"])
+                continue
+            raise Unread("the page asks for an account" if e.code in (401, 402) else f"the site answered {e.code}")
+        except (OSError, ValueError) as e:
+            raise Unread(f"the page did not open ({str(e)[:80]})")
+    raise Unread("the page sends from address to address")
+
+
+def flat(node):
+    return " ".join(node.get_text(" ", strip=True).split())
+
+
+def article(body):
+    """[(heading or "", text)] of the page's own words, in order."""
+    from bs4 import BeautifulSoup
+    soup = BeautifulSoup(body, "html.parser")
+    for s in soup.find_all("script", type="application/ld+json"):
+        if re.search(r'"isAccessibleForFree"\s*:\s*"?false', s.get_text(), re.I):
+            raise Unread("the page is behind a subscription")
+    for t in soup(AROUND):
+        t.decompose()
+    size = lambda n: len(flat(n).split())
+    whole = soup.body or soup
+    # The article, when the page marks one that holds most of it; a page of several short ones is read whole.
+    inner = max([*soup.find_all("article"), *soup.find_all("main"), *soup.find_all(attrs={"role": "main"})], key=size, default=None)
+    root = inner if inner is not None and size(inner) >= 0.4 * size(whole) else whole
+    parts, seen = [["", []]], set()
+    for n in root.find_all(BLOCKS):
+        if any(id(p) in seen for p in n.parents):
+            continue   # already said by the block around it
+        if n.name == "img":
+            text = f"[image: {' '.join(n['alt'].split())}]" if (n.get("alt") or "").strip() else ""
+        elif n.name == "pre":
+            text = n.get_text().strip("\n")
+        elif n.name == "tr":
+            text = " | ".join(flat(c) for c in n.find_all(["th", "td"]))
+        else:
+            text = flat(n)
+            text = f"- {text}" if n.name == "li" and text else text
+        if not text.strip():
+            continue
+        if n.name != "img":
+            seen.add(id(n))
+        if n.name in ("h1", "h2"):
+            parts.append([text, [text]])
+        else:
+            parts[-1][1].append(text)
+    return [(h, "\n\n".join(t)) for h, t in parts if t]
+
+
+def grouped(sections):
+    """Sections joined until each part is worth a file; a part is named after its first heading."""
+    out = []
+    for heading, text in sections:
+        if out and len(out[-1][1].split()) < PART_WORDS:
+            out[-1] = (out[-1][0] or heading, f"{out[-1][1]}\n\n{text}")
+        else:
+            out.append((heading, text))
+    return out
+
+
+def main(argv):
+    if not argv or "-h" in argv or "--help" in argv:
+        print(__doc__); return 0
+    opts, pos, it = {}, [], iter(argv)
+    for a in it:
+        if a in ("--force", "--dry-run"): opts[a[2:]] = True
+        elif a in ("--slug", "--title", "--author", "--min-words"): opts[a[2:]] = next(it, None)
+        elif a.startswith("--"): print(f"FAIL unknown option {a}"); return 1
+        else: pos.append(a)
+    slug = opts.get("slug") or ""
+    url = public_url(pos[0]) if len(pos) == 1 else None
+    if not url or not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", slug) or not re.fullmatch(r"\d{1,5}", opts.get("min-words") or "200"):
+        print("FAIL usage: alta-library page <https address of a public page> --slug <kebab-case>"); return 1
+    chapters, source = os.path.join(LIBRARY, "books", slug, "chapters"), os.path.join(LIBRARY, "_sources", slug)
+    if os.path.isfile(os.path.join(chapters, "INDEX.md")) and not opts.get("force"):
+        print(f"OK {slug} already kept"); print("END"); return 0
+    if opts.get("dry-run"):
+        print(f"OK dry run: would keep {url} in books/{slug}/"); print("END"); return 0
+    try:
+        final, body = opened(url)
+        parts = grouped(article(body))
+        total = sum(len(t.split()) for _, t in parts)
+        if total < int(opts.get("min-words") or 200):
+            raise Unread(f"almost no text on the page ({total} words)")
+    except Unread as e:
+        print(f"REASON {e}"); print("END"); return 2
+    cell = lambda s: " ".join(str(s).split()).replace("|", "/")[:90]
+    title = cell(opts.get("title") or parts[0][0] or slug)
+    os.makedirs(chapters, exist_ok=True)
+    for f in os.listdir(chapters):
+        if re.fullmatch(r"\d{2,3}\.txt|INDEX\.md", f):
+            os.remove(os.path.join(chapters, f))
+    rows = []
+    for n, (heading, text) in enumerate(parts, 1):
+        with open(os.path.join(chapters, f"{n:02d}.txt"), "w", encoding="utf-8") as f:
+            f.write(text + "\n")
+        name, words = cell(heading) or ("The page" if len(parts) == 1 else "Beginning"), len(text.split())
+        rows.append(f"| {n} | {name} | {name} | {n:02d}.txt | {words} | {words} |")
+    with open(os.path.join(chapters, "INDEX.md"), "w", encoding="utf-8") as f:
+        f.write(f"# {title}: web page\n\nSource format: web page (pictures are only known by their description) · chapters: {len(parts)} · words: {total}\n\n"
+                "| # | Title | Cite as | File | Words | wc -w |\n|---|---|---|---|---|---|\n" + "\n".join(rows) + "\n")
+    os.makedirs(source, exist_ok=True)
+    with open(os.path.join(source, "source.json"), "w", encoding="utf-8") as f:
+        json.dump({"slug": slug, "channel": "page", "origin": final, "title": title, "author": opts.get("author") or "",
+                   "date": datetime.date.today().isoformat(), "licence": "public page, kept for this machine's notes only",
+                   "format": "page"}, f, ensure_ascii=False, indent=2)
+    print(f"OK {slug} | {len(parts)} parts | {total} words | books/{slug}/chapters/INDEX.md")
+    print("END")
+    return 0
