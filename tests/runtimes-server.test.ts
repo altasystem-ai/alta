@@ -2,7 +2,7 @@
 // (server/runtimes/), the abstract executors and checks that route to the bound runtime's adapter, the adapter
 // openclaw's detect and runtime.install on the fake openclaw, and the release record's `runtime`. Everything runs in a
 // temporary home with the fakes of tests/fakes (ALTA_SANDBOX=1).
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -251,6 +251,13 @@ describe("targets (alta-runtime §3): today, this machine only", () => {
 
 const { renderInput, automationOwner } = await import("../server/runtimes/render-input.mjs" as any);
 describe("RenderInput (alta-runtime §3): the server resolves the chart, the adapter never reads it", () => {
+  it("a long message reaches the agent whole, after what the engine puts before it", () => {
+    const folder = join(home, "long-message");
+    cpSync(join(ROOT, "examples/chart-agent/morning-brief"), folder, { recursive: true });
+    writeFileSync(join(folder, "automations/morning-brief.message.md"), `${"Say what matters. ".repeat(600)}Then stop.`);
+    installRelease("morning-brief", "", { folder, values: { hour: "06:45" } });
+    expect(renderInput({ chart: "morning-brief", agent: "brief" }).automations[0].text).toMatch(/Then stop\.$/);
+  });
   it("every field, from the installed chart and its release", () => {
     installRelease("morning-brief", "examples/chart-agent/morning-brief", { values: { hour: "06:45" }, render: { timezone: "Europe/Paris", owner_display: "Sam" } });
     const i = renderInput({ chart: "morning-brief", agent: "brief" });
@@ -264,7 +271,6 @@ describe("RenderInput (alta-runtime §3): the server resolves the chart, the ada
     expect(i.automations).toHaveLength(1);
     expect(i.automations[0]).toMatchObject({ key: "morning-brief", title: { en: "Morning brief" }, when: { cron: "45 6 * * *", tz: "Europe/Paris" }, optional: false });
     expect(i.automations[0].text.length).toBeGreaterThan(0);
-    expect(i.automations[0].text.length).toBeLessThanOrEqual(4000);
     expect(JSON.parse(JSON.stringify(i))).toEqual(i);
     expect(automationOwner("morning-brief")).toEqual({ chart: "morning-brief", agent: "brief", owner: { chart: "morning-brief", revision: 1 } });
     expect(automationOwner("nothing-here")).toEqual({});

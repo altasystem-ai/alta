@@ -24,6 +24,7 @@ import { checkFlow } from "../flows/flow";
 import { isRange, isVersion } from "./semver";
 import { fromsOf, groupProblems, ideasProblems, holds, isRef, refOf, valueFits, valueProblems, valueSource, whenProblems, type Value, type ValueGroup, type When } from "./values";
 import { REPAIR_KIND_IDS, repairKind, type Repair } from "./repairs";
+import { MAX_AUTOMATION_TEXT } from "../automations/automation";
 import { externalProblems, externalWidenings, hostProblems, httpsUrlProblem, type External, type Locality } from "./external";
 import { RUNTIME_IDS, RUNTIMES, runtimeById } from "../runtimes/registry";
 import { altaToolFor, isAltaTool, toolsFloor } from "../runtimes/tools";
@@ -1092,6 +1093,8 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
       else if (!TIME.test(String(s!.daily))) say("chart.automation", `${at}.schedule.daily`, "HH:MM, or a value reference");
     } else if (forms[0] === "every") { const d = durationS(s!.every); if (d === null || d < 300) say("chart.automation", `${at}.schedule.every`, "a duration of 5m or more, such as \"1h\""); }
     if (a?.message !== `automations/${a?.key}.message.md`) say("chart.automation", `${at}.message`, `automations/${a?.key}.message.md`);
+    const said = env.files?.[String(a?.message)]?.text;
+    if (said !== undefined && said.trim().length > MAX_AUTOMATION_TEXT) say("chart.automation", `${at}.message`, `${said.trim().length} characters: at most ${MAX_AUTOMATION_TEXT}, the agent is given no more`);
     if (a?.spends !== "none" && a?.spends !== "model") say("chart.automation", `${at}.spends`, "none or model (a run may cost a model call)");
     when(at, a?.when);
   });

@@ -231,9 +231,10 @@ RenderInput {
                                                 <profile>/skills/<id>/)
   automations?: { key, title: Text, when: { cron, tz? } | { every }, text, optional }[]
                                                 its automations, created off; `text` the message, render marks replaced,
-                                                trimmed, 4000 characters at most; a daily HH:MM is a cron in the owner's
-                                                zone. One the engine does not create (no schedule: a runtime's own block,
-                                                §7) is not in the list
+                                                trimmed, 16000 characters at most after what the engine puts
+                                                before it; a daily HH:MM is a cron in the owner's zone. One the
+                                                engine does not create (no schedule: a runtime's own block, §7)
+                                                is not in the list
   alta?: string                                 the runtime name of the instance's own Alta server (`alta-<10 hex>`,
                                                 alta-spaces-0.1 §8), when an agent of the chart allows one of its tools:
                                                 the adapter writes it for every unit of the server `alta` (below)

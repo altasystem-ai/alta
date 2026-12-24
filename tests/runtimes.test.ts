@@ -285,6 +285,11 @@ describe("chart rules that name runtimes", () => {
     const t = brief(); t.automations[0].schedule = { trigger: "automations/morning-brief.trigger.js" };
     expect(rules(t)).toEqual(["chart.automation"]);
   });
+  it("automations: a message longer than what the agent is given is refused", () => {
+    const of = (n: number) => [...new Set(chartProblems(brief(), { files: { "automations/morning-brief.message.md": { size: n, text: "x".repeat(n) } } }).map(p => p.rule))];
+    expect(of(16001)).toContain("chart.automation");
+    expect(of(16000)).not.toContain("chart.automation");
+  });
   it("x-<runtime>: a runtime of the registry; trigger for Alta's charts only; optional or accepted alone", () => {
     const x = (c: any, block: unknown, origin = "alta") => { c.origin = origin; delete c.automations[0].schedule; c.automations[0][`x-${RT}`] = block; return c; };
     const files = { "automations/morning-brief.trigger.js": { size: 1, text: "x" } };
