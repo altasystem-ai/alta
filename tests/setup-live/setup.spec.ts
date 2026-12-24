@@ -21,9 +21,9 @@ test("a blank Mac: the questions with their sign-ins, opened again, then an inst
   await expect(title(page)).toHaveText("Which agent should run on this Mac?");
   await part(page, "next").click();
 
-  // Claude: what comes next is said before Continue, which agrees to it.
+  // Claude: what comes next (its program, its size, the sign-in) is said on the choice, before Continue, which agrees to it.
   await expect(title(page)).toHaveText("Which AI should it think with?");
-  await expect(part(page, "asked")).toContainText("Claude Code");
+  for (const x of ["through Claude Code", "About 400 MB to download", "The sign-in comes next"]) await expect(part(page, "drawer")).toContainText(x);
   await part(page, "next").click();
   await expect(title(page)).toHaveText("Sign in to Claude");
   await expect(setup(page).locator("alta-signin")).toHaveAttribute("data-state", "waiting", { timeout: 30_000 });

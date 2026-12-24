@@ -5,7 +5,10 @@
 //
 // With `services` ("search-console" or "search-console-analytics"), the same connection also asks Search Console
 // (webmasters.readonly) and Google Analytics (analytics.readonly), read only: `--search-console [--analytics]`. The
-// address may then be left out: alta-google uses the account already connected (none connected: the card is blocked).
+// address may then be left out (with `send` too): alta-google uses the account already connected (none connected: the card is blocked).
+//
+// With `services: "send"`, it also allows sending mail from the account (gmail.send, `--send`): the module email uses it
+// to send a document to the one address its owner chose. The agents' MCP server still never sends.
 //
 // gog opens Google's consent page in the player's browser (secret way `tool`: Alta sees no password, no code and
 // no token); the refresh token goes to the macOS Keychain, kept by gog. The address is an argument (it names the
@@ -63,7 +66,43 @@ export async function oauthClient(altaGoogle) {
 }
 
 /** The flags of alta-google connect for each value of `services` (a constant argv: never a string from a step). */
-const SERVICE_FLAGS = { "": [], "search-console": ["--search-console"], "search-console-analytics": ["--search-console", "--analytics"] };
+const SERVICE_FLAGS = { "": [], "search-console": ["--search-console"], "search-console-analytics": ["--search-console", "--analytics"], send: ["--send"] };
+
+/** The card of sending mail, added to the connection. */
+function sendCard(probe) {
+  const first = !probe?.status?.connected;
+  const card = {
+    summary: "Allow sending mail from the Google connection",
+    title: t("Allow sending mail", "Autoriser l'envoi de mails"),
+    body: first ? t("Google's page opens in the browser: the sign-in happens there, with the permission to read mail and calendar and to send mail from the account. Alta sends documents to the address chosen for them, and nowhere else. The agents' mail tools only read. The access stays on this Mac, in its Keychain.",
+      "La page de Google s'ouvre dans le navigateur : la connexion se fait là, avec l'accord pour lire le courrier et l'agenda et pour envoyer des mails depuis le compte. Alta envoie des documents à l'adresse choisie pour eux, et nulle part ailleurs. Les outils de courrier des agents ne font que lire. L'accès reste sur ce Mac, dans son Trousseau.")
+      : t("Google's page opens in the browser and asks to send mail from the account. Alta uses it to send documents to the address chosen for them, and nowhere else. The agents' mail tools still only read. Mail and calendar stay as they are. The access stays on this Mac, in its Keychain.",
+      "La page de Google s'ouvre dans le navigateur et demande d'envoyer des mails depuis le compte. Alta s'en sert pour envoyer des documents à l'adresse choisie pour eux, et nulle part ailleurs. Les outils de courrier des agents restent en lecture seule. Le courrier et l'agenda restent comme avant. L'accès reste sur ce Mac, dans son Trousseau."),
+    command: "alta-google connect --send --json",
+    writes: ["the Google access of this Mac, kept in the Keychain by gog"],
+    items: [{ name: t("Sending mail", "L'envoi de mails"), what: t("from the connected account, to the address chosen for each document", "depuis le compte branché, vers l'adresse choisie pour chaque document") }],
+    duration: t("about 1 min", "environ 1 min"),
+    reversible: true,
+    undo: { how: "command", command: "alta-google disconnect", text: t("Disconnects the account on this Mac (and myaccount.google.com/permissions revokes it at Google).", "Débranche le compte sur ce Mac (et myaccount.google.com/permissions le révoque chez Google).") },
+  };
+  if (probe?.status?.connected && probe.status.services?.gmail_send) card.already = t("Already allowed: asking again renews the access.", "Déjà autorisé : le demander à nouveau renouvelle l'accès.");
+  return card;
+}
+
+/** What holds the card of a service back: no module, no account, no client. */
+function held(card, a, probe) {
+  if (!probe?.installed) {
+    card.missing = { workflow: "google", text: t("The Google module is not installed yet.", "Le module Google n'est pas encore installé.") };
+    card.blocked = t("Needs the Google module installed first.", "Demande d'abord le module Google installé.");
+  } else if (!a.email && !probe?.status?.connected) {
+    card.fill = ["email"];
+    card.blocked = t("No Google account is connected on this machine yet: its address is needed.", "Aucun compte Google n'est encore branché sur cette machine : son adresse est nécessaire.");
+  }
+  if (probe?.installed && probe.client === false) { card.blocked = NO_CLIENT; delete card.fill; }
+  // The address of an account already connected is never asked: the page shows the field only when `fill` names it.
+  card.fill ??= [];
+  return card;
+}
 
 /** The card of a service added to the connection: Search Console (and Analytics), read only. */
 function servicesCard(a, probe) {
@@ -88,11 +127,6 @@ function servicesCard(a, probe) {
   };
   const has = probe?.status?.services ?? {};
   if (probe?.status?.connected && has.search_console && (!analytics || has.analytics)) card.already = t("Already allowed: asking again renews the access.", "Déjà autorisé : le demander à nouveau renouvelle l'accès.");
-  if (!probe?.installed) {
-    card.missing = { workflow: "google", text: t("The Google module is not installed yet.", "Le module Google n'est pas encore installé.") };
-    card.blocked = t("Needs the Google module installed first.", "Demande d'abord le module Google installé.");
-  } else if (!a.email && !probe?.status?.connected) card.blocked = t("No Google account is connected on this machine yet: its address is needed.", "Aucun compte Google n'est encore branché sur cette machine : son adresse est nécessaire.");
-  else if (probe.client === false) card.blocked = NO_CLIENT;
   return card;
 }
 
@@ -106,13 +140,13 @@ export default {
     return { installed: !!p, status: p ? await googleStatus(p) : null, client: p ? await oauthClient(p) : null };
   },
   plan(a, probe) {
-    if (a?.services) return servicesCard(a, probe);
+    if (a?.services) return held(a.services === "send" ? sendCard(probe) : servicesCard(a, probe), a, probe);
     const card = {
       summary: "Connect a Google account for Gmail and Calendar, read only",
       title: t("Connect a Google account", "Brancher un compte Google"),
       body: {
-        en: "Google's page opens in the browser: the sign-in and the permission to read mail and calendar happen there. The access stays on this Mac, in its Keychain. Nothing typed there passes through Alta, and Alta never sends mail.",
-        fr: "La page de Google s'ouvre dans le navigateur : la connexion et l'accord pour lire le courrier et l'agenda se font là. L'accès reste sur ce Mac, dans son Trousseau. Rien de ce qui s'y tape ne passe par Alta, et Alta n'envoie jamais de courrier.",
+        en: "Google's page opens in the browser: the sign-in and the permission to read mail and calendar happen there. The access stays on this Mac, in its Keychain. Nothing typed there passes through Alta, and this access cannot send mail.",
+        fr: "La page de Google s'ouvre dans le navigateur : la connexion et l'accord pour lire le courrier et l'agenda se font là. L'accès reste sur ce Mac, dans son Trousseau. Rien de ce qui s'y tape ne passe par Alta, et cet accès ne permet pas d'envoyer de mail.",
       },
       command: "alta-google connect --email <address> --json",
       writes: ["the Google access of this Mac, kept in the Keychain by gog"],

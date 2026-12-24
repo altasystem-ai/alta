@@ -200,6 +200,10 @@ try:
     wjson(os.path.join(mods, "two", "chart.json"), c)
     got = alta_chart.index(mods, lambda cid: {"send_to": "b"} if cid == "two" else {})["workflows"]["two"]["requires"]
     t("index(): what a chart requires follows its owner's values", got == ["a", "b"], got)
+    c["values"]["loud"] = {"kind": "boolean", "default": False}
+    c["values"]["send-to"]["when"] = {"value": "loud", "is": [True]}
+    t("required(): a value not asked with the other answers brings no chart", alta_chart.required(c) == ["a"]
+      and alta_chart.required(c, {"loud": True}) == ["a", "c"], alta_chart.required(c))
     briefs = os.path.join(ROOT, "modules")
     if os.path.isfile(os.path.join(briefs, "briefing", "chart.json")):
         need = lambda to: alta_chart.index(briefs, lambda cid: {"delivery_target": to} if cid == "briefing" else {})["workflows"]["briefing"]

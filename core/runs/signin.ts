@@ -104,6 +104,8 @@ export interface SigninTool {
    * well), or `leave`, the arguments that sign out first.
    */
   replace?: { config: string } | { leave: readonly string[] };
+  /** Where the program keeps the key typed in the page, said under its field: a file of the owner's home, mode 600. */
+  keeps?: string;
   /** A practice tool for authors: its program exists only in the test sandbox (tests/fakes/bin). */
   practice?: boolean;
 }
@@ -132,6 +134,8 @@ const CLAUDE_HOSTS = ["claude.ai", "claude.com", "platform.claude.com", "console
  *   gemini  `alta-mind-key` (RFC 0028): the Gemini API key of the mind `gemini`. `set gemini` reads the key on its
  *           standard input and writes it in the runtime's own secret store (the runtime's documented place for a
  *           provider key, mode 600, RFC 0028 §3); `status gemini` exits 0 when a key is there (it never prints or reads it back).
+ *   elevenlabs  `alta-voice-key` (RFC 0058): the ElevenLabs API key of the voice `elevenlabs`, in a file of its own
+ *           (~/.config/alta/voice/elevenlabs.key, mode 600). The same three commands as `alta-memory-key`.
  *   antigravity  Google's Antigravity CLI 1.6.1 (`agy`, read from the CLI itself, December 2026): `agy login --no-browser`
  *           prints "Open this URL in a browser to sign in with Google:", https://accounts.google.com/o/oauth2/auth?…, then
  *           "Paste the authorization code (or full callback URL) and press Enter:", and reads the authorization code
@@ -199,10 +203,11 @@ export const SIGNIN_TOOLS: readonly SigninTool[] = [
     live: { argv: ["api", "user", "--hostname", "github.com", "--jq", ".login"], says: "^([A-Za-z0-9-]+)$" },
   },
   {
-    id: "openai", program: "alta-memory-key", label: { en: "OpenAI API", fr: "API OpenAI" }, product: "Alta", page: "https://platform.openai.com/api-keys",
+    id: "openai", program: "alta-memory-key", label: { en: "OpenAI", fr: "OpenAI" }, product: "Alta", page: "https://platform.openai.com/api-keys",
     ways: { secret: { argv: ["set", "openai"], minutes: 2 } },
     status: { argv: ["status", "openai"], read: "exit-0" },
     kept: {},
+    keeps: "~/.gbrain/config.json",
     live: { argv: ["live", "openai"], says: "^accepted$" },
   },
   {
@@ -210,6 +215,7 @@ export const SIGNIN_TOOLS: readonly SigninTool[] = [
     ways: { secret: { argv: ["set", "voyage"], minutes: 2 } },
     status: { argv: ["status", "voyage"], read: "exit-0" },
     kept: {},
+    keeps: "~/.gbrain/config.json",
     live: { argv: ["live", "voyage"], says: "^accepted$" },
   },
   {
@@ -218,6 +224,14 @@ export const SIGNIN_TOOLS: readonly SigninTool[] = [
     status: { argv: ["status", "gemini"], read: "exit-0" },
     kept: {},
     live: { argv: ["live", "gemini"], says: "^accepted$" },
+  },
+  {
+    id: "elevenlabs", program: "alta-voice-key", label: { en: "ElevenLabs", fr: "ElevenLabs" }, product: "Alta", page: "https://elevenlabs.io/app/settings/api-keys",
+    ways: { secret: { argv: ["set", "elevenlabs"], minutes: 2 } },
+    status: { argv: ["status", "elevenlabs"], read: "exit-0" },
+    kept: {},
+    keeps: "~/.config/alta/voice/elevenlabs.key",
+    live: { argv: ["live", "elevenlabs"], says: "^accepted$" },
   },
   {
     id: "antigravity", program: "agy", label: { en: "Antigravity", fr: "Antigravity" }, product: "Antigravity CLI", pkg: "antigravity",

@@ -93,6 +93,8 @@ export const NET_BY_ARG: Readonly<Record<string, readonly { arg: string; values:
       remarkable: { net: "run", hosts: ["my.remarkable.com", "*.cloud.remarkable.com", "*.cloud.remarkable.engineering"] },
       // modules/ipad: iCloud Drive (the system syncs the folder).
       ipad: { net: "run", hosts: ["*.icloud.com"] },
+      // modules/email: one mail through Gmail, by alta-google (its OAuth client once from Alta's site).
+      email: { net: "run", hosts: ["accounts.google.com", "oauth2.googleapis.com", "*.googleapis.com", "os.altasystem.ai"] },
       // modules/local-voice/install.sh: mlx-audio from PyPI, the Qwen3-TTS weights from Hugging Face; offline after.
       "local-voice": { net: "install", hosts: ["pypi.org", "files.pythonhosted.org", "huggingface.co", "*.huggingface.co"] },
       // modules/local-transcription/install.sh: the whisper model from Hugging Face, once; offline after.

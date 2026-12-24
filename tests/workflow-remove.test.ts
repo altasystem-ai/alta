@@ -39,7 +39,7 @@ describe("workflow.remove", () => {
   it("is the step that undoes a workflow.install part", () => {
     const steps = installPlan(briefing).remove.steps as any[];
     expect(steps.map(s => s.run)).toContainEqual({ do: "workflow.remove", args: { id: "briefing" } });
-    expect(steps.find(s => s.run?.do === "workflow.remove").title).toEqual({ en: "Uninstall Briefs", fr: "Désinstaller Points du jour" });
+    expect(steps.find(s => s.run?.do === "workflow.remove").title).toEqual({ en: "Uninstall Briefs", fr: "Désinstaller Briefs" });
   });
 
   it("archives the module's links and skills, and leaves the rest", async () => {
@@ -60,7 +60,7 @@ describe("workflow.remove", () => {
     const probe = await ex.probe({ id: "briefing" });
     expect(probe).toEqual({ links: ["ai-news.py", "sunrise.py", "title"], skills: ["morning-briefing", "bedtime-briefing"], manifest: true, services: [] });
     const card = ex.plan({ id: "briefing" }, probe);
-    expect(card.title).toEqual({ en: "Uninstall: Briefs", fr: "Désinstaller : Points du jour" });
+    expect(card.title).toEqual({ en: "Uninstall: Briefs", fr: "Désinstaller : Briefs" });
     expect(card.body.en).toContain("3 command(s) of ~/.local/bin (ai-news.py, sunrise.py, title)");
     expect(card.body.fr).toContain("rien n'est effacé");
     expect(card.body.en).toContain("Its line in MANIFEST.yaml is taken out.");

@@ -17,7 +17,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/bindings.ts`](./charts-bindings) | 12 | A chart with its needs bound (docs/standards/alta-chart-0.1.md, "Needs"): |
 | [`core/charts/bundle.ts`](./charts-bundle) | 14 | A bundle chart (kind `bundle`, RFC 0037, alta-chart-0.1 §3 "Bundles"): |
 | [`core/charts/catalog.ts`](./charts-catalog) | 23 | The catalog a reader offers (alta.catalog/0.2), the right of use of a paid chart (alta.license/0.2) and the pinned git source of a community chart (docs/standards/alta-chart-0.1.md §16). |
-| [`core/charts/chart.ts`](./charts-chart) | 71 | The Agent Chart (alta.chart/0.1, docs/standards/alta-chart-0.1.md): |
+| [`core/charts/chart.ts`](./charts-chart) | 72 | The Agent Chart (alta.chart/0.1, docs/standards/alta-chart-0.1.md): |
 | [`core/charts/conditions.ts`](./charts-conditions) | 16 |  |
 | [`core/charts/connects.ts`](./charts-connects) | 8 | A chart that is a connector (alta.chart/0.1 §3c, RFC 0031 §1): |
 | [`core/charts/extensions.ts`](./charts-extensions) | 14 | Extensions (alta-chart §3a, RFC 0007): |
@@ -38,7 +38,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/risk.ts`](./charts-risk) | 10 | The risk level of a chart (docs/standards/alta-chart-0.1.md §8, "Risk level"): |
 | [`core/charts/semver.ts`](./charts-semver) | 10 | Versions and ranges of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §7). |
 | [`core/charts/threads.ts`](./charts-threads) | 18 | What a chart says of its agents' threads (alta-chart-0.1 §9, `agents[].threads`; RFC 0023): |
-| [`core/charts/values.ts`](./charts-values) | 29 | Values of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §4): |
+| [`core/charts/values.ts`](./charts-values) | 35 | Values of alta.chart/0.1 (docs/standards/alta-chart-0.1.md §4): |
 | [`core/dashboards/dashboard.ts`](./dashboards-dashboard) | 17 | Dashboards made by agents (alta.dashboard/0.1, docs/standards/alta-dashboard-0.1.md, RFC 0043). |
 | [`core/decisions/agreements.ts`](./decisions-agreements) | 25 | Standing agreements, alta.agreements/0.1 (docs/standards/alta-decisions-0.1.md §3, RFC 0022 §4): |
 | [`core/decisions/notify.ts`](./decisions-notify) | 17 | The budget of messages to the owner about decisions (docs/standards/alta-decisions-0.1.md §4, RFC 0022 §5): |
@@ -66,7 +66,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/projects/project.ts`](./projects-project) | 26 | Projects (RFC 0029 §2, alta-spaces-0.1 §6): |
 | [`core/runs/card.ts`](./runs-card) | 24 | The plan card an executor's `plan` returns (POST /api/runs/plan → `card`), as the page reads it, and the words of a run's report lines. |
 | [`core/runs/executors.ts`](./runs-executors) | 31 | The closed list of executors (PLAN-V2 §3.3), as the core knows it: |
-| [`core/runs/inputs.ts`](./runs-inputs) | 33 | What a step asks the owner before its executor runs (steps format 0.3, `Step.inputs`), and how the answers become the executor's arguments. |
+| [`core/runs/inputs.ts`](./runs-inputs) | 34 | What a step asks the owner before its executor runs (steps format 0.3, `Step.inputs`), and how the answers become the executor's arguments. |
 | [`core/runs/phases.ts`](./runs-phases) | 12 | The phases of the executors that report progress (the `phases` of their row in core/runs/executors.ts): |
 | [`core/runs/signin.ts`](./runs-signin) | 20 | Sign-in with a program's own command line, as the standard declares it (docs/standards/runs-routes-checks.md, "Sign-in"). |
 | [`core/runtimes/capabilities.ts`](./runtimes-capabilities) | 9 | What a chart asks of a runtime, computed from what it names (alta-runtime §5.2), and what an install does when the bound runtime lacks some of it (§5.3). |

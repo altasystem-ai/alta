@@ -1,7 +1,7 @@
 {
   "schema": "alta.chart/0.1",
   "id": "spirit-guide",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "agent",
   "title": {
     "en": "Spirit guide",
@@ -75,13 +75,12 @@
       "required": false
     },
     "morning-hour": {
-      "kind": "text",
+      "kind": "time",
       "label": {
         "en": "Morning, at what time?",
         "fr": "Le matin, à quelle heure ?"
       },
-      "default": "07:00",
-      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+      "default": "07:00"
     },
     "evening": {
       "kind": "boolean",
@@ -97,13 +96,12 @@
       "required": false
     },
     "evening-hour": {
-      "kind": "text",
+      "kind": "time",
       "label": {
         "en": "Evening, at what time?",
         "fr": "Le soir, à quelle heure ?"
       },
-      "default": "21:30",
-      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+      "default": "21:30"
     }
   },
   "agents": [

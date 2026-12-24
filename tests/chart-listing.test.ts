@@ -40,6 +40,8 @@ describe("listingOf", () => {
   it("serves the icon and the previews only", () => {
     const c = { icon: "icon.png", previews: [{ file: "previews/a.webp", caption: { en: "A", fr: "A" } }, { file: "run.sh", caption: { en: "x", fr: "x" } }] };
     expect(servedFiles(c)).toEqual(["icon.png", "previews/a.webp"]);
+    // One picture per language (RFC 0060): both are served.
+    expect(servedFiles({ previews: [{ file: { en: "previews/a.en.webp", fr: "previews/a.fr.webp" }, caption: { en: "A", fr: "A" } }] }).sort()).toEqual(["previews/a.en.webp", "previews/a.fr.webp"]);
   });
 });
 

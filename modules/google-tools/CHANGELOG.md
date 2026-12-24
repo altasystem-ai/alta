@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.7 (2026-12-24)
+Sending mail, opt-in: `connect --send` adds the scope `gmail.send` to the same connection (kept on the next `connect`),
+`status` reports `gmail_send`, and `alta-google send --to ADDR --subject S [--attach FILE]` sends one mail to one address,
+its text on standard input. Exit 4 without the permission, exit 5 when Gmail did not answer in time. The MCP server of
+the agents still never sends.
+
 ## 0.2.6 (2026-12-22)
 Only the account `connect` saved is used: another account that gog holds for the owner's own use is never read in its
 place. `disconnect` fails with gog's words, and the account stays connected, when gog cannot forget the token.
