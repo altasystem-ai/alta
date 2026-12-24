@@ -4,8 +4,8 @@ Code: `core/agents/draft.ts` (the draft, `draftProblems`, the chart it makes, `c
 `core/agents/conversation.ts` (the words of the conversation), `core/sessions/goal.ts` (what every conversation with a
 purpose shares); on the server `server/agents/drafts.mjs`, the routes `server/routes/agents.mjs`,
 `server/lib/pick-folder.mjs`; the client `packages/ui-core/src/agents.ts`; the
-window `desktop/src/agents/`. Tests: `tests/agent-draft.test.ts`, `tests/setup-live/agent-create.spec.ts`. Proposal: RFC 0058
-(`rfcs/0058-an-agent-made-by-talking.md`).
+window `desktop/src/agents/`. Tests: `tests/agent-draft.test.ts`, `tests/setup-live/agent-create.spec.ts`. Proposal: RFC 0062
+(`rfcs/0062-an-agent-made-by-talking.md`).
 
 Status: **alpha**. This format can still change before its 1.0; a change follows the versioning rules of the project
 and is announced in the changelog.

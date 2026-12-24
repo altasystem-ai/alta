@@ -101,7 +101,7 @@ export class AltaConnectionList extends AltaElement {
         this.data("dir", d, term);
         this.text(term, this.t(`connection.dir.${d}` as StringKey));
         const note = this.node(`legend-note:${d}`, "dd", "legend-note");
-        this.text(note, this.t((d === "read" ? `connection.dirNote.read.${kind === "source" ? "source" : "channel"}` : `connection.dirNote.${d}`) as StringKey));
+        this.text(note, this.t(`connection.dirNote.${d}` as StringKey));
         return [term, note];
       });
       this.kids(legend, items);
@@ -181,10 +181,11 @@ export class AltaConnectionList extends AltaElement {
     }
 
     // Its state: the health and its reason in the standard's words; "Connected" for one connected with no health (a
-    // space's sites); "Not connected" for one that is not.
+    // space's sites); "Not connected" for one that is not; a bot that answers and
+    // waits for its pairing says so, whatever its health.
     const state = this.node(k("state"), "span", "state");
     let mark: HTMLElement | null = null;
-    if (r.health) {
+    if (r.health && !r.waits) {
       mark = this.custom(k("mark"), "alta-condition", "mark");
       this.attr(mark, "size", "dot");
       this.attr(mark, "state", HEALTH_MARK[r.health]);
@@ -192,11 +193,11 @@ export class AltaConnectionList extends AltaElement {
       this.attr(mark, "aria-hidden", "true");
     }
     const word = this.node(k("word"), "span", "state-word");
-    this.data("health", r.health ?? null, word);
+    this.data("health", r.waits ? null : r.health ?? null, word);
     const reason = r.reason ? systemReasonWords(r.reason as never, lang) : "";
     // The reason is said beside a health that asks for a hand; otherwise it is the word's title.
     const loud = r.health === "degraded" || r.health === "missing";
-    this.text(word, r.health ? [statusWord("health", r.health, lang), loud ? reason : ""].filter(Boolean).join(" · ") : this.t(r.status === "connected" ? "connection.signin.ok" : "connection.notConnected"));
+    this.text(word, r.waits ? this.t(`connection.waits.${r.waits}`) : r.health ? [statusWord("health", r.health, lang), loud ? reason : ""].filter(Boolean).join(" · ") : this.t(r.status === "connected" ? "connection.signin.ok" : "connection.notConnected"));
     this.attr(word, "title", reason && !loud ? reason : null);
     const todo = this.node(k("todo"), "span", "state-todo");
     this.text(todo, r.todo ? this.t("connection.todo", { title: textOf(r.todo.title, lang) }) : "");
@@ -238,7 +239,7 @@ export class AltaConnectionList extends AltaElement {
       this.data("do", r.action.do, b);
       // A connection's own page: "Manage" once it is in place, "Connect" until then.
       const manage = r.action.do === "open" || (r.action.do === "page" && r.action.there);
-      const label = this.t(r.action.do === "page" ? (manage ? "connection.action.open" : "connection.action.add") : (`connection.action.${r.action.do}` as StringKey));
+      const label = this.t(r.action.do === "page" ? (manage ? "connection.action.open" : r.waits ? "connection.action.step" : "connection.action.add") : (`connection.action.${r.action.do}` as StringKey));
       this.data("variant", manage ? "link" : r.action.do === "signin" || r.action.do === "page" ? "primary" : "quiet", b);
       this.text(b, label);
       this.attr(b, "aria-label", `${label}: ${textOf(r.title, lang)}`);

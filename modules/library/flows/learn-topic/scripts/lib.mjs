@@ -78,11 +78,12 @@ export function ownFolder(words) {
 }
 
 /**
- * The books of a folder, by their path inside it: epub, pdf and txt files, four folders deep, 2000 at most. Nothing
+ * The books of a folder, by their path inside it: `files` that can be read (epub, pdf, docx, txt) and `unread`, books in
+ * another format, to say so rather than pass over them. Four folders deep, 2000 at most. Nothing
  * hidden is listed and no link is followed, so what is read stays in the folder the owner named.
  */
 export function booksIn(dir) {
-  const files = [];
+  const files = [], unread = [];
   const walk = (at, deep) => {
     let entries = [];
     try { entries = readdirSync(join(dir, at), { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name)); } catch { return; }
@@ -90,12 +91,13 @@ export function booksIn(dir) {
       if (files.length === 2000) return;
       if (e.name.startsWith(".") || /[\u0000-\u001f\u007f]/.test(e.name)) continue;
       const rel = at ? `${at}/${e.name}` : e.name;
-      if (e.isFile() && /\.(epub|pdf|txt)$/i.test(e.name)) files.push(rel);
+      if (e.isFile() && /\.(epub|pdf|docx|txt)$/i.test(e.name)) files.push(rel);
+      else if (e.isFile() && /\.(mobi|azw3?|kfx|acsm|djvu?|doc|rtf|odt|fb2|cbz|cbr|lit|pages)$/i.test(e.name) && unread.length < 200) unread.push(rel);
       else if (e.isDirectory() && deep < 4 && !/\.(app|epub|photoslibrary)$/i.test(e.name)) walk(rel, deep + 1);
     }
   };
   walk("", 0);
-  return files;
+  return { files, unread };
 }
 
 /** The path of a book the owner has: a file of `folder`, or one of the library's inbox. Null when it is not there. */

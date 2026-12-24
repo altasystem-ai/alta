@@ -24,7 +24,7 @@ const { runCheck } = await import("../server/checks/index.mjs" as any);
 const account = await import("../server/checks/account.mjs" as any);
 const backupCheck = await import("../server/checks/backup.mjs" as any);
 const setupAlta = (await import("../server/exec/setup-alta.mjs" as any)).default;
-const { HELLO_NOTICE, view: viewOf } = await import("../server/exec/setup-alta.mjs" as any);
+const { view: viewOf } = await import("../server/exec/setup-alta.mjs" as any);
 const { mapNeed, NEEDS } = await import("../server/exec/alta.mjs" as any);
 const tablet = (await import("../server/exec/tablet-pair.mjs" as any)).default;
 const { cleanLine } = await import("../server/exec/proc.mjs" as any);
@@ -164,14 +164,12 @@ describe("the whole install, part by part, from a virgin machine", () => {
     expect(c.argv).not.toContain("nova");
   });
 
-  it("agents on Telegram with no group yet: the card says, before the button, to write hello in the group", async () => {
+  it("agents on Telegram with no group yet: nothing waits for one, nothing is asked, and no line of the plan would fail", async () => {
     const p = await engine.plan("setup.alta-apply", { part: "agents", channel: "telegram" });
-    expect(p.card.steps.some((s: any) => s.kind === "DIFF" && /^O7/.test(s.where))).toBe(true);
-    expect(p.card.notice).toEqual(HELLO_NOTICE);
-    expect(p.card.notice.en).toMatch(/write hello in the Telegram group/);
-    expect(p.card.notice.fr).toMatch(/écrire hello dans le groupe Telegram/);
-    // A group already given, or no channel: nothing to write.
-    expect((await engine.plan("setup.alta-apply", { part: "agents", channel: "none" })).card.notice).toBeUndefined();
+    const o7 = p.card.steps.find((s: any) => /^O7/.test(s.where));
+    expect(o7.kind).toBe("SKIP");
+    expect(JSON.stringify(p.card)).not.toMatch(/hello/i);
+    expect(p.card.secret).toBeUndefined();
   });
 
   it("agents with a Telegram group: the bot token is a password field of the card, then reaches the engine on stdin only", async () => {
@@ -282,7 +280,7 @@ describe("arguments the server refuses", () => {
     expect(await bad("setup.alta-apply", { part: "agents", telegram: "12345" })).toEqual(["telegram does not have the expected form"]);
     expect(await bad("setup.alta-apply", { part: "agents", display_name: "sk-abc123456789" })).toEqual([expect.stringMatching(/^display_name.*secret/)]);
     expect(await bad("setup.alta-apply", { part: "agents", token: "x" })).toEqual(["unknown argument token"]);
-    expect(await bad("workflow.install", { id: "x" })).toEqual(["id must be one of ipad, remarkable, briefing, external-drive-ingest, people-digest, google, rhythms, local-voice, local-transcription, flows-inngest, library"]);
+    expect(await bad("workflow.install", { id: "x" })).toEqual(["id must be one of ipad, remarkable, briefing, external-drive-ingest, people-digest, google, rhythms, local-voice, local-transcription, flows-inngest, library, email"]);
     expect(await bad("memory.import", { source: "obsidian", path: "/etc" })).toEqual(["path must start with ~/ or /Volumes/"]);
     expect(await bad("tablet.pair", { device: "remarkable", code: "abcdefgh" })).toEqual([expect.stringMatching(/^code.*secret/)]);
   });
@@ -343,7 +341,18 @@ describe("Google: connector.connect and the account check", () => {
     expect(p.card.title).toEqual({ en: "Allow Search Console and Analytics", fr: "Autoriser la Search Console et Analytics" });
     expect(p.card.command).toBe("alta-google connect --search-console --analytics --json");
     const { argsProblems } = await import("../server/exec/args.mjs");
-    expect(argsProblems("connector.connect", { id: "google", services: "sitemaps" })).toEqual(["services must be one of search-console, search-console-analytics"]);
+    expect(argsProblems("connector.connect", { id: "google", services: "sitemaps" })).toEqual(["services must be one of search-console, search-console-analytics, send"]);
+    const send = await engine.plan("connector.connect", { id: "google", services: "send" });
+    expect(send.card.title).toEqual({ en: "Allow sending mail", fr: "Autoriser l'envoi de mails" });
+    expect(send.card.command).toBe("alta-google connect --send --json");
+  });
+  it("services: sending mail is allowed apart: the check fails before it, passes after", async () => {
+    const sends = { type: "account", service: "google", scope: "gmail_send" };
+    expect(await check(sends)).toEqual({ status: "fail", detail: "Google is connected, without gmail_send" });
+    const { run } = await play("connector.connect", { id: "google", services: "send" });
+    expect(run.state).toBe("ok");
+    expect((await check(sends)).status).toBe("pass");
+    expect((await check({ type: "account", service: "google", scope: "gmail" })).status).toBe("pass");
   });
   it("the verdict, from the package's JSON", () => {
     expect(account.verdict({ service: "google" }, null).status).toBe("unverifiable");

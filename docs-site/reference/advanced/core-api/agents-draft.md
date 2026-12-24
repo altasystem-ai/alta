@@ -8,7 +8,7 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/agents/draft.ts"><code>core/agents/draft.ts</code></a> · <code>npm run docs:gen</code></p>
 
-An agent made by talking (docs/standards/alta-agent-draft-0.1.md, RFC 0058). The owner says what they want to an agent of the machine; that agent writes a DRAFT, one small document; Alta checks it, shows it in plain words, and turns it into an Agent Chart of the owner's own, which is then checked and installed like any chart. The agent never writes a chart, and never names an agent or a skill Alta did not list to it. Pure: the format, its rules, the chart it makes.
+An agent made by talking (docs/standards/alta-agent-draft-0.1.md, RFC 0062). The owner says what they want to an agent of the machine; that agent writes a DRAFT, one small document; Alta checks it, shows it in plain words, and turns it into an Agent Chart of the owner's own, which is then checked and installed like any chart. The agent never writes a chart, and never names an agent or a skill Alta did not list to it. Pure: the format, its rules, the chart it makes.
 
 **Standards that cite this file**: [alta.agent-draft/0.1: an agent made by talking](/reference/advanced/specs/alta-agent-draft-0.1)
 

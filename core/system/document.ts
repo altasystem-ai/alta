@@ -14,7 +14,6 @@ import { chartMainRole, chartRequires, chartRoles, chartScope, DEFAULT_SPACE, MA
 import { phonesProblems, type SystemPhone } from "../phones/phone";
 import { connectionsProblems, instanceRef, setupProblems, type SystemConnection, type SystemSetup } from "./connections";
 import { defaultsProblems, type SystemDefault } from "./defaults";
-import { channelsProblems, type SpaceChannel } from "../spaces/spaces";
 import { BLOCK_KEY, BLOCK_REASONS, BLOCK_STATES, type BlockReason, type BlockState } from "../knowledge/profile";
 
 export const SYSTEM_FORMAT = "alta.system/1";
@@ -193,8 +192,6 @@ export interface SystemSpace {
   knowledge?: SpaceKnowledge;
   /** Its channel groups as the spaces file names them (alta-spaces-0.1 §3): never a group's address. */
   talk?: Talk[];
-  /** How it uses each channel provider (RFC 0031 §3), as the spaces file says it. */
-  channels?: SpaceChannel[];
   /** Its projects (RFC 0029 §8): each one's axes the worst of its project instances' (`unknown` with none). */
   projects?: SystemProject[];
 }
@@ -268,7 +265,7 @@ export function releaseScope(chart: { kind?: unknown; space?: unknown } | null |
  * instance of it declares (the first, in the order of the releases), and `missing` each role an instance requires and
  * no other instance of the space holds.
  */
-type SpaceIn = { id: string; title: string; talk?: readonly Talk[]; channels?: readonly SpaceChannel[]; projects?: readonly { id: string; title: string }[] };
+type SpaceIn = { id: string; title: string; talk?: readonly Talk[]; projects?: readonly { id: string; title: string }[] };
 export function spaceRows(
   spaces: readonly SpaceIn[],
   releases: readonly (Pick<SystemRelease, "chart" | "space" | "sync" | "health"> & { project?: string })[],
@@ -277,7 +274,7 @@ export function spaceRows(
   const list: readonly SpaceIn[] = spaces.some(x => x.id === DEFAULT_SPACE) ? spaces : [...DEFAULT_SPACES, ...spaces];
   const ordered = [...list.filter(x => x.id === DEFAULT_SPACE), ...list.filter(x => x.id !== DEFAULT_SPACE)];
   const chartOf = (id: string) => charts.find(c => c.id === id);
-  return ordered.map(({ id, title, talk, channels, projects }) => {
+  return ordered.map(({ id, title, talk, projects }) => {
     const mine = releases.filter(r => r.space === id);
     const roles: Record<string, RoleHolder> = {};
     // The machine chart's main agent holds its role of `default` first (RFC 0032 §2).
@@ -293,7 +290,6 @@ export function spaceRows(
     const idle = mine.flatMap(r => chartRequires(chartOf(r.chart) ?? {}).filter(role => roles[role]?.agent === MAIN_AGENT && !roles[role].through).map(role => ({ chart: r.chart, role })));
     return { id, title, sync: worstSync(mine.map(r => r.sync)), health: worstHealth(mine.map(r => r.health)), roles, ...(missing.length ? { missing } : {}), ...(idle.length ? { idle } : {}),
       ...(talk?.length ? { talk: talk.map(g => ({ id: g.id, title: g.title, provider: g.provider, for: g.for })) } : {}),
-      ...(channels?.length ? { channels: channels.map(c => ({ provider: c.provider, uses: [...c.uses], ...(c.layout ? { layout: c.layout } : {}) })) } : {}),
       // Its projects (RFC 0029 §8): the id and title only, never the path; the axes the worst of their instances'.
       ...(projects?.length ? { projects: projects.map(p => { const of = mine.filter(r => r.project === p.id); return { id: p.id, title: p.title, sync: worstSync(of.map(r => r.sync)), health: worstHealth(of.map(r => r.health)) }; }) } : {}) };
   });
@@ -427,7 +423,7 @@ export const formatSystemProblem = (p: SystemProblem) => `${p.field || "document
 
 const KEYS = {
   document: ["format", "at", "target", "repair", "alert", "spaces", "releases", "outside", "todo", "connections", "setup", "defaults", "phones"],
-  space: ["id", "title", "sync", "health", "roles", "missing", "idle", "knowledge", "talk", "channels", "projects"],
+  space: ["id", "title", "sync", "health", "roles", "missing", "idle", "knowledge", "talk", "projects"],
   project: ["id", "title", "sync", "health"],
   talk: ["id", "title", "provider", "for"],
   knowledge: ["blocks", "documents", "search", "meaning", "full"],
@@ -449,7 +445,7 @@ const KEYS = {
 const REPAIR_ID = /^[a-z][a-z0-9-]{0,40}$/;
 /** A compared field: true or false, or one short word (`on`, `off`, a version). */
 const COMPARED = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/;
-const MESSAGE_MAX = 200;
+export const MESSAGE_MAX = 200;
 const OUTSIDE_ID_MAX = 128;
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
@@ -597,8 +593,6 @@ export function systemProblems(doc: unknown): SystemProblem[] {
           });
         }
       }
-      // How it uses each channel provider (RFC 0031 §3), as the spaces file says it.
-      if (x.channels !== undefined) for (const p of channelsProblems(x.channels, `${at}.channels`)) say("system.space", p.field, p.msg);
       // Its projects (RFC 0029 §8): id, title and axes, never a path.
       if (x.projects !== undefined) {
         if (!Array.isArray(x.projects) || !x.projects.length || x.projects.length > 32) say("system.project", `${at}.projects`, "a list of 1 to 32 projects { id, title, sync, health }, or left out");

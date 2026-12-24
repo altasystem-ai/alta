@@ -31,6 +31,8 @@ export default async ({ argv, env }) => {
     const state = join(env.ALTA_USER_HOME ?? "/nonexistent", ".openclaw"), { name, version } = JSON.parse(readFileSync(join(spec, "package.json"), "utf8"));
     cpSync(spec, join(state, "extensions", name), { recursive: true });
     mkdirSync(join(state, "alta"), { recursive: true });
+    // The real one writes the plugin in its config, which makes the file when there is none.
+    if (!existsSync(join(state, "openclaw.json"))) writeFileSync(join(state, "openclaw.json"), "{}");
     if (env.FAKE_OPENCLAW_GATEWAY !== "down") writeFileSync(join(state, "alta", "link.json"), JSON.stringify({ version, pid: process.ppid, at: new Date().toISOString() }) + "\n");
     return { stdout: `Installed plugin: ${name}\n` };
   }

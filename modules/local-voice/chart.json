@@ -1,16 +1,18 @@
 {
   "schema": "alta.chart/0.1",
   "id": "local-voice",
-  "version": "0.1.8",
+  "version": "0.1.10",
   "kind": "module",
-  "connects": { "kind": "machine" },
+  "connects": {
+    "kind": "machine"
+  },
   "title": {
     "en": "Local voice",
     "fr": "Voix locale"
   },
   "summary": {
-    "en": "The Daemon's own voice, made and spoken on this Mac (Qwen3-TTS, local): a preset, a described voice, or the owner's own.",
-    "fr": "La voix du Daemon, créée et parlée sur ce Mac (Qwen3-TTS, en local) : un modèle, une voix décrite, ou celle du propriétaire."
+    "en": "A voice made and spoken on this Mac (Qwen3-TTS): one of its own, one described in words, or the owner's.",
+    "fr": "Une voix créée et parlée sur ce Mac (Qwen3-TTS) : une des siennes, une voix décrite avec des mots, ou celle du propriétaire."
   },
   "why": {
     "en": "The agent answers aloud with a voice of its own, made and spoken on this Mac.",
@@ -111,7 +113,7 @@
       "packages": {
         "local-tts": {
           "version": ">=0.2.0",
-          "used_for": "long texts (the brief podcast) spoken with the saved voice, through the server this workflow runs"
+          "used_for": "long texts (the audio briefs) spoken with the saved voice, through the server this workflow runs"
         }
       },
       "requires": {
@@ -169,6 +171,10 @@
       "args": {
         "id": "local-voice"
       },
+      "downloads": [
+        "~/.local/share/alta/models/tts/Qwen3-TTS-12Hz-0.6B-Base-8bit/.revision",
+        "~/.local/share/alta/models/tts/Qwen3-TTS-12Hz-0.6B-CustomVoice-8bit/.revision"
+      ],
       "undo": "command",
       "proof": [
         {

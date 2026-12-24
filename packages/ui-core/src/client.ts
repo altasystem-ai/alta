@@ -3,13 +3,20 @@
 // global. The library adds no route: anything it shows is something the server already answers.
 //
 // Secrets: `agree()` and `sendInput()` take secret *fields* (handles), never strings. The value is taken from the
-// field and the field cleared in the same tick, put in the JSON body of that one request, and nowhere else. A secret
+// field and the field cleared in the same tick (`checkSecrets()`, asked before an agreement, leaves it typed), put in the JSON body of that one request, and nowhere else. A secret
 // is never sent to another origin, nor over plain HTTP off loopback (error `secret-origin`, nothing sent). Errors are
 // built from the status and the server's `error` word only, never from the request.
 import type { ReleaseRecord } from "../../../core/charts/catalog";
 import type { PlanCard, RunProgress, SigninLive } from "../../../core/runs/card";
-import { isSecretHandle, safeSecretTarget, takeSecret } from "./secret";
+import { copySecret, isSecretHandle, safeSecretTarget, takeSecret } from "./secret";
 import type { Text } from "./model";
+
+/** What is in the way of an action agreed to: the run going, and the title of its card when it has one. */
+export interface Holder { run?: string; executor?: string; title?: Text }
+/** The server's `error` word when a run going holds what another needs (docs/standards/runs-routes-checks.md "Locks"). */
+export const RUN_GOING = "a run is already going";
+/** How often an action agreed to asks for its turn again. */
+export const TURN_MS = 2000;
 
 export type Method = "GET" | "POST";
 /** One request and its answer, as the library needs it. A test gives its own. */
@@ -17,6 +24,18 @@ export type Transport = (path: string, init: { method: Method; body?: string; he
 
 /** A plan as POST /api/runs/plan answers it. */
 export interface Plan { planId: string; executor: string; card: PlanCard; secretIds?: string[]; saves?: Record<string, string> }
+
+/**
+ * What POST /api/runs/secrets/check says of one secret: accepted by its service, refused (`why`: `shape`, not the form
+ * of what is asked, `looks` naming what it is instead; `scope`, a right is missing), the service not reached, or not
+ * checked. An accepted one may say where it belongs (a Slack app, its workspace, its bot): never the value.
+ */
+export interface SecretChecked {
+  answer: "accepted" | "refused" | "unreachable" | "unchecked";
+  why?: string; looks?: string; app?: string; team?: { id: string; name: string }; bot?: string;
+  /** The persons to choose from, for a service that does not say who owns the app (Slack); `more`: not all of them. */
+  people?: { id: string; name: string }[]; more?: boolean;
+}
 
 export type RunState = "running" | "ok" | "failed" | "cancelled";
 /** A run as GET /api/runs/:id answers it (server/runs/engine.mjs). */
@@ -55,7 +74,9 @@ export class AltaError extends Error {
   readonly run?: string;
   /** The instances that still use what was asked to be removed (`reason: "InUse"`): `<space or machine>/<chart>[@<project>]`. */
   readonly usedBy?: string[];
-  constructor(status: number, code: string, problems?: string[], reason?: string, run?: string, usedBy?: string[]) {
+  /** What holds the place of an action refused with RUN_GOING. */
+  readonly holder?: Holder;
+  constructor(status: number, code: string, problems?: string[], reason?: string, run?: string, usedBy?: string[], holder?: Holder) {
     super(`${status ? status + " " : ""}${code}`);
     this.name = "AltaError";
     this.status = status; this.code = code;
@@ -63,6 +84,7 @@ export class AltaError extends Error {
     if (reason) this.reason = reason;
     if (run) this.run = run;
     if (usedBy) this.usedBy = usedBy;
+    if (holder) this.holder = holder;
   }
 }
 
@@ -84,7 +106,14 @@ export interface ClientOptions {
 export interface AltaClient {
   executors(): Promise<ExecutorRow[]>;
   plan(t: Target): Promise<Plan>;
-  agree(planId: string, o: { executor: string; way?: string; secretsFrom?: Record<string, object> }): Promise<RunView>;
+  /**
+   * Agrees to a plan. With `onBusy`, a run going in the way is not a refusal: it is told what goes on, then the same
+   * agreement is sent again until its turn comes, or until `signal` stops the wait (rejected, `stopped`). The secrets
+   * typed wait in memory in this one call, never in a state.
+   */
+  agree(planId: string, o: { executor: string; way?: string; secretsFrom?: Record<string, object>; onBusy?: (h: Holder) => void; signal?: AbortSignal }): Promise<RunView>;
+  /** Asks whether secrets still typed in their fields are good, before the agreement (read only; the fields keep them). */
+  checkSecrets(t: { executor: string; args?: Record<string, unknown> }, secretsFrom: Record<string, object>): Promise<Record<string, SecretChecked>>;
   direct(t: Target): Promise<RunView>;
   run(id: string): Promise<RunView>;
   sendInput(id: string, o: { codeFrom: object }): Promise<{ accepted?: boolean }>;
@@ -107,8 +136,11 @@ export interface AltaClient {
    * for a screen that says more than "not yet". Undefined when the step has no check the server read.
    */
   proofOf?(t: Target): Promise<{ status: "pass" | "fail" | "unverifiable"; fix?: { en: string; fr: string } } | undefined>;
-  /** The owner's consent to a chart (RFC 0003 §2): writes its release (capability install). */
-  chartConsent(id: string): Promise<ChartAnswered>;
+  /**
+   * The owner's consent to a chart (RFC 0003 §2): writes its release (capability install). `adding`: its questions are
+   * asked and the owner has not confirmed yet; the answers are kept, nothing is installed (alta-chart §14).
+   */
+  chartConsent(id: string, o?: { adding?: boolean }): Promise<ChartAnswered>;
   /**
    * The page that drives an install the owner agreed to goes away before its end: the server runs its steps left that
    * ask nothing (POST /api/charts/drive, capability install), so the install does not stop halfway.
@@ -124,6 +156,8 @@ export interface AltaClient {
   chartChangePlan(a: { id: string; need: string; provider: string }): Promise<ChartChangePlan>;
   /** The owner agrees to that plan (capability install): the new revision is written; `revision` is the plan's `from.revision`. */
   chartChange(a: { id: string; need: string; provider: string; revision: number }): Promise<ChartAnswered>;
+  /** Read only: the names of this machine a value's `ideas` propose (GET /api/charts/ideas). */
+  chartIdeas?(a: { id: string; value: string }): Promise<{ ideas: string[] }>;
   /** Read only: a chart's revisions (GET /api/charts/history), oldest first. */
   chartHistory?(id: string): Promise<{ chart: string; current: number | null; releases: ReleaseRecord[] }>;
   /** The owner asks to remove a chart (capability install): its remove quest (`quest`) undoes what it made, step by step. */
@@ -214,14 +248,18 @@ export function callerOver(transport: Transport, o: { token?: () => string } = {
   };
   return async function call<T>(method: Method, path: string, body?: unknown): Promise<T> {
     const r = await transport(path, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: headers() });
-    const j = (r.json ?? {}) as { error?: unknown; problems?: unknown; reason?: unknown; run?: unknown; usedBy?: unknown };
+    const j = (r.json ?? {}) as { error?: unknown; problems?: unknown; reason?: unknown; run?: unknown; usedBy?: unknown; executor?: unknown; title?: unknown };
     if (r.status < 200 || r.status >= 300) {
       const code = typeof j.error === "string" ? j.error.slice(0, 120) : "error";
       const problems = Array.isArray(j.problems) ? j.problems.filter((p): p is string => typeof p === "string").slice(0, 20) : undefined;
       const reason = typeof j.reason === "string" && /^[A-Za-z]{1,40}$/.test(j.reason) ? j.reason : undefined;
       const run = typeof j.run === "string" && /^[\w-]{1,64}$/.test(j.run) ? j.run : undefined;
       const usedBy = Array.isArray(j.usedBy) ? j.usedBy.filter((x): x is string => typeof x === "string").slice(0, 50) : undefined;
-      throw new AltaError(r.status, code, problems, reason, run, usedBy);
+      const holder: Holder | undefined = code !== RUN_GOING ? undefined : {
+        ...(run ? { run } : {}), ...(typeof j.executor === "string" ? { executor: j.executor.slice(0, 64) } : {}),
+        ...(typeof j.title === "string" || (j.title && typeof j.title === "object") ? { title: j.title as Text } : {}),
+      };
+      throw new AltaError(r.status, code, problems, reason, run, usedBy, holder);
     }
     return r.json as T;
   };
@@ -231,8 +269,9 @@ export function callerOver(transport: Transport, o: { token?: () => string } = {
 export interface SigninTried { signedIn: boolean; account?: string; answers?: boolean; why?: string }
 
 /** The client over any transport (the fake client uses it too, so both build the same requests). */
-export function clientOver(transport: Transport, o: { token?: () => string; page?: () => string | undefined; base?: string } = {}): AltaClient {
+export function clientOver(transport: Transport, o: { token?: () => string; page?: () => string | undefined; base?: string; pause?: () => Promise<unknown> } = {}): AltaClient {
   const call = callerOver(transport, o);
+  const pause = o.pause ?? (() => new Promise(ok => setTimeout(ok, TURN_MS)));
   /** Refuses before anything is taken from a field: another origin, or an unsafe transport. */
   function guard(path: string) {
     if (!safeSecretTarget((o.base ?? "") + path, o.page?.())) throw new AltaError(0, "secret-origin");
@@ -255,7 +294,27 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
       }
       const body = { planId, agree: true, executor: a.executor, ...(secrets ? { secrets } : {}), ...(a.way ? { way: a.way } : {}) };
       secrets = undefined;
-      return call<RunView>("POST", "/api/runs/run", body);
+      for (;;) {
+        try {
+          const run = await call<RunView>("POST", "/api/runs/run", body);
+          // Its turn came as the wait was being stopped: nobody asks for it any more.
+          if (a.signal?.aborted) { await call("POST", "/api/runs/cancel", { id: run.id }).catch(() => {}); throw new AltaError(0, "stopped"); }
+          return run;
+        } catch (e) {
+          if (a.signal?.aborted) throw new AltaError(0, "stopped");
+          if (!a.onBusy || !(e instanceof AltaError) || e.code !== RUN_GOING) throw e;
+          a.onBusy(e.holder ?? {});
+          await pause();
+          if (a.signal?.aborted) throw new AltaError(0, "stopped");
+        }
+      }
+    },
+    async checkSecrets(t, from) {
+      guard("/api/runs/secrets/check");
+      const secrets: Record<string, string> = {};
+      for (const [name, h] of Object.entries(from)) { const v = isSecretHandle(h) ? copySecret(h) : undefined; if (v !== undefined) secrets[name] = v; }
+      if (!Object.keys(secrets).length) throw new AltaError(0, "secret-missing");
+      return (await call<{ answers: Record<string, SecretChecked> }>("POST", "/api/runs/secrets/check", { executor: t.executor, args: t.args ?? {}, secrets })).answers;
     },
     direct: t => call<RunView>("POST", "/api/runs/direct", t),
     run: id => call<RunView>("GET", `/api/runs/${enc(id)}`),
@@ -276,11 +335,12 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
     save: () => call("GET", "/api/save"),
     storeSave: save => call("POST", "/api/save", save),
     world: () => call("GET", "/api/world"),
-    chartConsent: id => call<ChartAnswered>("POST", "/api/charts/consent", { id }),
+    chartConsent: (id, o) => call<ChartAnswered>("POST", "/api/charts/consent", { id, ...(o?.adding ? { adding: true } : {}) }),
     chartDrive: id => call("POST", "/api/charts/drive", { id }),
     chartAnswer: a => call<ChartAnswered>("POST", "/api/charts/answer", a),
     chartChangePlan: a => call<ChartChangePlan>("POST", "/api/charts/change/plan", a),
     chartChange: a => call<ChartAnswered>("POST", "/api/charts/change", a),
+    chartIdeas: a => call("GET", `/api/charts/ideas?id=${enc(a.id)}&value=${enc(a.value)}`),
     chartHistory: id => call("GET", `/api/charts/history?id=${enc(id)}`),
     chartRemove: id => call("POST", "/api/charts/remove", { id }),
     chartForget: id => call("POST", "/api/charts/forget", { id }),

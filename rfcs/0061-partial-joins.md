@@ -1,4 +1,4 @@
-# RFC 0052: A join goes on without the items that failed
+# RFC 0061: A join goes on without the items that failed
 
 | | |
 |---|---|

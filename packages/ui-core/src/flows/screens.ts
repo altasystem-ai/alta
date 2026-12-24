@@ -6,7 +6,7 @@
 //   answersOf(guide, view, picks)       each question's answer now: picked here, else the one the machine keeps
 //   rowsOf(guide, view, answers, on)    the lines of the install, for these answers, with their state
 //   nextOf(guide, view, rows, answers)  the step the install does next, or null when nothing is left
-//   readyOf(guide, view)               whether the agent answers already (`screens.ready`), the rest still to install
+//   readyOf(guide, view, rows, answers) whether only lines in the background are left (`background`): the app can be opened
 //   weightOf(guide, view, rows, answers) the megabytes and the minutes still to go (estimates)
 //   cardOf(guide, view, answers, until) what is being made, as far as the questions already passed say it
 import type { GuideScreens, InstallRow, QuestionScreen, ScreenAsk } from "../../../../core/onboarding/onboarding";
@@ -30,16 +30,34 @@ export const fieldOf = (s: JourneyStep): FieldSpec | undefined => (choicesOf(s).
 export interface Asked { ask: ScreenAsk; step: JourneyStep; /** Drawn: a real choice, or a text. Else its one answer is given by itself. */ shown: boolean; only?: string }
 export interface AskedScreen { screen: QuestionScreen; asks: Asked[] }
 
+/** Is this question asked with these answers: no `when`, or the answer it waits for, itself asked (RFC 0058)? */
+const askedNow = (g: GuideScreens, q: QuestionScreen, answers: Readonly<Record<string, string>>): boolean => broughtBy(g, q.when, answers);
+/** The same for one question of a screen, its own `when` counted (RFC 0059): the hour of a brief turned off is not asked. */
+const askNow = (g: GuideScreens, ref: string, answers: Readonly<Record<string, string>>): boolean => {
+  const q = questionOf(g, ref), a = q?.asks.find(x => x.step === ref);
+  return !q || !a || (askedNow(g, q, answers) && broughtBy(g, a.when, answers));
+};
+/** The question a step is asked on, or undefined. */
+const questionOf = (g: GuideScreens, ref: string) => g.questions.find(x => x.asks.some(a => a.step === ref));
+/**
+ * Do these answers bring what `when` says: a question, a line of the install, a beat, a use? The answer of a question
+ * another answer leaves out does not count, whatever was picked there before.
+ */
+export const broughtBy = (g: GuideScreens, when: { step: string; is: string[] } | undefined, answers: Readonly<Record<string, string>>): boolean => {
+  if (!when) return true;
+  return when.is.includes(answers[when.step] ?? "") && askNow(g, when.step, answers);
+};
+
 /** Is this step in a beat another answer than the one given brings (`screens.beats`)? */
-const leftOut = (g: GuideScreens, beat: string, answers: Readonly<Record<string, string>>): boolean =>
-  (g.beats ?? []).some(b => b.id === beat && !b.when.is.includes(answers[b.when.step] ?? ""));
+export const leftOut = (g: GuideScreens, beat: string, answers: Readonly<Record<string, string>>): boolean =>
+  (g.beats ?? []).some(b => b.id === beat && !broughtBy(g, b.when, answers));
 const beatOf = (ref: string) => ref.slice(0, ref.indexOf("/"));
 
 /** The screens with their questions on this machine, for these answers: one whose questions have each a single answer is not shown. */
 export function questionsOf(g: GuideScreens, v: JourneyView, host?: Host, answers: Readonly<Record<string, string>> = {}): AskedScreen[] {
-  return g.questions.filter(q => !q.asks.every(a => leftOut(g, beatOf(a.step), answers))).map(screen => ({
+  return g.questions.filter(q => askedNow(g, q, answers) && !q.asks.every(a => leftOut(g, beatOf(a.step), answers))).map(screen => ({
     screen,
-    asks: screen.asks.flatMap((ask): Asked[] => {
+    asks: screen.asks.filter(a => broughtBy(g, a.when, answers)).flatMap((ask): Asked[] => {
       const step = find(v, ask.step);
       if (!step || step.state === "skipped") return [];
       const rows = choiceRows(choicesOf(step), host, undefined);
@@ -83,7 +101,7 @@ export interface RowView {
 export function rowsOf(g: GuideScreens, v: JourneyView, answers: Readonly<Record<string, string>>, on: Readonly<Record<string, boolean>> = {}): RowView[] {
   const out: RowView[] = [];
   for (const row of g.install) {
-    if (row.when && !row.when.is.includes(answers[row.when.step] ?? "")) continue;
+    if (!broughtBy(g, row.when, answers)) continue;
     if (row.steps.every(r => leftOut(g, beatOf(r), answers))) continue;
     // The sign-in of an answer just given is not served yet: the line is shown from the guide alone.
     const steps = row.steps.map(r => find(v, r)).filter((s): s is JourneyStep => !!s && s.state !== "skipped");
@@ -103,6 +121,7 @@ export function nextOf(g: GuideScreens, v: JourneyView, rows: readonly RowView[]
   for (const s of v.steps) {
     if (s.state === "done" || s.state === "skipped" || leftOut(g, s.beat, answers)) continue;
     const ref = refOfStep(s);
+    if (!askNow(g, ref, answers)) continue;
     // A sign-in the guide lists nowhere comes from an answer changed since (Telegram picked once the agent is ready): it
     // is played where it was asked, and an install that ended stays ended.
     if (named.has(ref) ? !wanted.has(ref) : s.optional || /\/signin-/.test(ref)) continue;
@@ -111,8 +130,11 @@ export function nextOf(g: GuideScreens, v: JourneyView, rows: readonly RowView[]
   return null;
 }
 
-/** The agent answers (`screens.ready`, RFC 0051): that step is done. False when the guide names none. */
-export const readyOf = (g: GuideScreens, v: JourneyView): boolean => !!g.ready && find(v, g.ready)?.state === "done";
+/** Only lines in the background are left (`background`, RFC 0051): the app can be opened. False when nothing is left. */
+export function readyOf(g: GuideScreens, v: JourneyView, rows: readonly RowView[], answers: Readonly<Record<string, string>> = {}): boolean {
+  const next = nextOf(g, v, rows, answers);
+  return !!next && rows.some(r => r.on && r.row.background && r.row.steps.includes(refOfStep(next)));
+}
 
 /** The answer the guide gives by itself to a question it does not ask (`screens.answers`, a single choice), or undefined. */
 export function givenAnswer(g: GuideScreens, step: JourneyStep, answers: Readonly<Record<string, string>>, host?: Host): string | undefined {
@@ -127,13 +149,19 @@ export function givenAnswer(g: GuideScreens, step: JourneyStep, answers: Readonl
   return can.length === 1 ? can[0].choice.id : undefined;
 }
 
+/** A line's estimates on this machine: what it has already (`saves`, `host.holds`) is neither downloaded nor waited for. */
+export function planOf(row: InstallRow, holds: readonly string[] = []): { mb: number; minutes: number } {
+  const mb = row.size ?? 0, saved = Math.min(mb, (row.saves ?? []).filter(x => holds.includes(x.has)).reduce((n, x) => n + x.size, 0));
+  return { mb: mb - saved, minutes: Math.max(0.5, (row.minutes ?? 1) - saved / PLANNED_SPEED) };
+}
 /** What is left to download and to wait, from the lines on and not done (the guide's estimates). */
-export function weightOf(rows: readonly RowView[]): { mb: number; minutes: number; total: number } {
+export function weightOf(rows: readonly RowView[], holds: readonly string[] = []): { mb: number; minutes: number; total: number } {
   let mb = 0, minutes = 0, total = 0;
   for (const r of rows) if (r.on) {
-    total += r.row.minutes ?? 1;
+    const plan = planOf(r.row, holds);
+    total += plan.minutes;
     if (r.state === "done") continue;
-    mb += r.row.size ?? 0; minutes += r.row.minutes ?? 1;
+    mb += plan.mb; minutes += plan.minutes;
   }
   return { mb, minutes, total };
 }
@@ -157,8 +185,8 @@ export interface TimedNow { at: number; /** It waits for the person: that time s
 
 /** The network a guide's estimates suppose, in MB a minute: the rest of a line's minutes is its own work. */
 const PLANNED_SPEED = 600;
-/** What the estimates weigh at first against what is seen, in MB; how fast the figure shown follows a new one, in minutes. */
-const TRUST_MB = 300, FOLLOW = 2;
+/** What the estimates weigh at first against what is seen, in MB; how fast the figure shown follows a new one, in minutes (sooner when less is left: a line was there already). */
+const TRUST_MB = 300, FOLLOW = 2, FOLLOW_DOWN = 0.5;
 
 /**
  * The clock of an install: given its lines each time the page draws, the minutes left. The network's speed is learned from
@@ -194,7 +222,7 @@ export function installClock(): (rows: readonly TimedRow[], now: TimedNow) => nu
       if (!r.now || measured === undefined) return n + all;
       return n + Math.max(0, all - whole(r) * r.now * (1 - part)) + measured;
     }, 0);
-    shown = shown === undefined ? left : left + (Math.max(0, shown - dt) - left) * Math.exp(-dt / FOLLOW);
+    shown = shown === undefined ? left : left + (Math.max(0, shown - dt) - left) * Math.exp(-dt / (left < shown ? FOLLOW_DOWN : FOLLOW));
     return Math.max(1, Math.round(shown));
   };
 }

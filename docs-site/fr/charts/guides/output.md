@@ -70,7 +70,7 @@ Elle affiche le fichier de chaque rendu, ou chaque chose à corriger.
 
 ## Ce que le propriétaire peut changer
 
-Tout ce qui n'est pas interdit, en [parlant avec un agent](/fr/charts/guides/personalise) : les rubriques et leur ordre, leurs titres, leur longueur, la langue, le nombre de pages dans la limite fixée, et le choix entre une page, un message ou un texte à dire.
+Tout ce qui n'est pas interdit, en [parlant avec un agent](/fr/charts/guides/personalise) : les rubriques et leur ordre, leurs titres, leur longueur, le nom de l'édition, la langue, le nombre de pages dans la limite fixée, et le choix entre une page, un message ou un texte à dire.
 
 Il peut aussi demander quelque chose d'imprévu, le prix d'une monnaie en haut de la page par exemple. Son agent ajoute une rubrique à lui, ou écrit un petit programme qui en donne les données. Alta lance ce programme une fois avant de le garder. S'il échoue un jour, la sélection arrive sans cette rubrique et l'agent est chargé de le réparer. `custom` limite ces rubriques, et `"custom": { "max": 0 }` les interdit.
 

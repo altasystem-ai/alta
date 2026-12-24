@@ -62,7 +62,7 @@ carries the reading's `readAt`. One failed run never leaves a part `Failed` once
 While an install goes on, the release record's conditions ([alta-chart-0.1](alta-chart-0.1.md) §14, one per part,
 `part-<id>`, written by the run engine as the part's step runs) give health by the table of section 2: a part that is not
 `Ready` is listed as a `part/<id>` proof (its sync `unknown`, or `out-of-sync` with `PartDrift` when its condition is
-`Drifted`) and gives its health and reason to what it creates (the agent of `agent.create`, the main agent of
+`Drifted`) and gives its health, its reason and, when its run failed, why (`message`, the condition's `detail`) to what it creates (the agent of `agent.create`, the main agent of
 `agent.render-main`, the automation of `automation.enable`, the skill of `skill.install`, the connection of its
 `runtime.bind` part, an alive proof that names the part). A part whose install is done and that
 has a `proof` list is listed as a `part/<id>` proof with its `check` as last read (by the guard, or its `Ready`
@@ -134,7 +134,9 @@ State { type: "sync" | "health", status, reason?: Reason, message?: string, sinc
 `reason` is one word of the closed list below; `message` is one short plain line with no secret, account or model
 name; `since` is when `status` last changed, not when it was last read. The `message` is a technical detail, in English, for
 the journal and for debugging: it is not text for a person. A view shows the reason's words (`condition.reason.<Reason>`
-in `conditions.json`, `system.reason.<Reason>` in `system.json`) and the date (`since`), never the `message`.
+in `conditions.json`, `system.reason.<Reason>` in `system.json`) and the date (`since`), never the `message`,
+but for a run that failed (`ApplyFailed`, `JobFailed`): the reason's words alone do not say what to do, so a view also
+shows its `message`, what the program said when it stopped, apart and as such.
 
 | Axis | Question | Status (closed) | Meaning |
 |---|---|---|---|
@@ -263,7 +265,7 @@ A release whose `sync` or `health` is not its roll-up is refused (`system.status
 ```
 spaces: [ { id, title, sync, health, roles: { <role>: { chart, agent, through? } }, missing?: [ { chart, role } ],
             idle?: [ { chart, role } ], knowledge?,
-            talk?: [ { id, title, provider, for } ], channels?: [ { provider, uses, layout? } ],
+            talk?: [ { id, title, provider, for } ],
             projects?: [ { id, title, sync, health } ] } ]
 ```
 
@@ -277,7 +279,6 @@ spaces: [ { id, title, sync, health, roles: { <role>: { chart, agent, through? }
 | `idle` | no | a role an instance of the space requires that the main agent holds with no `through`: the main agent leads by role, but no release gives it the work of that role (a thread to it is refused, `LeadIdle`); a page says so and offers the release that would give it; absent when none |
 | `knowledge` | no | what the space knows ([alta-knowledge-0.1](alta-knowledge-0.1.md) §9): the states of its blocks and counts of its documents, never a text; absent when no chart of the space declares knowledge and the space keeps no block or document |
 | `talk` | no | its channel groups, as the spaces file names them ([alta-spaces-0.1](alta-spaces-0.1.md) §3): 1 to 4, each `{ id, title, provider, for }` (`for`: `lead`, `members` or `all`), never a group's address; absent when the space has none. A page offers them where a channel need of an instance of the space goes to a group |
-| `channels` | no | what the space uses each channel provider for, as the spaces file keeps it ([alta-spaces-0.1](alta-spaces-0.1.md) §3): 1 to 8, each `{ provider, uses, layout? }` (`uses`: `talk`, `read` or both; `layout`: `per-person` or `per-agent`, for a provider that has layouts); absent when the space says none (`system.space`) |
 | `projects` | no | its projects ([alta-spaces-0.1](alta-spaces-0.1.md) §9), in the spaces file's order: 1 to 32, each `{ id, title, sync, health }`, the axes the worst of its project instances' (`unknown` with none); **never a path**; absent when the space has none. A project's instances count in its space's axes too |
 
 A release, a todo or an object of a space that is not listed, a holder or a missing role whose chart is no release
@@ -323,6 +324,7 @@ connections: [ {
   title: Text
   directions: { can: Direction[], uses: Direction[] }      uses within can
   status: "connected" | "available" | "soon"
+  waits?: "pairing"                                        a channel not in use yet: what a person still does
   health?: <health>, reason?: <reason>                     connected only
   from?: "owner" | "setup" | <chart id>                    connected only, required there
   usedBy: [ "<space or machine>/<chart>[@<project>]" ]     the instances that use it; empty unless connected
@@ -347,9 +349,10 @@ Account {
 | `kind` | yes | `channel`, `source`, `account` or `machine`: a provider's from its row (`providerConnection`: a channel provider is a `channel`, one that runs on the machine (`local`) a `machine`, any other an `account`), a chart's from its `connects` (or from the provider of the table it puts on the machine), a space's sites `source` |
 | `provider`, `chart` | one of them, as the id says | the provider or the chart the id names; neither for a space's sites |
 | `title` | yes | the provider's name, the chart's title, or the fixed words "Sites of the agents' browser" / « Sites du navigateur des agents » |
-| `directions` | yes | `can`: what it can be used for (`read`, `talk` for a channel; `read`, `send` for a source; none for an account or a part of the machine), a provider's exactly its row's; `uses`: what it is used for, within `can`, empty unless connected |
+| `directions` | yes | `can`: what it can be used for (`read`, `send` for a source; none for a channel, an account or a part of the machine); `uses`: what it is used for, within `can`, empty unless connected |
 | `status` | yes | `connected`, `available` (it can be set up on this machine) or `soon` (an announced connector chart only) |
 | `health`, `reason` | no | connected only: the worst of the objects bound to it, or the release's for a chart; a reason only with a health that is not `healthy` |
+| `waits` | no | a channel only, never with the health `healthy`: its bot answers, and a person still has something to do. `pairing`: nobody is paired on it yet. A page says that, never that the channel is not connected |
 | `from` | connected: yes | who set it up: `setup` (the system chart), `owner`, or the id of the chart that brought it; absent on a row that is not connected |
 | `usedBy` | yes | the instances that use it, each once, each a release of the document; empty unless connected |
 | `space` | no | the space of a connector installed in a space, or of a space's sites; a space of the document |
@@ -357,14 +360,16 @@ Account {
 
 How the server builds them:
 
-- **A provider bound by a release**, or that a space says it uses (`channels`): `connected`. `usedBy`: the instances
-  bound to it. `from`: `setup` when the system chart binds it, else `owner` when a space's `bindings` or `channels`
-  names it, else the first chart, by id, bound to it. A channel's `uses` are those its spaces say, `talk` when none says.
+- **A provider bound by a release**: `connected`. `usedBy`: the instances
+  bound to it. `from`: `setup` when the system chart binds it, else `owner` when a space's `bindings`
+  name it, else the first chart, by id, bound to it.
 - **An account bound by none whose sign-in is in place** (its proof as last read, `accountSignedIn`): `connected`,
   `from: "owner"`, used by none: it was signed in from System.
 - **A channel bound by none whose account the machine holds** (the proof of the sign-in that connects it, read once
-  for the machine, `channelHeld`): `connected`, `from: "owner"`, used by none, `uses` empty: it is there, no agent
+  for the machine, `channelHeld`): `connected`, `from: "owner"`, used by none: it is there, no agent
   talks on it yet.
+- **A channel whose bot answers with nobody paired on it** (the sign-in that connects it passes and its pairing fails,
+  as last read, `channelToPair`): `waits: "pairing"`, bound or not. A pairing that could not be read says nothing.
 - **A provider bound by none**: `available` only when this machine can carry it (`hostCarries`); an opt-in provider is
   never offered here; a part of the machine is not listed (a chart that needs it puts it there); an account whose
   sign-in another row already shows (the OpenAI key serves embeddings, a voice and a transcription) is not listed again.
@@ -438,15 +443,16 @@ a closed list is `system.status`, an unknown key `system.key`.
 ## 3c. Setup
 
 ```
-setup: { done: boolean, at?: ISO date, steps: number, left: number }
+setup: { done: boolean, at?: ISO date, steps: number, left: number, behind?: true }
 ```
 
 | Field | Rule |
 |---|---|
 | `steps` | the parts of the system chart's install: its own `parts` whose `when` holds against its release's values (before it is installed, against the defaults of the catalog's system chart) |
 | `left` | those whose condition in the release record ([alta-chart-0.1](alta-chart-0.1.md) §14, `part-<id>`) is not `Ready`; all of them with no release; never more than `steps` |
-| `done` | true once every part was `Ready` at once, and true from then on, whatever drifts later |
+| `done` | true once every part was `Ready` at once and the setup screen waits for no other line of its install (the automations, the voice; [alta-onboarding-0.3](alta-onboarding-0.3.md), `background`), and true from then on, whatever drifts later |
 | `at` | when it was first done; required when `done`, absent otherwise |
+| `behind` | true while an install line nothing waits for still goes on ([alta-onboarding-0.3](alta-onboarding-0.3.md), `background`): the menu says how far it is |
 
 The server keeps the moment in its own state, `~/.local/state/alta/setup.json` (`{ doneAt }`, mode 600), written once,
 the first time it writes a document whose setup is done, and never rewritten (`setupState`, `readSetupDone`). A menu

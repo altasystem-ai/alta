@@ -31,7 +31,7 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 | [`setup.alta-os`](#setup-alta-os) | Runs the Alta OS installer, in a Terminal window the owner watches. | carte de plan | macos, linux | non |
 | [`setup.machine`](#setup-machine) | Prepares the whole machine, in a Terminal window the owner watches. | carte de plan | macos | non |
 | [`setup.fresh-start`](#setup-fresh-start) | Sets a previous Alta OS install and its runtime aside before a clean install: stops its services, backs up and renames its database, moves its folders to `~/Alta Backups/<time>/`. Deletes nothing; undone by `alta-fresh-start restore`. | carte de plan | macos | non |
-| [`runtime.bind`](#runtime-bind) | Binds a provider into the runtime: today a mind (`{ kind: "mind", provider: "claude" \| "codex" \| "gemini" \| "antigravity" \| "local", primary? }`), which the runtime can then think with (Claude: the runtime's own login, run by the server, nothing to type; ChatGPT: its own login in a Terminal window, also the fallback; Gemini: the runtime reads the key its sign-in kept; Antigravity: the runtime runs the Antigravity CLI its sign-in connected; local: a model on this machine, downloaded first when it is missing). `primary: true` makes it the runtime's default model: only the bind a system chart generates passes it; another chart's agents are each given their own model. A chart generates it for each mind need, proven by `model { mind: "need:<id>" }` (with `primary` on a system chart): a new provider makes it a step to do again. A channel (`{ kind: "channel", provider: "telegram" \| "slack" \| "discord", primary: true }`, RFC 0041): the runtime sends the messages no conversation asked for (automations, alerts) to the person paired on that channel, whose address Alta kept at the pairing; a system chart generates it for its channel need, after the pairing, proven by `channel { id: "need:<id>", state: "default" }`; with nobody paired yet it is refused with the step to do first. | carte de plan | macos, linux | oui |
+| [`runtime.bind`](#runtime-bind) | Binds a provider into the runtime: today a mind (`{ kind: "mind", provider: "claude" \| "codex" \| "gemini" \| "antigravity" \| "local", primary? }`), which the runtime can then think with (Claude: the runtime's own login, run by the server, nothing to type; ChatGPT: its own login in a Terminal window, also the fallback; Gemini: the runtime reads the key its sign-in kept; Antigravity: the runtime runs the Antigravity CLI its sign-in connected; local: a model on this machine, downloaded first when it is missing). `primary: true` makes it the runtime's default model: only the bind a system chart generates passes it; another chart's agents are each given their own model. A chart generates it for each mind need, proven by `model { mind: "need:<id>" }` (with `primary` on a system chart): a new provider makes it a step to do again. A channel (`{ kind: "channel", provider: "telegram" \| "whatsapp" \| "slack" \| "discord", primary: true }`, RFC 0041): the runtime sends the messages no conversation asked for (automations, alerts) to the person paired on that channel, whose address Alta kept at the pairing (WhatsApp: to the linked number's chat with itself); a system chart generates it for its channel need, after the pairing, proven by `channel { id: "need:<id>", state: "default" }`; with nobody paired yet it is refused with the step to do first. | carte de plan | macos, linux | oui |
 | [`setup.other-signin`](#setup-other-signin) | Gives the runtime an API key for another provider: typed in the card (sent on standard input) or in a Terminal window. | carte de plan | macos, linux | oui |
 | [`agent.render-main`](#agent-render-main) | Gives the main agent its name, through the runtime; the old name comes back on undo. | carte de plan | macos, linux | oui |
 | [`setup.alta-plan`](#setup-alta-plan) | Reads what an install part would do (`alta-step <part> plan`); changes nothing. | carte de plan | macos, linux | oui |
@@ -46,9 +46,12 @@ Ce qu'une étape peut faire sur la machine du propriétaire : `run.do` nomme l'u
 | [`account.remove`](#account-remove) | Signs one account of a mind out of the runtime and forgets it; the other accounts stay. | carte de plan | macos, linux | oui |
 | [`mac.open-pane`](#mac-open-pane) | Opens a pane of System Settings (microphone, accessibility…). Changes nothing: no card. | aucune (un clic) | macos | non |
 | [`app.open`](#app-open) | Opens an app (the runtime's, Alta). Changes nothing: no card. | aucune (un clic) | macos | non |
-| [`channel.connect`](#channel-connect) | Connects a chat channel (Telegram, WhatsApp, Slack, Discord) through the bound runtime: the bot token typed in the card (Slack: its bot token and its app-level token), or the channel's own login (WhatsApp: a QR code). | carte de plan | macos, linux | oui |
+| [`channel.connect`](#channel-connect) | Connects a chat channel (Telegram, WhatsApp, Slack, Discord) through the bound runtime: the bot token typed in the card (Slack: its bot token, its app-level token and the person who talks with the agents), or the channel's own login (WhatsApp: a QR code). | carte de plan | macos, linux | oui |
 | [`channel.pair-approve`](#channel-pair-approve) | Approves the pairing code a chat channel sent, through the runtime. | carte de plan | macos, linux | oui |
-| [`channel.group`](#channel-group) | Routes a space's chat group to one agent, on the bot already connected: the whole group, one forum topic, or a topic the bot makes for the agent (`topic: "new"`, named `name`). The owner creates the group, adds the bot and sends /start in it (a bot cannot create one); the run finds the group from that /start, no id to copy, and lets its sender write there. Undone by putting the routes and senders before back. | carte de plan | macos, linux | oui |
+| [`channel.group`](#channel-group) | Routes a space's chat group to one agent, on the bot already connected: the whole group, one forum topic, or a topic the bot makes for the agent (`topic: "new"`, named `name`). The owner creates the group and adds the bot (a bot cannot create one); the run waits for it, no id to copy, and lets the person paired on the bot write there. Undone by putting the routes and senders before back. | carte de plan | macos, linux | oui |
+| [`channel.topics`](#channel-topics) | Gives each agent its own topic in the owner's group, on the bot already connected: a message in an agent's topic goes to that agent, General to the main agent. The card's `todo` says what the owner does in the service first (create the group, add the bot, turn Topics on, let it manage them), each seen done by itself. On WhatsApp the place is a group of a community, which the runtime makes itself; `agents` names the agents that get one (all of them when absent). Run again, it makes the topics missing. Undone by putting the group's routes before back; the topics stay. | carte de plan | macos, linux | oui |
+| [`channel.rooms`](#channel-rooms) | Makes a private channel for each agent on the owner's own Discord server or in the owner's Slack workspace, by the bot already connected: open to the person known there alone, each agent answering in its own. On Discord, the card gives the page where the bot is added to a server until it is on one. A second run makes only what is missing. Undone by putting the routes back; the channels made stay. | carte de plan | macos, linux | oui |
+| [`channel.read`](#channel-read) | Gives the main agent access to the owner's own messages on a channel, kept on this machine as they arrive (`state: on`), or takes it back and deletes what was kept (`state: off`). It only reads: nobody gets an answer. `except` leaves discussions aside, by the marks the plan gives them. On before the phone is linked, the recent past comes too. | carte de plan | macos, linux | oui |
 | [`alert.connect`](#alert-connect) | Sets the owner's alert channel (`~/.config/alta/alert.json`, mode 600) from the provider a need is bound to (`provider`, any provider id, such as `need:alert`): the guard then tells the owner there by itself, even when the runtime is down. For Telegram: the owner's group the install recorded, and a reference to where Alta keeps the bot token, never the token. A provider with no alert form: the card says so and the step is Unsupported, not a failure. Undone by putting the file before back. | carte de plan | macos, linux | oui |
 | [`transcription.connect`](#transcription-connect) | Lets the runtime transcribe voice notes on this machine, with whisper-cli and the voice model the module `local-transcription` installs. Keeps an audio model or a Talk voice already set; undone by putting the settings before back. | carte de plan | macos, linux | non |
 | [`browser.signin`](#browser-signin) | Opens a window of the agent's own browser on a site of a browser need: the owner signs in there and quits the window; the password goes to the site only. The session the browser keeps is read afterwards (RFC 0038). | carte de plan | macos | non |
@@ -97,7 +100,7 @@ Installs a workflow of the module index (`alta-step modules apply --with <id>`).
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `flows-inngest`, `library` | oui |
+| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `flows-inngest`, `library`, `email` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé · **Progression** oui
 
@@ -111,7 +114,7 @@ Takes a module off the machine when its chart is removed: the commands it linked
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `flows-inngest`, `library` | oui |
+| `id` | choice | `ipad`, `remarkable`, `briefing`, `external-drive-ingest`, `people-digest`, `google`, `rhythms`, `local-voice`, `local-transcription`, `flows-inngest`, `library`, `email` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `install` (`--allow-install`) · **Systèmes** macos, linux · hébergé
 
@@ -312,12 +315,12 @@ Aucun argument : écris `"args": {}`.
 
 ## `runtime.bind` {#runtime-bind}
 
-Binds a provider into the runtime: today a mind (`{ kind: "mind", provider: "claude" | "codex" | "gemini" | "antigravity" | "local", primary? }`), which the runtime can then think with (Claude: the runtime's own login, run by the server, nothing to type; ChatGPT: its own login in a Terminal window, also the fallback; Gemini: the runtime reads the key its sign-in kept; Antigravity: the runtime runs the Antigravity CLI its sign-in connected; local: a model on this machine, downloaded first when it is missing). `primary: true` makes it the runtime's default model: only the bind a system chart generates passes it; another chart's agents are each given their own model. A chart generates it for each mind need, proven by `model { mind: "need:<id>" }` (with `primary` on a system chart): a new provider makes it a step to do again. A channel (`{ kind: "channel", provider: "telegram" | "slack" | "discord", primary: true }`, RFC 0041): the runtime sends the messages no conversation asked for (automations, alerts) to the person paired on that channel, whose address Alta kept at the pairing; a system chart generates it for its channel need, after the pairing, proven by `channel { id: "need:<id>", state: "default" }`; with nobody paired yet it is refused with the step to do first.
+Binds a provider into the runtime: today a mind (`{ kind: "mind", provider: "claude" | "codex" | "gemini" | "antigravity" | "local", primary? }`), which the runtime can then think with (Claude: the runtime's own login, run by the server, nothing to type; ChatGPT: its own login in a Terminal window, also the fallback; Gemini: the runtime reads the key its sign-in kept; Antigravity: the runtime runs the Antigravity CLI its sign-in connected; local: a model on this machine, downloaded first when it is missing). `primary: true` makes it the runtime's default model: only the bind a system chart generates passes it; another chart's agents are each given their own model. A chart generates it for each mind need, proven by `model { mind: "need:<id>" }` (with `primary` on a system chart): a new provider makes it a step to do again. A channel (`{ kind: "channel", provider: "telegram" | "whatsapp" | "slack" | "discord", primary: true }`, RFC 0041): the runtime sends the messages no conversation asked for (automations, alerts) to the person paired on that channel, whose address Alta kept at the pairing (WhatsApp: to the linked number's chat with itself); a system chart generates it for its channel need, after the pairing, proven by `channel { id: "need:<id>", state: "default" }`; with nobody paired yet it is refused with the step to do first.
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
 | `kind` | choice | `mind`, `channel` | oui |
-| `provider` | choice | `claude`, `codex`, `gemini`, `antigravity`, `local`, `telegram`, `slack`, `discord` | oui |
+| `provider` | choice | `claude`, `codex`, `gemini`, `antigravity`, `local`, `telegram`, `whatsapp`, `slack`, `discord` | oui |
 | `primary` | boolean |  | non |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé · **Besoins** terminal, gui · **Secret** tool · **Progression** oui
@@ -466,7 +469,7 @@ Signs the owner in with a tool's own command line (claude, codex, gh…), from t
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `antigravity`, `postgres`, `wacli`, `rmapi`, `practice` | oui |
+| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `elevenlabs`, `antigravity`, `postgres`, `wacli`, `rmapi`, `practice` | oui |
 | `flow` | choice | `link-code`, `page-code`, `device-code`, `email-link`, `secret`, `tool-browser` | non |
 | `hosts` | text | at most 2000 characters, `^[a-z0-9.-]{3,253}(,[a-z0-9.-]{3,253}){0,7}$` | non |
 | `token` | secret |  | non |
@@ -489,6 +492,7 @@ Une liste fermée, ajoutée dans le code du moteur. Le premier parcours est celu
 | `openai` | `alta-memory-key` | `secret` | – | `alta-memory-key status openai` |
 | `voyage` | `alta-memory-key` | `secret` | – | `alta-memory-key status voyage` |
 | `gemini` | `alta-mind-key` | `secret` | – | `alta-mind-key status gemini` |
+| `elevenlabs` | `alta-voice-key` | `secret` | – | `alta-voice-key status elevenlabs` |
 | `antigravity` | `agy` | `link-code`, `tool-browser` | `accounts.google.com` | `agy login --status` |
 | `postgres` | `alta-database` | `secret` | – | `alta-database status` |
 | `wacli` | `wacli` | `tool-browser` | – | `wacli --read-only --json auth status` |
@@ -598,17 +602,18 @@ Opens an app (the runtime's, Alta). Changes nothing: no card.
 
 ## `channel.connect` {#channel-connect}
 
-Connects a chat channel (Telegram, WhatsApp, Slack, Discord) through the bound runtime: the bot token typed in the card (Slack: its bot token and its app-level token), or the channel's own login (WhatsApp: a QR code).
+Connects a chat channel (Telegram, WhatsApp, Slack, Discord) through the bound runtime: the bot token typed in the card (Slack: its bot token, its app-level token and the person who talks with the agents), or the channel's own login (WhatsApp: a QR code).
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
 | `channel` | choice | `telegram`, `whatsapp`, `slack`, `discord` | oui |
 | `token` | secret |  | non |
 | `app_token` | secret |  | non |
+| `owner` | text | at most 24 characters, `^[UW][A-Z0-9]{5,20}$` | non |
 | `space` | text | `^[a-z][a-z0-9-]{1,31}$` | non |
 | `talk` | text | `^[a-z][a-z0-9-]{0,31}$` | non |
 
-**Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé · **Secret** tool, page, terminal
+**Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé · **Secret** tool, page, terminal · **Progression** oui
 
 ```json
 "run":  { "do": "channel.connect", "args": { "channel": "telegram", "token": { "input": "token" }, "app_token": { "input": "app_token" }} }
@@ -633,7 +638,7 @@ Approves the pairing code a chat channel sent, through the runtime.
 
 ## `channel.group` {#channel-group}
 
-Routes a space's chat group to one agent, on the bot already connected: the whole group, one forum topic, or a topic the bot makes for the agent (`topic: "new"`, named `name`). The owner creates the group, adds the bot and sends /start in it (a bot cannot create one); the run finds the group from that /start, no id to copy, and lets its sender write there. Undone by putting the routes and senders before back.
+Routes a space's chat group to one agent, on the bot already connected: the whole group, one forum topic, or a topic the bot makes for the agent (`topic: "new"`, named `name`). The owner creates the group and adds the bot (a bot cannot create one); the run waits for it, no id to copy, and lets the person paired on the bot write there. Undone by putting the routes and senders before back.
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
@@ -648,6 +653,53 @@ Routes a space's chat group to one agent, on the bot already connected: the whol
 
 ```json
 "run":  { "do": "channel.group", "args": { "channel": "telegram", "group": { "input": "group" }, "agent": { "input": "agent" }} }
+```
+
+## `channel.topics` {#channel-topics}
+
+Gives each agent its own topic in the owner's group, on the bot already connected: a message in an agent's topic goes to that agent, General to the main agent. The card's `todo` says what the owner does in the service first (create the group, add the bot, turn Topics on, let it manage them), each seen done by itself. On WhatsApp the place is a group of a community, which the runtime makes itself; `agents` names the agents that get one (all of them when absent). Run again, it makes the topics missing. Undone by putting the group's routes before back; the topics stay.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `channel` | choice | `telegram`, `whatsapp` | oui |
+| `agents` | text | at most 2000 characters, `^[a-z][a-z0-9-]{0,63}(,[a-z][a-z0-9-]{0,63})*$` | non |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** par le moteur · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "channel.topics", "args": { "channel": "telegram" }}
+```
+
+## `channel.rooms` {#channel-rooms}
+
+Makes a private channel for each agent on the owner's own Discord server or in the owner's Slack workspace, by the bot already connected: open to the person known there alone, each agent answering in its own. On Discord, the card gives the page where the bot is added to a server until it is on one. A second run makes only what is missing. Undone by putting the routes back; the channels made stay.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `channel` | choice | `discord`, `slack` | oui |
+| `server` | text | at most 22 characters, `^[0-9]{15,22}$` | non |
+| `lang` | choice | `en`, `fr` | non |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** par le moteur · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "channel.rooms", "args": { "channel": "discord" }}
+```
+
+## `channel.read` {#channel-read}
+
+Gives the main agent access to the owner's own messages on a channel, kept on this machine as they arrive (`state: on`), or takes it back and deletes what was kept (`state: off`). It only reads: nobody gets an answer. `except` leaves discussions aside, by the marks the plan gives them. On before the phone is linked, the recent past comes too.
+
+| Argument | Sorte | Valeurs ou bornes | Requis |
+|---|---|---|---|
+| `channel` | choice | `whatsapp` | oui |
+| `state` | choice | `on`, `off` | oui |
+| `except` | text | at most 3400 characters, `^(none\|[0-9a-f]{16}(,[0-9a-f]{16}){0,199})$` | non |
+
+**Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
+
+```json
+"run":  { "do": "channel.read", "args": { "channel": "whatsapp", "state": "on" }}
 ```
 
 ## `alert.connect` {#alert-connect}
@@ -701,7 +753,7 @@ Connects a Google account: Google's page opens in the browser, the token goes to
 |---|---|---|---|
 | `id` | choice | `google` | oui |
 | `email` | email |  | non |
-| `services` | text | `search-console`, `search-console-analytics` | non |
+| `services` | text | `search-console`, `search-console-analytics`, `send` | non |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** une commande que la carte montre · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos · **Besoins** gui, keychain · **Secret** tool · **Installe ce qui manque** google
 
@@ -1056,7 +1108,7 @@ Renews a tool's session with its own refresh command: same account, nothing type
 
 | Argument | Sorte | Valeurs ou bornes | Requis |
 |---|---|---|---|
-| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `antigravity`, `postgres`, `wacli`, `rmapi`, `practice` | oui |
+| `tool` | choice | `claude`, `codex`, `gh`, `openai`, `voyage`, `gemini`, `elevenlabs`, `antigravity`, `postgres`, `wacli`, `rmapi`, `practice` | oui |
 
 **Carte** carte de plan · **Écrit** oui · **Annuler** impossible · **Capacité** `setup` (`--allow-setup`) · **Systèmes** macos, linux · hébergé
 

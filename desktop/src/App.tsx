@@ -7,6 +7,7 @@ import { DEFAULT_SPACE, waitingCount } from "@altasystem/ui-core";
 import { useCurrentSpace } from "./chrome/workspace";
 import { Sidebar } from "./chrome/Sidebar";
 import { FirstSetup } from "./setup/SetupPage";
+import { restNow, type Rest } from "./setup/rest";
 import { ChartSetup } from "./setup/ChartSetup";
 import { SystemFrame } from "./system/SystemFrame";
 import { systemSourceOf, useSystemDoc } from "./system/source";
@@ -81,16 +82,21 @@ export function App({ session }: { session: Session }) {
   // shown), and Setup alone opens
   // System's overview (a step of a chart, `#setup/<chart>[/<step>]`, still opens Setup). Not finished: Setup.
   const decided = system.state !== "loading";
-  const setUp = session.demo || (system.state === "ready" && system.doc.setup.done);
+  // The setup screen says when everything the app waits for is there; the document says it a moment later.
+  const [setupNow, setSetupNow] = useState<{ going: boolean; open: boolean; heard: boolean; rest?: Rest }>({ going: false, open: false, heard: false });
+  const setUp = session.demo || setupNow.open || (system.state === "ready" && system.doc.setup.done);
+  const behind = setupNow.going || (system.state === "ready" && !session.demo && !!system.doc.setup.behind);
+  const rest = restNow(behind, setUp, setupNow.heard, setupNow.rest);
   const home = hash === "" || hash === "#";
   const bareSetup = /^#setup\/?$/.test(hash);
   const checked = useRef<string | null>(null);
   useEffect(() => {
     if (!decided || checked.current === hash) return;
     checked.current = hash;
-    if (!setUp || !(home || bareSetup)) return;
+    // What still goes on in the background has its page at Setup's address.
+    if (!setUp || !(home || bareSetup) || (bareSetup && behind)) return;
     location.replace(`${location.pathname}${location.search}${home ? "#home" : "#system"}`);
-  }, [decided, setUp, hash, home, bareSetup, system]);
+  }, [decided, setUp, hash, home, bareSetup, behind, system]);
   useEffect(() => {
     const on = () => {
       setPage(pageOf(location.hash)); setChart(chartOf(location.hash)); setStep(stepOf(location.hash)); setSetupSpace(setupSpaceOf(location.hash));
@@ -133,21 +139,26 @@ export function App({ session }: { session: Session }) {
   const onNav = useCallback((id: string) => setShownNav(id), []);
   const app = appRoute ? apps.find(a => a.id === appRoute.app) : undefined;
   const current = page === "app" && appRoute && app ? { app: app.id, nav: shownNav ?? appRoute.nav ?? app.nav[0]?.id ?? "" } : undefined;
-  // The first setup: shown at its address and wherever nothing else is yet; its install goes on behind the other pages.
-  const waits = !decided && (home || bareSetup), first = !waits && !chart && (page === "setup" || (page === "home" && decided && !setUp));
-  const [installing, setInstalling] = useState(false);
+  // The first setup: shown at its address, wherever nothing else is yet, and alone while the app waits for its install;
+  // what it leaves in the background goes on behind the other pages.
+  const waits = !decided && (home || bareSetup), first = !waits && (setupNow.going && !setupNow.open || (!chart && (page === "setup" || (page === "home" && decided && !setUp))));
+  // Opened: the page that says so stays in front, at Setup's own address, until another one is picked.
+  const onSetup = useCallback((going: boolean, open: boolean, rest?: Rest) => {
+    if (open && /^#?(home)?$/.test(location.hash)) { checked.current = "#setup"; location.replace(`${location.pathname}${location.search}#setup`); }
+    setSetupNow(was => ({ going, open: was.open || open, heard: was.heard || !!rest, ...(rest ? { rest } : {}) }));
+  }, []);
   const motion = matchMedia("(prefers-reduced-motion: reduce)").matches ? "off" : undefined;
   return (
     <alta-provider theme="alta" scheme="auto" register="impersonal" words="neutral" motion={motion}>
       <div className="shell">
-        <Sidebar lang={lang} setLang={setLang} demo={session.demo} page={page} apps={apps} current={current} token={session.token}
+        <Sidebar setUp={setUp} rest={rest} lang={lang} setLang={setLang} demo={session.demo} page={page} apps={apps} current={current} token={session.token}
           system={system} systemRoute={page === "system" ? systemRoute : undefined} spacesRoute={page === "spaces" ? spaces : undefined}
           sessionsRoute={page === "sessions" ? sessionsRoute : undefined} sessions={sessionRows} automationsLook={automationsLook}
           spaceWaiting={queue ? (space: string) => waitingCount(queue, space) : undefined} />
         <PageBoundary lang={lang} page={page === "app" && app ? app.name[lang] : page === "dashboards" ? dashboardsWords(lang, "title") : page === "automations" ? automationsWords(lang, "title") : tr(lang, PAGE_NAME[page])} at={hash}>
         {first ? null : waits ? <main className="main" aria-busy="true" />
           : page === "app" && appRoute ? <AppPage app={app} route={appRoute} lang={lang} token={session.token} onNav={onNav} />
-          : page === "system" ? <SystemFrame session={session} lang={lang} setLang={setLang} route={systemRoute} system={system} source={systemSource} reload={reloadSystem} go={go} />
+          : page === "system" ? <SystemFrame session={session} lang={lang} setLang={setLang} route={systemRoute} system={system} source={systemSource} reload={reloadSystem} go={go} rest={rest} />
           : page === "charts" ? <ChartsPage key={charts.chart ? `${charts.chart}/${charts.act ?? ""}` : ""} session={session} lang={lang} route={charts} />
           : page === "flows" ? <FlowsPage session={session} lang={lang} route={flows} spaces={system.state === "ready" ? Object.fromEntries((system.doc.spaces ?? []).map(x => [x.id, x.title])) : undefined} />
           : page === "spaces" ? <SpacesPage session={session} lang={lang} route={spaces} source={spacesSource} changed={reloadSystem} />
@@ -159,7 +170,7 @@ export function App({ session }: { session: Session }) {
           : page === "apps" ? <AppsPage lang={lang} apps={apps} />
           : chart ? <ChartSetup key={`${setupSpace ?? ""}/${chart}/${step ?? ""}`} session={session} lang={lang} chart={chart} step={step} space={setupSpace} go={go} /> : null}
         </PageBoundary>
-        {(first || installing) && <PageBoundary lang={lang} page={tr(lang, "nav.setup")} at="setup"><FirstSetup session={session} lang={lang} go={go} hidden={!first} onGoing={setInstalling} /></PageBoundary>}
+        {(first || behind) && <PageBoundary lang={lang} page={tr(lang, "nav.setup")} at="setup"><FirstSetup session={session} lang={lang} go={go} hidden={!first} onGoing={onSetup} /></PageBoundary>}
       </div>
     </alta-provider>
   );

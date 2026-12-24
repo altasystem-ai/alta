@@ -533,6 +533,10 @@ p.ready-rest { padding: 8px 44px; border-width: 0 0 1px; }
 .charts-value h1 { margin-block: 8px 4px; }
 .charts-value-field { inline-size: 100%; box-sizing: border-box; padding: 12px 14px; margin-block: 16px 4px; font: inherit; color: var(--aui-color-ink); background: transparent; border: 1px solid var(--aui-color-line-strong); border-radius: var(--aui-radius-md, 6px); }
 .charts-value-field:focus-visible { outline: 2px solid var(--aui-color-focus); outline-offset: 2px; }
+.charts-value-time { display: inline-flex; margin-block: 16px 4px; font-size: 18px; }
+.charts-value-ideas { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px 0; }
+.charts-value-ideas button { min-height: 36px; padding: 0 14px; font: inherit; color: var(--aui-color-ink); background: none; border: 1px solid var(--aui-color-line-strong); border-radius: 999px; cursor: pointer; }
+.charts-value-ideas button:hover, .charts-value-ideas button[aria-pressed="true"] { border-color: var(--aui-color-ink); }
 .charts-value-note { color: var(--aui-color-muted); font-size: var(--aui-text-sm); }
 
 /* ---------------------------------------------------------------- Spaces (#spaces, #decisions) */

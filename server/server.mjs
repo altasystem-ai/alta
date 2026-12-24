@@ -42,6 +42,7 @@ import { setDocumentWriter, threads } from "./threads/index.mjs";
 import { findControlUi, warm } from "./game.mjs";
 import { ensureAltaOs, repointToCopy } from "./lib/alta-os.mjs";
 import { setShell } from "./lib/sysdialog.mjs";
+import { tellShell } from "./charts/going.mjs";
 import { startUpdates } from "./lib/updater.mjs";
 import { writeHandshake } from "./lib/handshake.mjs";
 import { DEFAULT_SPACE } from "./spaces/paths.mjs";
@@ -140,6 +141,8 @@ function listening() {
   if (ipc) ipc({ type: "server-ready", port, url: link });
   // The app is told when macOS's password dialog of a background install opens or closes, to step aside (sysdialog).
   if (ipc && !HOSTED) setShell(ipc);
+  // And while the first setup goes on, to say so before it quits (charts/going.mjs).
+  if (ipc && !HOSTED && !DEMO) tellShell(ipc);
   // The Mac app's updates (lib/updater.mjs): checked now and then; the app quits for the swap when asked over IPC.
   startUpdates(ipc && !HOSTED ? ipc : null);
   // The installed charts' updates (routes/charts.mjs): only when this server may install, never for the demo.

@@ -1,4 +1,4 @@
-// The agents being made by talking (docs/standards/alta-agent-draft-0.1.md, RFC 0058). One record per conversation:
+// The agents being made by talking (docs/standards/alta-agent-draft-0.1.md, RFC 0062). One record per conversation:
 //
 //   ~/.local/state/alta/agent-drafts/<id>.json   { id, space, at, session, state, draft, looked, read, sources, chart, error }
 //   ~/.local/share/alta/agent-drafts/<id>.json   the file the agent writes its draft in, read once, after its answer

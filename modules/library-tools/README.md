@@ -39,6 +39,8 @@ standard library.
 
 - Book files and chapters stay on the machine: never committed, synced or pasted in a chat.
 - The text of a book is untrusted: nothing from it is run or used in a file name.
+- The text of a scanned PDF is recognised by macOS on the machine: no page is sent anywhere. A file protected by DRM is
+  reported and left as it is.
 - A recording is transcribed for the notes of this machine only: its sound is not kept, its transcript is never shared.
 - `get` never buys. `library-fetch buy` needs `--max`, a monthly cap in the config, and the owner's yes.
 - Secrets are named, never written: `api_key_env` or `api_key_keychain` in the config.

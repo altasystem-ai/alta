@@ -769,6 +769,12 @@ A value's default looks like a secret.
 
 **Réparer :** Use `computer.first_name`, `computer.full_name`, `answers.<key>` or `owner.<key>` on a text value without `default`; to answer with no question, use `from`.
 
+### `chart.value-ideas` {#chart-value-ideas}
+
+`ideas` names something this machine cannot list, or is on a value that is not a text.
+
+**Réparer :** Write `"ideas": { "folders": "remarkable" }` (or `ipad`), or `"$<id>"`, a choice value of the chart whose choices name a tablet.
+
 ### `chart.need-kind` {#chart-need-kind}
 
 A need has no kind the engine knows, a kind that contradicts its id, or a reference names a need of another kind (in a proof: `"need:<id>"` as a check argument that does not take every provider of that need, such as `model { mind: "need:channel" }`); a warning when `kind` repeats what the id already says.
@@ -849,7 +855,7 @@ The value's kind does not fit the argument it feeds.
 
 ### `chart.when` {#chart-when}
 
-`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind, or sits on a pinned skill (its part `skill.install` carries the `when`).
+`when` names an unknown value or a choice it does not have, or a need and a provider not of its kind, or a value asked for the answer of one that has a `when` itself, or sits on a pinned skill (its part `skill.install` carries the `when`).
 
 **Réparer :** Write `"when": { "value": "<id>", "is": [ "<choice id>" ] }` on a choice or boolean value, or `"when": { "need": "mind", "is": [ "local" ] }`.
 
@@ -1146,6 +1152,18 @@ An `inputs` entry of a part's `part` proof names a need that no argument of the 
 `undo` promises more than the executor can undo.
 
 **Réparer :** Use the executor's own undo, or none.
+
+### `chart.groups` {#chart-groups}
+
+The `groups` of a chart are malformed: an id used twice or by a value, no title, a value that is not one of the chart or is in two groups, `ask` with `advanced`.
+
+**Réparer :** Write `{ "id": "content", "title": { "en": …, "fr": … }, "values": [ … ], "ask": true }`, each value in one group, the switch before what it turns on.
+
+### `chart.part-downloads` {#chart-part-downloads}
+
+A part's `downloads` that is not a list of files under `~/`.
+
+**Réparer :** Write the files that are there once the download is whole, such as `["~/.local/share/alta/models/x/config.json"]`, or leave it out.
 
 ### `chart.part-repair` {#chart-part-repair}
 
@@ -1735,7 +1753,7 @@ The document's `spaces` or a `space`: its shape, a space listed twice, `default`
 
 ### `system.connection` {#system-connection}
 
-The document's `connections` is malformed: an id that is not `provider/…`, `chart/…` or `sites/…` or listed twice, a field that does not match its id, a provider in the wrong section, `directions` (a direction the kind does not have, `uses` outside `can`, `uses` on a connection that is not connected), `health`, `reason` or `from` on one that is not connected, `from` missing on one that is, `usedBy` naming no release of the document, `soon` on anything but a connector chart, a `detail` that holds an address, a link or a token, `signins` on one that is not connected or malformed (a step that is not `signin-…`, a state outside the list, a date that is not ISO, a `renew` that names no release of the document); or a todo's `connection` that is not one of them.
+The document's `connections` is malformed: an id that is not `provider/…`, `chart/…` or `sites/…` or listed twice, a field that does not match its id, a provider in the wrong section, `directions` (a direction the kind does not have, `uses` outside `can`, `uses` on a connection that is not connected), `health`, `reason` or `from` on one that is not connected, `from` missing on one that is, `waits` on anything but a channel not in use yet, `usedBy` naming no release of the document, `soon` on anything but a connector chart, a `detail` that holds an address, a link or a token, `signins` on one that is not connected or malformed (a step that is not `signin-…`, a state outside the list, a date that is not ISO, a `renew` that names no release of the document); or a todo's `connection` that is not one of them.
 
 **Réparer :** Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it.
 
@@ -1778,12 +1796,6 @@ A space id outside the grammar (a lower-case letter, then 1 to 31 lower-case let
 A project of a space is malformed: its id (the grammar of a space id, reserved, listed twice in its space), its title (one line, 1 to 60 characters), its date, its path (not absolute, not normal, outside the home, the home itself or a hidden folder of it, a link, or the path of another project or inside or around one), its context (instructions over 8000 characters, a context file that is not a relative path of the folder or is hidden, more than 24 files, an agent not written `<chart>/<agent>`, more than 16 agents, an entry twice), or more than 32 projects in a space.
 
 **Réparer :** Let the server write the file: `alta project add`, `alta project rename` and `alta project remove` change it, and the page of a project changes its context.
-
-### `spaces.channels` {#spaces-channels}
-
-A space's `channels` is malformed: more than 8, a provider that is not a channel of the table or listed twice, `uses` empty or with a use the provider does not have (or twice), a `layout` for a provider with one layout, or not one of its layouts.
-
-**Réparer :** Let the server write the file: `alta space channel <space> <provider> --uses talk,read [--layout per-person|per-agent]` changes it.
 
 ## Flows {#standard-flow}
 

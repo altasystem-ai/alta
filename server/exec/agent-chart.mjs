@@ -8,6 +8,7 @@
 import { renderInput } from "../runtimes/render-input.mjs";
 import { routed } from "../runtimes/route.mjs";
 import { core } from "../lib/core.mjs";
+import { topicsAfter } from "./channel-topics.mjs";
 import { releaseArchive } from "../lib/charts.mjs";
 export { agentTexts } from "../lib/agent-texts.mjs";
 
@@ -29,7 +30,11 @@ const mainAutomations = a => (/** @type {{ automations?: { key: string }[] }} */
 /** What the bound runtime's `agent.render` receives for a step `agent.create` (its runtime name, owner label, alta). */
 export const renderOf = render;
 
+const create = routed("agent.create", "agent.render", render);
+
 export default {
   ids: ["agent.create", "agent.archive"],
-  byId: { "agent.create": routed("agent.create", "agent.render", render), "agent.archive": routed("agent.archive", "agent.remove", fields) },
+  byId: { "agent.create": { ...create,
+    // A new agent gets its topic in the owner's group, when there is one.
+    async run(a, ctx) { const r = await create.run(a, ctx); if (r?.ok && a.main !== true) await topicsAfter(ctx); return r; } }, "agent.archive": routed("agent.archive", "agent.remove", fields) },
 };

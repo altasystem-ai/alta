@@ -56,12 +56,12 @@ class Rules(unittest.TestCase):
         self.assertEqual(editions["evening"]["renderings"], ["message"])
 
     def test_choices(self):
-        editions, problems = O.resolve(OUTPUT, head(language="de", maxPages=1, density="dense", renderings=["page"], sections=[
+        editions, problems = O.resolve(OUTPUT, head(title=" Mine ", language="de", maxPages=1, density="dense", renderings=["page"], sections=[
             {"id": "coin", "title": "Coin", "max": 2, "custom": {"type": "facts", "script": "coin"}}, {"id": "todo", "title": "Heute", "max": 3}]))
         self.assertEqual(problems, [])
         e = editions["morning"]
         self.assertEqual([(s["id"], s["title"], s["max"]) for s in e["sections"]], [("coin", "Coin", 2), ("todo", "Heute", 3)])
-        self.assertEqual((e["language"], e["maxPages"], e["density"]), ("de", 1, "dense"))
+        self.assertEqual((e["title"], e["language"], e["maxPages"], e["density"]), ("Mine", "de", 1, "dense"))
 
     def test_refused(self):
         for h, words in [
@@ -69,6 +69,7 @@ class Rules(unittest.TestCase):
             ({"editions": {"noon": {}}}, "there is no edition `noon`"),
             (head(html="<b>"), "`html` is not known"),
             (head(maxPages=3), "maxPages: 3 is not between 1 and 2"),
+            (head(title="x" * 61), "title: 1 to 60 characters"), (head(title="a\nb"), "title: 1 to 60 characters"),
             (head(maxPages=True), "maxPages: True"),
             (head(density="tiny"), "density"),
             (head(renderings=["fax"]), "renderings: fax"),
@@ -167,7 +168,7 @@ class Command(unittest.TestCase):
         self.assertEqual(code, 1); self.assertIn("NOT SAVED", out); self.assertIsNone(self.get(self.kept))
         self.put(self.draft, "---\n{\"editions\": {\"morning\": {\"maxPages\": 1}}}\n---\nNo sport.")
         code, out = self.run_("save", "brief")
-        self.assertEqual(code, 0, out); self.assertTrue(out.startswith("SAVED")); self.assertRegex(out, r"morning: .*; in \w+, as ")
+        self.assertEqual(code, 0, out); self.assertTrue(out.startswith("SAVED")); self.assertRegex(out, r"morning \(.*\): .*; in \w+, as ")
         self.assertIn("No sport.", self.get(self.kept)); self.assertIsNone(self.get(self.draft))
         self.assertEqual(self.run_("save", "brief", "-", stdin="Only words.")[0], 0)
         self.assertEqual(self.get(self.kept), "Only words.\n")
@@ -198,7 +199,7 @@ class Command(unittest.TestCase):
         self.assertIn("color: red", page); self.assertLess(page.index("Meet"), page.index("Call")); self.assertIn("default-src 'none'", page)
 
     def test_a_faulty_document_is_refused_then_made_as_it_is(self):
-        for doc, why in [("{", "not JSON"), ({"todo": {"items": ["Call"]}}, "todo: item 1"), ({"news": {"items": [{"text": "a"}]}}, "todo: nothing was written")]:
+        for doc, why in [("{\"a", "not JSON"), ('{"sections": {"todo": {"items": [{"text": "a } b"}]}', "} is missing at the very end"), ({"todo": {"items": ["Call"]}}, "todo: item 1"), ({"news": {"items": [{"text": "a"}]}}, "todo: nothing was written")]:
             self.write("morning", doc)
             code, out = self.run_("make", "brief", "morning")
             self.assertEqual(code, 1); self.assertIn("NOT MADE", out); self.assertIn(why, out)

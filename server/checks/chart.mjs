@@ -10,13 +10,15 @@
 // chart { id, undone }: the release, being removed, notes that this step of its removal (`undo-…`) ran and ended well
 // (written by the run engine, server/charts/conditions.mjs `undoEnded`): the proof of a step of the remove quest. With
 // the chart gone (forgotten after the last step of its removal) every such step passes.
+// chart { id, adding: true }: set by the engine on the steps of a chart being added (alta-chart §14, "Before the
+// agreement"): the answers kept so far count as its release's would. Without it, a chart being added is not installed.
 // Read only; the result never carries a value.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { HOME } from "../lib/paths.mjs";
-import { releaseFile } from "../spaces/release-file.mjs";
+import { addingFile, releaseFile } from "../spaces/release-file.mjs";
 import { releaseChart } from "../lib/release-folder.mjs";
 
 const CORE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "core");
@@ -33,7 +35,9 @@ export default async function chart(k, env, via = "") {
   const id = String(k.id ?? "");
   if (!ID.test(id)) return { status: "unverifiable", detail: "chart: not a chart id" };
   const home = env?.home ?? HOME;
-  const r = readJson(releaseFile(id, { home, space: k.space ?? env?.space, project: k.project ?? env?.project }));
+  const at = { home, space: k.space ?? env?.space, project: k.project ?? env?.project };
+  const kept = readJson(releaseFile(id, at));
+  const r = kept?.chart !== id && k.adding === true ? readJson(addingFile(id, at)) : kept;
   // A step of a removal whose chart is gone: its removal ended (the server forgets a chart after its last step).
   if ((!r || r.chart !== id) && k.undone !== undefined && UNDO.test(String(k.undone))) return { status: "pass", detail: `${id} is removed${via}` };
   if (!r || r.chart !== id || typeof r.version !== "string") return { status: "fail", detail: `the chart ${id} is not installed${via}` };

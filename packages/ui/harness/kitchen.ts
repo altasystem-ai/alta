@@ -28,7 +28,7 @@ export const SECTIONS: Section[] = [
     name: "plan-card", tag: "alta-plan-card",
     lead: ["What a run would do, before anything is written: the list, the cost, the action.", "Ce qu'une action ferait, avant que rien ne soit écrit : la liste, le coût, l'action."],
     cells: p => [
-      ...["planned", "planning", "already", "blocked", "missing", "stale", "plan-error", "unavailable", "off"].map(s => ({ label: s === "plan-error" ? "error" : s, make: () => drawn("alta-plan-card", s, p) })),
+      ...["planned", "planning", "already", "blocked", "todo", "missing", "stale", "plan-error", "unavailable", "off"].map(s => ({ label: s === "plan-error" ? "error" : s, make: () => drawn("alta-plan-card", s, p) })),
       { label: "details open", make: () => drawn("alta-plan-card", "planned", p, { details: "open" }) },
     ],
   },
@@ -39,6 +39,7 @@ export const SECTIONS: Section[] = [
       { label: "ready", make: () => drawn("alta-agreement", "planned", p, { decline: "" }) },
       { label: "invalid", make: () => drawn("alta-agreement", "planned", p, { invalid: "" }) },
       { label: "agreeing", make: () => drawn("alta-agreement", "agreeing", p) },
+      { label: "queued", make: () => drawn("alta-agreement", "queued", p) },
       { label: "refused", make: () => drawn("alta-agreement", "refused", p) },
       { label: "declined", make: () => drawn("alta-agreement", "declined", p) },
       {
@@ -226,7 +227,7 @@ function form(p: Params, values?: Record<string, unknown>, answers: Record<strin
 
 /** A whole step played live with the fake client: plan card, progress and proof drawing one store. */
 export function liveStep(p: Params): HTMLElement {
-  const client = createFakeClient(p.q.get("scenario") ?? "ok");
+  const client = createFakeClient(p.q.get("scenario") ?? "ok", { pauseMs: 800 });
   const store = createRunStore({ client, target: { quest: "core.wake", step: "part-base" }, auto: true });
   const wrap = h("div", { class: "hStep", "data-test": "step" });
   const card = h("alta-plan-card", { "no-title": "" }) as HTMLElement & { store?: unknown };

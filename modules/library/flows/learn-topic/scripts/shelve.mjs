@@ -42,4 +42,4 @@ if (existsSync(synthesis)) cpSync(synthesis, join(folder(join(root, "topics", kn
 const at = new Date().toISOString();
 writeJson(join(root, "topics", known.slug, "topic.json"), { topic: known.topic, slug: known.slug, at, books });
 writeJson(join(out, "shelf.json"), { topic: known.topic, slug: known.slug, skill: field("name"), books: books.length, added, ...(left.length ? { left } : {}) });
-done(`${books.length} books noted on ${known.topic}${left.length ? `, ${left.length} not read (their steps failed)` : ""}; the skill ${field("name")} goes to the machine's skills`);
+done(`${books.length} sources noted on ${known.topic}${left.length ? `, ${left.length} not read (their steps failed)` : ""}; the skill ${field("name")} goes to the machine's skills`);

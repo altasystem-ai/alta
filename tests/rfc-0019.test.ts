@@ -119,7 +119,9 @@ describe("the kinds speech and transcription", () => {
 
 describe("a voice a chart puts on the machine", () => {
   it("bound to the voice on this machine, the install puts local-voice there first; online, nothing more", () => {
-    const c = JSON.parse(readFileSync(join(ROOT, "modules/briefing/chart.json"), "utf8"));
+    // A module that asks for a voice as a need, and lets the owner say none.
+    const { signins: _s, parts, ...module } = JSON.parse(readFileSync(join(ROOT, "modules/briefing/chart.json"), "utf8"));
+    const c = { ...module, requires: { charts: [] }, values: {}, automations: [], parts: parts.slice(0, 1), needs: { speech: { optional: true, prefer: ["qwen3-tts", "openai-speech"] } } };
     const ids = (picked: string, installed: Record<string, string> = {}) => installPlan(c, { host: host(24), setup: { picked: { speech: picked } }, installed: { "alta-os": "0.9.0", ...installed } }).install.steps.map(s => s.id);
     expect(ids("qwen3-tts").slice(0, 2)).toEqual(["consent", "requires-local-voice"]);
     expect(ids("qwen3-tts", { "local-voice": "0.1.2" })).not.toContain("requires-local-voice");

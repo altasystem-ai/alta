@@ -10,7 +10,7 @@ gets the skill with the step `skill.give`, after the owner's agreement.
 ```sh
 alta flow start learn-topic topic="Qigong" --title "Qigong"
 alta flow start learn-topic topic="Qigong" books="The Root of Chinese Qigong, Yang Jwing-Ming" copies=/path/book.epub
-alta flow start learn-topic topic="Meditation by Joe Dispenza" person="Joe Dispenza" sources=articles,videos count=n5
+alta flow start learn-topic topic="Education by Maria Montessori" person="Maria Montessori" sources=articles,videos count=n5
 ```
 
 ## What the module ships
@@ -32,7 +32,7 @@ addresses only) → `choose` (the owner keeps the sources to read; skipped with 
 the skill back to `build`) → `shelve`.
 
 The steps per book run on the list `select` writes (alta-flow-0.1 §4, RFC 0024). A source
-whose step fails for good is left out: the others go on, and the run says which one and why (`partial`, RFC 0052).
+whose step fails for good is left out: the others go on, and the run says which one and why (`partial`, RFC 0061).
 
 ## Rules
 

@@ -8,12 +8,20 @@
 .channels-howto { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 12px; }
 .channels-howto > li { display: flex; flex-direction: column; gap: 3px; }
 .channels-howto-do { font-size: 15px; font-weight: 500; }
-/* A block to copy into the service (Slack's manifest), folded until opened. */
-.channels-copy summary { cursor: pointer; font-size: 13px; }
-.channels-copy pre { margin: 8px 0 0; padding: 12px 14px; max-height: 260px; overflow: auto; font-size: 12px; line-height: 1.45; background: var(--aui-color-canvas); border: 1px solid var(--aui-color-line); user-select: all; }
 .channels-back { align-self: flex-start; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; color: var(--aui-color-muted); text-decoration: underline; cursor: pointer; }
-.channels-after { margin-top: 16px; }
+.channels-after { margin: 16px 0; max-width: 760px; }
+.channels-panel[data-part="done"] { margin-top: 24px; max-width: 760px; }
 /* The default line of a channel connected: its sentence, then its button, apart. */
 .channels-panel [data-part="default"] { display: flex; flex-direction: column; gap: 12px; }
 /* What a channel connected opens on: apart from its lead, as wide as the steps. */
-.channels-panel[data-part="connected"] { margin-top: 24px; max-width: 760px; }
+.channels-panel[data-part="connected"], .channels-panel[data-part="done"] { margin-top: 24px; max-width: 760px; }
+/* Telegram's group (TelegramGroup.tsx): under what is connected, as wide as the steps. */
+.channels-group, .channels-default { margin-top: 24px; max-width: 760px; }
+.channels-group-title { margin: 0; font-size: 18px; font-weight: 500; }
+.channels-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.channels-acts .channels-back { align-self: center; }
+.channels-topics { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--aui-color-line); }
+.channels-topics li { padding: 10px 0; border-bottom: 1px solid var(--aui-color-line); }
+/* Discord: the servers to pick from, when the bot is on several. */
+.discord-servers { display: flex; flex-wrap: wrap; gap: 8px; }
+.channels-panel a.setup-button { display: inline-flex; align-items: center; text-decoration: none; }

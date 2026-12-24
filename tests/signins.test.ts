@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { BROWSER_SITE } from "../core/steps/checks";
-import { EXPIRING_DAYS, accountSigninKey, accountSignedIn, channelHeld, channelSignins, signinKey, signinState, signinsProblems, withSignins, type SigninRelease } from "../core/system/signins";
+import { EXPIRING_DAYS, accountSigninKey, accountSignedIn, channelHeld, channelSignins, channelToPair, signinKey, signinState, signinsProblems, withSignins, type SigninRelease } from "../core/system/signins";
 import { connectionRows, type SystemConnection } from "../core/system/connections";
 import { PROVIDERS, providerConnection } from "../core/charts/needs";
 import { connectionRow } from "../packages/ui-core/src/flows/connections";
@@ -222,10 +222,10 @@ describe("a renewal dates the sign-in from when it ended", () => {
     await server.readSignins([], { now: t0, home, check });
     slack = true;
     asked.length = 0;
-    server.noteSignedIn("channel.pair-approve", { channel: "slack" }, { now: t0 + 60_000, home });
-    const only = server.signinsOfRun("channel.pair-approve", { channel: "slack" });
+    server.noteSignedIn("channel.connect", { channel: "slack" }, { now: t0 + 60_000, home });
+    const only = server.signinsOfRun("channel.connect", { channel: "slack" });
     const got = await server.readSignins([], { now: t0 + 61_000, only, home, check });
-    expect(asked.sort()).toEqual(["slack", "slack:paired"]);
+    expect(asked.sort()).toEqual(["slack"]);
     expect(accountSignedIn("slack", got)).toBe(true);
     // The others stay as they were, and are still read by the next document (the run made them stale).
     expect(got[accountSigninKey("telegram", "signin-need-telegram")].readAt).toBe(NOW);
@@ -280,6 +280,23 @@ describe("Accounts lists only what asks a sign-in (RFC 0038 §5)", () => {
     const wa = rows(id => channelHeld(id, held)).find(r => r.id === "provider/whatsapp")!;
     expect(wa).toMatchObject({ kind: "channel", status: "connected", from: "owner", usedBy: [], directions: { uses: [] } });
     expect(rows().find(r => r.id === "provider/whatsapp")).toMatchObject({ status: "available" });
+  });
+  it("a bot that answers with nobody paired on it says it waits for the pairing, never that it is not connected", () => {
+    const pass = { status: "pass" as const, readAt: NOW }, fail = { status: "fail" as const, readAt: NOW };
+    const bot = accountSigninKey("telegram", "signin-need-telegram"), pair = accountSigninKey("telegram", "signin-need-telegram-pair");
+    expect(channelToPair("telegram", { [bot]: pass, [pair]: fail })).toBe(true);
+    // Paired; a pairing not read; no bot; a channel that pairs nobody.
+    expect(channelToPair("telegram", { [bot]: pass, [pair]: pass })).toBe(false);
+    expect(channelToPair("telegram", { [bot]: pass })).toBe(false);
+    expect(channelToPair("telegram", { [bot]: fail, [pair]: fail })).toBe(false);
+    expect(channelToPair("whatsapp", { [accountSigninKey("whatsapp", "signin-need-whatsapp")]: pass })).toBe(false);
+    const setup = (health: "missing" | "healthy") => ({ chart: "alta-os", space: "machine", system: true, health, bindings: { channel: "telegram" }, needs: { channel: { health } } });
+    const of = (releases: ReturnType<typeof setup>[]) => connectionRows({ releases, catalog: [], spaces: [], toPair: id => id === "telegram" }).find(r => r.id === "provider/telegram")!;
+    expect(of([])).toMatchObject({ status: "available", waits: "pairing" });
+    expect(of([setup("missing")])).toMatchObject({ status: "connected", waits: "pairing" });
+    expect(of([setup("healthy")]).waits).toBeUndefined();
+    // Not in place yet: its button goes on where it stopped.
+    expect(connectionRow(of([setup("missing")]), null, [], ["provider/telegram"])).toMatchObject({ group: "available", waits: "pairing", action: { do: "page", there: false } });
   });
   it("every available account has Connect, every sign-in of a connected one Renew: its own action, never a chart's step", () => {
     const base = rows(id => id === "claude");

@@ -15,7 +15,7 @@
       "hint": { "en": "A name: the sources are this person's books, articles and published interviews, and what others found about them", "fr": "Un nom : les sources sont les livres, articles et entretiens publiés de cette personne, et ce que d'autres en ont établi" } },
     "books": { "kind": "text", "required": false, "label": { "en": "Books to read", "fr": "Livres à lire" },
       "hint": { "en": "One title and its author per line. Left empty, the reference books are chosen.", "fr": "Un titre et son auteur par ligne. Vide, les livres de référence sont choisis." } },
-    "copies": { "kind": "files", "required": false, "accept": ["epub", "pdf", "txt"], "label": { "en": "Files of these books", "fr": "Fichiers de ces livres" },
+    "copies": { "kind": "files", "required": false, "accept": ["epub", "pdf", "docx", "txt"], "label": { "en": "Files of these books", "fr": "Fichiers de ces livres" },
       "hint": { "en": "Copies already owned: they are read in place of a search.", "fr": "Exemplaires déjà possédés : ils sont lus à la place d'une recherche." } },
     "folder": { "kind": "text", "required": false, "label": { "en": "A folder of books on this computer", "fr": "Un dossier de livres sur cet ordinateur" },
       "hint": { "en": "Its full path. The books on the subject are proposed; nothing in the folder is moved or changed.", "fr": "Son chemin complet. Les livres liés au sujet sont proposés ; rien n'est déplacé ni modifié dans le dossier." } },

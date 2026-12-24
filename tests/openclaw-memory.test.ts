@@ -49,12 +49,12 @@ describe("the memory of an agent on OpenClaw", () => {
 
   it("is one optional tool, declared in the plugin's manifest, that works in the agent's own folder", async () => {
     const got: any[] = [], state = folder(), ws = folder();
-    plugin.register({ registrationMode: "full", on: () => {}, registerTool: (f: any, o: any) => got.push([f, o]),
-      runtime: { state: { resolveStateDir: () => state }, events: { onAgentEvent: () => () => {} } } });
+    plugin.register({ registrationMode: "full", on: () => {}, registerGatewayMethod: () => {}, registerTool: (f: any, o: any) => { if (o.name === "alta_memory") got.push([f, o]); },
+      runtime: { config: { current: () => ({}) }, state: { resolveStateDir: () => state }, events: { onAgentEvent: () => () => {} } } });
     expect(got).toHaveLength(1);
     const [factory, opts] = got[0], declared = json("runtimes/openclaw/plugin/openclaw.plugin.json");
     expect(opts).toMatchObject({ name: "alta_memory", optional: true, promptGuidance: expect.stringContaining("before you answer") });
-    expect(declared.contracts.tools).toEqual(["alta_memory"]);
+    expect(declared.contracts.tools).toContain("alta_memory");
     expect(declared.toolMetadata.alta_memory.optional).toBe(true);
     const tool = factory({ agentId: "guide", workspaceDir: ws });
     expect(tool.catalogMode).toBe("direct-only");

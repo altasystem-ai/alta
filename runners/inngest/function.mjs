@@ -118,7 +118,7 @@ export function handler({ agents, services = {}, failed } = {}) {
     const dir = runDir(id);
     const stepOf = key => flow.steps.find(s => s.id === run.steps[key].step);
     const inflight = new Map();   // what is going on: "do:<key>" a step, "wake:<key>" the wait of a retry
-    const rested = new Set();     // "<key>#<tries>": the wait of this retry is over
+    const rested = new Set();     // "<key>#<attempt>": the wait of this retry is over
     let waiter = null;            // the wait for a person's answer, kept from turn to turn
     let n = 0;                    // names the save, peek and answer steps
     // a look, later, at what a step of a limited service left in the run's folder (see the top of this file)
@@ -150,10 +150,10 @@ export function handler({ agents, services = {}, failed } = {}) {
       const begun = [], sleeps = [];
       for (const key of R.ready(flow, run)) {
         const r = run.steps[key];
-        const mark = `${key}#${r.tries}`;
-        if (r.tries > 0 && !rested.has(mark)) {
+        const mark = `${key}#${r.attempt}`;
+        if ((r.tries > 0 || r.until) && !rested.has(mark)) {
           const ms = R.retryAfter(flow, run, key) ?? 0;
-          if (ms > 0) { if (!inflight.has(`wake:${key}`)) sleeps.push({ key, mark, ms, attempt: r.attempt }); continue; }
+          if (ms > 0) { if (!inflight.has(`wake:${key}`)) sleeps.push({ key, mark, ms, until: r.until, attempt: r.attempt }); continue; }
         }
         begun.push(key);
       }
@@ -177,7 +177,7 @@ export function handler({ agents, services = {}, failed } = {}) {
       const starting = Object.keys(run.steps).filter(k => run.steps[k].state === "running" && !inflight.has(`do:${k}`));
       const snapshot = run;
       {
-        for (const w of sleeps) inflight.set(`wake:${w.key}`, step.sleep(`wait-${w.key}#${w.attempt}`, w.ms).then(() => ({ wake: w.key, mark: w.mark })));
+        for (const w of sleeps) inflight.set(`wake:${w.key}`, (w.until ? step.sleepUntil(`wait-${w.key}#${w.attempt}`, w.until) : step.sleep(`wait-${w.key}#${w.attempt}`, w.ms)).then(() => ({ wake: w.key, mark: w.mark })));
         for (const key of starting) {
           const name = `do-${key}#${snapshot.steps[key].attempt}`;
           const service = stepOf(key).service;

@@ -534,12 +534,13 @@
      "depth": 0,
      "type": "enum",
      "required": true,
-     "description": "The kind of the value: text, choice, email, path, number, boolean.",
+     "description": "The kind of the value: text, choice, email, path, time, number, boolean.",
      "values": [
       "text",
       "choice",
       "email",
       "path",
+      "time",
       "number",
       "boolean"
      ]
@@ -597,6 +598,31 @@
      "bounds": "matches `^(computer\\.(first_name|full_name)|(answers|owner)\\.[a-z_]+)$`"
     },
     {
+     "name": "ideas",
+     "anchor": "value-ideas",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "Text: names of this machine proposed under the field; another one can still be typed (RFC 0060). `folders`: the folders of a tablet, `remarkable` or `ipad`, or of the one a choice value names (`$<id>`)."
+    },
+    {
+     "name": "ideas.$comment",
+     "anchor": "value-ideas-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "ideas.folders",
+     "anchor": "value-ideas-folders",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The tablet whose folders are proposed: `remarkable`, `ipad`, or `$<id>`, a choice value whose choices name a tablet.",
+     "bounds": "matches `^(remarkable|ipad|\\$[a-z][a-z0-9-]{0,31})$`"
+    },
+    {
      "name": "min",
      "anchor": "value-min",
      "depth": 0,
@@ -620,6 +646,31 @@
      "required": false,
      "description": "Text: an anchored pattern (`^…$`), 200 characters at most.",
      "bounds": "at most 200 characters, matches `^\\^.*\\$$`"
+    },
+    {
+     "name": "when",
+     "anchor": "value-when",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "Asked only while another value has one of these answers; with another one, the chart runs as if it did not declare this value (RFC 0058)."
+    },
+    {
+     "name": "when.value",
+     "anchor": "value-when-value",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "Another value of the chart, a choice or an on/off one, always asked."
+    },
+    {
+     "name": "when.is",
+     "anchor": "value-when-is",
+     "depth": 1,
+     "type": "string | boolean[]",
+     "required": true,
+     "description": "Its answers for which this value is asked and used.",
+     "bounds": "at least 1 items"
     },
     {
      "name": "choices",
@@ -1653,6 +1704,9 @@
       "channel.connect",
       "channel.pair-approve",
       "channel.group",
+      "channel.topics",
+      "channel.rooms",
+      "channel.read",
       "alert.connect",
       "transcription.connect",
       "browser.signin",
@@ -1737,6 +1791,15 @@
      "ref": "resources",
      "required": false,
      "description": "What it needs of the machine."
+    },
+    {
+     "name": "downloads",
+     "anchor": "part-downloads",
+     "depth": 0,
+     "type": "string[]",
+     "required": false,
+     "description": "What it downloads: files under `~/`, there once the download is whole. All of them there, the add says nothing is left to download.",
+     "bounds": "1 to 16 items"
     },
     {
      "name": "undo",
@@ -2382,10 +2445,9 @@
      "name": "previews.file",
      "anchor": "chart-previews-file",
      "depth": 1,
-     "type": "string",
+     "type": "object",
      "required": true,
-     "description": "A file of the chart folder: .png, .webp, .opus or .mp3 (never SVG or an address).",
-     "bounds": "matches `^[^/].*\\.(png|webp|opus|mp3)$`"
+     "description": "A file of the chart folder: .png, .webp, .opus or .mp3 (never SVG or an address); or one per language, `{ \"en\": …, \"fr\": … }`, when it shows words."
     },
     {
      "name": "previews.caption",
@@ -2581,6 +2643,82 @@
      "ref": "value",
      "required": false,
      "description": "What the owner chooses at install, by id."
+    },
+    {
+     "name": "groups",
+     "anchor": "chart-groups",
+     "depth": 0,
+     "type": "object[]",
+     "required": false,
+     "description": "Values shown together, 1 to 12 (RFC 0055): one screen when the chart is added (`ask`), one block of the chart's page, changed in one go.",
+     "bounds": "1 to 12 items"
+    },
+    {
+     "name": "groups.$comment",
+     "anchor": "chart-groups-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown.",
+     "when": "when `ask` is `true`"
+    },
+    {
+     "name": "groups.id",
+     "anchor": "chart-groups-id",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "The group's id, used by no value.",
+     "bounds": "matches `^[a-z][a-z0-9-]{0,31}$`",
+     "when": "when `ask` is `true`"
+    },
+    {
+     "name": "groups.title",
+     "anchor": "chart-groups-title",
+     "depth": 1,
+     "type": "text2",
+     "ref": "text2",
+     "required": true,
+     "description": "The title of the screen and of the block, in English and French: { \"en\": …, \"fr\": … }.",
+     "when": "when `ask` is `true`"
+    },
+    {
+     "name": "groups.lead",
+     "anchor": "chart-groups-lead",
+     "depth": 1,
+     "type": "text2",
+     "ref": "text2",
+     "required": false,
+     "description": "A sentence under the title, in English and French: { \"en\": …, \"fr\": … }.",
+     "when": "when `ask` is `true`"
+    },
+    {
+     "name": "groups.values",
+     "anchor": "chart-groups-values",
+     "depth": 1,
+     "type": "string[]",
+     "required": true,
+     "description": "The ids of its values, in the order shown. A value is in one group at most.",
+     "bounds": "at least 1 items",
+     "when": "when `ask` is `true`"
+    },
+    {
+     "name": "groups.ask",
+     "anchor": "chart-groups-ask",
+     "depth": 1,
+     "type": "true",
+     "required": false,
+     "description": "True: asked on one screen when the chart is added, each value with its default proposed.",
+     "when": "when `advanced` is `true`"
+    },
+    {
+     "name": "groups.advanced",
+     "anchor": "chart-groups-advanced",
+     "depth": 1,
+     "type": "true",
+     "required": false,
+     "description": "True: kept apart on the chart's page, closed.",
+     "when": "when `ask` is `true`"
     },
     {
      "name": "signins",
@@ -3404,7 +3542,6 @@
      "description": "What it is used for, each once: a channel `read` and/or `talk`, a source `read` and/or `send`; an account has none (leave it out).",
      "values": [
       "read",
-      "talk",
       "send"
      ],
      "bounds": "1 to 2 items"

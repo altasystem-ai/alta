@@ -13,6 +13,7 @@ import { refusedWords } from "../sessions/NewSession";
 import { Avatar, Icon, Pick, StateMark } from "../sessions/parts";
 import { SESSIONS_CHANGED, SESSIONS_POLL_MS, sessionsChanged } from "../sessions/source";
 import { activityWords, t as sessionWords } from "../sessions/strings";
+import { Starting } from "../sessions/Working";
 import { t } from "./strings-projects";
 
 /** How many of the last sessions the overview shows. */
@@ -59,7 +60,9 @@ export function ProjectOverview({ lang, source, sessions, space, project, agents
   const offered = useMemo(() => projectAgents(agents, context?.agents), [agents, context]);
   const [agentAt, setAgentAt] = useState<string>();
   const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
+  /** When the words went; undefined while nothing is being sent. */
+  const [asked, setAsked] = useState<string>();
+  const busy = asked !== undefined;
   const [refused, setRefused] = useState<string>();
   const field = useRef<HTMLTextAreaElement>(null);
   const agent = offered.find(a => agentKey(a) === agentAt) ?? offered[0];
@@ -69,12 +72,12 @@ export function ProjectOverview({ lang, source, sessions, space, project, agents
     const words = text.trim();
     if (!agent || !words || busy) return;
     if (words.length > SESSION_TEXT_MAX) { setRefused(sessionWords(lang, "tooLong", { max: SESSION_TEXT_MAX })); return; }
-    setBusy(true); setRefused(undefined);
+    setAsked(new Date().toISOString()); setRefused(undefined);
     try {
       const row = await sessions.start({ space: space.id, agent: { chart: agent.chart, agent: agent.agent }, project: project.id, text: words });
       sessionsChanged();
       location.hash = sessionsHash({ view: "session", id: row.id, space: row.space });
-    } catch (e) { setRefused(refusedWords(e, lang)); setBusy(false); }
+    } catch (e) { setRefused(refusedWords(e, lang)); setAsked(undefined); }
   };
   const now = Date.now();
   const groups = rows ? sessionGroups(rows.sessions, now) : undefined;
@@ -117,7 +120,7 @@ export function ProjectOverview({ lang, source, sessions, space, project, agents
         </section>
         <form className="session-new-box project-composer" data-part="composer" onSubmit={e => { e.preventDefault(); void send(); }}>
           <textarea ref={field} className="session-field session-new-field" rows={2} placeholder={agent ? t(lang, "over.field", { name }) : t(lang, "over.noAgent")} aria-label={agent ? t(lang, "over.field", { name }) : t(lang, "over.noAgent")}
-            value={text} disabled={!agent} onChange={e => setText(e.target.value)}
+            value={text} disabled={!agent} readOnly={busy} onChange={e => setText(e.target.value)}
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} />
           <div className="session-composer-row">
             {agent && (
@@ -131,6 +134,7 @@ export function ProjectOverview({ lang, source, sessions, space, project, agents
             <button type="submit" className="session-send" aria-label={busy ? sessionWords(lang, "sending") : sessionWords(lang, "send")} title={sessionWords(lang, "send")} disabled={!agent || !text.trim() || busy}><Icon name="send" size={16} /></button>
           </div>
         </form>
+        {asked !== undefined && <Starting lang={lang} name={name} at={asked} />}
         {refused && <p className="session-refused" role="alert" data-part="refused">{refused}</p>}
       </div>
       <aside className="project-overview-side" data-part="project-sessions" aria-label={t(lang, "tabs.sessions")}>

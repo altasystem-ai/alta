@@ -110,6 +110,11 @@ export function channelHeld(providerId: string, readings: Readonly<Record<string
   const s = p && providerConnection(p.id) === "channel" && p.signins[0]?.proof ? p.signins[0] : undefined;
   return !!s && readings[accountSigninKey(providerId, `signin-${s.id}`)]?.status === "pass";
 }
+/** Does this channel's bot answer while its pairing, as last read, is still to do? (A pairing not read: no.) */
+export function channelToPair(providerId: string, readings: Readonly<Record<string, SigninReading>>): boolean {
+  const pair = provider(providerId)?.signins.find(s => s.use === "channel.pair-approve" && s.proof);
+  return !!pair && channelHeld(providerId, readings) && readings[accountSigninKey(providerId, `signin-${pair.id}`)]?.status === "fail";
+}
 /** Is every sign-in of this account in place, as last read? (None read: no.) */
 export function accountSignedIn(providerId: string, readings: Readonly<Record<string, SigninReading>>): boolean {
   const p = provider(providerId);
@@ -138,6 +143,7 @@ export function signinState({ reading, done, expires, now }: { reading?: SigninR
 const SERVICES: Readonly<Record<string, Text>> = {
   "search-console": t("Search Console", "Search Console"),
   "search-console-analytics": t("Search Console and Analytics", "Search Console et Analytics"),
+  send: t("sending mail", "envoi de mails"),
 };
 const label = (p: Provider) => p.label as Text;
 /** The words of a chart's own sign-in under its connection: the services a connector's sign-in adds, else the connection's title. */

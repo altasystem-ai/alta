@@ -13,6 +13,8 @@ import { askedBy, quests } from "../game.mjs";
 import { readSave } from "../save.mjs";
 import { engine } from "../runs/index.mjs";
 import { partTag } from "../charts/conditions.mjs";
+import { consent, isAdding } from "../lib/releases.mjs";
+import { describeHost } from "../lib/mode.mjs";
 import { hasShell, showDialog, waiting } from "../lib/sysdialog.mjs";
 import { core } from "../lib/core.mjs";
 
@@ -28,6 +30,18 @@ const reply = async (res, fn, what = "") => {
     return send(res, status, body);
   }
 };
+/**
+ * The plans of a part of a chart still being added (alta-chart §14, "Before the agreement"), by plan id: agreeing to the
+ * first part is agreeing to the chart, so its release is written before the part runs, whatever page asked.
+ */
+const firstParts = new Map();
+/** The chart being added whose install this step is a part of, as its consent takes it, or null. */
+function addedBy({ quest, step }) {
+  const own = String(step?.id ?? "").startsWith("part-") ? FC.planUidOf(quest?.uid) : null;
+  if (own?.what !== "install") return null;
+  const space = own.project ? `${own.space}@${own.project}` : own.space;
+  return isAdding(own.chart, space) ? { id: own.chart, ...(space ? { space } : {}) } : null;
+}
 const fail = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
 const ID = /^[a-z0-9_][a-z0-9.\-_]{0,79}$/;
 /** A quest uid: an id, or the uid of a project instance's generated quest (`core.<space>.<chart>@<project>.install`). */
@@ -54,7 +68,7 @@ async function target(b) {
     // A part step of a chart's install: its run writes the part's condition (server/charts/conditions.mjs).
     // Planned before the chart is accepted (a page prepares the card while the consent is being saved), it is no part
     // of an installed chart yet: asked again once the plan is agreed to.
-    return { step, tag: partTag(quest, step) ?? (() => partTag(quest, step)), values: b.values ?? {}, answers: (await readSave()).answers ?? {} };
+    return { step, added: addedBy({ quest, step }), tag: partTag(quest, step) ?? (() => partTag(quest, step)), values: b.values ?? {}, answers: (await readSave()).answers ?? {} };
   }
   return { executor: String(b?.executor ?? ""), args: b?.args ?? {} };
 }
@@ -64,12 +78,17 @@ export default [
   {
     method: "POST", path: "/api/runs/plan", handler: (req, res) => reply(res, async () => {
       const t = await target(await readBody(req, 32 * 1024));
-      return t.step ? engine.planStep(t.step, t.values, t.answers, { tag: t.tag }) : engine.plan(t.executor, t.args);
+      if (!t.step) return engine.plan(t.executor, t.args);
+      const p = await engine.planStep(t.step, t.values, t.answers, { tag: t.tag });
+      if (t.added && p.planId) { firstParts.set(p.planId, t.added); if (firstParts.size > 100) firstParts.delete(firstParts.keys().next().value); }
+      return p;
     }, "plan"),
   },
   {
     method: "POST", path: "/api/runs/run", handler: (req, res) => reply(res, async () => {
       const b = await readBody(req, 16 * 1024);
+      const added = firstParts.get(b?.planId);
+      if (added && b.agree === true) { await consent(added, describeHost()); firstParts.delete(b.planId); }
       return engine.run(b?.planId, { agree: b?.agree, executor: b?.executor, secrets: b?.secrets, way: b?.way });
     }, "agreement"),
   },
@@ -78,6 +97,13 @@ export default [
       const t = await target(await readBody(req, 32 * 1024));
       return t.step ? engine.direct(null, null, { ...t, click: true }) : engine.direct(t.executor, t.args, { click: true });
     }),
+  },
+  // Secrets typed in the page, checked with their own service before the agreement (read only: nothing kept).
+  {
+    method: "POST", path: "/api/runs/secrets/check", handler: (req, res) => reply(res, async () => {
+      const b = await readBody(req, 16 * 1024);
+      return engine.checkSecrets(String(b?.executor ?? ""), b?.args ?? {}, b?.secrets);
+    }, "secret check"),
   },
   // What the player types while a run goes (the code a sign-in page shows): a secret, never in a URL or a response.
   {

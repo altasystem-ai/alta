@@ -28,12 +28,39 @@ One thing the run installs or changes, in the owner's words: "Postgres" / "where
 
 ```ts
 interface CardItem {
+  /** What the run knows it by, when a page lets the owner choose among the items (`channel.topics`: an agent). */
+  id?: string;
   /** What it is: a program, a setting, a folder (one to four words). */
   name: CardText;
   /** Why, in two to five words. */
   what?: CardText;
   /** Already there: the run only checks it (shown ticked). */
   done?: boolean;
+}
+```
+
+### `CardTodo` <Badge type="info" text="interface" />
+
+One thing a person does in the service itself before the run can go (create a group, add the bot): something no program
+may do for them. The executor's plan reads whether it is done; planning again reads it again.
+
+```ts
+interface CardTodo {
+  /** A word of the executor's own (`a-z`, `0-9`, `-`), unique in the list. */
+  id: string;
+  /** Seen done by the executor's own reading of the service, never declared by the person. */
+  done: boolean;
+  /** What to do, as an instruction addressed to nobody ("Create a group in Telegram"). */
+  title: CardText;
+  /** Where to tap, in one or two short sentences. */
+  text?: CardText;
+  /**
+   * The service says nothing of this one alone: it is seen done with the next one (a group is known once the bot is in
+   * it). The page lets the person go on to the next one by themselves.
+   */
+  unseen?: boolean;
+  /** The service opened at the right place: an `https:` address, or a chat app's own `tg:` one. */
+  link?: { url: string; label: CardText };
 }
 ```
 
@@ -78,6 +105,11 @@ interface PlanCard {
   /** What the run leaves as it is, the same way as `items`, under a "kept" heading (at most 12 shown). */
   kept?: CardItem[];
   /**
+   * What a person does in the service first, in order. While one is not done the card is `blocked` with it, so that no
+   * run waits for a person; a page shows the first one not done, and plans again to see it done.
+   */
+  todo?: CardTodo[];
+  /**
    * The run's milestones, in order (set by the server from the executor table, never by an executor's plan): the
    * run's progress names one of them, and the page shows them as the run's parts.
    */
@@ -102,6 +134,17 @@ interface PlanCard {
   /** It cannot run now, and why. */
   blocked?: CardText;
   /**
+   * With `blocked`: a person does it somewhere else first (adding a bot to a server), on this page of the service. The
+   * caller plans again to see it done: no run waits for a person.
+   */
+  waits?: { url: string; label: CardText };
+  /** With `blocked`: an argument to pick first, and the values found (the servers the bot is on). */
+  choices?: { arg: string; options: { value: string; label: string }[] };
+  /** The place it acts on (the server of a chat service), and its page. */
+  on?: { name: string; url?: string };
+  /** With `blocked`: a pairing code comes first (`channel.pair-approve`): nobody is paired on the channel. */
+  pairs?: true;
+  /**
    * It can never run as asked, and why (an alert channel for a provider that has no alert form): the step is
    * `Unsupported` (alta-chart §14), not a failure; the engine refuses its run (409 `unsupported`).
    */
@@ -114,6 +157,8 @@ interface PlanCard {
   /** It is already done: the run only checks. */
   already?: CardText | boolean;
   undo?: { how: "auto" | "command" | "archive" | "none"; command?: string; text?: CardText };
+  /** The optional arguments this machine needs typed (a first account's address): a page shows those fields only. */
+  fill?: string[];
   missing?: { pkg?: string; workflow?: string; executor?: string; args?: Record<string, string>; text?: CardText };
   capture?: { kind: "audio"; required?: boolean; maxSeconds?: number };
   read?: string | null;

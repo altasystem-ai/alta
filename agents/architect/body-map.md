@@ -20,7 +20,7 @@ Per-module mapping: `architect/views.yaml` (owner OS repo). Why decisions sit in
 | Liver | detox, storage, planning (TCM: Liver plans) | backups (3-2-1), heavy-job queue 01-03 |
 | Kidneys | filter, reserves | retention pass, archive before purge, budget/credit policy |
 | Heart / circulation | move resources everywhere | Gateway, sessions_send, Alta Protocol fleet (jobs to other machines) |
-| Mouth / voice | speak | briefings, podcast (TTS), Talk, Alta app |
+| Mouth / voice | speak | briefings, audio briefs (TTS), Talk, Alta app |
 | Hands | act on the world | node commands, exec, the Alta app on the phone |
 | Prefrontal "executive" + conscience | review, rules | Reviewer (merge gate, reviews), Architect (rules registry, conventions) |
 | Sleep | consolidate, repair | night window: Dreaming, Alta Protocol builds, backups, unattended Workboard cards (R-042, no night shift) |

@@ -6,8 +6,9 @@
 //
 // The questions are answered (--mind, --memory, --agent, --name; every other choice is the one proposed), Install is
 // pressed, then every change of the install is logged with its time, and a screenshot kept of each stop. A step that
-// fails is tried again by the page itself. The page opens the agent as soon as it answers, the rest still being installed
-// (RFC 0051): it is asked a question then, its button is pressed, and the seconds its Gateway is away are counted. The run
+// fails is tried again by the page itself. Halfway, the page is closed and opened again: the install goes on by itself. The app
+// opens once everything it needs is there, the memory's model still being downloaded (RFC 0051): the agent is asked a
+// question then, its button is pressed, and the seconds its Gateway is away are counted. The run
 // ends when everything is installed and the agent has answered again, with the times of both and how long each run took,
 // or when the page waits for a person, with what the program said.
 //
@@ -130,13 +131,13 @@ async function askAgent(a, b) {
 let first, away, early;
 async function firstAgent() {
   first = since();
-  log(`FIRST AGENT: the page opens it ${first}, the rest still being installed`);
-  await shot("first-agent");
+  log(`APP OPEN: ${first}, the last download still going on`);
+  await shot("app-open");
   const hello = page.getByRole("button", { name: /^Say hello to / });
   await hello.click();
   await page.waitForTimeout(1000);
   await page.waitForFunction(() => [...document.querySelectorAll(".setup-go button")].some(b => !b.disabled), undefined, { timeout: 60_000 }).catch(() => {});
-  if (await page.getByText("The conversation did not open").count()) { log("APP DEFECT: the conversation did not open while the rest is being installed"); await shot("defect-hello"); }
+  if (await page.getByText("The conversation did not open").count()) { log("APP DEFECT: the conversation did not open during the last download"); await shot("defect-hello"); }
   // One line each time the Gateway goes away or comes back, with the VM's clock.
   const watch = spawn(SSH, [VM, 'was=1; while :; do if nc -z -G 2 127.0.0.1 18789 2>/dev/null; then now=1; else now=0; fi; [ $now = $was ] || echo "$now $(date +%s)"; was=$now; sleep 1; done'], { stdio: ["ignore", "pipe", "ignore"] });
   process.on("exit", () => watch.kill());
@@ -147,9 +148,11 @@ async function firstAgent() {
   });
   const wrong = await askAgent(19, 3);
   early = wrong ? `asked then, ${wrong}` : `its answer ${since()}`;
-  log(`first question, the rest being installed: ${early}`);
-  // The page closed and opened again: the install goes on, agreed to once.
-  if ((await setup.getAttribute("data-state")) !== "install") return;
+  log(`first question, during the last download: ${early}`);
+}
+/** The page closed and opened again halfway, nothing kept by the browser: the install goes on, agreed to once. */
+async function reopen() {
+  await page.evaluate(() => localStorage.clear());
   await page.goto("about:blank"); await page.goto(`${hs.url}/?t=${hs.token}#setup`);
   await setup.waitFor({ state: "attached", timeout: 60_000 });
   const goesOn = await page.waitForFunction(() => ["install", "done"].includes(document.querySelector("alta-setup")?.dataset.state), undefined, { timeout: 30_000 }).then(() => true, () => false);
@@ -164,10 +167,10 @@ async function installedToTheEnd() {
   await opened;
   const rows = execFileSync(SSH, [VM, "cat ~/.local/share/alta/world/logs/runs.jsonl 2>/dev/null || true"], { encoding: "utf8" }).split("\n").filter(Boolean).map(l => JSON.parse(l));
   for (const a of rows.filter(r => r.event === "start")) { const b = rows.find(r => r.run === a.run && r.event === "end"); log(`  ran ${a.executor}: ${b ? `${Math.round((Date.parse(b.at) - Date.parse(a.at)) / 1000)} s, ${b.state}` : "no end"}`); }
-  log(`TIMES: first agent ${first ?? "not opened before the end"}${early ? ` (${early})` : ""}; everything ${all}; Gateway away ${away?.length ? away.map(a => (a.back ? `${a.back - a.at} s` : "to the end")).join(", ") : "never seen"}`);
+  log(`TIMES: app open ${first ?? "at the end"}${early ? ` (${early})` : ""}; everything ${all}; Gateway away ${away?.length ? away.map(a => (a.back ? `${a.back - a.at} s` : "to the end")).join(", ") : "never seen"}`);
   const wrong = await askAgent(17, 3);
   if (wrong) return finish(1, `installed, but ${wrong}`);
-  if (early?.startsWith("asked then")) return finish(1, `installed, the agent answers now, but not when the page opened it`);
+  if (early?.startsWith("asked then")) return finish(1, `installed, the agent answers now, but not when the app opened`);
   return finish(0, "installed, the agent answers");
 }
 
@@ -195,11 +198,12 @@ async function lastLine() {
 }
 
 // The install: it goes on by itself. Percentages and countdowns are not changes.
-let opened = null, shown = "";
-let before = new Set(), key = "", moved = Date.now(), held = 0, looked = 0, heard = 0, alive = 0, told = null;
+let opened = null, again = false, shown = "";
+let before = new Set(), key = "", moved = Date.now(), held = 0, percent = "", counted = Date.now(), looked = 0, heard = 0, alive = 0, told = null;
 for (;;) {
   await page.waitForTimeout(2000);
   if ((await setup.getAttribute("data-state", { timeout: 60_000 }).catch(() => null)) === "done") await installedToTheEnd();
+  if (!again && await setup.locator('[data-row="openclaw"][data-state="done"]').count()) { again = true; await reopen(); }
   if (!opened && await page.locator(".ready-rest").count()) opened = firstAgent().catch(e => { early ??= `asked then, ${e.message}`; log(`the agent opened early: ${e.message}`); });
   const text = await words();
   const lines = text.split("\n").map(l => l.trim()).filter(l => l && !/^\d+ ?%$|minutes? left$| in \d+ s\./.test(l));
@@ -215,8 +219,11 @@ for (;;) {
   // Every try by itself is over, or only a person can settle it.
   held = /Several tries did not work|once this is settled/.test(text) ? held + 1 : 0;
   if (held > 5) { if (await part("details").count()) await part("details").first().click().catch(() => {}); log(await setup.innerText()); await finish(1, "the install waits for a person"); }
+  // A percentage that goes up is something a person sees, though no line of the log.
+  const pc = (text.match(/\d+ ?%/g) ?? []).join(" ");
+  if (pc !== percent) { percent = pc; counted = Date.now(); }
   // A screen that stands still while the run writes: not a stop, but a person sees nothing either. Asked once a minute.
-  const still = Date.now() - moved;
+  const still = Date.now() - Math.max(moved, counted);
   if (still > QUIET_MS && Date.now() - looked > 60_000) {
     looked = Date.now();
     const l = await lastLine();

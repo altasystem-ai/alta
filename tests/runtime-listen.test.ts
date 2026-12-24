@@ -22,6 +22,7 @@ const { createListener } = await import("../server/runtimes/listen.mjs" as any);
 const link = (await import("../server/exec/runtime-link.mjs" as any)).default;
 const plugin = (await import("../runtimes/openclaw/plugin/index.mjs" as any)).default;
 const cap = await import("../runtimes/openclaw/plugin/cap.mjs" as any);
+const out = await import("../runtimes/openclaw/plugin/outbound.mjs" as any);
 
 const state = join(home, ".openclaw"), alta = (f: string) => join(state, "alta", f);
 const linked = () => runCheck({ type: "runtime", id: "openclaw", state: "linked" }, { home });
@@ -30,17 +31,18 @@ const facts = () => (existsSync(alta("events.jsonl")) ? readFileSync(alta("event
 const limits = (o: object = {}) => ({ day: cap.dayOf(Date.now(), "UTC"), tz: "UTC", perAgent: 2, perSpace: 1000, spaces: { main: "default" }, rest: "default", used: { agents: {}, spaces: {} }, seq: 0, ...o });
 
 /** The plugin, loaded in a fake Gateway: its hooks by name and its listener of runs. */
-function gateway() {
-  const hooks: Record<string, any> = {}, matchers: Record<string, any> = {};
+function gateway({ config = () => ({}) }: { config?: () => object } = {}) {
+  const hooks: Record<string, any> = {}, tools: { f: any; matcher: string[] }[] = [];
   let onRun: any;
   plugin.register({
     registrationMode: "full",
-    runtime: { state: { resolveStateDir: () => state }, events: { onAgentEvent: (f: any) => { onRun = f; return () => {}; } } },
-    registerTool: () => {},
-    on: (name: string, f: any, o?: any) => { hooks[name] = f; matchers[name] = o?.matcher; },
+    runtime: { config: { current: config }, state: { resolveStateDir: () => state }, events: { onAgentEvent: (f: any) => { onRun = f; return () => {}; } } },
+    registerGatewayMethod: () => {}, registerTool: () => {},
+    on: (name: string, f: any, o?: any) => { if (name === "before_tool_call") tools.push({ f, matcher: o.matcher }); else hooks[name] = f; },
   });
-  return { hooks, matchers, run: (data: object, o: object = {}) => onRun({ runId: "r1", stream: "lifecycle", sessionKey: "agent:main:alta-1", agentId: "main", data, ...o }),
-    give: (params: object, from = "main") => hooks.before_tool_call({ toolName: "sessions_send", params }, { agentId: from }) };
+  const call = (toolName: string, params: object, ctx: object) => tools.filter(t => t.matcher.includes(toolName)).map(t => t.f({ toolName, params }, ctx)).find(Boolean);
+  return { hooks, call, matched: tools.map(t => t.matcher), run: (data: object, o: object = {}) => onRun({ runId: "r1", stream: "lifecycle", sessionKey: "agent:main:alta-1", agentId: "main", data, ...o }),
+    give: (params: object, from = "main") => call("sessions_send", params, { agentId: from }) };
 }
 
 beforeEach(() => {
@@ -86,7 +88,7 @@ describe("the plugin alta-link", () => {
 
   it("counts the messages between agents, holds them back at the cap and tells the agent why", async () => {
     const g = gateway();
-    expect(g.matchers.before_tool_call).toEqual(["sessions_send", "sessions_spawn", "sessions_create"]);
+    expect(g.matched).toEqual([["sessions_send", "sessions_spawn", "sessions_create"], ["message"], ["exec"]]);
     for (let i = 0; i < 3; i++) expect(g.give({ sessionKey: "agent:scout:main" })).toBeUndefined();   // no limits yet: nothing is held
     expect(await verb("limits.set", { limits: limits({ used: { agents: { scout: 1 }, spaces: { default: 1 } }, seq: facts().at(-1).seq }) })).toEqual({});
     expect(g.give({ sessionKey: "agent:scout:main" })).toBeUndefined();
@@ -104,6 +106,50 @@ describe("the plugin alta-link", () => {
     expect(cap.heldBack(l, [], "main", now)).toEqual({ over: "agent", cap: 1, used: 1 });
     expect(cap.heldBack({ ...l, tz: "Europe/Paris" }, [], "main", now)).toBeNull();
     expect(cap.heldBack(l, [{ seq: 1, at: now, agent: "main" }], "main", now + 3_600_000)).toBeNull();
+  });
+});
+
+describe("the plugin holds WhatsApp messages to other people", () => {
+  const OWN = "+15550100001", MINE = "120363000000000101@g.us", FAMILY = "120363000000000103@g.us";
+  const cfg = (w: object = {}) => ({ channels: { telegram: {}, whatsapp: { dmPolicy: "allowlist", allowFrom: ["15550100001"], groupPolicy: "disabled", ...w } } });
+  const groups = cfg({ groupPolicy: "allowlist", groups: { [MINE]: { requireMention: false }, "*": {} } });
+  it("a message leaves only to the owner's number and to the groups named in OpenClaw's config", () => {
+    for (const to of [OWN, "15550100001", "whatsapp:+15550100001", "15550100001@s.whatsapp.net", "15550100001:7@s.whatsapp.net"]) expect(out.mayLeave(cfg(), to), to).toBe(true);
+    for (const to of ["+15550100002", FAMILY, MINE, "120363000000000999@newsletter", "status@broadcast", "Family", "", undefined]) expect(out.mayLeave(cfg(), to), String(to)).toBe(false);
+    expect(out.mayLeave(groups, MINE)).toBe(true);
+    expect(out.mayLeave(groups, FAMILY)).toBe(false);   // "*" opens no group
+    expect(out.mayLeave(cfg({ allowFrom: ["*"] }), "+15550100002")).toBe(false);
+    expect(out.mayLeave({}, OWN)).toBe(false);
+    expect(out.mayLeave(cfg({ accounts: { work: { allowFrom: ["15550100009"] } } }), OWN, "work")).toBe(false);
+  });
+  it("an agent's tool: a name, a file, a poll or a reaction to someone else is held; another channel is not looked at", () => {
+    for (const p of [{ target: "Family" }, { target: "Fam" }, { to: FAMILY }, { action: "upload-file", target: FAMILY }, { action: "poll", target: FAMILY }, { action: "react", chatJid: FAMILY }, { targets: [OWN, FAMILY] }, {}])
+      expect(out.toolHeld(cfg(), { channel: "whatsapp", ...p }), JSON.stringify(p)).toBe("target");
+    expect(out.toolHeld(cfg(), { channel: "whatsapp", target: OWN })).toBeNull();
+    expect(out.toolHeld(cfg(), { channel: "whatsapp", message: "here" }, "whatsapp")).toBeNull();
+    expect(out.toolHeld(cfg(), { channel: "telegram", target: "123456789" }, "whatsapp")).toBeNull();
+    // No channel said: the one the owner wrote on, else the address, else the agent is asked to name it.
+    expect(out.toolHeld(cfg(), { target: "Family" }, "whatsapp")).toBe("target");
+    expect(out.toolHeld(cfg(), { target: "123456789" }, "telegram")).toBeNull();
+    expect(out.toolHeld(cfg(), { target: FAMILY }, "telegram")).toBe("target");
+    expect(out.toolHeld(cfg(), { target: "Family" })).toBe("channel");
+    expect(out.toolHeld({ channels: { telegram: {} } }, { target: "Family" })).toBeNull();
+  });
+  it("a command that goes around the check is held; any other is not", () => {
+    expect(out.commandHeld({ command: `openclaw message poll --channel whatsapp --target ${FAMILY}` })).toBe(true);
+    expect(out.commandHeld({ command: `openclaw --profile x message react --target ${FAMILY}` })).toBe(true);
+    for (const command of ["echo whatsapp message ok", "openclaw channels status --channel whatsapp", "openclaw message poll --channel telegram --target 1", undefined]) expect(out.commandHeld({ command })).toBe(false);
+  });
+  it("a check that fails holds the message", () => {
+    const g = gateway({ config: () => { throw new Error("no config"); } });
+    expect(g.hooks.message_sending({ to: OWN }, { channelId: "whatsapp" })).toMatchObject({ cancel: true });
+    expect(g.hooks.message_sending({ to: "1" }, { channelId: "telegram" })).toBeUndefined();
+    const h = gateway({ config: () => cfg() });
+    expect(h.hooks.message_sending({ to: OWN }, { channelId: "whatsapp" })).toBeUndefined();
+    expect(h.hooks.message_sending({ to: FAMILY }, { channelId: "whatsapp" })).toMatchObject({ cancel: true });
+    expect(h.call("message", { channel: "whatsapp", target: "Family" }, { agentId: "main" })).toMatchObject({ block: true, blockReason: expect.stringContaining("Alta holds this WhatsApp message back") });
+    expect(h.call("message", { target: "Family" }, { agentId: "main" })).toMatchObject({ block: true, blockReason: expect.stringContaining("Name the channel") });
+    expect(h.call("message", { channel: "whatsapp", target: OWN }, { agentId: "main" })).toBeUndefined();
   });
 });
 

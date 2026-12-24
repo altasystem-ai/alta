@@ -1,9 +1,9 @@
 {
   "id": "alta-link",
   "name": "Alta link",
-  "description": "Tells Alta OS what happens in OpenClaw (facts, never the words of a conversation) holds Alta's daily cap between agents, and keeps the notes of the agents that may remember.",
-  "contracts": { "tools": ["alta_memory"] },
-  "toolMetadata": { "alta_memory": { "optional": true } },
+  "description": "Tells Alta OS what happens in OpenClaw (facts, never the words of a conversation) and holds Alta's daily cap between agents and WhatsApp messages to other people; makes the agents' WhatsApp groups and, when the owner gave access, keeps their WhatsApp messages on this machine for the main agent; keeps the notes of the agents that may remember.",
   "activation": { "onStartup": true },
+  "contracts": { "tools": ["whatsapp_messages", "alta_memory"] },
+  "toolMetadata": { "whatsapp_messages": { "profiles": ["coding", "messaging", "minimal"] }, "alta_memory": { "optional": true } },
   "configSchema": { "type": "object", "additionalProperties": false }
 }

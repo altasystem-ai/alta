@@ -70,7 +70,7 @@ It prints the file of each rendering, or each thing to correct.
 
 ## What the owner can change
 
-Everything you do not forbid, by [talking with an agent](/charts/guides/personalise): the sections and their order, their titles, how long they are, the language, the number of pages up to your limit, and whether it is a page, a message or a text to say aloud.
+Everything you do not forbid, by [talking with an agent](/charts/guides/personalise): the sections and their order, their titles, how long they are, the name of the edition, the language, the number of pages up to your limit, and whether it is a page, a message or a text to say aloud.
 
 They can also ask for something you did not foresee, the price of a coin at the top of the page for example. Their agent adds a section of their own, or writes a small program that gives its data. Alta runs that program once before it keeps it. If it fails one day, the digest comes without that section and the agent is asked to repair it. `custom` limits these sections, and `"custom": { "max": 0 }` forbids them.
 

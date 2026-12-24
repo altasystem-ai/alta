@@ -1,4 +1,4 @@
-// An agent made by talking (RFC 0058, alta-agent-draft-0.1): the draft's rules and the chart it makes; then, on the fake
+// An agent made by talking (RFC 0062, alta-agent-draft-0.1): the draft's rules and the chart it makes; then, on the fake
 // OpenClaw through the server's own code and a stand-in for its public skills, the conversation that opens, what the
 // agent may name, what is refused, and the chart created and installed. In a temporary home with ALTA_SANDBOX=1.
 import { execFile } from "node:child_process";

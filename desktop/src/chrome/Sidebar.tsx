@@ -1,8 +1,9 @@
 // The left bar of Alta OS: its name, its pages, the workspace shown and the language. What it lists follows the
 // machine's document (alta.system/1 `setup`, read once for the window, desktop/src/system/source.ts), never a count of
 // the page:
-//   - while the first install is not finished (or no document is read for this machine yet): Setup alone, with how far
-//     it is (`setup.steps - setup.left` of `setup.steps`);
+//   - while the first install is not finished (or no document is read for this machine yet): Setup alone, its
+//     page saying how far it is;
+//   - while a line of the install goes on in the background (`setup.behind`): "Downloading" first, with its percentage;
 //   - once it is: "New session" (⌘N / Ctrl+N), Home (with the decisions that wait in the workspace shown,
 //     `waiting.spaces[<id>]` of GET /api/decisions) and Dashboards, the projects of the workspace shown (the document's,
 //     "See all" and "+" open the tab Projects), its sessions (the rows of GET /api/sessions: those that wait and those
@@ -24,6 +25,7 @@ import { t as tSpace } from "../spaces/strings";
 import type { App } from "../apps/apps";
 import type { SystemDoc } from "../system/source";
 import { setupOnly } from "../system/source";
+import { restWords, type Rest } from "../setup/rest";
 import { UpdateCard } from "./UpdateCard";
 import { WorkspacePicker } from "./WorkspacePicker";
 import { useCurrentSpace } from "./workspace";
@@ -82,8 +84,8 @@ function Glyph({ name }: { name: string }) {
   );
 }
 
-export function Sidebar({ lang, setLang, demo, page, apps, current, token, system, systemRoute, spacesRoute, sessionsRoute, sessions, spaceWaiting, automationsLook = 0 }: {
-  lang: Lang; setLang(l: Lang): void; demo: boolean; page: Page; apps: App[]; current?: { app: string; nav: string }; token?: string;
+export function Sidebar({ setUp, rest, lang, setLang, demo, page, apps, current, token, system, systemRoute, spacesRoute, sessionsRoute, sessions, spaceWaiting, automationsLook = 0 }: {
+  /** The first setup is over: the whole menu. */ setUp: boolean; /** What still installs in the background. */ rest?: Rest; lang: Lang; setLang(l: Lang): void; demo: boolean; page: Page; apps: App[]; current?: { app: string; nav: string }; token?: string;
   /** The machine's document, as the window read it. */
   system: SystemDoc;
   /** The page of System shown, when System is open. */
@@ -102,25 +104,27 @@ export function Sidebar({ lang, setLang, demo, page, apps, current, token, syste
   const open = current ? apps.find(a => a.id === current.app) : undefined;
   const isOn = (p: Page) => page === p || (p === "apps" && page === "app");
   // The demo shows the menu of a machine set up, whatever its document says.
-  const first = !demo && setupOnly(system);
+  const first = !demo && !setUp && setupOnly(system);
   const all = !demo && system.state === "error";
   const doc = system.state === "ready" ? system.doc : undefined;
   const todo = doc?.todo.length ?? 0;
   const todoWords = todo === 1 ? tr(lang, "nav.todoOne") : tr(lang, "nav.todo", { n: todo });
-  const setup = doc?.setup;
   const space = useCurrentSpace(doc?.spaces);
 
   const setupEntry = (
-    <li key="setup" className={setup && first ? "nav-with-count" : undefined}>
+    <li key="setup">
       <a className="nav-item" aria-current={page === "setup" ? "page" : undefined} href="#setup">
         <Glyph name="nav.setup" />
         <span>{tr(lang, "nav.setup")}</span>
       </a>
-      {setup && first && setup.steps > 0 && (
-        <span className="nav-count nav-count-quiet" role="note" aria-label={tr(lang, "nav.setupProgressLabel", { done: setup.steps - setup.left, steps: setup.steps })}>
-          {tr(lang, "nav.setupProgress", { done: setup.steps - setup.left, steps: setup.steps })}
-        </span>
-      )}
+    </li>
+  );
+  // What still installs in the background: always in the menu, with how far it is or that it stopped.
+  const behindCount = rest && (rest.stopped || rest.waits ? tr(lang, "nav.behindStopped") : rest.percent ? tr(lang, "ready.restPercent", { n: String(rest.percent) }) : undefined);
+  const behindEntry = rest && (
+    <li key="behind" className="nav-with-count" data-part="nav-behind" title={restWords(lang, rest) || undefined}>
+      <a className="nav-item" aria-current={page === "setup" ? "page" : undefined} href="#setup"><Glyph name="nav.setup" /><span>{tr(lang, "nav.behind")}</span></a>
+      {behindCount && <span className={rest.stopped || rest.waits ? "nav-count" : "nav-count nav-count-quiet"} role="note" aria-label={restWords(lang, rest)}>{behindCount}</span>}
     </li>
   );
   // The page of the workspace shown, and whether it is that page itself or something in it (a document, an agent, a
@@ -297,7 +301,7 @@ export function Sidebar({ lang, setLang, demo, page, apps, current, token, syste
               <span className="nav-new-name">{tr(lang, "nav.newSession")}</span>
               <kbd className="nav-new-keys">{newSessionKeys()}</kbd>
             </a>
-            <ul className="nav">{all && setupEntry}{topEntries}</ul>
+            <ul className="nav">{behindEntry}{all && setupEntry}{topEntries}</ul>
             {projectsGroup}
             {sessionsGroup}
             <hr className="nav-sep" />

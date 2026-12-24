@@ -90,47 +90,6 @@
             "maxItems": 4,
             "description": "The space's channel groups, 1 to 4: where its agents write. The group's own address stays in the runtime."
           },
-          "channels": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "provider": {
-                  "type": "string",
-                  "pattern": "^[a-z][a-z0-9-]{0,31}$",
-                  "description": "A channel provider of the table, such as `telegram`."
-                },
-                "uses": {
-                  "type": "array",
-                  "items": {
-                    "enum": [
-                      "read",
-                      "talk"
-                    ]
-                  },
-                  "minItems": 1,
-                  "maxItems": 2,
-                  "uniqueItems": true,
-                  "description": "What it is used for, among what the provider can do: `talk` (the agents talk with the owner there), `read` (they read its messages), or both."
-                },
-                "layout": {
-                  "enum": [
-                    "per-person",
-                    "per-agent"
-                  ],
-                  "description": "Only for a provider that offers several: `per-person` (one group per person, a topic per agent) or `per-agent` (a private chat per agent, one bot each)."
-                }
-              },
-              "required": [
-                "provider",
-                "uses"
-              ],
-              "additionalProperties": false
-            },
-            "minItems": 1,
-            "maxItems": 8,
-            "description": "How the space uses each channel provider, 1 to 8, each provider once. Written by the server only (`alta space channel`)."
-          },
           "sites": {
             "type": "array",
             "items": {

@@ -73,6 +73,7 @@ const PERSON = [
   { id: "study-of-the-breath", form: "article", url: "https://example.org/study", title: "A study", author: "Wu", by: "others" },
   { id: "a-show", form: "podcast", url: "https://example.org/show", title: "A show", author: "Yang" },
   { id: "inside", form: "article", url: "http://127.0.0.1/admin", title: "Not public" },
+  { id: "elsewhere-talk", form: "video", url: "https://example.org/watch", title: "A talk behind a subscription", author: "Yang" },
 ];
 
 describe("learn-topic on the local engine, with fake agents and a fake alta-library", () => {
@@ -199,9 +200,9 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     let now = engine.get(run.id);
     expect(now.error).toBeUndefined();
     expect(now.state).toBe("asking");
-    expect(now.steps.offer.note).toBe("5 sources, 2 left out");
+    expect(now.steps.offer.note).toBe("5 sources, 3 left out");
     const offered = JSON.parse(readFileSync(engine.file(run.id, "work/offered/sources.json"), "utf8"));
-    expect(offered.left.map((l: any) => [l.id, l.why])).toEqual([["a-show", "a kind of source not chosen"], ["inside", "no public https address"]]);
+    expect(offered.left.map((l: any) => [l.id, l.why])).toEqual([["a-show", "a kind of source not chosen"], ["inside", "no public https address"], ["elsewhere-talk", "a video that is not on YouTube"]]);
     const { prepareAnswer } = await import("../server/flows/execute.mjs" as any);
     await engine.answer(run.id, "choose", prepareAnswer({ flow, run: now, key: "choose", dir: engine.file(run.id, "."), by: "owner", answer: { picked: ["yang-on-the-breath", "yang-long-talk", "yang-private-talk", "study-of-the-breath"] } }));
     await engine.idle(run.id);
@@ -244,6 +245,7 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     mkdirSync(join(own, "health"), { recursive: true });
     writeFileSync(join(own, "health/breath.txt"), "Breathe low and slow.\n");
     writeFileSync(join(own, "taxes.pdf"), "%PDF");
+    writeFileSync(join(own, "old.mobi"), "x");
     writeFileSync(join(home, "secret.txt"), "not in the folder");
     writeFileSync(sent, "A book sent.\n");
     symlinkSync(join(home, "secret.txt"), join(own, "breath-link.txt"));
@@ -254,10 +256,10 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     expect(JSON.parse(readFileSync(engine.file(run.id, "work/known/known.json"), "utf8")).folder).toEqual(["health/breath.txt", "taxes.pdf"]);
     const offered = JSON.parse(readFileSync(engine.file(run.id, "work/offered/sources.json"), "utf8"));
     expect(offered.sources.map((s: any) => [s.id, s.copy])).toEqual([["own-breath", { from: "folder", name: "health/breath.txt" }], ["sent-book", { from: "inbox", name: "sent-book.txt" }]]);
-    expect(offered.left.map((l: any) => l.id)).toEqual(["elsewhere"]);
+    expect(offered.left.map((l: any) => [l.title, l.why])).toEqual([["Elsewhere", "no such file among the owner's books"], ["old.mobi", "a format that is not read (mobi)"]]);
     expect(now.steps["acquire@own-breath"].note).toBe("1 chapters, 5 words");
     expect(readFileSync(engine.file(run.id, "work/source@own-breath/chapters/01.txt"), "utf8")).toBe("Breathe low and slow.\n");
-    expect(readdirSync(own).sort()).toEqual(["breath-link.txt", "health", "taxes.pdf"]);
+    expect(readdirSync(own).sort()).toEqual(["breath-link.txt", "health", "old.mobi", "taxes.pdf"]);
     expect(now.state).toBe("done");
   });
 

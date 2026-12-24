@@ -30,6 +30,7 @@ for (const x of found.slice(0, 100)) {
   if (!copy && !known.sources.includes(form === "book" ? "books" : KIND[form]) && !(named && form === "book")) { no("a kind of source not chosen"); continue; }
   const url = form === "book" ? null : publicUrl(x.url);
   if (form !== "book" && !url) { no("no public https address"); continue; }
+  if (form === "video" && !/^(www\.|m\.)?youtube\.com$|^youtu\.be$/.test(new URL(url).hostname)) { no("a video that is not on YouTube"); continue; }
   if (sources.length === 50) { no("more than 50 sources"); continue; }
   seen.add(id);
   sources.push({ id, title, author: line(x.author, 120), ...(Number.isInteger(x.year) ? { year: x.year } : {}), form, ...(url ? { url } : {}), ...(copy ? { copy } : {}),
@@ -44,6 +45,8 @@ for (const name of named ? [] : given) if (!sources.some(s => s.copy?.name === n
   sources.push({ id, title: line(name.replace(/\.[^.]+$/, ""), 120), author: "", form: "book", copy: { from: "inbox", name }, by: "person", kind: "", part: "", why: "sent with this run" });
 }
 if (!sources.length) fail(`no source to read${left.length ? `: ${left.slice(0, 5).map(l => `${l.id || l.title} (${l.why})`).join(", ")}` : ""}`);
+// A book of the folder in a format that is not read is named, with the reason.
+for (const name of known.unread) left.push({ id: "", title: line(name, 120), why: /\.(azw|kfx|acsm)$/i.test(name) ? "a store's format, usually protected" : `a format that is not read (${name.split(".").pop().toLowerCase()})` });
 writeJson(join(out, "sources.json"), { sources, left });
 // What a person chooses among: the kind first, so that a book is told from a video at a glance.
 writeJson(join(out, "items.json"), { items: sources.map(s => ({ id: s.id, title: line(`${LABEL[s.form] ?? (s.copy ? "Book, owned" : "Book")} · ${s.title}${s.author ? ` · ${s.author}` : ""}`, 120) })) });

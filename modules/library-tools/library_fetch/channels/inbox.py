@@ -4,7 +4,7 @@ import os, re
 
 from .base import BaseChannel, cand, copy_in, is_isbn, score
 
-EXTS = (".epub", ".pdf", ".txt")
+EXTS = (".epub", ".pdf", ".docx", ".txt")
 
 
 def epub_metadata(path):

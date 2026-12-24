@@ -33,6 +33,7 @@ function valueProblems(k, s, v) {
   }
   if (s.kind === "email") return typeof v === "string" && v.length <= 254 && EMAIL.test(v) && !CONTROL.test(v) ? [] : [`${k} is not an e-mail address`];
   if (s.kind === "path") return pathProblems(v, k);
+  if (s.kind === "time") return typeof v === "string" && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v) ? [] : [`${k} is not a time (HH:MM)`];
   if (s.kind === "boolean") return typeof v === "boolean" ? [] : [`${k} must be true or false`];
   if (s.kind === "number") return typeof v === "number" && Number.isFinite(v) ? [] : [`${k} must be a number`];
   return [`${k}: unknown kind`];

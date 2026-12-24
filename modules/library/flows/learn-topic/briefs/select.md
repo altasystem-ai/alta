@@ -27,7 +27,9 @@ Which books:
     by the show or the paper that made it. Open each page before listing it: a page that only presents a recording, or
     that copies a work without its author's agreement, is not one;
   - podcasts and videos, when `sources` has them: their own channel or show first, then long interviews on known shows.
-    The `url` is the page of that one episode or video, never a channel, a playlist or a re-upload by someone else.
+    A video is on YouTube, at its own
+    page (`https://www.youtube.com/watch?v=…`); a podcast is an episode anyone can play in full. Nothing behind a
+    subscription or an account, and never a channel, a playlist, an extract or a re-upload by someone else.
     Prefer the ones that teach the method in full, and never the same talk twice;
   - at least one page by others when there is one, two or three when `count` allows: an independent study, a review, a
     correction, a serious criticism of what they claim. These have `"by": "others"`.

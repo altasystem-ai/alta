@@ -158,7 +158,8 @@ installing. All are optional; a chart without them stays valid.
 ```
 previews: Preview[]                 1 to 6
 Preview {
-  file: path                        a file of the chart: .png or .webp (512 KB at most), .opus or .mp3 (1 MB, about 30 s)
+  file: path | { en: path, fr: path }  a file of the chart: .png or .webp (512 KB at most), .opus or .mp3 (1 MB, about
+                                    30 s); one per language when it shows words (RFC 0060)
   caption: Text                     what it shows, in a sentence that addresses nobody
   when?: When                       shown only while a value is one of a list, or a need is bound to one of its providers
 }
@@ -366,13 +367,13 @@ a **connector** in one optional top-level field:
 ```
 connects?: {
   kind: "channel" | "source" | "account" | "machine"
-  directions?: ("read" | "talk" | "send")[]     what the connection is used for
+  directions?: ("read" | "send")[]              what a source is used for
 }
 ```
 
 | Kind | Means | `directions` |
 |---|---|---|
-| `channel` | where the agents talk with the owner, or messages they read | `read`, `talk`: 1 or 2, each once (required) |
+| `channel` | where the owner writes to the agents: they read the messages sent to them there and answer | none: left out |
 | `source` | what the agents read of the owner's (mail, a calendar, a tablet, a drive), where they send files | `read`, `send`: 1 or 2, each once (required) |
 | `account` | an online service the owner signs in to (a mind, a voice, a transcription, embeddings) | none: left out |
 | `machine` | a part of the machine, what runs on it (a local voice, a local transcription, a local database) | none: left out |
@@ -421,7 +422,7 @@ Ready").
 ```
 values: { <id>: Value }          id: ^[a-z][a-z0-9-]{0,31}$
 Value {
-  kind: "text" | "choice" | "email" | "path" | "number" | "boolean"
+  kind: "text" | "choice" | "email" | "path" | "time" | "number" | "boolean"
   label: Text, hint?: Text
   required?: boolean (default true)
   default?: string | number | boolean
@@ -429,11 +430,16 @@ Value {
          Source = "answers.<key>" | "owner.<key>" | "values.<id>"
   suggest?: Idea | Idea[]                     text: what the field starts with; the question is still asked
          Idea = "computer.first_name" | "computer.full_name" | "answers.<key>" | "owner.<key>"
+  when?: { value, is }                        asked only for these answers of another value (RFC 0058)
+  ideas?: { folders: Tablet | "$<id>" }       text: names of this machine proposed under the field (RFC 0060)
+         Tablet = "remarkable" | "ipad"
   text:    min?, max?, pattern? (anchored, 200 characters at most)
   number:  min?, max?
   choice:  choices: Choice[]
   secret?: never
 }
+groups?: Group[]                 1 to 12 (RFC 0055)
+Group { id, title: Text, lead?: Text, values: ValueId[], ask?: true, advanced?: true }
 Choice { id, label: Text, hint?: Text, recommended?: boolean, icon?: string, soon?: boolean, resources?: Resources, host?: HostCond,
          off?: { host, why: Text } }
 ```
@@ -453,6 +459,21 @@ Rules:
   account's record on Linux), `computer.first_name` its first word; both are read on the machine when the plan is made,
   and sent nowhere. In a list, the first source whose answer fits the value's rules wins; with none, the field starts empty.
   Only a text value without `default` has one, and `computer.<key>` is never a `from` (`chart.value-suggest`).
+- `when` (RFC 0058) asks a value for one answer of another value only: the voice, once an audio is wanted. With another
+  answer the chart runs as if it did not declare the value: no step, no answer kept, not even its `default`, and a `when`
+  that tests it does not hold. It names a value of this chart, a choice or a boolean, that has no `when` itself (`chart.when`).
+- A `time` (RFC 0059) is an hour of the day, `HH:MM` on 24 hours, asked with an hour picker and read in the owner's time
+  zone. The hour of an automation (`schedule.daily: "$<id>"`, §9) names a value of this kind (`chart.ref-kind`).
+- `ideas` (RFC 0060) proposes, under a text field, names read on this machine when the question comes: the folders of the
+  tablet, named or the answer of a choice (`"$delivery-target"`). One pressed fills the field; any other name can be
+  typed. Nothing is written, and with no answer in time the field stays alone (`chart.value-ideas`).
+- `groups` (RFC 0055) puts values that go together under one title. With `ask`, an add screen asks them on one screen, in
+  the place of the first; with `advanced`, the chart's page keeps them apart and the add asks none. A value is in one
+  group at most, and one asked for the answer of another comes after it (`chart.groups`).
+- The questions come in the order the chart declares its values, one asked for an answer of another right after it.
+- An add screen asks the values with choices and those with no default, and answers the others with their default,
+  changed later on the chart's page. The hour an automation of the main agent runs at (`schedule.daily: "$<id>"`, §9) is
+  asked too, its default proposed.
 - A value never picks a provider: that is a need (section 4a). A choice of two providers, or a value read from
   `answers.default_model` or `answers.channel`, is a warning (`chart.need-instead`).
 - A `choice` follows the choice rules shared by every format with choices: at most one `recommended` per host, at
@@ -695,7 +716,7 @@ from a chart.
 | `telegram` | channel | no | push, reply, files, voice, buttons | Telegram (`api.telegram.org`), free, messages | `channel.connect`, then `channel.pair-approve` | `channel { id: telegram, state: paired }` | `channel.reconnect`, `channel.pair` |
 | `whatsapp` | channel | no | push, reply, files, voice | WhatsApp (`web.whatsapp.com`, `*.whatsapp.net`), free, messages | `channel.connect` (a QR code shown in the page and scanned with the phone: a linked device of the owner's number) | `channel { id: whatsapp }` | `channel.reconnect` |
 | `slack` | channel | no | push, reply, files, buttons | Slack (`slack.com`, `*.slack.com`, Socket Mode), free, messages | `channel.connect` (the app's bot token and app-level token typed in the card), then `channel.pair-approve` | `channel { id: slack, state: paired }` | `channel.pair` |
-| `discord` | channel | no | push, reply, files, buttons | Discord (`discord.com`, `gateway.discord.gg`, `cdn.discordapp.com`), free, messages | `channel.connect` (the bot's token typed in the card), then `channel.pair-approve` | `channel { id: discord, state: paired }` | `channel.pair` |
+| `discord` | channel | no | push, reply, files, buttons | Discord (`discord.com`, `gateway.discord.gg`, `cdn.discordapp.com`), free, messages | `channel.connect` (the bot's token typed in the card; the owner of the application is the person paired), then `channel.pair-approve` when a team owns it | `channel { id: discord, state: paired }` | `channel.pair` |
 | `inbox` | channel | yes | reply, files, buttons | none: the local inbox, the messages a renderer on the machine shows; none of it leaves the machine | none | none (always met) | none |
 | `agent-chrome` | browser | yes (macOS, a screen; not hosted) | downloads, uploads, headful | none: its sites are (above) | one step per site | the owner's word (above) | none |
 | `vm-chromium` | browser | yes (hosted only: the server's own Chromium) | downloads, uploads | none: its sites are | one step per site, in a live view of that browser | the owner's word | none |
@@ -725,14 +746,11 @@ from a chart.
 
 **A provider is a connection** (RFC 0031). Each provider is in one section of the machine's connections, from its
 need kind (`NEED_CONNECTION`): `channel` for a channel, `account` for every other kind (a mind, a voice, a
-transcription, embeddings, a browser, a database). A channel provider says what a connection of it can be used for
-(`directions`, within `talk` and `read`; `talk` alone when it says none): `telegram`, `whatsapp`, `slack` and
-`discord` `talk` and `read`, `inbox` `talk`. `whatsapp`, `slack` and `discord` are carried by the bound runtime (its
+transcription, embeddings, a browser, a database). On a channel the
+agents read the messages sent to them and answer them, always: there is nothing to choose. Reading the owner's other
+conversations is another access, which the chart that needs it asks for. `whatsapp`, `slack` and `discord` are carried by the bound runtime (its
 own channels; the engine's word for them is `none`, so they are never the answers file's `channel`): one account of
-each per machine, the first connection adding the runtime's plugin for it. A channel provider whose agents can be laid out more than one way lists its `layouts` (`CHANNEL_LAYOUTS`, the
-first the default): `telegram` `per-person` (one group per person, a topic per agent) and `per-agent` (a private chat
-per agent, one bot each). What a space uses a channel for, and its layout, is kept in the spaces file
-([alta-spaces-0.1](alta-spaces-0.1.md) §3, `channels`).
+each per machine, the first connection adding the runtime's plugin for it.
 
 A provider's id is unique across kinds: `openai` is the embeddings API with a key, `openai-speech` and
 `openai-transcription` the same API for a voice and for voice notes, `codex` the mind through a ChatGPT sign-in.
@@ -966,7 +984,8 @@ Rules:
   never as a value: an account already connected asks nothing. A sign-in that adds a service to the Google connection
   (`connector.connect` `services`: `search-console`, `search-console-analytics`, read only) asks it as optional:
   left empty, the account already connected is used; its proof names the service (`account` `scope:
-  "search_console"`).
+  "search_console"`). Sending mail is asked the same way (`services: "send"`, proven by the scope `gmail_send`): reading
+  mail never allows it.
 - An `optional` sign-in is an optional step of the plan (`optional: true`): offered with its card, never waited for,
   so the install ends without it; its proof says later whether it was done.
 - The step's title says what it connects (`Connect the Google account`, `Pair the reMarkable`); `why` is written under
@@ -1649,7 +1668,7 @@ it aloud. Each type has one renderer per rendering, in the engine.
 
 ```json
 { "editions": { "evening": {
-    "language": "fr", "maxPages": 1, "density": "dense", "renderings": ["page", "speech"],
+    "title": "Journal du soir", "language": "fr", "maxPages": 1, "density": "dense", "renderings": ["page", "speech"],
     "sections": [
       { "id": "bitcoin", "title": "Bitcoin", "max": 2, "custom": { "type": "facts", "script": "bitcoin" } },
       "day",
@@ -1658,7 +1677,8 @@ it aloud. Each type has one renderer per rendering, in the engine.
     ] } } }
 ```
 
-Every key is optional; `sections` is the whole list, in order. A section the chart does not have is added with `custom`:
+Every key is optional; `title` names the edition (60 characters at most, one line), on what is made and in the answer of
+`make --json`; `sections` is the whole list, in order. A section the chart does not have is added with `custom`:
 its `type`, and either `ask` (what it says, in 10 to 400 characters, written by the model like the others) or `script`.
 
 **A program for a section** (`script`) is a Python file the owner's agent writes, kept beside the preferences in
@@ -1668,6 +1688,9 @@ files and the network as the agent that wrote it. It is run once for real before
 is saved. When it fails later, its section is left out of that run, the rest is made as usual, and the answer of `make`
 says `REPAIR` with the reason, for the agent to repair it. It belongs to the owner: a new version of the chart does not
 touch it.
+
+**A theme** may rely on this: each section is a `section` with the class `b-<type>` and its id in `data-section`; in a
+`lines` block, each question is `.asked` and the line under it `.rule`.
 
 **Making an edition.** The engine puts these two commands before the message of an automation that names an `edition`.
 
@@ -2239,10 +2262,11 @@ part is `Unsupported` (section 14), not a failure. For Telegram, mode 600:
   "telegram-bot": { "chat_id": "<the owner's Telegram group>", "token_source": "keychain:ai.altasystem.telegram-bot/default" } }
 ```
 
-The destination is the group the engine recorded when it found the owner's hello (`telegram_group` in `system.toml`).
+The destination is the General topic of the group the runtime keeps for the channel (`channel.topics`), else the group
+of the answers (`telegram_group` in `system.toml`), else the owner's own conversation with the bot, once paired.
 The bot token is never in the file: `token_source` names the item where Alta keeps it (the login keychain on macOS, the
-Secret Service on Linux; written when the owner gave the token), resolved by `pulse.py` at send time only. Without the
-group or the item, the part's card is blocked and says which. Its proof is `{ "type": "alert" }` (the file is there,
+Secret Service on Linux; written when the owner gave the token), resolved by `pulse.py` at send time only. With none
+of them, or without the item, the part's card is blocked and says which. Its proof is `{ "type": "alert" }` (the file is there,
 mode 600, usable by the sender, holds no token; with `provider`, a check also names the provider); the provider's own alive proof
 (`need-telegram`) is already carried once per machine. A file the owner wrote by hand (ntfy) is replaced only after the
 part's card says so, and its undo puts it back. Each message that left is one line `{ marker: "TOLD", result: "told", where,
@@ -2325,8 +2349,8 @@ the archive.
 
 **`conditions`: one per part.** The release record's `conditions` holds the condition of each part of the current
 revision, keyed by the id of the part's step in the chart's install plan (section 15): `part-<part id>`,
-`part-bind-need-<need>` and `part-main` included. The value is a `Condition` without `detail`: `{ state, reason?,
-since }`, `state` from the ten above, `since` the last change of state or reason. A new revision starts with `{}`.
+`part-bind-need-<need>` and `part-main` included. The value is a `Condition`: `{ state, reason?, since,
+detail? }`, `detail` only when its run failed (why, as the run said it: one line, scrubbed of its secrets), `state` from the ten above, `since` the last change of state or reason. A new revision starts with `{}`.
 
 The run engine writes it as the part's step runs (the step's plan, then the owner's yes), through the
 release-record writer (atomic, mode 600), for the revision the run was planned for; the guard writes it too for a part
@@ -2388,7 +2412,8 @@ is open; when that page goes away before the end of the install, it asks the ser
 /api/charts/drive { id, space? }`, capability `install`, answered 202 at once, 404 `NotInstalled` when the instance
 has no release). The server then runs the steps left the same way as for an automatic update: each step that has a
 `run`, needs no input and whose proof fails, one after the other, after the run going ends, until one does not
-succeed; that step, and every step that asks for an input, waits for the owner as a card.
+succeed; that step, and every step that asks for an input, waits for the owner as a card. A step still going when
+the page left (its run, or the job the run left going, such as a download) is followed, never started a second time.
 
 **Written at the consent.** A chart installed through a renderer of its plan (its generated steps, or an app's steps that render them) gets its release
 record when the owner agrees at the `consent` step (`POST /api/charts/consent`), before any part runs: revision 1,
@@ -2400,6 +2425,17 @@ after, the answer it already has is accepted and changes nothing, and another on
 a need's provider by the path below. Either way the need step keeps its "change". A part reads its `"$<id>"`
 arguments and its `need:` words from the release. The install dialog (`POST /api/charts/install`) is itself the consent: it writes the record
 with every value and binding given.
+
+**Before the agreement.** An add screen asks its questions first and is agreed to once, on the list of what will be
+installed. Until then the chart is *being added*, not installed: `POST /api/charts/consent { id, space?, adding: true }`
+keeps the answers known so far in `adding.json`, next to where the release will be (`{ chart, version, folder, at,
+values, bindings?, talk? }`), and `POST /api/charts/answer` writes each answer there. No release exists: the chart is
+listed nowhere as installed, has no condition and no todo, and no proof `chart { id }` passes. Its plan is served from
+the catalog with those answers, and the proofs of its consent, answers and required charts then carry `adding: true`,
+set by the engine, which reads them. Closing the screen leaves nothing to resume; opening it again finds the answers
+(one the chart offered now refuses is asked again). The agreement, the same request without `adding`, writes revision 1
+with them and drops `adding.json`; so does agreeing to run a first part, whatever page asked. A chart of kind `system`
+is never being added: its setup is agreed to as it opens.
 
 **A provider changed after `Ready`.** Changing the provider of a need of a `Ready` release (a mind, a channel,
 embeddings, any kind) is a new revision, made by plan then agreement, and the only way to change it after `Ready`:
@@ -2458,7 +2494,7 @@ an app's page, a dashboard, a phone):
 | each sign-in whose `when` holds | runs `use`, with its `why`; its secret or one-time code is asked at that step, never as a value; proven by `proof` |
 | each provider bound and not connected yet | its sign-ins, generated from its row (`signin-need-claude`, `signin-need-telegram`, `signin-need-telegram-pair`), as above |
 | each mind need bound to a provider signed in to (`claude`, `codex`, `gemini`, `antigravity`) | one generated part `bind-need-<id>` (step `part-bind-need-<id>`): `runtime.bind` "Connect OpenClaw to the Claude subscription", after the sign-ins, proven by `model { mind }` (with `primary: true` on a system chart) |
-| the channel need of a system chart, bound to a channel whose person is paired (`telegram`, `slack`, `discord`) | one generated part `bind-need-<id>`: `runtime.bind { kind: "channel", primary: true }` "Send automatic messages on Telegram", after the pairing, proven by `channel { id, state: "default" }` (RFC 0041). A part that requires the need still waits for the last sign-in only |
+| the channel need of a system chart, bound to a channel whose owner is known (paired: `telegram`, `slack`, `discord`; the linked number itself: `whatsapp`) | one generated part `bind-need-<id>`: `runtime.bind { kind: "channel", primary: true }` "Send automatic messages on Telegram", after the last sign-in, proven by `channel { id, state: "default" }` (RFC 0041). A part that requires the need still waits for the last sign-in only |
 | `main` of a system chart, with a name | one generated part `main` (step `part-main`): `agent.render-main { name }` "Name the main agent", requiring what `main.requires` names, proven by `identity` (section 9, "The main agent") |
 | each MCP server of `mcp` whose `when` holds | one generated part `mcp-<server>` (step `part-mcp-<server>`), before the chart's own parts: `mcp.add` "Connect the MCP server github", one secret input per secret it asks, proven by `mcp { server }` (section 10a) |
 | each part | its plan card, then "Yes" runs `apply`; the part's `proof` says it is done; `requires` gives the order and `Blocked` |
@@ -2680,6 +2716,9 @@ object accepts.
 | `chart.need-sites` | `sites` on a need that is not a browser; a site that is not a host name (scheme, port, path, address, wildcard, upper case), more than 8, or one listed twice; (warning) a browser need with no `sites` |
 | `chart.value-kind` | unknown value kind, or `secret` |
 | `chart.value-secret` | a default that looks like a secret |
+| `chart.value-ideas` | `ideas` on a value that is not a text, or that names no tablet and no choice of one |
+| `chart.groups` | a group without values, a value in two groups or unknown, one asked before the value that asks for it, `ask` with `advanced` |
+| `chart.part-downloads` | `downloads` of a part is not a list of files under `~/` |
 | `chart.value-from` | `from` names an unknown key or value |
 | `chart.value-suggest` | `suggest` names an unknown source, or is on a value that is not a text or has a `default` |
 | `chart.value-default` | a default that does not fit its own kind, pattern or bounds |
@@ -2811,7 +2850,7 @@ Added in code with the standard, each documented on its own page, with a fake in
 | executors | `alta.connect { chart, space? }`, `alta.disconnect { chart, space? }`: an instance's own Alta server (section 10a, RFC 0020 §6) |
 | checks | `alta-mcp { chart? }`: the runtime holds the instance's Alta server, and the owner's server a token for it (section 10a) |
 | fields | `connects { kind, directions? }` (section 3c), and a catalog row's `connects` and `uses`, RFC 0031 |
-| needs | `CONNECTION_KINDS` (`channel`, `source`, `account`), `DIRECTIONS` (`read`, `talk`, `send`), `KIND_DIRECTIONS`, `NEED_CONNECTION`, `CHANNEL_LAYOUTS` (`per-person`, `per-agent`); provider fields `directions?`, `layouts?` (section 4a) |
+| needs | `CONNECTION_KINDS` (`channel`, `source`, `account`), `DIRECTIONS` (`read`, `send`), `KIND_DIRECTIONS`, `NEED_CONNECTION` (section 4a) |
 
 ## 20. Command line
 
@@ -2874,10 +2913,9 @@ comes from `ALTA_TOKEN`, and a sign-in that needs a secret or a code stops the c
   "needs": { "mind": {}, "channel": { "features": ["push"] } },
   "values": {
     "hour": {
-      "kind": "text",
+      "kind": "time",
       "label": { "en": "At what time?", "fr": "À quelle heure ?" },
-      "default": "07:30",
-      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+      "default": "07:30"
     }
   },
   "agents": [

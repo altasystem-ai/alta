@@ -468,7 +468,8 @@
      "type": "string",
      "required": true,
      "description": "A choice or a text of the guide, `<beat>/<step>`.",
-     "bounds": "matches `^[^/]+/[^/]+$`"
+     "bounds": "matches `^[^/]+/[^/]+$`",
+     "when": "when `machineIdeas` is `true`"
     },
     {
      "name": "questions.asks.heading",
@@ -476,7 +477,8 @@
      "depth": 2,
      "type": "text",
      "required": false,
-     "description": "A line over this question, when the screen has several."
+     "description": "A line over this question, when the screen has several.",
+     "when": "when `machineIdeas` is `true`"
     },
     {
      "name": "questions.asks.ideas",
@@ -485,7 +487,80 @@
      "type": "string[]",
      "required": false,
      "description": "Names proposed under a text.",
+     "bounds": "at least 1 items",
+     "when": "when `machineIdeas` is `true`"
+    },
+    {
+     "name": "questions.asks.machineIdeas",
+     "anchor": "screens-questions-asks-machineideas",
+     "depth": 2,
+     "type": "true",
+     "required": false,
+     "description": "True: the names its chart value proposes (`values.<id>.ideas`), read on the machine when the question comes."
+    },
+    {
+     "name": "questions.asks.when",
+     "anchor": "screens-questions-asks-when",
+     "depth": 2,
+     "type": "object",
+     "required": false,
+     "description": "Asked, on its screen, only when an earlier answer is one of these.",
+     "when": "when `machineIdeas` is `true`"
+    },
+    {
+     "name": "questions.asks.when.step",
+     "anchor": "screens-questions-asks-when-step",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "The earlier question whose answer is read, `<beat>/<step>`.",
+     "bounds": "matches `^[^/]+/[^/]+$`"
+    },
+    {
+     "name": "questions.asks.when.is",
+     "anchor": "screens-questions-asks-when-is",
+     "depth": 3,
+     "type": "string[]",
+     "required": true,
+     "description": "The answers that make this question asked.",
      "bounds": "at least 1 items"
+    },
+    {
+     "name": "questions.asks.downloads",
+     "anchor": "screens-questions-asks-downloads",
+     "depth": 2,
+     "type": "object[]",
+     "required": false,
+     "description": "What a choice downloads, said on that choice: megabytes, or `here` when this machine has it already.",
+     "bounds": "at least 1 items",
+     "when": "when `machineIdeas` is `true`"
+    },
+    {
+     "name": "questions.asks.downloads.choice",
+     "anchor": "screens-questions-asks-downloads-choice",
+     "depth": 3,
+     "type": "string",
+     "required": true,
+     "description": "The choice the size is said on, by its id.",
+     "when": "when `here` is `true`"
+    },
+    {
+     "name": "questions.asks.downloads.mb",
+     "anchor": "screens-questions-asks-downloads-mb",
+     "depth": 3,
+     "type": "number",
+     "required": true,
+     "description": "What it downloads, in megabytes (an estimate).",
+     "bounds": "at least 0",
+     "when": "when `here` is `true`"
+    },
+    {
+     "name": "questions.asks.downloads.here",
+     "anchor": "screens-questions-asks-downloads-here",
+     "depth": 3,
+     "type": "true",
+     "required": false,
+     "description": "True: this machine has it already, nothing is downloaded."
     },
     {
      "name": "install",
@@ -616,6 +691,55 @@
      "bounds": "at least 0"
     },
     {
+     "name": "install.saves",
+     "anchor": "screens-install-saves",
+     "depth": 1,
+     "type": "object[]",
+     "required": false,
+     "description": "What of `size` is not downloaded when the machine has it already.",
+     "bounds": "at least 1 items"
+    },
+    {
+     "name": "install.saves.has",
+     "anchor": "screens-install-saves-has",
+     "depth": 2,
+     "type": "enum",
+     "required": true,
+     "description": "A program or a local AI model, by name (a closed list).",
+     "values": [
+      "brew",
+      "node",
+      "python3.13",
+      "ollama",
+      "ffmpeg",
+      "whisper-cli",
+      "restic",
+      "claude",
+      "codex",
+      "qwen3-embedding:0.6b",
+      "qwen3:4b",
+      "qwen3:8b",
+      "qwen3:14b"
+     ]
+    },
+    {
+     "name": "install.saves.size",
+     "anchor": "screens-install-saves-size",
+     "depth": 2,
+     "type": "number",
+     "required": true,
+     "description": "Its share of `size`, in megabytes (an estimate).",
+     "bounds": "more than 0"
+    },
+    {
+     "name": "install.background",
+     "anchor": "screens-install-background",
+     "depth": 1,
+     "type": "boolean",
+     "required": false,
+     "description": "Nothing waits for this line: an interface opens the app once every other line is done, and this one goes on behind. Such lines come last (RFC 0051)."
+    },
+    {
      "name": "card",
      "anchor": "screens-card",
      "depth": 0,
@@ -716,15 +840,6 @@
      "type": "text",
      "required": false,
      "description": "How long the install takes, in words."
-    },
-    {
-     "name": "ready",
-     "anchor": "screens-ready",
-     "depth": 0,
-     "type": "string",
-     "required": false,
-     "description": "The step of an install line after which the agent answers: an interface may open it then, the rest going on behind (RFC 0051).",
-     "bounds": "matches `^[^/]+/[^/]+$`"
     }
    ]
   },

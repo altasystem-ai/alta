@@ -87,5 +87,14 @@ if cmd[:2] == ["analytics", "report"]:
     out({"property": args[2], "rows": [
         {"dimensionValues": [{"value": "google"}, {"value": "organic"}], "metricValues": [{"value": "812"}, {"value": "530"}, {"value": "12"}]},
         {"dimensionValues": [{"value": "chatgpt.com"}, {"value": "referral"}], "metricValues": [{"value": "37"}, {"value": "29"}, {"value": "2"}]}]})
+if cmd[:2] == ["gmail", "send"]:
+    # Kept in $FAKE_GOG/sent.jsonl: nothing leaves.
+    if "--readonly" in a or "--gmail-no-send" in a: err("Gmail sending is blocked")
+    if "https://www.googleapis.com/auth/gmail.send" not in acct["scopes"]: err("googleapi: Error 403: Request had insufficient authentication scopes.")
+    if has("send_refused"): err("googleapi: Error 400: Invalid To header, invalidArgument")
+    at = args[args.index("--attach") + 1] if "--attach" in args else None
+    open(D + "/sent.jsonl", "a").write(json.dumps({"to": args[args.index("--to") + 1], "subject": args[args.index("--subject") + 1],
+        "body": sys.stdin.read(), "attach": at, "bytes": os.path.getsize(at) if at else 0}) + "\n")
+    out({"messageId": "s1", "threadId": "s1"})
 if args[:1] == ["mcp"]: out({"mcp": a})
 err("fake gog: unhandled " + " ".join(a), 2)

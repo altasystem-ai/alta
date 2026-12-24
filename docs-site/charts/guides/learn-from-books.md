@@ -37,8 +37,8 @@ alta flow status <run>
 Four more inputs decide what is read:
 
 - `books`: one title and its author per line. Given, only those books are read. Left out, the reference books are chosen: `count=n3`, `n5`, `n10` or `n20` (20 by default).
-- `copies`: files you own (`.epub`, `.pdf`, `.txt`). They are read in place of a search.
-- `folder`: a folder of books on the Mac, by its full path. The books on the subject are proposed in the list; they are read where they are, and nothing in the folder is moved or changed.
+- `copies`: files you own (`.epub`, `.pdf`, `.docx`, `.txt`). They are read in place of a search.
+- `folder`: a folder of books on the Mac, by its full path. The books on the subject are proposed in the list; they are read where they are, and nothing in the folder is moved or changed. The text of a scanned PDF is recognised on the Mac. A book in another format and a copy protected by DRM are named with the reason, never read another way.
 - `lens`: how the books are read and for whom, in a few words.
 
 ```sh [Terminal]
@@ -53,7 +53,7 @@ alta flow start learn-topic topic="Qigong" \
 `person` takes a name. The sources are then that person's own works and interviews, and what others have established about them.
 
 ```sh [Terminal]
-alta flow start learn-topic topic="Meditation by Joe Dispenza" person="Joe Dispenza" \
+alta flow start learn-topic topic="Education by Maria Montessori" person="Maria Montessori" \
   sources=articles,videos count=n5
 ```
 

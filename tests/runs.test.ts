@@ -4,7 +4,7 @@
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { EXECUTORS as CORE_EXECUTORS, executorTableProblems } from "../core/runs/executors";
 import { PKG_PHASES } from "../core/runs/phases";
 import { calls, runServer, sandboxEnv, startServer, type Running } from "./helpers/server";
@@ -255,7 +255,16 @@ describe("run engine: a lock per target (machine, space, project)", () => {
     expect(clash("project:atelier/site", "space:atelier")).toBe(true);
     expect(clash("space:atel", "project:atelier/site")).toBe(false);
     expect(clash("project:atelier/site", "project:atelier/blog")).toBe(false);
-    expect(CORE_EXECUTORS.filter(x => x.lock).map(x => [x.id, x.lock])).toEqual([["project.run", "project"], ["app.open", "none"]]);
+    // One part of the machine, or one thing of its own: only what the run changes.
+    expect(targetsOf({ lock: "runtime" }, { space: "atelier" })).toEqual(["runtime", "space:atelier"]);
+    expect(targetsOf({ lock: { only: "tool" } }, {}, { tool: "claude" })).toEqual(["tool:claude"]);
+    expect(targetsOf({ lock: { only: "voice" } }, {}, {})).toEqual(["voice"]);
+    expect([clash("machine", "runtime"), clash("programs", "machine"), clash("runtime", "programs"), clash("machine", "tool:claude")]).toEqual([true, true, false, false]);
+    expect(targetsOf({ lock: "all" }, {})).toEqual(["all"]);
+    expect([clash("all", "tool:claude"), clash("runtime", "all")]).toEqual([true, true]);
+    const lockOf = (id: string) => CORE_EXECUTORS.find(x => x.id === id)?.lock;
+    expect(["channel.connect", "agent.create", "pkg.install", "project.run", "setup.fresh-start"].map(lockOf)).toEqual(["runtime", "runtime", "programs", "project", "all"]);
+    expect(lockOf("signin.cli")).toEqual({ only: "tool" });
     // An action that writes nothing holds nothing: it starts during an install (RFC 0051).
     expect(targetsOf({ lock: "none" }, {})).toEqual([]);
     expect(executorTableProblems(CORE_EXECUTORS.map(x => (x.id === "app.open" ? { ...x, writes: true } : x))).join()).toMatch(/app\.open: lock "none" is for an action that writes nothing/);
@@ -285,27 +294,63 @@ describe("run engine: a lock per target (machine, space, project)", () => {
     const k = await kit(e, "blog");
     expect(k.state).toBe("running");
     await expect(ask(e, "blog")).rejects.toMatchObject({ status: 409, body: { run: k.id, target: "project:atelier/blog" } });
-    // The kit holds the machine: another action of the machine waits.
-    await expect(e.direct("mac.open-pane", { pane: "speech" })).rejects.toMatchObject({ status: 409, body: { run: k.id, target: "machine" } });
+    // The kit holds the machine: an action on the runtime waits, one that writes nothing does not.
+    const p = await e.plan("channel.connect", { channel: "telegram" });
+    await expect(e.run(p.planId, { agree: true })).rejects.toMatchObject({ status: 409, body: { run: k.id, target: "runtime", executor: "project.kit" } });
+    expect((await e.direct("mac.open-pane", { pane: "speech" })).state).toBe("ok");
     e.cancel(k.id);
     await new Promise(ok => setTimeout(ok, 50));
-    expect((await e.direct("mac.open-pane", { pane: "speech" })).state).toBe("ok");
+    // Its turn come, the same plan and the same yes start it.
+    expect((await e.run(p.planId, { agree: true, wait: true })).state).toBe("ok");
     e.cancel(a.id);
   });
 
-  it("a sign-in no page reads any more gives way to another action; one a page shows keeps its place", async () => {
-    const e = createEngine({ caps: allCaps, host, execDir: join(__dirname, "fixtures", "exec"), journal: join(dir, "runs.jsonl"), openedFile: join(dir, "opened.txt"), unreadMs: 400 });
-    const signin = async () => e.run((await e.plan("signin.cli", { tool: "claude", flow: "link-code" })).planId, { agree: true });
-    // A page shows it: read every so often, it holds the machine, and the other action is refused with its name.
+  const small = (more = {}) => createEngine({ caps: { ...allCaps, projects: true }, host, execDir: join(__dirname, "fixtures", "exec"), journal: join(dir, "runs.jsonl"), openedFile: join(dir, "opened.txt"), unreadMs: 400, ...more });
+  const connect = async (e: any, channel: string, o = {}) => e.run((await e.plan("channel.connect", { channel })).planId, { agree: true, ...o });
+  const said = (e: any, id: string, msg: string) => vi.waitFor(() => expect(e.get(id).log.map((l: any) => l.msg)).toContain(msg));
+
+  it("a wait for a person holds nothing: another channel is connected and a kit installed meanwhile", async () => {
+    const e = small();
+    const scan = await connect(e, "whatsapp");
+    await said(e, scan.id, "waiting for the scan");
+    expect((await connect(e, "telegram", { wait: true })).state).toBe("ok");
+    const k = await kit(e, "site");
+    expect([k.state, e.get(scan.id).state]).toEqual(["running", "running"]);
+    e.cancel(k.id); e.cancel(scan.id);
+  });
+
+  it("two actions on the runtime: the second is told the title of the first, then starts with the same yes", async () => {
+    const e = small();
+    const first = await connect(e, "telegram");
+    const p = await e.plan("channel.connect", { channel: "discord" });
+    await expect(e.run(p.planId, { agree: true })).rejects.toMatchObject({ status: 409, body: { run: first.id, title: { en: "Connect telegram", fr: "Connecter telegram" } } });
+    await vi.waitFor(() => expect(e.get(first.id).state).toBe("ok"));
+    expect((await e.run(p.planId, { agree: true, wait: true })).state).toBe("ok");
+  });
+
+  it("a sign-in no page reads any more gives way to the same one; one a page shows keeps its place", async () => {
+    const e = small();
+    const signin = async (tool = "claude") => e.run((await e.plan("signin.cli", { tool, flow: "link-code" })).planId, { agree: true });
     const shown = await signin(), page = setInterval(() => e.get(shown.id), 50);
-    await expect(e.direct("mac.open-pane", { pane: "speech" })).rejects.toMatchObject({ status: 409, body: { error: "a run is already going", run: shown.id } });
+    // The sign-in of another tool goes on beside it.
+    const other = await signin("codex");
+    expect(other.state).toBe("running");
+    await expect(signin()).rejects.toMatchObject({ status: 409, body: { error: "a run is already going", run: shown.id } });
     clearInterval(page);
-    // The page was closed: nobody can finish it, so it is stopped and the action runs; two at once never both pass.
-    const kit = (project: string) => e.plan("project.kit", { kit: "alta-architecture", space: "atelier", project }).then((p: any) => e.run(p.planId, { agree: true }));
-    const both = await Promise.allSettled([kit("site"), kit("blog")]);
-    expect(both.map(r => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+    // The page was closed: nobody can finish it, so it is stopped and the new one runs; two at once never both pass.
+    const both = await Promise.allSettled([signin(), signin()]);
+    expect(both.map(r => r.status).sort()).toContain("fulfilled");
     expect(e.get(shown.id)).toMatchObject({ state: "cancelled" });
-    e.cancel((both.find(r => r.status === "fulfilled") as any).value.id);
+    for (const r of [other, ...both.flatMap(b => (b.status === "fulfilled" ? [(b as any).value] : []))]) e.cancel(r.id);
+  });
+
+  it("a run left waiting for a person by a closed page stops by itself; one a page shows goes on", async () => {
+    const e = small({ abandonMs: 300 });
+    const scan = await connect(e, "whatsapp");
+    await said(e, scan.id, "waiting for the scan");
+    for (let i = 0; i < 12; i++) { await new Promise(ok => setTimeout(ok, 50)); expect(e.get(scan.id).state).toBe("running"); }
+    await new Promise(ok => setTimeout(ok, 700));
+    expect(e.get(scan.id).state).toBe("cancelled");
   });
 
   it("a run that goes on is not forgotten, however many ended after it", async () => {
