@@ -661,6 +661,10 @@
             "additionalProperties": false,
             "description": "The step exists only when an optional input was given, or only when it was left out."
           },
+          "partial": {
+            "const": true,
+            "description": "A step that joins items (no `each`, right after a step that has one): `true` lets it go on without the items whose steps failed for good. One item at least must be done."
+          },
           "reads": {
             "type": "array",
             "items": {

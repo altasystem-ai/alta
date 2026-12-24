@@ -45,10 +45,11 @@ with tempfile.TemporaryDirectory() as T:
         return p
 
     child = f'sleep 60 & echo $! > {T}/pid\nwait\n'
-    rc, _, err = bs.run([script("long", child)], timeout=1)
+    # Long enough for the program to have started its own on a busy machine: it writes the pid this test reads.
+    rc, _, err = bs.run([script("long", child)], timeout=6)
     t("a program past its limit is stopped with what it started", rc == 124 and "timed out" in err and not alive(f"{T}/pid"), (rc, err))
 
-    rc, _, err = bs.run_script([script("mute", child)], silent=1)
+    rc, _, err = bs.run_script([script("mute", child)], silent=6)
     t("a silent install script is stopped with what it started", rc == 124 and "without a word" in err and not alive(f"{T}/pid"), (rc, err))
 
     said = io.StringIO()

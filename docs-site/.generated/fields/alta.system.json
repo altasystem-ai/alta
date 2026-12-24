@@ -1489,6 +1489,17 @@
      ]
     },
     {
+     "name": "connections.waits",
+     "anchor": "system-connections-waits",
+     "depth": 1,
+     "type": "enum",
+     "required": false,
+     "description": "A channel not in use yet, whose bot answers: what a person still does, `pairing` (nobody is paired on it yet).",
+     "values": [
+      "pairing"
+     ]
+    },
+    {
      "name": "connections.health",
      "anchor": "system-connections-health",
      "depth": 1,

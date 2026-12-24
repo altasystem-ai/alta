@@ -1753,7 +1753,7 @@ The document's `spaces` or a `space`: its shape, a space listed twice, `default`
 
 ### `system.connection` {#system-connection}
 
-The document's `connections` is malformed: an id that is not `provider/…`, `chart/…` or `sites/…` or listed twice, a field that does not match its id, a provider in the wrong section, `directions` (a direction the kind does not have, `uses` outside `can`, `uses` on a connection that is not connected), `health`, `reason` or `from` on one that is not connected, `from` missing on one that is, `usedBy` naming no release of the document, `soon` on anything but a connector chart, a `detail` that holds an address, a link or a token, `signins` on one that is not connected or malformed (a step that is not `signin-…`, a state outside the list, a date that is not ISO, a `renew` that names no release of the document); or a todo's `connection` that is not one of them.
+The document's `connections` is malformed: an id that is not `provider/…`, `chart/…` or `sites/…` or listed twice, a field that does not match its id, a provider in the wrong section, `directions` (a direction the kind does not have, `uses` outside `can`, `uses` on a connection that is not connected), `health`, `reason` or `from` on one that is not connected, `from` missing on one that is, `waits` on anything but a channel not in use yet, `usedBy` naming no release of the document, `soon` on anything but a connector chart, a `detail` that holds an address, a link or a token, `signins` on one that is not connected or malformed (a step that is not `signin-…`, a state outside the list, a date that is not ISO, a `renew` that names no release of the document); or a todo's `connection` that is not one of them.
 
 **Réparer :** Fix the server that wrote it: `checkSystem` refuses it, and the server never serves it.
 
@@ -1968,6 +1968,12 @@ The steps' `after` make a cycle.
 `each` names neither a choices input nor a list written once, by an agent or a script step that comes before; or two steps read each other per different items; or a step of a list sends work back to the step that writes the list.
 
 **Réparer :** Run a step per item of a `choices` input or of a name an earlier step writes (its folder holds `items.json`), read per item only from steps of the same `each`, and send work back only to a step of the same list.
+
+### `flow.partial` {#flow-partial}
+
+`partial` is not `true`, or is on a step that runs per item, or on one that comes right after no step that does.
+
+**Réparer :** Write `"partial": true` on the step that joins the items (no `each`), with a step that has an `each` in its `after`, or remove it.
 
 ### `flow.when` {#flow-when}
 
