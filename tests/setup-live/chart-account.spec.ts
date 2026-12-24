@@ -42,6 +42,11 @@ function parts() {
   for (const part of ["base", "machine", "mind", "memory", "agents", "map", "modules"]) writeFileSync(join(dir, `${part}.json`), JSON.stringify({ part, status: "ok", at: new Date().toISOString(), engine: "fake", summary: {}, inputs: part === "mind" ? { model: "claude" } : {} }));
 }
 const FOLDER = "In which folder should the briefs go?", READY = "Ready to install";
+/** Installed: the page is in the conversation where the main agent asks what the briefs hold. */
+async function installed(page: Page) {
+  await expect(page).toHaveURL(/#sessions/, { timeout: 60_000 });
+  await expect(page.getByRole("heading", { name: "Briefs", level: 1 })).toBeVisible({ timeout: 30_000 });
+}
 /** To the screen that follows "Where should the written brief arrive?". */
 async function chooseTablet(page: Page) {
   await page.goto(`${base}/?t=${token}#charts/briefing/add`);
@@ -112,7 +117,7 @@ for (const [target, choice, none] of [["remarkable", /reMarkable/, "ipad"], ["ip
     await part(page, "next").click();
     await answerRest(page);
     await part(page, "install").click();
-    await expect(page.locator("#charts")).toHaveAttribute("data-phase", "done", { timeout: 60_000 });
+    await installed(page);
     await page.waitForTimeout(2500);   // the page reads the machine again after the end
     expect(await sources()).toEqual([[target, "connected", "machine/briefing"], [none, "available", ""]].sort());
     await page.goto(`${base}/?t=${token}#system/sources`);
@@ -143,7 +148,7 @@ test("an add left before its confirmation: nothing is added, and the answers are
   await page.goto(`${base}/?t=${token}#charts/briefing/add`);
   await expect(title(page)).toHaveText("Ready to install", { timeout: 30_000 });
   await part(page, "install").click();
-  await expect(page.locator("#charts")).toHaveAttribute("data-phase", "done", { timeout: 60_000 });
+  await installed(page);
   expect(new Set(await added())).toEqual(new Set(["briefing", "remarkable"]));
   const kept = JSON.parse(readFileSync(join(home, ".local/state/alta/charts/briefing/release.json"), "utf8"));
   expect(kept).toMatchObject({ revision: 1, reason: "install", values: { "delivery-target": "remarkable", "morning-time": "06:45", "audio-channel": "none" } });
@@ -186,7 +191,7 @@ test("a setting changed: the chart says its state at once, with no guard round",
   await part(page, "next").click();
   await answerRest(page);
   await part(page, "install").click({ timeout: 30_000 });
-  await expect(page.locator("#charts")).toHaveAttribute("data-phase", "done", { timeout: 60_000 });
+  await installed(page);
   await expect.poll(brief, { timeout: 10_000 }).toBe("1 healthy");
   await page.goto(`${base}/?t=${token}#charts/briefing/change/evening`);
   await page.getByRole("radio", { name: "Off" }).click({ timeout: 30_000 });
@@ -213,7 +218,7 @@ test("a setting changed: nothing else is asked, neither a value left out nor the
   await chooseTablet(page);
   await answerRest(page);
   await part(page, "install").click({ timeout: 30_000 });
-  await expect(page.locator("#charts")).toHaveAttribute("data-phase", "done", { timeout: 60_000 });
+  await installed(page);
   // An add ended by Resume never asked its optional value: the release holds no answer to it (a virtual Mac, 2026-12-22).
   const dir = join(home, ".local/state/alta/charts/briefing");
   for (const f of readdirSync(dir, { recursive: true }) as string[]) if (/release.*\.json$|\d+\.json$/.test(f)) {
