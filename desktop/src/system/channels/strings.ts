@@ -6,7 +6,6 @@ import type { Lang } from "../../i18n/strings";
 
 const EN = {
   "ch.eyebrow": "System · Channels",
-  "ch.addsUp": "The channels add up: connecting {name} takes no agent off another channel. Every agent answers on each channel connected, and a reply goes back to the channel the message was written on.",
   "ch.off": "The server of Alta OS was started without the right to install: nothing is connected from here.",
   "ch.step": "Step {n} of {of}",
   "ch.already": "{name} is already connected on this machine.",
@@ -87,7 +86,6 @@ const EN = {
 
 const FR: Record<keyof typeof EN, string> = {
   "ch.eyebrow": "Système · Canaux",
-  "ch.addsUp": "Les canaux s'additionnent : connecter {name} ne retire aucun agent d'un autre canal. Chaque agent répond sur chaque canal connecté, et une réponse repart sur le canal où le message a été écrit.",
   "ch.off": "Le serveur d'Alta OS a été démarré sans le droit d'installer : rien ne se connecte d'ici.",
   "ch.step": "Étape {n} sur {of}",
   "ch.already": "{name} est déjà connecté sur cette machine.",

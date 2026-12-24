@@ -74,7 +74,7 @@ interface Value {
   ideas?: { folders: string };
   min?: number; max?: number; pattern?: string;
   choices?: Choice[];
-  /** Asked and kept only while another value has one of these answers (RFC 0052): the voice, once an audio is wanted.
+  /** Asked and kept only while another value has one of these answers (RFC 0058): the voice, once an audio is wanted.
    *  Else the chart runs as if it did not declare this value. */
   when?: { value: string; is: (string | boolean)[] };
 }

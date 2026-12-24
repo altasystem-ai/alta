@@ -761,7 +761,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     for (const r of s.requires ?? []) if (r.startsWith("signin:")) placeSignin(r.slice(7), group, again);
     const args = resolveRefs(s.args as Record<string, unknown>, chosen);
     // A channel group of the space (RFC 0020 §8): its connection names the group.
-    // A group's people are allowed by the group step (the sender of its /start), never by a DM pairing code: no pairing.
+    // A group's people are allowed by the group step (the person paired on the bot), never by a DM pairing code: no pairing.
     if (group && s.use === "channel.pair-approve") return;
     const grouped = group && (s.use === "channel.connect" || s.use === "channel.pair-approve");
     if (grouped) { args.space = o.space ?? "default"; args.talk = group; }
@@ -790,7 +790,7 @@ function installSteps(chart: Chart, o: PlanOptions) {
     owner = before;
   };
   // The group of the space a channel need goes to (RFC 0020 §8), routed to the instance's agent: the group the owner
-  // created and sent /start in, found by the run, and a topic of its own for the agent, made by the bot (channel.group).
+  // created and added the bot to, found by the run, and a topic of its own for the agent, made by the bot (channel.group).
   const placeGroup = (n: string, prov: string, group: string) => {
     // A provider whose groups a runtime routes (the executor's `channel`); `inbox` has no group to connect.
     if (prov !== "telegram") return;
@@ -803,8 +803,8 @@ function installSteps(chart: Chart, o: PlanOptions) {
     push({
       id: `need-${n}-group`, kind: "action",
       title: t(`Give ${nm} a topic in the Telegram group`, `Donner à ${nm} un sujet dans le groupe Telegram`),
-      hint: t("In Telegram: create the group, add the bot, turn Topics on, make the bot an admin with “Manage topics”, then send /start in the group. Alta finds the group by itself; a group already found is used again.",
-        "Dans Telegram : créer le groupe, y ajouter le bot, activer les sujets, rendre le bot admin avec « Gérer les sujets », puis envoyer /start dans le groupe. Alta trouve le groupe tout seul ; un groupe déjà trouvé sert de nouveau."),
+      hint: t("In Telegram: create the group, add the bot, turn Topics on, make the bot an admin with “Manage topics”. Alta finds the group by itself; a group already found is used again.",
+        "Dans Telegram : créer le groupe, y ajouter le bot, activer les sujets, rendre le bot admin avec « Gérer les sujets ». Alta trouve le groupe tout seul ; un groupe déjà trouvé sert de nouveau."),
       run: { do: "channel.group", args: { channel: prov, group: g, agent: ag, topic: "new", name: nm.slice(0, 64) } },
       check: { type: "channel", id: prov, group: g, agent: ag } as Check,
     } as Step);

@@ -196,7 +196,7 @@ itself and stops only where the person is needed. `<alta-setup>` of `@altasystem
 ```
 Screens {
   questions: { id, title: Text, lead?: Text,
-               when?: { step: StepRef, is: string[] },  asked only for these answers (RFC 0052)
+               when?: { step: StepRef, is: string[] },  asked only for these answers (RFC 0058)
                asks: { step: StepRef, heading?: Text, ideas?: string[],
                        machineIdeas?: true,                   the names its chart value proposes (RFC 0054)
                        when?: { step: StepRef, is: string[] },  asked on this screen only for these answers (RFC 0053)

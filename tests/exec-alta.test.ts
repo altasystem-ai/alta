@@ -24,7 +24,7 @@ const { runCheck } = await import("../server/checks/index.mjs" as any);
 const account = await import("../server/checks/account.mjs" as any);
 const backupCheck = await import("../server/checks/backup.mjs" as any);
 const setupAlta = (await import("../server/exec/setup-alta.mjs" as any)).default;
-const { HELLO_NOTICE, view: viewOf } = await import("../server/exec/setup-alta.mjs" as any);
+const { view: viewOf } = await import("../server/exec/setup-alta.mjs" as any);
 const { mapNeed, NEEDS } = await import("../server/exec/alta.mjs" as any);
 const tablet = (await import("../server/exec/tablet-pair.mjs" as any)).default;
 const { cleanLine } = await import("../server/exec/proc.mjs" as any);
@@ -164,14 +164,12 @@ describe("the whole install, part by part, from a virgin machine", () => {
     expect(c.argv).not.toContain("nova");
   });
 
-  it("agents on Telegram with no group yet: the card says, before the button, to write hello in the group", async () => {
+  it("agents on Telegram with no group yet: nothing waits for one, nothing is asked, and no line of the plan would fail", async () => {
     const p = await engine.plan("setup.alta-apply", { part: "agents", channel: "telegram" });
-    expect(p.card.steps.some((s: any) => s.kind === "DIFF" && /^O7/.test(s.where))).toBe(true);
-    expect(p.card.notice).toEqual(HELLO_NOTICE);
-    expect(p.card.notice.en).toMatch(/write hello in the Telegram group/);
-    expect(p.card.notice.fr).toMatch(/écrire hello dans le groupe Telegram/);
-    // A group already given, or no channel: nothing to write.
-    expect((await engine.plan("setup.alta-apply", { part: "agents", channel: "none" })).card.notice).toBeUndefined();
+    const o7 = p.card.steps.find((s: any) => /^O7/.test(s.where));
+    expect(o7.kind).toBe("SKIP");
+    expect(JSON.stringify(p.card)).not.toMatch(/hello/i);
+    expect(p.card.secret).toBeUndefined();
   });
 
   it("agents with a Telegram group: the bot token is a password field of the card, then reaches the engine on stdin only", async () => {

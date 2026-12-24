@@ -101,7 +101,7 @@ export const CHART_DEFS: Record<string, Schema> = {
     min: d("Text: shortest length; number: lowest value.", { type: "number" }),
     max: d("Text: longest length; number: highest value.", { type: "number" }),
     pattern: d("Text: an anchored pattern (`^…$`), 200 characters at most.", str({ pattern: "^\\^.*\\$$", maxLength: 200 })),
-    when: d("Asked only while another value has one of these answers; with another one, the chart runs as if it did not declare this value (RFC 0052).", { type: "object", required: ["value", "is"], properties: { value: str(), is: arr({ type: ["string", "boolean"] }, { minItems: 1 }) }, additionalProperties: false }),
+    when: d("Asked only while another value has one of these answers; with another one, the chart runs as if it did not declare this value (RFC 0058).", { type: "object", required: ["value", "is"], properties: { value: str(), is: arr({ type: ["string", "boolean"] }, { minItems: 1 }) }, additionalProperties: false }),
     choices: d("A choice value: its choices, the shape of a choice step's.", arr({ type: "object", properties: { id: d("The choice id.", str()) }, required: ["id", "label"] }, { minItems: 1 })),
   }, ["kind", "label"])),
   signin: d("An account or a device the chart connects, proven by a read-only check.", obj({

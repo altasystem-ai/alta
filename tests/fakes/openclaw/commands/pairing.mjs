@@ -1,5 +1,5 @@
 // Fake `openclaw pairing …` (OpenClaw 2026.12.2, docs/cli/pairing.md): pending DM pairing requests by channel, first
-// from FAKE_OPENCLAW_PAIRING ("telegram:ABCD2345,whatsapp:…"), then kept in $ALTA_USER_HOME/.fake-openclaw-pairing.json.
+// from FAKE_OPENCLAW_PAIRING ("telegram:ABCD2345,whatsapp:…", with the sender's id after a second ":" when a test needs it), then kept in $ALTA_USER_HOME/.fake-openclaw-pairing.json.
 //   pairing list <channel> --json        { channel, requests: [{ id, code, createdAt, lastSeenAt }] }
 //   pairing approve <channel> <code>     approves a pending code; an unmatched code exits 1 with its reason on stderr
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -11,8 +11,8 @@ function pending(env) {
   if (f && existsSync(f)) return JSON.parse(readFileSync(f, "utf8"));
   const s = {};
   for (const pair of String(env.FAKE_OPENCLAW_PAIRING ?? "").split(",").filter(Boolean)) {
-    const [channel, code] = pair.split(":");
-    (s[channel] ??= []).push({ id: `req-${code.toLowerCase()}`, code, createdAt: "2026-12-05T08:00:00Z", lastSeenAt: "2026-12-05T08:00:00Z" });
+    const [channel, code, id] = pair.split(":");
+    (s[channel] ??= []).push({ id: id ?? `req-${code.toLowerCase()}`, code, createdAt: "2026-12-05T08:00:00Z", lastSeenAt: "2026-12-05T08:00:00Z" });
   }
   return s;
 }

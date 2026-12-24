@@ -78,7 +78,7 @@ test("the overview: the todo opens its step, the cards open their pages, what ru
   await page.reload();
   await expect(page.locator(".system-todo-row")).toHaveCount(1);
   await expect(page.locator(".system-card")).toHaveCount(4);
-  await expect(page.locator('.system-card[data-kind="channel"]')).toContainText("Telegram · talk");
+  await expect(page.locator('.system-card[data-kind="channel"]')).toContainText("Telegram");
   await expect(page.locator('.system-card[data-kind="machine"]')).toContainText("Repairs: automatic");
   await expect(page.locator(".system-runs b")).toHaveText(/^\d+ agents · \d+ charts · \d+ objects$/);
   await page.getByRole("link", { name: "See everything, object by object" }).click();

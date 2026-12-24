@@ -1,5 +1,5 @@
 #!/bin/bash
-# alta-voice-key: the API key of an online voice (RFC 0052), kept in a file of its own.
+# alta-voice-key: the API key of an online voice (RFC 0058), kept in a file of its own.
 #
 #   alta-voice-key set elevenlabs      reads the key on standard input (one line, 20 to 200 letters, digits and the
 #                                      signs . _ ~ + / = -, no space) and keeps it in

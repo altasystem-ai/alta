@@ -1319,19 +1319,18 @@
        "id": "each-agent-says",
        "kind": "action",
        "title": {
-        "en": "Make your group and say hello",
-        "fr": "Crée ton groupe et dis bonjour"
+        "en": "Make your group, one topic per agent",
+        "fr": "Crée ton groupe, un sujet par agent"
        },
        "hint": {
-        "en": "In Telegram: a new group with your bot, Topics on, the bot an admin with Manage Topics. Write hello in it, then Continue: the game finds the group and you, and each agent says hello in its own topic",
-        "fr": "Dans Telegram : un nouveau groupe avec ton bot, les sujets activés, le bot admin avec « Gérer les sujets ». Écris bonjour dedans, puis Continuer : le jeu trouve le groupe et toi, et chaque agent se présente dans son fil"
+        "en": "In Telegram: a new group with your bot. The card says what is left to do, one thing at a time, and ticks it by itself; then each agent gets its own topic",
+        "fr": "Dans Telegram : un nouveau groupe avec ton bot. La carte dit ce qu'il reste à faire, une chose à la fois, et le coche toute seule ; ensuite chaque agent a son propre sujet"
        },
        "ask": null,
        "human": "device",
        "run": {
-        "do": "setup.alta-apply",
+        "do": "channel.topics",
         "args": {
-         "part": "agents",
          "channel": "telegram"
         }
        },

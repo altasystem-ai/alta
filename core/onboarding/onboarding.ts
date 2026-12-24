@@ -91,7 +91,7 @@ export interface ScreenAsk { step: StepRef; /** A line over the question, when t
 /** One screen of questions, all answered before anything is installed. */
 export interface QuestionScreen {
   id: string; title: Text; lead?: Text; asks: ScreenAsk[];
-  /** Asked only when the answer of an earlier question is one of these (RFC 0052). With another answer, its steps are neither asked nor done. */
+  /** Asked only when the answer of an earlier question is one of these (RFC 0058). With another answer, its steps are neither asked nor done. */
   when?: { step: StepRef; is: string[] };
 }
 /** One line of what is installed: a name a person knows, and the steps behind it. */

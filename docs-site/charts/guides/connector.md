@@ -32,7 +32,7 @@ Add `connects` at the top level of `tracker-link/chart.json`. Only a chart of ki
 
 | `kind` | What it is | `directions` |
 |---|---|---|
-| `channel` | where the agents talk with the owner, or messages they read | `talk`, `read`: one or both |
+| `channel` | where the owner writes to the agents: they read the messages sent to them there and answer | left out |
 | `source` | what the agents read of the owner's, where they send files | `read`, `send`: one or both |
 | `account` | what the agents work with, such as a voice or a transcription | none: leave it out |
 

@@ -42,6 +42,7 @@ export function ConnectedChannel({ lang, doc, provider, name, onAdd, onDefault, 
       <p className="eyebrow"><a className="link" href={systemHash({ view: "channels" })}>{t(lang, "ch.eyebrow")}</a></p>
       <h1>{name}</h1>
       <p className="lead">{t(lang, "ch.on.lead", { name })}</p>
+      {children}
       <section className="channels-panel" data-part="connected">
         <DefaultLine lang={lang} doc={doc} provider={provider} name={name} onDefault={onDefault} />
       </section>

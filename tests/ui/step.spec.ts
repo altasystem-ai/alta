@@ -92,6 +92,7 @@ test.describe("agreement", () => {
     await expect(a("agreeing").locator('[data-part="action"]')).toHaveAttribute("aria-busy", "true");
     await expect(a("agreeing").locator('[data-part="action"]')).toHaveText("Starting…");
     await expect(a("refused").getByRole("alert")).toHaveText("This action was refused. Try again in a moment.");
+    await expect(a("queued").locator('[data-part="note"]')).toHaveText("Waiting for “Install the voice” to end. This one then starts by itself.");
     await expect(a("declined").locator('[data-part="note"]')).toHaveText("Not now. It waits here for you.");
   });
   test("consent: nothing ticked, the list is read before the action", async ({ page }) => {
@@ -190,6 +191,7 @@ test.describe("one store, four components", () => {
     await run.getByRole("button", { name: "Try again" }).click();
     // The card says the same: no second press.
     await expect(run).toHaveAttribute("data-state", "running");
+    await expect(card).toHaveAttribute("data-going", "");
   });
   test("busy: the action waits its turn, names the one it waits for, then starts by itself", async ({ page }) => {
     await open(page, "c=step&scenario=busy");

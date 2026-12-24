@@ -653,7 +653,7 @@
      "depth": 0,
      "type": "object",
      "required": false,
-     "description": "Asked only while another value has one of these answers; with another one, the chart runs as if it did not declare this value (RFC 0052)."
+     "description": "Asked only while another value has one of these answers; with another one, the chart runs as if it did not declare this value (RFC 0058)."
     },
     {
      "name": "when.value",
@@ -1695,6 +1695,7 @@
       "channel.connect",
       "channel.pair-approve",
       "channel.group",
+      "channel.topics",
       "alert.connect",
       "transcription.connect",
       "browser.signin",
@@ -3212,7 +3213,6 @@
      "description": "What it is used for, each once: a channel `read` and/or `talk`, a source `read` and/or `send`; an account has none (leave it out).",
      "values": [
       "read",
-      "talk",
       "send"
      ],
      "bounds": "1 to 2 items"

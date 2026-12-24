@@ -79,7 +79,6 @@ export function ChannelPage({ session, lang, route, doc, source, catalog, reload
       <p className="eyebrow"><a className="link" href={systemHash({ view: "channels" })}>{t(lang, "ch.eyebrow")}</a></p>
       <h1>{w("title")}</h1>
       <p className="lead">{w("lead")}</p>
-      <p className="spaces-hint" data-part="adds-up">{t(lang, "ch.addsUp", named)}</p>
       {!demo && installOn === false && <p className="notice" role="note">{t(lang, "ch.off")}</p>}
       {!done && <Steps channel={id} client={session.client} lang={lang} demo={demo} installOn={installOn} again={held} onDone={() => setDone(true)} />}
       {done && (
@@ -87,9 +86,11 @@ export function ChannelPage({ session, lang, route, doc, source, catalog, reload
           <section className="channels-panel" data-part="done">
             <p className="notice" role="status">{t(lang, "ch.run.done", named)}</p>
             {!ch.pairs && ch.steps.length > ch.before && <ol className="channels-howto">{ch.steps.slice(ch.before).map(s => <HowStep key={s} channel={id} lang={lang} step={s} />)}</ol>}
-            <DefaultLine lang={lang} doc={doc} provider={id} name={ch.name} onDefault={() => setChanging(true)} />
           </section>
           {after}
+          <section className="channels-panel channels-default">
+            <DefaultLine lang={lang} doc={doc} provider={id} name={ch.name} onDefault={() => setChanging(true)} />
+          </section>
           <p><a className="link" href={systemHash({ view: "channels" })}>{t(lang, "ch.close")}</a></p>
         </>
       )}
