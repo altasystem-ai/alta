@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { iconSvg } from "@altasystem/ui";
 import { JOURNEY, SHIPPED, type Session } from "../journey/session";
 import { tr, type Lang } from "../i18n/strings";
-import { systemHash, type Page } from "../chrome/pages";
+import { sessionsHash, systemHash, type Page } from "../chrome/pages";
 import { restWords, type Rest } from "./rest";
 
 type Go = (page: Page, chart?: string, step?: string) => void;
@@ -91,7 +91,7 @@ function Welcome({ lang, start }: { lang: Lang; start(): void }) {
       </header>
       <div className="welcome-grid">
         <section className="welcome-agent">
-          <span className="setup-tile"><Icon name="openclaw" size={76} /></span>
+          <span className="setup-agents">{["openclaw", "hermes"].map(x => <span key={x} className="setup-tile"><Icon name={x} size={60} /></span>)}</span>
           <h2>{tr(lang, "setup.agent")}</h2>
           <p>{tr(lang, "setup.agentText")}</p>
         </section>
@@ -119,7 +119,10 @@ function Welcome({ lang, start }: { lang: Lang; start(): void }) {
 function Ready({ session, lang, made, go, rest, open }: { session: Session; lang: Lang; made: Made; go: Go; rest?: Rest; open(): void }) {
   const [state, setState] = useState<"" | "opening" | "failed">("");
   const agent = made.name ?? tr(lang, "ready.agent"), person = made.facts.at(-1)?.value;
+  // Hermes has no page of its own to talk on: its conversations are the app's.
+  const here = made.icon === "hermes";
   const hello = useCallback(async () => {
+    if (here) { location.hash = sessionsHash({ view: "new", space: "default" }); return; }
     setState("opening");
     try {
       const plan = await session.client.plan({ executor: "app.open", args: { app: "chat" } });
@@ -127,17 +130,17 @@ function Ready({ session, lang, made, go, rest, open }: { session: Session; lang
       for (let i = 0; run.state === "running" && i < 60; i++) { await new Promise(r => setTimeout(r, 500)); run = await session.client.run(run.id); }
       setState(run.state === "ok" ? "" : "failed");
     } catch { setState("failed"); }
-  }, [session]);
+  }, [session, here]);
   // The channels add up (RFC 0040): connecting one moves no agent, so the card opens System › Channels.
   const next = [
-    ["telegram", "ready.phone", "ready.phoneLink", () => { location.hash = systemHash({ view: "channels" }); }],
+    ["telegram", "ready.phone", here ? "ready.phoneTelegram" : "ready.phoneLink", () => { location.hash = systemHash({ view: "channels" }); }],
     ["mac", "ready.system", "ready.systemLink", () => go("system")],
     ["apps", "ready.apps", "ready.appsLink", () => go("charts")],
   ] as const;
   return (
     <div className="ready">
       <header className="ready-head">
-        <span className="setup-tile"><Icon name={made.icon ?? "openclaw"} size={84} /></span>
+        <span className="setup-tile"><Icon name={made.icon ?? "pulse"} size={84} /></span>
         <div>
           <h1>{tr(lang, "ready.title", { agent })}</h1>
           <p className="lead">{rest ? tr(lang, "ready.leadBehind", { agent }) : person ? tr(lang, "ready.lead", { agent, person }) : tr(lang, "ready.leadPlain")}</p>
@@ -145,7 +148,7 @@ function Ready({ session, lang, made, go, rest, open }: { session: Session; lang
       </header>
       <div className="setup-go">
         <button type="button" className="setup-button" disabled={state === "opening"} onClick={() => void hello()}>{state === "opening" ? tr(lang, "ready.opening") : tr(lang, "ready.hello", { agent })}</button>
-        <p role="status">{state === "failed" ? tr(lang, "ready.helloFailed", { agent }) : tr(lang, "ready.helloNote")}</p>
+        <p role="status">{state === "failed" ? tr(lang, "ready.helloFailed", { agent }) : tr(lang, here ? "ready.helloHere" : "ready.helloNote")}</p>
       </div>
       {rest && (
         <div className="ready-rest" role="status">

@@ -453,10 +453,11 @@ export function needStep(chartId: string, b: Binding, words = true, all: Readonl
   // of a step that recommends none (ui-core `releaseAnswerOf`). Its "change" stays after Ready: the answer then goes
   // through a new revision (changePlan), never rewritten in place.
   // Those this machine is too small for come last: their `resources` grey them, with what is missing.
-  const ids = [...(b.provider ? [b.provider, ...b.candidates.filter(x => x !== b.provider)] : b.candidates), ...(b.tooBig ?? [])];
+  // So do the minds the machine's agent does not think with.
+  const ids = [...(b.provider ? [b.provider, ...b.candidates.filter(x => x !== b.provider)] : b.candidates), ...(b.tooBig ?? []), ...(b.notCarried ?? [])];
   const providers = ids.map(id => {
     const p = provider(id)!;
-    return { id, label: p.label, hint: providerLine(p, b.facts?.[id]), icon: id, ...(p.resources ? { resources: p.resources } : {}), ...(!answered && id === b.provider ? { recommended: true } : {}) };
+    return { id, label: p.label, hint: providerLine(p, b.facts?.[id]), icon: id, ...(p.resources ? { resources: p.resources } : {}), ...(b.notCarried?.includes(id) ? { off: { why: t("Not with this agent.", "Pas avec cet agent.") } } : {}), ...(!answered && id === b.provider ? { recommended: true } : {}) };
   });
   // An optional need can be left unticked: "Not used" first while it is (recommended when asked), last once ticked.
   const choices = !b.optional ? providers : off ? [{ ...notUsed, ...(answered ? {} : { recommended: true }) }, ...providers] : [...providers, notUsed];
@@ -607,7 +608,7 @@ function consentOf(chart: Chart, c: Chart, bindings: Record<string, Binding>, ch
   const bound = bindingLines(bindings, words);
   const needEn = bound.en.length ? `\n\n${bound.en.join("\n")}` : "", needFr = bound.fr.length ? `\n\n${bound.fr.join("\n")}` : "";
   // What the chart repairs by itself and reports, and what is always asked (RFC 0004 section 5c).
-  const fix = repairLines(repairPlan(c, o.repairPolicy ?? "auto"));
+  const fix = repairLines(repairPlan(c, o.repairPolicy ?? "auto", chosen));
   const fixEn = fix.en.length ? `\n\n${fix.en.join("\n")}` : "", fixFr = fix.fr.length ? `\n\n${fix.fr.join("\n")}` : "";
   const know = knowledgeConsent(c, o);
   const talk = personalizeLines(c), talkEn = talk.en.length ? `\n\n${talk.en.join("\n")}` : "", talkFr = talk.fr.length ? `\n\n${talk.fr.join("\n")}` : "";

@@ -198,12 +198,14 @@ export function expandChart(c: Chart, bindings: Record<string, Binding>, o: Expa
   // provider, without `is`): an `ollama` service proof is not read on a machine that thinks with Claude.
   const bound = bindingValues(bindings);
   const needHolds = (w: AliveProof["when"]) => !w || !("need" in w) || (w.is ? w.is.some(x => String(x) === String(bound[`need:${w.need}`])) : bound[`need:${w.need}`] !== undefined);
+  // What tells two proofs apart: the check, its repairs, and the value `when` names (one proof per answer, each kept).
+  const same = (check: unknown, a: AliveProof) => JSON.stringify([check, a.repair ?? [], a.when && "value" in a.when ? a.when : null]);
   for (const a of c.proofs?.alive ?? []) {
     if (!needHolds(a.when)) continue;
     const k = proofOf(a.check);
     // Two proofs left with the same check and repairs (ollama-up and ollama-up-mind when Ollama serves both needs) are
     // read once: the first one, so one failure never runs the same repair twice in a round.
-    if (k && !alive.some(x => JSON.stringify([x.check, x.repair ?? []]) === JSON.stringify([k, a.repair ?? []]))) alive.push({ ...a, check: k });
+    if (k && !alive.some(x => same(x.check, x) === same(k, a))) alive.push({ ...a, check: k });
   }
   const repairs: Repair[] = [...(c.repairs ?? [])];
   const carried = new Set<string>();

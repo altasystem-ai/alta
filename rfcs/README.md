@@ -103,3 +103,4 @@ an RFC is mostly about; its header lists every format it touches. No file carrie
 | [0062](0062-an-agent-made-by-talking.md) | An agent is made by talking: a draft the engine checks, then a chart of the owner's own | `alta.agent-draft/0.1`, `alta.runtime/0.1` | accepted |
 | [0063](0063-pages-of-an-output.md) | Where a page of an output starts, and its title (`editions.<id>.sections[].page`) | `alta.chart/0.1` | accepted |
 | [0064](0064-a-need-asked-by-a-value.md) | A need asked by a value of the chart, in its own words (`needs.<id>.from`) | `alta.chart/0.1` | accepted |
+| [0065](0065-a-choice-another-answer-rules-out.md) | A choice of a guide an earlier answer rules out is greyed, with its reason (`off`) | `alta.onboarding/0.3` | accepted |

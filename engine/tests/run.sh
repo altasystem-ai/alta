@@ -131,6 +131,7 @@ run "alta-instructions selftest (the main agent's rules, checked and put back)" 
 run "test_allow_repair.py (automatic repair on at install)"    $PY -I $E/tests/test_allow_repair.py $E
 run "test_agent_keys.py (one line per key, topics of the group)"    $PY -I $E/tests/test_agent_keys.py $E
 run "test_bootstrap_runtime_home.py (the runtime's home)"    $PY -I $E/tests/test_bootstrap_runtime_home.py $E
+run "test_other_runtime.py (an agent that is not OpenClaw)"    $PY -I $E/tests/test_other_runtime.py $E
 run "test_runtime_home_guard.py (no ~/.openclaw in engine code; backup scope)"    $PY -I $E/tests/test_runtime_home_guard.py $E
 run "export-automations selftest (private jobs redacted)" zsh $E/scripts/sync/export-automations.sh --selftest
 run "test-engine-link-dangling.sh"                 zsh $E/tests/test-engine-link-dangling.sh

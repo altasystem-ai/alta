@@ -428,6 +428,14 @@ const reaches = (p: Provider): boolean => p.ownNumber === true || p.names === tr
  * sends the messages no conversation asked for (automations, alerts) to them there.
  */
 export const bindsRuntime = (p: Provider | undefined, primary = false): boolean => !!p && (p.kind === "mind" || (primary && p.kind === "channel" && reaches(p)));
+/**
+ * Does the machine's runtime propose this provider (`carried`: its manifest's `provides`, alta-runtime §2)? A provider
+ * that never goes through the runtime (the local inbox, a memory's search, a database) is always there.
+ */
+export const runtimeCarries = (p: Provider, carried: Setup["carried"]): boolean => {
+  const of = carried?.[p.kind];
+  return !of || of.includes(p.id) || !(p.kind === "browser" || bindsRuntime(p, true));
+};
 /** The providers of the executor `runtime.bind`: every mind, and with `primary` every channel whose owner is known. */
 export const RUNTIME_BOUND_MINDS: readonly string[] = PROVIDERS.filter(p => bindsRuntime(p)).map(p => p.id);
 export const RUNTIME_BOUND_CHANNELS: readonly string[] = PROVIDERS.filter(p => p.kind === "channel" && bindsRuntime(p, true)).map(p => p.id);
@@ -586,6 +594,8 @@ export interface Setup {
   picked?: Readonly<Record<string, string>>;
   /** Opt-in providers the owner turned on (`owner-chrome`); the owner's own default of a kind counts as turned on. */
   enabled?: readonly string[];
+  /** The providers the machine's runtime proposes, by kind (its manifest's `provides`); a kind left out: every one. */
+  carried?: Partial<Record<string, readonly string[]>>;
 }
 export type BindStatus = "bound" | "connect" | "choose" | "unmet" | "skip";
 export interface Binding {
@@ -597,6 +607,8 @@ export interface Binding {
   candidates: string[];
   /** The providers only this machine's resources leave out: shown greyed, never bound. */
   tooBig?: string[];
+  /** The minds only the machine's runtime leaves out: shown greyed, never bound. */
+  notCarried?: string[];
   /** What is known of a candidate already on the machine (`Host.facts`), per provider id: said on its choice. */
   facts?: Record<string, FoundFacts>;
   /** The rule of `bind` that decided (0: the owner's own pick). */
@@ -669,6 +681,8 @@ const NEED_WHAT: Readonly<Record<NeedKind, T2>> = {
   transcription: t("a way to turn voice notes into text", "un moyen de transformer les messages vocaux en texte"),
 };
 
+const notCarriedReason = (n: NeedOf): Text => t(`Asks for ${NEED_WHAT[n.kind].en} the agent of this machine does not have.`, `Demande ${NEED_WHAT[n.kind].fr} que l'agent de cette machine n'a pas.`);
+
 function unmetReason(n: NeedOf, host: Host | undefined, localOnly: boolean): Text {
   const what = NEED_WHAT[n.kind];
   const base = candidates(n);
@@ -725,7 +739,8 @@ export function hostCarries(p: Provider, host: Host): boolean {
 
 /**
  * Binds every need of a chart (pure). The first rule that applies:
- * 1. candidates: right kind, inside `accept`, with the `features`, the pinned `model`, that this machine can carry
+ * 1. candidates: right kind, inside `accept`, with the `features`, the pinned `model`, that this machine can carry and
+ *    its runtime proposes (`carried`)
  *    and, with "100% local", local only; 2. none: unmet, with the reason (the chart is greyed, never hidden);
  * 3. one candidate (pinned): bound when connected, else a connection; 4. `reuse` owner and the owner's default is
  * a candidate: bound, no question; 4b. the need's `default` is a candidate (the machine can carry it) and none of the
@@ -752,14 +767,16 @@ export function bind(chart: { needs?: unknown }, setup: Setup = {}, machine?: Ho
   // The needs that are not optional first: an optional need may join a provider one of them goes with.
   const all = Object.values(needsOf(chart));
   for (const n of [...all.filter(x => !x.optional), ...all.filter(x => x.optional)]) {
-    const fit = fitting(n, machine, !!setup.localOnly, enabled);
+    const here = fitting(n, machine, !!setup.localOnly, enabled);
+    const fit = here.filter(p => runtimeCarries(p, setup.carried));
+    const no = n.kind === "mind" ? here.filter(p => !fit.includes(p)).map(p => p.id) : [];
     const ids = fit.map(p => p.id);
     const big = tooBig(n, machine, !!setup.localOnly, enabled).map(p => p.id);
     const facts = Object.fromEntries(fit.flatMap(p => (p.found ?? []).flatMap(w => { const f = machine?.facts?.[w as Found]; return f ? [[p.id, f]] : []; }))) as Record<string, FoundFacts>;
-    const base = { need: n.id, kind: n.kind, candidates: ids, ...(big.length ? { tooBig: big } : {}), ...(Object.keys(facts).length ? { facts } : {}), optional: n.optional, ...(n.kind === "browser" ? { sites: sitesOf(n) } : {}),
+    const base = { need: n.id, kind: n.kind, candidates: ids, ...(big.length ? { tooBig: big } : {}), ...(no.length ? { notCarried: no } : {}), ...(Object.keys(facts).length ? { facts } : {}), optional: n.optional, ...(n.kind === "browser" ? { sites: sitesOf(n) } : {}),
       ...(n.kind === "mind" && typeof n.model === "string" ? { model: n.model } : n.kind === "mind" && (MIND_TIERS as readonly unknown[]).includes(n.tier) ? { tier: n.tier } : {}) };
     const decided = (p: Provider, rule: Binding["rule"]): Binding => ({ ...base, provider: p.id, status: ready(p) ? "bound" : "connect", rule });
-    if (!fit.length) { out[n.id] = { ...base, status: n.optional ? "skip" : "unmet", rule: 2, reason: unmetReason(n, machine, !!setup.localOnly) }; continue; }
+    if (!fit.length) { out[n.id] = { ...base, status: n.optional ? "skip" : "unmet", rule: 2, reason: here.length ? notCarriedReason(n) : unmetReason(n, machine, !!setup.localOnly) }; continue; }
     const pick = setup.picked?.[n.id];
     // An optional need the owner left unticked (`none`): left out, whatever is connected.
     if (n.optional && pick === NO_PROVIDER) { out[n.id] = { ...base, status: "skip", rule: 0, reason: t("Not used.", "Non utilisé.") }; continue; }

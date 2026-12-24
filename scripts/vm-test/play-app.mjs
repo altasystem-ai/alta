@@ -22,11 +22,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 export class Skip extends Error { constructor(why, how) { super(why); this.how = how; } }
 
-/** The steps in their order; `needs`: the steps that must not have failed before it. */
+/** The steps in their order; `needs`: the steps that must not have failed before it; `only`: the agent program it is about. */
 export const STEPS = [
   { id: "agent", says: "the agent answers in a session of the app", run: agent },
-  { id: "transcription", says: "a voice note is written down on the machine", run: transcription },
-  { id: "voice", says: "Local voice is added, speaks, and its words are understood", needs: ["transcription"], run: voice },
+  { id: "memory", says: "what one conversation says is known in another", needs: ["agent"], run: memory },
+  { id: "restart", says: "the agent program stopped is started again by Alta", only: "hermes", run: restart },
+  { id: "transcription", says: "a voice note is written down on the machine", only: "openclaw", run: transcription },
+  { id: "voice", says: "Local voice is added, speaks, and its words are understood", only: "openclaw", needs: ["transcription"], run: voice },
   { id: "resume", says: "an add left halfway is resumed from the chart's page", run: resume },
   { id: "briefs", says: "Briefs is added and a brief is made", needs: ["agent"], run: briefs },
   { id: "delivery", says: "the brief arrives where it is sent", needs: ["briefs"], run: delivery },
@@ -191,6 +193,27 @@ async function agent(m) {
   const said = await ask(m, "How much is 17 times 23? Answer with the number only.", 4 * 60_000);
   if (!/\b391\b/.test(said)) throw new Error(`a wrong answer: ${said.slice(0, 200)}`);
   return "17 times 23 is 391";
+}
+
+/** One conversation says it, another one, which has read nothing of the first, answers from the memory. */
+async function memory(m) {
+  const cat = `Biscuit${Math.floor(Math.random() * 900) + 100}`;
+  await ask(m, `Keep this in your memory: my sister's cat is called ${cat}.`, 5 * 60_000);
+  const said = await ask(m, "What is my sister's cat called?", 5 * 60_000);
+  if (!said.includes(cat)) throw new Error(`the other conversation does not know it: ${said.slice(0, 200)}`);
+  return `${cat}, said in one conversation, answered in another`;
+}
+
+/** What Hermes' gateway says of itself, and whether its process lives. */
+const hermesUp = m => vm(m, `f="$HOME/.hermes/gateway_state.json"; p=$(sed -n 's/.*"pid": *\\([0-9]*\\).*/\\1/p' "$f" | head -1); [ -n "$p" ] && kill -0 "$p" 2>/dev/null && echo "$p"; true`);
+async function restart(m) {
+  const before = hermesUp(m);
+  if (!before) throw new Error("the agent program does not run before the test");
+  vm(m, "hermes gateway stop", { timeout: 120_000 });
+  await until(() => !hermesUp(m), 60_000, "the agent program does not stop");
+  const t0 = Date.now(), pid = await until(() => hermesUp(m), 20 * 60_000, "Alta did not start it again", 5000);
+  await agent(m);
+  return `stopped, running again after ${Math.round((Date.now() - t0) / 1000)} s (process ${before}, then ${pid}), and it answers`;
 }
 
 const NOTE = "The blue train leaves the old station at seven in the morning";
@@ -391,8 +414,10 @@ async function telegram(m) {
       return seen(m, '[data-step="pair"][data-state="now"]').count();
     }, 180_000, "the bot is not connected", 1000);
   }
-  const state = vm(m, "openclaw channels status --probe --json", { timeout: 120_000 });
-  if (!/telegram/i.test(state) || !/"ok": ?true/.test(state)) throw new Error("the page goes on, but the agent program's own probe of Telegram does not pass");
+  const reached = m.runtime === "hermes"
+    ? await until(() => JSON.parse(vm(m, 'cat "$HOME/.hermes/gateway_state.json"')).platforms?.telegram?.state === "connected", 120_000, "Hermes does not say Telegram is connected").catch(() => false)
+    : (state => /telegram/i.test(state) && /"ok": ?true/.test(state))(vm(m, "openclaw channels status --probe --json", { timeout: 120_000 }));
+  if (!reached) throw new Error("the page goes on, but the agent program's own probe of Telegram does not pass");
   return `${before ? "connected already" : "its token typed in the page"}, and the agent program reaches the bot (the pairing needs a person's message)`;
 }
 
@@ -455,11 +480,15 @@ async function main(argv) {
   let rows;
   try {
     m.url = hs.url; m.token = hs.token;
+    m.runtime = JSON.parse(vm(m, `cat "${release("alta-os")}"`)).runtime?.id ?? "openclaw";
     m.page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: "en-US" });
     m.page.setDefaultTimeout(20_000);
     for (let i = 0; ; i++) { try { await open(m, "#home"); break; } catch (e) { if (i > 20) throw new Error("the app's page does not open", { cause: e }); await sleep(500); } }
     const t0 = Date.now();
-    rows = await playAll(STEPS.filter(s => !only || only.includes(s.id)), s => s.run(m), async s => {
+    rows = await playAll(STEPS.filter(s => !only || only.includes(s.id)), s => {
+      if (s.only && s.only !== m.runtime) throw new Skip(`not a step of ${m.runtime}`);
+      return s.run(m);
+    }, async s => {
       const shot = join(out, `fail-${s.id}.png`);
       return m.page.screenshot({ path: shot }).then(() => shot, () => undefined);
     }, console.log);

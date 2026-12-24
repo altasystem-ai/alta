@@ -3,7 +3,7 @@
 # a download, the app installed and opened, its setup played by drive-setup.mjs until the agent answers a question, then
 # the app used by play-app.mjs, one line per step. See README.md next to this file.
 #
-#   zsh scripts/vm-test/run.sh <dmg> [--play setup|world] [--mind claude|local] [--vm NAME] [--until agent|settle|wake] [--keep]
+#   zsh scripts/vm-test/run.sh <dmg> [--play setup|world] [--runtime openclaw|hermes] [--mind claude|local] [--vm NAME] [--until agent|settle|wake] [--keep]
 #
 # --until agent: stops at the agent's first answer, the app is not played.
 # --play world: Alta World's prologue (drive.mjs) instead of Alta OS; its --until is settle (the default) or wake.
@@ -11,9 +11,9 @@
 # deleted unless --keep.
 set -euo pipefail
 here=${0:A:h}; root=${here:h:h}
-DMG=${1:?usage: run.sh <dmg> [--play setup|world] [--mind claude|local] [--vm NAME] [--until agent|settle|wake] [--keep]}; shift
-PLAY=setup MIND=claude VM=alta-vmtest-$(date +%m%d-%H%M) UNTIL="" KEEP=0
-while (( $# )); do case $1 in --play) PLAY=$2; shift 2;; --mind) MIND=$2; shift 2;; --vm) VM=$2; shift 2;; --until) UNTIL=$2; shift 2;; --keep) KEEP=1; shift;; *) echo "unknown option $1"; exit 2;; esac; done
+DMG=${1:?usage: run.sh <dmg> [--play setup|world] [--runtime openclaw|hermes] [--mind claude|local] [--vm NAME] [--until agent|settle|wake] [--keep]}; shift
+PLAY=setup RUNTIME=openclaw MIND=claude VM=alta-vmtest-$(date +%m%d-%H%M) UNTIL="" KEEP=0
+while (( $# )); do case $1 in --play) PLAY=$2; shift 2;; --runtime) RUNTIME=$2; shift 2;; --mind) MIND=$2; shift 2;; --vm) VM=$2; shift 2;; --until) UNTIL=$2; shift 2;; --keep) KEEP=1; shift;; *) echo "unknown option $1"; exit 2;; esac; done
 OUT=$HOME/.alta-vm-test/runs/$VM  # outside test-results: Playwright empties it at each run
 mkdir -p "$OUT"
 zsh "$here/room.sh" 16384
@@ -27,7 +27,7 @@ zsh "$here/install-app.sh" "$VM" $([[ $MIND == claude ]] && echo --claude)
 echo "== $VM: play (log and screenshots in $OUT)"
 set +e
 if [[ $PLAY == world ]]; then node "$here/drive.mjs" --vm "$VM" --mind "$MIND" --until "${UNTIL:-settle}" --out "$OUT"
-else node "$here/drive-setup.mjs" --vm "$VM" --mind "$MIND" --out "$OUT"; fi
+else node "$here/drive-setup.mjs" --vm "$VM" --runtime "$RUNTIME" --mind "$MIND" --out "$OUT"; fi
 rc=$?
 if [[ $PLAY == setup && $UNTIL != agent ]] && (( rc == 0 )); then node "$here/play-app.mjs" --vm "$VM" --out "$OUT"; rc=$?; fi
 set -e

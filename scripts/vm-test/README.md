@@ -42,7 +42,7 @@ npm run dist                                           # the signed, notarized D
 npm run test:vm -- dist-app/Alta-OS-*-arm64.dmg     # with Claude; --mind local for a model on the machine
 ```
 
-`scripts/vm-test/run.sh <dmg> [--play setup|world] [--mind claude|local] [--vm NAME] [--until agent|settle|wake] [--keep]` does
+`scripts/vm-test/run.sh <dmg> [--play setup|world] [--runtime openclaw|hermes] [--mind claude|local] [--vm NAME] [--until agent|settle|wake] [--keep]` does
 six things, each also a script of its own:
 
 | Step | Script | What it does |
@@ -64,7 +64,7 @@ change of the install and its time, and a screenshot of each question and of eac
   `~/.alta-vm-test/ssh <vm>` for a shell, the step's journal in `~/.local/state/alta/jobs` and
   `~/.local/state/alta/steps` there. `nothing moved on the screen` comes after 25 minutes (`--stall <ms>`).
 
-`drive-setup.mjs` takes `--mind`, `--memory`, `--agent` and `--name`; the other choices are the ones proposed. A step that
+`drive-setup.mjs` takes `--runtime` (the program of the agent, OpenClaw unless told), `--mind`, `--memory`, `--agent` and `--name`; the other choices are the ones proposed. A step that
 fails is tried again by the page itself. The tunnel has a port of its own: this Mac's own Alta OS can stay open.
 The VM has 16 GB of memory (`prepare-vm.sh … --memory 16384`, which `run.sh` asks for): below that, the setup offers
 neither a model nor the memory on the machine. A Mac of 24 GB holds one such VM at a time; one
@@ -89,6 +89,8 @@ the only one asked is the agent's own, a few short questions.
 | Step | What is clicked | What proves it |
 |---|---|---|
 | `agent` | a new session, a question | the right answer in the session |
+| `memory` | two new sessions, a fact in one, its question in the other | the fact in the second answer |
+| `restart` | nothing: Hermes' gateway stopped by its own command (with `--runtime hermes` only) | it runs again, started by Alta, and the agent answers |
 | `transcription` | nothing: a voice note made with `say` | the agent program writes down its words |
 | `voice` | Local voice added from Charts | it says a sentence, whose words are written down |
 | `resume` | Briefs added from Charts and left halfway, then Resume on its page | its install is done |
@@ -102,7 +104,8 @@ the only one asked is the agent's own, a few short questions.
 
 It prints one line per step, then `RESULT: 6 passed, 0 failed, 3 not tested (…)`, and writes `result.json` in the run's
 folder. **PASS**: played to the end. **FAIL**: its cause and its screenshot; only the steps that need it are left out.
-**SKIPPED**: not tested, with what is missing and the command that gives it. Exit 0 without a FAIL.
+**SKIPPED**: not tested, with what is missing and the command that gives it, or not a step of the program of the agent
+(with Hermes: `transcription` and `voice`). Exit 0 without a FAIL.
 
 On the reMarkable, a test writes in the folder `/Alta-test` only, briefs included, and removes what it wrote.
 

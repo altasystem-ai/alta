@@ -7,8 +7,8 @@
       "quest": "core.wake",
       "only": [
         "consent",
-        "part:base",
         "value:agent",
+        "part:base",
         "part:machine",
         "need:mind",
         "part:mind",

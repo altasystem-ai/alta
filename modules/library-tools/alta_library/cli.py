@@ -3,6 +3,7 @@
   get "<title> <author>"|<isbn>|<candidate-id> --topic T [--slug S]   pick a source, fetch, split into chapters
   extract <file> --slug S [--chapters A-B] [--min-words N] [--dry-run] [--force]
   listen <https url> --slug S                  a public video or podcast episode, transcribed on this machine
+  page <https url> --slug S                    the words of a public web page, kept for notes
   init                                         create the library's folders (idempotent)
   root                                         print the library's folder
   doctor                                       offline checks: the fetch layer, the library's folders
@@ -60,6 +61,9 @@ def main(argv=None):
     if cmd == "listen":
         from alta_library import listen
         return listen.main(rest)
+    if cmd == "page":
+        from alta_library import page
+        return page.main(rest)
     if cmd == "extract":
         from alta_library import extract
         return extract.main(rest)

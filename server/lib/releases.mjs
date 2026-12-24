@@ -39,11 +39,11 @@ import { core } from "./core.mjs";
 import { dropChart, grantRepair, readPolicy } from "../charts/grants.mjs";
 import { catalogFolders, catalogFrom, replaceable } from "./catalog.mjs";
 import { digest, tree } from "./chart-tree.mjs";
-import { noteRevision } from "./module-files.mjs";
+import { noteRevision, unlayRemoved } from "./module-files.mjs";
 import { agentTexts as renderAgentTexts } from "./agent-texts.mjs";
 import { pathProblems, resolvePath } from "../exec/args.mjs";
 import { renderValues } from "./render-values.mjs";
-import { boundRuntime, locate, runtimeRecord } from "../runtimes/index.mjs";
+import { boundRuntime, locate, machineRuntime, runtimeRecord } from "../runtimes/index.mjs";
 import { blockConflictOf, knowledgePlanOptions } from "../knowledge/install.mjs";
 import { consentPeers } from "../threads/index.mjs";
 import { releaseChart, releaseFolder } from "./release-folder.mjs";
@@ -461,10 +461,11 @@ function vet({ id, values = {}, bindings, localOnly, partial = false, space }, h
  * The repairs of the install plan under the machine's policy (RFC 0004 section 5c): `class`, `alone` (runs by itself
  * when its proof fails, then is reported) and `asked` (why not: `person`, `money`, `data`, `policy`, `part`,
  * `no-proof`); and "Repairs I allow", the owner's override under `ask`: every box unticked (a chart never ticks one).
+ * `chosen`: the answers; a repair they leave out is not listed.
  */
-export const repairChoices = (c, policy = readPolicy().policy) => {
+export const repairChoices = (c, policy = readPolicy().policy, chosen = undefined) => {
   const plan = new Map(RP.repairPlan(c, policy).map(r => [r.id, r]));
-  return (c.repairs ?? []).map(r => {
+  return (c.repairs ?? []).filter(r => RP.repairUsed(c, r.id, chosen)).map(r => {
     const p = plan.get(r.id);
     return { id: r.id, kind: r.kind, title: r.title ?? null, suggested: r.suggest === true, grantable: RP.grantable(r.kind), allowed: false,
       ...(p ? { class: p.class, alone: p.alone, ...(p.asked ? { asked: p.asked } : {}) } : {}) };
@@ -804,7 +805,7 @@ export function template({ id, values = {}, bindings: picked, localOnly, space, 
     plan: withRemoval(P.installPlan(c, { ...(BU.isBundle(c) ? { members: memberPlans(c, scope, host) } : {}), values: all, installed: installed(scope), bindings, carries, runtime: boundRuntime(id) ?? undefined, sources: sources(), host, repairPolicy, keep, ...spacePlanOptions(c, scope, bindings), ...(r ? { retired: retiredParts(r, c) } : {}) }), r, scope, host),
     ...(Object.keys(keep).length ? { kept: Object.entries(keep).map(([k, owner]) => ({ kind: k.slice(0, k.indexOf(":")), id: k.slice(k.indexOf(":") + 1), owner })) } : {}),
     ...(refusal && !r ? { refused: refusal } : {}),
-    repairPolicy, repairs: repairChoices(B.expandChart(c, bindings, { carries }), repairPolicy),
+    repairPolicy, repairs: repairChoices(B.expandChart(c, bindings, { carries }), repairPolicy, all),
     ...(r ? {
       release: { version: r.version, revision: r.revision ?? 1, values: r.values ?? {}, digest: r.digest ?? "", ...(r.removing ? { removing: true } : {}), ...(r.pinned ? { pinned: true, pinReason: r.pinReason ?? "" } : {}) },
       ...(refusal ? { refused: refusal } : {}),
@@ -1356,7 +1357,18 @@ export async function answer({ id, value, answer: x, need, provider, talk, space
   if (h) writePrivate(file, { ...h, values: rec.values, valuesDigest: rec.valuesDigest, ...(rec.bindings ? { bindings: rec.bindings } : {}) });
   writePrivate(releasePath(id, scope), rec);
   if (h && fields.talk) writePrivate(file, { ...readJson(file), talk: fields.talk });
+  if (fields.values && c.kind === "system") await rebind(id, scope, file);
   return { ok: true, chart: id, revision: rec.revision ?? 1, ...(value !== undefined ? { value: String(value) } : talk !== undefined ? { need: String(need), talk: String(talk) } : { need: String(need), provider: String(provider) }) };
+}
+
+/** A value of the system chart may choose the machine's runtime (`requires.charts`, `when`): its release is bound to that one. */
+async function rebind(id, scope, file) {
+  const chosen = machineRuntime();
+  if (!chosen || release(id, scope)?.runtime?.id === chosen) return;
+  const runtime = await runtimeRecord(chosen), r = release(id, scope), h = readJson(file);
+  if (!runtime || !r) return;
+  if (h) writePrivate(file, { ...h, runtime });
+  writePrivate(releasePath(id, scope), { ...r, runtime });
 }
 
 /**
@@ -1609,6 +1621,7 @@ export function forget(id, space) {
   const wishes = join(HOME, preferencesPathOf({ ...r, space: scope }));
   for (const [f, sub] of [[wishes, ""], [beforePathOf(wishes), "/before"]]) for (const x of [f, f.replace(/\.md$/, ".blocks")]) archivePath(x, archSub(id, scope) + sub);
   forgetPersonalized(id, scope);
+  if (scope === MACHINE) unlayRemoved(id);   // the engine's folder holds the version Alta OS carries again
   return { ok: true, chart: id, space: scope };
 }
 

@@ -10,17 +10,24 @@ const out = folder(input.writes.source);
 const { items } = readJson(join(input.reads.list, "items.json"));
 const book = items.find(i => i.id === input.item);
 if (!book) fail(`the list has no item ${input.item}`);
-// A web page is read by the step `survey`, the only one that has the web: there is no copy to look for.
-if (book.form === "article") {
-  writeJson(join(out, "source.json"), { id: book.id, title: book.title, author: book.author ?? "", state: "page", url: book.url, by: book.by });
-  done(`a page of ${new URL(book.url).hostname}`);
-  process.exit(0);
-}
 const { slug: topic } = readJson(join(input.reads.known, "known.json"));
 const root = libraryRoot();
 const chapters = join(root, "books", book.id, "chapters");
 const have = () => existsSync(join(chapters, "INDEX.md"));
 
+// The words of a web page are kept as they are (alta-library page). When the site does not give them to a program, the
+// page is known by what the step `survey`, which has the web, wrote of it.
+if (book.form === "article" && !have()) {
+  const args = ["page", book.url, "--slug", book.id, "--title", String(book.title)];
+  if (book.author) args.push("--author", String(book.author));
+  const r = library(...args);
+  if (r.code === 127) fail(r.out);
+}
+if (book.form === "article" && !have()) {
+  writeJson(join(out, "source.json"), { id: book.id, title: book.title, author: book.author ?? "", state: "page", url: book.url, by: book.by });
+  done(`a page of ${new URL(book.url).hostname}`);
+  process.exit(0);
+}
 let state = "text", reason = "", lines = [];
 const recording = book.form === "podcast" || book.form === "video";
 if (!have() && recording) {

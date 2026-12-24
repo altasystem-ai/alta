@@ -120,7 +120,7 @@ describe("a module Alta OS carries, on the Mac app's server", { timeout: 60_000 
     writeFileSync(join(home, ".fake-claude-login"), "");
     const os = join(home, ".local/state/alta/charts/alta-os");
     mkdirSync(os, { recursive: true });
-    writeFileSync(join(os, "release.json"), JSON.stringify({ chart: "alta-os", version: "0.9.7", revision: 1, installedAt: new Date().toISOString(), conditions: {}, folder: join(ROOT, "engine") }));
+    writeFileSync(join(os, "release.json"), JSON.stringify({ chart: "alta-os", version: "0.10.0", revision: 1, installedAt: new Date().toISOString(), conditions: {}, folder: join(ROOT, "engine") }));
     // The parts of Alta the module's install needs, as a machine set up has them.
     mkdirSync(join(home, ".local/state/alta/steps"), { recursive: true });
     for (const part of ["machine", "mind", "tools", "memory", "agents", "map"]) writeFileSync(join(home, ".local/state/alta/steps", `${part}.json`), JSON.stringify({ part, status: "ok" }));
@@ -180,6 +180,15 @@ describe("a module Alta OS carries, on the Mac app's server", { timeout: 60_000 
     expect(ensureAltaOs({ root: ROOT, dir: altaOs }).state).toBe("updated");
     expect(readme()).toBe("changed again");
     expect(readJson(join(altaOs, MARKER)).laid).toEqual(m.laid);
+  });
+
+  it("alta uninstall: the files of the version removed leave the engine's folder, and an app update writes it again", async () => {
+    expect((await alta("uninstall", ID, "--yes", "--server", srv.base)).code).toBe(0);
+    expect(readFileSync(join(engineCopy, "README.md"), "utf8")).toBe(readFileSync(join(ROOT, "modules", ID, "README.md"), "utf8"));
+    expect(readJson(join(altaOs, MARKER)).laid ?? {}).toEqual({});
+    const r = await alta("install", "./dev/rhythms", "--yes", "--server", srv.base);
+    expect(r.code, r.out + r.err).toBe(0);
+    expect(readme()).toBe("changed again");
   });
 
   it("alta chart drop: Alta's chart is read again, and installing it puts its files back", async () => {

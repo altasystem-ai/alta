@@ -10,7 +10,7 @@ import { checkProblems } from "../core/steps/checks";
 import { bindingIds, expandChart } from "../core/charts/bindings";
 import { localityOf, localityRange } from "../core/charts/external";
 import { riskOf } from "../core/charts/risk";
-import { installability } from "../core/charts/plan";
+import { installability, needStep } from "../core/charts/plan";
 import { chartToQuests } from "../core/quests/from-chart";
 import { REF_HOSTS, type Host } from "../core/platform/platform";
 import { checkFragment } from "../core/quests/standard";
@@ -66,6 +66,18 @@ describe("the provider table", () => {
 
 describe("bind: the first rule that applies", () => {
   const chart = (needs: object) => ({ needs });
+  it("rule 1: only what the machine's runtime provides; a mind it does not is greyed, the rest is not named", () => {
+    const carried = JSON.parse(readFileSync(join(ROOT, "runtimes/hermes/runtime.json"), "utf8")).provides;
+    const b = bind(chart({ mind: {}, talk: { kind: "channel" }, search: { kind: "embeddings" } }), { carried }, big);
+    expect(b.mind.candidates).toEqual(["claude", "codex"]);
+    expect(b.mind.notCarried).toContain("local");
+    expect(b.talk.candidates.sort()).toEqual(["inbox", "telegram"]);
+    expect(b.search).toEqual(bind(chart({ search: { kind: "embeddings" } }), {}, big).search);
+    expect(needStep("x", b.mind)!.choices!.find(c => c.id === "local")!.off!.why.fr).toBe("Pas avec cet agent.");
+    expect(needStep("x", b.talk)!.choices!.map(c => c.id)).not.toContain("slack");
+    expect(bind(chart({ mind: {} }), { carried, picked: { mind: "local" } }, big).mind.provider).not.toBe("local");
+    expect(bind(chart({ talk: { kind: "channel", accept: ["slack"] } }), { carried }, big).talk).toMatchObject({ status: "unmet", reason: { en: "Asks for a channel the agent of this machine does not have." } });
+  });
   it("rule 2: no candidate, the chart is greyed with its reason; an optional need is left out", () => {
     const b = bind(chart({ mind: { features: ["vision"] } }), { localOnly: true });
     expect(b.mind).toMatchObject({ status: "unmet", rule: 2, candidates: [] });

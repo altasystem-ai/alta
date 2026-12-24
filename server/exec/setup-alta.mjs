@@ -30,7 +30,7 @@
 import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ANSWER_ARGS, PARTS, PART_ITEMS, PART_PHASES, PART_WORDS, STATUS_WORDS, SUBSTEPS, altaStep, mapNeed, partItems, phaseOfStep, stepOfLine } from "./alta.mjs";
+import { ANSWER_ARGS, PARTS, PART_ITEMS, PART_PHASES, STATUS_WORDS, SUBSTEPS, altaStep, mapNeed, partItems, partWords, phaseOfStep, stepOfLine } from "./alta.mjs";
 import { argsProblems } from "./args.mjs";
 import { execFileSync } from "node:child_process";
 import { lastJson, runProgram } from "./proc.mjs";
@@ -246,7 +246,7 @@ const make = id => {
     validate(a) { return validate(id, a ?? {}); },
     probe(_a) { const s = altaStep(); return { found: !!s?.cmd, missing: s?.missing ?? (s ? null : "alta-step") }; },
     async plan(a, probe) {
-      const w = PART_WORDS[a.part];
+      const { ALTA_RUNTIME: runtime } = await engineEnv(), w = partWords(a.part, runtime);
       /** @type {import("./proc.mjs").PlanCard} */
       const card = {
         summary: `${mode === "apply" ? "Install" : mode === "check" ? "Check" : "Read the plan of"} the part ${a.part} of Alta`,
@@ -255,7 +255,7 @@ const make = id => {
         writes: mode === "apply" ? [`the part ${a.part} of Alta on this machine: ${w.what.en}`] : [],
         reversible: mode !== "apply",
         // The short list the card shows first (core/runs/card.ts): what this part installs, a few words each.
-        items: partItems(a.part, null, a.part === "tools" ? appsOf(a) : undefined),
+        items: partItems(a.part, null, a.part === "tools" ? appsOf(a) : undefined, runtime),
         ...(mode === "check" ? {} : { duration: PART_ITEMS[a.part].duration, ...(PART_ITEMS[a.part].size ? { size: PART_ITEMS[a.part].size } : {}) }),
       };
       const emb = mode === "check" ? null : embeddingsWords(a);
@@ -274,7 +274,7 @@ const make = id => {
         fr: `${v.words.fr} Elle installe ${w.what.fr}. ${v.counts.todo} chose(s) à faire, ${v.counts.done} déjà en place.`,
       });
       /** @type {import("./proc.mjs").PlanCard} */
-      const out = { ...card, body, items: partItems(a.part, v.steps, a.part === "tools" ? appsOf(a) : undefined), status: v.status, steps: v.steps, counts: v.counts, needs: v.needs, ask: v.ask, missing: v.missing };
+      const out = { ...card, body, items: partItems(a.part, v.steps, a.part === "tools" ? appsOf(a) : undefined, runtime), status: v.status, steps: v.steps, counts: v.counts, needs: v.needs, ask: v.ask, missing: v.missing };
       // A secret the part needs: a password field of the card, its value sent with the agreement only.
       // The engine asks the bot token only at apply (O8 creates the topics then): its plan shows the topics to create.
       const secretArgs = mode !== "apply" ? [] : [...new Set([...v.needs.filter(n => n.secret).map(n => n.arg),

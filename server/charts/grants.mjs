@@ -33,6 +33,7 @@ import { onlyTarget, parseTopBool, parseTopString, systemTomlPath } from "../lib
 import { assertSandbox } from "../lib/sandbox.mjs";
 
 const R = await core("charts/repairs.ts");
+const V = await core("charts/values.ts");
 const S = await core("system/document.ts");
 
 const err = (status, error, extra = {}) => Object.assign(new Error(error), { status, body: { error, ...extra } });
@@ -81,7 +82,8 @@ export function repairsOf(chartId, g = readGrants(), machine = readPolicy().poli
   const scope = scopeOf(chartId, space);
   const ic = installedChart(chartId, scope);
   if (!ic) return [];
-  return (ic.chart.repairs ?? []).map(r => {
+  const chosen = V.withDefaults(ic.chart.values, ic.release?.values ?? {});
+  return (ic.chart.repairs ?? []).filter(r => R.repairUsed(ic.chart, r.id, chosen)).map(r => {
     const k = R.repairKind(r.kind);
     const digest = repairDigest(ic.chart, r.id);
     const held = g.grants.find(x => ofInstance(x, chartId, scope) && x.repair === r.id);

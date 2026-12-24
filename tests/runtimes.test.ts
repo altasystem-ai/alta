@@ -315,10 +315,13 @@ describe("chart rules that name runtimes", () => {
     expect(errorsOf({ ...sk, package: { type: "skill", slug: "notes", version: "1.0.0", sha256: "a".repeat(64) } }).filter(p => p.field.startsWith("package") && p.rule !== "external.undeclared").map(p => p.rule)).toEqual(["chart.kind"]);
     expect(errorsOf({ ...sk, package: { type: "openclaw-skill" } }).filter(p => p.field.startsWith("package") && p.rule !== "external.undeclared").map(p => p.rule)).toEqual(["chart.kind"]);
   });
-  it("runtime.recover: a runtime chart's own repair", () => {
+  it("runtime.recover: the repair of the system chart or of a runtime chart, never another's", () => {
     const c = load("engine");
-    c.repairs.push({ id: "recover", kind: "runtime.recover" });
-    expect(rules(c)).toContain("repair.target");
+    expect(c.repairs.some((r: any) => r.kind === "runtime.recover")).toBe(true);
+    expect(rules(c)).not.toContain("repair.target");
+    const other = load("modules/local-transcription");
+    other.repairs = [{ id: "recover", kind: "runtime.recover" }];
+    expect(rules(other)).toContain("repair.target");
   });
   it("a runtime chart: what it must have and must not have", () => {
     const rt: any = {

@@ -59,8 +59,8 @@ If macOS still refuses to open it, open **System Settings > Privacy & Security**
 
 | Screen | What it asks |
 | --- | --- |
-| Which agent should run on this Mac? | OpenClaw today. The others are announced as **Soon**. |
-| Which AI should it think with? | A Claude subscription, a ChatGPT subscription, or a model that runs on the Mac with Ollama, with nothing to sign in to. The sign-in comes right after the answer, in the browser; Claude Code or Codex, which makes it, is downloaded first when it is missing. |
+| Which agent should run on this Mac? | OpenClaw, or Hermes. With Hermes, the agent answers in the app and on Telegram; the team of four agents and voice messages come with OpenClaw only for now. The others are announced as **Soon**. |
+| Which AI should it think with? | A Claude subscription, a ChatGPT subscription, or a model that runs on the Mac with Ollama, with nothing to sign in to (with OpenClaw only: Hermes needs an AI with a longer memory). The sign-in comes right after the answer, in the browser; Claude Code or Codex, which makes it, is downloaded first when it is missing. |
 | Choose its memory | gbrain, and where its search works: on the Mac (proposed from 16 GB of memory) or online with an OpenAI or Voyage AI key, asked right after. When a Postgres database already runs on the Mac, the screen asks whether to use it or to install a separate one. |
 | Time for introductions | The name of the agent, and the name it calls its owner. |
 | Ready to install | Every program by name, with its size and how long it takes. Voice messages, Google Chrome and Obsidian, and Tailscale have a switch. |
@@ -69,7 +69,7 @@ If macOS still refuses to open it, open **System Settings > Privacy & Security**
 
 A step that fails is tried again by itself three times, then waits with a **Try now** button. **Show the details** gives what each program wrote. The app can be quit during the install: it goes on from the same place the next time.
 
-At the end, the button **Say hello to**, followed by the agent's name, opens a conversation with the agent in the browser. On the same page, **Connect Telegram** leads to Telegram, to write to the agent from a phone.
+At the end, the button **Say hello to**, followed by the agent's name, opens a conversation with the agent, in the browser with OpenClaw, in the app with Hermes. On the same page, **Connect Telegram** leads to Telegram, to write to the agent from a phone.
 
 </Step>
 
