@@ -9,7 +9,7 @@ from test_library import run  # noqa: E402
 WORDS = " ".join(f"word{i}" for i in range(700))
 PAGE = f"""<html><head><title>T</title><style>p{{}}</style></head><body><nav><li>Menu</li></nav><article><h1>On | tests</h1>
 <p>Start <b>small</b>.</p><ul><li><p>one rule</p></li></ul><pre>if a:\n    b()</pre><img src=x alt="a pyramid"><h2>Unit</h2><p>{WORDS}</p>
-<h2>Service</h2><p>{WORDS}</p><table><tr><th>Kind</th><td>Cost</td></tr></table><h2>End</h2><p>Last words.</p></article><footer>Cookies</footer><script>x()</script></body></html>"""
+<h2>Service</h2><p>{WORDS}</p><table><tr><th>Kind</th><td>Cost</td></tr></table><h2>End</h2><p>Last words.</p></article><footer>Cookies <a rel="license" href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC</a></footer><script>x()</script></body></html>"""
 
 
 class Page(unittest.TestCase):
@@ -49,7 +49,8 @@ class Page(unittest.TestCase):
         self.assertIn("| 2 | End | End | 02.txt |", self.text("INDEX.md"))
         self.assertIn("| 1 | On / tests |", self.text("INDEX.md"))
         with open(os.path.join(self.lib, "_sources/tests/source.json"), encoding="utf-8") as f:
-            self.assertEqual(json.load(f)["origin"], "https://example.org/guide/tests")
+            kept = json.load(f)
+        self.assertEqual((kept["origin"], kept["licence"]), ("https://example.org/guide/tests", "CC BY-NC-ND 4.0"))
 
     def test_what_cannot_be_read_is_said_and_leaves_nothing(self):
         paid = PAGE.replace("</head>", '<script type="application/ld+json">{"isAccessibleForFree": false}</script></head>')

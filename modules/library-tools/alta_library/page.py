@@ -103,6 +103,16 @@ def article(body):
     return [(h, "\n\n".join(t)) for h, t in parts if t]
 
 
+def licence_of(body):
+    """The free licence the page states by a link, or ""."""
+    from bs4 import BeautifulSoup
+    for a in BeautifulSoup(body, "html.parser").find_all(["a", "link"], href=True):
+        m = re.match(r"https?://creativecommons\.org/(licenses|publicdomain)/([a-z-]+)/([\d.]+)", a["href"])
+        if m:
+            return f"CC0 {m.group(3)}" if m.group(2) == "zero" else "public domain mark" if m.group(1) == "publicdomain" else f"CC {m.group(2).upper()} {m.group(3)}"
+    return ""
+
+
 def parts_under(url, body):
     """The pages a contents page links to under its own address, in its order."""
     from bs4 import BeautifulSoup
@@ -182,7 +192,7 @@ def main(argv):
     os.makedirs(source, exist_ok=True)
     with open(os.path.join(source, "source.json"), "w", encoding="utf-8") as f:
         json.dump({"slug": slug, "channel": "page", "origin": final, **({"parts": more} if more else {}), "title": title, "author": opts.get("author") or "",
-                   "date": datetime.date.today().isoformat(), "licence": "public page, kept for this machine's notes only",
+                   "date": datetime.date.today().isoformat(), "licence": licence_of(body) or "public page, kept for this machine's notes only",
                    "format": "page"}, f, ensure_ascii=False, indent=2)
     print(f"OK {slug} | {len(parts)} parts | {total} words | books/{slug}/chapters/INDEX.md")
     print("END")
