@@ -33,13 +33,16 @@ export interface AgentDraft {
   /** How it works and speaks, what it never does: the text it will read. */
   how: string;
   tasks?: DraftTask[];
+  /** Added to those of the agent it starts from. */
   skills?: DraftSkill[];
+  /** Those of the agent it starts from that it does not take. */
+  without?: string[];
   can?: Can[];
   deliver?: (typeof DELIVER)[number];
 }
 
 export const LIMITS = { name: 40, role: 240, how: 8000, tasks: 12, title: 80, do: 1500, skills: 16, about: 300, text: 40_000, subject: 120, purpose: 300 } as const;
-const KEYS = ["name", "emoji", "role", "from", "how", "tasks", "skills", "can", "deliver"];
+const KEYS = ["name", "emoji", "role", "from", "how", "tasks", "skills", "without", "can", "deliver"];
 const AT = /^([01]\d|2[0-3]):[0-5]\d$/;
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
 
@@ -74,6 +77,7 @@ export function draftProblems(d: unknown, known: Known): string[] {
   if (d.emoji !== undefined && (typeof d.emoji !== "string" || !/^\p{Extended_Pictographic}[\p{Extended_Pictographic}\u200d\ufe0f\p{Emoji_Modifier}]*$/u.test(d.emoji) || d.emoji.length > 16)) out.push("emoji: one emoji");
   if (d.from !== undefined && !known.agents.has(String(d.from))) out.push(`from: ${JSON.stringify(d.from)} is not an agent of the list; leave it out to make a new one`);
   if (d.deliver !== undefined && !(DELIVER as readonly unknown[]).includes(d.deliver)) out.push(`deliver: ${DELIVER.join(" or ")}`);
+  else if (d.deliver !== undefined && !(Array.isArray(d.tasks) && d.tasks.length)) out.push("deliver: only with tasks; leave it out");
   for (const c of list(d.can, "can", 8)) if (typeof c !== "string" || !Object.hasOwn(CAN, c)) out.push(`can: ${JSON.stringify(c)} is not one of ${Object.keys(CAN).join(", ")}`);
   list(d.tasks, "tasks", LIMITS.tasks).forEach((t, i) => {
     const at = `tasks[${i}]`;
@@ -84,6 +88,7 @@ export function draftProblems(d: unknown, known: Known): string[] {
     if (typeof t.at !== "string" || !AT.test(t.at)) out.push(`${at}.at: the hour, "07:00"`);
     if (t.days !== undefined && (!Array.isArray(t.days) || !t.days.length || t.days.some(x => !(DAYS as readonly unknown[]).includes(x)) || new Set(t.days).size !== t.days.length)) out.push(`${at}.days: some of ${DAYS.join(", ")}, once each; leave it out for every day`);
   });
+  for (const w of list(d.without, "without", LIMITS.skills)) if (d.from === undefined || typeof w !== "string" || !w.startsWith(`${d.from}/`) || !known.skills.has(w)) out.push(`without: ${JSON.stringify(w)} is not a skill of the agent it starts from`);
   const slugs = new Set<string>(), subjects = new Set<unknown>();
   list(d.skills, "skills", LIMITS.skills).forEach((s, i) => {
     const at = `skills[${i}]`;
@@ -136,6 +141,10 @@ export const slugOf = (name: string, max = 32): string =>
 /** The folder of a skill in the chart. */
 export const slugOfSkill = (s: DraftSkill): string => (typeof s === "string" ? s.split("/").at(-1)! : slugOf(isMade(s) ? s.subject : s.name, 48) || "skill");
 
+/** What the agent knows: the skills of the one it starts from (their ids), but those left out, then its own. */
+export const skillsWith = (d: AgentDraft, base: readonly string[]): DraftSkill[] =>
+  [...base.filter(s => !d.without?.includes(s) && !(d.skills ?? []).some(x => !isMade(x) && slugOfSkill(x) === slugOfSkill(s))), ...(d.skills ?? [])];
+
 /** The chart's id: the agent's name, never one that is taken. */
 export function chartIdOf(name: string, taken: (id: string) => boolean): string {
   const base = slugOf(name, 28), id = base.length >= 2 ? base : `agent-${base || "1"}`;
@@ -167,7 +176,7 @@ const q = (s: string) => JSON.stringify(s);
 
 /** The files of the owner's own chart, made from a draft that has no problem. */
 export function chartFiles(d: AgentDraft, a: { id: string; version?: string; material: Material }): ChartFile[] {
-  const { id, material: m } = a, channel = d.deliver !== "alta" && !!d.tasks?.length || d.deliver === "channel";
+  const { id, material: m } = a, channel = !!d.tasks?.length && d.deliver !== "alta";
   const files: ChartFile[] = [], add = (path: string, content: string) => files.push({ path, content });
   const given = (d.skills ?? []).filter((s): s is string | WrittenSkill => !isMade(s));
   const skills = given.map(s => {

@@ -11,7 +11,7 @@
 //                                           (409 NoWindow: this server is not the app's)
 //   POST /api/agents/drafts/<id>/drop       it goes to the archive
 //   POST /api/agents/drafts/<id>/tool { do, words?, text? }     what the program `alta-agent` asks, for the agent that holds the
-//                                           conversation: { ok, text }. do: show, agents, skills, look, save
+//                                           conversation: { ok, text }. do: show, skills, look, save
 
 import { readBody, send } from "../http.mjs";
 import { DEMO } from "../lib/args.mjs";
@@ -33,12 +33,11 @@ async function tool(id, b) {
   const D = await drafts(), words = typeof b.words === "string" ? b.words.trim() : "";
   try {
     if (b.do === "show") return { ok: true, ...D.show(id) };
-    if (b.do === "agents") return { ok: true, ...D.agents(id) };
     if (b.do === "skills") return { ok: true, ...await D.skills(id, words) };
     if (b.do === "look") return { ok: true, ...await D.lookAt(id, words) };
     if (b.do === "save") return await D.save(id, typeof b.text === "string" ? b.text : undefined);
   } catch (e) { if (e.status) return { ok: false, text: e.message }; throw e; }
-  return { ok: false, text: "do: show, agents, skills, look or save" };
+  return { ok: false, text: "do: show, skills, look or save" };
 }
 
 export default [

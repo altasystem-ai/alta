@@ -8,8 +8,8 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { calls, launchServer, sandboxEnv, type Running } from "./helpers/server";
-import { chartFiles, chartIdOf, draftProblems, scheduleOf, slugOf, sourcesProblems, type AgentDraft } from "../core/agents/draft";
-import { openingContext } from "../core/agents/conversation";
+import { chartFiles, chartIdOf, draftProblems, scheduleOf, skillsWith, slugOf, sourcesProblems, type AgentDraft } from "../core/agents/draft";
+import { agentsText, openingContext } from "../core/agents/conversation";
 import { checkChart } from "../core/charts/chart";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -36,6 +36,13 @@ describe("the draft", () => {
     expect(at({ title: "Matin", at: "7h", days: ["lundi"], do: "Propose." })).toHaveLength(2);
     expect(scheduleOf({ title: "", do: "", at: "07:00" })).toEqual({ daily: "07:00" });
     expect(scheduleOf({ title: "", do: "", at: "18:05", days: ["sun", "wed"] })).toEqual({ cron: "5 18 * * 0,3", tz: "owner" });
+  });
+  it("what is added goes with the skills of the agent it starts from, but those left out", () => {
+    const base = ["spirit-guide/yoga", "spirit-guide/meditation"], made = { from: "sources" as const, subject: "Meditation", purpose: "guider" };
+    expect(skillsWith({ ...DRAFT(), skills: [made, "@a/yoga"] }, base)).toEqual(["spirit-guide/meditation", made, "@a/yoga"]);
+    expect(skillsWith({ ...DRAFT(), without: ["spirit-guide/yoga"] }, base)).toEqual(["spirit-guide/meditation"]);
+    expect(draftProblems({ ...DRAFT(), from: "spirit-guide", without: ["spirit-guide/yoga"] }, known)).toEqual([]);
+    expect(draftProblems({ ...DRAFT(), without: ["spirit-guide/yoga"] }, known)[0]).toMatch(/^without/);
   });
   it("ids come from the name, and none is taken twice", () => {
     expect(slugOf("Écouté & Relu !")).toBe("ecoute-relu");
@@ -70,8 +77,8 @@ describe("the chart it makes", () => {
 });
 
 it("the agent is told the commands, to ask one thing at a time, and never to propose an hour", () => {
-  const c = openingContext({ id: "abcd1234", language: "French" });
-  for (const s of ["alta-agent agents abcd1234", "alta-agent skills abcd1234", "alta-agent look abcd1234", "alta-agent save abcd1234", "one short question at a time", "Never propose an hour", "in French"]) expect(c).toContain(s);
+  const c = openingContext({ id: "abcd1234", language: "French", file: "/h/abcd1234.json", agents: agentsText([{ id: "spirit-guide", title: "Guide", summary: "Une pratique." }]) });
+  for (const s of ["- spirit-guide: Guide. Une pratique.", "Write the draft in /h/abcd1234.json", "alta-agent skills abcd1234", "alta-agent look abcd1234", "alta-agent save abcd1234", "one short question at a time", "Never propose an hour", "in French"]) expect(c).toContain(s);
 });
 
 describe("on the fake runtime", () => {
@@ -116,9 +123,7 @@ describe("on the fake runtime", () => {
   });
 
   it("lists the real agents and skills, and refuses a name it did not list", async () => {
-    const a = await agent("agents", id);
-    expect(a.code).toBe(0);
-    expect(a.out).toMatch(/^\d+ agents are ready[^]*- spirit-guide: Guide spirituel/);
+    expect((await call("GET", `/api/agents/drafts/${id}`)).body.looked).toMatchObject([{ what: "agents" }]);
     expect((await agent("skills", id)).out).toContain("- spirit-guide/yoga:");
     write({ ...DRAFT(), from: "zen-master" });
     const no = await agent("save", id);
@@ -142,15 +147,15 @@ describe("on the fake runtime", () => {
   });
 
   it("kept, the page reads it in words; the books of a skill to make are said beside it", async () => {
-    write({ ...DRAFT(), from: "spirit-guide", skills: ["spirit-guide/yoga", "@ann/breath", { from: "sources", subject: "Méditation", person: "Joe Dispenza", purpose: "guider des méditations" }], deliver: "alta" });
+    write({ ...DRAFT(), from: "spirit-guide", skills: ["spirit-guide/yoga", "@ann/breath", { from: "sources", subject: "Méditation", person: "Joe Dispenza", purpose: "guider des méditations" }] });
     expect(await agent("save", id)).toEqual({ code: 0, out: "SAVED\n" });
     const d = (await call("GET", `/api/agents/drafts/${id}`)).body;
     expect(d).toMatchObject({ state: "ready", draft: { name: "Guide spirituel", from: { id: "spirit-guide" } } });
-    expect(d.skills.map((s: any) => s.origin)).toEqual(["alta", "public", "sources"]);
+    expect(d.skills.slice(-3).map((s: any) => s.origin)).toEqual(["alta", "public", "sources"]);
     expect((await call("GET", "/api/agents/drafts?space=default")).body.drafts).toMatchObject([{ id, name: "Guide spirituel" }]);
     const books = join(home, "Livres"); mkdirSync(books);
     const at = `/api/agents/drafts/${id}/sources`;
-    expect((await call("POST", at, { subject: "Méditation", folder: "~/Livres" })).body.skills[2].sources).toMatchObject({ folder: books });
+    expect((await call("POST", at, { subject: "Méditation", folder: "~/Livres" })).body.skills.at(-1).sources).toMatchObject({ folder: books });
     expect((await call("POST", at, { subject: "Méditation", folder: "~/Absent" })).body.reason).toBe("NoFolder");
     expect((await call("POST", at, { subject: "Someone", folder: "~/Livres" })).status).toBe(400);
   });

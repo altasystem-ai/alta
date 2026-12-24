@@ -2,7 +2,6 @@
 """alta-agent : the draft of a new agent, for the agent that makes it with the owner (alta-agent-draft-0.1).
 
   alta-agent show <id>                 the file to write, its fields, and what is kept now
-  alta-agent agents <id>               the agents ready to use
   alta-agent skills <id>               the skills of this machine
   alta-agent skills <id> "<words>"     the public skills found for these words
   alta-agent look <id> <skill>         what a public skill holds, who made it, what the check of it says
@@ -18,7 +17,7 @@ import sys
 import urllib.error
 import urllib.request
 
-VERBS = {"show": 1, "agents": 1, "skills": 2, "look": 2, "save": 1}
+VERBS = {"show": 1, "skills": 2, "look": 2, "save": 1}
 
 
 def fail(text, code=2):

@@ -27,7 +27,6 @@ import { listSkills, revisionDir } from "../skills/store.mjs";
 
 const D = await core("agents/draft.ts");
 const W = await core("agents/conversation.ts");
-const G = await core("sessions/goal.ts");
 const C = await core("charts/chart.ts");
 const K = await core("skills/store.ts");
 const SP = await core("spaces/spaces.ts");
@@ -102,11 +101,13 @@ export async function start({ space = SP.DEFAULT_SPACE ?? "default" } = {}) {
   if (S.support() !== "full") throw refuse(409, "the runtime holds no conversation", "NoSessions");
   const id = [...randomBytes(8)].map(b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
   const lang = language(space), fr = /^fr/i.test(lang ?? "");
-  keep({ id, space, at: new Date().toISOString(), state: "talking", draft: null, looked: [], read: {} });
+  const at = new Date().toISOString(), all = readyAgents();
+  keep({ id, space, at, state: "talking", draft: null, looked: [{ at, what: "agents", n: all.length }], read: {} });
   mkdirSync(FILES, { recursive: true, mode: 0o700 }); // the agent writes its file there
+  writeFileSync(fileOf(id), "{}\n", { mode: 0o600 });
   try {
     const { session } = await S.begin({ name: SP.MAIN_AGENT, chart: systemChart() ?? "alta-os", scope: SP.MACHINE_SCOPE, title: fr ? "Créer un agent" : "Create an agent",
-      context: W.openingContext({ id, language: lang }), done: ok => { if (!ok) try { change(id, () => ({ silent: true })); } catch { /* put away meanwhile */ } } });
+      context: W.openingContext({ id, language: lang, file: fileOf(id), agents: W.agentsText(all.map(a => ({ id: a.id, title: inLanguage(a.title, lang), summary: inLanguage(a.summary, lang) }))) }), done: ok => { if (!ok) try { change(id, () => ({ silent: true })); } catch { /* put away meanwhile */ } } });
     change(id, () => ({ session: session.id }));
   } catch (e) { rmSync(join(STATE, `${id}.json`), { force: true }); throw e; }
   return view(id);
@@ -119,7 +120,7 @@ export function reminder(session) {
   const r = ids.map(f => readJson(join(STATE, f))).find(x => x?.session === session);
   if (!r) return undefined;
   if (r.state === "created") return `The agent of this conversation is created: ${r.draft.name}. It is changed on its own page or by talking to it, no longer here.`;
-  return G.goalReminder({ show: W.agentCommand("show", r.id), save: W.agentCommand("save", r.id), now: r.draft ? `The draft of ${r.draft.name} was last saved at ${r.savedAt}.` : "Nothing is written yet." });
+  return W.draftReminder({ id: r.id, file: fileOf(r.id), draft: r.draft });
 }
 
 /** The draft as the page shows it: the owner's words and, for each thing it names, what Alta knows of it. */
@@ -141,8 +142,8 @@ export function view(id) {
     language: lang, canPick: canPick(),
   };
 }
-/** The skills of the draft, or those of the agent it starts from when it names none. */
-const skillsOf = (d, base) => d.skills ?? (base ? (chartOf(base.folder).skills ?? []).filter(s => s.slug).map(s => `${base.id}/${s.slug}`) : []);
+/** The skills of the draft, with those of the agent it starts from. */
+const skillsOf = (d, base) => D.skillsWith(d, base ? (chartOf(base.folder).skills ?? []).filter(s => s.slug).map(s => `${base.id}/${s.slug}`) : []);
 
 // ---------------------------------------------------------------- what the agent asks, through `alta-agent`
 
@@ -150,12 +151,6 @@ const look = (id, entry) => change(id, r => ({ looked: [...r.looked, { at: new D
 const open = id => { const r = record(id); if (r.state === "created" || r.state === "creating") throw refuse(409, "this agent is created: nothing changes here any more", "Created"); return r; };
 
 export const show = id => ({ text: W.showText({ id, file: fileOf(id), draft: open(id).draft }) });
-
-export function agents(id) {
-  const r = open(id), all = readyAgents(), lang = language(r.space);
-  look(id, { what: "agents", n: all.length });
-  return { text: [`${all.length} agents are ready to use:`, ...all.map(a => `- ${a.id}: ${inLanguage(a.title, lang)}. ${inLanguage(a.summary, lang)}${a.installed ? " (already on this machine)" : ""}`), "Only these exist. None of them may fit: then leave `from` out."].join("\n") };
-}
 
 export async function skills(id, words) {
   open(id);

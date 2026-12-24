@@ -8,7 +8,7 @@ description: "Laisser un agent demander ce qui est attendu d'un chart, dans une 
 
 À la fin de cette page, le chart ouvre une conversation une fois installé : un agent demande au propriétaire ce qu'il en attend, garde la réponse, et chaque automatisation du chart la suit.
 
-Un chart se règle en deux temps. **Avant l'installation**, un formulaire demande le peu qui doit être fixé : quoi connecter (`needs`), à quelle heure (`values`). **Après**, un agent pose les questions sur le travail lui-même : de quoi parle un brief, ce qu'il laisse de côté, son ton. Il est plus facile d'y répondre dans une conversation, quand il y a quelque chose à essayer.
+Un chart se règle en deux temps. **Avant l'installation**, un formulaire demande le peu qui doit être fixé : quoi connecter (`needs`), à quelle heure (`values`). **Après**, un agent pose les questions sur le travail lui-même : de quoi parle un brief, ce qu'il laisse de côté, le ton. Il est plus facile d'y répondre dans une conversation, quand il y a quelque chose à essayer.
 
 <Prereqs time="10 minutes">
 

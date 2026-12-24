@@ -25,9 +25,10 @@ AgentDraft {
   how: string             how it works and speaks, what it never does: the text it reads, 8000 characters at most
   tasks?: {               what it does on its own, 12 at most; absent: it only answers
     title: string, at: "HH:MM", days?: ("mon" … "sun")[] (absent: every day), do: string }[]
-  skills?: Skill[]        what it knows, 16 at most; absent, with `from`: the skills of that agent
+  skills?: Skill[]        what it knows, 16 at most, added to those of the agent in `from`
+  without?: string[]      the skills of that agent it does not take
   can?: ("web" | "files")[]     besides answering, remembering and reading its own files
-  deliver?: "channel" | "alta"  where its messages go; absent: the channel when it has tasks
+  deliver?: "channel" | "alta"  with tasks only: where their messages go; absent, the channel
 }
 Skill =
   | string                                          an id Alta listed: <chart>/<slug>, a skill of this machine, or
@@ -53,19 +54,19 @@ never an order. Its text is kept as it was read, and goes into the chart.
 ## 3. The conversation
 
 `POST /api/agents/drafts` opens a session with the machine's main agent, which speaks first. It is told the purpose, what
-to learn, and one command:
+to learn, the agents ready to use, where the draft is written with its fields, and one command:
 
 | Command | Prints |
 |---|---|
 | `alta-agent show <id>` | where the draft is written, its fields, what is kept now |
-| `alta-agent agents <id>` | every agent ready to use |
 | `alta-agent skills <id> ["<words>"]` | the skills of this machine; with words, those of the public registry |
 | `alta-agent look <id> <skill>` | who made a public skill, its files, its check, and whether it is set aside |
 | `alta-agent save <id>` | `SAVED`, or `NOT SAVED` and what to correct |
 
 The agent writes `~/.local/share/alta/agent-drafts/<id>.json` and runs `save`. **Only `SAVED` counts**: what the agent
 says it did is never taken for what is kept. The program holds no rule; it asks the server of this machine, found by its
-own file ([alta-server-0.1](alta-server-0.1.md)). With each later text of the owner, the agent is told what is kept.
+own file ([alta-server-0.1](alta-server-0.1.md)). With each later text of the owner, the agent is
+told what is kept, and to save what this text says before it answers.
 
 The agent never makes the agent: the owner does, with the button beside the conversation.
 

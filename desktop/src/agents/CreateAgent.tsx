@@ -81,7 +81,7 @@ export function DraftPanel({ lang, d, onChange, go }: { lang: Lang; d: AgentDraf
     setBusy(false);
   };
   const alta = d.skills.filter(s => s.origin === "alta"), others = d.skills.filter(s => s.origin !== "alta");
-  const channel = x?.deliver === "channel" || (!!x?.tasks?.length && x.deliver !== "alta");
+  const channel = !!x?.tasks?.length && x.deliver !== "alta";
   return (
     <aside className="agent-panel" aria-label={t(lang, done ? "panel.done" : "panel")} data-state={d.state}>
       <div className="agent-panel-scroll">
