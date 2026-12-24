@@ -33,7 +33,7 @@ export const FORM = [
     can: [`<${Object.keys(CAN).join(" or ")}, only when its work calls for it>`], deliver: "<channel or alta, only with tasks>",
   }, null, 1),
   `name, role and how are needed (name: ${LIMITS.name} characters, how: ${LIMITS.how}); leave out every other field the owner said nothing about. days: ${DAYS.join(", ")}; leave it out for every day. deliver: "channel" (the owner's messaging app) or "alta" (read in Alta). An agent that starts from another one has all its skills: \`skills\` holds only what is added, \`without\` the ids of those to leave out.`,
-  "Write name, role, how, title and do in the owner's language.",
+  "Write name, role, how, title and do in the language the owner writes to you in: the agent will write in that one.",
 ].join("\n\n");
 
 /** What follows a draft that is kept. */

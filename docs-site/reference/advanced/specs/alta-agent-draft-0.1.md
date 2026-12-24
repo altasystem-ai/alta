@@ -108,6 +108,7 @@ passes the check of `alta lint` before it is kept. What the draft does not say, 
   program;
 - it asks for a mind, and for a channel only when its messages go there;
 - each task is an automation in the owner's time zone;
+- it answers in the language it is written to in, and writes first in the language of the draft, whatever the machine's;
 - the texts of the agent in `from` go beside those of the new one, which come first when the two differ.
 
 The chart is written in `~/.local/share/alta/charts/local/<id>/`, with the owner's other charts, and installed like any chart.
