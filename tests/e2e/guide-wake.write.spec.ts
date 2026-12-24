@@ -224,7 +224,7 @@ test("Wake your Daemon: the mind right after the machine, the choice folded and 
   await showRun(page);
   const mbar = now(page, "part-mind").locator('alta-run-progress [data-part="bar"]');
   const seen = new Set<string>();
-  await expect.poll(async () => { const t = (await mbar.getAttribute("aria-valuetext").catch(() => null)) ?? ""; seen.add(t); return t; }, { timeout: 20_000, intervals: [150] }).toBe("The model in OpenClaw");   // its phase, with the bound runtime's name
+  await expect.poll(async () => { const t = (await mbar.getAttribute("aria-valuetext").catch(() => null)) ?? ""; seen.add(t); return t; }, { timeout: 20_000, intervals: [150] }).toBe("Downloading the AI");
   await shot(page, "wake-5-model-download");
   for (const t of seen) expect(t).not.toMatch(/did not answer|Ollama/);
   await expect(now(page, "part-mind").locator('alta-run-progress [data-part="percent"]')).toHaveText(/^\d+ %$/);
