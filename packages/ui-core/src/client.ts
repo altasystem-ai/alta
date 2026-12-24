@@ -177,6 +177,8 @@ export interface AltaClient {
   chartPreferences?(id: string): Promise<ChartPreferences>;
   /** The owner writes the words themselves (capability install); null: the chart's defaults again, all of it. */
   chartPreferencesSave?(a: { id: string; text: string | null }): Promise<ChartPreferences>;
+  /** What was kept before the last change again (capability install); done twice, nothing has changed. */
+  chartPreferencesBack?(id: string): Promise<ChartPreferences>;
   /** The chart's conversation with its agent, opened when there is none (capability ask). */
   chartPersonalize?(id: string): Promise<{ session: { id: string; space: string } }>;
 }
@@ -187,6 +189,8 @@ export interface ChartPreferences {
   text: string;
   /** Something is kept: else every default applies. */
   saved: boolean;
+  /** What was kept before the last change can come back. */
+  before: boolean;
   /** What each edition of its output (§9b) holds now, in its order; absent for a chart that declares none. */
   editions?: ChartEdition[];
   /** What no longer holds in a new version of the chart, and was set aside. */
@@ -349,6 +353,7 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
     chartUpdates: ({ id, on, reason }) => call("POST", on ? "/api/charts/unpin" : "/api/charts/pin", on ? { id } : { id, reason }),
     chartPreferences: id => call("GET", `/api/charts/preferences?id=${enc(id)}`),
     chartPreferencesSave: a => call("POST", "/api/charts/preferences", a),
+    chartPreferencesBack: id => call("POST", "/api/charts/preferences", { id, before: true }),
     chartPersonalize: id => call("POST", "/api/charts/personalize", { id }),
   };
 }

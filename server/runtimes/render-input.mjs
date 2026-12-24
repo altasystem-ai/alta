@@ -120,6 +120,8 @@ function textOf(c, au, render) {
 export const namedSpace = release => ([undefined, MACHINE, SP.DEFAULT_SPACE].includes(release.space) ? undefined : release.space);
 /** Where the preferences of an installed chart are, from the home folder. */
 export const preferencesPathOf = release => PZ.preferencesPath(release.chart, namedSpace(release));
+/** What was kept before their last change, from their path. */
+export const beforePathOf = PZ.beforePath;
 
 function execOf(exec) {
   if (!exec || typeof exec !== "object") return null;

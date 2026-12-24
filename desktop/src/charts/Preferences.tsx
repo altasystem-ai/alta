@@ -1,6 +1,6 @@
 // What the owner wants from an installed chart that is personalised (alta-chart §9a), as Alta keeps it: what each edition
 // it makes holds (§9b), the words its agent wrote in the conversation that opened at the end of the install, to change by
-// hand, a way back to that conversation, and back to the defaults.
+// hand, a way back to that conversation, back to what was kept before the last change, and back to the defaults.
 // On the page of a chart (ChartsPage.tsx) and of an instance of a space (spaces/InstancePage.tsx). It shows nothing for a
 // chart that is not personalised (GET /api/charts/preferences answers 404).
 import { useEffect, useState } from "react";
@@ -35,7 +35,7 @@ function Edition({ edition: e, lang }: { edition: ChartEdition; lang: Lang }) {
 export function Preferences({ client, chart, lang, agent }: { client: AltaClient; chart: string; lang: Lang; agent?: string }) {
   const [now, setNow] = useState<ChartPreferences>();
   const [draft, setDraft] = useState<string>();
-  const [busy, setBusy] = useState<"save" | "talk" | "reset">();
+  const [busy, setBusy] = useState<"save" | "talk" | "reset" | "before">();
   const [problem, setProblem] = useState<string>();
   useEffect(() => {
     let gone = false;
@@ -51,6 +51,11 @@ export function Preferences({ client, chart, lang, agent }: { client: AltaClient
   const save = async (words: string | null) => {
     setBusy(words === null ? "reset" : "save"); setProblem(undefined);
     try { setNow(await client.chartPreferencesSave!({ id: chart, text: words })); setDraft(undefined); } catch (e) { setProblem(tr(lang, "prefs.failed", { error: why(e) })); }
+    setBusy(undefined);
+  };
+  const undo = async () => {
+    setBusy("before"); setProblem(undefined);
+    try { setNow(await client.chartPreferencesBack!(chart)); } catch (e) { setProblem(tr(lang, "prefs.failed", { error: why(e) })); }
     setBusy(undefined);
   };
   const talk = async () => {
@@ -82,6 +87,7 @@ export function Preferences({ client, chart, lang, agent }: { client: AltaClient
           {text ? <p className="project-instructions" data-part="preferences-text">{text}</p> : !now.saved && <p className="spaces-muted" data-part="preferences-none">{tr(lang, "prefs.none")}</p>}
           <div className="spaces-form-acts">
             <button type="button" className="spaces-button" data-part="talk" disabled={!!busy} onClick={() => void talk()}>{tr(lang, busy === "talk" ? "prefs.opening" : "prefs.talk")}</button>
+            {now.before && <button type="button" className="spaces-link" data-part="before" disabled={!!busy} onClick={() => void undo()}>{tr(lang, "prefs.before")}</button>}
             {now.saved && <button type="button" className="spaces-link" data-part="reset" disabled={!!busy} onClick={() => void save(null)}>{tr(lang, "prefs.reset")}</button>}
           </div>
         </>

@@ -32,7 +32,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/output.ts`](./charts-output) | 17 | What a chart makes (`output`, docs/standards/alta-chart-0.1.md §9b, RFC 0057): |
 | [`core/charts/owner-channel.ts`](./charts-owner-channel) | 1 | Who may write to the owner (RFC 0022 §5, `chart.owner-channel`): |
 | [`core/charts/owners.ts`](./charts-owners) | 15 | What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "One owner per object"): |
-| [`core/charts/personalize.ts`](./charts-personalize) | 12 | The personalisation of a chart (`personalize`, docs/standards/alta-chart-0.1.md §9a, RFC 0056). |
+| [`core/charts/personalize.ts`](./charts-personalize) | 13 | The personalisation of a chart (`personalize`, docs/standards/alta-chart-0.1.md §9a, RFC 0056). |
 | [`core/charts/plan-ids.ts`](./charts-plan-ids) | 1 | The ids of the steps an install plan generates (core/charts/plan.ts). |
 | [`core/charts/plan-uid.ts`](./charts-plan-uid) | 3 | The uid of an instance's generated plan sections (alta-onboarding-0.3, "A chart's install"; RFC 0020 §3): |
 | [`core/charts/plan.ts`](./charts-plan) | 28 |  |

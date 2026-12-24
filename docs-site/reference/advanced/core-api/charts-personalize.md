@@ -80,6 +80,14 @@ Where the agent writes the draft of it, with the programs of its sections beside
 const draftPath = (chart: string, space?: string): string => …
 ```
 
+### `beforePath` <Badge type="info" text="const" />
+
+Where what was kept before the last change is, from the path of the preferences; its programs beside it.
+
+```ts
+const beforePath = (path: string): string => …
+```
+
 ### `firstLines` <Badge type="info" text="function" />
 
 The sentences put before the message of an automation: how to make its edition of the chart's `output` (§9b, which gives
