@@ -113,6 +113,7 @@ Chart {
 | `runtime` | runtime id | kind `runtime`: yes; else never | the adapter this chart installs (section 4b, `chart.runtime`) |
 | `main` | `{ name?, requires?, roles? }` | kind `system` only | the runtime's own main agent: described, never created nor removed; the role it holds in the space `default` (section 9, [The main agent](#the-main-agent), `chart.main-kind`, `chart.main-name`, `chart.main-role`) |
 | `knowledge` | `{ blocks?, reads?, writes? }` | no | the knowledge of its space: the blocks of the profile its agents may propose, the blocks they read, the kinds of documents they write; a chart installed per space only (section 9, [alta-knowledge-0.1](alta-knowledge-0.1.md) §3, `chart.knowledge*`) |
+| `personalize` | `{ about, agent? }` | no | what an agent settles with the owner in a conversation once the chart is installed (section 9a, `chart.personalize`, RFC 0056) |
 | `mcp` | `{ <server>: McpServer }` | no | the MCP servers it gives its agents, each installed, proven and removed by a generated part (section 10a, `chart.mcp*`) |
 | `extensions` | `{ <app id>: object }` | kind `content`: yes; else no | data for apps, by app id: checked by its app, never run, never widening the chart (section 3a, `chart.extension`) |
 | `connects` | `{ kind, directions? }` | no | the chart connects the machine to something of the owner's: a channel, a source or an account; a module only, never of scope `project`; never listed as a card (section 3c, `chart.connects`, RFC 0031) |
@@ -1528,6 +1529,49 @@ Rules:
   in `alta-os`: the runtime's main agent exists once a mind is set); the engine knows no part id of a chart.
 - The proof is the check `identity` (the runtime's main agent has a name), answered by the bound runtime.
 
+## 9a. Personalisation
+
+A chart is set up at two moments (RFC 0056). **Before the install**, the owner answers what must be fixed for anything to
+run: what to connect (`needs`, section 4a), the fixed choices (`values`, section 4). **After it**, an agent settles with
+them, in a conversation, what they want from it: what a brief talks about, what it leaves out, its tone.
+
+```
+personalize?: {
+  about:  path        a .md file of the chart, 4,000 characters at most, in English
+  agent?: string      an agent of this chart (agents[].id); absent: the machine's main agent
+}
+```
+
+```json
+"personalize": { "about": "personalize/about.md" }
+```
+
+**`about`** is written for the agent, and says three things in plain words: what the chart does by default, what the agent
+should learn from the owner, and what it may offer to try (send a first brief). It lists no fixed question: the agent
+asks in its own words and skips what it already knows. No render mark is replaced in it. A named `agent` allows `fs.read` and
+`fs.write` in its tools: it keeps a file.
+
+**The preferences.** What the owner wants is one Markdown file of theirs, written by the agent during the conversation:
+`~/.local/share/alta/preferences/<chart id>.md`, or `~/.local/share/alta/preferences/<space>/<chart id>.md` for an
+instance of a space other than `default`. Absent or empty, the defaults apply. It is the only source: a chart declares no
+value for what the conversation settles.
+
+**The engine**:
+
+- opens the conversation when the release is Ready for the first time, by itself and once, through the session verbs
+  of the runtime ([alta-runtime-0.1](alta-runtime-0.1.md) §3.5). It gives the agent the `about` text, the file's
+  place, what the file holds and the owner's language; the agent writes first. When that first turn fails, it is tried
+  again in the same conversation, a few times;
+- never waits for it: no step of the install plan, no proof and no condition depends on the conversation or on an answer;
+- puts before the message of **each automation of the chart** the instruction to read the file first. An automation runs in
+  a session of its own, which knows nothing of the conversation. A chart whose script prepares what the model reads
+  copies the file there too, so that nothing depends on the model reading it;
+- says at the consent that the conversation will open, with the agents' model;
+- lets the owner read and change the file, and go back to the conversation, wherever the chart is shown;
+- moves the file to the archive when the chart is removed. An upgrade or a rollback leaves it as it is.
+
+A runtime whose adapter does not answer the session verbs opens no conversation; everything else holds.
+
 ## 10. Package
 
 Where the chart's files come from when they are not in the chart folder.
@@ -2456,6 +2500,7 @@ object accepts.
 | `chart.status` | not `ready`, `draft` or `soon` |
 | `chart.soon` | a chart that is `soon` has no `icon` |
 | `chart.previews` | `previews` is empty or holds more than 6, or a file is not a picture or a sound of the chart folder, or too large |
+| `chart.personalize` | `personalize` names no `.md` file of the chart, an empty or too long one, an agent that is not the chart's or cannot read and write files; or it is on a bundle or a chart of scope `project` (section 9a) |
 | `chart.texts` | `title` or `summary` without English and French (the chart's, an agent's `name` and `summary`, a skill's or a proof's `title`) |
 | `chart.connects` | `connects` malformed: an unknown key, a kind outside `channel`, `source`, `account`, no `directions` for a channel or a source, a direction twice or one its kind does not have, any `directions` on an account or a part of the machine, or `connects` on a chart that is not a module or that is of scope `project` (section 3c) |
 | `chart.skill-unlisted` | in a chart with `agents`, a skill of its own (`{ slug, path }`) that no agent lists in its `skills` and no part `workflow.install` installs (section 9) |

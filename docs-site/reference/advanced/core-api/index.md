@@ -29,6 +29,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/charts/needs.ts`](./charts-needs) | 69 | Needs of alta.chart/0.1 (docs/standards/alta-chart-0.1.md, "Needs"): |
 | [`core/charts/owner-channel.ts`](./charts-owner-channel) | 1 | Who may write to the owner (RFC 0022 §5, `chart.owner-channel`): |
 | [`core/charts/owners.ts`](./charts-owners) | 15 | What an installed chart owns on a machine (docs/standards/alta-chart-0.1.md, "One owner per object"): |
+| [`core/charts/personalize.ts`](./charts-personalize) | 10 | The personalisation of a chart (`personalize`, docs/standards/alta-chart-0.1.md §9a, RFC 0056). |
 | [`core/charts/plan-ids.ts`](./charts-plan-ids) | 1 | The ids of the steps an install plan generates (core/charts/plan.ts). |
 | [`core/charts/plan-uid.ts`](./charts-plan-uid) | 3 | The uid of an instance's generated plan sections (alta-onboarding-0.3, "A chart's install"; RFC 0020 §3): |
 | [`core/charts/plan.ts`](./charts-plan) | 28 |  |
@@ -78,6 +79,7 @@ Every exported type, constant and function of the protocol's and the engine's fi
 | [`core/runtimes/runtime.ts`](./runtimes-runtime) | 16 | The runtime and its adapter (alta.runtime/0.1, docs/standards/alta-runtime-0.1.md): |
 | [`core/runtimes/select.ts`](./runtimes-select) | 7 | Which runtime a chart is installed on (alta-runtime §5.1): |
 | [`core/runtimes/tools.ts`](./runtimes-tools) | 21 | The Alta tools (alta-runtime §6): |
+| [`core/sessions/goal.ts`](./sessions-goal) | 3 | A conversation the engine opens with an agent, for a purpose: |
 | [`core/sessions/session.ts`](./sessions-session) | 50 | Sessions (RFC "Sessions": |
 | [`core/skills/store.ts`](./skills-store) | 20 | The skills made on this machine (docs/standards/alta-skill-0.1.md, RFC 0025): |
 | [`core/skills/view.ts`](./skills-view) | 4 | The skills made on this machine as one space sees them (docs/standards/alta-skill-0.1.md §5): |

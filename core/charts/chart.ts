@@ -35,6 +35,7 @@ import { chartProjectProblems, isProjectChart, projectMarkProblems, PROJECT_REND
 import { connectsProblems, type Connects } from "./connects";
 import { bundleProblems, isBundle } from "./bundle";
 import { knowledgeProblems, knowledgeToolFor, knowledgeWidenings, requirableBlocks, type Knowledge } from "./knowledge";
+import { PERSONALIZE_KEYS, personalizeProblems, type Personalize } from "./personalize";
 import { THREAD_MCP_NAMES, threadsProblems, threadsWidenings } from "./threads";
 import type { AgentThreads } from "../threads/thread";
 import { candidates, checkNeedRefs, fitting, inferredKind, isNeedRef, MAX_SITES, MIND_TIERS, mindOfModel, NEED_FEATURES, NEED_ID, NEED_KEYS, NEED_KINDS, needKindOf, needRefOf, needsOf, provider, PROVIDERS, providersOf, resolveCheckNeeds, withCheckArg, sitesOf, type NeedDecl, type NeedKind, type NeedOf } from "./needs";
@@ -316,6 +317,8 @@ export interface Chart {
   flows?: string[];
   /** The knowledge of its space (alta-knowledge-0.1 §3): the blocks its agents may propose, the blocks they read, the kinds of documents they write. */
   knowledge?: Knowledge;
+  /** What an agent settles with the owner in a conversation once the chart is installed (RFC 0056). */
+  personalize?: Personalize;
   services?: Service[];
   uses?: string[];
   /** Local models the chart pulls (the targets of its `model.pull` repairs). */
@@ -365,10 +368,11 @@ export const formatChartProblem = (p: ChartProblem) => `${p.field || "chart"}: $
 export const chartRuleOf = (line: string) => /\(([a-z][a-z0-9-]*\.[a-z0-9-]+)\)$/.exec(line)?.[1];
 
 const KEYS: Record<string, readonly string[]> = {
-  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "previews", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "events", "flows", "services", "uses", "models", "hooks", "package", "mcp", "parts", "proofs", "repairs", "runtime", "main", "extensions", "review", "space", "knowledge", "connects"],
+  chart: ["$comment", "schema", "id", "version", "kind", "status", "title", "summary", "why", "author", "license", "price", "origin", "verified", "source", "privacy", "locality", "external", "publisher", "homepage", "keywords", "categories", "icon", "changes", "previews", "support", "resources", "requires", "capabilities", "needs", "values", "signins", "agents", "skills", "automations", "events", "flows", "services", "uses", "models", "hooks", "package", "mcp", "parts", "proofs", "repairs", "runtime", "main", "extensions", "review", "space", "knowledge", "connects", "personalize"],
   value: ["$comment", "kind", "label", "hint", "required", "default", "from", "suggest", "min", "max", "pattern", "choices"],
   signin: ["$comment", "use", "args", "proof", "why", "optional", "when", "requires"],
   preview: PREVIEW_KEYS,
+  personalize: PERSONALIZE_KEYS,
   agent: ["$comment", "id", "name", "summary", "emoji", "role", "domain", "files", "model", "fallbacks", "channel", "permissions", "wake", "skills", "watch", "instance", "when", "engine", "threads"],
   permissions: ["$comment", "tools", "exec", "channels"],
   automation: ["$comment", "key", "title", "agent", "schedule", "message", "spends", "optional", "when"],
@@ -452,6 +456,7 @@ function pathsOf(c: Chart): [string, string][] {
     out.push([`automations[${i}].message`, String(a?.message)]);
     for (const [k, x] of Object.entries(isObj(a) ? a : {})) if (k.startsWith("x-") && isObj(x) && x.trigger !== undefined) out.push([`automations[${i}].${k}.trigger`, String(x.trigger)]);
   });
+  if (isObj(c.personalize) && "about" in c.personalize) out.push(["personalize.about", String(c.personalize.about)]);
   const pk = c.package;
   if (pk?.type === "alta-module" && isObj(pk.scripts)) {
     const rows = isPerOSTable(pk.scripts) && !("install" in pk.scripts) ? Object.entries(pk.scripts) : [["*", pk.scripts]];
@@ -1084,6 +1089,9 @@ export function chartProblems(input: unknown, env: ChartEnv = {}): ChartProblem[
 
   // ---- knowledge (alta-knowledge-0.1 §3): the blocks, reads and kinds of documents of its space
   knowledgeProblems(c, say, warn);
+  // ---- the conversation after the install (RFC 0056)
+  if (isObj(c.personalize)) unknownKeys(c.personalize, "personalize", "personalize");
+  for (const x of personalizeProblems(c, env.files, { project: isProjectChart(c) })) say("chart.personalize", x.field, x.msg);
 
   // ---- flows (alta-flow-0.1): folders of the chart, each added to the machine by a part `flow.add`
   if (c.flows !== undefined && (!Array.isArray(c.flows) || !c.flows.length || c.flows.length > MAX_CHART_FLOWS)) say("chart.flows", "flows", `a list of 1 to ${MAX_CHART_FLOWS} folders, each flows/<flow id>`);

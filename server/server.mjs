@@ -172,6 +172,8 @@ function listening() {
     await l.listen();
     setInterval(() => void l.listen(), m.EVERY_MS).unref();
   }).catch(e => console.error(`the runtime is not listened to: ${e.message}`));
+  // A chart that became Ready opens the conversation that personalises it (with --allow-ask).
+  if (!DEMO && CAPS.ask) void import("./charts/personalize.mjs").then(p => p.startPersonalize()).catch(e => console.error(`the charts are not personalised: ${e.message}`));
   // The threads between agents that were waiting go on (with --allow-ask); a closed one older than 90 days is archived.
   // A thread done adds its result to the knowledge of its space (never in demo: the demo writes nothing).
   if (!DEMO) {

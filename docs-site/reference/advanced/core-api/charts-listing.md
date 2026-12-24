@@ -39,6 +39,8 @@ interface ChartListing {
   /** The icon's file in the chart folder (served by GET /api/charts/file). */
   icon?: string;
   previews: ListedPreview[];
+  /** Once installed, an agent settles in a conversation what the owner wants from it (RFC 0056). */
+  personalized?: true;
   resources?: Resources;
   /** The charts installed first (`requires.charts`), in order; `optional`: only when the owner wants it. */
   /** `when`: the answer that asks for it, as the chart writes it (a value of the chart). */

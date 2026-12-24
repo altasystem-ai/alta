@@ -540,6 +540,11 @@
   "summary": "`previews` is empty or has more than 6 entries, or a preview's file is not a .png or .webp picture (512 KB at most) or an .opus or .mp3 sound (1 MB at most, about 30 seconds) of the chart folder."
  },
  {
+  "id": "chart.personalize",
+  "space": "protocol",
+  "summary": "`personalize` names no .md file of the chart, a file that is empty or longer than 4,000 characters, or an agent that is not the chart's or cannot read and write a file; or it is on a bundle or on a chart installed in a project."
+ },
+ {
   "id": "chart.changes",
   "space": "protocol",
   "summary": "`changes` is missing its English or its French."

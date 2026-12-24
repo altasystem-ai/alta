@@ -64,6 +64,7 @@ const PC = await core("projects/chart.ts");
 const B = await core("charts/bindings.ts");
 
 const N = await core("charts/needs.ts");
+const PZ = await core("charts/personalize.ts");
 
 /**
  * The model an agent entry asks for (RFC 0028 §5), from the release's values and bindings and the chart's needs; null
@@ -104,12 +105,18 @@ function whenOf(au, release) {
   return null;
 }
 
-/** The message of an automation, rendered, or null when its file is not there. */
-function textOf(folder, au, render) {
-  const file = inside(folder, au.message);
+/**
+ * The message of an automation, rendered, or null when its file is not there. A chart that is personalised (alta-chart
+ * §9a): the message says first to read what the owner asked, since a session of its own knows nothing of a conversation.
+ */
+function textOf(c, au, render) {
+  const file = inside(c.folder, au.message);
   if (!file || !existsSync(file)) return null;
-  return readFileSync(file, "utf8").replace(RENDER, (m, n) => (typeof render[n] === "string" ? render[n] : m)).trim().slice(0, 4000);
+  const first = PZ.personalizeOf(c.raw ?? c.chart) ? `${PZ.preferencesLine(join(HOME, preferencesPathOf(c.release)))}\n\n` : "";
+  return first + readFileSync(file, "utf8").replace(RENDER, (m, n) => (typeof render[n] === "string" ? render[n] : m)).trim().slice(0, 4000 - first.length);
 }
+/** Where the preferences of an installed chart are, from the home folder. */
+export const preferencesPathOf = release => PZ.preferencesPath(release.chart, [undefined, MACHINE, SP.DEFAULT_SPACE].includes(release.space) ? undefined : release.space);
 
 function execOf(exec) {
   if (!exec || typeof exec !== "object") return null;
@@ -190,7 +197,7 @@ export function renderInput({ chart, agent, space } = {}) {
   const automations = [];
   for (const au of (c.chart.automations ?? []).filter(x => x?.agent === agent)) {
     const when = whenOf(au, c.release);
-    const text = when ? textOf(c.folder, au, render) : null;
+    const text = when ? textOf(c, au, render) : null;
     if (!when || text === null) continue;
     automations.push({ key: SP.runtimeName(scope, au.key), ...(au.title ? { title: au.title } : {}), when, text, optional: au.optional === true });
   }
@@ -269,7 +276,7 @@ export function madeAutomation({ chart, space, project, key }) {
   const role = PC.roleRefOf(au.agent), agent = au.agent === SP.MAIN_AGENT ? SP.MAIN_AGENT : role ? roleAgent(space ?? SP.DEFAULT_SPACE, role) : null;
   if (!agent) return { error: role ? `no agent holds the role ${role} in ${space ?? SP.DEFAULT_SPACE}` : `the automation ${key} is made with its agent`, owner };
   const when = whenOf(au, c.release);
-  const text = textOf(c.folder, au, { home: HOME, ...(c.release.render ?? {}), ...(project === undefined ? {} : { project, project_title: projectOf(space ?? SP.DEFAULT_SPACE, project)?.title ?? project }) });
+  const text = textOf(c, au, { home: HOME, ...(c.release.render ?? {}), ...(project === undefined ? {} : { project, project_title: projectOf(space ?? SP.DEFAULT_SPACE, project)?.title ?? project }) });
   if (!when || !text) return { error: `the automation ${key} has no ${when ? "message" : "schedule"} that can be read`, owner };
   return { agent, title: String(au.title?.en ?? au.key), when, text, owner };
 }

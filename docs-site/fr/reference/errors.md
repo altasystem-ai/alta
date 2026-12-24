@@ -685,6 +685,12 @@ A service's `when` names an unknown value or a choice that value does not have.
 
 **Réparer :** List 1 to 6 previews, each `{ "file": "previews/morning.png", "caption": { "en": …, "fr": … } }` with a file of the folder; never SVG or an address. Add `when` to follow a choice.
 
+### `chart.personalize` {#chart-personalize}
+
+`personalize` names no .md file of the chart, a file that is empty or longer than 4,000 characters, or an agent that is not the chart's or cannot read and write a file; or it is on a bundle or on a chart installed in a project.
+
+**Réparer :** Write `{ "about": "personalize/about.md" }` with a file that says what the chart does by default and what the agent should learn; leave `agent` out for the machine's main agent, or name an agent of the chart whose tools allow fs.read and fs.write.
+
 ### `chart.changes` {#chart-changes}
 
 `changes` is missing its English or its French.

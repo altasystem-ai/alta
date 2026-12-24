@@ -530,6 +530,30 @@
       "maxItems": 32,
       "description": "The events it says, 1 to 32: names and facts, never content. A flow may start on one (`on`)."
     },
+    "personalize": {
+      "type": "object",
+      "properties": {
+        "$comment": {
+          "type": "string",
+          "description": "A note for people; ignored and never shown."
+        },
+        "about": {
+          "type": "string",
+          "pattern": "^[^/].*\\.md$",
+          "description": "A `.md` file of the chart, 4,000 characters at most, in English: what the chart does by default, what the agent should learn (no fixed question), and what it may offer to try."
+        },
+        "agent": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The agent of the chart that holds the conversation; its tools allow `fs.read` and `fs.write`. Absent: the machine's main agent."
+        }
+      },
+      "required": [
+        "about"
+      ],
+      "additionalProperties": false,
+      "description": "What an agent settles with the owner in a conversation once the chart is installed. What they want is kept in one text file, the chart's preferences, which its automations read each time they run."
+    },
     "knowledge": {
       "type": "object",
       "properties": {

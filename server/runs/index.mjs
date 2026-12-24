@@ -8,6 +8,10 @@ import { createEngine } from "./engine.mjs";
 import { refreshSignedIn, refreshSoon } from "../system/refresh.mjs";
 import { noteSignedIn } from "../system/signins.mjs";
 import { partEnded, partStarted, undoEnded } from "../charts/conditions.mjs";
+import { DEMO } from "../lib/args.mjs";
+
+/** A part is in place: a chart that is Ready with it opens its conversation (alta-chart §9a), with --allow-ask. */
+const partDone = () => { if (CAPS.ask && !DEMO) void import("../charts/personalize.mjs").then(p => p.openWaiting()); };
 
 // `https`: a secret typed in the page is taken on a hosted machine only when the machine's public origin is HTTPS.
 export const engine = createEngine({ caps: CAPS, host: describeHost(), https: !HOSTED || PUBLIC_ORIGIN.startsWith("https:"), journal: join(SAVE_DIR, "logs", "runs.jsonl"),
@@ -27,5 +31,5 @@ export const engine = createEngine({ caps: CAPS, host: describeHost(), https: !H
       const fresh = import("../game.mjs").then(g => g.freshen(true), () => {});
       if (signed) void fresh.then(() => refreshSignedIn(r.executor, r.args)); else refreshSoon();
     }
-    if (r.tag?.undo) undoEnded(r.tag, r); else if (r.tag) partEnded(r.tag, r).catch(() => {});
+    if (r.tag?.undo) undoEnded(r.tag, r); else if (r.tag) partEnded(r.tag, r).then(partDone, () => {});
   } });

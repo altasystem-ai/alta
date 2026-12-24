@@ -507,6 +507,8 @@ interface Chart {
   flows?: string[];
   /** The knowledge of its space (alta-knowledge-0.1 §3): the blocks its agents may propose, the blocks they read, the kinds of documents they write. */
   knowledge?: Knowledge;
+  /** What an agent settles with the owner in a conversation once the chart is installed (RFC 0056). */
+  personalize?: Personalize;
   services?: Service[];
   uses?: string[];
   /** Local models the chart pulls (the targets of its `model.pull` repairs). */

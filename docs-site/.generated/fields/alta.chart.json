@@ -2646,6 +2646,39 @@
      "bounds": "1 to 32 items"
     },
     {
+     "name": "personalize",
+     "anchor": "chart-personalize",
+     "depth": 0,
+     "type": "object",
+     "required": false,
+     "description": "What an agent settles with the owner in a conversation once the chart is installed. What they want is kept in one text file, the chart's preferences, which its automations read each time they run."
+    },
+    {
+     "name": "personalize.$comment",
+     "anchor": "chart-personalize-comment",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "A note for people; ignored and never shown."
+    },
+    {
+     "name": "personalize.about",
+     "anchor": "chart-personalize-about",
+     "depth": 1,
+     "type": "string",
+     "required": true,
+     "description": "A `.md` file of the chart, 4,000 characters at most, in English: what the chart does by default, what the agent should learn (no fixed question), and what it may offer to try.",
+     "bounds": "matches `^[^/].*\\.md$`"
+    },
+    {
+     "name": "personalize.agent",
+     "anchor": "chart-personalize-agent",
+     "depth": 1,
+     "type": "string",
+     "required": false,
+     "description": "The agent of the chart that holds the conversation; its tools allow `fs.read` and `fs.write`. Absent: the machine's main agent."
+    },
+    {
      "name": "knowledge",
      "anchor": "chart-knowledge",
      "depth": 0,

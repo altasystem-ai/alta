@@ -139,7 +139,15 @@ export interface AltaClient {
   /** The account already connected on the machine a proof names, and whether it answers (read only). */
   trySignin?(proof: { type: string; [k: string]: unknown }): Promise<SigninTried>;
   chartUpdates?(a: { id: string; on: boolean; reason: string }): Promise<{ ok: true; chart: string; version: string; pinned: boolean }>;
+  /** What the owner wants from an installed chart that is personalised (alta-chart §9a), as its agent wrote it; "" : its defaults. */
+  chartPreferences?(id: string): Promise<ChartPreferences>;
+  /** The owner writes it themselves (capability install); "" : the defaults again. */
+  chartPreferencesSave?(a: { id: string; text: string }): Promise<ChartPreferences>;
+  /** The chart's conversation with its agent, opened when there is none (capability ask). */
+  chartPersonalize?(id: string): Promise<{ session: { id: string; space: string } }>;
 }
+/** What GET and POST /api/charts/preferences answer. */
+export interface ChartPreferences { chart: string; space: string; text: string; path: string }
 /** What POST /api/charts/consent, /api/charts/answer and /api/charts/change answer. */
 export interface ChartAnswered { ok?: boolean; chart?: string; revision?: number; written?: boolean; [k: string]: unknown }
 /** One step of a change's plan: it runs again (`again`), or comes with the new provider. */
@@ -264,5 +272,8 @@ export function clientOver(transport: Transport, o: { token?: () => string; page
     chartInstall: a => call("POST", "/api/charts/install", a),
     trySignin: proof => call("POST", "/api/system/signins/try", { proof }),
     chartUpdates: ({ id, on, reason }) => call("POST", on ? "/api/charts/unpin" : "/api/charts/pin", on ? { id } : { id, reason }),
+    chartPreferences: id => call("GET", `/api/charts/preferences?id=${enc(id)}`),
+    chartPreferencesSave: a => call("POST", "/api/charts/preferences", a),
+    chartPersonalize: id => call("POST", "/api/charts/personalize", { id }),
   };
 }

@@ -267,6 +267,10 @@ export const CHART_ROOT: Schema = {
     automations: d("Its automations, all created off.", arr(ref("automation"))),
     flows: d("The flows it ships, 1 to 8: folders of the chart, `flows/<flow id>`, each with a `flow.json` (alta.flow/0.1). A part `flow.add` adds each one to the machine, with the owner's approval of its files.", arr({ type: "string", pattern: CHART_FLOW.source }, { minItems: 1, maxItems: MAX_CHART_FLOWS, uniqueItems: true })),
     events: d("The events it says, 1 to 32: names and facts, never content. A flow may start on one (`on`).", arr(ref("chartEvent"), { minItems: 1, maxItems: MAX_CHART_EVENTS })),
+    personalize: d("What an agent settles with the owner in a conversation once the chart is installed. What they want is kept in one text file, the chart's preferences, which its automations read each time they run.", obj({
+      about: d("A `.md` file of the chart, 4,000 characters at most, in English: what the chart does by default, what the agent should learn (no fixed question), and what it may offer to try.", str({ pattern: "^[^/].*\\.md$" })),
+      agent: d("The agent of the chart that holds the conversation; its tools allow `fs.read` and `fs.write`. Absent: the machine's main agent.", str({ minLength: 1 })),
+    }, ["about"])),
     knowledge: d("The knowledge of its space (alta-knowledge-0.1): the blocks of the profile its agents may propose, the space blocks another chart declares that they read, and the kinds of documents they write. Only a chart installed per space (an agent or a team chart) declares it.", obj({
       blocks: d(`The blocks its agents may propose, 1 to ${MAX_BLOCKS}. Only the owner confirms a block.`, arr(obj({
         id: d("The block's id, a lower-case word; two charts meet on a block by its id.", str({ pattern: BLOCK_ID.source })),
