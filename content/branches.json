@@ -2381,6 +2381,7 @@
       "parts": [
        "base",
        "machine",
+       "hermes",
        "mind"
       ],
       "needs": [
@@ -2611,6 +2612,7 @@
        "tools",
        "memory",
        "agents",
+       "rules",
        "alert",
        "map",
        "modules"

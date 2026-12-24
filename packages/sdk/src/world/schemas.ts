@@ -100,7 +100,8 @@ const ONB_DEFS: Record<string, Schema> = {
       id: SCREEN_ID(), title: ref("textRequired"), lead: ref("textRequired"),
       asks: arr(obj({ step: STEP_REF(), heading: ref("textRequired"), ideas: arr(str({ minLength: 1 }), { minItems: 1 }), machineIdeas: { const: true },
         when: obj({ step: STEP_REF(), is: arr(str(), { minItems: 1 }) }, ["step", "is"]),
-        downloads: arr(obj({ choice: str(), mb: { type: "number", minimum: 0 }, here: { const: true } }, ["choice", "mb"]), { minItems: 1 }) }, ["step"]), { minItems: 1 }),
+        downloads: arr(obj({ choice: str(), mb: { type: "number", minimum: 0 }, here: { const: true } }, ["choice", "mb"]), { minItems: 1 }),
+        off: arr(obj({ choice: str(), when: obj({ step: STEP_REF(), is: arr(str(), { minItems: 1 }) }, ["step", "is"]), why: ref("textRequired") }, ["choice", "when", "why"]), { minItems: 1 }) }, ["step"]), { minItems: 1 }),
     }, ["id", "title", "asks"])),
     install: arr(obj({
       id: SCREEN_ID(), icon: str(), title: ref("textRequired"), why: ref("textRequired"), steps: arr(STEP_REF(), { minItems: 1 }),

@@ -1758,8 +1758,10 @@ def r13_onepassword(m):
 
 # ------------------------------------------------------------------ the machine phase inside plan / apply / check
 def g1_memory_gateway(m):
-    """G1 (part memory): gbrain in the Gateway. plan/check read `mcp.servers.gbrain`; apply runs gbrain_into_gateway."""
+    """G1 (part memory): gbrain in the runtime. plan/check read `mcp.servers.gbrain`; apply runs gbrain_into_gateway."""
     m.out.step("G1")
+    if RT.current() == "hermes":
+        return g1_memory_hermes(m)
     if not which("openclaw"):
         m.out.diff("OpenClaw is not installed yet (part machine)") if not m.writes else m.out.warn("OpenClaw is not installed yet")
         return
@@ -1770,6 +1772,35 @@ def g1_memory_gateway(m):
         m.out.diff(f"connect gbrain to the Gateway (one scoped token in {RT.runtime_home(tilde=True)}/.env, mcp.servers.gbrain, one restart)")
         return
     gbrain_into_gateway(m)
+
+
+def hermes(argv, timeout=60):
+    own = os.path.join(HOME, ".local", "bin", "hermes")   # where its installer puts it
+    prog = which("hermes") or (own if os.access(own, os.X_OK) else None)
+    return run([prog] + argv, timeout=timeout) if prog else (127, "", "hermes is not installed")
+
+
+def g1_memory_hermes(m):
+    """G1 with Hermes: its gateway looks at its settings once a minute, so nothing is restarted."""
+    o = m.out
+    rc = hermes(["config", "get", "mcp_servers.gbrain"])[0]
+    if rc == 127:
+        o.diff("Hermes is not installed yet") if not m.writes else o.warn("Hermes is not installed yet")
+        return
+    if rc == 0:
+        o.ok("mcp_servers.gbrain is set: the agent reaches its memory")
+        return
+    if not m.writes:
+        o.diff(f"connect gbrain to Hermes (one scoped token in {RT.runtime_home(tilde=True)}/.env, mcp_servers.gbrain)")
+        return
+    if not gbrain_token(o, "hermes"):
+        return
+    entry = json.loads(GBRAIN_MCP_ENTRY)
+    entry.pop("transport")
+    if hermes(["config", "set", "mcp_servers.gbrain", json.dumps(entry)])[0] != 0:
+        o.warn("could not connect the memory to Hermes: run this command again")
+        return
+    o.ok(f"the agent reaches its memory (gbrain, on {P.HERE} only), within a minute")
 
 
 def y1_rhythm(m):
@@ -1802,9 +1833,16 @@ STEP_FNS.update(R1=r1_bun_gbrain, R2=r2_model, R3=r3_claude_code, R4=r4_claude_s
                 R11=r11_telegram, R13=r13_onepassword, G1=g1_memory_gateway, Y1=y1_rhythm, Y2=y2_automations)
 
 
+# The steps that install or set up OpenClaw itself. Another runtime is installed and given its mind by its own adapter
+# (runtimes/<id>), before the part mind: these steps then do not exist.
+OPENCLAW_STEPS = ("R5", "R6", "R7", "R8", "R9", "R10", "R11", "Y1", "Y2")
+
+
 def machine_phase(opts, report, need_fn, ids):
     """The machine-library steps of one part (alta-bootstrap --part, engine/STEPS.md), in the order given, as report
     lines. opts: mode, non_interactive, steps (an optional subset). True when apply may go on."""
+    if RT.current() != RT.DEFAULT:
+        ids = [i for i in ids if i not in OPENCLAW_STEPS]
     print("== machine steps " + " ".join(ids))
     why = P.supported()
     if why:
@@ -1831,24 +1869,17 @@ GBRAIN_MCP_ENTRY = ('{"url":"http://127.0.0.1:3131/mcp","transport":"streamable-
                     '"headers":{"Authorization":"Bearer ${GBRAIN_MCP_BEARER}"}}')
 
 
-def gbrain_into_gateway(m):
-    """Your Daemon's memory, in the Gateway: alta-bootstrap loads the one shared `gbrain serve --http` (127.0.0.1:3131)
-    but never mints or stores a token, so a fresh install had a brain no agent could reach ("gbrain not connected",
-    clean run on a Mac mini, 2026-12-02). A token scoped read,write, kept only in the runtime's .env (0600) as
-    GBRAIN_MCP_BEARER; openclaw.json holds the ${} reference only; the Gateway reads .env when it starts, so it is
-    restarted once. The token stays in this process's memory: never in an argv, a log or the output."""
-    o = m.out
-    if not which("openclaw"):
-        return
+def gbrain_token(o, client):
+    """One token of the memory's server for the runtime's agents, scoped read,write, kept only in the runtime's .env
+    (0600) as GBRAIN_MCP_BEARER. True when it is there. It stays in this process's memory: never in an argv, a log or
+    the output."""
     gb = which("gbrain")
     if not gb:
         o.warn("your memory (gbrain) is not installed yet: run this command again")
-        return
-    if oc(["config", "get", "mcp.servers.gbrain"])[0] == 0:
-        return   # connected already, any form: kept
+        return False
     if not P.service_status("ai.altasystem.gbrain-mcp"):
         o.warn("your memory's server is not running yet: run this command again")
-        return
+        return False
     envf = RT.runtime_path(".env")
     try:
         old = open(envf, encoding="utf-8").read().splitlines()
@@ -1857,13 +1888,13 @@ def gbrain_into_gateway(m):
     except (OSError, UnicodeDecodeError):   # never written over: it holds the runtime's other keys
         o.warn(f"could not read {RT.runtime_home(tilde=True)}/.env, so your memory is not connected: check who owns that file, "
                "then run this command again")
-        return
+        return False
     if not any(l.startswith("GBRAIN_MCP_BEARER=gbrain_") for l in old):
-        _, out, _ = run([gb, "auth", "create", "openclaw-gateway", "--scopes", "read,write"], timeout=60)
+        _, out, _ = run([gb, "auth", "create", client, "--scopes", "read,write"], timeout=60)
         tok = next((l.strip() for l in out.splitlines() if re.fullmatch(r"\s*gbrain_[A-Za-z0-9_-]+\s*", l)), "")
         if not re.fullmatch(r"gbrain_[A-Za-z0-9_-]{16,}", tok):
             o.warn("could not give your agents access to your memory: ask your Daemon (gbrain-local, shared serve)")
-            return
+            return False
         new = [l for l in old if not l.startswith("GBRAIN_MCP_BEARER=")] + ["GBRAIN_MCP_BEARER=" + tok]
         os.makedirs(os.path.dirname(envf), exist_ok=True)
         tmp = envf + ".alta-tmp"
@@ -1873,6 +1904,22 @@ def gbrain_into_gateway(m):
         os.chmod(tmp, 0o600)
         os.replace(tmp, envf)
         tok = ""
+    return True
+
+
+def gbrain_into_gateway(m):
+    """Your Daemon's memory, in the Gateway: alta-bootstrap loads the one shared `gbrain serve --http` (127.0.0.1:3131)
+    but never mints or stores a token, so a fresh install had a brain no agent could reach ("gbrain not connected",
+    clean run on a Mac mini, 2026-12-02). A token scoped read,write, kept only in the runtime's .env (0600) as
+    GBRAIN_MCP_BEARER; openclaw.json holds the ${} reference only; the Gateway reads .env when it starts, so it is
+    restarted once. The token stays in this process's memory: never in an argv, a log or the output."""
+    o = m.out
+    if not which("openclaw"):
+        return
+    if oc(["config", "get", "mcp.servers.gbrain"])[0] == 0:
+        return   # connected already, any form: kept
+    if not gbrain_token(o, "openclaw-gateway"):
+        return
     if oc(["config", "set", "mcp.servers.gbrain", GBRAIN_MCP_ENTRY, "--strict-json"])[0] != 0:
         o.warn("could not connect your memory to OpenClaw: ask your Daemon (gbrain-local, shared serve)")
         return

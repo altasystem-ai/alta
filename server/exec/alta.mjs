@@ -91,8 +91,8 @@ export const PART_WORDS = {
   memory: {
     title: { en: "Build the memory", fr: "Construire la mémoire" },
     what: {
-      en: "Postgres with pgvector on this machine, the brain (gbrain) and its shared server, the embeddings, and the brain plugged into OpenClaw",
-      fr: "Postgres avec pgvector sur cette machine, le cerveau (gbrain) et son serveur partagé, les embeddings, et le cerveau branché sur OpenClaw",
+      en: "Postgres with pgvector on this machine, the brain (gbrain) and its shared server, the embeddings, and the brain plugged into the agent",
+      fr: "Postgres avec pgvector sur cette machine, le cerveau (gbrain) et son serveur partagé, les embeddings, et le cerveau branché sur l'agent",
     },
   },
   agents: {
@@ -131,7 +131,7 @@ export const PART_ITEMS = {
   machine: {
     duration: t("1 to 5 min", "1 à 5 min"), size: t("about 500 MB", "environ 500 Mo"),
     items: [
-      { ids: ["R6"], name: "OpenClaw", what: t("the program of the agents", "le programme des agents") },
+      { only: "openclaw", ids: ["R6"], name: "OpenClaw", what: t("the program of the agents", "le programme des agents") },
       { ids: ["H2"], name: t("Power settings", "Alimentation"), what: t("never sleeps on power", "jamais en veille sur secteur") },
       { ids: ["H1", "H5", "H6", "S4", "S1", "S2"], name: t("Alta's folders and commands", "Dossiers et commandes d'Alta"), what: t("in the home folder", "dans le dossier personnel") },
     ],
@@ -141,9 +141,9 @@ export const PART_ITEMS = {
     items: [
       { ids: ["R2"], name: t("The AI of the agent", "L'IA de l'agent"), what: t("Claude, ChatGPT or a model on this machine", "Claude, ChatGPT ou un modèle sur cette machine") },
       { ids: ["R3", "R4"], name: "Claude Code", what: t("installed and signed in", "installé et connecté") },
-      { ids: ["R7", "R8"], name: t("The main agent", "L'agent principal"), what: t("OpenClaw's, with its model", "celui d'OpenClaw, avec son modèle") },
-      { ids: ["R9"], name: t("A background service", "Un service en arrière-plan"), what: t("keeps it running", "le garde allumé") },
-      { ids: ["R10"], name: t("A test question", "Une question d'essai"), what: t("checks that it answers", "vérifie qu'il répond") },
+      { only: "openclaw", ids: ["R7", "R8"], name: t("The main agent", "L'agent principal"), what: t("OpenClaw's, with its model", "celui d'OpenClaw, avec son modèle") },
+      { only: "openclaw", ids: ["R9"], name: t("A background service", "Un service en arrière-plan"), what: t("keeps it running", "le garde allumé") },
+      { only: "openclaw", ids: ["R10"], name: t("A test question", "Une question d'essai"), what: t("checks that it answers", "vérifie qu'il répond") },
     ],
   },
   tools: {
@@ -151,7 +151,7 @@ export const PART_ITEMS = {
     items: [
       { ids: ["H3"], name: t("Command line tools", "Outils en ligne de commande"), what: t("gh, uv, jq, ripgrep, Ollama, ffmpeg, whisper.cpp, restic", "gh, uv, jq, ripgrep, Ollama, ffmpeg, whisper.cpp, restic") },
       { ids: ["H4"], name: "Google Chrome, Obsidian, Tailscale", what: t("the web, notes, remote access", "le web, les notes, l'accès à distance") },
-      { ids: ["R5"], name: t("The OpenClaw app", "L'app OpenClaw"), what: t("a window on the same agent", "une fenêtre sur le même agent") },
+      { only: "openclaw", ids: ["R5"], name: t("The OpenClaw app", "L'app OpenClaw"), what: t("a window on the same agent", "une fenêtre sur le même agent") },
     ],
   },
   memory: {
@@ -160,7 +160,7 @@ export const PART_ITEMS = {
       { ids: ["R1"], name: "gbrain", what: t("the brain's program", "le programme du cerveau") },
       { ids: ["S3"], name: t("Postgres and the brain", "Postgres et le cerveau"), what: t("where memories are kept", "là où vivent les souvenirs") },
       { ids: ["X"], name: t("The data add-on", "Le module de données"), what: t("only if asked", "seulement si demandé") },
-      { ids: ["G1"], name: t("The brain in OpenClaw", "Le cerveau dans OpenClaw"), what: t("the agents can search it", "les agents peuvent y chercher") },
+      { ids: ["G1"], name: t("The brain in the agent", "Le cerveau dans l'agent"), what: t("it can search there", "il peut y chercher") },
     ],
   },
   agents: {
@@ -168,8 +168,8 @@ export const PART_ITEMS = {
     items: [
       { ids: ["O1", "O2", "O3", "O4", "O6"], name: t("The owner's settings", "Les réglages du propriétaire"), what: t("name, language, time zone", "nom, langue, fuseau horaire") },
       { ids: ["M1"], name: t("The main workspace", "L'espace de travail principal"), what: t("where the main agent works", "là où l'agent principal travaille") },
-      { ids: ["1", "2", "3", "4", "5", "6", "7", "8"], name: t("Four agents", "Quatre agents"), what: t("operator, reviewer, guardian, architect", "opérateur, relecteur, gardien, architecte") },
-      { ids: ["O7", "O8"], name: t("Telegram topics", "Sujets Telegram"), what: t("one per agent", "un par agent") },
+      { only: "openclaw", ids: ["1", "2", "3", "4", "5", "6", "7", "8"], name: t("Four agents", "Quatre agents"), what: t("operator, reviewer, guardian, architect", "opérateur, relecteur, gardien, architecte") },
+      { only: "openclaw", ids: ["O7", "O8"], name: t("Telegram topics", "Sujets Telegram"), what: t("one per agent", "un par agent") },
     ],
   },
   map: {
@@ -195,6 +195,17 @@ export const PART_ITEMS = {
   },
 };
 
+/** What a part is with a runtime other than OpenClaw, which its own adapter installs: no OpenClaw step, no team. */
+const ELSEWHERE = {
+  machine: { what: t("the folders and power settings (never sleep on power)", "les dossiers et l'alimentation (jamais en veille sur secteur)") },
+  mind: { what: t("the AI the agent thinks with (Claude or ChatGPT), and its sign-in", "l'IA avec laquelle l'agent réfléchit (Claude ou ChatGPT), et sa connexion") },
+  tools: { what: t("the command line tools the memory uses, and the chosen apps", "les outils en ligne de commande dont se sert la mémoire, et les apps choisies") },
+  agents: { title: t("Give the agent its rules", "Donner ses règles à l'agent"), what: t("the owner's settings, the owner's own system folder, and the rules the agent reads first", "les réglages du propriétaire, son propre dossier système, et les règles que l'agent lit en premier") },
+  map: { what: t("the system map Alta reads, refreshed every 15 minutes, and the guard that checks the agent every 5 minutes", "la carte du système qu'Alta lit, rafraîchie toutes les 15 minutes, et le gardien qui vérifie l'agent toutes les 5 minutes") },
+};
+/** A part's words on the machine's runtime (its id; none known: OpenClaw's). */
+export const partWords = (part, runtime = "openclaw") => ({ ...PART_WORDS[part], ...(runtime === "openclaw" ? {} : ELSEWHERE[part]) });
+
 /** The apps the tools part can install, by the engine's name (engine/lib/alta_machine.py CASKS_GUI). */
 export const APP_NAMES = { "google-chrome": "Google Chrome", obsidian: "Obsidian", "tailscale-app": "Tailscale" };
 
@@ -204,12 +215,14 @@ const subId = where => String(where ?? "").split(/\s+/)[0];
 /**
  * The card's items of a part, from its plan's report lines when there is one: an item whose lines are all OK is
  * `done`; an item the plan only notes (SKIP, NOTE: not chosen, not asked) is left out. Without a plan, the whole list.
+ * `runtime`: the machine's; an item of another runtime only (`only`) is left out.
  */
-export function partItems(part, steps = null, apps = undefined) {
+export function partItems(part, steps = null, apps = undefined, runtime = "openclaw") {
   const spec = PART_ITEMS[part];
   if (!spec) return [];
   const out = [];
   for (const it of spec.items) {
+    if (it.only && it.only !== runtime) continue;
     const lines = (steps ?? []).filter(s => it.ids.includes(subId(s.where)));
     if (steps && lines.length && lines.every(s => s.kind === "SKIP" || s.kind === "NOTE")) continue;
     if (!steps && it.ids.includes("X")) continue;

@@ -46,6 +46,12 @@ and `engine-pin.sh` (fakes only).
 | `modules` | agents | W M2 M3 Y1 Y2 | packages and workflows chosen with `--with ID,...` (W, from the charts `modules/<id>/chart.json`), task boards (M2), module automations (M3), "Daemon · rhythm" turned on once (Y1), every automation turned on once then the install marker (Y2); an apply that installed modules (W with `--with`) ends with one `alta-map collect`, so the system map shows the new modules at once |
 | `upkeep` | memory | S6 S7 | what the memory does without at first, so it comes last: with local embeddings, the chat model `qwen3:8b` (5.2 GB) and gbrain's unset or keyless chat routes set to it (S6; the lock is let go during the download, so another part can be applied meanwhile); gbrain's maintenance daemon, `gbrain autopilot --install` (S7). Its chart is `modules/memory-upkeep`, not `alta-os`: Alta OS is ready without it. Searching and remembering work before it |
 
+With another runtime than OpenClaw (`ALTA_RUNTIME`, set by the server from the agent chosen), its own adapter installs it and
+gives it its mind, so the parts do less: `machine` has no R6 nor S1; `mind` is R2 R3 R4; `tools` has no R5; G1 gives the
+memory to that runtime (Hermes: `mcp_servers.gbrain`, one scoped token in `~/.hermes/.env`); `agents` is O1-O4, O6 (language,
+time zone) and M1, whose blocks come from `templates/main-workspace/<runtime>/`: no core agent, no topic; `map` has no vital
+signs; `modules` has no M2, M3, Y1 nor Y2.
+
 `--steps` takes ids of the part it is given to (a group id such as `S3` covers all its sub-steps); `agents` runs as a
 whole. A part's sub-steps run in the order above; in apply the part stops at its first FAIL.
 

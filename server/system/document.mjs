@@ -40,7 +40,7 @@ import { readLinks } from "../phones/adb.mjs";
 import { readAlert } from "../lib/alert.mjs";
 import { readAccountsFile } from "../lib/accounts-file.mjs";
 import { core } from "../lib/core.mjs";
-import { answersPath, inside, installedChart, instances, MACHINE, release, releaseBindings } from "../lib/charts.mjs";
+import { answersPath, inside, installedChart, instances, MACHINE, machineManifest, release, releaseBindings } from "../lib/charts.mjs";
 import { spacesOfDocument } from "../spaces/store.mjs";
 import { readSignins, signinReleases, storedReadings } from "./signins.mjs";
 import { isProjectScope, projectScope, scopeOfRecord, scopeParts, spaceOfScope } from "../spaces/paths.mjs";
@@ -67,6 +67,7 @@ const CN = await core("system/connections.ts");
 const SI = await core("system/signins.ts");
 const K = await core("charts/connects.ts");
 const RQ = await core("charts/requires.ts");
+const CAP = await core("runtimes/capabilities.ts");
 const PH = await core("phones/phone.ts");
 const DF = await core("system/defaults.ts");
 const AC = await core("system/accounts.ts");
@@ -87,19 +88,20 @@ export function readSetupDone(home = HOME) {
 /**
  * What the connections are built from beyond the releases (RFC 0031 §4): the catalog's connector charts (with their
  * `connects`), the system chart of the catalog (the setup's steps before it is installed), and whether this machine can
- * take a provider (`hostCarries`; an opt-in provider is never offered here).
+ * take a provider (`hostCarries`; an opt-in provider is never offered here). Neither a chart nor a provider the machine's
+ * runtime cannot serve is offered (its capabilities, its `provides`).
  */
 export function connectionInputs() {
-  const connectors = [];
+  const connectors = [], manifest = machineManifest();
   let systemChart;
   for (const [, folder] of catalogFolders()) {
     const c = readJson(join(folder, "chart.json"));
     if (!c || typeof c !== "object") continue;
-    if (K.connectsOf(c)) connectors.push(c);
+    if (K.connectsOf(c) && !(manifest && CAP.degrade(CAP.requiredCapabilities(c), manifest).state === "blocked")) connectors.push(c);
     if (c.kind === "system" && !systemChart) systemChart = c;
   }
   const host = describeHost();
-  return { connectors, systemChart, carries: p => !p.optIn && N.hostCarries(p, host) };
+  return { connectors, systemChart, carries: p => !p.optIn && N.hostCarries(p, host) && N.runtimeCarries(p, manifest?.provides) };
 }
 
 const REPAIR_ID = /^[a-z][a-z0-9-]{0,40}$/;

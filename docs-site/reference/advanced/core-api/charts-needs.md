@@ -294,6 +294,15 @@ sends the messages no conversation asked for (automations, alerts) to them there
 const bindsRuntime = (p: Provider | undefined, primary = false): boolean => …
 ```
 
+### `runtimeCarries` <Badge type="info" text="const" />
+
+Does the machine's runtime propose this provider (`carried`: its manifest's `provides`, alta-runtime §2)? A provider
+that never goes through the runtime (the local inbox, a memory's search, a database) is always there.
+
+```ts
+const runtimeCarries = (p: Provider, carried: Setup["carried"]): boolean => …
+```
+
 ### `RUNTIME_BOUND_MINDS` <Badge type="info" text="const" />
 
 The providers of the executor `runtime.bind`: every mind, and with `primary` every channel whose owner is known.
@@ -464,6 +473,8 @@ interface Setup {
   picked?: Readonly<Record<string, string>>;
   /** Opt-in providers the owner turned on (`owner-chrome`); the owner's own default of a kind counts as turned on. */
   enabled?: readonly string[];
+  /** The providers the machine's runtime proposes, by kind (its manifest's `provides`); a kind left out: every one. */
+  carried?: Partial<Record<string, readonly string[]>>;
 }
 ```
 
@@ -485,6 +496,8 @@ interface Binding {
   candidates: string[];
   /** The providers only this machine's resources leave out: shown greyed, never bound. */
   tooBig?: string[];
+  /** The minds only the machine's runtime leaves out: shown greyed, never bound. */
+  notCarried?: string[];
   /** What is known of a candidate already on the machine (`Host.facts`), per provider id: said on its choice. */
   facts?: Record<string, FoundFacts>;
   /** The rule of `bind` that decided (0: the owner's own pick). */
@@ -550,7 +563,8 @@ function hostCarries(p: Provider, host: Host): boolean
 ### `bind` <Badge type="info" text="function" />
 
 Binds every need of a chart (pure). The first rule that applies:
-1. candidates: right kind, inside `accept`, with the `features`, the pinned `model`, that this machine can carry
+1. candidates: right kind, inside `accept`, with the `features`, the pinned `model`, that this machine can carry and
+   its runtime proposes (`carried`)
    and, with "100% local", local only; 2. none: unmet, with the reason (the chart is greyed, never hidden);
 3. one candidate (pinned): bound when connected, else a connection; 4. `reuse` owner and the owner's default is
 a candidate: bound, no question; 4b. the need's `default` is a candidate (the machine can carry it) and none of the

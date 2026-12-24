@@ -97,7 +97,7 @@ describe("alta-os: the base of the Mac is a part", () => {
     for (const p of os.parts) expect(needsBase(p.id), p.id).toBe(true);
   });
   it("core.wake renders the part base: its step runs that part, and its check is the part's first proof", () => {
-    expect(quest("core.wake").from).toMatchObject({ chart: "alta-os", parts: ["base", "machine", "mind"] });
+    expect(quest("core.wake").from).toMatchObject({ chart: "alta-os", parts: ["base", "machine", "hermes", "mind"] });
     const step = chartToQuests(os, { host: REF_HOSTS.local }).quests[0].steps.find((s: any) => s.id === "part-base");
     expect(step.run).toEqual({ do: os.parts[0].do, args: {} });
     expect(step.check).toEqual(os.parts[0].proof[0]);

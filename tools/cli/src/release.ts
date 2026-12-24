@@ -100,7 +100,7 @@ export function planLines(c: Chart, values: Json, plan: { steps: unknown[]; undo
   if (proofs.length) lines.push("proofs:", ...[...new Set(proofs.map(s => checkText(s.check)))].map(x => `  ${x}`));
   // What the consent step says of repairs (RFC 0004 section 5c): what runs by itself and is reported, what is always
   // asked. A chart is read here with no machine: under the policy auto, the default on every machine.
-  const fix = repairLines(repairPlan(expandChart(c, bindings), "auto")).en;
+  const fix = repairLines(repairPlan(expandChart(c, bindings), "auto", values)).en;
   if (fix.length) lines.push("repairs (policy auto, the default):", ...fix.map(x => `  ${x}`));
   return lines;
 }
@@ -167,7 +167,7 @@ export function template(dir: string, o: { host?: string; values?: string; json?
   // runtime chart itself installs its own runtime, and a content chart runs on none: no runtime block.
   const rt = chart.kind === "runtime" || chart.kind === "content" ? undefined
     : planRuntime(chart, { runtime: o.runtime, host: REF_HOSTS[host], bindings: Object.keys(bindings).length ? bindingIds(bindings) : undefined });
-  if (o.json) { io.out(JSON.stringify({ schema: "alta.template/1", chart: chart.id, version: chart.version, host, values, ...(Object.keys(bindings).length ? { bindings: bindingIds(bindings) } : {}), installable: can, repairPolicy: "auto", repairs: repairPlan(expandChart(chart, bindings), "auto"), ...(rt ? { runtime: runtimeJson(rt) } : {}), consent: consentJson(consent), ...(renderer ? { [renderer.key]: renderer.json(plan, chart) } : {}) }, null, 2)); return 0; }
+  if (o.json) { io.out(JSON.stringify({ schema: "alta.template/1", chart: chart.id, version: chart.version, host, values, ...(Object.keys(bindings).length ? { bindings: bindingIds(bindings) } : {}), installable: can, repairPolicy: "auto", repairs: repairPlan(expandChart(chart, bindings), "auto", values), ...(rt ? { runtime: runtimeJson(rt) } : {}), consent: consentJson(consent), ...(renderer ? { [renderer.key]: renderer.json(plan, chart) } : {}) }, null, 2)); return 0; }
   if (o.consent && !renderer) { io.out(consentLines(consent).join("\n")); return 0; }
   const lines = renderer ? renderer.lines(plan, chart) : planLines(chart, values, sectionOf(plan), can, host, bindings);
   if (rt && !renderer) lines.splice(1, 0, ...runtimeLines(chart as never, rt));

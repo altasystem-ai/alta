@@ -105,7 +105,7 @@ describe("the need alert of alta-os", () => {
     expect(ids(bind(OS, { owner: { mind: "local", channel: "inbox" } }, mac))).not.toContain("alert");
     // The same install connects Telegram: the part waits for the pairing.
     const same = expandChart(OS, bind(OS, { owner: { mind: "local" }, picked: { channel: "telegram" } }, mac));
-    expect(same.parts!.find(p => p.id === "alert")!.requires).toEqual(["agents", "signin:need-telegram-pair"]);
+    expect(same.parts!.find(p => p.id === "alert")!.requires).toEqual(["agents", "rules", "signin:need-telegram-pair"]);
     // The provider's alive proof is carried once, not twice.
     expect(expandChart(OS, on).proofs.alive!.filter(a => a.id === "need-telegram")).toHaveLength(1);
   });
