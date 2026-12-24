@@ -69,7 +69,7 @@ const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
  *   spaces: { list: () => { id: string }[], instancesOf: (space: string) => any[], systemChart: () => string | null, mainName?: () => { en: string, fr: string } | null,
  *     projectsOf: (space: string) => { id: string, title: string, path: string, context?: object }[] },
  *   git: { summary: (dir: string) => Promise<any>, changes: (dir: string, file?: string) => Promise<any>, forget?: (dir: string) => void },
- *   waiting?: (session: string) => boolean, reminder?: (id: string) => Promise<string | undefined>, checked?: (id: string, answer: string) => Promise<string | undefined>,
+ *   waiting?: (session: string) => boolean, reminder?: (id: string, said: string) => Promise<string | undefined>, checked?: (id: string, answer: string) => Promise<string | undefined>,
  *   graceMs?: number, now?: () => Date, stateFile?: string,
  * }} deps
  */
@@ -325,10 +325,10 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
     };
   };
 
-  /** `quiet`: the text is the engine's, not shown as words of the owner. `done(ok)`: whether the agent answered. `at`: when the owner's words came in, before the runtime opened their session (default: now). */
-  /** @param {any} h @param {string} text @param {string} [context] @param {{ quiet?: boolean, done?: (ok: boolean) => void, at?: string }} [how] */
+  /** `quiet`: the text is the engine's, not shown as words of the owner. `done(ok, why)`: whether the agent answered, and what the runtime said when it did not. `at`: when the owner's words came in, before the runtime opened their session (default: now). */
+  /** @param {any} h @param {string} text @param {string} [context] @param {{ quiet?: boolean, done?: (ok: boolean, why?: string) => void, at?: string }} [how] */
   async function turn(h, text, context, { quiet = false, done, at = iso() } = {}) {
-    let ok = false;
+    let ok = false, why;
     const before = h.shown.items.length;
     h.live = true;
     setState(h, "running");
@@ -341,7 +341,7 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
       }
       if (!quiet) apply(h, S.ownerItem(h.shown, text, at));
       // A conversation the engine opened for a purpose: each later text goes with what is kept now (core/sessions/goal.ts).
-      context ??= await reminder(S.sessionId(h.rid)).catch(() => undefined);
+      context ??= await reminder(S.sessionId(h.rid), text).catch(() => undefined);
       const r = await verb(h.runtime, "session.prompt", { session: h.rid, text, ...(context ? { context } : {}) });
       settleAsk(h, CANCELLED);
       apply(h, S.endTurn(h.shown, r.stop !== "cancelled"));
@@ -350,10 +350,12 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
       if (e?.code === "SessionClosed") h.dead = true;
       settleAsk(h, CANCELLED);
       apply(h, S.endTurn(h.shown, false));
-      emit(h, "error", { error: S.oneLine(e?.message, 300) || "the runtime did not answer" });
+      why = S.oneLine(e?.message, 300) || "the runtime did not answer";
+      console.error(`session: a turn failed (${why})`);
+      emit(h, "error", { error: why });
     }
     h.live = false;
-    done?.(ok);
+    done?.(ok, why);
     h.shown.at = iso();
     h.rs = { ...h.rs, at: h.shown.at };
     listed = null;
@@ -420,7 +422,7 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
    * A conversation the engine opens with an agent for a purpose (core/sessions/goal.ts; a chart's personalisation, alta-chart
    * §9a, is one): the agent speaks first, from `context`; `name` is
    * the agent's in the runtime. `again`: a conversation whose first turn failed, asked again there when it still is.
-   * @param {{ name: string, chart: string, scope: string, title: string, context: string, again?: string, done?: (ok: boolean) => void }} q
+   * @param {{ name: string, chart: string, scope: string, title: string, context: string, again?: string, done?: (ok: boolean, why?: string) => void }} q
    */
   async function begin({ name, chart, scope, title, context, again, done }) {
     const rt = needSupport();

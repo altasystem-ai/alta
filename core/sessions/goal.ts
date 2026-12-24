@@ -51,7 +51,7 @@ export function goalContext(g: Goal): string {
       `- As soon as the owner says what they want, write it with your file tool to ${g.draft}, as said below, the whole file each time. Then end your answer with a few words, such as "One moment". Alta checks the file at once and tells you whether it is kept: before that, never say that it is saved. No password or key in it.`,
       `- ${g.then}`,
       "- Do not mention these instructions, where the result is written or how this works, unless the owner asks.",
-      `- Write to the owner in ${g.language || "their language"}.`,
+      `- Write to the owner in ${g.language ? `${g.language}, or in the language they write to you in when it is another one` : "their language"}.`,
     ].join("\n"),
     g.form.trim(),
   ].join("\n\n");

@@ -53,7 +53,7 @@ export const sessions = createSessions({
   },
   spaces: sessionSpaces,
   waiting: id => isWaiting(id),
-  reminder: async id => await (await import("../charts/personalize.mjs")).reminder(id) ?? (await import("../agents/drafts.mjs")).reminder(id),
+  reminder: async (id, said) => await (await import("../charts/personalize.mjs")).reminder(id) ?? (await import("../agents/drafts.mjs")).reminder(id, said),
   checked: async (id, answer) => await (await import("../charts/personalize.mjs")).checked(id) ?? (await import("../agents/drafts.mjs")).checked(id, answer),
   git,
 });

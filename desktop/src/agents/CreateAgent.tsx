@@ -128,7 +128,7 @@ export function DraftPanel({ lang, d, onChange, go }: { lang: Lang; d: AgentDraf
           <a className="spaces-button spaces-primary" href={spacesHash({ view: "instance", space: d.space, chart: d.chart! })}>{t(lang, "stopped.go")}</a>
         </> : d.state === "creating" ? <p role="status" aria-busy="true"><b>{t(lang, "creating")}</b> {t(lang, "creating.note")}</p>
           : <>
-            {d.silent && <p role="status">{t(lang, "silent")}</p>}
+            {d.silent && <p role="status">{t(lang, "silent")}{d.why && <> {t(lang, "silent.why", { error: d.why })}</>}</p>}
             {(refused || d.error) && <p className="spaces-refused" role="alert">{t(lang, "error", { error: refused ?? d.error ?? "" })}</p>}
             {x && <button type="button" className="spaces-button spaces-primary" data-part="create" disabled={busy} onClick={() => void create()}>{t(lang, "create")}</button>}
             <p className="agent-panel-note">{t(lang, "note")}</p>

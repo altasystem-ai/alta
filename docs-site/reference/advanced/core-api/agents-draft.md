@@ -116,6 +116,14 @@ interface AgentDraft {
 const LIMITS = { name: 40, role: 240, how: 8000, tasks: 12, title: 80, do: 1500, skills: 16, about: 300, text: 40_000, subject: 120, …
 ```
 
+### `CUT` <Badge type="info" text="const" />
+
+Ends a text that was shortened to fit what the agent is given: a draft that holds it lost words.
+
+```ts
+const CUT = "[cut here]"
+```
+
 ### `isWritten` <Badge type="info" text="const" />
 
 ```ts

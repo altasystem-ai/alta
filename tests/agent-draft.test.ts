@@ -9,7 +9,9 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { calls, launchServer, sandboxEnv, type Running } from "./helpers/server";
 import { chartFiles, chartIdOf, draftProblems, scheduleOf, skillsWith, slugOf, sourcesProblems, tidied, type AgentDraft } from "../core/agents/draft";
-import { missingDraft, openingContext } from "../core/agents/conversation";
+import { draftReminder, isLong, keptText, missingDraft, openingContext } from "../core/agents/conversation";
+import { closest } from "../core/agents/match";
+import { MAX_SESSION_CONTEXT } from "../core/sessions/session";
 import { checkChart } from "../core/charts/chart";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -82,9 +84,38 @@ describe("the chart it makes", () => {
   });
 });
 
-it("the agent is told what exists, to ask one thing at a time, and never to propose an hour", () => {
-  const c = openingContext({ language: "French", file: "/h/abcd1234.json", agents: [{ id: "spirit-guide", title: "Guide", summary: "Une pratique." }], skills: [{ id: "spirit-guide/yoga", summary: "Yoga." }] });
-  for (const s of ["- spirit-guide: Guide. Une pratique.", "- spirit-guide/yoga: Yoga.", "to /h/abcd1234.json", "one short question at a time", "Never propose an hour", "in French"]) expect(c).toContain(s);
+it("the agent is told to ask one thing at a time, and never to propose an hour", () => {
+  const c = openingContext({ language: "French", file: "/h/abcd1234.json" });
+  for (const s of ["to /h/abcd1234.json", "one short question at a time", "Never propose an hour", "in French"]) expect(c).toContain(s);
+});
+
+describe("what the agent is told of a catalog", () => {
+  const guide = { id: "spirit-guide", title: "Guide spirituel", summary: "Une pratique chaque matin.", also: "Spirit guide. A practice every morning." };
+  const agents = [...Array.from({ length: 900 }, (_, i) => ({ id: `agent-number-${i}`, title: `Agent ${i} of the shop`, summary: `Sells things of kind ${i}. ${"word ".repeat(200)}` })), guide];
+  const skills = [...Array.from({ length: 6000 }, (_, i) => ({ id: `agent-number-${i}/selling`, summary: `Selling ${i}, méditation. ${"word ".repeat(200)}` })), { id: "spirit-guide/yoga", summary: "Short yoga sequences." }];
+  const told = (said: string, draft: AgentDraft | null = null) => draftReminder({ file: "/h/a.json", whole: "/h/a.kept.json", draft, said, agents, skills });
+  it("the closest to the owner's words come first, in either language, and a common word counts for little", () => {
+    expect(closest(agents, "Un guide pour ma vie spirituelle", 3)[0].id).toBe("spirit-guide");
+    expect(closest(agents, "something SPIRITUAL of the shop", 3)[0].id).toBe("spirit-guide");
+    expect(closest(skills, "du yoga le soir", 5).map(s => s.id)).toEqual(["spirit-guide/yoga"]);
+    expect(closest(agents, "où ?", 3)).toEqual([]);
+  });
+  it("hundreds of agents and thousands of skills fit in the context a runtime takes, with the longest draft", () => {
+    const long = { ...DRAFT(), how: "x".repeat(8000), skills: Array.from({ length: 16 }, (_, i) => ({ name: `Shop ${i}`, about: "méditation ".repeat(27), text: "y".repeat(40000) })), tasks: Array.from({ length: 12 }, (_, i) => ({ title: `T${i}`, at: "07:00", do: "z".repeat(1500) })) };
+    expect(draftProblems(long, none)).toEqual([]);
+    const words = "selling méditation agent number shop kind word";
+    expect(openingContext({ language: "French", file: "/h/a.json" }).length).toBeLessThan(MAX_SESSION_CONTEXT);
+    for (const c of [told(words), told("rien"), told(words, DRAFT()), told(words, long)]) expect(c.length).toBeLessThan(MAX_SESSION_CONTEXT);
+    expect(told("un guide spirituel")).toContain("- spirit-guide: Guide spirituel. Une pratique chaque matin.");
+    expect(told("rien")).toContain("agent-number-3 (Agent 3 of the shop)");
+  });
+  it("a long draft is given cut, with the file that holds all of it; a draft written from the cut one is refused", () => {
+    const long = { ...DRAFT(), how: "x".repeat(7900) };
+    expect(isLong(long)).toBe(true);
+    const text = keptText(long, "/h/a.kept.json");
+    expect(text).toContain("/h/a.kept.json");
+    expect(draftProblems(JSON.parse(/\{.*\}/.exec(text)![0]), none)).toEqual([expect.stringMatching(/^how: a text that was cut/)]);
+  });
 });
 
 it("an answer that leaves the owner with no draft is given back, one that asks is not", () => {
@@ -125,6 +156,12 @@ describe("on the fake runtime", () => {
       doubtful: { files: files("doubtful"), decision: "fail", status: "suspicious" }, swapped: { files: files("swapped"), decision: "pass", status: "clean" } }) });
     home = realpathSync(env.ALTA_USER_HOME);
     mkdirSync(join(home, ".config/alta"), { recursive: true });
+    // A catalog as large as a real machine's: 80 agents ready to use, each with 7 skills.
+    for (let i = 0; i < 80; i++) {
+      const dir = join(home, ".local/share/alta/charts/local", `many-${i}`), slugs = Array.from({ length: 7 }, (_, n) => `know-${i}-${n}`);
+      for (const n of slugs) { mkdirSync(join(dir, "skills", n), { recursive: true }); writeFileSync(join(dir, "skills", n, "SKILL.md"), `---\nname: ${n}\ndescription: ${"Knows a trade in detail. ".repeat(8)}\n---\n\n# ${n}\n`); }
+      writeFileSync(join(dir, "chart.json"), JSON.stringify({ schema: "alta.chart/0.1", id: `many-${i}`, version: "0.1.0", kind: "agent", title: { en: `Trade ${i}`, fr: `Métier ${i}` }, summary: { en: "Does a trade. ".repeat(20), fr: "Fait un métier. ".repeat(20) }, author: "shop", agents: [{ id: `many-${i}` }], skills: slugs.map(n => ({ slug: n, path: `skills/${n}` })) }));
+    }
     writeFileSync(join(home, ".config/alta/system.toml"), `target = "m-test01"\nlanguage = "French"\n`);
     srv = await launchServer(["--allow-ask", "--allow-install", "--allow-setup"], { env, home });
     const r = await call("POST", "/api/agents/drafts", { space: "default" });
@@ -144,6 +181,8 @@ describe("on the fake runtime", () => {
     const s = await call("GET", `/api/sessions/${encodeURIComponent(d.session)}`);
     expect(s.body.session.title).toBe("Créer un agent");
     expect(s.body.items.map((i: any) => i.kind)).not.toContain("owner");
+    expect(d).not.toHaveProperty("silent");
+    expect(d.looked[0].n).toBeGreaterThan(80);
   });
 
   it("refuses a name that does not exist, and shows where a file stops being JSON", async () => {
@@ -157,6 +196,7 @@ describe("on the fake runtime", () => {
   it("words to search: only the public skills that are text, found clean, and the very file that was checked", async () => {
     const f = await wrote({ ...DRAFT(), search: "breath" });
     expect(f).toMatch(/^Your draft is kept[^]*1 can be added[^]*- @ann\/breath, version/);
+    expect(await wrote({ ...DRAFT(), search: "yoga" })).toMatch(/Alta has these already, for "yoga":\n- spirit-guide\/yoga: /);
     const none = await wrote({ ...DRAFT(), search: "scripted" });
     expect(none).toContain("nothing that can be added. 1 more set aside");
     for (const s of ["doubtful", "swapped", "nothing-here"]) expect(await wrote({ ...DRAFT(), search: s })).toContain("nothing that can be added");
