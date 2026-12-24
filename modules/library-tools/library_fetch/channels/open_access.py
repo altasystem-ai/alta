@@ -67,10 +67,8 @@ class Channel(BaseChannel):
         return res
 
     def search_doab(self, query):
-        try:
-            data = get_json(DOAB, params={"query": query, "expand": "metadata,bitstreams", "limit": 10}, timeout=30)
-        except Exception:
-            return []
+        # A refusal is said by search(), like any other source's: a directory that is out must not pass for "no such book".
+        data = get_json(DOAB, params={"query": query, "expand": "metadata,bitstreams", "limit": 10}, timeout=30)
         res = []
         for it in data if isinstance(data, list) else []:
             meta = it.get("metadata") or []

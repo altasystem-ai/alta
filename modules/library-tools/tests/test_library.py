@@ -224,6 +224,17 @@ class Formats(unittest.TestCase):
         text = "INTRODUCTION TO BOOK I\nwhy\nBOOK I\nintroduction to the method, he said\nBOOK II\nb\nBOOK III\nc"
         self.assertEqual([c["title"] for c in split_by_headings(text)], ["INTRODUCTION TO BOOK I", "BOOK I", "BOOK II", "BOOK III"])
 
+    def test_a_directory_that_refuses_is_said(self):
+        from library_fetch.channels import open_access
+        def refused(*a, **k): raise RuntimeError("403 not allowed")
+        kept, open_access.get_json = open_access.get_json, refused
+        try:
+            ch = open_access.Channel({"sources": ["doab"]})
+            self.assertEqual(ch.search("x"), [])
+            self.assertIn("doab", ch.errors[0]); self.assertIn("not allowed", ch.errors[0])
+        finally:
+            open_access.get_json = kept
+
     def test_a_proofread_text_comes_before_a_raw_scan(self):
         from alta_library.get import rank
         c = lambda ch, conf: {"id": f"{ch}:1", "channel": ch, "downloadable": True, "format": "epub", "confidence": conf}

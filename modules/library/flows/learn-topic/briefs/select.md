@@ -72,9 +72,10 @@ Write two files in the folder `found`:
    a book the owner has. A book whose full text is free gets the `url` of the file itself, a PDF or an EPUB you have
    checked is there, and its `licence`: `public domain`, or the free licence its page states. Only a file given by the
    author, the publisher, a university or a public library such as Project Gutenberg, Wikisource or Standard Ebooks,
-   or by a publisher of open courses when the file itself states its free licence; the complete edition when there are several:
-   never a copy put online by someone who does not hold the rights. A book said to be free with no such file does not count
-   among the sources read in full. When a person is named, `by` is `person` for
+   or by a publisher of open courses when the file itself states its free licence; the complete edition when there are several.
+   Many university presses and scholarly publishers give some books in open access: look at the publisher's own page
+   of each scholarly book of the list, which says so and holds the file. Never a copy put
+   online by someone who does not hold the rights. A book said to be free with no such file does not count among the sources read in full. When a person is named, `by` is `person` for
    their own words and `others` for what others say of them.
 
 2. `list.md`: the list as a person reads it, one line per source with its `why`, then a short paragraph on what the
