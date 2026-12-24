@@ -1,4 +1,4 @@
-"""alta-library extract <book.epub|.pdf|.txt> --slug <book-slug> [--root DIR] [--min-words N] [--chapters A-B[,C]] [--dry-run] [--force]
+"""alta-library extract <book.epub|.pdf|.docx|.txt> --slug <book-slug> [--root DIR] [--min-words N] [--chapters A-B[,C]] [--dry-run] [--force]
 
 Splits a book into chapter text files: <root>/books/<slug>/chapters/NN.txt + chapters/INDEX.md.
 Root: --root, else $ALTA_LIBRARY_ROOT, else ~/alta_system/library.
@@ -8,7 +8,9 @@ Root: --root, else $ALTA_LIBRARY_ROOT, else ~/alta_system/library.
   - PDF: page text via pdftotext -layout when installed, else pypdf. Split on the PDF outline
     (top-level bookmarks) when it has >= 3 entries, else on chapter headings
     ("Chapter N", "CHAPTER N", "Part N", roman numerals, numbered or ALL-CAPS title lines).
+  - DOCX: split on its Heading 1 paragraphs (or titles), else on chapter headings as for PDF.
   - TXT: chapter-heading split as for PDF.
+  - A file protected by DRM (an encrypted EPUB, a PDF that asks for a password) is reported and left as it is.
 --chapters keeps only these chapters (numbers after front/back matter is dropped, as printed by --dry-run),
 renumbered from 01: for one file holding several works (e.g. a Wikisource export of a multi-volume work).
 Quality check: words per chapter >= --min-words (default 1500) else WARN, no HTML left.
@@ -128,12 +130,32 @@ def epub_toc_titles(z, base, manifest, pkg):
     return titles
 
 
+class Protected(Exception):
+    """The file is protected by DRM or a password: it is reported, never opened another way."""
+
+
+# Fonts may be scrambled in a book anyone can read; anything else encrypted is protection.
+FONT_ONLY = ("http://www.idpf.org/2008/embedding", "http://ns.adobe.com/pdf/enc#RC")
+
+
+def epub_protected(z):
+    names = z.namelist()
+    if "META-INF/rights.xml" in names or "META-INF/sinf.xml" in names:
+        return True
+    if "META-INF/encryption.xml" not in names:
+        return False
+    methods = re.findall(r"EncryptionMethod\b[^>]*Algorithm\s*=\s*[\"']([^\"']+)", z.read("META-INF/encryption.xml").decode("utf-8", "replace"))
+    return any(m not in FONT_ONLY for m in methods)
+
+
 def epub_chapters(path):
     import posixpath, zipfile
     from urllib.parse import unquote
     from bs4 import BeautifulSoup
     out = []
     with zipfile.ZipFile(path) as z:
+        if epub_protected(z):
+            raise Protected("this EPUB is protected (DRM)")
         base, pkg = epub_package(z)
         manifest = {e.get("id"): {"href": unquote(e.get("href") or ""), "media-type": e.get("media-type"),
                                   "properties": e.get("properties")}
@@ -213,7 +235,18 @@ def split_by_headings(text):
     return out
 
 
+def pdf_locked(path):
+    from pypdf import PdfReader
+    try:
+        r = PdfReader(path)
+        return bool(r.is_encrypted and not r.decrypt(""))   # an empty password is what every reader tries
+    except Exception:
+        return False   # what is wrong with it is said when it is read
+
+
 def pdf_chapters(path):
+    if pdf_locked(path):
+        raise Protected("this PDF asks for a password")
     pages = pdf_pages(path)
     if sum(words(p) for p in pages) < 200:
         return None
@@ -226,6 +259,31 @@ def pdf_chapters(path):
             out.append({"title": t, "text": clean_lines("\n".join(pages[p:max(nxt, p + 1)]))})
         return out
     return split_by_headings("\n".join(pages))
+
+
+def docx_chapters(path):
+    import zipfile
+    from xml.etree import ElementTree as ET
+    with zipfile.ZipFile(path) as z:
+        if z.getinfo("word/document.xml").file_size > 200_000_000:
+            raise ValueError("the document is too large")
+        raw = z.read("word/document.xml")
+    if b"<!DOCTYPE" in raw[:2000]:
+        raise ValueError("not a plain Word document")
+    out, lines = [], []
+    for p in (e for e in ET.fromstring(raw).iter() if _local(e.tag) == "p"):
+        text = "".join(e.text or "" if _local(e.tag) == "t" else " " if _local(e.tag) in ("tab", "br") else "" for e in p.iter()).strip()
+        style = next((v for e in p.iter() if _local(e.tag) == "pStyle" for k, v in e.attrib.items() if _local(k) == "val"), "")
+        if not text:
+            continue
+        lines.append(text)
+        if re.fullmatch(r"(Heading|Titre|Title)\s?1?", style, re.I):
+            out.append({"title": text[:120], "text": text})
+        elif out:
+            out[-1]["text"] += "\n" + text
+        else:
+            out.append({"title": "Front matter", "text": text})
+    return out if len(out) >= 3 else split_by_headings("\n".join(lines))
 
 
 def txt_chapters(path):
@@ -289,8 +347,11 @@ def main(argv=None):
     try:
         if ext == ".epub": chs = epub_chapters(src)
         elif ext == ".pdf": chs = pdf_chapters(src)
+        elif ext == ".docx": chs = docx_chapters(path=src)
         elif ext in (".txt", ".text"): chs = txt_chapters(src)
-        else: print(f"FAIL unsupported format {ext} (epub, pdf, txt; convert MOBI/AZW3 with calibre first)"); return 1
+        else: print(f"FAIL unsupported format {ext} (epub, pdf, docx, txt; convert MOBI/AZW3 with calibre first)"); return 1
+    except Protected as e:
+        print(f"FAIL DRM-protected: {e}"); return 1
     except Exception as e:
         print(f"FAIL parse error: {type(e).__name__}: {e}"); return 1
     if chs is None:

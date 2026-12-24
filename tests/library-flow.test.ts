@@ -244,6 +244,7 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     mkdirSync(join(own, "health"), { recursive: true });
     writeFileSync(join(own, "health/breath.txt"), "Breathe low and slow.\n");
     writeFileSync(join(own, "taxes.pdf"), "%PDF");
+    writeFileSync(join(own, "old.mobi"), "x");
     writeFileSync(join(home, "secret.txt"), "not in the folder");
     writeFileSync(sent, "A book sent.\n");
     symlinkSync(join(home, "secret.txt"), join(own, "breath-link.txt"));
@@ -254,10 +255,10 @@ describe("learn-topic on the local engine, with fake agents and a fake alta-libr
     expect(JSON.parse(readFileSync(engine.file(run.id, "work/known/known.json"), "utf8")).folder).toEqual(["health/breath.txt", "taxes.pdf"]);
     const offered = JSON.parse(readFileSync(engine.file(run.id, "work/offered/sources.json"), "utf8"));
     expect(offered.sources.map((s: any) => [s.id, s.copy])).toEqual([["own-breath", { from: "folder", name: "health/breath.txt" }], ["sent-book", { from: "inbox", name: "sent-book.txt" }]]);
-    expect(offered.left.map((l: any) => l.id)).toEqual(["elsewhere"]);
+    expect(offered.left.map((l: any) => [l.title, l.why])).toEqual([["Elsewhere", "no such file among the owner's books"], ["old.mobi", "a format that is not read (mobi)"]]);
     expect(now.steps["acquire@own-breath"].note).toBe("1 chapters, 5 words");
     expect(readFileSync(engine.file(run.id, "work/source@own-breath/chapters/01.txt"), "utf8")).toBe("Breathe low and slow.\n");
-    expect(readdirSync(own).sort()).toEqual(["breath-link.txt", "health", "taxes.pdf"]);
+    expect(readdirSync(own).sort()).toEqual(["breath-link.txt", "health", "old.mobi", "taxes.pdf"]);
     expect(now.state).toBe("done");
   });
 

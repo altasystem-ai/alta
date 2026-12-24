@@ -42,7 +42,7 @@ if (!have() && recording) {
   if (r.code === 127) fail(r.out);
   if (r.code !== 0 || !have()) {
     state = "none";
-    reason = lines.some(l => l.startsWith("ALERT ocr-needed")) ? "a scan with no text" : lines.find(l => l.startsWith("FAIL "))?.slice(5, 200) ?? "the file could not be read";
+    reason = lines.some(l => l.startsWith("ALERT ocr-needed")) ? "a scan with no text" : lines.some(l => l.startsWith("FAIL DRM")) ? "a protected copy (DRM)" : lines.find(l => l.startsWith("FAIL "))?.slice(5, 200) ?? "the file could not be read";
   }
 } else if (!have()) {
   const query = [book.title, book.author].filter(Boolean).join(" ");

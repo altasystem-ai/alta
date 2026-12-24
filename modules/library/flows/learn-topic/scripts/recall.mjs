@@ -23,7 +23,7 @@ for (const b of before.books ?? []) {
 // The skill as it stands is the machine's (the engine kept it when an earlier run ended), under the subject's name.
 const skill = learnedSkill(slug);
 if (skill) cpSync(skill.dir, join(out, "skill"), { recursive: true });
-const inbox = existsSync(join(root, "inbox")) ? readdirSync(join(root, "inbox")).filter(f => /\.(epub|pdf|txt)$/i.test(f)) : [];
+const inbox = existsSync(join(root, "inbox")) ? readdirSync(join(root, "inbox")).filter(f => /\.(epub|pdf|docx|txt)$/i.test(f)) : [];
 
 // The kinds of source chosen last time are used again until others are chosen.
 const KINDS = ["articles", "books", "podcasts", "videos"], prefs = join(root, "preferences.json");
@@ -34,7 +34,7 @@ if (asked.length) { folder(root); writeJson(prefs, { sources: asked }); }
 const sources = asked.length ? asked : kept.length ? kept : ["articles", "books", "podcasts"];
 
 // The owner's folder of books is only looked at: its files are listed by name, and stay where they are.
-const own = String(input.inputs.folder ?? "").trim() ? booksIn(ownFolder(input.inputs.folder)) : [];
+const own = String(input.inputs.folder ?? "").trim() ? booksIn(ownFolder(input.inputs.folder)) : { files: [], unread: [] };
 
-writeJson(join(out, "known.json"), { topic, slug, sources, revision: skill?.revision ?? 0, books, inbox, folder: own });
+writeJson(join(out, "known.json"), { topic, slug, sources, revision: skill?.revision ?? 0, books, inbox, folder: own.files, unread: own.unread });
 done(books.length ? `${books.length} books already noted, skill at revision ${skill?.revision ?? 0}` : "nothing yet on this subject");
