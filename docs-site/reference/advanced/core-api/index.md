@@ -11,8 +11,8 @@ Every exported type, constant and function of the protocol's and the engine's fi
 |---|---|---|
 | [`core/activity/activity.ts`](./activity-activity) | 25 | The activity of a space, alta.activity/0.1 (docs/standards/alta-activity-0.1.md, RFC 0034): |
 | [`core/activity/runtime.ts`](./activity-runtime) | 4 | What the engine makes of the facts a runtime tells it (core/runtimes/listen.ts, docs/standards/alta-runtime-0.1.md §3.7, RFC 0048): |
-| [`core/agents/conversation.ts`](./agents-conversation) | 4 | The words of the conversation that makes an agent (docs/standards/alta-agent-draft-0.1.md §3): |
-| [`core/agents/draft.ts`](./agents-draft) | 25 | An agent made by talking (docs/standards/alta-agent-draft-0.1.md, RFC 0058). |
+| [`core/agents/conversation.ts`](./agents-conversation) | 6 | The words of the conversation that makes an agent (docs/standards/alta-agent-draft-0.1.md §3): |
+| [`core/agents/draft.ts`](./agents-draft) | 26 | An agent made by talking (docs/standards/alta-agent-draft-0.1.md, RFC 0058). |
 | [`core/apps/app.ts`](./apps-app) | 14 | alta.app/0.1: |
 | [`core/automations/automation.ts`](./automations-automation) | 31 | Automations (RFC "Automations": |
 | [`core/charts/attest.ts`](./charts-attest) | 21 | Attestations of a chart (alta.attestation/0.1, docs/standards/alta-attestation-0.1.md): |

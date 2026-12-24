@@ -8,36 +8,54 @@ outline: [2,3]
 
 <p class="generated-note">Generated from the exports of <a href="https://github.com/altasystem-ai/alta/blob/main/core/agents/conversation.ts"><code>core/agents/conversation.ts</code></a> · <code>npm run docs:gen</code></p>
 
-The words of the conversation that makes an agent (docs/standards/alta-agent-draft-0.1.md §3): what the agent that holds it is told, and what `alta-agent` prints to it. Pure.
+The words of the conversation that makes an agent (docs/standards/alta-agent-draft-0.1.md §3): what the agent that holds it is told, and what it reads once Alta has checked its draft. Pure.
 
 **Standards that cite this file**: [alta.agent-draft/0.1: an agent made by talking](/reference/advanced/specs/alta-agent-draft-0.1)
 
 ## Exports
 
-### `agentCommand` <Badge type="info" text="const" />
+### `Listed` <Badge type="info" text="interface" />
+
+What exists on the machine, as the conversation is told it.
 
 ```ts
-const agentCommand = (verb: "show" | "save" | "agents" | "skills" | "look", id: string): string => …
+interface Listed { agents: { id: string; title: string; summary: string }[]; skills: { id: string; summary: string }[] }
 ```
 
 ### `ABOUT` <Badge type="info" text="const" />
 
 ```ts
-const ABOUT = (id: string): string => …
+const ABOUT = (l: Listed): string => …
+```
+
+### `FORM` <Badge type="info" text="const" />
+
+What the draft holds and how it is written.
+
+```ts
+const FORM = [ "The draft is one JSON object, the whole of it each time:", JSON.stringify({ name: "<its name, as the owner would …
+```
+
+### `THEN` <Badge type="info" text="const" />
+
+What follows a draft that is kept.
+
+```ts
+const THEN = "In one or two sentences, without repeating the draft, which the owner sees beside the conversation: ask the next thing …
 ```
 
 ### `openingContext` <Badge type="info" text="const" />
 
-What opens the conversation: the purpose, what to learn, the draft's commands.
+What opens the conversation: the purpose, what to learn, the draft.
 
 ```ts
-const openingContext = (a: { id: string; language?: string }): string => …
+const openingContext = (a: { file: string; language?: string } & Listed): string => …
 ```
 
-### `showText` <Badge type="info" text="const" />
+### `keptText` <Badge type="info" text="const" />
 
-What `alta-agent show` prints.
+What is kept, in words the agent compares with what the owner asked for.
 
 ```ts
-const showText = (a: { file: string; draft: AgentDraft | null; id: string }): string => …
+const keptText = (d: AgentDraft | null): string => …
 ```

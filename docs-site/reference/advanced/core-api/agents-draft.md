@@ -99,7 +99,12 @@ interface AgentDraft {
   /** How it works and speaks, what it never does: the text it will read. */
   how: string;
   tasks?: DraftTask[];
+  /** Added to those of the agent it starts from. */
   skills?: DraftSkill[];
+  /** Those of the agent it starts from that it does not take. */
+  without?: string[];
+  /** Words to look for among the public skills: Alta answers with what it finds, and does not keep the field. */
+  search?: string;
   can?: Can[];
   deliver?: (typeof DELIVER)[number];
 }
@@ -176,6 +181,14 @@ The folder of a skill in the chart.
 
 ```ts
 const slugOfSkill = (s: DraftSkill): string => …
+```
+
+### `skillsWith` <Badge type="info" text="const" />
+
+What the agent knows: the skills of the one it starts from (their ids), but those left out, then its own.
+
+```ts
+const skillsWith = (d: AgentDraft, base: readonly string[]): DraftSkill[] => …
 ```
 
 ### `chartIdOf` <Badge type="info" text="function" />
