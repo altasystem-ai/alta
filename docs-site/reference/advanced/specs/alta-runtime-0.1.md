@@ -179,12 +179,12 @@ selects it for the runtime's own program (`profile.env`).
 
 ## 3. The verbs
 
-An adapter answers twelve verbs, and twenty-two it may leave out: `observe` (section 3.2), `mcp.set` (an MCP server of a
+An adapter answers twelve verbs, and twenty-four it may leave out: `observe` (section 3.2), `mcp.set` (an MCP server of a
 chart, alta-chart §10a; an adapter without it cannot connect one, and the step says the runtime does not answer it),
 and the three verbs of phones, `phones`, `phone.see` and `phone.act` (section 3.3), which go with the capability
 `phones`: an adapter that says `phones: "none"` leaves them out; likewise the two verbs of accounts, `accounts` and
 `account.set` (section 3.4), which go with the capability `accounts`; the seven session verbs (section 3.5), all of
-them or none; the four automation verbs (section 3.6), all of them or none; `events` with `limits.set` (section 3.7), both or none; `skill.learned` (section 3.8); and `runtime.keep` (section 3.9), which goes with the repair `runtime.rollback`. Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
+them or none; the four automation verbs (section 3.6), all of them or none; `events` with `limits.set` (section 3.7), both or none; `skill.learned` (section 3.8); `skill.find` with `skill.read` (section 3.10), both or none; and `runtime.keep` (section 3.9), which goes with the repair `runtime.rollback`. Every input and every output is JSON (it survives `JSON.parse(JSON.stringify(x))`
 unchanged): today the adapter `openclaw` is called in the server's process, through exactly this contract; an adapter
 in another process will be called over JSON-RPC on standard input and output with the same messages. A verb that writes
 has three modes, as a part has (alta-chart §11): `plan` (reads the live state, returns the plan card, writes nothing),
@@ -826,6 +826,10 @@ Gateway's events of runs and automations (`onAgentEvent`, `cron_changed`) and of
 by which an agent gives work: `sessions_send`, `sessions_spawn`, `sessions_create`. It asks for no access to
 conversations and opens no connection. Its folder is `<OpenClaw's home>/alta/` (files of mode 600): `events.jsonl` (1 MB,
 one older file kept), `limits.json`, and `link.json`, which says the version loaded and the process that loaded it.
+It also serves the tool `alta_memory`, the unit of `memory.use` on OpenClaw, whose own agents keep a note only by writing
+files: it reads, keeps and forgets short notes in `MEMORY.md` of the agent's own workspace and nothing else, so an agent
+remembers without `fs.write`. OpenClaw puts that file before the agent at the start of a conversation. The tool is optional in
+OpenClaw (only an agent whose list names it has it) and always visible to that agent, never behind OpenClaw's tool search.
 
 For `channel.topics` on WhatsApp it makes the community and its groups (`plugin/community.mjs`, the Gateway method
 `alta-link.whatsapp.groups`) on the connection OpenClaw's WhatsApp plugin keeps open (`runtime.channel.runtimeContexts`,
@@ -925,6 +929,24 @@ return. What was said since the copy is no longer shown, and WhatsApp may have t
 
 Played on a real OpenClaw on Linux, from 2026.12.17 back to 2026.12.10, its data migrated in between, the Gateway started
 by a script in place of the system's service. Not played: OpenClaw on a Mac, a real channel.
+
+### 3.10 The public skills: `skill.find` and `skill.read`
+
+Proposal: RFC "An agent is made by talking" (`rfcs/0062-an-agent-made-by-talking.md`). Read only, one mode, no
+capability: nothing is installed. Used by [alta-agent-draft-0.1](alta-agent-draft-0.1) §2.
+
+| Verb | Input | Output |
+|---|---|---|
+| `skill.find` | `{ words }`, 80 characters at most | `{ from: string, skills: { ref, title, summary }[] }`: `from`, the registry's name; 8 skills at most. Or `{ error, code }` |
+| `skill.read` | `{ ref }`, a `ref` of `skill.find` | `{ ref, version, by, page, check: { ok, words }, files: string[], texts?: { path, text }[] }`. Or `{ error, code }` |
+
+`check` is what the registry says of that version: `ok` only when it found it clean. `files` names every file; `texts` holds
+those of text (`.md`, `.txt`, `.json`, `.yaml`, `.csv`), absent when there are more than 40 or over 512 KB. A text whose
+digest is not the one the registry checked is an error, never a text. The caller decides what becomes of a skill: the
+adapter only reads.
+
+**OpenClaw.** ClawHub: `openclaw skills search <words> --json`, `openclaw skills verify <ref> --json`, then each text from
+`https://clawhub.ai`, of the version that was verified, its SHA-256 compared. **Hermes**: neither.
 
 ## 4. Routing
 
@@ -1084,7 +1106,7 @@ runtime's own.
 | `media.see` | look at an image or a video | | | | | | |
 | `media.make` | make an image or a video | | ✓ | | | | |
 | `speech.say` | turn text into speech | | | | | | |
-| `memory.use` | keep and search its own memory | | | | ✓ | | |
+| `memory.use` | keep and search its own memory | | | | ✓ | | `alta_memory` |
 | `todo.use` | keep its own to-do list | | | | ✓ | | |
 | `owner.ask` | ask the owner a question in the turn | | | | ✓ | | |
 | `skills.read` | list and read its skills | | | | ✓ | | |

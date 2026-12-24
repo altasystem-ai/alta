@@ -14,6 +14,7 @@ import { DecisionsTab } from "./DecisionsTab";
 import { ThreadsTab } from "./ThreadsTab";
 import { ActivityTab } from "./ActivityTab";
 import { SkillsTab } from "./SkillsTab";
+import { CreateCards } from "../agents/CreateCards";
 import type { SpaceProps } from "./props";
 
 export function SpacePage(p: SpaceProps & { route: Extract<SpacesRoute, { view: "space" }> }) {
@@ -71,7 +72,7 @@ export function InstanceTodos({ lang, todos, resume }: { lang: Lang; todos: Inst
 const agents = (i: InstanceRow, lang: Lang) => i.agents.map(a => textIn(a.title, lang)).join(", ") || i.chart;
 
 /** The tab Team: the instances of the space, the lead first, and a way to add one. */
-export function TeamTab({ lang, space }: SpaceProps) {
+export function TeamTab({ lang, space, example }: SpaceProps) {
   const roleOf = (i: InstanceRow) => (i.lead ? t(lang, "team.lead") : i.roles.length ? t(lang, "team.role", { role: i.roles.join(", ") }) : t(lang, "team.member"));
   const add = spacesHash({ view: "add", space: space.id });
   return (
@@ -91,6 +92,7 @@ export function TeamTab({ lang, space }: SpaceProps) {
             </a>
           </li>
         ))}
+        {!example && <CreateCards lang={lang} space={space.id} />}
         <li>
           <a className="space-member-card space-member-add" href={add} data-part="add">
             <span className="space-member-name">{space.instances.some(i => i.lead) || space.mainLead ? t(lang, "team.add") : t(lang, "team.addLead")}</span>

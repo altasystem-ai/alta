@@ -24,6 +24,8 @@ export interface SessionStartProps {
   projects: readonly { id: string; title: string }[];
   /** The project the address names. */
   project?: string;
+  /** The chart whose agent the address names. */
+  agent?: string;
 }
 
 export function NewSession(p: SessionStartProps) {
@@ -36,7 +38,7 @@ export function NewSession(p: SessionStartProps) {
 }
 
 /** The agent, the field, the project and the suggestions of a new session. */
-export function SessionStart({ lang, source, space, agents, projects, project, compact }: SessionStartProps & { compact?: boolean }) {
+export function SessionStart({ lang, source, space, agents, projects, project, agent: named, compact }: SessionStartProps & { compact?: boolean }) {
   const [agentAt, setAgentAt] = useState<string>();
   const [projectAt, setProjectAt] = useState<string | undefined>(() => (projects.some(p => p.id === project) ? project : undefined));
   const [text, setText] = useState("");
@@ -45,7 +47,7 @@ export function SessionStart({ lang, source, space, agents, projects, project, c
   const busy = asked !== undefined;
   const [refused, setRefused] = useState<string>();
   const field = useRef<HTMLTextAreaElement>(null);
-  const agent = agents.find(a => agentKey(a) === agentAt) ?? agents[0];
+  const agent = agents.find(a => (agentAt ? agentKey(a) === agentAt : a.chart === named)) ?? agents[0];
   const picked = projects.find(p => p.id === projectAt);
   const name = agent ? textIn(agent.title, lang) : "";
   const send = async () => {

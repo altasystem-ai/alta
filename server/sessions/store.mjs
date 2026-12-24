@@ -69,7 +69,7 @@ const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
  *   spaces: { list: () => { id: string }[], instancesOf: (space: string) => any[], systemChart: () => string | null, mainName?: () => { en: string, fr: string } | null,
  *     projectsOf: (space: string) => { id: string, title: string, path: string, context?: object }[] },
  *   git: { summary: (dir: string) => Promise<any>, changes: (dir: string, file?: string) => Promise<any>, forget?: (dir: string) => void },
- *   waiting?: (session: string) => boolean, reminder?: (id: string) => Promise<string | undefined>, checked?: (id: string) => Promise<string | undefined>,
+ *   waiting?: (session: string) => boolean, reminder?: (id: string) => Promise<string | undefined>, checked?: (id: string, answer: string) => Promise<string | undefined>,
  *   graceMs?: number, now?: () => Date, stateFile?: string,
  * }} deps
  */
@@ -359,7 +359,8 @@ export function createSessions({ home, runtime, spaces, git, waiting = () => fal
     listed = null;
     if (h.cwd) git.forget?.(h.cwd);
     // What the agent wrote for the engine is checked here, and the outcome given to it before the owner's next text.
-    const outcome = ok && !h.gone ? await checked(S.sessionId(h.rid)).catch(e => { console.error(`session: a draft was not checked (${e?.message})`); }) : undefined;
+    const said = h.shown.items.slice(before).filter(i => i.kind === "agent").map(i => i.text).join("\n");
+    const outcome = ok && !h.gone ? await checked(S.sessionId(h.rid), said).catch(e => { console.error(`session: a draft was not checked (${e?.message})`); }) : undefined;
     if (outcome) { void turn(h, G.CHECKED_TEXT, outcome, { quiet: true }); return; }
     const next = h.gone ? undefined : h.queue.shift();
     if (next !== undefined) { void turn(h, next); return; }

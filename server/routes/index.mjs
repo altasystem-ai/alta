@@ -39,6 +39,7 @@ export const TABLE = [
   { file: "spaces.mjs", paths: ["/api/spaces"], lot: "C" },            // the spaces of the machine (RFC 0020): make, rename, remove
   { file: "decisions.mjs", paths: ["/api/decisions", "/api/agreements"], lot: "C" },  // the owner's queue of decisions and standing agreements
   { file: "skills.mjs", paths: ["/api/skills"], lot: "C" },            // the skills made on this machine (alta-skill-0.1); read only
+  { file: "agents.mjs", paths: ["/api/agents"], lot: "C" },            // an agent made by talking (alta-agent-draft-0.1): its draft, what it may name, its creation
   { file: "apps.mjs", paths: ["/api/apps"], lot: "C" },                // the apps for Alta OS of this server (rfcs/0017); read only
   { file: "update.mjs", paths: ["/api/update"], lot: "C" },            // the Mac app's own updates: off outside the built app
   { file: "knowledge.mjs", paths: ["/api/spaces/"], lot: "C" },       // what a space knows: its profile and documents (rfcs/0021)

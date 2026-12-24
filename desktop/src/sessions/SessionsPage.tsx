@@ -27,6 +27,6 @@ export function SessionsPage({ lang, source, route, system, space }: {
   if (route.view === "session") return <SessionView key={route.id} lang={lang} source={source} id={route.id} />;
   if (system.state === "loading" || !space) return <main className="main" id="sessions" aria-busy="true" />;
   if (route.view === "side") return <SideBySide key={space.id} lang={lang} source={source} space={space} ids={route.ids} />;
-  if (route.view === "new") return <NewSession key={space.id} lang={lang} source={source} space={space} agents={agents} projects={projects} project={route.project} />;
+  if (route.view === "new") return <NewSession key={space.id} lang={lang} source={source} space={space} agents={agents} projects={projects} project={route.project} agent={route.agent} />;
   return <SessionsList key={space.id} lang={lang} source={source} space={space} agents={agents} projects={projects} />;
 }
